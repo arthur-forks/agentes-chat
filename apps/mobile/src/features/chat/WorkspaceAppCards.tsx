@@ -1,5 +1,6 @@
-import { useWorkspaceApps } from "@agenteschat/client";
+import { useWorkspaceAppAccounts, useWorkspaceApps } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
+import { accountAct, accountIs, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -14,7 +15,8 @@ import { useOrg } from "@/providers/org";
 import { AppMark, Button, Chip, type IconName, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES, SPACE } from "@/ui/rhythm";
-import { appRequestHref, appVersionHref } from "../links/logic";
+import { appAccountHref, appRequestHref, appVersionHref } from "../links/logic";
+import { useAskFor } from "../workspace-apps/ConnectAccount";
 import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
@@ -76,6 +78,7 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
             </Text>
           ))}
         </View>
+        {card.appId && card.accounts ? <Accounts app={card.appId} names={card.accounts} /> : null}
         {app ? (
           <Button
             variant="primary"
@@ -105,10 +108,38 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
   });
 }
 
+/** The accounts the app uses that nobody had connected as it was built, as each stands now (ADR 0408 §7). */
+function Accounts({ app, names }: { app: string; names: string[] }) {
+  const { t } = useTranslation();
+  const { orgId } = useOrg();
+  const askFor = useAskFor();
+  const accounts = cardAccounts(useWorkspaceAppAccounts(orgId, app).data, names);
+  return accounts.map((one) => {
+    const { account, state, mayConnect, ask } = one;
+    const act = t(`workspaceApps.accounts.title.${accountAct(one)}`, { account });
+    const button =
+      state === "connected"
+        ? null
+        : mayConnect
+          ? { label: act, onPress: () => router.push(appAccountHref(app, account)) }
+          : ask && askFor(ask);
+    return (
+      <View key={account} style={styles.account}>
+        <Text variant="small">{account}</Text>
+        <Text variant="footnote" tone="ink2">
+          {accountIs(t, one)}
+        </Text>
+        {button ? <Button variant="secondary" size="card" wrap label={button.label} onPress={button.onPress} /> : null}
+      </View>
+    );
+  });
+}
+
 const styles = StyleSheet.create({
   // As every card in a message.
   card: { borderRadius: 20, gap: SPACE[3] },
   said: { gap: SPACE[2] },
+  account: { gap: SPACE[1] },
   head: { flexDirection: "row", alignItems: "center", gap: SPACE[2] },
   name: { flex: 1 },
 });

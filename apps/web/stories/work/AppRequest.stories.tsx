@@ -4,6 +4,7 @@ import { userEvent, waitFor } from "storybook/test";
 import { notification } from "../../test/fakes/notifications";
 import {
   type FakeAppAccess,
+  fakeAccountPiece,
   fakeAppAccess,
   fakeReachRequest,
   fakeToolPiece,
@@ -135,6 +136,13 @@ export const OutsideAddresses: StoryObj = inbox(
   shows(".wa-reach__piece[data-off]"),
 );
 
+const SHOP = fakeAccountPiece("shop");
+/** The accounts its new Version uses: which part of each the app's code reads, and when each is connected. */
+export const ItsAccounts: StoryObj = inbox(
+  { pieces: [SHOP, fakeAccountPiece("bank", { hosts: ["bank.example.com", FAR], readable: [] }), API] },
+  shows('.wa-reach__piece [role="combobox"]'),
+);
+
 /** Someone it isn't open to, whom it wants to notify all the same. */
 export const NotifySomeoneElse: StoryObj = inbox(
   { pieces: [EVERYONE, { id: "notify:u-joao", kind: "notify", person: "u-joao" }] },
@@ -161,6 +169,19 @@ export const LongNames: StoryObj = inbox(
     why: `${LONG}. ${"Everyone at the counter types the same order twice. ".repeat(8)}`,
     pieces: [
       EVERYONE,
+      fakeAccountPiece("accounts_payable.reconciliation_with_the_bank_of_the_south_region", {
+        hosts: [FAR, "sign-in.example.com:8443"],
+        readable: ["identifier_of_the_customer_at_the_accounting_portal_of_the_region", "user"],
+        fields: [
+          {
+            name: "identifier_of_the_customer_at_the_accounting_portal_of_the_region",
+            label: null,
+            kind: "plain",
+            readable: true,
+          },
+          { name: "user", label: "User", kind: "plain", readable: true },
+        ],
+      }),
       fakeToolPiece("accounts_payable.invoices.reconcile_with_supplier_statement", {
         title: "accounts_payable.invoices.reconcile_with_supplier_statement",
         description:

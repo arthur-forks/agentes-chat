@@ -14,6 +14,7 @@ import {
   untimedTransaction,
 } from "@agenteschat/db";
 import { type AgentDeletionDeps, eraseAgent } from "./agent-deletion";
+import { releaseAddresses } from "./agent-mail/addresses";
 import { recordAudit } from "./audit";
 import { invalidateOrg } from "./cache";
 import { ForbiddenError } from "./errors";
@@ -299,6 +300,9 @@ export const RESET_ERASES = [
   "workspace_app_execution_work",
   "workspace_app_executions",
   "workspace_app_step_receipts",
+  "workspace_app_account_fields",
+  "workspace_app_account_reach",
+  "workspace_app_accounts",
   "workspace_app_notice_more",
   "workspace_app_notice_outsiders",
   "workspace_app_notice_people",
@@ -460,6 +464,8 @@ export async function resetWorkspace(
       );
     // With the tables in them, which no row here names.
     await dropAppDatabases(tx, { orgId });
+    // Of an agent made while the ones above went: theirs were released as they were erased.
+    await releaseAddresses(tx, eq(schema.agentAddresses.orgId, orgId));
     // ponytail: one transaction for every table but the bulk of messages and runs; batch others if a reset outlives
     // the job's lease.
     for (const table of RESET_ERASES) {

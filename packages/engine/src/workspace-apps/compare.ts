@@ -3,6 +3,7 @@
  * page and for the audit log. Codes and names alone: the apps say it in the reader's language.
  */
 import { canonicalJson } from "../tools/json-schema";
+import { type DeclaredAccount, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
@@ -19,7 +20,8 @@ export interface Turned<T> {
 /**
  * One difference. A `tool` that `agents` says false of is for the app's page alone. A change with nothing beside its name
  * is one in the texts or the shapes an agent reads. `skill`: an App skill. `durable`: a Durable function. `host`: an
- * outside address it declares, approved or not, by its name, and null for any public site.
+ * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
+ * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -52,6 +54,16 @@ export type AppVersionChange =
       name: string | null;
       /** Whether a tool that only reads may `POST` to it. */
       postReads: boolean;
+    }
+  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[] }
+  | {
+      what: "account";
+      change: "changed";
+      name: string;
+      /** The addresses its credential goes to that are new, and the ones it no longer goes to. */
+      hosts: { added: string[]; removed: string[] };
+      /** The secret fields the app's code came to read itself. */
+      readable: string[];
     };
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
@@ -124,6 +136,29 @@ function hostChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   ];
 }
 
+function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const readable = (one: DeclaredAccount) =>
+    Object.entries(one.fields).flatMap(([name, field]) =>
+      field.field === "secret" && readsField(field) ? [name] : [],
+    );
+  return [
+    ...Object.entries(to.accounts).flatMap(([name, now]): AppVersionChange[] => {
+      const was = from.accounts[name];
+      if (!was) return [{ what: "account", change: "added", name, hosts: now.hosts }];
+      if (canonicalJson(was) === canonicalJson(now)) return [];
+      const hosts = {
+        added: now.hosts.filter((host) => !was.hosts.includes(host)),
+        removed: was.hosts.filter((host) => !now.hosts.includes(host)),
+      };
+      const reads = readable(now).filter((field) => !readable(was).includes(field));
+      return [{ what: "account", change: "changed", name, hosts, readable: reads }];
+    }),
+    ...Object.entries(from.accounts).flatMap(([name, { hosts }]): AppVersionChange[] =>
+      to.accounts[name] ? [] : [{ what: "account", change: "removed", name, hosts }],
+    ),
+  ];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -160,6 +195,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
   return [
     ...texts,
     ...page,
+    ...accountChanges(before, now),
     ...hostChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {

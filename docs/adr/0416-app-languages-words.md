@@ -11,7 +11,8 @@
   the sidebar's section and the page that lists a person's apps, and what is offered of its tools to agents
   (`workspaceApps.tools`, ADR 0409), `audit.change.workspaceAppTool`, who may use an app and what it asks
   (`workspaceApps.share`, `workspaceApps.reach` and `audit.change.workspaceAppReach`, ADR 0401, with its outside hosts,
-  ADR 0408), an app's manage page (`workspaceApps.manage`, ADR 0401 §5), an app's Versions, going live and going back (`workspaceApps.versions` and
+  ADR 0408), its accounts (`workspaceApps.accounts` and `audit.change.workspaceAppAccount`, ADR 0408 §7) with the apps on a Vault
+  item (`vault.apps`, ADR 0144), an app's manage page (`workspaceApps.manage`, ADR 0401 §5), an app's Versions, going live and going back (`workspaceApps.versions` and
   `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13), why an app is Paused or that it is Archived
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
@@ -149,8 +150,8 @@ This is what a person reads when a call is refused. The list of codes is closed 
 `{…}` is filled in.
 
 The codes that a page can meet today have their sentences in all fourteen languages, and
-`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 14 belong to parts that aren't built,
-and get theirs with the part: `not_lent`, `not_bound`, `needs_reconnect`, `redirected`,
+`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 12 belong to parts that aren't built,
+and get theirs with the part: `not_lent`, `redirected`,
 `scheme_refused`, `handshake_failed`, `step_failed`, `too_many_sockets`, `navigation_stalled`,
 `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
 read as `failed`.

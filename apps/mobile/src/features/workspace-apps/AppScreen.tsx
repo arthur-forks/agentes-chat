@@ -38,7 +38,7 @@ import { ISOLATED_WEB_VIEW } from "../blocks/logic";
 import { mixHex } from "../dashboards/logic";
 import { PageBones } from "../files/PageBones";
 import { ownLinkHref } from "../links/app-links";
-import { appAccessHref, appManageHref, appRequestHref, appVersionHref } from "../links/logic";
+import { appAccessHref, appAccountHref, appManageHref, appRequestHref, appVersionHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useConnection } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
@@ -333,6 +333,9 @@ function AppFrame({
       void copyText(text, { sensitive: true, confirm }).then(
         (copied) => copied || toast({ title: t("common.unknownError"), icon: "x" }),
       );
+    },
+    connect: (account) => {
+      if (asked()) router.push(appAccountHref(opened.app.id, account));
     },
   });
   const { document, stage, hear, left, undim, retry } = frame;

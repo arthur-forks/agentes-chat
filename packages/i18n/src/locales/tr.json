@@ -5367,8 +5367,19 @@
       "read": "{{who}} okudu",
       "create": "{{who}} kaydetti",
       "edit": "{{who}} değiştirdi",
+      "app": "{{app}}, {{host}} üzerinde",
+      "appSomewhere": "{{app}} kullandı",
       "for": "{{name}} için",
       "routine": "Rutin: {{name}}"
+    },
+    "apps": {
+      "title": "Çalışma alanı uygulamaları",
+      "field": "{{account}} hesabının {{field}} alanı",
+      "fieldBy": "{{account}} hesabının {{field}} alanı, seçen: {{name}}",
+      "remove": "Çıkar",
+      "removeName": "{{app}} uygulamasını çıkar",
+      "removing": "{{app}} artık bu öğeyi kullanmasın mı?",
+      "removingLine": "Biri yeniden bağlayana kadar uygulamanın hesabı hemen çalışmayı durdurur."
     },
     "access": {
       "title": "Kimin erişimi var",
@@ -6623,6 +6634,12 @@
         "calm": "Sakin",
         "natural": "Doğal",
         "expressive": "Canlı"
+      },
+      "pace": "Konuşma hızı",
+      "paces": {
+        "slower": "Daha yavaş",
+        "normal": "Normal",
+        "faster": "Daha hızlı"
       }
     },
     "camera": {
@@ -9615,8 +9632,6 @@
     }
   },
   "routines": {
-    "filters": "Rutinleri filtrele",
-    "agentFilter": "Ajan",
     "resume": "Sürdür",
     "pause": "Duraklat",
     "edit": "Düzenle",
@@ -9781,15 +9796,12 @@
       "skipped": "çalışmadı"
     },
     "search": "Rutin ara",
-    "statusLabel": "Göster",
     "status": {
       "all": "Tümü",
       "active": "Etkin",
       "paused": "Duraklatılmış",
       "event": "Olaylarda"
     },
-    "groupLive": "Yayında",
-    "groupPaused": "Duraklatılmış",
     "noResults": "Bu filtrelere uyan rutin yok.",
     "emptyTitle": "Tekrarlanan işleri ajanlarınıza bırakın",
     "empty": "Rutin belirlenen saatte kendiliğinden çalışır ve istediğiniz yere teslim eder.",
@@ -9816,7 +9828,6 @@
     "pausedToast": "Rutin duraklatıldı. Siz yeniden açana kadar çalışmaz.",
     "resumedToast": "Rutin sürdürüldü.",
     "horizon": {
-      "label": "Sonraki saatler",
       "title": "Sonraki {{count}} saat",
       "lanes_one": "Zamanlanmış {{count}} rutin",
       "lanes_other": "Zamanlanmış {{count}} rutin",
@@ -9828,18 +9839,11 @@
       "agentRoutines_one": "{{count}} rutin",
       "agentRoutines_other": "{{count}} rutin",
       "andMore": "{{name}} ve {{count}} tane daha",
-      "pick": "{{name}} rutinlerini gör",
       "restLater_one": "{{count}} ajan daha sonra çalışacak",
       "restLater_other": "{{count}} ajan daha sonra çalışacak",
       "restIdle_one": "{{count}} ajanın sonraki {{hours}} saatte işi yok",
       "restIdle_other": "{{count}} ajanın sonraki {{hours}} saatte işi yok",
-      "showAll": "Tümünü göster",
-      "legend": {
-        "ok": "yanıtladı",
-        "silent": "yeni bir şey yok",
-        "failed": "başarısız oldu",
-        "next": "çalışacak"
-      }
+      "showAll": "Tümünü göster"
     },
     "panel": {
       "label": "Ayrıntılar: {{name}}",
@@ -10315,7 +10319,6 @@
     },
     "openInChat": "Konuşmada aç",
     "stop": "Durdur",
-    "stopName": "{{name}} durdur",
     "stoppedToast": "Çalıştırma durduruldu.",
     "usagePause": {
       "line": "Sınır sıfırlanınca kendi kendine devam eder. Konuşmaya hiçbir şey yazılmaz.",
@@ -10832,7 +10835,6 @@
       }
     },
     "list": {
-      "noItems": "Henüz öğe yok",
       "waitingYouCount_one": "{{count}} sizi bekliyor",
       "waitingYouCount_other": "{{count}} sizi bekliyor",
       "active": "Etkin",
@@ -10845,7 +10847,8 @@
       "running_one": "{{count}} görev çalışıyor",
       "running_other": "{{count}} görev çalışıyor",
       "pausedSince": "Duraklatıldı: {{when}}",
-      "openThread": "İleti dizisini aç"
+      "openThread": "İleti dizisini aç",
+      "noItems": "Henüz öğe yok"
     },
     "empty": {
       "title": "Bir hedef belirleyin ve ajanı izleyin",
@@ -11446,54 +11449,49 @@
   },
   "calendar": {
     "title": "Takvim",
+    "timeRange": "{{from}} – {{to}}",
+    "callIn": "#{{channel}} kanalında arama",
+    "mark": {
+      "call": "Arama",
+      "event": "Etkinlik",
+      "reminder": "Hatırlatıcı",
+      "task": "Görev teslimi"
+    },
+    "inCall_one": "Aramada {{count}} kişi",
+    "inCall_other": "Aramada {{count}} kişi",
+    "whoIsIn_one": "{{names}} aramada",
+    "whoIsIn_other": "{{names}} aramada",
+    "nothing": "Planlanan bir şey yok.",
+    "half": "Takvim veya rutinler",
+    "people": "Kişiler",
+    "agents": "Ajanlar",
+    "joins": "{{name}} katılsın",
+    "proposedBy": "Öneren: {{name}}",
     "create": "Oluştur",
-    "dayRoutines": "Günün rutinleri",
-    "todayRoutines": "Bugünün rutinleri",
     "allRoutines": "Tüm rutinleri gör",
     "seeDayRoutines": "Günün {{total}} rutinini gör",
-    "next30": "Önümüzdeki 30 gün",
-    "emptyDay": "Bu gün için plan yok.",
     "prev": {
-      "day": "Önceki gün",
       "week": "Önceki hafta",
-      "month": "Önceki ay",
-      "agenda": "Önceki dönem"
+      "month": "Önceki ay"
     },
     "next": {
-      "day": "Sonraki gün",
       "week": "Sonraki hafta",
-      "month": "Sonraki ay",
-      "agenda": "Sonraki dönem"
+      "month": "Sonraki ay"
     },
     "today": "Bugün",
     "nav": "Takvimde gezin",
     "view": "Görünüm",
     "views": {
-      "day": "Gün",
       "week": "Hafta",
       "month": "Ay",
       "agenda": "Ajanda"
     },
-    "businessDays": "Hafta içi",
-    "showPanel": "Paneli göster",
-    "hidePanel": "Paneli gizle",
-    "panel": "Takvim paneli",
-    "filters": "Filtreler",
     "filter": {
       "person": "Kişiler",
-      "agent": "Ajanlar",
-      "reminder": "Hatırlatıcılar",
-      "deadline": "Görev bitiş tarihleri"
+      "agent": "Ajanlar"
     },
-    "upcoming": "Yaklaşanlar",
-    "upcomingEmpty": "Yaklaşan bir şey yok.",
-    "owners": "Ajanlar ve kişiler",
-    "showOwner": "{{name}} göster",
-    "viewZone": "Takvim saat dilimi",
     "miniMonth": "Bir gün seçin",
     "new": "Yeni etkinlik",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, tüm gün",
     "deadline": "#{{number}} {{title}}",
     "proposal": "Etkinlik önerisi",
     "proposes": "<0>{{name}}</0> bir zaman öneriyor",
@@ -11512,26 +11510,15 @@
       "accept": "Katılacağım",
       "decline": "Katılmayacağım",
       "accepted": "katılacak",
-      "declined": "katılmayacak",
-      "mine": {
-        "needs_action": "Bu etkinliğin davetlileri arasındasınız.",
-        "accepted": "Katılacaksınız.",
-        "declined": "Katılmayacaksınız."
-      }
+      "declined": "katılmayacak"
     },
-    "deadlineDetail": "Görevin bitiş tarihi.",
     "reminderBy": "Oluşturan: {{name}}",
-    "reminderPosted": "Hatırlatıcı · {{target}} içinde paylaşılır",
+    "reminderPosted": "{{target}} içinde paylaşılır",
     "cancelReminder": "Hatırlatıcıyı iptal et",
     "reminderCancelled": "Hatırlatıcı iptal edildi",
     "openIssue": "Görevi aç",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "Planlanmış bir şey yok. Oluşturmak için sürükleyin veya N'ye basın",
-    "agendaEmpty": "Önümüzdeki 30 günün etkinlikleri ve hatırlatıcıları burada görünür.",
-    "agendaEmptyTitle": "Önümüzdeki 30 gün takvim boş",
-    "noResults": "Bu filtreyle bir şey yok.",
-    "more": "+{{count}} daha",
+    "more": "{{count}} tane daha",
     "allDay": "Tüm gün",
     "now": "Şimdi",
     "recurring": "Yinelenen etkinlik",
@@ -11551,7 +11538,6 @@
     },
     "form": {
       "title": "Başlık",
-      "titlePlaceholder": "Örn. Sprint planlaması",
       "editTitle": "Etkinliği düzenle",
       "allDay": "Tüm gün",
       "startDate": "Başlangıç tarihi",
@@ -11569,11 +11555,11 @@
       "addDescription": "Açıklama ekle",
       "participantsSearch": "Kişi ve ajan ara",
       "participantsEmpty": "Bu adda kimse yok.",
+      "callIn": "Bir kanalda arama",
+      "noCall": "Aramayı kaldır",
       "location": "Konum veya bağlantı",
       "locationPlaceholder": "Oda, adres veya görüşme bağlantısı",
       "description": "Açıklama",
-      "cancel": "İptal",
-      "create": "Etkinlik oluştur",
       "created": "Etkinlik oluşturuldu.",
       "save": "Kaydet"
     }
@@ -17899,13 +17885,16 @@
       "personNotHere": "Bu sohbetin aramasına yalnızca sohbetteki kişiler katılır. Diğer kişileri ortak bir kanaldan arayın.",
       "personNotMember": "{{personName}} bu kanalda değil ve kişi eklemeyi yalnızca kanalı oluşturan kişi ya da bir yönetici yapabilir. Önce {{personName}} kişisini eklemesi için birinden rica edin.",
       "personSelf": "Zaten bu aramadasınız.",
+      "personMayNot": "{{name}} bu çalışma alanındaki aramalara katılamaz.",
+      "guestInvite": "Başkalarını yalnızca doğrudan sohbetteki kişiler çağırabilir ve ajanları onlar değiştirebilir.",
       "notIn": "Kaydetmek için önce aramaya katıl.",
       "recording": {
         "forbidden": "Rolün aramaları kaydedemiyor. Bir yönetici bunu Roller bölümünde açabilir.",
         "busy": "Kayıt şu anda başlayamıyor: çok fazla arama kaydediliyor. Birkaç dakika sonra tekrar dene.",
         "storageUnsupported": "Kayıt, doğrudan yüklemeyi kabul eden bir dosya depolaması gerektirir. Bir yönetici bunu Ayarlar, Depolama bölümünden değiştirebilir.",
         "storageFull": "Bu workspace'in dosyalarında kayıt için yer kalmadı. Drive'da biraz yer aç.",
-        "off": "Arama kaydı burada açık değil."
+        "off": "Arama kaydı burada açık değil.",
+        "guest": "Bu aramayı yalnızca doğrudan sohbetteki kişiler kaydedebilir."
       }
     },
     "meeting": {
@@ -18503,7 +18492,14 @@
       "notOwner": "Bunu yalnızca uygulamanın sahibi veya uygulamaları yöneten biri yapabilir.",
       "audienceFull": "Bir uygulama en çok {{max}} kişi ve rol belirtebilir. Bir rolde istediğiniz kadar kişi olabilir.",
       "off": "Çalışma alanı uygulamaları kapalı",
-      "archived": "Bu uygulama arşivlenmiş. Önce geri yükleyin."
+      "archived": "Bu uygulama arşivlenmiş. Önce geri yükleyin.",
+      "accountNotYours": "Bunu yalnızca uygulamanın sahibi veya uygulamaları yöneten biri yapabilir. Onlardan birinden iste.",
+      "accountNotServed": "Bu tür bir hesap henüz bağlanamıyor.",
+      "accountNotApproved": "Uygulamanın bu hesabı kullanması onay bekliyor.",
+      "accountChanged": "Bu arada biri bu hesabı bağladı veya bağlantısını kesti. Hiçbir şey değişmedi.",
+      "accountFieldMissing": "Her alanın doldurulması gerekiyor.",
+      "accountFieldTooLarge": "{{field}} alanına girdiğin değer çok büyük. Bir alan 16 KB alır.",
+      "accountItemUnusable": "Bu Vault öğesi artık burada kullanılamaz. Başka birini seç."
     }
   },
   "agentProxy": {
@@ -18894,6 +18890,12 @@
       "agentCount_other": "{{count}} ajan",
       "noAgents": "Ajan yok"
     },
+    "workFailed": {
+      "title_one": "{{count}} ajan {{computer}} üzerinde hiçbir şey çalıştıramıyor",
+      "title_other": "{{count}} ajan {{computer}} üzerinde hiçbir şey çalıştıramıyor",
+      "next": "Komutlar, görevler ve tarayıcı orada başlamıyor. Bilgisayarı yeniden başlatın, devam ederse üzerindeki agentes.chat uygulamasını güncelleyin.",
+      "said": "Bilgisayarın bildirdiği: {{error}}"
+    },
     "permission": {
       "title": "{{computer}} üzerinde {{permission}} izni bekleniyor",
       "next": "O bilgisayardaki agentes.chat uygulamasında izin verin.",
@@ -19133,6 +19135,7 @@
       "wifi_asleep": "iPhone Wi-Fi üzerinden yanıt vermedi",
       "tunnel_down": "iPhone ile Wi-Fi bağlantısı koptu",
       "wifi_untrusted": "iPhone bu Mac'e güvenmiyor",
+      "work_failed": "Ajanlar orada hiçbir şey çalıştıramıyor",
       "other": "Cihazda bir şey yapılması gerekiyor",
       "iosTooOld": "iOS {{version}} kullanıyor, ajanlar iOS 17 veya daha yenisini gerektirir"
     },
@@ -19162,6 +19165,7 @@
       "wifi_asleep": "iPhone'u uyandırıp kilidini açın",
       "tunnel_down": "Mac'in yakınında tutun veya kabloyla bağlayın",
       "wifi_untrusted": "Bir kez kabloyla bağlayıp Güven'e dokunun",
+      "work_failed": "Bilgisayarı yeniden başlatın",
       "other": "Neye ihtiyacı olduğuna bakın"
     },
     "facts": {
@@ -20160,10 +20164,19 @@
         "hostApproved": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin verdi: {{host}}",
         "hostDeclined": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin vermedi: {{host}}",
         "hostTakenBack": "{{app}} çalışma alanı uygulamasının şu adresi çağırma iznini geri aldı: {{host}}",
+        "accountRequested": "{{app}} çalışma alanı uygulamasının şu hesabı kullanması için izin istedi: {{account}}",
+        "accountApproved": "{{app}} çalışma alanı uygulamasının şu hesabı kullanmasına izin verdi: {{account}}",
+        "accountDeclined": "{{app}} çalışma alanı uygulamasının şu hesabı kullanmasına izin vermedi: {{account}}",
+        "accountTakenBack": "{{app}} çalışma alanı uygulamasının şu hesabı kullanma iznini geri aldı: {{account}}",
         "notifyRequested": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesi için izin istedi: {{who}}",
         "notifyApproved": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin verdi: {{who}}",
         "notifyDeclined": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin vermedi: {{who}}",
         "notifyTakenBack": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim gönderme iznini geri aldı: {{who}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "{{app}} çalışma alanı uygulamasının şu hesabını bağladı: {{account}}",
+        "replaced": "{{app}} çalışma alanı uygulamasının şu hesabını yeniden bağladı: {{account}}",
+        "disconnected": "{{app}} çalışma alanı uygulamasının şu hesabının bağlantısını kesti: {{account}}"
       },
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
@@ -20187,6 +20200,7 @@
         "items_deleted_other": "{{count}} Vault öğesini sildi",
         "item_moved": "Bir Vault öğesini Kişisel ile Ekip arasında taşıdı",
         "item_used": "Bir Vault öğesini kullandı",
+        "app_removed": "Bir çalışma alanı uygulamasının bir Vault öğesini kullanmasını durdurdu",
         "imported": "Vault'a şifre aktardı",
         "keys_imported": "Vault'a anahtar içe aktardı",
         "connection_added": "Vault'a bir şifre yöneticisi bağladı",
@@ -22061,6 +22075,9 @@
         "skills": "çok fazla uygulama becerisi var",
         "skillChars": "uygulama becerilerinden biri çok uzun",
         "hosts": "çok fazla dış adres çağırıyor",
+        "accounts": "çok fazla hesap kullanıyor",
+        "accountFields": "hesaplarından birinde çok fazla alan var",
+        "accountHosts": "hesaplarından birinde çok fazla adres var",
         "other": "bir sınıra ulaşıldı"
       }
     },
@@ -22146,9 +22163,9 @@
       "provider_back": "Yapay zekam geri döndü.",
       "confidential_removed": "Kaldırıldı: gizli metin {{days}} gün saklanır.",
       "brain_queued": "Hâlâ sıradayım. Sıram gelir gelmez yanıtlarım.",
-      "brain_interrupted": "{{brain}} bitirmeden durdu. Devam etmek için yeniden sorun.",
-      "brain_interrupted_timeout": "{{brain}} süre sınırını aştı ve bitirmeden durdu. Devam etmek için yeniden sorun.",
-      "brain_interrupted_computer": "Bilgisayar {{brain}} işini bitirmeden onu durdurdu. Devam etmek için yeniden sorun.",
+      "brain_interrupted": "{{brain}} bitirmeden durdu.",
+      "brain_interrupted_timeout": "{{brain}} süre sınırını aştı ve bitirmeden durdu.",
+      "brain_interrupted_computer": "Bilgisayar {{brain}} işini bitirmeden onu durdurdu.",
       "plan_limit_cut": "{{plan}} planının sınırında durdum. Sıfırlandığında, {{when}}, kaldığım yerden devam edeceğim.",
       "plan_limit_cut_unknown": "{{plan}} planının sınırında durdum. Sıfırlanır sıfırlanmaz kaldığım yerden devam edeceğim.",
       "plan_limit_wait": "{{plan}} planı sınırına ulaştı. Sıfırlandığında, {{when}}, yanıt vereceğim. {{plan}} tarafında daha önce açılırsa fark eder ve hemen yanıt veririm.",
@@ -22262,7 +22279,7 @@
         "updated": "Bellek güncellendi: {{text}}",
         "remembered": "Bellek güncellendi: {{text}}"
       },
-      "interrupted": "Sunucu yeniden başlatıldığı için kesildi. Devam etmek için yeniden sorun.",
+      "interrupted": "Sunucu yeniden başlatıldığı için kesildi.",
       "step_limit": "Bitirmeden adımlarım tükendi.",
       "stuck": "Takıldım ve bitirmeden durdum."
     }
@@ -27165,6 +27182,10 @@
     "invitePeople": "Kişiler",
     "inviteAgents": "Ajanlar",
     "inviteJoins": "Henüz bu kanalda değil",
+    "inviteGuest": "Bu sohbette değil, yalnızca aramaya katılır",
+    "guestName": "Doğrudan arama",
+    "guestMark": "Bu sohbette değil",
+    "guestChat": "Bu sohbet, döküm ve kayıt doğrudan sohbette kalır.",
     "inviteIn": "Zaten aramada",
     "ringing": "Çalıyor",
     "inProgress": "Arama sürüyor",
@@ -27279,7 +27300,6 @@
       "fixAdmins": "Bunu yalnızca bir yönetici düzeltebilir.",
       "details": "{{status}}. {{name}} neden yanıt vermiyor"
     },
-    "joiningSoon": "{{name}} birazdan katılacak",
     "capped": "Bu ayın ses süresi doldu. {{name}} dinlemeye ve not almaya devam eder, sohbette yanıt verir. Ses {{date}} tarihinde geri gelir.",
     "micOff": "Mikrofon kapalı",
     "cameraOffFor": "{{name}} adlı katılımcının kamerasını kapat",
@@ -27310,6 +27330,7 @@
     "ended": {
       "idle": "Arama 5 dakikalık sessizlikten sonra sona erdi.",
       "ended": "Arama sona erdi.",
+      "noAnswer": "{{name}} yanıt vermedi",
       "left": "Aramadan ayrıldınız.",
       "moved": "Bu aramaya başka bir cihazdan katıldınız.",
       "removed": "Aramadan çıkarıldınız.",
@@ -27347,6 +27368,8 @@
       "failed": "Bunu bitiremedim. Birazdan bana tekrar sor.",
       "noAi": "Şu anda çalışabileceğim bir yapay zekâ yok, bu yüzden bunu henüz yapamıyorum. Eksik olan sohbette görünüyor.",
       "inTurn": "Önce başka bir şeyi bitiriyorum. Bunu hemen ardından yapacağım.",
+      "inChat": "Yanıt sohbette.",
+      "askInChat": "Sohbete bir soru bıraktım.",
       "wait": {
         "plan": "Planım sınırına ulaştı. Sıfırlanır sıfırlanmaz bunu yapacağım.",
         "planAt": "Planım sınırına ulaştı. Sıfırlandığında, {{when}}, bunu yapacağım.",
@@ -27655,6 +27678,8 @@
       "timedOut": "Bu çok uzun sürdü ve durduruldu.",
       "failed": "Uygulamanın kodu başarısız oldu.",
       "hostNotApproved": "Uygulamanın {{host}} adresini çağırma onayı yok.",
+      "notBound": "{{what}} henüz hiçbir şeye bağlı değil.",
+      "needsReconnect": "{{what}} hesabının yeniden bağlanması gerekiyor.",
       "needsApproval": "{{what}} henüz onaylanmadı.",
       "stopping": "Uygulama duruyor ve yeni bir şey kabul etmiyor.",
       "notRunning": "Bunu alması gereken iş çalışmıyor.",
@@ -27713,6 +27738,66 @@
       "takeBackName": "{{host}} iznini geri al",
       "asking": "{{name}} artık {{host}} adresini çağırmasın mı?",
       "askingLine": "Oraya yaptığı çağrılar hemen sona erer. Yeniden çağırması için yeni bir onay gerekir."
+    },
+    "accounts": {
+      "hint": "Bu uygulamanın kullandığı dış hizmet hesapları. Gizli bilgileri yalnızca o hizmete gider.",
+      "connected": "Bağlı",
+      "as": "{{name}} olarak bağlı",
+      "by": "{{name}} bağladı",
+      "not": "Bağlı değil",
+      "needs": "Yeniden bağlanması gerekiyor",
+      "notice": "{{name}} uygulamasının bir hesabının yeniden bağlanması gerekiyor",
+      "goesTo": "Gizli bilgileri yalnızca şuraya gider: {{hosts}}.",
+      "waits": "Onay bekliyor",
+      "unused": "Yayındaki Sürüm bunu kullanmıyor",
+      "missing": "Geri alındı. Yayındaki Sürüm bunu hâlâ kullanıyor ve reddediliyor.",
+      "why": {
+        "app": "Uygulama, hesabın çalışmayı durdurduğunu söylüyor.",
+        "said": "Uygulama diyor ki: {{said}}",
+        "vaultGone": "Kullandığı Vault öğesi silindi.",
+        "vaultUnshared": "Kullandığı Vault öğesi artık onu seçen kişiyle paylaşılmıyor.",
+        "vaultRemoved": "Uygulama, kullandığı Vault öğesinden çıkarıldı.",
+        "vaultEmpty": "Kullandığı Vault öğesinin içinde artık bir şey yok.",
+        "unreadable": "Onun için kaydedilenler artık açılamıyor.",
+        "fields": "Uygulama artık başka bir şey istiyor."
+      },
+      "act": {
+        "connect": "Bağla",
+        "reconnect": "Yeniden bağla",
+        "replace": "Değiştir",
+        "disconnect": "Bağlantıyı kes"
+      },
+      "title": {
+        "connect": "{{account}} hesabını bağla",
+        "reconnect": "{{account}} hesabını yeniden bağla",
+        "replace": "{{account}} hesabını değiştir"
+      },
+      "line": "{{app}} bu hesabı kullanıyor. Gizli bilgileri yalnızca şuraya gider, başka hiçbir adrese gitmez: {{hosts}}.",
+      "fill": "Bir Vault öğesiyle doldur",
+      "use": "Vault'u kullan",
+      "typeIt": "Elle yaz",
+      "readable": "Uygulama bunu okuyabilir",
+      "readableHint": "Uygulamanın kodu bu değeri doğrudan alır, gösterebilir veya gönderebilir. Diğerlerini asla almaz.",
+      "kept": "Kaydedildi",
+      "new": "Yeni değer",
+      "empty": "Henüz bir şey yok",
+      "fromVault": "Vault'tan: {{title}}",
+      "vaultOf": "{{name}} tarafından seçilen bir Vault öğesi",
+      "vaultSome": "Bir Vault öğesi",
+      "change": "Değiştir",
+      "keep": "Kayıtlı olan kalsın",
+      "set": "{{count}} / {{total}} dolduruldu",
+      "check": {
+        "failed": "Bağlanmadı. Denetimin yanıtı:",
+        "silent": "Bağlanmadı. Denetim başarısız oldu.",
+        "timed_out": "Bağlanmadı. Denetim çok uzun sürdü.",
+        "unavailable": "Bağlanmadı. Uygulama şu anda denetimini yapamıyor."
+      },
+      "without": "Denetim olmadan bağla",
+      "disconnecting": "{{account}} bağlantısı kesilsin mi?",
+      "disconnectingLine": "Girilenler silinir ve biri yeniden bağlayana kadar {{app}} bu hesabı kullanamaz.",
+      "asking": "{{app}} artık {{account}} hesabını kullanmasın mı?",
+      "askingLine": "Çağrıları hemen sona erer ve girilenler silinir. Yeniden kullanması için yeni bir onay gerekir."
     },
     "manage": {
       "open": "Yönet",
@@ -27774,6 +27859,15 @@
       "tool": "Ajanlar “{{tool}}” aracını kullanabilir",
       "host": "{{host}} adresini çağırabilir",
       "web": "Herkese açık her siteyi çağırabilir",
+      "account": "{{account}} hesabını kullanabilir",
+      "accountMore": "{{account}} hesabıyla daha fazlasını yapabilir",
+      "accountHosts": "Gizli bilgileri yalnızca şuraya gider: {{hosts}}.",
+      "accountMoreHosts": "Gizli bilgileri şuraya da gider: {{hosts}}.",
+      "accountReads_one": "Uygulamanın kodu şunları doğrudan okuyabilir: {{fields}}.",
+      "accountReads_other": "Uygulamanın kodu şunları doğrudan okuyabilir: {{fields}}.",
+      "accountWhen": "{{account}} ne zaman bağlansın",
+      "accountNow": "Şimdi bağla",
+      "accountLater": "Sonra",
       "postReads": "Oraya gönderdikleri yalnızca veri ister, bu yüzden yalnızca okuyan araçları da gönderebilir.",
       "notify": "{{who}} adlı kişiye bildirim gönderebilir",
       "notifyLine": "Kişi yazılanları okur, uygulamayı açamaz.",
@@ -27782,6 +27876,7 @@
       "anywhere": "Her yere erişir",
       "anywhereLine": "Her adrese erişebilir, bu yüzden yalnızca gerçekten istiyorsanız işaretleyin.",
       "groups": {
+        "account": "Hesaplar",
         "outside": "Dış adresler",
         "audience": "Çalışma alanında",
         "tool": "Ajanlar için"
@@ -27859,6 +27954,7 @@
       "notOffered": "Yalnızca kendi sayfası için",
       "toldOf": "Ajanların bununla ilgili okudukları",
       "postStops": "Yalnızca okuyan araçları artık oraya hiçbir şey göndermiyor.",
+      "accountLessHosts": "Gizli bilgileri artık şuraya gitmiyor: {{hosts}}.",
       "endsForAgents": "Bu onaylanana kadar ajanlar onu kullanamaz",
       "same": "Yalnızca kodu. Adı, sundukları ve ajanların okudukları aynı kalıyor.",
       "nothing": "Hiçbir şey. Dosyaları aynı.",

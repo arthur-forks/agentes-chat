@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { orgTopic, singleStoreResolver } from "@agenteschat/adapters";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { eq, schema } from "@agenteschat/db";
+import { eq, like, schema } from "@agenteschat/db";
 import {
   type AppDatabaseStatus,
   type AppDatabases,
@@ -867,6 +867,74 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       expect((await people.owner.b(`${at}/tools/list`, { method: "PUT", json: offer })).status).toBe(403);
       expect((await people.manager.b(`${at}/tools/list`, { method: "PUT", json: offer })).status).toBe(200);
       expect(await t.db.select().from(schema.workspaceAppHosts)).toEqual([]);
+      await close();
+    });
+
+    test("its account is connected by its owner or who manages apps, others read whom to ask, and no answer holds what was filled in", async () => {
+      const { t, people, at, app, orgId, close } = await managed();
+      const account = {
+        scope: "app",
+        many: false,
+        hosts: ["api.example.com"],
+        auth: "secrets",
+        fields: {
+          token: { field: "secret", readable: false, label: "Token" },
+          user: { field: "plain", label: "User name" },
+        },
+        check: false,
+        onChange: false,
+        order: ["user", "token"],
+      };
+      const [version] = await t.db.select().from(schema.workspaceAppVersions);
+      const declaration = { ...(version?.declaration as object), accounts: { shop: account } };
+      await t.db.update(schema.workspaceAppVersions).set({ declaration });
+      const shop = async ({ b }: { b: Browser }) =>
+        ((await (await b(`${at}/accounts`)).json()) as { accounts: object[] }).accounts[0];
+      const secret = "a-token-nobody-reads-back";
+      const connect = ({ b }: { b: Browser }, over: string | null, fields: object) =>
+        b(`${at}/accounts/shop`, { method: "PUT", json: { over, fields } });
+      const typed = { token: { value: secret }, user: { value: "ana" } };
+
+      // Nobody approved it yet.
+      expect(await shop(people.owner)).toMatchObject({ state: "not_connected", approved: false, mayConnect: false });
+      expect((await connect(people.owner, null, typed)).status).toBe(409);
+      await t.db.insert(schema.workspaceAppAccountReach).values({
+        orgId,
+        appId: app.id,
+        account: "shop",
+        hosts: account.hosts,
+        readable: ["user"],
+      });
+      const owner = { id: people.owner.id, name: "ana" };
+      for (const one of [people.user, people.editor]) {
+        expect(await shop(one)).toMatchObject({ mayConnect: false, form: null, ask: { id: owner.id } });
+        expect((await connect(one, null, typed)).status).toBe(403);
+      }
+      const connected = await connect(people.owner, null, typed);
+      expect(connected.status).toBe(200);
+      const said = await connected.text();
+      expect(JSON.parse(said)).toMatchObject({
+        check: null,
+        accounts: [{ state: "connected", mayDisconnect: true, form: { fields: [{ kept: { vault: false } }, {}] } }],
+      });
+      const { over } = (JSON.parse(said) as { accounts: { form: { over: string } }[] }).accounts[0]?.form ?? {
+        over: null,
+      };
+      // The second of two people who saw it unconnected.
+      expect((await connect(people.manager, null, typed)).status).toBe(409);
+      const manager = await connect(people.manager, over, { ...typed, token: { keep: true } });
+      expect(manager.status).toBe(200);
+      expect((await people.user.b(`${at}/accounts/shop`, { method: "DELETE" })).status).toBe(403);
+      const all = await Promise.all(
+        [`${at}/accounts`, `${at}/access`, `/api/app/organizations/${orgId}/audit`].map(async (path) =>
+          (await people.manager.b(path)).text(),
+        ),
+      );
+      for (const text of [said, ...all]) expect(text).not.toContain(secret);
+      expect(await t.db.$count(schema.auditLog, like(schema.auditLog.action, "workspace_app.account_%"))).toBe(2);
+      const gone = await people.manager.b(`${at}/accounts/shop`, { method: "DELETE" });
+      expect(await gone.json()).toMatchObject({ accounts: [{ state: "not_connected" }] });
+      expect(await t.db.$count(schema.workspaceAppAccountFields)).toBe(0);
       await close();
     });
 

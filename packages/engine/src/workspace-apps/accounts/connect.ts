@@ -1,0 +1,606 @@
+/**
+ * A person connects an App account (ADR 0408 §7): who may, what each field holds, and the app's own check of it before
+ * anything is kept. What they type is opened again only by the server, for the one request that needs it: nothing here
+ * answers a value.
+ */
+import {
+  APP_ACCOUNT_FIELD_BYTES,
+  APP_ACCOUNT_SAID_CHARS,
+  type AppAnswer,
+  type KeyWrapper,
+} from "@agenteschat/adapters";
+import {
+  and,
+  asc,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  or,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
+import { recordAudit } from "../../audit";
+import { UUID } from "../../authority";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors";
+import { can, type Membership, requireActiveMembership } from "../../organizations";
+import { assertCanWork } from "../../standing";
+import { redactCredentials } from "../../tool-detail";
+import { areAppsOn } from "../../tools/scopes";
+import { type ItemRow, inAudience } from "../../vault/access";
+import { type AppCallDeps, checkAppAccount } from "../call";
+import { enqueueAppChanged } from "../database/changes";
+import type { AppRef } from "../database/records";
+import { appArchived, type ReachDeps, reachChanged, versionToAsk } from "../requests";
+import { type AppLevel, appLevelSql, appNamed, managesApp } from "../seen";
+import { type AppState, stateColumns, stateOf } from "../standing";
+import type { AppVersion } from "../versions";
+import {
+  accountsToApprove,
+  approvedAccounts,
+  type DeclaredAccount,
+  declaredAccounts,
+  fieldsOf,
+  heldAs,
+  isServed,
+  readsField,
+} from "./approved";
+import { itemsValue, partFor, readValue, sealField } from "./service";
+import { type HeldValue, makeStandIn, maskedOf, maskText } from "./stand-ins";
+import { type AccountBreak, breakAccount, mendAccount, pointerBreakSql, type VaultPart } from "./state";
+
+const { users, vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts, workspaceApps } = schema;
+type AccountRow = typeof accounts.$inferSelect;
+type FieldRow = typeof fields.$inferSelect;
+
+export interface AppAccountDeps extends Omit<AppCallDeps, "db">, ReachDeps {
+  db: Database;
+  keyWrapper: KeyWrapper;
+  keyWrappers: KeyWrapper[];
+}
+interface Asking {
+  orgId: string;
+  userId: string;
+  /** Its handle or its id. */
+  app: string;
+}
+
+/** What a field is to hold: something typed, what of a Vault item it takes, or what it holds already. */
+export type AccountFieldGiven = { value: string } | { item: string } | { keep: true };
+
+export interface AppAccountField {
+  name: string;
+  label: string | null;
+  kind: "secret" | "plain";
+  /** The app's code reads the value itself. */
+  readable: boolean;
+  /** What of a Vault item it may be: null where it can only be typed. */
+  takes: VaultPart | null;
+  /** What it holds already, never the value. `item`: the Vault item it points at, where the reader may know of it. */
+  kept: { item: { title: string } | null; vault: boolean; by: { id: string; name: string } | null } | null;
+}
+
+/** One account of an app, as whoever looks at the app reads it. */
+export interface AppAccountView {
+  account: string;
+  state: "connected" | "not_connected" | "needs_reconnect";
+  /** Whether a person approved the app's use of it as its live Version declares it. Until then nobody connects it. */
+  approved: boolean;
+  /** Whether the live Version still declares it. */
+  used: boolean;
+  /** The addresses its credential goes to, and no other. */
+  hosts: string[];
+  connectedAs: string | null;
+  connectedBy: { id: string; name: string } | null;
+  connectedAt: Date | null;
+  why: AccountBreak | null;
+  /** With `why` the app's own word: what its code said. */
+  said: string | null;
+  /** What the reader may do: connect it, or fill it in anew where it is connected. */
+  mayConnect: boolean;
+  mayDisconnect: boolean;
+  /** Whom to ask, for a reader who may not connect it. */
+  ask: { id: string; name: string } | null;
+  /** For whoever may connect it: what they fill in, and over which connection. */
+  form: { over: string | null; fields: AppAccountField[] } | null;
+}
+
+const noApp = () => new NotFoundError("This workspace has no such app", "workspace_app.not_found");
+const noAccount = () => new NotFoundError("The app has no such account", "workspace_app.no_account");
+
+interface Reader {
+  app: typeof workspaceApps.$inferSelect;
+  level: AppLevel | null;
+  membership: Membership;
+  owner: { id: string; name: string } | null;
+  standing: AppState;
+}
+/** The app, for whoever it is open to and whoever looks after it. To anyone else it isn't there. */
+async function reading(db: Executor, { orgId, userId, app }: Asking): Promise<Reader> {
+  const membership = await requireActiveMembership(db, userId, orgId);
+  const [found] = areAppsOn()
+    ? await db
+        .select({
+          app: workspaceApps,
+          level: appLevelSql(userId),
+          ownerId: users.id,
+          ownerName: users.name,
+          ...stateColumns(),
+        })
+        .from(workspaceApps)
+        .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
+        .where(appNamed(orgId, app))
+    : [];
+  if (!found || !(found.level || managesApp(membership, userId, found.app.ownerUserId))) throw noApp();
+  const owner = found.ownerId === null ? null : { id: found.ownerId, name: found.ownerName ?? "" };
+  return { app: found.app, level: found.level, membership, owner, standing: stateOf(found) };
+}
+
+/**
+ * Who may do what (ADR 0408 §7): the app's owner and whoever manages the workspace's apps connect one, and one that is
+ * connected is replaced or disconnected by whoever connected it and by the latter. One that stopped working is the
+ * owner's to mend as well.
+ */
+function rights({ app, membership }: Pick<Reader, "app" | "membership">, userId: string, row: AccountRow | undefined) {
+  const manages = can(membership, "manage_apps");
+  const isIts = row?.connectedByUserId === userId;
+  const looksAfter = manages || app.ownerUserId === userId;
+  return {
+    connect: row && !row.broken ? manages || isIts : looksAfter || isIts,
+    disconnect: row !== undefined && (manages || isIts),
+  };
+}
+
+/** Every account the app declares and every one that is still connected, by name. */
+export async function listAppAccounts(db: Database, asking: Asking): Promise<AppAccountView[]> {
+  const reader = await reading(db, asking);
+  const { app, membership } = reader;
+  const [version, approved, rows, held] = await Promise.all([
+    versionToAsk(db, app),
+    approvedAccounts(db, app.id),
+    db
+      .select({ row: accounts, by: { id: users.id, name: users.name } })
+      .from(accounts)
+      .leftJoin(users, eq(users.id, accounts.connectedByUserId))
+      .where(eq(accounts.appId, app.id)),
+    db
+      .select({ field: fields, item: vaultItems, lost: pointerBreakSql(), by: { id: users.id, name: users.name } })
+      .from(fields)
+      .innerJoin(accounts, eq(accounts.id, fields.accountId))
+      .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
+      .leftJoin(users, eq(users.id, fields.pointedByUserId))
+      .where(eq(accounts.appId, app.id)),
+  ]);
+  const declared = version?.declaration.accounts ?? {};
+  const names = [...new Set([...Object.keys(declared), ...rows.map(({ row }) => row.account)])];
+  const viewer = {
+    userId: asking.userId,
+    roleIds: membership.roleIds,
+    manages: can(membership, "manage_credentials"),
+  };
+  return names.map((name): AppAccountView => {
+    const one = declared[name];
+    const found = rows.find(({ row }) => row.account === name);
+    const row = found?.row;
+    const its = held.filter(({ field }) => field.accountId === row?.id);
+    const may = rights(reader, asking.userId, row);
+    const isApproved = one !== undefined && isApprovedNow(name, one, approved);
+    const mayConnect = may.connect && isApproved && !app.archivedAt && isServed(one as DeclaredAccount);
+    return {
+      account: name,
+      state: !row ? "not_connected" : row.broken ? "needs_reconnect" : "connected",
+      approved: isApproved,
+      used: one !== undefined,
+      hosts: one?.hosts ?? approved.find(({ account }) => account === name)?.hosts ?? [],
+      connectedAs: row?.connectedAs ?? null,
+      connectedBy: found?.by ?? null,
+      connectedAt: row?.connectedAt ?? null,
+      why: (row?.broken as AccountBreak | null | undefined) ?? null,
+      said: row?.brokenSaid ?? null,
+      mayConnect,
+      mayDisconnect: may.disconnect,
+      // One that works is another person's to replace, though the reader owns the app.
+      ask: may.connect ? null : reader.owner?.id === asking.userId ? (found?.by ?? null) : reader.owner,
+      form:
+        mayConnect && one
+          ? {
+              over: row?.revision ?? null,
+              fields: fieldsOf(one).map(([name, field]) => {
+                const kept = its.find((one) => one.field.field === name);
+                return {
+                  name,
+                  label: field.label ?? null,
+                  kind: field.field === "plain" ? "plain" : "secret",
+                  readable: readsField(field),
+                  takes: partFor(field),
+                  kept: kept && !kept.lost && isStillFit(kept.field, kept.item, field) ? keptOf(kept, viewer) : null,
+                };
+              }),
+            }
+          : null,
+    };
+  });
+}
+
+const isApprovedNow = (name: string, one: DeclaredAccount, approved: Awaited<ReturnType<typeof approvedAccounts>>) =>
+  accountsToApprove(declaredAccounts({ accounts: { [name]: one } }), approved).length === 0;
+
+const isStillFit = (row: FieldRow, item: ItemRow | null, field: DeclaredAccount["fields"][string]) =>
+  row.vaultPart ? item !== null && row.vaultPart === partFor(field) : row.secretCiphertext !== null;
+
+function keptOf(
+  { field, item, by }: { field: FieldRow; item: ItemRow | null; by: { id: string; name: string } | null },
+  viewer: { userId: string; roleIds: readonly string[]; manages: boolean },
+): AppAccountField["kept"] {
+  if (!field.vaultPart || !item) return { item: null, vault: false, by: null };
+  const sees = item.ownerUserId ? item.ownerUserId === viewer.userId : viewer.manages || inAudience(item, viewer);
+  return { item: sees ? { title: item.title } : null, vault: true, by };
+}
+
+/* The Vault's items a field may point at. */
+
+/** An item a person may point a field at: theirs, or the team's that is shared with them (ADR 0144). */
+export interface AccountItem {
+  id: string;
+  title: string;
+  kind: "login" | "key";
+  personal: boolean;
+  /** What of it there is to point at. The name in the clear is shown where the Vault shows it. */
+  username: string | null;
+  hasSecret: boolean;
+}
+const usableItems = (db: Executor, orgId: string, userId: string, membership: Membership) =>
+  db
+    .select()
+    .from(vaultItems)
+    .where(
+      and(
+        eq(vaultItems.orgId, orgId),
+        // One in a connected password manager is read from there at each use, which its service limits (ADR 0408 §2).
+        isNull(vaultItems.connectionId),
+        inArray(vaultItems.kind, ["login", "key"]),
+        or(
+          eq(vaultItems.ownerUserId, userId),
+          and(
+            isNull(vaultItems.ownerUserId),
+            or(
+              eq(vaultItems.audienceEveryone, true),
+              sql`${userId} = any(${vaultItems.audienceUserIds})`,
+              membership.roleIds.length > 0
+                ? sql`${vaultItems.audienceRoleIds} && ${sql.param(`{${membership.roleIds.join(",")}}`)}::uuid[]`
+                : undefined,
+            ),
+          ),
+        ),
+        or(isNotNull(vaultItems.secretCiphertext), isNotNull(vaultItems.username)),
+      ),
+    )
+    .orderBy(asc(vaultItems.title), asc(vaultItems.id));
+
+export async function listAccountItems(db: Database, orgId: string, userId: string): Promise<AccountItem[]> {
+  const membership = await requireActiveMembership(db, userId, orgId);
+  const items = await usableItems(db, orgId, userId, membership);
+  return items.map((item) => ({
+    id: item.id,
+    title: item.title,
+    kind: item.kind as AccountItem["kind"],
+    personal: item.ownerUserId !== null,
+    username: item.username,
+    hasSecret: item.secretCiphertext !== null,
+  }));
+}
+
+/* Connecting. */
+
+/** Why the app's own check didn't pass. Nothing was kept. */
+export interface AccountCheckFailed {
+  /** What the app or its service said, without a value of the account's. Null: nothing that can be shown. */
+  said: string | null;
+  why: "failed" | "timed_out" | "unavailable";
+}
+
+export interface AccountGiven {
+  /** The connection the person saw as they filled it in: null where there was none. Another one since is refused. */
+  over: string | null;
+  fields: Record<string, AccountFieldGiven>;
+  /** Kept without the app's own check of it. */
+  unchecked?: boolean;
+}
+
+/** What a field is to hold, ready to be tried and kept. */
+interface Filled {
+  field: string;
+  standIn: string;
+  value: string;
+  kind: HeldValue["kind"];
+  /** `kept`: it pointed there before, and stays as it was. */
+  item: { id: string; part: VaultPart; pointedBy: string | null; kept: boolean } | null;
+}
+
+/**
+ * Connects an account, or fills one in anew. Null: it is connected. What the app's own check says against it is given back,
+ * and then nothing changed: the connection before, if there was one, stays as it was.
+ */
+export async function connectAppAccount(
+  deps: AppAccountDeps,
+  asking: Asking,
+  account: string,
+  given: AccountGiven,
+  { signal }: { signal?: AbortSignal } = {},
+): Promise<AccountCheckFailed | null> {
+  const { db } = deps;
+  const { orgId, userId } = asking;
+  const { reader, version, declared, row } = await toConnect(db, asking, account, given.over);
+  const app = { id: reader.app.id, orgId };
+  const filled = await fillIn(deps, asking, reader, { app, account, declared, row, given });
+  const values = filled.map(
+    ({ field, standIn, value, kind, item }): HeldValue => ({ field, standIn, value, kind, itemId: item?.id }),
+  );
+  let connectedAs: string | null = null;
+  // A Paused app does nothing, its check too, and one with nothing live has no code to ask.
+  const canCheck = reader.standing.state === "live" && reader.app.liveVersionId === version.id;
+  if (declared.check && !given.unchecked && canCheck) {
+    const [viewer] = await db.select({ name: users.name }).from(users).where(eq(users.id, userId));
+    const person = { id: userId, name: viewer?.name ?? "", ...(reader.level ? { level: reader.level } : {}) };
+    const answer = await checkAppAccount(
+      deps,
+      version,
+      reader.standing,
+      { account, values },
+      { caller: { via: "page", person }, signal },
+    );
+    const checked = readCheck(answer, values);
+    if ("why" in checked) return checked;
+    connectedAs = checked.as;
+  }
+  await db.transaction(async (tx) => {
+    await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
+    // The check took its time: whoever connected it meanwhile, or took it back, was first.
+    const now = await toConnect(tx, asking, account, given.over);
+    const id = now.row?.id ?? Bun.randomUUIDv7();
+    const pointers = filled.flatMap(({ field, item }) => (item ? [{ field, ...item }] : []));
+    if (pointers.length > 0) {
+      const ids = pointers.map(({ id }) => id);
+      // Locked, so that none is taken away between this look and what is kept of it.
+      await tx.select({ id: vaultItems.id }).from(vaultItems).where(inArray(vaultItems.id, ids)).for("share");
+      await tx.select({ field: fields.field }).from(fields).where(eq(fields.accountId, id)).for("update");
+      const usable = await usableItems(tx, orgId, userId, now.reader.membership);
+      if (pointers.some((one) => !one.kept && !usable.some(({ id }) => id === one.id))) throw noItem();
+      const still = await heldBy(tx, id);
+      const isKept = (one: (typeof pointers)[number]) =>
+        still.some(({ field, lost }) => field.field === one.field && field.vaultItemId === one.id && !lost);
+      if (pointers.some((one) => one.kept && !isKept(one))) throw changedMeanwhile();
+    }
+    const set = {
+      revision: crypto.randomUUID(),
+      connectedAs,
+      connectedByUserId: userId,
+      connectedAt: new Date(),
+      broken: null,
+      brokenAt: null,
+      brokenSaid: null,
+    };
+    await tx
+      .insert(accounts)
+      .values({ id, orgId, appId: app.id, account, ...set })
+      .onConflictDoUpdate({ target: accounts.id, set });
+    await tx.delete(fields).where(eq(fields.accountId, id));
+    for (const { field, standIn, value, item } of filled) {
+      const holds = item
+        ? { vaultItemId: item.id, vaultPart: item.part, pointedByUserId: item.pointedBy }
+        : await sealField(deps.keyWrapper, orgId, id, field, value);
+      await tx.insert(fields).values({ orgId, accountId: id, field, standIn, ...holds });
+    }
+    await auditAccount(tx, reader.app, userId, now.row ? "replaced" : "connected", account, {
+      fields: filled.length,
+      ...(filled.some(({ item }) => item) ? { vault: filled.filter(({ item }) => item).length } : {}),
+      ...(declared.check && !connectedAs ? { unchecked: true } : {}),
+    });
+    await enqueueAppChanged(tx, app, { state: true });
+  });
+  await reachChanged(deps, orgId, app.id);
+  return null;
+}
+
+/** All that has to hold for this person to connect this account now. */
+async function toConnect(db: Executor, asking: Asking, account: string, over: string | null) {
+  const reader = await reading(db, asking);
+  const { app } = reader;
+  const version = await versionToAsk(db, app);
+  const declared =
+    version && Object.hasOwn(version.declaration.accounts, account) ? version.declaration.accounts[account] : undefined;
+  if (!version || !declared) throw noAccount();
+  const [row] = await db
+    .select()
+    .from(accounts)
+    .where(and(eq(accounts.appId, app.id), eq(accounts.account, account)));
+  if (!rights(reader, asking.userId, row).connect)
+    throw new ForbiddenError("This account isn't yours to connect", "workspace_app.account_not_yours", {
+      owner: reader.owner?.name ?? null,
+    });
+  if (app.archivedAt) throw appArchived();
+  // Under a hold people take away and do not add (ADR 0414 §2).
+  await assertCanWork(db, asking.orgId);
+  if (!isServed(declared))
+    throw new ConflictError("This server can't connect such an account yet", "workspace_app.account_not_served");
+  if (!isApprovedNow(account, declared, await approvedAccounts(db, app.id)))
+    throw new ConflictError(
+      "The app's use of this account waits for whoever manages the workspace's apps",
+      "workspace_app.account_not_approved",
+    );
+  if ((row?.revision ?? null) !== over) throw changedMeanwhile();
+  return { reader, version, declared, row };
+}
+
+const changedMeanwhile = () =>
+  new ConflictError(
+    "Someone else connected or disconnected this account, or a Vault item it uses, meanwhile. Nothing was changed.",
+    "workspace_app.account_changed",
+  );
+const noItem = () =>
+  new ValidationError("This Vault item isn't one you may use here", "workspace_app.account_item_unusable");
+
+/** What an account holds, and why a field's item is no value of its any more. */
+const heldBy = (db: Executor, accountId: string) =>
+  db
+    .select({ field: fields, item: vaultItems, lost: pointerBreakSql() })
+    .from(fields)
+    .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
+    .where(eq(fields.accountId, accountId));
+
+/** Each field with its value: what was typed, what an item holds, or what the account held already. */
+async function fillIn(
+  deps: Pick<AppAccountDeps, "db" | "keyWrappers">,
+  { orgId, userId }: Asking,
+  { membership }: Reader,
+  {
+    app,
+    account,
+    declared,
+    row,
+    given,
+  }: { app: AppRef; account: string; declared: DeclaredAccount; row?: AccountRow; given: AccountGiven },
+): Promise<Filled[]> {
+  const { db, keyWrappers } = deps;
+  const approved = (await approvedAccounts(db, app.id)).find((one) => one.account === account);
+  const before = row ? await heldBy(db, row.id) : [];
+  const usable = await usableItems(db, orgId, userId, membership);
+  const missing = (field: string) =>
+    new ValidationError("Every field needs a value", "workspace_app.account_field_missing", { field });
+
+  return Promise.all(
+    fieldsOf(declared).map(async ([field, one]): Promise<Filled> => {
+      const what = Object.hasOwn(given.fields, field) ? given.fields[field] : undefined;
+      const had = before.find((row) => row.field.field === field);
+      const kind: HeldValue["kind"] = heldAs(one, field, approved);
+      const base = { field, standIn: had?.field.standIn ?? makeStandIn(), kind };
+      if (what && "value" in what) {
+        // As it was typed, spaces too, but for the line breaks a paste brings along at its ends.
+        const value = what.value.replace(/^[\r\n]+|[\r\n]+$/g, "");
+        if (!value.trim()) throw missing(field);
+        if (Buffer.byteLength(value) > APP_ACCOUNT_FIELD_BYTES)
+          throw new ValidationError("The value is too large", "workspace_app.account_field_too_large", {
+            field,
+            max: APP_ACCOUNT_FIELD_BYTES,
+          });
+        return { ...base, value, item: null };
+      }
+      const part = partFor(one);
+      if (what && "item" in what) {
+        const item = UUID.test(what.item) ? usable.find(({ id }) => id === what.item) : undefined;
+        const value = item && part ? await itemsValue(keyWrappers, item, part) : null;
+        if (!item || !part || value === null) throw noItem();
+        return { ...base, value, item: { id: item.id, part, pointedBy: userId, kept: false } };
+      }
+      if (!what || !had) throw missing(field);
+      // Whoever pointed it there may not use the item by now, or the app was taken off it: nobody else brings it back.
+      if (had.lost) throw changedMeanwhile();
+      const value = isStillFit(had.field, had.item, one) ? await readValue(keyWrappers, had.field, had.item) : null;
+      if (value === null) throw missing(field);
+      if (!had.item || !part) return { ...base, value, item: null };
+      return { ...base, value, item: { id: had.item.id, part, pointedBy: had.field.pointedByUserId, kept: true } };
+    }),
+  );
+}
+
+/** What the app's check answered, with no value of the account's in it, whichever of its fields it is. */
+function readCheck(answer: AppAnswer, values: readonly HeldValue[]): { as: string | null } | AccountCheckFailed {
+  // The name of an account may well be a plain field's own value: only what is secret is masked.
+  const secrets = values.filter(({ kind }) => kind !== "plain");
+  const masked = maskedOf([...secrets, ...secrets.map((one) => ({ ...one, value: one.standIn }))], "•••");
+  const shown = (text: string) => {
+    const clean = redactCredentials(maskText(text, masked)).replace(/\s+/g, " ").trim();
+    return clean.length > APP_ACCOUNT_SAID_CHARS ? `${clean.slice(0, APP_ACCOUNT_SAID_CHARS - 1)}…` : clean;
+  };
+  if (answer.ok) {
+    const { as } = (answer.value ?? {}) as { as?: unknown };
+    return typeof as === "string" && as.trim() ? { as: shown(as) } : { as: null };
+  }
+  const { code, message, what } = answer.error;
+  if (code === "timed_out") return { said: null, why: "timed_out" };
+  if (["unreachable", "limit_reached", "rate_limited", "stopping", "paused"].includes(code))
+    return { said: null, why: "unavailable" };
+  const thrown = answer.logs
+    .filter(({ level }) => level === "error")
+    .at(-1)
+    ?.text.split("\n", 1)[0];
+  const said =
+    message ??
+    thrown?.replace(/^(?:Uncaught )?\w*Error: /, "") ??
+    (code === "failed" ? "" : [code, what].filter(Boolean).join(": "));
+  return { said: shown(said) || null, why: "failed" };
+}
+
+/** Disconnects an account: what it held is gone. */
+export async function disconnectAppAccount(deps: ReachDeps, asking: Asking, account: string): Promise<void> {
+  const { orgId, userId } = asking;
+  const appId = await deps.db.transaction(async (tx) => {
+    const reader = await reading(tx, asking);
+    await tx
+      .select({ id: workspaceApps.id })
+      .from(workspaceApps)
+      .where(eq(workspaceApps.id, reader.app.id))
+      .for("update");
+    const [row] = await tx
+      .select()
+      .from(accounts)
+      .where(and(eq(accounts.appId, reader.app.id), eq(accounts.account, account)));
+    if (!row) throw noAccount();
+    if (!rights(reader, userId, row).disconnect)
+      throw new ForbiddenError("This account isn't yours to disconnect", "workspace_app.account_not_yours", {
+        owner: reader.owner?.name ?? null,
+      });
+    await dropAccount(tx, reader.app, row, userId);
+    await enqueueAppChanged(tx, { id: reader.app.id, orgId }, { state: true });
+    return reader.app.id;
+  });
+  await reachChanged(deps, orgId, appId);
+}
+
+type NamedApp = Pick<typeof workspaceApps.$inferSelect, "id" | "orgId" | "name" | "handle">;
+
+/** With what it held, and its entry in the audit log. */
+export async function dropAccount(tx: Transaction, app: NamedApp, row: AccountRow, userId: string | null) {
+  await tx.delete(accounts).where(eq(accounts.id, row.id));
+  await auditAccount(tx, app, userId, "disconnected", row.account);
+}
+
+/** Never a value, nor the name of a Vault item: not everyone who reads the log may know of it. */
+const auditAccount = (
+  tx: Executor,
+  app: NamedApp,
+  userId: string | null,
+  what: "connected" | "replaced" | "disconnected",
+  account: string,
+  more: Record<string, unknown> = {},
+) =>
+  recordAudit(tx, {
+    orgId: app.orgId,
+    actor: userId ? { type: "person", id: userId } : { type: "system", id: null },
+    action: `workspace_app.account_${what}`,
+    target: { type: "workspace_app", id: app.id },
+    details: { app: app.name, handle: app.handle, account, ...more },
+  });
+
+/** A Version goes live: an account connected for other fields than it asks for needs filling in again, until one that suits it does. */
+export async function settleAccountFields(tx: Executor, app: AppRef, declaration: AppVersion["declaration"]) {
+  const held = await tx
+    .select({ account: accounts, field: fields })
+    .from(accounts)
+    .leftJoin(fields, eq(fields.accountId, accounts.id))
+    .where(and(eq(accounts.appId, app.id), or(isNull(accounts.broken), eq(accounts.broken, "fields"))));
+  for (const [name, one] of Object.entries(declaration.accounts)) {
+    const its = held.filter(({ account }) => account.account === name);
+    const [first] = its;
+    if (!first) continue;
+    const isWhole = fieldsOf(one).every(([field, of]) => {
+      const row = its.find((one) => one.field?.field === field)?.field;
+      return row && (row.vaultPart === null || row.vaultPart === partFor(of));
+    });
+    if (!isWhole) await breakAccount(tx, app, first.account, "fields");
+    else if (first.account.broken) await mendAccount(tx, app, first.account);
+  }
+}

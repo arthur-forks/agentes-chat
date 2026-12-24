@@ -1,6 +1,7 @@
 import type { PushSender } from "@agenteschat/adapters";
 import type { AppSandbox } from "@agenteschat/adapters/app-sandbox";
 import type {
+  AppAccounts,
   AppDatabases,
   AppExecutions,
   AppOutbound,
@@ -63,6 +64,8 @@ export interface AppExtras {
   appExecutions?: Pick<AppExecutions, "deps"> | null;
   /** Their way out to outside services (ADR 0408 §4); null/absent: they reach none. */
   appOutbound?: Pick<AppOutbound, "answer"> | null;
+  /** The accounts they use there (ADR 0408 §1); null/absent with no App sandbox. */
+  appAccounts?: AppAccounts | null;
   /** The git proxy for agents' computers (ADR 0024); absent = off. */
   gitProxy?: GitProxyDeps;
   /** Outbound HTTP to GitHub for the desktop app's releases (ADR 0036; tests inject a fake GitHub). */

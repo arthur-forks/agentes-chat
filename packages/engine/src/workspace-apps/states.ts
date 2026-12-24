@@ -12,11 +12,8 @@ import {
   inArray,
   isNotNull,
   isNull,
-  like,
   lte,
-  notInArray,
   or,
-  type SQL,
   schema,
   sql,
   type Transaction,
@@ -27,6 +24,7 @@ import { adminsOf } from "../notification-producers";
 import { notify, resolveNotifications } from "../notifications";
 import { getMembership, requireActiveMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
 import type { AppRef } from "./database/records";
@@ -39,8 +37,9 @@ import { forgetAppGrants } from "./offers";
 import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
 import { isDraftSql } from "./seen";
 import { type AppPlatformPause, type AppState, notePauses, RESUME_ENDS, stateColumns, stateOf } from "./standing";
+import { resolveOthers, untold } from "./telling";
 
-const { notifications, organizationMembers, organizations, workspaceAppAudience, workspaceApps } = schema;
+const { organizationMembers, organizations, workspaceAppAudience, workspaceApps } = schema;
 
 export interface AppStateDeps {
   db: Database;
@@ -295,32 +294,12 @@ export async function appChanged(
   await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });
   await tellOfPauses(deps, app, passed === true);
   await tellOfHaltedNow(deps, app);
+  await tellOfAccounts(deps, app);
   // Refused by itself where it is Paused.
   await deps.appExecutions?.goOn(app);
 }
 
 const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;
-
-/**
- * Those of `userIds` this notice is for now: not whoever has it, nor whoever put it away. One that was taken from them
- * as the app was archived, or as they stopped looking after it, is told again.
- */
-async function untold(db: Executor, orgId: string, groupKey: string, userIds: readonly string[]): Promise<string[]> {
-  if (userIds.length === 0) return [];
-  const its = and(eq(notifications.orgId, orgId), eq(notifications.groupKey, groupKey));
-  await db
-    .delete(notifications)
-    .where(
-      and(
-        its,
-        inArray(notifications.userId, [...userIds]),
-        isNotNull(notifications.doneAt),
-        eq(notifications.doneByUser, false),
-      ),
-    );
-  const told = await db.select({ userId: notifications.userId }).from(notifications).where(its);
-  return userIds.filter((id) => !told.some(({ userId }) => userId === id));
-}
 
 /**
  * Makes the inbox of whoever looks after an app say what the platform paused it for, once each time, and nothing that is
@@ -342,15 +321,9 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
   const noted = app && !app.archivedAt ? (app.notedPauses as AppPlatformPause[]) : [];
   const now = noted.flatMap((reason) => {
     const one = since[reason];
-    return one ? [{ reason, waiting: one.waiting, groupKey: pauseGroup(id, `${reason}:${one.since}`) }] : [];
+    return one ? [{ reason, waiting: one.waiting, groupKey: pauseGroup(id, `${reason}:${one.since}`), people }] : [];
   });
-  await resolveOthers(
-    deps,
-    orgId,
-    id,
-    now.map(({ groupKey }) => groupKey),
-    people,
-  );
+  await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), now);
   if (!app) return;
   const source = { workspaceAppId: id, label: app.name };
   for (const { reason, waiting, groupKey } of now)
@@ -372,26 +345,6 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
       source,
       latest: { title: app.name },
     });
-}
-
-/** Takes from the inboxes what is over, and from whoever looks after the app no longer all of it. */
-async function resolveOthers(deps: AppStateDeps, orgId: string, appId: string, groups: string[], people: string[]) {
-  const stays: SQL | undefined =
-    groups.length > 0 && people.length > 0
-      ? or(notInArray(notifications.groupKey, groups), notInArray(notifications.userId, people))
-      : undefined;
-  const over = await deps.db
-    .select({ id: notifications.id })
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.orgId, orgId),
-        like(notifications.groupKey, `${pauseGroup(appId)}%`),
-        isNull(notifications.doneAt),
-        stays,
-      ),
-    );
-  await resolveNotifications(deps, orgId, { ids: over.map(({ id }) => id) });
 }
 
 async function brokenSince(db: Executor, appId: string): Promise<number | undefined> {

@@ -46,6 +46,10 @@ const LODI_APP_ONLY: Record<string, string> = {
     "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
   "POST /workspace-apps/:app/access":
     "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
+  "PUT /workspace-apps/:app/accounts/:account":
+    "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
+  "DELETE /workspace-apps/:app/accounts/:account":
+    "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
   "POST /workspace-app-requests/:request/send":
     "the owner's own press on the card that share_app prepared (ADR 0401 §4)",
   "POST /workspace-app-requests/:request/withdraw":
@@ -519,6 +523,7 @@ const LODI_GAPS: Record<string, string> = {
   "POST /live-files": DRIVE,
   "POST /vault/items/:itemId/move": VAULT,
   "PUT /vault/items/bulk/access": VAULT,
+  "DELETE /vault/items/:itemId/apps/:appId": VAULT,
   "POST /vault/items/bulk/delete": VAULT,
   "PATCH /vault/items/:itemId": VAULT,
   "DELETE /vault/connections/:connectionId": VAULT,
@@ -597,6 +602,7 @@ const LODI_GAPS: Record<string, string> = {
 const LODI: Record<string, string> = {
   "PATCH /": `${ACTION}update_workspace`,
   "PATCH /settings": `${ACTION}update_workspace`,
+  "PATCH /email": `${ACTION}set_workspace_email`,
   "PUT /accent": `${ACTION}workspace_accent`,
   "PUT /approvals-level": `${ACTION}set_approvals_level`,
   "PUT /sandbox-settings": `${ACTION}sandbox_settings`,
@@ -636,6 +642,7 @@ const LODI: Record<string, string> = {
   "PUT /agents/:agentId/access": "propose_instruction_change",
   "PUT /agents/:agentId/scopes": "propose_instruction_change",
   "DELETE /connectors/:connectionId/agents/:agentId": "propose_instruction_change",
+  "PATCH /agents/:agentId/email/settings": `${ACTION}set_agent_email`,
   "PUT /agents/:agentId/channels": "propose_settings_change",
   "PUT /agents/:agentId/group": "propose_settings_change",
   "PUT /agent-lines": "propose_settings_change",

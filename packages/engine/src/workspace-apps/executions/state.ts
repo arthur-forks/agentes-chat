@@ -17,6 +17,7 @@ import {
   sql,
   type Transaction,
 } from "@agenteschat/db";
+import type { AppAccounts } from "../accounts/service";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
 import type { AppOutbound } from "../outbound";
@@ -41,6 +42,8 @@ export interface AppExecutionDeps {
   appDatabases?: Pick<AppDatabases, "run" | "changed" | "status"> | null;
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
+  /** Null, or left out: this server keeps no App accounts. */
+  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean"> | null;
   /** Tells the workers that something new is in the outbox. */
   wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };

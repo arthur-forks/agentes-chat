@@ -5183,8 +5183,19 @@
       "read": "{{who}} 读取了它",
       "create": "{{who}} 保存了它",
       "edit": "{{who}} 修改了它",
+      "app": "{{app}}，在 {{host}}",
+      "appSomewhere": "{{app}} 使用了它",
       "for": "为 {{name}}",
       "routine": "例行工作 {{name}}"
+    },
+    "apps": {
+      "title": "工作区应用",
+      "field": "{{account}} 的 {{field}}",
+      "fieldBy": "{{account}} 的 {{field}}，由 {{name}} 选择",
+      "remove": "移除",
+      "removeName": "移除 {{app}}",
+      "removing": "不再让 {{app}} 使用此项目？",
+      "removingLine": "它的账号会立即停止工作，直到有人重新连接。"
     },
     "access": {
       "title": "谁有权限",
@@ -6381,6 +6392,12 @@
         "calm": "沉稳",
         "natural": "自然",
         "expressive": "生动"
+      },
+      "pace": "语速",
+      "paces": {
+        "slower": "慢一些",
+        "normal": "正常",
+        "faster": "快一些"
       }
     },
     "camera": {
@@ -9343,8 +9360,6 @@
     }
   },
   "routines": {
-    "filters": "筛选例行工作",
-    "agentFilter": "智能体",
     "resume": "恢复",
     "pause": "暂停",
     "edit": "编辑",
@@ -9509,15 +9524,12 @@
       "skipped": "未运行"
     },
     "search": "搜索例行工作",
-    "statusLabel": "显示",
     "status": {
       "all": "全部",
       "active": "运行中",
       "paused": "已暂停",
       "event": "事件触发"
     },
-    "groupLive": "运行中",
-    "groupPaused": "已暂停",
     "noResults": "没有符合筛选条件的例行工作。",
     "emptyTitle": "把重复的工作交给智能体",
     "empty": "例行工作会在设定时间自动运行，并把结果送到你指定的地方。",
@@ -9544,7 +9556,6 @@
     "pausedToast": "例行工作已暂停。在你重新开启之前它不会运行。",
     "resumedToast": "例行工作已恢复。",
     "horizon": {
-      "label": "接下来几小时",
       "title": "接下来 {{count}} 小时",
       "lanes_other": "{{count}} 个定时例行工作",
       "later_other": "之后 {{count}} 个",
@@ -9553,16 +9564,9 @@
       "laneNone": "{{name}}：接下来几小时没有安排",
       "agentRoutines_other": "{{count}} 个例行工作",
       "andMore": "{{name}} 等另外 {{count}} 个",
-      "pick": "查看 {{name}} 的例行工作",
       "restLater_other": "另有 {{count}} 个智能体稍后运行",
       "restIdle_other": "{{count}} 个在接下来 {{hours}} 小时内没有安排",
-      "showAll": "全部显示",
-      "legend": {
-        "ok": "已回答",
-        "silent": "没有新内容",
-        "failed": "失败",
-        "next": "将运行"
-      }
+      "showAll": "全部显示"
     },
     "panel": {
       "label": "详情：{{name}}",
@@ -10032,7 +10036,6 @@
     },
     "openInChat": "在对话中打开",
     "stop": "停止",
-    "stopName": "停止 {{name}}",
     "stoppedToast": "运行已停止。",
     "usagePause": {
       "line": "限额重置后会自动继续。不会在对话中发布任何内容。",
@@ -10505,7 +10508,6 @@
       }
     },
     "list": {
-      "noItems": "还没有任何项目",
       "waitingYouCount_other": "{{count}} 项等你处理",
       "active": "进行中",
       "ended": "已结束",
@@ -10516,7 +10518,8 @@
       "waiting": "等你处理：{{what}}",
       "running_other": "{{count}} 个任务正在运行",
       "pausedSince": "{{when}}暂停",
-      "openThread": "打开话题"
+      "openThread": "打开话题",
+      "noItems": "还没有任何项目"
     },
     "empty": {
       "title": "设定目标，跟进智能体的工作",
@@ -11079,54 +11082,47 @@
   },
   "calendar": {
     "title": "日历",
+    "timeRange": "{{from}} 至 {{to}}",
+    "callIn": "在 #{{channel}} 通话",
+    "mark": {
+      "call": "通话",
+      "event": "日程",
+      "reminder": "提醒",
+      "task": "任务到期"
+    },
+    "inCall_other": "{{count}} 人在通话中",
+    "whoIsIn_other": "{{names}} 在通话中",
+    "nothing": "暂无安排。",
+    "half": "日历或例行工作",
+    "people": "成员",
+    "agents": "智能体",
+    "joins": "{{name}} 加入",
+    "proposedBy": "{{name}} 的提议",
     "create": "创建",
-    "dayRoutines": "当天的例行工作",
-    "todayRoutines": "今天的例行工作",
     "allRoutines": "查看所有例行工作",
     "seeDayRoutines": "查看当天全部 {{total}} 项例行工作",
-    "next30": "未来 30 天",
-    "emptyDay": "当天没有安排。",
     "prev": {
-      "day": "前一天",
       "week": "上一周",
-      "month": "上个月",
-      "agenda": "上一时段"
+      "month": "上个月"
     },
     "next": {
-      "day": "后一天",
       "week": "下一周",
-      "month": "下个月",
-      "agenda": "下一时段"
+      "month": "下个月"
     },
     "today": "今天",
     "nav": "浏览日历",
     "view": "视图",
     "views": {
-      "day": "日",
       "week": "周",
       "month": "月",
       "agenda": "日程"
     },
-    "businessDays": "工作日",
-    "showPanel": "显示面板",
-    "hidePanel": "隐藏面板",
-    "panel": "日历面板",
-    "filters": "筛选",
     "filter": {
       "person": "成员",
-      "agent": "智能体",
-      "reminder": "提醒",
-      "deadline": "任务截止日期"
+      "agent": "智能体"
     },
-    "upcoming": "即将到来",
-    "upcomingEmpty": "近期没有安排。",
-    "owners": "智能体和成员",
-    "showOwner": "显示 {{name}}",
-    "viewZone": "日历时区",
     "miniMonth": "选择日期",
     "new": "新建日程",
-    "eventAria": "{{title}}，{{time}}",
-    "allDayAria": "{{title}}，全天",
     "deadline": "#{{number}} {{title}}",
     "proposal": "日程提议",
     "proposes": "<0>{{name}}</0> 建议了一个时间",
@@ -11145,25 +11141,14 @@
       "accept": "参加",
       "decline": "不参加",
       "accepted": "参加",
-      "declined": "不参加",
-      "mine": {
-        "needs_action": "你在此日程的受邀者之中。",
-        "accepted": "你会参加。",
-        "declined": "你不参加。"
-      }
+      "declined": "不参加"
     },
-    "deadlineDetail": "任务到期了。",
     "reminderBy": "由 {{name}} 设置",
-    "reminderPosted": "提醒 · 发布在 {{target}}",
+    "reminderPosted": "发布在 {{target}}",
     "cancelReminder": "取消提醒",
     "reminderCancelled": "提醒已取消",
     "openIssue": "打开任务",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "没有安排。拖动即可创建，或按 N",
-    "agendaEmpty": "接下来 30 天的日程和提醒会显示在这里。",
-    "agendaEmptyTitle": "未来 30 天日程空闲",
-    "noResults": "此筛选下没有内容。",
     "more": "还有 {{count}} 项",
     "allDay": "全天",
     "now": "现在",
@@ -11184,7 +11169,6 @@
     },
     "form": {
       "title": "标题",
-      "titlePlaceholder": "例如：迭代规划",
       "editTitle": "编辑日程",
       "allDay": "全天",
       "startDate": "开始日期",
@@ -11202,11 +11186,11 @@
       "addDescription": "添加描述",
       "participantsSearch": "搜索成员和智能体",
       "participantsEmpty": "没有这个名字的人。",
+      "callIn": "在频道中通话",
+      "noCall": "移除通话",
       "location": "地点或链接",
       "locationPlaceholder": "会议室、地址或通话链接",
       "description": "描述",
-      "cancel": "取消",
-      "create": "创建日程",
       "created": "日程已创建。",
       "save": "保存"
     }
@@ -17381,13 +17365,16 @@
       "personNotHere": "只有这个对话里的人能加入它的通话。其他人请从你们共同所在的频道呼叫。",
       "personNotMember": "{{personName}} 不在这个频道里，只有频道创建者或管理员能添加成员。请让他们先添加 {{personName}}。",
       "personSelf": "你已经在这个通话中了。",
+      "personMayNot": "{{name}} 无法加入此工作区的通话。",
+      "guestInvite": "只有私聊中的人可以邀请他人或更改其中的智能体。",
       "notIn": "请先加入通话再录制。",
       "recording": {
         "forbidden": "你的角色不能录制通话。管理员可以在角色中允许。",
         "busy": "现在无法开始录制：正在录制的通话太多。请几分钟后再试。",
         "storageUnsupported": "录制需要支持直接上传的文件存储。管理员可以在设置的存储中更改。",
         "storageFull": "这个工作区的文件已没有空间保存录制。请在 Drive 中腾出空间。",
-        "off": "此处未开启通话录制。"
+        "off": "此处未开启通话录制。",
+        "guest": "只有私聊中的人可以录制此通话。"
       }
     },
     "meeting": {
@@ -17984,7 +17971,14 @@
       "notOwner": "只有应用的所有者或管理应用的人可以这样做。",
       "audienceFull": "一个应用最多可指定 {{max}} 个人和角色。一个角色可以包含任意多的人。",
       "off": "工作区应用已关闭",
-      "archived": "此应用已归档。请先还原它。"
+      "archived": "此应用已归档。请先还原它。",
+      "accountNotYours": "只有应用的所有者或管理应用的人才能这样做。请联系其中一位。",
+      "accountNotServed": "这种账号暂时还不能连接。",
+      "accountNotApproved": "此应用使用该账号的请求正在等待批准。",
+      "accountChanged": "在此期间，有人连接或断开了此账号。没有任何更改。",
+      "accountFieldMissing": "每个字段都需要填写。",
+      "accountFieldTooLarge": "您在 {{field}} 中填写的内容太大。一个字段最多 16 KB。",
+      "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。"
     }
   },
   "agentProxy": {
@@ -18372,6 +18366,11 @@
       "agentCount_other": "{{count}} 个智能体",
       "noAgents": "没有智能体"
     },
+    "workFailed": {
+      "title_other": "{{count}} 个智能体无法在 {{computer}} 上运行任何内容",
+      "next": "命令、任务和浏览器都无法在那里启动。请重启这台电脑，如果问题仍在，请更新电脑上的 agentes.chat。",
+      "said": "电脑的提示：{{error}}"
+    },
     "permission": {
       "title": "正在等待 {{computer}} 上的“{{permission}}”权限",
       "next": "请在那台电脑上的 agentes.chat 应用中允许。",
@@ -18607,6 +18606,7 @@
       "wifi_asleep": "iPhone 没有通过 Wi-Fi 响应",
       "tunnel_down": "与 iPhone 的 Wi-Fi 连接断了",
       "wifi_untrusted": "iPhone 不信任这台 Mac",
+      "work_failed": "智能体无法在那里运行任何内容",
       "other": "设备上需要处理一些事",
       "iosTooOld": "它运行 iOS {{version}}，智能体需要 iOS 17 或更新版本"
     },
@@ -18636,6 +18636,7 @@
       "wifi_asleep": "唤醒并解锁 iPhone",
       "tunnel_down": "放在 Mac 附近，或插上数据线",
       "wifi_untrusted": "用数据线连接一次并点按“信任”",
+      "work_failed": "重启电脑",
       "other": "查看需要什么"
     },
     "facts": {
@@ -19614,10 +19615,19 @@
         "hostApproved": "允许工作区应用 {{app}} 调用 {{host}}",
         "hostDeclined": "未允许工作区应用 {{app}} 调用 {{host}}",
         "hostTakenBack": "不再允许工作区应用 {{app}} 调用 {{host}}",
+        "accountRequested": "请求允许工作区应用 {{app}} 使用账号 {{account}}",
+        "accountApproved": "允许工作区应用 {{app}} 使用账号 {{account}}",
+        "accountDeclined": "未允许工作区应用 {{app}} 使用账号 {{account}}",
+        "accountTakenBack": "不再允许工作区应用 {{app}} 使用账号 {{account}}",
         "notifyRequested": "请求允许工作区应用 {{app}} 通知{{who}}",
         "notifyApproved": "允许工作区应用 {{app}} 通知{{who}}",
         "notifyDeclined": "未允许工作区应用 {{app}} 通知{{who}}",
         "notifyTakenBack": "不再允许工作区应用 {{app}} 通知{{who}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "连接了工作区应用 {{app}} 的账号 {{account}}",
+        "replaced": "重新连接了工作区应用 {{app}} 的账号 {{account}}",
+        "disconnected": "断开了工作区应用 {{app}} 的账号 {{account}}"
       },
       "role": {
         "permission_set": "更改了谁可以{{short}}",
@@ -19639,6 +19649,7 @@
         "items_deleted_other": "删除了 {{count}} 个 Vault 项目",
         "item_moved": "在个人和团队之间移动了一个 Vault 项目",
         "item_used": "使用了一个 Vault 项目",
+        "app_removed": "不再允许某个工作区应用使用一个 Vault 项目",
         "imported": "将密码导入了 Vault",
         "keys_imported": "向 Vault 导入了密钥",
         "connection_added": "将密码管理器连接到了 Vault",
@@ -21496,6 +21507,9 @@
         "skills": "应用技能太多",
         "skillChars": "其中一个应用技能太长",
         "hosts": "它调用的外部地址太多",
+        "accounts": "它使用的账号太多",
+        "accountFields": "它的一个账号字段太多",
+        "accountHosts": "它的一个账号地址太多",
         "other": "达到了限制"
       }
     },
@@ -21580,9 +21594,9 @@
       "provider_back": "我的 AI 已恢复。",
       "confidential_removed": "已移除：机密文本保留 {{days}} 天。",
       "brain_queued": "仍在排队。轮到我时会马上回复。",
-      "brain_interrupted": "{{brain}} 在完成前停止了。请再问一次以继续。",
-      "brain_interrupted_timeout": "{{brain}} 超出时间限制，在完成前停止了。请再问一次以继续。",
-      "brain_interrupted_computer": "电脑在 {{brain}} 完成前让它停止了。请再问一次以继续。",
+      "brain_interrupted": "{{brain}} 在完成前停止了。",
+      "brain_interrupted_timeout": "{{brain}} 超出时间限制，在完成前停止了。",
+      "brain_interrupted_computer": "电脑在 {{brain}} 完成前让它停止了。",
       "plan_limit_cut": "我在 {{plan}} 套餐的限额处停了下来。{{when}}重置后，我会从停下的地方继续。",
       "plan_limit_cut_unknown": "我在 {{plan}} 套餐的限额处停了下来。重置后我会立即从停下的地方继续。",
       "plan_limit_wait": "{{plan}} 套餐已达限额。{{when}}重置后我会回复。如果在 {{plan}} 中提前解除，我会察觉并立即回复。",
@@ -21694,7 +21708,7 @@
         "updated": "记忆已更新：{{text}}",
         "remembered": "记忆已更新：{{text}}"
       },
-      "interrupted": "因服务器重启而中断。请再问一次以继续。",
+      "interrupted": "因服务器重启而中断。",
       "step_limit": "完成前步骤已用完。",
       "stuck": "我卡住了，在完成前停了下来。"
     }
@@ -26629,6 +26643,10 @@
     "invitePeople": "成员",
     "inviteAgents": "智能体",
     "inviteJoins": "还不在这个频道",
+    "inviteGuest": "不在此对话中，仅加入通话",
+    "guestName": "私聊通话",
+    "guestMark": "不在此对话中",
+    "guestChat": "此聊天、文字记录和录制内容都保留在私聊中。",
     "inviteIn": "已在通话中",
     "ringing": "正在呼叫",
     "inProgress": "通话进行中",
@@ -26741,7 +26759,6 @@
       "fixAdmins": "只有管理员可以解决。",
       "details": "{{status}}。{{name}} 为什么没有回答"
     },
-    "joiningSoon": "{{name}} 马上加入",
     "capped": "本月的语音时长已用完。{{name}} 会继续听、做笔记，并在聊天中回复。语音将于 {{date}} 恢复。",
     "micOff": "麦克风已关闭",
     "cameraOffFor": "关闭{{name}}的摄像头",
@@ -26772,6 +26789,7 @@
     "ended": {
       "idle": "安静 5 分钟后，通话已结束。",
       "ended": "通话已结束。",
+      "noAnswer": "{{name}} 未接听",
       "left": "你已离开通话。",
       "moved": "你已在另一台设备上加入此通话。",
       "removed": "你已被移出通话。",
@@ -26809,6 +26827,8 @@
       "failed": "我没能完成这件事。请稍后再让我试一次。",
       "noAi": "我现在没有可用的 AI，所以还做不了这件事。聊天里会显示缺少什么。",
       "inTurn": "我先完成手头的另一件事，接着马上做这个。",
+      "inChat": "答案在聊天里。",
+      "askInChat": "我在聊天里留了一个问题。",
       "wait": {
         "plan": "我的套餐已达限额。重置后我会马上做。",
         "planAt": "我的套餐已达限额。{{when}}重置后我会做。",
@@ -27108,6 +27128,8 @@
       "timedOut": "耗时过长，已停止。",
       "failed": "应用的代码出错了。",
       "hostNotApproved": "此应用未获批准调用 {{host}}。",
+      "notBound": "{{what}} 尚未绑定任何内容。",
+      "needsReconnect": "账号 {{what}} 需要重新连接。",
       "needsApproval": "{{what}}尚未获得批准。",
       "stopping": "应用正在停止，不再接受新的内容。",
       "notRunning": "应接收此内容的任务没有在运行。",
@@ -27164,6 +27186,66 @@
       "takeBackName": "收回 {{host}}",
       "asking": "不再让 {{name}} 调用 {{host}}？",
       "askingLine": "它对那里的调用会立即结束。要再次调用，需要重新批准。"
+    },
+    "accounts": {
+      "hint": "此应用使用的外部服务账号。其机密只会发送到对应的服务。",
+      "connected": "已连接",
+      "as": "已连接为 {{name}}",
+      "by": "由 {{name}} 连接",
+      "not": "未连接",
+      "needs": "需要重新连接",
+      "notice": "{{name}} 的一个账号需要重新连接",
+      "goesTo": "其机密只会发送到 {{hosts}}。",
+      "waits": "等待批准",
+      "unused": "当前上线的版本没有使用它",
+      "missing": "已收回。当前上线的版本仍在使用它，但会被拒绝。",
+      "why": {
+        "app": "应用表示它已停止工作。",
+        "said": "应用表示：{{said}}",
+        "vaultGone": "它使用的 Vault 项目已被删除。",
+        "vaultUnshared": "它使用的 Vault 项目不再与选择它的人共享。",
+        "vaultRemoved": "应用已从它使用的 Vault 项目中移除。",
+        "vaultEmpty": "它使用的 Vault 项目中已没有内容。",
+        "unreadable": "为它保存的内容已无法打开。",
+        "fields": "应用现在需要其他信息。"
+      },
+      "act": {
+        "connect": "连接",
+        "reconnect": "重新连接",
+        "replace": "替换",
+        "disconnect": "断开连接"
+      },
+      "title": {
+        "connect": "连接 {{account}}",
+        "reconnect": "重新连接 {{account}}",
+        "replace": "替换 {{account}}"
+      },
+      "line": "{{app}} 使用此账号。其机密只会发送到 {{hosts}}，不会发送到其他地址。",
+      "fill": "用 Vault 项目填写",
+      "use": "使用 Vault",
+      "typeIt": "手动输入",
+      "readable": "应用可以读取此内容",
+      "readableHint": "应用的代码会直接获得此值，并可以显示或发送它。其他值它永远不会获得。",
+      "kept": "已保存",
+      "new": "新值",
+      "empty": "还没有内容",
+      "fromVault": "来自 Vault：{{title}}",
+      "vaultOf": "由 {{name}} 选择的 Vault 项目",
+      "vaultSome": "一个 Vault 项目",
+      "change": "更改",
+      "keep": "保留已保存的",
+      "set": "已填写 {{count}} / {{total}}",
+      "check": {
+        "failed": "未连接。检查的回复：",
+        "silent": "未连接。检查未通过。",
+        "timed_out": "未连接。检查耗时太长。",
+        "unavailable": "未连接。应用现在无法运行检查。"
+      },
+      "without": "不检查直接连接",
+      "disconnecting": "断开 {{account}}？",
+      "disconnectingLine": "填写的内容会被删除，在有人重新连接之前，{{app}} 无法使用它。",
+      "asking": "不再让 {{app}} 使用 {{account}}？",
+      "askingLine": "它的调用会立即结束，填写的内容会被删除。要再次使用，需要重新批准。"
     },
     "manage": {
       "open": "管理",
@@ -27222,6 +27304,14 @@
       "tool": "智能体可以使用“{{tool}}”",
       "host": "它可以调用 {{host}}",
       "web": "它可以调用任何公开网站",
+      "account": "它可以使用账号 {{account}}",
+      "accountMore": "它可以用账号 {{account}} 做更多事",
+      "accountHosts": "其机密只会发送到 {{hosts}}。",
+      "accountMoreHosts": "其机密还会发送到 {{hosts}}。",
+      "accountReads_other": "应用的代码可以直接读取 {{fields}}。",
+      "accountWhen": "何时连接 {{account}}",
+      "accountNow": "立即连接",
+      "accountLater": "稍后",
       "postReads": "它发送到那里的内容只用来查询数据，因此只读的工具也可以发送。",
       "notify": "它可以通知{{who}}",
       "notifyLine": "对方能看到它写的内容，但无法打开此应用。",
@@ -27230,6 +27320,7 @@
       "anywhere": "可访问任何地址",
       "anywhereLine": "它可以访问任何地址，请仅在确实需要时勾选。",
       "groups": {
+        "account": "账号",
         "outside": "外部地址",
         "audience": "在工作区中",
         "tool": "供智能体使用"
@@ -27306,6 +27397,7 @@
       "notOffered": "仅供其页面使用",
       "toldOf": "智能体会读到的说明",
       "postStops": "它只读的工具不再向那里发送任何内容。",
+      "accountLessHosts": "其机密不再发送到 {{hosts}}。",
       "endsForAgents": "在这项获得批准之前，智能体无法再使用它",
       "same": "只有代码。它的名称、提供的内容和智能体读到的内容都不变。",
       "nothing": "没有。它的文件完全相同。",

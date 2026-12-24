@@ -12,7 +12,7 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   askWhom,
   newerText,
-  pieceNote,
+  pieceNotes,
   pieceTitle,
   type ReachNames,
   reachAsker,
@@ -46,7 +46,7 @@ import {
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { MessageText } from "../chat/MessageText";
-import { appRequestHref } from "../links/logic";
+import { appAccountHref, appRequestHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
@@ -173,8 +173,16 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
   const busy = answer.isPending;
   const asked = busy ? answer.variables : undefined;
   const approving = Array.isArray(asked) && asked.length > 0;
-  const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) =>
-    answer.mutate(what, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) });
+  const failed = (error: unknown) => toast({ title: errorText(t, error), icon: "x" });
+  const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) => answer.mutate(what, { onError: failed });
+  const approve = () => {
+    const [account, ...then] = hand.toConnect();
+    answer.mutate(hand.approvals(), {
+      onError: failed,
+      // This screen, which then says what was decided, is under it.
+      onSuccess: () => account !== undefined && router.push(appAccountHref(request.app.id, account, then)),
+    });
+  };
   const buttons = decides ? (
     <>
       <Button
@@ -185,7 +193,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
         }
         disabled={hand.count === 0 || busy}
         loading={approving}
-        onPress={() => say(hand.approvals())}
+        onPress={approve}
       />
       <Button
         variant="secondary"
@@ -290,7 +298,7 @@ function Piece({
 }) {
   const { t } = useTranslation();
   const on = hand?.ticks.has(piece.id) ?? true;
-  const note = pieceNote(t, piece);
+  const note = pieceNotes(t, piece).join("\n");
   const tool = piece.kind === "tool" ? piece : null;
   const words = (choice: ToolPiece["choice"]) => t(`workspaceApps.tools.choice.${choice}`);
   const pick = async (one: ToolPiece) => {
@@ -303,6 +311,18 @@ function Piece({
     const choice = choices.find((key) => key === picked);
     if (choice) hand?.choose(one.id, choice);
   };
+  // One it uses already is connected, or its owner was told.
+  const account = piece.kind === "account" && !piece.adds ? piece.account : null;
+  const isNow = hand?.connectsNow(piece.id) ?? true;
+  const when = (now: boolean) => t(`workspaceApps.reach.account${now ? "Now" : "Later"}`);
+  const pickWhen = async (title: string) => {
+    const picked = await pickOne({
+      title,
+      value: String(isNow),
+      options: [true, false].map((now) => ({ key: String(now), label: when(now) })),
+    });
+    if (picked) hand?.connectNow(piece.id, picked === "true");
+  };
   return (
     <GroupedRow
       label={pieceTitle(t, piece, names)}
@@ -311,7 +331,8 @@ function Piece({
       {...(piece.anywhere
         ? {
             below: <Chip icon="info" tone="wait" label={t("workspaceApps.reach.anywhere")} />,
-            belowText: note ?? undefined,
+            belowText: note,
+            subLines: 0,
           }
         : note
           ? { sub: note, subLines: 0 }
@@ -328,7 +349,16 @@ function Piece({
           }
         : tool
           ? { value: words(tool.choice), wholeValue: true }
-          : {})}
+          : account && hand
+            ? {
+                action: {
+                  label: when(isNow),
+                  said: t("workspaceApps.reach.accountWhen", { account }),
+                  disabled: !on,
+                  onPress: () => void pickWhen(t("workspaceApps.reach.accountWhen", { account })),
+                },
+              }
+            : {})}
     />
   );
 }

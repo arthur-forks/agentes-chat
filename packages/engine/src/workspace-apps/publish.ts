@@ -10,6 +10,7 @@ import { publishListChanged } from "../events";
 import { requireActiveMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
+import { type ApprovedReach, approvedReach } from "./accounts/approved";
 import { readableText } from "./apps";
 import { ensureBuilt, isBuilt } from "./builds";
 import { appToolName } from "./call";
@@ -17,7 +18,6 @@ import { type AppFileChangeKind, type AppVersionChange, fileChanges, versionChan
 import { enqueueAppChanged } from "./database/changes";
 import { type AppInFlight, type AppMoving, executionsElsewhere } from "./executions/moving";
 import { readAppFile } from "./files";
-import { type AppHost, approvedHosts } from "./hosts";
 import { type AppHeldBack, makeLive } from "./live";
 import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind, endedOffers } from "./offers";
@@ -161,14 +161,14 @@ async function assertApproved(db: Executor, version: AppVersion) {
   if (waits.length > 0) throw needsApproval(version, waits);
 }
 
-/** It isn't live, for a host it calls was taken back since it was: the request that asks for that again. */
+/** It isn't live, for a host or an account of its was taken back since it was: the request that asks for that again. */
 export interface AppAsked {
   request: string;
 }
 
 /**
  * A person makes a Version of their app live, or goes back to an older one. `live`: the number of the one they saw live.
- * One that was live before, and waits for a host that was taken back since, is asked for instead: approving that is what
+ * One that was live before, and waits for something that was taken back since, is asked for instead: approving that is what
  * makes it live. `moving`: what is to become of the executions in flight, where they chose.
  */
 export async function makeVersionLive(
@@ -252,7 +252,7 @@ export async function readyVersion(
         ),
       )
       .orderBy(desc(workspaceAppVersions.number)),
-    approvedHosts(db, app.id),
+    approvedReach(db, app.id),
   ]);
   const newest = made.map(versionOf).find(({ declaration }) => waitsFor(declaration, approved).length === 0);
   return newest && !newest.liveAt ? newest.number : null;
@@ -266,7 +266,7 @@ export async function readyVersion(
  */
 export type AppVersionState = "live" | "ready" | "held" | "waits" | "past";
 
-function standsAs(version: AppVersion, live: AppVersion | null, approved: readonly AppHost[]): AppVersionState {
+function standsAs(version: AppVersion, live: AppVersion | null, approved: ApprovedReach): AppVersionState {
   if (version.id === live?.id) return "live";
   if (waitsFor(version.declaration, approved).length > 0) return "waits";
   if (version.held) return "held";
@@ -288,7 +288,7 @@ async function linesOf(
   db: Executor,
   versions: AppVersion[],
   live: AppVersion | null,
-  approved: readonly AppHost[],
+  approved: ApprovedReach,
 ): Promise<AppVersionLine[]> {
   const ids = (of: "userId" | "agentId") => [...new Set(versions.flatMap(({ by }) => by[of] ?? []))];
   const [people, bots] = [ids("userId"), ids("agentId")];
@@ -354,7 +354,7 @@ export async function appVersions(db: Database, asking: Asking, before?: number)
   const shown = rows.slice(0, APP_VERSIONS_SHOWN).map(versionOf);
   return {
     ...headOf(found, live),
-    versions: await linesOf(db, shown, live, await approvedHosts(db, found.app.id)),
+    versions: await linesOf(db, shown, live, await approvedReach(db, found.app.id)),
     next: rows.length > shown.length ? (shown.at(-1)?.number ?? null) : null,
   };
 }
@@ -401,7 +401,7 @@ export interface AppVersionPage extends AppVersionsHead {
   waitsFor: WaitsForPiece[];
   /** The app's open request that asks for all of that, for whoever makes Versions live. It may name another Version. */
   request: string | null;
-  /** Whether the reader may have it asked for: it was live, and a host of it was taken back since. */
+  /** Whether the reader may have it asked for: it was live, and a host or an account of it was taken back since. */
   mayAsk: boolean;
   /** Whether its build is still kept. If not, it is built again as it goes live. */
   built: boolean;
@@ -429,7 +429,7 @@ export async function appVersionPage(
   const [live, version, approved] = await Promise.all([
     liveOf(db, app),
     numbered(db, app, eq(workspaceAppVersions.number, number)),
-    approvedHosts(db, app.id),
+    approvedReach(db, app.id),
   ]);
   if (!version) throw noVersion(number);
   const other = against === undefined ? live : await numbered(db, app, eq(workspaceAppVersions.number, against));

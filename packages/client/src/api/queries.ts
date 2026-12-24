@@ -306,6 +306,7 @@ import type {
   WorkspaceActionCard,
   WorkspaceActionCardView,
   WorkspaceAppAccessChange,
+  WorkspaceAppAccountConnect,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppEntry,
@@ -901,6 +902,51 @@ export const useWorkspaceAppAccess = (orgId: string, app: string, enabled = true
     queryFn: () => api.workspaceApps.access(orgId, app),
     enabled,
     retry: false,
+  });
+};
+
+/** The accounts of outside services an app uses, for whoever it is open to and whoever looks after it. */
+export const useWorkspaceAppAccounts = (orgId: string, app: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppAccounts(orgId, app),
+    queryFn: () => api.workspaceApps.accounts(orgId, app),
+    enabled,
+    retry: false,
+  });
+};
+
+/** The Vault items I may have an account use. */
+export const useWorkspaceAppAccountItems = (orgId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppAccountItems(orgId),
+    queryFn: () => api.workspaceApps.accountItems(orgId),
+    enabled,
+  });
+};
+
+/** Connects an account. What the person typed is in no cache, and forgotten once nobody looks. */
+export const useConnectAppAccount = (orgId: string, app: string, account: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (given: WorkspaceAppAccountConnect) => api.workspaceApps.connectAccount(orgId, app, account, given),
+    // The dialog says it, beside what was typed.
+    meta: { silent: true },
+    gcTime: 0,
+    onSuccess: ({ accounts }) => qc.setQueryData(keys.workspaceAppAccounts(orgId, app), accounts),
+    onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+export const useDisconnectAppAccount = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (account: string) => api.workspaceApps.disconnectAccount(orgId, app, account),
+    onSuccess: (accounts) => qc.setQueryData(keys.workspaceAppAccounts(orgId, app), accounts),
+    onSettled: () => reachChanged(qc, orgId),
   });
 };
 
@@ -2064,6 +2110,7 @@ function agentPatchOf(input: Partial<AgentInput>, agent: Agent): Partial<Agent> 
   if (input.mediaReplies !== undefined) patch.mediaReplies = input.mediaReplies;
   if (input.voiceId !== undefined) patch.voiceId = input.voiceId;
   if (input.callLook !== undefined) patch.callLook = input.callLook;
+  if (input.callPace !== undefined) patch.callPace = input.callPace;
   // Null goes back to the default room: which one that is, the answer says.
   if (input.cameraScene) patch.cameraScene = input.cameraScene;
   if (input.shareOffice !== undefined) patch.shareOffice = input.shareOffice;

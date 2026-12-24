@@ -22,6 +22,8 @@ import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
 import { assertCanWork } from "../standing";
+import { type ApprovedReach, accountsToApprove, approvedReach, declaredAccounts, isServed } from "./accounts/approved";
+import { settleAccountFields } from "./accounts/connect";
 import { editsApp } from "./apps";
 import {
   consumeBuild,
@@ -39,7 +41,7 @@ import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
 import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
-import { ANY_SITE, type AppHost, approvedHosts, declaredHosts, hostsToApprove } from "./hosts";
+import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
 import {
   type AppShape,
@@ -151,20 +153,27 @@ export interface WaitsForPiece {
   need?: { is: string; label: string };
   /** Of a host: a tool that only reads may `POST` to it. */
   postReads?: true;
+  /** Of an account: this server can't connect one of its kind yet, so it can't be asked for. */
+  unserved?: true;
 }
 
 /**
  * What holds a Version back until a person approves it (ADR 0401 §3): of what its Declaration reaches, whatever isn't
- * among the `approved` hosts. The one rule for it, asked anew each time, for a host may be taken back at any time. Its
- * tools are none, since the agent that builds for the owner needs no approval to call them.
+ * among the `approved` accounts and hosts. The one rule for it, asked anew each time, for either may be taken back at any
+ * time. Its tools are none, since the agent that builds for the owner needs no approval to call them, and nor is an account
+ * that nobody connected yet: that comes after (ADR 0408 §7).
  */
-export function waitsFor(declaration: AppVersion["declaration"], approved: readonly AppHost[]): WaitsForPiece[] {
-  const { needs, accounts, webhooks, listeners } = declaration;
+export function waitsFor(declaration: AppVersion["declaration"], approved: ApprovedReach): WaitsForPiece[] {
+  const { needs, webhooks, listeners } = declaration;
+  const unapproved = accountsToApprove(declaredAccounts(declaration), approved.accounts).map(({ account }) => account);
   const named = (kind: WaitsForPiece["kind"], of: Record<string, unknown>) =>
     Object.keys(of).map((name) => ({ kind, name }));
   return [
-    ...named("account", accounts),
-    ...hostsToApprove(declaredHosts(declaration), approved).map(({ host, postReads }) => ({
+    ...Object.entries(declaration.accounts).flatMap(([name, one]) => {
+      if (!isServed(one)) return [{ kind: "account" as const, name, unserved: true as const }];
+      return unapproved.includes(name) ? [{ kind: "account" as const, name }] : [];
+    }),
+    ...hostsToApprove(declaredHosts(declaration), approved.hosts).map(({ host, postReads }) => ({
       kind: "host" as const,
       name: host === ANY_SITE ? null : host,
       ...(postReads ? { postReads } : {}),
@@ -180,10 +189,11 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: reado
 }
 /** What a Version waits for as its app stands now. */
 export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVersion, "appId" | "declaration">) =>
-  waitsFor(declaration, await approvedHosts(db, appId));
+  waitsFor(declaration, await approvedReach(db, appId));
 
 /** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
-export const notAskable = (waits: readonly WaitsForPiece[]) => waits.filter(({ kind }) => kind !== "host");
+export const notAskable = (waits: readonly WaitsForPiece[]) =>
+  waits.filter(({ kind, unserved }) => unserved || (kind !== "host" && kind !== "account"));
 
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
@@ -442,6 +452,7 @@ export async function putLive(
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
+  await settleAccountFields(tx, live, declaration);
   await askForNewTools(tx, live, { id, appId, declaration, by }, { declaration: before?.declaration ?? null, offered });
   await notePauses(tx, eq(workspaceApps.id, appId));
   await enqueueAppChanged(tx, live);

@@ -29,18 +29,19 @@ The types show the whole product. This server serves a part of it so far:
   `share_app` prepares that request, and only when the owner asks you to.
 - An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
   an app doesn't give you its tools (`tools.md`).
-- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable` and `ctx.notifications`. What the app has to
-  remember goes in tables of its own, which its migrations make (`data.md`). Work that waits, repeats or takes longer
-  than a call goes in a Durable function (`durable.md`).
+- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts` and
+  `ctx.notifications`. What the app has to remember goes in tables of its own, which its migrations make (`data.md`).
+  Work that waits, repeats or takes longer than a call goes in a Durable function (`durable.md`).
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
+- It signs in to a service with an account it declares, whose password or key a person fills in and the code never sees.
+  This server keeps the ones the workspace shares and a person types (`accounts.md`).
 - `ctx.notifications` tells people in their inbox that something waits on them, or that something happened
   (`notifications.md`).
-- Anything else on `ctx` (`files`, `needs`, `accounts`, `webhooks`, `listeners`, `workspace`, `openSocket`) passes the
-  type check and throws when it is reached. Nothing starts by the clock: a person or an agent has
-  to call a tool first.
-- A Version that declares a Need, an account, an App webhook or a Listener is kept and does not go live, because a person
-  has to approve those and can't be asked yet.
+- Anything else on `ctx` (`files`, `needs`, `webhooks`, `listeners`, `workspace`, `openSocket`) passes the type check
+  and throws when it is reached. Nothing starts by the clock: a person or an agent has to call a tool first.
+- A Version that declares a Need, an App webhook, a Listener or an account of another kind is kept and does not go live,
+  because a person has to approve those and can't be asked yet.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
 
@@ -73,7 +74,8 @@ Start with the smallest app that does the one thing asked. Add to it when the pe
 
 ## Rules that hold everywhere
 
-- Never put a password, a key or a token in the source. A build refuses what looks like one.
+- Never put a password, a key or a token in the source, and never ask for one in the chat. A build refuses what looks like
+  one. What the app signs in with is an account (`accounts.md`).
 - Never invent data for a real app to show. An empty app says what will be there.
 - Tell the person what you built and what it can't do yet, in their words. The card on your reply already says whether
   the app is live and who can use it, so don't repeat that. Where a tool's answer says that no card shows, say both.

@@ -6175,8 +6175,22 @@ export const en = {
       read: "{{who}} read it",
       create: "{{who}} saved it",
       edit: "{{who}} changed it",
+      /** A Workspace app's account uses it. `app`: the app's name. */
+      app: "{{app}}, on {{host}}",
+      appSomewhere: "{{app}} used it",
       for: "for {{name}}",
       routine: "Routine {{name}}",
+    },
+    /** The Workspace apps whose accounts use the item. */
+    apps: {
+      title: "Workspace apps",
+      /** `account`, `field`: their names in the app. */
+      field: "{{field}} of {{account}}",
+      fieldBy: "{{field}} of {{account}}, picked by {{name}}",
+      remove: "Remove",
+      removeName: "Remove {{app}}",
+      removing: "Stop {{app}} using this item?",
+      removingLine: "Its account stops working at once, until someone connects it again.",
     },
     access: {
       title: "Who has access",
@@ -7559,6 +7573,13 @@ export const en = {
         calm: "Calm",
         natural: "Natural",
         expressive: "Expressive",
+      },
+      /** How fast the agent speaks in calls, beside its voice. */
+      pace: "Speaking pace",
+      paces: {
+        slower: "Slower",
+        normal: "Normal",
+        faster: "Faster",
       },
     },
     /** Settings › Camera: the room the agent's camera shows in calls, picked from live previews. */
@@ -10768,8 +10789,6 @@ export const en = {
     },
   },
   routines: {
-    filters: "Filter routines",
-    agentFilter: "Agent",
     resume: "Resume",
     pause: "Pause",
     edit: "Edit",
@@ -10957,10 +10976,7 @@ export const en = {
       skipped: "didn't run",
     },
     search: "Search routines",
-    statusLabel: "Show",
     status: { all: "All", active: "Active", paused: "Paused", event: "On events" },
-    groupLive: "Live",
-    groupPaused: "Paused",
     noResults: "No routines match these filters.",
     emptyTitle: "Hand repeat work to your agents",
     empty: "A routine runs on its own at the set time and delivers where you ask.",
@@ -10987,7 +11003,6 @@ export const en = {
     pausedToast: "Routine paused. It won't run until you turn it back on.",
     resumedToast: "Routine resumed.",
     horizon: {
-      label: "Next hours",
       title: "Next {{count}} hours",
       lanes_one: "{{count}} scheduled routine",
       lanes_other: "{{count}} scheduled routines",
@@ -10999,13 +11014,11 @@ export const en = {
       agentRoutines_one: "{{count}} routine",
       agentRoutines_other: "{{count}} routines",
       andMore: "{{name}} and {{count}} more",
-      pick: "See {{name}}'s routines",
       restLater_one: "{{count}} more agent runs later",
       restLater_other: "{{count}} more agents run later",
       restIdle_one: "{{count}} with nothing in the next {{hours}} hours",
       restIdle_other: "{{count}} with nothing in the next {{hours}} hours",
       showAll: "Show all",
-      legend: { ok: "answered", silent: "nothing new", failed: "failed", next: "will run" },
     },
     panel: {
       label: "Details: {{name}}",
@@ -11487,7 +11500,6 @@ export const en = {
     },
     openInChat: "Open in the conversation",
     stop: "Stop",
-    stopName: "Stop {{name}}",
     stoppedToast: "Run stopped.",
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
@@ -12599,40 +12611,40 @@ export const en = {
   },
   calendar: {
     title: "Calendar",
+    timeRange: "{{from}} to {{to}}",
+    /** Where an event is held: a call in that channel. */
+    callIn: "Call in #{{channel}}",
+    /** What an item is, said to a screen reader: its icon says it to the eye. */
+    mark: { call: "Call", event: "Event", reminder: "Reminder", task: "Task due" },
+    /** How many are in a call on now; every language counts. */
+    inCall_one: "{{count}} in the call",
+    inCall_other: "{{count}} in the call",
+    /** Under a call on now: who is in it (`names` a list). */
+    whoIsIn_one: "{{names}} is in",
+    whoIsIn_other: "{{names}} are in",
+    nothing: "Nothing planned.",
+    /** The two-way switch in the page's header. */
+    half: "Calendar or routines",
+    people: "People",
+    agents: "Agents",
+    /** The switch that sends Lodi (`name`) into an outside meeting. */
+    joins: "{{name}} joins",
+    proposedBy: "Proposed by {{name}}",
     create: "Create",
-    dayRoutines: "Routines for the day",
-    todayRoutines: "Today’s routines",
     allRoutines: "View all routines",
     seeDayRoutines: "View all {{total}} for the day",
-    next30: "Next 30 days",
-    emptyDay: "Nothing scheduled for this day.",
-    prev: { day: "Previous day", week: "Previous week", month: "Previous month", agenda: "Previous period" },
-    next: { day: "Next day", week: "Next week", month: "Next month", agenda: "Next period" },
+    prev: { week: "Previous week", month: "Previous month" },
+    next: { week: "Next week", month: "Next month" },
     today: "Today",
     nav: "Move through the calendar",
     view: "View",
-    views: { day: "Day", week: "Week", month: "Month", agenda: "Agenda" },
-    businessDays: "Weekdays",
-    showPanel: "Show panel",
-    hidePanel: "Hide panel",
-    panel: "Calendar panel",
-    filters: "Filters",
+    views: { week: "Week", month: "Month", agenda: "Schedule" },
     filter: {
       person: "People",
       agent: "Agents",
-      reminder: "Reminders",
-      deadline: "Task due dates",
     },
-    upcoming: "Upcoming",
-    upcomingEmpty: "Nothing coming up.",
-    /** The side panel's list of whose items are in view, each with a box that shows or hides them. */
-    owners: "Agents and people",
-    showOwner: "Show {{name}}",
-    viewZone: "Calendar time zone",
     miniMonth: "Pick a day",
     new: "New event",
-    eventAria: "{{title}}, {{time}}",
-    allDayAria: "{{title}}, all day",
     deadline: "#{{number}} {{title}}",
     proposal: "Event proposal",
     proposes: "<0>{{name}}</0> suggests a time",
@@ -12654,27 +12666,15 @@ export const en = {
       decline: "Not going",
       accepted: "going",
       declined: "not going",
-      mine: {
-        needs_action: "You're invited to this event.",
-        accepted: "You're going.",
-        declined: "You're not going.",
-      },
     },
-    deadlineDetail: "The task is due.",
     reminderBy: "Set by {{name}}",
     /** Under a reminder's title in its details; the agent that posts it is the line above. */
-    reminderPosted: "Reminder · posts in {{target}}",
+    reminderPosted: "Posts in {{target}}",
     cancelReminder: "Cancel reminder",
     reminderCancelled: "Reminder cancelled",
     openIssue: "Open task",
-    /** An item's hover: its name, whose it is, when. */
-    runHint: "{{name}} · {{agent}} · {{time}}",
     upcomingMeta: "{{day}} · {{time}}",
-    emptyHint: "Nothing scheduled. Drag to create or press N",
-    agendaEmpty: "Events and reminders in the next 30 days show up here.",
-    agendaEmptyTitle: "A clear calendar for the next 30 days",
-    noResults: "Nothing with this filter.",
-    more: "+{{count}} more",
+    more: "{{count}} more",
     allDay: "All day",
     now: "Now",
     recurring: "Recurring event",
@@ -12694,7 +12694,6 @@ export const en = {
     },
     form: {
       title: "Title",
-      titlePlaceholder: "E.g. Sprint planning",
       editTitle: "Edit event",
       allDay: "All day",
       startDate: "Start date",
@@ -12712,11 +12711,11 @@ export const en = {
       addDescription: "Add description",
       participantsSearch: "Search people and agents",
       participantsEmpty: "Nobody by that name.",
+      callIn: "Call in a channel",
+      noCall: "Remove the call",
       location: "Location or link",
       locationPlaceholder: "Room, address or call link",
       description: "Description",
-      cancel: "Cancel",
-      create: "Create event",
       created: "Event created.",
       save: "Save",
     },
@@ -19192,6 +19191,8 @@ export const en = {
       personNotMember:
         "{{personName}} isn't in this channel, and only its creator or an admin can add people. Ask one of them to add {{personName}} first.",
       personSelf: "You're in this call already.",
+      personMayNot: "{{name}} can't join calls in this workspace.",
+      guestInvite: "Only people in the direct conversation can bring others or change its agents.",
       notIn: "Join the call first to record it.",
       /** Refusals of Record. */
       recording: {
@@ -19201,6 +19202,7 @@ export const en = {
           "Recording needs file storage that takes direct uploads. An admin can change it in Settings, Storage.",
         storageFull: "There's no room left in this workspace's files for a recording. Free some space in the Drive.",
         off: "Call recording isn't turned on here.",
+        guest: "Only people in the direct conversation can record this call.",
       },
     },
     /** Sending Lodi to a meeting held elsewhere (Google Meet, Teams). */
@@ -19927,6 +19929,14 @@ export const en = {
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
       archived: "This app is archived. Restore it first.",
+      /** The account of an outside service that an app uses, as a person connects it ("conta" in Portuguese). */
+      accountNotYours: "Only the app's owner or someone who manages apps can do this. Ask one of them.",
+      accountNotServed: "This kind of account can't be connected yet.",
+      accountNotApproved: "The app's use of this account waits for approval.",
+      accountChanged: "Someone connected or disconnected this account meanwhile. Nothing was changed.",
+      accountFieldMissing: "Every field needs something in it.",
+      accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
+      accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -20381,6 +20391,14 @@ export const en = {
       agentCount_other: "{{count}} agents",
       noAgents: "No agents",
     },
+    /** On an online computer's page: agents whose commands, tasks and browser don't start there at all. */
+    workFailed: {
+      title_one: "{{count}} agent can't run anything on {{computer}}",
+      title_other: "{{count}} agents can't run anything on {{computer}}",
+      next: "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update agentes.chat on it.",
+      /** `{{error}}`: the computer's own words, for who takes care of it. */
+      said: "What it said: {{error}}",
+    },
     permission: {
       title: "Waiting for {{permission}} on {{computer}}",
       next: "Allow it in the agentes.chat app there.",
@@ -20656,6 +20674,8 @@ export const en = {
       wifi_asleep: "The iPhone didn't answer over Wi-Fi",
       tunnel_down: "The Wi-Fi link to the iPhone dropped",
       wifi_untrusted: "The iPhone doesn't trust this Mac",
+      /** A computer that is online, where agents' commands don't start. */
+      work_failed: "Agents can't run anything there",
       other: "It needs something on the device",
       /** An iPhone below iOS 17. */
       iosTooOld: "It runs iOS {{version}}, agents need iOS 17 or newer",
@@ -20687,6 +20707,7 @@ export const en = {
       wifi_asleep: "Wake and unlock the iPhone",
       tunnel_down: "Keep it near the Mac, or plug it in",
       wifi_untrusted: "Plug it in once and tap Trust",
+      work_failed: "Restart the computer",
       other: "See what it needs",
     },
     facts: {
@@ -21825,10 +21846,20 @@ export const en = {
         hostApproved: "Let the Workspace app {{app}} call {{host}}",
         hostDeclined: "Did not let the Workspace app {{app}} call {{host}}",
         hostTakenBack: "Stopped letting the Workspace app {{app}} call {{host}}",
+        /** An account of an outside service. `account`: its name in the app. */
+        accountRequested: "Asked to let the Workspace app {{app}} use the account {{account}}",
+        accountApproved: "Let the Workspace app {{app}} use the account {{account}}",
+        accountDeclined: "Did not let the Workspace app {{app}} use the account {{account}}",
+        accountTakenBack: "Stopped letting the Workspace app {{app}} use the account {{account}}",
         notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
         notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
         notifyTakenBack: "Stopped letting the Workspace app {{app}} notify {{who}}",
+      },
+      workspaceAppAccount: {
+        connected: "Connected the account {{account}} of the Workspace app {{app}}",
+        replaced: "Connected the account {{account}} of the Workspace app {{app}} again",
+        disconnected: "Disconnected the account {{account}} of the Workspace app {{app}}",
       },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
@@ -21853,6 +21884,7 @@ export const en = {
         items_deleted_other: "Deleted {{count}} Vault items",
         item_moved: "Moved a Vault item between Personal and Team",
         item_used: "Used a Vault item",
+        app_removed: "Stopped a Workspace app from using a Vault item",
         imported: "Imported passwords into the Vault",
         keys_imported: "Imported keys into the Vault",
         connection_added: "Connected a password manager to the Vault",
@@ -23939,6 +23971,9 @@ export const en = {
         skills: "it has too many App skills",
         skillChars: "one of its App skills is too long",
         hosts: "it calls too many outside addresses",
+        accounts: "it uses too many accounts",
+        accountFields: "one of its accounts has too many fields",
+        accountHosts: "one of its accounts has too many addresses",
         /** A limit this app doesn't know the name of. */
         other: "it met a limit",
       },
@@ -24083,10 +24118,9 @@ export const en = {
       provider_back: "My AI is back.",
       confidential_removed: "Removed: confidential text is kept for {{days}} days.",
       brain_queued: "Still in line. I'll answer as soon as my turn comes.",
-      brain_interrupted: "{{brain}} stopped before finishing. Ask again to continue.",
-      brain_interrupted_timeout:
-        "{{brain}} ran past its time limit and stopped before finishing. Ask again to continue.",
-      brain_interrupted_computer: "The computer stopped {{brain}} before it finished. Ask again to continue.",
+      brain_interrupted: "{{brain}} stopped before finishing.",
+      brain_interrupted_timeout: "{{brain}} ran past its time limit and stopped before finishing.",
+      brain_interrupted_computer: "The computer stopped {{brain}} before it finished.",
       plan_limit_cut: "I stopped at the {{plan}} plan's limit. I'll pick up where I left off {{when}}, when it resets.",
       plan_limit_cut_unknown:
         "I stopped at the {{plan}} plan's limit. I'll pick up where I left off as soon as it resets.",
@@ -24269,7 +24303,7 @@ export const en = {
         updated: "Memory updated: {{text}}",
         remembered: "Memory updated: {{text}}",
       },
-      interrupted: "Interrupted by a server restart. Ask again to continue.",
+      interrupted: "Interrupted by a server restart.",
       step_limit: "I ran out of steps before finishing.",
       stuck: "I got stuck and stopped before finishing.",
     },
@@ -29619,6 +29653,14 @@ export const en = {
     inviteAgents: "Agents",
     /** Under a person who isn't in the channel: inviting them adds them to it. */
     inviteJoins: "Not in this channel yet",
+    /** Under a person outside a direct conversation in its call's invite list: inviting them is to this call alone. */
+    inviteGuest: "Not in this conversation, joins the call only",
+    /** The call's name for a guest: someone in a direct call who isn't in its conversation, so never named to them. */
+    guestName: "Direct call",
+    /** Under a guest's name, for everyone in the call. */
+    guestMark: "Not in this conversation",
+    /** All a guest's chat panel holds: where the chat and what is said here stay. */
+    guestChat: "This chat, the transcript and any recording stay in the direct conversation.",
     /** Under someone in the invite list who can't be picked: they are in this call now. */
     inviteIn: "Already in the call",
     /** A person's tile while the call rings them. */
@@ -29790,8 +29832,6 @@ export const en = {
       /** What pressing the chip opens, for a screen reader, after the chip's own words. */
       details: "{{status}}. Why {{name}} isn't answering",
     },
-    /** An agent waiting for its voice to start: never "full" or "unavailable". */
-    joiningSoon: "{{name}} will join in a moment",
     /** The muted mark's tooltip, when the workspace's voice time for the month is used up. */
     capped:
       "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}.",
@@ -29830,6 +29870,8 @@ export const en = {
     ended: {
       idle: "The call ended after 5 quiet minutes.",
       ended: "The call ended.",
+      /** A direct call rang and nobody answered: who was called, a person or an agent. */
+      noAnswer: "{{name}} didn't pick up",
       left: "You left the call.",
       /** This device's seat went to the same person's newer device (one device per person in a call). */
       moved: "You joined this call on another device.",
@@ -29877,6 +29919,9 @@ export const en = {
       noAi: "I have no AI to work with right now, so I can't do this yet. The chat shows what's missing.",
       /** Another person's ask in the same call is under way: this one starts when that ends. */
       inTurn: "I'm finishing something else first. I'll do this right after.",
+      /** Someone who can't read this conversation hears the call: the answer, or its question, isn't said to them. */
+      inChat: "The answer is in the chat.",
+      askInChat: "I left a question in the chat.",
       /**
        * Its work can't go on for now, and goes on by itself later. {{when}}: "at 3:00 PM", "Friday at 3:00 PM", "on
        * January 1", "in 2 hours".
@@ -30274,6 +30319,9 @@ export const en = {
       failed: "The app's code failed.",
       /** `host`: an address on the internet, such as api.example.com. */
       hostNotApproved: "The app is not approved to call {{host}}.",
+      /** Nobody has connected it, or picked what it stands for. `what`: an account's name in the app. */
+      notBound: "{{what}} is not bound to anything yet.",
+      needsReconnect: "The account {{what}} needs reconnecting.",
       /** `what`: a person's name, or the name of what a person has to approve first. */
       needsApproval: "{{what}} is not approved yet.",
       stopping: "The app is stopping and takes nothing new.",
@@ -30358,6 +30406,75 @@ export const en = {
       asking: "Stop {{name}} calling {{host}}?",
       askingLine: "Its calls there end at once. Calling it again takes a new approval.",
     },
+    /**
+     * The accounts of outside services an app uses ("conta" in Portuguese), under `reach.groups.account`, and the dialog
+     * a person connects one in. An account's name comes from the app and is never translated.
+     */
+    accounts: {
+      hint: "Accounts at outside services that this app uses. Their secrets go to that service alone.",
+      connected: "Connected",
+      as: "Connected as {{name}}",
+      by: "Connected by {{name}}",
+      not: "Not connected",
+      needs: "Needs reconnecting",
+      /** In the inbox and in a push. `name`: the app's. */
+      notice: "An account of {{name}} needs reconnecting",
+      /** `hosts`: addresses on the internet, such as api.example.com. */
+      goesTo: "Its secrets go only to {{hosts}}.",
+      waits: "Waiting for approval",
+      unused: "The live Version doesn't use it",
+      missing: "Taken back. The live Version still uses it and is refused.",
+      why: {
+        app: "The app says it stopped working.",
+        /** `said`: the app's own words. */
+        said: "The app says: {{said}}",
+        vaultGone: "The Vault item it used was deleted.",
+        vaultUnshared: "The Vault item it used is no longer shared with whoever picked it.",
+        vaultRemoved: "The app was taken off the Vault item it used.",
+        vaultEmpty: "The Vault item it used has nothing in it any more.",
+        unreadable: "What was saved for it can't be opened any more.",
+        fields: "The app asks for something else now.",
+      },
+      act: { connect: "Connect", reconnect: "Reconnect", replace: "Replace", disconnect: "Disconnect" },
+      /** The dialog's title, by what it does. */
+      title: {
+        connect: "Connect {{account}}",
+        reconnect: "Reconnect {{account}}",
+        replace: "Replace {{account}}",
+      },
+      /** Under that title. `app`: the app's name. */
+      line: "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address.",
+      fill: "Fill from a Vault item",
+      /** Beside a field: picks a Vault item in place of typing. */
+      use: "Use the Vault",
+      typeIt: "Type it",
+      /** Beside a field's name: the app's code gets the value itself. */
+      readable: "The app can read this",
+      readableHint: "The app's code gets this value itself, and can show it or send it on. It never gets the others.",
+      /** What a field holds, in the dialog that fills one in again. */
+      kept: "Saved",
+      new: "New value",
+      empty: "Nothing yet",
+      fromVault: "From the Vault: {{title}}",
+      vaultOf: "A Vault item picked by {{name}}",
+      vaultSome: "A Vault item",
+      change: "Change",
+      keep: "Keep the saved one",
+      set: "{{count}} of {{total}} filled in",
+      /** The app tried what was filled in and it didn't pass. Under it, what the service answered. */
+      check: {
+        failed: "It isn't connected. The check answered:",
+        silent: "It isn't connected. The check didn't pass.",
+        timed_out: "It isn't connected. The check took too long.",
+        unavailable: "It isn't connected. The app can't run its check right now.",
+      },
+      without: "Connect without the check",
+      disconnecting: "Disconnect {{account}}?",
+      disconnectingLine: "What was filled in is deleted, and {{app}} can't use it until someone connects it again.",
+      /** Before the app's use of it is taken back. */
+      asking: "Stop {{app}} using {{account}}?",
+      askingLine: "Its calls end at once and what was filled in is deleted. Using it again takes a new approval.",
+    },
     /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     manage: {
       /** A button on the app's own page. */
@@ -30433,6 +30550,19 @@ export const en = {
       /** `host`: an address on the internet, such as api.example.com. */
       host: "It can call {{host}}",
       web: "It can call any public site",
+      /** `account`: an account of an outside service, by its name in the app. */
+      account: "It can use the account {{account}}",
+      /** It uses the account already. */
+      accountMore: "It can do more with the account {{account}}",
+      accountHosts: "Its secrets go only to {{hosts}}.",
+      accountMoreHosts: "Its secrets go to {{hosts}} too.",
+      /** `fields`: the names of fields of the account. */
+      accountReads_one: "The app's code can read {{fields}} itself.",
+      accountReads_other: "The app's code can read {{fields}} themselves.",
+      /** When the account is connected, chosen before the approval. `accountWhen`: that choice's name for a screen reader. */
+      accountWhen: "When to connect {{account}}",
+      accountNow: "Connect now",
+      accountLater: "Later",
       /** Under an address: a tool of the app that only reads may still send a request with content (a search) there. */
       postReads: "What it sends there only asks for data, so its tools that only read may send too.",
       /** `who`: a person the app isn't open to. */
@@ -30446,7 +30576,12 @@ export const en = {
       anywhere: "Reaches anywhere",
       anywhereLine: "It can reach any address, so tick it only if you mean it.",
       /** The headings of a long request. */
-      groups: { outside: "Outside addresses", audience: "In the workspace", tool: "For agents" },
+      groups: {
+        account: "Accounts",
+        outside: "Outside addresses",
+        audience: "In the workspace",
+        tool: "For agents",
+      },
       tickAll: "Tick all",
       untickAll: "Untick all",
       ticked: "{{count}} of {{total}} ticked",
@@ -30527,6 +30662,8 @@ export const en = {
       toldOf: "What agents are told of it",
       /** Under an address it calls already. */
       postStops: "Its tools that only read no longer send anything there.",
+      /** Under an account. */
+      accountLessHosts: "Its secrets no longer go to {{hosts}}.",
       endsForAgents: "Agents lose it until this is approved",
       same: "Only its code. What it is called, offers and tells agents stays the same.",
       nothing: "Nothing. Its files are the same.",

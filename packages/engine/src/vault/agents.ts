@@ -8,6 +8,7 @@
  * Values leave here only through `releaseVaultLogin` and `releaseVaultKeys`, to the tool that seals them for the
  * agent's own computer at once. A contact's fields are not secret: agents read them and type them.
  */
+
 import {
   isReservedSecretName,
   SECRET_NAME,
@@ -28,6 +29,7 @@ import { can, getMembership } from "../organizations";
 import { place as appPlace } from "../places";
 import { inSharedSeat } from "../right-hand-seats";
 import { secretLabelOf } from "../secrets";
+import { settleOrgPointers } from "../workspace-apps/accounts/state";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
   type ConnectionRow,
@@ -1142,6 +1144,7 @@ export async function deleteVaultItemByAgent(
   await deps.db.transaction(async (tx) => {
     await tx.delete(vaultItems).where(and(eq(vaultItems.orgId, run.orgId), eq(vaultItems.id, item.id)));
     await auditByAgent(tx, run, person, "vault.item_deleted", item);
+    await settleOrgPointers(tx, run.orgId);
   });
   await publishVaultChanged(deps.pubsub, run.orgId);
   return { outcome: "deleted", item: agentView(item, contact) };

@@ -5757,8 +5757,19 @@
       "read": "{{who}}: odczyt",
       "create": "{{who}}: zapisanie",
       "edit": "{{who}}: zmiana",
+      "app": "{{app}}, na {{host}}",
+      "appSomewhere": "Użyła go aplikacja {{app}}",
       "for": "dla: {{name}}",
       "routine": "Rutyna {{name}}"
+    },
+    "apps": {
+      "title": "Aplikacje przestrzeni roboczej",
+      "field": "{{field}} z konta {{account}}",
+      "fieldBy": "{{field}} z konta {{account}}, wybór: {{name}}",
+      "remove": "Usuń",
+      "removeName": "Usuń: {{app}}",
+      "removing": "Czy {{app}} ma przestać używać tego elementu?",
+      "removingLine": "Konto aplikacji od razu przestanie działać, dopóki ktoś nie połączy go ponownie."
     },
     "access": {
       "title": "Kto ma dostęp",
@@ -7160,6 +7171,12 @@
         "calm": "Spokojnie",
         "natural": "Naturalnie",
         "expressive": "Ekspresyjnie"
+      },
+      "pace": "Tempo mówienia",
+      "paces": {
+        "slower": "Wolniej",
+        "normal": "Normalnie",
+        "faster": "Szybciej"
       }
     },
     "camera": {
@@ -10342,8 +10359,6 @@
     }
   },
   "routines": {
-    "filters": "Filtruj rutyny",
-    "agentFilter": "Agent",
     "resume": "Wznów",
     "pause": "Wstrzymaj",
     "edit": "Edytuj",
@@ -10508,15 +10523,12 @@
       "skipped": "nie uruchomiono"
     },
     "search": "Szukaj rutyn",
-    "statusLabel": "Pokaż",
     "status": {
       "all": "Wszystkie",
       "active": "Aktywne",
       "paused": "Wstrzymane",
       "event": "Na zdarzenia"
     },
-    "groupLive": "Działające",
-    "groupPaused": "Wstrzymane",
     "noResults": "Żadna rutyna nie pasuje do tych filtrów.",
     "emptyTitle": "Zostaw powtarzalną pracę agentom",
     "empty": "Rutyna uruchamia się sama o ustalonej porze i dostarcza wynik tam, gdzie chcesz.",
@@ -10543,7 +10555,6 @@
     "pausedToast": "Rutyna wstrzymana. Nie uruchomi się, dopóki jej znowu nie włączysz.",
     "resumedToast": "Rutyna wznowiona.",
     "horizon": {
-      "label": "Najbliższe godziny",
       "title": "Najbliższe {{count}} godz.",
       "lanes_one": "{{count}} zaplanowana rutyna",
       "lanes_few": "{{count}} zaplanowane rutyny",
@@ -10561,7 +10572,6 @@
       "agentRoutines_many": "{{count}} rutyn",
       "agentRoutines_other": "{{count}} rutyny",
       "andMore": "{{name}} i jeszcze {{count}}",
-      "pick": "Zobacz rutyny: {{name}}",
       "restLater_one": "jeszcze {{count}} agent uruchomi się później",
       "restLater_few": "jeszcze {{count}} agentów uruchomi się później",
       "restLater_many": "jeszcze {{count}} agentów uruchomi się później",
@@ -10570,13 +10580,7 @@
       "restIdle_few": "{{count}} bez niczego w najbliższych {{hours}} godz.",
       "restIdle_many": "{{count}} bez niczego w najbliższych {{hours}} godz.",
       "restIdle_other": "{{count}} bez niczego w najbliższych {{hours}} godz.",
-      "showAll": "Pokaż wszystkich",
-      "legend": {
-        "ok": "odpowiedź wysłana",
-        "silent": "nic nowego",
-        "failed": "błąd",
-        "next": "uruchomi się"
-      }
+      "showAll": "Pokaż wszystkich"
     },
     "panel": {
       "label": "Szczegóły: {{name}}",
@@ -11064,7 +11068,6 @@
     },
     "openInChat": "Otwórz w rozmowie",
     "stop": "Zatrzymaj",
-    "stopName": "Zatrzymaj {{name}}",
     "stoppedToast": "Uruchomienie zatrzymane.",
     "usagePause": {
       "line": "Wznowi się samo, gdy limit się odnowi. W rozmowie nic się nie pojawi.",
@@ -11669,7 +11672,6 @@
       }
     },
     "list": {
-      "noItems": "Na razie brak punktów",
       "waitingYouCount_one": "{{count}} czeka na ciebie",
       "waitingYouCount_few": "{{count}} czekają na ciebie",
       "waitingYouCount_many": "{{count}} czeka na ciebie",
@@ -11686,7 +11688,8 @@
       "running_many": "{{count}} zadań w toku",
       "running_other": "{{count}} zadania w toku",
       "pausedSince": "Wstrzymana {{when}}",
-      "openThread": "Otwórz wątek"
+      "openThread": "Otwórz wątek",
+      "noItems": "Na razie brak punktów"
     },
     "empty": {
       "title": "Wyznacz cel i śledź pracę agenta",
@@ -12363,54 +12366,53 @@
   },
   "calendar": {
     "title": "Kalendarz",
+    "timeRange": "{{from}} do {{to}}",
+    "callIn": "Rozmowa w #{{channel}}",
+    "mark": {
+      "call": "Rozmowa",
+      "event": "Wydarzenie",
+      "reminder": "Przypomnienie",
+      "task": "Termin zadania"
+    },
+    "inCall_one": "{{count}} w rozmowie",
+    "inCall_few": "{{count}} w rozmowie",
+    "inCall_many": "{{count}} w rozmowie",
+    "inCall_other": "{{count}} w rozmowie",
+    "whoIsIn_one": "{{names}} jest w rozmowie",
+    "whoIsIn_few": "{{names}} są w rozmowie",
+    "whoIsIn_many": "{{names}} są w rozmowie",
+    "whoIsIn_other": "{{names}} są w rozmowie",
+    "nothing": "Nic nie zaplanowano.",
+    "half": "Kalendarz lub rutyny",
+    "people": "Osoby",
+    "agents": "Agenci",
+    "joins": "{{name}} dołącza",
+    "proposedBy": "Propozycja: {{name}}",
     "create": "Utwórz",
-    "dayRoutines": "Rutyny na ten dzień",
-    "todayRoutines": "Dzisiejsze rutyny",
     "allRoutines": "Zobacz wszystkie rutyny",
     "seeDayRoutines": "Zobacz wszystkie na ten dzień ({{total}})",
-    "next30": "Następne 30 dni",
-    "emptyDay": "Nic nie zaplanowano na ten dzień.",
     "prev": {
-      "day": "Poprzedni dzień",
       "week": "Poprzedni tydzień",
-      "month": "Poprzedni miesiąc",
-      "agenda": "Poprzedni okres"
+      "month": "Poprzedni miesiąc"
     },
     "next": {
-      "day": "Następny dzień",
       "week": "Następny tydzień",
-      "month": "Następny miesiąc",
-      "agenda": "Następny okres"
+      "month": "Następny miesiąc"
     },
     "today": "Dzisiaj",
     "nav": "Poruszaj się po kalendarzu",
     "view": "Widok",
     "views": {
-      "day": "Dzień",
       "week": "Tydzień",
       "month": "Miesiąc",
       "agenda": "Agenda"
     },
-    "businessDays": "Dni robocze",
-    "showPanel": "Pokaż panel",
-    "hidePanel": "Ukryj panel",
-    "panel": "Panel kalendarza",
-    "filters": "Filtry",
     "filter": {
       "person": "Osoby",
-      "agent": "Agenci",
-      "reminder": "Przypomnienia",
-      "deadline": "Terminy zadań"
+      "agent": "Agenci"
     },
-    "upcoming": "Nadchodzące",
-    "upcomingEmpty": "Nic nie nadchodzi.",
-    "owners": "Agenci i osoby",
-    "showOwner": "Pokaż: {{name}}",
-    "viewZone": "Strefa czasowa kalendarza",
     "miniMonth": "Wybierz dzień",
     "new": "Nowe wydarzenie",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, cały dzień",
     "deadline": "#{{number}} {{title}}",
     "proposal": "Propozycja wydarzenia",
     "proposes": "<0>{{name}}</0> proponuje termin",
@@ -12429,26 +12431,15 @@
       "accept": "Będę",
       "decline": "Nie będę",
       "accepted": "będzie",
-      "declined": "nie będzie",
-      "mine": {
-        "needs_action": "Jesteś wśród zaproszonych na to wydarzenie.",
-        "accepted": "Będziesz.",
-        "declined": "Nie będziesz."
-      }
+      "declined": "nie będzie"
     },
-    "deadlineDetail": "Termin zadania.",
     "reminderBy": "Ustawione przez: {{name}}",
-    "reminderPosted": "Przypomnienie · trafi do: {{target}}",
+    "reminderPosted": "Trafi do: {{target}}",
     "cancelReminder": "Anuluj przypomnienie",
     "reminderCancelled": "Przypomnienie anulowane",
     "openIssue": "Otwórz zadanie",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "Nic nie zaplanowano. Przeciągnij, żeby utworzyć, albo naciśnij N",
-    "agendaEmpty": "Tu pojawią się wydarzenia i przypomnienia z najbliższych 30 dni.",
-    "agendaEmptyTitle": "Wolny kalendarz na najbliższe 30 dni",
-    "noResults": "Nic dla tego filtra.",
-    "more": "+{{count}} więcej",
+    "more": "Jeszcze {{count}}",
     "allDay": "Cały dzień",
     "now": "Teraz",
     "recurring": "Wydarzenie cykliczne",
@@ -12468,7 +12459,6 @@
     },
     "form": {
       "title": "Tytuł",
-      "titlePlaceholder": "Np. Planowanie sprintu",
       "editTitle": "Edytuj wydarzenie",
       "allDay": "Cały dzień",
       "startDate": "Data rozpoczęcia",
@@ -12486,11 +12476,11 @@
       "addDescription": "Dodaj opis",
       "participantsSearch": "Szukaj osób i agentów",
       "participantsEmpty": "Nikt o tej nazwie.",
+      "callIn": "Rozmowa na kanale",
+      "noCall": "Usuń rozmowę",
       "location": "Miejsce lub link",
       "locationPlaceholder": "Sala, adres lub link do rozmowy",
       "description": "Opis",
-      "cancel": "Anuluj",
-      "create": "Utwórz wydarzenie",
       "created": "Utworzono wydarzenie.",
       "save": "Zapisz"
     }
@@ -19211,13 +19201,16 @@
       "personNotHere": "Do rozmowy dołączają tylko osoby z tej konwersacji. Do innych dzwoń z kanału, który z nimi dzielisz.",
       "personNotMember": "{{personName}} nie należy do tego kanału, a osoby może dodawać tylko jego twórca lub admin. Poproś jedno z nich, aby najpierw dodało {{personName}}.",
       "personSelf": "Już uczestniczysz w tej rozmowie.",
+      "personMayNot": "{{name}} nie może dołączać do rozmów w tej przestrzeni.",
+      "guestInvite": "Tylko osoby z rozmowy bezpośredniej mogą zapraszać innych lub zmieniać jej agentów.",
       "notIn": "Najpierw dołącz do rozmowy, żeby ją nagrać.",
       "recording": {
         "forbidden": "Twoja rola nie może nagrywać rozmów. Admin może na to pozwolić w sekcji Role.",
         "busy": "Nie można teraz zacząć nagrywania: nagrywanych jest zbyt wiele rozmów. Spróbuj ponownie za kilka minut.",
         "storageUnsupported": "Nagrywanie wymaga miejsca na pliki, które przyjmuje bezpośrednie przesyłanie. Admin może to zmienić w Ustawienia, Miejsce na dane.",
         "storageFull": "W plikach tego workspace nie ma już miejsca na nagranie. Zwolnij trochę miejsca w Drive.",
-        "off": "Nagrywanie rozmów nie jest tu włączone."
+        "off": "Nagrywanie rozmów nie jest tu włączone.",
+        "guest": "Tylko osoby z rozmowy bezpośredniej mogą nagrywać to połączenie."
       }
     },
     "meeting": {
@@ -19817,7 +19810,14 @@
       "notOwner": "Może to zrobić tylko właściciel aplikacji lub osoba, która zarządza aplikacjami.",
       "audienceFull": "Aplikacja może wskazać najwyżej {{max}} osób i ról. Rola może obejmować dowolną liczbę osób.",
       "off": "Aplikacje przestrzeni roboczej są wyłączone",
-      "archived": "Ta aplikacja jest zarchiwizowana. Najpierw ją przywróć."
+      "archived": "Ta aplikacja jest zarchiwizowana. Najpierw ją przywróć.",
+      "accountNotYours": "Może to zrobić tylko właściciel aplikacji lub osoba, która zarządza aplikacjami. Poproś jedną z nich.",
+      "accountNotServed": "Tego rodzaju konta nie można jeszcze połączyć.",
+      "accountNotApproved": "Używanie tego konta przez aplikację czeka na zatwierdzenie.",
+      "accountChanged": "W międzyczasie ktoś połączył lub rozłączył to konto. Nic nie zostało zmienione.",
+      "accountFieldMissing": "Każde pole musi coś zawierać.",
+      "accountFieldTooLarge": "Zawartość pola {{field}} jest za duża. W polu mieści się 16 KB.",
+      "accountItemUnusable": "Tego elementu z Vault nie można już tu użyć. Wybierz inny."
     }
   },
   "agentProxy": {
@@ -20214,6 +20214,14 @@
       "agentCount_other": "{{count}} agenta",
       "noAgents": "Brak agentów"
     },
+    "workFailed": {
+      "title_one": "{{count}} agent nie może nic uruchomić na {{computer}}",
+      "title_few": "{{count}} agenci nie mogą nic uruchomić na {{computer}}",
+      "title_many": "{{count}} agentów nie może nic uruchomić na {{computer}}",
+      "title_other": "{{count}} agenta nie może nic uruchomić na {{computer}}",
+      "next": "Polecenia, zadania i przeglądarka się tam nie uruchamiają. Uruchom komputer ponownie, a jeśli to się powtarza, zaktualizuj na nim agentes.chat.",
+      "said": "Komunikat komputera: {{error}}"
+    },
     "permission": {
       "title": "Czeka na uprawnienie {{permission}} na {{computer}}",
       "next": "Zezwól na to w aplikacji agentes.chat na tym komputerze.",
@@ -20461,6 +20469,7 @@
       "wifi_asleep": "iPhone nie odpowiedział przez Wi-Fi",
       "tunnel_down": "Połączenie Wi-Fi z iPhone'em zostało przerwane",
       "wifi_untrusted": "iPhone nie ufa temu Macowi",
+      "work_failed": "Agenci nie mogą tam nic uruchomić",
       "other": "Coś trzeba zrobić na urządzeniu",
       "iosTooOld": "Ma iOS {{version}}, agenci potrzebują iOS 17 lub nowszego"
     },
@@ -20490,6 +20499,7 @@
       "wifi_asleep": "Wybudź i odblokuj iPhone'a",
       "tunnel_down": "Trzymaj go blisko Maca albo podłącz kabel",
       "wifi_untrusted": "Podłącz go raz i stuknij Zaufaj",
+      "work_failed": "Uruchom komputer ponownie",
       "other": "Zobacz, czego potrzebuje"
     },
     "facts": {
@@ -21529,10 +21539,19 @@
         "hostApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
         "hostDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
         "hostTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na łączenie się z: {{host}}",
+        "accountRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} używała konta {{account}}",
+        "accountApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} używać konta {{account}}",
+        "accountDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} używać konta {{account}}",
+        "accountTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na używanie konta {{account}}",
         "notifyRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} powiadamiała: {{who}}",
         "notifyApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} powiadamiać: {{who}}",
         "notifyDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} powiadamiać: {{who}}",
         "notifyTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na powiadamianie: {{who}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "Połączono konto {{account}} aplikacji przestrzeni roboczej {{app}}",
+        "replaced": "Połączono ponownie konto {{account}} aplikacji przestrzeni roboczej {{app}}",
+        "disconnected": "Rozłączono konto {{account}} aplikacji przestrzeni roboczej {{app}}"
       },
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
@@ -21560,6 +21579,7 @@
         "items_deleted_other": "Usunięto {{count}} elementu z Vault",
         "item_moved": "Przeniesiono element Vault między Osobiste a Zespół",
         "item_used": "Użyto elementu z Vault",
+        "app_removed": "Odebrano aplikacji przestrzeni roboczej element z Vault",
         "imported": "Zaimportowano hasła do Vault",
         "keys_imported": "Zaimportowano klucze do Vault",
         "connection_added": "Połączono menedżer haseł z Vault",
@@ -23514,6 +23534,9 @@
         "skills": "ma za dużo umiejętności aplikacji",
         "skillChars": "jedna z jej umiejętności aplikacji jest za długa",
         "hosts": "łączy się ze zbyt wieloma adresami zewnętrznymi",
+        "accounts": "używa za wielu kont",
+        "accountFields": "jedno z jej kont ma za dużo pól",
+        "accountHosts": "jedno z jej kont ma za dużo adresów",
         "other": "osiągnięto limit"
       }
     },
@@ -23601,9 +23624,9 @@
       "provider_back": "Moja AI wróciła.",
       "confidential_removed": "Usunięto: poufny tekst jest przechowywany przez {{days}} dni.",
       "brain_queued": "Nadal czekam w kolejce. Odpowiem, gdy tylko przyjdzie moja kolej.",
-      "brain_interrupted": "{{brain}} przerwał przed zakończeniem. Poproś ponownie, żeby kontynuować.",
-      "brain_interrupted_timeout": "{{brain}} przekroczył limit czasu i przerwał przed zakończeniem. Poproś ponownie, żeby kontynuować.",
-      "brain_interrupted_computer": "Komputer zatrzymał {{brain}} przed zakończeniem. Poproś ponownie, żeby kontynuować.",
+      "brain_interrupted": "{{brain}} przerwał przed zakończeniem.",
+      "brain_interrupted_timeout": "{{brain}} przekroczył limit czasu i przerwał przed zakończeniem.",
+      "brain_interrupted_computer": "Komputer zatrzymał {{brain}} przed zakończeniem.",
       "plan_limit_cut": "Praca zatrzymana na limicie planu {{plan}}. Wrócę do niej w tym samym miejscu {{when}}, gdy limit się odnowi.",
       "plan_limit_cut_unknown": "Praca zatrzymana na limicie planu {{plan}}. Wrócę do niej w tym samym miejscu, gdy tylko limit się odnowi.",
       "plan_limit_wait": "Plan {{plan}} osiągnął limit. Odpowiem {{when}}, gdy się odnowi. Jeśli zostanie odblokowany wcześniej w {{plan}}, zauważę to i od razu odpowiem.",
@@ -23721,7 +23744,7 @@
         "updated": "Zaktualizowano pamięć: {{text}}",
         "remembered": "Zaktualizowano pamięć: {{text}}"
       },
-      "interrupted": "Przerwane przez restart serwera. Poproś ponownie, żeby kontynuować.",
+      "interrupted": "Przerwane przez restart serwera.",
       "step_limit": "Skończył mi się limit kroków przed zakończeniem.",
       "stuck": "Praca utknęła i została przerwana przed zakończeniem."
     }
@@ -28851,6 +28874,10 @@
     "invitePeople": "Osoby",
     "inviteAgents": "Agenci",
     "inviteJoins": "Jeszcze nie w tym kanale",
+    "inviteGuest": "Spoza tej rozmowy, dołącza tylko do połączenia",
+    "guestName": "Połączenie bezpośrednie",
+    "guestMark": "Spoza tej rozmowy",
+    "guestChat": "Ten czat, transkrypcja i nagranie zostają w rozmowie bezpośredniej.",
     "inviteIn": "Już w rozmowie",
     "ringing": "Dzwoni",
     "inProgress": "Trwa rozmowa",
@@ -28969,7 +28996,6 @@
       "fixAdmins": "Może to naprawić tylko administrator.",
       "details": "{{status}}. Dlaczego {{name}} nie odpowiada"
     },
-    "joiningSoon": "{{name}} zaraz dołączy",
     "capped": "Czas głosu na ten miesiąc się skończył. {{name}} dalej słucha, robi notatki i odpowiada na czacie. Głos wróci {{date}}.",
     "micOff": "Mikrofon wyłączony",
     "cameraOffFor": "Wyłącz kamerę: {{name}}",
@@ -29000,6 +29026,7 @@
     "ended": {
       "idle": "Rozmowa zakończyła się po 5 minutach ciszy.",
       "ended": "Rozmowa się zakończyła.",
+      "noAnswer": "{{name}} nie odbiera",
       "left": "Opuszczono rozmowę.",
       "moved": "Dołączono do tej rozmowy na innym urządzeniu.",
       "removed": "Usunięto cię z rozmowy.",
@@ -29037,6 +29064,8 @@
       "failed": "Nie udało mi się tego dokończyć. Poproś mnie jeszcze raz za chwilę.",
       "noAi": "Nie mam teraz AI, z którą mogę pracować, więc jeszcze tego nie zrobię. Czat pokazuje, czego brakuje.",
       "inTurn": "Najpierw kończę coś innego. To zrobię zaraz potem.",
+      "inChat": "Odpowiedź jest na czacie.",
+      "askInChat": "Na czacie czeka moje pytanie.",
       "wait": {
         "plan": "Mój plan osiągnął limit. Zrobię to, gdy tylko się odnowi.",
         "planAt": "Mój plan osiągnął limit. Odnowienie: {{when}}, wtedy to zrobię.",
@@ -29363,6 +29392,8 @@
       "timedOut": "Trwało to za długo i zostało zatrzymane.",
       "failed": "Kod aplikacji zawiódł.",
       "hostNotApproved": "Aplikacja nie ma zgody na łączenie się z {{host}}.",
+      "notBound": "{{what}} nie ma jeszcze żadnego powiązania.",
+      "needsReconnect": "Konto {{what}} wymaga ponownego połączenia.",
       "needsApproval": "{{what}}: jeszcze bez zgody.",
       "stopping": "Aplikacja się zatrzymuje i nie przyjmuje niczego nowego.",
       "notRunning": "To, co miało to odebrać, nie działa.",
@@ -29425,6 +29456,66 @@
       "takeBackName": "Cofnij zgodę na {{host}}",
       "asking": "Czy {{name}} ma przestać łączyć się z {{host}}?",
       "askingLine": "Połączenia z tym adresem kończą się od razu. Ponowne łączenie wymaga nowego zatwierdzenia."
+    },
+    "accounts": {
+      "hint": "Konta w usługach zewnętrznych, których używa ta aplikacja. Ich sekrety trafiają tylko do danej usługi.",
+      "connected": "Połączone",
+      "as": "Połączone jako {{name}}",
+      "by": "Kto połączył: {{name}}",
+      "not": "Niepołączone",
+      "needs": "Wymaga ponownego połączenia",
+      "notice": "Konto aplikacji {{name}} wymaga ponownego połączenia",
+      "goesTo": "Jego sekrety trafiają tylko do: {{hosts}}.",
+      "waits": "Czeka na zatwierdzenie",
+      "unused": "Aktywna Wersja go nie używa",
+      "missing": "Odebrano. Aktywna Wersja nadal go używa i spotyka się z odmową.",
+      "why": {
+        "app": "Aplikacja zgłasza, że przestało działać.",
+        "said": "Aplikacja zgłasza: {{said}}",
+        "vaultGone": "Używany element z Vault został usunięty.",
+        "vaultUnshared": "Używany element z Vault nie jest już udostępniony osobie, która go wybrała.",
+        "vaultRemoved": "Aplikacja została odłączona od używanego elementu z Vault.",
+        "vaultEmpty": "Używany element z Vault nic już nie zawiera.",
+        "unreadable": "Tego, co dla niego zapisano, nie da się już otworzyć.",
+        "fields": "Aplikacja prosi teraz o coś innego."
+      },
+      "act": {
+        "connect": "Połącz",
+        "reconnect": "Połącz ponownie",
+        "replace": "Zastąp",
+        "disconnect": "Rozłącz"
+      },
+      "title": {
+        "connect": "Połącz {{account}}",
+        "reconnect": "Połącz ponownie {{account}}",
+        "replace": "Zastąp {{account}}"
+      },
+      "line": "{{app}} używa tego konta. Jego sekrety trafiają tylko do: {{hosts}}, pod żaden inny adres.",
+      "fill": "Wypełnij elementem z Vault",
+      "use": "Użyj Vault",
+      "typeIt": "Wpisz",
+      "readable": "Aplikacja może to odczytać",
+      "readableHint": "Kod aplikacji sam dostaje tę wartość i może ją pokazać lub wysłać dalej. Pozostałych nigdy nie dostaje.",
+      "kept": "Zapisano",
+      "new": "Nowa wartość",
+      "empty": "Jeszcze nic",
+      "fromVault": "Z Vault: {{title}}",
+      "vaultOf": "Element z Vault, wybór: {{name}}",
+      "vaultSome": "Element z Vault",
+      "change": "Zmień",
+      "keep": "Zostaw zapisane",
+      "set": "Wypełniono {{count}} z {{total}}",
+      "check": {
+        "failed": "Konto nie jest połączone. Odpowiedź sprawdzenia:",
+        "silent": "Konto nie jest połączone. Sprawdzenie się nie powiodło.",
+        "timed_out": "Konto nie jest połączone. Sprawdzenie trwało za długo.",
+        "unavailable": "Konto nie jest połączone. Aplikacja nie może teraz przeprowadzić sprawdzenia."
+      },
+      "without": "Połącz bez sprawdzenia",
+      "disconnecting": "Rozłączyć {{account}}?",
+      "disconnectingLine": "To, co wpisano, zostanie usunięte, a {{app}} nie użyje tego konta, dopóki ktoś nie połączy go ponownie.",
+      "asking": "Czy {{app}} ma przestać używać {{account}}?",
+      "askingLine": "Wywołania kończą się od razu, a to, co wpisano, zostanie usunięte. Ponowne używanie wymaga nowego zatwierdzenia."
     },
     "manage": {
       "open": "Zarządzaj",
@@ -29492,6 +29583,17 @@
       "tool": "Agenci mogą używać „{{tool}}”",
       "host": "Może łączyć się z {{host}}",
       "web": "Może łączyć się z dowolną stroną publiczną",
+      "account": "Może używać konta {{account}}",
+      "accountMore": "Może robić więcej z kontem {{account}}",
+      "accountHosts": "Jego sekrety trafiają tylko do: {{hosts}}.",
+      "accountMoreHosts": "Jego sekrety trafiają też do: {{hosts}}.",
+      "accountReads_one": "Kod aplikacji może sam odczytać: {{fields}}.",
+      "accountReads_few": "Kod aplikacji może sam odczytać: {{fields}}.",
+      "accountReads_many": "Kod aplikacji może sam odczytać: {{fields}}.",
+      "accountReads_other": "Kod aplikacji może sam odczytać: {{fields}}.",
+      "accountWhen": "Kiedy połączyć {{account}}",
+      "accountNow": "Połącz teraz",
+      "accountLater": "Później",
       "postReads": "To, co tam wysyła, tylko prosi o dane, więc jej narzędzia, które tylko czytają, też mogą wysyłać.",
       "notify": "Może powiadamiać: {{who}}",
       "notifyLine": "Ta osoba czyta treść i nie może otworzyć aplikacji.",
@@ -29500,6 +29602,7 @@
       "anywhere": "Sięga wszędzie",
       "anywhereLine": "Może sięgać do dowolnego adresu, więc zaznacz to tylko wtedy, gdy tego chcesz.",
       "groups": {
+        "account": "Konta",
         "outside": "Adresy zewnętrzne",
         "audience": "W przestrzeni roboczej",
         "tool": "Dla agentów"
@@ -29579,6 +29682,7 @@
       "notOffered": "Tylko dla jej strony",
       "toldOf": "Co czytają o tym agenci",
       "postStops": "Jej narzędzia, które tylko czytają, nic już tam nie wysyłają.",
+      "accountLessHosts": "Jego sekrety nie trafiają już do: {{hosts}}.",
       "endsForAgents": "Agenci tracą je, dopóki to nie zostanie zatwierdzone",
       "same": "Tylko jej kod. Nazwa, to, co oferuje, i to, co czytają agenci, pozostają bez zmian.",
       "nothing": "Nic. Jej pliki są takie same.",

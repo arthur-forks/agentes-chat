@@ -80,6 +80,19 @@ const Change = z
       name: z.string().nullable().openapi({ description: "An outside address. `null`: any public site." }),
       postReads: z.boolean().openapi({ description: "Whether its tools that only read may `POST` to it" }),
     }),
+    z.object({
+      what: z.literal("account"),
+      change: z.enum(["added", "removed"]),
+      name: z.string(),
+      hosts: z.array(z.string()).openapi({ description: "The addresses its secret goes to" }),
+    }),
+    z.object({
+      what: z.literal("account"),
+      change: z.literal("changed"),
+      name: z.string(),
+      hosts: z.object({ added: z.array(z.string()), removed: z.array(z.string()) }),
+      readable: z.array(z.string()).openapi({ description: "The secret fields its code came to read itself" }),
+    }),
   ])
   .openapi("WorkspaceAppVersionChange");
 
@@ -130,6 +143,9 @@ const Version = z
           name: z.string().nullable(),
           need: z.object({ is: z.string(), label: z.string() }).optional(),
           postReads: z.literal(true).optional(),
+          unserved: z.literal(true).optional().openapi({
+            description: "Of an account: this server connects none of its kind yet, so nobody can be asked for it.",
+          }),
         }),
       )
       .openapi({ description: "What a person has to approve before it can go live, as the app stands now" }),

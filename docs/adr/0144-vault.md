@@ -8,6 +8,7 @@
 - Addendum, 2026-12-10: a key's owner approves one command with it; refusals say the real reason
 - Amended 2026-12-08: §6, the card asks at once, takes a username, and shares what the person already keeps; §7, the
   Vault is a line of Settings of its own
+- Addendum, 2026-12-21: a Workspace app's account can point a field at an item (built with ADR 0408)
 - Date: 2026-11-03
 - Amends: ADR 0027 (§7: a site's password is kept in the runner's memory only, never in `store.json`; a request may
   carry a username and ask for a code; the card can save the value to the Vault), ADR 0040 and 0054 (the browser
@@ -513,7 +514,9 @@ manager, then sync). Choosing a collection instead of a folder is still left for
 
 ## Addendum (2026-12-21): a Workspace app's account can point a field at an item
 
-Proposed with ADR 0408, and not built. A Workspace app (ADR 0401) keeps its credentials in App accounts, which are
+Decided with ADR 0408, and built: `packages/engine/src/workspace-apps/accounts/` (`item-apps.ts` the apps on an item's
+list and taking one off, `state.ts` what ends a pointer), `takeAppOff` in the Vault's routes, and the uses named `app` in
+`vault_uses`, at most one a host in 10 minutes for each item and app. A Workspace app (ADR 0401) keeps its credentials in App accounts, which are
 not Vault items. A field of one can point at an item instead of holding a typed value, so a password the team
 already keeps here is not typed a second time.
 

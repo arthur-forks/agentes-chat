@@ -1,10 +1,22 @@
 import { sql } from "drizzle-orm";
-import { boolean, index, integer, jsonb, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  type AnyPgColumn,
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
 import { agentRuns } from "./runtime";
 import { organizations } from "./tenancy";
 import { routines } from "./work";
+import { workspaceApps } from "./workspace-apps";
 
 /**
  * A source the Vault reads items from (ADR 0144): 1Password, Bitwarden or a module's own. What it needs to sign in
@@ -134,7 +146,7 @@ export const vaultUses = pgTable(
     itemId: uuid()
       .notNull()
       .references(() => vaultItems.id, { onDelete: "cascade" }),
-    /** `fill`, `key`, `read`, `show`, `copy`, `create` or `edit`. */
+    /** `fill`, `key`, `read`, `show`, `copy`, `create`, `edit` or `app`. */
     action: text().notNull(),
     agentId: uuid().references(() => agents.id, { onDelete: "set null" }),
     /** The person who showed, copied, created or edited it. */
@@ -143,7 +155,9 @@ export const vaultUses = pgTable(
     onBehalfOfUserId: text().references(() => users.id, { onDelete: "set null" }),
     runId: uuid().references(() => agentRuns.id, { onDelete: "set null" }),
     routineId: uuid().references(() => routines.id, { onDelete: "set null" }),
-    /** Where a login was typed (`https://host`). */
+    /** The Workspace app whose account points at it (ADR 0408 §2): the server used it for the app's code. */
+    workspaceAppId: uuid().references((): AnyPgColumn => workspaceApps.id, { onDelete: "set null" }),
+    /** Where a login was typed, or the value an app's account points at went (`https://host`). */
     origin: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

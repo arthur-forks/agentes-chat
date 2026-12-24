@@ -13208,11 +13208,38 @@
   "vault.use.edit": {
     "value": "{{who}} changed it"
   },
+  "vault.use.app": {
+    "value": "{{app}}, on {{host}}"
+  },
+  "vault.use.appSomewhere": {
+    "value": "{{app}} used it"
+  },
   "vault.use.for": {
     "value": "for {{name}}"
   },
   "vault.use.routine": {
     "value": "Routine {{name}}"
+  },
+  "vault.apps.title": {
+    "value": "Workspace apps"
+  },
+  "vault.apps.field": {
+    "value": "{{field}} of {{account}}"
+  },
+  "vault.apps.fieldBy": {
+    "value": "{{field}} of {{account}}, picked by {{name}}"
+  },
+  "vault.apps.remove": {
+    "value": "Remove"
+  },
+  "vault.apps.removeName": {
+    "value": "Remove {{app}}"
+  },
+  "vault.apps.removing": {
+    "value": "Stop {{app}} using this item?"
+  },
+  "vault.apps.removingLine": {
+    "value": "Its account stops working at once, until someone connects it again."
   },
   "vault.access.title": {
     "value": "Who has access"
@@ -16346,6 +16373,18 @@
   },
   "agentPage.voice.looks.expressive": {
     "value": "Expressive"
+  },
+  "agentPage.voice.pace": {
+    "value": "Speaking pace"
+  },
+  "agentPage.voice.paces.slower": {
+    "value": "Slower"
+  },
+  "agentPage.voice.paces.normal": {
+    "value": "Normal"
+  },
+  "agentPage.voice.paces.faster": {
+    "value": "Faster"
   },
   "agentPage.camera.title": {
     "value": "Camera"
@@ -23433,12 +23472,6 @@
   "issues.event.agent_asked": {
     "value": "asked {{name}} to do it"
   },
-  "routines.filters": {
-    "value": "Filter routines"
-  },
-  "routines.agentFilter": {
-    "value": "Agent"
-  },
   "routines.resume": {
     "value": "Resume"
   },
@@ -23871,9 +23904,6 @@
   "routines.search": {
     "value": "Search routines"
   },
-  "routines.statusLabel": {
-    "value": "Show"
-  },
   "routines.status.all": {
     "value": "All"
   },
@@ -23885,12 +23915,6 @@
   },
   "routines.status.event": {
     "value": "On events"
-  },
-  "routines.groupLive": {
-    "value": "Live"
-  },
-  "routines.groupPaused": {
-    "value": "Paused"
   },
   "routines.noResults": {
     "value": "No routines match these filters."
@@ -23961,9 +23985,6 @@
   "routines.resumedToast": {
     "value": "Routine resumed."
   },
-  "routines.horizon.label": {
-    "value": "Next hours"
-  },
   "routines.horizon.title": {
     "value": "Next {{count}} hours"
   },
@@ -23997,9 +24018,6 @@
   "routines.horizon.andMore": {
     "value": "{{name}} and {{count}} more"
   },
-  "routines.horizon.pick": {
-    "value": "See {{name}}'s routines"
-  },
   "routines.horizon.restLater": {
     "value": {
       "one": "{{count}} more agent runs later",
@@ -24014,18 +24032,6 @@
   },
   "routines.horizon.showAll": {
     "value": "Show all"
-  },
-  "routines.horizon.legend.ok": {
-    "value": "answered"
-  },
-  "routines.horizon.legend.silent": {
-    "value": "nothing new"
-  },
-  "routines.horizon.legend.failed": {
-    "value": "failed"
-  },
-  "routines.horizon.legend.next": {
-    "value": "will run"
   },
   "routines.panel.label": {
     "value": "Details: {{name}}"
@@ -25086,9 +25092,6 @@
   },
   "routines.stop": {
     "value": "Stop"
-  },
-  "routines.stopName": {
-    "value": "Stop {{name}}"
   },
   "routines.stoppedToast": {
     "value": "Run stopped."
@@ -27910,14 +27913,56 @@
   "calendar.title": {
     "value": "Calendar"
   },
+  "calendar.timeRange": {
+    "value": "{{from}} to {{to}}"
+  },
+  "calendar.callIn": {
+    "value": "Call in #{{channel}}"
+  },
+  "calendar.mark.call": {
+    "value": "Call"
+  },
+  "calendar.mark.event": {
+    "value": "Event"
+  },
+  "calendar.mark.reminder": {
+    "value": "Reminder"
+  },
+  "calendar.mark.task": {
+    "value": "Task due"
+  },
+  "calendar.inCall": {
+    "value": {
+      "one": "{{count}} in the call",
+      "other": "{{count}} in the call"
+    }
+  },
+  "calendar.whoIsIn": {
+    "value": {
+      "one": "{{names}} is in",
+      "other": "{{names}} are in"
+    }
+  },
+  "calendar.nothing": {
+    "value": "Nothing planned."
+  },
+  "calendar.half": {
+    "value": "Calendar or routines"
+  },
+  "calendar.people": {
+    "value": "People"
+  },
+  "calendar.agents": {
+    "value": "Agents"
+  },
+  "calendar.joins": {
+    "value": "{{name}} joins"
+  },
+  "calendar.proposedBy": {
+    "value": "Proposed by {{name}}"
+  },
   "calendar.create": {
     "value": "Create"
-  },
-  "calendar.dayRoutines": {
-    "value": "Routines for the day"
-  },
-  "calendar.todayRoutines": {
-    "value": "Today’s routines"
   },
   "calendar.allRoutines": {
     "value": "View all routines"
@@ -27925,35 +27970,17 @@
   "calendar.seeDayRoutines": {
     "value": "View all {{total}} for the day"
   },
-  "calendar.next30": {
-    "value": "Next 30 days"
-  },
-  "calendar.emptyDay": {
-    "value": "Nothing scheduled for this day."
-  },
-  "calendar.prev.day": {
-    "value": "Previous day"
-  },
   "calendar.prev.week": {
     "value": "Previous week"
   },
   "calendar.prev.month": {
     "value": "Previous month"
   },
-  "calendar.prev.agenda": {
-    "value": "Previous period"
-  },
-  "calendar.next.day": {
-    "value": "Next day"
-  },
   "calendar.next.week": {
     "value": "Next week"
   },
   "calendar.next.month": {
     "value": "Next month"
-  },
-  "calendar.next.agenda": {
-    "value": "Next period"
   },
   "calendar.today": {
     "value": "Today"
@@ -27964,9 +27991,6 @@
   "calendar.view": {
     "value": "View"
   },
-  "calendar.views.day": {
-    "value": "Day"
-  },
   "calendar.views.week": {
     "value": "Week"
   },
@@ -27974,22 +27998,7 @@
     "value": "Month"
   },
   "calendar.views.agenda": {
-    "value": "Agenda"
-  },
-  "calendar.businessDays": {
-    "value": "Weekdays"
-  },
-  "calendar.showPanel": {
-    "value": "Show panel"
-  },
-  "calendar.hidePanel": {
-    "value": "Hide panel"
-  },
-  "calendar.panel": {
-    "value": "Calendar panel"
-  },
-  "calendar.filters": {
-    "value": "Filters"
+    "value": "Schedule"
   },
   "calendar.filter.person": {
     "value": "People"
@@ -27997,38 +28006,11 @@
   "calendar.filter.agent": {
     "value": "Agents"
   },
-  "calendar.filter.reminder": {
-    "value": "Reminders"
-  },
-  "calendar.filter.deadline": {
-    "value": "Task due dates"
-  },
-  "calendar.upcoming": {
-    "value": "Upcoming"
-  },
-  "calendar.upcomingEmpty": {
-    "value": "Nothing coming up."
-  },
-  "calendar.owners": {
-    "value": "Agents and people"
-  },
-  "calendar.showOwner": {
-    "value": "Show {{name}}"
-  },
-  "calendar.viewZone": {
-    "value": "Calendar time zone"
-  },
   "calendar.miniMonth": {
     "value": "Pick a day"
   },
   "calendar.new": {
     "value": "New event"
-  },
-  "calendar.eventAria": {
-    "value": "{{title}}, {{time}}"
-  },
-  "calendar.allDayAria": {
-    "value": "{{title}}, all day"
   },
   "calendar.deadline": {
     "value": "#{{number}} {{title}}"
@@ -28084,23 +28066,11 @@
   "calendar.rsvp.declined": {
     "value": "not going"
   },
-  "calendar.rsvp.mine.needs_action": {
-    "value": "You're invited to this event."
-  },
-  "calendar.rsvp.mine.accepted": {
-    "value": "You're going."
-  },
-  "calendar.rsvp.mine.declined": {
-    "value": "You're not going."
-  },
-  "calendar.deadlineDetail": {
-    "value": "The task is due."
-  },
   "calendar.reminderBy": {
     "value": "Set by {{name}}"
   },
   "calendar.reminderPosted": {
-    "value": "Reminder · posts in {{target}}"
+    "value": "Posts in {{target}}"
   },
   "calendar.cancelReminder": {
     "value": "Cancel reminder"
@@ -28111,26 +28081,11 @@
   "calendar.openIssue": {
     "value": "Open task"
   },
-  "calendar.runHint": {
-    "value": "{{name}} · {{agent}} · {{time}}"
-  },
   "calendar.upcomingMeta": {
     "value": "{{day}} · {{time}}"
   },
-  "calendar.emptyHint": {
-    "value": "Nothing scheduled. Drag to create or press N"
-  },
-  "calendar.agendaEmpty": {
-    "value": "Events and reminders in the next 30 days show up here."
-  },
-  "calendar.agendaEmptyTitle": {
-    "value": "A clear calendar for the next 30 days"
-  },
-  "calendar.noResults": {
-    "value": "Nothing with this filter."
-  },
   "calendar.more": {
-    "value": "+{{count}} more"
+    "value": "{{count}} more"
   },
   "calendar.allDay": {
     "value": "All day"
@@ -28179,9 +28134,6 @@
   },
   "calendar.form.title": {
     "value": "Title"
-  },
-  "calendar.form.titlePlaceholder": {
-    "value": "E.g. Sprint planning"
   },
   "calendar.form.editTitle": {
     "value": "Edit event"
@@ -28234,6 +28186,12 @@
   "calendar.form.participantsEmpty": {
     "value": "Nobody by that name."
   },
+  "calendar.form.callIn": {
+    "value": "Call in a channel"
+  },
+  "calendar.form.noCall": {
+    "value": "Remove the call"
+  },
   "calendar.form.location": {
     "value": "Location or link"
   },
@@ -28242,12 +28200,6 @@
   },
   "calendar.form.description": {
     "value": "Description"
-  },
-  "calendar.form.cancel": {
-    "value": "Cancel"
-  },
-  "calendar.form.create": {
-    "value": "Create event"
   },
   "calendar.form.created": {
     "value": "Event created."
@@ -43733,6 +43685,12 @@
   "errors.call.personSelf": {
     "value": "You're in this call already."
   },
+  "errors.call.personMayNot": {
+    "value": "{{name}} can't join calls in this workspace."
+  },
+  "errors.call.guestInvite": {
+    "value": "Only people in the direct conversation can bring others or change its agents."
+  },
   "errors.call.notIn": {
     "value": "Join the call first to record it."
   },
@@ -43750,6 +43708,9 @@
   },
   "errors.call.recording.off": {
     "value": "Call recording isn't turned on here."
+  },
+  "errors.call.recording.guest": {
+    "value": "Only people in the direct conversation can record this call."
   },
   "errors.meeting.forbidden": {
     "value": "Your role can't send Lodi to outside meetings. An admin can allow it in Roles."
@@ -45248,6 +45209,27 @@
   "errors.workspaceApps.archived": {
     "value": "This app is archived. Restore it first."
   },
+  "errors.workspaceApps.accountNotYours": {
+    "value": "Only the app's owner or someone who manages apps can do this. Ask one of them."
+  },
+  "errors.workspaceApps.accountNotServed": {
+    "value": "This kind of account can't be connected yet."
+  },
+  "errors.workspaceApps.accountNotApproved": {
+    "value": "The app's use of this account waits for approval."
+  },
+  "errors.workspaceApps.accountChanged": {
+    "value": "Someone connected or disconnected this account meanwhile. Nothing was changed."
+  },
+  "errors.workspaceApps.accountFieldMissing": {
+    "value": "Every field needs something in it."
+  },
+  "errors.workspaceApps.accountFieldTooLarge": {
+    "value": "What you put in {{field}} is too large. A field holds 16 KB."
+  },
+  "errors.workspaceApps.accountItemUnusable": {
+    "value": "This Vault item can't be used here any more. Pick another one."
+  },
   "agentProxy.title": {
     "value": "Proxy for agents"
   },
@@ -46225,6 +46207,18 @@
   "devices.browser.noAgents": {
     "value": "No agents"
   },
+  "devices.workFailed.title": {
+    "value": {
+      "one": "{{count}} agent can't run anything on {{computer}}",
+      "other": "{{count}} agents can't run anything on {{computer}}"
+    }
+  },
+  "devices.workFailed.next": {
+    "value": "Their commands, tasks and browser don't start there. Restart the computer and, if it goes on, update agentes.chat on it."
+  },
+  "devices.workFailed.said": {
+    "value": "What it said: {{error}}"
+  },
   "devices.permission.title": {
     "value": "Waiting for {{permission}} on {{computer}}"
   },
@@ -46861,6 +46855,9 @@
   "devices.reason.wifi_untrusted": {
     "value": "The iPhone doesn't trust this Mac"
   },
+  "devices.reason.work_failed": {
+    "value": "Agents can't run anything there"
+  },
   "devices.reason.other": {
     "value": "It needs something on the device"
   },
@@ -46941,6 +46938,9 @@
   },
   "devices.fix.wifi_untrusted": {
     "value": "Plug it in once and tap Trust"
+  },
+  "devices.fix.work_failed": {
+    "value": "Restart the computer"
   },
   "devices.fix.other": {
     "value": "See what it needs"
@@ -49387,6 +49387,27 @@
   "audit.change.workspaceAppReach.hostTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} call {{host}}"
   },
+  "audit.change.workspaceAppReach.accountRequested": {
+    "value": "Asked to let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountApproved": {
+    "value": "Let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountDeclined": {
+    "value": "Did not let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppAccount.connected": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.replaced": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}} again"
+  },
+  "audit.change.workspaceAppAccount.disconnected": {
+    "value": "Disconnected the account {{account}} of the Workspace app {{app}}"
+  },
   "audit.change.workspaceAppReach.notifyRequested": {
     "value": "Asked to let the Workspace app {{app}} notify {{who}}"
   },
@@ -49449,6 +49470,9 @@
   },
   "audit.change.vault.item_used": {
     "value": "Used a Vault item"
+  },
+  "audit.change.vault.app_removed": {
+    "value": "Stopped a Workspace app from using a Vault item"
   },
   "audit.change.vault.imported": {
     "value": "Imported passwords into the Vault"
@@ -54207,6 +54231,15 @@
   "chat.workspaceApp.limits.hosts": {
     "value": "it calls too many outside addresses"
   },
+  "chat.workspaceApp.limits.accounts": {
+    "value": "it uses too many accounts"
+  },
+  "chat.workspaceApp.limits.accountFields": {
+    "value": "one of its accounts has too many fields"
+  },
+  "chat.workspaceApp.limits.accountHosts": {
+    "value": "one of its accounts has too many addresses"
+  },
   "chat.workspaceApp.limits.other": {
     "value": "it met a limit"
   },
@@ -54442,13 +54475,13 @@
     "value": "Still in line. I'll answer as soon as my turn comes."
   },
   "chat.body.brain_interrupted": {
-    "value": "{{brain}} stopped before finishing. Ask again to continue."
+    "value": "{{brain}} stopped before finishing."
   },
   "chat.body.brain_interrupted_timeout": {
-    "value": "{{brain}} ran past its time limit and stopped before finishing. Ask again to continue."
+    "value": "{{brain}} ran past its time limit and stopped before finishing."
   },
   "chat.body.brain_interrupted_computer": {
-    "value": "The computer stopped {{brain}} before it finished. Ask again to continue."
+    "value": "The computer stopped {{brain}} before it finished."
   },
   "chat.body.plan_limit_cut": {
     "value": "I stopped at the {{plan}} plan's limit. I'll pick up where I left off {{when}}, when it resets."
@@ -54784,7 +54817,7 @@
     "value": "Memory updated: {{text}}"
   },
   "chat.body.interrupted": {
-    "value": "Interrupted by a server restart. Ask again to continue."
+    "value": "Interrupted by a server restart."
   },
   "chat.body.step_limit": {
     "value": "I ran out of steps before finishing."
@@ -66216,6 +66249,18 @@
   "call.inviteJoins": {
     "value": "Not in this channel yet"
   },
+  "call.inviteGuest": {
+    "value": "Not in this conversation, joins the call only"
+  },
+  "call.guestName": {
+    "value": "Direct call"
+  },
+  "call.guestMark": {
+    "value": "Not in this conversation"
+  },
+  "call.guestChat": {
+    "value": "This chat, the transcript and any recording stay in the direct conversation."
+  },
   "call.inviteIn": {
     "value": "Already in the call"
   },
@@ -66492,9 +66537,6 @@
   "call.ai.details": {
     "value": "{{status}}. Why {{name}} isn't answering"
   },
-  "call.joiningSoon": {
-    "value": "{{name}} will join in a moment"
-  },
   "call.capped": {
     "value": "Voice time for this month is used up. {{name}} still listens, takes notes and answers in the chat. Voice comes back on {{date}}."
   },
@@ -66563,6 +66605,9 @@
   },
   "call.ended.ended": {
     "value": "The call ended."
+  },
+  "call.ended.noAnswer": {
+    "value": "{{name}} didn't pick up"
   },
   "call.ended.left": {
     "value": "You left the call."
@@ -66656,6 +66701,12 @@
   },
   "call.spoken.inTurn": {
     "value": "I'm finishing something else first. I'll do this right after."
+  },
+  "call.spoken.inChat": {
+    "value": "The answer is in the chat."
+  },
+  "call.spoken.askInChat": {
+    "value": "I left a question in the chat."
   },
   "call.spoken.wait.plan": {
     "value": "My plan is at its limit. I'll do this as soon as it resets."
@@ -67365,6 +67416,12 @@
   "workspaceApps.refusals.hostNotApproved": {
     "value": "The app is not approved to call {{host}}."
   },
+  "workspaceApps.refusals.notBound": {
+    "value": "{{what}} is not bound to anything yet."
+  },
+  "workspaceApps.refusals.needsReconnect": {
+    "value": "The account {{what}} needs reconnecting."
+  },
   "workspaceApps.refusals.needsApproval": {
     "value": "{{what}} is not approved yet."
   },
@@ -67496,6 +67553,156 @@
   },
   "workspaceApps.outside.askingLine": {
     "value": "Its calls there end at once. Calling it again takes a new approval."
+  },
+  "workspaceApps.accounts.hint": {
+    "value": "Accounts at outside services that this app uses. Their secrets go to that service alone."
+  },
+  "workspaceApps.accounts.connected": {
+    "value": "Connected"
+  },
+  "workspaceApps.accounts.as": {
+    "value": "Connected as {{name}}"
+  },
+  "workspaceApps.accounts.by": {
+    "value": "Connected by {{name}}"
+  },
+  "workspaceApps.accounts.not": {
+    "value": "Not connected"
+  },
+  "workspaceApps.accounts.needs": {
+    "value": "Needs reconnecting"
+  },
+  "workspaceApps.accounts.notice": {
+    "value": "An account of {{name}} needs reconnecting"
+  },
+  "workspaceApps.accounts.goesTo": {
+    "value": "Its secrets go only to {{hosts}}."
+  },
+  "workspaceApps.accounts.waits": {
+    "value": "Waiting for approval"
+  },
+  "workspaceApps.accounts.unused": {
+    "value": "The live Version doesn't use it"
+  },
+  "workspaceApps.accounts.missing": {
+    "value": "Taken back. The live Version still uses it and is refused."
+  },
+  "workspaceApps.accounts.why.app": {
+    "value": "The app says it stopped working."
+  },
+  "workspaceApps.accounts.why.said": {
+    "value": "The app says: {{said}}"
+  },
+  "workspaceApps.accounts.why.vaultGone": {
+    "value": "The Vault item it used was deleted."
+  },
+  "workspaceApps.accounts.why.vaultUnshared": {
+    "value": "The Vault item it used is no longer shared with whoever picked it."
+  },
+  "workspaceApps.accounts.why.vaultRemoved": {
+    "value": "The app was taken off the Vault item it used."
+  },
+  "workspaceApps.accounts.why.vaultEmpty": {
+    "value": "The Vault item it used has nothing in it any more."
+  },
+  "workspaceApps.accounts.why.unreadable": {
+    "value": "What was saved for it can't be opened any more."
+  },
+  "workspaceApps.accounts.why.fields": {
+    "value": "The app asks for something else now."
+  },
+  "workspaceApps.accounts.act.connect": {
+    "value": "Connect"
+  },
+  "workspaceApps.accounts.act.reconnect": {
+    "value": "Reconnect"
+  },
+  "workspaceApps.accounts.act.replace": {
+    "value": "Replace"
+  },
+  "workspaceApps.accounts.act.disconnect": {
+    "value": "Disconnect"
+  },
+  "workspaceApps.accounts.title.connect": {
+    "value": "Connect {{account}}"
+  },
+  "workspaceApps.accounts.title.reconnect": {
+    "value": "Reconnect {{account}}"
+  },
+  "workspaceApps.accounts.title.replace": {
+    "value": "Replace {{account}}"
+  },
+  "workspaceApps.accounts.line": {
+    "value": "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address."
+  },
+  "workspaceApps.accounts.fill": {
+    "value": "Fill from a Vault item"
+  },
+  "workspaceApps.accounts.use": {
+    "value": "Use the Vault"
+  },
+  "workspaceApps.accounts.typeIt": {
+    "value": "Type it"
+  },
+  "workspaceApps.accounts.readable": {
+    "value": "The app can read this"
+  },
+  "workspaceApps.accounts.readableHint": {
+    "value": "The app's code gets this value itself, and can show it or send it on. It never gets the others."
+  },
+  "workspaceApps.accounts.kept": {
+    "value": "Saved"
+  },
+  "workspaceApps.accounts.new": {
+    "value": "New value"
+  },
+  "workspaceApps.accounts.empty": {
+    "value": "Nothing yet"
+  },
+  "workspaceApps.accounts.fromVault": {
+    "value": "From the Vault: {{title}}"
+  },
+  "workspaceApps.accounts.vaultOf": {
+    "value": "A Vault item picked by {{name}}"
+  },
+  "workspaceApps.accounts.vaultSome": {
+    "value": "A Vault item"
+  },
+  "workspaceApps.accounts.change": {
+    "value": "Change"
+  },
+  "workspaceApps.accounts.keep": {
+    "value": "Keep the saved one"
+  },
+  "workspaceApps.accounts.set": {
+    "value": "{{count}} of {{total}} filled in"
+  },
+  "workspaceApps.accounts.check.failed": {
+    "value": "It isn't connected. The check answered:"
+  },
+  "workspaceApps.accounts.check.silent": {
+    "value": "It isn't connected. The check didn't pass."
+  },
+  "workspaceApps.accounts.check.timed_out": {
+    "value": "It isn't connected. The check took too long."
+  },
+  "workspaceApps.accounts.check.unavailable": {
+    "value": "It isn't connected. The app can't run its check right now."
+  },
+  "workspaceApps.accounts.without": {
+    "value": "Connect without the check"
+  },
+  "workspaceApps.accounts.disconnecting": {
+    "value": "Disconnect {{account}}?"
+  },
+  "workspaceApps.accounts.disconnectingLine": {
+    "value": "What was filled in is deleted, and {{app}} can't use it until someone connects it again."
+  },
+  "workspaceApps.accounts.asking": {
+    "value": "Stop {{app}} using {{account}}?"
+  },
+  "workspaceApps.accounts.askingLine": {
+    "value": "Its calls end at once and what was filled in is deleted. Using it again takes a new approval."
   },
   "workspaceApps.manage.open": {
     "value": "Manage"
@@ -67647,6 +67854,33 @@
   "workspaceApps.reach.web": {
     "value": "It can call any public site"
   },
+  "workspaceApps.reach.account": {
+    "value": "It can use the account {{account}}"
+  },
+  "workspaceApps.reach.accountMore": {
+    "value": "It can do more with the account {{account}}"
+  },
+  "workspaceApps.reach.accountHosts": {
+    "value": "Its secrets go only to {{hosts}}."
+  },
+  "workspaceApps.reach.accountMoreHosts": {
+    "value": "Its secrets go to {{hosts}} too."
+  },
+  "workspaceApps.reach.accountReads": {
+    "value": {
+      "one": "The app's code can read {{fields}} itself.",
+      "other": "The app's code can read {{fields}} themselves."
+    }
+  },
+  "workspaceApps.reach.accountWhen": {
+    "value": "When to connect {{account}}"
+  },
+  "workspaceApps.reach.accountNow": {
+    "value": "Connect now"
+  },
+  "workspaceApps.reach.accountLater": {
+    "value": "Later"
+  },
   "workspaceApps.reach.postReads": {
     "value": "What it sends there only asks for data, so its tools that only read may send too."
   },
@@ -67667,6 +67901,9 @@
   },
   "workspaceApps.reach.anywhereLine": {
     "value": "It can reach any address, so tick it only if you mean it."
+  },
+  "workspaceApps.reach.groups.account": {
+    "value": "Accounts"
   },
   "workspaceApps.reach.groups.outside": {
     "value": "Outside addresses"
@@ -67877,6 +68114,9 @@
   },
   "workspaceApps.versions.postStops": {
     "value": "Its tools that only read no longer send anything there."
+  },
+  "workspaceApps.versions.accountLessHosts": {
+    "value": "Its secrets no longer go to {{hosts}}."
   },
   "workspaceApps.versions.endsForAgents": {
     "value": "Agents lose it until this is approved"

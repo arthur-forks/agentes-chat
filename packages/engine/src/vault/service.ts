@@ -113,8 +113,8 @@ export interface VaultItem {
   can: { edit: boolean; delete: boolean };
 }
 
-/** What a use records: an agent's fill, key or read, a person's or an agent's create or edit. */
-export const VAULT_USE_ACTIONS = ["fill", "key", "read", "create", "edit"] as const;
+/** What a use records: an agent's fill, key or read, a person's or an agent's create or edit, a Workspace app's call. */
+export const VAULT_USE_ACTIONS = ["fill", "key", "read", "create", "edit", "app"] as const;
 export type VaultUseAction = (typeof VAULT_USE_ACTIONS)[number];
 
 export interface VaultUse {
@@ -124,13 +124,26 @@ export interface VaultUse {
   userId: string | null;
   onBehalfOfUserId: string | null;
   routineName: string | null;
+  /** The Workspace app whose account the value was used for (`app`); null once the app is gone. */
+  appName: string | null;
   origin: string | null;
   at: string;
+}
+
+/** A Workspace app with an account that points at the item (ADR 0144, addendum of 2026-12-21). */
+export interface VaultItemApp {
+  id: string;
+  name: string;
+  /** Every field of its accounts that points here, and who pointed it. */
+  fields: { account: string; field: string; pointedByUserId: string | null }[];
+  lastUsedAt: string | null;
 }
 
 export interface VaultItemDetail extends VaultItem {
   /** The newest 30. */
   uses: VaultUse[];
+  /** The Workspace apps that use it, for whoever manages it; empty for anyone else. */
+  apps: VaultItemApp[];
   /**
    * A contact whose saved fields can't be read here (sealed with a key this server no longer has, or a row moved):
    * `contact` is null and a person saves its fields again.

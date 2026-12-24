@@ -57,6 +57,9 @@ import type {
   AgentComputer,
   AgentDatabase,
   AgentDetail,
+  AgentEmailConversation,
+  AgentEmailPage,
+  AgentEmailSettings,
   AgentForYou,
   AgentGroup,
   AgentHolds,
@@ -346,6 +349,9 @@ import type {
   WorkspaceActionCard,
   WorkspaceActionCardView,
   WorkspaceAppAccess,
+  WorkspaceAppAccount,
+  WorkspaceAppAccountConnected,
+  WorkspaceAppAccountItem,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
@@ -361,6 +367,7 @@ import type {
   WorkspaceAppVersions,
   WorkspaceAppWentLive,
   WorkspaceBoot,
+  WorkspaceEmail,
   WorkspaceLimits,
   WorkThreadResult,
   XcodeFixView,
@@ -621,6 +628,23 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/browser/stop`, { json: {}, query: seat ? { seat } : {} }),
       restart: (orgId, agentId) => request<void>(`${org(orgId)}/agents/${enc(agentId)}/browser/restart`, { json: {} }),
     },
+    agentEmail: {
+      list: (orgId, agentId, { filter, q, cursor } = {}) =>
+        request<AgentEmailPage>(`${org(orgId)}/agents/${enc(agentId)}/email`, {
+          query: { ...(filter ? { filter } : {}), ...(q ? { q } : {}), ...(cursor ? { cursor } : {}) },
+        }),
+      thread: (orgId, agentId, threadId) =>
+        request<AgentEmailConversation>(`${org(orgId)}/agents/${enc(agentId)}/email/threads/${enc(threadId)}`),
+      settings: (orgId, agentId) => request<AgentEmailSettings>(`${org(orgId)}/agents/${enc(agentId)}/email/settings`),
+      update: (orgId, agentId, input) =>
+        request<AgentEmailSettings>(`${org(orgId)}/agents/${enc(agentId)}/email/settings`, {
+          method: "PATCH",
+          json: input,
+        }),
+      workspace: (orgId) => request<WorkspaceEmail>(`${org(orgId)}/email`),
+      updateWorkspace: (orgId, input) =>
+        request<WorkspaceEmail>(`${org(orgId)}/email`, { method: "PATCH", json: input }),
+    },
     agentProxies: {
       list: (orgId) => request<AgentProxies>(`${org(orgId)}/agent-proxies`),
       set: (orgId, input) => request<AgentProxyView>(`${org(orgId)}/agent-proxies`, { method: "PUT", json: input }),
@@ -687,6 +711,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       update: (orgId, itemId, patch) =>
         request<VaultItem>(`${org(orgId)}/vault/items/${enc(itemId)}`, { method: "PATCH", json: patch }),
       remove: (orgId, itemId) => request<void>(`${org(orgId)}/vault/items/${enc(itemId)}`, { method: "DELETE" }),
+      takeAppOff: (orgId, itemId, appId) =>
+        request<void>(`${org(orgId)}/vault/items/${enc(itemId)}/apps/${enc(appId)}`, { method: "DELETE" }),
       setAccessMany: (orgId, ids, access) =>
         request(`${org(orgId)}/vault/items/bulk/access`, { method: "PUT", json: { ids, access } }),
       removeMany: (orgId, ids) => request(`${org(orgId)}/vault/items/bulk/delete`, { json: { ids } }),
@@ -1882,6 +1908,23 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       access: (orgId, app) => request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`),
       changeAccess: (orgId, app, change) =>
         request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`, { json: change }),
+      accounts: async (orgId, app) =>
+        (await request<{ accounts: WorkspaceAppAccount[] }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts`))
+          .accounts,
+      connectAccount: (orgId, app, account, given) =>
+        request<WorkspaceAppAccountConnected>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`, {
+          method: "PUT",
+          json: given,
+        }),
+      disconnectAccount: async (orgId, app, account) =>
+        (
+          await request<{ accounts: WorkspaceAppAccount[] }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`,
+            { method: "DELETE" },
+          )
+        ).accounts,
+      accountItems: async (orgId) =>
+        (await request<{ items: WorkspaceAppAccountItem[] }>(`${org(orgId)}/workspace-app-account-items`)).items,
       request: (orgId, id) => request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}`),
       requestSkill: (orgId, id, name) =>
         request<{ text: string }>(`${org(orgId)}/workspace-app-requests/${enc(id)}/skills/${enc(name)}`),

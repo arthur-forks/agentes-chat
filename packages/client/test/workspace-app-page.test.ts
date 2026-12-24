@@ -120,9 +120,9 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   stopping: "met",
   // Access tokens a person lends, and the approval of an action.
   not_lent: "waits",
-  // Bindings and Connections.
-  not_bound: "waits",
-  needs_reconnect: "waits",
+  not_bound: "met",
+  needs_reconnect: "met",
+  // Connections.
   redirected: "waits",
   scheme_refused: "waits",
   handshake_failed: "waits",

@@ -42,7 +42,7 @@ test("a field that takes a secret hides what is typed in it", () => {
     "features/ai/parts.tsx",
     "features/browser/parts.tsx",
     "features/computer/AgentScreen.tsx",
-    "features/connectors/ConnectForm.tsx",
+    "features/connectors/KeyField.tsx",
     "features/connectors/PluginFlow.tsx",
     "features/connectors/PluginFlow.tsx",
     "features/connectors/RequestHeaders.tsx",

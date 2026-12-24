@@ -1,6 +1,6 @@
-import type { ApiClient, VaultItem, VaultItemDetail, VaultOverview } from "@agenteschat/client";
+import type { ApiClient, VaultItem, VaultItemApp, VaultItemDetail, VaultOverview, VaultUse } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { expect, userEvent, within } from "storybook/test";
+import { expect, userEvent, waitFor, within } from "storybook/test";
 import { ADA_ID, ORG_ID, screen } from "../app";
 
 const meta = {
@@ -119,23 +119,26 @@ const overview = (patch: Partial<VaultOverview> = {}): VaultOverview => ({
 });
 
 /** A Vault over `data`: the lists and an item's details; every write is accepted and forgotten. */
-const vaultOf = (data: VaultOverview) => (api: ApiClient) => {
-  const find = (id: string) => {
-    const found = data.items.find((i) => i.id === id);
-    if (!found) throw new Error(`no vault item ${id}`);
-    return found;
+const vaultOf =
+  (data: VaultOverview, used: { apps?: VaultItemApp[]; uses?: VaultUse[] } = {}) =>
+  (api: ApiClient) => {
+    const find = (id: string) => {
+      const found = data.items.find((i) => i.id === id);
+      if (!found) throw new Error(`no vault item ${id}`);
+      return found;
+    };
+    const vault = {
+      overview: async () => structuredClone(data),
+      item: async (_org: string, id: string): Promise<VaultItemDetail> => ({
+        ...structuredClone(find(id)),
+        contact: id === CONTACT.id ? { fullName: "João", city: "Springfield" } : null,
+        uses: used.uses ?? [],
+        apps: used.apps ?? [],
+        unreadable: false,
+      }),
+    };
+    (api as { vault?: unknown }).vault = { ...api.vault, ...vault };
   };
-  const vault = {
-    overview: async () => structuredClone(data),
-    item: async (_org: string, id: string): Promise<VaultItemDetail> => ({
-      ...structuredClone(find(id)),
-      contact: id === CONTACT.id ? { fullName: "João", city: "Springfield" } : null,
-      uses: [],
-      unreadable: false,
-    }),
-  };
-  (api as { vault?: unknown }).vault = { ...api.vault, ...vault };
-};
 
 const normal = { prepare: vaultOf(overview()) };
 
@@ -248,6 +251,54 @@ export const ItemDialog: StoryObj = screen(PATH, {
     await page.findByText("Everyone in the workspace", {}, { timeout: 5000 });
   },
 });
+
+const LONG_APP = "Orders and invoices of the shops of the whole south region";
+const usedBy = (id: string, appName: string, host: string): VaultUse => ({
+  id,
+  action: "app",
+  agentId: null,
+  userId: null,
+  onBehalfOfUserId: null,
+  routineName: null,
+  appName,
+  origin: `https://${host}`,
+  at: STAMP,
+});
+/** An item that Workspace apps' accounts use: which field of which account, and where its value went. */
+export const UsedByApps: StoryObj = {
+  ...screen(PATH, {
+    prepare: vaultOf(overview(), {
+      apps: [
+        {
+          id: "app-orders",
+          name: "Orders",
+          fields: [{ account: "shop", field: "password", pointedByUserId: "u-walter" }],
+          lastUsedAt: STAMP,
+        },
+        {
+          id: "app-long",
+          name: LONG_APP,
+          fields: ["user", "password"].map((field) => ({
+            account: "accounts_payable.reconciliation_with_the_bank_of_the_south_region",
+            field,
+            pointedByUserId: "u-walter",
+          })),
+          lastUsedAt: null,
+        },
+      ],
+      uses: [
+        usedBy("vu-1", "Orders", "api.example.com"),
+        usedBy("vu-2", LONG_APP, "quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com"),
+      ],
+    }),
+    play: async () => {
+      await opens(/Acme mail/);
+      await waitFor(() => expect(document.querySelector(".vlt-app__remove")).not.toBeNull(), { timeout: 5000 });
+      document.querySelector(".vlt-app__remove")?.scrollIntoView({ block: "center" });
+    },
+  }),
+  tags: ["long-text"],
+};
 
 /** New item. */
 export const NewItem: StoryObj = screen(PATH, { ...normal, play: () => opens("New item") });

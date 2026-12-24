@@ -22,6 +22,7 @@ const WORKSPACE_WORDS = new Set<string>([
   "workspace_app_decided",
   "workspace_app_paused",
   "workspace_app_passed",
+  "workspace_app_account",
 ]);
 
 /** Stands in for the names in the translated title, so they can be drawn bold. */

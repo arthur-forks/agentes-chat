@@ -283,6 +283,7 @@ const COVERED: Record<string, string> = {
   "POST /dms": "send_message",
   // update_agent
   "PATCH /agents/:agentId": "update_agent",
+  "PATCH /agents/:agentId/email/settings": "update_agent",
   "PUT /agents/:agentId/brain": "update_agent",
   "PUT /agents/:agentId/channels": "update_agent",
   "PUT /agents/:agentId/group": "update_agent",
@@ -313,6 +314,12 @@ const COVERED: Record<string, string> = {
   "PUT /issues/:issueId/audience": "work.audience",
   "DELETE /reminders/:reminderId": "work.cancel_reminder",
   "PUT /issues/:issueId/criteria/:criterionId": "work.check_criterion",
+  "POST /calendar/events": "work.event_create",
+  "DELETE /calendar/events/:eventId": "work.event_delete",
+  "PATCH /calendar/events/:eventId": "work.event_update",
+  "POST /calendar/events/:eventId/rsvp": "work.event_respond",
+  "POST /calendar/proposals/:proposalId/confirm": "work.event_confirm",
+  "POST /calendar/proposals/:proposalId/dismiss": "work.event_dismiss",
   "POST /issue-columns": "work.column_create",
   "DELETE /issue-columns/:columnId": "work.column_delete",
   "PATCH /issue-columns/:columnId": "work.column_update",
@@ -353,6 +360,7 @@ const COVERED: Record<string, string> = {
   "DELETE /members/:userId": "workspace_admin.member_remove",
   "PATCH /members/:userId": "workspace_admin.member_role",
   "PUT /members/:userId/roles": "workspace_admin.member_roles",
+  "PATCH /email": "workspace_admin.email_settings",
   "PATCH /onboarding": "workspace_admin.onboarding",
   "PATCH /": "workspace_admin.organization",
   "POST /members/:userId/password-link": "workspace_admin.password_link",
@@ -415,7 +423,6 @@ const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
 const GAP_AGENT_STEPS = "not in the MCP yet: these agent proposal, memory and run steps";
 const GAP_BROWSER = "not in the MCP yet: starting, restarting or stopping an agent's browser";
-const GAP_CALENDAR = "not in the MCP yet: calendar events";
 const GAP_CODE_SESSIONS = "not in the MCP yet: code sessions";
 const GAP_DASHBOARDS = "not in the MCP yet: dashboards and their widgets";
 const GAP_ENDPOINTS = "not in the MCP yet: a custom endpoint's model list and its copies";
@@ -432,6 +439,7 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
   "POST /workspace-apps/:app/state": GAP_APPS,
+  "DELETE /vault/items/:itemId/apps/:appId": GAP_APPS,
   "PUT /workspace-apps/:app/tools/:tool":
     "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
   "POST /workspace-apps/:app/versions/:version/live":
@@ -442,6 +450,10 @@ const APP_ONLY: Record<string, string> = {
     "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
   "POST /workspace-apps/:app/access":
     "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
+  "PUT /workspace-apps/:app/accounts/:account":
+    "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
+  "DELETE /workspace-apps/:app/accounts/:account":
+    "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
   "POST /workspace-app-requests/:request/send":
     "the owner's own press on the card that share_app prepared (ADR 0401 §4)",
   "POST /workspace-app-requests/:request/withdraw":
@@ -658,13 +670,6 @@ const APP_ONLY: Record<string, string> = {
   "POST /agents/:agentId/browser/open": GAP_BROWSER,
   "POST /agents/:agentId/browser/restart": GAP_BROWSER,
   "POST /agents/:agentId/browser/stop": GAP_BROWSER,
-  // GAP_CALENDAR
-  "POST /calendar/events": GAP_CALENDAR,
-  "DELETE /calendar/events/:eventId": GAP_CALENDAR,
-  "PATCH /calendar/events/:eventId": GAP_CALENDAR,
-  "POST /calendar/events/:eventId/rsvp": GAP_CALENDAR,
-  "POST /calendar/proposals/:proposalId/confirm": GAP_CALENDAR,
-  "POST /calendar/proposals/:proposalId/dismiss": GAP_CALENDAR,
   // GAP_CODE_SESSIONS
   "POST /code-sessions": GAP_CODE_SESSIONS,
   "DELETE /code-sessions/:sessionId": GAP_CODE_SESSIONS,

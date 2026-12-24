@@ -51,6 +51,7 @@ import {
   connectorsInReview,
   createAgentGifPoster,
   createAgentStyleToolSource,
+  createAppAccounts,
   createAppAgentToolSource,
   createAppExecutions,
   createAppOutbound,
@@ -569,7 +570,11 @@ export function buildEngine(o: EngineOptions) {
   setWorkOrgCap(config.AGENT_WORK_MAX_PER_ORG);
   setAppsOn(() => Boolean(o.appSandbox) && o.appDatabases?.status().state !== "off");
   // Their way out to the services a person approved (ADR 0408 §4).
-  const appOutbound = o.appSandbox ? createAppOutbound({ db, rateLimiter: adapters.rateLimiter, log: o.log }) : null;
+  // The accounts a person connects for them, whose secrets go out there and nowhere else.
+  const appAccounts = o.appSandbox ? createAppAccounts({ db, keyWrappers }) : null;
+  const appOutbound = o.appSandbox
+    ? createAppOutbound({ db, rateLimiter: adapters.rateLimiter, accounts: appAccounts, log: o.log })
+    : null;
   // Work of theirs that lasts days (ADR 0405).
   const appExecutions = o.appSandbox
     ? createAppExecutions({
@@ -578,6 +583,7 @@ export function buildEngine(o: EngineOptions) {
         appSandbox: o.appSandbox,
         appDatabases: o.appDatabases,
         outbound: appOutbound,
+        accounts: appAccounts,
         wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
         log: o.log,
       })
@@ -591,6 +597,10 @@ export function buildEngine(o: EngineOptions) {
     mail: { keyWrappers, mail: adapters.mail, publicUrl: config.PUBLIC_URL, resolveHost: o.resolveHost },
     artifacts,
     hub: machineHub,
+    // Made below, from the same parts as these.
+    get calls() {
+      return calls;
+    },
   };
   const callVoice = adapters.voice;
   const tools = createToolGateway({
@@ -725,7 +735,15 @@ export function buildEngine(o: EngineOptions) {
         computer: sandbox,
         context,
       }),
-      createCalendarToolSource({ db, pubsub: adapters.pubsub, publicUrl: config.PUBLIC_URL }),
+      createCalendarToolSource({
+        db,
+        pubsub: adapters.pubsub,
+        publicUrl: config.PUBLIC_URL,
+        // Made below, from the same parts as these tools.
+        get calls() {
+          return calls;
+        },
+      }),
       createScheduleToolSource({
         pubsub: adapters.pubsub,
         context,
@@ -754,6 +772,7 @@ export function buildEngine(o: EngineOptions) {
               appDatabases: o.appDatabases,
               executions: appExecutions?.deps,
               outbound: appOutbound,
+              accounts: appAccounts,
             }),
           ]
         : []),
@@ -1369,6 +1388,7 @@ export function buildEngine(o: EngineOptions) {
     /** Workspace apps' Durable executions; null where apps are off. */
     appExecutions,
     appOutbound,
+    appAccounts,
     /** The same router as `message.posted`'s, for "Responder agora" (null: routing is off). */
     router: messageRouter(jobDeps),
     connectorDeps,

@@ -20,6 +20,7 @@ import {
   untimedTransaction,
 } from "@agenteschat/db";
 import { enqueueAccountContact, enqueueMemberContacts } from "./account-contacts";
+import { releaseAddresses } from "./agent-mail/addresses";
 import { recordAudit } from "./audit";
 import { orgMessageCount } from "./billing-link";
 import { caches } from "./cache";
@@ -644,6 +645,8 @@ export async function purgeWorkspace(
     // ponytail: every app's tables in this one transaction, a lock for each; drop them ahead of it, in batches, once a
     // workspace has more than the server's lock room takes.
     await dropAppDatabases(tx, { orgId });
+    // Its agents' inboxes at the email provider, each by a job of its own: that provider being down holds no purge.
+    await releaseAddresses(tx, eq(schema.agentAddresses.orgId, orgId));
     // ponytail: one cascading delete for all but usage and runs; batch other tables if a workspace's delete ever
     // outlives the job's renewed lease.
     await tx.delete(organizations).where(eq(organizations.id, orgId));

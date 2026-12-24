@@ -29,6 +29,7 @@ import { and, eq, gt, inArray, isNotNull, or, type schema, sql, type Transaction
 import { z } from "zod";
 import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
+import { accountsAsked } from "../accounts/service";
 import { answerApp } from "../ask";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
@@ -203,9 +204,11 @@ async function call(
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
   const caller: AppCaller = { via: "execution", person: ex.startedBy.person, agent: ex.startedBy.agent };
+  const accounts = accountsAsked(version.declaration);
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     caller,
+    ...accounts,
     hosts: declaredHosts(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
   });
@@ -252,7 +255,11 @@ async function call(
       throw new BusyJobError(`its code couldn't be read: ${error}`, APP_SANDBOX_AWAY_MS);
     })
     .finally(() => cancelled?.end());
-  return { answer, begun, wasTold: cancelled?.signal.aborted === true };
+  return {
+    answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
+    begun,
+    wasTold: cancelled?.signal.aborted === true,
+  };
 }
 
 const IN_FLIGHT: AppLimitInFlight[] = ["calls_in_flight", "bytes_in_flight"];

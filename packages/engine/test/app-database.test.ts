@@ -7,6 +7,7 @@ import { sent } from "@agenteschat/app/sql";
 import { eq, rowsOf, schema, sql } from "@agenteschat/db";
 import {
   type AppDatabases,
+  accountsAsked,
   answerApp,
   createAppDatabases,
   purgeWorkspace,
@@ -295,7 +296,12 @@ export default defineApp({ name: "Types", description: "Every type there and bac
       name,
       input: {},
       caller: { via: "agent" },
-      ask: answerApp({ appDatabases: databases }, app, { readOnly, caller: { via: "agent" }, hosts: [] }),
+      ask: answerApp({ appDatabases: databases }, app, {
+        readOnly,
+        caller: { via: "agent" },
+        hosts: [],
+        ...accountsAsked({ accounts: {} }),
+      }),
     });
     return answer.ok ? answer.value : answer;
   };

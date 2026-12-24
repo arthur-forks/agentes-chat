@@ -27,6 +27,29 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+/* The accounts it uses that somebody has to connect, a line each. */
+.wa-card__accounts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-card__line {
+  align-items: center;
+}
+.wa-card__account {
+  min-width: 0;
+  font-size: var(--text-sm);
+  line-height: 20px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.wa-card__account > b {
+  font-weight: 600;
+  color: var(--ink);
+}
 .wa-card__open {
   align-self: flex-start;
 }

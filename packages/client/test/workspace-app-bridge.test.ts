@@ -40,6 +40,7 @@ function opened(answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: tr
       back: note("back"),
       dim: note("dim"),
       copy: note("copy"),
+      connect: note("connect"),
       open: note("open"),
       report: note("report"),
     },
@@ -395,10 +396,18 @@ describe("what is not to be believed", () => {
       '{"agentes":1,"type":"open","kind":"settings","id":"x"}',
       '{"agentes":1,"type":"open","kind":"channel","id":"../../settings"}',
       '{"agentes":1,"type":"copy","text":5}',
+      '{"agentes":1,"type":"connect","account":["shop"]}',
+      '{"agentes":1,"type":"connect","account":"the shop, or type your password here"}',
     ])
       bridge.hear(raw);
     await settle();
     expect([did, said, asked]).toEqual([[], [], []]);
+  });
+
+  test("an account is named and nothing more: what goes to its dialog is a name an app can declare", async () => {
+    const { hear, did } = opened();
+    hear({ type: "connect", account: "shop", hosts: ["evil.example.com"] });
+    expect(did).toEqual([["connect", "shop"]]);
   });
 
   test("a message past its size is refused by its id, counted in bytes, and never sent on", async () => {

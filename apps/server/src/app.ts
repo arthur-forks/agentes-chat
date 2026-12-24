@@ -34,6 +34,7 @@ import { accessRoutes } from "./routes/app/access";
 import { accountRoutes } from "./routes/app/account";
 import { actionRoutes } from "./routes/app/actions";
 import { agentImportRoutes } from "./routes/app/agent-imports";
+import { agentMailRoutes } from "./routes/app/agent-mail";
 import { agentProxyRoutes } from "./routes/app/agent-proxies";
 import { agentRoutes } from "./routes/app/agents";
 import { approvalRoutes } from "./routes/app/approvals";
@@ -106,6 +107,7 @@ import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
 import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
+import { workspaceAppAccountsRoutes } from "./routes/app/workspace-app-accounts";
 import { workspaceAppDataRoutes } from "./routes/app/workspace-app-data";
 import { workspaceAppExecutionsRoutes } from "./routes/app/workspace-app-executions";
 import { workspaceAppReachRoutes } from "./routes/app/workspace-app-reach";
@@ -273,6 +275,8 @@ export function createApp(options: AppOptions) {
     api.route("/app", customConnectorRoutes(deps));
     api.route("/app", connectorRoutes(deps));
     api.route("/app", mailRoutes(deps, log));
+    // The agents' own email addresses (ADR 0333).
+    api.route("/app", agentMailRoutes(deps));
     api.route("/app", databaseRoutes(deps));
     api.route("/app", managementRoutes(deps));
     api.route("/app", captchaRoutes(deps));
@@ -337,6 +341,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", workspaceAppToolsRoutes(deps));
     api.route("/app", workspaceAppStatesRoutes(deps));
     api.route("/app", workspaceAppExecutionsRoutes(deps));
+    api.route("/app", workspaceAppAccountsRoutes(deps));
     api.route("/app", workspaceAppReachRoutes(deps));
     api.route("/app", workspaceAppVersionsRoutes(deps));
     api.route("/app", trackerRoutes(deps));

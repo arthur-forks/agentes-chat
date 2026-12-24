@@ -27,16 +27,21 @@ import { can, getMembership, type Membership, requireActiveMembership } from "..
 import { parseSkillMarkdown } from "../skills";
 import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
+import { accountsToApprove, approvedReach, declaredAccounts } from "./accounts/approved";
+import { dropAccount } from "./accounts/connect";
 import { enqueueAppChanged } from "./database/changes";
-import { ANY_SITE, approvedHosts, declaredHosts, hostsToApprove } from "./hosts";
+import { ANY_SITE, declaredHosts } from "./hosts";
 import { mayNotify } from "./notices/people";
 import { type AppToolApproval, forgetAppGrants, offeredIn, offeredTools } from "./offers";
 import { publishVersion } from "./publish";
 import {
+  type AccountPiece,
+  accountPiece,
   approvePiece,
   audiencePiece,
   audienceRow,
   auditReach,
+  type HostPiece,
   hostPiece,
   hostPieces,
   isThere,
@@ -49,6 +54,7 @@ import {
   subjectOf,
   toolPieces,
   viewPiece,
+  type WebPiece,
 } from "./reach";
 import { type AppLevel, appNamed, managesApp } from "./seen";
 import {
@@ -64,6 +70,8 @@ import {
 const {
   notifications,
   users,
+  workspaceAppAccountReach,
+  workspaceAppAccounts,
   workspaceAppAudience,
   workspaceAppHosts,
   workspaceAppNoticeOutsiders,
@@ -137,7 +145,7 @@ async function waitingVersion(db: Executor, app: App, open: RequestRow | undefin
 }
 
 /** The Version a request made now is for: the live one, or the newest while none is. */
-async function versionToAsk(db: Executor, app: App): Promise<AppVersion | null> {
+export async function versionToAsk(db: Executor, app: App): Promise<AppVersion | null> {
   const [row] = await db
     .select()
     .from(workspaceAppVersions)
@@ -240,6 +248,10 @@ export async function changeAppAccess(
     hostsOut?: readonly string[];
     /** Outside hosts its live Version still calls and that were taken back, to ask for again. */
     hostsAgain?: readonly string[];
+    /** Accounts it may use no more, each by its name: what is connected is disconnected, and what runs on it is cut. */
+    accountsOut?: readonly string[];
+    /** Accounts its live Version still uses and that were taken back, to ask for again. */
+    accountsAgain?: readonly string[];
     /** People beyond the audience whom it may notify, or no more (ADR 0409 §11). One it is open to needs none of it. */
     notify?: readonly { person: string; on: boolean }[];
     why?: string;
@@ -262,6 +274,7 @@ export async function changeAppAccess(
       app.archivedAt &&
       (change.tools ||
         change.hostsAgain?.length ||
+        change.accountsAgain?.length ||
         change.notify?.some(({ on }) => on) ||
         change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
     )
@@ -295,6 +308,26 @@ export async function changeAppAccess(
           .returning()
       : [];
     for (const one of hostsOut) await auditReach(tx, app, "taken_back", hostPiece(one), by);
+    const accountsOut = change.accountsOut?.length
+      ? await tx
+          .delete(workspaceAppAccountReach)
+          .where(
+            and(
+              eq(workspaceAppAccountReach.appId, app.id),
+              inArray(workspaceAppAccountReach.account, [...change.accountsOut]),
+            ),
+          )
+          .returning()
+      : [];
+    for (const one of accountsOut) {
+      const { account, hosts, readable } = one;
+      await auditReach(tx, app, "taken_back", accountPiece({ account, hosts, readable }), by);
+      const [connected] = await tx
+        .select()
+        .from(workspaceAppAccounts)
+        .where(and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account)));
+      if (connected) await dropAccount(tx, app, connected, userId);
+    }
     for (const { person, on } of change.notify ?? []) {
       const piece = notifyPiece(person);
       pieces.delete(piece.id);
@@ -313,6 +346,7 @@ export async function changeAppAccess(
       await auditReach(tx, app, "taken_back", piece, by);
     }
     if (narrowed || hostsOut.length > 0) await enqueueAppChanged(tx, app);
+    if (accountsOut.length > 0) await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
     if (audience.size > APP_AUDIENCE)
@@ -333,13 +367,18 @@ export async function changeAppAccess(
       if (pieces.size === 0) return;
       throw new ConflictError("The app has no Version yet: there is nothing to open", "workspace_app.no_version");
     }
-    // Whoever it opens to needs the hosts it calls, and a Version that waits needs the one taken back just now too.
+    // Whoever it opens to needs what it calls, and a Version that waits needs the one taken back just now too.
     const asks = asked.some(({ id }) => !wasAsked.has(id));
-    const waits = open !== undefined && hostsOut.length > 0 && version.id !== app.liveVersionId;
-    if (asks || waits) for (const piece of await missingHosts(tx, version)) pieces.set(piece.id, piece);
-    if (change.hostsAgain?.length)
-      for (const one of await lostHosts(tx, app))
-        if (change.hostsAgain.includes(one.host)) pieces.set(hostPiece(one).id, hostPiece(one));
+    const waits = open !== undefined && hostsOut.length + accountsOut.length > 0 && version.id !== app.liveVersionId;
+    if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
+    if (change.hostsAgain?.length || change.accountsAgain?.length)
+      for (const piece of await lostPieces(tx, app)) {
+        const isWanted =
+          piece.kind === "account"
+            ? change.accountsAgain?.includes(piece.account)
+            : change.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
+        if (isWanted) pieces.set(piece.id, piece);
+      }
     const send = change.send ?? !can(membership, "manage_apps");
     const why = change.why?.replace(/\s+/g, " ").trim().slice(0, APP_REACH_WHY_CHARS);
     await askFor(tx, app, version.id, open, [...pieces.values()], { by, why, send });
@@ -350,19 +389,33 @@ export async function changeAppAccess(
 
 /** A Version that is kept or goes live, for what it asks. */
 type VersionAsking = Pick<AppVersion, "id" | "appId" | "declaration"> & { by: ReachActor };
-/** The outside hosts a Version waits for, each a piece. None where it waits for more, for they alone wouldn't do. */
-async function missingHosts(db: Executor, { appId, declaration }: Pick<AppVersion, "appId" | "declaration">) {
-  const approved = await approvedHosts(db, appId);
-  const waits = waitsFor(declaration, approved);
-  return notAskable(waits).length > 0 ? [] : hostPieces(declaredHosts(declaration), approved);
+/** What of a Declaration a person approves before it is used: its accounts, then its outside hosts, each a piece. */
+type OutsidePiece = AccountPiece | HostPiece | WebPiece;
+async function unapproved(
+  db: Executor,
+  { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
+): Promise<OutsidePiece[]> {
+  const approved = await approvedReach(db, appId);
+  return [
+    ...accountsToApprove(declaredAccounts(declaration), approved.accounts).map(accountPiece),
+    ...hostPieces(declaredHosts(declaration), approved.hosts),
+  ];
+}
+/** The accounts and outside hosts a Version waits for. None where it waits for more, for they alone wouldn't do. */
+async function missingPieces(
+  db: Executor,
+  version: Pick<AppVersion, "appId" | "declaration">,
+): Promise<OutsidePiece[]> {
+  const waits = waitsFor(version.declaration, await approvedReach(db, version.appId));
+  return notAskable(waits).length > 0 ? [] : unapproved(db, version);
 }
 /**
- * What the app's live Version calls and nobody approves any more: such a call is refused, and the Version stays live. A
+ * What the app's live Version uses and nobody approves any more: such a call is refused, and the Version stays live. A
  * piece that was taken back is asked for again by a person, or by a later Version that waits for it.
  */
-async function lostHosts(db: Executor, app: App) {
+async function lostPieces(db: Executor, app: App): Promise<OutsidePiece[]> {
   const live = app.liveVersionId ? await versionToAsk(db, app) : null;
-  return live ? hostsToApprove(declaredHosts(live.declaration), await approvedHosts(db, app.id)) : [];
+  return live ? unapproved(db, live) : [];
 }
 /** What an app was as a Version of it came: the live Version's Declaration, and what was offered then. */
 interface AppBefore {
@@ -444,14 +497,14 @@ export async function askForNewTools(tx: Executor, app: App, version: VersionAsk
 }
 
 /**
- * A Version waits for a person: the app's request asks for every outside host of it nobody approved yet, with what else
- * it would ask as it goes live, so that one decision is enough. One that asks for the hosts already stays, with the Version
+ * A Version waits for a person: the app's request asks for every account and outside host of it nobody approved yet, with
+ * what else it would ask as it goes live, so that one decision is enough. One that asks for them already stays, with the Version
  * it names (ADR 0403 §6): approving it is what both wait for. In a transaction that holds the app's row.
  */
 export async function askToGoLive(tx: Executor, app: App, version: VersionAsking): Promise<void> {
   const open = await openRequest(tx, app.id);
-  const hosts = await missingHosts(tx, version);
-  if (hosts.length === 0) return;
+  const missing = await missingPieces(tx, version);
+  if (missing.length === 0) return;
   const [live] = app.liveVersionId
     ? await tx.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, app.liveVersionId))
     : [];
@@ -459,11 +512,11 @@ export async function askToGoLive(tx: Executor, app: App, version: VersionAsking
     declaration: live ? versionOf(live).declaration : null,
     offered: await offeredTools(tx, app.id),
   };
-  await askForVersion(tx, app, version, open, [...hosts, ...(await newTools(tx, app, version, open, before))]);
+  await askForVersion(tx, app, version, open, [...missing, ...(await newTools(tx, app, version, open, before))]);
 }
 
 /**
- * Somebody wants a Version live that waits for hosts: one gone back to whose host was taken back, or one its builder has
+ * Somebody wants a Version live that waits for what can be asked: one gone back to whose host was taken back, or one its builder has
  * tried. It is asked for, unless that is done already. The request that asks it; null: it waits for what can't be asked.
  */
 export async function askForWaiting(
@@ -638,6 +691,10 @@ export interface WorkspaceAppAccess {
   hosts: { host: string; postReads: boolean; approvedAt: Date; used: boolean }[];
   /** What its live Version calls and nobody approves any more. `asked`: its open request asks for it. */
   hostsMissing: { host: string; postReads: boolean; asked: boolean }[];
+  /** The accounts it may use, and the hosts each one's credential goes to. `used`: its live Version declares it. */
+  accounts: { account: string; hosts: string[]; approvedAt: Date; used: boolean }[];
+  /** What its live Version declares of accounts and nobody approves any more, or not all of. */
+  accountsMissing: { account: string; hosts: string[]; asked: boolean }[];
   /** The people beyond its audience it may notify, each approved by a person. */
   notifies: { id: string; name: string; approvedAt: Date }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -648,7 +705,7 @@ export interface WorkspaceAppAccess {
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, hosts, missing, notifies, offered, open, holders] = await Promise.all([
+  const [owner, audience, version, hosts, accounts, missing, notifies, offered, open, holders] = await Promise.all([
     app.ownerUserId ? personOf(db, app.ownerUserId) : null,
     audienceOf(db, app.id),
     versionToAsk(db, app),
@@ -657,7 +714,12 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       .from(workspaceAppHosts)
       .where(eq(workspaceAppHosts.appId, app.id))
       .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
-    lostHosts(db, app),
+    db
+      .select()
+      .from(workspaceAppAccountReach)
+      .where(eq(workspaceAppAccountReach.appId, app.id))
+      .orderBy(workspaceAppAccountReach.account),
+    lostPieces(db, app),
     db
       .select({
         id: users.id,
@@ -674,6 +736,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
   ]);
   const tools = version ? toolPieces(version.declaration, () => true) : [];
   const declared = version ? declaredHosts(version.declaration) : [];
+  const isAsked = (piece: string) => piecesOf(open).some(({ id }) => id === piece);
   return {
     app: { id: app.id, handle: app.handle, name: app.name, draft: audience.length === 0 },
     owner,
@@ -686,10 +749,26 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       approvedAt: one.approvedAt,
       used: declared.some(({ host }) => hostTakesIn(one.host, host)),
     })),
-    hostsMissing: missing.map((one) => ({
-      ...one,
-      asked: piecesOf(open).some(({ id }) => id === hostPiece(one).id),
+    hostsMissing: missing.flatMap((one) =>
+      one.kind === "account"
+        ? []
+        : [
+            {
+              host: one.kind === "web" ? ANY_SITE : one.host,
+              postReads: one.kind === "host" && one.postReads === true,
+              asked: isAsked(one.id),
+            },
+          ],
+    ),
+    accounts: accounts.map(({ account, hosts, approvedAt }) => ({
+      account,
+      hosts,
+      approvedAt,
+      used: version !== null && Object.hasOwn(version.declaration.accounts, account),
     })),
+    accountsMissing: missing.flatMap((one) =>
+      one.kind === "account" ? [{ account: one.account, hosts: one.hosts, asked: isAsked(one.id) }] : [],
+    ),
     notifies,
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },
     request: open ? await requestView(db, open, app, viewer) : null,
@@ -933,11 +1012,11 @@ export async function requestOf(
   if (!found) return null;
   const { row, number, live } = found;
   const asked = new Set(piecesOf(row).map(({ id }) => id));
-  const hosts = await missingHosts(db, version);
+  const missing = await missingPieces(db, version);
   const itsOwn =
     live === version.id
       ? row.versionId === version.id && row.createdAt >= version.createdAt
-      : hosts.length > 0 && hosts.every(({ id }) => asked.has(id));
+      : missing.length > 0 && missing.every(({ id }) => asked.has(id));
   return itsOwn ? { id: row.id, sent: row.sentAt !== null, version: number } : null;
 }
 

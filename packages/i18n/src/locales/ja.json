@@ -5184,8 +5184,19 @@
       "read": "{{who}}が読み取り",
       "create": "{{who}}が保存",
       "edit": "{{who}}が変更",
+      "app": "{{app}}、{{host}}で",
+      "appSomewhere": "{{app}}が使用",
       "for": "{{name}}のため",
       "routine": "ルーティン{{name}}"
+    },
+    "apps": {
+      "title": "ワークスペースのアプリ",
+      "field": "{{account}}の{{field}}",
+      "fieldBy": "{{account}}の{{field}}（{{name}}が選択）",
+      "remove": "外す",
+      "removeName": "{{app}}を外す",
+      "removing": "{{app}}によるこの項目の使用を止めますか？",
+      "removingLine": "誰かがもう一度接続するまで、そのアカウントはすぐに使えなくなります。"
     },
     "access": {
       "title": "アクセスできる人",
@@ -6372,6 +6383,12 @@
         "calm": "控えめ",
         "natural": "自然",
         "expressive": "豊か"
+      },
+      "pace": "話す速さ",
+      "paces": {
+        "slower": "ゆっくり",
+        "normal": "標準",
+        "faster": "速め"
       }
     },
     "camera": {
@@ -9299,8 +9316,6 @@
     }
   },
   "routines": {
-    "filters": "ルーティンを絞り込む",
-    "agentFilter": "エージェント",
     "resume": "再開",
     "pause": "一時停止",
     "edit": "編集",
@@ -9466,15 +9481,12 @@
       "skipped": "実行されませんでした"
     },
     "search": "ルーティンを検索",
-    "statusLabel": "表示",
     "status": {
       "all": "すべて",
       "active": "有効",
       "paused": "一時停止中",
       "event": "イベント時"
     },
-    "groupLive": "稼働中",
-    "groupPaused": "一時停止中",
     "noResults": "条件に一致するルーティンはありません。",
     "emptyTitle": "繰り返しの仕事はエージェントに任せましょう",
     "empty": "ルーティンは決めた時間に自動で動き、指定した場所に結果を届けます。",
@@ -9501,7 +9513,6 @@
     "pausedToast": "ルーティンを一時停止しました。再びオンにするまで実行されません。",
     "resumedToast": "ルーティンを再開しました。",
     "horizon": {
-      "label": "この先の数時間",
       "title": "この先{{count}}時間",
       "lanes_other": "予定のルーティン {{count}}件",
       "later_other": "その後 {{count}}件",
@@ -9510,16 +9521,9 @@
       "laneNone": "{{name}}: この先数時間は予定なし",
       "agentRoutines_other": "ルーティン{{count}}件",
       "andMore": "{{name}} ほか{{count}}件",
-      "pick": "{{name}}のルーティンを見る",
       "restLater_other": "ほか{{count}}件のエージェントはそれ以降に実行",
       "restIdle_other": "{{count}}件はこの先{{hours}}時間の予定なし",
-      "showAll": "すべて表示",
-      "legend": {
-        "ok": "回答",
-        "silent": "新しい情報なし",
-        "failed": "失敗",
-        "next": "実行予定"
-      }
+      "showAll": "すべて表示"
     },
     "panel": {
       "label": "詳細: {{name}}",
@@ -9990,7 +9994,6 @@
     },
     "openInChat": "会話で開く",
     "stop": "停止",
-    "stopName": "{{name}}を停止",
     "stoppedToast": "実行を停止しました。",
     "usagePause": {
       "line": "上限がリセットされると自動で再開します。会話には何も投稿されません。",
@@ -10463,7 +10466,6 @@
       }
     },
     "list": {
-      "noItems": "まだ項目がありません",
       "waitingYouCount_other": "あなたの対応待ち{{count}}件",
       "active": "進行中",
       "ended": "終了",
@@ -10474,7 +10476,8 @@
       "waiting": "あなたの対応待ち: {{what}}",
       "running_other": "{{count}}件のタスクが実行中",
       "pausedSince": "{{when}}から一時停止中",
-      "openThread": "スレッドを開く"
+      "openThread": "スレッドを開く",
+      "noItems": "まだ項目がありません"
     },
     "empty": {
       "title": "目標を決めて、エージェントの作業を見守れます",
@@ -11037,54 +11040,47 @@
   },
   "calendar": {
     "title": "カレンダー",
+    "timeRange": "{{from}}～{{to}}",
+    "callIn": "#{{channel}} で通話",
+    "mark": {
+      "call": "通話",
+      "event": "予定",
+      "reminder": "リマインダー",
+      "task": "タスクの期限"
+    },
+    "inCall_other": "{{count}} 人が通話中",
+    "whoIsIn_other": "{{names}} が通話中",
+    "nothing": "予定はありません。",
+    "half": "カレンダーまたはルーティン",
+    "people": "人",
+    "agents": "エージェント",
+    "joins": "{{name}} が参加",
+    "proposedBy": "{{name}} の提案",
     "create": "作成",
-    "dayRoutines": "この日のルーティン",
-    "todayRoutines": "今日のルーティン",
     "allRoutines": "すべてのルーティンを見る",
     "seeDayRoutines": "この日の全{{total}}件を見る",
-    "next30": "今後30日間",
-    "emptyDay": "この日に予定はありません。",
     "prev": {
-      "day": "前の日",
       "week": "前の週",
-      "month": "前の月",
-      "agenda": "前の期間"
+      "month": "前の月"
     },
     "next": {
-      "day": "次の日",
       "week": "次の週",
-      "month": "次の月",
-      "agenda": "次の期間"
+      "month": "次の月"
     },
     "today": "今日",
     "nav": "カレンダーを移動",
     "view": "表示",
     "views": {
-      "day": "日",
       "week": "週",
       "month": "月",
       "agenda": "予定リスト"
     },
-    "businessDays": "平日",
-    "showPanel": "パネルを表示",
-    "hidePanel": "パネルを隠す",
-    "panel": "カレンダーパネル",
-    "filters": "フィルター",
     "filter": {
       "person": "人",
-      "agent": "エージェント",
-      "reminder": "リマインダー",
-      "deadline": "タスクの期日"
+      "agent": "エージェント"
     },
-    "upcoming": "今後の予定",
-    "upcomingEmpty": "今後の予定はありません。",
-    "owners": "エージェントと人",
-    "showOwner": "{{name}}を表示",
-    "viewZone": "カレンダーのタイムゾーン",
     "miniMonth": "日付を選択",
     "new": "新しい予定",
-    "eventAria": "{{title}}、{{time}}",
-    "allDayAria": "{{title}}、終日",
     "deadline": "#{{number}} {{title}}",
     "proposal": "予定の提案",
     "proposes": "<0>{{name}}</0>が日時を提案しています",
@@ -11103,26 +11099,15 @@
       "accept": "参加する",
       "decline": "参加しない",
       "accepted": "参加",
-      "declined": "不参加",
-      "mine": {
-        "needs_action": "この予定に招待されています。",
-        "accepted": "参加します。",
-        "declined": "参加しません。"
-      }
+      "declined": "不参加"
     },
-    "deadlineDetail": "タスクの期日です。",
     "reminderBy": "{{name}}が設定",
-    "reminderPosted": "リマインダー · {{target}}に投稿",
+    "reminderPosted": "{{target}}に投稿",
     "cancelReminder": "リマインダーをキャンセル",
     "reminderCancelled": "リマインダーをキャンセルしました",
     "openIssue": "タスクを開く",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "予定はありません。ドラッグするかNキーで作成できます",
-    "agendaEmpty": "今後30日間の予定とリマインダーがここに表示されます。",
-    "agendaEmptyTitle": "今後30日の予定は空いています",
-    "noResults": "この絞り込みに該当するものはありません。",
-    "more": "ほか{{count}}件",
+    "more": "ほか {{count}} 件",
     "allDay": "終日",
     "now": "現在",
     "recurring": "繰り返しの予定",
@@ -11142,7 +11127,6 @@
     },
     "form": {
       "title": "タイトル",
-      "titlePlaceholder": "例: スプリント計画",
       "editTitle": "予定を編集",
       "allDay": "終日",
       "startDate": "開始日",
@@ -11160,11 +11144,11 @@
       "addDescription": "説明を追加",
       "participantsSearch": "人とエージェントを検索",
       "participantsEmpty": "その名前の人はいません。",
+      "callIn": "チャンネルで通話",
+      "noCall": "通話を外す",
       "location": "場所またはリンク",
       "locationPlaceholder": "会議室、住所、通話リンク",
       "description": "説明",
-      "cancel": "キャンセル",
-      "create": "予定を作成",
       "created": "予定を作成しました。",
       "save": "保存"
     }
@@ -17313,13 +17297,16 @@
       "personNotHere": "この会話のメンバーだけが通話に参加できます。ほかの人は共通のチャンネルから呼び出してください。",
       "personNotMember": "{{personName}}はこのチャンネルにいません。メンバーを追加できるのは作成者か管理者だけです。どちらかに{{personName}}を先に追加してもらってください。",
       "personSelf": "すでにこの通話に参加しています。",
+      "personMayNot": "{{name}}さんはこのワークスペースの通話に参加できません。",
+      "guestInvite": "ほかの人を呼んだりエージェントを変更したりできるのは、ダイレクト会話のメンバーだけです。",
       "notIn": "録画するには、先に通話に参加してください。",
       "recording": {
         "forbidden": "あなたのロールでは通話を録画できません。管理者がロールで許可できます。",
         "busy": "いまは録画を開始できません。録画中の通話が多すぎます。数分後にもう一度お試しください。",
         "storageUnsupported": "録画には、直接アップロードを受け付けるファイルストレージが必要です。管理者が設定のストレージで変更できます。",
         "storageFull": "このワークスペースのファイルに録画を保存する空きがありません。Drive で空きを作ってください。",
-        "off": "ここでは通話の録画がオンになっていません。"
+        "off": "ここでは通話の録画がオンになっていません。",
+        "guest": "この通話を録画できるのは、ダイレクト会話のメンバーだけです。"
       }
     },
     "meeting": {
@@ -17916,7 +17903,14 @@
       "notOwner": "これができるのは、アプリの所有者か、アプリを管理している人だけです。",
       "audienceFull": "1つのアプリに指定できる人とロールは合わせて{{max}}件までです。ロールには何人でも入れられます。",
       "off": "ワークスペースのアプリはオフです",
-      "archived": "このアプリはアーカイブされています。先に復元してください。"
+      "archived": "このアプリはアーカイブされています。先に復元してください。",
+      "accountNotYours": "これができるのは、アプリのオーナーかアプリを管理する人だけです。どちらかに依頼してください。",
+      "accountNotServed": "この種類のアカウントはまだ接続できません。",
+      "accountNotApproved": "アプリによるこのアカウントの使用は承認待ちです。",
+      "accountChanged": "その間に誰かがこのアカウントを接続または切断しました。何も変更されていません。",
+      "accountFieldMissing": "すべての欄に入力が必要です。",
+      "accountFieldTooLarge": "{{field}}の内容が大きすぎます。1つの欄に入るのは16 KBまでです。",
+      "accountItemUnusable": "このVaultの項目はここではもう使えません。別の項目を選んでください。"
     }
   },
   "agentProxy": {
@@ -18304,6 +18298,11 @@
       "agentCount_other": "エージェント {{count}} 件",
       "noAgents": "エージェントなし"
     },
+    "workFailed": {
+      "title_other": "{{count}}体のエージェントが{{computer}}で何も実行できません",
+      "next": "コマンド、タスク、ブラウザがそこで起動しません。コンピュータを再起動し、それでも続く場合は、そのコンピュータのagentes.chatをアップデートしてください。",
+      "said": "コンピュータからのメッセージ: {{error}}"
+    },
     "permission": {
       "title": "{{computer}}で{{permission}}の許可を待っています",
       "next": "そのコンピュータのagentes.chatアプリで許可してください。",
@@ -18539,6 +18538,7 @@
       "wifi_asleep": "iPhoneがWi-Fiで応答しませんでした",
       "tunnel_down": "iPhoneとのWi-Fi接続が切れました",
       "wifi_untrusted": "iPhoneがこのMacを信頼していません",
+      "work_failed": "エージェントがそこで何も実行できません",
       "other": "デバイスで対応が必要です",
       "iosTooOld": "iOS {{version}}です。エージェントにはiOS 17以降が必要です"
     },
@@ -18568,6 +18568,7 @@
       "wifi_asleep": "iPhoneのスリープとロックを解除",
       "tunnel_down": "Macの近くに置くか、ケーブルで接続",
       "wifi_untrusted": "一度ケーブルでつないで「信頼」をタップ",
+      "work_failed": "コンピュータを再起動",
       "other": "必要なことを確認"
     },
     "facts": {
@@ -19546,10 +19547,19 @@
         "hostApproved": "ワークスペースのアプリ「{{app}}」による{{host}}の呼び出しを許可",
         "hostDeclined": "ワークスペースのアプリ「{{app}}」による{{host}}の呼び出しを許可せず",
         "hostTakenBack": "ワークスペースのアプリ「{{app}}」による{{host}}の呼び出しの許可を取り消し",
+        "accountRequested": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用の許可を依頼",
+        "accountApproved": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用を許可",
+        "accountDeclined": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用を許可せず",
+        "accountTakenBack": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用の許可を取り消し",
         "notifyRequested": "ワークスペースのアプリ「{{app}}」から{{who}}への通知の許可を依頼",
         "notifyApproved": "ワークスペースのアプリ「{{app}}」から{{who}}への通知を許可",
         "notifyDeclined": "ワークスペースのアプリ「{{app}}」から{{who}}への通知を許可せず",
         "notifyTakenBack": "ワークスペースのアプリ「{{app}}」から{{who}}への通知の許可を取り消し"
+      },
+      "workspaceAppAccount": {
+        "connected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を接続",
+        "replaced": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を再接続",
+        "disconnected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を切断"
       },
       "role": {
         "permission_set": "「{{short}}」ができる人を変更",
@@ -19571,6 +19581,7 @@
         "items_deleted_other": "Vaultの{{count}}件を削除",
         "item_moved": "Vaultの項目を個人とチームの間で移動しました",
         "item_used": "Vaultの項目を使用",
+        "app_removed": "ワークスペースのアプリによるVaultの項目の使用を停止",
         "imported": "Vaultにパスワードをインポート",
         "keys_imported": "Vaultにキーを読み込みました",
         "connection_added": "Vaultにパスワードマネージャーを接続",
@@ -21419,6 +21430,9 @@
         "skills": "アプリスキルが多すぎます",
         "skillChars": "長すぎるアプリスキルがあります",
         "hosts": "呼び出す外部アドレスが多すぎます",
+        "accounts": "使うアカウントが多すぎます",
+        "accountFields": "欄が多すぎるアカウントがあります",
+        "accountHosts": "アドレスが多すぎるアカウントがあります",
         "other": "上限に達しました"
       }
     },
@@ -21503,9 +21517,9 @@
       "provider_back": "AIが戻りました。",
       "confidential_removed": "削除済み：機密テキストの保存期間は{{days}}日です。",
       "brain_queued": "まだ順番待ちです。順番が来たらすぐに返信します。",
-      "brain_interrupted": "{{brain}}が完了前に停止しました。続けるにはもう一度依頼してください。",
-      "brain_interrupted_timeout": "{{brain}}が制限時間を超えたため、完了前に停止しました。続けるにはもう一度依頼してください。",
-      "brain_interrupted_computer": "パソコンが完了前に{{brain}}を停止しました。続けるにはもう一度依頼してください。",
+      "brain_interrupted": "{{brain}}が完了前に停止しました。",
+      "brain_interrupted_timeout": "{{brain}}が制限時間を超えたため、完了前に停止しました。",
+      "brain_interrupted_computer": "パソコンが完了前に{{brain}}を停止しました。",
       "plan_limit_cut": "{{plan}}プランの上限で停止しました。リセットされる{{when}}に、続きから再開します。",
       "plan_limit_cut_unknown": "{{plan}}プランの上限で停止しました。リセットされ次第、続きから再開します。",
       "plan_limit_wait": "{{plan}}プランが上限に達しました。リセットされる{{when}}に返信します。{{plan}}側で先に解除されたら、気づいてすぐに返信します。",
@@ -21617,7 +21631,7 @@
         "updated": "メモリを更新しました: {{text}}",
         "remembered": "メモリを更新しました: {{text}}"
       },
-      "interrupted": "サーバーの再起動で中断されました。続けるにはもう一度依頼してください。",
+      "interrupted": "サーバーの再起動で中断されました。",
       "step_limit": "完了する前にステップを使い切りました。",
       "stuck": "行き詰まったため、完了前に停止しました。"
     }
@@ -26445,6 +26459,10 @@
     "invitePeople": "メンバー",
     "inviteAgents": "エージェント",
     "inviteJoins": "まだこのチャンネルにいません",
+    "inviteGuest": "この会話のメンバーではなく、通話だけに参加します",
+    "guestName": "ダイレクト通話",
+    "guestMark": "この会話のメンバーではありません",
+    "guestChat": "このチャット、文字起こし、録画はダイレクト会話に残ります。",
     "inviteIn": "すでに通話中",
     "ringing": "呼び出し中",
     "inProgress": "通話中",
@@ -26557,7 +26575,6 @@
       "fixAdmins": "解決できるのは管理者だけです。",
       "details": "{{status}}。{{name}}が応答しない理由"
     },
-    "joiningSoon": "{{name}}はまもなく参加します",
     "capped": "今月の音声時間を使い切りました。{{name}}は引き続き聞いてメモを取り、チャットで返答します。音声は{{date}}に戻ります。",
     "micOff": "マイクオフ",
     "cameraOffFor": "{{name}}のカメラをオフにする",
@@ -26588,6 +26605,7 @@
     "ended": {
       "idle": "5分間無音だったため通話を終了しました。",
       "ended": "通話は終了しました。",
+      "noAnswer": "{{name}}は応答しませんでした",
       "left": "通話から退出しました。",
       "moved": "別のデバイスからこの通話に参加しました。",
       "removed": "通話から外されました。",
@@ -26625,6 +26643,8 @@
       "failed": "最後までできませんでした。少ししてからもう一度頼んでください。",
       "noAi": "今は使えるAIがないため、まだできません。足りないものはチャットに表示されています。",
       "inTurn": "先にほかの作業を終わらせます。これはそのあとすぐにやります。",
+      "inChat": "答えはチャットにあります。",
+      "askInChat": "チャットに質問を残しました。",
       "wait": {
         "plan": "プランが上限に達しました。リセットされ次第、取りかかります。",
         "planAt": "プランが上限に達しました。リセットされる{{when}}に取りかかります。",
@@ -26924,6 +26944,8 @@
       "timedOut": "時間がかかりすぎたため停止しました。",
       "failed": "アプリのコードが失敗しました。",
       "hostNotApproved": "このアプリには{{host}}を呼び出す承認がありません。",
+      "notBound": "{{what}}はまだ何にも紐づいていません。",
+      "needsReconnect": "アカウント{{what}}は再接続が必要です。",
       "needsApproval": "{{what}}はまだ承認されていません。",
       "stopping": "アプリは停止処理中のため、新しいものを受け付けていません。",
       "notRunning": "これを受け取る処理は動いていません。",
@@ -26980,6 +27002,66 @@
       "takeBackName": "{{host}}の許可を取り消す",
       "asking": "{{name}}による{{host}}の呼び出しを止めますか？",
       "askingLine": "そこへの呼び出しはすぐに終わります。もう一度呼び出すには、新しい承認が必要です。"
+    },
+    "accounts": {
+      "hint": "このアプリが使う外部サービスのアカウントです。シークレットはそのサービスにだけ送られます。",
+      "connected": "接続済み",
+      "as": "{{name}}として接続済み",
+      "by": "{{name}}が接続",
+      "not": "接続されていません",
+      "needs": "再接続が必要",
+      "notice": "{{name}}のアカウントに再接続が必要です",
+      "goesTo": "シークレットの送信先は{{hosts}}だけです。",
+      "waits": "承認待ち",
+      "unused": "稼働中のバージョンは使っていません",
+      "missing": "取り消されました。稼働中のバージョンはまだ使っていますが、拒否されます。",
+      "why": {
+        "app": "アプリによると、使えなくなりました。",
+        "said": "アプリからの説明: {{said}}",
+        "vaultGone": "使っていたVaultの項目が削除されました。",
+        "vaultUnshared": "使っていたVaultの項目が、それを選んだ人と共有されなくなりました。",
+        "vaultRemoved": "使っていたVaultの項目からアプリが外されました。",
+        "vaultEmpty": "使っていたVaultの項目の中身がなくなりました。",
+        "unreadable": "保存されていた内容を開けなくなりました。",
+        "fields": "アプリが求める内容が変わりました。"
+      },
+      "act": {
+        "connect": "接続",
+        "reconnect": "再接続",
+        "replace": "置き換える",
+        "disconnect": "切断"
+      },
+      "title": {
+        "connect": "{{account}}を接続",
+        "reconnect": "{{account}}を再接続",
+        "replace": "{{account}}を置き換える"
+      },
+      "line": "{{app}}がこのアカウントを使います。シークレットの送信先は{{hosts}}だけで、ほかのアドレスには送られません。",
+      "fill": "Vaultの項目から入力",
+      "use": "Vaultを使う",
+      "typeIt": "直接入力",
+      "readable": "アプリが読み取れます",
+      "readableHint": "この値はアプリのコードに渡され、表示や送信ができます。ほかの値が渡ることはありません。",
+      "kept": "保存済み",
+      "new": "新しい値",
+      "empty": "まだありません",
+      "fromVault": "Vaultから: {{title}}",
+      "vaultOf": "{{name}}が選んだVaultの項目",
+      "vaultSome": "Vaultの項目",
+      "change": "変更",
+      "keep": "保存済みのまま",
+      "set": "{{total}}件中{{count}}件入力済み",
+      "check": {
+        "failed": "接続されていません。確認の結果:",
+        "silent": "接続されていません。確認に失敗しました。",
+        "timed_out": "接続されていません。確認に時間がかかりすぎました。",
+        "unavailable": "接続されていません。アプリは今、確認を実行できません。"
+      },
+      "without": "確認せずに接続",
+      "disconnecting": "{{account}}を切断しますか？",
+      "disconnectingLine": "入力された内容は削除され、誰かがもう一度接続するまで{{app}}は使えません。",
+      "asking": "{{app}}による{{account}}の使用を止めますか？",
+      "askingLine": "呼び出しはすぐに終わり、入力された内容は削除されます。もう一度使うには、新しい承認が必要です。"
     },
     "manage": {
       "open": "管理",
@@ -27038,6 +27120,14 @@
       "tool": "エージェントが「{{tool}}」を使える",
       "host": "{{host}}を呼び出せます",
       "web": "すべての公開サイトを呼び出せます",
+      "account": "アカウント{{account}}を使えます",
+      "accountMore": "アカウント{{account}}でできることが増えます",
+      "accountHosts": "シークレットの送信先は{{hosts}}だけです。",
+      "accountMoreHosts": "シークレットは{{hosts}}にも送られます。",
+      "accountReads_other": "アプリのコードは{{fields}}を直接読み取れます。",
+      "accountWhen": "{{account}}を接続するタイミング",
+      "accountNow": "今すぐ接続",
+      "accountLater": "あとで",
       "postReads": "そこへ送る内容はデータの問い合わせだけなので、読み取り専用のツールも送信できます。",
       "notify": "{{who}}に通知できます",
       "notifyLine": "相手はアプリの文章を読めますが、アプリは開けません。",
@@ -27046,6 +27136,7 @@
       "anywhere": "あらゆる場所にアクセス",
       "anywhereLine": "どのアドレスにもアクセスできます。本当に必要な場合だけ選んでください。",
       "groups": {
+        "account": "アカウント",
         "outside": "外部アドレス",
         "audience": "ワークスペース内",
         "tool": "エージェント向け"
@@ -27122,6 +27213,7 @@
       "notOffered": "アプリのページ専用",
       "toldOf": "エージェントが読む説明",
       "postStops": "読み取り専用のツールは、もうそこへ何も送信しません。",
+      "accountLessHosts": "シークレットは{{hosts}}に送られなくなります。",
       "endsForAgents": "承認されるまで、エージェントは使えなくなります",
       "same": "コードだけです。名前、提供するもの、エージェントが読む内容は変わりません。",
       "nothing": "なし。ファイルは同じです。",

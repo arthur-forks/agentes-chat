@@ -1,5 +1,6 @@
-import { useWorkspaceApps } from "@agenteschat/client";
+import { useWorkspaceAppAccounts, useWorkspaceApps } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
+import { accountAct, accountIs, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -13,9 +14,11 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
+import { AskFor, ConnectAccount } from "@/components/workspace-app/ConnectAccount";
 import { ReachRequest } from "@/components/workspace-app/ReachRequest";
 import { GoLive } from "@/components/workspace-app/versions/GoLive";
 import { useDirectory } from "@/hooks/useDirectory";
+import { softBreaks } from "@/lib/soft-breaks";
 import "./workspace-app-cards.css";
 
 const LOOK: Record<WorkspaceAppCard["state"], { icon: IconName; tone: ChipTone }> = {
@@ -65,6 +68,9 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
             {line}
           </p>
         ))}
+        {card.appId && card.accounts && (
+          <CardAccounts app={{ id: card.appId, name: card.name }} names={card.accounts} />
+        )}
         {app && (
           <Button size="sm" asChild className="wa-card__open">
             <Link
@@ -97,5 +103,41 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
       {drawn}
       {making && <GoLive {...making} onClose={() => setMaking(null)} />}
     </>
+  );
+}
+
+/** The accounts the app uses that nobody had connected as it was built, as each stands now (ADR 0408 §7). */
+function CardAccounts({ app, names }: { app: { id: string; name: string }; names: string[] }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const [connecting, setConnecting] = useState<string | null>(null);
+  const accounts = cardAccounts(useWorkspaceAppAccounts(org.id, app.id).data, names);
+  if (accounts.length === 0) return null;
+  return (
+    <ul className="wa-card__accounts">
+      {accounts.map((one) => {
+        const act = accountAct(one);
+        return (
+          <li key={one.account} className="ac-actline wa-card__line">
+            <span className="wa-card__account">
+              <b>{softBreaks(one.account, "._")}</b> {accountIs(t, one)}
+            </span>
+            {one.state !== "connected" &&
+              (one.mayConnect ? (
+                <Button
+                  size="sm"
+                  aria-label={`${t(`workspaceApps.accounts.act.${act}`)}: ${one.account}`}
+                  onClick={() => setConnecting(one.account)}
+                >
+                  {t(`workspaceApps.accounts.act.${act}`)}
+                </Button>
+              ) : (
+                one.ask && <AskFor ask={one.ask} size="sm" />
+              ))}
+          </li>
+        );
+      })}
+      {connecting && <ConnectAccount app={app} account={connecting} onClose={() => setConnecting(null)} />}
+    </ul>
   );
 }

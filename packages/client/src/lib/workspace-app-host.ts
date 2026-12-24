@@ -163,7 +163,7 @@ export function useKitTexts(
 }
 
 /** Where the page is shown: what the host tells it, and what it does of the page's asking. */
-export interface AppPlace extends Pick<AppBridgeHost, "post" | "go" | "back" | "copy" | "open"> {
+export interface AppPlace extends Pick<AppBridgeHost, "post" | "go" | "back" | "copy" | "open" | "connect"> {
   orgId: string;
   t: TFunction;
   language: string;
@@ -252,6 +252,7 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         go: (route) => now.current.go(route),
         back: (fallback) => now.current.back(fallback),
         copy: (text) => now.current.copy(text),
+        connect: (account) => now.current.connect(account),
         open: (kind, id) => now.current.open(kind, id),
         call: async (ask) => {
           try {

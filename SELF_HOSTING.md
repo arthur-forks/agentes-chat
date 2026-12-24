@@ -1087,7 +1087,9 @@ links, and budget and approval alerts. `MILLIONSEND_API_KEY` wins when both are 
    each workspace's agents are on a name of their own under it. Besides the domain's own records it needs an MX record
    for `*.agents.example.com` to the same mail server, or email to agents never arrives. Use a domain with no other
    mailboxes, and a MillionSend team of its own: bounces and complaints about any agent's email count for the whole
-   team.
+   team. Its return path stays `send`, and its tracking subdomain, if you set one, has to be `links`, `link`, `track`,
+   `tracking`, `click` or `clicks`: MillionSend takes no inbox on those two names, and no workspace is given one of
+   these.
 2. Create an API key with full access, not limited to a domain or an inbox (`AGENT_MAIL_API_KEY`).
 3. Create a webhook to `{PUBLIC_URL}/api/webhooks/agent-mail` for the events `inbox.email.received`,
    `inbox.email.quarantined`, `email.delivered`, `email.bounced` and `email.complained`, and set its signing secret in
@@ -2386,6 +2388,10 @@ the runs, the app mostly holds the open apps' connections: give it `AGENTES_MEMO
 A process that still grew past its limit is stopped alone and restarts, and every app on it
 reconnects to the others, instead of the whole machine swapping.
 
+A worker whose memory keeps it from taking the runs that wait, for two minutes, stops on its own as for a
+deploy (its log says `starts over`) and hands its work back: `restart: unless-stopped`, as above, starts
+it again. Elsewhere, have your supervisor start it again after any exit, a clean one too.
+
 When a process is overloaded (its event loop late by over `LOAD_SHED_EVENT_LOOP_MS`, or a database
 connection slower than `LOAD_SHED_DB_WAIT_MS` to come), it turns new connections and the apps' reads
 away with a 503 and a `Retry-After` of 5 to 15 seconds, and the apps try again then; writes and open
@@ -2666,7 +2672,10 @@ others run. What to expect:
   sandbox.
 - **Without the old `AGENTES_SECRET`** the apps and their data still work: the role they sign in with gets a new password from
   the new secret. What stays unreadable is every stored key, the one of a workspace's own bucket among them: such a
-  workspace's apps are Paused for missing files until the bucket is connected again in **Settings › Storage**.
+  workspace's apps are Paused for missing files until the bucket is connected again in **Settings › Storage**. So are the
+  passwords and keys people gave the apps' accounts: as the server starts it marks each such account as needing
+  reconnecting and tells whoever connected it, who fills it in again on the app's manage page. The old secret put back mends
+  them at the next start.
 - **Files the storage no longer has.** An app's code is kept with your files. When a file is missing, or isn't the one the
   database describes because somebody changed it, it never runs: the server builds the app again from its source. If the
   source is missing too, the app is Paused because some of its files are missing. Put the files back from a backup as recent

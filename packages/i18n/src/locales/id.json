@@ -5201,8 +5201,19 @@
       "read": "{{who}} membacanya",
       "create": "{{who}} menyimpannya",
       "edit": "{{who}} mengubahnya",
+      "app": "{{app}}, di {{host}}",
+      "appSomewhere": "{{app}} menggunakannya",
       "for": "untuk {{name}}",
       "routine": "Rutinitas {{name}}"
+    },
+    "apps": {
+      "title": "Aplikasi ruang kerja",
+      "field": "{{field}} dari {{account}}",
+      "fieldBy": "{{field}} dari {{account}}, dipilih {{name}}",
+      "remove": "Keluarkan",
+      "removeName": "Keluarkan {{app}}",
+      "removing": "Hentikan {{app}} menggunakan item ini?",
+      "removingLine": "Akunnya langsung berhenti berfungsi sampai seseorang menghubungkannya lagi."
     },
     "access": {
       "title": "Siapa yang punya akses",
@@ -6393,6 +6404,12 @@
         "calm": "Tenang",
         "natural": "Alami",
         "expressive": "Ekspresif"
+      },
+      "pace": "Tempo bicara",
+      "paces": {
+        "slower": "Lebih lambat",
+        "normal": "Normal",
+        "faster": "Lebih cepat"
       }
     },
     "camera": {
@@ -9339,8 +9356,6 @@
     }
   },
   "routines": {
-    "filters": "Saring rutinitas",
-    "agentFilter": "Agen",
     "resume": "Lanjutkan",
     "pause": "Jeda",
     "edit": "Ubah",
@@ -9506,15 +9521,12 @@
       "skipped": "tidak jalan"
     },
     "search": "Cari rutinitas",
-    "statusLabel": "Tampilkan",
     "status": {
       "all": "Semua",
       "active": "Aktif",
       "paused": "Dijeda",
       "event": "Saat ada peristiwa"
     },
-    "groupLive": "Berjalan",
-    "groupPaused": "Dijeda",
     "noResults": "Tidak ada rutinitas yang cocok dengan filter ini.",
     "emptyTitle": "Serahkan pekerjaan berulang ke agenmu",
     "empty": "Rutinitas berjalan sendiri pada waktu yang ditentukan dan mengirim hasil ke tempat yang kamu minta.",
@@ -9541,7 +9553,6 @@
     "pausedToast": "Rutinitas dijeda. Tidak akan jalan sampai kamu mengaktifkannya lagi.",
     "resumedToast": "Rutinitas dilanjutkan.",
     "horizon": {
-      "label": "Beberapa jam ke depan",
       "title": "{{count}} jam ke depan",
       "lanes_other": "{{count}} rutinitas terjadwal",
       "later_other": "{{count}} setelahnya",
@@ -9550,16 +9561,9 @@
       "laneNone": "{{name}}: tidak ada dalam beberapa jam ke depan",
       "agentRoutines_other": "{{count}} rutinitas",
       "andMore": "{{name}} dan {{count}} lainnya",
-      "pick": "Lihat rutinitas {{name}}",
       "restLater_other": "{{count}} agen lagi berjalan nanti",
       "restIdle_other": "{{count}} tanpa jadwal dalam {{hours}} jam ke depan",
-      "showAll": "Tampilkan semua",
-      "legend": {
-        "ok": "menjawab",
-        "silent": "tidak ada yang baru",
-        "failed": "gagal",
-        "next": "akan jalan"
-      }
+      "showAll": "Tampilkan semua"
     },
     "panel": {
       "label": "Detail: {{name}}",
@@ -10030,7 +10034,6 @@
     },
     "openInChat": "Buka di percakapan",
     "stop": "Hentikan",
-    "stopName": "Hentikan {{name}}",
     "stoppedToast": "Proses dihentikan.",
     "usagePause": {
       "line": "Dia lanjut sendiri saat batasnya diatur ulang. Tidak ada yang diposting di percakapan.",
@@ -10509,7 +10512,6 @@
       }
     },
     "list": {
-      "noItems": "Belum ada item",
       "waitingYouCount_other": "{{count}} menunggumu",
       "active": "Aktif",
       "ended": "Berakhir",
@@ -10520,7 +10522,8 @@
       "waiting": "Menunggumu: {{what}}",
       "running_other": "{{count}} tugas berjalan",
       "pausedSince": "Dijeda {{when}}",
-      "openThread": "Buka utas"
+      "openThread": "Buka utas",
+      "noItems": "Belum ada item"
     },
     "empty": {
       "title": "Tetapkan tujuan dan ikuti kerja agen",
@@ -11089,54 +11092,47 @@
   },
   "calendar": {
     "title": "Kalender",
+    "timeRange": "{{from}} sampai {{to}}",
+    "callIn": "Panggilan di #{{channel}}",
+    "mark": {
+      "call": "Panggilan",
+      "event": "Acara",
+      "reminder": "Pengingat",
+      "task": "Tenggat tugas"
+    },
+    "inCall_other": "{{count}} dalam panggilan",
+    "whoIsIn_other": "{{names}} ada di panggilan",
+    "nothing": "Belum ada rencana.",
+    "half": "Kalender atau rutinitas",
+    "people": "Orang",
+    "agents": "Agen",
+    "joins": "{{name}} ikut",
+    "proposedBy": "Usulan dari {{name}}",
     "create": "Buat",
-    "dayRoutines": "Rutinitas pada hari tersebut",
-    "todayRoutines": "Rutinitas hari ini",
     "allRoutines": "Lihat semua rutinitas",
     "seeDayRoutines": "Lihat {{total}} rutinitas pada hari tersebut",
-    "next30": "30 hari ke depan",
-    "emptyDay": "Tidak ada jadwal pada hari tersebut.",
     "prev": {
-      "day": "Hari sebelumnya",
       "week": "Minggu sebelumnya",
-      "month": "Bulan sebelumnya",
-      "agenda": "Periode sebelumnya"
+      "month": "Bulan sebelumnya"
     },
     "next": {
-      "day": "Hari berikutnya",
       "week": "Minggu berikutnya",
-      "month": "Bulan berikutnya",
-      "agenda": "Periode berikutnya"
+      "month": "Bulan berikutnya"
     },
     "today": "Hari ini",
     "nav": "Jelajahi kalender",
     "view": "Tampilan",
     "views": {
-      "day": "Hari",
       "week": "Minggu",
       "month": "Bulan",
       "agenda": "Agenda"
     },
-    "businessDays": "Hari kerja",
-    "showPanel": "Tampilkan panel",
-    "hidePanel": "Sembunyikan panel",
-    "panel": "Panel kalender",
-    "filters": "Filter",
     "filter": {
       "person": "Orang",
-      "agent": "Agen",
-      "reminder": "Pengingat",
-      "deadline": "Tenggat tugas"
+      "agent": "Agen"
     },
-    "upcoming": "Mendatang",
-    "upcomingEmpty": "Tidak ada yang akan datang.",
-    "owners": "Agen dan orang",
-    "showOwner": "Tampilkan {{name}}",
-    "viewZone": "Zona waktu kalender",
     "miniMonth": "Pilih hari",
     "new": "Acara baru",
-    "eventAria": "{{title}}, {{time}}",
-    "allDayAria": "{{title}}, sepanjang hari",
     "deadline": "#{{number}} {{title}}",
     "proposal": "Usulan acara",
     "proposes": "<0>{{name}}</0> menyarankan waktu",
@@ -11155,26 +11151,15 @@
       "accept": "Hadir",
       "decline": "Tidak hadir",
       "accepted": "hadir",
-      "declined": "tidak hadir",
-      "mine": {
-        "needs_action": "Kamu termasuk yang diundang ke acara ini.",
-        "accepted": "Kamu hadir.",
-        "declined": "Kamu tidak hadir."
-      }
+      "declined": "tidak hadir"
     },
-    "deadlineDetail": "Tugas ini jatuh tempo.",
     "reminderBy": "Dibuat oleh {{name}}",
-    "reminderPosted": "Pengingat · diposting di {{target}}",
+    "reminderPosted": "Diposting di {{target}}",
     "cancelReminder": "Batalkan pengingat",
     "reminderCancelled": "Pengingat dibatalkan",
     "openIssue": "Buka tugas",
-    "runHint": "{{name}} · {{agent}} · {{time}}",
     "upcomingMeta": "{{day}} · {{time}}",
-    "emptyHint": "Tidak ada jadwal. Seret untuk membuat atau tekan N",
-    "agendaEmpty": "Acara dan pengingat 30 hari ke depan muncul di sini.",
-    "agendaEmptyTitle": "Agenda kosong 30 hari ke depan",
-    "noResults": "Tidak ada apa pun dengan filter ini.",
-    "more": "+{{count}} lainnya",
+    "more": "{{count}} lagi",
     "allDay": "Sepanjang hari",
     "now": "Sekarang",
     "recurring": "Acara berulang",
@@ -11194,7 +11179,6 @@
     },
     "form": {
       "title": "Judul",
-      "titlePlaceholder": "Misalnya Perencanaan sprint",
       "editTitle": "Ubah acara",
       "allDay": "Sepanjang hari",
       "startDate": "Tanggal mulai",
@@ -11212,11 +11196,11 @@
       "addDescription": "Tambahkan deskripsi",
       "participantsSearch": "Cari orang dan agen",
       "participantsEmpty": "Tidak ada yang bernama itu.",
+      "callIn": "Panggilan di kanal",
+      "noCall": "Hapus panggilan",
       "location": "Lokasi atau tautan",
       "locationPlaceholder": "Ruangan, alamat, atau tautan panggilan",
       "description": "Deskripsi",
-      "cancel": "Batal",
-      "create": "Buat acara",
       "created": "Acara dibuat.",
       "save": "Simpan"
     }
@@ -17369,13 +17353,16 @@
       "personNotHere": "Hanya orang di percakapan ini yang bergabung ke panggilannya. Panggil orang lain dari kanal yang sama-sama kalian ikuti.",
       "personNotMember": "{{personName}} tidak ada di kanal ini, dan hanya pembuatnya atau admin yang bisa menambahkan orang. Minta salah satu dari mereka menambahkan {{personName}} dulu.",
       "personSelf": "Kamu sudah ada di panggilan ini.",
+      "personMayNot": "{{name}} tidak bisa bergabung ke panggilan di ruang kerja ini.",
+      "guestInvite": "Hanya orang di percakapan langsung yang bisa mengajak orang lain atau mengubah agennya.",
       "notIn": "Gabung ke panggilan dulu untuk merekamnya.",
       "recording": {
         "forbidden": "Peranmu tidak bisa merekam panggilan. Admin bisa mengizinkannya di Peran.",
         "busy": "Rekaman belum bisa dimulai sekarang: terlalu banyak panggilan yang sedang direkam. Coba lagi beberapa menit lagi.",
         "storageUnsupported": "Rekaman butuh penyimpanan file yang menerima unggahan langsung. Admin bisa mengubahnya di Pengaturan, Penyimpanan.",
         "storageFull": "Tidak ada ruang lagi di file workspace ini untuk rekaman. Kosongkan ruang di Drive.",
-        "off": "Perekaman panggilan belum dinyalakan di sini."
+        "off": "Perekaman panggilan belum dinyalakan di sini.",
+        "guest": "Hanya orang di percakapan langsung yang bisa merekam panggilan ini."
       }
     },
     "meeting": {
@@ -17972,7 +17959,14 @@
       "notOwner": "Hanya pemilik aplikasi atau orang yang mengelola aplikasi yang bisa melakukan ini.",
       "audienceFull": "Satu aplikasi bisa menyebut paling banyak {{max}} orang dan peran. Satu peran bisa berisi orang sebanyak yang kamu mau.",
       "off": "Aplikasi ruang kerja mati",
-      "archived": "Aplikasi ini diarsipkan. Pulihkan dulu."
+      "archived": "Aplikasi ini diarsipkan. Pulihkan dulu.",
+      "accountNotYours": "Hanya pemilik aplikasi atau orang yang mengelola aplikasi yang bisa melakukannya. Minta salah satu dari mereka.",
+      "accountNotServed": "Jenis akun ini belum bisa dihubungkan.",
+      "accountNotApproved": "Penggunaan akun ini oleh aplikasi menunggu persetujuan.",
+      "accountChanged": "Seseorang sudah menghubungkan atau memutuskan akun ini sementara itu. Tidak ada yang diubah.",
+      "accountFieldMissing": "Setiap kolom harus diisi.",
+      "accountFieldTooLarge": "Isi {{field}} terlalu besar. Satu kolom menampung 16 KB.",
+      "accountItemUnusable": "Item Vault ini tidak bisa lagi dipakai di sini. Pilih yang lain."
     }
   },
   "agentProxy": {
@@ -18360,6 +18354,11 @@
       "agentCount_other": "{{count}} agen",
       "noAgents": "Tidak ada agen"
     },
+    "workFailed": {
+      "title_other": "{{count}} agen tidak bisa menjalankan apa pun di {{computer}}",
+      "next": "Perintah, tugas, dan browser tidak bisa dimulai di sana. Mulai ulang komputer itu dan, jika masih terjadi, perbarui agentes.chat di sana.",
+      "said": "Pesan darinya: {{error}}"
+    },
     "permission": {
       "title": "Menunggu {{permission}} di {{computer}}",
       "next": "Izinkan di aplikasi agentes.chat di komputer itu.",
@@ -18595,6 +18594,7 @@
       "wifi_asleep": "iPhone tidak menjawab lewat Wi-Fi",
       "tunnel_down": "Sambungan Wi-Fi ke iPhone terputus",
       "wifi_untrusted": "iPhone tidak memercayai Mac ini",
+      "work_failed": "Agen tidak bisa menjalankan apa pun di sana",
       "other": "Ada yang perlu dilakukan di perangkat",
       "iosTooOld": "Ini memakai iOS {{version}}, agen butuh iOS 17 atau lebih baru"
     },
@@ -18624,6 +18624,7 @@
       "wifi_asleep": "Bangunkan dan buka kunci iPhone",
       "tunnel_down": "Dekatkan ke Mac atau colokkan kabel",
       "wifi_untrusted": "Colokkan sekali dan ketuk Percayai",
+      "work_failed": "Mulai ulang komputer",
       "other": "Lihat apa yang dibutuhkan"
     },
     "facts": {
@@ -19602,10 +19603,19 @@
         "hostApproved": "Mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
         "hostDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
         "hostTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memanggil {{host}}",
+        "accountRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh menggunakan akun {{account}}",
+        "accountApproved": "Mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
+        "accountDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
+        "accountTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} menggunakan akun {{account}}",
         "notifyRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memberi tahu {{who}}",
         "notifyApproved": "Mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
         "notifyDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
         "notifyTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "Menghubungkan akun {{account}} milik aplikasi ruang kerja {{app}}",
+        "replaced": "Menghubungkan ulang akun {{account}} milik aplikasi ruang kerja {{app}}",
+        "disconnected": "Memutuskan akun {{account}} milik aplikasi ruang kerja {{app}}"
       },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
@@ -19627,6 +19637,7 @@
         "items_deleted_other": "Menghapus {{count}} item Vault",
         "item_moved": "Memindahkan item Vault antara Pribadi dan Tim",
         "item_used": "Menggunakan item Vault",
+        "app_removed": "Menghentikan aplikasi ruang kerja menggunakan item Vault",
         "imported": "Mengimpor kata sandi ke Vault",
         "keys_imported": "Mengimpor kunci ke Vault",
         "connection_added": "Menghubungkan pengelola kata sandi ke Vault",
@@ -21475,6 +21486,9 @@
         "skills": "Skill aplikasinya terlalu banyak",
         "skillChars": "salah satu Skill aplikasinya terlalu panjang",
         "hosts": "aplikasinya memanggil terlalu banyak alamat luar",
+        "accounts": "aplikasinya memakai terlalu banyak akun",
+        "accountFields": "salah satu akunnya punya terlalu banyak kolom",
+        "accountHosts": "salah satu akunnya punya terlalu banyak alamat",
         "other": "mencapai suatu batas"
       }
     },
@@ -21559,9 +21573,9 @@
       "provider_back": "AI-ku sudah kembali.",
       "confidential_removed": "Dihapus: teks rahasia disimpan selama {{days}} hari.",
       "brain_queued": "Masih dalam antrean. Saya akan menjawab begitu giliran saya tiba.",
-      "brain_interrupted": "{{brain}} berhenti sebelum selesai. Minta lagi untuk melanjutkan.",
-      "brain_interrupted_timeout": "{{brain}} melewati batas waktunya dan berhenti sebelum selesai. Minta lagi untuk melanjutkan.",
-      "brain_interrupted_computer": "Komputer menghentikan {{brain}} sebelum selesai. Minta lagi untuk melanjutkan.",
+      "brain_interrupted": "{{brain}} berhenti sebelum selesai.",
+      "brain_interrupted_timeout": "{{brain}} melewati batas waktunya dan berhenti sebelum selesai.",
+      "brain_interrupted_computer": "Komputer menghentikan {{brain}} sebelum selesai.",
       "plan_limit_cut": "Aku berhenti di batas paket {{plan}}. Aku akan melanjutkan dari titik terakhir {{when}}, saat batasnya direset.",
       "plan_limit_cut_unknown": "Aku berhenti di batas paket {{plan}}. Aku akan melanjutkan dari titik terakhir begitu batasnya direset.",
       "plan_limit_wait": "Paket {{plan}} mencapai batasnya. Aku akan menjawab {{when}}, saat batasnya direset. Kalau dibuka lebih awal di {{plan}}, aku akan tahu dan langsung menjawab.",
@@ -21673,7 +21687,7 @@
         "updated": "Memori diperbarui: {{text}}",
         "remembered": "Memori diperbarui: {{text}}"
       },
-      "interrupted": "Terputus karena server dimulai ulang. Minta lagi untuk melanjutkan.",
+      "interrupted": "Terputus karena server dimulai ulang.",
       "step_limit": "Langkahku habis sebelum selesai.",
       "stuck": "Aku macet dan berhenti sebelum selesai."
     }
@@ -26548,6 +26562,10 @@
     "invitePeople": "Orang",
     "inviteAgents": "Agen",
     "inviteJoins": "Belum ada di kanal ini",
+    "inviteGuest": "Tidak ada di percakapan ini, hanya ikut panggilan",
+    "guestName": "Panggilan langsung",
+    "guestMark": "Tidak ada di percakapan ini",
+    "guestChat": "Chat ini, transkrip, dan rekaman tetap di percakapan langsung.",
     "inviteIn": "Sudah dalam panggilan",
     "ringing": "Berdering",
     "inProgress": "Panggilan berlangsung",
@@ -26660,7 +26678,6 @@
       "fixAdmins": "Hanya admin yang bisa memperbaikinya.",
       "details": "{{status}}. Alasan {{name}} tidak menjawab"
     },
-    "joiningSoon": "{{name}} akan bergabung sebentar lagi",
     "capped": "Waktu suara bulan ini sudah habis. {{name}} tetap mendengarkan, mencatat, dan menjawab di chat. Suara kembali pada {{date}}.",
     "micOff": "Mikrofon mati",
     "cameraOffFor": "Matikan kamera {{name}}",
@@ -26691,6 +26708,7 @@
     "ended": {
       "idle": "Panggilan berakhir setelah 5 menit hening.",
       "ended": "Panggilan berakhir.",
+      "noAnswer": "{{name}} tidak mengangkat",
       "left": "Kamu keluar dari panggilan.",
       "moved": "Kamu bergabung ke panggilan ini di perangkat lain.",
       "removed": "Kamu dikeluarkan dari panggilan.",
@@ -26728,6 +26746,8 @@
       "failed": "Aku tidak bisa menyelesaikannya. Minta lagi sebentar lagi, ya.",
       "noAi": "Saat ini aku tidak punya AI untuk bekerja, jadi ini belum bisa kulakukan. Chat menunjukkan apa yang kurang.",
       "inTurn": "Aku selesaikan hal lain dulu. Setelah itu langsung kukerjakan ini.",
+      "inChat": "Jawabannya ada di chat.",
+      "askInChat": "Aku meninggalkan pertanyaan di chat.",
       "wait": {
         "plan": "Paketku mencapai batasnya. Aku akan melakukannya begitu batasnya direset.",
         "planAt": "Paketku mencapai batasnya. Aku akan melakukannya {{when}}, saat batasnya direset.",
@@ -27027,6 +27047,8 @@
       "timedOut": "Ini terlalu lama dan dihentikan.",
       "failed": "Kode aplikasi gagal.",
       "hostNotApproved": "Aplikasi ini tidak disetujui untuk memanggil {{host}}.",
+      "notBound": "{{what}} belum ditautkan ke apa pun.",
+      "needsReconnect": "Akun {{what}} perlu dihubungkan ulang.",
       "needsApproval": "{{what}} belum disetujui.",
       "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
       "notRunning": "Yang seharusnya menerima ini sedang tidak berjalan.",
@@ -27083,6 +27105,66 @@
       "takeBackName": "Cabut izin {{host}}",
       "asking": "Hentikan {{name}} memanggil {{host}}?",
       "askingLine": "Panggilannya ke sana langsung berhenti. Untuk memanggilnya lagi, perlu persetujuan baru."
+    },
+    "accounts": {
+      "hint": "Akun di layanan luar yang dipakai aplikasi ini. Rahasianya hanya dikirim ke layanan itu.",
+      "connected": "Terhubung",
+      "as": "Terhubung sebagai {{name}}",
+      "by": "Dihubungkan oleh {{name}}",
+      "not": "Tidak terhubung",
+      "needs": "Perlu dihubungkan ulang",
+      "notice": "Satu akun {{name}} perlu dihubungkan ulang",
+      "goesTo": "Rahasianya hanya dikirim ke {{hosts}}.",
+      "waits": "Menunggu persetujuan",
+      "unused": "Versi yang aktif tidak memakainya",
+      "missing": "Dicabut. Versi yang aktif masih memakainya dan ditolak.",
+      "why": {
+        "app": "Aplikasi bilang akun ini berhenti berfungsi.",
+        "said": "Kata aplikasi: {{said}}",
+        "vaultGone": "Item Vault yang dipakainya sudah dihapus.",
+        "vaultUnshared": "Item Vault yang dipakainya tidak lagi dibagikan kepada orang yang memilihnya.",
+        "vaultRemoved": "Aplikasi dikeluarkan dari item Vault yang dipakainya.",
+        "vaultEmpty": "Item Vault yang dipakainya sudah tidak ada isinya.",
+        "unreadable": "Yang disimpan untuk akun ini tidak bisa dibuka lagi.",
+        "fields": "Sekarang aplikasi meminta hal lain."
+      },
+      "act": {
+        "connect": "Hubungkan",
+        "reconnect": "Hubungkan ulang",
+        "replace": "Ganti",
+        "disconnect": "Putuskan"
+      },
+      "title": {
+        "connect": "Hubungkan {{account}}",
+        "reconnect": "Hubungkan ulang {{account}}",
+        "replace": "Ganti {{account}}"
+      },
+      "line": "{{app}} memakai akun ini. Rahasianya hanya dikirim ke {{hosts}}, tidak ke alamat lain.",
+      "fill": "Isi dari item Vault",
+      "use": "Pakai Vault",
+      "typeIt": "Ketik sendiri",
+      "readable": "Aplikasi bisa membaca ini",
+      "readableHint": "Kode aplikasi menerima nilai ini langsung dan bisa menampilkan atau mengirimnya. Yang lain tidak pernah diterimanya.",
+      "kept": "Tersimpan",
+      "new": "Nilai baru",
+      "empty": "Belum ada",
+      "fromVault": "Dari Vault: {{title}}",
+      "vaultOf": "Item Vault yang dipilih {{name}}",
+      "vaultSome": "Item Vault",
+      "change": "Ubah",
+      "keep": "Pakai yang tersimpan",
+      "set": "{{count}} dari {{total}} terisi",
+      "check": {
+        "failed": "Belum terhubung. Jawaban pemeriksaannya:",
+        "silent": "Belum terhubung. Pemeriksaannya tidak lolos.",
+        "timed_out": "Belum terhubung. Pemeriksaannya terlalu lama.",
+        "unavailable": "Belum terhubung. Aplikasi belum bisa menjalankan pemeriksaannya sekarang."
+      },
+      "without": "Hubungkan tanpa pemeriksaan",
+      "disconnecting": "Putuskan {{account}}?",
+      "disconnectingLine": "Yang sudah diisi akan dihapus, dan {{app}} tidak bisa memakainya sampai seseorang menghubungkannya lagi.",
+      "asking": "Hentikan {{app}} menggunakan {{account}}?",
+      "askingLine": "Panggilannya langsung berhenti dan yang sudah diisi akan dihapus. Untuk memakainya lagi, perlu persetujuan baru."
     },
     "manage": {
       "open": "Kelola",
@@ -27141,6 +27223,14 @@
       "tool": "Agen bisa memakai “{{tool}}”",
       "host": "Bisa memanggil {{host}}",
       "web": "Bisa memanggil situs publik mana pun",
+      "account": "Bisa menggunakan akun {{account}}",
+      "accountMore": "Bisa melakukan lebih banyak dengan akun {{account}}",
+      "accountHosts": "Rahasianya hanya dikirim ke {{hosts}}.",
+      "accountMoreHosts": "Rahasianya juga dikirim ke {{hosts}}.",
+      "accountReads_other": "Kode aplikasi bisa membaca {{fields}} langsung.",
+      "accountWhen": "Kapan menghubungkan {{account}}",
+      "accountNow": "Hubungkan sekarang",
+      "accountLater": "Nanti",
       "postReads": "Yang dikirimnya ke sana hanya meminta data, jadi alatnya yang hanya membaca juga boleh mengirim.",
       "notify": "Bisa memberi tahu {{who}}",
       "notifyLine": "Orang itu membaca tulisannya dan tidak bisa membuka aplikasinya.",
@@ -27149,6 +27239,7 @@
       "anywhere": "Menjangkau alamat mana pun",
       "anywhereLine": "Aplikasi ini bisa menjangkau alamat mana pun, jadi centang hanya jika kamu memang mau.",
       "groups": {
+        "account": "Akun",
         "outside": "Alamat luar",
         "audience": "Di ruang kerja",
         "tool": "Untuk agen"
@@ -27225,6 +27316,7 @@
       "notOffered": "Hanya untuk halamannya",
       "toldOf": "Yang dibaca agen tentangnya",
       "postStops": "Alatnya yang hanya membaca tidak lagi mengirim apa pun ke sana.",
+      "accountLessHosts": "Rahasianya tidak lagi dikirim ke {{hosts}}.",
       "endsForAgents": "Agen kehilangan alat ini sampai ini disetujui",
       "same": "Hanya kodenya. Nama, yang ditawarkan, dan yang dibaca agen tetap sama.",
       "nothing": "Tidak ada. Filenya sama.",

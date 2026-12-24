@@ -278,6 +278,12 @@ export const NOTIFICATION_KINDS = [
   /** So many (`latest.halted`) nobody decided on for 30 days, so the platform cancelled them. Inbox only. */
   "workspace_app_halted_over",
   /**
+   * An account of a Workspace app needs reconnecting (ADR 0408 §7), for whoever connected it, else the app's owner, else
+   * whoever manages the workspace's apps: `source.workspaceAppId` the app, its name in `label`, `latest.title` the
+   * account's and `latest.reason` why, a word of `ACCOUNT_BREAKS`. Waiting, done once it is connected again or taken away.
+   */
+  "workspace_app_account",
+  /**
    * An update of a skill from its link (`skill-updates.ts`), `source.skillId` and its name in `source.label`;
    * `latest.statusTo`: `updated` (who turned "Atualizar sozinha" on), `waiting` (it changes what runs: who manages
    * skills, waiting, the files in `latest.title`, resolved once applied or refused) or `failed` (once per reason, its

@@ -75,7 +75,8 @@ export interface VaultItem {
   can: { edit: boolean; delete: boolean };
 }
 
-export type VaultUseAction = "fill" | "key" | "read" | "create" | "edit";
+/** `app`: the server used it for a Workspace app's account. */
+export type VaultUseAction = "fill" | "key" | "read" | "create" | "edit" | "app";
 
 export interface VaultUse {
   id: string;
@@ -87,13 +88,25 @@ export interface VaultUse {
   onBehalfOfUserId: string | null;
   /** A routine's name when a routine was behind it. */
   routineName: string | null;
-  /** Where a login was typed (`https://host`). */
+  /** The Workspace app whose account uses it. */
+  appName?: string | null;
+  /** Where a login was typed, or its value went for an app (`https://host`). */
   origin: string | null;
   at: string;
 }
 
+/** A Workspace app an account of which points at the item (ADR 0144). */
+export interface VaultItemApp {
+  id: string;
+  name: string;
+  fields: { account: string; field: string; pointedByUserId: string | null }[];
+  lastUsedAt: string | null;
+}
+
 export interface VaultItemDetail extends VaultItem {
   uses: VaultUse[];
+  /** The Workspace apps that use it. */
+  apps?: VaultItemApp[];
   /**
    * A contact whose saved fields can't be read on this server (sealed with a key it no longer has): `contact` is null,
    * and a person who manages it saves its fields again.

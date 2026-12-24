@@ -21,6 +21,7 @@ import {
 } from "@agenteschat/db";
 import { type AppLocale, appLocale, isAppLocale, LOCALE_CODES } from "@agenteschat/i18n/locale";
 import { enqueueAccountContact } from "./account-contacts";
+import { agentMailFor, renameInboxes } from "./agent-mail/addresses";
 import { type AgentStyle, isAgentStyle, saveAgentStyle } from "./agent-style";
 import { dropAgentRules } from "./approval-rules";
 import { revokeMemberApps } from "./apps/revoke";
@@ -81,6 +82,7 @@ import {
   waitsForPlan,
   workRefusal,
 } from "./standing";
+import { settleOrgPointers } from "./workspace-apps/accounts/state";
 import type { Closed, DeletionDeps } from "./workspace-deletion";
 import { isWorkspaceMode, WORKSPACE_MODES, type WorkspaceMode, workspaceMode } from "./workspace-mode";
 
@@ -138,6 +140,8 @@ export interface Membership {
   chatPrefs?: ChatPrefs;
   /** Who the workspace is for (listMemberships, ADR 0159): `team` or `personal`. */
   mode?: WorkspaceMode;
+  /** Its agents have their own email addresses (listMemberships, ADR 0333); absent where they have none. */
+  agentMail?: { domain: string; suffix: string | null; newAgents: boolean };
 }
 
 /** What opens when the app starts in a workspace (ADR 0108), the person's own. */
@@ -180,6 +184,14 @@ const ROLE_COLUMNS = {
   roleIds: MEMBER_ROLE_IDS,
 };
 
+/** The end of a workspace's agents' addresses, `@acme.agents.example.com`; null until its first agent has one. */
+export const agentEmailSuffix = (domain: string, slug: string | null) => (slug ? `@${slug}.${domain}` : null);
+
+function agentMailOf(orgId: string, slug: string | null, newAgents: boolean | null): Pick<Membership, "agentMail"> {
+  const domain = agentMailFor(orgId)?.domain;
+  return domain ? { agentMail: { domain, suffix: agentEmailSuffix(domain, slug), newAgents: newAgents ?? true } } : {};
+}
+
 export async function listMemberships(db: Database, userId: string): Promise<Membership[]> {
   const rows = await db
     .select({
@@ -196,6 +208,8 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
       agentStyle: organizationMembers.agentStyle,
       chatPrefs: organizationMembers.chatPrefs,
       mode: schema.organizationSettings.mode,
+      mailSlug: schema.organizationSettings.mailSlug,
+      mailNewAgents: schema.organizationSettings.mailNewAgents,
       payer: organizations.payerUserId,
       ...ROLE_COLUMNS,
     })
@@ -205,11 +219,12 @@ export async function listMemberships(db: Database, userId: string): Promise<Mem
     .leftJoin(schema.organizationSettings, eq(schema.organizationSettings.orgId, organizations.id))
     .where(and(eq(organizationMembers.userId, userId), accountInUse))
     .orderBy(asc(organizations.createdAt));
-  return rows.map(({ startPage, startChannelId, chatPrefs, mode, payer, ...row }) => ({
+  return rows.map(({ startPage, startChannelId, chatPrefs, mode, mailSlug, mailNewAgents, payer, ...row }) => ({
     ...withPermissions(row),
     paysPlan: payer === userId,
     chatPrefs: chatPrefsOf(chatPrefs),
     mode: isWorkspaceMode(mode) ? mode : "team",
+    ...agentMailOf(row.orgId, mailSlug, mailNewAgents),
     start: { page: startPage, channelId: startPage === "channel" ? startChannelId : null },
   }));
 }
@@ -467,6 +482,8 @@ export async function updateOrganization(
     const from = name === undefined ? null : await followWorkspaceName(tx, orgId, name);
     const [saved] = await tx.update(organizations).set(input).where(eq(organizations.id, orgId)).returning();
     if (!saved) return undefined;
+    const renamed = from !== null && from !== saved.name;
+    if (renamed) await renameInboxes(tx, orgId);
     // The context goes into every agent's prompt: the audit says it changed, not what it says.
     await recordAudit(tx, {
       orgId,
@@ -475,7 +492,7 @@ export async function updateOrganization(
       target: { type: "organization", id: orgId },
       details: {
         name: saved.name,
-        ...(from !== null && from !== saved.name ? { from } : {}),
+        ...(renamed ? { from } : {}),
         ...(input.context !== undefined ? { contextChanged: true } : {}),
       },
     });
@@ -1500,6 +1517,7 @@ async function takeOut(
             sql`${targetUserId} = any(${schema.vaultConnections.audienceUserIds})`,
           ),
         );
+      await settleOrgPointers(tx, orgId);
       // Their home and private dashboards go, with their widgets' routines (ADR 0135).
       await dropMemberDashboards(tx, orgId, targetUserId);
       // They leave every task they were on (ADR 0188): a task is never assigned to someone who can't open it.

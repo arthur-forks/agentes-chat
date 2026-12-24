@@ -25,6 +25,7 @@ export type AppHref =
   | `/chat/${string}`
   | `/app-request/${string}`
   | `/app-access/${string}`
+  | `/app-account/${string}`
   | `/app-versions/${string}`
   | `/app-notices/${string}`
   | `/apps/${string}`
@@ -241,6 +242,9 @@ export const appManageHref = (app: string, tab?: AppTab): AppHref =>
   tab === "versions" ? appVersionHref(app) : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}` : ""}`;
 /** Who may use a Workspace app, by its id. */
 export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
+/** One of an app's accounts, by the app's id and the account's name; `then`, the ones to connect after it. */
+export const appAccountHref = (app: string, account: string, then: string[] = []): AppHref =>
+  `/app-account/${encodeURIComponent(app)}?account=${encodeURIComponent(account)}${then.length > 0 ? `&then=${then.map(encodeURIComponent).join(",")}` : ""}`;
 
 /**
  * Where "your workspace's computer is ready" opens (its push, its row in Atividade): Connect an AI, saying the

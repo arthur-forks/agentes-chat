@@ -11,6 +11,7 @@ import {
   listVault,
   moveVaultItem,
   NotFoundError,
+  removeVaultItemApp,
   setVaultItemsAccess,
   syncVaultConnection,
   TooManyError,
@@ -151,18 +152,33 @@ export const VaultItem = z
 const VaultUse = z
   .object({
     id: z.uuid(),
-    action: z.enum(["fill", "key", "read", "show", "copy", "create", "edit"]),
+    action: z.enum(["fill", "key", "read", "show", "copy", "create", "edit", "app"]),
     agentId: z.uuid().nullable(),
     userId: z.string().nullable().openapi({ description: "The person who showed, copied, created or edited it." }),
     onBehalfOfUserId: z.string().nullable().openapi({ description: "The person an agent worked for." }),
     routineName: z.string().nullable().openapi({ description: "A routine's name when a routine was behind it." }),
-    origin: z.string().nullable().openapi({ description: "Where a login was typed (`https://host`)." }),
+    appName: z.string().nullable().openapi({
+      description: "The Workspace app whose account used it (`app`). `null` too once the app is gone.",
+    }),
+    origin: z.string().nullable().openapi({
+      description: "Where a login was typed, or where an app's call took the value (`https://host`).",
+    }),
     at: z.string(),
   })
   .openapi("VaultUse");
 
 const VaultItemDetail = VaultItem.extend({
   uses: z.array(VaultUse).openapi({ description: "The newest 30, newest first." }),
+  apps: z
+    .array(
+      z.object({
+        id: z.uuid(),
+        name: z.string(),
+        fields: z.array(z.object({ account: z.string(), field: z.string(), pointedByUserId: z.string().nullable() })),
+        lastUsedAt: z.string().nullable(),
+      }),
+    )
+    .openapi({ description: "The Workspace apps with an account that uses it, for whoever manages it" }),
   unreadable: z.boolean().openapi({
     description:
       "A contact whose saved fields can't be read on this server: `contact` is null, and a person saves them again.",
@@ -541,6 +557,25 @@ export function vaultRoutes(deps: AppDeps) {
     async (c) => {
       const { orgId, itemId } = c.req.valid("param");
       await deleteVaultItem(vaultDepsOf(deps), c.get("user").id, orgId, itemId);
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/vault/items/{itemId}/apps/{appId}",
+      tags,
+      security,
+      summary: "Take a Workspace app off an item",
+      description:
+        "For whoever manages the item. The app's account that uses it needs reconnecting at once, and whoever connected it is told.",
+      request: { params: ItemParams.extend({ appId: z.uuid() }) },
+      responses: { ...noContent, ...errors },
+    }),
+    async (c) => {
+      const { orgId, itemId, appId } = c.req.valid("param");
+      await removeVaultItemApp(vaultDepsOf(deps), c.get("user").id, orgId, itemId, appId);
       return c.body(null, 204);
     },
   );
