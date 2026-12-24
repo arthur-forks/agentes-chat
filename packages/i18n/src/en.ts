@@ -30947,7 +30947,7 @@ export const en = {
         state: {
           running: "Running",
           queued: "Waits its turn",
-          again: "Tried again {{when}}",
+          again: "Next try {{when}}",
           sleeping: "Sleeping",
           sleepingUntil: "Sleeping until {{when}}",
           waiting: "Waiting",

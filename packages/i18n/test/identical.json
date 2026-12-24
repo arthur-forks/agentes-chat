@@ -398,6 +398,7 @@
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
       "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
       "agentPage.voice.paces.normal"
     ],
     "es": [
@@ -740,7 +741,8 @@
       "workspaceApps.versions.waitsFor.listener",
       "agentPage.voice.paces.normal",
       "workspaceApps.clients.scopes",
-      "workspaceApps.reach.groups.webhook"
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app"
     ],
     "fr": [
       "settings.workspaceApps.sandbox",
@@ -1354,7 +1356,9 @@
       "workspaceApps.manage.tables",
       "agentPage.voice.paces.normal",
       "workspaceApps.clients.scopes",
-      "workspaceApps.reach.groups.webhook"
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
+      "workspaceApps.activity.execution.version"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1947,7 +1951,9 @@
       "workspaceApps.manage.tabs.tools",
       "agentPage.voice.paces.normal",
       "workspaceApps.clients.scopes",
-      "workspaceApps.reach.groups.webhook"
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app",
+      "workspaceApps.activity.execution.version"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -2412,7 +2418,9 @@
       "usageShare.formats.post",
       "workspaceApps.versions.waitsFor.account",
       "workspaceApps.versions.waitsFor.webhook",
-      "workspaceApps.versions.waitsFor.listener"
+      "workspaceApps.versions.waitsFor.listener",
+      "workspaceApps.activity.list.app",
+      "workspaceApps.activity.execution.input"
     ],
     "nl": [
       "settings.workspaceApps.sandbox",
@@ -3194,7 +3202,8 @@
       "workspaceApps.versions.waitsFor.listener",
       "workspaceApps.manage.tabs.tools",
       "workspaceApps.clients.scopes",
-      "workspaceApps.reach.groups.webhook"
+      "workspaceApps.reach.groups.webhook",
+      "workspaceApps.activity.list.app"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",

@@ -109,6 +109,7 @@ const KNOWN = {
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   "workspace_app.archived": "errors.workspaceApps.archived",
   "workspace_app.no_execution": "errors.said.gone",
+  "workspace_app.no_step": "errors.said.gone",
   "workspace_app.only_cancel": "errors.workspaceApps.onlyCancel",
   "workspace_app.version_unfit": "errors.workspaceApps.versionUnfit",
   // An account of an outside service, connected for one (ADR 0408).
