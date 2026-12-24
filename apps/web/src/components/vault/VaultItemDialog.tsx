@@ -413,6 +413,16 @@ function SecretValue({
   );
 }
 
+/** A Workspace app's mark leading the first line of what is said of it, which takes the row's width from there on. */
+const AppLine = ({ id, name, line }: { id: string | null; name: string; line: string }) => (
+  <b className="ac-iconline">
+    <span className="vlt-app__mark">
+      <AppMark color={workspaceAppColor(id)} name={name} size={20} />
+    </span>
+    <span>{line}</span>
+  </b>
+);
+
 /** One use: who, where, for whom and when. */
 function UseRow({ use }: { use: VaultUse }) {
   const { t, i18n } = useTranslation();
@@ -441,17 +451,20 @@ function UseRow({ use }: { use: VaultUse }) {
       ? t("vault.use.routine", { name: use.routineName })
       : null;
   const meta = [whom, relativeTime(t, i18n.language, use.at)].filter(Boolean);
+  if (app)
+    return (
+      <li className="vlt-use__text">
+        <AppLine id={null} name={app} line={line} />
+        <small>{meta.join(" · ")}</small>
+      </li>
+    );
   return (
     <li className="vlt-use">
-      {app ? (
-        <AppMark color={workspaceAppColor(null)} name={app} size={24} />
-      ) : (
-        <ActorAvatar
-          actor={use.agentId ? { type: "agent", id: use.agentId } : { type: "person", id: use.userId ?? "" }}
-          name={who}
-          size="sm"
-        />
-      )}
+      <ActorAvatar
+        actor={use.agentId ? { type: "agent", id: use.agentId } : { type: "person", id: use.userId ?? "" }}
+        name={who}
+        size="sm"
+      />
       <span className="vlt-use__text">
         <b>{line}</b>
         <small>{meta.join(" · ")}</small>
@@ -474,10 +487,7 @@ function ItemApps({ item, apps }: { item: VaultItem; apps: VaultItemApp[] }) {
       <ul className="vlt-uses">
         {apps.map((app) => (
           <li key={app.id} className="vlt-use__text">
-            <b className="ac-iconline">
-              <AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />
-              <span>{app.name}</span>
-            </b>
+            <AppLine id={app.id} name={app.name} line={app.name} />
             {itemAppLines(t, i18n.language, app, person).map((line) => (
               <small key={line}>{softBreaks(line, "._")}</small>
             ))}

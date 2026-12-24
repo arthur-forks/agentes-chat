@@ -359,6 +359,10 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   font-size: var(--text-md);
   overflow-wrap: anywhere;
 }
+/* The mark sets a line height of its own for its letter: its place on the first line is the row's. */
+.vlt-app__mark {
+  display: flex;
+}
 .vlt-app__remove {
   align-self: flex-start;
   margin-block-start: var(--space-2);
