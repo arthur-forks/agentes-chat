@@ -2200,6 +2200,10 @@
         "title": "Sizi bekliyor",
         "help": "Onaylar, ajanların soruları, tarayıcıda yardım istekleri"
       },
+      "waitingEmail": {
+        "title": "Bekleyen onaylar hakkında e-posta",
+        "help": "Onaylar saatlerdir beklediğinde tek bir e-posta"
+      },
       "replies": {
         "title": "Ajanların yanıtları",
         "help": "Bir ajan sorduğunuzu yanıtladığında"
@@ -2207,6 +2211,10 @@
       "mentions": {
         "title": "Bahsetmeler ve doğrudan mesajlar",
         "help": "Biri sizi çağırdığında veya size mesaj gönderdiğinde"
+      },
+      "agentMentions": {
+        "title": "Ajanların bahsetmeleri ve mesajları",
+        "help": "Bir ajan sizden bahsettiğinde veya size ilk o yazdığında, hatırlatmalar dahil"
       },
       "threads": {
         "title": "Takip ettiğiniz ileti dizileri",
@@ -3099,6 +3107,7 @@
     "archivedCount_other": "{{count}} arşivlenen kanal",
     "archivedNone": "Geri getirilecek arşivlenmiş kanal yok",
     "archivedOn": "{{date}} tarihinde arşivlendi",
+    "deleteName": "#{{channel}} kanalını sil",
     "restore": "Geri getir",
     "restoreName": "#{{channel}} kanalını geri getir",
     "restored": "#{{channel}} geri geldi.",
@@ -4343,6 +4352,7 @@
     "sentItself": "Kendi başına gönderdi",
     "sent": {
       "sending": "Gönderiliyor",
+      "onItsWay": "Hâlâ yolda.",
       "bounced": "Geri döndü. Adres e-posta kabul etmiyor.",
       "cameBack": "Geri döndü. Adres bu kez alamadı.",
       "spam": "Alan kişi spam olarak işaretledi.",
@@ -5428,6 +5438,7 @@
     "endedPersonLeft": "{{person}} yanıtlamadan önce çalışma alanından ayrıldı.",
     "endedClosed": "Bu istek yanıtlanmadan kapandı. Hâlâ gerekiyorsa {{agent}} ajanından yeniden isteyin.",
     "seeNewer": "Daha yeni isteği gör",
+    "againBody": "@{{handle}} “{{title}}” isteğinin süresi ben yanıtlamadan doldu. Benden yeniden iste.",
     "computerAway": "{{agent}} bilgisayarı şu anda yanıt vermiyor. Bu istek {{time}} saatine kadar açık kalır. Birazdan yeniden deneyin.",
     "computerPaused": "{{agent}} bilgisayarı sahibi tarafından duraklatıldı. Bu istek {{time}} saatine kadar açık kalır.",
     "insecureContext": "Bu sayfa https üzerinden açılmadı, bu yüzden tarayıcı anahtarı kilitlemiyor. Sayfayı https:// (veya localhost) adresinden açın.",
@@ -6115,7 +6126,7 @@
       "several_other": "Bu {{count}} isteği ve sonrakileri, her değerle onaylar.",
       "off": {
         "level": "{{name}} için Her zaman sor seçili.",
-        "mail": "E-posta işlemleri her seferinde onayınızı ister.",
+        "mail": "E-posta her seferinde onayınızı ister. Bunu Uygulamalar bölümündeki posta kutusu ayarlarından değiştirin.",
         "outside": "Bir webhook ya da entegre bir uygulamadan geldi: yalnızca bu seferlik.",
         "asked": "{{name}} bu onayı bilerek istedi.",
         "once": "Bu istek yalnızca bu seferlik geçerli.",
@@ -7898,6 +7909,12 @@
     "unpin": "Sabitlemeyi kaldır",
     "archive": "Arşivle",
     "restore": "Geri yükle",
+    "archivedMany_one": "{{count}} bellek kaydı arşivlendi.",
+    "archivedMany_other": "{{count}} bellek kaydı arşivlendi.",
+    "restoredMany_one": "{{count}} bellek kaydı geri yüklendi.",
+    "restoredMany_other": "{{count}} bellek kaydı geri yüklendi.",
+    "manyFailed_one": "{{count}} bellek kaydı değişmedi.",
+    "manyFailed_other": "{{count}} bellek kaydı değişmedi.",
     "actions": {
       "decision": "Bu karar için işlemler",
       "fact": "Bu bilgi için işlemler",
@@ -9883,6 +9900,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Sonraki çalıştırma",
+      "used": "Bu hafta en çok kullanılanlar"
+    },
     "resume": "Sürdür",
     "pause": "Duraklat",
     "edit": "Düzenle",
@@ -11663,6 +11684,7 @@
       "minutely_other": "{{count}} dakikada bir",
       "hourly_one": "Her saat",
       "hourly_other": "{{count}} saatte bir",
+      "minutes": "{{minutes}}. dakikalarda",
       "daily_one": "Her gün",
       "daily_other": "{{count}} günde bir",
       "businessDays": "Pazartesiden cumaya",
@@ -11671,6 +11693,7 @@
       "monthly_one": "Her ay",
       "monthly_other": "{{count}} ayda bir",
       "monthDay": "{{every}}, ayın {{day}}. günü",
+      "monthDays": "{{every}}, ayın {{days}}. günleri",
       "lastDay": "{{every}}, ayın son günü",
       "nth": "{{every}}, ayın {{nth}} {{weekday}} günü",
       "lastBusiness": "{{every}}, ayın son iş günü",
@@ -12661,6 +12684,7 @@
     "pc": "/pc",
     "pcText": "{{name}} bilgisayarında çalıştır",
     "pcInsert": "bunu bilgisayarında çalıştır: ",
+    "skillInsert": "“{{name}}” becerisini kullanarak ",
     "add": {
       "button": "Ekle",
       "tipAttach": "dosya ekle",
@@ -15517,6 +15541,8 @@
     "loading": "Depolar yükleniyor…",
     "unavailable": "Depolar şu anda listelenemedi. Biraz sonra yeniden deneyin.",
     "truncated": "Bazı hesaplarda burada listelenemeyecek kadar çok depo var: adıyla arayın.",
+    "appOnly": "GitHub'dan burada yalnızca agentes.chat uygulamasının yüklü olduğu depolar görünür. Üzerinde çalıştığınız diğer depolar için bir GitHub hesabı bağlayın.",
+    "appOnlyAsk": "GitHub'dan burada yalnızca agentes.chat uygulamasının yüklü olduğu depolar görünür. Üzerinde çalıştığınız diğer depolar için uygulamaları yöneten kişiden bir GitHub hesabı bağlamasını isteyin.",
     "realTitle": "Depo sınırları gerçekten uygulanır.",
     "realText": "{{name}} listenin dışında kod indirmez, göndermez ve PR açmaz. Bunu sohbette söyler ve kimin izin verebileceğini gösterir.",
     "realText_female": "{{name}} listenin dışında kod indirmez, göndermez ve PR açmaz. Bunu sohbette söyler ve kimin izin verebileceğini gösterir.",
@@ -15647,8 +15673,7 @@
       "can": "Ajanların yapabilecekleri",
       "addAccount": "Başka bir hesap ekle",
       "accountsText": "Her hesabın kendi ajanları ve seviyeleri vardır.",
-      "reconnect": "Yeniden bağla",
-      "replaceText": "Mevcut girişin yerini alır. Kimin kullandığı aynı kalır."
+      "reconnect": "Yeniden bağla"
     },
     "can": {
       "github": {
@@ -17523,6 +17548,7 @@
       "refused": "Sunucu bu başlıkları kabul etmedi. Değerlerini kontrol edin ya da API anahtarıyla bağlayın."
     },
     "replace": "Mevcut girişin yerini alır. Kimin kullandığı aynı kalır.",
+    "replaceAccount": "{{account}} girişinin yerini alır. Kimin kullandığı aynı kalır.",
     "replaceUnchecked": "Öncekiyle aynı hesaba giriş yapın. Hangisi olduğunu kontrol edemiyoruz ve kimin kullandığı aynı kalır.",
     "newAccountUnchecked": "Henüz bağlı olmayan bir hesaba giriş yapın, bunu kontrol edemiyoruz.",
     "addTitle": "Başka bir {{name}} hesabı",
@@ -18127,6 +18153,9 @@
     "uploadVersion": "Yeni sürüm yükle",
     "uploadingVersion": "Yükleniyor…",
     "tooLarge": "“{{name}}”, dosya başına sınır olan {{max}} değerini aşıyor.",
+    "folderFull": "Bu klasörde buraya sığandan fazla dosya var. Klasörü .zip yapıp .zip dosyasını ekleyin.",
+    "folderEmpty": "Bu klasörde eklenecek dosya yok.",
+    "folderUnread": "Bu klasördeki her şey okunamadı, bu yüzden hiçbir şey eklenmedi. İçindeki dosyaların bilgisayarınızda açıldığından emin olun.",
     "dropHint": "Drive'a yüklemek için bırakın",
     "previewLoading": "Önizleme yükleniyor…",
     "previewFailed": "Önizleme gösterilemedi. Açmak için dosyayı indirin.",
@@ -20883,7 +20912,7 @@
       "usage": "Çalışma alanının yapay zeka hesapları ve her kişinin ve her ajanın ne kadar kullandığı.",
       "audit": "Ajanların konuşma dışında yaptıkları ve kişilerin değiştirdikleri.",
       "import": "Başka bir uygulamadan veya çalışma alanından ajan getirin ya da bunu taşıyın.",
-      "billing": "Plan, kart ve faturalar, uygulama dışındaki sayfamızda.",
+      "billing": "Kartı değiştirin, faturaları alın veya aboneliği faturalandırma sayfamızda iptal edin.",
       "media": "Konuşmada neler gönderilebildiği ve ajanların GIF'leri ile çıkartmaları.",
       "email": "Ajanların kendi e-posta adresleri.",
       "voice": "Konuşmalardaki sesli mesajlar ve sesi metne kimin dönüştürdüğü.",

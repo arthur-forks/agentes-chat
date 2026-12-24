@@ -536,6 +536,7 @@ export interface NotificationLatest {
   /**
    * `routine_paused`: why it paused itself; `routine_failed`: its failed run's code; `routine_stalled`: `waiting_ai`
    * when its computer is there and the agent's AI can't run on it (coded reasons the app translates).
+   * `call_incoming`: how its ring ended (`CallRingEndedEvent.reason`), for `callsRinging`.
    */
   reason?: string;
   /**
@@ -831,7 +832,7 @@ export async function notify(deps: NotificationDeps, input: NotifyInput): Promis
       await publishUserEvent(deps.pubsub, input.orgId, userId, {
         type: "notification.upserted",
         notification: view,
-        alert: !input.quiet && !callQuiet && noticeOn(prefs, row.kind, row.waiting),
+        alert: !input.quiet && !callQuiet && noticeOn(prefs, row),
       });
     await publishCounts(deps, input.orgId, userId);
     // Their phone and browsers too (ADR 0035, 0071), through the outbox; never undoes the notification. A group pushes
@@ -1328,7 +1329,7 @@ export async function remindNotifications(
       await publishUserEvent(deps.pubsub, orgId, row.userId, {
         type: "notification.upserted",
         notification: notificationView(row),
-        alert: noticeOn(prefs, row.kind, row.waiting),
+        alert: noticeOn(prefs, row),
       });
     await publishCounts(deps, orgId, row.userId);
     await enqueuePush(deps.db, row, now, prefs, `push.send:${row.id}:${key}`).catch(() => false);
@@ -1388,7 +1389,7 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     await publishUserEvent(deps.pubsub, r.orgId, r.userId, {
       type: "notification.upserted",
       notification: notificationView(r),
-      alert: noticeOn(prefs, r.kind, r.waiting) && !(await isMuted(deps.db, r)),
+      alert: noticeOn(prefs, r) && !(await isMuted(deps.db, r)),
     });
     await enqueuePush(deps.db, r, now, prefs, `push.send:${r.id}:woke:${now.getTime()}`).catch(() => false);
   }

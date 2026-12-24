@@ -2130,6 +2130,10 @@
         "title": "等你处理",
         "help": "审批、智能体的提问、浏览器中的求助"
       },
+      "waitingEmail": {
+        "title": "待处理审批的邮件",
+        "help": "审批等待数小时后发送一封邮件"
+      },
       "replies": {
         "title": "智能体的回复",
         "help": "智能体回答了你的问题时"
@@ -2137,6 +2141,10 @@
       "mentions": {
         "title": "提及和私信",
         "help": "有人叫你或给你发消息时"
+      },
+      "agentMentions": {
+        "title": "智能体的提及和消息",
+        "help": "智能体提及你或主动给你发消息时，包括提醒"
       },
       "threads": {
         "title": "你关注的话题",
@@ -2984,6 +2992,7 @@
     "archivedCount_other": "{{count}} 个已归档的频道",
     "archivedNone": "没有可恢复的已归档频道",
     "archivedOn": "{{date}} 归档",
+    "deleteName": "删除 #{{channel}}",
     "restore": "恢复",
     "restoreName": "恢复 #{{channel}}",
     "restored": "#{{channel}} 已恢复。",
@@ -4184,6 +4193,7 @@
     "sentItself": "自行发送",
     "sent": {
       "sending": "正在发送",
+      "onItsWay": "仍在投递中。",
       "bounced": "已退回。该地址不接收邮件。",
       "cameBack": "已退回。该地址这次没能收下。",
       "spam": "收件人把它标为垃圾邮件。",
@@ -5255,6 +5265,7 @@
     "endedPersonLeft": "{{person}} 在回复前离开了工作区。",
     "endedClosed": "此请求在有人回复前已关闭。如果仍然需要，请再次让 {{agent}} 请求。",
     "seeNewer": "查看更新的请求",
+    "againBody": "@{{handle}} “{{title}}”在我回复之前已过期。请再次向我请求。",
     "computerAway": "{{agent}} 的电脑目前没有响应。此请求在 {{time}} 前保持开放。请稍后重试。",
     "computerPaused": "{{agent}} 的电脑已被所有者暂停。此请求在 {{time}} 前保持开放。",
     "insecureContext": "此页面不是通过 https 打开的,因此浏览器无法锁定密钥。请通过 https://(或 localhost)打开。",
@@ -5906,7 +5917,7 @@
       "several_other": "批准这 {{count}} 项及以后的同类请求，任何值都适用。",
       "off": {
         "level": "{{name}} 设为“始终询问”。",
-        "mail": "邮件操作每次都需要你同意。",
+        "mail": "邮件每次都需要你同意。可在“应用”中的邮箱设置里更改。",
         "outside": "来自 Webhook 或集成应用：仅限这一次。",
         "asked": "{{name}} 特意请求了这次同意。",
         "once": "此请求仅限这一次。",
@@ -7663,6 +7674,9 @@
     "unpin": "取消置顶",
     "archive": "归档",
     "restore": "恢复",
+    "archivedMany_other": "已归档 {{count}} 条记忆。",
+    "restoredMany_other": "已恢复 {{count}} 条记忆。",
+    "manyFailed_other": "{{count}} 条记忆没有变化。",
     "actions": {
       "decision": "此决定的操作",
       "fact": "此事实的操作",
@@ -9613,6 +9627,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "下次运行",
+      "used": "本周使用最多"
+    },
     "resume": "恢复",
     "pause": "暂停",
     "edit": "编辑",
@@ -11305,11 +11323,13 @@
       "once": "一次，在 {{date}}",
       "minutely_other": "每 {{count}} 分钟",
       "hourly_other": "每 {{count}} 小时",
+      "minutes": "第 {{minutes}} 分钟",
       "daily_other": "每 {{count}} 天",
       "businessDays": "周一至周五",
       "weekly_other": "每 {{count}} 周",
       "monthly_other": "每 {{count}} 个月",
       "monthDay": "{{every}}的第 {{day}} 天",
+      "monthDays": "{{every}}的第 {{days}} 天",
       "lastDay": "{{every}}的最后一天",
       "nth": "{{every}}的{{nth}}{{weekday}}",
       "lastBusiness": "{{every}}的最后一个工作日",
@@ -12295,6 +12315,7 @@
     "pcText": "在 {{name}} 的电脑上运行",
     "pcText_female": "在 {{name}} 的电脑上运行",
     "pcInsert": "在你的电脑上运行：",
+    "skillInsert": "使用“{{name}}”技能来",
     "add": {
       "button": "添加",
       "tipAttach": "附件",
@@ -15042,6 +15063,8 @@
     "loading": "正在加载仓库…",
     "unavailable": "暂时无法列出仓库，请稍后重试。",
     "truncated": "有些账号的仓库太多，无法在这里全部列出：请按名称搜索。",
+    "appOnly": "GitHub 仓库中，这里只显示安装了 agentes.chat 应用的仓库。要使用你参与的其他仓库，请连接 GitHub 账号。",
+    "appOnlyAsk": "GitHub 仓库中，这里只显示安装了 agentes.chat 应用的仓库。要使用你参与的其他仓库，请联系应用管理员连接 GitHub 账号。",
     "realTitle": "仓库限制会被严格执行。",
     "realText": "在列表之外，{{name}} 不会下载或推送代码，也不会创建 PR。他会在聊天中说明，并告诉你谁可以允许。",
     "realText_female": "在列表之外，{{name}} 不会下载或推送代码，也不会创建 PR。她会在聊天中说明，并告诉你谁可以允许。",
@@ -15166,8 +15189,7 @@
       "can": "智能体将能做什么",
       "addAccount": "添加另一个账号",
       "accountsText": "每个账号都有自己的智能体和权限级别。",
-      "reconnect": "重新连接",
-      "replaceText": "替换当前的登录，使用者保持不变。"
+      "reconnect": "重新连接"
     },
     "can": {
       "github": {
@@ -17020,6 +17042,7 @@
       "refused": "服务器没有接受这些标头。请检查它们的值，或用 API 密钥连接。"
     },
     "replace": "替换当前的登录，使用者保持不变。",
+    "replaceAccount": "替换 {{account}} 的登录，使用者保持不变。",
     "replaceUnchecked": "请登录与之前相同的账号。我们无法核实是哪个账号，使用者保持不变。",
     "newAccountUnchecked": "请登录一个尚未连接的账号，我们无法核实。",
     "addTitle": "另一个 {{name}} 账号",
@@ -17607,6 +17630,9 @@
     "uploadVersion": "上传新版本",
     "uploadingVersion": "正在上传…",
     "tooLarge": "“{{name}}”超过 {{max}}，这是单个文件的上限。",
+    "folderFull": "这个文件夹里的文件太多，这里放不下。请压缩成 .zip 后再添加。",
+    "folderEmpty": "这个文件夹里没有可添加的文件。",
+    "folderUnread": "这个文件夹里有内容无法读取，因此没有添加任何文件。请检查其中的文件能否在你的电脑上打开。",
     "dropHint": "松开即可上传到 Drive",
     "previewLoading": "正在加载预览…",
     "previewFailed": "无法显示预览，请下载文件后打开。",
@@ -20323,7 +20349,7 @@
       "usage": "工作区的 AI 账号,以及每个人和每个智能体的用量。",
       "audit": "智能体在对话之外做了什么，以及人们改了什么。",
       "import": "从其他应用或工作区导入智能体，或把这个带走。",
-      "billing": "套餐、银行卡和账单都在应用外的我们的页面上。",
+      "billing": "可在我们的账单页面更换银行卡、获取账单或取消订阅。",
       "media": "对话中可以发送的内容，以及智能体的 GIF 和贴纸。",
       "email": "智能体自己的邮箱地址。",
       "voice": "对话中的语音消息，以及由谁把语音转成文字。",

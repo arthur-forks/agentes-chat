@@ -2201,6 +2201,10 @@
         "title": "Wacht op jou",
         "help": "Goedkeuringen, vragen van agents, hulpvragen in de browser"
       },
+      "waitingEmail": {
+        "title": "E-mail over wachtende goedkeuringen",
+        "help": "Eén e-mail als goedkeuringen al uren wachten"
+      },
       "replies": {
         "title": "Antwoorden van agents",
         "help": "Als een agent antwoordt op wat je vroeg"
@@ -2208,6 +2212,10 @@
       "mentions": {
         "title": "Vermeldingen en directe berichten",
         "help": "Als iemand je roept of je een bericht stuurt"
+      },
+      "agentMentions": {
+        "title": "Vermeldingen en berichten van agents",
+        "help": "Als een agent je noemt of je als eerste schrijft, ook herinneringen"
       },
       "threads": {
         "title": "Threads die je volgt",
@@ -3100,6 +3108,7 @@
     "archivedCount_other": "{{count}} gearchiveerde kanalen",
     "archivedNone": "Geen gearchiveerde kanalen om terug te zetten",
     "archivedOn": "Gearchiveerd op {{date}}",
+    "deleteName": "#{{channel}} verwijderen",
     "restore": "Terugzetten",
     "restoreName": "#{{channel}} terugzetten",
     "restored": "#{{channel}} is terug.",
@@ -4365,6 +4374,7 @@
     "sentItself": "Zelfstandig verstuurd",
     "sent": {
       "sending": "Wordt verstuurd",
+      "onItsWay": "Nog onderweg.",
       "bounced": "Teruggekomen. Het adres accepteert geen e-mail.",
       "cameBack": "Teruggekomen. Het adres kon de e-mail deze keer niet ontvangen.",
       "spam": "Door de ontvanger als spam gemarkeerd.",
@@ -5452,6 +5462,7 @@
     "endedPersonLeft": "{{person}} heeft de workspace verlaten voor het antwoord.",
     "endedClosed": "Dit verzoek is gesloten voordat iemand antwoordde. Vraag het {{agent}} opnieuw als je het nog nodig hebt.",
     "seeNewer": "Nieuwer verzoek bekijken",
+    "againBody": "@{{handle}} “{{title}}” is verlopen voordat ik antwoordde. Vraag het me opnieuw.",
     "computerAway": "De computer van {{agent}} antwoordt nu niet. Dit verzoek blijft open tot {{time}}. Probeer het zo opnieuw.",
     "computerPaused": "De computer van {{agent}} is door de eigenaar gepauzeerd. Dit verzoek blijft open tot {{time}}.",
     "insecureContext": "Deze pagina is niet via https geopend, dus de browser vergrendelt de sleutel niet. Open hem via https:// (of localhost).",
@@ -6140,7 +6151,7 @@
       "several_other": "Keurt deze {{count}} en de volgende goed, met elke waarde.",
       "off": {
         "level": "{{name}} staat op Altijd vragen.",
-        "mail": "E-mailacties vragen elke keer om je akkoord.",
+        "mail": "E-mail vraagt elke keer om je akkoord. Wijzig dat in de instellingen van de mailbox, bij Apps.",
         "outside": "Kwam via een webhook of een gekoppelde app: alleen deze keer.",
         "asked": "{{name}} vroeg hier bewust om je akkoord.",
         "once": "Dit verzoek geldt alleen deze keer.",
@@ -7975,6 +7986,12 @@
     "unpin": "Losmaken",
     "archive": "Archiveren",
     "restore": "Terugzetten",
+    "archivedMany_one": "{{count}} herinnering gearchiveerd.",
+    "archivedMany_other": "{{count}} herinneringen gearchiveerd.",
+    "restoredMany_one": "{{count}} herinnering teruggezet.",
+    "restoredMany_other": "{{count}} herinneringen teruggezet.",
+    "manyFailed_one": "{{count}} herinnering is niet veranderd.",
+    "manyFailed_other": "{{count}} herinneringen zijn niet veranderd.",
     "actions": {
       "decision": "Acties voor dit besluit",
       "fact": "Acties voor dit feit",
@@ -9977,6 +9994,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Volgende uitvoering",
+      "used": "Meest gebruikt deze week"
+    },
     "resume": "Hervatten",
     "pause": "Pauzeren",
     "edit": "Bewerken",
@@ -11768,6 +11789,7 @@
       "minutely_other": "Elke {{count}} minuten",
       "hourly_one": "Elk uur",
       "hourly_other": "Elke {{count}} uur",
+      "minutes": "op minuut {{minutes}}",
       "daily_one": "Elke dag",
       "daily_other": "Elke {{count}} dagen",
       "businessDays": "Maandag tot en met vrijdag",
@@ -11776,6 +11798,7 @@
       "monthly_one": "Elke maand",
       "monthly_other": "Elke {{count}} maanden",
       "monthDay": "{{every}} op dag {{day}}",
+      "monthDays": "{{every}} op de dagen {{days}}",
       "lastDay": "{{every}} op de laatste dag",
       "nth": "{{every}} op de {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} op de laatste werkdag",
@@ -12795,6 +12818,7 @@
     "pcText": "uitvoeren op de pc van {{name}}",
     "pcText_female": "uitvoeren op de pc van {{name}}",
     "pcInsert": "voer dit uit op je pc:",
+    "skillInsert": "gebruik de skill “{{name}}” om ",
     "add": {
       "button": "Toevoegen",
       "tipAttach": "bijvoegen",
@@ -15655,6 +15679,8 @@
     "loading": "Repositories laden…",
     "unavailable": "Kon de repositories nu niet ophalen. Probeer het zo opnieuw.",
     "truncated": "Sommige accounts hebben te veel repositories om hier te tonen: zoek op naam.",
+    "appOnly": "Van GitHub staan hier alleen repositories waarin de agentes.chat-app is geïnstalleerd. Koppel een GitHub-account voor andere waaraan je meewerkt.",
+    "appOnlyAsk": "Van GitHub staan hier alleen repositories waarin de agentes.chat-app is geïnstalleerd. Vraag de beheerder van de apps om een GitHub-account te koppelen voor andere waaraan je meewerkt.",
     "realTitle": "De repositories worden afgedwongen.",
     "realText": "Buiten de lijst downloadt of verstuurt {{name}} geen code en opent hij geen PR's. Hij zegt dat in de chat en laat zien wie het kan toestaan.",
     "realText_female": "Buiten de lijst downloadt of verstuurt {{name}} geen code en opent zij geen PR's. Zij zegt dat in de chat en laat zien wie het kan toestaan.",
@@ -15785,8 +15811,7 @@
       "can": "Wat agents kunnen doen",
       "addAccount": "Nog een account toevoegen",
       "accountsText": "Elk account heeft eigen agents en niveaus.",
-      "reconnect": "Opnieuw koppelen",
-      "replaceText": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde."
+      "reconnect": "Opnieuw koppelen"
     },
     "can": {
       "github": {
@@ -17661,6 +17686,7 @@
       "refused": "De server accepteerde deze headers niet. Controleer de waarden, of koppel met een API-sleutel."
     },
     "replace": "Vervangt de huidige login. Wie het gebruikt, blijft hetzelfde.",
+    "replaceAccount": "Vervangt de login van {{account}}. Wie het gebruikt, blijft hetzelfde.",
     "replaceUnchecked": "Log in met hetzelfde account als eerst. We kunnen niet controleren welk het is, en wie het gebruikt, blijft hetzelfde.",
     "newAccountUnchecked": "Log in met een account dat nog niet gekoppeld is, wij kunnen dat niet controleren.",
     "addTitle": "Nog een {{name}}-account",
@@ -18265,6 +18291,9 @@
     "uploadVersion": "Nieuwe versie uploaden",
     "uploadingVersion": "Uploaden…",
     "tooLarge": "“{{name}}” is groter dan {{max}}, de limiet per bestand.",
+    "folderFull": "Deze map heeft meer bestanden dan hier passen. Maak er een .zip van en voeg de .zip toe.",
+    "folderEmpty": "Er zijn geen bestanden om toe te voegen in deze map.",
+    "folderUnread": "Niet alles in deze map kon worden gelezen, dus er is niets toegevoegd. Controleer of de bestanden op je computer openen.",
     "dropHint": "Loslaten om te uploaden naar de Drive",
     "previewLoading": "Het voorbeeld laden…",
     "previewFailed": "Kon het voorbeeld niet tonen. Download het bestand om het te openen.",
@@ -21021,7 +21050,7 @@
       "usage": "De AI-accounts van de werkruimte, en hoeveel elke persoon en elke agent gebruikt.",
       "audit": "Wat agents buiten het gesprek deden en wat mensen veranderden.",
       "import": "Haal agents uit een andere app of werkruimte, of neem deze mee.",
-      "billing": "Het abonnement, de kaart en de facturen, op een pagina van ons buiten de app.",
+      "billing": "Wijzig de kaart, haal facturen op of zeg op via onze factureringspagina.",
       "media": "Wat je in een gesprek kunt sturen, en de gifs en stickers van de agents.",
       "email": "De eigen e-mailadressen van de agents.",
       "voice": "Spraakberichten in gesprekken, en wie spraak omzet in tekst.",

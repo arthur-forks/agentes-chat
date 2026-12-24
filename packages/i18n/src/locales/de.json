@@ -2204,6 +2204,10 @@
         "title": "Wartet auf dich",
         "help": "Freigaben, Fragen der Agenten, Bitten um Hilfe im Browser"
       },
+      "waitingEmail": {
+        "title": "E-Mail zu wartenden Freigaben",
+        "help": "Eine E-Mail, wenn Freigaben seit Stunden warten"
+      },
       "replies": {
         "title": "Antworten der Agenten",
         "help": "Wenn ein Agent auf deine Frage antwortet"
@@ -2211,6 +2215,10 @@
       "mentions": {
         "title": "Erwähnungen und Direktnachrichten",
         "help": "Wenn dich jemand ruft oder dir eine Nachricht schickt"
+      },
+      "agentMentions": {
+        "title": "Erwähnungen und Nachrichten von Agenten",
+        "help": "Wenn ein Agent dich erwähnt oder dir von sich aus schreibt, auch Erinnerungen"
       },
       "threads": {
         "title": "Threads, denen du folgst",
@@ -3103,6 +3111,7 @@
     "archivedCount_other": "{{count}} archivierte Kanäle",
     "archivedNone": "Keine archivierten Kanäle zum Wiederherstellen",
     "archivedOn": "Archiviert am {{date}}",
+    "deleteName": "#{{channel}} löschen",
     "restore": "Wiederherstellen",
     "restoreName": "#{{channel}} wiederherstellen",
     "restored": "#{{channel}} ist wieder da.",
@@ -4367,6 +4376,7 @@
     "sentItself": "Selbstständig gesendet",
     "sent": {
       "sending": "Wird gesendet",
+      "onItsWay": "Noch unterwegs.",
       "bounced": "Zurückgekommen. Die Adresse nimmt keine E-Mails an.",
       "cameBack": "Zurückgekommen. Die Adresse konnte sie diesmal nicht annehmen.",
       "spam": "Vom Empfänger als Spam markiert.",
@@ -5456,6 +5466,7 @@
     "endedPersonLeft": "{{person}} hat den Workspace vor der Antwort verlassen.",
     "endedClosed": "Diese Anfrage wurde vor einer Antwort geschlossen. Bitte {{agent}} erneut, falls du es noch brauchst.",
     "seeNewer": "Neuere Anfrage ansehen",
+    "againBody": "@{{handle}} „{{title}}“ ist abgelaufen, bevor ich geantwortet habe. Frag mich noch einmal danach.",
     "computerAway": "Der Computer von {{agent}} antwortet gerade nicht. Diese Anfrage bleibt bis {{time}} offen. Versuche es gleich noch einmal.",
     "computerPaused": "Der Computer von {{agent}} wurde von seinem Besitzer pausiert. Diese Anfrage bleibt bis {{time}} offen.",
     "insecureContext": "Diese Seite ist nicht über https geöffnet, daher verschließt der Browser den Schlüssel nicht. Öffne sie unter https:// (oder localhost).",
@@ -6144,7 +6155,7 @@
       "several_other": "Gibt diese {{count}} und die nächsten frei, mit beliebigen Werten.",
       "off": {
         "level": "{{name}} steht auf Immer fragen.",
-        "mail": "E-Mail-Aktionen brauchen jedes Mal dein OK.",
+        "mail": "E-Mail fragt jedes Mal. Ändern kannst du das in den Einstellungen des Postfachs unter Apps.",
         "outside": "Kam über einen Webhook oder eine verbundene App: nur dieses Mal.",
         "asked": "{{name}} hat bewusst um dieses OK gebeten.",
         "once": "Diese Anfrage gilt nur dieses Mal.",
@@ -7935,6 +7946,12 @@
     "unpin": "Lösen",
     "archive": "Archivieren",
     "restore": "Wiederherstellen",
+    "archivedMany_one": "{{count}} Erinnerung archiviert.",
+    "archivedMany_other": "{{count}} Erinnerungen archiviert.",
+    "restoredMany_one": "{{count}} Erinnerung wiederhergestellt.",
+    "restoredMany_other": "{{count}} Erinnerungen wiederhergestellt.",
+    "manyFailed_one": "{{count}} Erinnerung ist unverändert.",
+    "manyFailed_other": "{{count}} Erinnerungen sind unverändert.",
     "actions": {
       "decision": "Aktionen für diese Entscheidung",
       "fact": "Aktionen für diesen Fakt",
@@ -9936,6 +9953,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "Nächste Ausführung",
+      "used": "Diese Woche am meisten genutzt"
+    },
     "resume": "Fortsetzen",
     "pause": "Pausieren",
     "edit": "Bearbeiten",
@@ -11729,6 +11750,7 @@
       "minutely_other": "Alle {{count}} Minuten",
       "hourly_one": "Jede Stunde",
       "hourly_other": "Alle {{count}} Stunden",
+      "minutes": "zu den Minuten {{minutes}}",
       "daily_one": "Jeden Tag",
       "daily_other": "Alle {{count}} Tage",
       "businessDays": "Montag bis Freitag",
@@ -11737,6 +11759,7 @@
       "monthly_one": "Jeden Monat",
       "monthly_other": "Alle {{count}} Monate",
       "monthDay": "{{every}} am {{day}}.",
+      "monthDays": "{{every}} an den Tagen {{days}}",
       "lastDay": "{{every}} am letzten Tag",
       "nth": "{{every}} am {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} am letzten Werktag",
@@ -12729,6 +12752,7 @@
     "pc": "/pc",
     "pcText": "auf dem PC von {{name}} ausführen",
     "pcInsert": "führ das auf deinem PC aus: ",
+    "skillInsert": "nutze den Skill „{{name}}“, um ",
     "add": {
       "button": "Hinzufügen",
       "tipAttach": "anhängen",
@@ -15591,6 +15615,8 @@
     "loading": "Repositorys werden geladen…",
     "unavailable": "Die Repositorys konnten gerade nicht aufgelistet werden. Versuch es gleich noch einmal.",
     "truncated": "Manche Konten haben zu viele Repositorys, um sie hier aufzulisten: Suche nach dem Namen.",
+    "appOnly": "Von GitHub stehen hier nur Repositorys, in denen die agentes.chat-App installiert ist. Für andere, an denen du mitarbeitest, verbinde ein GitHub-Konto.",
+    "appOnlyAsk": "Von GitHub stehen hier nur Repositorys, in denen die agentes.chat-App installiert ist. Für andere, an denen du mitarbeitest, bitte die Person, die die Apps verwaltet, ein GitHub-Konto zu verbinden.",
     "realTitle": "Die Repositorys werden durchgesetzt.",
     "realText": "Außerhalb der Liste lädt {{name}} keinen Code herunter, sendet keinen und öffnet keine PRs. Er sagt das im Chat und zeigt, wer es erlauben kann.",
     "realText_female": "Außerhalb der Liste lädt {{name}} keinen Code herunter, sendet keinen und öffnet keine PRs. Sie sagt das im Chat und zeigt, wer es erlauben kann.",
@@ -15722,8 +15748,7 @@
       "can": "Was Agenten tun können",
       "addAccount": "Weiteres Konto hinzufügen",
       "accountsText": "Jedes Konto hat seine eigenen Agenten und Stufen.",
-      "reconnect": "Erneut verbinden",
-      "replaceText": "Ersetzt die aktuelle Anmeldung. Wer sie nutzt, bleibt gleich."
+      "reconnect": "Erneut verbinden"
     },
     "can": {
       "github": {
@@ -17598,6 +17623,7 @@
       "refused": "Der Server hat diese Header nicht akzeptiert. Prüf ihre Werte oder verbinde ihn mit einem API-Schlüssel."
     },
     "replace": "Ersetzt die aktuelle Anmeldung. Wer sie nutzt, bleibt gleich.",
+    "replaceAccount": "Ersetzt die Anmeldung von {{account}}. Wer sie nutzt, bleibt gleich.",
     "replaceUnchecked": "Melde dich beim selben Konto wie vorher an. Wir können nicht prüfen, welches es ist, und wer es nutzt, bleibt gleich.",
     "newAccountUnchecked": "Melde dich bei einem Konto an, das noch nicht verbunden ist, wir können das nicht prüfen.",
     "addTitle": "Weiteres {{name}}-Konto",
@@ -18202,6 +18228,9 @@
     "uploadVersion": "Neue Version hochladen",
     "uploadingVersion": "Wird hochgeladen…",
     "tooLarge": "„{{name}}“ ist größer als {{max}}, das Limit pro Datei.",
+    "folderFull": "Dieser Ordner hat mehr Dateien, als hier Platz haben. Pack ihn als .zip und füge die .zip hinzu.",
+    "folderEmpty": "In diesem Ordner gibt es keine Dateien zum Hinzufügen.",
+    "folderUnread": "In diesem Ordner konnte nicht alles gelesen werden, deshalb wurde nichts hinzugefügt. Prüf, ob sich seine Dateien auf deinem Computer öffnen lassen.",
     "dropHint": "Loslassen, um in den Drive hochzuladen",
     "previewLoading": "Vorschau wird geladen…",
     "previewFailed": "Die Vorschau konnte nicht angezeigt werden. Lad die Datei herunter, um sie zu öffnen.",
@@ -20958,7 +20987,7 @@
       "usage": "Die KI-Konten des Workspace und wie viel jede Person und jeder Agent nutzt.",
       "audit": "Was Agenten außerhalb der Unterhaltung taten und was Personen änderten.",
       "import": "Hol Agenten aus einer anderen App oder einem anderen Workspace, oder nimm diesen mit.",
-      "billing": "Plan, Karte und Rechnungen, auf einer Seite von uns außerhalb der App.",
+      "billing": "Karte ändern, Rechnungen holen oder kündigen, alles auf unserer Abrechnungsseite.",
       "media": "Was man in Unterhaltungen senden kann, und die GIFs und Sticker der Agenten.",
       "email": "Die eigenen E-Mail-Adressen der Agenten.",
       "voice": "Sprachnachrichten in Unterhaltungen und wer Sprache in Text umwandelt.",

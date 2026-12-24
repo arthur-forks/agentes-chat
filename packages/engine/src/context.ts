@@ -1,4 +1,5 @@
 import { grantedTo, SHARED_COMPUTER_PROTOCOL, sharedFolderOf } from "@agenteschat/adapters";
+import { cutAtWord } from "@agenteschat/adapters/redact";
 import {
   and,
   asc,
@@ -878,7 +879,7 @@ export const liveFilesLine = (images: boolean, videos = false, writes = true) =>
  * pages (`product_help`) hold the rest, so this stays a map, not a manual.
  */
 export const PRODUCT_TOUR =
-  "People reach agents in channels, threads and DMs, on the web, desktop and phone. The sidebar opens Inbox, Approvals, Tasks, Wiki, Drive, Calendar, Routines, Dashboards, Skills and Team; in a team, its Direct messages ⋯ menu, Agents in the list, Apart lists agents by department; Settings holds members, AI accounts, connected apps, devices and each agent's access.";
+  "People reach agents in channels, threads and DMs, on web, desktop and phone. The sidebar opens Inbox, Approvals, Tasks, Wiki, Drive, Calendar, Routines, Dashboards, Skills and Team; in a team, its Direct messages ⋯ menu, Agents in the list, Apart lists them by department; Settings holds members, roles, the Vault (secrets), AI accounts, apps, devices, agents' access, language (Your account) and theme (Appearance).";
 
 /** What a run has, which its context speaks of. */
 interface RunContextOptions {
@@ -2183,10 +2184,7 @@ async function rightHandBlock(
 }
 
 /** A quote of another agent's words or the agent's own note, short and with no @mention to copy into a reply. */
-function handOffQuote(text: string) {
-  const plain = text.replace(/@/g, "").replace(/\s+/g, " ").trim();
-  return plain.length > 140 ? `${plain.slice(0, 140)}…` : plain;
-}
+const handOffQuote = (text: string) => cutAtWord(text.replace(/@/g, "").replace(/\s+/g, " ").trim(), 140);
 
 /** Where the colleague of a hand-off still out is, from its run. */
 function handOffState(h: HandOff) {

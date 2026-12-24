@@ -2130,6 +2130,10 @@
         "title": "내 확인 대기",
         "help": "승인, 에이전트의 질문, 브라우저 도움 요청"
       },
+      "waitingEmail": {
+        "title": "대기 중인 승인 이메일",
+        "help": "승인이 몇 시간째 기다릴 때 이메일 한 통"
+      },
       "replies": {
         "title": "에이전트의 답장",
         "help": "내가 물어본 것에 에이전트가 답할 때"
@@ -2137,6 +2141,10 @@
       "mentions": {
         "title": "멘션과 다이렉트 메시지",
         "help": "누군가 나를 부르거나 메시지를 보낼 때"
+      },
+      "agentMentions": {
+        "title": "에이전트의 멘션과 메시지",
+        "help": "에이전트가 나를 멘션하거나 먼저 메시지를 보낼 때, 알림 메시지 포함"
       },
       "threads": {
         "title": "팔로우하는 스레드",
@@ -2984,6 +2992,7 @@
     "archivedCount_other": "보관된 채널 {{count}}개",
     "archivedNone": "복원할 보관된 채널이 없어요",
     "archivedOn": "{{date}}에 보관됨",
+    "deleteName": "#{{channel}} 삭제",
     "restore": "복원",
     "restoreName": "#{{channel}} 복원",
     "restored": "#{{channel}}이(가) 돌아왔어요.",
@@ -4181,6 +4190,7 @@
     "sentItself": "스스로 보냄",
     "sent": {
       "sending": "보내는 중",
+      "onItsWay": "아직 가는 중이에요.",
       "bounced": "반송됨. 이 주소는 이메일을 받지 않아요.",
       "cameBack": "반송됨. 이번에는 이 주소가 받지 못했어요.",
       "spam": "받은 사람이 스팸으로 표시했어요.",
@@ -5254,6 +5264,7 @@
     "endedPersonLeft": "{{person}}이(가) 답하기 전에 워크스페이스를 떠났어요.",
     "endedClosed": "이 요청은 답변 전에 닫혔어요. 아직 필요하면 {{agent}}에게 다시 요청하세요.",
     "seeNewer": "새 요청 보기",
+    "againBody": "@{{handle}} “{{title}}” 요청이 제가 답하기 전에 만료됐어요. 다시 요청해 주세요.",
     "computerAway": "{{agent}}의 컴퓨터가 지금 응답하지 않아요. 이 요청은 {{time}}까지 열려 있어요. 잠시 후 다시 시도하세요.",
     "computerPaused": "소유자가 {{agent}}의 컴퓨터를 일시 중지했어요. 이 요청은 {{time}}까지 열려 있어요.",
     "insecureContext": "이 페이지는 https로 열려 있지 않아 브라우저가 키를 잠그지 않습니다. https://(또는 localhost)로 여세요.",
@@ -5905,7 +5916,7 @@
       "several_other": "이 {{count}}건과 앞으로의 같은 요청을 값과 관계없이 승인해요.",
       "off": {
         "level": "{{name}}은(는) 항상 묻기로 설정돼 있어요.",
-        "mail": "이메일 작업은 매번 확인을 받아요.",
+        "mail": "이메일은 매번 확인을 받아요. 앱에 있는 메일함 설정에서 바꿀 수 있어요.",
         "outside": "웹훅이나 연동 앱에서 온 요청이라 이번 한 번만이에요.",
         "asked": "{{name}}이(가) 일부러 확인을 요청했어요.",
         "once": "이 요청은 이번 한 번만 유효해요.",
@@ -7619,6 +7630,9 @@
     "unpin": "고정 해제",
     "archive": "보관",
     "restore": "복원",
+    "archivedMany_other": "메모리 {{count}}개를 보관했어요.",
+    "restoredMany_other": "메모리 {{count}}개를 복원했어요.",
+    "manyFailed_other": "메모리 {{count}}개는 바뀌지 않았어요.",
     "actions": {
       "decision": "이 결정에 대한 작업",
       "fact": "이 사실에 대한 작업",
@@ -9567,6 +9581,10 @@
     }
   },
   "routines": {
+    "order": {
+      "next": "다음 실행순",
+      "used": "이번 주 많이 쓴 순"
+    },
     "resume": "재개",
     "pause": "일시 중지",
     "edit": "편집",
@@ -11258,11 +11276,13 @@
       "once": "한 번, {{date}}",
       "minutely_other": "{{count}}분마다",
       "hourly_other": "{{count}}시간마다",
+      "minutes": "{{minutes}}분",
       "daily_other": "{{count}}일마다",
       "businessDays": "월요일부터 금요일까지",
       "weekly_other": "{{count}}주마다",
       "monthly_other": "{{count}}개월마다",
       "monthDay": "{{every}} {{day}}일",
+      "monthDays": "{{every}} {{days}}일",
       "lastDay": "{{every}} 마지막 날",
       "nth": "{{every}} {{nth}} {{weekday}}",
       "lastBusiness": "{{every}} 마지막 평일",
@@ -12219,6 +12239,7 @@
     "pc": "/pc",
     "pcText": "{{name}}의 PC에서 실행",
     "pcInsert": "PC에서 실행: ",
+    "skillInsert": "“{{name}}” 스킬을 사용해서 ",
     "add": {
       "button": "추가",
       "tipAttach": "첨부",
@@ -14968,6 +14989,8 @@
     "loading": "저장소를 불러오는 중…",
     "unavailable": "지금은 저장소 목록을 가져올 수 없어요. 잠시 후 다시 시도해 주세요.",
     "truncated": "일부 계정은 저장소가 너무 많아 여기에 모두 표시할 수 없어요. 이름으로 검색하세요.",
+    "appOnly": "GitHub 저장소는 agentes.chat 앱이 설치된 것만 여기에 표시돼요. 함께 작업하는 다른 저장소는 GitHub 계정을 연결하면 볼 수 있어요.",
+    "appOnlyAsk": "GitHub 저장소는 agentes.chat 앱이 설치된 것만 여기에 표시돼요. 함께 작업하는 다른 저장소를 보려면 앱 관리자에게 GitHub 계정을 연결해 달라고 요청하세요.",
     "realTitle": "저장소 제한이 실제로 적용돼요.",
     "realText": "{{name}}은(는) 목록 밖의 저장소에서는 코드를 내려받거나 보내지 않고 PR도 열지 않아요. 대신 채팅에서 알리고 누가 허용할 수 있는지 보여줘요.",
     "realText_female": "{{name}}은(는) 목록 밖의 저장소에서는 코드를 내려받거나 보내지 않고 PR도 열지 않아요. 대신 채팅에서 알리고 누가 허용할 수 있는지 보여줘요.",
@@ -15093,8 +15116,7 @@
       "can": "에이전트가 할 수 있는 일",
       "addAccount": "다른 계정 추가",
       "accountsText": "계정마다 에이전트와 수준이 따로 있어요.",
-      "reconnect": "다시 연결",
-      "replaceText": "현재 로그인을 대체해요. 사용하는 대상은 그대로예요."
+      "reconnect": "다시 연결"
     },
     "can": {
       "github": {
@@ -16947,6 +16969,7 @@
       "refused": "서버가 이 헤더를 받아들이지 않았어요. 값을 확인하거나 API 키로 연결하세요."
     },
     "replace": "현재 로그인을 대체해요. 사용하는 대상은 그대로예요.",
+    "replaceAccount": "{{account}} 로그인을 대체해요. 사용하는 대상은 그대로예요.",
     "replaceUnchecked": "이전과 같은 계정으로 로그인하세요. 어떤 계정인지 확인할 수 없고, 사용하는 대상은 그대로예요.",
     "newAccountUnchecked": "아직 연결되지 않은 계정으로 로그인하세요. 저희가 확인할 수는 없어요.",
     "addTitle": "다른 {{name}} 계정",
@@ -17534,6 +17557,9 @@
     "uploadVersion": "새 버전 업로드",
     "uploadingVersion": "업로드 중…",
     "tooLarge": "“{{name}}”이(가) 파일당 한도인 {{max}}를 넘어요.",
+    "folderFull": "이 폴더에는 여기에 담을 수 있는 것보다 파일이 많아요. .zip으로 압축해서 추가하세요.",
+    "folderEmpty": "이 폴더에는 추가할 파일이 없어요.",
+    "folderUnread": "이 폴더에 읽을 수 없는 항목이 있어서 아무것도 추가하지 않았어요. 안에 있는 파일이 컴퓨터에서 열리는지 확인하세요.",
     "dropHint": "놓으면 Drive에 업로드돼요",
     "previewLoading": "미리보기를 불러오는 중…",
     "previewFailed": "미리보기를 표시하지 못했어요. 파일을 다운로드해서 여세요.",
@@ -20248,7 +20274,7 @@
       "usage": "워크스페이스의 AI 계정과, 각 사람과 각 에이전트가 쓰는 양.",
       "audit": "에이전트가 대화 밖에서 한 일과 사람들이 바꾼 것이에요.",
       "import": "다른 앱이나 워크스페이스에서 에이전트를 가져오거나 이 곳을 옮겨요.",
-      "billing": "요금제, 카드, 청구서는 앱 밖의 저희 페이지에 있어요.",
+      "billing": "카드 변경, 청구서 받기, 해지는 저희 결제 페이지에서 할 수 있어요.",
       "media": "대화에서 보낼 수 있는 것과 에이전트의 GIF, 스티커예요.",
       "email": "에이전트가 직접 쓰는 이메일 주소.",
       "voice": "대화의 음성 메시지와, 음성을 텍스트로 바꾸는 곳.",

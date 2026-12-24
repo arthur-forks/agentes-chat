@@ -273,7 +273,7 @@ async function tellOne(
     today[count]++;
     const prefs = await readNoticePrefs(tx, orgId, userId);
     // Their devices and the apps they have open hear of what waits, unless they muted this app, and not in a burst.
-    const loud = notice.waits && !mine.mutedAt && noticeOn(prefs, APP_NOTICE_KIND, true);
+    const loud = notice.waits && !mine.mutedAt && noticeOn(prefs, { kind: APP_NOTICE_KIND, waiting: true });
     const alert = loud && (!mine.alertedAt || mine.alertedAt.getTime() + APP_NOTICE_PUSH_EVERY_MS <= now.getTime());
     await tx
       .update(people)
