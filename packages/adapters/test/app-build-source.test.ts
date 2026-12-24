@@ -8,6 +8,7 @@ import { NpmMirror } from "../src/app-sandbox/build/npm";
 import { askedPackages, readInstalled } from "../src/app-sandbox/build/packages";
 import { sourceProblems } from "../src/app-sandbox/build/source";
 import { appTypes, TypesTooLarge } from "../src/app-sandbox/build/types";
+import { hostOf, hostTakesIn } from "../src/app-sandbox/hosts";
 import { npmRegistry } from "./npm-registry";
 
 const MiB = 1024 * 1024;
@@ -163,4 +164,68 @@ test("a small schema that comes to types without end is stopped, and not written
   for (const name of names) $defs[name] = { type: "array", items: $defs.wide };
   const all = { type: "object", properties: Object.fromEntries(names.map((n) => [n, { $ref: `#/$defs/${n}` }])) };
   expect(() => typesOf({ ...all, $defs })).toThrow(TypesTooLarge);
+});
+
+/** What a Declaration's hosts come to, or what the build says of them. */
+const hostsOf = (...hosts: unknown[]) => {
+  const none = { needs: {}, accounts: {}, tools: [], durable: {}, schedules: {}, webhooks: {}, listeners: {} };
+  const app = { name: "One", description: "Runs", language: "en", mark: null, messages: [], takenBack: false };
+  const checked = checkDeclaration({ ...app, ...none, hosts });
+  return "problems" in checked ? checked.problems.map(({ text }) => text) : checked.declaration.hosts;
+};
+
+test("an outside host is kept in one form, however the source writes it", () => {
+  expect(hostsOf("API.Example.com:443", "*.example.com", "api.example.com:8443", { publicWeb: true })).toEqual([
+    "api.example.com",
+    "*.example.com",
+    "api.example.com:8443",
+    { publicWeb: true },
+  ]);
+  expect(hostsOf({ host: "Search.example.com.", postReads: true })).toEqual([
+    { host: "search.example.com", postReads: true },
+  ]);
+  // As DNS has it: a letter that only looks like another is seen for what it is.
+  expect(hostsOf("exаmple.com")).toEqual(["xn--exmple-4nf.com"]);
+});
+
+test("what names no host, or anybody's, is refused with what to write", () => {
+  for (const [given, words] of [
+    ["https://api.example.com", "no https://"],
+    ["api.example.com/v1", "no path"],
+    ["ana:secret@example.com", "is no host"],
+    ["", "is no host"],
+    ["*", "is no host"],
+    ["api.*.com", "is no host"],
+    ["*.*.example.com", "is no host"],
+    ["api.example.com:99999", "is no host"],
+    ["192.0.2.7", "is an IP address"],
+    ["127.1", "is an IP address"],
+    ["[2001:db8::1]", "is an IP address"],
+    ["*.com", "publicWeb()"],
+    ["*.co.uk", "publicWeb()"],
+    ["*.github.io", "publicWeb()"],
+  ] as const)
+    expect([given, hostsOf(given)]).toEqual([given, [expect.stringContaining(words)]]);
+  expect(hostsOf("example.com", { host: "example.com:443" })).toEqual([expect.stringContaining("example.com is there twice")]);
+  expect(hostsOf(...Array.from({ length: 101 }, (_, i) => `h${i}.example.com`))).toEqual([
+    "The app declares 101 outside hosts. An app may have 100.",
+  ]);
+});
+
+test("a host takes in the one it names, and one label under a name with a star", () => {
+  for (const [host, address, takesIn] of [
+    ["example.com", "https://example.com/a?b", true],
+    ["example.com", "https://example.com:443/", true],
+    ["example.com", "https://EXAMPLE.com./", true],
+    ["example.com", "https://example.com:8443/", false],
+    ["example.com:8443", "https://example.com:8443/", true],
+    ["example.com", "https://api.example.com/", false],
+    ["*.example.com", "https://api.example.com/", true],
+    ["*.example.com", "https://example.com/", false],
+    ["*.example.com", "https://a.b.example.com/", false],
+    ["*.example.com", "https://evilexample.com/", false],
+    ["*.example.com", "https://api.example.com:8443/", false],
+    ["*.example.com:8443", "https://api.example.com:8443/", true],
+  ] as const)
+    expect([host, address, hostTakesIn(host, hostOf(new URL(address)))]).toEqual([host, address, takesIn]);
 });

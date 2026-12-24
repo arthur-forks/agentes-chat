@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
   type AnyPgColumn,
   bigint,
+  boolean,
   foreignKey,
   index,
   integer,
@@ -415,6 +416,26 @@ export const workspaceAppAudience = pgTable(
     index().on(t.orgId, t.userId),
     index().on(t.orgId, t.roleId),
   ],
+);
+
+/** The outside hosts an app may call, each approved by a person (ADR 0408 §4). The app's, whatever Version runs. */
+export const workspaceAppHosts = pgTable(
+  "workspace_app_hosts",
+  {
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** As the app declares it: `api.example.com`, `api.example.com:8443` or `*.example.com`. `*` is any public site. */
+    host: text().notNull(),
+    /** A read may `POST` to it: it was approved as one whose `POST` only reads. */
+    postReads: boolean().notNull().default(false),
+    approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.appId, t.host] }), index().on(t.orgId)],
 );
 
 /**
