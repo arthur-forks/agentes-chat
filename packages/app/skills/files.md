@@ -65,7 +65,8 @@ export default defineApp({
 - **Pass paths, never bytes.** An input, an answer, what a Step returns and an event carry the path. What describes a file
   (whose it is, what it is for) goes in a table, with its path.
 - `write`, `stat` and `list` give `{ path, name, type, size, width, height, sha256 }`. The type of a picture, a PDF, a
-  recording and the like comes from its bytes. Of anything else it is what the source said, or the name's.
+  recording and the like comes from its bytes. Of anything else it comes from the name's ending (`.csv`), and where that
+  says nothing, from what the source said or the `type` you give `write`.
 - `stat` of a file that isn't there is `null`. `read`, `move`, `pack` and `send` throw an error with the code `ENOENT`.
   Deleting it is no error.
 
@@ -76,6 +77,8 @@ export default defineApp({
 - Look at `response.ok` first, or the file you keep is the service's error page.
 - **A write that breaks off writes nothing.** When the service hangs up, or the app ends in the middle, the old file stays.
   Nobody ever reads half of a new one.
+- Four writes of an app take bytes at once, and the others wait. So `Promise.all` over a hundred is fine, but a loop that
+  feeds more than four open streams in turn waits for itself. Write such files one after another.
 - `read` gives a stream. `await (await ctx.files.read(path)).text()` and `.bytes()` hold it whole, up to 50 MiB. That counts
   against the app's memory, so use them for what is small.
 - `list` gives up to 1,000 at a time, in the order of their paths. Pass its `cursor` on until it is `null`.

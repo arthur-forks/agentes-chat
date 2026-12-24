@@ -36,7 +36,7 @@ import { heavyRead } from "./operator-paging";
 import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { withoutTrailingSlashes } from "./url-text";
-import { appFilesNotAt, relocateAppFile } from "./workspace-apps/app-files/relocate";
+import { appFilesNotAt, isWritingElsewhere, relocateAppFile } from "./workspace-apps/app-files/relocate";
 
 const {
   storageConfigs,
@@ -808,7 +808,7 @@ async function purgePrefixes(platform: BlobStore, prefixes: string[], limit: num
 
 /**
  * One object from a store to another. Past one part it goes in parts as it is read (ADR 0328), so a big file is never
- * whole in memory; `beat` runs after each, so a long copy isn't taken for a dead one.
+ * whole in memory; `beat` runs before the first and after each, so a long copy isn't taken for a dead one.
  */
 async function copyObject(
   source: BlobStore,
@@ -816,7 +816,7 @@ async function copyObject(
   target: BlobStore,
   key: string,
   object: { size: number; contentType: string },
-  beat: () => PromiseLike<unknown>,
+  beat: (uploadId: string) => PromiseLike<unknown>,
 ) {
   const missing = () => new StorageError("not_found", `missing object ${from}`);
   if (object.size <= UPLOAD_PART_BYTES || !source.stream) {
@@ -829,13 +829,14 @@ async function copyObject(
   const { contentType } = object;
   const upload = { key, partSize, id: await target.parts.start(key, { contentType }) };
   try {
+    await beat(upload.id);
     for (let number = 1, at = 0; at < object.size; number++, at += partSize) {
       const end = Math.min(at + partSize, object.size) - 1;
       // Asked a range at a time: a part sent slowly never holds the source's connection open for the whole file.
       const part = await source.stream(from, { start: at, end });
       if (!part) throw missing();
       await target.parts.put(upload, number, new Uint8Array(await new Response(part).arrayBuffer()));
-      await beat();
+      await beat(upload.id);
     }
     await target.parts.complete(upload, await target.parts.list(upload));
   } catch (error) {
@@ -975,15 +976,21 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
       .from(workspaceAppStoredFiles)
       .where(appFilesNotAt(m.orgId, m.toStorageConfigId))
       .limit(options.batch ?? 50);
-    if (batch.length === 0) break;
+    if (batch.length === 0) {
+      // One that is still being written goes where new files went as it began.
+      if (!(await isWritingElsewhere(db, m.orgId, m.toStorageConfigId))) break;
+      await db.update(storageMigrations).set({ updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+      await Bun.sleep(1000);
+      continue;
+    }
     for (const file of batch) {
       try {
         const source = await resolver.forConfig(m.orgId, file.storageConfigId);
         const { prefix, storageConfigId } = target;
         const to = { prefix, storageConfigId, partSize: uploadPartBytes(file.size) };
         await relocateAppFile(db, file, to, (key, beat) =>
-          copyObject(source, file.blobKey, target.store, key, file, async () => {
-            await beat();
+          copyObject(source, file.blobKey, target.store, key, file, async (uploadId) => {
+            await beat(uploadId);
             await db.update(storageMigrations).set({ updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
           }),
         );

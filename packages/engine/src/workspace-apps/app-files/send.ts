@@ -87,7 +87,8 @@ export async function requestOf(
   } else {
     const its = await pieceOf(deps.db, app, body);
     pieces = [its];
-    if (body.type || !headers.has("content-type")) headers.set("content-type", body.type ?? its.row.contentType);
+    const type = body.type?.replace(/[^\x20-\x7e]/g, "");
+    if (type || !headers.has("content-type")) headers.set("content-type", type || its.row.contentType);
   }
   const size = pieces.reduce(
     (sum, piece) => sum + (piece instanceof Uint8Array ? piece.byteLength : piece.end - piece.start),

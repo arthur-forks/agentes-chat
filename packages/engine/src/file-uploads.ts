@@ -17,6 +17,7 @@ import {
   versionedFile,
   type WrittenBlob,
 } from "./artifacts";
+import { caches } from "./cache";
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "./errors";
 import { sniffFont } from "./fonts/sfnt";
 import { imageSize, videoSizeIn } from "./image-size";
@@ -324,6 +325,8 @@ export async function finishFileUpload(
       .update(fileUploads)
       .set({ status: "done", version: file.shownVersion, finishingAt: null })
       .where(eq(fileUploads.id, claimed.id));
+    // It is on its way no longer, and may be larger than everything that was counted.
+    caches.storageUsage.delete(orgId);
     return file;
   } catch (error) {
     if (refused(error)) {

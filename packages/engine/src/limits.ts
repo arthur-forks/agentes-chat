@@ -363,10 +363,9 @@ export async function assertStorageRoom(
   const { storageBytes, uploadBytesPerDay } = await getOrgLimits(db, orgId);
   const perDay = daily ? uploadBytesPerDay : null;
   if (storageBytes === null && perDay === null) return;
-  const [usage, coming] = await Promise.all([
-    recent ? recentUsage(db, orgId) : storageUsage(db, orgId),
-    uploadsUnderWay(db, orgId),
-  ]);
+  // First what is on its way: a file that arrives in between is counted twice then, and never left out.
+  const coming = await uploadsUnderWay(db, orgId);
+  const usage = await (recent ? recentUsage(db, orgId) : storageUsage(db, orgId));
   const usedBytes = usage.usedBytes + coming;
   const uploadBytes24h = usage.uploadBytes24h + coming;
   if (storageBytes !== null && usedBytes + incoming > storageBytes) {

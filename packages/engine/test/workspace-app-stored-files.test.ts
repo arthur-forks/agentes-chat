@@ -17,6 +17,7 @@ import {
   createS3BlobStore,
   singleStoreResolver,
 } from "@agenteschat/adapters";
+import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { eq, schema } from "@agenteschat/db";
 import {
   appTables,
@@ -330,6 +331,18 @@ describe("what is at a path", () => {
   });
 });
 
+/** A write of the call that runs, which stands still until it is let go. */
+const HALF = `await ctx.files.write("a", new ReadableStream({
+  start(stream) { stream.enqueue(new Uint8Array(9 * 1024 * 1024)); },
+  async pull(stream) { await new Promise((go) => { g.go = go; }); stream.enqueue(new Uint8Array(1)); stream.close(); } }))`;
+const until = async (isSo: () => Promise<boolean>) => {
+  for (let i = 0; i < 300; i++) {
+    if (await isSo()) return;
+    await Bun.sleep(10);
+  }
+  throw new Error("it never came to be so");
+};
+
 describe("a write that doesn't end", () => {
   test("an outside answer that breaks off leaves the old file", async () => {
     await open();
@@ -339,18 +352,6 @@ describe("a write that doesn't end", () => {
     expect(await look(`return (await ctx.files.read("a")).text()`)).toBe("the old one");
     expect(await rows()).toHaveLength(1);
   });
-
-  /** A write of the call that runs, which stands still until it is let go. */
-  const HALF = `await ctx.files.write("a", new ReadableStream({
-    start(stream) { stream.enqueue(new Uint8Array(9 * 1024 * 1024)); },
-    async pull(stream) { await new Promise((go) => { g.go = go; }); stream.enqueue(new Uint8Array(1)); stream.close(); } }))`;
-  const until = async (isSo: () => Promise<boolean>) => {
-    for (let i = 0; i < 300; i++) {
-      if (await isSo()) return;
-      await Bun.sleep(10);
-    }
-    throw new Error("it never came to be so");
-  };
 
   test("an app killed in the middle leaves the old file, and what came is gone at once", async () => {
     await open();
@@ -364,6 +365,35 @@ describe("a write that doesn't end", () => {
     // What came of it was written, all the same.
     const [hour] = await a.f.db.select().from(workspaceAppStoredHours);
     expect(hour?.bytes).toBe(11 + 8 * MiB);
+  });
+
+  test("an app killed while its last bytes are put together leaves the old file too", async () => {
+    await open(() => {
+      const memory = createMemoryBlobStore();
+      const complete: BlobStore["parts"]["complete"] = async (upload, parts) => {
+        sandbox.kill(a.app.id, "memory");
+        await Bun.sleep(50);
+        return memory.parts.complete(upload, parts);
+      };
+      return { ...memory, parts: { ...memory.parts, complete } };
+    });
+    await act(`await ctx.files.write("a", "the old one")`);
+    await act(`await ctx.files.write("a", new Uint8Array(9 * 1024 * 1024))`).catch(() => {});
+    await until(async () => (await rows()).length === 1);
+    expect(await look(`return (await ctx.files.read("a")).text()`)).toBe("the old one");
+  });
+
+  test("code that asks by itself can't put a part after a short one, or say a size that didn't come", async () => {
+    await open();
+    const told = await act(`
+      const ask = async (what, init) => (await fetch("${PLATFORM_URL}/files/" + what, init)).json();
+      const post = (what, body) => ask(what, { method: "POST", body: JSON.stringify(body) });
+      const { write } = await post("write", { path: "a", size: 10, type: null });
+      const part = (at) => ask("part?write=" + write + "&at=" + at, { method: "PUT", body: "12345" });
+      const { write: other } = await post("write", { path: "b", size: 5, type: null });
+      return [await part(0), await part(5), await post("end", { write, size: 10 }), await post("end", { write: other, size: 5 })]`);
+    expect(told).toEqual([5, ...Array(3).fill({ why: expect.any(String) })]);
+    expect(await look(`return (await ctx.files.list("")).files`)).toEqual([]);
   });
 
   test("a server killed in the middle leaves the old file, and the rest is swept once nobody can be at it", async () => {
@@ -691,6 +721,39 @@ describe("a workspace that brings a bucket", () => {
     await sweep(2 * HOUR);
     expect(await totals()).toEqual([3, 5 + 9 * MiB + 3, 0]);
     expect(await look(all)).toEqual(were);
+  });
+
+  test("one that is being written as the workspace moves is there with the others once the move is done", async () => {
+    await openAsAWorkspace();
+    const running = act(HALF);
+    await until(async () => (await rows()).some((row) => row.storeUploadId !== null));
+    expect((await testStorage(a.f.storage, a.f.owner.id, a.app.orgId, BUCKET)).ok).toBe(true);
+    await saveStorage(a.f.storage, a.f.owner.id, a.app.orgId, { kind: "s3", s3: BUCKET });
+    const moved = move();
+    await Bun.sleep(300);
+    await act(`g.go()`);
+    await running;
+    expect(await moved).toMatchObject({ status: "done" });
+    expect(await totals()).toEqual([1, 0, 9 * MiB + 1]);
+  });
+
+  test("what a server that ended in the middle of a copy leaves is swept, its parts too", async () => {
+    await openAsAWorkspace();
+    await act(`await ctx.files.write("a", "the only one")`);
+    const [old] = await rows();
+    const to = { prefix: `orgs/${a.app.orgId}/`, storageConfigId: null, partSize: 1 };
+    const { parts } = a.f.platformBlobs;
+    let upload = { key: "", id: "", partSize: 1 };
+    void relocateAppFile(a.f.db, old as NonNullable<typeof old>, to, async (key, beat) => {
+      const id = await parts.start(key, { contentType: "text/plain" });
+      await beat(id);
+      upload = { key, id, partSize: 1 };
+      await new Promise(() => {});
+    });
+    await until(async () => upload.id !== "");
+    await sweep(2 * HOUR);
+    expect((await rows()).map(({ id }) => id)).toEqual([old?.id ?? ""]);
+    expect(await parts.list(upload).catch(({ code }) => code)).toBe("not_found");
   });
 
   test("a file that is replaced while it is copied stays the new one", async () => {

@@ -16,10 +16,9 @@ const AGAIN_MS = 60 * 60_000;
 /** Takes a dropped file's bytes from its store, however much of it came, and then forgets it. */
 export async function dropBytes({ db, blobs }: AppFileDeps, row: StoredFile): Promise<void> {
   const store = await blobs.forConfig(row.orgId, row.storageConfigId);
-  // Nothing where it was put together, or never in parts.
-  if (row.storeUploadId)
-    await store.parts.abort({ key: row.blobKey, id: row.storeUploadId, partSize: row.partSize }).catch(() => {});
   await store.delete(row.blobKey);
+  // Nothing is there where it was put together.
+  if (row.storeUploadId) await store.parts.abort({ key: row.blobKey, id: row.storeUploadId, partSize: row.partSize });
   await db.delete(files).where(eq(files.id, row.id));
 }
 

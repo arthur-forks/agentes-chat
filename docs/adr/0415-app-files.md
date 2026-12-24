@@ -11,7 +11,8 @@
   moves them between stores (called by `runMigration` in `packages/engine/src/storage.ts`). `ctx.files` itself is
   `packages/app/src/files.ts`, the tables are `packages/db/src/schema/workspace-app-stored-files.ts`, and the limits are
   beside every other Guard (ADR 0413). Not written yet: what a page shows and takes (§5, §6), a post's, an Assignment's,
-  a Visit's and the workspace's files (§7, §8), the 7 days of a deleted one (§10) and the download (§11).
+  a Visit's and the workspace's files, as the body of a `write` too (§3, §7, §8), the 7 days of a deleted one (§10), the
+  download (§11) and a Test run's own store (§12).
 
 ## Context
 
@@ -334,7 +335,7 @@ are chosen values that nothing has tried.
   platform's, so no person reads a sentence about them.
 - **What a file is said to be comes from its bytes** where they show it: pictures, video, audio and PDFs. A file whose
   name or source claims one of those and whose bytes say otherwise is `application/octet-stream`. Any other type is
-  what the source said, or what the name says.
+  what the name's ending says, and where that says nothing, what the source said, but never a kind a browser would run.
 - **The call that sends one is `ctx.files.send(url, { method, headers, body })`.** The body is `{ file, name, type }`
   or a form of texts and files. It is a request of the app's like any other: the same hosts, accounts, rates and
   record. Stand-ins (ADR 0408) are swapped in its address and headers, not in a form's fields. A redirect is answered
@@ -345,6 +346,8 @@ are chosen values that nothing has tried.
   row for each app, so no write counts rows.
 - **On a bucket of the workspace's own** the bytes a replace or a delete leaves are dropped as here. What a change of
   store leaves in a workspace's old bucket stays there, as its other files' does.
+- **A file being written as the workspace changes its store** ends where it began, and the move waits for it before it says
+  that it is done.
 - **A write in a Step has a receipt** like a write to the App database (ADR 0405). A second try answers what the first
   one was told, though the file was changed since. `send` has none.
 

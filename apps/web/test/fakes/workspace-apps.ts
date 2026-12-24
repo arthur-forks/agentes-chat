@@ -670,7 +670,7 @@ export function createFakeWorkspaceApps(
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);
-      const { tables: _, files: ____, listed: __, others: ___, ...tools } = toolsOf(app);
+      const { tables: _, files: _files, listed: __, others: ___, ...tools } = toolsOf(app);
       return structuredClone(tools);
     },
     tables: async (orgId, app) => {

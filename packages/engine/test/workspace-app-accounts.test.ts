@@ -134,6 +134,12 @@ export default defineApp({
       const text = await answer.text();
       return { status: answer.status, headers: Object.fromEntries(answer.headers), text, isStandIn: text.includes(token) };
     }),
+    send_file: mutation({ description: "Sends a file", input: z.object({}) }, async (ctx) => {
+      const { token } = await ctx.accounts.shop.get();
+      await ctx.files.write("a.json", token);
+      await ctx.files.send("https://api.example.com/file?key=" + token, { body: { file: "a.json" } });
+      await ctx.files.send("https://api.example.com/form", { body: { form: [["key", token], ["a", { file: "a.json" }]] } });
+    }),
     says: mutation({ description: "Says it", input: z.object({}) }, async (ctx) => {
       const { token, signing } = await ctx.accounts.shop.get();
       await fetch("https://api.example.com/said?key=" + token).catch(() => null);
@@ -350,6 +356,13 @@ describe("connected", () => {
     const room = " ".repeat(APP_SWAPPED_BYTES - token.length);
     expect(await post(token + room)).toBe(TOKEN + room);
     expect(await post(`${token}${room} `)).toBe(`${token}${room} `);
+  });
+
+  test("beside a file of the app's it goes in the address and the headers, and no byte of the body is touched", async () => {
+    await call("send_file");
+    expect(seen[0]?.path).toBe(`/file?key=${encodeURIComponent(TOKEN)}`);
+    expect(seen[0]?.body).toMatch(/^standin_[0-9a-f]{48}$/);
+    expect(seen[1]?.body.match(/standin_/g)).toHaveLength(2);
   });
 
   test("an answer that echoes it has the Stand-in in its place, however it comes", async () => {

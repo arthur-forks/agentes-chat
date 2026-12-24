@@ -535,7 +535,8 @@ typing's own today. Chosen and not yet measured: the Visit's time, the idle time
 | Reading a workspace file | a stream, with no limit of its own |
 
 Held for one app beside these: the parts of its files the server stores at once (`APP_FILE_PARTS_AT_ONCE`), 4 of 8 MiB,
-and the rest wait in line; what a pack names, 16 MiB of paths; the bytes of a replaced file, 1 hour more for whoever reads
+and the rest wait in line, so code that feeds more than four in turn from one loop waits for itself until its call's time
+is over; what a pack names, 16 MiB of paths; the bytes of a replaced file, 1 hour more for whoever reads
 them; and a write that got nothing, 1 hour before it is swept.
 
 Measured: files of 256 MiB were written and read with the server's memory growing by at most 53 MB, on a folder and on a

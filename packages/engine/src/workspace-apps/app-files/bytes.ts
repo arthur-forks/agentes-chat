@@ -12,6 +12,7 @@ import { NotTaken, nameOf } from "./path";
 import {
   type AppFileDeps,
   type AppFileValue,
+  givenUp,
   giveUp,
   grow,
   inParts,
@@ -91,6 +92,7 @@ export class FileWrite {
   private crc = 0;
   private facts: { contentType: string; width: number | null; height: number | null } | null = null;
   private isOver = false;
+  private isCancelled = false;
   /** The part that comes now. */
   private taking: Promise<unknown> | null = null;
 
@@ -130,6 +132,8 @@ export class FileWrite {
   /** The next part of it, all of one request. Answers how many bytes came. */
   async takePart(pieces: Pieces): Promise<number> {
     if (this.isOver || this.taking) throw new NotTaken("this write takes no part now");
+    // The store puts the parts together by their numbers: only the last one may be short.
+    if (this.came % this.partSize !== 0) throw new NotTaken("a part came after one that wasn't full");
     this.taking = withPlace(this.app.id, () => this.receive(pieces));
     try {
       return (await this.taking) as number;
@@ -224,6 +228,7 @@ export class FileWrite {
         const pixels = await videoSizeIn(read, size, MOOV_BYTES).catch(() => null);
         [width, height] = [pixels?.width ?? null, pixels?.height ?? null];
       }
+      if (this.isCancelled) throw givenUp();
       const written = { size, contentType, width, height, sha256: this.sha256.digest("hex"), crc: this.crc };
       const kept = await putInPlace(this.deps, this.app, this.reserved, written, once);
       if ("before" in kept) await this.drop();
@@ -236,6 +241,7 @@ export class FileWrite {
 
   /** Nothing of it is kept, and what is at its path stays. */
   async cancel(): Promise<void> {
+    this.isCancelled = true;
     if (this.isOver) return;
     this.isOver = true;
     // What the store is taking now would be there after its place was cleared.

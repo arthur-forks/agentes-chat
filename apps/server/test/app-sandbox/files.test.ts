@@ -18,7 +18,7 @@ import {
 import type { AppCall, AppProgram } from "@agenteschat/adapters/app-sandbox";
 import { type Database, schema } from "@agenteschat/db";
 import { createTestDatabase } from "@agenteschat/db/testing";
-import { accountsAsked, createAppOutbound, sweepStoredFiles } from "@agenteschat/engine";
+import { accountsAsked, createAppOutbound } from "@agenteschat/engine";
 import { built, source } from "../../../../packages/adapters/test/app-build-contract";
 import { answerApp } from "../../../../packages/engine/src/workspace-apps/ask";
 import { sourceOf } from "./files-outside";
@@ -181,12 +181,5 @@ describe.skipIf(!LIMITS_URL)("files far larger than what moves them", () => {
         expect(await rows()).toBe(before);
         expect(await run("kept")).toMatchObject({ ok: true, value: "the old one" });
       }, 60_000);
-
-      test("what was replaced is gone once nobody reads it", async () => {
-        await db.delete(schema.workspaceAppStoredTotals);
-        await db.update(schema.workspaceAppStoredFiles).set({ state: "dropped", dropAfter: new Date() });
-        expect(await sweepStoredFiles({ db, blobs })).toMatchObject({ failed: 0 });
-        expect(await db.$count(schema.workspaceAppStoredFiles)).toBe(0);
-      });
     });
 });

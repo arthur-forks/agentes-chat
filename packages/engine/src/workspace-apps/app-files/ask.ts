@@ -123,8 +123,9 @@ export function answerFiles(deps: AppFileDeps, app: AppRef, asking: FilesAsking)
     },
     async end({ write: id, size }) {
       const { write, nth, path } = its(id);
-      writing.delete(id);
-      return new Response(asJson(await write.end(size, onceFor(["write", path], nth))));
+      // Until it is done the end of the call still reaches it.
+      const kept = await write.end(size, onceFor(["write", path], nth)).finally(() => writing.delete(id));
+      return new Response(asJson(kept));
     },
     async cancel({ write: id }) {
       const found = writing.get(id);
@@ -228,6 +229,7 @@ export function answerFiles(deps: AppFileDeps, app: AppRef, asking: FilesAsking)
       asking.over?.throwIfAborted();
       yield piece;
     }
+    asking.over?.throwIfAborted();
   }
 
   async function read(url: URL): Promise<Response> {

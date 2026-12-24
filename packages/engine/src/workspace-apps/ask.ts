@@ -64,13 +64,16 @@ export interface AppAsking extends AccountsAsking {
 
 export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): AppCall["ask"] {
   const accounts = answerAccounts(deps.accounts, app, asking);
-  const outside = async (request: Request): Promise<Response> => {
+  const outside = async (request: Request, isBodyAFile = false): Promise<Response> => {
     if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
-    if (deps.outbound) return deps.outbound.answer(app, asking, request);
+    if (deps.outbound) return deps.outbound.answer(app, { ...asking, isBodyAFile }, request);
     throw new AppRefusal({ code: "host_not_approved", what: new URL(request.url).hostname, retryable: false });
   };
   const { db, blobs, appDatabases } = deps;
-  const files = db && blobs ? answerFiles({ db, blobs, appDatabases }, app, { ...asking, outside }) : null;
+  const files =
+    db && blobs
+      ? answerFiles({ db, blobs, appDatabases }, app, { ...asking, outside: (request) => outside(request, true) })
+      : null;
   return async (request, whole) => {
     const { origin, pathname } = new URL(request.url);
     if (origin !== PLATFORM_URL) return outside(request);

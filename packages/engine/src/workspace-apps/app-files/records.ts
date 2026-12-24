@@ -44,6 +44,9 @@ export interface AppFileDeps {
 }
 
 export type StoredFile = typeof files.$inferSelect;
+/** Where the bytes of one are. Never its path: a file that takes another's place has bytes of its own. */
+export const keyOf = (prefix: string, app: Pick<AppRef, "id">, id: string) =>
+  `${prefix}workspace-apps/${app.id}/files/${id}`;
 /** A file as code has it (ADR 0415 §2). */
 export interface AppFileValue {
   path: string;
@@ -78,21 +81,21 @@ const DATABASE_PART_BYTES = 1024 * 1024;
 const tooLarge = (what: string) => refusal("message_too_large", { what });
 export const oneFileIsAtMost = (most: number) => tooLarge(`a file is at most ${formatBytes(most)} here`);
 /** A write that was given up meanwhile: by the call's end, or as one nobody was at any more. */
-const givenUp = () => refusal("unreachable", { reason: "server", retryable: true });
+export const givenUp = () => refusal("unreachable", { reason: "server", retryable: true });
 
 /** The app's row of totals, held until the transaction ends: whatever changes its files takes it first. */
-async function lockTotals(tx: Transaction, app: AppRef) {
+export async function lockTotals(tx: Transaction, app: AppRef) {
   await tx.insert(totals).values({ appId: app.id, orgId: app.orgId }).onConflictDoNothing();
   const [row] = await tx.select().from(totals).where(eq(totals.appId, app.id)).for("update");
   if (!row) throw new Error("an app's totals went away");
   return row;
 }
 
-/** Bytes of one of an app's files that come, or go. */
-const at = ({ storageConfigId }: Pick<StoredFile, "storageConfigId">, bytes: number) =>
+/** Bytes of one of an app's files that come, or go, by whose storage they are in. */
+const split = ({ storageConfigId }: Pick<StoredFile, "storageConfigId">, bytes: number) =>
   storageConfigId === null ? { platform: bytes, own: 0 } : { platform: 0, own: bytes };
 
-async function count(tx: Transaction, app: AppRef, by: { files: number; platform: number; own: number }) {
+export async function count(tx: Transaction, app: AppRef, by: { files: number; platform: number; own: number }) {
   await tx
     .update(totals)
     .set({
@@ -112,7 +115,7 @@ async function countWritten(
 ) {
   if (bytes === 0) return;
   const hour = new Date(Math.floor(now.getTime() / 3_600_000) * 3_600_000);
-  const platformBytes = at(of, bytes).platform;
+  const platformBytes = split(of, bytes).platform;
   await tx
     .insert(hours)
     .values({ appId: app.id, orgId: app.orgId, hour, bytes, platformBytes })
@@ -187,7 +190,7 @@ export async function reserve(
       .insert(files)
       .values({
         ...{ id, orgId: app.orgId, appId: app.id, path, state: "writing" as const, size: size ?? 0, contentType: type },
-        ...{ sha256: "", crc: 0, storageConfigId, blobKey: `${prefix}workspace-apps/${app.id}/files/${id}` },
+        ...{ sha256: "", crc: 0, storageConfigId, blobKey: keyOf(prefix, app, id) },
         ...{ partSize: inDatabase ? DATABASE_PART_BYTES : UPLOAD_PART_BYTES, createdAt: now, beatAt: now },
       })
       .returning();
@@ -232,8 +235,7 @@ async function dropAt(tx: Transaction, app: AppRef, path: string, now: Date) {
     .where(and(eq(files.appId, app.id), eq(files.path, path), isLive))
     .returning({ size: files.size, storageConfigId: files.storageConfigId });
   if (!old) return false;
-  const gone = at(old, -old.size);
-  await count(tx, app, { files: -1, ...gone });
+  await count(tx, app, { files: -1, ...split(old, -old.size) });
   return true;
 }
 
@@ -264,7 +266,7 @@ export async function putInPlace(
       .where(and(eq(files.id, row.id), isWriting))
       .returning();
     if (!live) throw givenUp();
-    await count(tx, app, { files: 1, ...at(row, written.size) });
+    await count(tx, app, { files: 1, ...split(row, written.size) });
     await countWritten(tx, app, row, written.size, now);
     const value = fileValue(live);
     if (once) await keepReceipt(tx, app.orgId, once, JSON.stringify(value));
