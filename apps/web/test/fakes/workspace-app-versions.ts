@@ -67,6 +67,10 @@ export const fakeAppVersions = (over: Partial<FakeAppVersions> = {}): FakeAppVer
       message: "First page",
       between: [{ number: 7, message: "Sort the orders by date" }],
       tables: { runs: [], stays: ["0002_day.sql"], problem: null },
+      files: [
+        { path: "index.ts", size: 1024, change: "changed" },
+        { path: "migrations/0002_day.sql", size: 64, change: "removed" },
+      ],
     }),
   ],
   ...over,

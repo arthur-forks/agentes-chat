@@ -43,6 +43,7 @@
 .app-ver__row {
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: var(--space-1);
   padding-block: var(--row-py);
 }
@@ -67,6 +68,9 @@
   font-size: var(--text-md);
   line-height: 20px;
 }
+.app-ver__file > .app-ver__quiet {
+  line-height: inherit;
+}
 .app-ver__bar {
   display: flex;
   align-items: center;
@@ -83,6 +87,11 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+/* A package's long name breaks in its chip, never past the page. */
+.app-ver__packages > li {
+  min-width: 0;
+  max-width: 100%;
 }
 .app-ver__packages + .app-ver__quiet {
   margin-top: var(--space-2);

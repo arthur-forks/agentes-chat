@@ -48,6 +48,8 @@ describe("making a Version live (ADR 0403 §6)", () => {
     await press("Colocar no ar", dialog());
     const said = dialog();
     expect(said.getByRole("alert").textContent).toContain("A Versão 6 entrou no ar depois que você abriu isto");
+    // Said once: a toast as well would lie over the button on a narrow screen.
+    expect(screen().queryAllByText(/^Outra Versão entrou no ar/)).toHaveLength(0);
     expect(said.getByText("Ela entra no lugar da Versão 6 para todos que usam Orders.")).toBeTruthy();
     await press("Colocar no ar", said);
     expect(calls("makeLive")).toEqual([

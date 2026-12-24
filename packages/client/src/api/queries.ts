@@ -954,6 +954,8 @@ export const useMakeVersionLive = (orgId: string, app: string) => {
   return useMutation({
     mutationFn: ({ version, live }: { version: number; live: number | null }) =>
       api.workspaceApps.makeLive(orgId, app, version, live),
+    // Whoever clicked is told where they clicked, or once they closed it (`useGoLive`).
+    meta: { silent: true },
     // Not waited for: who asked is told at once.
     onSettled: () => {
       reachChanged(qc, orgId);
