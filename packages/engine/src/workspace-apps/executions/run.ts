@@ -36,6 +36,7 @@ import { declaredHosts } from "../hosts";
 import { isUpdating } from "../migrations";
 import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
+import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
 import { windDown } from "./cancel";
 import { takeEvent, tellEnds, withExecution } from "./events";
@@ -298,9 +299,13 @@ async function again({ db, now }: AppExecutionDeps, taken: Taken) {
   });
 }
 
-/** As words of the app's own, all of it is made fit to be kept: what can't be would have the Step run for ever. */
+/**
+ * As words of the app's own, all of it is made fit to be kept: what can't be would have the Step run for ever, and a
+ * webhook's address in them would let whoever reads them call it.
+ */
 export function errorOf({ code, what, reason, appCode, message }: AppFailure, logs: AppAnswer["logs"]): StepError {
-  const said = (text: string | undefined) => (text ? pgSafeText(cutText(text, APP_STEP_ERROR_CHARS)) : undefined);
+  const said = (text: string | undefined) =>
+    text ? pgSafeText(cutText(withoutAddresses(text), APP_STEP_ERROR_CHARS)) : undefined;
   // What else it threw goes to its log alone: the last line there says it.
   const thrown = code === "failed" ? logs.filter(({ level }) => level === "error").at(-1)?.text : undefined;
   return {

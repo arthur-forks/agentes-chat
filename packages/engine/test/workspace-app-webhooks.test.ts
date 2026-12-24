@@ -2,7 +2,7 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { createHmac } from "node:crypto";
 import { type AppSandboxStatus, createMemoryRateLimiter } from "@agenteschat/adapters";
-import { and, eq, isNull, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import {
   appVersionPage,
   appWebhookCalls,
@@ -108,7 +108,7 @@ const HOOKS = declares(
     plain: webhook({ methods: ["POST", "PUT"], signature: none(), deliveryId: { header: "X-Delivery" }, handle: work }),
     other: webhook({ methods: ["POST"], signature: none(), handle: work }),
     signed: webhook({ methods: ["POST"], signature: standardWebhooks({ secret: generated() }), deliveryId: { header: "webhook-id" }, handle: work }),
-    hashed: webhook({ methods: ["GET", "POST"], signature: hmac({ header: "X-Signature", prefix: "sha256=", secret: generated() }), maxBody: "1 KiB", handle: work }),
+    hashed: webhook({ methods: ["GET", "POST"], signature: hmac({ header: "X-Signature", prefix: "sha256=", secret: generated() }), maxBody: "1 KiB", deliveryId: { header: "X-Delivery" }, handle: work }),
     answers: webhook({ methods: ["POST"], signature: none(), deliveryId: { header: "X-Delivery" }, handle: work,
       respond: { POST: async (ctx: Any, call: Any) => { await note(ctx, "answered"); await work(ctx, call); return call.json(); } } }),
   }`,
@@ -308,6 +308,26 @@ describe("a repeat", () => {
     expect(await a.send("answers", { ...call, path: "fail" })).toMatchObject({ status: 201, body: "made" });
     expect(await a.send("answers", { ...call, path: "fail" })).toMatchObject({ status: 200, body: null });
     expect(await a.notes()).toEqual(["answered", "open", "answered", "fail"]);
+  });
+
+  test("is no repeat of a call nobody signed: whoever has the address can't have a signed one passed over", async () => {
+    const headers = { "x-delivery": "7" };
+    expect((await a.send("hashed", { method: "GET", path: "stranger", headers })).status).toBe(200);
+    const secret = await a.secret("hashed");
+    const signed = { body: "it", headers: { ...headers, "x-signature": `sha256=${sha256Of(secret, "it")}` } };
+    expect((await a.send("hashed", signed)).status).toBe(200);
+    await a.settle();
+    expect((await a.notes()).sort()).toEqual(["it", "stranger"]);
+    expect(await states()).toEqual(["handled", "handled"]);
+  });
+
+  test("is told 200 also when there is no room for more", async () => {
+    await state("pause");
+    const sent = { body: "one", headers: { "x-delivery": "7" } };
+    expect((await a.send("plain", sent)).status).toBe(200);
+    await a.f.db.update(schema.workspaceAppWebhookRoom).set({ calls: 10_000 });
+    expect((await a.send("plain", sent)).status).toBe(200);
+    expect((await a.send("plain", { body: "two" })).status).toBe(503);
   });
 });
 
@@ -552,6 +572,18 @@ describe("while the app is stopped", () => {
     expect(await a.room()).toEqual({ calls: 0, bytes: 0, bodies: 0 });
   });
 
+  test("one that arrived as the app ran stays ahead of those, whatever else changes of the app", async () => {
+    await open();
+    for (let i = 0; i < 15; i++) await a.send("plain", { body: `live ${i}` });
+    await a.hooks.settled();
+    await a.hooks.goOn(a.app);
+    expect((await a.rows()).map((row) => row.live)).toEqual(Array(15).fill(true));
+    // Stopped, those that wait still do so among what is kept.
+    await state("pause");
+    await a.hooks.goOn(a.app);
+    expect((await a.rows()).filter((row) => !row.queuedAt).map((row) => row.live)).toEqual(Array(5).fill(false));
+  });
+
   test("past what is kept of an app the service is told to come back, and nothing of the call is", async () => {
     await open();
     await state("pause");
@@ -709,6 +741,76 @@ describe("a handler", () => {
     expect(JSON.stringify(row)).not.toContain("made-up-shop-token");
   });
 
+  test("isn't run for a call that was still coming in as its webhook was taken back, or its app's workspace suspended", async () => {
+    await open();
+    const coming = async (webhook: string, meanwhile: () => Promise<unknown>) => {
+      const address = await a.addressed(webhook);
+      const more = Promise.withResolvers<void>();
+      const began = Promise.withResolvers<void>();
+      const body = new ReadableStream<Uint8Array>({
+        async pull(controller) {
+          began.resolve();
+          await more.promise;
+          controller.enqueue(new TextEncoder().encode('{"status":200}'));
+          controller.close();
+        },
+      });
+      const answer = a.at(address, { body });
+      await began.promise;
+      await meanwhile();
+      more.resolve();
+      return (await answer).status;
+    };
+    const taken = () => changeAppAccess(a.deps as never, a.asking, { changes: [], webhooksOut: ["answers"] });
+    expect(await coming("answers", taken)).toBe(404);
+    const suspend = () =>
+      setOrgStanding({ db: a.f.db, pubsub: a.f.pubsub }, a.f.org.id, {
+        ...{ state: "suspended", reason: null, notice: "silent" },
+      });
+    expect(await coming("plain", suspend)).toBe(404);
+    await a.settle();
+    expect(await a.rows()).toEqual([]);
+  });
+
+  test("that answers is cut off once its webhook is taken back", async () => {
+    a = await webhooksApp(
+      sandbox,
+      declares(`{ slow: webhook({ methods: ["POST"], signature: none(), handle: work, respond: { POST: async (ctx: Any) => {
+        await note(ctx, "began");
+        await new Promise((done) => setTimeout(done, 4000));
+        return { status: 200, body: "too late" };
+      } } }) }`),
+    );
+    const answer = a.send("slow");
+    while ((await a.notes()).length === 0) await Bun.sleep(20);
+    await changeAppAccess(a.deps as never, a.asking, { changes: [], webhooksOut: ["slow"] });
+    expect(await answer).toMatchObject({ status: 404, body: null });
+    await a.hooks.settled();
+    expect(await states()).toEqual(["unanswered"]);
+  });
+
+  test("whose execution fails with the address in its words leaves none of it behind", async () => {
+    a = await webhooksApp(
+      sandbox,
+      declares(
+        `{ self: webhook({ methods: ["POST"], signature: none(), handle: (ctx: Any) => of(ctx, "tells").start({}) }) }`,
+        "",
+        `{ tells: durable({ input: any }, (step) => step.do("tells", { retries: { limit: 0 } }, async (ctx: Any) => {
+          throw new AppError("refused", "Not registered: " + (await ctx.webhooks.self.url()));
+        })) }`,
+      ),
+    );
+    await a.send("self");
+    await a.settle();
+    const token = (await a.addressed("self")).split("/").at(-1) as string;
+    const kept = JSON.stringify([
+      await a.f.db.select().from(schema.workspaceAppExecutions),
+      await a.f.db.select().from(schema.workspaceAppExecutionSteps),
+    ]);
+    expect(kept).toContain("Not registered");
+    expect(kept).not.toContain(token);
+  });
+
   test("whose server ended as it ran is started again, and its call is not lost", async () => {
     await open();
     await a.send("plain", { body: "one" });
@@ -742,4 +844,16 @@ test("nothing of a call's path, query, headers or body, nor an address, is in th
   expect(all).not.toMatch(/[pqhb]-secret/);
   expect(all).not.toContain(address.split("/").at(-1) as string);
   expect(await a.f.db.$count(schema.workspaceAppWebhookBodies)).toBe(0);
+});
+
+test("where the database can't keep a call the service comes again, and the log says nothing of what it brought", async () => {
+  const logged: unknown[] = [];
+  await open({ deps: { log: { warn: (...said: unknown[]) => void logged.push(...said) } } });
+  await a.f.db.execute(sql`alter table workspace_app_webhook_bodies rename to gone`);
+  const sent = { path: "p-secret", query: "q=q-secret", headers: { "x-any": "h-secret" }, body: "b-secret" };
+  expect(await a.send("plain", sent)).toMatchObject({ status: 503, headers: { "retry-after": "60" } });
+  await a.f.db.execute(sql`alter table gone rename to workspace_app_webhook_bodies`);
+  expect(logged.length).toBeGreaterThan(0);
+  expect(JSON.stringify(logged)).not.toMatch(/[pqhb]-secret/);
+  expect(await a.rows()).toEqual([]);
 });

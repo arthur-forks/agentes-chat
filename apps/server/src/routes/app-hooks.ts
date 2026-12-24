@@ -1,4 +1,4 @@
-import { APP_HOOKS_PATH, type CallAnswer } from "@agenteschat/engine";
+import { APP_HOOKS_PATH, nobodyListens } from "@agenteschat/engine";
 import type { OpenAPIHono } from "@hono/zod-openapi";
 import { requestLimitIp } from "../http/client-ip";
 import type { AppDeps } from "./app/context";
@@ -25,7 +25,7 @@ export function registerAppHooks(api: OpenAPIHono, deps: AppDeps) {
       ...{ token, path: pathOf(rest.join("/")), query, method, headers, body },
       ip: requestLimitIp(headers, deps.config.TRUSTED_PROXIES),
     });
-    const answer: CallAnswer = given ?? { status: 404, headers: { "cache-control": "no-store" }, body: null };
+    const answer = given ?? nobodyListens();
     return new Response(answer.body, { status: answer.status, headers: answer.headers });
   });
 }

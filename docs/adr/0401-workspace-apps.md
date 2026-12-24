@@ -145,7 +145,7 @@ the outside hosts it calls, the agents that get its tools, where it posts and wh
 - **One card lists every piece.** Each piece is a row with a checkbox, what it is, and its choice beside it (which
   channel, which computer, how far back, whether a tool asks every time, and for an account "Connect now" or
   "Later"). Connecting an account is a separate act after the approval (ADR 0408). Past six pieces they are grouped
-  under "Accounts", "Outside addresses", "Keeps running", "In the workspace" and "For agents". One button
+  under "Accounts", "Outside addresses", "Webhooks", "Keeps running", "In the workspace" and "For agents". One button
   approves what is ticked, with "Not now" beside it.
 - **A piece that reaches anywhere starts unticked.** "Fetch any public site" and its like carry a mark and a warning,
   and neither "tick all" nor the main button takes them in: the person ticks each by itself.

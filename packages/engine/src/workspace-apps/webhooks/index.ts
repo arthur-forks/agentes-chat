@@ -7,16 +7,17 @@ import { and, count, desc, eq, gt, isNotNull, isNull, lt, lte, or } from "@agent
 import { enqueue, type OutboxJob } from "../../outbox";
 import type { AppRef } from "../database";
 import { APP_HALTED_JOB, type HaltedOver } from "../executions/halted";
+import { actsSql } from "../standing";
 import type { CallAnswer } from "./answer";
 import { dropForgottenCalls } from "./halted";
 import { judgeStarted } from "./judge";
 import { appsWithCalls, feedCalls, freeCallPlaces } from "./line";
 import { createReceiver, type IncomingCall } from "./receive";
 import { runCall } from "./run";
-import { type AppWebhookDeps, calls, stepAside } from "./state";
+import { type AppWebhookDeps, calls, stepAside, workspaceApps } from "./state";
 
 export { APP_HOOKS_PATH, addressOf, type WebhookAddresses } from "./address";
-export type { CallAnswer } from "./answer";
+export { type CallAnswer, nobodyListens } from "./answer";
 export type { WebhookReach } from "./approved";
 export type { AppWebhookCheck } from "./check";
 export * from "./decide";
@@ -42,7 +43,10 @@ export interface AppWebhooks {
   receive(call: IncomingCall): Promise<CallAnswer>;
   /** The outbox's handler of `WEBHOOK_CALL_JOB`. */
   run(job: OutboxJob): Promise<void>;
-  /** The app may act again after a pause: what was kept meanwhile is handled, behind whatever comes from now on. */
+  /**
+   * What the app stands at may have changed. Stopped, what waits for its turn waits among what is kept from now on, behind
+   * whatever comes once it goes on. Else what was kept is handled.
+   */
   goOn(app: AppRef): Promise<void>;
   /** Every second: the calls whose next try is due, and what a server that ended left kept. */
   tick(): Promise<void>;
@@ -71,8 +75,12 @@ export function createAppWebhooks(deps: AppWebhookDeps): AppWebhooks {
     settled: receiver.settled,
     run: (job) => runCall(deps, line, job),
     async goOn(app) {
-      await stepAside(db, eq(calls.appId, app.id));
-      await feedCalls(deps, app);
+      const [acts] = await db
+        .select({ id: workspaceApps.id })
+        .from(workspaceApps)
+        .where(and(eq(workspaceApps.id, app.id), actsSql()));
+      if (acts) await feedCalls(deps, app);
+      else await stepAside(db, eq(calls.appId, app.id));
     },
     async tick() {
       const apps = await appsWithCalls(deps, clock());

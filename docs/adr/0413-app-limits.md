@@ -392,9 +392,12 @@ measured.
 | Shortest schedule interval | 1 minute |
 | Schedules, App webhooks per app | 50, 20 |
 | An App webhook's body | what it declares up to 8 MiB, 1 MiB if it declares none |
-| The answer of `respond` | a status, 10 headers, a 64 KB body |
+| The answer of `respond` | a status, 10 headers of 8 KiB together, a 64 KB body |
 | Calls accepted | 1,200 a minute per address, 3,000 per app, 6,000 per workspace, then 429 |
 | Bad signatures | 30 a minute per caller's IP |
+| How far the time in a Standard Webhooks signature may be from now | 5 minutes |
+| What a service is told to wait past a rate or a limit | 60 s |
+| Calls one page of a webhook's record lists | 50 |
 | Bodies on their way in that one process of the server holds | 128 MiB, half of it for one app, then 503 |
 | The time a body may take to come | 15 s, then 503 |
 | Calls kept waiting per app | 10,000 or 256 MiB, then 503 |

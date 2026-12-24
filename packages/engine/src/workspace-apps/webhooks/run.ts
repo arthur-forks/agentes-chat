@@ -19,7 +19,7 @@ import { whileAllowed } from "../while-allowed";
 import { webhookOf } from "./approved";
 import { judge } from "./judge";
 import { fillCalls } from "./line";
-import { cleaned, handing, type ToldCall } from "./receive";
+import { handing, type ToldCall } from "./receive";
 import {
   type AppCallHaltedWhy,
   type AppWebhook,
@@ -181,7 +181,7 @@ async function handle(deps: AppWebhookDeps, line: { wentAway: () => void }, app:
         .from(executions)
         .where(eq(executions.webhookCallId, call.id))
         .limit(1);
-      if (!started) await judge(tx, locked, call.id, false, now);
+      if (!started) await judge(tx, locked, call.id, "well", now);
       return false;
     }
     return failed(tx, locked, taken, answer, ms, now);
@@ -198,7 +198,7 @@ async function failed(
   ms: number,
   now: Date,
 ): Promise<boolean> {
-  const error = cleaned(errorOf(answer.error, answer.logs));
+  const error = errorOf(answer.error, answer.logs);
   const attempts = call.attempts + 1;
   const wait = APP_HANDLER_WAITS_MS[attempts - 1];
   const its = eq(calls.id, call.id);
@@ -215,7 +215,7 @@ async function failed(
     .update(calls)
     .set({ what: alike(error) })
     .where(its);
-  await judge(tx, webhook, call.id, true, now);
+  await judge(tx, webhook, call.id, "failed", now);
   return true;
 }
 

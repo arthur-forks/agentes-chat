@@ -145,7 +145,7 @@ export async function webhookAddress(
 
 /** Gives a webhook another address. The one it had answers nobody from now on. */
 export async function newWebhookAddress(
-  deps: Pick<AppWebhookDeps, "db" | "webhooks" | "keyWrappers"> & Parameters<typeof told>[0],
+  deps: Pick<AppWebhookDeps, "db" | "webhooks"> & Parameters<typeof told>[0],
   asking: AskingWebhook,
 ): Promise<{ address: string }> {
   const keyId = crypto.randomUUID();

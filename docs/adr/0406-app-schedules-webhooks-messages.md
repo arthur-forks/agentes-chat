@@ -338,7 +338,15 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
   `nosniff`, a policy with `sandbox` and nothing allowed, no framing, and no storing or indexing.
 - **A repeat that arrives while the first is still being taken** hears 503 and comes again, so that nobody is told 2xx
   for a call that isn't kept yet.
-- **Two more Guards** (ADR 0413) bound what one process of the server holds of bodies on their way in, and how long one
+- **A delivery id counts only among calls checked alike.** A `GET` has no signature, so an id that one carries never makes
+  a signed call a repeat.
+- **What was approved of a webhook stays approved**, as a host does: its methods, and calls nobody checks once a person
+  allowed those. So going back to an earlier Version asks for nothing. Taking the webhook back clears all of it.
+- **On a request a webhook has a heading of its own**, "Webhooks", between "Outside addresses" and "Keeps running" (ADR
+  0401 §4), for it is neither an address the app calls nor code that runs all the time.
+- **The record keeps the newest 100,000 calls of an app** within its 30 days, or one busy address could fill the
+  server's database. Refused calls are one row for each minute, method and reason.
+- **Two more Guards (ADR 0413) bound what one process of the server holds of bodies on their way in, and how long one
   may take to come. A slow or a large sender hears 503.
 - **A webhook's rows open a page of their own** from the app's Reach tab, and the notice of a Halted call or of a paused
   webhook leads there. Taking one back and asking for it again are done on that page.

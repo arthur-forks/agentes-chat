@@ -16,9 +16,10 @@ export async function judge(
   tx: Transaction,
   webhook: AppWebhook,
   callId: string,
-  failed: boolean,
+  came: "well" | "failed",
   now: Date,
 ): Promise<void> {
+  const failed = came === "failed";
   webhook.judged++;
   await tx.update(webhooks).set({ judged: webhook.judged }).where(eq(webhooks.id, webhook.id));
   await tx.update(calls).set({ failed, judged: webhook.judged }).where(eq(calls.id, callId));
@@ -77,6 +78,6 @@ export async function judgeStarted(deps: AppWebhookDeps, now: Date): Promise<voi
         .select({ id: calls.id })
         .from(calls)
         .where(and(inArray(calls.id, [id]), waiting));
-      if (webhook && still) await judge(tx, webhook, id, failed, now);
+      if (webhook && still) await judge(tx, webhook, id, failed ? "failed" : "well", now);
     });
 }

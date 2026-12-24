@@ -21,7 +21,7 @@ import {
   webhookBodyBytes,
 } from "@agenteschat/adapters";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
-import { and, eq, isNotNull, lt, rowsOf, sql, type Transaction } from "@agenteschat/db";
+import { and, eq, gte, isNotNull, lt, ne, rowsOf, sql, type Transaction } from "@agenteschat/db";
 import { appWebhookKey, sha256 } from "../../crypto";
 import { closedOrg } from "../../standing";
 import { callAppWebhook } from "../call";
@@ -30,8 +30,9 @@ import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
 import { type AppState, stateColumns, stateOf } from "../standing";
 import { type AppVersion, versionOf } from "../versions";
+import { whileAllowed } from "../while-allowed";
 import { withoutAddresses } from "./address";
-import { type CallAnswer, inert, weighAnswer } from "./answer";
+import { type CallAnswer, inert, nobodyListens, weighAnswer } from "./answer";
 import { type DeclaredWebhook, webhookOf } from "./approved";
 import { feedCalls } from "./line";
 import { secretOf } from "./secret";
@@ -103,11 +104,11 @@ interface Listening {
   declared: DeclaredWebhook;
 }
 
-/** Which of those it is, nobody outside is told. */
-const nobody = () => inert(404);
 const later = (status: 429 | 503) => inert(status, { "retry-after": String(APP_WEBHOOK_RETRY_AFTER_S) });
 
 class NoRoom extends Error {}
+/** Nobody lets the webhook be called any more, as its code answered. */
+class Gone extends Error {}
 
 /**
  * Reads calls' bodies, each cut off past `most` bytes, and never more of them at once than this process has room for. One
@@ -251,17 +252,31 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
   const release = (keys: string[]) => Promise.all(keys.map((key) => rateLimiter.release(key)));
 
   async function receive(call: IncomingCall): Promise<CallAnswer> {
+    try {
+      return await taken(call);
+    } catch (error) {
+      // What the database refuses it says with all it was given, the call's own words among it: none of that is logged.
+      const { cause, name } = error as Error;
+      deps.log?.warn("a webhook's call couldn't be taken", { error: name, code: (cause as { code?: string })?.code });
+      return later(503);
+    }
+  }
+
+  /** What one may be called with: what its Version came to declare since it was approved is approved before it goes live. */
+  const methodsOf = ({ declared, webhook }: Listening): string[] =>
+    declared.methods.filter((name) => webhook.methods.includes(name));
+
+  async function taken(call: IncomingCall): Promise<CallAnswer> {
     const keyId = appWebhookKey(deps.webhooks.secret, call.token);
     const one = keyId ? await listening(keyId) : null;
-    if (!one) return nobody();
+    if (!one) return nobodyListens();
     const { webhook, declared, app } = one;
     // Its answer is a `GET`'s without the body.
     const as = call.method === "HEAD" ? "GET" : call.method;
     const method = METHODS.has(call.method) ? call.method : "other";
-    // One the Version came to declare since is approved before it goes live.
-    const taken: string[] = declared.methods.filter((name) => webhook.methods.includes(name));
-    if (!taken.includes(as)) {
-      const allow = [...taken, ...(taken.includes("GET") ? ["HEAD"] : [])].join(", ");
+    const methods = methodsOf(one);
+    if (!methods.includes(as)) {
+      const allow = [...methods, ...(methods.includes("GET") ? ["HEAD"] : [])].join(", ");
       return refused(one, method, "method", inert(405, { allow }));
     }
     const most = webhookBodyBytes(declared);
@@ -275,7 +290,12 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
       return refused(one, method, read, read === "busy" ? later(503) : inert(413));
     }
     try {
-      return await checked(one, call, { as, method, counted, body: read.bytes });
+      // Its body may have been long on its way: what stands now is what counts.
+      const now = await listening(webhook.keyId);
+      if (now && methodsOf(now).includes(as))
+        return await checked(now, call, { as, method, counted, body: read.bytes });
+      await release(counted);
+      return nobodyListens();
     } finally {
       read.done();
     }
@@ -309,7 +329,8 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
       ...{ method: call.method, path: call.path, query: Object.fromEntries(call.query), headers },
       ...{ receivedAt: now.toISOString(), deliveryId },
     };
-    const delivery = deliveryId && sha256(deliveryId);
+    // One whose signature nobody checks may say any id: it is no repeat of a signed one, nor that of it.
+    const delivery = deliveryId && sha256(as === "GET" ? `GET ${deliveryId}` : deliveryId);
     const respond = (declared.respond as string[]).includes(as);
     const answer = respond
       ? await answered(one, { method, told, body, delivery, now })
@@ -325,18 +346,24 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
     now: Date;
   }
 
+  const itsDelivery = ({ webhook }: Listening, delivery: string | null) =>
+    and(eq(calls.webhookId, webhook.id), eq(calls.delivery, delivery ?? ""));
   /** A delivery is known for a day. Whatever has it still after that gives it up. */
-  const forgetOld = (tx: Transaction, { webhook }: Listening, delivery: string, now: Date) =>
+  const forgetOld = (tx: Transaction, one: Listening, delivery: string, now: Date) =>
     tx
       .update(calls)
       .set({ delivery: null })
-      .where(
-        and(
-          eq(calls.webhookId, webhook.id),
-          eq(calls.delivery, delivery),
-          lt(calls.receivedAt, new Date(now.getTime() - APP_WEBHOOK_REPEAT_MS)),
-        ),
-      );
+      .where(and(itsDelivery(one, delivery), lt(calls.receivedAt, new Date(now.getTime() - APP_WEBHOOK_REPEAT_MS))));
+
+  async function isKnown(one: Listening, delivery: string | null, now: Date): Promise<boolean> {
+    if (!delivery) return false;
+    const since = gte(calls.receivedAt, new Date(now.getTime() - APP_WEBHOOK_REPEAT_MS));
+    const known = await db
+      .select({ id: calls.id })
+      .from(calls)
+      .where(and(itsDelivery(one, delivery), ne(calls.state, "answering"), since));
+    return known.length > 0;
+  }
 
   /** Keeps a call for its handler. The service hears 200 only once that is done. */
   async function kept(one: Listening, { method, told, body, delivery, now }: Taken): Promise<CallAnswer> {
@@ -344,10 +371,15 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
     const text = JSON.stringify(told);
     const bytes = body.byteLength + Buffer.byteLength(text);
     const full = () => refused(one, method, "full", later(503));
+    const repeated = () => {
+      count(one, method, "repeat", 200);
+      return inert(200);
+    };
     // Before anything is written of a call there is no room for. The rule itself is below.
     const [has] = await db.select().from(room).where(eq(room.appId, app.id));
-    if (has && (has.calls >= APP_WEBHOOK_KEPT_CALLS || has.bytes + bytes > APP_WEBHOOK_KEPT_BYTES)) return full();
-    let came: "kept" | "repeat" | "nobody";
+    if (has && (has.calls >= APP_WEBHOOK_KEPT_CALLS || has.bytes + bytes > APP_WEBHOOK_KEPT_BYTES))
+      return (await isKnown(one, delivery, now)) ? repeated() : full();
+    let came: "kept" | "repeat" | "busy" | "nobody";
     try {
       came = await db.transaction(async (tx) => {
         const held = await holdApp(tx, app);
@@ -368,7 +400,11 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
           })
           .onConflictDoNothing()
           .returning({ id: calls.id });
-        if (!made) return "repeat";
+        if (!made) {
+          const [known] = await tx.select({ state: calls.state }).from(calls).where(itsDelivery(one, delivery));
+          // Its code answers it now, as another method's, and may fail yet: nobody is told of a call that it is taken.
+          return known?.state === "answering" ? "busy" : "repeat";
+        }
         await tx.insert(bodies).values({ callId: made.id, orgId: app.orgId, told: text, body });
         // Last, for every call of the app waits for the one that holds it.
         const taken = await tx.execute(sql`
@@ -384,11 +420,9 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
       if (error instanceof NoRoom) return full();
       throw error;
     }
-    if (came === "nobody") return nobody();
-    if (came === "repeat") {
-      count(one, method, "repeat", 200);
-      return inert(200);
-    }
+    if (came === "nobody") return nobodyListens();
+    if (came === "repeat") return repeated();
+    if (came === "busy") return refused(one, method, "busy", later(503));
     // The answer doesn't wait for it, and where it fails the line's own look finds the call.
     const fed = feedCalls(deps, app)
       .catch((error) => deps.log?.warn("an app's kept calls weren't fed on", { appId: app.id, error: String(error) }))
@@ -410,7 +444,7 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
     if (delivery) {
       const claimed = await db.transaction(async (tx) => {
         await forgetOld(tx, one, delivery, now);
-        const its = and(eq(calls.webhookId, webhook.id), eq(calls.delivery, delivery));
+        const its = itsDelivery(one, delivery);
         await tx
           .update(calls)
           .set({ delivery: null, state: "unanswered", why: "failed", endedAt: now })
@@ -433,12 +467,18 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
       id = claimed.id;
     }
     const began = performance.now();
-    const answer = await callAppWebhook(deps, version, standing, {
-      kind: "respond",
-      webhook: webhook.name,
-      input: { ...told, bytes: body.byteLength },
-      ask: handing(async () => body, { any: false }),
-    }).catch((error) => {
+    const stands = async () => ((await listening(webhook.keyId)) ? null : new Gone());
+    const answer = await whileAllowed(stands, undefined, (signal) =>
+      callAppWebhook(deps, version, standing, {
+        kind: "respond",
+        webhook: webhook.name,
+        input: { ...told, bytes: body.byteLength },
+        signal,
+        ask: handing(async () => body, { any: false }),
+      }),
+    ).catch((error) => {
+      if (error instanceof Gone)
+        return { ok: false as const, error: { code: "stopping", retryable: false }, logs: [] } satisfies AppAnswer;
       deps.log?.warn("an app's webhook couldn't be run", { appId: app.id, error: String(error) });
       return { ok: false as const, error: { code: "unreachable", retryable: true }, logs: [] } satisfies AppAnswer;
     });
@@ -446,13 +486,13 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
     const weighed = answer.ok ? weighAnswer(answer.value) : null;
     const isFine = weighed !== null && !("wrong" in weighed);
     const error = !answer.ok
-      ? cleaned(errorOf(answer.error, answer.logs))
+      ? errorOf(answer.error, answer.logs)
       : isFine
         ? null
         : { code: "failed", reason: "no_such_answer", message: withoutAddresses(weighed?.wrong ?? "") };
     // Its own mistake it hears of. What may pass by itself has the service call again.
     const isOwn = answer.ok || error?.code === "failed" || error?.code === "app_error";
-    const given = isFine ? weighed : isOwn ? inert(500) : later(503);
+    const given = isFine ? weighed : error?.code === "stopping" ? nobodyListens() : isOwn ? inert(500) : later(503);
     const end = {
       ...{ state: isFine ? ("answered" as const) : ("unanswered" as const), status: given.status, ms, error },
       ...{ why: isFine ? null : isOwn ? "failed" : (error?.code ?? null), endedAt: clock() },
@@ -480,12 +520,3 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
     },
   };
 }
-
-/** What an app's code said as it failed, without the addresses it may have said. */
-export const cleaned = (error: ReturnType<typeof errorOf>): ReturnType<typeof errorOf> => ({
-  ...error,
-  what: error.what && withoutAddresses(error.what),
-  reason: error.reason && withoutAddresses(error.reason),
-  appCode: error.appCode && withoutAddresses(error.appCode),
-  message: error.message && withoutAddresses(error.message),
-});

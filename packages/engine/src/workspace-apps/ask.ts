@@ -113,18 +113,20 @@ async function answerSql(
 const urlRequest = z.object({ webhook: z.string().max(APP_NAME_CHARS) });
 async function answerWebhookUrl({ webhooks }: AppAskDeps, app: AppRef, request: Request): Promise<Response> {
   if (!webhooks) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
-  const body = await readCapped(new Response(request.body), 4096);
-  const asked = urlRequest.safeParse(body && parsed(new TextDecoder().decode(body)));
+  const asked = urlRequest.safeParse(await jsonOf(request, 4096));
   if (!asked.success) return new Response(null, { status: 400 });
   return Response.json(await addressForCode(webhooks, app, asked.data.webhook));
 }
-const parsed = (text: string): unknown => {
+/** Undefined: it isn't JSON. */
+async function jsonOf(request: Request, most: number): Promise<unknown> {
+  const body = await readCapped(new Response(request.body), most);
+  if (!body) throw new AppRefusal({ code: "message_too_large", retryable: false });
   try {
-    return JSON.parse(text);
+    return JSON.parse(new TextDecoder().decode(body));
   } catch {
-    return null;
+    return undefined;
   }
-};
+}
 
 /** What is asked as JSON, `most` bytes of it. `answer` gives null for what no `ctx` of ours asks. */
 async function answerJson(
@@ -135,14 +137,8 @@ async function answerJson(
   answer: (deps: AppExecutionDeps, asked: unknown) => Promise<string | null>,
 ): Promise<Response> {
   if (!executions) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
-  const body = await readCapped(new Response(request.body), most);
-  if (!body) throw new AppRefusal({ code: "message_too_large", retryable: false });
-  let asked: unknown;
-  try {
-    asked = JSON.parse(new TextDecoder().decode(body));
-  } catch {
-    return new Response(null, { status: 400 });
-  }
+  const asked = await jsonOf(request, most);
+  if (asked === undefined) return new Response(null, { status: 400 });
   let isAsk = true;
   const answered = await whole(async () => {
     const text = await answer(executions, asked);

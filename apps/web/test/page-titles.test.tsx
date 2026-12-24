@@ -22,6 +22,7 @@ import {
   seedState,
 } from "./fake-api";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
+import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
 import { fakeAppAccess, fakeAppTools, fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, settle, showIn } from "./render";
 
@@ -98,6 +99,11 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
     path: at("app-manage/orders"),
     state: () => seedState({ appTools: [fakeAppTools()], appAccesses: [fakeAppAccess()] }),
     title: "Alcance · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/webhooks/$webhook": {
+    path: at("app-manage/orders/webhooks/orders"),
+    state: () => seedState({ appAccesses: [fakeAppAccess(fakeWebhooks(fakeWebhook("orders")))] }),
+    title: "orders · Orders · Acme",
   },
   "/org/$orgId/app-versions/$app/": {
     path: at("app-versions/orders"),

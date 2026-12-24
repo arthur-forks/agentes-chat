@@ -33,6 +33,9 @@ export const inert = (
   body,
 });
 
+/** Nobody listens there, or not now. Which of those it is, nobody outside is told. */
+export const nobodyListens = () => inert(404);
+
 /** What services read, and no browser takes for a page. */
 const TYPES = new Set([
   "text/plain",

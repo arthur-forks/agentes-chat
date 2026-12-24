@@ -17,7 +17,8 @@
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
   and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
-  live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
+  live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),
+  its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
   checked as it is built (`packages/adapters/src/app-sandbox/build/declaration.ts`). None of the rest is written yet.
@@ -131,7 +132,7 @@ has "Apps" for what is connected, the catalog is the "app store", and the sideba
 | Paused by a person | "Paused by {name}." and "People can read it. Nothing can be changed and it does nothing by itself." |
 | Asking someone else | "Ask {owner}" when one person can act, otherwise "Ask someone who manages apps". "Admin" goes. |
 | Going live | "Make it live", "Review and make live" when a review comes first, and "Make Version {n} live?" as the dialog's title |
-| Groups on a request | "Accounts", "Outside addresses", "Keeps running", "In the workspace", "For agents" |
+| Groups on a request | "Accounts", "Outside addresses", "Webhooks", "Keeps running", "In the workspace", "For agents" |
 | The list of a person's reads | "What it read in your name" |
 | No Sign-in client | "This workspace has no Sign-in client for {host} yet." |
 | A paired number in a test | "{number} is paired for this test only.", or "A number paired here is for this test only." before one is paired |
