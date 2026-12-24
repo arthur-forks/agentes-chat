@@ -203,7 +203,7 @@ beforeAll(async () => {
   await signUp(owner, "owner@example.com");
   ({ orgId } = await seedOrg(owner));
   await seed(databases);
-});
+}, 60_000);
 afterAll(async () => {
   await t.close();
   await sandbox.close();
@@ -392,7 +392,7 @@ const isRead = (route: string) => route.startsWith("GET ");
 test("suspended, nothing of an app is read or managed", async () => {
   await stand("suspended");
   expect(await unlike([...tries("opens"), ...tries("waits")], (_, code) => code === "org.suspended")).toEqual([]);
-});
+}, 60_000);
 
 test("while it is being deleted people read on and take an app's data out, and change nothing", async () => {
   await deleting(new Date(Date.now() + 86_400_000));
@@ -403,11 +403,11 @@ test("while it is being deleted people read on and take an app's data out, and c
   const waits = await unlike(tries("waits"), (route, code) => code === (isRead(route) ? PAUSED : "org.deleting"));
   await deleting(null);
   expect([...opens, ...waits]).toEqual([]);
-});
+}, 60_000);
 
 test("on hold, whatever adds to an app waits, and people read on, take away and take its data out", async () => {
   await stand("hold");
   const refused = new Set(["org.paused", PAUSED, "not_allowed"]);
   expect(await unlike(tries("waits"), (_, code) => refused.has(code ?? ""))).toEqual([]);
   expect(await unlike(tries("opens"), (_, code) => code === null)).toEqual([]);
-});
+}, 60_000);

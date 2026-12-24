@@ -28,6 +28,7 @@ builder="agentes-app-launcher:test-$$"
 
 files=(-f docker-compose.yml -f "$tests/compose.yml")
 suite=""
+AGENTES_MEMORY=1g
 beside=()
 # Set, it holds the tests of the limits to that version too.
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
@@ -44,6 +45,8 @@ case ${1:-} in
     elif [ "$suite" = libraries ]; then
       run=("./$tests/libraries.ts")
     elif [ "$suite" = standing ]; then
+      # The tests' own container holds a PGlite for each of them.
+      AGENTES_MEMORY=2g
       run=(test --timeout 60000 ./packages/engine/test/workspace-app-suspended.test.ts
         ./packages/engine/test/workspace-app-standing.test.ts)
     elif [ "$suite" = inbox ]; then
@@ -66,7 +69,7 @@ case ${1:-} in
 esac
 # docker-compose.yml asks for these; the canary is what the App sandbox must not get from the server's .env.
 printf 'POSTGRES_PASSWORD=stand-in\nCANARY=of-the-server\n' > "$built/.env"
-export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base FETCHES=$fetches COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
+export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base FETCHES=$fetches COMPOSE_PROFILES=apps AGENTES_MEMORY
 project=${APP_SANDBOX_TEST_PROJECT:-agentes-app-sandbox-$$}
 compose() { docker compose --project-directory "$built" -p "$project" "${files[@]}" "$@"; }
 

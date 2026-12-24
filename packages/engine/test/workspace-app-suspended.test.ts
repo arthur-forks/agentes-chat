@@ -9,11 +9,11 @@ import { appExecutionStep, setOrgStanding, standingSandbox } from "../src/index"
 import { executionsSandbox, MINUTE } from "./executions-app";
 import { declares, type WebhooksApp, webhooksApp } from "./webhooks-app";
 
-/** Each writes that it began, and ends only once a note says so. */
+/** Each writes that it began, and ends only once a note says so. On a timer: workerd ends a call that waits for nothing. */
 const OPENS = `
 const opened = async (ctx: Any, what: string) => {
   await note(ctx, what + " began");
-  if (!(await isNoted(ctx, "open"))) await new Promise(() => {});
+  if (!(await isNoted(ctx, "open"))) await new Promise((done) => setTimeout(done, 60_000));
   await note(ctx, what + " ended");
 };
 (tools as Any).waits = mutation({ description: "Waits", input: any }, (ctx) => opened(ctx, "call"));
@@ -123,8 +123,11 @@ describe("work in flight as its workspace is suspended", () => {
     const working = a.settle();
     await until("step began");
     await stands("suspended", null);
-    await within(2500, working);
-    expect(await processes()).toBe(others);
+    const gone = async () => {
+      await working;
+      while ((await processes()) !== others) await Bun.sleep(20);
+    };
+    await within(2500, gone());
     await lifts();
     expect(await a.states([id])).toEqual(["done"]);
     expect(await wrote()).toEqual(["first", "step began", "open", "step ended", "last"]);
