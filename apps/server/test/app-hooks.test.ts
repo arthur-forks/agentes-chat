@@ -138,7 +138,7 @@ test("its owner reads it, decides on what Halted and lets it go on. A member isn
         state: "kept",
         attempts: 1,
         dueAt: expect.any(String),
-        error: { message: expect.stringContaining("no such order") },
+        failure: { cause: "threw", error: { message: expect.stringContaining("no such order") } },
       },
     ],
     next: null,

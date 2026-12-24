@@ -13,6 +13,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppFailure } from "./workspace-app-activity";
 import { AppStanding } from "./workspace-app-states";
 
 export const AppWebhookCheck = z
@@ -29,22 +30,14 @@ export const AppWebhookCheck = z
   .openapi("WorkspaceAppWebhookCheck", {
     description: "How the platform checks who calls. `none`: it doesn't, and anyone with the address may.",
   });
-const Failure = z
-  .object({
-    code: z.string(),
-    what: z.string().optional(),
-    reason: z.string().optional(),
-    appCode: z.string().optional(),
-    message: z.string().optional(),
-  })
-  .nullable()
-  .openapi({ description: "What its code failed with" });
-
 const Webhook = z
   .object({
     app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
     webhook: z.string().openapi({ description: "Its name in the app" }),
     manages: z.boolean().openapi({ description: "Whether I may give it another address" }),
+    readsAll: z.boolean().openapi({
+      description: "`false`: what the app's code said of a call that failed is left out, for I am not in its audience",
+    }),
     approvedAt: z.string().nullable().openapi({ description: "`null`: taken back. Its address answers nobody." }),
     declared: z
       .object({
@@ -66,7 +59,7 @@ const Webhook = z
           z.object({
             what: z.string().openapi({ description: "Of this group, for `decide`" }),
             why: z.string(),
-            error: Failure,
+            failure: AppFailure.nullable(),
             count: z.number().int(),
             first: z.string(),
             last: z.string(),
@@ -101,7 +94,7 @@ const Calls = z
         ms: z.number().int().nullable().openapi({ description: "How long its code took" }),
         attempts: z.number().int().openapi({ description: "Tries of its handler that failed" }),
         why: z.string().nullable(),
-        error: Failure,
+        failure: AppFailure.nullable(),
         receivedAt: z.string(),
         endedAt: z.string().nullable(),
         dueAt: z.string().nullable().openapi({ description: "When it is tried next, where it waits" }),
