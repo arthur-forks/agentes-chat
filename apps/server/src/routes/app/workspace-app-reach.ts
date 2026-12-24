@@ -2,6 +2,7 @@ import {
   APP_ACCOUNTS,
   APP_AUDIENCE,
   APP_HOSTS,
+  APP_PLACES,
   APP_REACH_WHY_CHARS,
   APP_WEBHOOKS,
 } from "@agenteschat/adapters/app-guards";
@@ -19,6 +20,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppPlaceKind } from "./workspace-app-places";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 import { AppWebhookCheck } from "./workspace-app-webhooks";
 
@@ -40,6 +42,8 @@ const Host = z.string().openapi({
 });
 const PostReads = z.boolean().openapi({ description: "A tool that only reads may `POST` to it too" });
 
+const Reads = z.array(z.number().int()).openapi({ description: "How often, each of the last fourteen days, today last" });
+
 const Common = {
   id: z.string().openapi({ description: "Of this piece, for `decide`" }),
   anywhere: z.literal(true).optional().openapi({
@@ -54,6 +58,14 @@ const Piece = z
       who: Who,
       level: Level,
       from: Level.optional().openapi({ description: "What they may do already" }),
+      privately: z
+        .object({
+          places: z.array(z.string().nullable()).openapi({ description: "`null`: one whose name you may not know" }),
+          more: z.number().int().openapi({ description: "How many people the app isn't open to yet" }),
+          member: z.boolean().openapi({ description: "You are a member of each: only such a person approves it" }),
+        })
+        .optional()
+        .openapi({ description: "The private channels the app reads, which they may come to see through it" }),
     }),
     z.object({ ...Common, kind: z.literal("notify"), person: z.string() }).openapi({
       description: "Someone the app isn't open to, whom it may notify: they read its words and get no way in",
@@ -104,6 +116,16 @@ const Piece = z
         .openapi({ description: "What of that is new, where less was approved before" }),
       check: AppWebhookCheck,
       respond: z.array(z.string()).openapi({ description: "The methods its own code answers" }),
+    }),
+    z.object({
+      ...Common,
+      kind: z.literal("place"),
+      need: z.string().openapi({ description: "Its name in the app" }),
+      is: AppPlaceKind,
+      label: z.string().openapi({ description: "What the app says it is for" }),
+      history: z.literal(true).optional().openapi({ description: "Of a channel: it asks for what was said before too" }),
+      adds: z.literal("history").optional().openapi({ description: "It reads the place already, but not its history" }),
+      now: z.string().optional().openapi({ description: "The channel it reads for this already" }),
     }),
   ])
   .openapi("WorkspaceAppReachPiece");
@@ -179,6 +201,31 @@ const Access = z
     webhooksMissing: z
       .array(z.object({ webhook: z.string(), methods: z.array(z.string()), unsigned: z.boolean(), asked: z.boolean() }))
       .openapi({ description: "What its live Version has and nobody approves any more, as with `hostsMissing`" }),
+    places: z
+      .array(
+        z.object({
+          need: z.string().openapi({ description: "Its name in the app" }),
+          is: AppPlaceKind,
+          label: z.string().nullable().openapi({ description: "What the app says it is for" }),
+          place: Named.nullable().openapi({ description: "`null`: gone, or a private channel you may not know of" }),
+          everywhere: z.boolean().openapi({ description: "Of the Drive: every file shared with everyone" }),
+          history: z.boolean().openapi({ description: "Of a channel: what was said before it was approved too" }),
+          private: z.boolean(),
+          member: z.boolean().openapi({ description: "You are a member of that channel" }),
+          stopped: z.enum(["private", "gone"]).nullable().openapi({
+            description: "Why it reads nothing there: the channel turned private since, or the place is gone",
+          }),
+          approvedAt: z.string(),
+          used: z.boolean(),
+          again: z.boolean().openapi({ description: "You may let it read there again (`placesOn`)" }),
+          reads: Reads,
+        }),
+      )
+      .openapi({ description: "The places of the workspace it was given to read. `used`: its live Version has it." }),
+    otherReads: Reads.openapi({ description: "Searches, and whether someone sees something: of no one place" }),
+    placesMissing: z
+      .array(z.object({ need: z.string(), is: AppPlaceKind, label: z.string(), asked: z.boolean() }))
+      .openapi({ description: "What its live Version reads and nobody gave it, or not all of, as with `hostsMissing`" }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
       .openapi({ description: "The people it isn't open to that it may notify" }),
@@ -216,6 +263,7 @@ const accessJson = ({
   hosts,
   accounts,
   webhooks,
+  places,
   notifies,
   request,
   ...access
@@ -229,6 +277,7 @@ const accessJson = ({
     approvedAt: one.approvedAt?.toISOString() ?? null,
     pausedAt: one.pausedAt?.toISOString() ?? null,
   })),
+  places: places.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   request: request && requestJson(request),
 });
@@ -311,6 +360,16 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   }),
                   webhooksAgain: z.array(z.string().max(64)).max(APP_WEBHOOKS).optional().openapi({
                     description: "Webhooks to ask for again, each as `webhooksMissing` has it",
+                  }),
+                  placesOut: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "Places it may read no more, by their names in the app: a read in flight is cut",
+                  }),
+                  placesAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "Places to ask for again, each as `placesMissing` has it",
+                  }),
+                  placesOn: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description:
+                      "Channels that turned private to let it read again: for a member of each who holds `manage_apps`",
                   }),
                   notify: z
                     .array(z.object({ person: z.string().max(200), on: z.boolean() }))
@@ -409,6 +468,22 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                         id: z.string().max(400),
                         approval: AppToolApproval.optional().openapi({
                           description: "Of a tool: whether an agent's call asks. Left out: as the row says.",
+                        }),
+                        place: z
+                          .object({
+                            channel: z.uuid().optional(),
+                            folder: z.union([z.uuid(), z.literal("everyone")]).optional().openapi({
+                              description: "A folder of the Drive, or every file shared with everyone",
+                            }),
+                            history: z.boolean().optional().openapi({
+                              description: "Of a channel: what was said before too. Left out: from now on.",
+                            }),
+                          })
+                          .optional()
+                          .openapi({ description: "Of a place that is a channel or a folder: which one" }),
+                        knowsPrivate: z.boolean().optional().openapi({
+                          description:
+                            "Of whom it opens to, where `privately` is there: you know that they may come to see those channels",
                         }),
                       }),
                     )

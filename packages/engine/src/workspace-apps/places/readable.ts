@@ -34,7 +34,7 @@ const col = (name: string) => sql.raw(name);
  * Over a row `p` of the bound places: whether it stands. Asked in every statement that reads, and not once before: a
  * place that is taken back, or whose channel turns private, gives nothing from then on.
  */
-const standsSql = sql`p.stopped is null and (p.kind <> 'channel' or exists (
+export const standsSql = sql`p.stopped is null and (p.kind <> 'channel' or exists (
   select 1 from ${channels} pc where pc.id = p.channel_id and pc.kind = 'channel' and pc.dm_key is null
     and pc.archived_at is null and pc.deleted_at is null and (pc.visibility = 'public' or p.as_private)))
   and (p.kind <> 'folder' or p.everywhere or p.folder_id is not null)`;
@@ -45,7 +45,7 @@ const inTime = (place: BoundPlace, at: SQL) => sql`(${at} >= (select case when p
   else p.reads_from end from ${places} p where p.id = ${place.id}::uuid))`;
 
 /** Over `artifacts` as `a`: a file at all, for an app. */
-const isFileSql = sql`workspace_app_is_file(a.org_id, a.kind::text, a.in_drive, a.thread_id, a.deleted_at)`;
+export const isFileSql = sql`workspace_app_is_file(a.org_id, a.kind::text, a.in_drive, a.thread_id, a.deleted_at)`;
 /** Over `artifacts` as `a`: one that everyone in the workspace sees. */
 const isOpenSql = sql`workspace_app_open_file(a.share, a.channel_id)`;
 

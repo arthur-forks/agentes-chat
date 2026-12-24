@@ -3791,6 +3791,21 @@ async function workspaceAgents(db: Database, orgId: string, ids: string[]) {
   return new Set(rows.map((r) => r.id));
 }
 
+/** A file of the Drive whose access this person may change (`setFileAccess`): refused to anyone else. */
+export async function sharableFile(deps: ArtifactDeps, userId: string, orgId: string, artifactId: string) {
+  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
+  if (!a.inDrive) throw new ValidationError(`a ${a.kind} lives in its conversation`, "artifact.not_in_drive");
+  if (!(await changesSharing(deps.db, userId, orgId, a))) {
+    throw new ForbiddenError(
+      a.channelId
+        ? "Only who edits the file in its conversation changes who sees and edits it"
+        : "Only who made the file and administrators change who sees and edits it",
+      "artifact.sharing_forbidden",
+    );
+  }
+  return a;
+}
+
 /**
  * Compartilhar with levels (ADR 0202): who sees a file and who edits it, people, roles and agents. Whoever may change
  * who sees it (`setFileSharing`) and edits it may change this. Stored as its sharing (who sees), its editors (who
@@ -3805,16 +3820,7 @@ export async function setFileAccess(
   input: FileAccessInput,
 ) {
   const { db } = deps;
-  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
-  if (!a.inDrive) throw new ValidationError(`a ${a.kind} lives in its conversation`, "artifact.not_in_drive");
-  if (!(await changesSharing(db, userId, orgId, a))) {
-    throw new ForbiddenError(
-      a.channelId
-        ? "Only who edits the file in its conversation changes who sees and edits it"
-        : "Only who made the file and administrators change who sees and edits it",
-      "artifact.sharing_forbidden",
-    );
-  }
+  const a = await sharableFile(deps, userId, orgId, artifactId);
   const level = (v: unknown, allowed: readonly AccessLevel[], what: string): AccessLevel => {
     if (typeof v === "string" && allowed.includes(v as AccessLevel)) return v as AccessLevel;
     throw new ValidationError(`${what}: one of ${allowed.join(", ")}`, "artifact.access_invalid");
