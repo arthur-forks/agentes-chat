@@ -63,9 +63,10 @@ export const BUDGET = {
    * why it didn't, and every reason an app is Paused, its files missing from the storage the last of them, ADR 0403 §6
    * and 0401 §7; 408: an app's own manage page, and what an app notifies people of: its row in the inbox, its mute and
    * whom it may notify beyond its audience, ADR 0401 §5 and 0409 §11; 409: the accounts an app uses, the dialog that
-   * connects one and why one needs reconnecting, ADR 0408 §7.
+   * connects one and why one needs reconnecting, ADR 0408 §7; 410: a Workspace app's webhooks, their page, what waits
+   * there for a decision and why a call was turned away, ADR 0406 §10.
    */
-  locale: 409,
+  locale: 410,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
