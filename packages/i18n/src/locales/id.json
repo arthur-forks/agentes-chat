@@ -18015,6 +18015,7 @@
       "liveChanged": "Sementara itu, Versi lain sudah aktif. Lihat apa yang berubah sekarang.",
       "needsApproval": "Ada sesuatu di Versi {{version}} yang harus disetujui sebelum bisa aktif.",
       "notRebuilt": "Versi {{version}} tidak bisa dibangun ulang, jadi tidak ada yang berubah. Minta Versi baru yang dibuat dari Versi ini.",
+      "filesLost": "Sebagian berkas aplikasi ini hilang dari penyimpanan. Orang yang menyimpan cadangannya bisa memulihkannya.",
       "notOwner": "Hanya pemilik aplikasi atau orang yang mengelola aplikasi yang bisa melakukan ini.",
       "audienceFull": "Satu aplikasi bisa menyebut paling banyak {{max}} orang dan peran. Satu peran bisa berisi orang sebanyak yang kamu mau.",
       "off": "Aplikasi ruang kerja mati",
@@ -19623,6 +19624,7 @@
         "killed": "Menjeda aplikasi ruang kerja {{app}}: kodenya terus dihentikan",
         "outdated": "Menjeda aplikasi ruang kerja {{app}}: perlu pembaruan",
         "database": "Menjeda aplikasi ruang kerja {{app}}: datanya tidak lolos pemeriksaan keamanan",
+        "files": "Menjeda aplikasi ruang kerja {{app}}: sebagian berkasnya hilang dari penyimpanan",
         "owner_left": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya keluar dari ruang kerja",
         "owner_away": "Menjeda aplikasi ruang kerja {{app}}: pemiliknya tidak bisa memakai ruang kerja"
       },
@@ -26943,6 +26945,7 @@
       "ownerLeftNobody": "Dijeda oleh agentes.chat. Orang yang memilikinya keluar dari ruang kerja.",
       "ownerAway": "Dijeda oleh agentes.chat. Pemiliknya sedang tidak bisa memakai ruang kerja ini.",
       "database": "Dijeda oleh agentes.chat. Datanya tidak lolos pemeriksaan keamanan. Aplikasi ini kembali sendiri setelah lolos.",
+      "files": "Dijeda oleh agentes.chat. Sebagian berkasnya hilang dari penyimpanan. Aplikasi ini kembali sendiri setelah berkasnya dipulihkan.",
       "archived": "Diarsipkan oleh {{name}} pada {{date}}. Tidak ada yang berjalan dan tidak ada yang melihatnya. Datanya disimpan.",
       "archivedGone": "Diarsipkan pada {{date}}. Tidak ada yang berjalan dan tidak ada yang melihatnya. Datanya disimpan."
     },
@@ -26960,6 +26963,7 @@
       "killed": "{{name}} dijeda karena kodenya terus dihentikan",
       "outdated": "{{name}} dijeda sampai dibangun ulang",
       "database": "{{name}} dijeda karena datanya tidak lolos pemeriksaan keamanan",
+      "files": "{{name}} dijeda karena sebagian berkasnya hilang dari penyimpanan",
       "ownerLeft": "{{name}} dijeda karena pemiliknya keluar",
       "computing": "Aplikasi di ruang kerja mencapai batas komputasi hari ini dan dijeda sampai besok",
       "other": "{{name}} dijeda"
@@ -27010,6 +27014,9 @@
       "noPage": {
         "title": "{{name}} tidak punya halaman",
         "line": "Aplikasi ini dipakai lewat alatnya."
+      },
+      "filesLost": {
+        "title": "{{name}} belum bisa dibuka sekarang"
       },
       "needsUpdate": {
         "title": "{{name}} perlu pembaruan",

@@ -24,6 +24,7 @@ import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import type { AppDatabases } from "./database";
+import { AppFilesLostError } from "./files";
 import { isUpdating, onceUpdated } from "./migrations";
 import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
@@ -74,7 +75,7 @@ export interface OpenedApp {
     pieces: string[];
     script: string;
   } | null;
-  without: "archived" | "nothing_live" | "no_page" | null;
+  without: "archived" | "nothing_live" | "no_page" | "files_lost" | null;
 }
 
 /** The app and its live Version, for a person it is open to. */
@@ -134,8 +135,14 @@ async function around(deps: AppPageDeps, asking: Asking) {
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
   const { opened, version } = await around(deps, asking);
   if (opened.standing.state === "archived") return { ...opened, page: null, without: "archived" };
-  const [script] = version ? await appVersionFiles(deps, version, "page") : [];
   if (!version) return { ...opened, page: null, without: "nothing_live" };
+  const read = await appVersionFiles(deps, version, "page").catch((error) => {
+    if (error instanceof AppFilesLostError) return null;
+    throw error;
+  });
+  // Paused for it by now.
+  if (!read) return { ...(await around(deps, asking)).opened, page: null, without: "files_lost" };
+  const [script] = read;
   if (!script || version.madeWith.kit === null) return { ...opened, page: null, without: "no_page" };
   return {
     ...opened,

@@ -7,6 +7,7 @@
  */
 import { createHash } from "node:crypto";
 import { type Executor, rowsOf, type SQL, sql, type Transaction } from "@agenteschat/db";
+import { BusyJobError } from "../../outbox";
 import { openOrgText } from "../../standing-open";
 
 /** The schema of every app's functions. The apps' login role may use it, and no app's role. */
@@ -18,6 +19,29 @@ export const FUNCTIONS_SCHEMA = "agentes_apps_run";
  */
 const SHAPES_LOCK = 4_242_062;
 export const lockShapes = (tx: Transaction) => tx.execute(sql`select pg_advisory_xact_lock(${SHAPES_LOCK}::bigint)`);
+
+/**
+ * The backup service's `pg_dump` holds it, shared, while it runs (`deploy/backup/backup.sh`): a dump that listed a table,
+ * or a function, fails once that is gone.
+ */
+export const BACKUP_LOCK = 4_242_063;
+const BACKUP_WAIT_MS = 60_000;
+/** A job that meets it is due again without having lost a try. */
+export class BackupRunning extends BusyJobError {
+  constructor() {
+    super("a backup of the database is running", BACKUP_WAIT_MS);
+  }
+}
+/**
+ * Before anything of an app's is taken away, until the transaction ends: no backup of the service's begins meanwhile.
+ * Throws `BackupRunning` where one runs. After `lockShapes`, so that only a backup may be in the way.
+ */
+export async function takeBackupTurn(tx: Transaction) {
+  const [row] = rowsOf<{ mine: boolean }>(
+    await tx.execute(sql`select pg_try_advisory_xact_lock(${BACKUP_LOCK}::bigint) as mine`),
+  );
+  if (!row?.mine) throw new BackupRunning();
+}
 
 export const quoted = (name: string) => `"${name.replaceAll('"', '""')}"`;
 const literal = (text: string) => `'${text.replaceAll("'", "''")}'`;
@@ -195,10 +219,10 @@ export function ownFunctionFault(own: OwnFunction, login: string | null) {
         when f.grants is distinct from r.grants then 'is open to others, or closed to the apps'
         else 'is not as the server writes it' end as wrong
       from (select array(select g from unnest(array[current_user || ' EXECUTE', ${login}::text || ' EXECUTE']) g
-          where g is not null order by g) as grants) r
+          where g is not null order by g collate "C") as grants) r
       left join (
         select p.oid, pg_get_userbyid(p.proowner) as owner, p.prosecdef, p.prosrc, p.proconfig, array(
-            select pg_get_userbyid(a.grantee) || ' ' || a.privilege_type || case when a.is_grantable then '*' else '' end
+            select pg_get_userbyid(a.grantee) || ' ' || a.privilege_type || case when a.is_grantable then '*' else '' end collate "C"
             from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a order by 1) as grants
           from pg_proc p where p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA}) and p.proname = ${own.name}
             and oidvectortypes(p.proargtypes) = ${own.args}
@@ -219,6 +243,19 @@ async function isSuperuser(db: Executor): Promise<boolean> {
 
 async function roleExists(db: Executor, name: string): Promise<boolean> {
   return rowsOf(await db.execute(sql`select 1 from pg_roles where rolname = ${name}`)).length > 0;
+}
+
+/** Takes from a role what neither an app's nor the apps' login role may do, whoever gave it that. */
+async function takePowers(tx: Transaction, name: string) {
+  const [has] = rowsOf<Record<string, boolean>>(
+    await tx.execute(sql`
+      select rolsuper as nosuperuser, rolcreaterole as nocreaterole, rolcreatedb as nocreatedb,
+        rolbypassrls as nobypassrls, rolreplication as noreplication
+      from pg_roles where rolname = ${name}`),
+  );
+  // Only the ones it has: to name some of them at all takes a superuser.
+  const powers = Object.entries(has ?? {}).flatMap(([without, is]) => (is ? [without] : []));
+  if (powers.length > 0) await run(tx, `alter role ${quoted(name)} ${powers.join(" ")}`);
 }
 
 /** Lets the server become a role it made, and never inherit what the role may do. */
@@ -267,6 +304,7 @@ export async function rebuildShape(tx: Transaction, names: AppDatabaseNames, log
   const { schema } = names;
   const role = quoted(schema);
   if (!(await roleExists(tx, schema))) await run(tx, `create role ${role} nologin noinherit`);
+  await takePowers(tx, schema);
   await run(tx, `alter role ${role} nologin noinherit`);
   await run(tx, `alter role ${role} reset all`);
   await run(tx, mayBecome(schema));
@@ -320,7 +358,51 @@ export async function dropShape(tx: Transaction, names: AppDatabaseNames) {
   }
   // One a restore left as the server's own.
   await run(tx, `drop schema if exists ${role} cascade`);
-  if (exists) await run(tx, `drop role ${role}`);
+  if (!exists) return;
+  // Roles are the whole cluster's: a copy of this database beside it has its app under the same one.
+  const [elsewhere] = rowsOf(
+    await tx.execute(sql`
+      select 1 from pg_shdepend s where s.refclassid = 'pg_authid'::regclass and s.refobjid = to_regrole(${names.schema})
+        and s.dbid not in (0, (select oid from pg_database where datname = current_database())) limit 1`),
+  );
+  if (!elsewhere) await run(tx, `drop role ${role}`);
+}
+
+/** Over a function among the apps': it is neither one of the server's own nor an app's. `args`: its `oidvectortypes`. */
+export const isStray = (name: SQL, args: SQL) => sql`(
+  (${name}, ${args}) not in (${sql.join(
+    OWN_FUNCTIONS.map((own) => sql`(${own.name}, ${own.args})`),
+    sql`, `,
+  )})
+  and (${name}, ${args}) not in (
+    select ${schemaNameOf(sql`d.id`)} || '_' || f.kind, f.args from workspace_app_databases d
+    cross join (values ${sql.join(
+      FUNCTIONS.map((one) => sql`(${one.kind}, ${one.args})`),
+      sql`, `,
+    )}) f(kind, args)))`;
+
+/**
+ * Drops from among the apps' functions those the server never wrote, or wrote once and no longer does, as a dump may
+ * bring them. One that isn't the server's user's, or that something needs, stays, and the standing check finds it.
+ */
+export async function dropStrayFunctions(tx: Transaction): Promise<string[]> {
+  const strays = rowsOf<{ name: string; kind: string }>(
+    await tx.execute(sql`
+      select format('%I.%I(%s)', ${FUNCTIONS_SCHEMA}::text, p.proname, pg_get_function_identity_arguments(p.oid)) as name
+      from pg_proc p where p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA}) and p.proowner = to_regrole(current_user::text)
+        and ${isStray(sql`p.proname`, sql`oidvectortypes(p.proargtypes)`)}
+      order by 1`),
+  );
+  const dropped: string[] = [];
+  if (strays.length > 0) await takeBackupTurn(tx);
+  for (const { name } of strays)
+    await tx
+      .transaction((step) => run(step, `drop routine ${name}`))
+      .then(
+        () => dropped.push(name),
+        () => {},
+      );
+  return dropped;
 }
 
 /** The functions' schema, closed to everyone but the server and the apps' login role. */
@@ -333,6 +415,8 @@ export async function createFunctionsSchema(tx: Transaction, login: string | nul
   for (const own of OWN_FUNCTIONS) {
     if (rowsOf(await tx.execute(ownFunctionFault(own, login))).length === 0) continue;
     const name = `${FUNCTIONS_SCHEMA}.${own.name}(${own.args})`;
+    if (rowsOf(await tx.execute(sql`select 1 where to_regprocedure(${name}) is not null`)).length > 0)
+      await takeBackupTurn(tx);
     await run(tx, `drop function if exists ${name}`);
     await run(
       tx,
@@ -358,6 +442,7 @@ export interface AppsLogin {
 export async function prepareServer(tx: Transaction, login: AppsLogin) {
   const role = quoted(login.name);
   if (!(await roleExists(tx, login.name))) await run(tx, `create role ${role} login noinherit`);
+  await takePowers(tx, login.name);
   await run(tx, `alter role ${role} login noinherit password ${literal(login.secret)}`);
   await run(tx, `alter role ${role} reset all`);
   const databases = rowsOf<{ name: string }>(

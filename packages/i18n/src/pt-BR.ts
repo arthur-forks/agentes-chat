@@ -19481,6 +19481,7 @@ export const ptBR = {
       needsApproval: "Algo na Versão {{version}} precisa ser aprovado antes de ela entrar no ar.",
       notRebuilt:
         "Não deu para construir a Versão {{version}} de novo, então nada mudou. Peça uma Versão nova feita a partir dela.",
+      filesLost: "Faltam arquivos deste app no armazenamento. Quem cuida dos backups pode restaurar.",
       notOwner: "Só quem é dono do app ou gerencia apps pode fazer isso.",
       audienceFull:
         "Um app pode citar no máximo {{max}} pessoas e cargos. Um cargo pode ter quantas pessoas você quiser.",
@@ -21185,6 +21186,7 @@ export const ptBR = {
         killed: "Pausou o app do workspace {{app}}: o código dele era encerrado toda vez",
         outdated: "Pausou o app do workspace {{app}}: ele precisa de uma atualização",
         database: "Pausou o app do workspace {{app}}: os dados dele não passaram em uma verificação de segurança",
+        files: "Pausou o app do workspace {{app}}: faltam arquivos dele no armazenamento",
         owner_left: "Pausou o app do workspace {{app}}: quem era dono dele saiu do workspace",
         owner_away: "Pausou o app do workspace {{app}}: quem é dono dele não pode usar o workspace",
       },
@@ -29115,6 +29117,8 @@ export const ptBR = {
       ownerAway: "Pausado pelo agentes.chat. Quem é dono dele não pode usar este workspace agora.",
       database:
         "Pausado pelo agentes.chat. Os dados dele não passaram em uma verificação de segurança. Ele volta sozinho quando passarem.",
+      files:
+        "Pausado pelo agentes.chat. Faltam arquivos dele no armazenamento. Ele volta sozinho quando forem restaurados.",
       archived: "Arquivado por {{name}} em {{date}}. Nada roda e ninguém vê. Os dados ficam guardados.",
       archivedGone: "Arquivado em {{date}}. Nada roda e ninguém vê. Os dados ficam guardados.",
     },
@@ -29127,6 +29131,7 @@ export const ptBR = {
       killed: "{{name}} foi pausado porque o código dele era encerrado toda vez",
       outdated: "{{name}} está pausado até ser refeito",
       database: "{{name}} foi pausado porque os dados dele não passaram em uma verificação de segurança",
+      files: "{{name}} foi pausado porque faltam arquivos dele no armazenamento",
       ownerLeft: "{{name}} foi pausado porque quem era dono dele saiu",
       computing: "Os apps do workspace chegaram ao limite de processamento de hoje e ficam pausados até amanhã",
       other: "{{name}} foi pausado",
@@ -29169,6 +29174,7 @@ export const ptBR = {
         line: "Ele abre aqui quando uma Versão dele estiver no ar.",
       },
       noPage: { title: "{{name}} não tem página", line: "Ele é usado pelas ferramentas dele." },
+      filesLost: { title: "Não dá para abrir {{name}} agora" },
       needsUpdate: {
         title: "{{name}} precisa de uma atualização",
         line: "Foi feito para uma versão do agentes.chat que não é mais mantida. Peça a quem construiu para refazer.",

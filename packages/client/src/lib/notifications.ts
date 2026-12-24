@@ -448,10 +448,11 @@ export const isAppRequestNotice = (kind: NotificationKind | string): boolean =>
   kind === "workspace_app_request" || kind === "workspace_app_decided";
 
 /** Why agentes.chat paused an app, as its notice says it. */
-const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "ownerLeft" | "computing">> = {
+const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing">> = {
   killed: "killed",
   outdated: "outdated",
   database: "database",
+  files: "files",
   owner_left: "ownerLeft",
   computing: "computing",
 };

@@ -19860,6 +19860,7 @@
       "liveChanged": "W międzyczasie aktywowano inną Wersję. Zobacz, co zmieni się teraz.",
       "needsApproval": "Coś w Wersji {{version}} trzeba zatwierdzić, zanim będzie można ją aktywować.",
       "notRebuilt": "Nie udało się ponownie zbudować Wersji {{version}}, więc nic się nie zmieniło. Poproś o nową Wersję opartą na niej.",
+      "filesLost": "Brakuje części plików tej aplikacji w magazynie. Może je przywrócić osoba, która zajmuje się kopiami zapasowymi.",
       "notOwner": "Może to zrobić tylko właściciel aplikacji lub osoba, która zarządza aplikacjami.",
       "audienceFull": "Aplikacja może wskazać najwyżej {{max}} osób i ról. Rola może obejmować dowolną liczbę osób.",
       "off": "Aplikacje przestrzeni roboczej są wyłączone",
@@ -21541,6 +21542,7 @@
         "killed": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej kod był ciągle przerywany",
         "outdated": "Wstrzymano aplikację przestrzeni roboczej {{app}}: wymaga aktualizacji",
         "database": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej dane nie przeszły kontroli bezpieczeństwa",
+        "files": "Wstrzymano aplikację przestrzeni roboczej {{app}}: brakuje części jej plików w magazynie",
         "owner_left": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel opuścił przestrzeń roboczą",
         "owner_away": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel nie może korzystać z przestrzeni roboczej"
       },
@@ -29252,6 +29254,7 @@
       "ownerLeftNobody": "Wstrzymana przez agentes.chat. Osoba, do której należała, opuściła przestrzeń roboczą.",
       "ownerAway": "Wstrzymana przez agentes.chat. Jej właściciel nie może teraz korzystać z tej przestrzeni roboczej.",
       "database": "Wstrzymana przez agentes.chat. Jej dane nie przeszły kontroli bezpieczeństwa. Wróci sama, gdy ją przejdą.",
+      "files": "Wstrzymana przez agentes.chat. Brakuje części jej plików w magazynie. Wróci sama, gdy zostaną przywrócone.",
       "archived": "Zarchiwizowana przez: {{name}}, {{date}}. Nic nie działa i nikt jej nie widzi. Dane są zachowane.",
       "archivedGone": "Zarchiwizowana {{date}}. Nic nie działa i nikt jej nie widzi. Dane są zachowane."
     },
@@ -29269,6 +29272,7 @@
       "killed": "Wstrzymano aplikację {{name}}, bo jej kod był ciągle przerywany",
       "outdated": "Aplikacja {{name}} jest wstrzymana, dopóki nie zostanie zbudowana od nowa",
       "database": "Wstrzymano aplikację {{name}}, bo jej dane nie przeszły kontroli bezpieczeństwa",
+      "files": "Wstrzymano aplikację {{name}}, bo brakuje części jej plików w magazynie",
       "ownerLeft": "Wstrzymano aplikację {{name}}, bo jej właściciel odszedł",
       "computing": "Aplikacje przestrzeni roboczej osiągnęły dzisiejszy limit obliczeń i są wstrzymane do jutra",
       "other": "Wstrzymano aplikację {{name}}"
@@ -29319,6 +29323,9 @@
       "noPage": {
         "title": "{{name}} nie ma strony",
         "line": "Tej aplikacji używa się przez jej narzędzia."
+      },
+      "filesLost": {
+        "title": "Teraz nie można otworzyć: {{name}}"
       },
       "needsUpdate": {
         "title": "{{name}} wymaga aktualizacji",

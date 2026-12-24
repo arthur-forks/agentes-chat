@@ -247,6 +247,7 @@ export const en: PushStrings = {
     killed: (app) => `${app} was paused because its code kept being ended`,
     outdated: (app) => `${app} is paused until it is rebuilt`,
     database: (app) => `${app} was paused because its data did not pass a safety check`,
+    files: (app) => `${app} was paused because some of its files are missing from the storage`,
     owner_left: (app) => `${app} was paused because its owner left`,
   },
   appPausedTitle: (app) => `${app} was paused`,

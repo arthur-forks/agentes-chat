@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_app_files" ADD COLUMN "lost_at" timestamp with time zone;

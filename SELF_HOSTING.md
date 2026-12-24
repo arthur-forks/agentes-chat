@@ -2531,7 +2531,8 @@ still takes a dump, before a big upgrade for example, and the dumps already ther
 and replays the WAL up to it: a moment in UTC (`--time 2026-10-20T14:05:00Z`), a restore point made
 earlier with `select pg_create_restore_point('name')` (`--name name`, from the newest base backup unless
 `--base` names an older one from `list`), or everything uploaded (`--latest`). The private key goes in on
-stdin, for this run only:
+stdin, for this run only. If the workspaces have apps, read "Workspace apps after a restore" below before the
+`docker compose up -d`:
 
 ```sh
 docker compose stop
@@ -2563,8 +2564,10 @@ was never restored is a guess.
 )
 ```
 
-The `umask` makes both files readable by you alone: they hold every message and file. The dump is
-consistent while the app runs. Schedule both and copy the results off the server (in a crontab,
+The `umask` makes both files readable by you alone: they hold every message and file. Keep the two in this order: a
+file archive taken right after the dump has the files the dump names, but for the few deleted in between. The dump is
+consistent while the app runs, but one taken by hand doesn't hold back an app or a workspace being deleted meanwhile,
+which can end it with an error: take it again. The `backup` service's own dumps and those deletions take turns. Schedule both and copy the results off the server (in a crontab,
 start the line with `cd /path/to/compose/dir && umask 077;` and write `\%F`).
 
 **Restore** with the app stopped, so nothing writes in between, into an emptied database: tables that
@@ -2586,7 +2589,7 @@ A dump without `.age` is ready as it comes down:
 Then:
 
 ```sh
-docker compose stop agentes
+docker compose stop agentes                        # with a worker: docker compose stop agentes agentes-worker
 docker compose exec -T postgres dropdb -U agentes --force agentes
 docker compose exec -T postgres createdb -U agentes agentes
 docker compose exec -T postgres pg_restore -U agentes -d agentes --no-owner --no-acl --exit-on-error < agentes-2026-10-20.dump
@@ -2596,15 +2599,61 @@ docker compose run --rm --no-deps -T --entrypoint tar agentes xzf - -C /data/fil
 `--no-owner --no-acl`: a dump holds no roles, so on a new server nothing in it may ask for the ones Workspace apps
 had. The server makes them again from its own records when it starts, before any app runs.
 
-Only when both restores finish without an error, start the app:
+Only when both restores finish without an error, start the app. If the workspaces have apps, read "Workspace apps after a
+restore" below first: what they did since the dump may be done again.
 
 ```sh
-docker compose start agentes
+docker compose start agentes                       # and agentes-worker, where there is one
 ```
 
 On a new server: the compose file and the old `.env`, `docker compose up -d --wait postgres`, the
 restore commands above (with the old `.env`, `list` and `fetch` reach the bucket from there too), then
 `docker compose up -d`. Restore into the version that took the dump or a newer one.
+
+**On a Postgres you rent**, whose user is no superuser, `pg_restore` stops at one line of the dump: the description of the
+`vector` extension, which belongs to the service's admin. Create the database with your service's tools, have its admin run
+`CREATE EXTENSION vector;` in it, and leave that line out:
+
+```sh
+pg_restore --list agentes-2026-10-20.dump | grep -v 'COMMENT - EXTENSION vector' > restore.list
+pg_restore -d "$DATABASE_URL" --use-list=restore.list --no-owner --no-acl --exit-on-error agentes-2026-10-20.dump
+```
+
+**Workspace apps after a restore**, of a dump or to a moment. No app runs until the server has looked at each one's data and made its role, its rights
+and its functions again. An app it can't make safe is Paused, with the reason on its page and in the server's log, and the
+others run. What to expect:
+
+- **Work done after the backup may be done again.** The restored server knows nothing of what its apps did since the dump: a
+  scheduled task or a long job that was under way goes on from where the dump left it, so a message or a payment it sent since
+  then can go out twice. To choose first which apps go on, start the server without the App sandbox. Apps then wait and lose
+  nothing:
+
+  ```sh
+  docker compose stop app-sandbox
+  docker compose start agentes                       # on a new server: docker compose up -d --scale app-sandbox=0
+  ```
+
+  (After a restore to a moment everything is stopped, so it is the second form there too.)
+
+  Pause the ones that shouldn't go on (**Settings › Apps**, "Made in this workspace"), then `docker compose up -d` starts the App
+  sandbox.
+- **Without the old `AGENTES_SECRET`** the apps and their data still work: the role they sign in with gets a new password from
+  the new secret. What stays unreadable is every stored key, the one of a workspace's own bucket among them: such a
+  workspace's apps are Paused for missing files until the bucket is connected again in **Settings › Storage**.
+- **Files the storage no longer has.** An app's code is kept with your files. When a file is missing, or isn't the one the
+  database describes because somebody changed it, it never runs: the server builds the app again from its source. If the
+  source is missing too, the app is Paused because some of its files are missing. Put the files back from a backup as recent
+  as the dump, or more, and it returns within the hour. A long job still on an older version of the app whose code can't be
+  brought back stops and stays as it was.
+- **A dump somebody changed.** The server repairs an app's functions, owners, rights and role, whatever the dump says of them. An app
+  whose schema holds what no app can make (a trigger, a function, a rule, a default or a view that reaches outside the app) is
+  Paused because its data did not pass a safety check. The log names its schema and everything found, on the line
+  `an app's database isn't as the server made it`. Restore a dump you trust, or remove what was found as the database's
+  superuser: the server looks again every hour and when it starts.
+- **What the server can't find.** Changed rows look like any others, and so does a change to the server's own tables, which say
+  who owns an app and who may use it. And restoring a dump already runs what its author wrote in it. Encryption (age, PGP) hides
+  a dump from whoever reads the bucket, but doesn't prove who wrote it: anyone with the bucket's key and your public key can put
+  another in its place. Restore only dumps that nobody else could have written.
 
 On Tailscale, the new server needs a key of its own: its login stays in the old server's
 `tailscale-state` volume. On https://console.tailscale.com/admin/machines, remove the old server

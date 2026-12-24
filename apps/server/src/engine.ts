@@ -43,6 +43,7 @@ import {
   callStep,
   captchaJobHandlers,
   captchaReporter,
+  checkAppFiles,
   codeSessionTurnPermissions,
   composioConnectorsOf,
   connectOverHttp,
@@ -1281,7 +1282,23 @@ export function buildEngine(o: EngineOptions) {
         : {}),
     },
   };
-  const handlers = createJobHandlers({ ...jobDeps, appExecutions });
+  const { appSandbox } = o;
+  const appFiles: JobDeps["appFiles"] =
+    appSandbox &&
+    appExecutions &&
+    ((app) =>
+      checkAppFiles(
+        {
+          db,
+          blobs: artifacts.blobs,
+          appSandbox,
+          rateLimiter: adapters.rateLimiter,
+          haltOn: appExecutions.haltOn,
+          log: o.log,
+        },
+        app,
+      ));
+  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appFiles });
   Object.assign(
     handlers,
     captchaJobHandlers({

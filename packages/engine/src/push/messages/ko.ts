@@ -78,6 +78,7 @@ export const strings: Partial<PushStrings> = {
     killed: (app) => `${app} 앱은 코드가 계속 종료되어 일시중지됐어요`,
     outdated: (app) => `${app} 앱은 다시 만들어질 때까지 일시중지돼요`,
     database: (app) => `${app} 앱은 데이터가 안전 검사를 통과하지 못해 일시중지됐어요`,
+    files: (app) => `${app} 앱은 저장소에 일부 파일이 없어 일시중지됐어요`,
     owner_left: (app) => `${app} 앱은 소유자가 나가서 일시중지됐어요`,
   },
   appPausedTitle: (app) => `${app} 앱이 일시중지됐어요`,

@@ -175,6 +175,7 @@ says what was measured.
   - an execution older than the longest life (§3)
   - an execution that reached its 10,000th Step (§1)
   - an Archived app being restored, for every execution that was in flight (§9)
+  - an execution on an older Version whose code the storage lost and that can't be built again (ADR 0404 §13)
 - **A Halted execution never goes on by itself.** A person has two choices: retry it, or cancel it. There is no skip.
 - **What a retry does.** After a failed Step it runs that Step again. After a different path or a restore from
   Archived it runs the body again from the recorded Steps. An execution past its longest life or at its 10,000th Step

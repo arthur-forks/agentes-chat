@@ -17,9 +17,11 @@
   by `scripts/app-database-test.sh`. The revisions (§9) are
   `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
   `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. Not written
-  yet: Test databases (§8), the deletion in stages and its turn with a backup (§13: an app's tables go in one
-  transaction today) and the operator's reads of apps' sizes. The guide's restore has no step for the apps' login role:
-  the start makes it, and closes the functions' schema to everyone else, before any app runs. The server signs its
+  yet: Test databases (§8), the deletion in stages (§13: an app's tables go in one
+  transaction today) and the operator's reads of apps' sizes. The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
+  in `shape.ts` and `dump_database` in `deploy/backup/backup.sh`; whatever drops an app's schema takes it
+  (`takeBackupTurn`), and a job that meets a dump goes back in the line without counting a try. The restores of the guide
+  are tried by `packages/engine/test/app-database/restore.test.ts`. The server signs its
   notifications (ADR 0010), and the next version drops the ones that aren't.
 
 ## Context
@@ -186,13 +188,18 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
 - **Two settings PostgreSQL leaves open are closed.** `standard_conforming_strings` is pinned on the function, so
   the server reads a text as the parser did. `USAGE` on schema `public` is taken from everyone, by the server
   itself, at start and after every rebuild. The self-hosting guide says never to do it by hand.
-- **A standing check** runs at start, after every create or rebuild, and hourly. It is one query that reads, for
+- **A standing check** runs at start, after every create or rebuild, and hourly. It reads the catalog, for
   every app:
   - each function's owner, its pinned settings, and its source against what the server would write
   - functions in the functions' schema that belong to no app
   - the grants of the functions' schema and of `public`
   - an app's role given a login or a membership
   - an app's schema opened to another role or owned by one
+  - what an app's schema holds that no App migration makes: a function, a trigger, a rule, a policy, a type that is no
+    enum, a table others were let into or that another schema's refers to, and a default, a check or a view that uses
+    something outside the schema or calls a volatile function off the list. The list keeps an app from making these, so
+    a restored dump somebody changed is how they come. It doesn't find changed rows, nor a change to the server's own
+    tables, functions and records: whoever writes to a dump can write those too, and restoring it runs what they wrote
   - a setting on the apps' login role, also one made for a single database, or a membership
   - the right to make temporary tables given back
 - **An app that fails the standing check has its database calls refused and is Paused by the platform** (ADR 0401). Its
@@ -202,6 +209,9 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
   app that fails is stopped in the same way. Beside each app the server keeps a digest of the lists its migrations last
   passed. A start and the hourly check read again those of every app whose digest isn't the server's own, from the
   Version's stored source. Files that can't be read count as a failure.
+- **The start repairs before it judges.** What the server writes itself (roles, owners, rights, functions) it writes
+  again, and a function of the server's among the apps' that it never wrote, or no longer writes, is dropped. What it
+  can't know the right form of, in an app's schema, leaves the app Paused, with all that was found in the log.
 - **The server drops an app's schema as the app's role.** It cannot as itself.
 - **Checked at start.** A server whose database user cannot create roles, or cannot close `public`, has no apps,
   with a message that says why. There is no weaker fallback.
@@ -400,10 +410,17 @@ which reaches nothing. On the apps' own connections with `public` closed (§5, �
 - **No app is served until the rebuild at start has ended.** After a restore without owners every function is the
   server's, and before the rebuild a call through one would run as the server's role. The function's own check (§5)
   refuses such a call too.
-- **The documented restore** has the server's user make the apps' login role first, restores without owners and without
-  grants (`--no-owner --no-acl`), then starts the server. On a managed database it goes on past one error, that the
-  server's user does not own the `vector` extension. The guide's restore stops at the first error today, so it changes.
-  A restore made before the login role exists leaves every app's function callable by everyone.
+- **The documented restore** restores without owners and without grants (`--no-owner --no-acl`), then starts the server,
+  which makes the apps' login role and closes the functions' schema to everyone else before any app runs. On a managed
+  database the server's user does not own the `vector` extension, so the guide leaves that one entry out of the restore
+  and still stops at the first error: going on past errors would hide a real one.
+- **Without the old `AGENTES_SECRET`** an App database is whole: nothing in it is sealed, and the login role gets the
+  password the new secret gives.
+- **Several servers may start on a restored database.** Each looks at an app again under the lock before it rebuilds it,
+  so an app one of them already serves is never taken apart by the next.
+- **After a rebuild the server looks for the files its records name.** A dump and a copy of the files may come from two
+  moments. What a build left is built again from the Version's source. Where that is gone too, the app is Paused until
+  the files are back (ADR 0414 §1), and an execution on an older Version is Halted (ADR 0405 §6).
 
 ### 14. Where there is no App database, and native mode
 
@@ -472,8 +489,8 @@ check (2 to 3 µs each) and the pooler check against PgBouncer and PgDog. Anothe
 busy apps. Times came from shared machines, so the counts and verdicts hold and the times are rough.
 
 Not yet measured: any real managed service, and whether its admin may grant `pg_read_all_data`; the remedies on PGlite;
-more than ten busy apps, or two server processes on one database; the guide's restore command as it is changed; the rewrite of the list for the parser's next version; and backups ageing out
-after a deletion. The sizes, the counts and the time limits of §10 are chosen values that no real workspace has tried.
+more than ten busy apps, or two server processes on one database; the rewrite of the list for the parser's next version;
+and backups ageing out after a deletion. The sizes, the counts and the time limits of §10 are chosen values that no real workspace has tried.
 
 ## Alternatives turned down
 

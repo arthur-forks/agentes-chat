@@ -15,6 +15,7 @@ import { ensureBuilt, isBuilt } from "./builds";
 import { appToolName } from "./call";
 import { type AppFileChangeKind, type AppVersionChange, fileChanges, versionChanges } from "./compare";
 import { enqueueAppChanged } from "./database/changes";
+import { readAppFile } from "./files";
 import { type AppHost, approvedHosts } from "./hosts";
 import { type AppHeldBack, makeLive } from "./live";
 import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
@@ -28,7 +29,6 @@ import {
   comparedOf,
   type GoLive,
   notAskable,
-  readAppFile,
   sourceHashes,
   storedAppFiles,
   versionOf,

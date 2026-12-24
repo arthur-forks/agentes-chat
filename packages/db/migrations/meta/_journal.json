@@ -3466,6 +3466,13 @@
       "when": 1798082752606,
       "tag": "0535_workspace_app_outside_calls",
       "breakpoints": true
+    },
+    {
+      "idx": 536,
+      "version": "7",
+      "when": 1798086522470,
+      "tag": "0536_workspace_app_files_lost",
+      "breakpoints": true
     }
   ]
 }

@@ -7,9 +7,10 @@ import type { Database } from "@agenteschat/db";
 import { parseSkillMarkdown } from "../skills";
 import { areAppsOn, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { ToolContext } from "../tools/types";
+import { readAppFile, type StoredAppFile } from "./files";
 import { type AppOffering, appOfferings, appToolScope, heldConnections } from "./offers";
 import { agentSkillName, isAppSkill } from "./told";
-import { type AppVersionDeps, readAppFile, type StoredAppFile, storedAppFiles } from "./versions";
+import { type AppVersionDeps, storedAppFiles } from "./versions";
 
 /** The apps an agent may call something of now. */
 async function usableApps(db: Database, orgId: string, agentId: string): Promise<AppOffering[]> {

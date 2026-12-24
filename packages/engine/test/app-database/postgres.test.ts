@@ -266,6 +266,13 @@ describe.skipIf(!SERVER)("an app's statements on a real server", () => {
       if (failure && failure.code !== "ambiguous_columns") failed.push([statement, failure]);
     }
     expect(failed).toEqual([]);
+    // Nor does the standing check take any of it for planted: the tables they made, and each read kept as a view.
+    let views = 0;
+    for (const [mode, text, values] of ORDINARY)
+      if (mode === "read" && !values)
+        views += Number((await refused(databases.changeTables(crm, [`create view v${views} as ${text}`]))) === null);
+    expect(views).toBeGreaterThan(15);
+    expect((await databases.check()).filter(({ id }) => id && namesOf(id).schema === name)).toEqual([]);
 
     const ran: string[] = [];
     for (const { name: attempt, sql: text, mode } of ESCAPES) {
@@ -719,6 +726,12 @@ describe.skipIf(!SERVER)("the standing check", () => {
     );
     const stills = String(asked?.def);
 
+    // The server's own, for what is planted to call.
+    const body = "function $() returns trigger language plpgsql security definer as 'begin return new; end'";
+    const server = "execute function public.planted_trigger()";
+    await admin.unsafe(`create ${body.replace("$", "public.planted_trigger")};
+      create function public.planted_text() returns text language sql security definer as 'select ''x''::text'`);
+
     /** What is planted by the database's superuser, and what undoes it. */
     const ofApp: [string, string, string][] = [
       ["a function of the server's user", `alter ${fn} owner to app_owner`, `alter ${fn} owner to ${own}`],
@@ -756,6 +769,66 @@ describe.skipIf(!SERVER)("the standing check", () => {
         "a table outside its schema",
         `create table public.planted (); alter table public.planted owner to ${own}`,
         "drop table public.planted",
+      ],
+      // What no App migration makes, which runs, or changes what is kept, as the app writes and reads.
+      [
+        "a trigger",
+        `create trigger planted before insert on ${own}.t for each row ${server}`,
+        `drop trigger planted on ${own}.t`,
+      ],
+      ["a trigger's function", `create ${body.replace("$", `${own}.planted`)}`, `drop function ${own}.planted()`],
+      ["a rule", `create rule planted as on delete to ${own}.t do instead nothing`, `drop rule planted on ${own}.t`],
+      ["a policy", `create policy planted on ${own}.t`, `drop policy planted on ${own}.t`],
+      [
+        "a default that calls a function of the server's",
+        `alter table ${own}.t add planted text default public.planted_text()`,
+        `alter table ${own}.t drop planted`,
+      ],
+      [
+        "a check that does",
+        `alter table ${own}.t add constraint planted check (public.planted_text() is not null)`,
+        `alter table ${own}.t drop constraint planted`,
+      ],
+      [
+        "a default that calls what no list has",
+        `alter table ${own}.t add planted text default pg_notify('all', 'planted')::text`,
+        `alter table ${own}.t drop planted`,
+      ],
+      [
+        "a view of the server's rows",
+        `create view ${own}.planted as select name from public.organizations; alter view ${own}.planted owner to ${own}`,
+        `drop view ${own}.planted`,
+      ],
+      [
+        "a view that waits",
+        `create view ${own}.planted as select pg_sleep(1)::text as v; alter view ${own}.planted owner to ${own}`,
+        `drop view ${own}.planted`,
+      ],
+      [
+        "a table that is another's part",
+        `create table public.planted (id int not null); alter table ${own}.t inherit public.planted`,
+        `alter table ${own}.t no inherit public.planted; drop table public.planted`,
+      ],
+      [
+        "a table of another schema that holds on to its rows",
+        `create table public.planted (id int references ${own}.t on delete cascade)`,
+        "drop table public.planted",
+      ],
+      [
+        "a type of the server's in a column",
+        `create type public.planted as enum ('a'); alter table ${own}.t add planted public.planted`,
+        `alter table ${own}.t drop planted; drop type public.planted`,
+      ],
+      [
+        "a materialized view",
+        `create materialized view ${own}.planted as select 1 as one; alter materialized view ${own}.planted owner to ${own}`,
+        `drop materialized view ${own}.planted`,
+      ],
+      ["a table open to everyone", `grant select on ${own}.t to public`, `revoke select on ${own}.t from public`],
+      [
+        "a column open to another app",
+        `grant select (id) on ${own}.t to ${theirs}`,
+        `revoke select (id) on ${own}.t from ${theirs}`,
       ],
     ];
     const ofAll: [string, string, string][] = [

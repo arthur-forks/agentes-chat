@@ -171,6 +171,8 @@ export const LONG_JOB_KINDS = [
   "file.hash",
   // All of an app's tables, read and zipped.
   "workspace_app.download",
+  // All that an app's live Version is made of, read, and a build where some of it is lost.
+  "workspace_app.files",
   // A pass of an app's Durable function, or one of its Steps, which may run for half an hour.
   EXECUTION_JOB,
 ];

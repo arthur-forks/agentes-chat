@@ -212,6 +212,7 @@ import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FO
 import { APP_CHANGED_JOB } from "./workspace-apps/database/changes";
 import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
 import type { AppExecutions } from "./workspace-apps/executions";
+import { APP_FILES_JOB } from "./workspace-apps/files";
 import { appChanged } from "./workspace-apps/states";
 import {
   ACCOUNT_DELETE_JOB,
@@ -245,6 +246,8 @@ export interface JobDeps extends RunExecutorDeps {
   maxHops: number;
   /** Workspace apps' Durable executions (job `EXECUTION_JOB`); null or absent where apps are off. */
   appExecutions?: Pick<AppExecutions, "run" | "goOn"> | null;
+  /** Looks at a Workspace app's files again, and builds what is lost (job `APP_FILES_JOB`); null or absent as above. */
+  appFiles?: ((app: { id: string; orgId: string }) => Promise<void>) | null;
   /** Search index (jobs `search.index`, `search.reindex`). */
   search?: SearchIndexResolver;
   /** Transactional email (job `email.send`). */
@@ -1233,7 +1236,13 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         blobKey: String(blobKey),
       });
     },
-    // With no App sandbox here it is left to a process that has one.
+    // With no App sandbox here these are left to a process that has one.
+    ...(deps.appFiles
+      ? {
+          [APP_FILES_JOB]: async ({ payload, orgId }: OutboxJob) =>
+            deps.appFiles?.({ id: String(payload.appId), orgId: String(orgId) }),
+        }
+      : {}),
     ...(deps.appExecutions ? { [EXECUTION_JOB]: deps.appExecutions.run } : {}),
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");

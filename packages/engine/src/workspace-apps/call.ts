@@ -2,6 +2,7 @@
 import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
 import { type AppAskDeps, answerApp } from "./ask";
+import { AppFilesLostError } from "./files";
 import { declaredHosts } from "./hosts";
 import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
@@ -55,7 +56,7 @@ export async function callAppTool(
   if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
-  return deps.appSandbox.call({
+  const answer = deps.appSandbox.call({
     version: { id, appId, orgId },
     program: () => appVersionProgram(deps, version),
     kind,
@@ -76,5 +77,10 @@ export async function callAppTool(
         pause,
       },
     ),
+  });
+  // Paused for it from now on, if it wasn't yet: also a read has nothing to run.
+  return answer.catch((error) => {
+    if (!(error instanceof AppFilesLostError)) throw error;
+    return { ok: false, error: { code: "paused", reason: "files", retryable: false }, logs: [] };
   });
 }

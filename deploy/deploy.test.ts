@@ -461,15 +461,17 @@ describe("deploy/backup/backup.sh", () => {
     }
   });
 
-  // One dump right away, with stand-ins for pg_dump, age and the bucket: what went up, and under which name.
+  // One dump right away, with stand-ins for psql, pg_dump, age and the bucket: what went up, and under which name.
   function once(env: Record<string, string> = {}) {
     const state = mkdtempSync(join(dir, "once-"));
     const own = join(dir, "once-bin");
     stub(
       own,
       "pg_dump",
-      `#!/bin/sh\nfor a in "$@"; do case "$a" in --file=*) echo plain >"\${a#--file=}" ;; esac; done\n`,
+      `#!/bin/sh\nfor a in "$@"; do case "$a" in --file=*) echo plain >"\${a#--file=}" ;; esac; done\nexit \${STUB_DUMP_EXIT:-0}\n`,
     );
+    // Runs the commands it is told to, and never says how they ended, as psql.
+    stub(own, "psql", `#!/bin/sh\nfor a in "$@"; do case "$a" in '\\!'*) sh -c "\${a#??}" ;; esac; done\nexit 0\n`);
     stub(own, "age", `#!/bin/sh\nprintf '%s' "$*" >"$STUB_STATE/age"\n{ echo encrypted; cat; }\n`);
     stub(
       own,
@@ -525,6 +527,10 @@ describe("deploy/backup/backup.sh", () => {
     );
     expect(run.out).toMatch(/agentes-\d{8}-\d{6}\.dump uploaded/);
     expect(run.retention).toContain("--include agentes-*.dump ");
+  });
+
+  test("a dump that failed goes nowhere, and says so", () => {
+    expect(once({ STUB_DUMP_EXIT: "1" })).toMatchObject({ code: 1, uploaded: "", retention: undefined });
   });
 
   test("the dump goes up in 32 MiB parts unless BACKUP_PART_SIZE sets another size", () => {

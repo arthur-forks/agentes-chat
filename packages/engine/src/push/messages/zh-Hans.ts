@@ -78,6 +78,7 @@ export const strings: Partial<PushStrings> = {
     killed: (app) => `${app} 的代码多次被终止，因此已暂停`,
     outdated: (app) => `${app} 已暂停，需重新构建后才能恢复`,
     database: (app) => `${app} 的数据未通过安全检查，因此已暂停`,
+    files: (app) => `${app} 在存储中缺少部分文件，因此已暂停`,
     owner_left: (app) => `${app} 的所有者已离开，因此已暂停`,
   },
   appPausedTitle: (app) => `${app} 已暂停`,

@@ -94,8 +94,9 @@ const AppPage = z
           .openapi({ description: "Addresses on this server, in the order they are written into the document" }),
       })
       .nullable(),
-    without: z.enum(["archived", "nothing_live", "no_page", "needs_update"]).nullable().openapi({
-      description: "Why there is no page. `needs_update`: it was built for an App kit this server no longer has.",
+    without: z.enum(["archived", "nothing_live", "no_page", "needs_update", "files_lost"]).nullable().openapi({
+      description:
+        "Why there is no page. `needs_update`: it was built for an App kit this server no longer has. `files_lost`: the storage lost what it is made of.",
     }),
   })
   .openapi("WorkspaceAppPage");

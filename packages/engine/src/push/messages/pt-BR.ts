@@ -77,6 +77,7 @@ export const ptBR: PushStrings = {
     killed: (app) => `${app} foi pausado porque o código dele era encerrado toda vez`,
     outdated: (app) => `${app} está pausado até ser refeito`,
     database: (app) => `${app} foi pausado porque os dados dele não passaram em uma verificação de segurança`,
+    files: (app) => `${app} foi pausado porque faltam arquivos dele no armazenamento`,
     owner_left: (app) => `${app} foi pausado porque quem era dono dele saiu`,
   },
   appPausedTitle: (app) => `${app} foi pausado`,

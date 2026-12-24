@@ -209,6 +209,7 @@ The notice on an app's page (ADR 0401, ADR 0414).
 | A Draft whose owner left | Paused by agentes.chat. The person who owned it left the workspace. It is now {name}'s, who can resume it. | Pausado pelo agentes.chat. Quem era dono dele saiu do workspace. Agora é de {name}, que pode retomar. |
 | A Draft whose owner is blocked, or is deleting their account | Paused by agentes.chat. Its owner cannot use this workspace right now. | Pausado pelo agentes.chat. Quem é dono dele não pode usar este workspace agora. |
 | Its database failed a check | Paused by agentes.chat. Its data did not pass a safety check. It comes back by itself when it does. | Pausado pelo agentes.chat. Os dados dele não passaram em uma verificação de segurança. Ele volta sozinho quando passarem. |
+| Its files are missing from the storage | Paused by agentes.chat. Some of its files are missing from the storage. It comes back by itself once they are restored. | Pausado pelo agentes.chat. Faltam arquivos dele no armazenamento. Ele volta sozinho quando forem restaurados. |
 | The workspace on hold | {workspace} is on hold, so every app is paused. People can read this one. Nothing can be changed. | {workspace} está em espera, então todos os apps estão pausados. Dá para ler este. Nada pode ser alterado. |
 | App hold, shown | Paused by agentes.chat. Its owner, {name}, was told. | Pausado pelo agentes.chat. O dono dele, {name}, foi avisado. |
 | App hold, silent | Paused by agentes.chat. | Pausado pelo agentes.chat. |

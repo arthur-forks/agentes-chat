@@ -26,6 +26,8 @@ export interface AppExecutions {
   run(job: OutboxJob): Promise<void>;
   /** The app may act again after a pause: what waited in its line and for its turns goes on at once. */
   goOn(app: AppRef): Promise<void>;
+  /** The code of a Version is lost for good (`checkAppFiles`): what is under way on it stops until a person decides. */
+  haltOn(versionId: string): Promise<void>;
   /** Every second: the sleeps, waits and starts whose time came, and the apps' lines that nothing else brings on. */
   tick(): Promise<void>;
   /** Every minute: what a server that ended left halfway, and the executions past their longest life. */
@@ -83,6 +85,13 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
     }
   };
 
+  const halt = async (some: { id: string }[], why: "too_old" | "files_lost") => {
+    for (const { id } of some)
+      await withExecution(deps, id, async (tx, ex) => {
+        if (ex.state !== "halted") await haltExecution(tx, ex, { why });
+      });
+  };
+
   const haltOld = async (now: Date) => {
     const before = new Date(now.getTime() - APP_EXECUTION_MS);
     const old = await db
@@ -91,10 +100,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       .innerJoin(workspaceApps, ofActing)
       .where(and(isNull(executions.endedAt), ne(executions.state, "halted"), lt(executions.startsAt, before)))
       .limit(AT_A_LOOK);
-    for (const { id } of old)
-      await withExecution(deps, id, async (tx, ex) => {
-        if (ex.state !== "halted") await haltExecution(tx, ex, { why: "too_old" });
-      });
+    await halt(old, "too_old");
   };
 
   return {
@@ -103,6 +109,13 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
     async goOn(app) {
       await begin(clock(), ["sleeping", "waiting"], app);
       await feedLine(deps, app);
+    },
+    async haltOn(versionId) {
+      const onIt = await db
+        .select({ id: executions.id })
+        .from(executions)
+        .where(and(eq(executions.versionId, versionId), isNull(executions.endedAt), ne(executions.state, "halted")));
+      await halt(onIt, "files_lost");
     },
     async tick() {
       const now = clock();

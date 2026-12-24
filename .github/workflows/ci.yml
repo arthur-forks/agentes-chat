@@ -244,6 +244,8 @@ jobs:
               - "packages/db/src/schema/workspace-apps.ts"
               - "packages/db/src/schema/workspace-app-executions.ts"
               - "scripts/app-database-test.sh"
+              - "deploy/backup/backup.sh"
+              - "packages/db/src/pglite.ts"
               - "docker-compose.yml"
               - "bun.lock"
               - ".github/workflows/ci.yml"
@@ -1194,7 +1196,8 @@ jobs:
 
   # Apps' databases (ADR 0404) on docker-compose.yml's PostgreSQL, which the unit tests' PGlite can't stand in for: hostile
   # statements against another app's rows and the server's, as an ordinary user and as a superuser, the limits of time and
-  # size, the standing check with changes planted, a quiet app beside ten busy ones, and poolers that keep no session.
+  # size, the standing check with changes planted, a quiet app beside ten busy ones, poolers that keep no session, and the
+  # self-hosting guide's restores: on a new server, without the server's secret, and of a dump somebody changed.
   app-database:
     name: Apps' databases
     needs: changes
@@ -1205,7 +1208,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun
       - *install
-      - name: Run them, attack them, take them apart
+      - name: Run them, attack them, take them apart, restore them
         run: scripts/app-database-test.sh
 
   # The image as self-hosters run it: the docker-compose.yml at the repository root with this

@@ -78,6 +78,7 @@ export const strings: Partial<PushStrings> = {
     killed: (app) => `Wstrzymano aplikację ${app}, bo jej kod był ciągle przerywany`,
     outdated: (app) => `Aplikacja ${app} jest wstrzymana, dopóki nie zostanie zbudowana na nowo`,
     database: (app) => `Wstrzymano aplikację ${app}, bo jej dane nie przeszły kontroli bezpieczeństwa`,
+    files: (app) => `Wstrzymano aplikację ${app}, bo brakuje części jej plików w magazynie`,
     owner_left: (app) => `Wstrzymano aplikację ${app}, bo osoba, do której należała, odeszła`,
   },
   appPausedTitle: (app) => `Wstrzymano aplikację ${app}`,

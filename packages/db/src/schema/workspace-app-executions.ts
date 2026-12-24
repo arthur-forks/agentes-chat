@@ -28,10 +28,11 @@ export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "h
 /**
  * Why an execution stopped until a person decides. `step_failed`: `op` names the Step. `another_path`: its body went
  * another way than the one recorded, and never came to `op`. `body_failed`: the body itself, as `code` says. `too_many_steps`
- * and `too_old`: it would stop again at once. `restored`: it was in flight as its app was archived.
+ * and `too_old`: it would stop again at once. `restored`: it was in flight as its app was archived. `files_lost`: the storage lost the code
+ * of the Version it is on, and it can't be built again.
  */
 export interface WorkspaceAppExecutionHalt {
-  why: "step_failed" | "another_path" | "body_failed" | "too_many_steps" | "too_old" | "restored";
+  why: "step_failed" | "another_path" | "body_failed" | "too_many_steps" | "too_old" | "restored" | "files_lost";
   op?: string;
   error?: WorkspaceAppStepError;
 }

@@ -19147,6 +19147,7 @@
       "liveChanged": "Mientras tanto se activó otra Versión. Mira qué cambia ahora.",
       "needsApproval": "Hay algo en la Versión {{version}} que se debe aprobar antes de activarla.",
       "notRebuilt": "No se pudo volver a compilar la Versión {{version}}, así que no cambió nada. Pide una Versión nueva hecha a partir de ella.",
+      "filesLost": "Faltan archivos de esta app en el almacenamiento. Quien guarda las copias de seguridad puede restaurarlos.",
       "notOwner": "Solo puede hacerlo quien tiene la app a su nombre o alguien que gestione apps.",
       "audienceFull": "Una app puede nombrar como máximo {{max}} personas y roles. Un rol puede tener tantas personas como quieras.",
       "off": "Las apps del espacio de trabajo están desactivadas",
@@ -20803,6 +20804,7 @@
         "killed": "Pausó la app del espacio de trabajo {{app}}: su código se cerraba una y otra vez",
         "outdated": "Pausó la app del espacio de trabajo {{app}}: necesita una actualización",
         "database": "Pausó la app del espacio de trabajo {{app}}: sus datos no pasaron un control de seguridad",
+        "files": "Pausó la app del espacio de trabajo {{app}}: faltan archivos suyos en el almacenamiento",
         "owner_left": "Pausó la app del espacio de trabajo {{app}}: quien la tenía a su nombre dejó el espacio de trabajo",
         "owner_away": "Pausó la app del espacio de trabajo {{app}}: quien la tiene a su nombre no puede usar el espacio de trabajo"
       },
@@ -28347,6 +28349,7 @@
       "ownerLeftNobody": "En pausa por agentes.chat. La persona que la tenía a su nombre dejó el espacio de trabajo.",
       "ownerAway": "En pausa por agentes.chat. Quien la tiene a su nombre no puede usar este espacio de trabajo ahora.",
       "database": "En pausa por agentes.chat. Sus datos no pasaron un control de seguridad. Vuelve por sí sola cuando lo pasen.",
+      "files": "En pausa por agentes.chat. Faltan archivos suyos en el almacenamiento. Vuelve por sí sola cuando se restauren.",
       "archived": "Archivada por {{name}} el {{date}}. Nada se ejecuta y nadie la ve. Sus datos se conservan.",
       "archivedGone": "Archivada el {{date}}. Nada se ejecuta y nadie la ve. Sus datos se conservan."
     },
@@ -28364,6 +28367,7 @@
       "killed": "{{name}} se pausó porque su código se cerraba una y otra vez",
       "outdated": "{{name}} está en pausa hasta que se rehaga",
       "database": "{{name}} se pausó porque sus datos no pasaron un control de seguridad",
+      "files": "{{name}} se pausó porque faltan archivos suyos en el almacenamiento",
       "ownerLeft": "{{name}} se pausó porque quien la tenía a su nombre se fue",
       "computing": "Las apps del espacio de trabajo llegaron al límite de procesamiento de hoy y están en pausa hasta mañana",
       "other": "{{name}} se pausó"
@@ -28414,6 +28418,9 @@
       "noPage": {
         "title": "{{name}} no tiene página",
         "line": "Se usa a través de sus herramientas."
+      },
+      "filesLost": {
+        "title": "{{name}} no se puede abrir ahora"
       },
       "needsUpdate": {
         "title": "{{name}} necesita una actualización",
