@@ -69,7 +69,6 @@ export function AppExecutionsPage({
   const name = managed?.name ?? rows[0]?.app.name;
   const title = on ? on.function : t("workspaceApps.activity.executions");
   usePageTitle([title, name]);
-  const why = on && haltedWhy(t, on);
   return (
     <div className="page page--list">
       <Link
@@ -83,7 +82,7 @@ export function AppExecutionsPage({
       </Link>
       <PageHeader
         title={named(title)}
-        meta={why && upperFirst(why, i18n.language)}
+        meta={on ? upperFirst(haltedWhy(t, on), i18n.language) : undefined}
         actions={
           on &&
           head?.together && (
