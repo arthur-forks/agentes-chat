@@ -5,10 +5,13 @@ import {
   type FakeAppTools,
   fakeAppAccess,
   fakeAppHost,
+  fakeAppsUsage,
   fakeAppTools,
+  fakeComputing,
 } from "../../../web/test/fakes/workspace-apps";
 import { asked, controls, type FakeState, phone, press, pressAction, seedState, show, words } from "../render";
 
+const { AppsUsage } = await import("../../src/features/workspace-apps/AppUsage");
 const { AppManageScreen, AppManageTabScreen } = await import("../../src/features/workspace-apps/AppManage");
 const { appLinkFromUrl } = await import("../../src/features/links/app-links");
 
@@ -17,7 +20,7 @@ interface Opened {
   app?: Partial<FakeAppTools>;
   more?: Partial<FakeState>;
 }
-async function open(tab: "reach" | "data", { access, app, more }: Opened = {}) {
+async function open(tab: "reach" | "data" | "usage", { access, app, more }: Opened = {}) {
   const state = seedState({ appTools: [fakeAppTools(app)], appAccesses: [fakeAppAccess(access)], ...more });
   await show(<AppManageTabScreen app="orders" tab={tab} />, { state });
   return state;
@@ -38,6 +41,7 @@ describe("an app's manage page, on the phone (ADR 0401 §5)", () => {
       [/^Tools/, "/app-manage/orders/tools"],
       [/^Versions/, "/app-versions/orders"],
       [/^Data/, "/app-manage/orders/data"],
+      [/^Usage/, "/app-manage/orders/usage"],
     ] as const) {
       await press(name);
       expect(phone.opened.at(-1)).toBe(href);
@@ -118,6 +122,36 @@ describe("an app's manage page, on the phone (ADR 0401 §5)", () => {
     expect(words()).toContain("3 GB");
     await press(/^Orders/);
     expect(state.calls.some(({ method, args }) => /prepare/i.test(method) && args.includes("app-orders"))).toBe(true);
+  });
+
+  test("what it used is said in numbers, with what refused it", async () => {
+    await open("usage", {
+      app: {
+        usage: {
+          computing: fakeComputing([30, 90]),
+          counts: [
+            { measure: "calls", word: "agent", today: 3, total: 1240 },
+            { measure: "refusals", word: "limit_reached.calls_in_flight", today: 2, total: 2 },
+          ],
+        },
+      },
+    });
+    expect(words()).toContain("Today: 3. Last 30 days: 1,240.");
+    expect(words()).toContain("Too many calls at the same time");
+  });
+
+  test("a workspace's limits for its apps say how near they are, and never a plan", async () => {
+    const authConfig = { ...seedState().authConfig, billingUrl: "https://billing.example.com" };
+    const appsUsage = fakeAppsUsage({
+      apps: { count: 3 },
+      computing: { today: 2880, limit: 3600 },
+      most: ["Orders", "Stock"],
+    });
+    await show(<AppsUsage />, { state: seedState({ appsUsage, authConfig }) });
+    expect(words()).toContain("3 · No limit");
+    expect(words()).toContain("48 min of 1 h");
+    expect(words()).toContain("Most of it: Orders and Stock.");
+    expect(controls()).not.toContain("See options");
   });
 
   test("its address on the web opens it in the app, on the tab it names", () => {

@@ -9,12 +9,10 @@ import {
 } from "@agenteschat/client/lib/workspace-app-places";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow } from "@/ui";
-import { SPACE } from "@/ui/rhythm";
 import { confirmAction } from "../settings/parts";
-import { useColors } from "../shared/hooks";
 import { SeeAll, useChange } from "./AppReach";
+import { DayColumns } from "./DayColumns";
 
 /**
  * The places of the workspace an app was given to read or post in (ADR 0409 §6, §10, §14), as the web's section: each with how often it
@@ -127,37 +125,6 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
 /** Fourteen days as small columns, today last. None while it read nothing: the words over them say so. */
 function ReadDays({ days, name }: { days: readonly number[]; name: string }) {
   const { t } = useTranslation();
-  const c = useColors();
   const bars = dayBars(days);
-  if (!bars) return null;
-  return (
-    <View
-      accessible
-      accessibilityRole="image"
-      accessibilityLabel={`${t("workspaceApps.reads.days")}: ${name}`}
-      style={[styles.days, { borderBottomColor: c.separator }]}
-    >
-      {bars.map((height, day) => (
-        <View
-          // biome-ignore lint/suspicious/noArrayIndexKey: a day is its place in the row
-          key={day}
-          style={[styles.day, { height: `${height}%`, backgroundColor: c.ink2 }]}
-        />
-      ))}
-    </View>
-  );
+  return bars && <DayColumns values={bars} label={`${t("workspaceApps.reads.days")}: ${name}`} />;
 }
-
-const styles = StyleSheet.create({
-  days: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: SPACE[1],
-    width: 168,
-    maxWidth: "100%",
-    height: SPACE[6],
-    marginTop: SPACE[2],
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  day: { flex: 1, borderRadius: 1 },
-});

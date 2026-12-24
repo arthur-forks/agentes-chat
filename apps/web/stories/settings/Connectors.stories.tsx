@@ -1,6 +1,14 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, within } from "storybook/test";
-import { ARCHIVED, type FakeAppTools, fakeAppTool, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
+import {
+  ARCHIVED,
+  type FakeAppTools,
+  fakeAppsUsage,
+  fakeAppTool,
+  fakeAppTools,
+  fakeComputing,
+  fakePause,
+} from "../../test/fakes/workspace-apps";
 import { ORG_ID } from "../app";
 import { asMember, settingsScreen } from "./page";
 
@@ -72,6 +80,40 @@ export const TwoHundredApps = madeHere(
     }),
   ),
 );
+
+const HOUR = 3600;
+const DAYS = Array.from({ length: 29 }, (_, n) => (n % 7 > 4 ? 0 : 1200 + ((n * 977) % 7000)));
+/** What the workspace's apps use, against its limits where an operator set them, on a server with a billing service. */
+const used = (
+  today: number,
+  {
+    limit = null,
+    apps = 3,
+    room = null,
+    paused = false,
+  }: { limit?: number | null; apps?: number; room?: number | null; paused?: boolean } = {},
+): StoryObj =>
+  settingsScreen(LIST, {
+    state: {
+      appTools: [made("orders", "Orders", { ...(paused && { standing: fakePause(["computing"]) }) })],
+      authConfig: { billingUrl: "https://billing.example.com" },
+      appsUsage: fakeAppsUsage({
+        apps: { count: apps, limit: room },
+        computing: {
+          ...{ today, limit, days: fakeComputing([...DAYS, today]) },
+          pausedUntil: paused ? "2026-12-25T00:00:00.000Z" : null,
+        },
+        most: ["Orders", NAMES[3] ?? "", "Stock count"],
+      }),
+    },
+  });
+/** Numbers by themselves, as on any server where nobody set a limit. */
+export const AppsUsageWithoutLimits = used(1.6 * HOUR);
+export const AppsUsageUnderTheLimits = used(2 * HOUR, { limit: 10 * HOUR, room: 25 });
+/** 80% of the day's computing: whoever manages billing gets the way to more. */
+export const AppsUsageNearTheLimit = used(8 * HOUR, { limit: 10 * HOUR, room: 25 });
+/** Used up, which pauses them all until tomorrow, and no room for another app. */
+export const AppsUsageAtTheLimits = used(10.2 * HOUR, { limit: 10 * HOUR, apps: 25, room: 25, paused: true });
 
 const HELPDESK = "Finds the shop's tickets, reads one and answers it in the shop's name.";
 const connector = (id: string, name: string, over: Partial<FakeAppTools> = {}, tools = 3): FakeAppTools => {

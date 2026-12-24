@@ -20,6 +20,7 @@ import { ActivityTab } from "../activity/ActivityTab";
 import { AppVersions } from "../versions/AppVersions";
 import { DataTab } from "./DataTab";
 import { ReachTab } from "./ReachTab";
+import { UsageTab } from "./UsageTab";
 import "../app-tools.css";
 
 /**
@@ -115,6 +116,7 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
           {tab === "versions" && <VersionsTab app={app.handle} />}
           {tab === "activity" && <ActivityTab app={app.handle} />}
           {tab === "data" && <DataTab app={app.id} />}
+          {tab === "usage" && <UsageTab app={app.id} />}
         </TabPanel>
       </Tabs>
     </>

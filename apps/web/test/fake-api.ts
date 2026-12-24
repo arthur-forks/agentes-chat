@@ -135,6 +135,7 @@ import type {
   WorkspaceAppAccountItem,
   WorkspaceAppData,
   WorkspaceAppList,
+  WorkspaceAppsUsage,
   WorkspaceLimits,
 } from "@agenteschat/client";
 import { ApiError, codeSuggestionOf } from "@agenteschat/client";
@@ -197,6 +198,7 @@ import {
   type FakeAppAccess,
   type FakeAppTools,
   type FakeWorkspaceApp,
+  fakeAppsUsage,
 } from "./fakes/workspace-apps";
 
 export const NOW = new Date("2026-10-14T13:44:00.000Z");
@@ -601,6 +603,8 @@ export interface FakeState {
   workspaceAppRefusal?: ApiError;
   /** The Workspace apps whose tools I may look at (default none). */
   appTools?: FakeAppTools[];
+  /** What all of them used, with the workspace's limits for them (default: nothing, and none set). */
+  appsUsage?: WorkspaceAppsUsage;
   /** Who may use the Workspace apps I manage, and what each asks (default none). */
   appAccesses?: FakeAppAccess[];
   /** The Versions of the Workspace apps whose source I may read (default none). */
@@ -5845,6 +5849,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         return state.appActivity;
       },
       () => state.appPlaces ?? {},
+      () => state.appsUsage ?? fakeAppsUsage(),
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

@@ -16,6 +16,7 @@ import {
   fakeAppHost,
   fakeAppTool,
   fakeAppTools,
+  fakeComputing,
   fakePause,
   fakeReachRequest,
   fakeToolPiece,
@@ -34,6 +35,7 @@ const meta = {
         "components/workspace-app/manage/WhoCanUse.tsx",
         "components/workspace-app/manage/NotifiedBeyond.tsx",
         "components/workspace-app/manage/DataTab.tsx",
+        "components/workspace-app/manage/UsageTab.tsx",
         "components/workspace-app/manage/TakeBack.tsx",
         "components/workspace-app/OutsideHosts.tsx",
         "components/workspace-app/ReadPlaces.tsx",
@@ -449,6 +451,68 @@ export const DataNotRead = at({
   app: { tables: null, files: { count: 1, bytes: 4096 } },
   play: shows(".ac-empty"),
 });
+
+const times = (measure: string, word: string, today: number, total: number) => ({ measure, word, today, total });
+const MONTH = Array.from({ length: 30 }, (_, n) => (n % 7 > 4 ? 0 : 40 + ((n * 37) % 90)));
+/** What it used in 30 days, compared to no limit. */
+export const Usage = at({
+  tab: "usage",
+  app: {
+    usage: {
+      computing: fakeComputing(MONTH),
+      counts: [
+        times("calls", "page", 84, 2310),
+        times("calls", "agent", 12, 410),
+        times("calls", "schedule", 24, 720),
+        times("outside", "", 60, 1804),
+        times("builds", "", 1, 9),
+        times("starts", "", 5, 122),
+      ],
+      bytes: { database: 2_400_000, files: 840_000_000, source: 48_000 },
+    },
+  },
+});
+/** Every count there is, big ones, and each way it was refused or stopped. */
+export const UsageLong = at({
+  tab: "usage",
+  app: {
+    usage: {
+      computing: fakeComputing([0.3, 0, 0, 86_400, 12_000, 3600, 5]),
+      counts: [
+        ...["page", "agent", "schedule", "webhook", "execution", "listener", "event"].map((way) =>
+          times("calls", way, 1_284_310, 98_120_455),
+        ),
+        ...["outside", "executions", "builds", "starts"].map((what) => times(what, "", 0, 7_450_002)),
+        ...[
+          "message_too_large",
+          "answer_too_large",
+          "timed_out",
+          "rate_limited",
+          "rate_limited.posts_a_day",
+          "limit_reached.calls_in_flight",
+          "limit_reached.bytes_in_flight",
+          "limit_reached.requests_open",
+          "limit_reached.uploads_a_day",
+          "limit_reached.executions_in_flight",
+          "sql_refused.size",
+          "store_full",
+          "host_not_approved",
+          "needs_approval",
+          "not_bound",
+          "not_lent",
+          "needs_reconnect",
+          "read_only",
+          "sql_refused",
+          "paused",
+        ].map((word) => times("refusals", word, 3, 1240)),
+        times("kills", "memory", 1, 5),
+        times("kills", "computing", 0, 2),
+      ],
+      bytes: { database: 9.7e12, files: 9.7e12, source: 8_000_000 },
+    },
+  },
+});
+export const UsageNone = at({ tab: "usage" });
 
 /** While it loads, and for whoever doesn't look after it. */
 export const Loading: StoryObj = screen(`/org/${ORG_ID}/app-manage/orders`, {

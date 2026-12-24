@@ -14,6 +14,7 @@ import {
   fakeAppAccess,
   fakeAppHost,
   fakeAppTools,
+  fakeComputing,
 } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -175,6 +176,27 @@ describe("an app's manage page (ADR 0401 §5)", () => {
     // Its files are kept apart from its tables, and say how they are.
     expect(screen().getByText("1 arquivo")).toBeTruthy();
     expect(screen().queryByRole("button", { name: /^Preparar o arquivo/ })).toBeNull();
+  });
+
+  test("what it used is said in numbers, with what refused it, and compared to no limit", async () => {
+    await open(`${AT}?tab=usage`, {
+      app: {
+        usage: {
+          computing: fakeComputing([30, 90]),
+          counts: [
+            { measure: "calls", word: "agent", today: 3, total: 1240 },
+            { measure: "refusals", word: "limit_reached.calls_in_flight", today: 2, total: 2 },
+            { measure: "kills", word: "memory", today: 0, total: 1 },
+          ],
+          bytes: { database: 2 * 1024 ** 2, files: 0, source: 4096 },
+        },
+      },
+    });
+    expect(screen().getByText("Hoje: 3. Últimos 30 dias: 1.240.")).toBeTruthy();
+    expect(screen().getByText("Chamadas demais ao mesmo tempo")).toBeTruthy();
+    expect(screen().getByText("O app usou memória demais")).toBeTruthy();
+    expect(screen().getByRole("img", { name: "Processamento por dia nos últimos 30 dias" })).toBeTruthy();
+    expect(screen().queryByRole("meter")).toBeNull();
   });
 
   test("there is no such page for whoever doesn't look after the app", async () => {

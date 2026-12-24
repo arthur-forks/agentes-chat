@@ -21,6 +21,7 @@ import { AppData } from "./AppData";
 import { AppReach } from "./AppReach";
 import { Running } from "./AppState";
 import { AppTools } from "./AppTools";
+import { AppUsage } from "./AppUsage";
 
 /**
  * Where an app is looked after (ADR 0401 §5), the web's manage page: whether it runs, what it asks now, and a row for each
@@ -97,6 +98,7 @@ export function AppManageTabScreen({ app, tab }: { app: string; tab: Exclude<App
         const archived = made.standing.state === "archived";
         if (tab === "tools") return <AppTools app={made.id} archived={archived} />;
         if (tab === "activity") return <AppActivity app={made.handle} />;
+        if (tab === "usage") return <AppUsage app={made.id} />;
         return tab === "data" ? <AppData app={made.id} /> : <AppReach app={made} archived={archived} />;
       }}
     </Looked>
@@ -121,13 +123,14 @@ function Looked({
   const qc = useQueryClient();
   const { data, isError, refetch } = useManagedApps(orgId);
   const made = data && managedAppNamed(data, app);
-  /** What the screen shows of the app is read again too: its Reach, its tools and what it keeps. */
+  /** What the screen shows of the app is read again too: its Reach, its tools, what it keeps and what it used. */
   const refresh = () => {
     const shown = made
       ? [
           keys.workspaceAppAccess(orgId, made.id),
           keys.workspaceAppTools(orgId, made.id),
           keys.workspaceAppTables(orgId, made.id),
+          keys.workspaceAppUsage(orgId, made.id),
           keys.workspaceAppActivity(orgId),
         ]
       : [];
