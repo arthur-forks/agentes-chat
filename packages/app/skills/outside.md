@@ -95,5 +95,8 @@ creates:
 - Send the Step's key, where the service ignores a repeat by one: `"Idempotency-Key": ctx.step.key`. It is the same on
   every try.
 - Where it has no such thing, look first whether it was done (ask for the order by your own number), or write down that
-  you are about to, so that a second try stops and asks a person.
+  you are about to, so that a second try stops and asks a person. Look for that note with a `select` before you write it:
+  a write made again answers as it did the first time, so its answer never tells a second try from the first. Each time
+  the body means to call again takes a Step of its own, with a number of its own in the note.
+- No answer in time is not a no: the service may have done it. Show the person that nobody knows, and let them decide.
 - One call to a Step. With two, the second one failing repeats the first.

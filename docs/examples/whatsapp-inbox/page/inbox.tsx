@@ -1,4 +1,5 @@
 import {
+  Alert,
   Button,
   Chip,
   Empty,
@@ -36,7 +37,8 @@ export function InboxPlace() {
   const found = useWatch("inbox.list", { show, search, limit });
   const setup = useWatch("setup.state", {});
   const [, id, before] = /^\/inbox\/(\d+)(?:\/before\/(\d+))?/.exec(route) ?? [];
-  const isNew = setup.data?.on === false;
+  const isBroken = setup.data?.account === "broken";
+  const isNew = setup.data?.on === false && !isBroken;
 
   const list = (
     <Page
@@ -44,6 +46,15 @@ export function InboxPlace() {
       meta={setup.data?.number ?? undefined}
       actions={<Button icon="settings" label="The number and its setup" onPress={() => go("/setup")} />}
     >
+      {isBroken && (
+        <Alert
+          tone="danger"
+          title="The number needs reconnecting"
+          actions={<Button onPress={() => go("/setup")}>See how</Button>}
+        >
+          Meta no longer takes its token. No answer goes out until it has a new one.
+        </Alert>
+      )}
       <Stack gap={3}>
         <SearchInput
           label="Search by name or number"
@@ -115,7 +126,7 @@ function ConversationRow({ line }: { line: Line }) {
       trailing={isToday ? time(at) : date(at)}
       meta={
         <Stack gap={1}>
-          <span dir="auto">{line.mine ? `You: ${begins}` : begins}</span>
+          <span dir="auto">{line.mine ? `Team: ${begins}` : begins}</span>
           {line.waiting && (
             <Row>
               <Chip tone="waiting" size="sm">

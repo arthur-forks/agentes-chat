@@ -105,6 +105,8 @@ was recorded. So the body has to go the same way every time, and everything it d
 
 - `start(input, { key, title, link, at })`. With a `key`, starting again does nothing, also after the first one ended, and
   answers its `id` with `started: false`. Use the id of the thing it is about. To do a thing again, use another key.
+- A tool that writes a row and then starts its execution may end between the two. Where that matters, let a schedule
+  start again, by the same `key`, whatever was written a while ago and never set off (`schedules.md`).
 - `startMany([{ input, key }, …])` takes up to 1,000, all or none. For work on many things, start one execution each:
   one that fails then stops alone.
 - `at` starts it later: that is how work is put off. There is no other queue.

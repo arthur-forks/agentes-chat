@@ -38,6 +38,7 @@ export default defineApp({
     whatsapp: webhook({
       methods: ["GET", "POST"],
       signature: hmac({ header: "x-hub-signature-256", prefix: "sha256=", secret: "meta.app_secret" }),
+      maxBody: "4 MiB",
       respond: {
         GET: async (ctx, call) => {
           const { verify_token } = await ctx.accounts.meta.get();
@@ -99,7 +100,8 @@ answered `401`.
 `body` (the raw bytes), `json()`, `receivedAt` and `deliveryId`. `ctx.caller` is no person: nobody is there. So it may only
 do what the app itself may.
 
-The body may weigh 1 MiB, or what `maxBody` says, up to `"8 MiB"`. A larger call is answered `413`.
+The body may weigh 1 MiB, or what `maxBody` says, up to `"8 MiB"`. A larger call is answered `413`. A service that
+gathers several things in a call says how much it sends at most: Meta says 3 MB.
 
 ## Write `handle` to be run twice
 
@@ -111,7 +113,10 @@ The body may weigh 1 MiB, or what `maxBody` says, up to `"8 MiB"`. A larger call
   execution, with the id of the thing as its `key`, and do the work there: `await ctx.durable.answer.start({ id }, { key: id })`.
   Starting again with the same key does nothing (`durable.md`).
 - Calls are handled 10 at once and in no order. Where order matters, compare the time or the number the service sends.
-- One call often carries several things. Go through all of them.
+  So the word on a thing may come before the thing, and an older word after a newer one: keep the furthest.
+- One call often carries several things. Go through all of them. Where one can't be read, keep the others first and throw
+  at the end: they are kept once, however often the call is tried.
+- Times in whole seconds are often equal within a call. Keep each thing's place in it too, and sort by both.
 
 ## When it fails
 

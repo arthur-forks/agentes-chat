@@ -127,6 +127,9 @@ const STANDS = {
   unsure: { icon: "question", words: "May not have arrived" },
 } as const;
 
+/** Meta's own words end with a full stop or without. */
+const sentence = (words: string) => (/[.!?]$/.test(words) ? words : `${words}.`);
+
 function OneMessage({ message, seen }: { message: Message; seen: string }) {
   const { date, time } = useLocale();
   const { incoming, text, at, late, state, by, problem, sentAgain } = message;
@@ -147,10 +150,14 @@ function OneMessage({ message, seen }: { message: Message; seen: string }) {
           </span>
         )}
       </div>
-      {state === "sending" && problem && <div className="wa-about">{problem}. It is tried again by itself.</div>}
+      {state === "sending" && problem && (
+        <div className="wa-about">{sentence(problem)} It is tried again by itself.</div>
+      )}
       {isLost && (
         <div className="wa-about">
-          {state === "failed" ? problem : "WhatsApp didn't confirm it. If it did arrive, this changes by itself."}
+          {state === "failed"
+            ? sentence(problem ?? "WhatsApp refused it")
+            : "WhatsApp didn't confirm it. If it did arrive, this changes by itself."}
           {sentAgain && " It was sent again below."}
         </div>
       )}

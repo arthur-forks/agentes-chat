@@ -92,3 +92,11 @@ test("whoever only uses the app reads how the number is set up, and is offered n
   await show(Inbox, of("edit"));
   expect([button("Connect again"), button("Turn on again")]).not.toContain(null);
 });
+
+test("a token Meta no longer takes is said where the team answers, and not only on the setup page", async () => {
+  const broken = { ...setup, account: "broken", number: null, name: null, on: false };
+  await show(Inbox, { route: "/", tools: { ...tools([]), "setup.state": broken } });
+  expect(body().getByText(/No answer goes out/)).toBeTruthy();
+  // It has a number: nobody is sent through all of the setup again.
+  expect(body().queryByText("No number yet")).toBeNull();
+});
