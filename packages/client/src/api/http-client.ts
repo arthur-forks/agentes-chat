@@ -1886,10 +1886,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         (await request<{ accounts: WorkspaceAppAccount[] }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts`))
           .accounts,
       connectAccount: (orgId, app, account, given) =>
-        request<WorkspaceAppAccountConnected>(
-          `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`,
-          { method: "PUT", json: given },
-        ),
+        request<WorkspaceAppAccountConnected>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`, {
+          method: "PUT",
+          json: given,
+        }),
       disconnectAccount: async (orgId, app, account) =>
         (
           await request<{ accounts: WorkspaceAppAccount[] }>(

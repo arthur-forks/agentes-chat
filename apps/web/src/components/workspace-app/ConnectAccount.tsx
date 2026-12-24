@@ -113,9 +113,7 @@ function Look({ app, account, onClose }: Shown) {
           {why ?? (account.approved ? null : t("workspaceApps.accounts.waits"))}
         </Notice>
       </DialogBody>
-      <DialogFooter
-        note={!account.ask && !account.mayDisconnect ? t("workspaceApps.reach.askManager") : undefined}
-      >
+      <DialogFooter note={!account.ask && !account.mayDisconnect ? t("workspaceApps.reach.askManager") : undefined}>
         {account.ask ? <AskFor ask={account.ask} /> : <Button onClick={onClose}>{t("common.close")}</Button>}
       </DialogFooter>
     </Dialog>
@@ -143,13 +141,16 @@ function Fill({ app, account, onClose, onDone }: Shown & { onDone: () => void })
       {done || !form ? (
         <>
           <DialogBody>
-            <Notice icon={(done ?? account).state === "connected" ? "check" : "alert"} iconTone={done ? "ok" : undefined}>
+            <Notice
+              icon={(done ?? account).state === "connected" ? "check" : "alert"}
+              iconTone={done ? "ok" : undefined}
+            >
               {accountIs(t, done ?? account)}
             </Notice>
           </DialogBody>
           <DialogFooter>
             <Button variant="primary" onClick={done ? onDone : onClose}>
-              {t("common.close")}
+              {t(done ? "connectFlow.done.ok" : "common.close")}
             </Button>
           </DialogFooter>
         </>
@@ -340,9 +341,7 @@ function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
     <Field
       label={softBreaks(label, "._")}
       hint={readsHint(t, field, label)}
-      labelAside={
-        field.readable && <span className="wa-account__reads">{t("workspaceApps.accounts.readable")}</span>
-      }
+      labelAside={field.readable && <span className="wa-account__reads">{t("workspaceApps.accounts.readable")}</span>}
     >
       <FieldBox field={field} hand={hand} />
     </Field>

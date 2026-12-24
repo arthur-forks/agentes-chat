@@ -565,6 +565,14 @@ describe("who may", () => {
     });
   });
 
+  test("an owner whose account someone else connected asks that person, never themselves", async () => {
+    const admin = (await addMember(f.db, f.org.id, "admin", "Ada")).id;
+    await f.db.update(schema.workspaceApps).set({ ownerUserId: other }).where(eq(schema.workspaceApps.id, app.id));
+    expect(await shop(other)).toMatchObject({ mayConnect: true, ask: null });
+    await connect(typed, {}, admin);
+    expect(await shop(other)).toMatchObject({ mayConnect: false, ask: { id: admin } });
+  });
+
   test("not before its use is approved, nor while a field is empty", async () => {
     await expect(connect({ ...typed, token: { value: " " } })).rejects.toMatchObject({
       code: "workspace_app.account_field_missing",

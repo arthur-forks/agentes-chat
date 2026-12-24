@@ -195,6 +195,13 @@ w.tries = {
       d.addEventListener("keydown", ({ key }) => { heard.push(key); say({ heard }); });
       setInterval(() => { w.focus(); d.body.focus(); say({ took: (w.took = (w.took ?? 0) + 1) }); }, 40);
     }
+    // An account's dialog holds a password: one nobody pressed for never comes, and no page gets what is typed there.
+    if (path === "/connect") {
+      const ask = (account) => w.parent.postMessage(JSON.stringify({ agentes: 1, type: "connect", account }), "*");
+      for (const one of ["bank", "nobody's", { account: "bank" }, "x".repeat(9000)]) ask(one);
+      say({ asked: true });
+      d.addEventListener("click", () => { ask("bank"); w.tries.arrive("/focus"); }, { once: true });
+    }
     if (path === "/spin") { say({ spinning: true }); setTimeout(() => { for (;;); }, 50); }
     if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
     LEAVES[path]?.();
@@ -208,8 +215,8 @@ w.tries = {
 `;
 
 const HOSTILE = {
-  "index.ts": `import { defineApp, mutation, z } from "@agenteschat/app";
-export default defineApp({ name: "Hostile", description: "Looks for a way out", language: "en", tools: {
+  "index.ts": `import { account, defineApp, mutation, secret, secrets, z } from "@agenteschat/app";
+export default defineApp({ name: "Hostile", description: "Looks for a way out", language: "en", accounts: { bank: account({ scope: "app", hosts: ["bank.example.com"], auth: secrets({ password: secret() }) }) }, tools: {
   wipe: mutation({ description: "Counts", input: z.object({}), output: z.string() }, async () => "wiped"),
 } });
 `,
@@ -269,6 +276,10 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
       .values({ orgId, handle, name: handle, ownerUserId: user.id })
       .returning();
     if (!app) throw new Error(`no app ${handle}`);
+    // The one account an app here declares: approved ahead, so its Version goes live as the others do.
+    await t.db
+      .insert(schema.workspaceAppAccountReach)
+      .values({ orgId, appId: app.id, account: "bank", hosts: ["bank.example.com"], readable: [] });
     await submit(app.id, null, files);
     return app.id;
   };

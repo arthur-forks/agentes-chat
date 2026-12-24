@@ -506,6 +506,43 @@ describe("Settings › Vault (ADR 0144)", () => {
 
 /** Opens the header's Import menu (Radix: keyboard) and picks one of its two files. */
 describe("many items at once (ADR 0144)", () => {
+  test("an item an app's account uses names the app and where its value went, and takes the app off it once asked", async () => {
+    const { state, t } = await openVault(seedState(), overviewOf(), {
+      apps: [
+        {
+          id: "app-orders",
+          name: "Orders",
+          fields: [{ account: "shop", field: "password", pointedByUserId: "u-walter" }],
+          lastUsedAt: NOW,
+        },
+      ],
+      uses: [
+        {
+          id: "vu-1",
+          action: "app",
+          agentId: null,
+          userId: null,
+          onBehalfOfUserId: null,
+          routineName: null,
+          appName: "Orders",
+          origin: "https://api.example.com",
+          at: NOW,
+        },
+      ],
+    });
+    await click(rows()[0] as HTMLElement);
+    await settle(4);
+    expect(screen().getByText(t("vault.apps.field", { account: "shop", field: "password" }))).toBeTruthy();
+    expect(screen().getByText(t("vault.use.app", { app: "Orders", host: "api.example.com" }))).toBeTruthy();
+    await click(screen().getByRole("button", { name: t("vault.apps.removeName", { app: "Orders" }) }));
+    expect(state.calls.some((c) => c.method === "vault.takeAppOff")).toBe(false);
+    const sure = screen().getByRole("dialog", { name: t("vault.apps.removing", { app: "Orders" }) });
+    await click(within(sure).getByRole("button", { name: t("vault.apps.remove") }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "vault.takeAppOff")?.args).toEqual([ORG_ID, LOGIN.id, "app-orders"]);
+    expect(screen().queryByRole("button", { name: t("vault.apps.removeName", { app: "Orders" }) })).toBeNull();
+  });
+
   test("Select: every row a checkbox, all of them at once, one access for all in one call", async () => {
     const { state, t } = await openVault();
     await click(screen().getByRole("button", { name: t("vault.bulk.select") }));

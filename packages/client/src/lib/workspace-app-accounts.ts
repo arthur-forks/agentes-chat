@@ -59,9 +59,7 @@ export const fieldLabel = ({ label, name }: Pick<WorkspaceAppAccountField, "labe
 export function keptText(t: TFunction, kept: NonNullable<WorkspaceAppAccountField["kept"]>) {
   if (!kept.vault) return t("workspaceApps.accounts.kept");
   if (kept.item) return t("workspaceApps.accounts.fromVault", { title: kept.item.title });
-  return kept.by
-    ? t("workspaceApps.accounts.vaultOf", { name: kept.by.name })
-    : t("workspaceApps.accounts.vaultSome");
+  return kept.by ? t("workspaceApps.accounts.vaultOf", { name: kept.by.name }) : t("workspaceApps.accounts.vaultSome");
 }
 
 /** What the app's own check of it came to, where it isn't connected for that. */

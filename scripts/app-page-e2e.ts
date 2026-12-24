@@ -356,12 +356,17 @@ try {
     await Bun.sleep(700);
     assert.equal(await tab.at(), "/hostile/press-top");
   });
-  /** Someone types in a field beside a page that takes the focus every 40 ms. Whether it ever got it: a browser may refuse. */
-  const typeBeside = async (tab: Tab) => {
+  /**
+   * Someone types in a field beside a page that takes the focus every 40 ms: one put there, or the one `find` finds.
+   * Whether it ever got it: a browser may refuse.
+   */
+  const typeBeside = async (tab: Tab, find?: string) => {
     await tab.run(`(() => {
       window.__taken = false;
       addEventListener("blur", () => { window.__taken ||= document.activeElement?.tagName === "IFRAME"; });
-      document.body.prepend(Object.assign(document.createElement("input"), { id: "field" }));
+      const field = ${find ?? 'document.createElement("input")'};
+      field.id = "field";
+      if (!field.isConnected) document.body.prepend(field);
     })()`);
     const at = await tab.run<{ x: number; y: number }>(
       "(({ x, y, width, height }) => ({ x: x + width / 2, y: y + height / 2 }))(document.querySelector('#field').getBoundingClientRect())",
@@ -399,6 +404,23 @@ try {
     await tab.ready();
     await typeBeside(tab);
   });
+
+  const dialog = "document.querySelector('[role=dialog]')";
+  await check(
+    "one that asks for an account opens its dialog once pressed, and hears nothing typed there",
+    "/hostile/connect",
+    async (tab) => {
+      await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
+      await tab.ready();
+      await tab.tried("asked");
+      await Bun.sleep(300);
+      assert.equal(await tab.run(`${dialog} !== null`), false, "Nobody pressed anything");
+      await tab.press("document.body");
+      await tab.until("the account's dialog", `${dialog}?.innerText.includes("bank.example.com")`);
+      await typeBeside(tab, `${dialog}.querySelector("input[type=password]")`);
+      await tab.shot("hostile-connect");
+    },
+  );
 
   // By itself too: it keeps the process that sealed frames share busy for a while.
   await check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {

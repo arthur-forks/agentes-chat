@@ -131,8 +131,7 @@ function changeParts(
 function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsFor">): VersionPart[] {
   if (waitsFor.length === 0) return [];
   const points = waitsFor.map(({ kind, name, need, postReads, unserved }): VersionPoint => {
-    if (kind === "account")
-      return accountPoint(t, name, unserved ? [t("errors.workspaceApps.accountNotServed")] : []);
+    if (kind === "account") return accountPoint(t, name, unserved ? [t("errors.workspaceApps.accountNotServed")] : []);
     if (kind === "host")
       return { ...hostPoint(t, name), ...(postReads ? { notes: [t("workspaceApps.reach.postReads")] } : {}) };
     const what = { kind: t(`workspaceApps.versions.waitsFor.${kind}`), name: need?.label ?? name };

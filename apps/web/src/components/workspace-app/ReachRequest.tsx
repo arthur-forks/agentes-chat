@@ -335,7 +335,11 @@ function Piece({
   // One it uses already is connected, or its owner was told.
   const account = piece.kind === "account" && !piece.adds ? piece.account : null;
   return (
-    <li className="wa-reach__piece" data-off={!on || undefined} data-choice={tool || (account && hand) ? "" : undefined}>
+    <li
+      className="wa-reach__piece"
+      data-off={!on || undefined}
+      data-choice={tool || (account && hand) ? "" : undefined}
+    >
       <span className="wa-reach__box">
         {boxed ? (
           <Checkbox id={id} checked={on} onCheckedChange={(tick) => hand?.tick(piece.id, tick)} />

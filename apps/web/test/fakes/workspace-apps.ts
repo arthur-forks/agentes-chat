@@ -318,8 +318,14 @@ function createFakeReach(
   | "connectAccount"
   | "disconnectAccount"
   | "accountItems"
-  | "request" | "requestSkill" | "sendRequest" | "withdrawRequest" | "decideRequest"
+  | "request"
+  | "requestSkill"
+  | "sendRequest"
+  | "withdrawRequest"
+  | "decideRequest"
 > {
+  /** What the server says of it: how an account's check goes is the fake's own. */
+  const said = ({ check: _, ...access }: FakeAppAccess) => structuredClone(access);
   const accessOf = (id: string) => {
     const found = accesses().find(({ app }) => app.id === id || app.handle === id);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
@@ -346,7 +352,7 @@ function createFakeReach(
   return {
     access: async (orgId, app) => {
       log("workspaceApps.access", orgId, app);
-      return structuredClone(accessOf(app));
+      return said(accessOf(app));
     },
     changeAccess: async (orgId, app, change) => {
       log("workspaceApps.changeAccess", orgId, app, change);
@@ -391,7 +397,7 @@ function createFakeReach(
           decides: access.decides,
           decider: access.decider,
         });
-      return structuredClone(access);
+      return said(access);
     },
     accounts: async (orgId, app) => {
       log("workspaceApps.accounts", orgId, app);
@@ -403,8 +409,7 @@ function createFakeReach(
       if (refused) throw refused;
       const access = accessOf(app);
       const check = given.unchecked ? null : (access.check?.(given) ?? null);
-      if (!check)
-        access.held = access.held?.map((one) => (one.account === account ? connectedNow(one, given) : one));
+      if (!check) access.held = access.held?.map((one) => (one.account === account ? connectedNow(one, given) : one));
       return structuredClone({ accounts: access.held ?? [], check });
     },
     disconnectAccount: async (orgId, app, account) => {

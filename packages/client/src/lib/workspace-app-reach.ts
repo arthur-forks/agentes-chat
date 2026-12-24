@@ -89,7 +89,9 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     /** The accounts to connect once it is approved, by their names. */
     toConnect: () =>
       pieces.flatMap((piece) =>
-        piece.kind === "account" && now.ticks.has(piece.id) && !now.later.has(piece.id) ? [piece.account] : [],
+        piece.kind === "account" && !piece.adds && now.ticks.has(piece.id) && !now.later.has(piece.id)
+          ? [piece.account]
+          : [],
       ),
     approvals: (): WorkspaceAppReachApproval[] =>
       pieces
@@ -132,7 +134,8 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
 /** What a person has to know of a piece before they tick it, under its title. */
 export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[] {
   if (piece.kind === "web") return [t("workspaceApps.reach.webLine")];
-  if (piece.kind === "account") return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
+  if (piece.kind === "account")
+    return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];
 }
