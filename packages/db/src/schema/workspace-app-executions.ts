@@ -132,7 +132,9 @@ export const workspaceAppExecutions = pgTable(
     index("workspace_app_executions_by_state").on(t.appId, t.state, t.id),
     index("workspace_app_executions_org_by_state").on(t.orgId, t.state, t.id),
     // What is forgotten next: first their detail, then the rows.
-    index("workspace_app_executions_detailed").on(t.endedAt).where(sql`${t.endedAt} is not null and ${t.input} is not null`),
+    index("workspace_app_executions_detailed")
+      .on(t.endedAt)
+      .where(sql`${t.endedAt} is not null and ${t.input} is not null`),
     index("workspace_app_executions_ended").on(t.endedAt).where(sql`${t.endedAt} is not null`),
     index("workspace_app_executions_in_flight").on(t.appId).where(sql`${t.endedAt} is null`),
     // The two sides of a turn: who holds one, and who stands in line for it or for its time.

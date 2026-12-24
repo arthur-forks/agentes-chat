@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import { type AppSandboxStatus, createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, eq, isNull, schema, sql } from "@agenteschat/db";
 import {
+  appActivity,
   appVersionPage,
   appWebhookCalls,
   appWebhookPage,
@@ -16,6 +17,7 @@ import {
   setOrgStanding,
 } from "../src/index";
 import { DAY, executionsSandbox, MINUTE } from "./executions-app";
+import { addMember } from "./fixtures";
 import { declares, sha256Of, type WebhooksApp, webhooksApp } from "./webhooks-app";
 
 const sandbox = executionsSandbox();
@@ -463,7 +465,7 @@ describe("a call whose handler fails", () => {
     const page = await appWebhookPage(a.f.db, ask);
     expect(page.halted).toMatchObject({
       count: 2,
-      groups: [{ why: "failed", count: 2, error: { appCode: "closed" } }],
+      groups: [{ why: "failed", count: 2, failure: { cause: "refused", error: { appCode: "closed" } } }],
     });
     expect(await inbox("workspace_app_halted")).toHaveLength(1);
     const what = page.halted.groups[0]?.what as string;
@@ -475,6 +477,33 @@ describe("a call whose handler fails", () => {
     expect(await states()).toEqual(["handled", "handled"]);
     expect(await inbox("workspace_app_halted")).toEqual([]);
     expect(await a.room()).toEqual({ calls: 0, bytes: 0, bodies: 0 });
+  });
+
+  test("needs a person in the Activity tab, and outside the audience nobody reads what the app's code said", async () => {
+    for (let i = 0; i < 5; i++) await fail();
+    await waitItOut();
+    const activity = async (userId: string) => appActivity({ db: a.f.db }, { ...a.asking, userId });
+    const read = async (userId: string) => {
+      const ask = { ...a.asking, userId, webhook: "plain" };
+      const [page, { calls }] = [await appWebhookPage(a.f.db, ask), await appWebhookCalls(a.f.db, ask)];
+      return { readsAll: page.readsAll, failures: [...page.halted.groups, ...calls].map(({ failure }) => failure) };
+    };
+    const { needs, webhooks } = await activity(a.f.owner.id);
+    expect(needs).toMatchObject({
+      count: 1,
+      rows: [{ kind: "webhook", webhook: "plain", halted: 5, pausedAt: expect.any(Date) }],
+    });
+    expect(webhooks.filter(({ lastCallAt }) => lastCallAt).map(({ webhook }) => webhook)).toEqual(["plain"]);
+    const manager = await addMember(a.f.db, a.f.org.id, "admin");
+    expect((await activity(manager.id)).needs).toEqual(needs);
+    expect(await read(a.f.owner.id)).toMatchObject({
+      readsAll: true,
+      failures: [{ error: { appCode: "closed" } }, {}, {}, {}, {}, {}],
+    });
+    expect(await read(manager.id)).toEqual({
+      readsAll: false,
+      failures: Array(6).fill({ cause: "refused", error: null }),
+    });
   });
 
   test("discarded, it is never handled, and its body is gone", async () => {

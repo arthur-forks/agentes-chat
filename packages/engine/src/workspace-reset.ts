@@ -300,6 +300,7 @@ export const RESET_ERASES = [
   "workspace_app_databases",
   "workspace_app_downloads",
   "workspace_app_execution_events",
+  "workspace_app_execution_logs",
   "workspace_app_execution_steps",
   "workspace_app_execution_work",
   "workspace_app_executions",

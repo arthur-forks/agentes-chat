@@ -666,7 +666,8 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
               writes.push(...statement.writes);
               const rows = statement.counted ? countedIn(answer) : null;
               // An upsert's two are the same rows.
-              for (const table of new Set(statement.writes.map(({ table }) => table))) addChanges(counts, { [table]: rows });
+              for (const table of new Set(statement.writes.map(({ table }) => table)))
+                addChanges(counts, { [table]: rows });
             }
             answers.push(answer);
           }

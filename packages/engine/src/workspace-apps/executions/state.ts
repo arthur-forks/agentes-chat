@@ -8,6 +8,7 @@ import type { AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import {
   and,
   type Database,
+  type Executor,
   eq,
   inArray,
   isNull,
@@ -80,7 +81,7 @@ export async function holdApp(tx: Transaction, { id, orgId }: AppRef) {
  * The app's live Version. Read once its starts are held (`lockStarts`), it is the live one until the transaction ends: one
  * that goes live meanwhile waits for them.
  */
-export async function liveVersion(tx: Transaction, { id }: AppRef) {
+export async function liveVersion(tx: Executor, { id }: Pick<AppRef, "id">) {
   const [row] = await tx
     .select({ version: workspaceAppVersions })
     .from(workspaceApps)

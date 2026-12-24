@@ -66,7 +66,11 @@ export function createExecutionLogs({
       await db
         .insert(logs)
         .values({ ...row, id: executionId })
-        .onConflictDoUpdate({ target: logs.id, set: { at, lines: kept, bytes }, setWhere: sql`${logs.at} < excluded.at` });
+        .onConflictDoUpdate({
+          target: logs.id,
+          set: { at, lines: kept, bytes },
+          setWhere: sql`${logs.at} < excluded.at`,
+        });
 
     const since = written.get(app.id);
     if (since !== undefined && since + bytes < LOOK_AFTER_BYTES) return void written.set(app.id, since + bytes);

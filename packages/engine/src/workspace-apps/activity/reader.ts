@@ -1,0 +1,118 @@
+/**
+ * Who reads what of an app's activity (ADR 0405 §10). Its owner reads everything, and so does whoever manages the
+ * workspace's apps and is in its audience. Outside the audience they read the facts: whatever the app's code wrote but the
+ * names of its functions and Steps is left out here, before it leaves the server.
+ */
+import { type Database, eq, type schema } from "@agenteschat/db";
+import { ForbiddenError } from "../../errors";
+import { can, requireActiveMembership } from "../../organizations";
+import { assertCanWork } from "../../standing";
+import { enqueueAppChanged } from "../database/changes";
+import { workspaceApps } from "../executions/state";
+import { audiencePiece, auditReach, openTo } from "../reach";
+import { type Asking, appArchived, managedApp, type ReachDeps, reachChanged } from "../requests";
+import { appLevelSql } from "../seen";
+
+type App = Awaited<ReturnType<typeof managedApp>>;
+
+export const notManager = () =>
+  new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
+
+export interface ActivityReader {
+  app: App;
+  /** False: the facts alone. */
+  readsAll: boolean;
+  /** Whether they manage the workspace's apps. */
+  manages: boolean;
+}
+
+/** Throws what an app that isn't there answers, for whoever doesn't look after it: the edit level alone reads none of it. */
+export async function activityReader(db: Database, asking: Asking): Promise<ActivityReader> {
+  const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
+  const app = await managedApp(db, asking, membership);
+  const [found] = await db
+    .select({ level: appLevelSql(asking.userId) })
+    .from(workspaceApps)
+    .where(eq(workspaceApps.id, app.id));
+  return { app, readsAll: !!found?.level, manages: can(membership, "manage_apps") };
+}
+
+/**
+ * The platform's words for why something failed, from the code it failed with. `threw`: the app's code did. `refused`: it
+ * said no in its own words. `ended`: its process ended under it.
+ */
+export const APP_FAILURE_CAUSES = [
+  "threw",
+  "refused",
+  "outside_call",
+  "account",
+  "not_allowed",
+  "database",
+  "limit",
+  "timed_out",
+  "ended",
+  "platform",
+] as const;
+export type AppFailureCause = (typeof APP_FAILURE_CAUSES)[number];
+const CAUSES: Record<string, AppFailureCause> = {
+  failed: "threw",
+  app_error: "refused",
+  invalid_input: "threw",
+  timed_out: "timed_out",
+  unreachable: "ended",
+  needs_reconnect: "account",
+  no_connection: "account",
+  host_not_approved: "not_allowed",
+  not_bound: "not_allowed",
+  needs_approval: "not_allowed",
+  read_only: "not_allowed",
+  sql_refused: "database",
+  sql_error: "database",
+  ambiguous_columns: "database",
+  answer_too_large: "limit",
+  message_too_large: "limit",
+  store_full: "limit",
+  limit_reached: "limit",
+  rate_limited: "limit",
+};
+/** How a `fetch` that nothing came back to reads in the log of what threw. */
+const NO_ANSWER = /^\s*(?:Uncaught )?TypeError: fetch failed/;
+
+export interface AppFailureShown {
+  cause: AppFailureCause;
+  /** What it failed with, the app's own words among it. Null: for the reader to be let in first. */
+  error: schema.WorkspaceAppStepError | null;
+}
+function causeOf({ code, reason, message }: schema.WorkspaceAppStepError): AppFailureCause {
+  if (code === "failed" && NO_ANSWER.test(message ?? "")) return "outside_call";
+  if (code === "unreachable" && reason === "database") return "database";
+  return Object.hasOwn(CAUSES, code) ? (CAUSES[code] as AppFailureCause) : "platform";
+}
+export function failureShown(error: schema.WorkspaceAppStepError, readsAll: boolean): AppFailureShown {
+  return { cause: causeOf(error), error: readsAll ? error : null };
+}
+
+/**
+ * Opens an app to the person who asks, who manages the workspace's apps and isn't in its audience: from then on they read
+ * all of its activity. It is their own approval, as it would be of anyone's request, and an audit entry.
+ */
+export async function joinAppAudience(deps: ReachDeps, asking: Asking): Promise<void> {
+  const { orgId, userId } = asking;
+  await deps.db.transaction(async (tx) => {
+    const membership = await requireActiveMembership(tx, userId, orgId);
+    const app = await managedApp(tx, asking, membership, true);
+    if (!can(membership, "manage_apps")) throw notManager();
+    if (app.archivedAt) throw appArchived();
+    await assertCanWork(tx, orgId);
+    const who = { type: "person", id: userId } as const;
+    const [found] = await tx
+      .select({ level: appLevelSql(userId) })
+      .from(workspaceApps)
+      .where(eq(workspaceApps.id, app.id));
+    if (found?.level) return;
+    await openTo(tx, app, who, "use", userId);
+    await auditReach(tx, app, "approved", audiencePiece(who, "use"), { userId });
+    await enqueueAppChanged(tx, app);
+  });
+  await reachChanged(deps, orgId, asking.app);
+}

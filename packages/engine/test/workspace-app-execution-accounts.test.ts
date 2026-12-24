@@ -1,7 +1,15 @@
 /** What an app is given of its accounts, in an execution of it that stops (ADR 0405 §6, ADR 0408 §3, §7). */
 import { afterAll, afterEach, beforeEach, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { connectAppAccount, decideExecutions, listAppAccounts, tellOfHaltedNow } from "../src/index";
+import {
+  appExecution,
+  appExecutionStep,
+  appExecutionSteps,
+  connectAppAccount,
+  decideExecutions,
+  listAppAccounts,
+  tellOfHaltedNow,
+} from "../src/index";
 import { type ExecutionsApp, executionsApp, executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 
 const SECRET = "sign-with-this";
@@ -90,4 +98,25 @@ test("one that Halted on an account to reconnect goes on once that is done and i
   await decideExecutions(a.executions.deps, a.asking, { act: "retry", which: { id } });
   await a.settle();
   expect(await a.row(id)).toMatchObject({ state: "done", result: "used" });
+});
+
+test("nor does what a person reads of what its Steps were given and answered", async () => {
+  const id = await a.start("names", { with: SECRET });
+  await a.settle();
+  const deps = { db: a.f.db, accounts: a.executions.deps.accounts };
+  const { steps } = await appExecutionSteps(deps, a.asking, id, {});
+  const read = [
+    await appExecution(deps, a.asking, id),
+    steps,
+    ...(await Promise.all(steps.map((step) => appExecutionStep(deps, a.asking, { execution: id, step: step.id })))),
+  ];
+  // The code itself goes on with what it was given.
+  expect((await a.stepRows(id))[0]?.result).toContain(SECRET);
+  expect(JSON.stringify(read)).not.toContain(SECRET);
+  expect(read).toMatchObject([
+    { input: { text: '{"with":"•••"}' } },
+    [{ name: "reads" }, { name: "ask with •••" }],
+    { result: { text: '"•••"' } },
+    { name: "ask with •••" },
+  ]);
 });

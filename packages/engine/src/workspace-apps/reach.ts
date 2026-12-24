@@ -166,14 +166,7 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
     async approve(tx, { who, level }, { app, by }) {
       // Whoever left the workspace since, and a role that was deleted, are nobody to open it to.
       if (!(await isThere(tx, app.orgId, who))) return false;
-      const subject = subjectColumns(who);
-      await tx
-        .insert(workspaceAppAudience)
-        .values({ orgId: app.orgId, appId: app.id, ...subject, level, approvedByUserId: by })
-        .onConflictDoUpdate({
-          target: [workspaceAppAudience.appId, workspaceAppAudience.userId, workspaceAppAudience.roleId],
-          set: { level, approvedByUserId: by, approvedAt: new Date() },
-        });
+      await openTo(tx, app, who, level, by);
       return true;
     },
   },
@@ -282,6 +275,22 @@ export const audiencePiece = (who: ReachSubject, level: AppLevel, from?: AppLeve
   level,
   ...(from ? { from } : {}),
 });
+
+/** Has the app open to them at this level, as `by` approved. */
+export const openTo = (
+  tx: Executor,
+  app: Pick<ReachApp, "id" | "orgId">,
+  who: ReachSubject,
+  level: AppLevel,
+  by: string,
+) =>
+  tx
+    .insert(workspaceAppAudience)
+    .values({ orgId: app.orgId, appId: app.id, ...subjectColumns(who), level, approvedByUserId: by })
+    .onConflictDoUpdate({
+      target: [workspaceAppAudience.appId, workspaceAppAudience.userId, workspaceAppAudience.roleId],
+      set: { level, approvedByUserId: by, approvedAt: new Date() },
+    });
 
 const subjectColumns = (who: ReachSubject) => ({
   userId: who.type === "person" ? who.id : null,

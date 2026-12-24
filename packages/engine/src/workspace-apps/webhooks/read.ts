@@ -3,8 +3,7 @@ import { APP_WEBHOOK_CALLS_SHOWN, webhookBodyBytes } from "@agenteschat/adapters
 import { and, type Database, desc, eq, lt, type schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
-import { can, requireActiveMembership } from "../../organizations";
-import { managedApp } from "../requests";
+import { type AppFailureShown, activityReader, failureShown } from "../activity/reader";
 import { type AppState, stateColumns, stateOf } from "../standing";
 import { versionOf } from "../versions";
 import { webhookOf } from "./approved";
@@ -19,8 +18,8 @@ export interface AppHaltedCalls {
   /** What a decision on them names. */
   what: string;
   why: string;
-  /** What the last of them failed with. */
-  error: schema.WorkspaceAppStepError | null;
+  /** What the last of them failed with. Null: the app's code didn't fail it. */
+  failure: AppFailureShown | null;
   count: number;
   first: Date;
   last: Date;
@@ -31,6 +30,8 @@ export interface AppWebhookPage {
   webhook: string;
   /** Whether the reader may give it another address. */
   manages: boolean;
+  /** False: the reader isn't in the app's audience, and what its code said is left out. */
+  readsAll: boolean;
   /** Null: the approval was taken back, and its address answers nobody. */
   approvedAt: Date | null;
   /** How the live Version has it. Null: it has none of the name, and the address answers nobody. */
@@ -53,18 +54,17 @@ export interface AppWebhookPage {
 }
 
 async function readable(db: Database, asking: AskingWebhook) {
-  const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
-  const app = await managedApp(db, asking, membership);
+  const reader = await activityReader(db, asking);
   const [webhook] = await db
     .select()
     .from(webhooks)
-    .where(and(eq(webhooks.appId, app.id), eq(webhooks.name, asking.webhook)));
+    .where(and(eq(webhooks.appId, reader.app.id), eq(webhooks.name, asking.webhook)));
   if (!webhook) throw new NotFoundError("The app has no such webhook", "workspace_app.no_webhook");
-  return { app, webhook, manages: can(membership, "manage_apps") };
+  return { ...reader, webhook };
 }
 
 export async function appWebhookPage(db: Database, asking: AskingWebhook): Promise<AppWebhookPage> {
-  const { app, webhook, manages } = await readable(db, asking);
+  const { app, webhook, manages, readsAll } = await readable(db, asking);
   const its = eq(calls.webhookId, webhook.id);
   const [[now], waiting, groups, [last]] = await Promise.all([
     db
@@ -77,7 +77,7 @@ export async function appWebhookPage(db: Database, asking: AskingWebhook): Promi
       .select({
         what: sql<string>`${calls.what}`,
         why: sql<string>`${calls.why}`,
-        error: sql<AppHaltedCalls["error"]>`(array_agg(${calls.error} order by ${calls.id} desc))[1]`,
+        error: sql<schema.WorkspaceAppStepError | null>`(array_agg(${calls.error} order by ${calls.id} desc))[1]`,
         count: sql<number>`count(*)::int`,
         first: sql<Date>`min(${calls.receivedAt})`.mapWith(calls.receivedAt),
         last: sql<Date>`max(${calls.receivedAt})`.mapWith(calls.receivedAt),
@@ -94,6 +94,7 @@ export async function appWebhookPage(db: Database, asking: AskingWebhook): Promi
     app: { id: app.id, handle: app.handle, name: app.name },
     webhook: webhook.name,
     manages,
+    readsAll,
     approvedAt: webhook.approvedAt,
     declared: declared
       ? {
@@ -107,7 +108,12 @@ export async function appWebhookPage(db: Database, asking: AskingWebhook): Promi
     standing: stateOf(now),
     pausedAt: webhook.pausedAt,
     waiting,
-    halted: { count: groups.reduce((sum, { count }) => sum + count, 0), groups: groups.slice(0, GROUPS_SHOWN) },
+    halted: {
+      count: groups.reduce((sum, { count }) => sum + count, 0),
+      groups: groups
+        .slice(0, GROUPS_SHOWN)
+        .map(({ error, ...group }) => ({ ...group, failure: error && failureShown(error, readsAll) })),
+    },
     lastCallAt: last?.at ?? null,
   };
 }
@@ -115,8 +121,8 @@ export async function appWebhookPage(db: Database, asking: AskingWebhook): Promi
 /** A line of the record. Those the platform answered alike within one minute are one, `times` of them. */
 export type AppWebhookCallLine = Pick<
   WebhookCall,
-  "id" | "state" | "method" | "status" | "times" | "ms" | "attempts" | "why" | "error" | "receivedAt" | "endedAt"
-> & { bytes: number; dueAt: Date | null };
+  "id" | "state" | "method" | "status" | "times" | "ms" | "attempts" | "why" | "receivedAt" | "endedAt"
+> & { failure: AppFailureShown | null; bytes: number; dueAt: Date | null };
 
 /** The newest first. `before`: the last one's id of the page before. */
 export async function appWebhookCalls(
@@ -124,7 +130,7 @@ export async function appWebhookCalls(
   asking: AskingWebhook,
   before?: string,
 ): Promise<{ calls: AppWebhookCallLine[]; next: string | null }> {
-  const { webhook } = await readable(db, asking);
+  const { webhook, readsAll } = await readable(db, asking);
   const rows = await db
     .select({
       ...{ id: calls.id, state: calls.state, method: calls.method, status: calls.status, times: calls.times },
@@ -136,5 +142,8 @@ export async function appWebhookCalls(
     .orderBy(desc(calls.id))
     .limit(APP_WEBHOOK_CALLS_SHOWN + 1);
   const page = rows.slice(0, APP_WEBHOOK_CALLS_SHOWN);
-  return { calls: page, next: rows.length > page.length ? (page.at(-1)?.id ?? null) : null };
+  return {
+    calls: page.map(({ error, ...line }) => ({ ...line, failure: error && failureShown(error, readsAll) })),
+    next: rows.length > page.length ? (page.at(-1)?.id ?? null) : null,
+  };
 }

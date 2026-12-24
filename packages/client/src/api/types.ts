@@ -10141,6 +10141,8 @@ export interface NotificationLatest {
   day?: string;
   /** `workspace_app_halted`: how many executions of which Durable function, and the Step they Halted on. */
   halted?: number;
+  /** The one execution it is, whose page it opens. */
+  execution?: string;
   function?: string;
   step?: string;
   /** Of an app: which of its webhooks is paused, or whose calls are Halted. Empty: several of them. */

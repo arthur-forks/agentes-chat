@@ -188,6 +188,7 @@ const Notification = z
         description:
           "`workspace_app_halted`: how many executions of `function` are Halted for `reason`, on the Step `step` where it is about one.",
       }),
+      execution: z.string().optional().openapi({ description: "`workspace_app_halted`: the one execution it is." }),
       function: z.string().optional(),
       step: z.string().optional(),
       still: z.number().optional().openapi({

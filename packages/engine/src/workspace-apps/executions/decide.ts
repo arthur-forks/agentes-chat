@@ -3,7 +3,7 @@
  * cancelled. A person decides who looks after the app, for one or for all that Halted on the same thing, and so does the
  * app's own code, for one of its own.
  */
-import { and, eq, inArray, isNull, or, sql, type Transaction } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNull, or, sql, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import { ConflictError, NotFoundError } from "../../errors";
 import { requireActiveMembership } from "../../organizations";
@@ -48,7 +48,8 @@ export interface AppDecision {
 }
 
 /** It would be Halted again at once, so nothing but a cancel is offered. */
-const onlyCancels = ({ halt }: Pick<Execution, "halt">) => halt?.why === "too_old" || halt?.why === "too_many_steps";
+export const onlyCancels = ({ halt }: Pick<Execution, "halt">) =>
+  halt?.why === "too_old" || halt?.why === "too_many_steps";
 
 const tooFarGone = () =>
   new ConflictError(
@@ -159,14 +160,15 @@ async function sayWhyNot(tx: Transaction, id: string): Promise<void> {
   if (ex?.state === "halted") throw onlyCancels(ex) ? tooFarGone() : versionUnfit();
 }
 
-/** Which Version each of them is to go on with. A Version that can't run it is none. */
-async function versionsFor(
-  tx: Transaction,
+type OnVersion = Pick<Execution, "name" | "versionId" | "movedFromId">;
+/** Which Version each of them is to go on with, by its id. A Version that can't run it is none. */
+export async function versionsToGoOnWith(
+  tx: Executor,
   app: AppRef,
   on: AppDecision["on"],
-): Promise<(ex: Execution) => Promise<string | null>> {
+): Promise<(ex: OnVersion) => Promise<string | null>> {
   const live = on === "current" ? ((await liveVersion(tx, app))?.id ?? null) : null;
-  const asked = (ex: Execution) => (on === "current" ? live : on === "before" ? ex.movedFromId : ex.versionId);
+  const asked = (ex: OnVersion) => (on === "current" ? live : on === "before" ? ex.movedFromId : ex.versionId);
   const known = new Map<string, Promise<{ built: boolean; names: Set<string> }>>();
   const look = async (id: string) => {
     const [row] = await tx.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, id));
@@ -192,7 +194,7 @@ async function retryThese(
   now: Date,
   on?: AppDecision["on"],
 ): Promise<Execution[]> {
-  const versionFor = await versionsFor(tx, app, on);
+  const versionFor = await versionsToGoOnWith(tx, app, on);
   const decided: Execution[] = [];
   await inBatches(ids, async (some) => {
     const halted = await tx

@@ -1,0 +1,95 @@
+/** What of an app needs a person, across kinds (ADR 0405 §11): each kind says its own, and a row opens a page of its own. */
+import { and, type Database, eq, isNull, sql } from "@agenteschat/db";
+import type { AppRef } from "../database";
+import type { AppHaltedWhy } from "../executions/halted";
+import { executions } from "../executions/state";
+import { calls, webhooks } from "../webhooks/state";
+
+/** Executions of one function that Halted on one Step, or for one reason. `only`: the one it is, where it is one. */
+export interface AppHaltedNeed {
+  kind: "executions";
+  function: string;
+  why: AppHaltedWhy;
+  step: string | null;
+  count: number;
+  since: Date;
+  only: string | null;
+}
+/** A webhook with Halted calls, or that is paused for its calls kept failing. */
+export interface AppWebhookNeed {
+  kind: "webhook";
+  webhook: string;
+  halted: number;
+  pausedAt: Date | null;
+  since: Date;
+}
+export type AppNeed = AppHaltedNeed | AppWebhookNeed;
+
+/** Rows of one kind that are listed. All of them are counted: the names of an app's Steps are its own, and may be many. */
+const LISTED = 50;
+
+interface Found {
+  rows: AppNeed[];
+  count: number;
+}
+
+async function haltedExecutions(db: Database, app: AppRef): Promise<Found> {
+  const why = sql<AppHaltedWhy>`${executions.halt}->>'why'`;
+  const step = sql<string | null>`${executions.halt}->>'op'`;
+  const since = sql<Date>`min(${executions.haltedAt})`.mapWith(executions.haltedAt);
+  const found = await db
+    .select({
+      ...{ function: executions.name, why, step, since },
+      count: sql<number>`count(*)::int`,
+      only: sql<string | null>`case when count(*) = 1 then min(${executions.id}::text) end`,
+      groups: sql<number>`(count(*) over ())::int`,
+    })
+    .from(executions)
+    .where(and(eq(executions.appId, app.id), eq(executions.state, "halted"), isNull(executions.endedAt)))
+    .groupBy(executions.name, why, step)
+    .orderBy(since, executions.name)
+    .limit(LISTED);
+  return {
+    rows: found.map(({ groups: _, ...row }) => ({ kind: "executions", ...row })),
+    count: found[0]?.groups ?? 0,
+  };
+}
+
+async function stoppedWebhooks(db: Database, app: AppRef): Promise<Found> {
+  const halted = db
+    .select({
+      webhookId: calls.webhookId,
+      count: sql<number>`count(*)::int`.as("count"),
+      since: sql<Date>`min(${calls.haltedAt})`.as("since"),
+    })
+    .from(calls)
+    .where(and(eq(calls.appId, app.id), eq(calls.state, "halted")))
+    .groupBy(calls.webhookId)
+    .as("halted");
+  const since = sql<Date>`least(${halted.since}, ${webhooks.pausedAt})`.mapWith(webhooks.pausedAt);
+  const rows = await db
+    .select({
+      webhook: webhooks.name,
+      halted: sql<number>`coalesce(${halted.count}, 0)`,
+      pausedAt: webhooks.pausedAt,
+      since,
+    })
+    .from(webhooks)
+    .leftJoin(halted, eq(halted.webhookId, webhooks.id))
+    .where(and(eq(webhooks.appId, app.id), sql`${since} is not null`))
+    .orderBy(since, webhooks.name);
+  return { rows: rows.map((row) => ({ kind: "webhook", ...row })), count: rows.length };
+}
+
+/** Every kind there is. A new one adds its row to `AppNeed`, and its words and its page to `packages/client`. */
+const KINDS: ((db: Database, app: AppRef) => Promise<Found>)[] = [haltedExecutions, stoppedWebhooks];
+
+/** What has waited longest comes first. Of an Archived app nothing waits for anybody. */
+export async function appNeeds(db: Database, app: AppRef & { archivedAt: Date | null }): Promise<Found> {
+  if (app.archivedAt) return { rows: [], count: 0 };
+  const found = await Promise.all(KINDS.map((kind) => kind(db, app)));
+  return {
+    rows: found.flatMap(({ rows }) => rows).sort((a, b) => a.since.getTime() - b.since.getTime()),
+    count: found.reduce((sum, { count }) => sum + count, 0),
+  };
+}

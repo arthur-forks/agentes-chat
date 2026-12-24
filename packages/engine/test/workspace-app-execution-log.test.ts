@@ -99,7 +99,9 @@ test("a try of a Step leaves what it logged and how many rows it changed in each
 test("what is kept of an execution's words holds no secret and no webhook's address", async () => {
   const [tells, begins] = [await a.start("tells"), await a.start("begins")];
   await a.settle();
-  expect((await logged(tells))[0]?.said[0]).toStartWith("signed with ••• at https://chat.example.com/api/app-hooks/•••");
+  expect((await logged(tells))[0]?.said[0]).toStartWith(
+    "signed with ••• at https://chat.example.com/api/app-hooks/•••",
+  );
   expect(await a.row(tells)).toMatchObject({ title: "Signed with •••", link: "/orders?key=•••" });
   const { result } = await a.row(begins);
   const started = await Promise.all(result.map(({ id }: { id: string }) => a.row(id)));
@@ -121,7 +123,13 @@ test("30 days after its end an execution's detail goes, and after a year the row
   a.later(DAY + MINUTE);
   await a.executions.forget();
   expect(await left()).toEqual({ steps: 0, logs: 0 });
-  expect(await a.row(id)).toMatchObject({ state: "done", title: "The first", name: "writes", input: null, result: null });
+  expect(await a.row(id)).toMatchObject({
+    state: "done",
+    title: "The first",
+    name: "writes",
+    input: null,
+    result: null,
+  });
   // The app's own code reads it as one that ended with nothing.
   expect(await a.call("peek", { name: "writes", id })).toMatchObject({ state: "done", result: null });
   expect(await a.call("start", { name: "writes", input: { n: 1 }, options: { key: "one" } })).toEqual({

@@ -118,6 +118,7 @@ async function haltedExecutions(db: Executor, app?: AppRef): Promise<HaltedGroup
     .select({
       ...{ appId, orgId, name, why, op, acts: actsSql() },
       count: sql<number>`count(*)::int`,
+      only: sql<string | null>`case when count(*) = 1 then min(${executions.id}::text) end`,
       newest: sql<Date>`max(${haltedAt})`.mapWith(haltedAt),
       unreminded: sql<Date | null>`min(${haltedAt}) filter (where ${remindedAt} is null)`.mapWith(haltedAt),
     })
@@ -132,11 +133,11 @@ async function haltedExecutions(db: Executor, app?: AppRef): Promise<HaltedGroup
       ),
     )
     .groupBy(appId, orgId, name, why, op, workspaceApps.id);
-  return rows.map(({ name, why, op, ...group }) => ({
+  return rows.map(({ name, why, op, only, ...group }) => ({
     ...group,
     // The function's name and why have no colon, so what comes after them is the Step's name.
     key: `${name}:${why}:${op ?? ""}`,
-    says: { function: name, reason: why, ...(op ? { step: op } : {}) },
+    says: { function: name, reason: why, ...(op ? { step: op } : {}), ...(only ? { execution: only } : {}) },
     remindedNow: (now) =>
       db
         .update(executions)
