@@ -282,7 +282,7 @@ read, and no call from Meta has reached an address. An app's process that is not
 0402), which the 5 s of a `respond` method have to cover. The webhook's page was drawn with 1,000 Halted calls, and
 grouped by what went wrong they are three rows. 10,000 kept calls were caught up in under 2 minutes with a handler of 50
 ms and in 17 with one of a second, and 256 MiB of them took 91 to 266 MB of table (ADR 0413). Of 50,000 schedules in one
-database, a look that finds none due took 3 ms, and one that found 5,000 due at once 0.8 s. Not yet measured, and
+database, a look that finds none due took 3 ms, and one that wrote down the firings of 5,000 due at once 1.5 s. Not yet measured, and
 chosen: the 60 s of a handler, the 5 attempts and their waits, the 5 s of `respond`, the body limits, the rates, the 30
 days, the 600 messages a minute and the 7 days of catch-up. Meta's documentation also left open a deadline in seconds
 for an answer, the exact bytes it signs, and whether an address set for one number is signed with the same secret.

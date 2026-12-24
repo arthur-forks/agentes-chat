@@ -103,9 +103,11 @@ async function appOf(): Promise<App> {
   if (!kept.ok) throw new Error(JSON.stringify(kept));
   return app;
 }
-/** The last slot of ten minutes there was, made theirs to fire for now. */
+/** The last slot of ten minutes there was. */
+const lastSlot = () => new Date(Math.floor(now().getTime() / (10 * MINUTE)) * 10 * MINUTE);
+/** It is theirs to fire for now. */
 async function due(app: App): Promise<string> {
-  const slot = new Date(Math.floor(now().getTime() / (10 * MINUTE)) * 10 * MINUTE);
+  const slot = lastSlot();
   await db().update(schedules).set({ nextAt: slot, dueAt: slot, offsetMs: 0 }).where(eq(schedules.appId, app.id));
   return slot.toISOString();
 }
@@ -208,7 +210,7 @@ describe.if(SERVER !== undefined)("schedules on two servers", () => {
       await db().execute(sql`explain select app_id from workspace_app_schedules where due_at <= now()`),
     );
     expect(JSON.stringify(plan)).toContain("workspace_app_schedules_due");
-    await db().execute(sql`update workspace_app_schedules s set next_at = now() - interval '1 second', due_at = now()
+    await db().execute(sql`update workspace_app_schedules s set next_at = ${lastSlot().toISOString()}::timestamptz, due_at = now()
       from workspace_apps a where a.id = s.app_id and a.handle ~ '^idle-[0-9]*0$'`);
     const tenth = await took(() => its.tick());
     const taken = await db()
