@@ -31,10 +31,18 @@
   `features/workspace-apps/AppNotices.tsx`. Notifying someone beyond the audience is the kind `notify` of `reach.ts`,
   asked with `share_app` and in no Declaration yet. Who was approved is a section of its own in the Reach tab of the app's
   manage page (ADR 0401 §5; web `components/workspace-app/manage/NotifiedBeyond.tsx`, phone
-  `features/workspace-apps/AppReach.tsx`), where each is taken back, and with them what the app has open in their inbox. The switch of Mute on a person's page for the app
-  comes with that page (§8). Red counts every notification that waits and names an app in `source.workspaceAppId`, so the one of
+  `features/workspace-apps/AppReach.tsx`), where each is taken back, and with them what the app has open in their inbox. Red counts every notification that waits and names an app in `source.workspaceAppId`, so the one of
   Halted executions (ADR 0405 §6) needs no counter of its own. The Building guide's topic is
-  `packages/app/skills/notifications.md`. None of the rest is
+  `packages/app/skills/notifications.md`. What a person lends (§8) is written for their own App account (ADR 0408 §7), with
+  the places a Lent view joins. What an app asks of whoever opens it, and whether by a card or a strip, is `lendingAsked` in
+  `packages/engine/src/workspace-apps/accounts/own.ts`, told with the page (`lending`, `holds` in `page.ts`), and what they
+  answered table `workspace_app_lending`, by the piece's name. What each app holds of a person is `listLentApps`
+  (`accounts/lent.ts`, `GET …/me/workspace-apps`), read by that person alone. Its rules for both apps are
+  `packages/client/src/lib/workspace-app-lending.ts`, its queries `src/api/lending.ts`. The card and the strip are drawn by the
+  web's `components/workspace-app/Lending.tsx` and `WorkspaceAppPage.tsx`, the tab and an app's own page there, with the
+  mute switch of §11, by `LentApps.tsx` and `LentApp.tsx`; the phone's by `features/workspace-apps/{Lending,LentApps,AppScreen}.tsx`.
+  No frame is in the page while the card is, so nothing of the app runs yet (`bun run check:app-page` holds it to that).
+  "What it read in your name", the Lent view (§7) and "Apps here" come with that view. None of the rest is
   written. Where the decision already names a place: a new value of `messages.origin`
   (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
   kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; a row for an app in the kit's `AccessDialog`; and the names on `ctx` that an app's code is written against (ADR 0403).

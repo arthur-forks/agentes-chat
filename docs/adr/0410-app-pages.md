@@ -29,9 +29,8 @@
   browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
 - Not built yet: of §2, everything around the frame but the app's name, its Versions, sharing it, the strip with a Version
   that is ready, what the app asks or that a
-  Draft may be shared, the line about a new Version, and the notice of why it is Paused, with its button to resume; of §3,
-  `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` has nothing to open yet, so
-  the host drops it; the parts for files and for workspace things by id (§6); majors (§9). Of §11, only the parts for
+  Draft may be shared, the card and the strip of what it asks of the person's own, the line about a new Version, and the notice of why it is Paused, with its button to resume; of §3,
+  `lookup`, `rects`, `marked`, `mark` and the messages for files; the parts for files and for workspace things by id (§6); majors (§9). Of §11, only the parts for
   files, which come with those of §6, and the feel of the strip along the iPhone's edge is still to be judged on a real
   one.
 
