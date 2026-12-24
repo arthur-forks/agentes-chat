@@ -18,7 +18,7 @@
   `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
   also by `packages/engine/src/workspace-apps/page.ts`. Those of a Watch and of telling it (`APP_WATCH*`, `APP_CHANGE*`)
   are held by `packages/engine/src/workspace-apps/watchers.ts`, `database/changes.ts` and
-  `apps/server/src/realtime/app-pages.ts`. Those of Durable executions (`APP_STEP*`, `APP_EXECUTION*`, `APP_START*`)
+  `apps/server/src/realtime/app-pages.ts`. Those of Durable executions (`APP_STEP*`, `APP_EXECUTION*`, `APP_START*`, `APP_HALTED*`)
   are held by `packages/engine/src/workspace-apps/executions/`. What an agent is told of an app is cut at
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
   (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`, and the pause until the day
@@ -362,6 +362,7 @@ the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1
 | Results handed to a body at once | 4 MiB, the rest in further pages |
 | Tries of a Step kept, and the words of each failure | the last 30, 2,000 characters |
 | Work that met no App sandbox asks again | after 10 s |
+| A Step that runs as its execution is cancelled | 10 s from the signal until it is cut off |
 | A Halted Durable execution | reminded after a day, cancelled after 30 days |
 | The log | detail 30 days, the bare row one year |
 

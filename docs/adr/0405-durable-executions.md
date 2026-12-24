@@ -5,21 +5,25 @@
 - Builds on: ADR 0401 (Workspace apps, Reach, the states and the manage page), ADR 0005 (the outbox, its leases and
   back-off), ADR 0163 (the lanes, and workspaces taking turns in each), ADR 0053 (background work, and how
   routines fail and pause), ADR 0218 (the inbox), ADR 0060 (native mode)
-- Code: §1 to §5 and the names of §12 that go with them are written. What an app's process does is
+- Code: §1 to §8, §9 but for what is said below, and the names of §12 that go with them are written. What an app's process does is
   `packages/app/src/durable.ts` (a pass, a Step's call, `ctx.durable`) and `runtime.js` beside it (what a body is
   refused). The server's part is `packages/engine/src/workspace-apps/executions/`: `start.ts` (`startExecutions`, the
   one way an execution begins), `line.ts` (the app's own line and its 10 places in the outbox), `run.ts` (a pass, a try
   of a Step and what each came to), `events.ts`, `read.ts`, `ask.ts` (what the app's code asks for) and `state.ts` (the
-  order of the locks, `standingStill`, `haltExecution`). Its tables are in
+  order of the locks, `standingStill`, `haltExecution`). What is decided on one is `decide.ts` (`decideExecutions` for a
+  person, `decideOwn` for the app's code), `cancel.ts` (what a cancel takes along, and the clean-up as a Step of its own
+  kind), `moving.ts` (what is in flight as another Version goes live, by function) and `halted.ts` (the notice, its
+  reminder and the 30 days). A Step that runs is told through `AppCall.stop` (ADR 0402 §7). The route is
+  `apps/server/src/routes/app/workspace-app-executions.ts`, and what a person reads and chooses at go-live is the part
+  `flight` of `goLiveParts` (`packages/client/src/lib/workspace-app-versions.ts`). Its tables are in
   `packages/db/src/schema/workspace-app-executions.ts`, its Guards in `packages/adapters/src/app-guards.ts` and the
   receipts in `workspace-apps/database/{service,shape,check}.ts` (ADR 0404). A Step's outside calls go
   through `workspace-apps/outbound.ts` (ADR 0408 §4) and are written down with its name. Tests: engine
-  `workspace-app-executions.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
+  `workspace-app-{executions,decisions,moving,halted}.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
-  yet: what a person or the app decides on an execution (§6, §7: an execution is Halted and stays so, with all it had),
-  §8 but for staying on the Version it started on, of §9 the operator's App hold and a deletion, the count of
-  starts per day (§4), the log (§10) and the views (§11). For those the inbox's grouped rows are in `packages/engine/src/notifications.ts` and the Activity
-  tab on an app's manage page (ADR 0401).
+  yet: stopping the Assignment a cancelled execution waits on (§7, ADR 0409), of §9 the operator's App hold and the
+  deletion of one app, the count of starts per day (§4), the log (§10) and the views (§11), the Retry and Cancel buttons
+  among them: the Halted notice opens the app's manage page until its Activity tab is there (ADR 0401).
 
 ## Context
 
@@ -177,7 +181,8 @@ says what was measured.
   - an Archived app being restored, for every execution that was in flight (§9)
   - an execution on an older Version whose code the storage lost and that can't be built again (ADR 0404 §13)
 - **A Halted execution never goes on by itself.** A person has two choices: retry it, or cancel it. There is no skip.
-- **What a retry does.** After a failed Step it runs that Step again. After a different path or a restore from
+- **What a retry does.** After a failed Step it runs that Step again, and with it any that failed after it, for the body
+  never came to see those. After a different path or a restore from
   Archived it runs the body again from the recorded Steps. An execution past its longest life or at its 10,000th Step
   offers only Cancel, because it would halt again at once.
 - **Who decides.** In the platform's view (§11): the owner and whoever holds `manage_apps`. The app's own tools can also
@@ -196,7 +201,9 @@ says what was measured.
 
 - A running Step gets a signal to stop and is cut off after a grace of 10 s. No further Step starts.
 - The executions it started are cancelled with it, unless the app said they stand alone.
-- A Durable function can declare a clean-up, which runs once after a cancel, as a single Step.
+- A Durable function can declare a clean-up, which runs once after a cancel, as a single Step. The execution is
+  `cancelled` from the click on, and has ended once its clean-up has. A clean-up that fails for good is recorded and holds
+  nothing up. One whose app is Paused waits for it to go on.
 - An Assignment the execution waits on is stopped, and the agent is told (ADR 0409).
 - A person cancels a running execution from the same view, as well as a Halted one.
 
@@ -209,6 +216,8 @@ says what was measured.
   choice applies (ADR 0401, ADR 0403).
 - **An old Version stays runnable** for as long as an execution is on it: its built output is kept (ADR 0403) and
   its process is started again when one of them has a Step to run (ADR 0402).
+- **How it moves.** The Version that goes live says so in its own declaration. One that has no such function takes none
+  over, and what is Halted never moves by a go-live. A Version that waited for an approval goes live with what it declares.
 - **An execution that moved** and whose recorded Steps do not fit the new code is Halted. The person puts it back on
   its old Version or cancels it.
 - **Retry on the current Version.** A retry offers it, for one Halted execution or for all at once. It is the normal
@@ -319,7 +328,7 @@ the rest of its names are ADR 0403's.
   | `input` | the schema of its input |
   | `atOnce: { total, per }` | how many run at once (§4). `per` is a function of the input that gives the app's key |
   | `moves` | whether its executions in flight move to a new Version (§8) |
-  | `cleanup` | the clean-up after a cancel (§7), a function `(ctx, input)` |
+  | `cleanup` | the clean-up after a cancel (§7), a function `(ctx, input)` with a Step's `ctx` |
 
 - **A Step** is `step.do(name, options, async (ctx) => …)`. The options may be left out. They are
   `{ retries: { limit, delay, backoff }, timeout }` (§2). Inside the Step, `ctx.step` is `{ name, key, attempt }`,
@@ -428,6 +437,8 @@ Steps that fail. The other numbers of this ADR are chosen values that nothing ha
 - What a Step's slot is sized as, since the long lane's slots are sized for an agent's run.
 - Whether more than one may run at a time for a key of `atOnce.per`. One does today.
 - What a body hands `step.waitFor` for a Visit handed to a person (ADR 0411).
-- The full list of the platform's words for why a Step failed, and the words of the three notices (Halted, the
-  reminder, cancelled after 30 days). They are written with the screens, under the rules of ADR 0416.
+- The full list of the platform's words for why a Step failed. They are written with the screens, under the rules of ADR
+  0416.
+- Whether an app's own `retry` may have an execution go on with the live Version, as a person's can. Today it goes on with
+  the one it is on.
 - Whether the Halted notice is among what the inbox's summary of the day shows (ADR 0218, addendum of 2026-12-18).

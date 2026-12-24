@@ -33,7 +33,7 @@
   manage page (ADR 0401 §5; web `components/workspace-app/manage/NotifiedBeyond.tsx`, phone
   `features/workspace-apps/AppReach.tsx`), where each is taken back, and with them what the app has open in their inbox. The switch of Mute on a person's page for the app
   comes with that page (§8). Red counts every notification that waits and names an app in `source.workspaceAppId`, so the one of
-  Halted executions, which isn't written, needs no counter of its own. The Building guide's topic is
+  Halted executions (ADR 0405 §6) needs no counter of its own. The Building guide's topic is
   `packages/app/skills/notifications.md`. None of the rest is
   written. Where the decision already names a place: a new value of `messages.origin`
   (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
