@@ -1020,6 +1020,8 @@ describe("the outbox", () => {
 
   test("every long job kind is one the core runs", async () => {
     f = await setup();
-    expect(LONG_JOB_KINDS.filter((kind) => !f.handlers[kind])).toEqual([]);
+    // A server that runs no Workspace apps leaves theirs to one that does.
+    const handlers = { ...f.handlers, ...createJobHandlers({ ...f.jobDeps, appExecutions: { run: async () => {} } }) };
+    expect(LONG_JOB_KINDS.filter((kind) => !handlers[kind])).toEqual([]);
   });
 });
