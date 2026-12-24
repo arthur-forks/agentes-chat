@@ -15,7 +15,8 @@ import type { Look, Standing } from "@agenteschat/app-kit-runtime/host";
 import type { PageErrorKind, ToPage } from "@agenteschat/app-kit-runtime/wire";
 import type { AppPageAnswer, AppPageAsk, AppPageNews, WorkspaceAppLevel } from "../api/types";
 import type { AppPageLine, AppPageStale } from "../realtime/app-pages";
-import { APP_OPENS, type AppFailure, type AppOpenKind, appRoute } from "./workspace-app-page";
+import { appRoute } from "./workspace-app-address";
+import { APP_OPENS, type AppFailure, type AppOpenKind } from "./workspace-app-page";
 
 /** What the page was last told of itself. */
 export interface AppPageTold {

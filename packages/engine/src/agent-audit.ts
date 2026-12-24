@@ -278,7 +278,7 @@ const TOOL_CALL_ECHOES = [
 /** A mailbox tool's own rows (`mail.sent`, `mail.archive`…), echoes too. */
 const MAIL_ECHO = "mail.%";
 
-export type AuditActorType = "person" | "agent" | "system";
+export type AuditActorType = "person" | "agent" | "system" | "app";
 
 export interface AuditFilter {
   actorType?: AuditActorType;
@@ -508,7 +508,17 @@ export async function listAudit(
     rows: page.map((r) => ({
       id: r.id,
       at: r.createdAt.toISOString(),
-      actor: { type: r.actorType as AuditActorType, id: r.actorId, name: nameOf(r.actorType, r.actorId) },
+      actor: {
+        type: r.actorType as AuditActorType,
+        id: r.actorId,
+        // A Workspace app by the name it had then: it may be gone.
+        name:
+          r.actorType === "app"
+            ? typeof r.details.app === "string"
+              ? r.details.app
+              : null
+            : nameOf(r.actorType, r.actorId),
+      },
       action: r.action,
       target: { type: r.targetType, id: r.targetId },
       // A tool call's input was cleaned when it was written; the rest (a server's address, a database's

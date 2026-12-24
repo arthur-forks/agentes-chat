@@ -28,6 +28,7 @@ import {
   accountsAsked,
   appAccess,
   appChanged,
+  appNoticeCounts,
   callFromPage,
   changeAppAccess,
   changeAppState,
@@ -473,6 +474,8 @@ describe("connected", () => {
     expect(await notices()).toMatchObject([
       { userId: f.owner.id, doneAt: null, latest: { title: "shop", reason: "app" } },
     ]);
+    const beside = async () => (await appNoticeCounts({ db: f.db }, f.org.id, f.owner.id))?.[app.id]?.waiting ?? 0;
+    expect(await beside()).toBe(1);
     const { form } = await shop();
     await connect(
       { user: { keep: true }, token: { value: "another-token" }, signing: { keep: true } },
@@ -481,6 +484,7 @@ describe("connected", () => {
     await drain();
     expect(await shop()).toMatchObject({ state: "connected", why: null });
     expect(await notices()).toMatchObject([{ doneAt: expect.any(Date) }]);
+    expect(await beside()).toBe(0);
     await send(API, { headers: { "x-key": "TOKEN" } });
     expect(seen.at(-1)?.headers.get("x-key")).toBe("another-token");
   });

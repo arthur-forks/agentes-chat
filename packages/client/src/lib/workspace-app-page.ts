@@ -2,7 +2,6 @@
  * The document of a Workspace app's page (ADR 0410 §1), and the few rules its host keeps on both the web and the phone.
  * Everything a page says is a message to weigh (`AppBridge`): its code is an agent's and not to be trusted.
  */
-import { APP_PAGE_ROUTE_CHARS } from "@agenteschat/adapters/app-guards";
 import type { PageStart } from "@agenteschat/app-kit-runtime/host";
 import type { KitText } from "@agenteschat/app-kit-runtime/text";
 import { filePath, messagePath } from "@agenteschat/tokens/message-links";
@@ -110,38 +109,6 @@ export function appWithoutPage(
   return { title: t("workspaceApps.states.gone.title"), line: t("workspaceApps.states.gone.line") };
 }
 
-/**
- * Where a page may ask to move: a path inside its app, starting with one slash. Null for anything else, an outside address
- * and one that climbs out of the app's own among them.
- */
-export function appRoute(path: unknown): string | null {
-  if (typeof path !== "string" || path.length > APP_PAGE_ROUTE_CHARS) return null;
-  // A browser drops some of these from an address and reads a backslash as a slash.
-  // biome-ignore lint/suspicious/noControlCharactersInRegex: they are what is refused
-  if (!/^\/(?!\/)/.test(path) || /[\\\u0000-\u001f\u007f]/.test(path)) return null;
-  const [before = ""] = path.split(/[?#]/);
-  const climbs = before.split("/").some((part) => /^(\.|%2e){1,2}$/i.test(part.trim()));
-  return climbs || !isWellFormed(before) || appAddress(path) === null ? null : path;
-}
-const isWellFormed = (path: string) => {
-  try {
-    decodeURIComponent(path);
-    return true;
-  } catch {
-    return false;
-  }
-};
-
-/** A route as the address bar holds it: what a browser would write in another way is written so here already. */
-export function appAddress(route: string): string | null {
-  try {
-    return encodeURI(route).replace(/%25/g, "%");
-  } catch {
-    // Half of a character.
-    return null;
-  }
-}
-
 /** What a page may ask to open in the product. */
 export const APP_OPENS = ["channel", "message", "file", "wiki", "task", "person"] as const;
 export type AppOpenKind = (typeof APP_OPENS)[number];
@@ -197,6 +164,7 @@ const REFUSAL_SENTENCES = {
   not_running: "notRunning",
   rate_limited: "rateLimited",
   limit_reached: "limitReached",
+  needs_approval: "needsApproval",
 } as const;
 
 /** What a person reads for a refusal, in their language: the app's own words where it refused in them. */

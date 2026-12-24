@@ -320,7 +320,7 @@ export function SkillsPage({
 
   const list = (items: Skill[], withGuide: boolean) =>
     items.length === 0 && !(withGuide && guideRow) ? (
-      <p className="small muted sk-none">{q ? t("skills.noResults", { q }) : t("skills.page.noneHere")}</p>
+      <p className="small muted sk-none">{q ? t("common.noMatch", { q }) : t("skills.page.noneHere")}</p>
     ) : (
       <ul className="sk-list" aria-label={t("skills.title")}>
         <li className="sk-colhead" aria-hidden="true">

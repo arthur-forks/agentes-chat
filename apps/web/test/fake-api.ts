@@ -5308,6 +5308,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         log("reads.markAllThreadsRead", orgId);
         const n = state.unreadThreads ?? 0;
         state.unreadThreads = 0;
+        state.unreadTasks = [];
         return n;
       },
       unreadTasks: async () => structuredClone(state.unreadTasks ?? []),

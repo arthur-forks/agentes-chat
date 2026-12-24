@@ -48,6 +48,9 @@ const Piece = z
       level: Level,
       from: Level.optional().openapi({ description: "What they may do already" }),
     }),
+    z.object({ ...Common, kind: z.literal("notify"), person: z.string() }).openapi({
+      description: "Someone the app isn't open to, whom it may notify: they read its words and get no way in",
+    }),
     z.object({
       ...Common,
       kind: z.literal("tool"),
@@ -134,6 +137,9 @@ const Access = z
     accountsMissing: z
       .array(z.object({ account: z.string(), hosts: z.array(z.string()), asked: z.boolean() }))
       .openapi({ description: "What its live Version uses and nobody approves any more, as with `hostsMissing`" }),
+    notifies: z
+      .array(Named.extend({ approvedAt: z.string() }))
+      .openapi({ description: "The people it isn't open to that it may notify" }),
     tools: z
       .object({ count: z.number().int(), offered: z.number().int() })
       .openapi({ description: "How many of its tools agents could be given, and how many are offered to them" }),
@@ -154,11 +160,19 @@ const requestJson = ({
   decidedAt: decidedAt?.toISOString() ?? null,
   approved,
 });
-const accessJson = ({ audience, hosts, accounts, request, ...access }: WorkspaceAppAccess): z.infer<typeof Access> => ({
+const accessJson = ({
+  audience,
+  hosts,
+  accounts,
+  notifies,
+  request,
+  ...access
+}: WorkspaceAppAccess): z.infer<typeof Access> => ({
   ...access,
   audience: audience.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   hosts: hosts.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   accounts: accounts.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   request: request && requestJson(request),
 });
 
@@ -200,7 +214,7 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/workspace-apps/{app}/access",
       tags,
       security,
-      summary: "Change who may use an app, or take an outside host or an account back",
+      summary: "Change who may use an app and whom it may notify, or take an outside host or an account back",
       description:
         "What narrows is done at once. What widens is asked, piece by piece, in the app's request (`request`), beside what it asks already: it goes to the inbox of whoever manages the workspace's apps, unless you do. Anyone not named stays as they are. Each change is an audit entry.",
       request: {
@@ -234,6 +248,11 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   accountsAgain: z.array(z.string().max(200)).max(APP_ACCOUNTS).optional().openapi({
                     description: "Accounts to ask for again, each as `accountsMissing` has it",
                   }),
+                  notify: z
+                    .array(z.object({ person: z.string().max(200), on: z.boolean() }))
+                    .max(APP_AUDIENCE)
+                    .optional()
+                    .openapi({ description: "People it isn't open to that it may notify, or no more (`on: false`)" }),
                   why: z.string().max(APP_REACH_WHY_CHARS).optional(),
                 })
                 .openapi("WorkspaceAppAccessChange"),

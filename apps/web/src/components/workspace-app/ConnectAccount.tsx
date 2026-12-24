@@ -280,7 +280,6 @@ function ItemSelect({
       labels={{
         search: t("vault.list.search"),
         searchPlaceholder: t("vault.list.search"),
-        noResults: t("vault.list.noMatch"),
         list: label,
       }}
     />

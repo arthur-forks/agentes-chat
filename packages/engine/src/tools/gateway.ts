@@ -1,6 +1,7 @@
 import {
   ASK_AGAIN,
   commandKind,
+  heldCommandKind,
   heldForPerson as heldMessage,
   type MergeDone,
   PERMISSION_TOOL,
@@ -96,7 +97,15 @@ import {
   summarizeCall,
   type TeamCheck,
 } from "../team-actions";
-import { carriesCredential, promptAnswer, promptRefused, shownInput, toolCommand, toolDetail } from "../tool-detail";
+import {
+  carriesCredential,
+  promptAnswer,
+  promptRefused,
+  redactCredentials,
+  shownInput,
+  toolCommand,
+  toolDetail,
+} from "../tool-detail";
 import { untrustedBlock, withoutNewMessage } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import { checkToolCall } from "./checks";
@@ -297,6 +306,24 @@ export async function rememberKinds(
   }
   kinds.push({ tool: tool.rememberAs ?? tool.name, actions: tool.actions?.(input) ?? [] });
   return kinds;
+}
+
+/**
+ * What a saved rule must name to cover a call whose command the computer held (a merge, a deploy, a delete), and what
+ * its card offers: that command's kind alone. The whole-tool rule kept on a script's card never covers it, however the
+ * command is wrapped (ADR 0173 §11). A tool that runs no command (`browser_solve`) keeps its own kind.
+ */
+async function heldKinds(
+  tool: ToolDefinition,
+  input: Record<string, unknown>,
+  authority: RunAuthority | null,
+  level: ApprovalsLevel,
+): Promise<RememberedKind[]> {
+  if (!tool.rememberCommand) return rememberKinds(tool, input, authority, level);
+  if (alwaysOffAt(tool, input, authority, level)) return [];
+  const command = tool.rememberCommand(input);
+  const kind = command ? heldCommandKind(command) : null;
+  return kind ? [{ tool: COMMAND_RULE_TOOL, actions: [kind] }] : [];
 }
 
 /**
@@ -504,6 +531,12 @@ export const unwrappedToolText = (text: string) =>
   text.replace(/^<external_data source="[^"]*">\n([\s\S]*)\n<\/external_data>$/, "$1");
 /** What run steps and approvals keep. */
 const shown = (text: string) => cutText(unwrappedToolText(text), 4000);
+/**
+ * What they keep of a connected app's answer, which people read under the run: without the keys and passwords in it. The
+ * model reads it whole: it may have asked for one to use it.
+ */
+const shownOf = (tool: Pick<ToolDefinition, "external"> | null | undefined, text: string) =>
+  tool?.external ? cutText(redactCredentials(unwrappedToolText(text)), 4000) : shown(text);
 
 /**
  * An approved action already claimed (it runs at most once): what it returned, or, with nothing recorded
@@ -1189,6 +1222,34 @@ export function createToolGateway(deps: {
     if (carriesCredential(input)) return no(CREDENTIAL_REFUSAL);
     const check = await checkToolCall(tool, input, ctx);
     if (!check.ok) return no(check.message);
+    const hash = actionHash({
+      tool: tool.name,
+      scope: tool.scope,
+      connectionId: tool.connectionId ?? null,
+      params: input,
+    });
+    if (request.once) {
+      const [set] = await ctx.db
+        .select({ id: approvals.id, runAt: approvals.runAt, timezone: routines.timezone })
+        .from(approvals)
+        .leftJoin(routines, eq(routines.id, approvals.routineId))
+        .where(
+          and(
+            eq(approvals.orgId, ctx.orgId),
+            eq(approvals.agentId, ctx.agentId),
+            eq(approvals.actionHash, hash),
+            inArray(approvals.status, ["pending", "approved"]),
+            isNull(approvals.executedAt),
+            gt(approvals.runAt, now()),
+          ),
+        )
+        .limit(1);
+      if (set?.runAt) {
+        return no(
+          `This exact action is already set for ${describeWhen(set.runAt, set.timezone ?? "UTC")} (id ${set.id}), and goes out once then. To change its time, pass replaces: ${set.id}. If the person wants it done at both times, pass again: true.`,
+        );
+      }
+    }
     const slot = await request.slot();
     const [owner, origin, level] = await Promise.all([
       ownerOf(ctx),
@@ -1212,7 +1273,7 @@ export function createToolGateway(deps: {
         scope: tool.scope,
         connectionId,
         params: input,
-        actionHash: actionHash({ tool: tool.name, scope: tool.scope, connectionId, params: input }),
+        actionHash: hash,
         title: cutMarked(described.title, 300),
         detail: cutMarked(described.detail ?? "", APPROVAL_DETAIL_CHARS),
         why: request.why,
@@ -1692,7 +1753,7 @@ export function createToolGateway(deps: {
     }
     await ctx.db
       .update(approvals)
-      .set({ result: { content: shown(output.content), isError: output.isError === true } })
+      .set({ result: { content: shownOf(tool, output.content), isError: output.isError === true } })
       .where(sql`${approvals.id} = ${approval.id}`);
     recordRead(ctx.runId, approval.tool, output.content, output.data, approval.params);
     const confidential = marks !== undefined;
@@ -1701,7 +1762,7 @@ export function createToolGateway(deps: {
       name: approval.tool,
       approvalId: approval.id,
       isError: output.isError === true,
-      content: shown(output.content),
+      content: shownOf(tool, output.content),
       ...(tool?.external ? { external: true } : {}),
       ...(output.data || outside || confidential
         ? { data: { ...output.data, ...(outside ? { outside: true } : {}), ...(confidential ? { confidential } : {}) } }
@@ -1726,7 +1787,7 @@ export function createToolGateway(deps: {
           title: approval.title,
           input: approval.params,
           outcome,
-          reason: outcome === "done" ? null : shown(output.content),
+          reason: outcome === "done" ? null : shownOf(tool, output.content),
           approvalId: approval.id,
           personalOf: tool.ownerUserId ?? null,
           confidential: ctx.confidential === true,
@@ -1935,7 +1996,8 @@ export function createToolGateway(deps: {
           toolUseId: call.toolUseId,
           name: call.name,
           isError: output.isError === true,
-          content: shown(output.content),
+          // A widget's refresh reads its value from the step.
+          content: widgetRead || expectedWidgetRead ? shown(output.content) : shownOf(tool, output.content),
           ...(expectedWidgetRead ? { widgetRepeat: true } : {}),
           ...(ctx.byScript ? { byScript: true } : {}),
           ...(widgetRead && (output.images?.length || output.confidential || output.content.length > 4000)
@@ -1963,7 +2025,7 @@ export function createToolGateway(deps: {
         if (outcome)
           await audit(
             outcome,
-            outcome === "done" ? { about: callSubject(output) } : { reason: shown(given.content), refusal },
+            outcome === "done" ? { about: callSubject(output) } : { reason: shownOf(tool, given.content), refusal },
           );
         return {
           type: "result" as const,
@@ -2505,12 +2567,12 @@ export function createToolGateway(deps: {
         // An agent that never asks, or a kind someone approved for good ("Aprovar sempre"): the computer ran nothing
         // when it held the command, so running it again the approved way does it once. What it never runs (a push
         // our git proxy refuses) comes back refused again.
-        const heldKinds = never ? [] : await rememberKinds(tool, call.input, authority, level);
-        if (never || (await coveredBy(heldKinds))) {
+        const held = never ? [] : await heldKinds(tool, call.input, authority, level);
+        if (never || (await coveredBy(held))) {
           output = withRepo(await run(tool, call.input, { ...runCtx, approved: true }));
           unasked = never;
         } else if (ctx.runId) {
-          if (why) return askPerson(why, heldKinds[0] ?? null);
+          if (why) return askPerson(why, held[0] ?? null);
           // The computer explains which rule stopped the command. Only the agent knows what it intends to do.
           // Keep a runner's alternative (e.g. a pull request) intact when it offered one.
           if (output.content.trimEnd().endsWith(ASK_AGAIN))

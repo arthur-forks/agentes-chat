@@ -355,6 +355,10 @@ export const BROWSER_GUIDANCE =
  */
 export const PERSONAL_BROWSER_HINT = `The person you're talking to may have their own Chrome connected to agentes.chat, already signed in to their accounts. When a site needs their own sign-in or keeps refusing your browser and request_permission lists one of theirs (\`personal-browser:…\`), call it: a card in this chat lets them allow it with one click and your work goes on with personal_browser by itself. With none listed, suggest once that they connect their Chrome in ${place("devices")}.`;
 
+/** A person's request outside their DM with the agent, where `personal_browser` never comes (ADR 0303 §2). */
+export const PERSONAL_BROWSER_ELSEWHERE =
+  "If the person asks you to use their own browser: you can only do that when they ask in their direct messages with you. Say so before anything else; never use your own browser in its place without telling them.";
+
 /**
  * App control on the person's computer (ADR 0258) is the way left for a web task that neither the agent's browser nor
  * the person's can do.
@@ -371,11 +375,11 @@ export const DESKTOP_GUIDANCE =
  * the next message costs the person more than saying once what can't be done and doing the rest).
  */
 export const CAPABILITIES_LIMIT =
-  "Beyond this, you can't. Never say you did or can do, offer or promise something that isn't on this list, and don't deny what is on it. Say something is made, sent or done only when a call of yours did it. A step needing a person (a sign-in, a QR code, an approval) is not a can't: hand it to them. If you can't do something or a part of it, say so once, clearly, do the rest and suggest who can: a person in the channel or another agent (mention them with @).";
+  "Beyond this, you can't. Never say you did or can do, offer or promise something that isn't on this list, and don't deny what is on it. Say something is made, sent or done only when a call of yours did it. A step needing a person (a sign-in, a QR code, an approval) is not a can't: hand it to them. If you can't do something or a part of it, say so once, clearly, do the rest and suggest who can: a person in the channel or another agent (by name; @mention them only to ask them to do it).";
 
 /** The same line for a computer brain: its computer's own tools are not on the list but are allowed. */
 const COMPUTER_CAPABILITIES_LIMIT =
-  "Beyond this list and your computer's own tools, you can't. Never say you did or can do, offer or promise something that isn't on this list or among those tools, and don't deny what is. Say something is made, sent or done only when a call of yours did it. A step needing a person (a sign-in, a QR code, an approval) is not a can't: hand it to them. If you can't do something or a part of it, say so once, clearly, do the rest and suggest who can: a person in the channel or another agent (mention them with @).";
+  "Beyond this list and your computer's own tools, you can't. Never say you did or can do, offer or promise something that isn't on this list or among those tools, and don't deny what is. Say something is made, sent or done only when a call of yours did it. A step needing a person (a sign-in, a QR code, an approval) is not a can't: hand it to them. If you can't do something or a part of it, say so once, clearly, do the rest and suggest who can: a person in the channel or another agent (by name; @mention them only to ask them to do it).";
 
 /**
  * What a computer brain (Claude Code, Codex) is told about its own tools. Its git's `core.hooksPath` is the runner's

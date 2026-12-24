@@ -171,6 +171,7 @@ const productWords = (say: Say): KitWordsValue => ({
   discard: say("discard"),
   keepEditing: say("keepEditing"),
   about: (label) => say("about", { label }),
+  noMatch: (q) => say("noMatch", { q }),
   table: {
     sortBy: say("sortBy"),
     order: say("order"),

@@ -1,12 +1,19 @@
-import { APP_PAGE_ERROR_CHARS, APP_PAGE_STACK_CHARS, APP_PAGE_WATCHES } from "@agenteschat/adapters/app-guards";
+import {
+  APP_PAGE_ERROR_CHARS,
+  APP_PAGE_ROUTE_CHARS,
+  APP_PAGE_STACK_CHARS,
+  APP_PAGE_WATCHES,
+} from "@agenteschat/adapters/app-guards";
 import {
   APP_PLACES,
   type AppPageDeps,
   appPageNow,
+  appPageRead,
   arrangeWorkspaceApps,
   callFromPage,
   isAgentesCloud,
   listWorkspaceApps,
+  muteApp,
   NotFoundError,
   openAppPage,
   pinnedOwner,
@@ -17,7 +24,7 @@ import { APP_DATABASE_REASONS, APP_DATABASE_WHY, databaseFault } from "../../app
 import { type AppKit, kitOf } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { SEEN_CHARS } from "../../realtime/app-pages";
-import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { type AppDeps, body, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 import { AppStanding } from "./workspace-app-states";
 
 const WorkspaceApps = z
@@ -37,6 +44,11 @@ const WorkspaceApps = z
 const AppPlace = z.enum(APP_PLACES).openapi({
   description: 'In sight in the sidebar, in its "More apps", or only on the page that lists every app',
 });
+const noticeCount = {
+  waiting: z.number().int().openapi({ description: "What of it waits on me" }),
+  unread: z.number().int().openapi({ description: "What only informs and I didn't read. None while it is muted." }),
+  muted: z.boolean(),
+};
 const AppList = z
   .object({
     on: z.boolean().openapi({ description: "Whether this server runs Workspace apps" }),
@@ -53,6 +65,7 @@ const AppList = z
         level: z.enum(["use", "edit"]).openapi({ description: "What I may do with it" }),
         state: z.enum(["live", "paused"]).openapi({ description: "An Archived app is on no such list" }),
         place: AppPlace,
+        ...noticeCount,
       }),
     ),
   })
@@ -302,6 +315,41 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
     async (c) => {
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
       return c.json({ kept: await reportPageError(pages(), asking, c.req.valid("json")) }, 200);
+    },
+  );
+
+  const notices = { db: deps.db, pubsub: deps.adapters.pubsub };
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/workspace-apps/{app}/mute",
+      tags,
+      summary: "Mute an app for yourself, on every device, or hear from it again",
+      description:
+        "Muted it sends you no push and no banner and shows no quiet count. The inbox keeps everything, and what waits on you still counts.",
+      security,
+      request: { params, body: body(z.object({ muted: z.boolean() })) },
+      responses: { 200: json(z.object(noticeCount)), ...errors },
+    }),
+    async (c) => {
+      const person = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json(await muteApp(notices, person, c.req.valid("json").muted), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-apps/{app}/page/opened",
+      tags,
+      summary: "I opened a page of the app: what only informs and links to it is read",
+      security,
+      request: { params, body: body(z.object({ route: z.string().min(1).max(APP_PAGE_ROUTE_CHARS) })) },
+      responses: { 200: json(z.object({ read: z.number().int() })), ...errors },
+    }),
+    async (c) => {
+      const person = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json(await appPageRead(notices, person, c.req.valid("json").route), 200);
     },
   );
 

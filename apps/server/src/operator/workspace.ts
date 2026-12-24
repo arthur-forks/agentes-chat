@@ -146,7 +146,7 @@ const AuditPage = z
         z.object({
           id: z.uuid(),
           at: Time,
-          actorType: z.string().openapi({ description: "`person`, `agent` or `system`." }),
+          actorType: z.string().openapi({ description: "`person`, `agent`, `system` or `app` (a Workspace app)." }),
           actorId: z.string().nullable(),
           action: z.string().openapi({
             description:

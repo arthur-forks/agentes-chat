@@ -1,4 +1,5 @@
 import type { AiStatus, AppNotification, NotificationKind, NotificationSource, RecentPlace } from "@agenteschat/client";
+import { appGroupOf, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { APP_PAGES } from "@agenteschat/client/lib/app-pages";
 import {
   isAppRequestNotice,
@@ -7,6 +8,7 @@ import {
   ROUTINE_TROUBLE,
   targetPath,
 } from "@agenteschat/client/lib/notifications";
+import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import type { AppTab } from "@agenteschat/client/lib/workspace-app-manage";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
@@ -25,6 +27,8 @@ export type AppHref =
   | `/app-access/${string}`
   | `/app-account/${string}`
   | `/app-versions/${string}`
+  | `/app-notices/${string}`
+  | `/apps/${string}`
   | `/app-manage/${string}`
   | `/chat/${string}?thread=${string}`
   | `/chat/${string}?m=${string}`
@@ -160,6 +164,8 @@ export interface PushPayload {
   machineId?: unknown;
   phoneId?: unknown;
   requestId?: unknown;
+  appHandle?: unknown;
+  appRoute?: unknown;
   workspaceAppId?: unknown;
   topicId?: unknown;
   issueNumber?: unknown;
@@ -190,6 +196,7 @@ const PUSH_IDS = [
   "phoneId",
   "requestId",
   "workspaceAppId",
+  "appHandle",
 ] as const;
 
 /** A push as the notification it names, from the ids it carried (checked), so it opens where its inbox row opens. */
@@ -200,6 +207,9 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
     // `phoneId` and `requestId` aren't in the shared type yet: device notifications carry them.
     if (isSafeId(v)) (source as Record<string, string>)[key] = v;
   }
+  // Where in the app: a path inside it and nothing else (ADR 0410 §1).
+  const route = appRoute(p.appRoute);
+  if (route) source.appRoute = route;
   const issue = Number(p.issueNumber);
   if (Number.isSafeInteger(issue) && issue > 0) source.issueNumber = issue;
   return { kind: (typeof p.kind === "string" ? p.kind : "") as NotificationKind, source, actors: [], latest: {} };
@@ -222,6 +232,11 @@ export function appVersionHref(
   const at = version === undefined ? "" : `/${version}`;
   return `/app-versions/${encodeURIComponent(app)}${at}${query ? `?${query}` : ""}`;
 }
+/** A page of a Workspace app: `app`, its handle or its id; `route`, as it was written (ADR 0410 §1). */
+export const appPageHref = (app: string, route?: string | null): AppHref =>
+  `/apps/${encodeURIComponent(app)}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
+/** What a Workspace app has open for me, by its id. */
+export const appNoticesHref = (app: string): AppHref => `/app-notices/${encodeURIComponent(app)}`;
 /** Where an app is looked after (ADR 0401 §5), or one side of it: a tab on the web, a screen of its own here. */
 export const appManageHref = (app: string, tab?: AppTab): AppHref =>
   tab === "versions" ? appVersionHref(app) : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}` : ""}`;
@@ -388,6 +403,12 @@ export function notificationHref(
   if (n.kind === "join_request") return "/join-requests";
   // What a Workspace app asks to reach (ADR 0401), and how it was answered.
   if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
+  // What an app tells people itself (ADR 0409 §11): the page it names. Several of one app's open to their list, and so
+  // does one of an app that isn't open to me: its words are all there is.
+  if (isAppNotice(n)) {
+    if (s.appHandle && !appGroupOf(n)) return appPageHref(s.appHandle, s.appRoute);
+    return isSafeId(s.workspaceAppId) ? appNoticesHref(s.workspaceAppId) : null;
+  }
   // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
   if (isAppStateNotice(n.kind)) return isSafeId(s.workspaceAppId) ? appManageHref(s.workspaceAppId) : "/connectors";
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;

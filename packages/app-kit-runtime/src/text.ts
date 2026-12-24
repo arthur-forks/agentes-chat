@@ -32,7 +32,7 @@ const PLACES = {
   search: "filters.search",
   clearSearch: "filters.clearSearch",
   moreSteps: "chat.work.steps",
-  noMatch: "vault.list.noMatch",
+  noMatch: "common.noMatch",
   backTo: "threads.view.backTo",
   went: "widgets.kindWords.went",
   fewer: "widgets.kindWords.fewer",

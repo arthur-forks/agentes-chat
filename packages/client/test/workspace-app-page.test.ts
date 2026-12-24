@@ -6,13 +6,12 @@ import { LOCALES, localeInfo } from "@agenteschat/i18n/locale";
 import i18next from "i18next";
 import { ApiError } from "../src/api/http";
 import type { WorkspaceAppPage } from "../src/api/types";
+import { appAddress, appRoute } from "../src/lib/workspace-app-address";
 import {
-  appAddress,
   appPageDocument,
   appPageParts,
   appPageStart,
   appRefusalText,
-  appRoute,
   appWithoutPage,
 } from "../src/lib/workspace-app-page";
 
@@ -113,6 +112,7 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   failed: "met",
   host_not_approved: "met",
   read_only: "met",
+  needs_approval: "met",
   sql_refused: "met",
   sql_error: "met",
   ambiguous_columns: "met",
@@ -120,7 +120,6 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   stopping: "met",
   // Access tokens a person lends, and the approval of an action.
   not_lent: "waits",
-  needs_approval: "waits",
   not_bound: "met",
   needs_reconnect: "met",
   // Connections.

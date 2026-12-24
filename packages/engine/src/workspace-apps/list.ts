@@ -4,6 +4,7 @@
  */
 import { and, asc, type Database, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { audienceSql } from "../audience";
+import { appNoticeCounts } from "../notifications";
 import { requirePermission } from "../organizations";
 import { areAppsOn } from "../tools/scopes";
 import { appAskerRefusal } from "./apps";
@@ -26,6 +27,10 @@ export interface ListedApp {
   level: AppLevel;
   state: "live" | "paused";
   place: schema.WorkspaceAppPlace;
+  /** What of it waits on the person, and what only informs and they didn't read: none while they mute it. */
+  waiting: number;
+  unread: number;
+  muted: boolean;
 }
 export interface AppList {
   /** Whether this server runs Workspace apps. */
@@ -39,7 +44,7 @@ export interface AppList {
 export async function listWorkspaceApps(db: Database, orgId: string, userId: string): Promise<AppList> {
   await requirePermission(db, userId, orgId, "read");
   if (!areAppsOn()) return { on: false, ask: null, apps: [] };
-  const [rows, refusal] = await Promise.all([
+  const [rows, refusal, counts] = await Promise.all([
     db
       .select({
         id: workspaceApps.id,
@@ -66,6 +71,7 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
       )
       .orderBy(sql`${workspaceAppPlaces.position} asc nulls last`, asc(workspaceApps.createdAt), asc(workspaceApps.id)),
     appAskerRefusal(db, orgId, userId),
+    appNoticeCounts({ db }, orgId, userId),
   ]);
   let inSight = rows.filter(({ place }) => place === "shown").length;
   const apps: ListedApp[] = [];
@@ -74,6 +80,7 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
       ...app,
       state: acts ? "live" : "paused",
       place: place ?? (inSight < APPS_IN_SIGHT ? "shown" : "more"),
+      ...(counts?.[app.id] ?? { waiting: 0, unread: 0, muted: false }),
     });
     if (!place) inSight++;
   }

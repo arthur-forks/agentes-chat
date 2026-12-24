@@ -2028,7 +2028,7 @@ html:not([data-pointer]) .artifact-table__sort:focus-visible {
 .md__details[open] > summary {
   margin-bottom: 8px;
 }
-.md__details > :not(summary) + * {
+.md__details > :nth-child(n + 3) {
   margin-top: 10px;
 }
 .md__code {
@@ -3312,7 +3312,7 @@ html:not([data-pointer]) .table-card__more:focus-visible {
   max-width: none;
   line-height: inherit;
 }
-.md--message > * + * {
+.md--message > :where(:not(:first-child)) {
   margin-top: 12px;
 }
 /* Each block, and a code block's own scroller, highlights only its words in WebKit (the bubble's rule in components.css,
@@ -3749,7 +3749,7 @@ html:not([data-pointer]) .link-preview:focus-visible {
   background: var(--surface-sunken);
 }
 /* A long text an agent wrote, folded on a page (FoldedBody): the air between its blocks follows its smaller type. */
-.folded-body .md--message > * + * {
+.folded-body .md--message > :where(:not(:first-child)) {
   margin-top: 0.6em;
 }
 /* Words as written: their spaces and breaks kept, a space a line ends on wrapping with it (break-spaces) rather than
@@ -9782,18 +9782,6 @@ html:not([data-pointer]) .newag__addrow:focus-visible {
   .agp-memstat > b {
     min-width: 2ch;
   }
-}
-/* The sentence's dialogs: the link by the buttons ("Conectar outro computador"). */
-.agp-wdlg__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--muted);
-  font-weight: 600;
-  text-decoration: none;
-}
-.agp-wdlg__link:hover {
-  color: var(--ink);
 }
 .agp-wdlg__key {
   display: inline-grid;

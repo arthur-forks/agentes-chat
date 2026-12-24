@@ -424,3 +424,20 @@ export const APP_SANDBOX_AWAY_MS = 10 * SECOND;
 /** Tries kept of a Step, its last ones, and of what one said as it failed, in characters. Chosen, not yet measured. */
 export const APP_STEP_TRIES_KEPT = 30;
 export const APP_STEP_ERROR_CHARS = 2000;
+
+/*
+ * Notifications (ADR 0409 §11). Starting values, none measured yet.
+ */
+
+/** In characters: a notification's title and its one line, cut there, and the app's own key for it. */
+export const APP_NOTICE_TITLE_CHARS = 80;
+export const APP_NOTICE_LINE_CHARS = 200;
+export const APP_NOTICE_KEY_CHARS = 500;
+/**
+ * New ones for one app and person in a day that only inform, and that wait on the person. Past them the rest are one
+ * row, and the app's owner is told once. The second is for a person on duty, who hears of each conversation that waits.
+ */
+export const APP_NOTICES_INFORM_A_DAY = 20;
+export const APP_NOTICES_WAIT_A_DAY = 200;
+/** Between one app's pushes to one person: the next one says how many wait. */
+export const APP_NOTICE_PUSH_EVERY_MS = MINUTE;

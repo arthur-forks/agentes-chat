@@ -1,4 +1,5 @@
 import type { AppNotification, SignInProvider } from "@agenteschat/client";
+import { appNoticeTitle, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { deviceNoticeOf } from "@agenteschat/client/lib/devices";
 import { firstName, isUuid } from "@agenteschat/client/lib/format";
 import { noticeLine } from "@agenteschat/client/lib/island";
@@ -173,6 +174,16 @@ export function desktopNotice(
       ),
       path: `/org/${encodeURIComponent(orgId)}/settings/devices/phones/${encodeURIComponent(device.phoneId)}`,
       phoneId: device.phoneId,
+    };
+  }
+  // An app's own words (ADR 0409 §11), under its name.
+  if (isAppNotice(n)) {
+    const target = openTarget(n);
+    if (!n.waiting || !target) return null;
+    return {
+      title: oneLine(n.source.label ?? t("workspaceApps.one"), NOTICE_TITLE_MAX),
+      body: oneLine([appNoticeTitle(t, n), n.latest.text].filter(Boolean).join(" · "), NOTICE_BODY_MAX),
+      path: targetPath(orgId, target),
     };
   }
   const kind = isNoticeKind(n.kind) ? n.kind : n.waiting ? "waiting" : null;

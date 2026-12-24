@@ -2,7 +2,8 @@ import { type Executor, schema } from "@agenteschat/db";
 
 export interface AuditEntry {
   orgId: string;
-  actor: { type: "person" | "agent" | "system"; id: string | null };
+  /** `app`: a Workspace app, for what it does to the workspace by itself (ADR 0414 §12). */
+  actor: { type: "person" | "agent" | "system" | "app"; id: string | null };
   /** e.g. `storage.activated`, `artifact.version_created`. */
   action: string;
   target: { type: string; id: string | null };

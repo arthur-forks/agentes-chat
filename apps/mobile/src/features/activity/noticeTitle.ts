@@ -1,4 +1,5 @@
 import type { AppNotification } from "@agenteschat/client";
+import { appToldTitle } from "@agenteschat/client/lib/app-notices";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { newSignInLine } from "@agenteschat/client/lib/devices";
 import { formatUsd } from "@agenteschat/client/lib/format";
@@ -7,7 +8,7 @@ import { restrictionOf, workspaceHeadline } from "@agenteschat/client/lib/notifi
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
-import { useRowDirectory } from "../chat/row-data";
+import { useRowDirectory, useRowMeId } from "../chat/row-data";
 import { isDashboardNotice } from "../dashboards/logic";
 import { deviceNoticeOf, deviceNoticeTitle } from "../devices/logic";
 import { useNoticePerson } from "../devices/notices";
@@ -43,6 +44,7 @@ export function useNoticeTitle(n: AppNotification) {
   const { t, i18n } = useTranslation();
   // The app's one directory (`WorkspaceRowData`, above every screen and the island): no reads of its own per row.
   const dir = useRowDirectory();
+  const meId = useRowMeId();
   // A restriction on agentes.chat Cloud: its whole line under the headline, and a held agent's name heads it.
   const restriction = restrictionOf(n);
   const held = restriction?.code === "agent.paused";
@@ -76,6 +78,8 @@ export function useNoticeTitle(n: AppNotification) {
   // An agent's work paused on its monthly budget: its pause line, the agent's name bold.
   const said =
     problem ??
+    // A Workspace app's own words (ADR 0409 §11).
+    appToldTitle(t, n, meId) ??
     (n.kind === "budget_paused"
       ? t("chat.body.usage_paused_budget", { agent: NAMES, percent: n.latest.percent ?? 0 })
       : n.kind === "new_sign_in"

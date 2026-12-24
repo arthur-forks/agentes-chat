@@ -13,8 +13,15 @@ import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow
 import type { AppLevel } from "./seen";
 import type { AppVersion } from "./versions";
 
-const { organizationMembers, orgRoles, users, workspaceAppAccountReach, workspaceAppAudience, workspaceAppHosts } =
-  schema;
+const {
+  organizationMembers,
+  orgRoles,
+  users,
+  workspaceAppAccountReach,
+  workspaceAppAudience,
+  workspaceAppHosts,
+  workspaceAppNoticeOutsiders,
+} = schema;
 
 /** Whom an app may be open to beside its owner. */
 export type ReachSubject = { type: "everyone" } | { type: "role"; id: string } | { type: "person"; id: string };
@@ -49,6 +56,12 @@ export interface HostPiece {
   host: string;
   postReads?: true;
 }
+/** The app may notify someone it isn't open to: they get its words and no way in (ADR 0409 §11). */
+export interface NotifyPiece {
+  id: string;
+  kind: "notify";
+  person: string;
+}
 /** The app may read any public site. */
 export interface WebPiece {
   id: string;
@@ -59,7 +72,9 @@ export interface WebPiece {
  * One widening, as a request keeps it. `anywhere`: it lets the app reach any address, not one that is named, so a person
  * ticks it by itself.
  */
-export type ReachPiece = (AudiencePiece | ToolPiece | AccountPiece | HostPiece | WebPiece) & { anywhere?: true };
+export type ReachPiece = (AudiencePiece | NotifyPiece | ToolPiece | AccountPiece | HostPiece | WebPiece) & {
+  anywhere?: true;
+};
 type PieceOf<K extends ReachPiece["kind"]> = Extract<ReachPiece, { kind: K }>;
 
 /** What of a tool its row on a request shows, beside what the piece keeps. */
@@ -74,7 +89,7 @@ export interface ToolPieceView extends ToolPiece {
 export interface AccountPieceView extends AccountPiece {
   fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
 }
-export type ReachPieceView = (AudiencePiece | ToolPieceView | AccountPieceView | HostPiece | WebPiece) & {
+export type ReachPieceView = (AudiencePiece | NotifyPiece | ToolPieceView | AccountPieceView | HostPiece | WebPiece) & {
   anywhere?: true;
 };
 
@@ -116,6 +131,17 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
           target: [workspaceAppAudience.appId, workspaceAppAudience.userId, workspaceAppAudience.roleId],
           set: { level, approvedByUserId: by, approvedAt: new Date() },
         });
+      return true;
+    },
+  },
+  notify: {
+    view: (piece) => piece,
+    async approve(tx, { person }, { app, by }) {
+      if (!(await isThere(tx, app.orgId, { type: "person", id: person }))) return false;
+      await tx
+        .insert(workspaceAppNoticeOutsiders)
+        .values({ orgId: app.orgId, appId: app.id, userId: person, approvedByUserId: by })
+        .onConflictDoNothing();
       return true;
     },
   },
@@ -226,6 +252,9 @@ export function audienceRow(appId: string, who: ReachSubject) {
   );
 }
 
+/** Someone beyond the audience whom the app may notify. */
+export const notifyPiece = (person: string): NotifyPiece => ({ id: `notify:${person}`, kind: "notify", person });
+
 /* The tools. */
 
 export const toolPieceId = (tool: string) => `tool:${tool}`;
@@ -279,8 +308,9 @@ export interface ReachActor {
 
 /** Whom a piece is about, by the name it has now: a log is read long after. */
 async function nameOf(db: Executor, piece: ReachPiece): Promise<{ name?: string }> {
-  if (piece.kind !== "audience" || piece.who.type === "everyone") return {};
-  const { type, id } = piece.who;
+  const who = piece.kind === "notify" ? { type: "person", id: piece.person } : piece.kind === "audience" && piece.who;
+  if (!who || !("id" in who)) return {};
+  const { type, id } = who;
   const [found] =
     type === "person"
       ? await db.select({ name: users.name }).from(users).where(eq(users.id, id))

@@ -90,7 +90,18 @@ describe("the apps a person sees", () => {
     const { id } = await app("orders");
     const admin = await addMember(f.db, f.org.id, "admin", "carla");
     expect((await list()).apps).toEqual([
-      { id, handle: "orders", name: "An app", draft: true, level: "edit", state: "live", place: "shown" },
+      {
+        id,
+        handle: "orders",
+        name: "An app",
+        draft: true,
+        level: "edit",
+        state: "live",
+        place: "shown",
+        waiting: 0,
+        unread: 0,
+        muted: false,
+      },
     ]);
     expect((await list(admin.id)).apps).toEqual([]);
     await expect(list("someone-else")).rejects.toMatchObject({ code: "forbidden" });

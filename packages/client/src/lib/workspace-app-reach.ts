@@ -43,6 +43,7 @@ const GROUPS = {
   host: "outside",
   web: "outside",
   audience: "audience",
+  notify: "audience",
   tool: "tool",
 } as const satisfies Record<WorkspaceAppReachPiece["kind"], string>;
 /** Past this many a request is read under headings. */
@@ -127,6 +128,7 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "web") return t("workspaceApps.reach.web");
   if (piece.kind === "account")
     return t(`workspaceApps.reach.${piece.adds ? "accountMore" : "account"}`, { account: piece.account });
+  if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
   const who = subjectName(t, piece.who, names);
   return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
 }
@@ -136,6 +138,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "web") return [t("workspaceApps.reach.webLine")];
   if (piece.kind === "account")
     return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
+  if (piece.kind === "notify") return [t("workspaceApps.reach.notifyLine")];
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];
 }

@@ -1,5 +1,5 @@
 import { APP_PAGE_MOVES, APP_PAGE_MOVES_MS } from "@agenteschat/adapters/app-guards";
-import { appAddress, appRoute } from "@agenteschat/client/lib/workspace-app-page";
+import { appAddress, appPath, appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef } from "react";
 
@@ -10,10 +10,6 @@ interface Kept {
   /** How many routes of the app are under this one: a step back stays inside it while there are some. */
   appDepth?: number;
 }
-
-const enc = encodeURIComponent;
-export const appPath = (orgId: string, app: string, route = "/") =>
-  `/org/${enc(orgId)}/apps/${enc(app)}${route === "/" ? "" : (appAddress(route) ?? "")}`;
 
 /**
  * Where an app's page is, kept in the address after `/apps/<app>` (ADR 0410 §1), so a link opens a record and the

@@ -1,3 +1,5 @@
+import { APP_PAGE_ROUTE_CHARS } from "@agenteschat/adapters/app-guards";
+
 /**
  * What a push carries for the deep link (ADR 0035 §4; the server's `PUSH_PLACE_KEYS` in packages/engine/src/push.ts):
  * `{ orgId, kind, notificationId }` and the ids of where it happened. Pure: reads untrusted notification data into
@@ -29,6 +31,10 @@ const FIELDS = [
   // A device's notifications: the phone it is about, and the join or access request.
   "phoneId",
   "requestId",
+  // A Workspace app (ADR 0409 §11): the app, and where in it what waits is.
+  "workspaceAppId",
+  "appHandle",
+  "appRoute",
   // A call that rings or was missed (ADR 0297): the ring opens its screen.
   "callId",
 ] as const;
@@ -39,7 +45,8 @@ export function readPushData(data: unknown): PushData {
   const o = data as Record<string, unknown>;
   for (const key of FIELDS) {
     const v = o[key];
-    if (typeof v === "string" && v.length > 0 && v.length <= 200) out[key] = v;
+    if (typeof v === "string" && v.length > 0 && v.length <= (key === "appRoute" ? APP_PAGE_ROUTE_CHARS : 200))
+      out[key] = v;
   }
   return out;
 }

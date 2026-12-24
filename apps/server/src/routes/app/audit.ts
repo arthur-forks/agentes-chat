@@ -5,7 +5,7 @@ import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession,
 
 const tags = ["Audit"];
 
-const ActorType = z.enum(["person", "agent", "system"]);
+const ActorType = z.enum(["person", "agent", "system", "app"]);
 const Outcome = z.enum(["done", "failed", "refused", "pending"]);
 type AuditOutcome = schema.AuditOutcome;
 

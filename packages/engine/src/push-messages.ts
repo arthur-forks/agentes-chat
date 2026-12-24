@@ -68,6 +68,8 @@ export interface PushTextInput {
   personal?: boolean;
   /** `routine_stalled`: how many of the person's routines wait for this computer now, this one included. */
   routines?: number | null;
+  /** `workspace_app_notice`: how many of the app's own wait on the person, this one included. */
+  waits?: number | null;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
   computerIn?: ((locale: PushLocale) => string) | null;
 }
@@ -223,6 +225,15 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_account":
       return out(s.appAccountTitle(what, input.label?.trim() ?? ""), s.appPausedBody);
+    case "workspace_app_notice": {
+      // The app's name over its own words. One for all past the day's count has none.
+      const said = [input.title?.trim(), text].filter(Boolean);
+      const many = (input.waits ?? 0) > 1 ? s.appNoticesWait(input.waits ?? 0) : "";
+      return out(
+        input.label?.trim() || s.waitingTitle,
+        (many ? [many, said[0]] : said).filter(Boolean).join(" · ") || s.openBody,
+      );
+    }
     case "join_request": {
       // The name the person typed, never their note: approving happens in the app, never from the notification.
       const who = input.title?.trim() || s.someone;

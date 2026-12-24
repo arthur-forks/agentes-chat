@@ -1,5 +1,5 @@
 import { APP_PAGE_MOVES, APP_PAGE_MOVES_MS } from "@agenteschat/adapters/app-guards";
-import { appRoute } from "@agenteschat/client/lib/workspace-app-page";
+import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 
 /** Where the person is in an app's page: its routes, the one shown last. Nothing in it is written to (ADR 0410 §11). */
 export interface AppRoutes {

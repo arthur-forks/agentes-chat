@@ -15,7 +15,7 @@
   of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
   0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
   `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
-  kinds that exist, the audience, the tools offered to agents, the outside hosts, any public site and the accounts the workspace shares (ADR 0408) (§3 to §5): each kind is an entry of `KINDS` in
+  kinds that exist, the audience, people to notify beyond it (ADR 0409 §11), the tools offered to agents, the accounts the workspace shares, the outside hosts and any public site (ADR 0408) (§3 to §5): each kind is an entry of `KINDS` in
   `reach.ts`, and what a request does with them is `requests.ts` (tables `workspace_app_audience` and
   `workspace_app_requests`; `changeAppAccess`, `decideReachRequest`), behind
   `apps/server/src/routes/app/workspace-app-reach.ts`. An agent prepares one with `share_app` (ADR 0412). What a person
@@ -28,8 +28,8 @@
   `workspace_app_places`, `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with
   every app in `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an
   app's name. On the phone it is one row of the home, `apps/mobile/src/features/chats/HomeApps.tsx`, over the list in
-  `features/workspace-apps/AppsScreen.tsx` (`/apps`), with search by an app's name too. Its counts have their place in
-  the row, and nothing counts yet. The key `manage_apps` is written beside
+  `features/workspace-apps/AppsScreen.tsx` (`/apps`), with search by an app's name too. Its counts are
+  what the app's notifications come to (ADR 0409 §11). The key `manage_apps` is written beside
   `build_apps`. The states of §7 are written but for deleting and the App hold: whether an app acts and why not is one
   rule in SQL, `standing.ts` in `packages/engine/src/workspace-apps/`, which works every pause out from where its cause
   is kept, and everything that runs, starts, lists or shows an app asks it. What a person does to a state, what the
@@ -40,7 +40,9 @@
   and `AppState.tsx`, its words in `packages/client/src/lib/workspace-app-states.ts`. Each row opens the app's own manage
   page (§5), `/org/<id>/app-manage/<handle>`, with the tabs Reach, Tools, Versions and Data: on the web
   `components/workspace-app/manage/*`, on the phone a screen for each, `features/workspace-apps/{AppManage,AppReach,AppData}.tsx`,
-  its rules `packages/client/src/lib/workspace-app-manage.ts` (`APP_TABS`, where Activity has its place). A piece taken back
+  its rules `packages/client/src/lib/workspace-app-manage.ts` (`APP_TABS`, where Activity has its place). The Reach tab has a
+  section for each kind that is written, each piece with its "Take back": the outside hosts, who can use the app, the
+  people it may notify beyond them (web `manage/NotifiedBeyond.tsx`, phone in `AppReach.tsx`) and its tools. A piece taken back
   ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut, while an
   archive or a later Version ends no call that runs (ADR 0402 §7; `offerWhileRunning` in `offers.ts`). A host taken
   back that the live Version still declares is `hostsMissing` of `workspaceAppAccess` (`requests.ts`), and is asked for

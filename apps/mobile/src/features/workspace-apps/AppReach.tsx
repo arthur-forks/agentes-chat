@@ -51,6 +51,7 @@ export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived
       <Accounts access={data} archived={archived} />
       <OutsideHosts access={data} archived={archived} />
       <WhoCanUse access={data} archived={archived} />
+      <NotifiedBeyond access={data} />
       <GroupedHeader>{t("workspaceApps.reach.groups.tool")}</GroupedHeader>
       <GroupedList>
         {count > 0 ? (
@@ -303,6 +304,47 @@ function WhoCanUse({ access, archived }: Section) {
         )}
       </GroupedList>
       {folds && !all ? <SeeAll count={rows.length} onPress={() => setAll(true)} /> : null}
+    </>
+  );
+}
+
+/** The people it isn't open to whom a person let it notify all the same (ADR 0409 §11). */
+function NotifiedBeyond({ access }: Pick<Section, "access">) {
+  const { t } = useTranslation();
+  const [all, setAll] = useState(false);
+  const { takeBack, isPending } = useChange(access.app.id);
+  const people = access.notifies ?? [];
+  const { shown, folds } = folded(people, all);
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.share.notifies")}</GroupedHeader>
+      {people.length === 0 ? (
+        <EmptyState size="inline" title={t("workspaceApps.manage.noNotifies")} />
+      ) : (
+        <GroupedList>
+          {shown.map(({ id, name }) => (
+            <GroupedRow
+              key={id}
+              leading={<Face who={{ type: "person", id }} size={FACE} />}
+              label={name}
+              labelLines={0}
+              action={{
+                label: t("workspaceApps.outside.takeBack"),
+                said: t("workspaceApps.share.stopNotifying", { who: name }),
+                disabled: isPending,
+                onPress: () =>
+                  takeBack(
+                    t("workspaceApps.share.stopNotifyingAsk", { name: access.app.name, who: name }),
+                    t("workspaceApps.share.stopNotifyingLine"),
+                    { notify: [{ person: id, on: false }] },
+                  ),
+              }}
+            />
+          ))}
+        </GroupedList>
+      )}
+      {folds && !all ? <SeeAll count={people.length} onPress={() => setAll(true)} /> : null}
+      <GroupedFooter>{t("workspaceApps.reach.notifyLine")}</GroupedFooter>
     </>
   );
 }

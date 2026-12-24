@@ -7,6 +7,7 @@ import { useOrg } from "@/components/org-context";
 import { AppAccounts } from "../AppAccounts";
 import { OutsideHosts } from "../OutsideHosts";
 import { ReachRequest } from "../ReachRequest";
+import { NotifiedBeyond } from "./NotifiedBeyond";
 import { WhoCanUse } from "./WhoCanUse";
 
 /**
@@ -27,6 +28,7 @@ export function ReachTab({ app, onTab }: { app: ManagedWorkspaceApp; onTab: (tab
       <AppAccounts access={access} archived={archived} />
       <OutsideHosts access={access} archived={archived} />
       <WhoCanUse access={access} archived={archived} />
+      <NotifiedBeyond access={access} />
       <Section title={t("workspaceApps.reach.groups.tool")}>
         <Card>
           <SettingRows>

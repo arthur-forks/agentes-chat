@@ -124,11 +124,15 @@ export interface WorkspaceAppEntry {
   /** An Archived app is on no such list. */
   state: Exclude<WorkspaceAppStanding["state"], "archived">;
   place: WorkspaceAppPlace;
-  /** How many things in it wait for me. Absent while the server counts none. */
+  /** How many things in it wait for me. Absent from a server of before it counted. */
   waiting?: number;
-  /** How many in it I haven't read and nobody waits for me on. Absent the same way. */
+  /** How many in it I haven't read and nobody waits for me on: none while I mute it. Absent the same way. */
   unread?: number;
+  /** I muted it: no push, no banner and no quiet count (ADR 0409 §11). */
+  muted?: boolean;
 }
+/** What one app has for me (`notification.counts`, `PUT …/workspace-apps/{app}/mute`). */
+export type WorkspaceAppCount = Required<Pick<WorkspaceAppEntry, "waiting" | "unread" | "muted">>;
 /** My Workspace apps in my order (`GET …/workspace-apps`). */
 export interface WorkspaceAppList {
   /** Whether this server runs Workspace apps. */
@@ -311,6 +315,8 @@ export type WorkspaceAppReachPiece = {
       /** What they may do already. */
       from?: WorkspaceAppLevel;
     }
+  /** Someone it isn't open to, whom it may notify: they read its words and get no way in. */
+  | { kind: "notify"; person: string }
   | {
       kind: "tool";
       tool: string;
@@ -388,6 +394,8 @@ export interface WorkspaceAppAccess {
   accounts: { account: string; hosts: string[]; approvedAt: string; used: boolean }[];
   /** What its live Version uses and nobody approves any more. */
   accountsMissing: { account: string; hosts: string[]; asked: boolean }[];
+  /** The people it isn't open to that it may notify. Absent from a server of before it could. */
+  notifies?: { id: string; name: string; approvedAt: string }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   /** What it asks now. */
@@ -395,7 +403,8 @@ export interface WorkspaceAppAccess {
 }
 /**
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
- * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts.
+ * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts. `notify`: people it isn't
+ * open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -404,6 +413,7 @@ export interface WorkspaceAppAccessChange {
   hostsAgain?: string[];
   accountsOut?: string[];
   accountsAgain?: string[];
+  notify?: { person: string; on: boolean }[];
   why?: string;
 }
 
@@ -9495,6 +9505,17 @@ export type NotificationKind =
   /** ADR 0401 §9: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
   | "workspace_app_passed"
   /**
+   * ADR 0409 §11: what a Workspace app tells people itself, in its own words: `latest.title`, `latest.text`. The app in
+   * `source.workspaceAppId` and `source.label`; it opens at `source.appRoute` where `source.appHandle` is given. Past a
+   * day's limit one row stands for the `count` others of `latest.day` (`latest.more`). `group`: all the app has open.
+   */
+  | "workspace_app_notice"
+  /**
+   * ADR 0409 §11: an app went past a day's limit for one person (its owner, once for each limit). `source.userId`, their
+   * name in `latest.names`, `latest.limit`.
+   */
+  | "workspace_app_noisy"
+  /**
    * An update of a skill from its link: `latest.statusTo` `updated`, `waiting` (it changes files that run: who manages
    * skills, waiting, the files in `latest.title`) or `failed` (`latest.reason` its code). `source.skillId`, its name in
    * `source.label`. Opens the skill.
@@ -9640,6 +9661,9 @@ export interface NotificationSource {
   requestId?: string;
   /** The Workspace app a notice is about (ADR 0401). */
   workspaceAppId?: string;
+  /** `workspace_app_notice`: the app is open to me, by this handle, at this page of it. */
+  appHandle?: string;
+  appRoute?: string;
   phoneId?: string;
   /** `browser_handoff`: the request (its chat card has the same id). */
   handoffId?: string;
@@ -9737,6 +9761,11 @@ export interface NotificationLatest {
   runs?: number;
   /** `usage_limit`: the share of the requests made with the agent named in `title`. */
   share?: number;
+  /** `workspace_app_notice`: one row for the `count` others of `day` (UTC, `YYYY-MM-DD`). */
+  more?: boolean;
+  day?: string;
+  /** `workspace_app_noisy`: how many a day the app went past. */
+  limit?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */
   still?: number;
   /** `new_sign_in`: the browser (`chrome 142`, `app` for the phone app), its system (`osName`) and address. */
@@ -9771,6 +9800,11 @@ export interface AppNotification {
   snoozedUntil: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * `workspace_app_notice` in the inbox: the row stands for all the app has `open` for me, this one included, of which
+   * so many are unread and wait. Absent where a list has each by itself.
+   */
+  group?: { open: number; unread: number; waiting: number };
 }
 
 // ── Audit (Configurações › Auditoria) ────────────────────────────────────────
@@ -9785,7 +9819,8 @@ export type AuditOutcome = "done" | "failed" | "refused" | "pending";
 export interface AuditRow {
   id: string;
   at: string;
-  actor: { type: "person" | "agent" | "system"; id: string | null; name: string | null };
+  /** `app`: a Workspace app, by the name it had then. */
+  actor: { type: "person" | "agent" | "system" | "app"; id: string | null; name: string | null };
   action: string;
   target: { type: string; id: string | null };
   /**
@@ -9810,7 +9845,7 @@ export interface AuditPage {
 }
 
 export interface AuditQuery {
-  actorType?: "person" | "agent" | "system";
+  actorType?: "person" | "agent" | "system" | "app";
   actorId?: string;
   /** An agent's id: what it did, and what people applied from its cards. */
   via?: string;
@@ -9975,7 +10010,8 @@ export type NotificationEvent =
       alert?: boolean;
     }
   | { type: "notification.removed"; id: string }
-  | ({ type: "notification.counts" } & NotificationCount);
+  /** `apps`: what each Workspace app has for me, by its id; one that isn't there has nothing. */
+  | ({ type: "notification.counts"; apps?: Record<string, WorkspaceAppCount> } & NotificationCount);
 
 // ── Phone app: pins, following threads, working now, reminders ─────────────────
 
