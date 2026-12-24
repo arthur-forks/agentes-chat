@@ -125,10 +125,11 @@ describe("Configurações do workspace", () => {
   test("Import and export: an app's data is prepared, then downloaded, while apps are off", async () => {
     const card = () => screen().queryByRole("region", { name: "Dados dos apps do workspace" }) as HTMLElement;
     const off = { on: false, ask: null, apps: [] };
-    const app = { id: "app-1", name: "Pedidos", handle: "pedidos", mine: true, bytes: 1, download: null };
+    const tables = { bytes: 1, download: null };
+    const app = { id: "app-1", name: "Pedidos", handle: "pedidos", mine: true, tables, files: null };
     const state = seedState({ workspaceAppData: [app], workspaceAppList: off });
     await go(state, "settings/import");
-    await click(within(card()).getByRole("button", { name: "Preparar o arquivo: Pedidos" }));
+    await click(within(card()).getByRole("button", { name: "Preparar o arquivo: Pedidos: tabelas" }));
     await settle(5);
     expect(
       within(card())
@@ -138,13 +139,21 @@ describe("Configurações do workspace", () => {
     cleanup();
 
     const at = new Date().toISOString();
-    const ready = { state: "ready", size: 3 * 1024 ** 2, createdAt: at, expiresAt: at } as const;
-    await go(seedState({ workspaceAppData: [{ ...app, download: ready }], workspaceAppList: off }), "settings/import");
+    const ready = {
+      state: "ready",
+      folder: null,
+      leftOut: 0,
+      size: 3 * 1024 ** 2,
+      createdAt: at,
+      expiresAt: at,
+    } as const;
+    const files = { count: 3, bytes: 1, download: ready };
+    await go(seedState({ workspaceAppData: [{ ...app, files }], workspaceAppList: off }), "settings/import");
     expect(card().textContent).toContain("Pronto, 3 MB. Fica aqui até");
     const save = spyOn(fileSaver, "save").mockImplementation(() => {});
-    await click(within(card()).getByRole("button", { name: "Baixar o arquivo: Pedidos" }));
+    await click(within(card()).getByRole("button", { name: "Baixar o arquivo: Pedidos: arquivos" }));
     expect(save.mock.calls).toEqual([
-      [`/api/app/organizations/${ORG_ID}/workspace-apps/app-1/download`, "pedidos.zip"],
+      [`/api/app/organizations/${ORG_ID}/workspace-apps/app-1/files/download`, "pedidos-files.zip"],
     ]);
     save.mockRestore();
     cleanup();

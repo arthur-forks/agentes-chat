@@ -1,6 +1,12 @@
-import { usePrepareAppData, useWorkspaceApps, useWorkspaceAppsData, type WorkspaceAppData } from "@agenteschat/client";
+import {
+  usePrepareAppData,
+  useWorkspaceApps,
+  useWorkspaceAppsData,
+  type WorkspaceAppData,
+  type WorkspaceAppZip,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { appDataLine } from "@agenteschat/client/lib/workspace-app-data";
+import { appDataLine, appZipName } from "@agenteschat/client/lib/workspace-app-data";
 import { Alert, Button, Card, CardHeader, SettingRow, SettingRows } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
@@ -8,9 +14,12 @@ import { fileSaver } from "@/components/artifacts/fileSaver";
 import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 
+const KINDS = ["tables", "files"] as const;
+
 /**
- * The data of the Workspace apps I may take out (ADR 0404 §12), where an app's own manage page can't be reached: on a
- * server whose apps were turned off, and in a workspace on its way out. Everywhere else it is that page's Data tab.
+ * The data of the Workspace apps I may take out (ADR 0404 §12, ADR 0415 §11), where an app's own manage page can't be
+ * reached: on a server whose apps were turned off, and in a workspace on its way out. Everywhere else it is that page's
+ * Data tab.
  */
 export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
   const { t } = useTranslation();
@@ -29,9 +38,20 @@ export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
       />
       {apps ? (
         <SettingRows>
-          {apps.map((app) => (
-            <AppDataRow key={app.id} orgId={orgId} app={app} />
-          ))}
+          {apps.flatMap((app) =>
+            KINDS.map(
+              (what) =>
+                app[what] && (
+                  <AppDataRow
+                    key={`${app.id} ${what}`}
+                    orgId={orgId}
+                    app={app}
+                    what={what}
+                    title={t(`settings.import.apps.${what}`, { app: app.name })}
+                  />
+                ),
+            ),
+          )}
         </SettingRows>
       ) : (
         <ErrorState error={error} onRetry={() => void refetch()} />
@@ -40,54 +60,72 @@ export function WorkspaceAppsDataCard({ orgId }: { orgId: string }) {
   );
 }
 
-/** One app's: `title` where the app is named already. */
+/** The zip of all of one app's tables, or of all its files: asked for, made, then downloaded. */
 export function AppDataRow({
   orgId,
   app,
-  title = app.name,
+  what,
+  title,
   hint,
 }: {
   orgId: string;
   app: WorkspaceAppData;
-  title?: string;
+  what: WorkspaceAppZip["what"];
+  title: string;
   hint?: string;
 }) {
   const { t, i18n } = useTranslation();
-  const api = useApi();
-  const prepare = usePrepareAppData(orgId);
-  const { state } = app.download ?? {};
-  const making = state === "making" || prepare.isPending;
-  const ask = () => prepare.mutate(app.id);
+  const prepare = usePrepareAppData(orgId, app.id);
+  const download = app[what]?.download ?? null;
+  const making = download?.state === "making" || prepare.isPending;
+  const ask = () => prepare.mutate({ what });
+  const again = t("settings.import.apps.again");
+  const first = t(making ? "settings.import.apps.preparing" : "settings.import.apps.prepare");
   return (
     <SettingRow
       title={title}
       hint={hint}
-      status={appDataLine(t, i18n.language, app.download)}
+      status={appDataLine(t, i18n.language, download)}
       under={prepare.isError && <Alert>{errorText(t, prepare.error)}</Alert>}
     >
-      {state === "ready" && !making ? (
+      {download?.state === "ready" && !making ? (
         <>
-          <Button variant="ghost" onClick={ask} aria-label={`${t("settings.import.apps.again")}: ${app.name}`}>
-            {t("settings.import.apps.again")}
+          <Button variant="ghost" onClick={ask} aria-label={`${again}: ${title}`}>
+            {again}
           </Button>
-          <Button
-            icon="download"
-            onClick={() => fileSaver.save(api.imports.appUrl(orgId, app.id), `${app.handle}.zip`)}
-            aria-label={`${t("settings.import.download")}: ${app.name}`}
-          >
-            {t("settings.import.download")}
-          </Button>
+          <SaveZip orgId={orgId} app={app} what={what} title={title} />
         </>
       ) : (
-        <Button
-          onClick={ask}
-          loading={making}
-          disabled={making}
-          aria-label={`${t(making ? "settings.import.apps.preparing" : "settings.import.apps.prepare")}: ${app.name}`}
-        >
-          {t(making ? "settings.import.apps.preparing" : "settings.import.apps.prepare")}
+        <Button onClick={ask} loading={making} disabled={making} aria-label={`${first}: ${title}`}>
+          {first}
         </Button>
       )}
     </SettingRow>
+  );
+}
+
+/** Saves a zip that is ready. */
+export function SaveZip({
+  orgId,
+  app,
+  what,
+  title,
+}: {
+  orgId: string;
+  app: Pick<WorkspaceAppData, "id" | "handle">;
+  what: WorkspaceAppZip["what"];
+  title: string;
+}) {
+  const { t } = useTranslation();
+  const api = useApi();
+  const label = t("settings.import.download");
+  return (
+    <Button
+      icon="download"
+      onClick={() => fileSaver.save(api.imports.appUrl(orgId, app.id, what), appZipName(app.handle, what))}
+      aria-label={`${label}: ${title}`}
+    >
+      {label}
+    </Button>
   );
 }

@@ -4303,19 +4303,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
     // Like the backend on an empty workspace: every picked item is new; a taken handle gets the next free one.
     imports: {
       apps: async () => structuredClone(state.workspaceAppData ?? []),
-      prepareApp: async (orgId, appId) => {
-        log("imports.prepareApp", orgId, appId);
-        const app = state.workspaceAppData?.find(({ id }) => id === appId);
-        if (!app) throw new ApiError(404, "workspace_app.not_found", "No such app");
+      prepareApp: async (orgId, appId, zip) => {
+        log("imports.prepareApp", orgId, appId, zip);
+        const data = state.workspaceAppData?.find(({ id }) => id === appId)?.[zip.what];
+        if (!data) throw new ApiError(404, "workspace_app.not_found", "No such app");
         const now = Date.now();
         const [createdAt, expiresAt] = [now, now + 86_400_000].map((at) => new Date(at).toISOString()) as [
           string,
           string,
         ];
-        app.download = { state: "making", size: null, createdAt, expiresAt };
-        return { ...app.download };
+        const folder = (zip.what === "files" && zip.folder) || null;
+        data.download = { state: "making", folder, leftOut: 0, size: null, createdAt, expiresAt };
+        return { ...data.download };
       },
-      appUrl: (orgId, appId) => `/api/app/organizations/${orgId}/workspace-apps/${appId}/download`,
+      appUrl: (orgId, appId, what) =>
+        `/api/app/organizations/${orgId}/workspace-apps/${appId}/${what === "files" ? "files/" : ""}download`,
       apply: async (orgId, input) => {
         log("imports.apply", orgId, input);
         if (state.me?.organizations[0]?.role === "member") {

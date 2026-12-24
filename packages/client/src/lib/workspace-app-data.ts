@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { WorkspaceAppDownload } from "../api/types";
+import type { WorkspaceAppDownload, WorkspaceAppZip } from "../api/types";
 import { formatBytes } from "./files";
 import { clockAt } from "./format";
 
@@ -21,3 +21,7 @@ export const folderAbove = (folder: string): string | null => {
 };
 /** What a folder is called, without those it is in. */
 export const folderName = (folder: string): string => folder.slice((folderAbove(folder) ?? "").length, -1);
+
+/** What a zip of an app's data is saved as. */
+export const appZipName = (handle: string, what: WorkspaceAppZip["what"]): string =>
+  `${handle}${what === "files" ? "-files" : ""}.zip`;
