@@ -5224,6 +5224,7 @@
     "apps": {
       "title": "Aplikasi ruang kerja",
       "field": "{{field}} dari {{account}}",
+      "fieldBy": "{{field}} dari {{account}}, dipilih {{name}}",
       "remove": "Keluarkan",
       "removeName": "Keluarkan {{app}}",
       "removing": "Hentikan {{app}} menggunakan item ini?",

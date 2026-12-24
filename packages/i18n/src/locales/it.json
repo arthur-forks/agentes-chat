@@ -5600,6 +5600,7 @@
     "apps": {
       "title": "App dello spazio di lavoro",
       "field": "{{field}} di {{account}}",
+      "fieldBy": "{{field}} di {{account}}, scelto da {{name}}",
       "remove": "Rimuovi",
       "removeName": "Rimuovi {{app}}",
       "removing": "Impedire a {{app}} di usare questo elemento?",

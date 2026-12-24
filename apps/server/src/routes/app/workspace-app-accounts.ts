@@ -42,7 +42,6 @@ const Account = z
     form: z
       .object({
         over: z.string().nullable().openapi({ description: "The connection it is now, for `over` as it is filled in" }),
-        checks: z.boolean().openapi({ description: "Whether the app checks what was filled in before it is kept" }),
         fields: z.array(
           z.object({
             name: z.string(),

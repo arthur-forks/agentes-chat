@@ -34,7 +34,11 @@
   masked, being in too much that isn't it. A Stand-in in a body of over 1 MiB goes out as it is. A readable secret can't
   point at a Vault item, whose value never reaches an app's code (ADR 0144, addendum of 2026-12-21, 5). Replacing an
   account keeps its Stand-ins, so a call under way goes on, while one disconnected, taken back or without its Vault item
-  cuts what is out with it. The fields show in the order the app declares them: nothing in source names a group yet.
+  cuts what is out with it. The accounts are looked at once more after a body is read, right before the secret goes in.
+  What a call writes down is masked with every secret opened for it, whatever became of the account meanwhile. The fields
+  show in the order the app declares them, kept beside them as `order`: nothing in source names a group yet. An item of
+  the team's that somebody pointed at before they left stays in use, also when it is shared with fewer people later:
+  whoever manages it reads the app on its list, and who picked it there, and takes it off.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: a person's own, `many`,
   `oauth2`, `held`, a certificate, `onChange`) is kept and can't go live; sockets; and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in

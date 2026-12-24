@@ -13271,6 +13271,9 @@
   "vault.apps.field": {
     "value": "{{field}} of {{account}}"
   },
+  "vault.apps.fieldBy": {
+    "value": "{{field}} of {{account}}, picked by {{name}}"
+  },
   "vault.apps.remove": {
     "value": "Remove"
   },

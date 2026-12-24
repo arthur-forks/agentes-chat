@@ -5414,6 +5414,7 @@
     "apps": {
       "title": "Werkruimte-apps",
       "field": "{{field}} van {{account}}",
+      "fieldBy": "{{field}} van {{account}}, gekozen door {{name}}",
       "remove": "Verwijderen",
       "removeName": "{{app}} verwijderen",
       "removing": "{{app}} dit item niet meer laten gebruiken?",

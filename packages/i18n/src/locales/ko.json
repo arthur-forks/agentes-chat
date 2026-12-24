@@ -5205,6 +5205,7 @@
     "apps": {
       "title": "워크스페이스 앱",
       "field": "{{account}}의 {{field}}",
+      "fieldBy": "{{account}}의 {{field}}, {{name}}님이 고름",
       "remove": "제거",
       "removeName": "{{app}} 제거",
       "removing": "{{app}} 앱이 이 항목을 사용하지 못하게 할까요?",

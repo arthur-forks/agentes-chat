@@ -9,7 +9,7 @@ import {
   accountWhy,
   checkText,
   fieldLabel,
-  keptText,
+  heldText,
   useAccountForm,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
@@ -201,6 +201,7 @@ function Fill({ app, account, onClose, onDone }: Shown & { onDone: () => void })
             </Locked>
           </DialogBody>
           <DialogFooter note={t("workspaceApps.accounts.set", { count, total })}>
+            <Button onClick={onClose}>{t("common.cancel")}</Button>
             {failed?.check && (
               <Button
                 variant="ghost"
@@ -356,16 +357,9 @@ function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
 /** A field of an account filled in before: what it holds, and its box once it is to hold something else. */
 function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
   const { t } = useTranslation();
-  const { name, kept, item, isChanged, readable } = field;
+  const { name, kept, readable } = field;
   const label = fieldLabel(field);
   const isOpen = hand.open === name;
-  const holds = item
-    ? t("workspaceApps.accounts.fromVault", { title: item.title })
-    : isChanged
-      ? t("workspaceApps.accounts.new")
-      : kept
-        ? keptText(t, kept)
-        : t("workspaceApps.accounts.empty");
   const act = isOpen ? "keep" : "change";
   return (
     <SettingRow
@@ -373,7 +367,7 @@ function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
       hint={readsHint(t, field, label)}
       status={
         <>
-          {holds}
+          {heldText(t, field)}
           {readable && (
             <>
               <br />

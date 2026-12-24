@@ -12,6 +12,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { itemAppLines } from "@agenteschat/client/lib/workspace-app-accounts";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -358,7 +359,7 @@ function ItemPage({ item }: { item: VaultItemDetail }) {
                 leading={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={32} />}
                 label={app.name}
                 labelLines={0}
-                sub={app.fields.map(({ account, field }) => t("vault.apps.field", { account, field })).join("\n")}
+                sub={itemAppLines(t, i18n.language, app, names.person, new Date(now)).join("\n")}
                 subLines={0}
                 action={{
                   label: t("vault.apps.remove"),

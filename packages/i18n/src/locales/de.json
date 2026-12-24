@@ -5418,6 +5418,7 @@
     "apps": {
       "title": "Workspace-Apps",
       "field": "{{field}} von {{account}}",
+      "fieldBy": "{{field}} von {{account}}, ausgewählt von {{name}}",
       "remove": "Entfernen",
       "removeName": "{{app}} entfernen",
       "removing": "{{app}} diesen Eintrag nicht mehr verwenden lassen?",

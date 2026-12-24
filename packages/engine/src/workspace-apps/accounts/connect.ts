@@ -104,8 +104,8 @@ export interface AppAccountView {
   mayDisconnect: boolean;
   /** Whom to ask, for a reader who may not connect it. */
   ask: { id: string; name: string } | null;
-  /** For whoever may connect it: what they fill in, over which connection, and whether the app checks it. */
-  form: { over: string | null; fields: AppAccountField[]; checks: boolean } | null;
+  /** For whoever may connect it: what they fill in, and over which connection. */
+  form: { over: string | null; fields: AppAccountField[] } | null;
 }
 
 const noApp = () => new NotFoundError("This workspace has no such app", "workspace_app.not_found");
@@ -208,7 +208,6 @@ export async function listAppAccounts(db: Database, asking: Asking): Promise<App
         mayConnect && one
           ? {
               over: row?.revision ?? null,
-              checks: one.check,
               fields: fieldsOf(one).map(([name, field]) => {
                 const kept = its.find((one) => one.field.field === name);
                 return {

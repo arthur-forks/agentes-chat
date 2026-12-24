@@ -5206,6 +5206,7 @@
     "apps": {
       "title": "工作区应用",
       "field": "{{account}} 的 {{field}}",
+      "fieldBy": "{{account}} 的 {{field}}，由 {{name}} 选择",
       "remove": "移除",
       "removeName": "移除 {{app}}",
       "removing": "不再让 {{app}} 使用此项目？",

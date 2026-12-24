@@ -15,6 +15,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { MAX_SECRET_BYTES } from "@agenteschat/client/lib/secret-box";
 import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { itemAppLines } from "@agenteschat/client/lib/workspace-app-accounts";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
@@ -461,9 +462,11 @@ function UseRow({ use }: { use: VaultUse }) {
 
 /** The Workspace apps whose accounts use the item (ADR 0144), each taken off it at once. */
 function ItemApps({ item, apps }: { item: VaultItem; apps: VaultItemApp[] }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
+  const dir = useDirectory(org.id);
+  const person = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
   const [taking, setTaking] = useState<VaultItemApp | null>(null);
   const { mutate, isPending } = useTakeAppOffItem(org.id, item.id);
   return (
@@ -474,8 +477,8 @@ function ItemApps({ item, apps }: { item: VaultItem; apps: VaultItemApp[] }) {
             <AppMark color={workspaceAppColor(app.id)} name={app.name} size={24} />
             <span className="vlt-use__text">
               <b>{app.name}</b>
-              {app.fields.map(({ account, field }) => (
-                <small key={`${account} ${field}`}>{softBreaks(t("vault.apps.field", { account, field }), "._")}</small>
+              {itemAppLines(t, i18n.language, app, person).map((line) => (
+                <small key={line}>{softBreaks(line, "._")}</small>
               ))}
             </span>
             <Button

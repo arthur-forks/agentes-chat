@@ -14,7 +14,7 @@ import {
   accountWhy,
   checkText,
   fieldLabel,
-  keptText,
+  heldText,
   useAccountForm,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
@@ -314,23 +314,16 @@ function fieldBox({ field, hand, t }: FieldPart): ReactElement[] {
 
 /** A field of an account filled in before: what it holds, and under it its box once it is to hold something else. */
 function fieldRows({ field, hand, t }: FieldPart): ReactElement[] {
-  const { name, kept, item, isChanged, readable } = field;
+  const { name, kept, readable } = field;
   const label = fieldLabel(field);
   const isOpen = hand.open === name;
-  const holds = item
-    ? t("workspaceApps.accounts.fromVault", { title: item.title })
-    : isChanged
-      ? t("workspaceApps.accounts.new")
-      : kept
-        ? keptText(t, kept)
-        : t("workspaceApps.accounts.empty");
   const act = t(`workspaceApps.accounts.${isOpen ? "keep" : "change"}`);
   return [
     <GroupedRow
       key={name}
       label={label}
       labelLines={0}
-      sub={[holds, ...(readable ? [t("workspaceApps.accounts.readable")] : [])].join("\n")}
+      sub={[heldText(t, field), ...(readable ? [t("workspaceApps.accounts.readable")] : [])].join("\n")}
       subLines={0}
       {...(!isOpen || kept
         ? {

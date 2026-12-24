@@ -6201,6 +6201,7 @@ export const en = {
       title: "Workspace apps",
       /** `account`, `field`: their names in the app. */
       field: "{{field}} of {{account}}",
+      fieldBy: "{{field}} of {{account}}, picked by {{name}}",
       remove: "Remove",
       removeName: "Remove {{app}}",
       removing: "Stop {{app}} using this item?",

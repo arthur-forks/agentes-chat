@@ -5780,6 +5780,7 @@
     "apps": {
       "title": "Aplikacje przestrzeni roboczej",
       "field": "{{field}} z konta {{account}}",
+      "fieldBy": "{{field}} z konta {{account}}, wybór: {{name}}",
       "remove": "Usuń",
       "removeName": "Usuń: {{app}}",
       "removing": "Czy {{app}} ma przestać używać tego elementu?",

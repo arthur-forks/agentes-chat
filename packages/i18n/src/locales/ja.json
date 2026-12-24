@@ -5207,6 +5207,7 @@
     "apps": {
       "title": "ワークスペースのアプリ",
       "field": "{{account}}の{{field}}",
+      "fieldBy": "{{account}}の{{field}}（{{name}}が選択）",
       "remove": "外す",
       "removeName": "{{app}}を外す",
       "removing": "{{app}}によるこの項目の使用を止めますか？",

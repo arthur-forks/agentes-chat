@@ -194,7 +194,6 @@ export const fakeAppAccount = (account: string, over: Partial<WorkspaceAppAccoun
   ask: null,
   form: {
     over: null,
-    checks: true,
     fields: [
       fakeAccountField("user", { label: "User", kind: "plain", readable: true, takes: "username" }),
       fakeAccountField("password", { label: "Password" }),

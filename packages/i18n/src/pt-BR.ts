@@ -5871,6 +5871,7 @@ export const ptBR = {
     apps: {
       title: "Apps do workspace",
       field: "{{field}} de {{account}}",
+      fieldBy: "{{field}} de {{account}}, escolhido por {{name}}",
       remove: "Retirar",
       removeName: "Retirar {{app}}",
       removing: "Impedir que {{app}} use este item?",

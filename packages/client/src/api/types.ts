@@ -439,7 +439,7 @@ export interface WorkspaceAppAccount {
   /** Whom to ask, where I may not connect it. Null too where the app has no owner. */
   ask: { id: string; name: string } | null;
   /** What I fill in, where I may. */
-  form: { over: string | null; checks: boolean; fields: WorkspaceAppAccountField[] } | null;
+  form: { over: string | null; fields: WorkspaceAppAccountField[] } | null;
 }
 export interface WorkspaceAppAccountField {
   name: string;

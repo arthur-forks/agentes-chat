@@ -66,7 +66,6 @@ const kept = (over: Partial<WorkspaceAppAccount> = {}): Partial<WorkspaceAppAcco
   mayDisconnect: true,
   form: {
     over: "c-1",
-    checks: true,
     fields: [
       fakeAccountField("user", { label: "User", kind: "plain", readable: true, takes: "username", kept: KEPT }),
       fakeAccountField("password", {
@@ -152,7 +151,6 @@ const worst = fakeAppAccount(SERVICE, {
   hosts: FAR,
   form: {
     over: "c-1",
-    checks: true,
     fields: [
       fakeAccountField("identifier_of_the_customer_at_the_accounting_portal_of_the_region", {
         kind: "plain",
@@ -241,7 +239,6 @@ export const ConnectingWorstCase = at(
       connectedBy: null,
       form: worst.form && {
         over: null,
-        checks: true,
         fields: worst.form.fields.map((field) => ({ ...field, kept: null })),
       },
     },

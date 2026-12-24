@@ -41,7 +41,6 @@ const filledIn = (over: Partial<WorkspaceAppAccount> = {}) =>
     mayDisconnect: true,
     form: {
       over: "c-1",
-      checks: true,
       fields: [
         fakeAccountField("user", { label: "User", kind: "plain", readable: true, takes: "username", kept: KEPT }),
         fakeAccountField("password", { label: "Password", kept: { item: null, vault: true, by: ANA } }),
@@ -149,7 +148,7 @@ describe("connecting an account from the app's manage page", () => {
 
   test("a key of many lines pasted in keeps its lines", async () => {
     const { calls } = await manage([
-      fakeAppAccount("shop", { form: { over: null, checks: false, fields: [fakeAccountField("key")] } }),
+      fakeAppAccount("shop", { form: { over: null, fields: [fakeAccountField("key")] } }),
     ]);
     await press("Conectar: shop");
     await act(async () =>

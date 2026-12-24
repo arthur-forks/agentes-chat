@@ -5390,6 +5390,7 @@
     "apps": {
       "title": "Çalışma alanı uygulamaları",
       "field": "{{account}} hesabının {{field}} alanı",
+      "fieldBy": "{{account}} hesabının {{field}} alanı, seçen: {{name}}",
       "remove": "Çıkar",
       "removeName": "{{app}} uygulamasını çıkar",
       "removing": "{{app}} artık bu öğeyi kullanmasın mı?",

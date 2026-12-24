@@ -14,8 +14,9 @@ import type {
   WorkspaceAppAccountField,
   WorkspaceAppAccountItem,
 } from "../api/types";
+import type { VaultItemApp } from "../vault/types";
 import { errorText } from "./errors";
-import { joinNames } from "./format";
+import { joinNames, relativeTime } from "./format";
 
 /* Its words. */
 
@@ -56,11 +57,35 @@ export const accountAct = ({ state }: Pick<WorkspaceAppAccount, "state">): "conn
 export const fieldLabel = ({ label, name }: Pick<WorkspaceAppAccountField, "label" | "name">) => label ?? name;
 
 /** What a field holds already, never the value. */
-export function keptText(t: TFunction, kept: NonNullable<WorkspaceAppAccountField["kept"]>) {
+function keptText(t: TFunction, kept: NonNullable<WorkspaceAppAccountField["kept"]>) {
   if (!kept.vault) return t("workspaceApps.accounts.kept");
   if (kept.item) return t("workspaceApps.accounts.fromVault", { title: kept.item.title });
   return kept.by ? t("workspaceApps.accounts.vaultOf", { name: kept.by.name }) : t("workspaceApps.accounts.vaultSome");
 }
+
+/** What a field holds, in words: what the person just gave it, or what it held already. */
+export const heldText = (t: TFunction, { item, isChanged, kept }: AccountFieldInHand) =>
+  item
+    ? t("workspaceApps.accounts.fromVault", { title: item.title })
+    : isChanged
+      ? t("workspaceApps.accounts.new")
+      : kept
+        ? keptText(t, kept)
+        : t("workspaceApps.accounts.empty");
+
+/** What a Vault item says of an app that uses it: each field that takes it with who picked it there, and when it last did. */
+export const itemAppLines = (
+  t: TFunction,
+  locale: string,
+  { fields, lastUsedAt }: VaultItemApp,
+  person: (id: string) => string,
+  now?: Date,
+) => [
+  ...fields.map(({ account, field, pointedByUserId: by }) =>
+    by ? t("vault.apps.fieldBy", { account, field, name: person(by) }) : t("vault.apps.field", { account, field }),
+  ),
+  ...(lastUsedAt ? [t("vault.row.used", { when: relativeTime(t, locale, lastUsedAt, now) })] : []),
+];
 
 /** What the app's own check of it came to, where it isn't connected for that. */
 export const checkText = (t: TFunction, { why, said }: NonNullable<WorkspaceAppAccountConnected["check"]>) =>

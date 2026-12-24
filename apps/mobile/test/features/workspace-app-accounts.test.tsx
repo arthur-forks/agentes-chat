@@ -68,9 +68,7 @@ describe("connecting an account on the phone", () => {
   test("a check that fails keeps what was typed, and it can be connected without one", async () => {
     const state = await opened(
       withAccess({
-        ...fakeAccounts(
-          fakeAppAccount("shop", { form: { over: null, checks: true, fields: [fakeAccountField("key")] } }),
-        ),
+        ...fakeAccounts(fakeAppAccount("shop", { form: { over: null, fields: [fakeAccountField("key")] } })),
         check: () => ({ why: "failed", said: "Wrong key" }),
       }),
     );
