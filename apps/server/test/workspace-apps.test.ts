@@ -656,14 +656,14 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const asks = `/api/app/organizations/${app.orgId}/workspace-app-requests`;
     const approve = async (id: string) =>
       (await owner(`${asks}/${id}/decide`, { json: { approve: [{ id: "host:api.example.com" }] } })).json();
-    const { request, waitsFor } = await read(owner, "/3");
+    const { request, waitsFor } = (await read(owner, "/3")) as { request: string; waitsFor: object[] };
     expect(waitsFor).toEqual([{ kind: "host", name: "api.example.com" }]);
     await approve(request);
     expect(await live(1, 3)).toEqual({ state: "live" });
     const access = `/api/app/organizations/${app.orgId}/workspace-apps/front-desk/access`;
     await owner(access, { json: { changes: [], hostsOut: ["api.example.com"] } });
     expect(await read(owner, "/3")).toMatchObject({ version: { state: "waits" }, request: null, mayAsk: true });
-    const asked = await live(3, 1);
+    const asked = (await live(3, 1)) as { state: string; request: string };
     expect(asked).toEqual({ state: "asked", request: expect.any(String) });
     await approve(asked.request);
     expect(await read(owner)).toMatchObject({ live: 3 });
