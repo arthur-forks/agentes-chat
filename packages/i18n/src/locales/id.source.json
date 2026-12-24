@@ -2303,9 +2303,6 @@
   "onboarding.flow.ai.title": {
     "value": "Now, the AI you already pay for"
   },
-  "onboarding.flow.ai.later": {
-    "value": "Connect later"
-  },
   "onboarding.flow.ai.skipTitle": {
     "value": "Continue without an AI?"
   },
@@ -2317,6 +2314,9 @@
   },
   "onboarding.flow.ai.connectNow": {
     "value": "Connect now"
+  },
+  "onboarding.flow.ai.later": {
+    "value": "Connect later"
   },
   "onboarding.flow.account": {
     "value": "Your account"
@@ -7089,9 +7089,6 @@
   "team.sectors.sameName": {
     "value": "Another department has this name."
   },
-  "team.sectors.none": {
-    "value": "None"
-  },
   "team.sectors.channels": {
     "value": "Channels"
   },
@@ -7121,6 +7118,9 @@
   },
   "team.sectors.emptyViewer": {
     "value": "Whoever manages the agents creates departments, and they show up here."
+  },
+  "team.sectors.none": {
+    "value": "None"
   },
   "team.reportsTo.label": {
     "value": "Reports to"
@@ -7173,9 +7173,6 @@
       "other": "{{names}} left {{count}} messages in this channel."
     }
   },
-  "sky.welcome.quiet": {
-    "value": "No agent has written here since then."
-  },
   "sky.welcome.approvals": {
     "value": {
       "one": "{{count}} approval is waiting for you.",
@@ -7190,6 +7187,9 @@
   },
   "sky.welcome.see": {
     "value": "See"
+  },
+  "sky.welcome.quiet": {
+    "value": "No agent has written here since then."
   },
   "sky.boot": {
     "value": "Opening your workspace"
@@ -15740,14 +15740,8 @@
   "notifications.brief.title": {
     "value": "Today’s summary"
   },
-  "notifications.brief.attention": {
-    "value": "Needs your attention"
-  },
   "notifications.brief.follow": {
     "value": "For your information"
-  },
-  "notifications.brief.changed": {
-    "value": "What changed"
   },
   "notifications.brief.reply": {
     "value": "Reply"
@@ -15769,6 +15763,12 @@
   },
   "notifications.brief.review": {
     "value": "Review"
+  },
+  "notifications.brief.attention": {
+    "value": "Needs your attention"
+  },
+  "notifications.brief.changed": {
+    "value": "What changed"
   },
   "notifications.readAll": {
     "value": "Mark all as read"
@@ -25287,12 +25287,6 @@
   "routines.form.next": {
     "value": "Next"
   },
-  "routines.form.agent": {
-    "value": "Agent"
-  },
-  "routines.form.target": {
-    "value": "Where to deliver"
-  },
   "routines.form.what": {
     "value": "What to do"
   },
@@ -25394,6 +25388,12 @@
   },
   "routines.form.parseError.when_unreadable": {
     "value": "Couldn't tell when. Try “tomorrow at 9am”."
+  },
+  "routines.form.agent": {
+    "value": "Agent"
+  },
+  "routines.form.target": {
+    "value": "Where to deliver"
   },
   "routines.copyName": {
     "value": "{{name}} (copy)"
@@ -29933,9 +29933,6 @@
   "aiFlow.onKey": {
     "value": "For whoever has no AI of their own"
   },
-  "aiFlow.spare": {
-    "value": "Keep as backup"
-  },
   "aiFlow.spareSaved": {
     "value": "{{name}} is ready as backup."
   },
@@ -29995,6 +29992,9 @@
   },
   "aiFlow.changeOf": {
     "value": "Change {{name}}'s AI, now {{ai}}"
+  },
+  "aiFlow.spare": {
+    "value": "Keep as backup"
   },
   "aiHub.accounts": {
     "value": "Accounts"
@@ -33599,6 +33599,9 @@
   "orgAccent.suggested": {
     "value": "Suggested colors"
   },
+  "orgAccent.reset": {
+    "value": "Back to the default color."
+  },
   "orgAccent.sampleMention": {
     "value": "@Agent"
   },
@@ -33610,9 +33613,6 @@
   },
   "orgAccent.saved": {
     "value": "Accent color updated."
-  },
-  "orgAccent.reset": {
-    "value": "Back to the default color."
   },
   "look.previous": {
     "value": "Previous"
@@ -42627,11 +42627,11 @@
   "connectorUse.nameFromServer": {
     "value": "Comes from the server when left empty."
   },
-  "connectorUse.forMe": {
-    "value": "Only me"
-  },
   "connectorUse.addAccountOf": {
     "value": "Add another {{name}} account"
+  },
+  "connectorUse.forMe": {
+    "value": "Only me"
   },
   "connectFlow.connectTitle": {
     "value": "Connect {{name}}"
@@ -42813,14 +42813,14 @@
   "connectFlow.computer.phone.text": {
     "value": "{{name}} only connects through an app on a computer. Open agentes.chat on your computer to connect."
   },
+  "connectFlow.computer.phone.share": {
+    "value": "Share"
+  },
   "connectFlow.computer.phone.copy": {
     "value": "Copy link"
   },
   "connectFlow.computer.phone.copied": {
     "value": "Link copied."
-  },
-  "connectFlow.computer.phone.share": {
-    "value": "Share"
   },
   "connectFlow.serverSaid": {
     "value": "The server answered: {{detail}}"
@@ -46098,6 +46098,9 @@
   "errors.workspaceApps.noMemory": {
     "value": "The server has no memory free to build the app. Nothing is wrong with the app: submit it again later."
   },
+  "errors.workspaceApps.appsLimit": {
+    "value": "This workspace has {{count}} of {{limit}} apps. Archive or delete one to make another."
+  },
   "errors.workspaceApps.notBuilding": {
     "value": "The server isn't building apps right now. Nothing is wrong with the app: submit it again later."
   },
@@ -46173,6 +46176,18 @@
   "errors.workspaceApps.webhookNotLive": {
     "value": "The live Version doesn't have this webhook. Nothing was changed."
   },
+  "errors.workspaceApps.scheduleNotLive": {
+    "value": "The live Version doesn't have this schedule. Nothing was changed."
+  },
+  "errors.workspaceApps.listenerNotLive": {
+    "value": "The live Version doesn't have this Listener. Nothing was changed."
+  },
+  "errors.workspaceApps.listenerKeys": {
+    "value": "An app keeps at most {{max}} Listeners running. Stop one first."
+  },
+  "errors.workspaceApps.listenerKeysWorkspace": {
+    "value": "The workspace's apps keep at most {{max}} Listeners running. Stop one first."
+  },
   "errors.workspaceApps.notInChannel": {
     "value": "Only a member of that channel who manages apps can do this."
   },
@@ -46196,18 +46211,6 @@
   },
   "errors.workspaceApps.fileRefOver": {
     "value": "The page showed this too long ago. Open the app again."
-  },
-  "errors.workspaceApps.scheduleNotLive": {
-    "value": "The live Version doesn't have this schedule. Nothing was changed."
-  },
-  "errors.workspaceApps.listenerNotLive": {
-    "value": "The live Version doesn't have this Listener. Nothing was changed."
-  },
-  "errors.workspaceApps.listenerKeys": {
-    "value": "An app keeps at most {{max}} Listeners running. Stop one first."
-  },
-  "errors.workspaceApps.listenerKeysWorkspace": {
-    "value": "The workspace's apps keep at most {{max}} Listeners running. Stop one first."
   },
   "errors.workspaceApps.accountItemUnusable": {
     "value": "This Vault item can't be used here any more. Pick another one."
@@ -51983,9 +51986,6 @@
   "settings.remove": {
     "value": "Delete"
   },
-  "settings.removeTitle": {
-    "value": "Delete {{label}}?"
-  },
   "settings.removeUnused": {
     "value": "The key is gone for good. No agent thinks with it."
   },
@@ -52174,6 +52174,9 @@
   },
   "settings.media.giphy.jevLink": {
     "value": "Set up Jev"
+  },
+  "settings.removeTitle": {
+    "value": "Delete {{label}}?"
   },
   "personalMode.toTeam.title": {
     "value": "Switch to a team workspace"
@@ -53204,9 +53207,6 @@
   "usageViews.agent.empty": {
     "value": "{{name}} hasn't used anything in {{month}} yet."
   },
-  "usageViews.agent.sentence": {
-    "value": "In {{month}}, {{name}} used {{tokens}} tokens: {{parts}}."
-  },
   "usageViews.agent.accountPart": {
     "value": "{{percent}} on the {{account}} account"
   },
@@ -53281,6 +53281,9 @@
   },
   "usageViews.agent.shareLabel": {
     "value": "{{source}}: {{percent}} of the month"
+  },
+  "usageViews.agent.sentence": {
+    "value": "In {{month}}, {{name}} used {{tokens}} tokens: {{parts}}."
   },
   "budget.warning": {
     "value": "{{name}} used {{percent}} of this month's budget."
@@ -57607,9 +57610,6 @@
   "browser.inCard.chromeOutdated": {
     "value": "Google Chrome on {{computer}} is older than the one this browser last ran on. Update it there, then try again."
   },
-  "browser.inCard.backTitle": {
-    "value": "Hand back to {{name}}"
-  },
   "browser.inCard.backLabel": {
     "value": "Note for {{name}}"
   },
@@ -57630,6 +57630,9 @@
   },
   "browser.inCard.sendAnyway": {
     "value": "Send anyway"
+  },
+  "browser.inCard.backTitle": {
+    "value": "Hand back to {{name}}"
   },
   "browser.now.ready": {
     "value": "Ready on {{computer}}"
@@ -60533,36 +60536,6 @@
       "other": "{{count}} people"
     }
   },
-  "dashboards.edit.label": {
-    "value": "Who edits"
-  },
-  "dashboards.edit.viewers": {
-    "value": "Whoever sees it"
-  },
-  "dashboards.edit.owner": {
-    "value": "Only you and admins"
-  },
-  "dashboards.edit.roles": {
-    "value": "Or people with these roles"
-  },
-  "dashboards.edit.twoRoles": {
-    "value": "{{first}} and {{second}}"
-  },
-  "dashboards.edit.manyRoles": {
-    "value": {
-      "one": "{{count}} role",
-      "other": "{{count}} roles"
-    }
-  },
-  "dashboards.edit.cantSee": {
-    "value": "Doesn't see this dashboard"
-  },
-  "dashboards.edit.someRoles": {
-    "value": "Some roles"
-  },
-  "dashboards.edit.rolesNote": {
-    "value": "People with these roles edit it when they also see it. You and admins always do."
-  },
   "dashboards.meta.by": {
     "value": "Created by {{name}}"
   },
@@ -60581,24 +60554,6 @@
   "dashboards.share.action": {
     "value": "Share"
   },
-  "dashboards.share.access": {
-    "value": "Who has access"
-  },
-  "dashboards.share.you": {
-    "value": "{{name}} (you)"
-  },
-  "dashboards.share.owner": {
-    "value": "Workspace owner"
-  },
-  "dashboards.share.edits": {
-    "value": "Edits"
-  },
-  "dashboards.share.sees": {
-    "value": "Sees"
-  },
-  "dashboards.share.none": {
-    "value": "Doesn't see"
-  },
   "dashboards.share.addRole": {
     "value": "Add a role"
   },
@@ -60616,6 +60571,24 @@
   },
   "dashboards.share.nowRoles": {
     "value": "{{roles}} see “{{title}}”"
+  },
+  "dashboards.share.access": {
+    "value": "Who has access"
+  },
+  "dashboards.share.you": {
+    "value": "{{name}} (you)"
+  },
+  "dashboards.share.owner": {
+    "value": "Workspace owner"
+  },
+  "dashboards.share.edits": {
+    "value": "Edits"
+  },
+  "dashboards.share.sees": {
+    "value": "Sees"
+  },
+  "dashboards.share.none": {
+    "value": "Doesn't see"
   },
   "dashboards.proposal.title": {
     "value": "{{name}} built this dashboard for you"
@@ -61021,6 +60994,36 @@
   },
   "dashboards.errors.allowChanged": {
     "value": "What this widget needs has changed. Check it again."
+  },
+  "dashboards.edit.label": {
+    "value": "Who edits"
+  },
+  "dashboards.edit.viewers": {
+    "value": "Whoever sees it"
+  },
+  "dashboards.edit.owner": {
+    "value": "Only you and admins"
+  },
+  "dashboards.edit.roles": {
+    "value": "Or people with these roles"
+  },
+  "dashboards.edit.twoRoles": {
+    "value": "{{first}} and {{second}}"
+  },
+  "dashboards.edit.manyRoles": {
+    "value": {
+      "one": "{{count}} role",
+      "other": "{{count}} roles"
+    }
+  },
+  "dashboards.edit.cantSee": {
+    "value": "Doesn't see this dashboard"
+  },
+  "dashboards.edit.someRoles": {
+    "value": "Some roles"
+  },
+  "dashboards.edit.rolesNote": {
+    "value": "People with these roles edit it when they also see it. You and admins always do."
   },
   "teamPlan.start.templates": {
     "value": "See team templates"
@@ -61484,9 +61487,6 @@
   "publicLink.manualCopy": {
     "value": "Copy the selected link manually."
   },
-  "publicLink.workspace": {
-    "value": "Copy internal link"
-  },
   "publicLink.create": {
     "value": "Create public link"
   },
@@ -61558,6 +61558,9 @@
   },
   "publicLink.replace": {
     "value": "This replaces the current link."
+  },
+  "publicLink.workspace": {
+    "value": "Copy internal link"
   },
   "share.button": {
     "value": "Share"
@@ -62486,11 +62489,11 @@
   "arrival.welcome.routines.asks": {
     "value": "{{name}} asks for your OK"
   },
-  "arrival.welcome.routines.refuse": {
-    "value": "Refuse"
-  },
   "arrival.welcome.routines.approve": {
     "value": "Approve"
+  },
+  "arrival.welcome.routines.refuse": {
+    "value": "Refuse"
   },
   "arrival.welcome.ready.title": {
     "value": "All set to begin"
@@ -68409,6 +68412,12 @@
   "workspaceApps.pausedNotice.other": {
     "value": "{{name}} was paused"
   },
+  "workspaceApps.limitNotice": {
+    "value": "{{app}} reached a limit: {{what}}"
+  },
+  "workspaceApps.nearNotice": {
+    "value": "The workspace's apps used {{percent}}% of today's computing limit"
+  },
   "workspaceApps.passedNotice": {
     "value": "{{name}} is now yours to look after"
   },
@@ -68478,6 +68487,12 @@
       "other": "The schedule {{schedule}} of {{app}} failed {{count}} times in a row"
     }
   },
+  "workspaceApps.halted.messages": {
+    "value": {
+      "one": "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
+      "other": "{{app}} skipped {{count}} answers to its posts in a row, because its code failed on them"
+    }
+  },
   "workspaceApps.halted.listener": {
     "value": {
       "one": "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
@@ -68489,12 +68504,6 @@
   },
   "workspaceApps.halted.listenersComputing": {
     "value": "The Listeners of {{app}} are halted. Its code computed for too long {{times}} times in a row."
-  },
-  "workspaceApps.halted.messages": {
-    "value": {
-      "one": "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
-      "other": "{{app}} skipped {{count}} answers to its posts in a row, because its code failed on them"
-    }
   },
   "workspaceApps.halted.over": {
     "value": {
@@ -68747,6 +68756,30 @@
   },
   "workspaceApps.limits.listeners": {
     "value": "how many Listeners may run"
+  },
+  "workspaceApps.limits.input": {
+    "value": "how large what it is sent may be"
+  },
+  "workspaceApps.limits.answer": {
+    "value": "how large an answer may be"
+  },
+  "workspaceApps.limits.time": {
+    "value": "how long one call may take"
+  },
+  "workspaceApps.limits.rate": {
+    "value": "too much in a short time"
+  },
+  "workspaceApps.limits.posts": {
+    "value": "how often it can post in a day"
+  },
+  "workspaceApps.limits.executions": {
+    "value": "how many executions may go on at the same time"
+  },
+  "workspaceApps.limits.statement": {
+    "value": "how large a statement on its data may be"
+  },
+  "workspaceApps.limits.data": {
+    "value": "how much data it may keep"
   },
   "workspaceApps.limits.other": {
     "value": "what one app may use"
@@ -70404,6 +70437,9 @@
   "workspaceApps.manage.tabs.data": {
     "value": "Data"
   },
+  "workspaceApps.manage.tabs.usage": {
+    "value": "Usage"
+  },
   "workspaceApps.manage.removing": {
     "value": "Take back access to {{app}}?"
   },
@@ -70451,6 +70487,108 @@
   },
   "workspaceApps.manage.takeOut": {
     "value": "Take its data out"
+  },
+  "workspaceApps.usage.computing": {
+    "value": "Computing"
+  },
+  "workspaceApps.usage.computingHint": {
+    "value": "How long a processor worked for its code, without the time it waited. A day ends at midnight UTC."
+  },
+  "workspaceApps.usage.today": {
+    "value": "Today"
+  },
+  "workspaceApps.usage.total": {
+    "value": "Last {{days}} days"
+  },
+  "workspaceApps.usage.perDay": {
+    "value": "Computing a day in the last {{days}} days"
+  },
+  "workspaceApps.usage.counts": {
+    "value": "Today: {{today}}. Last {{days}} days: {{total}}."
+  },
+  "workspaceApps.usage.none": {
+    "value": "It did nothing in the last {{days}} days."
+  },
+  "workspaceApps.usage.did": {
+    "value": "What it did"
+  },
+  "workspaceApps.usage.page": {
+    "value": "Calls from its page"
+  },
+  "workspaceApps.usage.agent": {
+    "value": "Calls from agents"
+  },
+  "workspaceApps.usage.schedule": {
+    "value": "Calls from its schedules"
+  },
+  "workspaceApps.usage.webhook": {
+    "value": "Calls from its webhooks"
+  },
+  "workspaceApps.usage.execution": {
+    "value": "Steps of its executions"
+  },
+  "workspaceApps.usage.listener": {
+    "value": "Runs of its Listeners"
+  },
+  "workspaceApps.usage.event": {
+    "value": "Answers to its posts"
+  },
+  "workspaceApps.usage.outside": {
+    "value": "Outside calls"
+  },
+  "workspaceApps.usage.executions": {
+    "value": "Executions started"
+  },
+  "workspaceApps.usage.builds": {
+    "value": "Builds"
+  },
+  "workspaceApps.usage.starts": {
+    "value": "Starts of its code"
+  },
+  "workspaceApps.usage.refused": {
+    "value": "Refused or stopped"
+  },
+  "workspaceApps.usage.host": {
+    "value": "A call to an address nobody approved"
+  },
+  "workspaceApps.usage.approval": {
+    "value": "Something nobody approved yet"
+  },
+  "workspaceApps.usage.unbound": {
+    "value": "An account or a place nobody picked"
+  },
+  "workspaceApps.usage.unlent": {
+    "value": "An account its person doesn't lend"
+  },
+  "workspaceApps.usage.reconnect": {
+    "value": "An account that needs reconnecting"
+  },
+  "workspaceApps.usage.readOnly": {
+    "value": "A change in a call that may only read"
+  },
+  "workspaceApps.usage.statement": {
+    "value": "A statement its data doesn't allow"
+  },
+  "workspaceApps.usage.paused": {
+    "value": "A call while it was paused"
+  },
+  "workspaceApps.usage.kept": {
+    "value": "What it keeps"
+  },
+  "workspaceApps.usage.source": {
+    "value": "Source code"
+  },
+  "workspaceApps.usage.apps": {
+    "value": "Number of apps"
+  },
+  "workspaceApps.usage.appsHint": {
+    "value": "Drafts and paused apps count. Archived ones don't."
+  },
+  "workspaceApps.usage.computingToday": {
+    "value": "Computing today"
+  },
+  "workspaceApps.usage.most": {
+    "value": "Most of it: {{apps}}."
   },
   "workspaceApps.share.open": {
     "value": "Share"
@@ -70974,6 +71112,18 @@
   "workspaceApps.versions.waitsFor.listener": {
     "value": "Listener"
   },
+  "workspaceApps.versions.starts": {
+    "value": "Runs by itself once live"
+  },
+  "workspaceApps.versions.scheduleWas": {
+    "value": "Until now: {{timing}}"
+  },
+  "workspaceApps.versions.scheduleOff": {
+    "value": "Someone switched it off, and it stays off."
+  },
+  "workspaceApps.versions.scheduleEnds": {
+    "value": "It no longer runs by itself."
+  },
   "workspaceApps.versions.notServed": {
     "value": "Apps can't be given this yet."
   },
@@ -70997,18 +71147,6 @@
   },
   "workspaceApps.versions.listenerOne": {
     "value": "The app now runs only one of it."
-  },
-  "workspaceApps.versions.starts": {
-    "value": "Runs by itself once live"
-  },
-  "workspaceApps.versions.scheduleWas": {
-    "value": "Until now: {{timing}}"
-  },
-  "workspaceApps.versions.scheduleOff": {
-    "value": "Someone switched it off, and it stays off."
-  },
-  "workspaceApps.versions.scheduleEnds": {
-    "value": "It no longer runs by itself."
   },
   "workspaceApps.versions.opens": {
     "value": "Webhooks that go live"

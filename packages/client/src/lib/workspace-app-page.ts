@@ -13,6 +13,7 @@ import { BLOCK_VIEWPORT } from "./blocks";
 import { errorCode, isGone } from "./errors";
 import { appPageText } from "./page-text";
 import { appStandingLine } from "./workspace-app-states";
+import { limitText } from "./workspace-app-usage";
 
 /** An app that has a page to open. */
 export type AppWithPage = WorkspaceAppPage & { page: NonNullable<WorkspaceAppPage["page"]> };
@@ -180,18 +181,3 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
   const key = known ? REFUSAL_SENTENCES[code as keyof typeof REFUSAL_SENTENCES] : "failed";
   return t(`workspaceApps.refusals.${key}`, { host: what ?? "", what: what ?? "", seconds: seconds ?? 10 });
 }
-
-const LIMIT_WORDS = {
-  calls_in_flight: "calls",
-  bytes_in_flight: "bytes",
-  requests_open: "requests",
-  // The workspace's day, and the app's own.
-  uploads_a_day: "uploads",
-  files_a_day: "uploads",
-  reads_a_day: "reads",
-  listener_keys: "listeners",
-} as const;
-const limitText = (t: TFunction, what = "") =>
-  t(
-    `workspaceApps.limits.${Object.hasOwn(LIMIT_WORDS, what) ? LIMIT_WORDS[what as keyof typeof LIMIT_WORDS] : "other"}`,
-  );

@@ -929,11 +929,11 @@
       },
       "ai": {
         "title": "이제, 이미 구독 중인 AI를 연결해요",
-        "later": "나중에 연결",
         "skipTitle": "AI 없이 계속할까요?",
         "skipText": "AI가 없으면 {{name}}은(는) 답하지 않고 첫 결과물도 만들지 않아요.",
         "skipGo": "AI 없이 계속하기",
-        "connectNow": "지금 연결하기"
+        "connectNow": "지금 연결하기",
+        "later": "나중에 연결"
       },
       "account": "내 계정",
       "usage": {
@@ -2790,7 +2790,6 @@
       "supervisorCleared_other": "{{sector}}의 에이전트 {{count}}명이 더 이상 감독에게 보고하지 않아요",
       "nobody": "없음",
       "sameName": "같은 이름의 부서가 있어요.",
-      "none": "없음",
       "channels": "채널",
       "routines": "루틴",
       "leads": "{{name}} 담당자",
@@ -2802,7 +2801,8 @@
       "emptyTitle": "팀을 분야별로 정리해 보세요",
       "empty": "부서마다 담당자가 있어서 누가 무엇을 맡는지 모두가 알 수 있어요.",
       "emptyViewerTitle": "누가 무엇을 맡는지 확인해요",
-      "emptyViewer": "에이전트를 관리하는 사람이 부서를 만들면 여기에 보여요."
+      "emptyViewer": "에이전트를 관리하는 사람이 부서를 만들면 여기에 보여요.",
+      "none": "없음"
     },
     "reportsTo": {
       "label": "보고 대상",
@@ -2826,11 +2826,11 @@
       "lastVisit": "지난 방문: {{when}}",
       "activityOne_other": "{{names}}이(가) 이 채널에 메시지 {{count}}개를 남겼어요.",
       "activityMany_other": "{{names}}이(가) 이 채널에 메시지 {{count}}개를 남겼어요.",
-      "quiet": "그 이후로 여기에 글을 쓴 에이전트가 없어요.",
       "approvals_other": "승인 {{count}}개가 나를 기다리고 있어요.",
       "dismiss": "요약 닫기",
       "read": "읽기",
-      "see": "보기"
+      "see": "보기",
+      "quiet": "그 이후로 여기에 글을 쓴 에이전트가 없어요."
     },
     "boot": "워크스페이스를 여는 중",
     "busy": {
@@ -6186,15 +6186,15 @@
     "summaryNothing": "새로운 소식이 없어요.",
     "brief": {
       "title": "오늘의 요약",
-      "attention": "내가 처리할 일",
       "follow": "참고할 소식",
-      "changed": "변경 사항",
       "reply": "답변",
       "access": "접근",
       "check": "검토",
       "workspace": "워크스페이스 접근 권한",
       "updates_other": "새 소식 {{count}}건",
-      "review": "검토하기"
+      "review": "검토하기",
+      "attention": "내가 처리할 일",
+      "changed": "변경 사항"
     },
     "readAll": "모두 읽음으로 표시",
     "doneAll": "모두 완료",
@@ -10085,8 +10085,6 @@
       "keepUtc": "UTC 유지",
       "adjust": "조정",
       "next": "다음",
-      "agent": "에이전트",
-      "target": "전달 위치",
       "what": "할 일",
       "whatPlaceholder": "예: 이번 주 #eng와 #product에서 있었던 일을 요약하세요.",
       "name": "이름(선택 사항)",
@@ -10128,7 +10126,9 @@
         "when_past": "이미 지난 시점이에요.",
         "when_nonexistent": "이 시간대에는 존재하지 않는 시간이에요(서머타임).",
         "when_unreadable": "시점을 이해하지 못했어요. “내일 오전 9시”처럼 입력해 보세요."
-      }
+      },
+      "agent": "에이전트",
+      "target": "전달 위치"
     },
     "copyName": "{{name}}(사본)",
     "state": {
@@ -11835,7 +11835,6 @@
     "onlyAi": "사용할 다른 AI가 없음",
     "yours": "내 AI",
     "onKey": "자기 AI가 없는 사람용",
-    "spare": "예비로 두기",
     "spareSaved": "{{name}}을(를) 예비로 두었어요.",
     "connected": "{{name}}이(가) 연결됐어요.",
     "choose": "AI 선택",
@@ -11856,7 +11855,8 @@
     "noAgents": "아직 에이전트가 없어요.",
     "move_other": "에이전트 {{count}}개 옮기기",
     "eachOwner": "이 AI에서는 각자 자기 소유자에게만 답해요.",
-    "changeOf": "{{name}}의 AI 변경, 현재 {{ai}}"
+    "changeOf": "{{name}}의 AI 변경, 현재 {{ai}}",
+    "spare": "예비로 두기"
   },
   "aiHub": {
     "accounts": "계정",
@@ -13298,11 +13298,11 @@
     "change": "색상 변경",
     "useDefault": "기본값 사용",
     "suggested": "추천 색상",
+    "reset": "기본 색상으로 되돌렸어요.",
     "sampleMention": "@에이전트",
     "sampleLink": "링크",
     "save": "색상 저장",
-    "saved": "강조 색상을 업데이트했어요.",
-    "reset": "기본 색상으로 되돌렸어요."
+    "saved": "강조 색상을 업데이트했어요."
   },
   "look": {
     "previous": "이전",
@@ -16838,8 +16838,8 @@
     },
     "asksKey": "{{host}}에서 API 키를 요청해요.",
     "nameFromServer": "비워 두면 서버에서 가져와요.",
-    "forMe": "나만",
-    "addAccountOf": "다른 {{name}} 계정 추가"
+    "addAccountOf": "다른 {{name}} 계정 추가",
+    "forMe": "나만"
   },
   "connectFlow": {
     "connectTitle": "{{name}} 연결",
@@ -16912,9 +16912,9 @@
       },
       "phone": {
         "text": "{{name}}은(는) 컴퓨터의 앱으로만 연결돼요. 연결하려면 컴퓨터에서 agentes.chat을 여세요.",
+        "share": "공유",
         "copy": "링크 복사",
-        "copied": "링크를 복사했어요.",
-        "share": "공유"
+        "copied": "링크를 복사했어요."
       }
     },
     "serverSaid": "서버 응답: {{detail}}",
@@ -18261,6 +18261,7 @@
     },
     "workspaceApps": {
       "noMemory": "서버에 앱을 빌드할 여유 메모리가 없습니다. 앱에는 문제가 없으니 나중에 다시 제출하세요.",
+      "appsLimit": "이 워크스페이스에는 앱이 {{limit}}개 중 {{count}}개 있어요. 새로 만들려면 하나를 보관하거나 삭제하세요.",
       "notBuilding": "서버가 지금은 앱을 빌드하지 않습니다. 앱에는 문제가 없으니 나중에 다시 제출하세요.",
       "staleBase": "이 앱에 더 새로운 버전이 있습니다. 그 버전에서 변경한 뒤 다시 제출하세요.",
       "notOpen": "이 앱은 나에게 열려 있지 않습니다. 소유자에게 공유해 달라고 요청하세요.",
@@ -18286,6 +18287,10 @@
       "accountFieldMissing": "모든 칸을 채워야 해요.",
       "accountFieldTooLarge": "{{field}} 내용이 너무 커요. 한 칸에는 16 KB까지 들어가요.",
       "webhookNotLive": "실행 중인 버전에 이 웹훅이 없어요. 바뀐 것은 없어요.",
+      "scheduleNotLive": "실행 중인 버전에 이 스케줄이 없어요. 바뀐 것은 없어요.",
+      "listenerNotLive": "실행 중인 버전에 이 Listener가 없어요. 바뀐 것은 없어요.",
+      "listenerKeys": "앱 하나가 계속 실행할 수 있는 Listener는 최대 {{max}}개예요. 먼저 하나를 꺼 주세요.",
+      "listenerKeysWorkspace": "워크스페이스의 앱들이 계속 실행할 수 있는 Listener는 최대 {{max}}개예요. 먼저 하나를 꺼 주세요.",
       "notInChannel": "앱을 관리하는 그 채널의 멤버만 할 수 있어요.",
       "privatePlaces": "이 앱은 비공개 채널을 읽어요. 더 많은 사람에게 열기 전에 요청을 다시 확인해 주세요.",
       "privateChannel": "이 채널은 이제 비공개예요. 요청을 다시 읽고 승인해 주세요.",
@@ -18294,10 +18299,6 @@
       "notInDrive": "앱이 더 이상 Drive를 읽지 않아서 파일을 줄 수 없어요.",
       "notShareable": "이 파일은 앱에 줄 수 없어요.",
       "fileRefOver": "페이지에 표시된 지 너무 오래됐어요. 앱을 다시 열어 주세요.",
-      "scheduleNotLive": "실행 중인 버전에 이 스케줄이 없어요. 바뀐 것은 없어요.",
-      "listenerNotLive": "실행 중인 버전에 이 Listener가 없어요. 바뀐 것은 없어요.",
-      "listenerKeys": "앱 하나가 계속 실행할 수 있는 Listener는 최대 {{max}}개예요. 먼저 하나를 꺼 주세요.",
-      "listenerKeysWorkspace": "워크스페이스의 앱들이 계속 실행할 수 있는 Listener는 최대 {{max}}개예요. 먼저 하나를 꺼 주세요.",
       "accountItemUnusable": "이 Vault 항목은 여기서 더 이상 사용할 수 없어요. 다른 항목을 고르세요.",
       "accountsFull": "이 앱에 보관된 계정이 최대치인 {{max}}개예요. 먼저 누군가 하나를 허용 취소해야 해요.",
       "noSignInClient": "이 워크스페이스에는 아직 {{host}}용 로그인 클라이언트가 없어요.",
@@ -20564,7 +20565,6 @@
     "rotated": "키를 교체했어요.",
     "revoke": "취소",
     "remove": "삭제",
-    "removeTitle": "{{label}}을(를) 삭제할까요?",
     "removeUnused": "키가 완전히 사라져요. 이 키로 생각하는 에이전트는 없어요.",
     "removeUsedOther_other": "{{agents}}은(는) 이 키로 생각해요. 키가 사라지면 다른 키로 옮기거나, 모델에 맞는 키가 없으면 AI를 요청해요.",
     "removeUsedNone_other": "{{agents}}은(는) 이 키로 생각하고 다른 것이 없어요. 키가 사라지면 다른 AI를 연결할 때까지 답하지 않아요.",
@@ -20642,7 +20642,8 @@
         "jev": "에이전트가 스스로 스티커를 보내는 건 Jev를 쓸 때만 가능해요.",
         "jevLink": "Jev 설정"
       }
-    }
+    },
+    "removeTitle": "{{label}}을(를) 삭제할까요?"
   },
   "personalMode": {
     "toTeam": {
@@ -21076,8 +21077,6 @@
       "title_female": "{{name}}의 사용량",
       "empty": "{{name}}은(는) {{month}}에 아직 아무것도 사용하지 않았어요.",
       "empty_female": "{{name}}은(는) {{month}}에 아직 아무것도 사용하지 않았어요.",
-      "sentence": "{{month}}에 {{name}}이(가) 토큰 {{tokens}}개를 사용했어요: {{parts}}.",
-      "sentence_female": "{{month}}에 {{name}}이(가) 토큰 {{tokens}}개를 사용했어요: {{parts}}.",
       "accountPart": "{{account}} 계정 {{percent}}",
       "computerPart": "{{computer}}의 자체 계정 {{percent}}",
       "sharedPart": "에이전트들이 공유하는 계정 {{percent}}",
@@ -21105,7 +21104,9 @@
       "old": "계정 도입 이전 {{brand}}",
       "oldSub": "계정이 기록되기 전의 사용량",
       "ofMonth": "이번 달의 {{percent}}",
-      "shareLabel": "{{source}}: 이번 달의 {{percent}}"
+      "shareLabel": "{{source}}: 이번 달의 {{percent}}",
+      "sentence": "{{month}}에 {{name}}이(가) 토큰 {{tokens}}개를 사용했어요: {{parts}}.",
+      "sentence_female": "{{month}}에 {{name}}이(가) 토큰 {{tokens}}개를 사용했어요: {{parts}}."
     }
   },
   "budget": {
@@ -22917,14 +22918,14 @@
       "chromeMissingAdmin": "{{computer}}에 브라우저가 쓰는 Google Chrome이 없어요. 관리자가 그 컴퓨터에서 agentes.chat 설치 프로그램을 다시 실행해야 해요.",
       "chromeMissingCloud": "{{computer}}에 Google Chrome이 없어요. agentes.chat에서 해결해요. 나중에 다시 시도하세요.",
       "chromeOutdated": "{{computer}}의 Google Chrome이 이 브라우저가 마지막으로 쓴 버전보다 오래됐어요. 그 컴퓨터에서 업데이트한 뒤 다시 시도하세요.",
-      "backTitle": "{{name}}에게 돌려주기",
       "backLabel": "{{name}}에게 남길 메모",
       "backPlaceholder": "선택 사항: {{name}}이(가) 알아야 할 게 있나요?",
       "addNote": "메모 남기기",
       "typeHint": "코드와 비밀번호는 페이지 입력란에 바로 입력하세요.",
       "noteSecret": "코드나 비밀번호처럼 보여요. 메모는 입력란에 들어가지 않아요. 입력란에 바로 입력하세요.",
       "typeInPage": "페이지에 입력",
-      "sendAnyway": "그래도 보내기"
+      "sendAnyway": "그래도 보내기",
+      "backTitle": "{{name}}에게 돌려주기"
     },
     "now": {
       "ready": "{{computer}}에서 준비됨",
@@ -24146,17 +24147,6 @@
       "noRoles": "워크스페이스에 아직 역할이 없어요.",
       "people_other": "{{count}}명"
     },
-    "edit": {
-      "label": "편집할 수 있는 사람",
-      "viewers": "볼 수 있는 사람",
-      "owner": "나와 관리자만",
-      "roles": "또는 이 역할이 있는 사람",
-      "twoRoles": "{{first}}, {{second}}",
-      "manyRoles_other": "역할 {{count}}개",
-      "cantSee": "이 대시보드를 볼 수 없음",
-      "someRoles": "일부 역할",
-      "rolesNote": "이 역할이 있는 사람은 대시보드를 볼 수 있을 때 편집할 수 있어요. 나와 관리자는 항상 편집할 수 있어요."
-    },
     "meta": {
       "by": "만든 사람: {{name}}",
       "byYou": "내가 만듦",
@@ -24165,18 +24155,18 @@
     },
     "share": {
       "action": "공유",
-      "access": "접근할 수 있는 사람",
-      "you": "{{name}} (나)",
-      "owner": "워크스페이스 소유자",
-      "edits": "편집 가능",
-      "sees": "보기 가능",
-      "none": "볼 수 없음",
       "addRole": "역할 추가",
       "admins": "관리자도 보고 편집할 수 있어요.",
       "save": "저장",
       "nowWorkspace": "이제 “{{title}}”은 워크스페이스의 대시보드예요",
       "nowPrivate": "이제 나만 “{{title}}”을(를) 볼 수 있어요",
-      "nowRoles": "이제 {{roles}}이(가) “{{title}}”을(를) 볼 수 있어요"
+      "nowRoles": "이제 {{roles}}이(가) “{{title}}”을(를) 볼 수 있어요",
+      "access": "접근할 수 있는 사람",
+      "you": "{{name}} (나)",
+      "owner": "워크스페이스 소유자",
+      "edits": "편집 가능",
+      "sees": "보기 가능",
+      "none": "볼 수 없음"
     },
     "proposal": {
       "title": "{{name}}이(가) 나를 위해 이 대시보드를 만들었어요",
@@ -24332,6 +24322,17 @@
       "pressInvalid": "그사이에 이 위젯이 바뀌었어요. 다시 시도하세요.",
       "pressNotReady": "위젯이 준비될 때까지 기다렸다가 다시 눌러 주세요.",
       "allowChanged": "이 위젯에 필요한 것이 바뀌었어요. 다시 확인해 주세요."
+    },
+    "edit": {
+      "label": "편집할 수 있는 사람",
+      "viewers": "볼 수 있는 사람",
+      "owner": "나와 관리자만",
+      "roles": "또는 이 역할이 있는 사람",
+      "twoRoles": "{{first}}, {{second}}",
+      "manyRoles_other": "역할 {{count}}개",
+      "cantSee": "이 대시보드를 볼 수 없음",
+      "someRoles": "일부 역할",
+      "rolesNote": "이 역할이 있는 사람은 대시보드를 볼 수 있을 때 편집할 수 있어요. 나와 관리자는 항상 편집할 수 있어요."
     }
   },
   "teamPlan": {
@@ -24509,7 +24510,6 @@
     "copy": "공개 링크 복사",
     "copied": "공개 링크를 복사했습니다",
     "manualCopy": "선택한 링크를 직접 복사하세요.",
-    "workspace": "내부 링크 복사",
     "create": "공개 링크 만들기",
     "createDay": "24시간 유효한 링크 만들기",
     "renew": "24시간 갱신",
@@ -24533,7 +24533,8 @@
     "permissionPeriod": "{{duration}} · 누구나 로그인 없이 ‘{{name}}’을 열 수 있습니다. 포함된 파일 · {{total}}개",
     "permissionOne": "누구나 {{minutes}}분 동안 로그인 없이 ‘{{name}}’을 열 수 있습니다.",
     "permissionPeriodOne": "{{duration}} · 누구나 로그인 없이 ‘{{name}}’을 열 수 있습니다.",
-    "replace": "현재 링크를 대체합니다."
+    "replace": "현재 링크를 대체합니다.",
+    "workspace": "내부 링크 복사"
   },
   "share": {
     "button": "공유",
@@ -24999,8 +25000,8 @@
         "routineTextPersonal": "답장할 메일 3통, 오늘 마감인 고지서 1건",
         "askPersonal": "전기 요금 8만 9천 원을 낼까요?",
         "asks": "{{name}}이(가) 승인을 요청해요",
-        "refuse": "거절",
-        "approve": "승인"
+        "approve": "승인",
+        "refuse": "거절"
       },
       "ready": {
         "title": "시작할 준비가 다 됐어요",
@@ -27330,6 +27331,8 @@
       "computing": "워크스페이스의 앱들이 오늘의 처리 한도에 도달해 내일까지 일시중지돼요",
       "other": "{{name}} 앱이 일시중지됐어요"
     },
+    "limitNotice": "{{app}} 앱이 한도에 도달했어요: {{what}}",
+    "nearNotice": "워크스페이스의 앱들이 오늘 처리 한도의 {{percent}}%를 썼어요",
     "passedNotice": "이제 {{name}} 앱은 회원님이 관리해요",
     "halted": {
       "waits_other": "{{app}}의 멈춘 실행 {{count}}건이 회원님의 결정을 기다려요",
@@ -27350,10 +27353,10 @@
       "callsOver_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 호출 {{count}}건이 삭제됐어요",
       "scheduleOnce": "{{app}}의 스케줄 {{schedule}}이(가) 실패했어요",
       "schedule_other": "{{app}}의 스케줄 {{schedule}}이(가) {{count}}번 연속 실패했어요",
+      "messages_other": "코드가 실패해서 {{app}}이(가) 게시물 답글 {{count}}개를 건너뛰었어요",
       "listener_other": "{{app}}의 Listener {{count}}개가 멈췄어요: {{listener}}이(가) {{times}}번 연속으로 끝났어요",
       "listenersMemory": "{{app}}의 Listener가 멈췄어요. 코드가 {{times}}번 연속으로 메모리를 너무 많이 썼어요.",
       "listenersComputing": "{{app}}의 Listener가 멈췄어요. 코드가 {{times}}번 연속으로 너무 오래 계산했어요.",
-      "messages_other": "코드가 실패해서 {{app}}이(가) 게시물 답글 {{count}}개를 건너뛰었어요",
       "over_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 실행 {{count}}건이 취소됐어요"
     },
     "notices": {
@@ -27467,6 +27470,14 @@
       "uploads": "하루에 저장할 수 있는 양",
       "reads": "하루에 워크스페이스를 읽을 수 있는 횟수",
       "listeners": "실행할 수 있는 Listener 수",
+      "input": "앱에 보낼 수 있는 데이터의 크기",
+      "answer": "답변의 크기",
+      "time": "호출 한 번에 걸릴 수 있는 시간",
+      "rate": "짧은 시간에 너무 많아요",
+      "posts": "하루에 게시할 수 있는 횟수",
+      "executions": "동시에 진행할 수 있는 실행 수",
+      "statement": "데이터에 대한 명령의 크기",
+      "data": "보관할 수 있는 데이터의 양",
       "other": "앱 하나가 사용할 수 있는 양"
     },
     "oneOf": "워크스페이스 앱",
@@ -28085,7 +28096,8 @@
         "reach": "접근 범위",
         "tools": "도구",
         "activity": "활동",
-        "data": "데이터"
+        "data": "데이터",
+        "usage": "사용량"
       },
       "removing": "{{app}} 접근 허용을 취소할까요?",
       "removeName": "접근 허용 취소: {{who}}",
@@ -28102,6 +28114,42 @@
       "files": "파일",
       "fileCount_other": "파일 {{files}}개",
       "takeOut": "데이터 내보내기"
+    },
+    "usage": {
+      "computing": "처리 시간",
+      "computingHint": "코드를 위해 프로세서가 일한 시간이에요. 기다린 시간은 빼요. 하루는 UTC 자정에 끝나요.",
+      "today": "오늘",
+      "total": "최근 {{days}}일",
+      "perDay": "최근 {{days}}일의 하루별 처리 시간",
+      "counts": "오늘: {{today}}. 최근 {{days}}일: {{total}}.",
+      "none": "최근 {{days}}일 동안 아무 일도 하지 않았어요.",
+      "did": "한 일",
+      "page": "페이지에서 온 호출",
+      "agent": "에이전트의 호출",
+      "schedule": "스케줄의 호출",
+      "webhook": "웹훅의 호출",
+      "execution": "실행의 단계",
+      "listener": "Listener가 실행된 횟수",
+      "event": "게시물에 달린 답글",
+      "outside": "외부 호출",
+      "executions": "시작한 실행",
+      "builds": "빌드",
+      "starts": "코드가 시작된 횟수",
+      "refused": "거부되거나 중단됨",
+      "host": "아무도 승인하지 않은 주소로의 호출",
+      "approval": "아직 아무도 승인하지 않은 것",
+      "unbound": "아무도 고르지 않은 계정이나 장소",
+      "unlent": "주인이 빌려주지 않은 계정",
+      "reconnect": "다시 연결해야 하는 계정",
+      "readOnly": "읽기만 할 수 있는 호출에서의 변경",
+      "statement": "데이터가 허용하지 않는 명령",
+      "paused": "일시중지 중에 온 호출",
+      "kept": "보관하는 것",
+      "source": "소스 코드",
+      "apps": "앱 수",
+      "appsHint": "초안과 일시중지된 앱도 세요. 보관된 앱은 세지 않아요.",
+      "computingToday": "오늘 처리 시간",
+      "most": "가장 많이 쓴 앱: {{apps}}."
     },
     "share": {
       "open": "공유",
@@ -28287,6 +28335,10 @@
         "webhook": "웹훅",
         "listener": "Listener"
       },
+      "starts": "버전이 실행되면 저절로 실행",
+      "scheduleWas": "지금까지: {{timing}}",
+      "scheduleOff": "누군가 꺼서 꺼진 채로 있어요.",
+      "scheduleEnds": "이제 저절로 실행되지 않아요.",
       "notServed": "아직 앱에 허용할 수 없어요.",
       "listens": "실행되면 계속 도는 것",
       "listenerRestarts_other": "{{count}}개가 잠깐 멈췄다가 다시 시작돼요.",
@@ -28294,10 +28346,6 @@
       "listenerStops": "완전히 멈춰요.",
       "listenerKeyed": "이제 앱이 이것을 여러 개 실행할 수 있어요.",
       "listenerOne": "이제 앱이 이것을 하나만 실행해요.",
-      "starts": "버전이 실행되면 저절로 실행",
-      "scheduleWas": "지금까지: {{timing}}",
-      "scheduleOff": "누군가 꺼서 꺼진 채로 있어요.",
-      "scheduleEnds": "이제 저절로 실행되지 않아요.",
       "opens": "실행되는 웹훅",
       "methodsMore": "{{methods}}(으)로도 호출할 수 있어요.",
       "methodsLess": "더 이상 {{methods}}(으)로 호출할 수 없어요.",

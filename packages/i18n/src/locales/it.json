@@ -967,11 +967,11 @@
       },
       "ai": {
         "title": "Ora, l'IA che paghi già",
-        "later": "Collega dopo",
         "skipTitle": "Continuare senza un'IA?",
         "skipText": "Senza un'IA, {{name}} non risponde e non fa la prima consegna.",
         "skipGo": "Continua senza IA",
-        "connectNow": "Collega ora"
+        "connectNow": "Collega ora",
+        "later": "Collega dopo"
       },
       "account": "Il tuo account",
       "usage": {
@@ -3008,7 +3008,6 @@
       "supervisorCleared_other": "{{count}} agenti di {{sector}} non rispondono più a un supervisore",
       "nobody": "Nessuno",
       "sameName": "Un altro reparto ha questo nome.",
-      "none": "Nessuna",
       "channels": "Canali",
       "routines": "Routine",
       "leads": "Responsabile di {{name}}",
@@ -3020,7 +3019,8 @@
       "emptyTitle": "Organizza il team per area",
       "empty": "Ogni reparto ha un responsabile, così tutti vedono chi si occupa di cosa.",
       "emptyViewerTitle": "Vedi chi si occupa di cosa",
-      "emptyViewer": "I reparti li crea chi gestisce gli agenti, e poi appaiono qui."
+      "emptyViewer": "I reparti li crea chi gestisce gli agenti, e poi appaiono qui.",
+      "none": "Nessuna"
     },
     "reportsTo": {
       "label": "Risponde a",
@@ -3048,13 +3048,13 @@
       "activityMany_one": "{{names}} hanno lasciato {{count}} messaggio in questo canale.",
       "activityMany_many": "{{names}} hanno lasciato {{count}} messaggi in questo canale.",
       "activityMany_other": "{{names}} hanno lasciato {{count}} messaggi in questo canale.",
-      "quiet": "Da allora nessun agente ha scritto qui.",
       "approvals_one": "{{count}} approvazione ti aspetta.",
       "approvals_many": "{{count}} approvazioni ti aspettano.",
       "approvals_other": "{{count}} approvazioni ti aspettano.",
       "dismiss": "Chiudi riepilogo",
       "read": "Leggi",
-      "see": "Vedi"
+      "see": "Vedi",
+      "quiet": "Da allora nessun agente ha scritto qui."
     },
     "boot": "Apertura del tuo spazio di lavoro",
     "busy": {
@@ -6657,9 +6657,7 @@
     "summaryNothing": "Niente di nuovo qui.",
     "brief": {
       "title": "Riepilogo di oggi",
-      "attention": "Richiede la tua attenzione",
       "follow": "Da seguire",
-      "changed": "Cosa è cambiato",
       "reply": "Risposta",
       "access": "Accesso",
       "check": "Verifica",
@@ -6667,7 +6665,9 @@
       "updates_one": "{{count}} novità",
       "updates_many": "{{count}} novità",
       "updates_other": "{{count}} novità",
-      "review": "Esamina"
+      "review": "Esamina",
+      "attention": "Richiede la tua attenzione",
+      "changed": "Cosa è cambiato"
     },
     "readAll": "Segna tutto come letto",
     "doneAll": "Completa tutte",
@@ -10818,8 +10818,6 @@
       "keepUtc": "Mantieni UTC",
       "adjust": "Regola",
       "next": "Prossime",
-      "agent": "Agente",
-      "target": "Dove consegnare",
       "what": "Cosa fare",
       "whatPlaceholder": "Es.: Riassumi cosa è successo questa settimana in #eng e #product.",
       "name": "Nome (facoltativo)",
@@ -10861,7 +10859,9 @@
         "when_past": "Quel momento è già passato.",
         "when_nonexistent": "Quell'orario non esiste in questo fuso orario (ora legale).",
         "when_unreadable": "Non sono riuscito a capire quando. Prova con “domani alle 9”."
-      }
+      },
+      "agent": "Agente",
+      "target": "Dove consegnare"
     },
     "copyName": "{{name}} (copia)",
     "state": {
@@ -12795,7 +12795,6 @@
     "onlyAi": "Non c'è un'altra IA da usare",
     "yours": "La tua IA",
     "onKey": "Per chi non ha una propria IA",
-    "spare": "Tieni di riserva",
     "spareSaved": "{{name}} resta di riserva.",
     "connected": "{{name}} è collegato.",
     "choose": "Scegli un'IA",
@@ -12822,7 +12821,8 @@
     "move_many": "Passa {{count}} agenti",
     "move_other": "Passa {{count}} agenti",
     "eachOwner": "Con questa IA, ognuno risponde solo al proprio proprietario.",
-    "changeOf": "Cambia l'IA di {{name}}, ora {{ai}}"
+    "changeOf": "Cambia l'IA di {{name}}, ora {{ai}}",
+    "spare": "Tieni di riserva"
   },
   "aiHub": {
     "accounts": "Account",
@@ -14360,11 +14360,11 @@
     "change": "Cambia colore",
     "useDefault": "Usa quello predefinito",
     "suggested": "Colori suggeriti",
+    "reset": "Di nuovo il colore predefinito.",
     "sampleMention": "@Agente",
     "sampleLink": "Un link",
     "save": "Salva colore",
-    "saved": "Colore di accento aggiornato.",
-    "reset": "Di nuovo il colore predefinito."
+    "saved": "Colore di accento aggiornato."
   },
   "look": {
     "previous": "Precedente",
@@ -18099,8 +18099,8 @@
     },
     "asksKey": "{{host}} chiede una chiave API.",
     "nameFromServer": "Arriva dal server se lo lasci vuoto.",
-    "forMe": "Solo io",
-    "addAccountOf": "Aggiungi un altro account {{name}}"
+    "addAccountOf": "Aggiungi un altro account {{name}}",
+    "forMe": "Solo io"
   },
   "connectFlow": {
     "connectTitle": "Collega {{name}}",
@@ -18173,9 +18173,9 @@
       },
       "phone": {
         "text": "{{name}} si collega solo tramite un'app su un computer. Apri agentes.chat sul tuo computer per collegarlo.",
+        "share": "Condividi",
         "copy": "Copia link",
-        "copied": "Link copiato.",
-        "share": "Condividi"
+        "copied": "Link copiato."
       }
     },
     "serverSaid": "Il server ha risposto: {{detail}}",
@@ -19570,6 +19570,7 @@
     },
     "workspaceApps": {
       "noMemory": "Il server non ha memoria libera per compilare l'app. L'app non ha nessun problema: inviala di nuovo più tardi.",
+      "appsLimit": "Questo spazio di lavoro ha {{count}} app su {{limit}}. Archiviane o eliminane una per crearne un'altra.",
       "notBuilding": "Il server al momento non sta compilando app. L'app non ha nessun problema: inviala di nuovo più tardi.",
       "staleBase": "L'app ha una Versione più recente. Fai la modifica su quella e inviala di nuovo.",
       "notOpen": "Questa app non è aperta a te. Chiedi a chi la possiede di condividerla con te.",
@@ -19595,6 +19596,10 @@
       "accountFieldMissing": "Ogni campo deve contenere qualcosa.",
       "accountFieldTooLarge": "Quello che hai messo in {{field}} è troppo grande. Un campo contiene 16 KB.",
       "webhookNotLive": "La Versione attiva non ha questo webhook. Non è stato cambiato nulla.",
+      "scheduleNotLive": "La Versione attiva non ha questa pianificazione. Non è stato cambiato nulla.",
+      "listenerNotLive": "La Versione attiva non ha questo Listener. Non è cambiato nulla.",
+      "listenerKeys": "Un'app tiene in funzione al massimo {{max}} Listener. Prima disattivane uno.",
+      "listenerKeysWorkspace": "Le app dello spazio di lavoro tengono in funzione al massimo {{max}} Listener. Prima disattivane uno.",
       "notInChannel": "Può farlo solo un membro di quel canale che gestisce le app.",
       "privatePlaces": "L'app legge canali privati. Riguarda la richiesta prima di aprirla ad altre persone.",
       "privateChannel": "Questo canale ora è privato. Rileggi la richiesta prima di approvarla.",
@@ -19603,10 +19608,6 @@
       "notInDrive": "L'app non legge più nulla del Drive, quindi non può ricevere un file.",
       "notShareable": "Questo file non si può dare alle app.",
       "fileRefOver": "La pagina ha mostrato questo troppo tempo fa. Riapri l'app.",
-      "scheduleNotLive": "La Versione attiva non ha questa pianificazione. Non è stato cambiato nulla.",
-      "listenerNotLive": "La Versione attiva non ha questo Listener. Non è cambiato nulla.",
-      "listenerKeys": "Un'app tiene in funzione al massimo {{max}} Listener. Prima disattivane uno.",
-      "listenerKeysWorkspace": "Le app dello spazio di lavoro tengono in funzione al massimo {{max}} Listener. Prima disattivane uno.",
       "accountItemUnusable": "Questo elemento del Vault non si può più usare qui. Scegline un altro.",
       "accountsFull": "Questa app conserva {{max}} account, il massimo che può. Prima qualcuno deve revocarne uno.",
       "noSignInClient": "Questo workspace non ha ancora un Client di accesso per {{host}}.",
@@ -21950,7 +21951,6 @@
     "rotated": "Chiave sostituita.",
     "revoke": "Revoca",
     "remove": "Elimina",
-    "removeTitle": "Eliminare {{label}}?",
     "removeUnused": "La chiave sparisce per sempre. Nessun agente ragiona con essa.",
     "removeUsedOther_one": "{{agents}} ragiona con questa chiave. Senza, passa a un'altra chiave, o chiede un'IA se nessuna va bene per il suo modello.",
     "removeUsedOther_many": "{{agents}} ragionano con questa chiave. Senza, passano a un'altra chiave, o chiedono un'IA se nessuna va bene per il loro modello.",
@@ -22034,7 +22034,8 @@
         "jev": "Gli agenti inviano sticker di loro iniziativa solo con Jev.",
         "jevLink": "Configura Jev"
       }
-    }
+    },
+    "removeTitle": "Eliminare {{label}}?"
   },
   "personalMode": {
     "toTeam": {
@@ -22492,7 +22493,6 @@
     "agent": {
       "title": "Consumi di {{name}}",
       "empty": "{{name}} non ha ancora usato nulla a {{month}}.",
-      "sentence": "A {{month}}, {{name}} ha usato {{tokens}} token: {{parts}}.",
       "accountPart": "{{percent}} sull'account {{account}}",
       "computerPart": "{{percent}} sull'account di {{computer}}",
       "sharedPart": "{{percent}} sull'account condiviso dai tuoi agenti",
@@ -22517,7 +22517,8 @@
       "old": "{{brand}}, da prima degli account",
       "oldSub": "Consumi di prima che l'account venisse registrato",
       "ofMonth": "{{percent}} del mese",
-      "shareLabel": "{{source}}: {{percent}} del mese"
+      "shareLabel": "{{source}}: {{percent}} del mese",
+      "sentence": "A {{month}}, {{name}} ha usato {{tokens}} token: {{parts}}."
     }
   },
   "budget": {
@@ -24422,8 +24423,6 @@
       "chromeMissingAdmin": "{{computer}} non ha Google Chrome, su cui funziona il browser. Chi lo amministra deve eseguire di nuovo l'installer di agentes.chat su quel computer.",
       "chromeMissingCloud": "Su {{computer}} manca Google Chrome, e a sistemarlo ci pensa agentes.chat. Riprova più tardi.",
       "chromeOutdated": "Google Chrome su {{computer}} è più vecchio di quello con cui questo browser ha funzionato l'ultima volta. Aggiornalo lì e riprova.",
-      "backTitle": "Restituisci a {{name}}",
-      "backTitle_female": "Restituisci a {{name}}",
       "backLabel": "Nota per {{name}}",
       "backLabel_female": "Nota per {{name}}",
       "backPlaceholder": "Facoltativo: c'è qualcosa che {{name}} deve sapere?",
@@ -24432,7 +24431,9 @@
       "typeHint": "Codici e password vanno direttamente nel campo della pagina.",
       "noteSecret": "Sembra un codice o una password. La nota non finisce nel campo: digitalo direttamente lì.",
       "typeInPage": "Digita nella pagina",
-      "sendAnyway": "Invia comunque"
+      "sendAnyway": "Invia comunque",
+      "backTitle": "Restituisci a {{name}}",
+      "backTitle_female": "Restituisci a {{name}}"
     },
     "now": {
       "ready": "Pronto su {{computer}}",
@@ -25783,19 +25784,6 @@
       "people_many": "{{count}} persone",
       "people_other": "{{count}} persone"
     },
-    "edit": {
-      "label": "Chi la modifica",
-      "viewers": "Chi la vede",
-      "owner": "Solo tu e gli admin",
-      "roles": "Oppure chi ha questi ruoli",
-      "twoRoles": "{{first}} e {{second}}",
-      "manyRoles_one": "{{count}} ruolo",
-      "manyRoles_many": "{{count}} ruoli",
-      "manyRoles_other": "{{count}} ruoli",
-      "cantSee": "Non vede questa dashboard",
-      "someRoles": "Alcuni ruoli",
-      "rolesNote": "Chi ha questi ruoli la modifica se la vede anche. Tu e gli admin sempre."
-    },
     "meta": {
       "by": "Creata da {{name}}",
       "byYou": "Creata da te",
@@ -25806,18 +25794,18 @@
     },
     "share": {
       "action": "Condividi",
-      "access": "Chi ha accesso",
-      "you": "{{name}} (tu)",
-      "owner": "Proprietario dello spazio di lavoro",
-      "edits": "Modifica",
-      "sees": "Vede",
-      "none": "Non vede",
       "addRole": "Aggiungi un ruolo",
       "admins": "Anche gli admin la vedono e la modificano.",
       "save": "Salva",
       "nowWorkspace": "“{{title}}” ora è dello spazio di lavoro",
       "nowPrivate": "Solo tu vedi “{{title}}”",
-      "nowRoles": "{{roles}} vedono “{{title}}”"
+      "nowRoles": "{{roles}} vedono “{{title}}”",
+      "access": "Chi ha accesso",
+      "you": "{{name}} (tu)",
+      "owner": "Proprietario dello spazio di lavoro",
+      "edits": "Modifica",
+      "sees": "Vede",
+      "none": "Non vede"
     },
     "proposal": {
       "title": "{{name}} ha creato questa dashboard per te",
@@ -25973,6 +25961,19 @@
       "pressInvalid": "Questo widget è cambiato nel frattempo. Riprova.",
       "pressNotReady": "Aspetta che il widget sia pronto, poi premi di nuovo.",
       "allowChanged": "Quello che serve a questo widget è cambiato. Controlla di nuovo."
+    },
+    "edit": {
+      "label": "Chi la modifica",
+      "viewers": "Chi la vede",
+      "owner": "Solo tu e gli admin",
+      "roles": "Oppure chi ha questi ruoli",
+      "twoRoles": "{{first}} e {{second}}",
+      "manyRoles_one": "{{count}} ruolo",
+      "manyRoles_many": "{{count}} ruoli",
+      "manyRoles_other": "{{count}} ruoli",
+      "cantSee": "Non vede questa dashboard",
+      "someRoles": "Alcuni ruoli",
+      "rolesNote": "Chi ha questi ruoli la modifica se la vede anche. Tu e gli admin sempre."
     }
   },
   "teamPlan": {
@@ -26155,7 +26156,6 @@
     "copy": "Copia link pubblico",
     "copied": "Link pubblico copiato",
     "manualCopy": "Copia manualmente il link selezionato.",
-    "workspace": "Copia link interno",
     "create": "Crea link pubblico",
     "createDay": "Crea link per 24 ore",
     "renew": "Rinnova per 24 ore",
@@ -26179,7 +26179,8 @@
     "permissionPeriod": "{{duration}} · Chiunque potrà aprire «{{name}}» senza accedere. File inclusi · {{total}}",
     "permissionOne": "Chiunque potrà aprire «{{name}}» senza accedere per {{minutes}} min.",
     "permissionPeriodOne": "{{duration}} · Chiunque potrà aprire «{{name}}» senza accedere.",
-    "replace": "Il link attuale verrà sostituito."
+    "replace": "Il link attuale verrà sostituito.",
+    "workspace": "Copia link interno"
   },
   "share": {
     "button": "Condividi",
@@ -26649,8 +26650,8 @@
         "routineTextPersonal": "3 email aspettano risposta, 1 bolletta scade oggi",
         "askPersonal": "Pagare la bolletta della luce da 89 €?",
         "asks": "{{name}} chiede il tuo ok",
-        "refuse": "Rifiuta",
-        "approve": "Approva"
+        "approve": "Approva",
+        "refuse": "Rifiuta"
       },
       "ready": {
         "title": "Tutto pronto per iniziare",
@@ -29045,6 +29046,8 @@
       "computing": "Le app dello spazio di lavoro hanno raggiunto il limite di calcolo di oggi e sono in pausa fino a domani",
       "other": "{{name}} è stata messa in pausa"
     },
+    "limitNotice": "{{app}} ha raggiunto un limite: {{what}}",
+    "nearNotice": "Le app dello spazio di lavoro hanno usato il {{percent}}% del limite di calcolo di oggi",
     "passedNotice": "Ora ti occupi tu di {{name}}",
     "halted": {
       "waits_one": "{{count}} esecuzione ferma di {{app}} aspetta la tua decisione",
@@ -29077,14 +29080,14 @@
       "schedule_one": "La pianificazione {{schedule}} di {{app}} non è riuscita {{count}} volta di fila",
       "schedule_many": "La pianificazione {{schedule}} di {{app}} non è riuscita {{count}} di volte di fila",
       "schedule_other": "La pianificazione {{schedule}} di {{app}} non è riuscita {{count}} volte di fila",
+      "messages_one": "{{app}} ha saltato {{count}} risposta ai suoi post, perché il suo codice non è riuscito a gestirla",
+      "messages_many": "{{app}} ha saltato {{count}} di risposte di fila ai suoi post, perché il suo codice non è riuscito a gestirle",
+      "messages_other": "{{app}} ha saltato {{count}} risposte di fila ai suoi post, perché il suo codice non è riuscito a gestirle",
       "listener_one": "{{listener}} di {{app}} è fermo: è terminato {{times}} volte di fila",
       "listener_many": "{{count}} di Listener di {{app}} sono fermi: {{listener}} è terminato {{times}} volte di fila",
       "listener_other": "{{count}} Listener di {{app}} sono fermi: {{listener}} è terminato {{times}} volte di fila",
       "listenersMemory": "I Listener di {{app}} sono fermi. Il codice ha usato troppa memoria {{times}} volte di fila.",
       "listenersComputing": "I Listener di {{app}} sono fermi. Il codice ha calcolato troppo a lungo {{times}} volte di fila.",
-      "messages_one": "{{app}} ha saltato {{count}} risposta ai suoi post, perché il suo codice non è riuscito a gestirla",
-      "messages_many": "{{app}} ha saltato {{count}} di risposte di fila ai suoi post, perché il suo codice non è riuscito a gestirle",
-      "messages_other": "{{app}} ha saltato {{count}} risposte di fila ai suoi post, perché il suo codice non è riuscito a gestirle",
       "over_one": "{{count}} esecuzione ferma di {{app}} è stata annullata perché nessuno ha deciso in 30 giorni",
       "over_many": "{{count}} esecuzioni ferme di {{app}} sono state annullate perché nessuno ha deciso in 30 giorni",
       "over_other": "{{count}} esecuzioni ferme di {{app}} sono state annullate perché nessuno ha deciso in 30 giorni"
@@ -29205,6 +29208,14 @@
       "uploads": "quanto si può salvare in un giorno",
       "reads": "quante volte può leggere lo spazio di lavoro in un giorno",
       "listeners": "quanti Listener possono restare in funzione",
+      "input": "quanto può essere grande ciò che le si invia",
+      "answer": "quanto può essere grande una risposta",
+      "time": "quanto può durare una chiamata",
+      "rate": "troppo in poco tempo",
+      "posts": "quante volte può pubblicare in un giorno",
+      "executions": "quante esecuzioni possono essere in corso nello stesso momento",
+      "statement": "quanto può essere grande un'istruzione sui suoi dati",
+      "data": "quanti dati può conservare",
       "other": "quello che un'app può usare"
     },
     "oneOf": "App dello spazio di lavoro",
@@ -29891,7 +29902,8 @@
         "reach": "Portata",
         "tools": "Strumenti",
         "activity": "Attività",
-        "data": "Dati"
+        "data": "Dati",
+        "usage": "Utilizzo"
       },
       "removing": "Revocare l'accesso a {{app}}?",
       "removeName": "Revoca l'accesso: {{who}}",
@@ -29912,6 +29924,42 @@
       "fileCount_many": "{{files}} di file",
       "fileCount_other": "{{files}} file",
       "takeOut": "Porta via i suoi dati"
+    },
+    "usage": {
+      "computing": "Calcolo",
+      "computingHint": "Per quanto tempo un processore ha lavorato per il suo codice, senza l'attesa. Il giorno finisce a mezzanotte UTC.",
+      "today": "Oggi",
+      "total": "Ultimi {{days}} giorni",
+      "perDay": "Calcolo al giorno negli ultimi {{days}} giorni",
+      "counts": "Oggi: {{today}}. Ultimi {{days}} giorni: {{total}}.",
+      "none": "Non ha fatto nulla negli ultimi {{days}} giorni.",
+      "did": "Che cosa ha fatto",
+      "page": "Chiamate dalla sua pagina",
+      "agent": "Chiamate di agenti",
+      "schedule": "Chiamate delle sue pianificazioni",
+      "webhook": "Chiamate dei suoi webhook",
+      "execution": "Passaggi delle sue esecuzioni",
+      "listener": "Volte in cui i suoi Listener sono partiti",
+      "event": "Risposte ai suoi post",
+      "outside": "Chiamate esterne",
+      "executions": "Esecuzioni avviate",
+      "builds": "Compilazioni",
+      "starts": "Avvii del suo codice",
+      "refused": "Rifiutato o interrotto",
+      "host": "Una chiamata a un indirizzo che nessuno ha approvato",
+      "approval": "Qualcosa che nessuno ha ancora approvato",
+      "unbound": "Un account o un luogo che nessuno ha scelto",
+      "unlent": "Un account che la persona non presta",
+      "reconnect": "Un account da ricollegare",
+      "readOnly": "Una modifica in una chiamata che può solo leggere",
+      "statement": "Un'istruzione che i suoi dati non permettono",
+      "paused": "Una chiamata mentre era in pausa",
+      "kept": "Che cosa conserva",
+      "source": "Codice sorgente",
+      "apps": "Numero di app",
+      "appsHint": "Le Bozze e le app in pausa contano. Quelle archiviate no.",
+      "computingToday": "Calcolo di oggi",
+      "most": "La maggior parte: {{apps}}."
     },
     "share": {
       "open": "Condividi",
@@ -30107,6 +30155,10 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
+      "starts": "Parte da solo quando è attiva",
+      "scheduleWas": "Finora: {{timing}}",
+      "scheduleOff": "Qualcuno la ha disattivata e resta così.",
+      "scheduleEnds": "Non parte più da sola.",
       "notServed": "Le app non possono ancora ricevere questo.",
       "listens": "Resta in funzione una volta attiva",
       "listenerRestarts_one": "Si ferma un attimo e riparte.",
@@ -30116,10 +30168,6 @@
       "listenerStops": "Si ferma per sempre.",
       "listenerKeyed": "Ora l'app può tenerne in funzione diversi.",
       "listenerOne": "Ora l'app ne tiene in funzione solo uno.",
-      "starts": "Parte da solo quando è attiva",
-      "scheduleWas": "Finora: {{timing}}",
-      "scheduleOff": "Qualcuno la ha disattivata e resta così.",
-      "scheduleEnds": "Non parte più da sola.",
       "opens": "Webhook che si attivano",
       "methodsMore": "Può essere chiamato anche con {{methods}}.",
       "methodsLess": "Non può più essere chiamato con {{methods}}.",

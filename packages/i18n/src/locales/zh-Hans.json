@@ -929,11 +929,11 @@
       },
       "ai": {
         "title": "现在，连接你已经在付费的 AI",
-        "later": "稍后连接",
         "skipTitle": "不连接 AI，继续吗？",
         "skipText": "没有 AI，{{name}} 不会回复，也不会做第一项成果。",
         "skipGo": "不连接 AI，继续",
-        "connectNow": "立即连接"
+        "connectNow": "立即连接",
+        "later": "稍后连接"
       },
       "account": "你的账号",
       "usage": {
@@ -2790,7 +2790,6 @@
       "supervisorCleared_other": "{{sector}} 的 {{count}} 个智能体不再向主管汇报",
       "nobody": "无人",
       "sameName": "另一个部门也叫这个名字。",
-      "none": "无",
       "channels": "频道",
       "routines": "例行工作",
       "leads": "负责 {{name}}",
@@ -2802,7 +2801,8 @@
       "emptyTitle": "按领域整理团队",
       "empty": "每个部门都有负责人，大家都能看到谁负责什么。",
       "emptyViewerTitle": "看看谁负责什么",
-      "emptyViewer": "管理智能体的人创建部门后，部门会显示在这里。"
+      "emptyViewer": "管理智能体的人创建部门后，部门会显示在这里。",
+      "none": "无"
     },
     "reportsTo": {
       "label": "汇报对象",
@@ -2826,11 +2826,11 @@
       "lastVisit": "上次访问：{{when}}",
       "activityOne_other": "{{names}} 在这个频道留下了 {{count}} 条消息。",
       "activityMany_other": "{{names}} 在这个频道留下了 {{count}} 条消息。",
-      "quiet": "从那以后，没有智能体在这里发过消息。",
       "approvals_other": "有 {{count}} 个审批在等你处理。",
       "dismiss": "关闭摘要",
       "read": "阅读",
-      "see": "查看"
+      "see": "查看",
+      "quiet": "从那以后，没有智能体在这里发过消息。"
     },
     "boot": "正在打开你的工作区",
     "busy": {
@@ -6189,15 +6189,15 @@
     "summaryNothing": "这里没有新内容。",
     "brief": {
       "title": "今日摘要",
-      "attention": "需要你处理",
       "follow": "值得关注",
-      "changed": "最新变化",
       "reply": "回复",
       "access": "访问",
       "check": "审核",
       "workspace": "工作区访问权限",
       "updates_other": "{{count}} 条更新",
-      "review": "查看"
+      "review": "查看",
+      "attention": "需要你处理",
+      "changed": "最新变化"
     },
     "readAll": "全部标为已读",
     "doneAll": "全部完成",
@@ -10129,8 +10129,6 @@
       "keepUtc": "保留 UTC",
       "adjust": "调整",
       "next": "下次",
-      "agent": "智能体",
-      "target": "发送到哪里",
       "what": "做什么",
       "whatPlaceholder": "例如：总结本周 #eng 和 #product 中发生的事。",
       "name": "名称（可选）",
@@ -10172,7 +10170,9 @@
         "when_past": "这个时间已经过去了。",
         "when_nonexistent": "这个时间在此时区中不存在（夏令时）。",
         "when_unreadable": "无法确定时间。试试“明天上午 9 点”。"
-      }
+      },
+      "agent": "智能体",
+      "target": "发送到哪里"
     },
     "copyName": "{{name}}（副本）",
     "state": {
@@ -11882,7 +11882,6 @@
     "onlyAi": "没有其他可用的 AI",
     "yours": "你的 AI",
     "onKey": "供没有自己 AI 的人使用",
-    "spare": "留作后备",
     "spareSaved": "{{name}} 已留作后备。",
     "connected": "{{name}} 已连接。",
     "choose": "选择 AI",
@@ -11903,7 +11902,8 @@
     "noAgents": "还没有智能体。",
     "move_other": "转移 {{count}} 个智能体",
     "eachOwner": "使用此 AI 时，每个智能体只回复自己的所有者。",
-    "changeOf": "更换 {{name}} 的 AI，目前为 {{ai}}"
+    "changeOf": "更换 {{name}} 的 AI，目前为 {{ai}}",
+    "spare": "留作后备"
   },
   "aiHub": {
     "accounts": "账号",
@@ -13374,11 +13374,11 @@
     "change": "更改颜色",
     "useDefault": "使用默认颜色",
     "suggested": "推荐颜色",
+    "reset": "已恢复默认颜色。",
     "sampleMention": "@智能体",
     "sampleLink": "一个链接",
     "save": "保存颜色",
-    "saved": "强调色已更新。",
-    "reset": "已恢复默认颜色。"
+    "saved": "强调色已更新。"
   },
   "look": {
     "previous": "上一个",
@@ -16911,8 +16911,8 @@
     },
     "asksKey": "{{host}}需要 API 密钥。",
     "nameFromServer": "留空时由服务器提供。",
-    "forMe": "仅我自己",
-    "addAccountOf": "添加另一个{{name}}账号"
+    "addAccountOf": "添加另一个{{name}}账号",
+    "forMe": "仅我自己"
   },
   "connectFlow": {
     "connectTitle": "连接 {{name}}",
@@ -16985,9 +16985,9 @@
       },
       "phone": {
         "text": "{{name}} 只能通过电脑上的应用连接。请在你的电脑上打开 agentes.chat 来连接。",
+        "share": "分享",
         "copy": "复制链接",
-        "copied": "链接已复制。",
-        "share": "分享"
+        "copied": "链接已复制。"
       }
     },
     "serverSaid": "服务器返回：{{detail}}",
@@ -18334,6 +18334,7 @@
     },
     "workspaceApps": {
       "noMemory": "服务器没有可用于构建该应用的空闲内存。应用本身没有问题，请稍后再次提交。",
+      "appsLimit": "此工作区已有 {{count}} 个应用，上限为 {{limit}} 个。归档或删除一个，才能创建新的应用。",
       "notBuilding": "服务器目前不在构建应用。应用本身没有问题，请稍后再次提交。",
       "staleBase": "该应用有更新的版本。请在该版本上修改，然后再次提交。",
       "notOpen": "此应用没有向你开放。请让它的所有者分享给你。",
@@ -18359,6 +18360,10 @@
       "accountFieldMissing": "每个字段都需要填写。",
       "accountFieldTooLarge": "您在 {{field}} 中填写的内容太大。一个字段最多 16 KB。",
       "webhookNotLive": "当前上线的版本没有这个 Webhook。未做任何更改。",
+      "scheduleNotLive": "当前上线的版本没有这个定时计划。未做任何更改。",
+      "listenerNotLive": "当前上线的版本没有这个 Listener。没有做任何更改。",
+      "listenerKeys": "一个应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
+      "listenerKeysWorkspace": "工作区的应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
       "notInChannel": "只有该频道中负责管理应用的成员才能执行此操作。",
       "privatePlaces": "此应用会读取私密频道。向更多人开放前，请重新查看请求。",
       "privateChannel": "该频道现在是私密的。请重新查看请求后再批准。",
@@ -18367,10 +18372,6 @@
       "notInDrive": "此应用不再读取 Drive 中的任何内容，因此无法向它提供文件。",
       "notShareable": "无法把此文件提供给应用。",
       "fileRefOver": "页面显示此内容的时间过久。请重新打开应用。",
-      "scheduleNotLive": "当前上线的版本没有这个定时计划。未做任何更改。",
-      "listenerNotLive": "当前上线的版本没有这个 Listener。没有做任何更改。",
-      "listenerKeys": "一个应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
-      "listenerKeysWorkspace": "工作区的应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
       "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。",
       "accountsFull": "此应用已保存 {{max}} 个账号，达到上限。需要先有人收回一个。",
       "noSignInClient": "此工作区还没有 {{host}} 的登录客户端。",
@@ -20639,7 +20640,6 @@
     "rotated": "密钥已替换。",
     "revoke": "撤销",
     "remove": "删除",
-    "removeTitle": "删除 {{label}}？",
     "removeUnused": "密钥将被永久删除。没有智能体在用它思考。",
     "removeUsedOther_other": "{{agents}} 正在用这个密钥思考。删除后会改用其他密钥。如果没有适合其模型的密钥，则会请求连接 AI。",
     "removeUsedNone_other": "{{agents}} 正在用这个密钥思考，且没有其他方式。删除后将停止回复，直到你连接其他 AI。",
@@ -20717,7 +20717,8 @@
         "jev": "只有使用 Jev 时，智能体才会主动发送贴纸。",
         "jevLink": "设置 Jev"
       }
-    }
+    },
+    "removeTitle": "删除 {{label}}？"
   },
   "personalMode": {
     "toTeam": {
@@ -21149,7 +21150,6 @@
     "agent": {
       "title": "{{name}} 的用量",
       "empty": "{{name}} 在{{month}}还没有使用任何额度。",
-      "sentence": "{{name}} 在{{month}}使用了 {{tokens}} 个 token：{{parts}}。",
       "accountPart": "{{percent}} 来自 {{account}} 账号",
       "computerPart": "{{percent}} 来自 {{computer}} 自己的账号",
       "sharedPart": "{{percent}} 来自你的智能体共用的账号",
@@ -21174,7 +21174,8 @@
       "old": "{{brand}}，在启用账号之前",
       "oldSub": "记录账号之前的用量",
       "ofMonth": "本月的 {{percent}}",
-      "shareLabel": "{{source}}：本月的 {{percent}}"
+      "shareLabel": "{{source}}：本月的 {{percent}}",
+      "sentence": "{{name}} 在{{month}}使用了 {{tokens}} 个 token：{{parts}}。"
     }
   },
   "budget": {
@@ -23042,8 +23043,6 @@
       "chromeMissingAdmin": "{{computer}} 没有浏览器运行所需的 Google Chrome。需要由管理员在那台电脑上重新运行 agentes.chat 安装程序。",
       "chromeMissingCloud": "{{computer}} 缺少 Google Chrome，这由 agentes.chat 负责修复。请稍后再试。",
       "chromeOutdated": "{{computer}} 上的 Google Chrome 比这个浏览器上次运行时的版本旧。请在那台电脑上更新后再试。",
-      "backTitle": "交还给 {{name}}",
-      "backTitle_female": "交还给 {{name}}",
       "backLabel": "给 {{name}} 的备注",
       "backLabel_female": "给 {{name}} 的备注",
       "backPlaceholder": "可选：有什么需要 {{name}} 知道的吗？",
@@ -23052,7 +23051,9 @@
       "typeHint": "验证码和密码请直接输入到页面的输入框里。",
       "noteSecret": "这看起来像验证码或密码。留言不会填进输入框，请直接在输入框里输入。",
       "typeInPage": "输入到页面",
-      "sendAnyway": "仍然发送"
+      "sendAnyway": "仍然发送",
+      "backTitle": "交还给 {{name}}",
+      "backTitle_female": "交还给 {{name}}"
     },
     "now": {
       "ready": "已在 {{computer}} 上就绪",
@@ -24336,17 +24337,6 @@
       "noRoles": "工作区还没有角色。",
       "people_other": "{{count}} 人"
     },
-    "edit": {
-      "label": "谁能编辑",
-      "viewers": "能看到的人",
-      "owner": "仅你和管理员",
-      "roles": "或拥有这些角色的人",
-      "twoRoles": "{{first}}和{{second}}",
-      "manyRoles_other": "{{count}} 个角色",
-      "cantSee": "看不到这个仪表盘",
-      "someRoles": "部分角色",
-      "rolesNote": "拥有这些角色的人在也能看到仪表盘时可以编辑。你和管理员始终可以编辑。"
-    },
     "meta": {
       "by": "由 {{name}} 创建",
       "byYou": "由你创建",
@@ -24355,18 +24345,18 @@
     },
     "share": {
       "action": "分享",
-      "access": "谁有访问权限",
-      "you": "{{name}}（你）",
-      "owner": "工作区所有者",
-      "edits": "可编辑",
-      "sees": "可查看",
-      "none": "不可查看",
       "addRole": "添加角色",
       "admins": "管理员也能查看和编辑。",
       "save": "保存",
       "nowWorkspace": "“{{title}}”现在属于工作区",
       "nowPrivate": "现在只有你能看到“{{title}}”",
-      "nowRoles": "{{roles}}现在能看到“{{title}}”"
+      "nowRoles": "{{roles}}现在能看到“{{title}}”",
+      "access": "谁有访问权限",
+      "you": "{{name}}（你）",
+      "owner": "工作区所有者",
+      "edits": "可编辑",
+      "sees": "可查看",
+      "none": "不可查看"
     },
     "proposal": {
       "title": "{{name}} 为你创建了这个仪表盘",
@@ -24522,6 +24512,17 @@
       "pressInvalid": "这个小组件刚刚变了。请重试。",
       "pressNotReady": "请等小组件准备好后再按一次。",
       "allowChanged": "这个小组件需要的内容已有变化。请重新查看。"
+    },
+    "edit": {
+      "label": "谁能编辑",
+      "viewers": "能看到的人",
+      "owner": "仅你和管理员",
+      "roles": "或拥有这些角色的人",
+      "twoRoles": "{{first}}和{{second}}",
+      "manyRoles_other": "{{count}} 个角色",
+      "cantSee": "看不到这个仪表盘",
+      "someRoles": "部分角色",
+      "rolesNote": "拥有这些角色的人在也能看到仪表盘时可以编辑。你和管理员始终可以编辑。"
     }
   },
   "teamPlan": {
@@ -24699,7 +24700,6 @@
     "copy": "复制公开链接",
     "copied": "已复制公开链接",
     "manualCopy": "请手动复制选中的链接。",
-    "workspace": "复制内部链接",
     "create": "创建公开链接",
     "createDay": "创建 24 小时有效的链接",
     "renew": "续期 24 小时",
@@ -24723,7 +24723,8 @@
     "permissionPeriod": "{{duration}} · 任何人均可免登录打开“{{name}}”。包含文件 · {{total}} 个",
     "permissionOne": "任何人均可在 {{minutes}} 分钟内免登录打开“{{name}}”。",
     "permissionPeriodOne": "{{duration}} · 任何人均可免登录打开“{{name}}”。",
-    "replace": "这会替换现有链接。"
+    "replace": "这会替换现有链接。",
+    "workspace": "复制内部链接"
   },
   "share": {
     "button": "共享",
@@ -25189,8 +25190,8 @@
         "routineTextPersonal": "3 封邮件待回复，1 笔账单今天到期",
         "askPersonal": "支付 ¥189 的电费？",
         "asks": "{{name}} 请你确认",
-        "refuse": "拒绝",
-        "approve": "批准"
+        "approve": "批准",
+        "refuse": "拒绝"
       },
       "ready": {
         "title": "一切就绪，可以开始了",
@@ -27521,6 +27522,8 @@
       "computing": "工作区的应用已达到今天的计算上限，暂停到明天",
       "other": "{{name}} 已暂停"
     },
+    "limitNotice": "{{app}} 达到了限制：{{what}}",
+    "nearNotice": "工作区的应用已用掉今天计算上限的 {{percent}}%",
     "passedNotice": "{{name}} 现在由你负责",
     "halted": {
       "waits_other": "{{app}} 有 {{count}} 个已停止的执行在等你决定",
@@ -27541,10 +27544,10 @@
       "callsOver_other": "{{app}} 的 {{count}} 个已停止的调用因 30 天内无人决定，已被丢弃",
       "scheduleOnce": "{{app}} 的定时计划 {{schedule}} 失败了",
       "schedule_other": "{{app}} 的定时计划 {{schedule}} 连续失败了 {{count}} 次",
+      "messages_other": "{{app}} 跳过了对其帖子的 {{count}} 条回复，因为它的代码失败了",
       "listener_other": "{{app}} 的 {{count}} 个 Listener 已停止：{{listener}} 连续结束了 {{times}} 次",
       "listenersMemory": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次占用内存过多。",
       "listenersComputing": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次计算时间过长。",
-      "messages_other": "{{app}} 跳过了对其帖子的 {{count}} 条回复，因为它的代码失败了",
       "over_other": "{{app}} 的 {{count}} 个已停止的执行已取消，因为 30 天内没有人做决定"
     },
     "notices": {
@@ -27658,6 +27661,14 @@
       "uploads": "一天内可以存储的数据量",
       "reads": "一天内可以读取工作区的次数",
       "listeners": "可以运行多少个 Listener",
+      "input": "发送给它的内容大小",
+      "answer": "回复的大小",
+      "time": "一次调用可以持续的时间",
+      "rate": "短时间内太多",
+      "posts": "一天内可以发帖的次数",
+      "executions": "可以同时进行的执行数量",
+      "statement": "对其数据的语句大小",
+      "data": "可以保存的数据量",
       "other": "单个应用可使用的量"
     },
     "oneOf": "工作区应用",
@@ -28276,7 +28287,8 @@
         "reach": "访问范围",
         "tools": "工具",
         "activity": "活动",
-        "data": "数据"
+        "data": "数据",
+        "usage": "用量"
       },
       "removing": "要收回对 {{app}} 的访问权限吗？",
       "removeName": "收回访问权限：{{who}}",
@@ -28293,6 +28305,42 @@
       "files": "文件",
       "fileCount_other": "{{files}} 个文件",
       "takeOut": "取出它的数据"
+    },
+    "usage": {
+      "computing": "计算",
+      "computingHint": "处理器为它的代码工作的时间，不含等待时间。每天在 UTC 午夜结束。",
+      "today": "今天",
+      "total": "最近 {{days}} 天",
+      "perDay": "最近 {{days}} 天每天的计算",
+      "counts": "今天：{{today}}。最近 {{days}} 天：{{total}}。",
+      "none": "最近 {{days}} 天它什么都没做。",
+      "did": "它做了什么",
+      "page": "来自其页面的调用",
+      "agent": "来自智能体的调用",
+      "schedule": "来自其定时计划的调用",
+      "webhook": "来自其 webhook 的调用",
+      "execution": "其执行的步骤",
+      "listener": "其 Listener 的运行次数",
+      "event": "对其帖子的回复",
+      "outside": "外部调用",
+      "executions": "已开始的执行",
+      "builds": "构建",
+      "starts": "其代码的启动次数",
+      "refused": "被拒绝或中止",
+      "host": "调用没有人批准的地址",
+      "approval": "还没有人批准的内容",
+      "unbound": "没有人选择的账号或位置",
+      "unlent": "本人未出借的账号",
+      "reconnect": "需要重新连接的账号",
+      "readOnly": "在只能读取的调用中进行更改",
+      "statement": "其数据不允许的语句",
+      "paused": "在它暂停时的调用",
+      "kept": "它保存的内容",
+      "source": "源代码",
+      "apps": "应用数量",
+      "appsHint": "草稿和已暂停的应用计入，已归档的不计入。",
+      "computingToday": "今天的计算",
+      "most": "用得最多的是：{{apps}}。"
     },
     "share": {
       "open": "共享",
@@ -28478,6 +28526,10 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
+      "starts": "上线后自动运行",
+      "scheduleWas": "此前：{{timing}}",
+      "scheduleOff": "有人关闭了它，它会保持关闭。",
+      "scheduleEnds": "它不再自动运行。",
       "notServed": "目前还不能把它开放给应用。",
       "listens": "上线后持续运行",
       "listenerRestarts_other": "其中 {{count}} 个会短暂停止，然后再次启动。",
@@ -28485,10 +28537,6 @@
       "listenerStops": "它会永久停止。",
       "listenerKeyed": "应用现在可以同时运行多个。",
       "listenerOne": "应用现在只运行一个。",
-      "starts": "上线后自动运行",
-      "scheduleWas": "此前：{{timing}}",
-      "scheduleOff": "有人关闭了它，它会保持关闭。",
-      "scheduleEnds": "它不再自动运行。",
       "opens": "将上线的 Webhook",
       "methodsMore": "它也可以通过 {{methods}} 调用。",
       "methodsLess": "它不能再通过 {{methods}} 调用。",

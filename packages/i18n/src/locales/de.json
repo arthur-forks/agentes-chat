@@ -948,11 +948,11 @@
       },
       "ai": {
         "title": "Jetzt die KI, für die du schon zahlst",
-        "later": "Später verbinden",
         "skipTitle": "Ohne KI weitermachen?",
         "skipText": "Ohne KI antwortet {{name}} nicht und macht keine erste Lieferung.",
         "skipGo": "Ohne KI weitermachen",
-        "connectNow": "Jetzt verbinden"
+        "connectNow": "Jetzt verbinden",
+        "later": "Später verbinden"
       },
       "account": "Dein Konto",
       "usage": {
@@ -2902,7 +2902,6 @@
       "supervisorCleared_other": "{{count}} Agenten von {{sector}} berichten keinem Supervisor mehr",
       "nobody": "Niemand",
       "sameName": "Eine andere Abteilung hat diesen Namen.",
-      "none": "Keine",
       "channels": "Kanäle",
       "routines": "Routinen",
       "leads": "Leitet {{name}}",
@@ -2914,7 +2913,8 @@
       "emptyTitle": "Ordne das Team nach Bereichen",
       "empty": "Jede Abteilung hat eine Leitung, so sehen alle, wer sich um was kümmert.",
       "emptyViewerTitle": "Sieh, wer sich um was kümmert",
-      "emptyViewer": "Wer die Agenten verwaltet, erstellt die Abteilungen. Sie erscheinen dann hier."
+      "emptyViewer": "Wer die Agenten verwaltet, erstellt die Abteilungen. Sie erscheinen dann hier.",
+      "none": "Keine"
     },
     "reportsTo": {
       "label": "Berichtet an",
@@ -2940,12 +2940,12 @@
       "activityOne_other": "{{names}} hat {{count}} Nachrichten in diesem Kanal hinterlassen.",
       "activityMany_one": "{{names}} haben {{count}} Nachrichten in diesem Kanal hinterlassen.",
       "activityMany_other": "{{names}} haben {{count}} Nachrichten in diesem Kanal hinterlassen.",
-      "quiet": "Seitdem hat hier kein Agent geschrieben.",
       "approvals_one": "{{count}} Freigabe wartet auf dich.",
       "approvals_other": "{{count}} Freigaben warten auf dich.",
       "dismiss": "Zusammenfassung schließen",
       "read": "Lesen",
-      "see": "Ansehen"
+      "see": "Ansehen",
+      "quiet": "Seitdem hat hier kein Agent geschrieben."
     },
     "boot": "Dein Workspace wird geöffnet",
     "busy": {
@@ -6446,16 +6446,16 @@
     "summaryNothing": "Nichts Neues hier.",
     "brief": {
       "title": "Zusammenfassung für heute",
-      "attention": "Braucht deine Aufmerksamkeit",
       "follow": "Zum Mitlesen",
-      "changed": "Was sich geändert hat",
       "reply": "Antwort",
       "access": "Zugang",
       "check": "Prüfung",
       "workspace": "Zugang zum Workspace",
       "updates_one": "{{count}} Neuigkeit",
       "updates_other": "{{count}} Neuigkeiten",
-      "review": "Prüfen"
+      "review": "Prüfen",
+      "attention": "Braucht deine Aufmerksamkeit",
+      "changed": "Was sich geändert hat"
     },
     "readAll": "Alle als gelesen markieren",
     "doneAll": "Alle erledigen",
@@ -10462,8 +10462,6 @@
       "keepUtc": "UTC behalten",
       "adjust": "Anpassen",
       "next": "Weiter",
-      "agent": "Agent",
-      "target": "Wohin liefern",
       "what": "Was zu tun ist",
       "whatPlaceholder": "Z. B.: Fasse zusammen, was diese Woche in #eng und #product passiert ist.",
       "name": "Name (optional)",
@@ -10505,7 +10503,9 @@
         "when_past": "Dieser Zeitpunkt ist schon vorbei.",
         "when_nonexistent": "Diese Uhrzeit gibt es in dieser Zeitzone nicht (Zeitumstellung).",
         "when_unreadable": "Unklar, wann. Versuch „morgen um 9 Uhr“."
-      }
+      },
+      "agent": "Agent",
+      "target": "Wohin liefern"
     },
     "copyName": "{{name}} (Kopie)",
     "state": {
@@ -12333,7 +12333,6 @@
     "onlyAi": "Es gibt keine andere KI",
     "yours": "Deine KI",
     "onKey": "Für alle, die keine eigene KI haben",
-    "spare": "Als Reserve behalten",
     "spareSaved": "{{name}} steht als Reserve bereit.",
     "connected": "{{name}} ist verbunden.",
     "choose": "Eine KI wählen",
@@ -12357,7 +12356,8 @@
     "move_one": "{{count}} Agenten umstellen",
     "move_other": "{{count}} Agenten umstellen",
     "eachOwner": "Mit dieser KI antwortet jeder nur dem eigenen Inhaber.",
-    "changeOf": "KI von {{name}} ändern, jetzt {{ai}}"
+    "changeOf": "KI von {{name}} ändern, jetzt {{ai}}",
+    "spare": "Als Reserve behalten"
   },
   "aiHub": {
     "accounts": "Konten",
@@ -13835,11 +13835,11 @@
     "change": "Farbe ändern",
     "useDefault": "Standard verwenden",
     "suggested": "Vorgeschlagene Farben",
+    "reset": "Wieder die Standardfarbe.",
     "sampleMention": "@Agent",
     "sampleLink": "Ein Link",
     "save": "Farbe speichern",
-    "saved": "Akzentfarbe aktualisiert.",
-    "reset": "Wieder die Standardfarbe."
+    "saved": "Akzentfarbe aktualisiert."
   },
   "look": {
     "previous": "Zurück",
@@ -17490,8 +17490,8 @@
     },
     "asksKey": "{{host}} verlangt einen API-Schlüssel.",
     "nameFromServer": "Kommt vom Server, wenn du es leer lässt.",
-    "forMe": "Nur ich",
-    "addAccountOf": "Weiteres {{name}}-Konto hinzufügen"
+    "addAccountOf": "Weiteres {{name}}-Konto hinzufügen",
+    "forMe": "Nur ich"
   },
   "connectFlow": {
     "connectTitle": "{{name}} verbinden",
@@ -17564,9 +17564,9 @@
       },
       "phone": {
         "text": "{{name}} verbindet sich nur über eine App auf einem Computer. Öffne agentes.chat auf deinem Computer, um zu verbinden.",
+        "share": "Teilen",
         "copy": "Link kopieren",
-        "copied": "Link kopiert.",
-        "share": "Teilen"
+        "copied": "Link kopiert."
       }
     },
     "serverSaid": "Der Server hat geantwortet: {{detail}}",
@@ -18938,6 +18938,7 @@
     },
     "workspaceApps": {
       "noMemory": "Der Server hat keinen freien Speicher, um die App zu bauen. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
+      "appsLimit": "Dieser Workspace hat {{count}} von {{limit}} Apps. Archiviere oder lösche eine, um eine neue zu erstellen.",
       "notBuilding": "Der Server baut gerade keine Apps. Mit der App ist alles in Ordnung: Reiche sie später noch einmal ein.",
       "staleBase": "Die App hat eine neuere Version. Nimm die Änderung an dieser vor und reiche sie noch einmal ein.",
       "notOpen": "Diese App ist für dich nicht geöffnet. Bitte die Person, der sie gehört, sie mit dir zu teilen.",
@@ -18963,6 +18964,10 @@
       "accountFieldMissing": "In jedem Feld muss etwas stehen.",
       "accountFieldTooLarge": "Was du in {{field}} eingegeben hast, ist zu groß. Ein Feld fasst 16 KB.",
       "webhookNotLive": "Die Version, die live ist, hat diesen Webhook nicht. Es wurde nichts geändert.",
+      "scheduleNotLive": "Die Version, die live ist, hat diesen Zeitplan nicht. Es wurde nichts geändert.",
+      "listenerNotLive": "Die Version, die live ist, hat diesen Listener nicht. Es wurde nichts geändert.",
+      "listenerKeys": "Eine App lässt höchstens {{max}} Listener laufen. Schalte zuerst einen aus.",
+      "listenerKeysWorkspace": "Die Apps des Workspace lassen höchstens {{max}} Listener laufen. Schalte zuerst einen aus.",
       "notInChannel": "Das kann nur ein Mitglied dieses Kanals, das Apps verwaltet.",
       "privatePlaces": "Die App liest private Kanäle. Sieh dir die Anfrage noch einmal an, bevor du sie für mehr Personen öffnest.",
       "privateChannel": "Dieser Kanal ist jetzt privat. Lies die Anfrage noch einmal, bevor du sie genehmigst.",
@@ -18971,10 +18976,6 @@
       "notInDrive": "Die App liest nichts mehr im Drive, also kann sie keine Datei bekommen.",
       "notShareable": "Diese Datei kann Apps nicht gegeben werden.",
       "fileRefOver": "Die Seite hat das vor zu langer Zeit gezeigt. Öffne die App noch einmal.",
-      "scheduleNotLive": "Die Version, die live ist, hat diesen Zeitplan nicht. Es wurde nichts geändert.",
-      "listenerNotLive": "Die Version, die live ist, hat diesen Listener nicht. Es wurde nichts geändert.",
-      "listenerKeys": "Eine App lässt höchstens {{max}} Listener laufen. Schalte zuerst einen aus.",
-      "listenerKeysWorkspace": "Die Apps des Workspace lassen höchstens {{max}} Listener laufen. Schalte zuerst einen aus.",
       "accountItemUnusable": "Dieser Vault-Eintrag kann hier nicht mehr verwendet werden. Wähle einen anderen.",
       "accountsFull": "Diese App bewahrt {{max}} Konten auf, mehr geht nicht. Jemand muss zuerst eines zurücknehmen.",
       "noSignInClient": "Dieser Workspace hat noch keinen Anmelde-Client für {{host}}.",
@@ -21281,7 +21282,6 @@
     "rotated": "Schlüssel ersetzt.",
     "revoke": "Widerrufen",
     "remove": "Löschen",
-    "removeTitle": "{{label}} löschen?",
     "removeUnused": "Der Schlüssel ist endgültig weg. Kein Agent denkt damit.",
     "removeUsedOther_one": "{{agents}} denkt mit diesem Schlüssel. Ohne ihn wechselt der Agent zu einem anderen Schlüssel oder bittet um eine KI, wenn keiner zu seinem Modell passt.",
     "removeUsedOther_other": "{{agents}} denken mit diesem Schlüssel. Ohne ihn wechseln sie zu einem anderen Schlüssel oder bitten um eine KI, wenn keiner zu ihrem Modell passt.",
@@ -21362,7 +21362,8 @@
         "jev": "Agenten senden nur mit Jev von selbst Sticker.",
         "jevLink": "Jev einrichten"
       }
-    }
+    },
+    "removeTitle": "{{label}} löschen?"
   },
   "personalMode": {
     "toTeam": {
@@ -21809,8 +21810,6 @@
       "title_female": "Verbrauch von {{name}}",
       "empty": "{{name}} hat im {{month}} noch nichts verbraucht.",
       "empty_female": "{{name}} hat im {{month}} noch nichts verbraucht.",
-      "sentence": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}.",
-      "sentence_female": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}.",
       "accountPart": "{{percent}} über das Konto {{account}}",
       "computerPart": "{{percent}} über das eigene Konto von {{computer}}",
       "sharedPart": "{{percent}} über das Konto, das deine Agenten teilen",
@@ -21838,7 +21837,9 @@
       "old": "{{brand}}, aus der Zeit vor den Konten",
       "oldSub": "Verbrauch von vor der Erfassung des Kontos",
       "ofMonth": "{{percent}} des Monats",
-      "shareLabel": "{{source}}: {{percent}} des Monats"
+      "shareLabel": "{{source}}: {{percent}} des Monats",
+      "sentence": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}.",
+      "sentence_female": "Im {{month}} hat {{name}} {{tokens}} Tokens verbraucht: {{parts}}."
     }
   },
   "budget": {
@@ -23669,14 +23670,14 @@
       "chromeMissingAdmin": "{{computer}} hat kein Google Chrome, auf dem der Browser läuft. Die Person, die ihn verwaltet, sollte den Installer von agentes.chat dort noch einmal ausführen.",
       "chromeMissingCloud": "Auf {{computer}} fehlt Google Chrome, und das behebt agentes.chat. Versuch es später noch einmal.",
       "chromeOutdated": "Google Chrome auf {{computer}} ist älter als das, auf dem dieser Browser zuletzt lief. Aktualisiere es dort und versuch es dann noch einmal.",
-      "backTitle": "An {{name}} zurückgeben",
       "backLabel": "Notiz für {{name}}",
       "backPlaceholder": "Optional: Gibt es etwas, das {{name}} wissen sollte?",
       "addNote": "Notiz hinterlassen",
       "typeHint": "Codes und Passwörter gehören direkt in das Feld der Seite.",
       "noteSecret": "Das sieht nach einem Code oder Passwort aus. Eine Notiz landet nicht im Feld: Gib es direkt dort ein.",
       "typeInPage": "Auf der Seite eingeben",
-      "sendAnyway": "Trotzdem senden"
+      "sendAnyway": "Trotzdem senden",
+      "backTitle": "An {{name}} zurückgeben"
     },
     "now": {
       "ready": "Bereit auf {{computer}}",
@@ -24931,18 +24932,6 @@
       "people_one": "{{count}} Person",
       "people_other": "{{count}} Personen"
     },
-    "edit": {
-      "label": "Wer bearbeitet",
-      "viewers": "Wer es sieht",
-      "owner": "Nur du und Admins",
-      "roles": "Oder Personen mit diesen Rollen",
-      "twoRoles": "{{first}} und {{second}}",
-      "manyRoles_one": "{{count}} Rolle",
-      "manyRoles_other": "{{count}} Rollen",
-      "cantSee": "Sieht dieses Dashboard nicht",
-      "someRoles": "Einige Rollen",
-      "rolesNote": "Personen mit diesen Rollen bearbeiten es, wenn sie es auch sehen. Du und Admins immer."
-    },
     "meta": {
       "by": "Erstellt von {{name}}",
       "byYou": "Von dir erstellt",
@@ -24952,18 +24941,18 @@
     },
     "share": {
       "action": "Teilen",
-      "access": "Wer Zugriff hat",
-      "you": "{{name}} (du)",
-      "owner": "Inhaber des Workspace",
-      "edits": "Bearbeitet",
-      "sees": "Sieht",
-      "none": "Sieht nicht",
       "addRole": "Rolle hinzufügen",
       "admins": "Admins sehen und bearbeiten es auch.",
       "save": "Speichern",
       "nowWorkspace": "„{{title}}“ gehört jetzt dem Workspace",
       "nowPrivate": "Nur du siehst „{{title}}“",
-      "nowRoles": "{{roles}} sehen „{{title}}“"
+      "nowRoles": "{{roles}} sehen „{{title}}“",
+      "access": "Wer Zugriff hat",
+      "you": "{{name}} (du)",
+      "owner": "Inhaber des Workspace",
+      "edits": "Bearbeitet",
+      "sees": "Sieht",
+      "none": "Sieht nicht"
     },
     "proposal": {
       "title": "{{name}} hat dieses Dashboard für dich gebaut",
@@ -25119,6 +25108,18 @@
       "pressInvalid": "Dieses Widget hat sich inzwischen geändert. Versuch es noch einmal.",
       "pressNotReady": "Warte, bis das Widget fertig ist, und drück dann noch einmal.",
       "allowChanged": "Was dieses Widget braucht, hat sich geändert. Sieh noch einmal nach."
+    },
+    "edit": {
+      "label": "Wer bearbeitet",
+      "viewers": "Wer es sieht",
+      "owner": "Nur du und Admins",
+      "roles": "Oder Personen mit diesen Rollen",
+      "twoRoles": "{{first}} und {{second}}",
+      "manyRoles_one": "{{count}} Rolle",
+      "manyRoles_other": "{{count}} Rollen",
+      "cantSee": "Sieht dieses Dashboard nicht",
+      "someRoles": "Einige Rollen",
+      "rolesNote": "Personen mit diesen Rollen bearbeiten es, wenn sie es auch sehen. Du und Admins immer."
     }
   },
   "teamPlan": {
@@ -25300,7 +25301,6 @@
     "copy": "Öffentlichen Link kopieren",
     "copied": "Öffentlicher Link kopiert",
     "manualCopy": "Kopiere den ausgewählten Link manuell.",
-    "workspace": "Internen Link kopieren",
     "create": "Öffentlichen Link erstellen",
     "createDay": "Link für 24 Std. erstellen",
     "renew": "Um 24 Std. verlängern",
@@ -25324,7 +25324,8 @@
     "permissionPeriod": "{{duration}} · Alle können „{{name}}“ ohne Anmeldung öffnen. Enthaltene Dateien · {{total}}",
     "permissionOne": "Alle können „{{name}}“ für {{minutes}} Min. ohne Anmeldung öffnen.",
     "permissionPeriodOne": "{{duration}} · Alle können „{{name}}“ ohne Anmeldung öffnen.",
-    "replace": "Der aktuelle Link wird ersetzt."
+    "replace": "Der aktuelle Link wird ersetzt.",
+    "workspace": "Internen Link kopieren"
   },
   "share": {
     "button": "Teilen",
@@ -25792,8 +25793,8 @@
         "routineTextPersonal": "3 E-Mails brauchen eine Antwort, 1 Rechnung ist heute fällig",
         "askPersonal": "Die Stromrechnung über 89 € bezahlen?",
         "asks": "{{name}} bittet um dein Okay",
-        "refuse": "Ablehnen",
-        "approve": "Freigeben"
+        "approve": "Freigeben",
+        "refuse": "Ablehnen"
       },
       "ready": {
         "title": "Alles bereit zum Start",
@@ -28159,6 +28160,8 @@
       "computing": "Die Apps des Workspace haben das heutige Rechenlimit erreicht und sind bis morgen pausiert",
       "other": "{{name}} wurde pausiert"
     },
+    "limitNotice": "{{app}} hat ein Limit erreicht: {{what}}",
+    "nearNotice": "Die Apps des Workspace haben {{percent}} % des heutigen Rechenlimits verbraucht",
     "passedNotice": "Du kümmerst dich jetzt um {{name}}",
     "halted": {
       "waits_one": "{{count}} angehaltene Ausführung von {{app}} wartet auf deine Entscheidung",
@@ -28185,12 +28188,12 @@
       "scheduleOnce": "Der Zeitplan {{schedule}} von {{app}} ist fehlgeschlagen",
       "schedule_one": "Der Zeitplan {{schedule}} von {{app}} ist {{count}} Mal in Folge fehlgeschlagen",
       "schedule_other": "Der Zeitplan {{schedule}} von {{app}} ist {{count}} Mal in Folge fehlgeschlagen",
+      "messages_one": "{{app}} hat {{count}} Antwort auf eigene Posts übersprungen, weil der Code daran gescheitert ist",
+      "messages_other": "{{app}} hat {{count}} Antworten in Folge auf eigene Posts übersprungen, weil der Code daran gescheitert ist",
       "listener_one": "{{listener}} von {{app}} ist angehalten: Er endete {{times}} Mal in Folge",
       "listener_other": "{{count}} Listener von {{app}} sind angehalten: {{listener}} endete {{times}} Mal in Folge",
       "listenersMemory": "Die Listener von {{app}} sind angehalten. Der Code hat {{times}} Mal in Folge zu viel Speicher verbraucht.",
       "listenersComputing": "Die Listener von {{app}} sind angehalten. Der Code hat {{times}} Mal in Folge zu lange gerechnet.",
-      "messages_one": "{{app}} hat {{count}} Antwort auf eigene Posts übersprungen, weil der Code daran gescheitert ist",
-      "messages_other": "{{app}} hat {{count}} Antworten in Folge auf eigene Posts übersprungen, weil der Code daran gescheitert ist",
       "over_one": "{{count}} angehaltene Ausführung von {{app}} wurde abgebrochen, weil 30 Tage lang niemand entschieden hat",
       "over_other": "{{count}} angehaltene Ausführungen von {{app}} wurden abgebrochen, weil 30 Tage lang niemand entschieden hat"
     },
@@ -28309,6 +28312,14 @@
       "uploads": "wie viel an einem Tag gespeichert werden darf",
       "reads": "wie oft sie den Workspace an einem Tag lesen kann",
       "listeners": "wie viele Listener laufen dürfen",
+      "input": "wie groß das sein darf, was an sie gesendet wird",
+      "answer": "wie groß eine Antwort sein darf",
+      "time": "wie lange ein Aufruf dauern darf",
+      "rate": "zu viel in kurzer Zeit",
+      "posts": "wie oft sie an einem Tag posten kann",
+      "executions": "wie viele Ausführungen gleichzeitig laufen dürfen",
+      "statement": "wie groß eine Anweisung an ihre Daten sein darf",
+      "data": "wie viele Daten sie behalten darf",
       "other": "was eine App nutzen darf"
     },
     "oneOf": "Workspace-App",
@@ -28961,7 +28972,8 @@
         "reach": "Reichweite",
         "tools": "Tools",
         "activity": "Aktivität",
-        "data": "Daten"
+        "data": "Daten",
+        "usage": "Nutzung"
       },
       "removing": "Zugriff auf {{app}} entziehen?",
       "removeName": "Zugriff entziehen: {{who}}",
@@ -28980,6 +28992,42 @@
       "fileCount_one": "{{files}} Datei",
       "fileCount_other": "{{files}} Dateien",
       "takeOut": "Ihre Daten mitnehmen"
+    },
+    "usage": {
+      "computing": "Rechenzeit",
+      "computingHint": "Wie lange ein Prozessor für den Code gearbeitet hat, ohne die Wartezeit. Ein Tag endet um Mitternacht UTC.",
+      "today": "Heute",
+      "total": "Letzte {{days}} Tage",
+      "perDay": "Rechenzeit pro Tag in den letzten {{days}} Tagen",
+      "counts": "Heute: {{today}}. Letzte {{days}} Tage: {{total}}.",
+      "none": "Sie hat in den letzten {{days}} Tagen nichts getan.",
+      "did": "Was sie getan hat",
+      "page": "Aufrufe von ihrer Seite",
+      "agent": "Aufrufe von Agenten",
+      "schedule": "Aufrufe von ihren Zeitplänen",
+      "webhook": "Aufrufe von ihren Webhooks",
+      "execution": "Schritte ihrer Ausführungen",
+      "listener": "Läufe ihrer Listener",
+      "event": "Antworten auf ihre Posts",
+      "outside": "Aufrufe nach außen",
+      "executions": "Gestartete Ausführungen",
+      "builds": "Gebaute Versionen",
+      "starts": "Starts ihres Codes",
+      "refused": "Abgelehnt oder gestoppt",
+      "host": "Ein Aufruf an eine Adresse, die niemand genehmigt hat",
+      "approval": "Etwas, das noch niemand genehmigt hat",
+      "unbound": "Ein Konto oder ein Ort, den niemand ausgewählt hat",
+      "unlent": "Ein Konto, das die Person nicht leiht",
+      "reconnect": "Ein Konto, das neu verbunden werden muss",
+      "readOnly": "Eine Änderung in einem Aufruf, der nur lesen darf",
+      "statement": "Eine Anweisung, die ihre Daten nicht erlauben",
+      "paused": "Ein Aufruf, während sie pausiert war",
+      "kept": "Was sie behält",
+      "source": "Quellcode",
+      "apps": "Anzahl der Apps",
+      "appsHint": "Entwürfe und pausierte Apps zählen mit, archivierte nicht.",
+      "computingToday": "Rechenzeit heute",
+      "most": "Das meiste davon: {{apps}}."
     },
     "share": {
       "open": "Teilen",
@@ -29170,6 +29218,10 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
+      "starts": "Läuft von selbst, sobald sie live ist",
+      "scheduleWas": "Bisher: {{timing}}",
+      "scheduleOff": "Jemand hat ihn ausgeschaltet, und das bleibt so.",
+      "scheduleEnds": "Er läuft nicht mehr von selbst.",
       "notServed": "Apps können das noch nicht bekommen.",
       "listens": "Läuft dauerhaft, sobald sie live ist",
       "listenerRestarts_one": "Er hält kurz an und startet wieder.",
@@ -29178,10 +29230,6 @@
       "listenerStops": "Er endet für immer.",
       "listenerKeyed": "Die App kann jetzt mehrere davon laufen lassen.",
       "listenerOne": "Die App lässt jetzt nur noch einen davon laufen.",
-      "starts": "Läuft von selbst, sobald sie live ist",
-      "scheduleWas": "Bisher: {{timing}}",
-      "scheduleOff": "Jemand hat ihn ausgeschaltet, und das bleibt so.",
-      "scheduleEnds": "Er läuft nicht mehr von selbst.",
       "opens": "Webhooks, die live gehen",
       "methodsMore": "Er kann auch mit {{methods}} aufgerufen werden.",
       "methodsLess": "Er kann nicht mehr mit {{methods}} aufgerufen werden.",

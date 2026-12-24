@@ -72,6 +72,29 @@ export const useWorkspaceAppTables = (orgId: string, app: string) => {
   });
 };
 
+/** What an app used, read again while somebody looks. */
+export const useWorkspaceAppUsage = (orgId: string, app: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppUsage(orgId, app),
+    queryFn: () => api.workspaceApps.usage(orgId, app),
+    refetchInterval: 30_000,
+    retry: false,
+  });
+};
+
+/** What all of a workspace's apps used, for whoever manages them. */
+export const useWorkspaceAppsUsage = (orgId: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppsUsage(orgId),
+    queryFn: () => api.workspaceApps.usageOfAll(orgId),
+    refetchInterval: 30_000,
+    enabled,
+    retry: false,
+  });
+};
+
 /** Offers one of an app's tools to agents or stops, or says whether it asks. */
 export const useDecideAppTool = (orgId: string, app: string) => {
   const api = useApi();

@@ -948,11 +948,11 @@
       },
       "ai": {
         "title": "Nu de AI waar je al voor betaalt",
-        "later": "Later koppelen",
         "skipTitle": "Doorgaan zonder AI?",
         "skipText": "Zonder AI antwoordt {{name}} niet en maakt de eerste levering niet.",
         "skipGo": "Doorgaan zonder AI",
-        "connectNow": "Nu koppelen"
+        "connectNow": "Nu koppelen",
+        "later": "Later koppelen"
       },
       "account": "Je account",
       "usage": {
@@ -2899,7 +2899,6 @@
       "supervisorCleared_other": "{{count}} agenten van {{sector}} rapporteren niet meer aan een supervisor",
       "nobody": "Niemand",
       "sameName": "Een andere afdeling heeft deze naam.",
-      "none": "Geen",
       "channels": "Kanalen",
       "routines": "Routines",
       "leads": "Hoofd van {{name}}",
@@ -2911,7 +2910,8 @@
       "emptyTitle": "Deel het team in per gebied",
       "empty": "Elke afdeling heeft een hoofd, zodat iedereen ziet wie waarvoor zorgt.",
       "emptyViewerTitle": "Zie wie waarvoor zorgt",
-      "emptyViewer": "Wie de agenten beheert, maakt de afdelingen. Ze verschijnen dan hier."
+      "emptyViewer": "Wie de agenten beheert, maakt de afdelingen. Ze verschijnen dan hier.",
+      "none": "Geen"
     },
     "reportsTo": {
       "label": "Rapporteert aan",
@@ -2937,12 +2937,12 @@
       "activityOne_other": "{{names}} liet {{count}} berichten achter in dit kanaal.",
       "activityMany_one": "{{names}} liet {{count}} berichten achter in dit kanaal.",
       "activityMany_other": "{{names}} lieten {{count}} berichten achter in dit kanaal.",
-      "quiet": "Sindsdien heeft geen agent hier geschreven.",
       "approvals_one": "{{count}} goedkeuring wacht op jou.",
       "approvals_other": "{{count}} goedkeuringen wachten op jou.",
       "dismiss": "Samenvatting sluiten",
       "read": "Lezen",
-      "see": "Bekijken"
+      "see": "Bekijken",
+      "quiet": "Sindsdien heeft geen agent hier geschreven."
     },
     "boot": "Je werkruimte openen",
     "busy": {
@@ -6444,16 +6444,16 @@
     "summaryNothing": "Niets nieuws hier.",
     "brief": {
       "title": "Samenvatting van vandaag",
-      "attention": "Vraagt je aandacht",
       "follow": "Om te volgen",
-      "changed": "Wat er is veranderd",
       "reply": "Antwoord",
       "access": "Toegang",
       "check": "Controle",
       "workspace": "Toegang tot de werkruimte",
       "updates_one": "{{count}} wijziging",
       "updates_other": "{{count}} wijzigingen",
-      "review": "Bekijken"
+      "review": "Bekijken",
+      "attention": "Vraagt je aandacht",
+      "changed": "Wat er is veranderd"
     },
     "readAll": "Alles als gelezen markeren",
     "doneAll": "Alles afronden",
@@ -10501,8 +10501,6 @@
       "keepUtc": "UTC houden",
       "adjust": "Aanpassen",
       "next": "Volgende",
-      "agent": "Agent",
-      "target": "Waar leveren",
       "what": "Wat te doen",
       "whatPlaceholder": "Bijv.: Vat samen wat er deze week in #eng en #product gebeurde.",
       "name": "Naam (optioneel)",
@@ -10544,7 +10542,9 @@
         "when_past": "Dat moment is al voorbij.",
         "when_nonexistent": "Dat tijdstip bestaat niet in deze tijdzone (zomertijd).",
         "when_unreadable": "Kon niet bepalen wanneer. Probeer “morgen om 9:00”."
-      }
+      },
+      "agent": "Agent",
+      "target": "Waar leveren"
     },
     "copyName": "{{name}} (kopie)",
     "state": {
@@ -12372,7 +12372,6 @@
     "onlyAi": "Er is geen andere AI om te gebruiken",
     "yours": "Jouw AI",
     "onKey": "Voor wie geen eigen AI heeft",
-    "spare": "Als reserve houden",
     "spareSaved": "{{name}} staat klaar als reserve.",
     "connected": "{{name}} is verbonden.",
     "choose": "Een AI kiezen",
@@ -12396,7 +12395,8 @@
     "move_one": "{{count}} agent overzetten",
     "move_other": "{{count}} agents overzetten",
     "eachOwner": "Met deze AI antwoordt elke agent alleen de eigen eigenaar.",
-    "changeOf": "AI van {{name}} wijzigen, nu {{ai}}"
+    "changeOf": "AI van {{name}} wijzigen, nu {{ai}}",
+    "spare": "Als reserve houden"
   },
   "aiHub": {
     "accounts": "Accounts",
@@ -13901,11 +13901,11 @@
     "change": "Kleur wijzigen",
     "useDefault": "Standaard gebruiken",
     "suggested": "Voorgestelde kleuren",
+    "reset": "Terug naar de standaardkleur.",
     "sampleMention": "@Agent",
     "sampleLink": "Een link",
     "save": "Kleur opslaan",
-    "saved": "Accentkleur bijgewerkt.",
-    "reset": "Terug naar de standaardkleur."
+    "saved": "Accentkleur bijgewerkt."
   },
   "look": {
     "previous": "Vorige",
@@ -17553,8 +17553,8 @@
     },
     "asksKey": "{{host}} vraagt om een API-sleutel.",
     "nameFromServer": "Komt van de server als je het leeg laat.",
-    "forMe": "Alleen ik",
-    "addAccountOf": "Nog een {{name}}-account toevoegen"
+    "addAccountOf": "Nog een {{name}}-account toevoegen",
+    "forMe": "Alleen ik"
   },
   "connectFlow": {
     "connectTitle": "{{name}} koppelen",
@@ -17627,9 +17627,9 @@
       },
       "phone": {
         "text": "{{name}} maakt alleen verbinding via een app op een computer. Open agentes.chat op je computer om te verbinden.",
+        "share": "Delen",
         "copy": "Link kopiëren",
-        "copied": "Link gekopieerd.",
-        "share": "Delen"
+        "copied": "Link gekopieerd."
       }
     },
     "serverSaid": "De server antwoordde: {{detail}}",
@@ -19001,6 +19001,7 @@
     },
     "workspaceApps": {
       "noMemory": "De server heeft geen geheugen vrij om de app te bouwen. Er is niets mis met de app: dien hem later opnieuw in.",
+      "appsLimit": "Deze werkruimte heeft {{count}} van {{limit}} apps. Archiveer of verwijder er een om een andere te maken.",
       "notBuilding": "De server bouwt op dit moment geen apps. Er is niets mis met de app: dien hem later opnieuw in.",
       "staleBase": "De app heeft een nieuwere Versie. Maak de wijziging daarin en dien hem opnieuw in.",
       "notOpen": "Deze app staat niet voor je open. Vraag de eigenaar hem met je te delen.",
@@ -19026,6 +19027,10 @@
       "accountFieldMissing": "In elk veld moet iets staan.",
       "accountFieldTooLarge": "Wat je in {{field}} hebt gezet, is te groot. In een veld past 16 KB.",
       "webhookNotLive": "De Versie die live is, heeft deze webhook niet. Er is niets veranderd.",
+      "scheduleNotLive": "De Versie die live is, heeft deze planning niet. Er is niets veranderd.",
+      "listenerNotLive": "De Versie die live is, heeft deze Listener niet. Er is niets veranderd.",
+      "listenerKeys": "Een app houdt hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
+      "listenerKeysWorkspace": "De apps van de werkruimte houden hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
       "notInChannel": "Alleen een lid van dat kanaal dat apps beheert, kan dit doen.",
       "privatePlaces": "De app leest privékanalen. Bekijk het verzoek opnieuw voordat je hem voor meer mensen openzet.",
       "privateChannel": "Dit kanaal is nu privé. Lees het verzoek nog eens voordat je het goedkeurt.",
@@ -19034,10 +19039,6 @@
       "notInDrive": "De app leest niets meer in de Drive en kan dus geen bestand krijgen.",
       "notShareable": "Dit bestand kan niet aan apps worden gegeven.",
       "fileRefOver": "De pagina liet dit te lang geleden zien. Open de app opnieuw.",
-      "scheduleNotLive": "De Versie die live is, heeft deze planning niet. Er is niets veranderd.",
-      "listenerNotLive": "De Versie die live is, heeft deze Listener niet. Er is niets veranderd.",
-      "listenerKeys": "Een app houdt hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
-      "listenerKeysWorkspace": "De apps van de werkruimte houden hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
       "accountItemUnusable": "Dit Vault-item kan hier niet meer worden gebruikt. Kies een ander.",
       "accountsFull": "Deze app bewaart {{max}} accounts, het maximum. Iemand moet er eerst een intrekken.",
       "noSignInClient": "Deze workspace heeft nog geen Inlogclient voor {{host}}.",
@@ -21344,7 +21345,6 @@
     "rotated": "Sleutel vervangen.",
     "revoke": "Intrekken",
     "remove": "Verwijderen",
-    "removeTitle": "{{label}} verwijderen?",
     "removeUnused": "De sleutel is voorgoed weg. Geen enkele agent denkt ermee.",
     "removeUsedOther_one": "{{agents}} denkt met deze sleutel. Zonder hem gaat de agent naar een andere sleutel, of vraagt om een AI als er geen bij zijn model past.",
     "removeUsedOther_other": "{{agents}} denken met deze sleutel. Zonder hem gaan ze naar een andere sleutel, of vragen om een AI als er geen bij hun model past.",
@@ -21425,7 +21425,8 @@
         "jev": "Agents sturen alleen zelf stickers met Jev.",
         "jevLink": "Jev instellen"
       }
-    }
+    },
+    "removeTitle": "{{label}} verwijderen?"
   },
   "personalMode": {
     "toTeam": {
@@ -21870,7 +21871,6 @@
     "agent": {
       "title": "Gebruik van {{name}}",
       "empty": "{{name}} heeft in {{month}} nog niets gebruikt.",
-      "sentence": "In {{month}} gebruikte {{name}} {{tokens}} tokens: {{parts}}.",
       "accountPart": "{{percent}} op het account {{account}}",
       "computerPart": "{{percent}} op het eigen account van {{computer}}",
       "sharedPart": "{{percent}} op het account dat je agents delen",
@@ -21895,7 +21895,8 @@
       "old": "{{brand}}, van voor de accounts",
       "oldSub": "Gebruik van voordat het account werd vastgelegd",
       "ofMonth": "{{percent}} van de maand",
-      "shareLabel": "{{source}}: {{percent}} van de maand"
+      "shareLabel": "{{source}}: {{percent}} van de maand",
+      "sentence": "In {{month}} gebruikte {{name}} {{tokens}} tokens: {{parts}}."
     }
   },
   "budget": {
@@ -23782,8 +23783,6 @@
       "chromeMissingAdmin": "{{computer}} heeft geen Google Chrome, waar de browser op draait. De beheerder moet het installatieprogramma van agentes.chat daar opnieuw uitvoeren.",
       "chromeMissingCloud": "Op {{computer}} ontbreekt Google Chrome, en agentes.chat lost dat op. Probeer het later opnieuw.",
       "chromeOutdated": "Google Chrome op {{computer}} is ouder dan de versie waarop deze browser het laatst draaide. Werk het daar bij en probeer het opnieuw.",
-      "backTitle": "Teruggeven aan {{name}}",
-      "backTitle_female": "Teruggeven aan {{name}}",
       "backLabel": "Notitie voor {{name}}",
       "backLabel_female": "Notitie voor {{name}}",
       "backPlaceholder": "Optioneel: iets wat {{name}} moet weten?",
@@ -23792,7 +23791,9 @@
       "typeHint": "Codes en wachtwoorden typ je direct in het veld van de pagina.",
       "noteSecret": "Dit lijkt een code of wachtwoord. Een notitie komt niet in het veld: typ het daar direct in.",
       "typeInPage": "Typen op de pagina",
-      "sendAnyway": "Toch versturen"
+      "sendAnyway": "Toch versturen",
+      "backTitle": "Teruggeven aan {{name}}",
+      "backTitle_female": "Teruggeven aan {{name}}"
     },
     "now": {
       "ready": "Klaar op {{computer}}",
@@ -25109,18 +25110,6 @@
       "people_one": "{{count}} persoon",
       "people_other": "{{count}} personen"
     },
-    "edit": {
-      "label": "Wie bewerkt",
-      "viewers": "Wie het ziet",
-      "owner": "Alleen jij en beheerders",
-      "roles": "Of mensen met deze rollen",
-      "twoRoles": "{{first}} en {{second}}",
-      "manyRoles_one": "{{count}} rol",
-      "manyRoles_other": "{{count}} rollen",
-      "cantSee": "Ziet dit dashboard niet",
-      "someRoles": "Enkele rollen",
-      "rolesNote": "Mensen met deze rollen bewerken het als ze het ook zien. Jij en beheerders altijd."
-    },
     "meta": {
       "by": "Gemaakt door {{name}}",
       "byYou": "Door jou gemaakt",
@@ -25130,18 +25119,18 @@
     },
     "share": {
       "action": "Delen",
-      "access": "Wie toegang heeft",
-      "you": "{{name}} (jij)",
-      "owner": "Eigenaar van de werkruimte",
-      "edits": "Bewerkt",
-      "sees": "Ziet",
-      "none": "Ziet niet",
       "addRole": "Rol toevoegen",
       "admins": "Beheerders zien en bewerken het ook.",
       "save": "Opslaan",
       "nowWorkspace": "“{{title}}” is nu van de werkruimte",
       "nowPrivate": "Alleen jij ziet “{{title}}”",
-      "nowRoles": "{{roles}} zien “{{title}}”"
+      "nowRoles": "{{roles}} zien “{{title}}”",
+      "access": "Wie toegang heeft",
+      "you": "{{name}} (jij)",
+      "owner": "Eigenaar van de werkruimte",
+      "edits": "Bewerkt",
+      "sees": "Ziet",
+      "none": "Ziet niet"
     },
     "proposal": {
       "title": "{{name}} heeft dit dashboard voor je gemaakt",
@@ -25297,6 +25286,18 @@
       "pressInvalid": "Deze widget is intussen veranderd. Probeer het opnieuw.",
       "pressNotReady": "Wacht tot de widget klaar is en druk dan opnieuw.",
       "allowChanged": "Wat deze widget nodig heeft, is veranderd. Bekijk het opnieuw."
+    },
+    "edit": {
+      "label": "Wie bewerkt",
+      "viewers": "Wie het ziet",
+      "owner": "Alleen jij en beheerders",
+      "roles": "Of mensen met deze rollen",
+      "twoRoles": "{{first}} en {{second}}",
+      "manyRoles_one": "{{count}} rol",
+      "manyRoles_other": "{{count}} rollen",
+      "cantSee": "Ziet dit dashboard niet",
+      "someRoles": "Enkele rollen",
+      "rolesNote": "Mensen met deze rollen bewerken het als ze het ook zien. Jij en beheerders altijd."
     }
   },
   "teamPlan": {
@@ -25478,7 +25479,6 @@
     "copy": "Openbare link kopiëren",
     "copied": "Openbare link gekopieerd",
     "manualCopy": "Kopieer de geselecteerde link handmatig.",
-    "workspace": "Interne link kopiëren",
     "create": "Openbare link maken",
     "createDay": "Link voor 24 uur maken",
     "renew": "Voor 24 uur verlengen",
@@ -25502,7 +25502,8 @@
     "permissionPeriod": "{{duration}} · Iedereen kan ‘{{name}}’ zonder inloggen openen. Inbegrepen bestanden · {{total}}",
     "permissionOne": "Iedereen kan ‘{{name}}’ {{minutes}} min. zonder inloggen openen.",
     "permissionPeriodOne": "{{duration}} · Iedereen kan ‘{{name}}’ zonder inloggen openen.",
-    "replace": "Dit vervangt de huidige link."
+    "replace": "Dit vervangt de huidige link.",
+    "workspace": "Interne link kopiëren"
   },
   "share": {
     "button": "Delen",
@@ -25970,8 +25971,8 @@
         "routineTextPersonal": "3 e-mails wachten op antwoord, 1 rekening moet vandaag betaald",
         "askPersonal": "De stroomrekening van € 89 betalen?",
         "asks": "{{name}} vraagt om je akkoord",
-        "refuse": "Weigeren",
-        "approve": "Goedkeuren"
+        "approve": "Goedkeuren",
+        "refuse": "Weigeren"
       },
       "ready": {
         "title": "Alles klaar om te beginnen",
@@ -28337,6 +28338,8 @@
       "computing": "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt en zijn gepauzeerd tot morgen",
       "other": "{{name}} is gepauzeerd"
     },
+    "limitNotice": "{{app}} heeft een limiet bereikt: {{what}}",
+    "nearNotice": "De apps van de werkruimte hebben {{percent}}% van de rekenlimiet van vandaag verbruikt",
     "passedNotice": "Jij beheert nu {{name}}",
     "halted": {
       "waits_one": "{{count}} gestopte uitvoering van {{app}} wacht op jouw beslissing",
@@ -28363,12 +28366,12 @@
       "scheduleOnce": "De planning {{schedule}} van {{app}} is mislukt",
       "schedule_one": "De planning {{schedule}} van {{app}} is {{count}} keer op rij mislukt",
       "schedule_other": "De planning {{schedule}} van {{app}} is {{count}} keer op rij mislukt",
+      "messages_one": "{{app}} heeft {{count}} antwoord op eigen posts overgeslagen, omdat de code daarop mislukte",
+      "messages_other": "{{app}} heeft {{count}} antwoorden op rij op eigen posts overgeslagen, omdat de code daarop mislukte",
       "listener_one": "{{listener}} van {{app}} is gestopt: hij eindigde {{times}} keer op rij",
       "listener_other": "{{count}} Listeners van {{app}} zijn gestopt: {{listener}} eindigde {{times}} keer op rij",
       "listenersMemory": "De Listeners van {{app}} zijn gestopt. De code gebruikte {{times}} keer op rij te veel geheugen.",
       "listenersComputing": "De Listeners van {{app}} zijn gestopt. De code rekende {{times}} keer op rij te lang.",
-      "messages_one": "{{app}} heeft {{count}} antwoord op eigen posts overgeslagen, omdat de code daarop mislukte",
-      "messages_other": "{{app}} heeft {{count}} antwoorden op rij op eigen posts overgeslagen, omdat de code daarop mislukte",
       "over_one": "{{count}} gestopte uitvoering van {{app}} is geannuleerd, omdat niemand binnen 30 dagen besliste",
       "over_other": "{{count}} gestopte uitvoeringen van {{app}} zijn geannuleerd, omdat niemand binnen 30 dagen besliste"
     },
@@ -28487,6 +28490,14 @@
       "uploads": "hoeveel er per dag kan worden opgeslagen",
       "reads": "hoe vaak hij de werkruimte op een dag kan lezen",
       "listeners": "hoeveel Listeners mogen draaien",
+      "input": "hoe groot mag zijn wat ernaartoe wordt gestuurd",
+      "answer": "hoe groot een antwoord mag zijn",
+      "time": "hoe lang een aanroep mag duren",
+      "rate": "te veel in korte tijd",
+      "posts": "hoe vaak hij op een dag kan posten",
+      "executions": "hoeveel uitvoeringen tegelijk bezig mogen zijn",
+      "statement": "hoe groot een opdracht op zijn gegevens mag zijn",
+      "data": "hoeveel gegevens hij mag bewaren",
       "other": "wat één app mag gebruiken"
     },
     "oneOf": "Werkruimte-app",
@@ -29139,7 +29150,8 @@
         "reach": "Bereik",
         "tools": "Tools",
         "activity": "Activiteit",
-        "data": "Gegevens"
+        "data": "Gegevens",
+        "usage": "Gebruik"
       },
       "removing": "Toegang tot {{app}} intrekken?",
       "removeName": "Toegang intrekken: {{who}}",
@@ -29158,6 +29170,42 @@
       "fileCount_one": "{{files}} bestand",
       "fileCount_other": "{{files}} bestanden",
       "takeOut": "De gegevens meenemen"
+    },
+    "usage": {
+      "computing": "Rekentijd",
+      "computingHint": "Hoe lang een processor voor de code heeft gewerkt, zonder de wachttijd. Een dag eindigt om middernacht UTC.",
+      "today": "Vandaag",
+      "total": "Laatste {{days}} dagen",
+      "perDay": "Rekentijd per dag in de laatste {{days}} dagen",
+      "counts": "Vandaag: {{today}}. Laatste {{days}} dagen: {{total}}.",
+      "none": "Hij heeft de laatste {{days}} dagen niets gedaan.",
+      "did": "Wat hij deed",
+      "page": "Aanroepen vanaf zijn pagina",
+      "agent": "Aanroepen van agenten",
+      "schedule": "Aanroepen van zijn planningen",
+      "webhook": "Aanroepen van zijn webhooks",
+      "execution": "Stappen van zijn uitvoeringen",
+      "listener": "Keren dat zijn Listeners draaiden",
+      "event": "Antwoorden op zijn posts",
+      "outside": "Aanroepen naar buiten",
+      "executions": "Gestarte uitvoeringen",
+      "builds": "Gebouwde Versies",
+      "starts": "Starts van zijn code",
+      "refused": "Geweigerd of gestopt",
+      "host": "Een aanroep naar een adres dat niemand heeft goedgekeurd",
+      "approval": "Iets wat nog niemand heeft goedgekeurd",
+      "unbound": "Een account of plek die niemand heeft gekozen",
+      "unlent": "Een account dat de persoon niet uitleent",
+      "reconnect": "Een account dat opnieuw gekoppeld moet worden",
+      "readOnly": "Een wijziging in een aanroep die alleen mag lezen",
+      "statement": "Een opdracht die zijn gegevens niet toestaan",
+      "paused": "Een aanroep terwijl hij gepauzeerd was",
+      "kept": "Wat hij bewaart",
+      "source": "Broncode",
+      "apps": "Aantal apps",
+      "appsHint": "Concepten en gepauzeerde apps tellen mee. Gearchiveerde niet.",
+      "computingToday": "Rekentijd vandaag",
+      "most": "Het meeste daarvan: {{apps}}."
     },
     "share": {
       "open": "Delen",
@@ -29348,6 +29396,10 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
+      "starts": "Draait vanzelf zodra de Versie live is",
+      "scheduleWas": "Tot nu toe: {{timing}}",
+      "scheduleOff": "Iemand heeft hem uitgezet, en dat blijft zo.",
+      "scheduleEnds": "Hij draait niet meer vanzelf.",
       "notServed": "Apps kunnen dit nog niet krijgen.",
       "listens": "Blijft draaien zodra de Versie live is",
       "listenerRestarts_one": "Hij stopt even en start weer.",
@@ -29356,10 +29408,6 @@
       "listenerStops": "Hij stopt voorgoed.",
       "listenerKeyed": "De app kan er nu meerdere laten draaien.",
       "listenerOne": "De app laat er nu nog maar één draaien.",
-      "starts": "Draait vanzelf zodra de Versie live is",
-      "scheduleWas": "Tot nu toe: {{timing}}",
-      "scheduleOff": "Iemand heeft hem uitgezet, en dat blijft zo.",
-      "scheduleEnds": "Hij draait niet meer vanzelf.",
       "opens": "Webhooks die live gaan",
       "methodsMore": "Hij kan ook worden aangeroepen met {{methods}}.",
       "methodsLess": "Hij kan niet meer worden aangeroepen met {{methods}}.",

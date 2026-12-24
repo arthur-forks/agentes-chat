@@ -107,6 +107,7 @@ const KNOWN = {
   "workspace_app.not_owner": "errors.workspaceApps.notOwner",
   "workspace_app.no_file": "errors.said.gone",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
+  "workspace_app.apps_limit": "errors.workspaceApps.appsLimit",
   "workspace_app.archived": "errors.workspaceApps.archived",
   "workspace_app.no_execution": "errors.said.gone",
   "workspace_app.no_step": "errors.said.gone",
