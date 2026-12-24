@@ -2,7 +2,7 @@
 
 Read this before an app keeps a document, a picture, a recording or an export: anything that isn't a row. The server
 keeps the files, and an app holds as many as its workspace has room for. They are the app's own. Nobody sees them in the
-Drive, and no agent finds them. Only the app's code reads them.
+Drive, and no agent finds them. Only the app's code reads them, and its page shows a person the ones the code picks.
 
 ```ts
 import { AppError, defineApp, durable, mutation, query, z } from "@agenteschat/app";
@@ -100,6 +100,106 @@ export default defineApp({
 - **In a Step, one that was stopped in the middle may have sent all of it**, and it runs again. Where that would do harm,
   send `ctx.step.key` if the service ignores a repeat by it, or ask the service first.
 
+## On a page: a picture, a file, and taking one
+
+A page draws files with `Image`, `File` and `FilePicker`, from `@agenteschat/app-kit/files`. It never holds a file's
+bytes: a tool answers with what stands for the file, and the product shows it, opens it and downloads it.
+
+```ts
+import { defineApp, mutation, query, shownFile, z } from "@agenteschat/app";
+
+export default defineApp({
+  name: "Site visits",
+  description: "Keeps the pictures and papers of each visit.",
+  language: "en",
+  tools: {
+    visit: query(
+      {
+        description: "The files of a visit",
+        input: z.object({ visit: z.string().regex(/^\d{1,12}$/) }),
+        output: z.object({
+          files: z.array(z.object({ id: z.string(), kept: shownFile.nullable() })),
+          addTo: z.string().nullable(),
+        }),
+      },
+      async (ctx, { visit }) => {
+        const { rows } = await ctx.sql.exec<{ path: string }>("select path from papers where visit = $1 order by at limit 500", visit);
+        const paths = rows.map(({ path }) => path);
+        const shown = await ctx.files.show(paths);
+        return {
+          files: paths.map((path, i) => ({ id: path, kept: shown[i] ?? null })),
+          addTo: await ctx.files.folder(`visits/${visit}/`),
+        };
+      },
+    ),
+    keep: mutation(
+      {
+        description: "Keeps files that a person added to a visit",
+        input: z.object({ visit: z.string().regex(/^\d{1,12}$/), paths: z.array(z.string()).min(1).max(10) }),
+      },
+      async (ctx, { visit, paths }) => {
+        const added = paths.filter((path) => path.startsWith(`visits/${visit}/`));
+        await ctx.sql.exec(
+          "insert into papers (path, visit) select unnest($1::text[]), $2 on conflict do nothing",
+          added,
+          visit,
+        );
+      },
+    ),
+  },
+});
+```
+
+```sql
+-- migrations/0001_papers.sql
+create table papers (path text primary key, visit text not null, at timestamptz not null default now());
+```
+
+```tsx
+import { List, Page, useCall, useWatch, WatchView } from "@agenteschat/app-kit";
+import { File, FilePicker, Image } from "@agenteschat/app-kit/files";
+
+export default function VisitPage() {
+  const visit = "42";
+  const seen = useWatch("visit", { visit });
+  const keep = useCall("keep");
+  return (
+    <Page title="Visit 42">
+      <WatchView watch={seen}>
+        {({ files }) => (
+          <List label="Files">
+            {files.map(({ id, kept }) =>
+              kept?.type.startsWith("image/") ? <Image key={id} file={kept} /> : <File key={id} file={kept} />,
+            )}
+          </List>
+        )}
+      </WatchView>
+      <FilePicker
+        to={seen.data?.addTo ?? null}
+        onAdd={(added) => keep.run({ visit, paths: added.map(({ path }) => path) })}
+      />
+    </Page>
+  );
+}
+```
+
+- **Keep the path, never what `show` answers.** Its `ref` is for the person looking and nobody else, and it ends within the
+  hour. A Watch that shows files is read again by itself before that. `useCall` isn't, so show files with `useWatch`.
+- `show` takes one path or up to 500, and is `null` for a file that isn't there. In a tool that an agent called, or in a
+  Step, there is nobody looking: `ref` is `null`, and so is what `folder` answers. A file of a place is shown the same way,
+  with the place's own `show` and the file's id (`places.md`).
+- `Image` shows a small copy of a JPEG, a PNG or a WebP, made by the server. Any other file, a GIF and an SVG too, shows its
+  kind in place of a picture. Pressed, a picture opens whole in the product's viewer.
+- `File` is a row with "Download", and "Open" where the viewer shows the file: pictures, videos, sounds and PDFs.
+- `FilePicker` takes up to 10 files at a time, each up to 256 MiB: chosen, dropped on it, or pasted on the page, a
+  screenshot too. The product shows the person what they chose, and nothing is sent before they press "Add files".
+- **The page learns nothing before the files are the app's.** Then `onAdd` gets their paths. Hand them to a tool that keeps
+  what they are for, as `keep` does above. A page closed at that moment leaves files without a row: `list` finds them.
+- The app says the folder and the person's file says the name, so check in the tool that a path is in the folder you meant.
+  A name that is taken never replaces a file: the second `plan.pdf` becomes `plan (2).pdf`.
+- A Paused app shows the files it has and takes none. What people add counts in the workspace's storage, and in the 20 GiB
+  that the app may write a day.
+
 ## When it goes wrong
 
 | `code` | Why |
@@ -115,9 +215,7 @@ people read a sentence for each in their language. Files count in the workspace'
 
 ## What can't be done yet
 
-- A page can't show one of the app's files, download it or take one from a person. Say so before you build an app that
-  depends on it. A small picture can go to a page as text in an answer (`data:image/webp;base64,…`, from a `thumbnail`), as
-  long as the answer stays small.
+- A page can't play a sound where it stands, nor record one. `File` opens a recording in the product's viewer.
 - `ctx.files.words`, what is said in a recording, passes the type check and throws.
 - An app can't put a file of its own in the Drive or in a message. It reads the workspace's files, and copies them, only
   from a place it was given (`places.md`).

@@ -1,6 +1,6 @@
 /**
  * The core as a frame carries it: one script that leaves everything on one global, taught and promised to nobody. The
- * page's own script and the three pieces, built apart, take their imports from it (`scripts/build.ts`).
+ * page's own script and the pieces, built apart, take their imports from it (`scripts/build.ts`).
  */
 
 import type { ComponentType } from "react";

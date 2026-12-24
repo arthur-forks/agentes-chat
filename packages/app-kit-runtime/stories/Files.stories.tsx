@@ -1,0 +1,141 @@
+import type { ShownFile } from "@agenteschat/app-kit/files";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn } from "storybook/test";
+import { Button, List, Page, Section } from "../src";
+import { File, FilePicker, Image } from "../src/pieces/files";
+import type { FileAsk } from "../src/wire";
+import { ACCENT, accented, inApp, rightToLeft, wholePage } from "./page";
+import { ARABIC, ENGLISH, WORST, type Words } from "./words";
+
+/** A small picture as the product makes one: WebP, in base64. */
+function drawn({ width, height }: { width: number; height: number }): string {
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, { width, height });
+  const pen = canvas.getContext("2d") as CanvasRenderingContext2D;
+  const sky = pen.createLinearGradient(0, 0, width, height);
+  sky.addColorStop(0, "#f6c177");
+  sky.addColorStop(1, "#7c4a2d");
+  pen.fillStyle = sky;
+  pen.fillRect(0, 0, width, height);
+  pen.fillStyle = "#fff4e0";
+  pen.beginPath();
+  pen.arc(width / 2, height / 2, Math.min(width, height) / 4, 0, Math.PI * 2);
+  pen.fill();
+  return canvas.toDataURL("image/webp").split(",")[1] as string;
+}
+const PICTURES: Record<string, { width: number; height: number }> = {
+  cake: { width: 960, height: 720 },
+  tall: { width: 480, height: 960 },
+  strip: { width: 960, height: 120 },
+};
+const files = (ask: FileAsk) => {
+  const picture = ask.type === "picture" && PICTURES[ask.ref];
+  return picture ? drawn(picture) : null;
+};
+
+const meta = {
+  title: "App kit/Files",
+  component: File,
+  subcomponents: { Image, FilePicker },
+  ...inApp,
+  parameters: { ...wholePage, app: { files } },
+} satisfies Meta;
+export default meta;
+type Story = StoryObj;
+
+const photo = (ref: string, name: string): ShownFile => ({
+  ref,
+  name,
+  type: "image/png",
+  size: 1_840_000,
+  ...PICTURES[ref],
+});
+const other = (ref: string, name: string, type: string, size: number): ShownFile => ({ ref, name, type, size });
+
+const scene = (w: Words, name = (short: string) => short) => (
+  <Page title={w.title} meta={w.meta}>
+    <Section title={w.section}>
+      <Image file={photo("cake", name("cake.png"))} label={w.people[0]?.meta} />
+    </Section>
+    <Section title={w.notes}>
+      <List>
+        <File file={photo("cake", name("cake.png"))} meta={w.people[0]?.meta} />
+        <File file={other("invoice", name("invoice.pdf"), "application/pdf", 84_000)} />
+        <File
+          file={other("film", name("oven.mp4"), "video/mp4", 48_000_000)}
+          actions={<Button size="sm">{w.remove}</Button>}
+        />
+        <File file={other("sheet", name("prices.csv"), "text/csv", 900)} />
+        <File file={null} />
+      </List>
+      <FilePicker to="folder" onAdd={fn()} />
+    </Section>
+  </Page>
+);
+
+export const Together: Story = { render: () => scene(ENGLISH) };
+export const WithAccent: Story = {
+  name: "With a workspace's accent",
+  render: () => scene(ENGLISH),
+  parameters: { app: { ...accented.app, files } },
+};
+export const RightToLeft: Story = {
+  name: "Right to left",
+  render: () => scene(ARABIC),
+  parameters: { app: { ...rightToLeft.app, files } },
+};
+const LONG = "WhatsApp-Image-2026-12-24-at-09.41.27_final_version_approved_by_the_client_";
+export const Worst: Story = {
+  name: "Longest words",
+  render: () => scene(WORST, (short) => `${LONG}${short}`),
+  tags: ["long-text", "narrow"],
+};
+
+/** Each in its own proportions, a strip and a column too, and the ones with no picture: a kind, and one that is gone. */
+export const Pictures: Story = {
+  render: () => (
+    <Page title={ENGLISH.title}>
+      <Image size="lg" file={photo("cake", "cake.png")} />
+      <Image file={photo("tall", "tower.png")} />
+      <Image file={photo("strip", "banner.png")} />
+      <Image size="sm" file={photo("cake", "cake.png")} />
+      <Image file={other("invoice", "invoice.pdf", "application/pdf", 84_000)} />
+      <Image file={photo("lost", "damaged.png")} />
+      <Image file={null} />
+    </Page>
+  ),
+};
+/** Its place is as large as the picture will be. */
+export const OnItsWay: Story = {
+  name: "Pictures on their way",
+  render: () => (
+    <Page title={ENGLISH.title}>
+      <Image file={photo("cake", "cake.png")} />
+      <List>
+        <File file={photo("tall", "tower.png")} />
+      </List>
+    </Page>
+  ),
+  parameters: { app: { files: () => new Promise(() => {}) } },
+};
+export const Choosing: Story = {
+  name: "The person is choosing",
+  render: () => (
+    <Page title={ENGLISH.title}>
+      <FilePicker to="folder" title="Add photos of the cake" onAdd={fn()} />
+    </Page>
+  ),
+  parameters: { app: { files: () => new Promise(() => {}) } },
+  play: async ({ canvasElement }) => {
+    canvasElement.querySelector<HTMLElement>(".app-picker button")?.click();
+  },
+};
+export const Paused: Story = {
+  name: "While the app is paused",
+  render: () => (
+    <Page title={ENGLISH.title}>
+      <FilePicker to="folder" onAdd={fn()} />
+    </Page>
+  ),
+  parameters: { app: { accent: ACCENT, standing: { state: "paused" } } },
+};

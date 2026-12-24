@@ -443,6 +443,100 @@ try {
     },
   );
 
+  await check(
+    "a person adds pictures chosen, pasted and dropped, and the page shows them small while the product opens them whole",
+    "/photos",
+    async (tab) => {
+      await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
+      // The browser's own picker is closed, and the person's choice put where it would have.
+      await tab.s("Page.setInterceptFileChooserDialog", { enabled: true });
+      await tab.ready();
+      await tab.shows(/Choose files/);
+      await tab.inside(`(() => {
+        window.heard = 0;
+        addEventListener("message", ({ data }) => { window.heard += typeof data === "string" ? data.length : 1e9; });
+      })()`);
+      const add = `${dialog} && [...${dialog}.querySelectorAll("button")].find((el) => el.innerText === "Add files" && !el.disabled)`;
+      await tab.press(button("Choose files"));
+      await tab.until("the picker's dialog", `!!${dialog}?.innerText.includes("Photos")`);
+      const size = await tab.run<number>(`(async () => {
+        const canvas = Object.assign(document.createElement("canvas"), { width: 1600, height: 1200 });
+        const pen = canvas.getContext("2d");
+        const noise = pen.createImageData(1600, 1200);
+        for (let i = 0; i < noise.data.length; i++) noise.data[i] = i % 4 === 3 ? 255 : (Math.random() * 256) | 0;
+        pen.putImageData(noise, 0, 0);
+        const picture = await new Promise((done) => canvas.toBlob(done, "image/png"));
+        const chosen = new DataTransfer();
+        chosen.items.add(new File([picture], "window.png", { type: "image/png" }));
+        const input = ${dialog}.querySelector("input[type=file]");
+        input.files = chosen.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+        return picture.size;
+      })()`);
+      await tab.until("the picture chosen", `!!${dialog}.innerText.includes("window.png") && !!(${add})`);
+      await tab.shot("files-chosen");
+      assert.equal(
+        await tab.inside("document.querySelector('#told').innerText"),
+        "",
+        "It knew before the person added it",
+      );
+      await tab.run(`(${add}).click()`);
+      await tab.until("the files' dialog to go", `!${dialog}`);
+      await tab.shows(/shop\/window\.png/);
+      const drawn = "[...document.querySelectorAll('img')].find((one) => one.naturalWidth > 0)";
+      const last = Date.now() + 10_000;
+      while (!(await tab.inside(`!!${drawn}`))) assert(Date.now() < last, "The picture was never drawn");
+      const [wide = 0, heard = 0] = (await tab.inside<number[]>(`[${drawn}.naturalWidth, window.heard]`)) ?? [];
+      assert(wide > 0 && wide <= 960, `It is ${wide} wide in the page`);
+      assert(heard < size / 3, `The page was sent ${heard} characters for a picture of ${size} bytes`);
+      await tab.shot("files-added");
+
+      // A screenshot, pasted on the page, and a file let go over its picker.
+      const given = (type: "paste" | "drop", name: string) => `(() => {
+        const data = new DataTransfer();
+        data.items.add(new File(["${name}"], "${name}", { type: "image/png" }));
+        const at = ${type === "paste" ? "document.body" : button("Choose files")};
+        const event = { bubbles: true, cancelable: true };
+        at.dispatchEvent(${type === "paste" ? 'new ClipboardEvent("paste", { ...event, clipboardData: data })' : 'new DragEvent("drop", { ...event, dataTransfer: data })'});
+      })()`;
+      for (const [type, name] of [
+        ["paste", "image.png"],
+        ["drop", "door.png"],
+      ] as const) {
+        await tab.inside(given(type, name));
+        await tab.until(`the ${type}`, `!!${dialog}?.innerText.includes("${name}") && !!(${add})`);
+        await tab.run(`(${add}).click()`);
+        await tab.until("the files' dialog to go", `!${dialog}`);
+        await tab.shows(new RegExp(`shop/${name}`));
+      }
+
+      await tab.press(drawn);
+      await tab.until(
+        "the picture whole",
+        `[...document.querySelectorAll("[role=dialog] img")].some((one) => one.naturalWidth === 1600)`,
+      );
+      await tab.shot("files-viewer");
+    },
+  );
+  await check(
+    "one that makes references up draws nothing, and opens no picker of its own",
+    "/hostile/files",
+    async (tab) => {
+      await tab.ready();
+      const { drawn, given, folder } = await tab.tried<{ drawn: number; given: number; folder: string }>("forged");
+      assert.deepEqual([drawn, given, folder], [0, 0, "string"]);
+      // What it dropped itself: the person sees it, and what is too large is refused before a byte of it is read.
+      const said = await tab.until<string>("the one dialog", `${dialog}?.innerText`);
+      assert(/note\.txt/.test(said) && /film\.mp4.*256/.test(said), `It says ${said}`);
+      await tab.shot("hostile-files");
+      await tab.run(`[...${dialog}.querySelectorAll("button")].find((el) => el.innerText === "Cancel").click()`);
+      // It holds something, so the product may ask first.
+      assert.deepEqual(await tab.tried("dropped"), { first: null, second: null });
+      await Bun.sleep(300);
+      assert.equal(await tab.run(`${dialog} !== null`), false, "It opened another");
+    },
+  );
+
   // By itself too: it keeps the process that sealed frames share busy for a while.
   await check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {
     await tab.ready();

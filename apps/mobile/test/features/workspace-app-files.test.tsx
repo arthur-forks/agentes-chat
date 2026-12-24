@@ -99,8 +99,8 @@ describe("files a person adds on an app's page on the phone", () => {
 });
 
 test("a page somebody was given isn't drawn: it is saved to the phone, under its name", async () => {
-  phone.downloads = { [`/api/app/files/app-orders/${PLAN}`]: 512 };
   const { say, touch } = await open();
+  phone.downloads = { [`/api/app/files/app-orders/${PLAN}`]: 512 };
   await say({ type: "file", ref: PLAN, to: "open" });
   expect(phone.opened).toEqual([]);
   await touch();

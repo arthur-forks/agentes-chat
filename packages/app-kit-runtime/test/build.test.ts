@@ -18,7 +18,7 @@ beforeAll(async () => {
   for (const { script } of [kit.core, ...PIECES.map((name) => kit.pieces[name])]) new Function(script)();
 });
 
-test("a page draws with the core and the three pieces, one React and one page around them", async () => {
+test("a page draws with the core and its pieces, one React and one page around them", async () => {
   const { modules, mount } = globalThis.agentesKit;
   // As the page's own build would write it: every import comes off the global.
   const { jsx } = modules["react/jsx-runtime"] as { jsx: (type: unknown, props: object) => ReactElement };
@@ -34,6 +34,7 @@ test("a page draws with the core and the three pieces, one React and one page ar
       children: [
         jsx(piece("table").Table, { key: 1, label: "Orders", columns, rows, rowId: (row: { id: string }) => row.id }),
         jsx(piece("chart").Chart, { key: 2, label: "Week", spec: { kind: "bars", labels: ["Mon"], values: [3] } }),
+        jsx(piece("files").FilePicker, { key: 4, to: "folder", title: "Add photos", onAdd: () => {} }),
         jsx(piece("date").DateInput, { key: 3, label: "Pickup", value: "2026-11-10", onChange: () => {} }),
       ],
     });
@@ -49,6 +50,7 @@ test("a page draws with the core and the three pieces, one React and one page ar
   expect(element.querySelector("table")?.textContent).toContain("Ana Souza");
   expect(element.querySelector("figure")?.getAttribute("aria-label")).toBe("Week");
   expect(element.querySelector('[aria-label^="Pickup"]')?.textContent).toContain("2026");
+  expect(element.querySelector(".app-picker button")?.textContent).toBe("Add photos");
   await act(async () => end());
   expect(element.innerHTML).toBe("");
 });
