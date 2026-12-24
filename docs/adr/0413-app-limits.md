@@ -25,7 +25,8 @@
   turns is written (`pauseForComputing` in `packages/engine/src/workspace-apps/states.ts`), with nothing that counts the
   computing and calls it yet. Those of outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by `while-allowed.ts` for
-  a page's and an agent's calls, the count of hosts by the build. None
+  a page's and an agent's calls, the count of hosts by the build. Those of accounts (`APP_ACCOUNT*`, `APP_SWAPPED_BYTES`,
+  `APP_MASKED_CHARS`, `APP_VAULT_USE_MS`) are held by the build and by `packages/engine/src/workspace-apps/accounts/`. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.
@@ -414,7 +415,8 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | Outside hosts one Version declares | 100 |
 | A request that is open to a host taken back is cut within | about 1 s |
 | Outside calls written down | the newest 10,000 of an app and of each Step, for 30 days, and a Step's until 30 days after its execution ended |
-| A request's body in which Stand-ins are swapped, a response's in which an echoed secret is masked | 1 MiB each |
+| A request's body in which Stand-ins are swapped | 1 MiB. An answer in which an echoed secret is masked has no limit: it is masked as it passes |
+| The shortest secret that is masked in an answer or a log | 6 characters |
 | Sockets open | 50 per app, 4 per Listener copy, 200 per workspace |
 | One message on a socket, either way | 8 MiB |
 | The most the server takes of a service's message over that limit | 16 MiB |
@@ -426,6 +428,10 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | Endings in a row before a Listener key is Halted | 5, the count reset by 5 minutes up |
 | A Listener's copy after its signal to stop | 10 s, then its sockets are closed |
 | A test Listener | 15 minutes a start |
+| Accounts one Version declares, fields in one | 50, 30 |
+| An account's own check, as a person connects it | 60 s |
+| What an app says of an account, or as whom it is connected | 300 characters |
+| A Vault item's use by one app toward one host is written down | once in 10 minutes |
 | App accounts | 5,000 per app, 2,000 in one collection |
 | A field of an App account | 16 KB |
 | A certificate file | 64 KB |

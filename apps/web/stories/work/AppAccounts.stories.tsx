@@ -1,0 +1,258 @@
+import type { WorkspaceAppAccount, WorkspaceAppAccountItem } from "@agenteschat/client";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fireEvent, userEvent, waitFor } from "storybook/test";
+import type { FakeState } from "../../test/fake-api";
+import {
+  type FakeAppAccess,
+  fakeAccountField,
+  fakeAccounts,
+  fakeAppAccess,
+  fakeAppAccount,
+  fakeAppHost,
+  fakeAppTools,
+} from "../../test/fakes/workspace-apps";
+import { NOW, ORG_ID, screen } from "../app";
+
+/* The accounts of outside services an app uses (ADR 0408 §7): on its manage page, and in the dialog they are connected in. */
+const meta = {
+  title: "Web/Work/App accounts",
+  tags: ["long-text"],
+  parameters: {
+    covers: {
+      route: "/org/$orgId/app-manage/$app",
+      files: ["components/workspace-app/AppAccounts.tsx", "components/workspace-app/ConnectAccount.tsx"],
+    },
+  },
+} satisfies Meta;
+export default meta;
+
+/** By what draws it, never by its words: each of these is pictured in German too. `nth` from the end: -1 is the last. */
+const found = async <E extends HTMLElement = HTMLElement>(selector: string, nth = 0): Promise<E> =>
+  waitFor(
+    () => {
+      const one = [...document.querySelectorAll<E>(selector)].at(nth);
+      if (!one) throw new Error(`Nothing matches ${selector}`);
+      return one;
+    },
+    { timeout: 5000 },
+  );
+const press = async (selector: string, nth?: number) => userEvent.click(await found(selector, nth));
+/** Opens the dialog of the first account there is a button for. */
+const opens = async () => {
+  await press('[role="tabpanel"] .ac-setrow button.ac-btn');
+  await found('[role="dialog"] .ac-notice, [role="dialog"] input, [role="dialog"] .ac-setrow');
+};
+const type = async (nth: number, value: string) =>
+  fireEvent.change(await found<HTMLInputElement>('[role="dialog"] input', nth), { target: { value } });
+const connects = () => press('[role="dialog"] button[type="submit"]');
+/** The dialog filled in and sent. */
+const sent = async () => {
+  await opens();
+  await type(0, "ana@example.com");
+  await type(1, "not a real password");
+  await connects();
+};
+
+const LONG = "Orders and invoices of the shops of the whole south region";
+const ANA = { id: "u-ana", name: "Ana Souza" };
+const connectedAt = NOW.toISOString();
+const KEPT = { item: null, vault: false, by: null };
+const kept = (over: Partial<WorkspaceAppAccount> = {}): Partial<WorkspaceAppAccount> => ({
+  state: "connected",
+  connectedAs: "Ana's shop",
+  connectedBy: ANA,
+  connectedAt,
+  mayDisconnect: true,
+  form: {
+    over: "c-1",
+    checks: true,
+    fields: [
+      fakeAccountField("user", { label: "User", kind: "plain", readable: true, takes: "username", kept: KEPT }),
+      fakeAccountField("password", {
+        label: "Password",
+        kept: { item: { title: "Shop login" }, vault: true, by: ANA },
+      }),
+    ],
+  },
+  ...over,
+});
+const ITEMS: WorkspaceAppAccountItem[] = [
+  { id: "vi-1", title: "Shop login", kind: "login", username: "ana@example.com", hasSecret: true, personal: false },
+  { id: "vi-2", title: "My own key", kind: "key", username: null, hasSecret: true, personal: true },
+];
+
+const at = (
+  accounts: WorkspaceAppAccount[],
+  {
+    access,
+    items = [],
+    name = "Orders",
+    play = async () => {
+      await found('[role="tabpanel"] .ac-setrow');
+    },
+  }: {
+    access?: Partial<FakeAppAccess>;
+    items?: WorkspaceAppAccountItem[];
+    name?: string;
+    play?: () => Promise<void>;
+  } = {},
+): StoryObj => {
+  const app = { id: "app-orders", handle: "orders", name };
+  return screen(`/org/${ORG_ID}/app-manage/orders`, {
+    state: (s: FakeState): FakeState => ({
+      ...s,
+      accountItems: items,
+      appTools: [fakeAppTools({ app })],
+      appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...fakeAccounts(...accounts), ...access })],
+    }),
+    play,
+  });
+};
+
+/** One of each: stopped working, never connected, connected, and one its live Version no longer uses. */
+export const EachStanding = at(
+  [
+    fakeAppAccount("mail", kept({ state: "needs_reconnect", why: "app", said: "The password expired on Tuesday" })),
+    fakeAppAccount("bank"),
+    fakeAppAccount("shop", kept()),
+    fakeAppAccount("old_shop", kept({ used: false })),
+  ],
+  {
+    access: {
+      hosts: [fakeAppHost("maps.example.com")],
+      accountsMissing: [{ account: "stock", hosts: ["stock.example.com"], asked: false }],
+    },
+  },
+);
+
+/** For who manages the apps and not this one: its owner is asked, by name. */
+export const SomeoneElses = at(
+  [
+    fakeAppAccount("mail", { state: "needs_reconnect", why: "vault_gone", mayConnect: false, form: null, ask: ANA }),
+    fakeAppAccount("shop", { mayConnect: false, form: null, ask: ANA }),
+  ],
+  { access: { owner: ANA } },
+);
+
+const SERVICE = "accounts_payable.reconciliation_with_the_bank_of_the_south_region";
+const FAR = [
+  "*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com",
+  "sign-in.example.com:8443",
+  "files.example.com",
+];
+const worst = fakeAppAccount(SERVICE, {
+  ...kept({
+    state: "needs_reconnect",
+    why: "app",
+    said: `Der Zugang wurde gesperrt. ${"Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen ".repeat(4)}`,
+    connectedAs: "The shop of Maria Fernanda Albuquerque de Vasconcelos e Silva at the harbour, second floor",
+    connectedBy: { id: "u-1", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" },
+  }),
+  hosts: FAR,
+  form: {
+    over: "c-1",
+    checks: true,
+    fields: [
+      fakeAccountField("identifier_of_the_customer_at_the_accounting_portal_of_the_region", {
+        kind: "plain",
+        readable: true,
+        kept: KEPT,
+      }),
+      fakeAccountField("password", {
+        label: "The password of the user that only reads, as the bank's manager sent it by post",
+        kept: { item: null, vault: true, by: { id: "u-1", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" } },
+      }),
+      fakeAccountField("k", { label: "K", readable: true }),
+    ],
+  },
+});
+const LONG_ITEMS: WorkspaceAppAccountItem[] = [
+  {
+    id: "vi-long",
+    title: "Quarterly tax filing portal for the regional subsidiaries and their auditors",
+    kind: "login",
+    username: "accounts.payable.regional.subsidiaries.team@example.com",
+    hasSecret: true,
+    personal: false,
+  },
+  ...ITEMS,
+];
+/** The longest names there are, with what a service said of it, among enough of them to fold. */
+export const WorstCase = at([worst, ...Array.from({ length: 24 }, (_, n) => fakeAppAccount(`region_${n + 1}`))], {
+  name: LONG,
+});
+
+/** The dialog as it opens: where the secrets go, and which field the app's code reads. */
+export const Connecting = at([fakeAppAccount("shop")], { play: opens });
+/** With Vault items that fit: one for every field, or one for each. */
+export const ConnectingFromTheVault = at([fakeAppAccount("shop")], {
+  items: ITEMS,
+  play: async () => {
+    await opens();
+    await press('[role="dialog"] .wa-account__box [role="combobox"]', -1);
+    await press('[role="option"]');
+  },
+});
+export const Connected = at([fakeAppAccount("shop")], {
+  play: async () => {
+    await sent();
+    await found('[role="dialog"] .ac-notice');
+  },
+});
+/** The app's own check said no: what the service answered, and a way in without it. */
+export const TheCheckFailed = at([fakeAppAccount("shop")], {
+  access: { check: () => ({ why: "failed", said: "401: this user has no access to the shop" }) },
+  play: async () => {
+    await sent();
+    await found('[role="dialog"] .ac-notice');
+  },
+});
+/** One filled in before, with a field opened to hold something else. */
+export const Replacing = at([fakeAppAccount("shop", kept())], {
+  items: ITEMS,
+  play: async () => {
+    await opens();
+    await press('[role="dialog"] .ac-setrow .ac-btn', -1);
+    await found('[role="dialog"] .ac-setrow input');
+  },
+});
+/** One that stopped working, at its longest. */
+export const ReconnectingWorstCase = at([worst], {
+  name: LONG,
+  items: LONG_ITEMS,
+  access: { check: () => ({ why: "failed", said: worst.said }) },
+  play: async () => {
+    await opens();
+    await connects();
+    await found('[role="dialog"] .wa-account__said');
+    await press('[role="dialog"] .ac-setrow .ac-btn', -1);
+  },
+});
+/** The longest one, filled in for the first time. */
+export const ConnectingWorstCase = at(
+  [
+    {
+      ...worst,
+      state: "not_connected",
+      why: null,
+      said: null,
+      connectedAs: null,
+      connectedBy: null,
+      form: worst.form && {
+        over: null,
+        checks: true,
+        fields: worst.form.fields.map((field) => ({ ...field, kept: null })),
+      },
+    },
+  ],
+  { name: LONG, items: LONG_ITEMS, play: opens },
+);
+
+/** Asked before it is disconnected, and before it is taken from the app. */
+const asks = (nth: number) => async () => {
+  fireEvent.keyDown(await found('[role="tabpanel"] .ac-setrow button[aria-haspopup="menu"]'), { key: "Enter" });
+  await press('[role="menuitem"]', nth);
+  await found('[role="dialog"]');
+};
+export const Disconnecting = at([fakeAppAccount("shop", kept())], { play: asks(0) });
+export const TakingItBack = at([worst], { name: LONG, play: asks(-1) });

@@ -2639,7 +2639,10 @@ others run. What to expect:
   sandbox.
 - **Without the old `AGENTES_SECRET`** the apps and their data still work: the role they sign in with gets a new password from
   the new secret. What stays unreadable is every stored key, the one of a workspace's own bucket among them: such a
-  workspace's apps are Paused for missing files until the bucket is connected again in **Settings › Storage**.
+  workspace's apps are Paused for missing files until the bucket is connected again in **Settings › Storage**. So are the
+  passwords and keys people gave the apps' accounts: as the server starts it marks each such account as needing
+  reconnecting and tells whoever connected it, who fills it in again on the app's manage page. The old secret put back mends
+  them at the next start.
 - **Files the storage no longer has.** An app's code is kept with your files. When a file is missing, or isn't the one the
   database describes because somebody changed it, it never runs: the server builds the app again from its source. If the
   source is missing too, the app is Paused because some of its files are missing. Put the files back from a backup as recent

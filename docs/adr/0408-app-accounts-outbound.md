@@ -7,7 +7,8 @@
   renewal lease), ADR 0144 (the Vault), ADR 0019 and ADR 0210 (the outbound guard and the operator's allow-lists),
   ADR 0237 (the lent-internet relay, whose two marks the socket relay starts from), ADR 0194 (registered hosts),
   ADR 0060 (native mode)
-- Code: §4 is written, with the first two rows of §12, for calls that carry no credential of the platform's. How a host
+- Code: §4 is written, with the first two rows of §12, and of §1 to §3 and §7 the account the workspace shares whose fields
+  a person types (`scope: "app"` with `secrets(...)`), below. How a host
   is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
   `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
   of `hosts.ts` beside it (table `workspace_app_hosts`; `letOut`: declared by the Version that runs and approved, both)
@@ -15,9 +16,28 @@
   bytes, the time and the Step, never the rest of the address, a header or a body. A host and "any public site" are the
   kinds `host` and `web` of `reach.ts` (ADR 0401). Which of them a Version adds or drops is a line of what changes in it
   (`compare.ts`), and which still wait is `waitsFor` in `versions.ts` (ADR 0403 §6). The Building guide's topic is `packages/app/skills/outside.md`. Tests:
-  engine `workspace-app-outbound.test.ts` and `net-guard.test.ts`. Not written: `needs_reconnect`, Stand-ins and the
-  echoed secret that is masked, sockets, and everything of the other sections. Where the decision already names a
-  place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
+  engine `workspace-app-outbound.test.ts` and `net-guard.test.ts`.
+- Code of the accounts: `packages/engine/src/workspace-apps/accounts/`. What a person approved of one is
+  `workspace_app_account_reach` (`approved.ts`, the kind `account` of `reach.ts`), and what somebody connected is
+  `workspace_app_accounts` with a row a field in `workspace_app_account_fields`, sealed, or a pointer at a Vault item
+  (`connect.ts`: who may, the check call, and `over`, the connection the person saw, so that of two people at once the
+  second is told). A running call gets them through `service.ts`, the Stand-ins and the mask are `stand-ins.ts`, put in and
+  taken out in `outbound.ts`, and why one needs reconnecting is `state.ts` (`ACCOUNT_BREAKS`), told by `tell.ts` (notice
+  `workspace_app_account`). `keep.ts` looks every minute for an item lost by a way that tells nobody, and as the server
+  starts for values that no longer open. In the app's process `ctx.accounts` is `packages/app/src/accounts.ts`. Routes
+  `apps/server/src/routes/app/workspace-app-accounts.ts`; what both apps say `packages/client/src/lib/workspace-app-accounts.ts`;
+  the dialog on the web `components/workspace-app/ConnectAccount.tsx`, on the phone `features/workspace-apps/ConnectAccount.tsx`,
+  opened from the manage page's Reach tab, the card in the chat, the app's page and, once approved, the request. The Building
+  guide's topic is `packages/app/skills/accounts.md`. Tests: engine `workspace-app-accounts.test.ts` and `workspace-app-outbound.test.ts`, one contract for
+  the fake and the service `packages/adapters/test/app-build-contract.ts`, web and phone `workspace-app-accounts.test.tsx`.
+- As built: a mask has no limit of size in an answer, which is read as it passes, and a value of under 6 characters isn't
+  masked, being in too much that isn't it. A Stand-in in a body of over 1 MiB goes out as it is. A readable secret can't
+  point at a Vault item, whose value never reaches an app's code (ADR 0144, addendum of 2026-12-21, 5). Replacing an
+  account keeps its Stand-ins, so a call under way goes on, while one disconnected, taken back or without its Vault item
+  cuts what is out with it. The fields show in the order the app declares them: nothing in source names a group yet.
+- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: a person's own, `many`,
+  `oauth2`, `held`, a certificate, `onChange`) is kept and can't go live; sockets; and everything of the other sections. Where
+  the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the renewal lease in `packages/engine/src/connectors/connections.ts`, the Vault's
   access and uses in `packages/engine/src/vault/` (`vault_uses`), the credential masking (`redactCredentials`), the
   two marks of `packages/engine/src/egress-share.ts`, `openssl` and `openssl-provider-legacy` in the `Dockerfile`,

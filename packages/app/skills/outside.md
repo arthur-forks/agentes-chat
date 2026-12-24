@@ -33,8 +33,9 @@ export default defineApp({
 - A person may take a host back at any time, on the app's "Manage" page. Calls out to it end at once, and the live Version
   is refused it from then on. The person asks for it again there; building the same Version again isn't needed.
 
-An app can't keep a password, a key or a token yet. So it calls services that need none. Never ask the person to paste
-one into the app, and never put one in the source, in a table or in an address.
+Where a service wants a password, a key or a token, declare an account (`accounts.md`): it has hosts of its own, and the
+server adds the secret. Never ask the person to paste one into the app or the chat, and never put one in the source, in a
+table or in an address.
 
 ## What a call may do
 
@@ -57,6 +58,7 @@ Two things fail, and they are not the same:
 | `code` | Why |
 | --- | --- |
 | `host_not_approved` | `what` is the host. It isn't declared, nobody approved it, a person took it back, or `reason` says `not_https` or `private` |
+| `not_bound`, `needs_reconnect` | an account the call signs in with, in `what`, isn't connected or stopped working (`accounts.md`) |
 | `read_only` | a `query` sent something other than a `GET` or a `HEAD` |
 | `rate_limited` | over 1,200 requests in a minute, for the whole app: wait `seconds` |
 | `limit_reached` | 100 requests are open already. An answer counts until its body is read or cancelled |

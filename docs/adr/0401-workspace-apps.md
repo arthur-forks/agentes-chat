@@ -15,14 +15,14 @@
   of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
   0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
   `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
-  kinds that exist, the audience, the tools offered to agents, the outside hosts and any public site (ADR 0408 §4) (§3 to §5): each kind is an entry of `KINDS` in
+  kinds that exist, the audience, the tools offered to agents, the outside hosts, any public site and the accounts the workspace shares (ADR 0408) (§3 to §5): each kind is an entry of `KINDS` in
   `reach.ts`, and what a request does with them is `requests.ts` (tables `workspace_app_audience` and
   `workspace_app_requests`; `changeAppAccess`, `decideReachRequest`), behind
   `apps/server/src/routes/app/workspace-app-reach.ts`. An agent prepares one with `share_app` (ADR 0412). What a person
   ticks and reads is `packages/client/src/lib/workspace-app-reach.ts`, drawn on the web by
   `components/workspace-app/ReachRequest.tsx` and `ShareApp.tsx`, on the phone by `features/workspace-apps/AppRequest.tsx`
   and `AppAccess.tsx`, and it is reached from the conversation, the inbox, the app's page and its manage page. A mark on a
-  piece, `anywhere`, starts it unticked, as any public site is. A Version that waits for outside hosts asks for them as
+  piece, `anywhere`, starts it unticked, as any public site is. A Version that waits for outside hosts or accounts asks for them as
   it is built, but for one held back, which asks once somebody wants it live. The Version the request names goes live
   once they are approved (ADR 0403 §6). The section of §8 is written on the web: each person's places (table
   `workspace_app_places`, `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with
@@ -44,7 +44,7 @@
   ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut, while an
   archive or a later Version ends no call that runs (ADR 0402 §7; `offerWhileRunning` in `offers.ts`). A host taken
   back that the live Version still declares is `hostsMissing` of `workspaceAppAccess` (`requests.ts`), and is asked for
-  again with `hostsAgain` of `changeAppAccess`. The places an app reads (ADR 0409 §14), its accounts (ADR 0408) and what
+  again with `hostsAgain` of `changeAppAccess`, and an account the same way with `accountsAgain`. The places an app reads (ADR 0409 §14) and what
   keeps running have their place in the Reach tab and nothing in it yet. None of the rest is written: every
   other kind of Reach (so nobody can approve what the third tier of §6 waits for yet), the Version the platform builds by
   itself (§6), the Activity tab of the manage page (§5, ADR 0405), the builder's calls

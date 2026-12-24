@@ -2,7 +2,7 @@ import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { waitFor } from "storybook/test";
 import { type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
-import { fakeAppAccess, fakeReachRequest } from "../../test/fakes/workspace-apps";
+import { fakeAccounts, fakeAppAccess, fakeAppAccount, fakeReachRequest } from "../../test/fakes/workspace-apps";
 import { ADA_ID, ORG_ID, screen } from "../app";
 import { said } from "./said";
 
@@ -114,6 +114,37 @@ export const WithItsRequest: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID
   play: async () => {
     await waitFor(() => {
       if (!document.querySelector(".wa-reach")) throw new Error("The request isn't drawn yet");
+    });
+  },
+});
+
+const LONG_ACCOUNT = "accounts_payable.reconciliation_with_the_bank_of_the_south_region";
+const ANA = { id: "u-ana", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" };
+/** It uses accounts nobody had connected: each as it stands now, to be connected here or asked of who may. */
+export const ItsAccounts: StoryObj = screen(`/org/${ORG_ID}/dm/agent/${ADA_ID}`, {
+  state: (s) =>
+    talk("bubbles", [
+      {
+        asked: "Read the orders of our shop.",
+        body: "It is built. It needs your sign-in at the shop.",
+        cards: [{ ...orders, state: "live", version: 1, page: true, accounts: ["shop", "bank", "mail", LONG_ACCOUNT] }],
+      },
+    ])({
+      ...s,
+      appAccesses: [
+        fakeAppAccess(
+          fakeAccounts(
+            fakeAppAccount("shop"),
+            fakeAppAccount("bank", { state: "connected", connectedAs: "Acme, main account" }),
+            fakeAppAccount("mail", { state: "needs_reconnect", why: "app" }),
+            fakeAppAccount(LONG_ACCOUNT, { mayConnect: false, form: null, ask: ANA }),
+          ),
+        ),
+      ],
+    }),
+  play: async () => {
+    await waitFor(() => {
+      if (!document.querySelector(".wa-card__accounts")) throw new Error("The accounts aren't drawn yet");
     });
   },
 });
