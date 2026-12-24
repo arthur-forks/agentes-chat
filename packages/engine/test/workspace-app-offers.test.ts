@@ -168,6 +168,9 @@ describe("offering an app's tools to agents", () => {
         ...{ ...row, owner: { id: f.owner.id, name: f.owner.name } },
       },
     ]);
+    // An agent that isn't in Ana's lists isn't in the count she reads either.
+    await f.db.update(schema.agents).set({ audienceMode: "people" }).where(eq(schema.agents.id, f.agent.id));
+    expect(await seen(ana.id)).toMatchObject([{ agents: 0 }]);
     // Bia can't use it, and its owner has it among the ones they look after.
     expect(await seen(bia.id)).toEqual([]);
     expect(await seen(f.owner.id)).toEqual([]);

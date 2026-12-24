@@ -85,7 +85,7 @@ import {
   workspaceAction,
   workspaceActionTool,
 } from "./workspace-actions";
-import { connectorByHand } from "./workspace-apps/connector";
+import { connectorByHand, connectorMadeFor } from "./workspace-apps/connector";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 const { agentActions, agentGroups, agentRuns, agents, channels, machineAccounts, messages, orgRoles, skills } = schema;
@@ -1152,7 +1152,11 @@ export function createSetupToolSource(deps: {
               };
             }
             const near = catalogNear(app, deps.catalog);
-            const byHand = await connectorByHand(ctx.db, { ...ctx, userId: await personBehindCall(ctx) });
+            const asking = { ...ctx, userId: await personBehindCall(ctx) };
+            const made = await connectorMadeFor(ctx.db, asking, app);
+            // A service of the store by a close name still comes first.
+            if (made && near.length === 0) return { content: made, isError: true };
+            const byHand = made || (await connectorByHand(ctx.db, asking));
             return {
               content: `${
                 near.length

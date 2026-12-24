@@ -73,7 +73,13 @@ export interface BlockedTool {
  * Read when `find_tools` runs. `ask`: the tool that asks a person for a permission, when this run may call it.
  * `connectors`: the connectors the agent could get, named when a search asks for one.
  */
-export type BlockedTools = () => Promise<{ tools: BlockedTool[]; ask: string | null; connectors?: MissingConnector[] }>;
+export type BlockedTools = () => Promise<{
+  tools: BlockedTool[];
+  ask: string | null;
+  connectors?: MissingConnector[];
+  /** Who can make a connector for a service that has none, to an agent that can't. */
+  makers?: string;
+}>;
 
 const sizeOf = (t: ToolDefinition) => t.name.length + t.description.length + JSON.stringify(t.inputSchema).length;
 
@@ -804,15 +810,19 @@ export const HOW_TO_GET: Record<MissingConnector["state"], (label: string) => st
     `Connected in this workspace but needs reconnecting: an admin reconnects it on its row in ${place("connectors")}.`,
 };
 
-/** The connectors the agent lacks that the query names (every word of a label or of an id), with how to get each. */
-function connectorsToGet(query: string, connectors: MissingConnector[] = []) {
+/** Whether the words name what goes by one of these names: every word of it is among them. */
+export function namesOne(query: string, names: readonly string[]): boolean {
   const terms = new Set(words(query).map(stem));
-  const isNamed = (name: string) => {
+  return names.some((name) => {
     const named = words(name).map(stem);
     return named.length > 0 && named.every((w) => terms.has(w));
-  };
+  });
+}
+
+/** The connectors the agent lacks that the query names (every word of a label or of an id), with how to get each. */
+function connectorsToGet(query: string, connectors: MissingConnector[] = []) {
   const lines = connectors
-    .filter((c) => c.names.some(isNamed))
+    .filter((c) => namesOne(query, c.names))
     .map((c) => `- ${c.label}: ${c.description} ${HOW_TO_GET[c.state](c.label)}`);
   if (lines.length === 0) return "";
   return `Connectors you don't have yet. If the person wants one, offer it with offer_connect_app (a card that opens the app's own connect dialog) or say how to get it, never that it doesn't exist.\n${lines.join("\n")}`;
@@ -849,14 +859,23 @@ function findTools(
   const toGet = connectorsToGet(query, blocked.connectors);
   // No dedicated tool, or only weak matches (the best one has under half the query's words): the general means.
   const weak = !matches[0] || coverage(matches[0], prefix, query) < 0.5;
-  // Where something connects the service already, none is made for it.
-  const ways = toGet || plugins ? means.filter((m) => m !== makesConnector()) : means;
+  // Where something connects the service already, none is made for it: a server connected by its address too.
+  const connected =
+    toGet ||
+    plugins ||
+    notAllowed.some(({ tool }) => Boolean(tool.connectionId) && coverage(tool, prefix, query) >= 0.5);
+  const ways = connected ? means.filter((m) => m !== makesConnector()) : means;
   const general =
     weak && ways.length > 0
       ? `General means you have for "${query}", whatever the words:\n${ways.map((m) => `- ${m}`).join("\n")}`
       : "";
+  const makers = weak && !connected ? (blocked.makers ?? "") : "";
+  const elsewhere = [general, toGet, makers].filter(Boolean);
   if (matches.length === 0 && notAllowed.length === 0 && !plugins) {
-    return `No ${label} tool matches "${query}". Try other words (${areas.slice(0, 12).join(", ")}).${general ? `\n\n${general}` : ""}${toGet ? `\n\n${toGet}` : ""}`;
+    return [
+      `No ${label} tool matches "${query}". Try other words (${areas.slice(0, 12).join(", ")}).`,
+      ...elsewhere,
+    ].join("\n\n");
   }
   const listed = new Set(loaded);
   const lead = matches.findIndex((t) => !listed.has(t));
@@ -927,9 +946,7 @@ function findTools(
       `Beyond your access to their connector; only an admin can change it, on your page in ${place("agent_access")}:\n${beyond.join("\n")}`,
     );
   }
-  if (general) parts.push(general);
-  if (toGet) parts.push(toGet);
-  return parts.join("\n\n");
+  return [...parts, ...elsewhere].join("\n\n");
 }
 
 /** How many of the query's words a tool's text has, as a share (0 to 1). */

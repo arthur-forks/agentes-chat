@@ -214,6 +214,22 @@ test("an agent writes the guide's example, people approve and connect it, and an
   expect(await managedApps(f.db, { orgId: f.org.id, userId: f.owner.id })).toMatchObject([{ offered: 3, agents: 1 }]);
   expect((await listWorkspaceApps(f.db, f.org.id, f.owner.id)).apps).toEqual([]);
 
+  // Asked for the same service, an agent hears of the one that is here before any offer to make another: the one that
+  // has it, one that doesn't, and never one whose person can't use it.
+  await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: lia, scope: "setup:write" });
+  const asked = async (agentId: string, userId = f.owner.id) =>
+    (await call(await runOf(agentId, userId), "offer_connect_app", { app: "Acme Helpdesk", why: "x" })).content;
+  expect(await asked(lia)).toContain("you have tools of it: find them with find_tools");
+  expect(await asked(f.agent.id)).toMatch(/^Helpdesk is a connector made in this workspace: .* not given to you/);
+  const search = async (userId?: string) =>
+    (await call({ ...(await runOf(f.agent.id, userId)), loadedGroups: [] }, "find_tools", { query: "acme helpdesk" }))
+      .content;
+  expect(await search()).toContain("- Helpdesk: ");
+  expect(await search()).not.toContain("a connector you make");
+  const bia = await addMember(f.db, f.org.id, "member", "Bia");
+  expect(await search(bia.id)).not.toContain("- Helpdesk: ");
+  expect(await asked(f.agent.id, bia.id)).not.toContain("Helpdesk is a connector");
+
   // A key the service stops taking is said once, and the account waits for a person.
   takesKey = false;
   expect((await call(working, "helpdesk_find", { words: "chair" })).content).toContain("connect the account again");
@@ -234,6 +250,10 @@ test("an agent asked for a service nothing connects is told how one is made, or 
   const lia = await addAgent("lia", "Lia");
   await letBuild(lia);
   expect(await told()).toContain("You may not build one, and @lia (Lia) may");
+  const search = async () =>
+    (await call({ ...(await runOf(f.agent.id)), loadedGroups: [] }, "find_tools", { query: "helpdesk tickets" }))
+      .content;
+  expect(await search()).toContain("You may not build one, and @lia (Lia) may");
   // One the person can't talk to isn't named.
   await f.db.update(schema.agents).set({ audienceMode: "people" }).where(eq(schema.agents.id, lia));
   expect(await told()).not.toContain("Lia");

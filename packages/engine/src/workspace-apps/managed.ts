@@ -4,8 +4,9 @@
  */
 import { APP_LINE_CHARS } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, isNotNull, isNull, type SQL, schema, sql } from "@agenteschat/db";
+import { listsAgentTo } from "../audience";
 import { oneLine } from "../mail/text";
-import { can, requireActiveMembership } from "../organizations";
+import { can, type Membership, requireActiveMembership } from "../organizations";
 import { areAppsOn } from "../tools/scopes";
 import { agentsWithApps, appOfferings } from "./offers";
 import { type AppLevel, appLevelSql, asksSql, isDraftSql, seesAppSql } from "./seen";
@@ -53,12 +54,15 @@ const inAudience = (which: string) =>
   sql<number>`(select count(*)::int from workspace_app_audience aud
     where aud.app_id = workspace_apps.id and ${sql.raw(which)})`;
 
-/** The workspace's apps among `which`, by name with the Archived ones last. `app`: only that one, by its id. */
+/**
+ * The workspace's apps among `which`, by name with the Archived ones last. `app`: only that one, by its id. `counts`: the
+ * agents its count is of.
+ */
 async function made(
   db: Database,
   { orgId, userId }: Asking,
   which: SQL | undefined,
-  app?: string,
+  { app, counts }: { app?: string; counts?: Parameters<typeof agentsWithApps>[3] } = {},
 ): Promise<ManagedApp[]> {
   const [rows, offerings] = await Promise.all([
     db
@@ -92,7 +96,7 @@ async function made(
     appOfferings(db, orgId, app === undefined ? undefined : [app]),
   ]);
   const offered = new Map(offerings.map(({ app, tools }) => [app.id, tools.length]));
-  const agents = await agentsWithApps(db, orgId, offerings);
+  const agents = await agentsWithApps(db, orgId, offerings, counts);
   return rows.map(({ ownerId, ownerName, kitMajor, everyone, roles, people, ...row }) => {
     const { id, handle, name, draft, version, level, tools, asks } = row;
     return {
@@ -108,23 +112,24 @@ async function made(
   });
 }
 
-const looksAfter = async (db: Database, { orgId, userId }: Asking): Promise<SQL | undefined> =>
-  can(await requireActiveMembership(db, userId, orgId), "manage_apps")
-    ? undefined
-    : eq(workspaceApps.ownerUserId, userId);
+/** Which apps a person of this membership looks after. Undefined: every one. */
+const looksAfter = (membership: Membership, userId: string): SQL | undefined =>
+  can(membership, "manage_apps") ? undefined : eq(workspaceApps.ownerUserId, userId);
 
 /** Those the person looks after. `app`: only that one, by its id. */
 export async function managedApps(db: Database, asking: Asking, app?: string): Promise<ManagedApp[]> {
-  const which = await looksAfter(db, asking);
-  return areAppsOn() ? made(db, asking, which, app) : [];
+  const which = looksAfter(await requireActiveMembership(db, asking.userId, asking.orgId), asking.userId);
+  return areAppsOn() ? made(db, asking, which, { app }) : [];
 }
 
 /**
  * The Connectors made here that the person may use and somebody else looks after: live, open to them, with tools and no
- * page. One with a page is in their sidebar, and of one that isn't open to them they learn nothing.
+ * page. One with a page is in their sidebar, and of one that isn't open to them they learn nothing. Nor of an agent that
+ * is unlisted to them: its count leaves it out.
  */
 export async function usableConnectors(db: Database, asking: Asking): Promise<UsableApp[]> {
-  const own = await looksAfter(db, asking);
+  const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
+  const own = looksAfter(membership, asking.userId);
   if (!areAppsOn() || !own) return [];
   const which = and(
     sql`(${own}) is not true`,
@@ -133,7 +138,7 @@ export async function usableConnectors(db: Database, asking: Asking): Promise<Us
     isNull(workspaceAppVersions.kitMajor),
     seesAppSql(asking.userId),
   );
-  const apps = await made(db, asking, which);
+  const apps = await made(db, asking, which, { counts: (agent) => listsAgentTo(agent, asking.userId, membership) });
   return apps
     .filter(({ tools }) => tools > 0)
     .map(({ id, handle, name, description, owner, tools, offered, agents, standing }) => ({

@@ -50,8 +50,9 @@
   nothing is what the others read. An app with a page is on its people's own list, so somebody who may only use it isn't
   told of it here a second time. A new agent's setup gives its tools with the control of a Connector
   (`appsForAgents` in `packages/engine/src/access.ts`, behind `GET …/workspace-app-offers`), and gives none until a person says so.
-  An agent that looks for a service nobody connected reads so from `offer_connect_app` (`connector.ts`) and `find_tools`
-  (`tools/directory.ts`): a Connector first, then one it makes where it may build apps, else who to turn to.
+  An agent that looks for a service is told by `offer_connect_app` and `find_tools`, in this order (`connector.ts`,
+  `tools/directory.ts`): a Connector, one made here already that the person who asked may use, one that the agent makes
+  where it may build apps, else who may.
   The Building guide's topic is `packages/app/skills/connector.md`. Tests: engine `workspace-app-connector.test.ts`, the whole
   way over the fakes, web and phone in the tests of the tools, the Reach request and a new agent.
 - As built, of §6: the authorization address is compared without its query and the token address letter by letter, and a

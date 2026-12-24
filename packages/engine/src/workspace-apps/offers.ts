@@ -5,7 +5,7 @@
  */
 import { createHash } from "node:crypto";
 import { and, asc, type Database, type Executor, eq, inArray, isNull, or, schema, sql } from "@agenteschat/db";
-import { ACCESS_COLUMNS, listsAgentTo } from "../audience";
+import { ACCESS_COLUMNS, type AgentAccessFields, listsAgentTo } from "../audience";
 import { recordAudit } from "../audit";
 import { caches } from "../cache";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
@@ -532,11 +532,12 @@ async function agentsHolding(db: Executor, app: Pick<WorkspaceApp, "id" | "orgId
   );
 }
 
-/** How many agents have any tool of each app, by its id. */
+/** How many agents have any tool of each app, by its id. `counts`: only those it says yes to. */
 export async function agentsWithApps(
   db: Executor,
   orgId: string,
   offerings: readonly Pick<AppOffering, "app" | "tools">[],
+  counts: (agent: AgentAccessFields & { id: string }) => boolean = () => true,
 ): Promise<Map<string, number>> {
   const byApp = await grantsOf(
     db,
@@ -546,8 +547,8 @@ export async function agentsWithApps(
   return new Map(
     offerings.map(({ app, tools }) => [
       app.id,
-      [...(byApp.get(app.id)?.values() ?? [])].filter(({ granted }) =>
-        tools.some((tool) => hasTool(granted, app.id, tool)),
+      [...(byApp.get(app.id)?.values() ?? [])].filter(
+        ({ agent, granted }) => counts(agent) && tools.some((tool) => hasTool(granted, app.id, tool)),
       ).length,
     ]),
   );

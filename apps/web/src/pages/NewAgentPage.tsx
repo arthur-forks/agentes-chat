@@ -1385,7 +1385,7 @@ function NewAgentFlow({ channelId = null }: { channelId?: string | null }) {
                     key={r.id}
                     icon={<ResourceIcon resource={r} items={connected} name={r.label} />}
                     name={r.label}
-                    meta={null}
+                    meta={t("workspaceApps.made")}
                     asks={madeAsks(r)}
                     levels={r.levels}
                     value={levels[r.connectionId] ?? "none"}
