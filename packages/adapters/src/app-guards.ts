@@ -460,6 +460,12 @@ export const APP_WEBHOOK_BODY_BYTES = MiB;
 export const APP_WEBHOOK_ANSWER_HEADERS = 10;
 export const APP_WEBHOOK_ANSWER_HEAD_BYTES = 8 * KiB;
 export const APP_WEBHOOK_ANSWER_BYTES = 64 * KiB;
+/**
+ * Bodies of calls one process of the server holds at once while it takes them, one app at most half, and how long one may
+ * take to come. Past them the service gets 503. Chosen, not yet measured.
+ */
+export const APP_WEBHOOK_READING_BYTES = 128 * MiB;
+export const APP_WEBHOOK_READING_MS = 15 * SECOND;
 /** Calls accepted in a minute: at one address, of one app and of one workspace. Chosen, not yet measured. */
 export const APP_WEBHOOK_CALLS_A_MINUTE = 1200;
 export const APP_WEBHOOK_APP_CALLS_A_MINUTE = 3000;

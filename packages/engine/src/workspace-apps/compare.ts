@@ -8,6 +8,7 @@ import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
 import type { AppVersion } from "./versions";
+import type { DeclaredWebhook } from "./webhooks/approved";
 
 type Declaration = AppVersion["declaration"];
 
@@ -21,7 +22,8 @@ export interface Turned<T> {
  * One difference. A `tool` that `agents` says false of is for the app's page alone. A change with nothing beside its name
  * is one in the texts or the shapes an agent reads. `skill`: an App skill. `durable`: a Durable function. `host`: an
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
- * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads.
+ * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
+ * webhook, with the methods it is called with and whether the platform checks who calls.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -64,6 +66,15 @@ export type AppVersionChange =
       hosts: { added: string[]; removed: string[] };
       /** The secret fields the app's code came to read itself. */
       readable: string[];
+    }
+  | { what: "webhook"; change: "added" | "removed"; name: string; methods: string[]; signed: boolean }
+  | {
+      what: "webhook";
+      change: "changed";
+      name: string;
+      methods: { added: string[]; removed: string[] };
+      /** Whether its calls are checked, where that is another now. */
+      signed?: Turned<boolean>;
     };
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
@@ -159,6 +170,29 @@ function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] 
   ];
 }
 
+const isChecked = ({ signature }: DeclaredWebhook) => signature.signature !== "none";
+function webhookChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const one = (name: string, webhook: DeclaredWebhook) => ({
+    ...{ what: "webhook" as const, name, methods: webhook.methods, signed: isChecked(webhook) },
+  });
+  return [
+    ...Object.entries(to.webhooks).flatMap(([name, now]): AppVersionChange[] => {
+      const was = from.webhooks[name];
+      if (!was) return [{ ...one(name, now), change: "added" }];
+      if (canonicalJson(was) === canonicalJson(now)) return [];
+      const methods = {
+        added: now.methods.filter((method) => !was.methods.includes(method)),
+        removed: was.methods.filter((method) => !now.methods.includes(method)),
+      };
+      const signed = turned(isChecked(was), isChecked(now));
+      return [{ what: "webhook", change: "changed", name, methods, ...(signed && { signed }) }];
+    }),
+    ...Object.entries(from.webhooks).flatMap(([name, was]): AppVersionChange[] =>
+      to.webhooks[name] ? [] : [{ ...one(name, was), change: "removed" }],
+    ),
+  ];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -197,6 +231,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...page,
     ...accountChanges(before, now),
     ...hostChanges(before, now),
+    ...webhookChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {
       const folder = `skills/${name}/`;

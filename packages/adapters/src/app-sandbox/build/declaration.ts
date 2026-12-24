@@ -185,10 +185,13 @@ export const appDeclaration = z.strictObject({
         deliveryId: z.strictObject({ header }).optional(),
         maxBody: z
           .string()
-          .refine((text) => {
-            const bytes = bytesOf(text);
-            return bytes !== null && bytes > 0 && bytes <= APP_WEBHOOK_BODY_MAX_BYTES;
-          }, `it is a size up to ${APP_WEBHOOK_BODY_MAX_BYTES / BYTES.MiB} MiB, such as "3 MiB"`)
+          .refine(
+            (text) => {
+              const bytes = bytesOf(text);
+              return bytes !== null && bytes > 0 && bytes <= APP_WEBHOOK_BODY_MAX_BYTES;
+            },
+            `it is a size up to ${APP_WEBHOOK_BODY_MAX_BYTES / BYTES.MiB} MiB, such as "3 MiB"`,
+          )
           .optional(),
         /** The methods the app's code answers itself. */
         respond: z.array(method),

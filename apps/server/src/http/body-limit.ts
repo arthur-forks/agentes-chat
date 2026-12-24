@@ -29,6 +29,7 @@ const OWN_LIMIT = [
   /^\/api\/machines\/uploads\//,
   /^\/api\/webhooks\//,
   /^\/api\/hooks\//,
+  /^\/api\/app-hooks\//,
   /^\/api\/github-app\/webhook$/,
   /^\/api\/git\//,
 ];

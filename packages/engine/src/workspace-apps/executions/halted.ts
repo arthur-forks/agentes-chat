@@ -1,7 +1,7 @@
 /**
- * Who is told of what is Halted, and what becomes of it where nobody decides (ADR 0405 §6). What Halted on one thing is one
- * notice in the inbox of whoever looks after the app, however many executions it is. It says how many are left, and goes
- * with the last of them.
+ * Who is told of what is Halted, and what becomes of it where nobody decides (ADR 0405 §6, ADR 0406 §5): executions, and the
+ * calls kept for a webhook. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
+ * it is. It says how many are left, and goes with the last of them.
  */
 import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
 import { and, desc, type Executor, eq, inArray, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
@@ -19,6 +19,7 @@ import { getMembership } from "../../organizations";
 import { enqueue } from "../../outbox";
 import type { AppRef } from "../database";
 import { actsSql } from "../standing";
+import { haltedCallGroups } from "../webhooks/halted";
 import { cancelThese } from "./cancel";
 import { type AppExecutionDeps, type Execution, executions, holdApp, lockStarts, workspaceApps } from "./state";
 
@@ -63,7 +64,10 @@ const TOGETHER_MS = 2000;
 const TOLD_BY_MS = 10 * 60_000;
 
 /** Has the inboxes say what is Halted of the app now, in a moment: with what else changes meanwhile. */
-export async function tellOfHalted({ db, now }: AppExecutionDeps, { id, orgId }: AppRef): Promise<void> {
+export async function tellOfHalted(
+  { db, now }: Pick<AppExecutionDeps, "db" | "now">,
+  { id, orgId }: AppRef,
+): Promise<void> {
   const at = Math.floor((now?.() ?? new Date()).getTime() / TOGETHER_MS) + 1;
   await enqueue(db, {
     orgId,
@@ -76,28 +80,37 @@ export async function tellOfHalted({ db, now }: AppExecutionDeps, { id, orgId }:
 
 const groupsOf = (appId = "") => `app-halted:${appId}`;
 
-interface HaltedGroup {
+/** What Halted on one thing, of one app. */
+export interface HaltedGroup {
   appId: string;
   orgId: string;
-  name: string;
-  why: AppHaltedWhy;
-  op: string | null;
+  /** What tells it from the app's other groups. */
+  key: string;
+  /** What its notice says of it, beside how many. */
+  says: NotificationLatest;
   count: number;
   newest: Date;
   /** Since when the first of those waits that nobody was reminded of. */
   unreminded: Date | null;
   /** The app acts: neither the reminder nor the end of the 30 days comes before that. */
   acts: boolean;
+  /** Writes down that people were reminded of all there is of it. */
+  remindedNow(now: Date): PromiseLike<unknown>;
 }
-/** The function's name and why have no colon, so what comes after them is the Step's name. */
-const keyOf = ({ appId, name, why, op }: HaltedGroup) => `${groupsOf(appId)}:${name}:${why}:${op ?? ""}`;
+const keyOf = ({ appId, key }: HaltedGroup) => `${groupsOf(appId)}:${key}`;
 
 /** When whoever is to decide on it is to be reminded. Never while the app does nothing. */
 const isToRemind = ({ acts, unreminded }: HaltedGroup, now: Date) =>
   acts && unreminded !== null && unreminded.getTime() + APP_HALTED_REMIND_MS <= now.getTime();
 
-/** What is Halted of one app, or of all of them, by what it Halted on. Of an Archived app nothing waits for anybody. */
-async function haltedGroups(db: Executor, app?: AppRef): Promise<HaltedGroup[]> {
+/** What is Halted of one app, or of all of them, by what it Halted on. */
+const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> => [
+  ...(await haltedExecutions(db, app)),
+  ...(await haltedCallGroups(db, app)),
+];
+
+/** Of an Archived app nothing waits for anybody. */
+async function haltedExecutions(db: Executor, app?: AppRef): Promise<HaltedGroup[]> {
   const why = sql<AppHaltedWhy>`${executions.halt}->>'why'`;
   const op = sql<string | null>`${executions.halt}->>'op'`;
   const { appId, orgId, name, haltedAt, remindedAt } = executions;
@@ -119,13 +132,28 @@ async function haltedGroups(db: Executor, app?: AppRef): Promise<HaltedGroup[]> 
       ),
     )
     .groupBy(appId, orgId, name, why, op, workspaceApps.id);
-  return rows;
+  return rows.map(({ name, why, op, ...group }) => ({
+    ...group,
+    // The function's name and why have no colon, so what comes after them is the Step's name.
+    key: `${name}:${why}:${op ?? ""}`,
+    says: { function: name, reason: why, ...(op ? { step: op } : {}) },
+    remindedNow: (now) =>
+      db
+        .update(executions)
+        .set({ remindedAt: now })
+        .where(
+          and(haltedOn({ id: group.appId, orgId: group.orgId }, { name, why, op }), isNull(executions.remindedAt)),
+        ),
+  }));
 }
 
-/** What the platform cancelled, as its job tells it on. */
-interface Over {
+/** What the platform cancelled, or dropped of a webhook's calls, as its job tells it on. */
+export interface HaltedOver {
   cancelled: number;
-  function: string | null;
+  function?: string | null;
+  webhook?: string | null;
+  /** They are calls to webhooks, one's or several's. */
+  calls?: boolean;
   at: string;
 }
 
@@ -134,7 +162,11 @@ interface Over {
  * Run again it comes to the same. The app's owner is told, or whoever manages the workspace's apps where it has none who is
  * there.
  */
-export async function tellOfHaltedNow(deps: NotificationDeps, app: AppRef, over: Partial<Over> = {}): Promise<void> {
+export async function tellOfHaltedNow(
+  deps: NotificationDeps,
+  app: AppRef,
+  over: Partial<HaltedOver> = {},
+): Promise<void> {
   const { db } = deps;
   const [found] = await db
     .select({ name: workspaceApps.name, ownerUserId: workspaceApps.ownerUserId })
@@ -153,9 +185,13 @@ export async function tellOfHaltedNow(deps: NotificationDeps, app: AppRef, over:
       orgId: app.orgId,
       userIds: people,
       kind: "workspace_app_halted_over",
-      groupKey: `app-halted-over:${app.id}:${over.at}`,
+      groupKey: `app-halted-over:${app.id}:${over.calls ? "calls:" : ""}${over.at}`,
       source,
-      latest: { halted: over.cancelled, ...(over.function ? { function: over.function } : {}) },
+      latest: {
+        halted: over.cancelled,
+        ...(over.function ? { function: over.function } : {}),
+        ...(over.calls ? { webhook: over.webhook ?? "" } : {}),
+      },
     });
 }
 
@@ -198,12 +234,7 @@ async function tellOfGroup(
   const groupKey = keyOf(group);
   const now = deps.now?.() ?? new Date();
   const remind = isToRemind(group, now);
-  const says: NotificationLatest = {
-    function: group.name,
-    reason: group.why,
-    ...(group.op ? { step: group.op } : {}),
-    halted: group.count,
-  };
+  const says: NotificationLatest = { ...group.says, halted: group.count };
   const without: string[] = [];
   for (const userId of people) {
     const row = stays.get(rowKey(userId, groupKey));
@@ -229,11 +260,7 @@ async function tellOfGroup(
     source,
     latest: { ...says, ...(remind ? { reminder: true } : {}) },
   });
-  if (remind)
-    await deps.db
-      .update(executions)
-      .set({ remindedAt: now })
-      .where(and(haltedOn(app, group), isNull(executions.remindedAt)));
+  if (remind) await group.remindedNow(now);
 }
 
 /** Those of `userIds` who put this notice away with nothing more Halted since. */
@@ -316,7 +343,7 @@ export async function cancelForgotten(
         now,
       );
       const names = new Set(its.map(({ name }) => name));
-      const over: Over = {
+      const over: HaltedOver = {
         cancelled: its.length,
         function: names.size === 1 ? (its[0]?.name ?? null) : null,
         at: now.toISOString(),

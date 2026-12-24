@@ -85,6 +85,11 @@ export const workspaceAppExecutions = pgTable(
     startedBy: jsonb().$type<WorkspaceAppExecutionStarter>().notNull(),
     /** The execution one of whose Steps started it. */
     parentId: uuid().references((): AnyPgColumn => workspaceAppExecutions.id, { onDelete: "set null" }),
+    /**
+     * The call to an App webhook whose handler started it (`workspace_app_webhook_calls`), which may be gone before it: how
+     * the executions of a call end says how the call did.
+     */
+    webhookCallId: uuid(),
     /** It goes on when the one that started it is cancelled. */
     alone: boolean().notNull().default(false),
     /** How many of its function run at once, as declared when it was started. Null: any number. */
@@ -144,6 +149,7 @@ export const workspaceAppExecutions = pgTable(
       .on(t.haltedAt)
       .where(sql`${t.state} = 'halted' and ${t.endedAt} is null`),
     index("workspace_app_executions_parent").on(t.parentId),
+    index("workspace_app_executions_webhook_call").on(t.webhookCallId).where(sql`${t.webhookCallId} is not null`),
     index("workspace_app_executions_org").on(t.orgId),
   ],
 );

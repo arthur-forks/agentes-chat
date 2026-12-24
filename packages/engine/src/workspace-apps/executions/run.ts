@@ -71,7 +71,7 @@ import {
 const NO_PLACE = { queuedAt: null, claim: null, claimedAt: null };
 
 /** While an app's tables are being changed its Steps wait, a moment most often. */
-const UPDATING_MS = 1000;
+export const UPDATING_MS = 1000;
 
 type StepError = schema.WorkspaceAppStepError;
 type Policy = schema.WorkspaceAppStepOptions["retries"];
@@ -182,7 +182,7 @@ export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<v
 const isHeld = ({ work: { id, claim } }: Taken) => and(eq(work.id, id), eq(work.claim, claim));
 
 /** What the platform refused in the call and whether its Step began, as the call went. */
-interface Begun {
+export interface Begun {
   step: boolean;
   refused: AppFailure[];
 }
@@ -271,8 +271,8 @@ const IN_FLIGHT: AppLimitInFlight[] = ["calls_in_flight", "bytes_in_flight"];
  * Whether it was the platform that failed and not what ran. `ended`: the app's process ended under it. `away`: there is
  * no App sandbox, or no room in it. Null: the app's code failed, a refusal of the platform's it let through included.
  */
-async function faultOf(
-  { appSandbox }: AppExecutionDeps,
+export async function faultOf(
+  { appSandbox }: Pick<AppExecutionDeps, "appSandbox">,
   { code, reason, what }: AppFailure,
   begun: Begun,
 ): Promise<"ended" | "away" | null> {
@@ -299,7 +299,7 @@ async function again({ db, now }: AppExecutionDeps, taken: Taken) {
 }
 
 /** As words of the app's own, all of it is made fit to be kept: what can't be would have the Step run for ever. */
-function errorOf({ code, what, reason, appCode, message }: AppFailure, logs: AppAnswer["logs"]): StepError {
+export function errorOf({ code, what, reason, appCode, message }: AppFailure, logs: AppAnswer["logs"]): StepError {
   const said = (text: string | undefined) => (text ? pgSafeText(cutText(text, APP_STEP_ERROR_CHARS)) : undefined);
   // What else it threw goes to its log alone: the last line there says it.
   const thrown = code === "failed" ? logs.filter(({ level }) => level === "error").at(-1)?.text : undefined;

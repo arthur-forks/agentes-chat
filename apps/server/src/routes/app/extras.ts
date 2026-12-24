@@ -6,6 +6,7 @@ import type {
   AppExecutions,
   AppOutbound,
   AppWatchers,
+  AppWebhooks,
   ArtifactDeps,
   BrowserLive,
   CallsEngine,
@@ -62,6 +63,8 @@ export interface AppExtras {
   appWatchers?: AppWatchers | null;
   /** Their Durable executions (ADR 0405); null/absent with no App sandbox. */
   appExecutions?: Pick<AppExecutions, "deps"> | null;
+  /** What outside services call them at (ADR 0406); null/absent: their addresses answer nobody. */
+  appWebhooks?: Pick<AppWebhooks, "deps" | "receive"> | null;
   /** Their way out to outside services (ADR 0408 §4); null/absent: they reach none. */
   appOutbound?: Pick<AppOutbound, "answer"> | null;
   /** The accounts they use there (ADR 0408 §1); null/absent with no App sandbox. */

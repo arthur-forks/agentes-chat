@@ -45,4 +45,5 @@ export * from "./wiki";
 export * from "./work";
 export * from "./workspace-app-executions";
 export * from "./workspace-app-notices";
+export * from "./workspace-app-webhooks";
 export * from "./workspace-apps";

@@ -77,7 +77,17 @@ export function serve(app: App | undefined) {
     const accounts = accountsOf(app?.app?.accounts);
     const webhooks = webhooksOf(app?.app?.webhooks);
     const notifications = notificationsWith(nthOf);
-    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, accounts, webhooks, notifications, ...more };
+    const ctx = {
+      caller,
+      signal,
+      sql: sqlWith(nthOf),
+      tools: own,
+      durable,
+      accounts,
+      webhooks,
+      notifications,
+      ...more,
+    };
     for (const { path, tool } of tools.values()) {
       let at = own;
       for (const part of path.slice(0, -1)) {

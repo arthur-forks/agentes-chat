@@ -585,6 +585,8 @@ export interface NotificationLatest {
   halted?: number;
   function?: string;
   step?: string;
+  /** Of an app: which of its webhooks is paused, or whose calls are Halted. Empty: several of them. */
+  webhook?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
   still?: number;
 }

@@ -115,6 +115,7 @@ import { workspaceAppStatesRoutes } from "./routes/app/workspace-app-states";
 import { workspaceAppToolsRoutes } from "./routes/app/workspace-app-tools";
 import { workspaceAppVersionsRoutes } from "./routes/app/workspace-app-versions";
 import { workspaceAppsRoutes } from "./routes/app/workspace-apps";
+import { registerAppHooks } from "./routes/app-hooks";
 import { browserDeviceRoutes, browserDeviceSettings } from "./routes/browser-devices";
 import {
   createDesktopReleases,
@@ -362,6 +363,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", githubAppRoutes(deps));
     registerOauthRoutes(api, deps, { version, fetchDocument: options.appsFetchDocument });
     registerWebhookReceiver(api, deps);
+    registerAppHooks(api, deps);
     registerRoutineHooks(api, deps);
     registerGitHubAppWebhook(api, deps);
     registerMachinePublicRoutes(api, deps);

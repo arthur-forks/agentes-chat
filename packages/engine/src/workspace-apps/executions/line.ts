@@ -27,29 +27,33 @@ const due = (at: Date) => sql`w.queued_at is null and w.due_at <= ${at.toISOStri
  */
 export const jobDone = (tx: Transaction, id: string) => tx.delete(outbox).where(eq(outbox.id, id));
 
-/** The filling of an app's places that runs in this process, and the one that starts as it ends. */
-const running = new Map<string, Promise<number>>();
-const upNext = new Map<string, Promise<number>>();
-
 /**
- * Fills the app's places in the outbox from its line, with all that was written before the call. Those who ask while it
- * is being done share the next time: one for each would hold a connection each, waiting for the same lock.
+ * Shares the filling of an app's places among those who ask for it while it is being done: one each would hold a connection
+ * each, waiting for the same lock. Whoever asks is answered by one that began after they did.
  */
-export function fillPlaces(deps: AppExecutionDeps, app: AppRef): Promise<number> {
-  const shared = upNext.get(app.id);
-  if (shared) return shared;
-  const run = () => {
-    upNext.delete(app.id);
-    const mine = fill(deps, app).finally(() => running.delete(app.id));
-    running.set(app.id, mine);
-    return mine;
+export function shared<D>(fill: (deps: D, app: AppRef) => Promise<number>) {
+  /** The filling that runs in this process, and the one that starts as it ends. */
+  const running = new Map<string, Promise<number>>();
+  const upNext = new Map<string, Promise<number>>();
+  return (deps: D, app: AppRef): Promise<number> => {
+    const next = upNext.get(app.id);
+    if (next) return next;
+    const run = () => {
+      upNext.delete(app.id);
+      const mine = fill(deps, app).finally(() => running.delete(app.id));
+      running.set(app.id, mine);
+      return mine;
+    };
+    const before = running.get(app.id);
+    if (!before) return run();
+    const after = before.then(run, run);
+    upNext.set(app.id, after);
+    return after;
   };
-  const before = running.get(app.id);
-  if (!before) return run();
-  const after = before.then(run, run);
-  upNext.set(app.id, after);
-  return after;
 }
+
+/** Fills the app's places in the outbox from its line, with all that was written before the call. */
+export const fillPlaces = shared(fill);
 
 /** The same, for whoever holds no job: one that ends frees its slot, and its worker looks for the next by itself. */
 export async function feedLine(deps: AppExecutionDeps, app: AppRef): Promise<void> {

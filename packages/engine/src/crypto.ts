@@ -34,6 +34,7 @@ export type KeyPurpose =
   | "apps-database-login"
   | "apps-database-login-salt"
   | "app-watches"
+  | "app-webhooks"
   | "notifications";
 
 function deriveKey(masterSecret: string, purpose: KeyPurpose): Buffer {
@@ -177,6 +178,25 @@ export function invitationMailProof(masterSecret: string, invitationId: string):
 /** The token in a routine's webhook address (ADR 0106), made the same way from its hook's key id. */
 export function routineHookToken(masterSecret: string, keyId: string): string {
   return createHmac("sha256", deriveKey(masterSecret, "routine-hooks")).update(keyId).digest("base64url");
+}
+
+/**
+ * The token in an App webhook's address (ADR 0406 §3): its key id, and what only this server makes of it. So one that isn't
+ * ours is told without looking anything up, and a new `AGENTES_SECRET` makes every address another.
+ */
+export function appWebhookToken(masterSecret: string, keyId: string): string {
+  return Buffer.concat([idBytes(keyId), appWebhookMac(masterSecret, keyId)]).toString("base64url");
+}
+const idBytes = (uuid: string) => Buffer.from(uuid.replaceAll("-", ""), "hex");
+const appWebhookMac = (masterSecret: string, keyId: string) =>
+  createHmac("sha256", deriveKey(masterSecret, "app-webhooks")).update(keyId).digest();
+
+/** The key id of a token this server made, or null. */
+export function appWebhookKey(masterSecret: string, token: string): string | null {
+  if (!/^[A-Za-z0-9_-]{64}$/.test(token)) return null;
+  const bytes = Buffer.from(token, "base64url");
+  const keyId = bytes.toString("hex", 0, 16).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5");
+  return timingSafeEqual(bytes.subarray(16), appWebhookMac(masterSecret, keyId)) ? keyId : null;
 }
 
 /**

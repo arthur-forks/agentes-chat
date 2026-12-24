@@ -58,6 +58,8 @@ import { secretProblems } from "./secrets";
 import { isDraftSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { notePauses } from "./standing";
+import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
+import { haltUndeclared } from "./webhooks/state";
 
 const { workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
 type Role = schema.WorkspaceAppFileRole;
@@ -153,18 +155,20 @@ export interface WaitsForPiece {
   need?: { is: string; label: string };
   /** Of a host: a tool that only reads may `POST` to it. */
   postReads?: true;
+  /** Of an App webhook: calls to it with no signature the platform checks. */
+  unsigned?: true;
   /** Of an account: this server can't connect one of its kind yet, so it can't be asked for. */
   unserved?: true;
 }
 
 /**
  * What holds a Version back until a person approves it (ADR 0401 §3): of what its Declaration reaches, whatever isn't
- * among the `approved` accounts and hosts. The one rule for it, asked anew each time, for either may be taken back at any
+ * among the `approved` accounts, hosts and webhooks. The one rule for it, asked anew each time, for either may be taken back at any
  * time. Its tools are none, since the agent that builds for the owner needs no approval to call them, and nor is an account
  * that nobody connected yet: that comes after (ADR 0408 §7).
  */
 export function waitsFor(declaration: AppVersion["declaration"], approved: ApprovedReach): WaitsForPiece[] {
-  const { needs, webhooks, listeners } = declaration;
+  const { needs, listeners } = declaration;
   const unapproved = accountsToApprove(declaredAccounts(declaration), approved.accounts).map(({ account }) => account);
   const named = (kind: WaitsForPiece["kind"], of: Record<string, unknown>) =>
     Object.keys(of).map((name) => ({ kind, name }));
@@ -183,7 +187,11 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
       name,
       need: { is, label },
     })),
-    ...named("webhook", webhooks),
+    ...webhooksToApprove(declaredWebhooks(declaration), approved.webhooks).map(({ webhook, unsigned }) => ({
+      kind: "webhook" as const,
+      name: webhook,
+      ...(unsigned ? { unsigned } : {}),
+    })),
     ...named("listener", listeners),
   ];
 }
@@ -193,18 +201,20 @@ export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVer
 
 /** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
 export const notAskable = (waits: readonly WaitsForPiece[]) =>
-  waits.filter(({ kind, unserved }) => unserved || (kind !== "host" && kind !== "account"));
+  waits.filter(({ kind, unserved }) => unserved || !ASKABLE.has(kind));
+const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook"]);
 
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
-  waits.map(({ kind, name, need, postReads }) => {
+  waits.map(({ kind, name, need, postReads, unsigned }) => {
     if (kind === "account") return `the account "${name}"`;
     if (kind === "host")
       return name === null
         ? "any public site"
         : `the outside host ${name}${postReads ? ", whose POST only reads" : ""}`;
     if (kind === "need") return `the Need "${name}" (${need?.is}: ${need?.label})`;
-    return kind === "webhook" ? `the App webhook "${name}"` : `the Listener "${name}"`;
+    if (kind === "webhook") return `the App webhook "${name}"${unsigned ? ", whose calls nobody checks" : ""}`;
+    return `the Listener "${name}"`;
   });
 
 export const staleBase = (newest: number | null) =>
@@ -450,12 +460,13 @@ export async function putLive(
     },
   });
   await moveExecutions(tx, version, chosen?.moving ?? null);
+  const halts = await haltUndeclared(tx, version, now);
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
   await settleAccountFields(tx, live, declaration);
   await askForNewTools(tx, live, { id, appId, declaration, by }, { declaration: before?.declaration ?? null, offered });
   await notePauses(tx, eq(workspaceApps.id, appId));
-  await enqueueAppChanged(tx, live);
+  await enqueueAppChanged(tx, live, halts ? { state: true } : {});
   return null;
 }
 

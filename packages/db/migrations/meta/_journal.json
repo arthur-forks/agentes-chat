@@ -3438,6 +3438,13 @@
       "when": 1798102561679,
       "tag": "0531_workspace_app_halted",
       "breakpoints": true
+    },
+    {
+      "idx": 532,
+      "version": "7",
+      "when": 1798104712188,
+      "tag": "0532_workspace_app_webhooks",
+      "breakpoints": true
     }
   ]
 }

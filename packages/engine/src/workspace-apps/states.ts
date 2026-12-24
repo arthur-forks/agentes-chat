@@ -38,6 +38,8 @@ import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from
 import { isDraftSql } from "./seen";
 import { type AppPlatformPause, type AppState, notePauses, RESUME_ENDS, stateColumns, stateOf } from "./standing";
 import { resolveOthers, untold } from "./telling";
+import type { AppWebhooks } from "./webhooks";
+import { haltAllCalls, webhooks } from "./webhooks/state";
 
 const { organizationMembers, organizations, workspaceAppAudience, workspaceApps } = schema;
 
@@ -84,6 +86,7 @@ export async function changeAppState(
     });
     if (act === "restore") {
       await haltAll(tx, app, new Date());
+      await haltAllCalls(tx, app, new Date());
       await forgetTold(tx, app);
       await notePauses(tx, eq(workspaceApps.id, app.id));
     }
@@ -283,7 +286,11 @@ export async function passApps(
 
 /** Job `APP_CHANGED_JOB`: tells the pages and the inboxes, and where its state or its owner changed the lists, the inbox and its work. */
 export async function appChanged(
-  deps: AppStateDeps & { pubsub: PubSub; appExecutions?: Pick<AppExecutions, "goOn"> | null },
+  deps: AppStateDeps & {
+    pubsub: PubSub;
+    appExecutions?: Pick<AppExecutions, "goOn"> | null;
+    appWebhooks?: Pick<AppWebhooks, "goOn"> | null;
+  },
   app: AppRef,
   { state, passed }: AppNews,
 ): Promise<void> {
@@ -297,6 +304,7 @@ export async function appChanged(
   await tellOfAccounts(deps, app);
   // Refused by itself where it is Paused.
   await deps.appExecutions?.goOn(app);
+  await deps.appWebhooks?.goOn(app);
 }
 
 const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;
@@ -323,10 +331,19 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
     const one = since[reason];
     return one ? [{ reason, waiting: one.waiting, groupKey: pauseGroup(id, `${reason}:${one.since}`), people }] : [];
   });
-  await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), now);
+  // One webhook alone, whose calls kept failing: the app goes on (ADR 0406 §5).
+  const paused = app && !app.archivedAt ? await pausedWebhooks(deps.db, id) : [];
+  const alone = paused.map(({ name, pausedAt }) => ({
+    ...{ reason: "webhook", webhook: name, waiting: true, people },
+    groupKey: pauseGroup(id, `webhook ${name}:${pausedAt?.getTime()}`),
+  }));
+  await resolveOthers(deps, orgId, "workspace_app_paused", pauseGroup(id), [...now, ...alone]);
   if (!app) return;
   const source = { workspaceAppId: id, label: app.name };
-  for (const { reason, waiting, groupKey } of now)
+  for (const { reason, webhook, waiting, groupKey } of [
+    ...now.map((one) => ({ ...one, webhook: undefined })),
+    ...alone,
+  ])
     await notify(deps, {
       orgId,
       userIds: await untold(deps.db, orgId, groupKey, people),
@@ -334,7 +351,7 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
       groupKey,
       waiting,
       source,
-      latest: { title: app.name, reason },
+      latest: { title: app.name, reason, ...(webhook ? { webhook } : {}) },
     });
   if (passed && !app.archivedAt)
     await notify(deps, {
@@ -346,6 +363,12 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
       latest: { title: app.name },
     });
 }
+
+const pausedWebhooks = (db: Executor, appId: string) =>
+  db
+    .select({ name: webhooks.name, pausedAt: webhooks.pausedAt })
+    .from(webhooks)
+    .where(and(eq(webhooks.appId, appId), isNotNull(webhooks.pausedAt), isNotNull(webhooks.approvedAt)));
 
 async function brokenSince(db: Executor, appId: string): Promise<number | undefined> {
   const databases = schema.workspaceAppDatabases;
