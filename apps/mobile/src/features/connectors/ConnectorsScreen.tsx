@@ -10,11 +10,11 @@ import {
   useGitHubApp,
   useMailAccounts,
   useMailAction,
+  useManagedApps,
   useMembers,
   usePluginCatalog,
   usePlugins,
   useTakeConnectionOffAgent,
-  useWorkspaceAppsWithTools,
 } from "@agenteschat/client";
 import { computerAppOpeners } from "@agenteschat/client/lib/coding-store";
 import { composioUsageText, nearComposioLimit } from "@agenteschat/client/lib/composio";
@@ -261,7 +261,7 @@ function Apps() {
   const orgId = useOrgId();
   const composio = useComposioUsage(orgId);
   const serverApp = useGitHubApp(orgId);
-  const made = useWorkspaceAppsWithTools(orgId).data ?? [];
+  const made = useManagedApps(orgId).data ?? [];
   const [picked, setPicked] = useState<ConnectionTab | null>(null);
   const {
     org,

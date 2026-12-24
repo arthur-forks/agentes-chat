@@ -1,6 +1,12 @@
 import { describe, expect, test } from "bun:test";
 import { ApiError } from "@agenteschat/client";
-import { type FakeAppTools, fakeAppTool, fakeAppTools } from "../../../web/test/fakes/workspace-apps";
+import {
+  ARCHIVED,
+  type FakeAppTools,
+  fakeAppTool,
+  fakeAppTools,
+  fakePause,
+} from "../../../web/test/fakes/workspace-apps";
 import { ADA_ID, asked, controls, type FakeState, phone, press, seedState, show, words } from "../render";
 
 const { AppToolsScreen } = await import("../../src/features/workspace-apps/AppTools");
@@ -18,6 +24,38 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     expect(words()).toContain("Made in this workspace");
     await press(/^Orders/);
     expect(phone.opened).toEqual(["/connectors/made/app-orders"]);
+  });
+
+  test("the list says how each app stands, and a long one is searched by name", async () => {
+    const made = (id: string, name: string, listed: FakeAppTools["listed"] = {}) =>
+      fakeAppTools({ app: { id, handle: id, name }, listed });
+    const some = [
+      made("stock", "Stock", { standing: fakePause(["killed"]), owner: null }),
+      made("fleet", "Fleet", { standing: ARCHIVED }),
+    ];
+    await show(<ConnectorsScreen />, { state: seedState({ appTools: some }) });
+    expect(words()).toMatch(/Stock\s*Paused · No owner · .*Archived\s*F?\s*Fleet/s);
+    const many = Array.from({ length: 40 }, (_, n) => made(`app-${n}`, `Shop ${n}`));
+    await show(<ConnectorsScreen />, { state: seedState({ appTools: many }) });
+    expect(controls().filter((name) => name.startsWith("Shop"))).toHaveLength(10);
+    await press("See all 40");
+    expect(controls().filter((name) => name.startsWith("Shop"))).toHaveLength(40);
+  });
+
+  test("an app is paused on the spot, and archived only after a yes", async () => {
+    const state = await open(fakeAppTools());
+    const did = () => asked(state, "workspaceApps.changeState").map((args) => args.slice(1));
+    await press("Pause");
+    expect(words()).toContain("Paused by Walter");
+    expect(did()).toEqual([["app-orders", "pause"]]);
+    await press("Archive");
+    expect(words()).toContain("Its data is kept, and you can restore it");
+    expect(did()).toHaveLength(1);
+    await press("Archive");
+    expect(words()).toContain("Archived by Walter");
+    expect(words()).not.toContain("Tools for agents");
+    await press("Restore");
+    expect(words()).toContain("Tools for agents");
   });
 
   test("one is offered with how it asks, and taken back, from its row", async () => {

@@ -25,6 +25,7 @@ import {
   canClearAll,
   inboxFilterKey,
   inboxListFilter,
+  isAppStateNotice,
   isHistoryFilter,
   teamWatchOf,
 } from "@agenteschat/client/lib/notifications";
@@ -415,7 +416,7 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
           .join(" · ")
       : join
         ? join.text
-        : card.kind === "limit" || found || n.kind === "workspace_app_request"
+        : card.kind === "limit" || found || n.kind === "workspace_app_request" || isAppStateNotice(n.kind)
           ? notice.title
           : card.kind === "approval"
             ? t("notifications.source.approval")
