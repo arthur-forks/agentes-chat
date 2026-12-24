@@ -226,25 +226,53 @@ test("the owner takes an app's data out, also while the workspace waits to be de
     .returning();
   const databases = await fakeAppDatabases().start(t);
   await databases.changeTables({ id: app?.id as string, orgId }, ["create table items (id int)"]);
+  // A file it wrote while apps were on here.
+  const file = {
+    orgId,
+    appId: app?.id as string,
+    path: "scans/a.txt",
+    state: "live" as const,
+    contentType: "text/plain",
+  };
+  const said = { size: 5, sha256: "", crc: Bun.hash.crc32("hello"), blobKey: `orgs/${orgId}/a file`, partSize: 1024 };
+  await db.insert(schema.workspaceAppStoredFiles).values({ ...file, ...said });
+  await db.insert(schema.workspaceAppStoredTotals).values({ orgId, appId: file.appId, files: 1, platformBytes: 5 });
+  await t.adapters.platformBlobs.put(said.blobKey, new TextEncoder().encode("hello"), { contentType: "text/plain" });
   await db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
 
   const LIST = `/api/app/organizations/${orgId}/workspace-app-data`;
   const ZIP = `/api/app/organizations/${orgId}/workspace-apps/${app?.id}/download`;
   const list = async () => (await owner(LIST)).json();
-  expect(await list()).toMatchObject({ apps: [{ name: "Orders", mine: true, download: null }] });
+  expect(await list()).toMatchObject({
+    apps: [{ name: "Orders", mine: true, tables: { download: null }, files: { count: 1, bytes: 5, download: null } }],
+  });
   expect((await owner(ZIP)).status).toBe(404);
   expect((await other(ZIP, { json: {} })).status).toBe(403);
   const asked = await owner(ZIP, { json: {} });
   expect([asked.status, await asked.json()]).toEqual([202, expect.objectContaining({ state: "making", size: null })]);
   await t.drain();
-  const { apps } = (await list()) as { apps: { download: { state: string; size: number } }[] };
-  expect(apps[0]?.download.state).toBe("ready");
+  type Kept = { download: { state: string; size: number } };
+  const { apps } = (await list()) as { apps: { tables: Kept; files: Kept }[] };
+  expect(apps[0]?.tables.download.state).toBe("ready");
   const zip = await owner(ZIP);
   expect(zip.headers.get("content-disposition")).toMatch(/^attachment; filename="orders-\d{4}-\d\d-\d\d\.zip"/);
   const bytes = new Uint8Array(await zip.arrayBuffer());
-  expect(bytes.length).toBe(apps[0]?.download.size as number);
+  expect(bytes.length).toBe(apps[0]?.tables.download.size as number);
   expect(new TextDecoder("latin1").decode(bytes)).toContain("items.jsonl");
   expect((await other(ZIP)).status).toBe(403);
+
+  const FILES = `/api/app/organizations/${orgId}/workspace-apps/${app?.id}/files/download`;
+  expect((await owner(FILES, { json: { folder: "scans" } })).status).toBe(400);
+  expect((await other(FILES, { json: {} })).status).toBe(403);
+  const folder = await owner(FILES, { json: { folder: "scans/" } });
+  expect([folder.status, await folder.json()]).toEqual([
+    202,
+    expect.objectContaining({ state: "making", folder: "scans/" }),
+  ]);
+  await t.drain();
+  const files = await owner(FILES);
+  expect(files.headers.get("content-disposition")).toMatch(/^attachment; filename="orders-files-\d{4}-\d\d-\d\d\.zip"/);
+  expect(new TextDecoder("latin1").decode(await files.arrayBuffer())).toContain("scans/a.txthello");
 });
 
 describe("an app's page", () => {

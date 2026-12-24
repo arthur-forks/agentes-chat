@@ -91,6 +91,10 @@ const LODI_APP_ONLY: Record<string, string> = {
   // A Workspace app (ADR 0401, ADR 0410). An agent changes one with its own tools: create_app, change_app.
   "POST /workspace-apps/:appId/download":
     "takes all of an app's data out of agentes.chat, to the device of who runs the app (ADR 0404)",
+  "POST /workspace-apps/:appId/files/download":
+    "takes an app's files out of agentes.chat, to the device of who runs the app (ADR 0415 §11)",
+  "POST /workspace-apps/:app/deleted-files/restore":
+    "a person picks what comes back of what an app's code deleted, in the list they read (ADR 0415 §10)",
   "POST /workspace-apps/:app/page/call":
     "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
   "POST /workspace-apps/:app/page/errors":
