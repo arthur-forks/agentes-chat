@@ -296,7 +296,61 @@ describe("the platform pauses an app", () => {
   });
 });
 
+describe("what the platform paused an app for is said again", () => {
+  test("as the app is restored, and not to whoever had put it away", async () => {
+    const { id } = await app();
+    await killed(id, five());
+    await settle();
+    await act("archive");
+    await settle();
+    expect(await inbox()).toEqual([]);
+    expect(await act("restore")).toMatchObject({ reason: "killed" });
+    await settle();
+    expect(await inbox()).toEqual(["paused killed"]);
+    await f.db.update(notifications).set({ doneAt: new Date(), doneByUser: true });
+    await act("archive");
+    await settle();
+    await act("restore");
+    await settle();
+    expect(await inbox()).toEqual([]);
+  });
+
+  test("to its owner as they are let back", async () => {
+    const { id } = await app();
+    await killed(id, five());
+    await settle();
+    await setUserBlocked(deps, ana, { blocked: true, reason: null });
+    await settle();
+    expect(await inbox()).toEqual([]);
+    expect(await inbox(f.owner.id)).toEqual(["paused killed"]);
+    await setUserBlocked(deps, ana, { blocked: false, reason: null });
+    await settle();
+    expect(await inbox()).toEqual(["paused killed"]);
+    expect(await inbox(f.owner.id)).toEqual([]);
+  });
+});
+
 describe("an app is archived", () => {
+  test("as a change of it is built: the change is not kept", async () => {
+    const { id } = await app();
+    const meanwhile: AppVersionDeps = {
+      ...deps,
+      blobs: {
+        ...deps.blobs,
+        // Past everything that is asked before it is kept.
+        forOrg: async (orgId) => {
+          await act("archive");
+          return deps.blobs.forOrg(orgId);
+        },
+      },
+    };
+    const change = { orgId: f.org.id, appId: id, base: 1, files: source(APP), message: "Again", by: { userId: ana } };
+    await expect(submitAppVersion(meanwhile, change)).rejects.toMatchObject({ code: appArchived().code });
+    await act("restore");
+    expect((await managedApps(f.db, { orgId: f.org.id, userId: ana }))[0]).toMatchObject({ version: 1 });
+    expect(await submitAppVersion(deps, change)).toMatchObject({ ok: true, live: true, version: { number: 2 } });
+  });
+
   test("it is gone from every list but its managers', its page says so to whoever could open it, and it answers nobody", async () => {
     const row = await app();
     await openToAll(row);

@@ -52,7 +52,7 @@ import {
   settleShape,
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
-import { askForNewTools, tellOfRequests } from "./requests";
+import { appArchived, askForNewTools, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
 import { notePauses } from "./standing";
@@ -411,13 +411,16 @@ async function keep(
           fileId: ids.get(sha256) as string,
         })),
       );
-      await tx
+      const [app] = await tx
         .update(workspaceApps)
         .set({
           ...(by.agentId ? { builderAgentId: by.agentId } : {}),
           updatedAt: new Date(),
         })
-        .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)));
+        .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
+        .returning({ archivedAt: workspaceApps.archivedAt });
+      // Archived while this was built.
+      if (app?.archivedAt) throw appArchived();
       const ready = shape !== null && (await holdShape(tx, { id: appId, orgId }, shape));
       return { row: version, live: ready && (await putLive(tx, version)) };
     });

@@ -161,6 +161,19 @@ describe("a Version that brings App migrations", () => {
     expect(await submit(2, { ...FIRST, "0002_drop.sql": "drop table orders" })).toMatchObject({ live: true });
   });
 
+  test("is kept without touching the data where the app was archived meanwhile", async () => {
+    await submit(null, FIRST);
+    const { get } = store;
+    // What it does first once it is kept: its files are read.
+    store.get = async (...asked) => {
+      await f.db.update(schema.workspaceApps).set({ archivedAt: new Date() });
+      return get(...asked);
+    };
+    expect(await submit(1, SECOND)).toMatchObject({ live: false, heldBack: { why: "archived" } });
+    await expect(run("select size from orders")).rejects.toMatchObject({ failure: { code: "sql_error" } });
+    expect(await live()).toBe(1);
+  });
+
   test("is kept without touching the data while it waits for an approval", async () => {
     await submit(null, FIRST);
     seen.hosts = ["example.com"];

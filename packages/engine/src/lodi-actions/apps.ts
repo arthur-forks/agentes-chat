@@ -7,7 +7,7 @@ import { AlreadySoError, fromTo, str } from "./shared";
 
 /** What each act leaves the app as, and the one that puts it back. */
 const ENDS: Record<AppStateAct, { back: AppStateAct; so: (now: AppState) => boolean }> = {
-  pause: { back: "resume", so: ({ state, reasons }) => state === "archived" || reasons.includes("person") },
+  pause: { back: "resume", so: ({ reasons }) => reasons.includes("person") },
   resume: { back: "pause", so: ({ resumable }) => !resumable },
   archive: { back: "restore", so: ({ state }) => state === "archived" },
   restore: { back: "archive", so: ({ state }) => state !== "archived" },

@@ -80,9 +80,9 @@ export async function managedApps(
   ]);
   const offered = new Map(offerings.map(({ app, tools }) => [app.id, tools.length]));
   return rows.map(({ ownerId, ownerName, kitMajor, everyone, roles, people, ...row }) => {
-    const { pauses: _, pausedAt: __, archivedAt: ___, stateBy: ____, ...of } = row;
+    const { id, handle, name, draft, version, level, tools, asks } = row;
     return {
-      ...of,
+      ...{ id, handle, name, draft, version, level, tools, asks },
       owner: ownerId === null ? null : { id: ownerId, name: ownerName ?? "" },
       standing: stateOf(row),
       hasPage: kitMajor !== null,

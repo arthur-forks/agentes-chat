@@ -297,13 +297,24 @@ export async function appChanged(
 
 const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;
 
-/** Those of `userIds` who never had this notice. One they put away stays so. */
+/**
+ * Those of `userIds` this notice is for now: not whoever has it, nor whoever put it away. One that was taken from them
+ * as the app was archived, or as they stopped looking after it, is told again.
+ */
 async function untold(db: Executor, orgId: string, groupKey: string, userIds: readonly string[]): Promise<string[]> {
   if (userIds.length === 0) return [];
-  const told = await db
-    .select({ userId: notifications.userId })
-    .from(notifications)
-    .where(and(eq(notifications.orgId, orgId), eq(notifications.groupKey, groupKey)));
+  const its = and(eq(notifications.orgId, orgId), eq(notifications.groupKey, groupKey));
+  await db
+    .delete(notifications)
+    .where(
+      and(
+        its,
+        inArray(notifications.userId, [...userIds]),
+        isNotNull(notifications.doneAt),
+        eq(notifications.doneByUser, false),
+      ),
+    );
+  const told = await db.select({ userId: notifications.userId }).from(notifications).where(its);
   return userIds.filter((id) => !told.some(({ userId }) => userId === id));
 }
 
