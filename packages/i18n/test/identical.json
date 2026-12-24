@@ -1336,7 +1336,8 @@
       "usageShare.formats.story",
       "usagePoster.agent",
       "usagePoster.receipt.agent",
-      "usagePoster.receipt.total"
+      "usagePoster.receipt.total",
+      "workspaceApps.reach.version"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1919,7 +1920,8 @@
       "usageShare.formats.story",
       "usagePoster.agent",
       "usagePoster.receipt.agent",
-      "usagePoster.receipt.tokens"
+      "usagePoster.receipt.tokens",
+      "workspaceApps.reach.version"
     ],
     "it": [
       "settings.workspaceApps.sandbox",

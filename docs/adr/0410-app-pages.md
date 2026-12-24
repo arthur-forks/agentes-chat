@@ -22,13 +22,15 @@
   `page-text.ts`, the messages `workspace-app-bridge.ts`, what an opening goes through `workspace-app-host.ts`, over the
   frame's sandbox and policy in `isolated-page.ts`. What others change (§4) reaches an open page through
   `packages/engine/src/workspace-apps/watchers.ts`, on the person's own connection
-  (`apps/server/src/realtime/app-pages.ts`, `packages/client/src/realtime/app-pages.ts`). The web draws it in `apps/web/src/components/workspace-app/` at
-  `/org/<org>/apps/<app>/<path>`, the phone in `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page
-  that looks for a way out of the frame, in a real browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
-- Not built yet: of §2, everything around the frame but the app's name and the two notices of a workspace on hold or
-  being deleted; of §3, `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have
-  nothing to open yet, so the host drops them; the parts for files and for workspace things by id (§6); majors (§9); of
-  §11, the keyboard, the strip along the iPhone's left edge and a real device.
+  (`apps/server/src/realtime/app-pages.ts`, `packages/client/src/realtime/app-pages.ts`). The web draws it in
+  `apps/web/src/components/workspace-app/` at `/org/<org>/apps/<app>/<path>`, the phone in
+  `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page that looks for a way out of the frame, in a real
+  browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
+- Not built yet: of §2, everything around the frame but the app's name, sharing it, the strip with what it asks or that a
+  Draft may be shared, the line about a new Version, and the two notices of a workspace on hold or being deleted; of §3,
+  `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have nothing to open yet, so
+  the host drops them; the parts for files and for workspace things by id (§6); majors (§9); of §11, the keyboard, the
+  strip along the iPhone's left edge and a real device.
 
 ## Context
 
@@ -132,9 +134,9 @@ ways, is `{agentes: 1, type, …}`.
 | `unwatch {id}` | `theme {theme, accent}` |
 | `go {path}`, `back {fallback}` | `inset {bottom}` |
 | `open {kind, id}`, `lookup {id, …}` | `standing {state, reason}` |
-| `dim {on}`, `review {what}` | `undim` |
-| `copy {text}`, `connect {account}` | `mark {mode \| track \| reveal}` |
-| `rects`, `marked` (an element's place and text) | |
+| `dim {on}`, `review {what}` | `level {level}` |
+| `copy {text}`, `connect {account}` | `undim` |
+| `rects`, `marked` (an element's place and text) | `mark {mode \| track \| reveal}` |
 
 - **`call`** runs one of the app's tools once and is answered by `reply`. **`watch`** asks for a Watch and is
   answered by `data` each time the answer differs, until `unwatch` (§4).
@@ -220,10 +222,15 @@ ways, is `{agentes: 1, type, …}`.
   §12 has the measurement.
 - **When the app itself changes.** The host holds one note more, of the app, and asks the server how the app stands
   once it is out of date. The page then hears `standing`, and the page of a person who may no longer open the app closes
-  and says so. Today a Version that goes live is all that puts that note out of date, for nothing pauses one app, hands
-  it on or closes it to someone yet. Whatever does has to say so the same way (`enqueueAppChanged`). A workspace put on
-  hold or being deleted is heard with the rest a person hears of their workspace. And a run or a call that is refused as
-  one of somebody who may not open the app has the host ask at once.
+  and says so. That note and every Watch are out of date once a Version goes live, something the app asked is approved,
+  somebody is taken out of its audience or put at another level, a role it is open to is given, taken or deleted
+  (ADR 0401 §5), and once the app is deleted. Nothing pauses one app or hands it on yet: whatever does has to say so the
+  same way (`enqueueAppChanged`). A workspace put on hold or being deleted, and whether the person manages its apps, is
+  heard with the rest a person hears of their workspace. And a run or a call that is refused as one of somebody who may
+  not open the app has the host ask at once.
+- **Somebody whose level changes keeps their page.** It hears `level`, so `useViewer()` answers with the new one, and
+  its Watches run again, each told the caller's level of that moment. Opening the page anew would clear what they were
+  typing.
 - **A new Version leaves an open page as it is,** a recommendation still to be confirmed. The page keeps the look it was
   opened with, its calls run the live Version as they always do, and its Watches run again. A line over the page says
   that there is a new Version and that opening it clears what wasn't saved, with a button that opens it on the same

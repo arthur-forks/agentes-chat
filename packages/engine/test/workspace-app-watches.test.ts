@@ -16,18 +16,26 @@ import {
   type AppPageDeps,
   type AppVersionDeps,
   type AppWatchers,
+  type AudienceChange,
   appPageNow,
   callFromPage,
+  changeAppAccess,
   createAppAgentToolSource,
   createAppDatabases,
   createAppWatchers,
+  createRole,
+  decideReachRequest,
+  deleteRole,
   drainOutbox,
   openAppPage,
+  type ReachSubject,
+  removeWorkspaceApp,
   setAppsOn,
+  setMemberRoles,
   submitAppVersion,
   type ToolContext,
 } from "../src/index";
-import { type Fixture, setup } from "./fixtures";
+import { addMember, type Fixture, setup } from "./fixtures";
 
 const NAME = "input: z.object({ name: z.string() })";
 const list = (table: string) =>
@@ -45,6 +53,7 @@ export default defineApp({ name: "Front desk", description: "Who came", language
     await ctx.sql.exec("select name from visits");
     throw new Error("no");
   }),
+  level: query({ description: "What the caller may do", input: z.object({}), output: z.any() }, async (ctx) => ctx.caller.person?.level),
   visit: ${add("visits")},
   order: ${add("orders")},
   hold: mutation({ description: "Counts", input: z.object({}) }, async () => { kept++; }),
@@ -113,19 +122,19 @@ afterEach(async () => {
   await f.close();
 });
 
-const asking = () => ({ orgId: f.org.id, userId: f.owner.id, app: "desk" });
-const reader = () => ({ orgId: f.org.id, userId: f.owner.id, appId: app.id });
+const asking = (userId = f.owner.id) => ({ orgId: f.org.id, userId, app: "desk" });
+const reader = (userId = f.owner.id) => ({ orgId: f.org.id, userId, appId: app.id });
 const act = (tool: string, held: { id: number; seen: string }[] = []) =>
   callFromPage(here, asking(), { tool, input: tool === "hold" ? {} : { name: "Ana" }, watch: false, held });
 /** Runs a Watch and answers what its host holds. */
-const watch = async (id: number, tool: string) => ({
+const watch = async (id: number, tool: string, userId?: string) => ({
   id,
-  seen: (await callFromPage(here, asking(), { tool, input: {}, watch: true })).seen as string,
+  seen: (await callFromPage(here, asking(userId), { tool, input: {}, watch: true })).seen as string,
 });
 /** A page whose connection is with the other process. */
-function follow() {
+function follow(userId?: string) {
   const told: number[][] = [];
-  const page = there.watchers.follow(reader(), (ids) => void told.push(ids));
+  const page = there.watchers.follow(reader(userId), (ids) => void told.push(ids));
   closing.push(page.close);
   return { ...page, told };
 }
@@ -235,6 +244,101 @@ describe("a Watch is out of date", () => {
       { id: 5, seen: "v1.a.b.c" },
     ]);
     expect(page.told).toEqual([[4, 5]]);
+  });
+});
+
+describe("who may use the app changes while its page is open", () => {
+  let caio: string;
+  const person = (): ReachSubject => ({ type: "person", id: caio });
+  const change = (changes: AudienceChange[]) => changeAppAccess(here, asking(), { changes });
+  /** Opens the app to them, or raises what they may do, as its owner who manages the workspace's apps too. */
+  const open = async (changes: AudienceChange[]) => {
+    const { request } = await change(changes);
+    if (!request) throw new Error("nothing was asked");
+    const chosen = request.pieces.map(({ id }) => ({ id }));
+    await decideReachRequest(here, { orgId: f.org.id, userId: f.owner.id, request: request.id }, chosen);
+    await drainOutbox(f.db, f.handlers);
+  };
+  /** Their page, with the Watches it holds: the page itself is 0. */
+  const theirs = async () => {
+    const opened = await openAppPage(here, asking(caio));
+    const page = follow(caio);
+    page.hold([{ id: 0, seen: opened.seen }, await watch(1, "visits", caio), await watch(2, "level", caio)]);
+    await settled();
+    expect(page.told).toEqual([]);
+    return page;
+  };
+  const told = async (page: { told: number[][] }) => {
+    await drainOutbox(f.db, f.handlers);
+    await until(() => page.told.length > 0);
+    return page.told.splice(0).flat().sort();
+  };
+  const run = (tool: string) => callFromPage(here, asking(caio), { tool, input: {}, watch: true });
+  const closed = async (page: { told: number[][] }) => {
+    expect(await told(page)).toEqual([0, 1, 2]);
+    for (const tool of ["visits", "level"])
+      await expect(run(tool)).rejects.toMatchObject({ code: "workspace_app.not_open" });
+    await expect(appPageNow(here, asking(caio))).rejects.toMatchObject({ code: "workspace_app.not_open" });
+    // Whatever changes from here on is no news of theirs.
+    await act("visit");
+    await settled();
+    expect(page.told).toEqual([]);
+  };
+  beforeEach(async () => {
+    setAppsOn(true);
+    caio = (await addMember(f.db, f.org.id, "member", "Caio")).id;
+  });
+  afterEach(() => setAppsOn(false));
+
+  test("taken away by name: every Watch of theirs is out of date, and none is answered again", async () => {
+    await open([{ who: person(), level: "use" }]);
+    const page = await theirs();
+    await change([{ who: person(), level: null }]);
+    await closed(page);
+  });
+
+  test("taken away with a role of theirs, or with the role itself", async () => {
+    const make = (name: string) => createRole(f.db, f.owner.id, f.org.id, { name, permissions: [] });
+    const [desk, other] = [await make("Desk"), await make("Other")];
+    await setMemberRoles(f.db, f.owner.id, f.org.id, caio, [desk.id, other.id]);
+    await open([{ who: { type: "role", id: desk.id }, level: "use" }]);
+    const page = await theirs();
+    await setMemberRoles(f.db, f.owner.id, f.org.id, caio, [desk.id]);
+    await drainOutbox(f.db, f.handlers);
+    await settled();
+    // A role the app isn't open to changes nothing of it.
+    expect(page.told).toEqual([]);
+    await setMemberRoles(f.db, f.owner.id, f.org.id, caio, []);
+    await closed(page);
+
+    await setMemberRoles(f.db, f.owner.id, f.org.id, caio, [desk.id]);
+    await drainOutbox(f.db, f.handlers);
+    const again = await theirs();
+    await deleteRole(f.db, f.owner.id, f.org.id, desk.id);
+    await closed(again);
+  });
+
+  test("at another level: what they run is answered at the one they have now, up and down", async () => {
+    await open([{ who: person(), level: "edit" }]);
+    const page = await theirs();
+    expect(await run("level")).toMatchObject({ ok: true, value: "edit" });
+    await change([{ who: person(), level: "use" }]);
+    expect(await told(page)).toEqual([0, 1, 2]);
+    expect(await run("level")).toMatchObject({ ok: true, value: "use" });
+    const now = await appPageNow(here, asking(caio));
+    expect(now).toMatchObject({ viewer: { id: caio, level: "use" }, manages: false });
+    page.hold([{ id: 0, seen: now.seen }, await watch(2, "level", caio)]);
+    await open([{ who: person(), level: "edit" }]);
+    expect(await told(page)).toEqual([0, 2]);
+    expect(await run("level")).toMatchObject({ ok: true, value: "edit" });
+  });
+
+  test("the app is deleted: its open pages hear it, and find it gone", async () => {
+    await open([{ who: person(), level: "use" }]);
+    const page = await theirs();
+    await removeWorkspaceApp(here, app);
+    expect(await told(page)).toEqual([0, 1, 2]);
+    await expect(run("visits")).rejects.toMatchObject({ code: "workspace_app.not_found" });
   });
 });
 

@@ -195,6 +195,10 @@ export const keys = {
   skill: (orgId: string, id: string) => ["org", orgId, "skills", "one", id] as const,
   workspaceAppsWithTools: (orgId: string) => ["org", orgId, "workspace-app-tools"] as const,
   workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "workspace-app-tools", app] as const,
+  /** Who may use each app, and every request: what `workspace_apps.changed` may have changed. */
+  workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,
+  workspaceAppAccess: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "access", app] as const,
+  workspaceAppRequest: (orgId: string, id: string) => ["org", orgId, "workspace-app-reach", "request", id] as const,
   /** Not under `workspace-apps`, whose keys are one app's. */
   workspaceAppList: (orgId: string) => ["org", orgId, "workspace-app-list"] as const,
   workspaceAppPage: (orgId: string, app: string) => ["org", orgId, "workspace-apps", app, "page"] as const,

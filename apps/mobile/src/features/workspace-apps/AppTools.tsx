@@ -24,6 +24,7 @@ import { SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
+import { WhoCanUse } from "./AppAccess";
 
 const MARK = 30;
 
@@ -40,7 +41,9 @@ export function AppsMadeHere({ apps }: { apps: readonly WorkspaceAppWithTools[] 
             leading={<AppMark color={workspaceAppColor(id)} name={name} size={MARK} />}
             label={name}
             labelLines={0}
-            sub={[ownerName, t("workspaceApps.tools.offeredOf", { offered, total })].filter(Boolean).join(" · ")}
+            sub={[ownerName, total > 0 ? t("workspaceApps.tools.offeredOf", { offered, total }) : null]
+              .filter(Boolean)
+              .join(" · ")}
             subLines={0}
             chevron
             onPress={() => router.push(connectorsHref(`/made/${id}`) as never)}
@@ -51,13 +54,15 @@ export function AppsMadeHere({ apps }: { apps: readonly WorkspaceAppWithTools[] 
   );
 }
 
-/** An app's tools for agents (`AppTools`), pushed over the list of apps. */
+/** An app made here: who can use it, what it asks and its tools for agents (`AppTools`), pushed over the list of apps. */
 export function AppToolsScreen({ app }: { app: string }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
   const { data } = useWorkspaceAppTools(orgId, app);
   return (
-    <SettingsPage title={t("workspaceApps.tools.title")} {...(data ? { subtitle: data.app.name } : {})}>
+    <SettingsPage title={data?.app.name ?? ""}>
+      <WhoCanUse app={app} />
+      <GroupedHeader>{t("workspaceApps.tools.title")}</GroupedHeader>
       <AppTools orgId={orgId} app={app} />
     </SettingsPage>
   );

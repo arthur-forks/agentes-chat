@@ -1,0 +1,133 @@
+import { describe, expect, test } from "bun:test";
+import { en as strings } from "@agenteschat/i18n";
+import i18next, { type TFunction } from "i18next";
+import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "../src/index";
+import {
+  accessChange,
+  accessOf,
+  pieceTitle,
+  reachGroups,
+  reachStanding,
+  sweep,
+  sweepOf,
+  ticksOf,
+} from "../src/lib/workspace-app-reach";
+
+const i18n = i18next.createInstance();
+await i18n.init({ lng: "en", resources: { en: { translation: strings } }, interpolation: { escapeValue: false } });
+const t = i18n.t as unknown as TFunction;
+
+const person = (id: string, over: object = {}): WorkspaceAppReachPiece => ({
+  id: `audience:person:${id}`,
+  kind: "audience",
+  who: { type: "person", id },
+  level: "use",
+  ...over,
+});
+const tool = (name: string, over: object = {}): WorkspaceAppReachPiece => ({
+  id: `tool:${name}`,
+  kind: "tool",
+  tool: name,
+  title: name,
+  description: "",
+  does: "read",
+  choice: "ask",
+  decides: false,
+  ...over,
+});
+const request = (over: Partial<WorkspaceAppReachRequest> = {}): WorkspaceAppReachRequest => ({
+  id: "r1",
+  status: "pending",
+  app: { id: "a1", handle: "orders", name: "Orders" },
+  version: 6,
+  why: null,
+  askedBy: { userId: "u1", agentId: null },
+  createdAt: "2026-12-23T12:00:00.000Z",
+  sent: false,
+  pieces: [person("ana")],
+  skills: [],
+  decides: false,
+  decider: null,
+  decidedBy: null,
+  decidedAt: null,
+  approved: [],
+  next: null,
+  ...over,
+});
+const names = { meId: "u1", person: (id: string) => id, agent: (id: string) => id, role: () => "Sales" };
+
+describe("ticking a request", () => {
+  const anywhere = tool("fetch", { anywhere: true });
+  const pieces = [person("ana"), person("bia"), anywhere];
+
+  test("what reaches anywhere starts unticked, and no button ticks it with the rest", () => {
+    expect([...ticksOf(pieces)]).toEqual(["audience:person:ana", "audience:person:bia"]);
+    const none = new Set<string>();
+    expect(sweepOf(pieces, none)).toBe("tick");
+    expect(sweep(pieces, none).has(anywhere.id)).toBe(false);
+    // With all it ticks ticked, the button unticks, what the person ticked by itself too.
+    const all = new Set(pieces.map(({ id }) => id));
+    expect(sweepOf(pieces, ticksOf(pieces))).toBe("untick");
+    expect(sweep(pieces, all).size).toBe(0);
+    // Ticked by a person, it stays as another group is ticked.
+    expect(sweep([tool("a"), tool("b")], new Set([anywhere.id])).has(anywhere.id)).toBe(true);
+    // Nothing for a button to tick at once.
+    expect(sweepOf([person("ana"), anywhere], none)).toBeNull();
+  });
+
+  test("past six things it is read under headings", () => {
+    const tools = ["a", "b", "c", "d", "e"].map((name) => tool(name));
+    expect(reachGroups([...tools, person("ana")]).map(({ kind }) => kind)).toEqual([null]);
+    expect(reachGroups([...tools, person("ana"), person("bia")]).map((g) => [g.kind, g.pieces.length])).toEqual([
+      ["audience", 2],
+      ["tool", 5],
+    ]);
+  });
+});
+
+test("a piece says who may do what, and a request where it stands", () => {
+  expect(pieceTitle(t, person("Ana"), names)).toBe("Ana can use it");
+  expect(pieceTitle(t, person("Ana", { level: "edit", from: "use" }), names)).toBe("Ana can change it too");
+  expect(pieceTitle(t, person("x", { who: { type: "role", id: "r" } }), names)).toContain("Sales");
+  const standing = (over: Partial<WorkspaceAppReachRequest>) => reachStanding(t, request(over), names);
+  expect(standing({ decides: true })).toBe("Waiting for you");
+  expect(standing({})).toBe("Not sent yet");
+  expect(standing({ sent: true, decider: { id: "u2", name: "Bia" } })).toBe("Sent to Bia");
+  expect(standing({ sent: true })).toBe("Sent to whoever manages apps");
+  const decided = { status: "approved", decidedBy: { id: "u2", name: "Bia" } } as const;
+  expect(standing({ ...decided, approved: ["audience:person:ana"] })).toBe("Approved by Bia");
+  expect(standing({ ...decided, pieces: [person("ana"), tool("a")], approved: ["tool:a"] })).toBe("1 of 2 approved");
+});
+
+describe("who may use an app", () => {
+  const access = {
+    audience: [{ who: { type: "everyone" as const }, level: "use" as const, approvedAt: "2026-12-23T12:00:00.000Z" }],
+    request: request({ pieces: [person("ana", { level: "edit" }), tool("a")] }),
+  };
+
+  test("what is asked already is on the list, waiting", () => {
+    const { levels, waiting, tools } = accessOf(access);
+    expect([...levels]).toEqual([
+      ["everyone", "use"],
+      ["u:ana", "edit"],
+    ]);
+    expect([...waiting]).toEqual(["u:ana"]);
+    expect(tools).toBe(true);
+  });
+
+  test("only what changed is sent", () => {
+    const before = accessOf(access);
+    expect(accessChange(before, { ...before, why: "They sell" })).toBeNull();
+    const levels = new Map(before.levels);
+    levels.delete("everyone");
+    levels.set("r:sales", "use");
+    expect(accessChange(before, { levels, tools: false, why: " They sell " })).toEqual({
+      changes: [
+        { who: { type: "everyone" }, level: null },
+        { who: { type: "role", id: "sales" }, level: "use" },
+      ],
+      tools: false,
+      why: "They sell",
+    });
+  });
+});

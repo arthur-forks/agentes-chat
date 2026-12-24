@@ -1,0 +1,352 @@
+import {
+  useAnswerAppRequest,
+  useWorkspaceAppRequest,
+  useWorkspaceAppRequestSkill,
+  type WorkspaceAppReachApproval,
+  type WorkspaceAppReachPiece,
+  type WorkspaceAppReachRequest,
+} from "@agenteschat/client";
+import { errorText, isGone } from "@agenteschat/client/lib/errors";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import {
+  askWhom,
+  pieceTitle,
+  type ReachNames,
+  reachAsker,
+  reachGroups,
+  reachStanding,
+  reachTitle,
+  staleText,
+  sweepOf,
+  useReachTicks,
+} from "@agenteschat/client/lib/workspace-app-reach";
+import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
+import {
+  AppMark,
+  ApprovalCard,
+  Button,
+  Checkbox,
+  Chip,
+  Dialog,
+  DialogBody,
+  Disclosure,
+  GroupHeading,
+  Icon,
+  type IconName,
+  Locked,
+  Select,
+} from "@agenteschat/ui";
+import { type ReactNode, useId, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingLine, LoadingList } from "@/components/Loading";
+import { useOrg } from "@/components/org-context";
+import { useDirectory } from "@/hooks/useDirectory";
+import { Markdown } from "@/lib/markdown";
+import { softBreaks } from "@/lib/soft-breaks";
+import { useToast } from "@/lib/toast";
+import "./reach-request.css";
+
+/** Who is who in what an app asks. */
+export function useReachNames(): ReachNames {
+  const { t } = useTranslation();
+  const { org, me } = useOrg();
+  const dir = useDirectory(org.id);
+  return useMemo(
+    () => ({
+      meId: me.user.id,
+      person: (id) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson"),
+      agent: (id) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent"),
+      role: dir.roleName,
+    }),
+    [me.user.id, dir, t],
+  );
+}
+
+/**
+ * What a Workspace app asks to reach (ADR 0401 §4): a card that names one Version and lists each thing with its own box,
+ * and one button for the ticked ones. Whoever can't decide it sends it to who does. One that something else took the place
+ * of says so, and leads there. `gone`: what stands in its place where there is no such request for the reader.
+ */
+export function ReachRequest({ id, wide, gone = null }: { id: string; wide?: boolean; gone?: ReactNode }) {
+  const { org } = useOrg();
+  // The one that took its place, looked at right here.
+  const [next, setNext] = useState<{ of: string; id: string } | null>(null);
+  const shown = next?.of === id ? next.id : id;
+  const { data: request, error, refetch } = useWorkspaceAppRequest(org.id, shown);
+  if (!request) {
+    if (!error) return <LoadingLine width={260} />;
+    return isGone(error) ? gone : <ErrorState error={error} onRetry={() => void refetch()} />;
+  }
+  if (request.status === "pending") return <Open key={request.id} request={request} wide={wide} />;
+  return <Over request={request} wide={wide} onNext={(to) => setNext({ of: id, id: to })} />;
+}
+
+const Mark = ({ app }: { app: WorkspaceAppReachRequest["app"] }) => (
+  <AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />
+);
+
+/** Decided, taken back or out of date: how it ended, and what it asked behind a fold. */
+function Over({
+  request,
+  wide,
+  onNext,
+}: {
+  request: WorkspaceAppReachRequest;
+  wide?: boolean;
+  onNext: (id: string) => void;
+}) {
+  const { t } = useTranslation();
+  const names = useReachNames();
+  const { status, next, approved, pieces } = request;
+  const stale = status === "superseded";
+  return (
+    <ApprovalCard
+      compact
+      wide={wide}
+      status={status === "approved" ? "approved" : "refused"}
+      avatar={<Mark app={request.app} />}
+      who={<b>{reachTitle(t, request)}</b>}
+      statusLabel={reachStanding(t, request, names)}
+      title={stale ? staleText(t, request) : undefined}
+      action={
+        !stale &&
+        pieces.length > 0 && (
+          <Disclosure summary={t("workspaceApps.reach.asked")}>
+            <ul className="wa-reach__list">
+              {pieces.map((piece) => {
+                const yes = approved.includes(piece.id);
+                return (
+                  <li key={piece.id} className="wa-reach__was ac-iconline">
+                    <Icon
+                      name={yes ? "check" : "close"}
+                      size={16}
+                      tone={yes ? "ok" : "muted"}
+                      label={t(yes ? "workspaceApps.reach.approved" : "workspaceApps.reach.declined")}
+                    />
+                    <span>{softBreaks(pieceTitle(t, piece, names), "._")}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </Disclosure>
+        )
+      }
+      actions={
+        stale &&
+        next && (
+          <Button size="sm" onClick={() => onNext(next.id)}>
+            {t("workspaceApps.reach.next")}
+          </Button>
+        )
+      }
+    />
+  );
+}
+
+function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boolean }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const names = useReachNames();
+  const hand = useReachTicks(request);
+  const answer = useAnswerAppRequest(org.id, request.id);
+  const { pieces, decides, why, sent } = request;
+  const groups = reachGroups(pieces);
+  const long = groups[0]?.kind !== null;
+  const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) =>
+    answer.mutate(what, { onError: (error) => toast.show(errorText(t, error), "error") });
+  const asked = answer.isPending ? answer.variables : undefined;
+  const approving = Array.isArray(asked) && asked.length > 0;
+  const buttons = decides ? (
+    <>
+      <Button
+        size="sm"
+        variant="primary"
+        disabled={hand.count === 0 || answer.isPending}
+        loading={approving}
+        onClick={() => say(hand.approvals())}
+      >
+        {hand.boxed ? t("workspaceApps.reach.approveCount", { count: hand.count }) : t("workspaceApps.reach.approve")}
+      </Button>
+      <Button size="sm" disabled={answer.isPending} loading={Boolean(asked) && !approving} onClick={() => say([])}>
+        {t("talkAsk.notNow")}
+      </Button>
+    </>
+  ) : (
+    <>
+      {!sent && (
+        <Button
+          size="sm"
+          variant="primary"
+          disabled={answer.isPending}
+          loading={asked === "send"}
+          onClick={() => say("send")}
+        >
+          {askWhom(t, request)}
+        </Button>
+      )}
+      <Button size="sm" disabled={answer.isPending} loading={asked === "withdraw"} onClick={() => say("withdraw")}>
+        {t("workspaceApps.reach.withdraw")}
+      </Button>
+    </>
+  );
+  return (
+    <ApprovalCard
+      wide={wide}
+      status="waiting"
+      avatar={<Mark app={request.app} />}
+      who={reachAsker(t, request, names)}
+      statusLabel={reachStanding(t, request, names)}
+      title={reachTitle(t, request)}
+      action={
+        <Locked when={answer.isPending}>
+          <div className="wa-reach">
+            {why && <p className="wa-reach__why">{why}</p>}
+            {groups.map(({ kind, pieces: some }) => {
+              const by = decides && kind ? sweepOf(some, hand.ticks) : null;
+              return (
+                <div key={kind} className="wa-reach__group">
+                  {kind && (
+                    <GroupHeading
+                      level={4}
+                      title={t(`workspaceApps.reach.groups.${kind}`)}
+                      count={some.length}
+                      aside={
+                        by && (
+                          <Button variant="link" onClick={() => hand.sweep(some)}>
+                            {t(`workspaceApps.reach.${by}All`)}
+                          </Button>
+                        )
+                      }
+                    />
+                  )}
+                  <ul className="wa-reach__list">
+                    {some.map((piece) => (
+                      <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+            {request.skills.length > 0 && <Skills request={request} />}
+            {/* A long list keeps its buttons in sight, at the foot of whatever scrolls it. */}
+            {long && (
+              <div className="wa-reach__foot ac-acts">
+                {buttons}
+                {decides && (
+                  <span className="wa-reach__note">
+                    {t("workspaceApps.reach.ticked", { count: hand.count, total: pieces.length })}
+                  </span>
+                )}
+              </div>
+            )}
+          </div>
+        </Locked>
+      }
+      actions={long ? undefined : buttons}
+    />
+  );
+}
+
+const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = { audience: "audiencePeople", tool: "agent" };
+const iconOf = (piece: WorkspaceAppReachPiece): IconName =>
+  piece.kind === "audience" && piece.who.type === "everyone" ? "audienceEveryone" : ICONS[piece.kind];
+
+/** One thing it asks. `hand`: of whoever decides, who ticks it and chooses how a tool asks. */
+function Piece({
+  piece,
+  names,
+  hand,
+}: {
+  piece: WorkspaceAppReachPiece;
+  names: ReachNames;
+  hand: ReturnType<typeof useReachTicks> | null;
+}) {
+  const { t } = useTranslation();
+  const id = useId();
+  const boxed = hand?.boxed ?? false;
+  const on = hand?.ticks.has(piece.id) ?? true;
+  const title = pieceTitle(t, piece, names);
+  const tool = piece.kind === "tool" ? piece : null;
+  return (
+    <li className="wa-reach__piece" data-off={!on || undefined} data-choice={tool ? "" : undefined}>
+      <span className="wa-reach__box">
+        {boxed ? (
+          <Checkbox id={id} checked={on} onCheckedChange={(tick) => hand?.tick(piece.id, tick)} />
+        ) : (
+          <Icon name={iconOf(piece)} size={16} tone="muted" />
+        )}
+      </span>
+      <div className="wa-reach__text">
+        <div className="wa-reach__line ac-actline">
+          <span className="wa-reach__title">
+            {boxed ? <label htmlFor={id}>{softBreaks(title, "._")}</label> : softBreaks(title, "._")}
+            {piece.anywhere && (
+              <Chip tone="waiting" icon="alert">
+                {t("workspaceApps.reach.anywhere")}
+              </Chip>
+            )}
+          </span>
+          {tool &&
+            (hand ? (
+              <Select
+                size="sm"
+                aria-label={t("workspaceApps.tools.choice.label", { tool: tool.title })}
+                value={hand.choiceOf(tool)}
+                disabled={!on}
+                options={appToolChoices(tool).map((value) => ({
+                  value,
+                  label: t(`workspaceApps.tools.choice.${value}`),
+                }))}
+                onValueChange={(choice) => hand.choose(piece.id, choice)}
+              />
+            ) : (
+              <span className="wa-reach__note">{t(`workspaceApps.tools.choice.${tool.choice}`)}</span>
+            ))}
+        </div>
+        {piece.anywhere && <p className="wa-reach__note">{t("workspaceApps.reach.anywhereLine")}</p>}
+        {tool && (
+          <p className="wa-reach__note">
+            <b>{appToolKindWords(t, tool.does)}</b> {tool.description}
+          </p>
+        )}
+      </div>
+    </li>
+  );
+}
+
+/** The App skills that come with the tools, each opened to read before anything is approved. */
+function Skills({ request }: { request: WorkspaceAppReachRequest }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState<WorkspaceAppReachRequest["skills"][number] | null>(null);
+  return (
+    <div className="wa-reach__skills">
+      <span className="wa-reach__note">{t("workspaceApps.reach.skills")}</span>
+      {request.skills.map((skill) => (
+        <Button key={skill.name} variant="link" onClick={() => setOpen(skill)}>
+          {skill.name}
+        </Button>
+      ))}
+      {open && (
+        <Dialog
+          open
+          onOpenChange={(on) => !on && setOpen(null)}
+          title={open.name}
+          description={open.description}
+          closeLabel={t("common.close")}
+        >
+          <DialogBody>
+            <SkillText requestId={request.id} name={open.name} />
+          </DialogBody>
+        </Dialog>
+      )}
+    </div>
+  );
+}
+
+function SkillText({ requestId, name }: { requestId: string; name: string }) {
+  const { org } = useOrg();
+  const { data, error, refetch } = useWorkspaceAppRequestSkill(org.id, requestId, name);
+  if (data) return <Markdown source={data.text} />;
+  return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingList count={3} avatar={false} />;
+}

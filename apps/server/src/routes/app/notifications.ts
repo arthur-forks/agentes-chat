@@ -72,7 +72,8 @@ export const NotificationSource = z.object({
     .optional()
     .openapi({ description: "`plan_lent`: the plan's account (`POST …/ai-accounts/{id}/take-back`)." }),
   requestId: z.string().optional().openapi({
-    description: "`device.access_request`, `device.join_request`: the request; `talk_request`: the talk ask to decide.",
+    description:
+      "`device.access_request`, `device.join_request`: the request; `talk_request`: the talk ask to decide; `workspace_app_request`, `workspace_app_decided`: what a Workspace app asks to reach (`GET …/workspace-app-requests/{id}`).",
   }),
   label: z.string().optional(),
 });

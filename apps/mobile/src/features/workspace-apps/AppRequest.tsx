@@ -1,0 +1,352 @@
+import {
+  useAnswerAppRequest,
+  useRoles,
+  useWorkspaceAppRequest,
+  useWorkspaceAppRequestSkill,
+  type WorkspaceAppReachApproval,
+  type WorkspaceAppReachPiece,
+  type WorkspaceAppReachRequest,
+} from "@agenteschat/client";
+import { errorText, isGone } from "@agenteschat/client/lib/errors";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import {
+  askWhom,
+  pieceTitle,
+  type ReachNames,
+  reachAsker,
+  reachGroups,
+  reachStanding,
+  reachTitle,
+  staleText,
+  sweepOf,
+  type ToolPiece,
+  useReachTicks,
+} from "@agenteschat/client/lib/workspace-app-reach";
+import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
+import { useMemo } from "react";
+import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
+import {
+  AppMark,
+  Button,
+  CARD_PAD,
+  Chip,
+  EmptyState,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Icon,
+  SkeletonList,
+  useToast,
+} from "@/ui";
+import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
+import { MessageText } from "../chat/MessageText";
+import { appRequestHref } from "../links/logic";
+import { Gap, SettingsPage } from "../settings/parts";
+import { LoadFailed } from "../shared/FirstUse";
+import { useColors, useDirectory, useMeId, useOrgId } from "../shared/hooks";
+import { pickOne } from "../shared/PickerSheet";
+
+/** Who is who in what an app asks. */
+export function useReachNames(): ReachNames {
+  const { t } = useTranslation();
+  const dir = useDirectory();
+  const meId = useMeId();
+  const roles = useRoles(useOrgId()).data?.roles;
+  return useMemo(
+    () => ({
+      meId,
+      person: (id) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson"),
+      agent: (id) => dir.anyAgent(id)?.name ?? t("channel.unknownAgent"),
+      role: (id) => roles?.find((role) => role.id === id)?.name,
+    }),
+    [meId, dir, roles, t],
+  );
+}
+
+/**
+ * What a Workspace app asks to reach (ADR 0401 §4), as the web's card on a screen of its own: each thing ticked by itself
+ * and one button for the ticked ones, docked under them. Whoever can't decide it sends it to who does.
+ */
+export function AppRequestScreen({ id }: { id: string }) {
+  const { t } = useTranslation();
+  const orgId = useOrgId();
+  const { data: request, error, refetch } = useWorkspaceAppRequest(orgId, id);
+  if (request?.status === "pending") return <Open key={request.id} request={request} />;
+  return (
+    <SettingsPage title={t("workspaceApps.share.what")}>
+      {request ? (
+        <Over request={request} />
+      ) : isGone(error) ? (
+        <EmptyState size="inline" title={t("errors.said.gone")} />
+      ) : error ? (
+        <LoadFailed onRetry={() => void refetch()} />
+      ) : (
+        <SkeletonList rows={4} />
+      )}
+    </SettingsPage>
+  );
+}
+
+/** Which app asks, for whom, and where the request stands. */
+function Head({ request, names }: { request: WorkspaceAppReachRequest; names: ReachNames }) {
+  const { t } = useTranslation();
+  const { app, why } = request;
+  return (
+    <>
+      <Gap />
+      <GroupedList>
+        <GroupedRow
+          leading={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={30} />}
+          label={reachTitle(t, request)}
+          labelLines={0}
+          sub={reachAsker(t, request, names)}
+          subLines={0}
+          belowText={reachStanding(t, request, names)}
+        />
+      </GroupedList>
+      {why ? <GroupedFooter>{why}</GroupedFooter> : null}
+    </>
+  );
+}
+
+/** Decided, taken back or out of date: how it ended, and what became of each thing. */
+function Over({ request }: { request: WorkspaceAppReachRequest }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  const names = useReachNames();
+  const { status, next, approved, pieces } = request;
+  const stale = status === "superseded";
+  return (
+    <>
+      <Head request={request} names={names} />
+      {stale ? <GroupedFooter>{staleText(t, request)}</GroupedFooter> : null}
+      {stale && next ? (
+        <>
+          <Gap />
+          <Button
+            variant="secondary"
+            wide
+            label={t("workspaceApps.reach.next")}
+            onPress={() => router.replace(appRequestHref(next.id))}
+          />
+        </>
+      ) : null}
+      {!stale && pieces.length > 0 ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.reach.asked")}</GroupedHeader>
+          <GroupedList>
+            {pieces.map((piece) => {
+              const yes = approved.includes(piece.id);
+              return (
+                <GroupedRow
+                  key={piece.id}
+                  leading={<Icon name={yes ? "check" : "x"} size={18} color={yes ? c.ok : c.faint} />}
+                  leadingSaid={t(yes ? "workspaceApps.reach.approved" : "workspaceApps.reach.declined")}
+                  label={pieceTitle(t, piece, names)}
+                  labelLines={0}
+                />
+              );
+            })}
+          </GroupedList>
+        </>
+      ) : null}
+    </>
+  );
+}
+
+function Open({ request }: { request: WorkspaceAppReachRequest }) {
+  const { t } = useTranslation();
+  const orgId = useOrgId();
+  const toast = useToast();
+  const names = useReachNames();
+  const hand = useReachTicks(request);
+  const answer = useAnswerAppRequest(orgId, request.id);
+  const { decides, sent } = request;
+  const busy = answer.isPending;
+  const asked = busy ? answer.variables : undefined;
+  const approving = Array.isArray(asked) && asked.length > 0;
+  const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) =>
+    answer.mutate(what, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) });
+  const buttons = decides ? (
+    <>
+      <Button
+        variant="primary"
+        wide
+        label={
+          hand.boxed ? t("workspaceApps.reach.approveCount", { count: hand.count }) : t("workspaceApps.reach.approve")
+        }
+        disabled={hand.count === 0 || busy}
+        loading={approving}
+        onPress={() => say(hand.approvals())}
+      />
+      <Button
+        variant="secondary"
+        wide
+        label={t("talkAsk.notNow")}
+        disabled={busy}
+        loading={Boolean(asked) && !approving}
+        onPress={() => say([])}
+      />
+    </>
+  ) : (
+    <>
+      {sent ? null : (
+        <Button
+          variant="primary"
+          wide
+          wrap
+          label={askWhom(t, request)}
+          disabled={busy}
+          loading={asked === "send"}
+          onPress={() => say("send")}
+        />
+      )}
+      <Button
+        variant="secondary"
+        wide
+        label={t("workspaceApps.reach.withdraw")}
+        disabled={busy}
+        loading={asked === "withdraw"}
+        onPress={() => say("withdraw")}
+      />
+    </>
+  );
+  return (
+    <SettingsPage
+      title={t("workspaceApps.share.what")}
+      locked={busy}
+      bottom={<View style={styles.buttons}>{buttons}</View>}
+    >
+      <Head request={request} names={names} />
+      {reachGroups(request.pieces).map(({ kind, pieces }) => {
+        const by = decides && kind ? sweepOf(pieces, hand.ticks) : null;
+        return (
+          <View key={kind}>
+            {kind ? (
+              <GroupedHeader
+                aside={
+                  by ? (
+                    <Button
+                      variant="text"
+                      size="sm"
+                      label={t(`workspaceApps.reach.${by}All`)}
+                      onPress={() => hand.sweep(pieces)}
+                    />
+                  ) : undefined
+                }
+              >
+                {t(`workspaceApps.reach.groups.${kind}`)}
+              </GroupedHeader>
+            ) : (
+              <Gap />
+            )}
+            <GroupedList>
+              {pieces.map((piece) => (
+                <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
+              ))}
+            </GroupedList>
+          </View>
+        );
+      })}
+      {request.skills.length > 0 ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.reach.skills")}</GroupedHeader>
+          <GroupedList>
+            {request.skills.map(({ name, description }) => (
+              <GroupedRow
+                key={name}
+                label={name}
+                labelLines={0}
+                sub={description}
+                subLines={0}
+                chevron
+                onPress={() => router.push(appRequestHref(request.id, name))}
+              />
+            ))}
+          </GroupedList>
+        </>
+      ) : null}
+    </SettingsPage>
+  );
+}
+
+/** One thing it asks. `hand`: of whoever decides, who ticks it and chooses how a tool asks. */
+function Piece({
+  piece,
+  names,
+  hand,
+}: {
+  piece: WorkspaceAppReachPiece;
+  names: ReachNames;
+  hand: ReturnType<typeof useReachTicks> | null;
+}) {
+  const { t } = useTranslation();
+  const on = hand?.ticks.has(piece.id) ?? true;
+  const tool = piece.kind === "tool" ? piece : null;
+  const words = (choice: ToolPiece["choice"]) => t(`workspaceApps.tools.choice.${choice}`);
+  const pick = async (one: ToolPiece) => {
+    const choices = appToolChoices(one);
+    const picked = await pickOne({
+      title: t("workspaceApps.tools.choice.label", { tool: one.title }),
+      value: hand?.choiceOf(one) ?? one.choice,
+      options: choices.map((key) => ({ key, label: words(key) })),
+    });
+    const choice = choices.find((key) => key === picked);
+    if (choice) hand?.choose(one.id, choice);
+  };
+  return (
+    <GroupedRow
+      label={pieceTitle(t, piece, names)}
+      labelLines={0}
+      {...(tool ? { sub: `${appToolKindWords(t, tool.does)} · ${tool.description}`, subLines: 0 } : {})}
+      {...(piece.anywhere
+        ? {
+            below: <Chip icon="info" tone="wait" label={t("workspaceApps.reach.anywhere")} />,
+            belowText: t("workspaceApps.reach.anywhereLine"),
+          }
+        : {})}
+      {...(hand?.boxed ? { checked: on, many: true, onPress: () => hand.tick(piece.id, !on) } : {})}
+      {...(tool && hand
+        ? {
+            action: {
+              label: words(hand.choiceOf(tool)),
+              said: t("workspaceApps.tools.choice.label", { tool: tool.title }),
+              disabled: !on,
+              onPress: () => void pick(tool),
+            },
+          }
+        : tool
+          ? { value: words(tool.choice), wholeValue: true }
+          : {})}
+    />
+  );
+}
+
+/** An App skill that comes with the tools, read before anything is approved. */
+export function AppRequestSkillScreen({ id, skill }: { id: string; skill: string }) {
+  const { data, error, refetch } = useWorkspaceAppRequestSkill(useOrgId(), id, skill);
+  return (
+    <SettingsPage title={skill}>
+      <Gap />
+      {data ? (
+        <GroupedList>
+          <View style={styles.page}>
+            <MessageText body={data.text} />
+          </View>
+        </GroupedList>
+      ) : error ? (
+        <LoadFailed onRetry={() => void refetch()} />
+      ) : (
+        <SkeletonList rows={3} />
+      )}
+    </SettingsPage>
+  );
+}
+
+const styles = StyleSheet.create({
+  buttons: { gap: SPACE[2] },
+  page: { padding: CARD_PAD },
+});

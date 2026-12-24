@@ -74,6 +74,7 @@ export type ActivityKind =
   | "listingRoutines"
   | "checkingComputer"
   | "buildingApp"
+  | "sharingApp"
   | "readingApp"
   | "writingWiki"
   | "readingWiki"
@@ -308,6 +309,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   wait_for_device: "waitingForDevice",
   create_app: "buildingApp",
   change_app: "buildingApp",
+  share_app: "sharingApp",
   read_app: "readingApp",
   create_wiki_page: "writingWiki",
   update_wiki_page: "writingWiki",
@@ -814,14 +816,14 @@ export function barElapsed(t: TFunction, entries: ActivityEntry[], runs: LiveRun
 }
 
 /** "trabalhando", "consultando o GitHub". */
-export const activityVerb = (t: TFunction, a: Activity) =>
-  a.kind === "preparingCli"
-    ? t(`chat.activity.${a.percent != null ? "preparingCliPct" : "preparingCli"}`, {
-        app: appLabel(a),
-        computer: a.computer ?? "",
-        percent: a.percent ?? 0,
-      })
-    : t(`chat.activity.${a.kind}`, { app: appLabel(a) });
+export const activityVerb = (t: TFunction, a: Activity) => {
+  const app = appLabel(a);
+  if (a.kind !== "preparingCli") return t(`chat.activity.${a.kind}`, { app });
+  const computer = a.computer ?? "";
+  return a.percent == null
+    ? t("chat.activity.preparingCli", { app, computer })
+    : t("chat.activity.preparingCliPct", { app, computer, percent: a.percent });
+};
 
 /**
  * The app as people read it: a connector's slug ("himetrica") starts with a capital ("Himetrica"); a name with

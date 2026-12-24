@@ -44,6 +44,7 @@ import {
   type RolePermission,
   roleGrants,
 } from "./permissions";
+import { enqueueRoleAppsChanged } from "./workspace-apps/database/changes";
 import { isPersonalWorkspace } from "./workspace-mode";
 
 /**
@@ -266,9 +267,12 @@ function settableKeys(actor: Membership, next: readonly string[], before: readon
   return [...wanted];
 }
 
-const announceRoles = async (pubsub: PubSub | undefined, orgId: string) => {
+const announceRoles = async (db: Database, pubsub: PubSub | undefined, orgId: string) => {
   // People's permissions follow their roles: their apps read `me`, the people and the roles again.
   await announceMembers(pubsub, orgId);
+  // Loaded here: the apps build on roles. What waits for whoever manages them follows the key.
+  const { tellWhoDecides } = await import("./workspace-apps/requests");
+  await tellWhoDecides({ db, pubsub }, orgId);
 };
 
 /**
@@ -411,7 +415,7 @@ export async function createRole(
   for (const id of reach.channelIds) caches.channels.delete(`${orgId}:${id}`);
   await agentsChanged(options.pubsub, orgId, [...reach.agentIds, ...reach.editorOf]);
   if (reach.channelIds.length > 0) await publishChannelsChanged(options.pubsub, orgId);
-  await announceRoles(options.pubsub, orgId);
+  await announceRoles(db, options.pubsub, orgId);
   return role;
 }
 
@@ -477,7 +481,7 @@ export async function updateRole(
     });
     return updated;
   });
-  await announceRoles(options.pubsub, orgId);
+  await announceRoles(db, options.pubsub, orgId);
   return row ?? role;
 }
 
@@ -570,7 +574,7 @@ export async function setRowHolders(
     });
     return { before, after, changed: true };
   });
-  if (done.changed) await announceRoles(options.pubsub, orgId);
+  if (done.changed) await announceRoles(db, options.pubsub, orgId);
   return { before: done.before, after: done.after };
 }
 
@@ -600,6 +604,7 @@ export async function deleteRole(
       .select({ id: schema.agents.id })
       .from(schema.agents)
       .where(and(eq(schema.agents.orgId, orgId), eq(schema.agents.ownerRoleId, role.id)));
+    await enqueueRoleAppsChanged(tx, orgId, [role.id]);
     await tx.delete(orgRoles).where(eq(orgRoles.id, role.id));
     // Its holders leave the channels they were in through it alone (ADR 0125); then the channels forget it.
     const left = await dropRoleLeavers(tx, orgId, { people: holders, roleIds: [role.id] });
@@ -650,7 +655,7 @@ export async function deleteRole(
   await announceChannelLeavers({ db, pubsub: options.pubsub }, orgId, leavers);
   // Approvals asked while it answered for an agent now go to the admins (it matches nobody).
   await rerouted({ db, pubsub: options.pubsub }, orgId, [role.id]);
-  await announceRoles(options.pubsub, orgId);
+  await announceRoles(db, options.pubsub, orgId);
 }
 
 /**
@@ -692,7 +697,7 @@ export async function reorderRoles(
       details: { order: next.map((id) => current.find((r) => r.id === id)?.name ?? id) },
     });
   });
-  await announceRoles(options.pubsub, orgId);
+  await announceRoles(db, options.pubsub, orgId);
 }
 
 /**
@@ -766,6 +771,7 @@ export async function addMemberRolesInTx(
   // Loaded here: audience builds on this module.
   const { dropMailForNewRoleMember } = await import("./audience");
   const added = there.map((r) => r.id).filter((id) => !before.includes(id));
+  await enqueueRoleAppsChanged(tx, orgId, added);
   await dropMailForNewRoleMember(tx, orgId, userId, before, added, actorId);
 }
 
@@ -826,6 +832,7 @@ export async function setMemberRoles(
     // Added before the others go: the mailboxes drop by the roles held before, as the check above and the preview
     // count them, so swapping one role for another that opens the same agent takes nothing.
     await addMemberRolesInTx(tx, orgId, targetUserId, added, actorId);
+    await enqueueRoleAppsChanged(tx, orgId, removed);
     if (removed.length > 0)
       await tx
         .delete(organizationMemberRoles)
@@ -859,7 +866,7 @@ export async function setMemberRoles(
     const { releaseQuestionsOutOfReach } = await import("./questions");
     await releaseQuestionsOutOfReach({ db, pubsub: options.pubsub }, orgId, targetUserId);
     await rerouted({ db, pubsub: options.pubsub }, orgId, touched);
-    await announceMembers(options.pubsub, orgId);
+    await announceRoles(db, options.pubsub, orgId);
   }
   return next;
 }

@@ -237,6 +237,13 @@ export const NOTIFICATION_KINDS = [
    */
   "dashboard_proposal",
   /**
+   * What a Workspace app asks to reach waits for whoever manages the workspace's apps (ADR 0401 §4): `source.requestId`
+   * the request, `label` the app. Waiting, done once it is decided or something else is asked.
+   */
+  "workspace_app_request",
+  /** How that ended (`latest.reason`: `approved` or `declined`), for who asked and the app's owner. */
+  "workspace_app_decided",
+  /**
    * An update of a skill from its link (`skill-updates.ts`), `source.skillId` and its name in `source.label`;
    * `latest.statusTo`: `updated` (who turned "Atualizar sozinha" on), `waiting` (it changes what runs: who manages
    * skills, waiting, the files in `latest.title`, resolved once applied or refused) or `failed` (once per reason, its
@@ -419,7 +426,8 @@ export interface NotificationSource {
   accountId?: string;
   /**
    * `device.join_request`: the computer asking to join (`POST …/devices/requests/{id}/approve`);
-   * `device.access_request`: the agent's request to use a device (`POST …/devices/access-requests/{id}/decide`).
+   * `device.access_request`: the agent's request to use a device (`POST …/devices/access-requests/{id}/decide`);
+   * `workspace_app_request`, `workspace_app_decided`: what a Workspace app asks to reach (`GET …/workspace-app-requests/{id}`).
    */
   requestId?: string;
   /** A phone reached through a connected computer (bring your own devices). */

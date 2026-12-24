@@ -3163,7 +3163,7 @@
     "thinking": "{{name}} düşünüyor…",
     "typing_one": "{{names}} yazıyor…",
     "typing_other": "{{names}} yazıyor…",
-    "callAgent": "Bir ajana seslen",
+    "callAgent": "Bir ajandan bahset",
     "callAgentMenu": "Bu kanaldaki ajanlar",
     "toLatest": "En son mesajlara git",
     "newPill": {
@@ -11413,8 +11413,8 @@
         "long": "Pazar"
       }
     },
-    "onDay": "Ayın şu günü",
-    "onThe": "Ayın",
+    "onDay": "Tarih",
+    "onThe": "Haftanın günü",
     "nth": {
       "one": "{{n}}.",
       "two": "{{n}}.",
@@ -11422,12 +11422,12 @@
       "other": "{{n}}."
     },
     "last": "son",
-    "lastBusinessDay": "Son iş gününde",
+    "lastBusinessDay": "Son iş günü",
     "yearlyOn": "Her yıl {{date}} tarihinde",
     "times": "Saat",
     "addTime": "Saat",
     "removeTime": "Saati kaldır",
-    "from": "Başlangıç saati",
+    "from": "İlk çalışma saati",
     "period": "Dönem",
     "starts": "Başlangıç tarihi",
     "ends": "Bitiş",
@@ -12476,7 +12476,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "ajan",
       "tipCommand": "komut",
-      "mention": "Bir ajan çağır"
+      "mention": "Bir ajandan bahset"
     },
     "format": {
       "toolbar": "Biçimlendirme",
@@ -12679,6 +12679,7 @@
       "sticker": "Çıkartma"
     },
     "gifMark": "GIF",
+    "gifGone": "GIF artık kullanılamıyor",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Çıkartma: {{name}}, {{mood}}",
@@ -12717,7 +12718,7 @@
       "results": "GIF'ler",
       "loading": "GIF'ler yükleniyor",
       "empty": "GIF bulunamadı. Başka bir kelime deneyin.",
-      "error": "Şu an GIF aranamadı.",
+      "error": "GIF'ler yüklenemedi. Bağlantınızı kontrol edin.",
       "retry": "Tekrar dene",
       "attribution": "GIPHY tarafından sağlanır",
       "categories": {
@@ -12737,7 +12738,8 @@
     "stickers": {
       "search": "Çıkartma ara",
       "clear": "Aramayı temizle",
-      "empty": "Çıkartma bulunamadı."
+      "empty": "Çıkartma bulunamadı.",
+      "noAgents": "Çıkartmalarını kullanmak için bir ajan ekleyin."
     }
   },
   "correctionAsk": {
@@ -16878,6 +16880,7 @@
       "create_app": "Çalışma alanı uygulaması başlat",
       "read_app": "Çalışma alanı uygulamasını oku",
       "change_app": "Çalışma alanı uygulamasını değiştir",
+      "share_app": "Çalışma alanı uygulamasını paylaşmayı iste",
       "update_skill": "Beceriyi güncelle",
       "set_status": "Durum ayarla",
       "react": "Mesaja tepki ver",
@@ -18527,6 +18530,10 @@
       "notOpen": "Bu uygulama size açık değil. Sahibinden sizinle paylaşmasını isteyin.",
       "notManager": "Rollerin çalışma alanı uygulamalarını yönetmene izin vermiyor. Uygulamaları yöneten birinden isteyin.",
       "toolChanged": "Uygulamanın yeni bir Sürümü var ve bu araç değişti. Karar vermeden önce yeniden bakın.",
+      "requestClosed": "Bu istek artık açık değil. Nasıl sonuçlandığına bakın.",
+      "noVersion": "Uygulamanın henüz paylaşacak bir şeyi yok. Önce ilk Sürümünün derlenmesi gerekiyor.",
+      "subjectGone": "Seçtiğiniz bir kişi veya rol artık çalışma alanında değil.",
+      "audienceFull": "Bir uygulama en çok {{max}} kişi ve rol belirtebilir. Bir rolde istediğiniz kadar kişi olabilir.",
       "off": "Çalışma alanı uygulamaları kapalı"
     }
   },
@@ -20135,6 +20142,17 @@
         "ask": "{{app}} çalışma alanı uygulamasının {{tool}} aracını her seferinde soracak şekilde ayarladı",
         "app": "{{tool}} aracının ne zaman soracağına {{app}} çalışma alanı uygulamasının karar vermesine izin verdi",
         "never": "{{app}} çalışma alanı uygulamasının {{tool}} aracını hiç sormayacak şekilde ayarladı"
+      },
+      "workspaceAppReach": {
+        "everyone": "çalışma alanındaki herkes",
+        "requested": "{{app}} çalışma alanı uygulamasının açılmasını istedi: {{who}}",
+        "approved": "{{app}} çalışma alanı uygulamasını açtı: {{who}}",
+        "approvedEdit": "{{app}} çalışma alanı uygulamasını kullanma ve değiştirme izni verdi: {{who}}",
+        "declined": "{{app}} çalışma alanı uygulamasını açmadı: {{who}}",
+        "takenBack": "{{app}} çalışma alanı uygulamasını kapattı: {{who}}",
+        "lowered": "{{app}} çalışma alanı uygulamasını değiştirme iznini kaldırdı: {{who}}",
+        "toolRequested": "{{app}} çalışma alanı uygulamasının {{tool}} aracının ajanlara sunulmasını istedi",
+        "toolDeclined": "{{app}} çalışma alanı uygulamasının {{tool}} aracını ajanlara sunmadı"
       },
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
@@ -21748,6 +21766,7 @@
         "writingWiki": "Wiki'ye yazdı",
         "readingWiki": "Wiki'yi okudu",
         "buildingApp": "Çalışma alanı uygulaması geliştirdi",
+        "sharingApp": "Bir çalışma alanı uygulamasını paylaşmayı istedi",
         "readingApp": "Bir çalışma alanı uygulamasına baktı",
         "linkingWiki": "Bir wiki sayfasını bağladı",
         "creatingChannel": "Bir kanal oluşturdu",
@@ -21889,6 +21908,7 @@
       "writingWiki": "wiki'ye yazıyor",
       "readingWiki": "wiki'yi okuyor",
       "buildingApp": "çalışma alanı uygulaması geliştiriyor",
+      "sharingApp": "bir çalışma alanı uygulamasını paylaşmayı istiyor",
       "readingApp": "bir çalışma alanı uygulamasına bakıyor",
       "linkingWiki": "wiki sayfası bağlıyor",
       "creatingChannel": "kanal oluşturuyor",
@@ -22000,6 +22020,7 @@
       "notMade": "Oluşturulmadı",
       "onlyYou": "Yalnızca siz kullanabilirsiniz.",
       "onlyThem": "Yalnızca {{name}} kullanabilir.",
+      "shared": "Paylaşıldığı herkes bu Sürümü kullanıyor.",
       "needsApproval": "Yayına girmeden önce onaylanması gereken bir şey istiyor.",
       "codeErrors": "Kodunda hatalar var.",
       "dataUnchanged": "Verilerindeki değişiklik başarısız oldu, bu yüzden hiçbir şey değişmedi.",
@@ -22438,11 +22459,15 @@
     },
     "read_app": {
       "label": "Çalışma alanı uygulamasını oku",
-      "description": "İsteyen kişiye ait bir uygulamanın kodunu okur."
+      "description": "İsteyen kişinin sahibi olduğu veya değiştirtebildiği bir uygulamanın kodunu okur."
     },
     "change_app": {
       "label": "Çalışma alanı uygulamasını değiştir",
-      "description": "İsteyen kişiye ait bir uygulamanın kodunu değiştirir ve derler."
+      "description": "İsteyen kişinin sahibi olduğu veya değiştirtebildiği bir uygulamanın kodunu değiştirir ve derler."
+    },
+    "share_app": {
+      "label": "Çalışma alanı uygulamasını paylaşmayı iste",
+      "description": "Bir uygulamayı başkalarına açma isteğini hazırlar. Uygulamaları yöneten biri onaylar."
     },
     "read_skill_file": {
       "label": "Beceri dosyası oku",
@@ -27577,6 +27602,70 @@
         "app": "Uygulama karar verir",
         "never": "Hiç sorma"
       }
+    },
+    "share": {
+      "open": "Paylaş",
+      "title": "{{name}} uygulamasını paylaş",
+      "hint": "Kaldırdığınız erişim hemen biter. Eklediğinizi ardından siz onaylarsınız.",
+      "hintAsk": "Kaldırdığınız erişim hemen biter. Eklediğiniz için önce onay istenir.",
+      "everyoneText": "Sonradan katılanlar da",
+      "level": {
+        "use": "Kullanabilir",
+        "edit": "Değiştirebilir"
+      },
+      "waiting": "Onay bekliyor",
+      "tools_one": "Aracını ajanlara sun",
+      "tools_other": "{{count}} aracını ajanlara sun",
+      "why": "Neden ihtiyaçları var",
+      "who": "Kimler kullanabilir",
+      "nobody": "Yalnızca sahibi",
+      "nobodyYou": "Yalnızca siz",
+      "what": "Nelere erişebilir"
+    },
+    "reach": {
+      "asks_one": "{{app}} {{count}} şey istiyor",
+      "asks_other": "{{app}} {{count}} şey istiyor",
+      "notice": "{{name}} onayınızı istiyor",
+      "noticeDecided": "{{name}} isteği yanıtlandı",
+      "version": "Sürüm {{version}}",
+      "by": "Sürüm {{version}}, isteyen: {{name}}",
+      "byFor": "Sürüm {{version}}, {{name}} için isteyen: {{agent}}",
+      "use": "{{who}} kullanabilir",
+      "edit": "{{who}} kullanabilir ve değiştirebilir",
+      "editToo": "{{who}} değiştirebilir de",
+      "role": "{{role}} rolündeki herkes",
+      "tool": "Ajanlar “{{tool}}” aracını kullanabilir",
+      "skills": "Ajanların okuduğu açıklama:",
+      "anywhere": "Her yere erişir",
+      "anywhereLine": "Her adrese erişebilir, bu yüzden yalnızca gerçekten istiyorsanız işaretleyin.",
+      "groups": {
+        "audience": "Çalışma alanında",
+        "tool": "Ajanlar için"
+      },
+      "tickAll": "Tümünü işaretle",
+      "untickAll": "Tüm işaretleri kaldır",
+      "ticked": "{{total}} öğeden {{count}} işaretli",
+      "approve": "Onayla",
+      "approveCount": "{{count}} öğeyi onayla",
+      "ask": "{{name}} kişisinden iste",
+      "askManager": "Uygulamaları yöneten birinden iste",
+      "withdraw": "İsteği geri çek",
+      "see": "İsteği gör",
+      "waitsForYou": "Sizi bekliyor",
+      "notSent": "Henüz gönderilmedi",
+      "sentTo": "{{name}} kişisine gönderildi",
+      "sent": "Uygulamaları yönetenlere gönderildi",
+      "approved": "Onaylandı",
+      "approvedYou": "Siz onayladınız",
+      "approvedBy": "{{name}} onayladı",
+      "some": "{{total}} öğeden {{count}} onaylandı",
+      "declined": "Onaylanmadı",
+      "withdrawn": "Geri çekildi",
+      "outOfDate": "Güncel değil",
+      "stale": "Bu istek Sürüm {{version}} içindi. Sürüm {{next}} başka bir şey istiyor.",
+      "staleSame": "Uygulama artık başka bir şey istiyor.",
+      "next": "Yeni isteği gör",
+      "asked": "Ne istemişti"
     }
   },
   "appKit": {

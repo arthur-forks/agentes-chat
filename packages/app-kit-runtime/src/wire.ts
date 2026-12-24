@@ -5,7 +5,7 @@
 export type { ErrorCode } from "@agenteschat/app-kit";
 
 import type { OpenKind } from "@agenteschat/app-kit";
-import type { Answer, Look, PageStart, Standing } from "./host";
+import type { Answer, Look, PageStart, Standing, Viewer } from "./host";
 
 /** The wire this kit speaks, said in `ready`: the phone keeps kits on disk, so the two ends can be of different ages. */
 export const WIRE = 1;
@@ -39,6 +39,7 @@ export type ToPage =
   | ({ type: "theme" } & Look)
   | { type: "inset"; bottom: number }
   | ({ type: "standing" } & Standing)
+  | { type: "level"; level: Viewer["level"] }
   | { type: "undim" };
 
 /** What the host writes into the page's document for `agentesKit.open`. */

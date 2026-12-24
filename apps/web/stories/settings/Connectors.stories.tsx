@@ -6,7 +6,10 @@ import { asMember, settingsScreen } from "./page";
 const meta = {
   title: "Web/Settings/Connectors",
   parameters: {
-    covers: { route: "/org/$orgId/settings/$section", files: ["components/workspace-app/AppTools.tsx"] },
+    covers: {
+      route: "/org/$orgId/settings/$section",
+      files: ["components/workspace-app/AppTools.tsx", "components/workspace-app/AppsMadeHere.tsx"],
+    },
   },
 } satisfies Meta;
 export default meta;

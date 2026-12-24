@@ -296,7 +296,7 @@ export function screen(path: string, options: ScreenOptions = {}): StoryObj {
     },
     play: async (context) => {
       const app = context.loaded.app as App;
-      await arrived(app, options.notice);
+      await arrived(app, options.notice, 0, options.reads);
       await options.play?.(context);
       // What the play opened may load its data late: it is pictured loaded.
       await arrived(app, options.notice, options.writes, options.reads);

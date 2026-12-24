@@ -76,7 +76,7 @@ export const useRoute: typeof Kit.useRoute = () => {
   return useMemo(() => ({ route, go: (to) => host.go(to), back: (fallback) => host.back(fallback) }), [host, route]);
 };
 
-export const useViewer: typeof Kit.useViewer = () => usePage().host.start.viewer;
+export const useViewer: typeof Kit.useViewer = () => useLive("viewer");
 
 const MINUTE = 60_000;
 const STEPS: readonly [Intl.RelativeTimeFormatUnit, number][] = [

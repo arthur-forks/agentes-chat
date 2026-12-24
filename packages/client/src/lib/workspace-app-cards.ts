@@ -24,8 +24,12 @@ export interface WorkspaceAppCard {
   max?: number;
   /** `live`: it has a page to open. */
   page?: boolean;
-  /** Its owner, the only person who can use a Draft. */
+  /** Whom it was made or changed for: a Draft's owner, the only person who can use it. */
   forUserId: string;
+  /** Others may use it: it is no Draft. */
+  shared?: boolean;
+  /** What it asks to reach, whose card stands under this one (`workspace-app-reach.ts`). */
+  requestId?: string;
 }
 
 /** The most a reply draws (the engine's `APP_CARDS_MAX`). */
@@ -41,6 +45,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
       const state = STATES.find((one) => one === card.state);
       const [name, forUserId] = [text(card.name), text(card.forUserId)];
       if (!state || !name || !forUserId) return [];
+      const requestId = text(card.requestId);
       const [version, code, limit, max] = [whole(card.version), text(card.code), text(card.limit), whole(card.max)];
       return [
         {
@@ -53,6 +58,8 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
           ...(limit ? { limit } : {}),
           ...(max === undefined ? {} : { max }),
           ...(card.page === true ? { page: true } : {}),
+          ...(card.shared === true ? { shared: true } : {}),
+          ...(requestId ? { requestId } : {}),
         },
       ];
     })
@@ -63,9 +70,15 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
 export const workspaceAppColor = (appId: string | null): string =>
   appId === null ? "graphite" : (PROJECT_COLORS[hashOf(appId) % PROJECT_COLORS.length] as string);
 
-/** The app a card opens for this person, by its id; null where there is nothing of it they can open. */
-export const workspaceAppToOpen = ({ appId, state, page, forUserId }: WorkspaceAppCard, meId: string | null) =>
-  state === "live" && page && forUserId === meId ? appId : null;
+/**
+ * The app a card opens for this person, by its id; null where there is nothing of it they can open. `mine`: the apps they
+ * can use now, which say it of one that others use too.
+ */
+export const workspaceAppToOpen = (
+  { appId, state, page, forUserId, shared }: WorkspaceAppCard,
+  meId: string | null,
+  mine: readonly { id: string }[] = [],
+) => (state === "live" && page && (shared ? mine.some(({ id }) => id === appId) : forUserId === meId) ? appId : null);
 
 /** A build's limits as a person reads them. Several are one thing to them: how large its npm packages are. */
 const LIMITS = {
@@ -116,7 +129,13 @@ export function workspaceAppCardWords(
     case "live":
       return {
         chip: t("chat.workspaceApp.live", { version }),
-        lines: [mine ? t("chat.workspaceApp.onlyYou") : t("chat.workspaceApp.onlyThem", { name })],
+        lines: [
+          card.shared
+            ? t("chat.workspaceApp.shared")
+            : mine
+              ? t("chat.workspaceApp.onlyYou")
+              : t("chat.workspaceApp.onlyThem", { name }),
+        ],
       };
     case "waiting":
       return { chip: t("chat.workspaceApp.waiting", { version }), lines: [t("chat.workspaceApp.needsApproval")] };

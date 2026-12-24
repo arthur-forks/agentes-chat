@@ -37,8 +37,8 @@ import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { publishListChanged } from "../events";
 import { assertStorageRoom } from "../limits";
-import { getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { editsApp } from "./apps";
 import { away } from "./database/answers";
 import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
@@ -51,7 +51,8 @@ import {
   pendingMigrations,
   settleShape,
 } from "./migrations";
-import { forgetAppGrants, settleAppOffers } from "./offers";
+import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
+import { askForNewTools, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
 
@@ -202,11 +203,14 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   }
   // A build and its wait take minutes, and in them the workspace may have been stopped or the asker have left it.
   await assertCanWork(db, orgId, by.agentId);
-  if (by.userId !== null && !(await getMembership(db, by.userId, orgId))) throw noSuchApp();
+  if (by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId }))) throw noSuchApp();
   const kept = await keep(deps, change, answer.built, skills, tables.shape);
   if (!kept.live && waitsFor(kept.version.declaration).length > 0) return { ok: true, ...kept };
   const heldBack = kept.live ? null : await makeLive(deps, kept.version, change);
-  if (!heldBack) await publishListChanged(deps.pubsub, orgId, "workspace_apps");
+  if (!heldBack) {
+    await publishListChanged(deps.pubsub, orgId, "workspace_apps");
+    await tellOfRequests(deps, { orgId, appId });
+  }
   return { ok: true, ...kept, ...(heldBack ? { heldBack } : { live: true }) };
 }
 
@@ -257,6 +261,11 @@ export async function putLive(
 ): Promise<boolean> {
   const of = declaration as unknown as AppVersion["declaration"];
   if (waitsFor(of).length > 0) return false;
+  const [before] = await tx
+    .select({ declaration: workspaceAppVersions.declaration })
+    .from(workspaceApps)
+    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
+    .where(eq(workspaceApps.id, appId));
   const [live] = await tx
     .update(workspaceApps)
     .set({ liveVersionId: id, name: of.name, updatedAt: new Date() })
@@ -272,7 +281,15 @@ export async function putLive(
     )
     .returning();
   if (!live) return false;
-  await settleAppOffers(tx, live, of, { userId, agentId });
+  const by = { userId, agentId };
+  const offered = await offeredTools(tx, appId);
+  await settleAppOffers(tx, live, of, by);
+  await askForNewTools(
+    tx,
+    live,
+    { id, declaration: of, by },
+    { declaration: (before?.declaration ?? null) as AppVersion["declaration"] | null, offered },
+  );
   await enqueueAppChanged(tx, live);
   return true;
 }

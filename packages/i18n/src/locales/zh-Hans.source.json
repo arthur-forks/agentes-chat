@@ -7768,7 +7768,7 @@
     }
   },
   "channel.callAgent": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "channel.callAgentMenu": {
     "value": "Agents in this channel"
@@ -27827,10 +27827,10 @@
     "value": "Sunday"
   },
   "recurrence.onDay": {
-    "value": "On day"
+    "value": "Date"
   },
   "recurrence.onThe": {
-    "value": "On the"
+    "value": "Weekday"
   },
   "recurrence.nth.one": {
     "value": "{{n}}st"
@@ -27848,7 +27848,7 @@
     "value": "last"
   },
   "recurrence.lastBusinessDay": {
-    "value": "On the last weekday"
+    "value": "Last weekday"
   },
   "recurrence.yearlyOn": {
     "value": "Every year on {{date}}"
@@ -27863,7 +27863,7 @@
     "value": "Remove time"
   },
   "recurrence.from": {
-    "value": "Starting at"
+    "value": "First run at"
   },
   "recurrence.period": {
     "value": "Period"
@@ -30441,7 +30441,7 @@
     "value": "command"
   },
   "composer.add.mention": {
-    "value": "Call an agent"
+    "value": "Mention an agent"
   },
   "composer.format.toolbar": {
     "value": "Formatting"
@@ -30956,6 +30956,9 @@
   "media.gifMark": {
     "value": "GIF"
   },
+  "media.gifGone": {
+    "value": "GIF no longer available"
+  },
   "media.giphy": {
     "value": "GIPHY"
   },
@@ -31050,7 +31053,7 @@
     "value": "No GIFs found. Try another word."
   },
   "media.gifs.error": {
-    "value": "Couldn't search GIFs right now."
+    "value": "Couldn't load GIFs. Check your connection."
   },
   "media.gifs.retry": {
     "value": "Try again"
@@ -31099,6 +31102,9 @@
   },
   "media.stickers.empty": {
     "value": "No stickers found."
+  },
+  "media.stickers.noAgents": {
+    "value": "Add an agent to get its stickers."
   },
   "correctionAsk.title": {
     "value": "Want {{name}} to redo it or explain what was missing?"
@@ -41327,6 +41333,9 @@
   "toolNames.label.change_app": {
     "value": "Change Workspace app"
   },
+  "toolNames.label.share_app": {
+    "value": "Ask to share Workspace app"
+  },
   "toolNames.label.update_skill": {
     "value": "Change skill"
   },
@@ -45313,6 +45322,18 @@
   },
   "errors.workspaceApps.toolChanged": {
     "value": "The app has a new Version, and this tool changed. Look at it again before you decide."
+  },
+  "errors.workspaceApps.requestClosed": {
+    "value": "This request isn't open any more. Look at what became of it."
+  },
+  "errors.workspaceApps.noVersion": {
+    "value": "The app has nothing to share yet. Its first Version has to be built."
+  },
+  "errors.workspaceApps.subjectGone": {
+    "value": "Someone or a role you picked isn't in the workspace any more."
+  },
+  "errors.workspaceApps.audienceFull": {
+    "value": "An app can name at most {{max}} people and roles. A role can hold as many people as you like."
   },
   "errors.workspaceApps.off": {
     "value": "Workspace apps are off"
@@ -49339,6 +49360,33 @@
   "audit.change.workspaceAppTool.never": {
     "value": "Set {{tool}} of the Workspace app {{app}} to never ask"
   },
+  "audit.change.workspaceAppReach.everyone": {
+    "value": "everyone in the workspace"
+  },
+  "audit.change.workspaceAppReach.requested": {
+    "value": "Asked to open the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.approved": {
+    "value": "Opened the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.approvedEdit": {
+    "value": "Let {{who}} use and change the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppReach.declined": {
+    "value": "Did not open the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.takenBack": {
+    "value": "Closed the Workspace app {{app}} to {{who}}"
+  },
+  "audit.change.workspaceAppReach.lowered": {
+    "value": "Stopped letting {{who}} change the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppReach.toolRequested": {
+    "value": "Asked to offer {{tool}} of the Workspace app {{app}} to agents"
+  },
+  "audit.change.workspaceAppReach.toolDeclined": {
+    "value": "Did not offer {{tool}} of the Workspace app {{app}} to agents"
+  },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
   },
@@ -53319,6 +53367,9 @@
   "chat.work.step.buildingApp": {
     "value": "Built a Workspace app"
   },
+  "chat.work.step.sharingApp": {
+    "value": "Asked to share a Workspace app"
+  },
   "chat.work.step.readingApp": {
     "value": "Looked at a Workspace app"
   },
@@ -53733,6 +53784,9 @@
   "chat.activity.buildingApp": {
     "value": "building a Workspace app"
   },
+  "chat.activity.sharingApp": {
+    "value": "asking to share a Workspace app"
+  },
   "chat.activity.readingApp": {
     "value": "looking at a Workspace app"
   },
@@ -54053,6 +54107,9 @@
   },
   "chat.workspaceApp.onlyThem": {
     "value": "Only {{name}} can use it."
+  },
+  "chat.workspaceApp.shared": {
+    "value": "Everyone it is shared with has this Version."
   },
   "chat.workspaceApp.needsApproval": {
     "value": "It asks for something that has to be approved before it goes live."
@@ -55015,13 +55072,19 @@
     "value": "Read a Workspace app"
   },
   "builtinTools.read_app.description": {
-    "value": "Reads the code of an app owned by the person who asked."
+    "value": "Reads the code of an app the person who asked owns or may have changed."
   },
   "builtinTools.change_app.label": {
     "value": "Change a Workspace app"
   },
   "builtinTools.change_app.description": {
-    "value": "Changes the code of an app owned by the person who asked, and builds it."
+    "value": "Changes the code of an app the person who asked owns or may have changed, and builds it."
+  },
+  "builtinTools.share_app.label": {
+    "value": "Ask to share a Workspace app"
+  },
+  "builtinTools.share_app.description": {
+    "value": "Prepares the request to open an app to others. Someone who manages apps approves it."
   },
   "builtinTools.read_skill_file.label": {
     "value": "Read skill file"
@@ -67187,6 +67250,174 @@
   },
   "workspaceApps.tools.choice.never": {
     "value": "Never ask"
+  },
+  "workspaceApps.share.open": {
+    "value": "Share"
+  },
+  "workspaceApps.share.title": {
+    "value": "Share {{name}}"
+  },
+  "workspaceApps.share.hint": {
+    "value": "What you take away ends at once. You approve what you add next."
+  },
+  "workspaceApps.share.hintAsk": {
+    "value": "What you take away ends at once. What you add is asked for first."
+  },
+  "workspaceApps.share.everyoneText": {
+    "value": "Whoever joins later too"
+  },
+  "workspaceApps.share.level.use": {
+    "value": "Can use"
+  },
+  "workspaceApps.share.level.edit": {
+    "value": "Can use and change"
+  },
+  "workspaceApps.share.waiting": {
+    "value": "Waiting for approval"
+  },
+  "workspaceApps.share.tools": {
+    "value": {
+      "one": "Offer its tool to agents",
+      "other": "Offer its {{count}} tools to agents"
+    }
+  },
+  "workspaceApps.share.why": {
+    "value": "Why they need it"
+  },
+  "workspaceApps.share.who": {
+    "value": "Who can use it"
+  },
+  "workspaceApps.share.nobody": {
+    "value": "Only its owner"
+  },
+  "workspaceApps.share.nobodyYou": {
+    "value": "Only you"
+  },
+  "workspaceApps.share.what": {
+    "value": "What it may reach"
+  },
+  "workspaceApps.reach.asks": {
+    "value": {
+      "one": "{{app}} asks for {{count}} thing",
+      "other": "{{app}} asks for {{count}} things"
+    }
+  },
+  "workspaceApps.reach.notice": {
+    "value": "{{name}} asks for your approval"
+  },
+  "workspaceApps.reach.noticeDecided": {
+    "value": "The request for {{name}} was answered"
+  },
+  "workspaceApps.reach.version": {
+    "value": "Version {{version}}"
+  },
+  "workspaceApps.reach.by": {
+    "value": "Version {{version}}, asked by {{name}}"
+  },
+  "workspaceApps.reach.byFor": {
+    "value": "Version {{version}}, asked by {{agent}} for {{name}}"
+  },
+  "workspaceApps.reach.use": {
+    "value": "{{who}} can use it"
+  },
+  "workspaceApps.reach.edit": {
+    "value": "{{who}} can use and change it"
+  },
+  "workspaceApps.reach.editToo": {
+    "value": "{{who}} can change it too"
+  },
+  "workspaceApps.reach.role": {
+    "value": "Everyone in the role {{role}}"
+  },
+  "workspaceApps.reach.tool": {
+    "value": "Agents can use “{{tool}}”"
+  },
+  "workspaceApps.reach.skills": {
+    "value": "What agents are told about it:"
+  },
+  "workspaceApps.reach.anywhere": {
+    "value": "Reaches anywhere"
+  },
+  "workspaceApps.reach.anywhereLine": {
+    "value": "It can reach any address, so tick it only if you mean it."
+  },
+  "workspaceApps.reach.groups.audience": {
+    "value": "In the workspace"
+  },
+  "workspaceApps.reach.groups.tool": {
+    "value": "For agents"
+  },
+  "workspaceApps.reach.tickAll": {
+    "value": "Tick all"
+  },
+  "workspaceApps.reach.untickAll": {
+    "value": "Untick all"
+  },
+  "workspaceApps.reach.ticked": {
+    "value": "{{count}} of {{total}} ticked"
+  },
+  "workspaceApps.reach.approve": {
+    "value": "Approve"
+  },
+  "workspaceApps.reach.approveCount": {
+    "value": "Approve {{count}}"
+  },
+  "workspaceApps.reach.ask": {
+    "value": "Ask {{name}}"
+  },
+  "workspaceApps.reach.askManager": {
+    "value": "Ask someone who manages apps"
+  },
+  "workspaceApps.reach.withdraw": {
+    "value": "Take the request back"
+  },
+  "workspaceApps.reach.see": {
+    "value": "See the request"
+  },
+  "workspaceApps.reach.waitsForYou": {
+    "value": "Waiting for you"
+  },
+  "workspaceApps.reach.notSent": {
+    "value": "Not sent yet"
+  },
+  "workspaceApps.reach.sentTo": {
+    "value": "Sent to {{name}}"
+  },
+  "workspaceApps.reach.sent": {
+    "value": "Sent to whoever manages apps"
+  },
+  "workspaceApps.reach.approved": {
+    "value": "Approved"
+  },
+  "workspaceApps.reach.approvedYou": {
+    "value": "Approved by you"
+  },
+  "workspaceApps.reach.approvedBy": {
+    "value": "Approved by {{name}}"
+  },
+  "workspaceApps.reach.some": {
+    "value": "{{count}} of {{total}} approved"
+  },
+  "workspaceApps.reach.declined": {
+    "value": "Not approved"
+  },
+  "workspaceApps.reach.withdrawn": {
+    "value": "Taken back"
+  },
+  "workspaceApps.reach.outOfDate": {
+    "value": "Out of date"
+  },
+  "workspaceApps.reach.stale": {
+    "value": "This request was for Version {{version}}. Version {{next}} asks for something else."
+  },
+  "workspaceApps.reach.staleSame": {
+    "value": "The app asks for something else now."
+  },
+  "workspaceApps.reach.next": {
+    "value": "See the new request"
+  },
+  "workspaceApps.reach.asked": {
+    "value": "What it asked for"
   },
   "appKit.choose": {
     "value": "Choose"

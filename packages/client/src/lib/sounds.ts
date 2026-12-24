@@ -129,6 +129,9 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   widget_alert: "attention",
   dashboard_proposal: "attention",
   widget_failed: "error",
+  // What a Workspace app asks to reach (ADR 0401) waits on you; its answer is work that moves on.
+  workspace_app_request: "attention",
+  workspace_app_decided: "done",
 };
 
 /** In the background only what matters plays: something waits on you, someone called you, work ended. */

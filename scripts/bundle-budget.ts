@@ -53,14 +53,15 @@ export const BUDGET = {
    * browser named for the computer it runs on, the list's "Other browsers" and each browser's count of agents; 392:
    * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
    * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
-   * 0298; 396: a Workspace app's card in the chat with every way its build can end, and why a server has no apps, ADR
-   * 0412 and 0402; 397: an app's page, what stands in its place, why a call of it was refused, and the App kit's own
-   * words, ADR 0410 and 0416; 398: those beside AI usage as one page with its pictures to share, and a call that says
-   * why an agent isn't answering; 399: what a Workspace app's tools do, which of them agents can be given and whether a
-   * call asks, with its lines in the audit, ADR 0409; 400: a person's Workspace apps, the sidebar's
-   * section, their places and the page that lists them, ADR 0401 §8.
+   * 0298; 396: a GIF that is gone, stickers with no agents yet, and an account sign-in's refusal that says why; 397: a
+   * Workspace app's card in the chat with every way its build can end, and why a server has no apps, ADR 0412 and 0402;
+   * 398: an app's page, what stands in its place, why a call of it was refused, and the App kit's own words, ADR 0410 and
+   * 0416; 400: what a Workspace app's tools do, which of them agents can be given and whether a call asks, with its lines
+   * in the audit, ADR 0409; 401: a person's Workspace apps, the sidebar's section, their places and the page that lists
+   * them, ADR 0401 §8; 402: who may use a Workspace app and the request on which what it reaches is approved, ADR 0401 §3
+   * and §4.
    */
-  locale: 400,
+  locale: 402,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

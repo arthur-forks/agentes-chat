@@ -8,9 +8,12 @@ import {
   type AppPageAnswer,
   type AppPageAsk,
   type AppPageNews,
+  type WorkspaceAppAccess,
   type WorkspaceAppEntry,
   type WorkspaceAppList,
   type WorkspaceAppPage,
+  type WorkspaceAppReachPiece,
+  type WorkspaceAppReachRequest,
   type WorkspaceAppTool,
   type WorkspaceAppTools,
 } from "@agenteschat/client";
@@ -29,17 +32,18 @@ export const fakeAppEntry = (id: string, over: Partial<WorkspaceAppEntry> = {}):
   handle: id,
   name: "Orders",
   draft: true,
+  level: "edit",
   state: "live",
   place: "shown",
   ...over,
 });
 
-/** What my sidebar lists where a test says nothing of it: the apps it opened, all in sight. */
+/** What my sidebar lists where a test says nothing of it: the apps it opened, all in sight, and none it may not open. */
 const listOf = (opened: FakeWorkspaceApp[]): WorkspaceAppList => ({
   on: opened.length > 0,
   ask: null,
-  apps: opened.flatMap(({ app, page, standing }) =>
-    page ? [{ ...app, state: standing.state, place: "shown" as const }] : [],
+  apps: opened.flatMap(({ app, viewer, page, standing }) =>
+    page ? [{ ...app, level: viewer.level, state: standing.state, place: "shown" as const }] : [],
   ),
 });
 
@@ -50,6 +54,8 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
   return {
     app: { id: "app-orders", handle: "orders", name: "Orders", draft: true },
     viewer: { id: "u-walter", name: "Walter", level: "edit" },
+    manages: false,
+    asks: false,
     standing: { state: "live" },
     seen: "v1.page",
     page: {
@@ -97,12 +103,156 @@ export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => 
   ...over,
 });
 
+/** Who may use an app, with what it asks now; `was`: its requests that are over. */
+export interface FakeAppAccess extends WorkspaceAppAccess {
+  was?: WorkspaceAppReachRequest[];
+}
+const EVERYONE: WorkspaceAppReachPiece = {
+  id: "audience:everyone",
+  kind: "audience",
+  who: { type: "everyone" },
+  level: "use",
+};
+/** A tool an app asks to offer agents. */
+type ToolPiece = Extract<WorkspaceAppReachPiece, { kind: "tool" }>;
+export const fakeToolPiece = (tool: string, over: Partial<ToolPiece> = {}): ToolPiece => ({
+  id: `tool:${tool}`,
+  kind: "tool",
+  tool,
+  title: "List the orders",
+  description: "The orders of the shop, the newest first.",
+  does: "read",
+  choice: "never",
+  decides: false,
+  ...over,
+});
+export const fakeReachRequest = (over: Partial<WorkspaceAppReachRequest> = {}): WorkspaceAppReachRequest => ({
+  id: "ask-1",
+  status: "pending",
+  app: { id: "app-orders", handle: "orders", name: "Orders" },
+  version: 6,
+  why: null,
+  askedBy: { userId: "u-walter", agentId: null },
+  createdAt: "2026-12-23T12:00:00.000Z",
+  sent: false,
+  pieces: [EVERYONE],
+  skills: [],
+  decides: true,
+  decider: null,
+  decidedBy: null,
+  decidedAt: null,
+  approved: [],
+  next: null,
+  ...over,
+});
+export const fakeAppAccess = (over: Partial<FakeAppAccess> = {}): FakeAppAccess => ({
+  app: { id: "app-orders", handle: "orders", name: "Orders", draft: true },
+  owner: { id: "u-walter", name: "Walter Neto" },
+  decides: true,
+  decider: null,
+  audience: [],
+  tools: { count: 0, offered: 0 },
+  request: null,
+  ...over,
+});
+
+/** `workspaceApps`' part about who may use an app and what it asks. */
+function createFakeReach(
+  log: (method: string, ...args: unknown[]) => void,
+  accesses: () => FakeAppAccess[],
+  refusal: () => ApiError | undefined,
+): Pick<
+  ApiClient["workspaceApps"],
+  "access" | "changeAccess" | "request" | "requestSkill" | "sendRequest" | "withdrawRequest" | "decideRequest"
+> {
+  const accessOf = (id: string) => {
+    const found = accesses().find(({ app }) => app.id === id || app.handle === id);
+    if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
+    return found;
+  };
+  const holding = (id: string) => {
+    const access = accesses().find(({ request, was }) => [request, ...(was ?? [])].some((one) => one?.id === id));
+    const request = [access?.request, ...(access?.was ?? [])].find((one) => one?.id === id);
+    if (!access || !request) throw new ApiError(404, "workspace_app.no_request", "No such request");
+    return { access, request };
+  };
+  /** The open request as it is after `change`, which may end it. */
+  const answer = (id: string, change: Partial<WorkspaceAppReachRequest>) => {
+    const refused = refusal();
+    if (refused) throw refused;
+    const { access, request } = holding(id);
+    Object.assign(request, change);
+    if (request.status !== "pending") {
+      access.request = null;
+      access.was = [...(access.was ?? []), request];
+    }
+    return structuredClone(request);
+  };
+  return {
+    access: async (orgId, app) => {
+      log("workspaceApps.access", orgId, app);
+      return structuredClone(accessOf(app));
+    },
+    changeAccess: async (orgId, app, change) => {
+      log("workspaceApps.changeAccess", orgId, app, change);
+      const refused = refusal();
+      if (refused) throw refused;
+      const access = accessOf(app);
+      const same = (a: object, b: object) => JSON.stringify(a) === JSON.stringify(b);
+      const wider = change.changes.flatMap(({ who, level }): WorkspaceAppReachPiece[] =>
+        level
+          ? [{ id: `audience:${"id" in who ? `${who.type}:${who.id}` : who.type}`, kind: "audience", who, level }]
+          : [],
+      );
+      access.audience = access.audience.filter(
+        ({ who }) => !change.changes.some((one) => one.level === null && same(one.who, who)),
+      );
+      const pieces = [...wider, ...(change.tools ? [fakeToolPiece("orders.list")] : [])];
+      if (pieces.length > 0)
+        access.request = fakeReachRequest({
+          app: access.app,
+          pieces,
+          why: change.why ?? null,
+          sent: !access.decides,
+          decides: access.decides,
+          decider: access.decider,
+        });
+      return structuredClone(access);
+    },
+    request: async (orgId, id) => {
+      log("workspaceApps.request", orgId, id);
+      return structuredClone(holding(id).request);
+    },
+    requestSkill: async (_orgId, id, name) => {
+      const skill = holding(id).request.skills.find((one) => one.name === name);
+      return { text: `# ${name}\n\n${skill?.description ?? ""}` };
+    },
+    sendRequest: async (orgId, id) => {
+      log("workspaceApps.sendRequest", orgId, id);
+      return answer(id, { sent: true });
+    },
+    withdrawRequest: async (orgId, id) => {
+      log("workspaceApps.withdrawRequest", orgId, id);
+      return answer(id, { status: "withdrawn" });
+    },
+    decideRequest: async (orgId, id, approve) => {
+      log("workspaceApps.decideRequest", orgId, id, approve);
+      return answer(id, {
+        status: approve.length > 0 ? "approved" : "declined",
+        approved: approve.map((one) => one.id),
+        decidedBy: { id: "u-walter", name: "Walter Neto" },
+      });
+    },
+  };
+}
+
 export function createFakeWorkspaceApps(
   log: (method: string, ...args: unknown[]) => void,
   apps: () => FakeWorkspaceApp[],
   refusal: () => ApiError | undefined,
   withTools: () => FakeAppTools[],
   kept: { get(): WorkspaceAppList | undefined; set(list: WorkspaceAppList): void },
+  accesses: () => FakeAppAccess[] = () => [],
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
     const found = withTools().find(({ app }) => app.id === id || app.handle === id);
@@ -114,8 +264,14 @@ export function createFakeWorkspaceApps(
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };
-  const list = () => structuredClone(kept.get() ?? listOf(apps()));
+  /** Apps nothing was said about who may use: their owner alone. */
+  const untold = () =>
+    [...withTools(), ...apps()]
+      .filter(({ app }) => !accesses().some((one) => one.app.id === app.id))
+      .map(({ app, manages }) => fakeAppAccess({ app: { ...app, draft: true }, decides: manages }));
+  const list = () => structuredClone(kept.get() ?? listOf(refusal() ? [] : apps()));
   return {
+    ...createFakeReach(log, () => [...accesses(), ...untold()], refusal),
     list: async () => list(),
     arrange: async (orgId, places) => {
       log("workspaceApps.arrange", orgId, places);
@@ -138,8 +294,8 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.now", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { page, newer, standing, seen } = find(app);
-      return structuredClone({ version: newer ?? page?.version ?? null, standing, seen });
+      const { answer: _, page, without: __, newer, ...around } = find(app);
+      return structuredClone({ ...around, version: newer ?? page?.version ?? null });
     },
     call: async (orgId, app, ask) => {
       log("workspaceApps.call", orgId, app, ask);

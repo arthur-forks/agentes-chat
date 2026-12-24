@@ -8,6 +8,7 @@ const TOLD: AppPageTold = {
   route: "/",
   look: { theme: "light", accent: null },
   standing: { state: "live" },
+  level: "edit",
   inset: 0,
 };
 const LIMITS = { bytes: 64 * 1024, messages: 200, watches: 20, reports: 10 };
@@ -461,6 +462,8 @@ describe("what the page is told", () => {
       { type: "inset", bottom: 34 },
       { type: "standing", state: "paused", reason: "workspace_hold" },
     ]);
+    bridge.update({ level: "use" });
+    expect(said.slice(4)).toEqual([{ type: "level", level: "use" }]);
   });
 
   test("once it is closed nothing is heard or answered", async () => {

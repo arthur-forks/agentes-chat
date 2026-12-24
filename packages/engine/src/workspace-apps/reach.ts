@@ -1,0 +1,205 @@
+/**
+ * The pieces of an app's Reach (ADR 0401 §3): what each kind of widening is, what a person reads of it and what approving
+ * it does. A new kind of piece is a new member of `ReachPiece` and a new entry of `KINDS`; where a Version asks for it as
+ * it goes live, `askForNewTools` in `requests.ts` is where it joins the app's request.
+ */
+import { and, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { recordAudit } from "../audit";
+import type { WorkspaceApp } from "./apps";
+import { appToolName } from "./call";
+import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
+import type { AppLevel } from "./seen";
+import type { AppVersion } from "./versions";
+
+const { organizationMembers, orgRoles, users, workspaceAppAudience } = schema;
+
+/** Whom an app may be open to beside its owner. */
+export type ReachSubject = { type: "everyone" } | { type: "role"; id: string } | { type: "person"; id: string };
+
+/** Someone may use the app, or have it changed. `from`: what they may do already, where the piece is the rest. */
+export interface AudiencePiece {
+  id: string;
+  kind: "audience";
+  who: ReachSubject;
+  level: AppLevel;
+  from?: AppLevel;
+}
+/** The workspace's agents may be given a tool of the app. `does`: what it may do, as it was asked. */
+export interface ToolPiece {
+  id: string;
+  kind: "tool";
+  tool: string;
+  does: AppToolKind;
+}
+/**
+ * One widening, as a request keeps it. `anywhere`: it lets the app reach any address, not one that is named, so a person
+ * ticks it by itself. No kind asks for that yet.
+ */
+export type ReachPiece = (AudiencePiece | ToolPiece) & { anywhere?: true };
+type PieceOf<K extends ReachPiece["kind"]> = Extract<ReachPiece, { kind: K }>;
+
+/** What of a tool its row on a request shows, beside what the piece keeps. */
+export interface ToolPieceView extends ToolPiece {
+  title: string;
+  description: string;
+  /** Whether a call asks a person first, unless whoever approves it says otherwise. */
+  choice: AppToolApproval;
+  decides: boolean;
+}
+export type ReachPieceView = (AudiencePiece | ToolPieceView) & { anywhere?: true };
+
+/** What a person chose of a piece as they approved it. */
+export interface ReachChoice {
+  approval?: AppToolApproval;
+}
+
+export type ReachApp = Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">;
+type Declaration = AppVersion["declaration"];
+
+interface Approving {
+  app: ReachApp;
+  /** Of the Version the request names. */
+  declaration: Declaration;
+  by: string;
+  choice: ReachChoice;
+}
+
+interface ReachKind<P extends ReachPiece> {
+  /** Null: the Version the request names has no such thing. */
+  view(piece: P, declaration: Declaration): ReachPieceView | null;
+  /** Widens the app's Reach by it, with its audit entry, in a transaction that holds the app's row. False: it is gone. */
+  approve(tx: Executor, piece: P, approving: Approving): Promise<boolean>;
+}
+
+/** Every kind of piece there is. */
+const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
+  audience: {
+    view: (piece) => piece,
+    async approve(tx, { who, level }, { app, by }) {
+      // Whoever left the workspace since, and a role that was deleted, are nobody to open it to.
+      if (!(await isThere(tx, app.orgId, who))) return false;
+      const subject = subjectColumns(who);
+      await tx
+        .insert(workspaceAppAudience)
+        .values({ orgId: app.orgId, appId: app.id, ...subject, level, approvedByUserId: by })
+        .onConflictDoUpdate({
+          target: [workspaceAppAudience.appId, workspaceAppAudience.userId, workspaceAppAudience.roleId],
+          set: { level, approvedByUserId: by, approvedAt: new Date() },
+        });
+      return true;
+    },
+  },
+  tool: {
+    view(piece, declaration) {
+      const row = toolRow(declaration, piece.tool);
+      return row && { ...piece, ...row };
+    },
+    async approve(tx, { tool, does }, { app, declaration, by, choice }) {
+      await offerTool(tx, app, declaration, { tool, kind: does, approval: choice.approval }, by);
+      return true;
+    },
+  },
+};
+const kindOf = <P extends ReachPiece>(piece: P) => KINDS[piece.kind] as unknown as ReachKind<P>;
+
+export const viewPiece = (piece: ReachPiece, declaration: Declaration) => kindOf(piece).view(piece, declaration);
+export const approvePiece = (tx: Executor, piece: ReachPiece, approving: Approving) =>
+  kindOf(piece).approve(tx, piece, approving);
+
+/* The audience. */
+
+export const subjectId = (who: ReachSubject) =>
+  who.type === "everyone" ? "audience:everyone" : `audience:${who.type}:${who.id}`;
+export const audiencePiece = (who: ReachSubject, level: AppLevel, from?: AppLevel): AudiencePiece => ({
+  id: subjectId(who),
+  kind: "audience",
+  who,
+  level,
+  ...(from ? { from } : {}),
+});
+
+const subjectColumns = (who: ReachSubject) => ({
+  userId: who.type === "person" ? who.id : null,
+  roleId: who.type === "role" ? who.id : null,
+});
+export const subjectOf = ({
+  userId,
+  roleId,
+}: Pick<typeof workspaceAppAudience.$inferSelect, "userId" | "roleId">): ReachSubject =>
+  userId ? { type: "person", id: userId } : roleId ? { type: "role", id: roleId } : { type: "everyone" };
+
+/** Whether it is someone of the workspace: a member, or a role other than everyone's own. */
+export async function isThere(db: Executor, orgId: string, who: ReachSubject): Promise<boolean> {
+  if (who.type === "everyone") return true;
+  const [found] =
+    who.type === "person"
+      ? await db
+          .select({ id: organizationMembers.userId })
+          .from(organizationMembers)
+          .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, who.id)))
+      : await db
+          .select({ id: orgRoles.id })
+          .from(orgRoles)
+          .where(and(eq(orgRoles.orgId, orgId), eq(orgRoles.id, who.id), eq(orgRoles.kind, "custom")));
+  return found !== undefined;
+}
+
+/** The row of the audience that is this one's. */
+export function audienceRow(appId: string, who: ReachSubject) {
+  const { userId, roleId } = subjectColumns(who);
+  return and(
+    eq(workspaceAppAudience.appId, appId),
+    userId === null ? isNull(workspaceAppAudience.userId) : eq(workspaceAppAudience.userId, userId),
+    roleId === null ? isNull(workspaceAppAudience.roleId) : eq(workspaceAppAudience.roleId, roleId),
+  );
+}
+
+/* The tools. */
+
+export const toolPieceId = (tool: string) => `tool:${tool}`;
+/** The pieces that would offer agents the tools of a Version that `wanted` picks. A tool for the page alone is none. */
+export const toolPieces = (declaration: Declaration, wanted: (tool: string) => boolean): ToolPiece[] =>
+  declaration.tools.flatMap((tool) => {
+    const name = appToolName(tool);
+    if (!tool.agents || !wanted(name)) return [];
+    return [{ id: toolPieceId(name), kind: "tool" as const, tool: name, does: appToolKind(tool, declaration) }];
+  });
+
+/* The audit log. */
+
+/** Who acts: a person, or an agent and the person it acts for. */
+export interface ReachActor {
+  userId: string | null;
+  agentId?: string | null;
+}
+
+/** Whom a piece is about, by the name it has now: a log is read long after. */
+async function nameOf(db: Executor, piece: ReachPiece): Promise<{ name?: string }> {
+  if (piece.kind !== "audience" || piece.who.type === "everyone") return {};
+  const { type, id } = piece.who;
+  const [found] =
+    type === "person"
+      ? await db.select({ name: users.name }).from(users).where(eq(users.id, id))
+      : await db.select({ name: orgRoles.name }).from(orgRoles).where(eq(orgRoles.id, id));
+  return found ?? {};
+}
+
+/** An entry for one piece asked, approved, declined or taken back (ADR 0414 §12). */
+export async function auditReach(
+  tx: Executor,
+  app: ReachApp,
+  what: "requested" | "approved" | "declined" | "taken_back",
+  piece: ReachPiece,
+  by: ReachActor,
+  more: Record<string, unknown> = {},
+) {
+  const { id: _, ...asked } = piece;
+  await recordAudit(tx, {
+    orgId: app.orgId,
+    actor: by.agentId ? { type: "agent", id: by.agentId } : { type: "person", id: by.userId },
+    onBehalfOfUserId: by.agentId ? by.userId : null,
+    action: `workspace_app.reach_${what}`,
+    target: { type: "workspace_app", id: app.id },
+    details: { app: app.name, handle: app.handle, ...asked, ...(await nameOf(tx, piece)), ...more },
+  });
+}

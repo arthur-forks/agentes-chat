@@ -13,7 +13,7 @@ import {
 } from "@agenteschat/adapters/app-guards";
 import type { Look, Standing } from "@agenteschat/app-kit-runtime/host";
 import type { PageErrorKind, ToPage } from "@agenteschat/app-kit-runtime/wire";
-import type { AppPageAnswer, AppPageAsk, AppPageNews } from "../api/types";
+import type { AppPageAnswer, AppPageAsk, AppPageNews, WorkspaceAppLevel } from "../api/types";
 import type { AppPageLine, AppPageStale } from "../realtime/app-pages";
 import { APP_OPENS, type AppFailure, type AppOpenKind, appRoute } from "./workspace-app-page";
 
@@ -22,6 +22,8 @@ export interface AppPageTold {
   route: string;
   look: Look;
   standing: Standing;
+  /** What the person may do with the app. */
+  level: WorkspaceAppLevel;
   inset: number;
 }
 
@@ -381,6 +383,7 @@ export class AppBridge {
     if (now.inset !== told.inset) this.send({ type: "inset", bottom: now.inset });
     if (now.standing.state !== told.standing.state || now.standing.reason !== told.standing.reason)
       this.send({ type: "standing", ...now.standing });
+    if (now.level !== told.level) this.send({ type: "level", level: now.level });
     Object.assign(told, now);
   }
 

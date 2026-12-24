@@ -3285,7 +3285,7 @@
     "typing_one": "{{names}} está escribiendo…",
     "typing_many": "{{names}} están escribiendo…",
     "typing_other": "{{names}} están escribiendo…",
-    "callAgent": "Llamar a un agente",
+    "callAgent": "Mencionar a un agente",
     "callAgentMenu": "Agentes en este canal",
     "toLatest": "Ir a los mensajes más recientes",
     "newPill": {
@@ -11843,8 +11843,8 @@
         "long": "Domingo"
       }
     },
-    "onDay": "El día",
-    "onThe": "El",
+    "onDay": "Fecha",
+    "onThe": "Día de la semana",
     "nth": {
       "one": "{{n}}.º",
       "two": "{{n}}.º",
@@ -11852,12 +11852,12 @@
       "other": "{{n}}.º"
     },
     "last": "último",
-    "lastBusinessDay": "El último día hábil",
+    "lastBusinessDay": "Último día hábil",
     "yearlyOn": "Cada año el {{date}}",
     "times": "Hora",
     "addTime": "Hora",
     "removeTime": "Quitar hora",
-    "from": "A partir de",
+    "from": "Primera ejecución a las",
     "period": "Período",
     "starts": "Empieza el",
     "ends": "Termina",
@@ -12945,7 +12945,7 @@
       "tipEmoji": "emoji",
       "tipAgent": "agente",
       "tipCommand": "comando",
-      "mention": "Llamar a un agente"
+      "mention": "Mencionar a un agente"
     },
     "format": {
       "toolbar": "Formato",
@@ -13148,6 +13148,7 @@
       "sticker": "Sticker"
     },
     "gifMark": "GIF",
+    "gifGone": "El GIF ya no está disponible",
     "giphy": "GIPHY",
     "gifTitled": "GIF: {{title}}",
     "stickerOf": "Sticker de {{name}}: {{mood}}",
@@ -13186,7 +13187,7 @@
       "results": "GIFs",
       "loading": "Cargando GIFs",
       "empty": "No se encontraron GIFs. Prueba otra palabra.",
-      "error": "No se pudieron buscar GIFs ahora.",
+      "error": "No se pudieron cargar los GIFs. Revisa tu conexión.",
       "retry": "Intentar de nuevo",
       "attribution": "Con la tecnología de GIPHY",
       "categories": {
@@ -13206,7 +13207,8 @@
     "stickers": {
       "search": "Buscar stickers",
       "clear": "Borrar búsqueda",
-      "empty": "No se encontraron stickers."
+      "empty": "No se encontraron stickers.",
+      "noAgents": "Agrega un agente para tener sus stickers."
     }
   },
   "correctionAsk": {
@@ -17440,6 +17442,7 @@
       "create_app": "Empezar una app del espacio de trabajo",
       "read_app": "Leer app del espacio de trabajo",
       "change_app": "Cambiar app del espacio de trabajo",
+      "share_app": "Pedir que se comparta una app del espacio de trabajo",
       "update_skill": "Actualizar habilidad",
       "set_status": "Definir estado",
       "react": "Reaccionar a un mensaje",
@@ -19128,6 +19131,10 @@
       "notOpen": "Esta app no está abierta para ti. Pide a quien es su propietario que la comparta contigo.",
       "notManager": "Tus roles no te permiten gestionar apps del espacio de trabajo. Pídeselo a alguien que gestione apps.",
       "toolChanged": "La app tiene una Versión nueva y esta herramienta cambió. Vuelve a mirarla antes de decidir.",
+      "requestClosed": "Esta solicitud ya no está abierta. Mira cómo terminó.",
+      "noVersion": "La app todavía no tiene nada que compartir. Primero hay que compilar su primera Versión.",
+      "subjectGone": "Una persona o un rol que elegiste ya no está en el espacio de trabajo.",
+      "audienceFull": "Una app puede nombrar como máximo {{max}} personas y roles. Un rol puede tener tantas personas como quieras.",
       "off": "Las apps del espacio de trabajo están desactivadas"
     }
   },
@@ -20760,6 +20767,17 @@
         "ask": "Definió que {{tool}}, de la app del espacio de trabajo {{app}}, pregunte cada vez",
         "app": "Dejó que la app del espacio de trabajo {{app}} decida cuándo pregunta {{tool}}",
         "never": "Definió que {{tool}}, de la app del espacio de trabajo {{app}}, no pregunte nunca"
+      },
+      "workspaceAppReach": {
+        "everyone": "todos en el espacio de trabajo",
+        "requested": "Pidió abrir la app del espacio de trabajo {{app}} a {{who}}",
+        "approved": "Abrió la app del espacio de trabajo {{app}} a {{who}}",
+        "approvedEdit": "Permitió usar y cambiar la app del espacio de trabajo {{app}} a {{who}}",
+        "declined": "No abrió la app del espacio de trabajo {{app}} a {{who}}",
+        "takenBack": "Cerró la app del espacio de trabajo {{app}} a {{who}}",
+        "lowered": "Dejó de permitir cambiar la app del espacio de trabajo {{app}} a {{who}}",
+        "toolRequested": "Pidió ofrecer a los agentes {{tool}}, de la app del espacio de trabajo {{app}}",
+        "toolDeclined": "No ofreció a los agentes {{tool}}, de la app del espacio de trabajo {{app}}"
       },
       "role": {
         "permission_set": "Cambió quién puede {{short}}",
@@ -22411,6 +22429,7 @@
         "writingWiki": "Escribió en la wiki",
         "readingWiki": "Leyó la wiki",
         "buildingApp": "Creó una app del espacio de trabajo",
+        "sharingApp": "Pidió compartir una app del espacio de trabajo",
         "readingApp": "Miró una app del espacio de trabajo",
         "linkingWiki": "Vinculó una página de la wiki",
         "creatingChannel": "Creó un canal",
@@ -22552,6 +22571,7 @@
       "writingWiki": "escribiendo en la wiki",
       "readingWiki": "leyendo la wiki",
       "buildingApp": "creando una app del espacio de trabajo",
+      "sharingApp": "pidiendo compartir una app del espacio de trabajo",
       "readingApp": "mirando una app del espacio de trabajo",
       "linkingWiki": "vinculando una página de la wiki",
       "creatingChannel": "creando un canal",
@@ -22663,6 +22683,7 @@
       "notMade": "No se creó",
       "onlyYou": "Solo tú puedes usarla.",
       "onlyThem": "Solo {{name}} puede usarla.",
+      "shared": "Todas las personas con quienes se comparte tienen esta Versión.",
       "needsApproval": "Pide algo que hay que aprobar antes de que se active.",
       "codeErrors": "Hay errores en su código.",
       "dataUnchanged": "Falló el cambio en sus datos, así que no se modificó nada.",
@@ -23104,11 +23125,15 @@
     },
     "read_app": {
       "label": "Leer una app del espacio de trabajo",
-      "description": "Lee el código de una app de quien lo pidió."
+      "description": "Lee el código de una app de quien lo pidió, o que esa persona puede mandar cambiar."
     },
     "change_app": {
       "label": "Cambiar una app del espacio de trabajo",
-      "description": "Cambia el código de una app de quien lo pidió y la compila."
+      "description": "Cambia el código de una app de quien lo pidió, o que esa persona puede mandar cambiar, y la compila."
+    },
+    "share_app": {
+      "label": "Pedir que se comparta una app del espacio de trabajo",
+      "description": "Prepara la solicitud para abrir una app a otras personas. La aprueba alguien que gestione apps."
     },
     "read_skill_file": {
       "label": "Leer archivo de habilidad",
@@ -28364,6 +28389,72 @@
         "app": "Decide la app",
         "never": "No preguntar nunca"
       }
+    },
+    "share": {
+      "open": "Compartir",
+      "title": "Compartir {{name}}",
+      "hint": "Lo que quitas termina al momento. Lo que añades lo apruebas a continuación.",
+      "hintAsk": "Lo que quitas termina al momento. Lo que añades se pide antes.",
+      "everyoneText": "También quien entre más adelante",
+      "level": {
+        "use": "Puede usar",
+        "edit": "Puede cambiar"
+      },
+      "waiting": "Esperando aprobación",
+      "tools_one": "Ofrecer su herramienta a los agentes",
+      "tools_many": "Ofrecer sus {{count}} de herramientas a los agentes",
+      "tools_other": "Ofrecer sus {{count}} herramientas a los agentes",
+      "why": "Por qué la necesitan",
+      "who": "Quién puede usarla",
+      "nobody": "Solo quien la tiene a su nombre",
+      "nobodyYou": "Solo tú",
+      "what": "A qué puede llegar"
+    },
+    "reach": {
+      "asks_one": "{{app}} pide {{count}} cosa",
+      "asks_many": "{{app}} pide {{count}} de cosas",
+      "asks_other": "{{app}} pide {{count}} cosas",
+      "notice": "{{name}} pide tu aprobación",
+      "noticeDecided": "La solicitud de {{name}} tiene respuesta",
+      "version": "Versión {{version}}",
+      "by": "Versión {{version}}, a petición de {{name}}",
+      "byFor": "Versión {{version}}, solicitud de {{agent}} para {{name}}",
+      "use": "{{who}}: usarla",
+      "edit": "{{who}}: usarla y cambiarla",
+      "editToo": "{{who}}: también cambiarla",
+      "role": "Quien tiene el rol {{role}}",
+      "tool": "Los agentes pueden usar “{{tool}}”",
+      "skills": "Lo que los agentes leen sobre ella:",
+      "anywhere": "Llega a cualquier lugar",
+      "anywhereLine": "Puede llegar a cualquier dirección, así que márcalo solo si es lo que quieres.",
+      "groups": {
+        "audience": "En el espacio de trabajo",
+        "tool": "Para los agentes"
+      },
+      "tickAll": "Marcar todo",
+      "untickAll": "Desmarcar todo",
+      "ticked": "{{count}} de {{total}} marcados",
+      "approve": "Aprobar",
+      "approveCount": "Aprobar {{count}}",
+      "ask": "Pedir a {{name}}",
+      "askManager": "Pedir a alguien que gestione apps",
+      "withdraw": "Retirar la solicitud",
+      "see": "Ver la solicitud",
+      "waitsForYou": "Te espera a ti",
+      "notSent": "Sin enviar todavía",
+      "sentTo": "Enviada a {{name}}",
+      "sent": "Enviada a quien gestiona apps",
+      "approved": "Aprobada",
+      "approvedYou": "Aprobada por ti",
+      "approvedBy": "Aprobada por {{name}}",
+      "some": "{{count}} de {{total}} aprobados",
+      "declined": "No aprobada",
+      "withdrawn": "Retirada",
+      "outOfDate": "Desactualizada",
+      "stale": "Esta solicitud era de la Versión {{version}}. La Versión {{next}} pide otra cosa.",
+      "staleSame": "La app ahora pide otra cosa.",
+      "next": "Ver la nueva solicitud",
+      "asked": "Lo que pidió"
     }
   },
   "appKit": {

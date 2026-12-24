@@ -9,7 +9,7 @@ import { areAppsOn } from "../tools/scopes";
 import { appAskerRefusal } from "./apps";
 import { type AppStanding, appStanding } from "./call";
 import { agentsThatBuild } from "./guide";
-import { seesAppSql } from "./seen";
+import { type AppLevel, appLevelSql, isDraftSql, seesAppSql } from "./seen";
 
 const { workspaceAppPlaces, workspaceApps, workspaceAppVersions } = schema;
 
@@ -22,6 +22,8 @@ export interface ListedApp {
   handle: string;
   name: string;
   draft: boolean;
+  /** What the person may do with it. */
+  level: AppLevel;
   state: AppStanding["state"];
   place: schema.WorkspaceAppPlace;
 }
@@ -43,6 +45,8 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
         id: workspaceApps.id,
         handle: workspaceApps.handle,
         name: workspaceApps.name,
+        draft: isDraftSql,
+        level: sql<AppLevel>`${appLevelSql(userId)}`,
         place: workspaceAppPlaces.place,
       })
       .from(workspaceApps)
@@ -59,7 +63,7 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
   let inSight = rows.filter(({ place }) => place === "shown").length;
   const apps: ListedApp[] = [];
   for (const { place, ...app } of rows) {
-    apps.push({ ...app, draft: true, state, place: place ?? (inSight < APPS_IN_SIGHT ? "shown" : "more") });
+    apps.push({ ...app, state, place: place ?? (inSight < APPS_IN_SIGHT ? "shown" : "more") });
     if (!place) inSight++;
   }
   if (refusal) return { on: true, ask: null, apps };

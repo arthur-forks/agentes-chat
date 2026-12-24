@@ -48,8 +48,12 @@ afterEach(async () => {
   await f.close();
 });
 
-async function version(app: { id: string }, base: number | null, files: Record<string, string>) {
-  const by = { userId: f.owner.id };
+async function version(
+  app: { id: string; ownerUserId: string | null },
+  base: number | null,
+  files: Record<string, string>,
+) {
+  const by = { userId: app.ownerUserId };
   const change = { orgId: f.org.id, appId: app.id, base, files: source(files), message: "A change", by };
   const kept = await submitAppVersion(deps, change);
   if (!kept.ok) throw new Error(JSON.stringify(kept));
@@ -86,7 +90,7 @@ describe("the apps a person sees", () => {
     const { id } = await app("orders");
     const admin = await addMember(f.db, f.org.id, "admin", "carla");
     expect((await list()).apps).toEqual([
-      { id, handle: "orders", name: "An app", draft: true, state: "live", place: "shown" },
+      { id, handle: "orders", name: "An app", draft: true, level: "edit", state: "live", place: "shown" },
     ]);
     expect((await list(admin.id)).apps).toEqual([]);
     await expect(list("someone-else")).rejects.toMatchObject({ code: "forbidden" });

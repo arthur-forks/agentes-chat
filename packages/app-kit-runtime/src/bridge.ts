@@ -74,6 +74,9 @@ export function bridge(start: PageStart): PageHost {
       case "standing":
         tell({ type: "standing", standing: { state: message.state, reason: message.reason } });
         break;
+      case "level":
+        tell({ type: "viewer", viewer: { ...start.viewer, level: message.level } });
+        break;
       case "undim":
         tell({ type: "undim" });
     }

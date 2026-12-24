@@ -184,7 +184,12 @@ import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
 import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
-import { createFakeWorkspaceApps, type FakeAppTools, type FakeWorkspaceApp } from "./fakes/workspace-apps";
+import {
+  createFakeWorkspaceApps,
+  type FakeAppAccess,
+  type FakeAppTools,
+  type FakeWorkspaceApp,
+} from "./fakes/workspace-apps";
 
 export const NOW = new Date("2026-10-14T13:44:00.000Z");
 /** The session the fake server answers a view link's token with (`views.open`). */
@@ -588,6 +593,8 @@ export interface FakeState {
   workspaceAppRefusal?: ApiError;
   /** The Workspace apps whose tools I may look at (default none). */
   appTools?: FakeAppTools[];
+  /** Who may use the Workspace apps I manage, and what each asks (default none). */
+  appAccesses?: FakeAppAccess[];
   /** My Workspace apps as the sidebar lists them; unset = `openedApps`, all in sight. */
   workspaceAppList?: WorkspaceAppList;
   gitSync?: WikiGitSync | null;
@@ -5761,6 +5768,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
           state.workspaceAppList = list;
         },
       },
+      () => state.appAccesses ?? [],
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

@@ -3,7 +3,7 @@ import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { type FakeWorkspaceApp, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
+import { type FakeWorkspaceApp, fakeAppEntry, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen } from "../app";
 
 const meta = {
@@ -87,10 +87,14 @@ export const NothingLiveYet: StoryObj = screen(at, {
 
 export const NoPage: StoryObj = screen(at, { ...app({ page: null, without: "no_page" }), play: says(/has no page/) });
 
+/** By a link somebody sent: nothing else of the product names an app that isn't open to me, my sidebar neither. */
 export const NotOpenToYou: StoryObj = screen(at, {
   ...app(
     {},
-    { workspaceAppRefusal: new ApiError(403, "workspace_app.not_open", "", { app: "Orders", owner: "Ana Souza" }) },
+    {
+      workspaceAppRefusal: new ApiError(403, "workspace_app.not_open", "", { app: "Orders", owner: "Ana Souza" }),
+      workspaceAppList: { on: true, ask: null, apps: [fakeAppEntry("stock", { name: "Stock", draft: false })] },
+    },
   ),
   play: says(/isn't open to you/),
 });
