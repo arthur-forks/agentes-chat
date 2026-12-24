@@ -90,6 +90,8 @@ export const strings: Partial<PushStrings> = {
   appHaltedCallsTitle: (app, webhook, n) => `${n} panggilan ke ${webhook} dari ${app} yang terhenti menunggumu`,
   appWebhookPausedTitle: (webhook, app) => `Webhook ${webhook} dari ${app} dijeda`,
   appSchedulePausedTitle: (schedule, app) => `Jadwal ${schedule} dari ${app} dijeda`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `Listener ${listener} dari ${app} terhenti` : `Semua Listener dari ${app} terhenti`,
   appScheduleFailedTitle: (app, schedule, n) =>
     n === 1 ? `Jadwal ${schedule} dari ${app} gagal` : `Jadwal ${schedule} dari ${app} gagal ${n} kali berturut-turut`,
   appAccountTitle: (account, app) => `Akun ${account} di ${app} perlu dihubungkan ulang`,

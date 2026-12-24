@@ -196,6 +196,14 @@ describe("push text", () => {
     expect(renderPush("en", { ...ofApp, kind: "workspace_app_halted", halted: 3 }).title).toBe(
       "3 halted calls to payments of Orders wait for you",
     );
+    // What keeps running is no execution: the one that is Halted by its name, or every one of the app's.
+    const keeps = { kind: "workspace_app_halted", waiting: true, actorName: null, label: "Orders" };
+    expect(renderPush("en", { ...keeps, listener: "whatsapp", reason: "endings", halted: 1 }).title).toBe(
+      "The Listener whatsapp of Orders is halted",
+    );
+    expect(renderPush("pt-BR", { ...keeps, reason: "memory", halted: 12 }).title).toBe(
+      "Os Listeners de Orders estão parados",
+    );
     expect(renderPush("pt-BR", { ...ofApp, kind: "workspace_app_paused", reason: "webhook" }).title).toBe(
       "O webhook payments de Orders foi pausado",
     );

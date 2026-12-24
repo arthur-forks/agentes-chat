@@ -91,6 +91,8 @@ export const strings: Partial<PushStrings> = {
     `${app} の ${webhook} で停止中の呼び出し ${n} 件があなたの判断を待っています`,
   appWebhookPausedTitle: (webhook, app) => `${app} の Webhook ${webhook} が一時停止されました`,
   appSchedulePausedTitle: (schedule, app) => `${app} のスケジュール ${schedule} が一時停止されました`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `${app} の Listener ${listener} は停止中です` : `${app} の Listener はすべて停止中です`,
   appScheduleFailedTitle: (app, schedule, n) =>
     n === 1
       ? `${app} のスケジュール ${schedule} が失敗しました`

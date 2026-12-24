@@ -842,6 +842,7 @@ async function deliverRow(
     halted: latest.halted ?? null,
     webhook: latest.webhook ?? null,
     schedule: latest.schedule ?? null,
+    listener: latest.listener ?? null,
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };
 
