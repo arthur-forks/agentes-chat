@@ -1,0 +1,351 @@
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { userEvent, waitFor } from "storybook/test";
+import type { FakeState } from "../../test/fake-api";
+import {
+  type FakeAppActivity,
+  type FakeExecution,
+  fakeExecution,
+  fakeFailedStep,
+  fakeFailure,
+  fakeStep,
+  fakeTry,
+} from "../../test/fakes/workspace-app-executions";
+import { fakeHaltedCalls, fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
+import { type FakeAppAccess, fakeAppAccess, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
+import { NOW, ORG_ID, screen } from "../app";
+
+/* What an app does and did (ADR 0405 §11): its Activity tab, the lists of its executions, and the page of one. */
+const meta = {
+  title: "Web/Work/App activity",
+  tags: ["long-text", "mid-width"],
+  parameters: {
+    covers: {
+      route: "/org/$orgId/app-manage/$app/executions/$execution",
+      files: [
+        "components/workspace-app/activity/ActivityTab.tsx",
+        "components/workspace-app/activity/ExecutionsPage.tsx",
+        "components/workspace-app/activity/ExecutionPage.tsx",
+        "components/workspace-app/activity/ExecutionSteps.tsx",
+        "components/workspace-app/activity/ActivityParts.tsx",
+      ],
+    },
+  },
+} satisfies Meta;
+export default meta;
+
+/** By what draws it, never by its words: each of these is pictured in German too. `nth` from the end: -1 is the last. */
+const found = async (selector: string, nth = 0): Promise<HTMLElement> =>
+  waitFor(
+    () => {
+      const one = [...document.querySelectorAll<HTMLElement>(selector)].at(nth);
+      if (!one) throw new Error(`Nothing matches ${selector}`);
+      return one;
+    },
+    { timeout: 5000 },
+  );
+const shows = (selector: string) => async () => {
+  await found(selector);
+};
+
+const HOUR = 3_600_000;
+const ago = (hours: number) => new Date(NOW.getTime() - hours * HOUR).toISOString();
+const APP = `/org/${ORG_ID}/app-manage/orders`;
+const LONG_NAME = "Orders and invoices of the shops of the whole south region";
+const LONG_TITLE =
+  "Order 48213 of Maria Fernanda Albuquerque de Vasconcelos e Silva, paid in three parts, to be sent to the shop of Porto Alegre and invoiced to bartholomew.featherstonehaugh-cholmondeley@example.com before Friday";
+const LONG_ERROR = [
+  "The payment service answered 422 for https://api.example.com/v3/organizations/south-region/charges/ch_9f8e7d6c5b4a39281706f5e4d3c2b1a0/capture",
+  ...Array.from({ length: 60 }, (_, i) => `    at capture (charges.ts:${i + 12}:9)`),
+].join("\n");
+const STOCK = { id: "app-stock", handle: "stock", name: "Stock" };
+const LONG_APP = { id: "app-orders", handle: "orders", name: LONG_NAME };
+
+interface Scene {
+  app?: Parameters<typeof fakeAppTools>[0];
+  access?: Partial<FakeAppAccess>;
+  play?: () => Promise<void>;
+  state?: Partial<FakeState>;
+}
+const at = (path: string, activity: FakeAppActivity, { app, access, play, state }: Scene = {}): StoryObj =>
+  screen(path, {
+    state: (s: FakeState): FakeState => ({
+      ...s,
+      appTools: [fakeAppTools(app), fakeAppTools({ app: STOCK, tools: [] })],
+      appAccesses: [fakeAppAccess(access)],
+      appActivity: activity,
+      ...state,
+    }),
+    play: play ?? shows(".page .ac-list, .page .ac-empty"),
+  });
+
+const step = (name: string, hours: number, over: Parameters<typeof fakeStep>[1] = {}) =>
+  fakeStep(name, { startedAt: ago(hours), endedAt: ago(hours - 0.001), ...over });
+const REFUSED = "The card was refused. Ask the customer for another one.";
+const HALTED_STEPS = [
+  step("reserve the stock", 3, {
+    result: {
+      text: '{"kept":[{"sku":"MUG-01","count":2},{"sku":"TEE-07","count":1}],"until":"2026-12-26"}',
+      cut: false,
+    },
+    calls: [
+      fakeTry({
+        at: ago(3),
+        ended: ago(2.999),
+        changes: { items: 3, orders: 1, "reservations of the shops": null },
+        log: {
+          lines: [
+            { level: "log", text: "3 items in stock", at: ago(3) },
+            { level: "warn", text: "MUG-01 is nearly out", at: ago(2.9995) },
+          ],
+          cut: false,
+        },
+      }),
+    ],
+  }),
+  step("until the shop opens", 2.9, { kind: "sleep", options: null, calls: [] }),
+  fakeFailedStep("charge the card", REFUSED, {
+    startedAt: ago(2),
+    endedAt: ago(1.5),
+    tries: 3,
+    calls: [
+      fakeTry({
+        at: ago(1.5),
+        ended: ago(1.499),
+        failure: fakeFailure(REFUSED),
+        log: { lines: [{ level: "error", text: "422 from the payment service", at: ago(1.5) }], cut: false },
+      }),
+      fakeTry({ at: ago(1.7), ended: null, counted: false }),
+      fakeTry({ at: ago(2), ended: ago(1.999), failure: fakeFailure("It took too long", { cause: "timed_out" }) }),
+    ],
+    outside: {
+      calls: [
+        { host: "api.example.com", method: "POST", status: 422, error: null, ms: 912, at: ago(1.5) },
+        { host: "api.example.com", method: "POST", status: null, error: "timed_out", ms: 30_000, at: ago(2) },
+      ],
+      more: false,
+    },
+  }),
+];
+const halted = (id: string, over: Parameters<typeof fakeExecution>[1] = {}): FakeExecution =>
+  fakeExecution(id, {
+    state: "halted",
+    function: "fulfilOrder",
+    title: `Order ${id} of Ana Souza`,
+    startedAt: ago(3),
+    startsAt: ago(3),
+    beganAt: ago(3),
+    steps: HALTED_STEPS,
+    input: { text: '{"order":48213,"gift":false}', cut: false },
+    link: "/orders/48213",
+    version: 3,
+    halted: {
+      why: "step_failed",
+      step: "charge the card",
+      stepId: "step-charge the card",
+      at: ago(1.5),
+      failure: fakeFailure(REFUSED),
+    },
+    acts: { cancel: true, retry: { same: 3, current: 5, before: null } },
+    ...over,
+  });
+const MIXED: FakeExecution[] = [
+  halted("48213"),
+  halted("48210", { startedAt: ago(5) }),
+  fakeExecution("48209", { state: "running", title: "Order 48209 of Li", startedAt: ago(0.1) }),
+  fakeExecution("48208", { state: "sleeping", title: "Order 48208 of Bruno Costa", startedAt: ago(20) }),
+  fakeExecution("48207", { state: "waiting", title: null, function: "approveRefund", startedAt: ago(26) }),
+  fakeExecution("48206", { title: "Order 48206 of Carla Dias", startedAt: ago(30), endedAt: ago(29.9) }),
+  fakeExecution("48205", { state: "cancelled", startedAt: ago(50), endedAt: ago(49) }),
+];
+const HOOKS = fakeWebhooks(
+  fakeWebhook("payments", { pausedAt: ago(2), lastCallAt: ago(1) }),
+  fakeWebhook("orders", { halted: { count: 4, groups: [fakeHaltedCalls(4, { first: ago(9), last: ago(8) })] } }),
+  fakeWebhook("new-customers-of-the-shops", { lastCallAt: null }),
+);
+
+const TAB = `${APP}?tab=activity`;
+/** What needs a person first, under how many are in each state, then the newest executions and the webhooks. */
+export const Tab = at(TAB, { executions: MIXED }, { access: HOOKS });
+/** Nothing waits for anybody. */
+export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
+/** It never did anything by itself. */
+export const Empty = at(TAB, {}, { play: shows(".ac-empty") });
+/** For whoever manages the workspace's apps and isn't in this one's audience: facts, and the way in. */
+export const TabFromOutside = at(TAB, { executions: MIXED, outside: ["orders"] }, { access: HOOKS });
+/** Long names, thousands of executions. */
+export const TabWorstCase = at(
+  TAB,
+  {
+    executions: [
+      halted("1", { title: LONG_TITLE, function: "reconcileInvoicesOfEveryShopOfTheRegionWithTheBankStatement" }),
+      halted("2", {
+        title: LONG_TITLE,
+        halted: { why: "another_path", step: null, stepId: null, at: ago(90), failure: null },
+      }),
+      ...Array.from({ length: 10_001 }, (_, i) => fakeExecution(`d${i}`, { startedAt: ago(100) })),
+    ],
+  },
+  { app: { app: LONG_APP }, access: HOOKS },
+);
+
+const LIST = `${APP}/executions`;
+export const List = at(LIST, {
+  executions: [...MIXED, ...MIXED.map((one) => again(one, "b")), ...MIXED.map((one) => again(one, "c"))],
+});
+function again({ execution, steps }: FakeExecution, id: string): FakeExecution {
+  return { steps, execution: { ...execution, id: `${execution.id}${id}` } };
+}
+List.parameters = { ...List.parameters, covers: { route: "/org/$orgId/app-manage/$app/executions/" } };
+export const ListOfNoneLike = at(`${LIST}?state=waiting&title=Rio`, { executions: MIXED });
+/** Those that Halted on one Step, decided on at once. */
+export const HaltedTogether = at(`${LIST}?function=fulfilOrder&why=step_failed&step=charge%20the%20card`, {
+  executions: MIXED,
+});
+export const CancelAllAsked = at(
+  `${LIST}?function=fulfilOrder&why=step_failed&step=charge%20the%20card`,
+  { executions: MIXED },
+  {
+    play: async () => {
+      await userEvent.click(await found(".page .ac-btn:not(.ac-btn--primary)", -1));
+      await found('[role="dialog"]');
+    },
+  },
+);
+const EVERY = `/org/${ORG_ID}/app-executions`;
+/** Every app's in one list, for whoever manages them. */
+export const EveryApp = at(EVERY, {
+  executions: [
+    fakeExecution("s1", { app: STOCK, title: "Count the shelves", state: "running", startedAt: ago(0.2) }),
+    ...MIXED,
+  ],
+});
+EveryApp.parameters = { ...EveryApp.parameters, covers: { route: "/org/$orgId/app-executions/" } };
+export const EveryAppWorstCase = at(
+  EVERY,
+  {
+    executions: MIXED.map((one) => ({ ...one, execution: { ...one.execution, app: LONG_APP, title: LONG_TITLE } })),
+    outside: ["stock"],
+  },
+  { app: { app: LONG_APP } },
+);
+
+const PAGE = `${APP}/executions/48213`;
+const onStep = shows(".app-act__try, .app-act__name");
+/** Halted: why, what its code said, what may be decided, and the Step it Halted on. */
+export const Halted = at(PAGE, { executions: MIXED }, { play: onStep });
+/** Another Step of it, at its own address: what it answered, logged and changed. */
+export const OneStep = at(`${PAGE}?step=step-reserve%20the%20stock`, { executions: MIXED }, { play: onStep });
+export const CancelAsked = at(
+  PAGE,
+  { executions: MIXED },
+  {
+    play: async () => {
+      await onStep();
+      await userEvent.click(await found(".ac-pagehead .ac-btn, header .ac-btn", -1));
+      await found('[role="dialog"]');
+    },
+  },
+);
+export const Running = at(
+  `${APP}/executions/1`,
+  {
+    executions: [
+      fakeExecution("1", {
+        state: "running",
+        title: "Order 48209 of Li",
+        startedBy: { via: "agent", person: "Joana Prado", agent: "Atlas", webhook: null, execution: null },
+        movesTo: 5,
+        steps: [
+          step("reserve the stock", 0.4),
+          step("charge the card", 0.1, {
+            state: "again",
+            tries: 1,
+            endedAt: null,
+            dueAt: ago(-0.05),
+            failure: fakeFailure(REFUSED),
+            calls: [fakeTry({ at: ago(0.1), ended: ago(0.099), failure: fakeFailure(REFUSED) })],
+          }),
+          step("tell the shop", 0.01, {
+            state: "running",
+            endedAt: null,
+            calls: [fakeTry({ at: ago(0.01), ended: null })],
+          }),
+        ],
+      }),
+    ],
+  },
+  { play: onStep },
+);
+export const Done = at(
+  `${APP}/executions/1`,
+  {
+    executions: [
+      fakeExecution("1", {
+        title: "Order 48206 of Carla Dias",
+        startedAt: ago(30),
+        endedAt: ago(29.9),
+        startedBy: {
+          via: "execution",
+          person: null,
+          agent: null,
+          webhook: null,
+          execution: { id: "9", function: "nightlyOrders", title: null },
+        },
+        result: { text: '{"sent":true,"tracking":"BR48206"}', cut: false },
+        log: { lines: [{ level: "log", text: "All set", at: ago(29.9) }], cut: false },
+        steps: [step("reserve the stock", 30), step("send it", 29.95, { result: { text: '"BR48206"', cut: false } })],
+      }),
+    ],
+  },
+  { play: onStep },
+);
+/** It ended over 30 days ago. */
+export const DetailGone = at(
+  `${APP}/executions/1`,
+  { executions: [fakeExecution("1", { detailed: false, startedAt: ago(1500), endedAt: ago(1499) })] },
+  { play: shows(".ac-setnote") },
+);
+/** The app is paused, so nothing of it goes on. */
+export const AppPaused = at(
+  PAGE,
+  { executions: MIXED },
+  { play: onStep, app: { listed: { standing: fakePause(["person"]) } } },
+);
+export const FromOutside = at(PAGE, { executions: MIXED, outside: ["orders"] }, { play: onStep });
+const manySteps = [
+  ...Array.from({ length: 60 }, (_, i) =>
+    step("import a page of invoices from the bank of the south region", 9 - i / 10, { id: `s${i}`, nth: i }),
+  ),
+  fakeFailedStep("reconcileInvoicesOfEveryShopOfTheRegionWithTheBankStatement", LONG_ERROR, {
+    id: "worst",
+    startedAt: ago(2),
+    endedAt: ago(1.9),
+  }),
+];
+/** Many Steps, a long title, a long error, a result that was cut. */
+export const WorstCase = at(
+  `${APP}/executions/1?step=worst`,
+  {
+    executions: [
+      halted("1", {
+        app: LONG_APP,
+        title: LONG_TITLE,
+        function: "reconcileInvoicesOfEveryShopOfTheRegionWithTheBankStatement",
+        steps: manySteps,
+        input: { text: JSON.stringify({ invoices: Array.from({ length: 60 }, (_, i) => `INV-${i}`) }), cut: true },
+        acts: { cancel: true, retry: { same: 41_233, current: 41_240, before: 41_199 } },
+        version: 41_233,
+        halted: {
+          why: "step_failed",
+          step: "reconcileInvoicesOfEveryShopOfTheRegionWithTheBankStatement",
+          stepId: "worst",
+          at: ago(1.9),
+          failure: fakeFailure(LONG_ERROR),
+        },
+      }),
+    ],
+  },
+  { app: { app: LONG_APP }, play: onStep },
+);
+/** There is no such execution. */
+export const NoSuchExecution = at(`${APP}/executions/nope`, {}, { play: shows(".ac-empty") });

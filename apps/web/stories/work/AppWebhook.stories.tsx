@@ -207,12 +207,15 @@ export const WorstCase = at(
           what: `group ${n}`,
           first: ago(700),
           last: ago(n + 1),
-          error: {
-            code: "app_error",
-            message:
-              n === 0
-                ? "The payment 9f8b7c6d5e4f3a2b1c0d9f8b7c6d5e4f3a2b1c0d belongs to no order of any shop this app knows, so nobody can be told about it until the order is written down by hand"
-                : `No order for the payment ${n}`,
+          failure: {
+            cause: "threw",
+            error: {
+              code: "app_error",
+              message:
+                n === 0
+                  ? "The payment 9f8b7c6d5e4f3a2b1c0d9f8b7c6d5e4f3a2b1c0d belongs to no order of any shop this app knows, so nobody can be told about it until the order is written down by hand"
+                  : `No order for the payment ${n}`,
+            },
           },
         }),
       ),
@@ -227,7 +230,7 @@ export const WorstCase = at(
         bytes: 8 * 1024 ** 2,
         ms: n % 3 ? 118_400 : null,
         attempts: n % 3 ? 5 : 0,
-        error: n % 3 ? { code: "limit_reached", what: "calls_in_flight" } : null,
+        failure: n % 3 ? { cause: "limit", error: { code: "limit_reached", what: "calls_in_flight" } } : null,
       }),
     ),
   }),

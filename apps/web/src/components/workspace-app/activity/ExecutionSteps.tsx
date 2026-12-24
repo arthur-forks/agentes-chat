@@ -3,6 +3,7 @@ import {
   useWorkspaceAppSteps,
   type WorkspaceAppExecution,
   type WorkspaceAppStep,
+  type WorkspaceAppStepLine,
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import {
@@ -20,6 +21,7 @@ import {
   Card,
   EmptyState,
   Icon,
+  type IconProps,
   List,
   Section,
   Segmented,
@@ -34,17 +36,18 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { AppText, Failure, named } from "./ActivityParts";
 
-type Tone = ReturnType<typeof stepRow>["tone"];
-const TONES = {
-  success: { name: "check", tone: "ok" },
-  danger: { name: "alert", tone: "danger" },
-  warning: { name: "alert", tone: "warn" },
-  neutral: null,
-} as const satisfies Record<Tone, unknown>;
-function Sign({ tone }: { tone: Tone }) {
-  const sign = TONES[tone];
-  return sign && <Icon {...sign} size={16} />;
-}
+/** How a Step stands. Each has a sign, so their names stand under each other. */
+const SIGNS = {
+  running: { name: "play", tone: "muted" },
+  queued: { name: "waiting", tone: "muted" },
+  again: { name: "alert", tone: "warn" },
+  sleeping: { name: "clock", tone: "muted" },
+  waiting: { name: "waiting", tone: "muted" },
+  done: { name: "check", tone: "ok" },
+  failed: { name: "alert", tone: "danger" },
+  left: { name: "close", tone: "muted" },
+} as const satisfies Record<WorkspaceAppStepLine["state"], Pick<IconProps, "name" | "tone">>;
+const TRIES = { success: SIGNS.done, danger: SIGNS.failed, neutral: SIGNS.left } as const;
 
 /**
  * An execution's Steps in the order it came to them, and beside them what the picked one did. Where the two don't fit side
@@ -103,14 +106,14 @@ export function ExecutionSteps({
                     key={row.id}
                     {...at}
                     search={{ step: row.id }}
-                    className="ac-list__row ac-iconline app-act__step"
+                    className="ac-list__row app-act__step"
                     aria-current={row.id === shown ? "true" : undefined}
                   >
-                    <span>
-                      <b>{named(row.title)}</b>
-                      <span className="app-ver__quiet">{[row.state, row.facts].filter(Boolean).join(" · ")}</span>
-                    </span>
-                    <Sign tone={row.tone} />
+                    <b className="ac-iconline app-act__name">
+                      <Icon {...SIGNS[step.state]} size={16} />
+                      <span>{named(row.title)}</span>
+                    </b>
+                    <span className="app-ver__quiet">{[row.state, row.facts].filter(Boolean).join(" · ")}</span>
                   </Link>
                 );
               })}
@@ -167,7 +170,7 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
     <>
       <div>
         <h3 className="ac-iconline app-act__name">
-          <Sign tone={row.tone} />
+          <Icon {...SIGNS[step.state]} size={16} />
           <span>{named(row.title)}</span>
         </h3>
         <span className="app-ver__quiet">{[row.state, row.facts].filter(Boolean).join(" · ")}</span>
@@ -235,13 +238,13 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
 
 function Try({ one, reads }: { one: TryRow; reads: boolean }) {
   const { t, i18n } = useTranslation();
-  const { title, when, at, took, state, tone, failure, log, changes } = one;
+  const { title, when, at, took, state, tone, failure, log, changes, going } = one;
   const label = `${title}: ${t("workspaceApps.activity.execution.log")}`;
   return (
     <li className="app-act__try">
       <span>
         <b className="ac-iconline app-act__name">
-          <Sign tone={tone} />
+          <Icon {...(going ? SIGNS.running : TRIES[tone])} size={16} />
           <span>{`${title}: ${state}`}</span>
         </b>
         <span className="app-ver__quiet" title={at}>

@@ -449,6 +449,7 @@ export function tryRows(t: TFunction, locale: string, step: WorkspaceAppStep, no
         : ended === null || (failure && !call.counted)
           ? t("workspaceApps.activity.step.cutOff")
           : t(`workspaceApps.activity.step.state.${failure ? "failed" : "done"}`),
+      going: goes,
       tone: goes || ended === null ? ("neutral" as const) : failure ? ("danger" as const) : ("success" as const),
       failure: failure && failureSaid(t, failure),
       log,

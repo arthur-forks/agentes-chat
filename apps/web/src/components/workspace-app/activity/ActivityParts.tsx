@@ -102,8 +102,10 @@ export function ExecutionRow({
       </span>
       {why && <span className="app-ver__message">{why}</span>}
       {withApp ? (
-        <span className="app-act__whose">
-          <AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />
+        <span className="ac-iconline app-act__whose">
+          <span className="app-act__mark">
+            <AppMark color={workspaceAppColor(app.id)} name={app.name} size={18} />
+          </span>
           {quiet}
         </span>
       ) : (

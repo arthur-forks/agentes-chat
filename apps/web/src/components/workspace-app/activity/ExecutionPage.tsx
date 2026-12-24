@@ -9,8 +9,8 @@ import {
 } from "@agenteschat/client/lib/workspace-app-activity";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
-import { Card, EmptyState, Icon, Notice, PageHeader, SettingNote, SettingRow, SettingRows } from "@agenteschat/ui";
-import { Link, useNavigate } from "@tanstack/react-router";
+import { EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -65,11 +65,23 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
 function Execution({ execution, step }: { execution: WorkspaceAppExecution; step: string | undefined }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const navigate = useNavigate();
-  const { app, id, state, readsAll, detailed, link, input, result, log } = execution;
+  const { app, state, readsAll, detailed, link, input, result, log } = execution;
   const acts = executionActs(t, execution);
   const halted = haltedNotice(t, i18n.language, execution);
-  const said = (key: "input" | "result" | "log") => t(`workspaceApps.activity.execution.${key}`);
+  const texts = [
+    ...(input ? [{ key: "input", title: t("workspaceApps.activity.execution.input"), json: true, ...input }] : []),
+    ...(result ? [{ key: "result", title: t("workspaceApps.activity.execution.result"), json: true, ...result }] : []),
+    ...(log && log.lines.length > 0
+      ? [
+          {
+            key: "log",
+            title: t("workspaceApps.activity.execution.log"),
+            text: logText(i18n.language, log),
+            cut: log.cut,
+          },
+        ]
+      : []),
+  ];
   return (
     <>
       <PageHeader
@@ -78,37 +90,39 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
         meta={t("workspaceApps.activity.execution.of", { app: app.name })}
         actions={acts.length > 0 && <DecisionButtons app={app.handle} acts={acts} count={1} />}
       />
-      <Stopped app={app.id} ended={execution.endedAt !== null} />
-      {halted && (
-        <Notice tone="warn" icon="stop" title={`${halted.why}.`}>
-          {halted.line}
-        </Notice>
-      )}
-      {!readsAll && <Outsider app={app.id} />}
-      {halted?.failure && <Failure failure={halted.failure} />}
-      <Card>
-        <SettingRows>
-          {executionFacts(t, i18n.language, execution).map(({ key, title, value, execution: other }) =>
-            other ? (
-              <SettingRow
-                key={key}
-                title={title}
-                value={value}
-                onOpen={() =>
-                  void navigate({
-                    to: "/org/$orgId/app-manage/$app/executions/$execution",
-                    params: { orgId: org.id, app: app.handle, execution: other },
-                  })
-                }
-              />
-            ) : (
-              <SettingRow key={key} title={title} value={value} />
-            ),
-          )}
+      {/* Where a Step doesn't fit beside them, its address shows it without these (`ExecutionSteps`). */}
+      <div className="app-act__whole" data-picked={step ? "" : undefined}>
+        <Stopped app={app.id} ended={execution.endedAt !== null} />
+        {halted && (
+          <Notice tone="warn" icon="stop" title={`${halted.why}.`}>
+            {halted.line}
+          </Notice>
+        )}
+        {!readsAll && <Outsider app={app.id} />}
+        {halted?.failure && <Failure failure={halted.failure} />}
+        <dl className="app-act__facts">
+          {executionFacts(t, i18n.language, execution).map(({ key, title, value, execution: other }) => (
+            <div key={key}>
+              <dt>{title}</dt>
+              <dd>
+                {other ? (
+                  <Link
+                    to="/org/$orgId/app-manage/$app/executions/$execution"
+                    params={{ orgId: org.id, app: app.handle, execution: other }}
+                    className="ac-link"
+                  >
+                    {named(value)}
+                  </Link>
+                ) : (
+                  named(value)
+                )}
+              </dd>
+            </div>
+          ))}
           {link && (
-            <SettingRow
-              title={t("workspaceApps.activity.execution.link")}
-              value={
+            <div>
+              <dt>{t("workspaceApps.activity.execution.link")}</dt>
+              <dd>
                 <Link
                   to="/org/$orgId/apps/$app/$"
                   params={{ orgId: org.id, app: app.handle, _splat: link.replace(/^\//, "") }}
@@ -116,23 +130,20 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
                 >
                   {named(link)}
                 </Link>
-              }
-            />
+              </dd>
+            </div>
           )}
-          {input && <SettingRow title={said("input")} under={<AppText {...input} json label={said("input")} />} />}
-          {result && <SettingRow title={said("result")} under={<AppText {...result} json label={said("result")} />} />}
-          {log && log.lines.length > 0 && (
-            <SettingRow
-              title={said("log")}
-              under={<AppText text={logText(i18n.language, log)} cut={log.cut} label={said("log")} />}
-            />
-          )}
-        </SettingRows>
-      </Card>
+        </dl>
+        {texts.map(({ key, title, ...text }) => (
+          <Section key={key} title={title}>
+            <AppText {...text} label={title} />
+          </Section>
+        ))}
+      </div>
       {detailed ? (
         <ExecutionSteps execution={execution} picked={step} />
       ) : (
-        <SettingNote icon="clock">{t("workspaceApps.activity.execution.gone30", { id })}</SettingNote>
+        <SettingNote icon="clock">{t("workspaceApps.activity.execution.gone30")}</SettingNote>
       )}
     </>
   );

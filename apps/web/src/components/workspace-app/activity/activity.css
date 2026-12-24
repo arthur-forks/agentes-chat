@@ -12,12 +12,37 @@
 }
 /* Whose an execution is, in a list of several apps': its mark on the quiet line under the title. */
 .app-act__whose {
-  display: flex;
-  align-items: flex-start;
-  gap: var(--space-2);
+  font-size: var(--text-sm);
+  line-height: 18px;
 }
-.app-act__whose > :last-child {
-  flex: 1 1 0;
+.app-act__mark {
+  display: flex;
+}
+/* What is known of one, side by side while they fit. */
+.app-act__facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3) var(--space-6);
+  margin: 0;
+}
+.app-act__facts > div {
+  min-width: 0;
+}
+.app-act__facts dt {
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-muted);
+}
+.app-act__facts dd {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}
+.app-act__whole {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
 }
 /* The app's own words: a title, an error, a result, what it logged. As it wrote them, mono but for its errors. */
 .app-act__text {
@@ -51,6 +76,10 @@
 }
 .app-act__name {
   margin: 0;
+  overflow-wrap: anywhere;
+}
+.app-act__name > span {
+  min-width: 0;
 }
 .app-act__name,
 .app-act__failure > b {
@@ -76,22 +105,14 @@
   overflow-y: auto;
 }
 .app-act__step {
-  align-items: flex-start;
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: 0;
+  padding-block: var(--row-py);
 }
 .app-act__step[aria-current] {
   background: var(--plate);
-}
-.app-act__step > :first-child {
-  display: flex;
-  flex: 1 1 0;
-  flex-direction: column;
-  min-width: 0;
-}
-.app-act__step b {
-  font-size: var(--text-md);
-  line-height: 20px;
-  font-weight: 600;
-  overflow-wrap: anywhere;
 }
 .app-act__tries {
   display: flex;
@@ -117,6 +138,7 @@
   .app-act__steps {
     max-height: none;
   }
+  .app-act__whole[data-picked],
   .app-act__pair[data-picked] > :first-child,
   .app-act__pair:not([data-picked]) > :last-child {
     display: none;
