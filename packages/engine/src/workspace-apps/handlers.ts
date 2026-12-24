@@ -27,6 +27,8 @@ export function requireReady(isUpdating: boolean, appDatabases: Pick<AppDatabase
 class Gone extends Error {}
 
 export interface HandlerTry {
+  /** What it is, for the log. */
+  names: HandlerRef;
   /** Whether this try still holds it, and it may still run. */
   isHeld: () => Promise<boolean>;
   /** Lets it go in its place: its job tries it again. */
@@ -45,7 +47,7 @@ export async function tryHandler(
     appSandbox: Pick<AppSandbox, "status">;
     log?: { warn(message: string, fields?: Record<string, unknown>): void };
   },
-  { isHeld, letGo, wentAway, call }: HandlerTry,
+  { names, isHeld, letGo, wentAway, call }: HandlerTry,
 ): Promise<{ answer: AppAnswer; ms: number; isPaused: boolean } | null> {
   const begun: Begun = { step: false, refused: [] };
   const noted =
@@ -67,7 +69,7 @@ export async function tryHandler(
   } catch (error) {
     if (error instanceof Gone) return null;
     // The Version's files couldn't be read: the storage's fault, and nothing ran.
-    deps.log?.warn("an app's handler couldn't be run", { error: String(error) });
+    deps.log?.warn("an app's handler couldn't be run", { ...names, error: String(error) });
     await letGo();
     throw new BusyJobError(`its code couldn't be read: ${error}`, APP_SANDBOX_AWAY_MS);
   }
@@ -85,7 +87,7 @@ export async function tryHandler(
  * How the executions came out that a handler started, for a query over what it handled. By whole names: in a query of one
  * table a column is written without its table, and would be the execution's.
  */
-export function startedBy(handled: "webhook_call" | "firing") {
+export function executionsOf(handled: "webhook_call" | "firing") {
   const its = sql.raw(
     handled === "firing"
       ? "e.firing_id = workspace_app_schedule_firings.id"
@@ -98,6 +100,8 @@ export function startedBy(handled: "webhook_call" | "firing") {
     /** Every one of them came to rest. */
     rest: sql`not ${some(sql`e.ended_at is null and e.state <> 'halted'`)}`,
     halted: sql<boolean>`(${some(sql`e.state = 'halted'`)} and not ${some(sql`e.state <> 'halted'`)})`,
+    /** Some Halted because the app was archived and restored, which says nothing of its code (ADR 0406 §7). */
+    cut: some(sql`e.state = 'halted' and e.halt->>'why' = 'restored'`),
   };
 }
 

@@ -11,7 +11,7 @@ import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
 import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
-import { NO_PLACE, requireReady, startedBy, tryHandler } from "../handlers";
+import { executionsOf, NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { pauseReason, stateColumns, stateOf } from "../standing";
 import { versionOf } from "../versions";
@@ -96,6 +96,7 @@ async function handle(deps: AppScheduleDeps, app: AppRef, taken: Taken): Promise
   const { db } = deps;
   const { firing, schedule, version, standing } = taken;
   const tried = await tryHandler(deps, {
+    names: { firingId: firing.id },
     isHeld: async () => (await db.select({ id: firings.id }).from(firings).where(isHeld(taken))).length > 0,
     letGo: () => db.update(firings).set({ claim: null }).where(isHeld(taken)),
     call: (signal, ask) =>
@@ -112,7 +113,7 @@ async function handle(deps: AppScheduleDeps, app: AppRef, taken: Taken): Promise
     const its = eq(firings.id, firing.id);
     const locked = await lockSchedule(tx, eq(schedules.id, schedule.id));
     const [held] = await tx
-      .select({ started: startedBy("firing").any })
+      .select({ started: executionsOf("firing").any })
       .from(firings)
       .where(isHeld(taken))
       .for("update");
@@ -125,17 +126,17 @@ async function handle(deps: AppScheduleDeps, app: AppRef, taken: Taken): Promise
     const error = answer.ok ? null : errorOf(answer.error, answer.logs);
     const attempts = firing.attempts + (answer.ok ? 0 : 1);
     const wait = answer.ok ? undefined : APP_HANDLER_WAITS_MS[attempts - 1];
-    const tried = { ...NO_PLACE, ms, error, attempts };
+    const after = { ...NO_PLACE, ms, error, attempts };
     if (wait !== undefined) {
       await tx
         .update(firings)
-        .set({ ...tried, dueAt: new Date(now.getTime() + wait) })
+        .set({ ...after, dueAt: new Date(now.getTime() + wait) })
         .where(its);
       return false;
     }
     await tx
       .update(firings)
-      .set({ ...tried, state: answer.ok ? "done" : "failed", dueAt: null, endedAt: now })
+      .set({ ...after, state: answer.ok ? "done" : "failed", dueAt: null, endedAt: now })
       .where(its);
     // What came while nothing could fire is fired for now that this one is over.
     await lookAgain(tx, and(eq(schedules.id, schedule.id), isNull(schedules.pausedAt)));

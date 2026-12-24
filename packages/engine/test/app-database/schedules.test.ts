@@ -43,9 +43,7 @@ type Server = Awaited<ReturnType<typeof carry>> & { its: ReturnType<typeof creat
 const servers: Server[] = [];
 let orgId: string;
 let userId: string;
-/** Both servers' clock, ahead of the database's by what a test says. */
-const ahead = 0;
-const now = () => new Date(Date.now() + ahead);
+const now = () => new Date();
 const first = () => servers[0] as Server;
 const db = () => (handles[0] as DatabaseHandle).db;
 

@@ -66,11 +66,11 @@ const SCHEDULE: WorkspaceAppSchedule = {
   app: { id: "app-orders", handle: "orders", name: "Orders" },
   ...{ schedule: "morning", timing: { every: HOUR }, nextAt: ago(-1), missed: 0, offAt: null, pausedAt: null },
   ...{ last: { slot: ago(1), outcome: "done" }, readsAll: true },
-  standing: { state: "live", pauses: [] },
+  standing: { state: "live", reasons: [], resumable: false, by: null },
 };
-const PAUSED = { ...SCHEDULE, pausedAt: ago(2), missed: 3 };
+const PAUSED = { ...SCHEDULE, pausedAt: ago(2), nextAt: null, missed: 3 };
 const OFF = { ...SCHEDULE, offAt: ago(2), nextAt: null };
-const standing = (state: "paused" | "archived") => ({ state, pauses: [] }) as WorkspaceAppSchedule["standing"];
+const standing = (state: "paused" | "archived") => ({ ...SCHEDULE.standing, state });
 
 describe("a schedule", () => {
   const stands = (one: WorkspaceAppSchedule) => scheduleStands(t, "en", one, NOW);
@@ -97,9 +97,9 @@ describe("a schedule", () => {
   test("its next time is said only while it will come", () => {
     const next = (one: WorkspaceAppSchedule) => scheduleFacts(t, "en", one, NOW).some(({ key }) => key === "next");
     expect(next(SCHEDULE)).toBe(true);
-    for (const one of [PAUSED, OFF, { ...SCHEDULE, standing: standing("paused") }]) expect(next(one)).toBe(false);
+    expect(next(OFF)).toBe(false);
     expect(scheduleRow(t, "en", SCHEDULE, NOW).line).toContain("Next");
-    for (const one of [PAUSED, OFF]) expect(scheduleRow(t, "en", one, NOW).line).not.toContain("Next");
+    expect(scheduleRow(t, "en", OFF, NOW).line).not.toContain("Next");
   });
 
   test("its row says it is stopped, that the last one failed, and that it never ran", () => {

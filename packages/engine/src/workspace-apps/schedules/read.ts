@@ -13,7 +13,7 @@ export interface AppScheduleLine {
   schedule: string;
   /** How often it fires. Null: the live Version has none of the name. */
   timing: AppTiming | null;
-  /** Its next slot from now on. Null: switched off, or not declared. */
+  /** Its next slot from now on. Null: it won't fire then, for it or its app is stopped, or it isn't declared. */
   nextAt: Date | null;
   /** Slots nothing fired for yet: they become one firing once it goes on. */
   missed: number;
@@ -60,20 +60,24 @@ export interface AppFiringLine {
   executions: { count: number; first: { id: string; function: string; title: string | null }[] };
 }
 
-const lineOf = (row: AppSchedule, last: AppScheduleLine["last"], now: Date): AppScheduleLine => {
+const lineOf = (row: AppSchedule, app: AppState, newest: AppFiring | undefined, now: Date): AppScheduleLine => {
   const { name: schedule, timing, nextAt, offAt, pausedAt, offsetMs } = row;
+  const last = newest ? { slot: newest.slot, outcome: outcomeOf(newest) } : null;
   const line = { schedule, timing, offAt, pausedAt, last };
+  const fires = app.state === "live" && !pausedAt;
   if (!timing || !nextAt) return { ...line, nextAt: null, missed: 0 };
   const { count, last: slot } = slotsIn(timing, nextAt, new Date(now.getTime() - offsetMs));
   // One that is about to fire for it is late by a moment, and missed nothing.
-  return slot ? { ...line, nextAt: slotAfter(timing, slot), missed: count } : { ...line, nextAt, missed: 0 };
+  const next = slot ? slotAfter(timing, slot) : nextAt;
+  return { ...line, nextAt: fires ? next : null, missed: slot ? count : 0 };
 };
 
 /** All an app has, the ones its live Version declares first. */
 export async function schedulesOfApp(db: Database, appId: string, now: Date): Promise<AppScheduleLine[]> {
   const rows = await db
-    .select()
+    .select({ schedule: schedules, ...stateColumns() })
     .from(schedules)
+    .innerJoin(workspaceApps, eq(workspaceApps.id, schedules.appId))
     .where(eq(schedules.appId, appId))
     .orderBy(sql`${schedules.timing} is null`, schedules.name);
   if (rows.length === 0) return [];
@@ -84,10 +88,14 @@ export async function schedulesOfApp(db: Database, appId: string, now: Date): Pr
       sql`${firings.id} in (select (select f.id from workspace_app_schedule_firings f where f.schedule_id = s.id
         order by f.id desc limit 1) from workspace_app_schedules s where s.app_id = ${appId})`,
     );
-  return rows.map((row) => {
-    const last = newest.find(({ scheduleId }) => scheduleId === row.id);
-    return lineOf(row, last ? { slot: last.slot, outcome: outcomeOf(last) } : null, now);
-  });
+  return rows.map(({ schedule, ...standing }) =>
+    lineOf(
+      schedule,
+      stateOf(standing),
+      newest.find(({ scheduleId }) => scheduleId === schedule.id),
+      now,
+    ),
+  );
 }
 
 export interface AppSchedulePage extends AppScheduleLine {
@@ -118,11 +126,12 @@ export async function appSchedulePage(
     db.select().from(firings).where(eq(firings.scheduleId, schedule.id)).orderBy(desc(firings.id)).limit(1),
   ]);
   if (!standing) throw noSchedule();
+  const state = stateOf(standing);
   return {
     app: { id: app.id, handle: app.handle, name: app.name },
     readsAll,
-    standing: stateOf(standing),
-    ...lineOf(schedule, last ? { slot: last.slot, outcome: outcomeOf(last) } : null, now),
+    standing: state,
+    ...lineOf(schedule, state, last, now),
   };
 }
 

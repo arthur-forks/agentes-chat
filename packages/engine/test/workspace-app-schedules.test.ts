@@ -92,6 +92,7 @@ const EVERY = declares(
   asks: durable({ input: any }, (step) => step.do("asks", { retries: { limit: 0 } }, async (ctx) => {
     if (!(await isNoted(ctx, "open"))) throw new AppError("closed", "It is closed");
   })),
+  sleeps: durable({ input: any }, (step) => step.sleep("long", "60 days")),
 }`,
 );
 
@@ -144,7 +145,8 @@ describe("an interval", () => {
     await changeAppState(s.deps as never, s.asking, "pause");
     await s.run(65 * MINUTE, 5 * MINUTE);
     expect(await given(s)).toEqual([]);
-    expect(await page()).toMatchObject({ missed: 6, nextAt: new Date("2026-06-01T13:10:00Z") });
+    expect(await page()).toMatchObject({ missed: 6, nextAt: null });
+    expect((await appActivity({ db: s.f.db }, s.asking)).schedules).toMatchObject([{ nextAt: null }]);
     await changeAppState(s.deps as never, s.asking, "resume");
     await s.settle();
     expect(await slots()).toEqual([["06-01T13:00", 5]]);
@@ -257,6 +259,18 @@ describe("an interval", () => {
     expect(await given(s)).toEqual([]);
   });
 
+  test("work that was cut by an archive and a restore counts against no schedule", async () => {
+    await s.call("note", { what: "sleep" });
+    await s.run(60 * MINUTE, 5 * MINUTE);
+    expect((await lines()).map(({ outcome }) => outcome)).toEqual(Array(6).fill("started"));
+    await changeAppState(s.deps as never, s.asking, "archive");
+    await changeAppState(s.deps as never, s.asking, "restore");
+    await s.its.sweep();
+    expect(await s.row()).toMatchObject({ pausedAt: null, failedInARow: 0 });
+    // What they started waits for a person, and the record says so.
+    expect((await lines()).map(({ outcome }) => outcome)).toEqual(Array(6).fill("halted"));
+  });
+
   test("whoever manages the apps from outside its audience reads the facts, and nobody else anything", async () => {
     await s.call("note", { what: "fail" });
     await s.run(10 * MINUTE);
@@ -278,6 +292,14 @@ describe("an interval", () => {
     s.later(2 * DAY);
     await s.its.prune();
     expect(await s.firings()).toHaveLength(0);
+  });
+
+  test("the record keeps what isn't judged yet, however old", async () => {
+    await s.call("note", { what: "sleep" });
+    await s.run(10 * MINUTE);
+    s.later(40 * DAY);
+    await s.its.prune();
+    expect(await lines()).toMatchObject([{ outcome: "started" }]);
   });
 });
 

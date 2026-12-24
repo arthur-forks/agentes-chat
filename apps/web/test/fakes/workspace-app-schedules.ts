@@ -48,7 +48,7 @@ export const fakeFiring = (over: Partial<WorkspaceAppFiring> = {}): WorkspaceApp
 export const scheduleLine = (one: FakeSchedule): WorkspaceAppScheduleLine => ({
   schedule: one.schedule,
   timing: one.timing,
-  nextAt: one.nextAt,
+  nextAt: one.pausedAt || one.standing.state !== "live" ? null : one.nextAt,
   missed: one.missed,
   offAt: one.offAt,
   pausedAt: one.pausedAt,

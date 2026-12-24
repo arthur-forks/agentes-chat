@@ -111,6 +111,7 @@ export const declares = (schedules: string, functions = "{}") =>
 /** Writes its slot down, or does as a note says that the test left. */
 async function work(ctx: Any, firing: Any) {
   if (await isNoted(ctx, "fail")) throw new AppError("closed", "It is closed");
+  if (await isNoted(ctx, "sleep")) return void (await of(ctx, "sleeps").start({}, { key: firing.slot }));
   if (await isNoted(ctx, "start")) return void (await of(ctx, "asks").start({}, { key: firing.slot }));
   await note(ctx, JSON.stringify({ via: ctx.caller.via, ...firing }));
 }

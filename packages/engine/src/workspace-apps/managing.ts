@@ -1,11 +1,15 @@
-/** A change that whoever looks after an app makes to one thing of it: a webhook, a schedule. */
-import type { Database, Transaction } from "@agenteschat/db";
+/** A change to one thing of an app, a webhook or a schedule: by whoever looks after the app, or by the platform. */
+import { type Database, eq, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { ForbiddenError } from "../errors";
 import { can, requireActiveMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import type { AppRef } from "./database";
+import { enqueueAppChanged } from "./database/changes";
 import { holdApp } from "./executions/state";
 import { type Asking, appArchived, managedApp } from "./requests";
+
+const { workspaceApps } = schema;
 
 export type ManagedApp = Awaited<ReturnType<typeof managedApp>>;
 
@@ -44,3 +48,24 @@ export const auditManaged = (
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, ...more },
   });
+
+/** The platform paused one that kept failing, and it alone (ADR 0406 §2, §5). */
+export async function pausedOne(
+  tx: Transaction,
+  app: AppRef,
+  what: "schedule" | "webhook",
+  name: string,
+): Promise<void> {
+  const [named] = await tx
+    .select({ app: workspaceApps.name, handle: workspaceApps.handle })
+    .from(workspaceApps)
+    .where(eq(workspaceApps.id, app.id));
+  await recordAudit(tx, {
+    orgId: app.orgId,
+    actor: { type: "system", id: null },
+    action: `workspace_app.${what}_paused`,
+    target: { type: "workspace_app", id: app.id },
+    details: { ...named, [what]: name },
+  });
+  await enqueueAppChanged(tx, app, { state: true });
+}

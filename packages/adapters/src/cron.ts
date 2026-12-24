@@ -249,7 +249,8 @@ export function cronSpan(
     const next = new Date(Date.UTC(year, month - 1, day + i + 1));
     const [y, mo, d] = [next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate()];
     const midnight = zonedTimeForward(y, mo, d, 0, 0, timeZone) ?? next;
-    const isWhole = midnight <= to && midnight.getTime() - at.getTime() === 24 * 60 * 60_000;
+    // Not the first, which may begin at any hour of a longer day.
+    const isWhole = i > 0 && midnight <= to && midnight.getTime() - at.getTime() === 24 * 60 * 60_000;
     if (!isWhole) goThrough(at, midnight < to ? midnight : to);
     else if (matchesDay(spec, today.getUTCFullYear(), today.getUTCMonth() + 1, today.getUTCDate())) {
       count += aDay;

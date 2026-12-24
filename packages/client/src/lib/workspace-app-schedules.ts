@@ -172,7 +172,7 @@ export function scheduleRow(t: TFunction, locale: string, line: WorkspaceAppSche
     state: stands,
     timing: timing ? timingText(t, locale, timing) : t("workspaceApps.schedules.gone"),
     line: [
-      !stands && nextAt ? t("workspaceApps.schedules.next", { when: comesAt(t, locale, nextAt, now) }) : "",
+      nextAt ? t("workspaceApps.schedules.next", { when: comesAt(t, locale, nextAt, now) }) : "",
       last
         ? outcomeOf(last.outcome) === "danger"
           ? t("workspaceApps.schedules.lastFailed", { when: went })
@@ -214,12 +214,11 @@ export function scheduleFacts(
   line: WorkspaceAppSchedule,
   now = new Date(),
 ): { key: string; title: string; value: string }[] {
-  const { timing, nextAt, standing } = line;
+  const { timing, nextAt } = line;
   if (!timing) return [];
-  const runs = nextAt && !stops(line) && standing.state !== "archived" && standing.state !== "paused";
   return [
     { key: "often", title: t("workspaceApps.schedules.often"), value: timingText(t, locale, timing) },
-    ...(runs
+    ...(nextAt
       ? [{ key: "next", title: t("workspaceApps.schedules.nextTime"), value: comesAt(t, locale, nextAt, now) }]
       : []),
   ];

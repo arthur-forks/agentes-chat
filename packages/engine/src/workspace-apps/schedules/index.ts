@@ -3,7 +3,7 @@
  * nothing could run. Off where there is no App sandbox.
  */
 import { APP_FIRING_DAYS, APP_FIRINGS } from "@agenteschat/adapters";
-import { and, count, desc, eq, gt, inArray, isNotNull, lt, lte } from "@agenteschat/db";
+import { and, count, desc, eq, gt, inArray, isNotNull, lt, lte, ne, or } from "@agenteschat/db";
 import type { OutboxJob } from "../../outbox";
 import type { AppRef } from "../database";
 import { actsSql } from "../standing";
@@ -83,7 +83,9 @@ export function createAppSchedules(deps: AppScheduleDeps): AppSchedules {
     async prune() {
       const { scheduleId, endedAt, id } = firings;
       const before = new Date(clock().getTime() - APP_FIRING_DAYS * 24 * 60 * 60_000);
-      await db.delete(firings).where(lt(endedAt, before));
+      // One whose executions go on is still to be judged, and they name it.
+      const isJudged = or(ne(firings.state, "done"), isNotNull(firings.failed));
+      await db.delete(firings).where(and(lt(endedAt, before), isJudged));
       const tooMany = await db
         .select({ scheduleId })
         .from(firings)
@@ -93,7 +95,7 @@ export function createAppSchedules(deps: AppScheduleDeps): AppSchedules {
       for (const one of tooMany) {
         const its = and(eq(scheduleId, one.scheduleId), isNotNull(endedAt));
         const newest = db.select({ id }).from(firings).where(its).orderBy(desc(id)).offset(APP_FIRINGS).limit(1);
-        await db.delete(firings).where(and(its, lte(id, newest)));
+        await db.delete(firings).where(and(its, lte(id, newest), isJudged));
       }
     },
   };

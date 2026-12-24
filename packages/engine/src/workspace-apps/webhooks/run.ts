@@ -12,7 +12,7 @@ import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
 import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
-import { NO_PLACE, requireReady, startedBy, tryHandler } from "../handlers";
+import { executionsOf, NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { pauseReason, stateColumns, stateOf } from "../standing";
 import { versionOf } from "../versions";
@@ -109,6 +109,7 @@ async function handle(deps: AppWebhookDeps, line: { wentAway: () => void }, app:
     return found.body;
   };
   const tried = await tryHandler(deps, {
+    names: { webhookCallId: call.id },
     isHeld: async () => (await db.select({ id: calls.id }).from(calls).where(isHeld(taken))).length > 0,
     letGo: () => db.update(calls).set({ claim: null }).where(isHeld(taken)),
     wentAway: line.wentAway,
@@ -146,7 +147,7 @@ async function handle(deps: AppWebhookDeps, line: { wentAway: () => void }, app:
         .where(its);
       await dropBodies(tx, app, [call.id]);
       const [did] = await tx
-        .select({ start: startedBy("webhook_call").any })
+        .select({ start: executionsOf("webhook_call").any })
         .from(calls)
         .where(its);
       if (!did?.start) await judge(tx, locked, call.id, "well", now);
