@@ -278,24 +278,24 @@ MB during the history sync and 134 MB connected after a restart, against 54 MB f
 1.2 s of CPU. Another call that used the Listener's socket was refused by the runtime, while a message handed over in
 memory to the Listener's own call went out. The Listener's call outlived the call that started it. When the socket relay
 was tried, a retired generation closed a socket on both sides 0 to 1 ms later, during traffic, and the next dial was
-refused. The lease was measured on a real
-PostgreSQL 17 with a stand-in for the App sandbox in each server. Of fifty keys that two servers with eight looks at once
-wanted, each ran one copy. With three servers, the keys of one that was told to end ran elsewhere after 0.7 to 1.0 s, and
-those of one that was killed after 19.6 to 19.9 s. A server that was stopped for longer than its lease and then went on,
-its copies with it, wrote nothing for a key that was another's by then. Renewing 200 leases took 6 to 9 ms every 5 s, with
-no index written in half to four fifths of the rows, and a server's look at its 200 copies 25 to 50 ms each second; on a
-machine busy with other things they took up to 26 and 94 ms. On the
-real App sandbox a copy that handled 15 messages of a second's computing each, one after another, was left alone, one in a
-loop was ended after 5.1 s, and 50 copies took none of the 100 calls an app may have in flight. The runtime itself ended a
-copy that waited for nothing it knows of, so a copy now holds a timer for as long as it runs. With two servers and a real App
-sandbox for each, a key ran in one of them alone as both wanted it, as its server vanished or was told to end, as its lease
-was lost while its copy still ran, and as the clock jumped an hour either way. Not yet measured: many keys against a service
-that limits how often one connects. The restart wait, the five endings, the 5 minutes, the starts a second, the 50 and 200 keys, the 4 sockets, the 1 MiB and 30 s of a
-`send` and the 15 minutes of a test are chosen values nobody has tried. The cap on unbroken computing was tried on
-Listeners that wait, that handle a burst and that compute without a break: with the small call every one of the first
-two was left alone, in 40 of 40 runs, and a loop was ended. A long idle while connected has one reading of 26 s. Whether
-a history sync cut by a restart is sent again was not seen. Receiving a picture, pairing by the 8-character code, video,
-audio, documents, groups and more than one key in a process were not walked.
+refused. The lease was measured on a real PostgreSQL 17 with a stand-in for the App sandbox in each server. Of fifty
+keys that two servers with eight looks at once wanted, each ran one copy. With three servers, the keys of one that was
+told to end ran elsewhere after 0.7 to 1.0 s, and those of one that was killed after 19.6 to 19.9 s. A server that was
+stopped for longer than its lease and then went on, its copies with it, wrote nothing for a key that was another's by
+then. Renewing 200 leases took 6 to 9 ms every 5 s, with no index written in half to four fifths of the rows, and a
+server's look at its 200 copies 25 to 50 ms each second; on a machine busy with other things they took up to 26 and 94
+ms. On the real App sandbox a copy that handled 15 messages of a second's computing each, one after another, was left
+alone, one in a loop was ended after 5.1 s, and 50 copies took none of the 100 calls an app may have in flight. The
+runtime itself ended a copy that waited for nothing it knows of, so a copy now holds a timer for as long as it runs.
+With two servers and a real App sandbox for each, a key ran in one of them alone as both wanted it, as its server
+vanished or was told to end, as its lease was lost while its copy still ran, and as the clock jumped an hour either way.
+Not yet measured: many keys against a service that limits how often one connects. The restart wait, the five endings,
+the 5 minutes, the starts a second, the 50 and 200 keys, the 4 sockets, the 1 MiB and 30 s of a `send` and the 15
+minutes of a test are chosen values nobody has tried. The cap on unbroken computing was tried on Listeners that wait,
+that handle a burst and that compute without a break: with the small call every one of the first two was left alone, in
+40 of 40 runs, and a loop was ended. A long idle while connected has one reading of 26 s. Whether a history sync cut by
+a restart is sent again was not seen. Receiving a picture, pairing by the 8-character code, video, audio, documents,
+groups and more than one key in a process were not walked.
 
 ## Alternatives turned down
 
