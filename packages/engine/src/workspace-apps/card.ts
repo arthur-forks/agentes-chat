@@ -26,6 +26,8 @@ export interface AppCardState {
   ownerUserId?: string | null;
   /** Others may use it: it is no Draft. */
   shared?: boolean;
+  /** The accounts it uses that nobody had connected as the reply was written: whoever may connect one does it from here. */
+  accounts?: string[];
   /** What it asks to reach (`requests.ts`): its card stands under this one, for its owner and whoever decides. */
   requestId?: string;
 }

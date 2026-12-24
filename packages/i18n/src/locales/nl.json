@@ -5391,8 +5391,19 @@
       "read": "{{who}} heeft het gelezen",
       "create": "{{who}} heeft het opgeslagen",
       "edit": "{{who}} heeft het gewijzigd",
+      "app": "{{app}}, op {{host}}",
+      "appSomewhere": "{{app}} heeft het gebruikt",
       "for": "voor {{name}}",
       "routine": "Routine {{name}}"
+    },
+    "apps": {
+      "title": "Werkruimte-apps",
+      "field": "{{field}} van {{account}}",
+      "fieldBy": "{{field}} van {{account}}, gekozen door {{name}}",
+      "remove": "Verwijderen",
+      "removeName": "{{app}} verwijderen",
+      "removing": "{{app}} dit item niet meer laten gebruiken?",
+      "removingLine": "Het account van de app werkt meteen niet meer, tot iemand het opnieuw koppelt."
     },
     "access": {
       "title": "Wie toegang heeft",
@@ -10933,7 +10944,6 @@
       }
     },
     "list": {
-      "noItems": "Nog geen items",
       "waitingYouCount_one": "{{count}} wacht op jou",
       "waitingYouCount_other": "{{count}} wachten op jou",
       "active": "Actief",
@@ -10946,7 +10956,8 @@
       "running_one": "{{count}} taak bezig",
       "running_other": "{{count}} taken bezig",
       "pausedSince": "Gepauzeerd {{when}}",
-      "openThread": "Thread openen"
+      "openThread": "Thread openen",
+      "noItems": "Nog geen items"
     },
     "empty": {
       "title": "Stel een doel en volg de agent",
@@ -18641,7 +18652,14 @@
       "notOwner": "Alleen de eigenaar van de app of iemand die apps beheert, kan dit doen.",
       "audienceFull": "Een app kan hoogstens {{max}} personen en rollen noemen. Een rol kan zoveel mensen hebben als je wilt.",
       "off": "Werkruimte-apps staan uit",
-      "archived": "Deze app is gearchiveerd. Zet hem eerst terug."
+      "archived": "Deze app is gearchiveerd. Zet hem eerst terug.",
+      "accountNotYours": "Alleen de eigenaar van de app of iemand die apps beheert, kan dit doen. Vraag het aan een van hen.",
+      "accountNotServed": "Dit soort account kan nog niet worden gekoppeld.",
+      "accountNotApproved": "Het gebruik van dit account door de app wacht op goedkeuring.",
+      "accountChanged": "Iemand heeft dit account intussen gekoppeld of ontkoppeld. Er is niets gewijzigd.",
+      "accountFieldMissing": "In elk veld moet iets staan.",
+      "accountFieldTooLarge": "Wat je in {{field}} hebt gezet, is te groot. In een veld past 16 KB.",
+      "accountItemUnusable": "Dit Vault-item kan hier niet meer worden gebruikt. Kies een ander."
     }
   },
   "agentProxy": {
@@ -20292,10 +20310,19 @@
         "hostApproved": "De werkruimte-app {{app}} mag {{host}} aanroepen",
         "hostDeclined": "Niet toegestaan dat de werkruimte-app {{app}} {{host}} aanroept",
         "hostTakenBack": "De werkruimte-app {{app}} mag {{host}} niet meer aanroepen",
+        "accountRequested": "Gevraagd of de werkruimte-app {{app}} het account {{account}} mag gebruiken",
+        "accountApproved": "De werkruimte-app {{app}} mag het account {{account}} gebruiken",
+        "accountDeclined": "Niet toegestaan dat de werkruimte-app {{app}} het account {{account}} gebruikt",
+        "accountTakenBack": "De werkruimte-app {{app}} mag het account {{account}} niet meer gebruiken",
         "notifyRequested": "Gevraagd of de werkruimte-app {{app}} meldingen mag sturen aan {{who}}",
         "notifyApproved": "De werkruimte-app {{app}} mag meldingen sturen aan {{who}}",
         "notifyDeclined": "Niet toegestaan dat de werkruimte-app {{app}} meldingen stuurt aan {{who}}",
         "notifyTakenBack": "De werkruimte-app {{app}} mag geen meldingen meer sturen aan {{who}}"
+      },
+      "workspaceAppAccount": {
+        "connected": "Het account {{account}} van de werkruimte-app {{app}} gekoppeld",
+        "replaced": "Het account {{account}} van de werkruimte-app {{app}} opnieuw gekoppeld",
+        "disconnected": "Het account {{account}} van de werkruimte-app {{app}} ontkoppeld"
       },
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
@@ -20319,6 +20346,7 @@
         "items_deleted_other": "{{count}} Vault-items verwijderd",
         "item_moved": "Heeft een Vault-item verplaatst tussen Persoonlijk en Team",
         "item_used": "Een Vault-item gebruikt",
+        "app_removed": "Een werkruimte-app een Vault-item niet meer laten gebruiken",
         "imported": "Wachtwoorden in de Vault geïmporteerd",
         "keys_imported": "Heeft sleutels in de Vault geïmporteerd",
         "connection_added": "Een wachtwoordmanager aan de Vault gekoppeld",
@@ -22208,6 +22236,9 @@
         "skills": "de app heeft te veel App-skills",
         "skillChars": "een van de App-skills is te lang",
         "hosts": "hij roept te veel externe adressen aan",
+        "accounts": "de app gebruikt te veel accounts",
+        "accountFields": "een van de accounts heeft te veel velden",
+        "accountHosts": "een van de accounts heeft te veel adressen",
         "other": "er is een limiet bereikt"
       }
     },
@@ -27893,6 +27924,8 @@
       "timedOut": "Dit duurde te lang en is gestopt.",
       "failed": "De code van de app is mislukt.",
       "hostNotApproved": "De app is niet goedgekeurd om {{host}} aan te roepen.",
+      "notBound": "{{what}} is nog nergens aan verbonden.",
+      "needsReconnect": "Het account {{what}} moet opnieuw gekoppeld worden.",
       "needsApproval": "{{what}} is nog niet goedgekeurd.",
       "stopping": "De app stopt en neemt niets nieuws meer aan.",
       "notRunning": "Waarvoor dit bedoeld was, is niet actief.",
@@ -27951,6 +27984,66 @@
       "takeBackName": "{{host}} intrekken",
       "asking": "{{name}} {{host}} niet meer laten aanroepen?",
       "askingLine": "De aanroepen daarheen stoppen meteen. Voor nieuwe aanroepen is een nieuwe goedkeuring nodig."
+    },
+    "accounts": {
+      "hint": "Accounts bij externe diensten die deze app gebruikt. De geheimen gaan alleen naar die dienst.",
+      "connected": "Gekoppeld",
+      "as": "Gekoppeld als {{name}}",
+      "by": "Gekoppeld door {{name}}",
+      "not": "Niet gekoppeld",
+      "needs": "Moet opnieuw gekoppeld worden",
+      "notice": "Een account van {{name}} moet opnieuw gekoppeld worden",
+      "goesTo": "De geheimen gaan alleen naar {{hosts}}.",
+      "waits": "Wacht op goedkeuring",
+      "unused": "De Versie die live is, gebruikt het niet",
+      "missing": "Ingetrokken. De Versie die live is, gebruikt het nog en wordt geweigerd.",
+      "why": {
+        "app": "De app zegt dat het niet meer werkt.",
+        "said": "De app zegt: {{said}}",
+        "vaultGone": "Het gebruikte Vault-item is verwijderd.",
+        "vaultUnshared": "Het gebruikte Vault-item wordt niet meer gedeeld met wie het heeft gekozen.",
+        "vaultRemoved": "De app is van het gebruikte Vault-item verwijderd.",
+        "vaultEmpty": "Er staat niets meer in het gebruikte Vault-item.",
+        "unreadable": "Wat ervoor was opgeslagen, kan niet meer worden geopend.",
+        "fields": "De app vraagt nu om iets anders."
+      },
+      "act": {
+        "connect": "Koppelen",
+        "reconnect": "Opnieuw koppelen",
+        "replace": "Vervangen",
+        "disconnect": "Ontkoppelen"
+      },
+      "title": {
+        "connect": "{{account}} koppelen",
+        "reconnect": "{{account}} opnieuw koppelen",
+        "replace": "{{account}} vervangen"
+      },
+      "line": "{{app}} gebruikt dit account. De geheimen gaan alleen naar {{hosts}} en naar geen ander adres.",
+      "fill": "Invullen met een Vault-item",
+      "use": "De Vault gebruiken",
+      "typeIt": "Zelf typen",
+      "readable": "De app kan dit lezen",
+      "readableHint": "De code van de app krijgt deze waarde zelf en kan die tonen of doorsturen. De andere krijgt de code nooit.",
+      "kept": "Opgeslagen",
+      "new": "Nieuwe waarde",
+      "empty": "Nog niets",
+      "fromVault": "Uit de Vault: {{title}}",
+      "vaultOf": "Een Vault-item gekozen door {{name}}",
+      "vaultSome": "Een Vault-item",
+      "change": "Wijzigen",
+      "keep": "Opgeslagen waarde houden",
+      "set": "{{count}} van {{total}} ingevuld",
+      "check": {
+        "failed": "Het is niet gekoppeld. De controle antwoordde:",
+        "silent": "Het is niet gekoppeld. De controle is niet geslaagd.",
+        "timed_out": "Het is niet gekoppeld. De controle duurde te lang.",
+        "unavailable": "Het is niet gekoppeld. De app kan de controle nu niet uitvoeren."
+      },
+      "without": "Koppelen zonder de controle",
+      "disconnecting": "{{account}} ontkoppelen?",
+      "disconnectingLine": "Wat is ingevuld, wordt verwijderd. {{app}} kan het pas weer gebruiken als iemand het opnieuw koppelt.",
+      "asking": "{{app}} {{account}} niet meer laten gebruiken?",
+      "askingLine": "De aanroepen stoppen meteen en wat is ingevuld, wordt verwijderd. Om het weer te gebruiken is een nieuwe goedkeuring nodig."
     },
     "manage": {
       "open": "Beheren",
@@ -28012,6 +28105,15 @@
       "tool": "Agents kunnen “{{tool}}” gebruiken",
       "host": "Hij kan {{host}} aanroepen",
       "web": "Hij kan elke openbare site aanroepen",
+      "account": "Hij kan het account {{account}} gebruiken",
+      "accountMore": "Hij kan meer doen met het account {{account}}",
+      "accountHosts": "De geheimen gaan alleen naar {{hosts}}.",
+      "accountMoreHosts": "De geheimen gaan ook naar {{hosts}}.",
+      "accountReads_one": "De code van de app kan {{fields}} zelf lezen.",
+      "accountReads_other": "De code van de app kan {{fields}} zelf lezen.",
+      "accountWhen": "Wanneer je {{account}} koppelt",
+      "accountNow": "Nu koppelen",
+      "accountLater": "Later",
       "postReads": "Wat hij daarheen stuurt vraagt alleen gegevens op, dus zijn tools die alleen lezen mogen ook sturen.",
       "notify": "Hij kan {{who}} een melding sturen",
       "notifyLine": "Die persoon leest de tekst en kan de app niet openen.",
@@ -28020,6 +28122,7 @@
       "anywhere": "Bereikt elk adres",
       "anywhereLine": "Hij kan elk adres bereiken, dus vink dit alleen aan als je dat wilt.",
       "groups": {
+        "account": "Accounts",
         "outside": "Externe adressen",
         "audience": "In de werkruimte",
         "tool": "Voor agents"
@@ -28097,6 +28200,7 @@
       "notOffered": "Alleen voor de eigen pagina",
       "toldOf": "Wat agents erover lezen",
       "postStops": "Zijn tools die alleen lezen sturen daar niets meer heen.",
+      "accountLessHosts": "De geheimen gaan niet meer naar {{hosts}}.",
       "endsForAgents": "Agents hebben hem niet meer tot dit is goedgekeurd",
       "same": "Alleen de code. De naam, wat hij aanbiedt en wat agents lezen, blijven hetzelfde.",
       "nothing": "Niets. De bestanden zijn hetzelfde.",

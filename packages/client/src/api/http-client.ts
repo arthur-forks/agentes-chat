@@ -346,6 +346,9 @@ import type {
   WorkspaceActionCard,
   WorkspaceActionCardView,
   WorkspaceAppAccess,
+  WorkspaceAppAccount,
+  WorkspaceAppAccountConnected,
+  WorkspaceAppAccountItem,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
@@ -687,6 +690,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       update: (orgId, itemId, patch) =>
         request<VaultItem>(`${org(orgId)}/vault/items/${enc(itemId)}`, { method: "PATCH", json: patch }),
       remove: (orgId, itemId) => request<void>(`${org(orgId)}/vault/items/${enc(itemId)}`, { method: "DELETE" }),
+      takeAppOff: (orgId, itemId, appId) =>
+        request<void>(`${org(orgId)}/vault/items/${enc(itemId)}/apps/${enc(appId)}`, { method: "DELETE" }),
       setAccessMany: (orgId, ids, access) =>
         request(`${org(orgId)}/vault/items/bulk/access`, { method: "PUT", json: { ids, access } }),
       removeMany: (orgId, ids) => request(`${org(orgId)}/vault/items/bulk/delete`, { json: { ids } }),
@@ -1882,6 +1887,23 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       access: (orgId, app) => request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`),
       changeAccess: (orgId, app, change) =>
         request<WorkspaceAppAccess>(`${org(orgId)}/workspace-apps/${enc(app)}/access`, { json: change }),
+      accounts: async (orgId, app) =>
+        (await request<{ accounts: WorkspaceAppAccount[] }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts`))
+          .accounts,
+      connectAccount: (orgId, app, account, given) =>
+        request<WorkspaceAppAccountConnected>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`, {
+          method: "PUT",
+          json: given,
+        }),
+      disconnectAccount: async (orgId, app, account) =>
+        (
+          await request<{ accounts: WorkspaceAppAccount[] }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`,
+            { method: "DELETE" },
+          )
+        ).accounts,
+      accountItems: async (orgId) =>
+        (await request<{ items: WorkspaceAppAccountItem[] }>(`${org(orgId)}/workspace-app-account-items`)).items,
       request: (orgId, id) => request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}`),
       requestSkill: (orgId, id, name) =>
         request<{ text: string }>(`${org(orgId)}/workspace-app-requests/${enc(id)}/skills/${enc(name)}`),

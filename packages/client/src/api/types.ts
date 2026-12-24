@@ -331,6 +331,16 @@ export type WorkspaceAppReachPiece = {
   | { kind: "host"; host: string; postReads?: boolean }
   /** Any public site. */
   | { kind: "web" }
+  /** An account of an outside service (ADR 0408). `readable`: its fields whose value the app's code reads itself. */
+  | {
+      kind: "account";
+      account: string;
+      hosts: string[];
+      readable: string[];
+      /** Of one approved before: what is new of it. */
+      adds?: { hosts: string[]; readable: string[] };
+      fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
+    }
 );
 
 /** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */
@@ -380,6 +390,10 @@ export interface WorkspaceAppAccess {
   hosts: { host: string; postReads: boolean; approvedAt: string; used: boolean }[];
   /** What its live Version calls and nobody approves any more: refused. `asked`: its open request asks for it. */
   hostsMissing: { host: string; postReads: boolean; asked: boolean }[];
+  /** The accounts it may use, connected or not (`WorkspaceAppAccount`). `used`: its live Version uses it. */
+  accounts: { account: string; hosts: string[]; approvedAt: string; used: boolean }[];
+  /** What its live Version uses and nobody approves any more. */
+  accountsMissing: { account: string; hosts: string[]; asked: boolean }[];
   /** The people it isn't open to that it may notify. Absent from a server of before it could. */
   notifies?: { id: string; name: string; approvedAt: string }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -388,16 +402,86 @@ export interface WorkspaceAppAccess {
   request: WorkspaceAppReachRequest | null;
 }
 /**
- * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more.
- * `hostsAgain`: asked for again. `notify`: people it isn't open to that it may notify, or no more.
+ * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
+ * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts. `notify`: people it isn't
+ * open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
   tools?: boolean;
   hostsOut?: string[];
   hostsAgain?: string[];
+  accountsOut?: string[];
+  accountsAgain?: string[];
   notify?: { person: string; on: boolean }[];
   why?: string;
+}
+
+/** An account of an outside service an app uses, never with a value of it (`GET …/workspace-apps/{app}/accounts`, ADR 0408). */
+export interface WorkspaceAppAccount {
+  /** Its name in the app, never translated. */
+  account: string;
+  state: "connected" | "not_connected" | "needs_reconnect";
+  /** Whether a person approved the app's use of it. Until then nobody connects it. */
+  approved: boolean;
+  /** Whether the app's live Version uses it. */
+  used: boolean;
+  /** Where its secret goes, and nowhere else. */
+  hosts: string[];
+  /** Who it is at its service, as the app's check said. */
+  connectedAs: string | null;
+  connectedBy: { id: string; name: string } | null;
+  connectedAt: string | null;
+  /** Why it needs reconnecting. `app`: the app's code said so, as `said`. */
+  why:
+    | "app"
+    | "vault_gone"
+    | "vault_unshared"
+    | "vault_removed"
+    | "vault_empty"
+    | "unreadable"
+    | "fields"
+    | (string & {})
+    | null;
+  said: string | null;
+  mayConnect: boolean;
+  mayDisconnect: boolean;
+  /** Whom to ask, where I may not connect it. Null too where the app has no owner. */
+  ask: { id: string; name: string } | null;
+  /** What I fill in, where I may. */
+  form: { over: string | null; fields: WorkspaceAppAccountField[] } | null;
+}
+export interface WorkspaceAppAccountField {
+  name: string;
+  /** In the app's own words. */
+  label: string | null;
+  kind: "secret" | "plain";
+  /** The app's code reads the value itself. */
+  readable: boolean;
+  /** What of a Vault item it can be. Null: it is typed. */
+  takes: "username" | "secret" | null;
+  /** That it holds something, never what. `vault`: a Vault item, by its title where I may know of it. */
+  kept: { item: { title: string } | null; vault: boolean; by: { id: string; name: string } | null } | null;
+}
+/** What each field is to hold: `over` is the connection I saw. `unchecked`: without the app's own check. */
+export interface WorkspaceAppAccountConnect {
+  over: string | null;
+  fields: Record<string, { value: string } | { item: string } | { keep: true }>;
+  unchecked?: boolean;
+}
+/** `check` null: it is connected. Else why it isn't, and nothing changed. */
+export interface WorkspaceAppAccountConnected {
+  accounts: WorkspaceAppAccount[];
+  check: { why: "failed" | "timed_out" | "unavailable"; said: string | null } | null;
+}
+/** A Vault item I may have an account use. `username` in the clear, as the Vault shows it. */
+export interface WorkspaceAppAccountItem {
+  id: string;
+  title: string;
+  kind: "login" | "key";
+  personal: boolean;
+  username: string | null;
+  hasSecret: boolean;
 }
 
 /** What stands around an app's Versions, on their list and on the page of each. */
@@ -455,7 +539,17 @@ export type WorkspaceAppVersionChange =
     }
   | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string }
   /** An outside address, null for any public site. `postReads`: its tools that only read may send there. */
-  | { what: "host"; change: "added" | "removed" | "changed"; name: string | null; postReads: boolean };
+  | { what: "host"; change: "added" | "removed" | "changed"; name: string | null; postReads: boolean }
+  /** An account of an outside service, with where its secret goes. */
+  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[] }
+  /** `readable`: the fields the app's code comes to read itself. */
+  | {
+      what: "account";
+      change: "changed";
+      name: string;
+      hosts: { added: string[]; removed: string[] };
+      readable: string[];
+    };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
@@ -475,6 +569,8 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
     name: string | null;
     need?: { is: string; label: string };
     postReads?: true;
+    /** An account of a kind this server can't connect yet: no approval brings it live. */
+    unserved?: true;
   }[];
   /** The app's open request that asks for all of that, for whoever makes its Versions live. It may name another Version. */
   request?: string | null;
@@ -9401,6 +9497,11 @@ export type NotificationKind =
    * `latest.reason` why. Waits where a person can end it.
    */
   | "workspace_app_paused"
+  /**
+   * ADR 0408 §7: an app's account needs reconnecting (whoever connected it). `source.workspaceAppId`, the app's name in
+   * `source.label`, the account in `latest.title`, `latest.reason` why. Waits until it is connected again.
+   */
+  | "workspace_app_account"
   /** ADR 0401 §9: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
   | "workspace_app_passed"
   /**

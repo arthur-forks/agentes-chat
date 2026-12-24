@@ -223,6 +223,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
+    case "workspace_app_account":
+      return out(s.appAccountTitle(what, input.label?.trim() ?? ""), s.appPausedBody);
     case "workspace_app_notice": {
       // The app's name over its own words. One for all past the day's count has none.
       const said = [input.title?.trim(), text].filter(Boolean);

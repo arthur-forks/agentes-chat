@@ -127,14 +127,22 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     return t("audit.change.workspaceAppNotified", { count: Number(row.details.people) || 0 });
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name, host } = row.details;
+    const { app, tool, name, host, account } = row.details;
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
       tool: auditStr(tool) ?? "",
       host: auditStr(host) ?? t("audit.change.workspaceAppReach.anySite"),
+      account: auditStr(account) ?? "",
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
   }
+  // An account of an outside service it uses (ADR 0408 §7), never with a value.
+  const appAccount = APP_ACCOUNTS.find((one) => row.action === `workspace_app.account_${one}`);
+  if (appAccount)
+    return t(`audit.change.workspaceAppAccount.${appAccount}`, {
+      app: auditStr(row.details.app) ?? "",
+      account: auditStr(row.details.account) ?? "",
+    });
   // What stopped an app, let it go on or passed it to its next owner (ADR 0401 §7, §9).
   if (area === "workspace_app") {
     const app = auditStr(row.details.app) ?? "";
@@ -264,6 +272,8 @@ const OUTSIDE_ACTIONS: Record<string, "approved" | "removed" | "left"> = {
 function appReachChange({ action, details }: AuditRow) {
   if (details.kind === "host" || details.kind === "web")
     return Object.hasOwn(HOST_CHANGES, action) ? HOST_CHANGES[action as keyof typeof HOST_CHANGES] : null;
+  if (details.kind === "account")
+    return Object.hasOwn(ACCOUNT_CHANGES, action) ? ACCOUNT_CHANGES[action as keyof typeof ACCOUNT_CHANGES] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   const tool = details.kind === "tool";
@@ -287,6 +297,14 @@ const NOTIFY_CHANGES = {
   "workspace_app.reach_declined": "notifyDeclined",
   "workspace_app.reach_taken_back": "notifyTakenBack",
 } as const;
+
+const ACCOUNT_CHANGES = {
+  "workspace_app.reach_requested": "accountRequested",
+  "workspace_app.reach_approved": "accountApproved",
+  "workspace_app.reach_declined": "accountDeclined",
+  "workspace_app.reach_taken_back": "accountTakenBack",
+} as const;
+const APP_ACCOUNTS = ["connected", "replaced", "disconnected"] as const;
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */
 const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "owner_away"] as const;
@@ -319,6 +337,7 @@ function appVersionChange({ action, details: { before, version, on } }: AuditRow
 
 /** The Vault's actions (ADR 0144), each with a sentence of its own. */
 const VAULT_ACTIONS = [
+  "app_removed",
   "item_created",
   "item_changed",
   "item_deleted",

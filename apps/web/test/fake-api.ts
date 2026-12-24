@@ -131,6 +131,7 @@ import type {
   UsageQueue,
   WikiGitConflictDetail,
   WikiGitSync,
+  WorkspaceAppAccountItem,
   WorkspaceAppData,
   WorkspaceAppList,
   WorkspaceLimits,
@@ -598,6 +599,8 @@ export interface FakeState {
   appAccesses?: FakeAppAccess[];
   /** The Versions of the Workspace apps whose source I may read (default none). */
   appVersions?: FakeAppVersions[];
+  /** The Vault items I may have an app's account use. */
+  accountItems?: WorkspaceAppAccountItem[];
   /** My Workspace apps as the sidebar lists them; unset = `openedApps`, all in sight. */
   workspaceAppList?: WorkspaceAppList;
   gitSync?: WikiGitSync | null;
@@ -5774,6 +5777,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       },
       () => state.appAccesses ?? [],
       () => state.appVersions ?? [],
+      () => state.accountItems ?? [],
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

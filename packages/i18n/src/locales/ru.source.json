@@ -13208,11 +13208,38 @@
   "vault.use.edit": {
     "value": "{{who}} changed it"
   },
+  "vault.use.app": {
+    "value": "{{app}}, on {{host}}"
+  },
+  "vault.use.appSomewhere": {
+    "value": "{{app}} used it"
+  },
   "vault.use.for": {
     "value": "for {{name}}"
   },
   "vault.use.routine": {
     "value": "Routine {{name}}"
+  },
+  "vault.apps.title": {
+    "value": "Workspace apps"
+  },
+  "vault.apps.field": {
+    "value": "{{field}} of {{account}}"
+  },
+  "vault.apps.fieldBy": {
+    "value": "{{field}} of {{account}}, picked by {{name}}"
+  },
+  "vault.apps.remove": {
+    "value": "Remove"
+  },
+  "vault.apps.removeName": {
+    "value": "Remove {{app}}"
+  },
+  "vault.apps.removing": {
+    "value": "Stop {{app}} using this item?"
+  },
+  "vault.apps.removingLine": {
+    "value": "Its account stops working at once, until someone connects it again."
   },
   "vault.access.title": {
     "value": "Who has access"
@@ -45242,6 +45269,27 @@
   "errors.workspaceApps.archived": {
     "value": "This app is archived. Restore it first."
   },
+  "errors.workspaceApps.accountNotYours": {
+    "value": "Only the app's owner or someone who manages apps can do this. Ask one of them."
+  },
+  "errors.workspaceApps.accountNotServed": {
+    "value": "This kind of account can't be connected yet."
+  },
+  "errors.workspaceApps.accountNotApproved": {
+    "value": "The app's use of this account waits for approval."
+  },
+  "errors.workspaceApps.accountChanged": {
+    "value": "Someone connected or disconnected this account meanwhile. Nothing was changed."
+  },
+  "errors.workspaceApps.accountFieldMissing": {
+    "value": "Every field needs something in it."
+  },
+  "errors.workspaceApps.accountFieldTooLarge": {
+    "value": "What you put in {{field}} is too large. A field holds 16 KB."
+  },
+  "errors.workspaceApps.accountItemUnusable": {
+    "value": "This Vault item can't be used here any more. Pick another one."
+  },
   "agentProxy.title": {
     "value": "Proxy for agents"
   },
@@ -49369,6 +49417,27 @@
   "audit.change.workspaceAppReach.hostTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} call {{host}}"
   },
+  "audit.change.workspaceAppReach.accountRequested": {
+    "value": "Asked to let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountApproved": {
+    "value": "Let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountDeclined": {
+    "value": "Did not let the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppReach.accountTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} use the account {{account}}"
+  },
+  "audit.change.workspaceAppAccount.connected": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.replaced": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}} again"
+  },
+  "audit.change.workspaceAppAccount.disconnected": {
+    "value": "Disconnected the account {{account}} of the Workspace app {{app}}"
+  },
   "audit.change.workspaceAppReach.notifyRequested": {
     "value": "Asked to let the Workspace app {{app}} notify {{who}}"
   },
@@ -49431,6 +49500,9 @@
   },
   "audit.change.vault.item_used": {
     "value": "Used a Vault item"
+  },
+  "audit.change.vault.app_removed": {
+    "value": "Stopped a Workspace app from using a Vault item"
   },
   "audit.change.vault.imported": {
     "value": "Imported passwords into the Vault"
@@ -54188,6 +54260,15 @@
   },
   "chat.workspaceApp.limits.hosts": {
     "value": "it calls too many outside addresses"
+  },
+  "chat.workspaceApp.limits.accounts": {
+    "value": "it uses too many accounts"
+  },
+  "chat.workspaceApp.limits.accountFields": {
+    "value": "one of its accounts has too many fields"
+  },
+  "chat.workspaceApp.limits.accountHosts": {
+    "value": "one of its accounts has too many addresses"
   },
   "chat.workspaceApp.limits.other": {
     "value": "it met a limit"
@@ -67308,6 +67389,12 @@
   "workspaceApps.refusals.hostNotApproved": {
     "value": "The app is not approved to call {{host}}."
   },
+  "workspaceApps.refusals.notBound": {
+    "value": "{{what}} is not bound to anything yet."
+  },
+  "workspaceApps.refusals.needsReconnect": {
+    "value": "The account {{what}} needs reconnecting."
+  },
   "workspaceApps.refusals.needsApproval": {
     "value": "{{what}} is not approved yet."
   },
@@ -67439,6 +67526,156 @@
   },
   "workspaceApps.outside.askingLine": {
     "value": "Its calls there end at once. Calling it again takes a new approval."
+  },
+  "workspaceApps.accounts.hint": {
+    "value": "Accounts at outside services that this app uses. Their secrets go to that service alone."
+  },
+  "workspaceApps.accounts.connected": {
+    "value": "Connected"
+  },
+  "workspaceApps.accounts.as": {
+    "value": "Connected as {{name}}"
+  },
+  "workspaceApps.accounts.by": {
+    "value": "Connected by {{name}}"
+  },
+  "workspaceApps.accounts.not": {
+    "value": "Not connected"
+  },
+  "workspaceApps.accounts.needs": {
+    "value": "Needs reconnecting"
+  },
+  "workspaceApps.accounts.notice": {
+    "value": "An account of {{name}} needs reconnecting"
+  },
+  "workspaceApps.accounts.goesTo": {
+    "value": "Its secrets go only to {{hosts}}."
+  },
+  "workspaceApps.accounts.waits": {
+    "value": "Waiting for approval"
+  },
+  "workspaceApps.accounts.unused": {
+    "value": "The live Version doesn't use it"
+  },
+  "workspaceApps.accounts.missing": {
+    "value": "Taken back. The live Version still uses it and is refused."
+  },
+  "workspaceApps.accounts.why.app": {
+    "value": "The app says it stopped working."
+  },
+  "workspaceApps.accounts.why.said": {
+    "value": "The app says: {{said}}"
+  },
+  "workspaceApps.accounts.why.vaultGone": {
+    "value": "The Vault item it used was deleted."
+  },
+  "workspaceApps.accounts.why.vaultUnshared": {
+    "value": "The Vault item it used is no longer shared with whoever picked it."
+  },
+  "workspaceApps.accounts.why.vaultRemoved": {
+    "value": "The app was taken off the Vault item it used."
+  },
+  "workspaceApps.accounts.why.vaultEmpty": {
+    "value": "The Vault item it used has nothing in it any more."
+  },
+  "workspaceApps.accounts.why.unreadable": {
+    "value": "What was saved for it can't be opened any more."
+  },
+  "workspaceApps.accounts.why.fields": {
+    "value": "The app asks for something else now."
+  },
+  "workspaceApps.accounts.act.connect": {
+    "value": "Connect"
+  },
+  "workspaceApps.accounts.act.reconnect": {
+    "value": "Reconnect"
+  },
+  "workspaceApps.accounts.act.replace": {
+    "value": "Replace"
+  },
+  "workspaceApps.accounts.act.disconnect": {
+    "value": "Disconnect"
+  },
+  "workspaceApps.accounts.title.connect": {
+    "value": "Connect {{account}}"
+  },
+  "workspaceApps.accounts.title.reconnect": {
+    "value": "Reconnect {{account}}"
+  },
+  "workspaceApps.accounts.title.replace": {
+    "value": "Replace {{account}}"
+  },
+  "workspaceApps.accounts.line": {
+    "value": "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address."
+  },
+  "workspaceApps.accounts.fill": {
+    "value": "Fill from a Vault item"
+  },
+  "workspaceApps.accounts.use": {
+    "value": "Use the Vault"
+  },
+  "workspaceApps.accounts.typeIt": {
+    "value": "Type it"
+  },
+  "workspaceApps.accounts.readable": {
+    "value": "The app can read this"
+  },
+  "workspaceApps.accounts.readableHint": {
+    "value": "The app's code gets this value itself, and can show it or send it on. It never gets the others."
+  },
+  "workspaceApps.accounts.kept": {
+    "value": "Saved"
+  },
+  "workspaceApps.accounts.new": {
+    "value": "New value"
+  },
+  "workspaceApps.accounts.empty": {
+    "value": "Nothing yet"
+  },
+  "workspaceApps.accounts.fromVault": {
+    "value": "From the Vault: {{title}}"
+  },
+  "workspaceApps.accounts.vaultOf": {
+    "value": "A Vault item picked by {{name}}"
+  },
+  "workspaceApps.accounts.vaultSome": {
+    "value": "A Vault item"
+  },
+  "workspaceApps.accounts.change": {
+    "value": "Change"
+  },
+  "workspaceApps.accounts.keep": {
+    "value": "Keep the saved one"
+  },
+  "workspaceApps.accounts.set": {
+    "value": "{{count}} of {{total}} filled in"
+  },
+  "workspaceApps.accounts.check.failed": {
+    "value": "It isn't connected. The check answered:"
+  },
+  "workspaceApps.accounts.check.silent": {
+    "value": "It isn't connected. The check didn't pass."
+  },
+  "workspaceApps.accounts.check.timed_out": {
+    "value": "It isn't connected. The check took too long."
+  },
+  "workspaceApps.accounts.check.unavailable": {
+    "value": "It isn't connected. The app can't run its check right now."
+  },
+  "workspaceApps.accounts.without": {
+    "value": "Connect without the check"
+  },
+  "workspaceApps.accounts.disconnecting": {
+    "value": "Disconnect {{account}}?"
+  },
+  "workspaceApps.accounts.disconnectingLine": {
+    "value": "What was filled in is deleted, and {{app}} can't use it until someone connects it again."
+  },
+  "workspaceApps.accounts.asking": {
+    "value": "Stop {{app}} using {{account}}?"
+  },
+  "workspaceApps.accounts.askingLine": {
+    "value": "Its calls end at once and what was filled in is deleted. Using it again takes a new approval."
   },
   "workspaceApps.manage.open": {
     "value": "Manage"
@@ -67590,6 +67827,33 @@
   "workspaceApps.reach.web": {
     "value": "It can call any public site"
   },
+  "workspaceApps.reach.account": {
+    "value": "It can use the account {{account}}"
+  },
+  "workspaceApps.reach.accountMore": {
+    "value": "It can do more with the account {{account}}"
+  },
+  "workspaceApps.reach.accountHosts": {
+    "value": "Its secrets go only to {{hosts}}."
+  },
+  "workspaceApps.reach.accountMoreHosts": {
+    "value": "Its secrets go to {{hosts}} too."
+  },
+  "workspaceApps.reach.accountReads": {
+    "value": {
+      "one": "The app's code can read {{fields}} itself.",
+      "other": "The app's code can read {{fields}} themselves."
+    }
+  },
+  "workspaceApps.reach.accountWhen": {
+    "value": "When to connect {{account}}"
+  },
+  "workspaceApps.reach.accountNow": {
+    "value": "Connect now"
+  },
+  "workspaceApps.reach.accountLater": {
+    "value": "Later"
+  },
   "workspaceApps.reach.postReads": {
     "value": "What it sends there only asks for data, so its tools that only read may send too."
   },
@@ -67610,6 +67874,9 @@
   },
   "workspaceApps.reach.anywhereLine": {
     "value": "It can reach any address, so tick it only if you mean it."
+  },
+  "workspaceApps.reach.groups.account": {
+    "value": "Accounts"
   },
   "workspaceApps.reach.groups.outside": {
     "value": "Outside addresses"
@@ -67820,6 +68087,9 @@
   },
   "workspaceApps.versions.postStops": {
     "value": "Its tools that only read no longer send anything there."
+  },
+  "workspaceApps.versions.accountLessHosts": {
+    "value": "Its secrets no longer go to {{hosts}}."
   },
   "workspaceApps.versions.endsForAgents": {
     "value": "Agents lose it until this is approved"

@@ -34,6 +34,8 @@ export interface WorkspaceAppCard {
   shared?: boolean;
   /** What it asks to reach, whose card stands under this one (`workspace-app-reach.ts`). */
   requestId?: string;
+  /** The accounts of outside services it uses that nobody had connected by then, by their names in the app. */
+  accounts?: string[];
 }
 
 /** The most a reply draws (the engine's `APP_CARDS_MAX`). */
@@ -52,6 +54,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
       const requestId = text(card.requestId);
       const [version, code, limit, max] = [whole(card.version), text(card.code), text(card.limit), whole(card.max)];
       const kept = whole(card.kept);
+      const accounts = Array.isArray(card.accounts) ? card.accounts.flatMap((one) => text(one) ?? []) : [];
       return [
         {
           appId: text(card.appId) ?? null,
@@ -69,6 +72,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
           ...(card.page === true ? { page: true } : {}),
           ...(card.shared === true ? { shared: true } : {}),
           ...(requestId ? { requestId } : {}),
+          ...(accounts.length > 0 ? { accounts } : {}),
         },
       ];
     })
@@ -126,6 +130,9 @@ const LIMITS = {
   skills: "skills",
   skill_chars: "skillChars",
   hosts: "hosts",
+  accounts: "accounts",
+  account_fields: "accountFields",
+  account_hosts: "accountHosts",
 } as const;
 
 const limitOf = (limit: string) => (Object.hasOwn(LIMITS, limit) ? LIMITS[limit as keyof typeof LIMITS] : "other");

@@ -443,6 +443,10 @@ export function usageWords(t: TFunction, use: VaultUse, names: UseNames): string
       return t("mobile.vault.use.create", { name });
     case "edit":
       return t("mobile.vault.use.edit", { name });
+    case "app": {
+      const app = use.appName ?? t("workspaceApps.one");
+      return use.origin ? t("vault.use.app", { app, host: hostOf(use.origin) }) : t("vault.use.appSomewhere", { app });
+    }
   }
 }
 

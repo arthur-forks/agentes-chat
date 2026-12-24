@@ -81,6 +81,7 @@ import {
   waitsForPlan,
   workRefusal,
 } from "./standing";
+import { settleOrgPointers } from "./workspace-apps/accounts/state";
 import type { Closed, DeletionDeps } from "./workspace-deletion";
 import { isWorkspaceMode, WORKSPACE_MODES, type WorkspaceMode, workspaceMode } from "./workspace-mode";
 
@@ -1500,6 +1501,7 @@ async function takeOut(
             sql`${targetUserId} = any(${schema.vaultConnections.audienceUserIds})`,
           ),
         );
+      await settleOrgPointers(tx, orgId);
       // Their home and private dashboards go, with their widgets' routines (ADR 0135).
       await dropMemberDashboards(tx, orgId, targetUserId);
       // They leave every task they were on (ADR 0188): a task is never assigned to someone who can't open it.

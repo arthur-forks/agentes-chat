@@ -1,7 +1,9 @@
 /**
  * What an app's code asks of outside services (ADR 0408 §4): the one way out of the App sandbox. Each request is held to
  * the hosts a person approved, to what the call may do and to the app's limits, and goes through the server's own guard
- * for addresses (`publicHttpsFetch`). Bodies are passed on as they come, both ways: none is held here.
+ * for addresses (`publicHttpsFetch`). Toward an account's hosts its secrets take the place of their Stand-ins here, after
+ * every other check, and are taken out of the answer (ADR 0408 §3). Bodies are passed on as they come, both ways: none is
+ * held here but a text that Stand-ins may be in.
  */
 import type { request as httpsRequest } from "node:https";
 import {
@@ -11,7 +13,9 @@ import {
   APP_REQUEST_BYTES,
   APP_REQUESTS_A_MINUTE,
   APP_REQUESTS_OPEN,
+  APP_SWAPPED_BYTES,
   type AppFailure,
+  AppRefusal,
   AppUnanswered,
   hostOf,
   OutboundAddressError,
@@ -20,18 +24,32 @@ import {
 } from "@agenteschat/adapters";
 import { and, count, type Database, desc, eq, gt, gte, isNull, lt, lte, or, schema, sql } from "@agenteschat/db";
 import { publicHttpsFetch, type ResolveAddresses } from "../net-guard";
+import { type ApprovedReach, accountsToward, approvedReach, declaredAccounts, everyHost } from "./accounts/approved";
+import type { AccountsAsking, AppAccounts, OpenAccount } from "./accounts/service";
+import {
+  basicPair,
+  createByteMask,
+  createSwap,
+  type HeldValue,
+  isReadAsText,
+  type Masked,
+  maskedOf,
+  maskHeaders,
+  maskText,
+} from "./accounts/stand-ins";
 import type { AppRef } from "./database";
 import { refusal } from "./database/answers";
-import { type AppHost, approvedHosts, letOut } from "./hosts";
+import { type AppHost, letOut } from "./hosts";
 
 const {
+  workspaceAppAccounts,
   workspaceAppExecutions: executions,
   workspaceAppExecutionSteps: steps,
   workspaceAppOutsideCalls: outsideCalls,
 } = schema;
 
 /** What says which requests a call of an app may make. */
-export interface OutsideAsking {
+export interface OutsideAsking extends AccountsAsking {
   /** The hosts the Version that runs declares. */
   hosts: readonly AppHost[];
   /** Nothing it asks for may change anything. */
@@ -51,6 +69,8 @@ export interface AppOutbound {
 export interface AppOutboundDeps {
   db: Database;
   rateLimiter: RateLimiter;
+  /** Null, or left out: this server keeps no App accounts, and every request goes out without one. */
+  accounts?: Pick<AppAccounts, "open" | "noteUse"> | null;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
   /** For tests: the DNS and `node:https`' `request`. */
   resolve?: ResolveAddresses;
@@ -133,11 +153,128 @@ function passing(
   );
 }
 
+/** What a person approved of an app and connected for it, as it is now. */
+interface ReachNow extends ApprovedReach {
+  connected: { id: string; broken: string | null }[];
+}
+
 /** A request that is out, from when it is sent until its answer was passed on. */
 interface Open {
-  /** Whether what is approved by now would still let it out. */
-  mayGo: (approved: readonly AppHost[]) => boolean;
-  cut: () => void;
+  /** Why it wouldn't be let out any more. Null: it still would. */
+  refused: (now: ReachNow) => AppFailure | null;
+  cut: (why: AppFailure) => void;
+}
+
+/** The beginning of a body, up to `most` bytes and the piece that passes them, and what is left of it. Null: nothing is. */
+async function begin(body: ReadableStream<Uint8Array>, most: number) {
+  const reader = body.getReader();
+  const pieces: Uint8Array[] = [];
+  for (let size = 0; size <= most; ) {
+    const { done, value } = await reader.read();
+    if (done) return { whole: Buffer.concat(pieces), rest: null };
+    pieces.push(value);
+    size += value.byteLength;
+  }
+  const rest = new ReadableStream<Uint8Array>({
+    async pull(stream) {
+      const next = pieces.shift() ?? (await reader.read()).value;
+      if (next) stream.enqueue(next);
+      else stream.close();
+    },
+    cancel: (reason) => reader.cancel(reason),
+  });
+  return { whole: null, rest };
+}
+
+/** The codings an answer may come in that are opened here, to look for a secret in it. */
+const CODINGS: Record<string, Bun.CompressionFormat> = {
+  gzip: "gzip",
+  "x-gzip": "gzip",
+  deflate: "deflate",
+  br: "brotli",
+};
+const ACCEPTED = "gzip, deflate, br";
+
+/** An answer without the secrets that went toward it, in its headers and in what of it is text. */
+function withoutSecrets(answered: Response, body: ReadableStream<Uint8Array> | null, masked: readonly Masked[]) {
+  const headers = maskHeaders(answered.headers, masked);
+  const codings = (headers.get("content-encoding") ?? "")
+    .split(",")
+    .map((one) => one.trim().toLowerCase())
+    .filter((one) => one && one !== "identity");
+  const isText = !headers.has("content-type") || isReadAsText(headers);
+  const isOpened = codings.every((one) => Object.hasOwn(CODINGS, one));
+  if (!body || !isText || !isOpened) return { headers, body };
+  headers.delete("content-length");
+  headers.delete("content-encoding");
+  let text: ReadableStream<Uint8Array> = body;
+  for (const coding of codings.reverse())
+    text = text.pipeThrough(
+      new DecompressionStream(CODINGS[coding] as Bun.CompressionFormat) as unknown as ReadableWritablePair<
+        Uint8Array,
+        Uint8Array
+      >,
+    );
+  const mask = createByteMask(masked);
+  const put = (stream: TransformStreamDefaultController<Uint8Array>, piece: Uint8Array) => {
+    if (piece.byteLength > 0) stream.enqueue(piece);
+  };
+  return {
+    headers,
+    body: text.pipeThrough(
+      new TransformStream<Uint8Array, Uint8Array>({
+        transform: (piece, stream) => put(stream, mask.pass(piece)),
+        flush: (stream) => put(stream, mask.end()),
+      }),
+    ),
+  };
+}
+
+interface Outgoing {
+  url: URL;
+  headers: Headers;
+  body: ReadableStream<Uint8Array> | Uint8Array | null;
+}
+
+/** A request toward an account's hosts: a body that Stand-ins may be in is read whole, however long its app writes it. */
+async function readOut(url: URL, request: Request): Promise<Outgoing> {
+  const headers = withoutConnection(request.headers);
+  const body = request.body as ReadableStream<Uint8Array> | null;
+  const isShort = Number(headers.get("content-length") ?? 0) <= APP_SWAPPED_BYTES;
+  if (!body || !isReadAsText(headers) || !isShort) return { url, headers, body };
+  const { whole, rest } = await begin(body, APP_SWAPPED_BYTES);
+  if (whole) headers.delete("content-length");
+  return { url, headers, body: whole ?? rest };
+}
+
+/**
+ * A request with the accounts' secrets in it, and what to take out of its answer. `broken`: it holds a dead one's Stand-in.
+ * Nothing is waited for between the look at the accounts and what goes out of them.
+ */
+function withSecrets(
+  { url: asked, headers, body: given }: Outgoing,
+  accounts: readonly OpenAccount[],
+): { broken: OpenAccount } | (Outgoing & { masked: Masked[]; used: ReadonlySet<HeldValue>; carried: OpenAccount[] }) {
+  const held = accounts.flatMap(({ values }) => values.filter(({ kind }) => kind === "hidden"));
+  const swap = createSwap(held);
+  const url = swap.url(asked);
+  const texts = [asked.href, ...[...headers].flatMap(([, value]) => [value, basicPair(value)])];
+  let made: Masked[];
+  try {
+    made = swap.headers(headers);
+  } catch {
+    throw Object.assign(new Error("a header can't hold the account's value"), { code: "ERR_INVALID_CHAR" });
+  }
+  const body = given instanceof Uint8Array ? swap.body(given, headers) : given;
+  if (given instanceof Uint8Array) texts.push(Buffer.from(given).toString("latin1"));
+  const broken = accounts.find(
+    (one) => one.broken && one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))),
+  );
+  if (broken) return { broken };
+  const carried = accounts.filter(({ values }) => values.some((value) => swap.used.has(value)));
+  // What comes back is opened to look for them, in a coding that opens here.
+  if (held.length > 0 && headers.get("accept-encoding") !== "identity") headers.set("accept-encoding", ACCEPTED);
+  return { url, headers, body, masked: [...made, ...maskedOf(held)], used: swap.used, carried };
 }
 
 export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
@@ -151,12 +288,21 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   const open = new Map<string, Set<Open>>();
   const writing = new Set<Promise<unknown>>();
 
-  /** Cuts what is out to a host that a person took back, in whichever process that was. */
+  /** Cuts what is out to a host, or with an account, that a person took back, in whichever process that was. */
   let looking: ReturnType<typeof setInterval> | undefined;
   async function look() {
     for (const [appId, all] of open) {
-      const approved = await approvedHosts(db, appId);
-      for (const one of all) if (!one.mayGo(approved)) one.cut();
+      const [reach, connected] = await Promise.all([
+        approvedReach(db, appId),
+        db
+          .select({ id: workspaceAppAccounts.id, broken: workspaceAppAccounts.broken })
+          .from(workspaceAppAccounts)
+          .where(eq(workspaceAppAccounts.appId, appId)),
+      ]);
+      for (const one of all) {
+        const why = one.refused({ ...reach, connected });
+        if (why) one.cut(why);
+      }
     }
   }
   function comeOut(appId: string, one: Open) {
@@ -217,8 +363,11 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       note({ error: "ERR_INVALID_URL" });
       throw new AppUnanswered("ERR_INVALID_URL");
     }
-    const mayGo = (approved: readonly AppHost[]) => letOut(url, asking.hosts, approved);
-    const may = mayGo(asking.hosts) && mayGo(await approvedHosts(db, app.id));
+    const declared = declaredAccounts(asking);
+    const mayGo = (reach: ApprovedReach) =>
+      letOut(url, everyHost({ hosts: asking.hosts, accounts: declared }), everyHost(reach));
+    const reach = await approvedReach(db, app.id);
+    let may = mayGo(reach);
     if (!may) throw hostRefused();
     if (asking.readOnly && !READS.has(request.method) && !(request.method === "POST" && may.postReads))
       throw refused("read_only", { what: host });
@@ -227,13 +376,29 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     const tooLarge = () => refused("message_too_large", { what: host });
     if (Number(request.headers.get("content-length") ?? 0) > APP_REQUEST_BYTES) throw tooLarge();
 
+    const toward = ({ accounts }: ApprovedReach) =>
+      accountsToward(url, declared, accounts).map(({ account }) => account);
+    /** The accounts whose secret goes out with it. */
+    let carried: OpenAccount[] = [];
     const cut = new AbortController();
-    let [wasCut, isTooLarge, isOver] = [false, false, false];
+    let wasCut: AppFailure | null = null;
+    let [isTooLarge, isOver] = [false, false];
     const away = comeOut(app.id, {
-      mayGo: (approved) => mayGo(approved) !== null,
-      cut: () => {
-        wasCut = true;
-        cut.abort(refusal("host_not_approved", { what: host }));
+      refused: (now) => {
+        if (!mayGo(now)) return { code: "host_not_approved", what: host, retryable: false };
+        const allowed = toward(now);
+        for (const { name, id } of carried) {
+          const still = now.connected.find((one) => one.id === id);
+          if (!allowed.includes(name) || (id && !still)) return { code: "not_bound", what: name, retryable: false };
+          // One the app itself calls dead: what it sent before isn't the platform's to end.
+          if (still?.broken && still.broken !== "app")
+            return { code: "needs_reconnect", what: name, reason: still.broken, retryable: false };
+        }
+        return null;
+      },
+      cut: (why) => {
+        wasCut = why;
+        cut.abort(refusal(why.code, why));
       },
     });
     const over = () => {
@@ -244,46 +409,71 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     };
     const signal = AbortSignal.any([request.signal, cut.signal]);
     let isSent = !request.body;
-    const body =
-      request.body &&
-      passing(
-        request.body as ReadableStream<Uint8Array>,
-        (bytes) => {
-          if (sent + bytes > APP_REQUEST_BYTES) {
-            isTooLarge = true;
-            throw new Error("The request is too large");
-          }
-          sent += bytes;
-        },
-        () => {
-          isSent = true;
-        },
-      );
+    let masked: Masked[] = [];
     let answered: Response;
     try {
-      answered = await (may.anySite ? guards.anySite : guards.approved)(url, {
-        method: request.method,
+      let going: Outgoing = {
+        url,
         headers: withoutConnection(request.headers),
-        body,
+        body: request.body as Outgoing["body"],
+      };
+      if (deps.accounts && toward(reach).length > 0) {
+        going = await readOut(url, request);
+        // As they are now: writing it may have taken a while, in which a person took one back.
+        const now = await approvedReach(db, app.id);
+        may = mayGo(now);
+        if (!may) throw hostRefused();
+        const out = withSecrets(going, await deps.accounts.open(app, asking, now.accounts, toward(now)));
+        if ("broken" in out)
+          throw refused("needs_reconnect", { what: out.broken.name, reason: out.broken.broken ?? undefined });
+        const { used } = out;
+        ({ masked, carried } = out);
+        going = out;
+        const items = [...used].flatMap(({ itemId }) => itemId ?? []);
+        await deps.accounts.noteUse(app, items, host);
+      }
+      const isWhole = going.body instanceof Uint8Array;
+      if (isWhole) [sent, isSent] = [(going.body as Uint8Array).byteLength, true];
+      const body = isWhole
+        ? going.body
+        : going.body &&
+          passing(
+            going.body as ReadableStream<Uint8Array>,
+            (bytes) => {
+              if (sent + bytes > APP_REQUEST_BYTES) {
+                isTooLarge = true;
+                throw new Error("The request is too large");
+              }
+              sent += bytes;
+            },
+            () => {
+              isSent = true;
+            },
+          );
+      answered = await (may.anySite ? guards.anySite : guards.approved)(going.url, {
+        method: request.method,
+        headers: going.headers,
+        body: body as RequestInit["body"],
         redirect: "manual",
         signal,
       });
     } catch (error) {
       over();
+      if (error instanceof AppRefusal) throw error;
       if (error instanceof OutboundAddressError) throw hostRefused("private");
       if (isTooLarge) throw tooLarge();
-      if (wasCut) throw hostRefused();
+      if (wasCut) throw refused((wasCut as AppFailure).code, wasCut);
       const code = request.signal.aborted ? "ABORT_ERR" : systemCode(error);
       note({ error: code });
       throw new AppUnanswered(code);
     }
-    const { status, statusText } = answered;
+    const { status } = answered;
     // Code that leaves an answer unread, and a call that ends before it was all there, are no fault of the service.
     const ended = (error?: unknown) => {
       if (!over()) return;
       // The rest of a body that the service answered without: nothing would count it, cut it or write it down any more.
       if (!isSent) cut.abort();
-      if (wasCut) note({ status, error: "host_not_approved" });
+      if (wasCut) note({ status, error: (wasCut as AppFailure).code });
       else note({ status, ...(error === undefined ? {} : { error: systemCode(error) }) });
     };
     if (answered.body) signal.addEventListener("abort", () => ended(), { once: true });
@@ -292,7 +482,10 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       received += bytes;
     };
     const passed = answered.body && passing(answered.body, count, ended);
-    return new Response(passed, { status, statusText, headers: withoutConnection(answered.headers) });
+    const { headers, body } =
+      masked.length > 0 ? withoutSecrets(answered, passed, masked) : { headers: answered.headers, body: passed };
+    const statusText = maskText(answered.statusText, masked);
+    return new Response(body, { status, statusText, headers: withoutConnection(headers) });
   }
 
   return {

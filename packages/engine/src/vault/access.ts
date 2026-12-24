@@ -80,7 +80,7 @@ export interface VaultViewer {
 }
 
 /** Whether the person is in a team audience: everyone, one of its people, or holding one of its roles. */
-const inAudience = (columns: AccessColumns, person: { userId: string; roleIds: readonly string[] }) =>
+export const inAudience = (columns: AccessColumns, person: { userId: string; roleIds: readonly string[] }) =>
   columns.audienceEveryone ||
   columns.audienceUserIds.includes(person.userId) ||
   person.roleIds.some((roleId) => columns.audienceRoleIds.includes(roleId));

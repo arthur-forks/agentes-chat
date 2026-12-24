@@ -7,7 +7,9 @@ import {
   ARCHIVED,
   type FakeAppAccess,
   type FakeAppTools,
+  fakeAccounts,
   fakeAppAccess,
+  fakeAppAccount,
   fakeAppHost,
   fakeAppTool,
   fakeAppTools,
@@ -196,6 +198,23 @@ const told: Partial<FakeAppAccess> = {
   notifies: [0, 1].map((n) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt })),
 };
 export const NotifiesOthers = at({ access: told });
+/** Every kind of piece at once: its accounts, its outside hosts, whom it is open to, whom it notifies and its tools. */
+export const EveryKind = at({
+  access: {
+    ...told,
+    ...fakeAccounts(
+      fakeAppAccount("bank"),
+      fakeAppAccount("shop", {
+        state: "connected",
+        connectedAs: "Ana's shop",
+        connectedBy: { id: "u-0", name: PEOPLE[0] ?? "" },
+        connectedAt: approvedAt,
+        mayDisconnect: true,
+      }),
+    ),
+  },
+  play: shows('[role="tabpanel"] .ac-setrow button:not([aria-haspopup])'),
+});
 export const TakingANotifiedBack = at({
   access: { ...told, app: { ...ORDERS, name: LONG, draft: false } },
   play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1),

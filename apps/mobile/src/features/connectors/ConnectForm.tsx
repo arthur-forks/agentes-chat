@@ -29,7 +29,6 @@ import {
 } from "@agenteschat/client/lib/request-headers";
 import { connectorBrand, connectorName } from "@agenteschat/client/lib/scopes";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
-import * as Clipboard from "expo-clipboard";
 import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -42,7 +41,6 @@ import {
   EmptyState,
   FacePile,
   fieldText,
-  GROUPED_ROW,
   GroupedField,
   GroupedFooter,
   GroupedHeader,
@@ -62,6 +60,7 @@ import { errorHaptic, goBack } from "../shared/parts";
 import { BrandArt } from "./BrandArt";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { type ConnectEnd, type NeedsKey, useConnectActions } from "./connect";
+import { KeyField } from "./KeyField";
 import {
   type ConnectTarget,
   connectHow,
@@ -574,55 +573,6 @@ function Form({
   );
 }
 
-/** The key's row: the field as a secret, "Colar" beside it while it is empty. */
-export function KeyField({
-  value,
-  onChange,
-  label,
-  placeholder,
-  onSubmit,
-}: {
-  value: string;
-  onChange: (value: string) => void;
-  label: string;
-  /** Under no header of its own: the label inside the empty field (under one, it would say the header again). */
-  placeholder?: string;
-  onSubmit: () => void;
-}) {
-  const { t } = useTranslation();
-  const c = useColors();
-  return (
-    <View style={styles.keyRow}>
-      <TextInput
-        value={value}
-        onChangeText={onChange}
-        secureTextEntry
-        autoCapitalize="none"
-        autoCorrect={false}
-        autoComplete="off"
-        spellCheck={false}
-        textContentType="none"
-        {...(placeholder ? { placeholder, placeholderTextColor: c.faint } : {})}
-        accessibilityLabel={label}
-        returnKeyType="done"
-        onSubmitEditing={onSubmit}
-        style={[fieldText("callout"), styles.input, { color: c.ink }]}
-      />
-      {/* A button keeps to its row's top (`alignSelf: flex-start`): its box holds it on the field's middle. */}
-      {value ? null : (
-        <View>
-          <Button
-            variant="secondary"
-            size="sm"
-            label={t("mobile.connectors.paste")}
-            onPress={() => void Clipboard.getStringAsync().then((v) => onChange(v.trim()))}
-          />
-        </View>
-      )}
-    </View>
-  );
-}
-
 /** How to make the key at the vendor, step by step, and a button to where the steps start. */
 function KeyGuide({ id, name }: { id: KeyGuideId; name: string }) {
   const { t } = useTranslation();
@@ -661,14 +611,6 @@ const styles = StyleSheet.create({
   center: { textAlign: "center" },
   recipients: { gap: 8, paddingHorizontal: 4 },
   input: { flex: 1, paddingVertical: 12, paddingHorizontal: 0 },
-  // A row of the list on its own: a grouped row's height and sides (`GROUPED_ROW`), "Colar" at its end.
-  keyRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 8,
-    minHeight: GROUPED_ROW.minHeight,
-    paddingHorizontal: GROUPED_ROW.padX,
-  },
   // What isn't a grouped list (the headers, the own app's fields, what went wrong) keeps the lists' rhythm.
   block: { paddingTop: 16 },
   // Its words where the groups' headers and footers start, 16 in from the cards.

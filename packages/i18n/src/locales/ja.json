@@ -5184,8 +5184,19 @@
       "read": "{{who}}が読み取り",
       "create": "{{who}}が保存",
       "edit": "{{who}}が変更",
+      "app": "{{app}}、{{host}}で",
+      "appSomewhere": "{{app}}が使用",
       "for": "{{name}}のため",
       "routine": "ルーティン{{name}}"
+    },
+    "apps": {
+      "title": "ワークスペースのアプリ",
+      "field": "{{account}}の{{field}}",
+      "fieldBy": "{{account}}の{{field}}（{{name}}が選択）",
+      "remove": "外す",
+      "removeName": "{{app}}を外す",
+      "removing": "{{app}}によるこの項目の使用を止めますか？",
+      "removingLine": "誰かがもう一度接続するまで、そのアカウントはすぐに使えなくなります。"
     },
     "access": {
       "title": "アクセスできる人",
@@ -10463,7 +10474,6 @@
       }
     },
     "list": {
-      "noItems": "まだ項目がありません",
       "waitingYouCount_other": "あなたの対応待ち{{count}}件",
       "active": "進行中",
       "ended": "終了",
@@ -10474,7 +10484,8 @@
       "waiting": "あなたの対応待ち: {{what}}",
       "running_other": "{{count}}件のタスクが実行中",
       "pausedSince": "{{when}}から一時停止中",
-      "openThread": "スレッドを開く"
+      "openThread": "スレッドを開く",
+      "noItems": "まだ項目がありません"
     },
     "empty": {
       "title": "目標を決めて、エージェントの作業を見守れます",
@@ -17914,7 +17925,14 @@
       "notOwner": "これができるのは、アプリの所有者か、アプリを管理している人だけです。",
       "audienceFull": "1つのアプリに指定できる人とロールは合わせて{{max}}件までです。ロールには何人でも入れられます。",
       "off": "ワークスペースのアプリはオフです",
-      "archived": "このアプリはアーカイブされています。先に復元してください。"
+      "archived": "このアプリはアーカイブされています。先に復元してください。",
+      "accountNotYours": "これができるのは、アプリのオーナーかアプリを管理する人だけです。どちらかに依頼してください。",
+      "accountNotServed": "この種類のアカウントはまだ接続できません。",
+      "accountNotApproved": "アプリによるこのアカウントの使用は承認待ちです。",
+      "accountChanged": "その間に誰かがこのアカウントを接続または切断しました。何も変更されていません。",
+      "accountFieldMissing": "すべての欄に入力が必要です。",
+      "accountFieldTooLarge": "{{field}}の内容が大きすぎます。1つの欄に入るのは16 KBまでです。",
+      "accountItemUnusable": "このVaultの項目はここではもう使えません。別の項目を選んでください。"
     }
   },
   "agentProxy": {
@@ -19540,10 +19558,19 @@
         "hostApproved": "ワークスペースのアプリ「{{app}}」による{{host}}の呼び出しを許可",
         "hostDeclined": "ワークスペースのアプリ「{{app}}」による{{host}}の呼び出しを許可せず",
         "hostTakenBack": "ワークスペースのアプリ「{{app}}」による{{host}}の呼び出しの許可を取り消し",
+        "accountRequested": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用の許可を依頼",
+        "accountApproved": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用を許可",
+        "accountDeclined": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用を許可せず",
+        "accountTakenBack": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用の許可を取り消し",
         "notifyRequested": "ワークスペースのアプリ「{{app}}」から{{who}}への通知の許可を依頼",
         "notifyApproved": "ワークスペースのアプリ「{{app}}」から{{who}}への通知を許可",
         "notifyDeclined": "ワークスペースのアプリ「{{app}}」から{{who}}への通知を許可せず",
         "notifyTakenBack": "ワークスペースのアプリ「{{app}}」から{{who}}への通知の許可を取り消し"
+      },
+      "workspaceAppAccount": {
+        "connected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を接続",
+        "replaced": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を再接続",
+        "disconnected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を切断"
       },
       "role": {
         "permission_set": "「{{short}}」ができる人を変更",
@@ -19565,6 +19592,7 @@
         "items_deleted_other": "Vaultの{{count}}件を削除",
         "item_moved": "Vaultの項目を個人とチームの間で移動しました",
         "item_used": "Vaultの項目を使用",
+        "app_removed": "ワークスペースのアプリによるVaultの項目の使用を停止",
         "imported": "Vaultにパスワードをインポート",
         "keys_imported": "Vaultにキーを読み込みました",
         "connection_added": "Vaultにパスワードマネージャーを接続",
@@ -21413,6 +21441,9 @@
         "skills": "アプリスキルが多すぎます",
         "skillChars": "長すぎるアプリスキルがあります",
         "hosts": "呼び出す外部アドレスが多すぎます",
+        "accounts": "使うアカウントが多すぎます",
+        "accountFields": "欄が多すぎるアカウントがあります",
+        "accountHosts": "アドレスが多すぎるアカウントがあります",
         "other": "上限に達しました"
       }
     },
@@ -26904,6 +26935,8 @@
       "timedOut": "時間がかかりすぎたため停止しました。",
       "failed": "アプリのコードが失敗しました。",
       "hostNotApproved": "このアプリには{{host}}を呼び出す承認がありません。",
+      "notBound": "{{what}}はまだ何にも紐づいていません。",
+      "needsReconnect": "アカウント{{what}}は再接続が必要です。",
       "needsApproval": "{{what}}はまだ承認されていません。",
       "stopping": "アプリは停止処理中のため、新しいものを受け付けていません。",
       "notRunning": "これを受け取る処理は動いていません。",
@@ -26960,6 +26993,66 @@
       "takeBackName": "{{host}}の許可を取り消す",
       "asking": "{{name}}による{{host}}の呼び出しを止めますか？",
       "askingLine": "そこへの呼び出しはすぐに終わります。もう一度呼び出すには、新しい承認が必要です。"
+    },
+    "accounts": {
+      "hint": "このアプリが使う外部サービスのアカウントです。シークレットはそのサービスにだけ送られます。",
+      "connected": "接続済み",
+      "as": "{{name}}として接続済み",
+      "by": "{{name}}が接続",
+      "not": "接続されていません",
+      "needs": "再接続が必要",
+      "notice": "{{name}}のアカウントに再接続が必要です",
+      "goesTo": "シークレットの送信先は{{hosts}}だけです。",
+      "waits": "承認待ち",
+      "unused": "稼働中のバージョンは使っていません",
+      "missing": "取り消されました。稼働中のバージョンはまだ使っていますが、拒否されます。",
+      "why": {
+        "app": "アプリによると、使えなくなりました。",
+        "said": "アプリからの説明: {{said}}",
+        "vaultGone": "使っていたVaultの項目が削除されました。",
+        "vaultUnshared": "使っていたVaultの項目が、それを選んだ人と共有されなくなりました。",
+        "vaultRemoved": "使っていたVaultの項目からアプリが外されました。",
+        "vaultEmpty": "使っていたVaultの項目の中身がなくなりました。",
+        "unreadable": "保存されていた内容を開けなくなりました。",
+        "fields": "アプリが求める内容が変わりました。"
+      },
+      "act": {
+        "connect": "接続",
+        "reconnect": "再接続",
+        "replace": "置き換える",
+        "disconnect": "切断"
+      },
+      "title": {
+        "connect": "{{account}}を接続",
+        "reconnect": "{{account}}を再接続",
+        "replace": "{{account}}を置き換える"
+      },
+      "line": "{{app}}がこのアカウントを使います。シークレットの送信先は{{hosts}}だけで、ほかのアドレスには送られません。",
+      "fill": "Vaultの項目から入力",
+      "use": "Vaultを使う",
+      "typeIt": "直接入力",
+      "readable": "アプリが読み取れます",
+      "readableHint": "この値はアプリのコードに渡され、表示や送信ができます。ほかの値が渡ることはありません。",
+      "kept": "保存済み",
+      "new": "新しい値",
+      "empty": "まだありません",
+      "fromVault": "Vaultから: {{title}}",
+      "vaultOf": "{{name}}が選んだVaultの項目",
+      "vaultSome": "Vaultの項目",
+      "change": "変更",
+      "keep": "保存済みのまま",
+      "set": "{{total}}件中{{count}}件入力済み",
+      "check": {
+        "failed": "接続されていません。確認の結果:",
+        "silent": "接続されていません。確認に失敗しました。",
+        "timed_out": "接続されていません。確認に時間がかかりすぎました。",
+        "unavailable": "接続されていません。アプリは今、確認を実行できません。"
+      },
+      "without": "確認せずに接続",
+      "disconnecting": "{{account}}を切断しますか？",
+      "disconnectingLine": "入力された内容は削除され、誰かがもう一度接続するまで{{app}}は使えません。",
+      "asking": "{{app}}による{{account}}の使用を止めますか？",
+      "askingLine": "呼び出しはすぐに終わり、入力された内容は削除されます。もう一度使うには、新しい承認が必要です。"
     },
     "manage": {
       "open": "管理",
@@ -27018,6 +27111,14 @@
       "tool": "エージェントが「{{tool}}」を使える",
       "host": "{{host}}を呼び出せます",
       "web": "すべての公開サイトを呼び出せます",
+      "account": "アカウント{{account}}を使えます",
+      "accountMore": "アカウント{{account}}でできることが増えます",
+      "accountHosts": "シークレットの送信先は{{hosts}}だけです。",
+      "accountMoreHosts": "シークレットは{{hosts}}にも送られます。",
+      "accountReads_other": "アプリのコードは{{fields}}を直接読み取れます。",
+      "accountWhen": "{{account}}を接続するタイミング",
+      "accountNow": "今すぐ接続",
+      "accountLater": "あとで",
       "postReads": "そこへ送る内容はデータの問い合わせだけなので、読み取り専用のツールも送信できます。",
       "notify": "{{who}}に通知できます",
       "notifyLine": "相手はアプリの文章を読めますが、アプリは開けません。",
@@ -27026,6 +27127,7 @@
       "anywhere": "あらゆる場所にアクセス",
       "anywhereLine": "どのアドレスにもアクセスできます。本当に必要な場合だけ選んでください。",
       "groups": {
+        "account": "アカウント",
         "outside": "外部アドレス",
         "audience": "ワークスペース内",
         "tool": "エージェント向け"
@@ -27102,6 +27204,7 @@
       "notOffered": "アプリのページ専用",
       "toldOf": "エージェントが読む説明",
       "postStops": "読み取り専用のツールは、もうそこへ何も送信しません。",
+      "accountLessHosts": "シークレットは{{hosts}}に送られなくなります。",
       "endsForAgents": "承認されるまで、エージェントは使えなくなります",
       "same": "コードだけです。名前、提供するもの、エージェントが読む内容は変わりません。",
       "nothing": "なし。ファイルは同じです。",

@@ -432,6 +432,7 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
   "POST /workspace-apps/:app/state": GAP_APPS,
+  "DELETE /vault/items/:itemId/apps/:appId": GAP_APPS,
   "PUT /workspace-apps/:app/tools/:tool":
     "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
   "POST /workspace-apps/:app/versions/:version/live":
@@ -440,6 +441,10 @@ const APP_ONLY: Record<string, string> = {
     "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
   "POST /workspace-apps/:app/access":
     "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
+  "PUT /workspace-apps/:app/accounts/:account":
+    "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
+  "DELETE /workspace-apps/:app/accounts/:account":
+    "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
   "POST /workspace-app-requests/:request/send":
     "the owner's own press on the card that share_app prepared (ADR 0401 §4)",
   "POST /workspace-app-requests/:request/withdraw":

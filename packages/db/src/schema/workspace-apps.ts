@@ -18,6 +18,7 @@ import {
 import { agents } from "./agents";
 import { users } from "./auth";
 import { organizationMembers, organizations, orgRoles } from "./tenancy";
+import { vaultItems } from "./vault";
 
 /**
  * An app a workspace's agents build (ADR 0401). What it is called, does and needs is its Versions' to say
@@ -452,6 +453,92 @@ export const workspaceAppHosts = pgTable(
     approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [primaryKey({ columns: [t.appId, t.host] }), index().on(t.orgId)],
+);
+
+/**
+ * What a person approved of an App account (ADR 0408 §7): the hosts its credential may go to and the fields the app's code
+ * may read. The app's, whatever Version runs, and apart from whether anybody connected it.
+ */
+export const workspaceAppAccountReach = pgTable(
+  "workspace_app_account_reach",
+  {
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** As the app's code calls it. */
+    account: text().notNull(),
+    /** Each as `workspace_app_hosts.host`. */
+    hosts: text().array().notNull(),
+    /** Its plain fields among them. */
+    readable: text().array().notNull(),
+    approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.appId, t.account] }), index().on(t.orgId)],
+);
+
+/** An App account somebody connected (ADR 0408 §1). No row: it isn't connected. */
+export const workspaceAppAccounts = pgTable(
+  "workspace_app_accounts",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    account: text().notNull(),
+    /** Another each time it is connected or replaced: whoever acts on what they saw names it. */
+    revision: uuid().notNull(),
+    /** Who it is connected as, in the words of the app's check. Null: it has none, or it was left out. */
+    connectedAs: text(),
+    connectedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    connectedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Why it needs reconnecting, as a word of the list in `accounts/state.ts`. Null: it works. */
+    broken: text(),
+    brokenAt: timestamp({ withTimezone: true }),
+    /** With `broken` the app's own doing: what its code said, masked. */
+    brokenSaid: text(),
+  },
+  (t) => [unique().on(t.appId, t.account), index().on(t.orgId)],
+);
+
+/**
+ * One field of a connected App account: a value somebody typed, sealed (ADR 0007) and bound to its place, or a pointer to
+ * an item the Vault keeps, never a copy (ADR 0408 §2). Neither: the item is gone.
+ */
+export const workspaceAppAccountFields = pgTable(
+  "workspace_app_account_fields",
+  {
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    accountId: uuid()
+      .notNull()
+      .references(() => workspaceAppAccounts.id, { onDelete: "cascade" }),
+    field: text().notNull(),
+    /** What the app's code holds in place of the value (ADR 0408 §3). It stays as the account is reconnected. */
+    standIn: text().notNull(),
+    secretCiphertext: text(),
+    wrappedDataKey: text(),
+    kekId: text(),
+    vaultItemId: uuid().references(() => vaultItems.id, { onDelete: "set null" }),
+    /** What of the item: `username`, or `secret`. */
+    vaultPart: text(),
+    /** Who pointed it there: it works for as long as they may use the item. */
+    pointedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.accountId, t.field] }),
+    index().on(t.orgId),
+    index().on(t.vaultItemId).where(sql`${t.vaultItemId} is not null`),
+  ],
 );
 
 /**

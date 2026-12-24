@@ -18,6 +18,8 @@ import type {
   WorkspaceAppWentLive,
 } from "../api/types";
 import { errorText } from "./errors";
+import { joinNames } from "./format";
+import { accountHosts } from "./workspace-app-accounts";
 import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
 
@@ -51,6 +53,13 @@ const hostPoint = (t: TFunction, name: string | null): VersionPoint => ({
       : t("workspaceApps.versions.item", { kind: t("workspaceApps.versions.waitsFor.host"), name }),
 });
 
+/** An account of an outside service, by its name in the app. */
+const accountPoint = (t: TFunction, name: string | null, notes: string[] = []): VersionPoint => ({
+  key: `account ${name}`,
+  text: t("workspaceApps.versions.item", { kind: t("workspaceApps.versions.waitsFor.account"), name: name ?? "" }),
+  ...(notes.length > 0 ? { notes } : {}),
+});
+
 function pointOf(
   t: TFunction,
   locale: string,
@@ -68,6 +77,24 @@ function pointOf(
     if (became === "removed") return hostPoint(t, change.name);
     const note = postReads ? "workspaceApps.reach.postReads" : "workspaceApps.versions.postStops";
     return { ...hostPoint(t, change.name), ...(postReads || became === "changed" ? { notes: [t(note)] } : {}) };
+  }
+  if (change.what === "account") {
+    const { name, hosts } = change;
+    if (change.change !== "changed")
+      return accountPoint(t, name, change.change === "added" ? [accountHosts(t, { hosts: change.hosts })] : []);
+    const { added, removed } = hosts as { added: string[]; removed: string[] };
+    return accountPoint(t, name, [
+      ...(added.length > 0 ? [t("workspaceApps.reach.accountMoreHosts", { hosts: joinNames(added, t) })] : []),
+      ...(removed.length > 0 ? [t("workspaceApps.versions.accountLessHosts", { hosts: joinNames(removed, t) })] : []),
+      ...(change.readable.length > 0
+        ? [
+            t("workspaceApps.reach.accountReads", {
+              fields: joinNames(change.readable, t),
+              count: change.readable.length,
+            }),
+          ]
+        : []),
+    ]);
   }
   if (change.what !== "tool") return { key: `${change.what} ${change.name}`, text: named(t, change.what, change.name) };
   const point = { key: `tool ${change.name}`, text: named(t, "tool", change.title) };
@@ -103,7 +130,8 @@ function changeParts(
 /** What a person has to approve before it can go live. */
 function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsFor">): VersionPart[] {
   if (waitsFor.length === 0) return [];
-  const points = waitsFor.map(({ kind, name, need, postReads }): VersionPoint => {
+  const points = waitsFor.map(({ kind, name, need, postReads, unserved }): VersionPoint => {
+    if (kind === "account") return accountPoint(t, name, unserved ? [t("errors.workspaceApps.accountNotServed")] : []);
     if (kind === "host")
       return { ...hostPoint(t, name), ...(postReads ? { notes: [t("workspaceApps.reach.postReads")] } : {}) };
     const what = { kind: t(`workspaceApps.versions.waitsFor.${kind}`), name: need?.label ?? name };

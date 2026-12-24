@@ -86,6 +86,7 @@ export const strings: Partial<PushStrings> = {
   appsComputingTitle: "Las apps del espacio de trabajo llegaron al límite de procesamiento de hoy",
   appsComputingBody: "Quedan en pausa hasta mañana.",
   appPassedTitle: (app) => `Ahora ${app} está a tu cargo`,
+  appAccountTitle: (account, app) => `Hay que reconectar la cuenta ${account} de ${app}`,
   appNoticesWait: (n) => `${n} cosas te esperan`,
   joinRequestTitle: (name, org) => `${name} pide unirse a ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} sugirió a ${name} para ${org}`,

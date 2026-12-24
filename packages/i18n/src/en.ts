@@ -6175,8 +6175,22 @@ export const en = {
       read: "{{who}} read it",
       create: "{{who}} saved it",
       edit: "{{who}} changed it",
+      /** A Workspace app's account uses it. `app`: the app's name. */
+      app: "{{app}}, on {{host}}",
+      appSomewhere: "{{app}} used it",
       for: "for {{name}}",
       routine: "Routine {{name}}",
+    },
+    /** The Workspace apps whose accounts use the item. */
+    apps: {
+      title: "Workspace apps",
+      /** `account`, `field`: their names in the app. */
+      field: "{{field}} of {{account}}",
+      fieldBy: "{{field}} of {{account}}, picked by {{name}}",
+      remove: "Remove",
+      removeName: "Remove {{app}}",
+      removing: "Stop {{app}} using this item?",
+      removingLine: "Its account stops working at once, until someone connects it again.",
     },
     access: {
       title: "Who has access",
@@ -19924,6 +19938,14 @@ export const en = {
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
       archived: "This app is archived. Restore it first.",
+      /** The account of an outside service that an app uses, as a person connects it ("conta" in Portuguese). */
+      accountNotYours: "Only the app's owner or someone who manages apps can do this. Ask one of them.",
+      accountNotServed: "This kind of account can't be connected yet.",
+      accountNotApproved: "The app's use of this account waits for approval.",
+      accountChanged: "Someone connected or disconnected this account meanwhile. Nothing was changed.",
+      accountFieldMissing: "Every field needs something in it.",
+      accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
+      accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -21815,10 +21837,20 @@ export const en = {
         hostApproved: "Let the Workspace app {{app}} call {{host}}",
         hostDeclined: "Did not let the Workspace app {{app}} call {{host}}",
         hostTakenBack: "Stopped letting the Workspace app {{app}} call {{host}}",
+        /** An account of an outside service. `account`: its name in the app. */
+        accountRequested: "Asked to let the Workspace app {{app}} use the account {{account}}",
+        accountApproved: "Let the Workspace app {{app}} use the account {{account}}",
+        accountDeclined: "Did not let the Workspace app {{app}} use the account {{account}}",
+        accountTakenBack: "Stopped letting the Workspace app {{app}} use the account {{account}}",
         notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
         notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
         notifyTakenBack: "Stopped letting the Workspace app {{app}} notify {{who}}",
+      },
+      workspaceAppAccount: {
+        connected: "Connected the account {{account}} of the Workspace app {{app}}",
+        replaced: "Connected the account {{account}} of the Workspace app {{app}} again",
+        disconnected: "Disconnected the account {{account}} of the Workspace app {{app}}",
       },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
@@ -21843,6 +21875,7 @@ export const en = {
         items_deleted_other: "Deleted {{count}} Vault items",
         item_moved: "Moved a Vault item between Personal and Team",
         item_used: "Used a Vault item",
+        app_removed: "Stopped a Workspace app from using a Vault item",
         imported: "Imported passwords into the Vault",
         keys_imported: "Imported keys into the Vault",
         connection_added: "Connected a password manager to the Vault",
@@ -23929,6 +23962,9 @@ export const en = {
         skills: "it has too many App skills",
         skillChars: "one of its App skills is too long",
         hosts: "it calls too many outside addresses",
+        accounts: "it uses too many accounts",
+        accountFields: "one of its accounts has too many fields",
+        accountHosts: "one of its accounts has too many addresses",
         /** A limit this app doesn't know the name of. */
         other: "it met a limit",
       },
@@ -30244,6 +30280,9 @@ export const en = {
       failed: "The app's code failed.",
       /** `host`: an address on the internet, such as api.example.com. */
       hostNotApproved: "The app is not approved to call {{host}}.",
+      /** Nobody has connected it, or picked what it stands for. `what`: an account's name in the app. */
+      notBound: "{{what}} is not bound to anything yet.",
+      needsReconnect: "The account {{what}} needs reconnecting.",
       /** `what`: a person's name, or the name of what a person has to approve first. */
       needsApproval: "{{what}} is not approved yet.",
       stopping: "The app is stopping and takes nothing new.",
@@ -30328,6 +30367,75 @@ export const en = {
       asking: "Stop {{name}} calling {{host}}?",
       askingLine: "Its calls there end at once. Calling it again takes a new approval.",
     },
+    /**
+     * The accounts of outside services an app uses ("conta" in Portuguese), under `reach.groups.account`, and the dialog
+     * a person connects one in. An account's name comes from the app and is never translated.
+     */
+    accounts: {
+      hint: "Accounts at outside services that this app uses. Their secrets go to that service alone.",
+      connected: "Connected",
+      as: "Connected as {{name}}",
+      by: "Connected by {{name}}",
+      not: "Not connected",
+      needs: "Needs reconnecting",
+      /** In the inbox and in a push. `name`: the app's. */
+      notice: "An account of {{name}} needs reconnecting",
+      /** `hosts`: addresses on the internet, such as api.example.com. */
+      goesTo: "Its secrets go only to {{hosts}}.",
+      waits: "Waiting for approval",
+      unused: "The live Version doesn't use it",
+      missing: "Taken back. The live Version still uses it and is refused.",
+      why: {
+        app: "The app says it stopped working.",
+        /** `said`: the app's own words. */
+        said: "The app says: {{said}}",
+        vaultGone: "The Vault item it used was deleted.",
+        vaultUnshared: "The Vault item it used is no longer shared with whoever picked it.",
+        vaultRemoved: "The app was taken off the Vault item it used.",
+        vaultEmpty: "The Vault item it used has nothing in it any more.",
+        unreadable: "What was saved for it can't be opened any more.",
+        fields: "The app asks for something else now.",
+      },
+      act: { connect: "Connect", reconnect: "Reconnect", replace: "Replace", disconnect: "Disconnect" },
+      /** The dialog's title, by what it does. */
+      title: {
+        connect: "Connect {{account}}",
+        reconnect: "Reconnect {{account}}",
+        replace: "Replace {{account}}",
+      },
+      /** Under that title. `app`: the app's name. */
+      line: "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address.",
+      fill: "Fill from a Vault item",
+      /** Beside a field: picks a Vault item in place of typing. */
+      use: "Use the Vault",
+      typeIt: "Type it",
+      /** Beside a field's name: the app's code gets the value itself. */
+      readable: "The app can read this",
+      readableHint: "The app's code gets this value itself, and can show it or send it on. It never gets the others.",
+      /** What a field holds, in the dialog that fills one in again. */
+      kept: "Saved",
+      new: "New value",
+      empty: "Nothing yet",
+      fromVault: "From the Vault: {{title}}",
+      vaultOf: "A Vault item picked by {{name}}",
+      vaultSome: "A Vault item",
+      change: "Change",
+      keep: "Keep the saved one",
+      set: "{{count}} of {{total}} filled in",
+      /** The app tried what was filled in and it didn't pass. Under it, what the service answered. */
+      check: {
+        failed: "It isn't connected. The check answered:",
+        silent: "It isn't connected. The check didn't pass.",
+        timed_out: "It isn't connected. The check took too long.",
+        unavailable: "It isn't connected. The app can't run its check right now.",
+      },
+      without: "Connect without the check",
+      disconnecting: "Disconnect {{account}}?",
+      disconnectingLine: "What was filled in is deleted, and {{app}} can't use it until someone connects it again.",
+      /** Before the app's use of it is taken back. */
+      asking: "Stop {{app}} using {{account}}?",
+      askingLine: "Its calls end at once and what was filled in is deleted. Using it again takes a new approval.",
+    },
     /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     manage: {
       /** A button on the app's own page. */
@@ -30403,6 +30511,19 @@ export const en = {
       /** `host`: an address on the internet, such as api.example.com. */
       host: "It can call {{host}}",
       web: "It can call any public site",
+      /** `account`: an account of an outside service, by its name in the app. */
+      account: "It can use the account {{account}}",
+      /** It uses the account already. */
+      accountMore: "It can do more with the account {{account}}",
+      accountHosts: "Its secrets go only to {{hosts}}.",
+      accountMoreHosts: "Its secrets go to {{hosts}} too.",
+      /** `fields`: the names of fields of the account. */
+      accountReads_one: "The app's code can read {{fields}} itself.",
+      accountReads_other: "The app's code can read {{fields}} themselves.",
+      /** When the account is connected, chosen before the approval. `accountWhen`: that choice's name for a screen reader. */
+      accountWhen: "When to connect {{account}}",
+      accountNow: "Connect now",
+      accountLater: "Later",
       /** Under an address: a tool of the app that only reads may still send a request with content (a search) there. */
       postReads: "What it sends there only asks for data, so its tools that only read may send too.",
       /** `who`: a person the app isn't open to. */
@@ -30416,7 +30537,12 @@ export const en = {
       anywhere: "Reaches anywhere",
       anywhereLine: "It can reach any address, so tick it only if you mean it.",
       /** The headings of a long request. */
-      groups: { outside: "Outside addresses", audience: "In the workspace", tool: "For agents" },
+      groups: {
+        account: "Accounts",
+        outside: "Outside addresses",
+        audience: "In the workspace",
+        tool: "For agents",
+      },
       tickAll: "Tick all",
       untickAll: "Untick all",
       ticked: "{{count}} of {{total}} ticked",
@@ -30497,6 +30623,8 @@ export const en = {
       toldOf: "What agents are told of it",
       /** Under an address it calls already. */
       postStops: "Its tools that only read no longer send anything there.",
+      /** Under an account. */
+      accountLessHosts: "Its secrets no longer go to {{hosts}}.",
       endsForAgents: "Agents lose it until this is approved",
       same: "Only its code. What it is called, offers and tells agents stays the same.",
       nothing: "Nothing. Its files are the same.",

@@ -1,6 +1,7 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
 import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
+import { accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
 import { AppFilesLostError } from "./files";
 import { declaredHosts } from "./hosts";
@@ -51,33 +52,69 @@ export async function callAppTool(
     reads?: (tables: string[]) => void;
   },
 ): Promise<AppAnswer> {
-  const { kind, input, caller, signal, reads } = call;
+  const { kind } = call;
+  return run(deps, version, standing, {
+    ...call,
+    name: appToolName(tool),
+    // What the build kept of the tool says whether it only reads, not whoever calls nor the running code. Asking whether
+    // a call needs a person changes nothing either.
+    readOnly: tool.kind === "read" || kind === "approval",
+  });
+}
+
+/** Asks the app's own code who an account is, with what a person filled in and before anything of it is kept (ADR 0408 §7). */
+export const checkAppAccount = (
+  deps: AppCallDeps,
+  version: AppVersion,
+  standing: AppStanding,
+  trying: Trying,
+  { caller, signal }: { caller: AppCaller; signal?: AbortSignal },
+): Promise<AppAnswer> =>
+  run(deps, version, standing, {
+    kind: "check",
+    name: trying.account,
+    input: null,
+    caller,
+    signal,
+    readOnly: false,
+    trying,
+  });
+
+async function run(
+  deps: AppCallDeps,
+  version: AppVersion,
+  standing: AppStanding,
+  call: {
+    kind: AppCallKind;
+    name: string;
+    input: unknown;
+    caller: AppCaller;
+    signal?: AbortSignal;
+    readOnly: boolean;
+    trying?: Trying;
+    reads?: (tables: string[]) => void;
+  },
+): Promise<AppAnswer> {
+  const { kind, name, input, caller, signal, readOnly, trying, reads } = call;
   const pause = pauseReason(standing);
   if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
-  const answer = deps.appSandbox.call({
-    version: { id, appId, orgId },
-    program: () => appVersionProgram(deps, version),
-    kind,
-    name: appToolName(tool),
-    input,
-    caller,
-    signal,
-    // What the build kept of the tool says whether it only reads, not whoever calls nor the running code. Asking whether
-    // a call needs a person changes nothing either.
-    ask: answerApp(
-      deps,
-      { id: appId, orgId },
-      {
-        readOnly: tool.kind === "read" || kind === "approval",
-        caller,
-        hosts: declaredHosts(version.declaration),
-        reads,
-        pause,
-      },
-    ),
-  });
+  const app = { id: appId, orgId };
+  const accounts = accountsAsked(version.declaration, trying);
+  const asking = { ...accounts, readOnly, caller, hosts: declaredHosts(version.declaration), reads, pause };
+  const answer = deps.appSandbox
+    .call({
+      version: { id, appId, orgId },
+      program: () => appVersionProgram(deps, version),
+      kind,
+      name,
+      input,
+      caller,
+      signal,
+      ask: answerApp(deps, app, asking),
+    })
+    .then(async (answer) => (await deps.accounts?.clean(app, accounts, answer)) ?? answer);
   // Paused for it from now on, if it wasn't yet: also a read has nothing to run.
   return answer.catch((error) => {
     if (!(error instanceof AppFilesLostError)) throw error;

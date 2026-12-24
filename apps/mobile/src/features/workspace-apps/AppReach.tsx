@@ -1,11 +1,14 @@
 import {
   type ManagedWorkspaceApp,
   useChangeAppAccess,
+  useDisconnectAppAccount,
   useRoles,
   useWorkspaceAppAccess,
+  useWorkspaceAppAccounts,
   type WorkspaceAppAccess,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
+import { type AccountRow, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
 import { type AudienceRow, audienceRows, folded, missingHosts } from "@agenteschat/client/lib/workspace-app-manage";
 import { accessText, outsideRows, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
 import { useState } from "react";
@@ -20,17 +23,19 @@ import {
   GroupedRow,
   Icon,
   RoleMark,
+  type RowMenuItem,
   SkeletonList,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appAccessHref, appManageHref, appRequestHref } from "../links/logic";
+import { appAccessHref, appAccountHref, appManageHref, appRequestHref } from "../links/logic";
 import { confirmAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { useReachNames } from "./AppRequest";
+import { useAskFor } from "./ConnectAccount";
 
 /**
  * What an app reaches (ADR 0401 §3), as the web's tab: a group for each kind, each piece taken back from its row once a
@@ -43,6 +48,7 @@ export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived
   const { count, offered } = data.tools;
   return (
     <>
+      <Accounts access={data} archived={archived} />
       <OutsideHosts access={data} archived={archived} />
       <WhoCanUse access={data} archived={archived} />
       <NotifiedBeyond access={data} />
@@ -87,23 +93,110 @@ function useChange(app: string) {
       cancel: t("common.cancel"),
       onConfirm: () => mutate(change, { onError: failed }),
     });
-  const askAgain = (host: string) =>
-    mutate(
-      { hostsAgain: [host] },
-      {
-        onError: failed,
-        onSuccess: ({ request, decides }) => {
-          if (request && decides) router.push(appRequestHref(request.id));
-          else if (request) toast({ title: sentTo(t, request.decider) });
-        },
+  const askAgain = (change: Pick<Parameters<typeof mutate>[0], "hostsAgain" | "accountsAgain">) =>
+    mutate(change, {
+      onError: failed,
+      onSuccess: ({ request, decides }) => {
+        if (request && decides) router.push(appRequestHref(request.id));
+        else if (request) toast({ title: sentTo(t, request.decider) });
       },
-    );
-  return { takeBack, askAgain, isPending };
+    });
+  return { takeBack, askAgain, isPending, failed };
 }
 
 interface Section {
   access: WorkspaceAppAccess;
   archived: boolean;
+}
+
+/**
+ * The accounts of outside services an app uses (ADR 0408 §7), as on the web: how each stands, connecting it or asking who
+ * may, and taking it back. An app that uses none has no group.
+ */
+function Accounts({ access, archived }: Section) {
+  const { t } = useTranslation();
+  const orgId = useOrgId();
+  const { app } = access;
+  const [all, setAll] = useState(false);
+  const accounts = useWorkspaceAppAccounts(orgId, app.id, access.accounts.length > 0).data;
+  const { takeBack, askAgain, isPending, failed } = useChange(app.id);
+  const disconnect = useDisconnectAppAccount(orgId, app.id);
+  const askFor = useAskFor();
+  const rows = accountRows(t, access, accounts);
+  if (rows.length === 0) return null;
+  const { shown, folds } = folded(rows, all);
+  const title = t("workspaceApps.reach.groups.account");
+  /** What its button does: one a row, the first thing there is to do about it. */
+  const buttonOf = ({ account, act, ask, missing, waits }: AccountRow) => {
+    if (missing)
+      return waits || archived
+        ? null
+        : { label: t("workspaceApps.versions.ask"), onPress: () => askAgain({ accountsAgain: [account] }) };
+    if (act)
+      return {
+        label: t(`workspaceApps.accounts.act.${act}`),
+        onPress: () => router.push(appAccountHref(app.id, account)),
+      };
+    return ask ? askFor(ask) : null;
+  };
+  const items = ({ account, mayDisconnect }: AccountRow): RowMenuItem[] => [
+    ...(mayDisconnect
+      ? [
+          {
+            icon: "link" as const,
+            label: t("workspaceApps.accounts.act.disconnect"),
+            disabled: disconnect.isPending,
+            onPress: () =>
+              confirmAction({
+                title: t("workspaceApps.accounts.disconnecting", { account }),
+                text: t("workspaceApps.accounts.disconnectingLine", { app: app.name }),
+                action: t("workspaceApps.accounts.act.disconnect"),
+                cancel: t("common.cancel"),
+                onConfirm: () => disconnect.mutate(account, { onError: failed }),
+              }),
+          },
+        ]
+      : []),
+    {
+      icon: "trash",
+      label: t("workspaceApps.outside.takeBack"),
+      destructive: true,
+      disabled: isPending,
+      onPress: () =>
+        takeBack(
+          t("workspaceApps.accounts.asking", { app: app.name, account }),
+          t("workspaceApps.accounts.askingLine", { app: app.name }),
+          { accountsOut: [account] },
+        ),
+    },
+  ];
+  return (
+    <>
+      <GroupedHeader>{title}</GroupedHeader>
+      <GroupedList>
+        {shown.map((row) => {
+          const { account, lines, missing, waits } = row;
+          const button = buttonOf(row);
+          return (
+            <GroupedRow
+              key={`${missing ? "missing " : ""}${account}`}
+              label={account}
+              labelLines={0}
+              sub={lines.join("\n")}
+              subLines={0}
+              {...(waits ? { belowText: t("workspaceApps.share.waiting") } : {})}
+              {...(button ? { action: { ...button, said: `${button.label}: ${account}`, disabled: isPending } } : {})}
+              {...(missing
+                ? {}
+                : { actions: { label: t("connectors.actionsName", { name: account }), items: items(row) } })}
+            />
+          );
+        })}
+      </GroupedList>
+      {folds && !all ? <SeeAll count={rows.length} onPress={() => setAll(true)} /> : null}
+      <GroupedFooter>{t("workspaceApps.accounts.hint")}</GroupedFooter>
+    </>
+  );
 }
 
 /** The outside hosts a person let an app call (ADR 0408 §4), after those taken back that the live Version still calls. */
@@ -136,7 +229,7 @@ function OutsideHosts({ access, archived }: Section) {
                       label: ask,
                       said: `${ask}: ${title}`,
                       disabled: isPending,
-                      onPress: () => askAgain(host),
+                      onPress: () => askAgain({ hostsAgain: [host] }),
                     },
                   })}
             />

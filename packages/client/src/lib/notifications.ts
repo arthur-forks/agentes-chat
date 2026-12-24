@@ -265,6 +265,7 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   if (n.kind === "workspace_app_request") return "workspaceApps.reach.notice" as const;
   if (n.kind === "workspace_app_decided") return "workspaceApps.reach.noticeDecided" as const;
   if (n.kind === "workspace_app_passed") return "workspaceApps.passedNotice" as const;
+  if (n.kind === "workspace_app_account") return "workspaceApps.accounts.notice" as const;
   if (n.kind === "workspace_app_paused")
     return `workspaceApps.pausedNotice.${APP_PAUSED[n.latest.reason ?? ""] ?? "other"}` as const;
   if (n.kind !== "org_standing") return null;
@@ -460,11 +461,14 @@ const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "f
   computing: "computing",
 };
 /**
- * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), or it told
- * somebody more than a day takes (ADR 0409 §11).
+ * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), an account of
+ * its needs reconnecting (ADR 0408 §7), or it told somebody more than a day takes (ADR 0409 §11).
  */
 export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
-  kind === "workspace_app_paused" || kind === "workspace_app_passed" || kind === "workspace_app_noisy";
+  kind === "workspace_app_paused" ||
+  kind === "workspace_app_passed" ||
+  kind === "workspace_app_account" ||
+  kind === "workspace_app_noisy";
 
 /** Where "Abrir" goes (the app's routes). */
 export type OpenTarget =
@@ -850,6 +854,9 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
     return { kind: "question", title: l.text ?? "", expiresAt: null, action: "review" };
   // An app agentes.chat paused until a person resumes or rebuilds it: its page, whose headline says why.
   if (n.kind === "workspace_app_paused") return { kind: "question", title: "", expiresAt: null, action: "open" };
+  // An account of an app's to connect again, on the app's page: which one it is.
+  if (n.kind === "workspace_app_account")
+    return { kind: "question", title: l.title ?? "", expiresAt: null, action: "open" };
   // An app's own (ADR 0409 §11): its page is where it is dealt with. The headline says the app's words.
   if (isAppNotice(n)) return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   // A person at their limit asks for more (ADR 0141): raised or refused on the card itself.

@@ -137,6 +137,16 @@ export function useUpdateVaultItem(orgId: string) {
   });
 }
 
+/** A Workspace app's accounts stop using the item: each that did needs reconnecting. */
+export function useTakeAppOffItem(orgId: string, itemId: string) {
+  const api = useApi();
+  const refresh = useVaultRefresh(orgId);
+  return useMutation({
+    mutationFn: (appId: string) => vaultOf(api).takeAppOff(orgId, itemId, appId),
+    onSettled: () => refresh(),
+  });
+}
+
 export function useDeleteVaultItem(orgId: string) {
   const api = useApi();
   const qc = useQueryClient();

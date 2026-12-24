@@ -134,6 +134,8 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   workspace_app_decided: "done",
   // One that was paused stopped working. One that passed to its next owner goes on.
   workspace_app_paused: "error",
+  // An account of one waits on you to connect it again.
+  workspace_app_account: "attention",
   workspace_app_passed: "done",
 };
 

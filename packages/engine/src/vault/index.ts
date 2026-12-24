@@ -29,6 +29,7 @@ export {
   getVaultItem,
   listVault,
   moveVaultItem,
+  removeVaultItemApp,
   setVaultItemsAccess,
   updateVaultItem,
 } from "./items";

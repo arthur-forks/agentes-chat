@@ -483,6 +483,61 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
       expect(await call(app, "ran")).toBe(0);
     });
 
+    test("an app gets of its account what the server gives, says it is dead, and checks it", async () => {
+      const index = `import { account, defineApp, mutation, plain, secret, secrets, z } from "@agenteschat/app";
+export default defineApp({ name: "One", description: "Runs", language: "en",
+  accounts: { shop: account({ scope: "app", hosts: ["api.example.com"],
+    auth: secrets({ user: plain(), token: secret(), pin: secret({ readable: true }) }),
+    check: async (ctx) => ({ as: (await ctx.accounts.shop.get()).user }),
+  }) },
+  tools: { run: mutation({ description: "Runs", input: z.object({}) }, async (ctx) => {
+    const fields = await ctx.accounts.shop.get();
+    await ctx.accounts.shop.needsReconnect("It ended");
+    return fields;
+  }) },
+});
+`;
+      const app = built(await build({ "index.ts": index }));
+      const { check, hosts, fields } = app.declaration.accounts.shop ?? {};
+      expect({ check, hosts, fields }).toEqual({
+        check: true,
+        hosts: ["api.example.com"],
+        fields: {
+          user: { field: "plain" },
+          token: { field: "secret", readable: false },
+          pin: { field: "secret", readable: true },
+        },
+      });
+      const given = { user: "ada", token: "a-stand-in", pin: "1234" };
+      const asked: unknown[] = [];
+      const server = async (request: Request) => {
+        const path = new URL(request.url).pathname;
+        asked.push([path, await request.json()]);
+        return Response.json(path === "/accounts/get" ? given : null);
+      };
+      expect(await call(app, "run", {}, server)).toEqual(given);
+      expect(await call(app, "shop", null, server, "check")).toEqual({ as: "ada" });
+      expect(asked).toEqual([
+        ["/accounts/get", { account: "shop" }],
+        ["/accounts/needs-reconnect", { account: "shop", reason: "It ended" }],
+        ["/accounts/get", { account: "shop" }],
+      ]);
+      expect(await call(app, "run")).toMatchObject({ code: "host_not_approved" });
+    });
+
+    test("an account with a field too many, or with none, is refused", async () => {
+      const index = (fields: string) => `import { account, defineApp, secret, secrets } from "@agenteschat/app";
+export default defineApp({ name: "One", description: "Runs", language: "en", tools: {},
+  accounts: { shop: account({ scope: "app", hosts: ["api.example.com"], auth: secrets(${fields}) }) } });
+`;
+      const many = 'Object.fromEntries(Array.from({ length: 31 }, (_, i) => ["f" + i, secret()]))';
+      expect(refused(await build({ "index.ts": index(many) }))).toEqual({
+        kinds: ["account_fields"],
+        text: "The app declares 31 fields in the account shop. An account may have 30.",
+      });
+      expect(refused(await build({ "index.ts": index("{}") })).text).toContain("accounts.shop: it has no field");
+    });
+
     test("a build given up throws its reason", async () => {
       const signal = AbortSignal.timeout(50);
       expect(sandbox().build({ orgId: "org-1", files: source(APP), signal })).rejects.toThrow("timed out");

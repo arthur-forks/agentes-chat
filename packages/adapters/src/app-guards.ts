@@ -21,8 +21,10 @@ export const APP_CALL_MS = {
   tool: 60 * SECOND,
   /** A tool's approval function. */
   approval: 5 * SECOND,
-  /** A schedule's handler, an App webhook's `handle`, `on.message`, `on.takenBack`, an App account's own. */
+  /** A schedule's handler, an App webhook's `handle`, `on.message`, `on.takenBack`, an App account's `onChange`. */
   handler: 60 * SECOND,
+  /** An App account's own check, as a person connects it. */
+  check: 60 * SECOND,
   /** An App webhook's `respond`. */
   respond: 5 * SECOND,
   /** A Step that asks for no time of its own (`APP_STEP_MAX_MS` is the most it may ask for). */
@@ -197,6 +199,10 @@ export const APP_NAME_CHARS = 64;
 export const APP_DESCRIPTION_CHARS = 1024;
 /** Outside hosts, each of which a person approves by itself. Chosen, not yet measured. */
 export const APP_HOSTS = 100;
+/** App accounts it names, the fields of one, and the most one field holds: a Vault value's. Chosen, not yet measured. */
+export const APP_ACCOUNTS = 50;
+export const APP_ACCOUNT_FIELDS = 30;
+export const APP_ACCOUNT_FIELD_BYTES = 16 * KiB;
 /** The skills an app carries, and one's body. */
 export const APP_SKILLS = 20;
 export const APP_SKILL_CHARS = 50_000;
@@ -226,6 +232,14 @@ export const APP_REQUESTS_OPEN = 100;
 export const APP_REQUEST_BYTES = 101 * MiB;
 /** How soon what runs is cut once a person took back what lets it: an open request, a page's call and an agent's. */
 export const APP_REACH_LOOK_MS = SECOND;
+/** A body in which Stand-ins are swapped, the one kind that is held whole. In a larger one they go out as they are. */
+export const APP_SWAPPED_BYTES = MiB;
+/** The shortest secret that is masked where a service echoes it: a shorter one is in too much that isn't it. Chosen. */
+export const APP_MASKED_CHARS = 6;
+/** What an app's code says of an account, or as whom it is connected, in characters. Chosen, not yet measured. */
+export const APP_ACCOUNT_SAID_CHARS = 300;
+/** How often a Vault item an app keeps using to one host is written down as used. Chosen, not yet measured. */
+export const APP_VAULT_USE_MS = 10 * MINUTE;
 /** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */
 export const APP_OUTSIDE_CALLS = 10_000;
 export const APP_OUTSIDE_CALL_DAYS = 30;

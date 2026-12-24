@@ -4,7 +4,14 @@
  * more it may hold, is the ADR's that owns it.
  */
 import { z } from "zod";
-import { APP_DESCRIPTION_CHARS, APP_HOSTS, APP_NAME_CHARS, APP_TOOLS } from "../../app-guards";
+import {
+  APP_ACCOUNT_FIELDS,
+  APP_ACCOUNTS,
+  APP_DESCRIPTION_CHARS,
+  APP_HOSTS,
+  APP_NAME_CHARS,
+  APP_TOOLS,
+} from "../../app-guards";
 import { readAppHost } from "../hosts";
 import type { AppBuildProblem } from "../protocol";
 
@@ -70,30 +77,35 @@ export const appDeclaration = z.strictObject({
     ]),
   ),
   accounts: named(
-    z.strictObject({
-      scope: z.enum(["app", "person"]),
-      many: z.boolean(),
-      hosts: z.array(z.string().transform(hostAsRead)).min(1),
-      auth: z.enum(["secrets", "oauth2", "held"]),
-      signIn: z
-        .strictObject({
-          authorizationUrl: z.url(),
-          tokenUrl: z.url(),
-          scopes: z.array(z.string()),
-          discoveryUrl: z.url().optional(),
-        })
-        .optional(),
-      fields: named(
-        z.discriminatedUnion("field", [
-          field("secret", { readable: z.boolean() }),
-          field("plain", {}),
-          field("certificate", {}),
-        ]),
-      ),
-      reconnectAt: z.string().optional(),
-      check: z.boolean(),
-      onChange: z.boolean(),
-    }),
+    z
+      .strictObject({
+        scope: z.enum(["app", "person"]),
+        many: z.boolean(),
+        hosts: z.array(z.string().transform(hostAsRead)).min(1),
+        auth: z.enum(["secrets", "oauth2", "held"]),
+        signIn: z
+          .strictObject({
+            authorizationUrl: z.url(),
+            tokenUrl: z.url(),
+            scopes: z.array(z.string()),
+            discoveryUrl: z.url().optional(),
+          })
+          .optional(),
+        fields: named(
+          z.discriminatedUnion("field", [
+            field("secret", { readable: z.boolean() }),
+            field("plain", {}),
+            field("certificate", {}),
+          ]),
+        ),
+        reconnectAt: z.string().optional(),
+        check: z.boolean(),
+        onChange: z.boolean(),
+        // What was read once is read again on its way to the server.
+        order: z.array(name).optional(),
+      })
+      // Kept as `jsonb`, an object loses the order it was written in, and a person fills the fields in in that order.
+      .transform((one) => ({ ...one, order: Object.keys(one.fields) })),
   ),
   hosts: z.array(outsideHost).superRefine((hosts, ctx) => {
     const names = hosts.map(nameOf);
@@ -172,16 +184,30 @@ function placeOf(path: readonly PropertyKey[], given: unknown): string {
 
 export function checkDeclaration(given: unknown): { declaration: AppDeclaration } | { problems: AppBuildProblem[] } {
   const problem = (text: string): AppBuildProblem => ({ kind: "declaration", text });
-  const { tools, hosts } = given as { tools?: unknown[]; hosts?: unknown[] };
-  for (const [limit, declared, most, what] of [
-    ["tools", tools, APP_TOOLS, "tools"],
-    ["hosts", hosts, APP_HOSTS, "outside hosts"],
-  ] as const) {
-    if (!Array.isArray(declared) || declared.length <= most) continue;
-    const text = `The app declares ${declared.length} ${what}. An app may have ${most}.`;
+  const { tools, hosts, accounts } = given as Partial<Record<"tools" | "hosts" | "accounts", unknown>>;
+  const count = (what: unknown) => Object.keys(what ?? {}).length;
+  const limits: [limit: string, declared: number, most: number, what: string, whose: string][] = [
+    ["tools", count(tools), APP_TOOLS, "tools", "An app"],
+    ["hosts", count(hosts), APP_HOSTS, "outside hosts", "An app"],
+    ["accounts", count(accounts), APP_ACCOUNTS, "accounts", "An app"],
+  ];
+  for (const [name, one] of Object.entries((accounts ?? {}) as Record<string, { fields?: unknown; hosts?: unknown }>))
+    limits.push(
+      ["account_fields", count(one.fields), APP_ACCOUNT_FIELDS, `fields in the account ${name}`, "An account"],
+      ["account_hosts", count(one.hosts), APP_HOSTS, `hosts for the account ${name}`, "An account"],
+    );
+  for (const [limit, declared, most, what, whose] of limits) {
+    if (declared <= most) continue;
+    const text = `The app declares ${declared} ${what}. ${whose} may have ${most}.`;
     return { problems: [{ kind: "limit", limit, text }] };
   }
   const read = appDeclaration.safeParse(given);
-  if (read.success) return { declaration: read.data };
+  if (read.success) {
+    const empty = Object.entries(read.data.accounts).find(
+      ([, { auth, fields }]) => auth === "secrets" && Object.keys(fields).length === 0,
+    );
+    if (empty) return { problems: [problem(`accounts.${empty[0]}: it has no field for a person to fill in`)] };
+    return { declaration: read.data };
+  }
   return { problems: read.error.issues.map(({ path, message }) => problem(`${placeOf(path, given)}: ${message}`)) };
 }

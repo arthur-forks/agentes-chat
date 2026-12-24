@@ -3,6 +3,8 @@ import { type AnswerWhole, APP_SQL_BATCH_BYTES, type AppCall, type AppCaller, Ap
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { z } from "zod";
+import { answerAccounts } from "./accounts/ask";
+import type { AccountsAsking, AppAccounts } from "./accounts/service";
 import type { AppDatabases, AppRef } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
@@ -17,6 +19,8 @@ export interface AppAskDeps {
   executions?: AppExecutionDeps | null;
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
+  /** Null, or left out: this server keeps no App accounts. */
+  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean"> | null;
 }
 
 const sqlRequest = z.object({
@@ -26,7 +30,7 @@ const sqlRequest = z.object({
 /** Written as JSON a value may grow to twice its bytes and more: each statement is held to its own limit after. */
 const SQL_REQUEST_BYTES = 4 * APP_SQL_BATCH_BYTES;
 
-export interface AppAsking {
+export interface AppAsking extends AccountsAsking {
   /** What was called is declared a read, so nothing it asks for may change anything. */
   readOnly: boolean;
   caller: AppCaller;
@@ -41,6 +45,7 @@ export interface AppAsking {
 }
 
 export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): AppCall["ask"] {
+  const accounts = answerAccounts(deps.accounts, app, asking);
   return async (request, whole) => {
     const { origin, hostname, pathname } = new URL(request.url);
     if (origin !== PLATFORM_URL && asking.pause)
@@ -60,6 +65,8 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
       return answerJson(deps, NOTICE_ASK_BYTES, request, whole, (kept, asked) =>
         answerNotice(kept, app, asking, notice, asked),
       );
+    const [, account = ""] = /^\/accounts\/([\w-]+)$/.exec(pathname) ?? [];
+    if (request.method === "POST" && account) return accounts(account, request);
     return new Response(null, { status: 404 });
   };
 }

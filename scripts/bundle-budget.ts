@@ -59,9 +59,10 @@ export const BUDGET = {
    * and §4; 405: an app's Versions, what changes as one goes live or back and why it didn't, and every reason an app is
    * Paused, its files missing from the storage the last of them, ADR 0403 §6 and 0401 §7; 406: an app's own manage page,
    * and what an app notifies people of: its row in the inbox, its mute and whom it may notify beyond its audience, ADR
-   * 0401 §5 and 0409 §11.
+   * 0401 §5 and 0409 §11; 407: the accounts an app uses, the dialog that connects one and why one needs reconnecting,
+   * ADR 0408 §7.
    */
-  locale: 406,
+  locale: 407,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

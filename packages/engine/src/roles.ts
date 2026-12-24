@@ -44,6 +44,7 @@ import {
   type RolePermission,
   roleGrants,
 } from "./permissions";
+import { settleOrgPointers } from "./workspace-apps/accounts/state";
 import { enqueueRoleAppsChanged } from "./workspace-apps/database/changes";
 import { isPersonalWorkspace } from "./workspace-mode";
 
@@ -606,6 +607,7 @@ export async function deleteRole(
       .where(and(eq(schema.agents.orgId, orgId), eq(schema.agents.ownerRoleId, role.id)));
     await enqueueRoleAppsChanged(tx, orgId, [role.id]);
     await tx.delete(orgRoles).where(eq(orgRoles.id, role.id));
+    await settleOrgPointers(tx, orgId);
     // Its holders leave the channels they were in through it alone (ADR 0125); then the channels forget it.
     const left = await dropRoleLeavers(tx, orgId, { people: holders, roleIds: [role.id] });
     await tx
@@ -843,6 +845,7 @@ export async function setMemberRoles(
             inArray(organizationMemberRoles.roleId, removed),
           ),
         );
+    await settleOrgPointers(tx, orgId);
     // Channels limited to the roles taken away (ADR 0125) let them go, unless another of theirs still opens them.
     const left = await dropRoleLeavers(tx, orgId, { people: [targetUserId], roleIds: removed });
     const names = await tx

@@ -11,7 +11,7 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   askWhom,
   newerText,
-  pieceNote,
+  pieceNotes,
   pieceTitle,
   type ReachNames,
   reachAsker,
@@ -46,6 +46,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { Markdown } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { ConnectAccount } from "./ConnectAccount";
 import "./reach-request.css";
 
 /** Who is who in what an app asks. */
@@ -75,12 +76,31 @@ export function ReachRequest({ id, wide, gone = null }: { id: string; wide?: boo
   const [next, setNext] = useState<{ of: string; id: string } | null>(null);
   const shown = next?.of === id ? next.id : id;
   const { data: request, error, refetch } = useWorkspaceAppRequest(org.id, shown);
+  // The accounts whoever approved them connects now, one after another.
+  const [connecting, setConnecting] = useState<string[]>([]);
   if (!request) {
     if (!error) return <LoadingLine width={260} />;
     return isGone(error) ? gone : <ErrorState error={error} onRetry={() => void refetch()} />;
   }
-  if (request.status === "pending") return <Open key={request.id} request={request} wide={wide} />;
-  return <Over request={request} wide={wide} onNext={(to) => setNext({ of: id, id: to })} />;
+  const [account] = connecting;
+  return (
+    <>
+      {request.status === "pending" ? (
+        <Open key={request.id} request={request} wide={wide} onConnect={setConnecting} />
+      ) : (
+        <Over request={request} wide={wide} onNext={(to) => setNext({ of: id, id: to })} />
+      )}
+      {account !== undefined && (
+        <ConnectAccount
+          key={account}
+          app={request.app}
+          account={account}
+          onClose={() => setConnecting([])}
+          onDone={() => setConnecting(connecting.slice(1))}
+        />
+      )}
+    </>
+  );
 }
 
 /** What an app asks, over whatever led to it. */
@@ -162,7 +182,16 @@ function Over({
   );
 }
 
-function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boolean }) {
+function Open({
+  request,
+  wide,
+  onConnect,
+}: {
+  request: WorkspaceAppReachRequest;
+  wide?: boolean;
+  /** Approved, with these accounts to connect now. */
+  onConnect: (accounts: string[]) => void;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
@@ -175,6 +204,13 @@ function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boo
   const long = groups[0]?.kind !== null;
   const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) =>
     answer.mutate(what, { onError: (error) => toast.show(errorText(t, error), "error") });
+  const approve = () => {
+    const accounts = hand.toConnect();
+    answer
+      .mutateAsync(hand.approvals())
+      .then(() => onConnect(accounts))
+      .catch((error: unknown) => toast.show(errorText(t, error), "error"));
+  };
   const asked = answer.isPending ? answer.variables : undefined;
   const approving = Array.isArray(asked) && asked.length > 0;
   const buttons = decides ? (
@@ -184,7 +220,7 @@ function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boo
         variant="primary"
         disabled={hand.count === 0 || answer.isPending}
         loading={approving}
-        onClick={() => say(hand.approvals())}
+        onClick={approve}
       >
         {hand.boxed ? t("workspaceApps.reach.approveCount", { count: hand.count }) : t("workspaceApps.reach.approve")}
       </Button>
@@ -270,6 +306,7 @@ function Open({ request, wide }: { request: WorkspaceAppReachRequest; wide?: boo
 }
 
 const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = {
+  account: "key",
   host: "globe",
   web: "globe",
   audience: "audiencePeople",
@@ -294,10 +331,16 @@ function Piece({
   const boxed = hand?.boxed ?? false;
   const on = hand?.ticks.has(piece.id) ?? true;
   const title = pieceTitle(t, piece, names);
-  const note = pieceNote(t, piece);
+  const notes = pieceNotes(t, piece);
   const tool = piece.kind === "tool" ? piece : null;
+  // One it uses already is connected, or its owner was told.
+  const account = piece.kind === "account" && !piece.adds ? piece.account : null;
   return (
-    <li className="wa-reach__piece" data-off={!on || undefined} data-choice={tool ? "" : undefined}>
+    <li
+      className="wa-reach__piece"
+      data-off={!on || undefined}
+      data-choice={tool || (account && hand) ? "" : undefined}
+    >
       <span className="wa-reach__box">
         {boxed ? (
           <Checkbox id={id} checked={on} onCheckedChange={(tick) => hand?.tick(piece.id, tick)} />
@@ -331,8 +374,25 @@ function Piece({
             ) : (
               <span className="wa-reach__note">{t(`workspaceApps.tools.choice.${tool.choice}`)}</span>
             ))}
+          {account && hand && (
+            <Select
+              size="sm"
+              aria-label={t("workspaceApps.reach.accountWhen", { account })}
+              value={hand.connectsNow(piece.id) ? "now" : "later"}
+              disabled={!on}
+              options={[
+                { value: "now", label: t("workspaceApps.reach.accountNow") },
+                { value: "later", label: t("workspaceApps.reach.accountLater") },
+              ]}
+              onValueChange={(when) => hand.connectNow(piece.id, when === "now")}
+            />
+          )}
         </div>
-        {note && <p className="wa-reach__note">{note}</p>}
+        {notes.map((note) => (
+          <p key={note} className="wa-reach__note">
+            {softBreaks(note, "._")}
+          </p>
+        ))}
         {tool && (
           <p className="wa-reach__note">
             <b>{appToolKindWords(t, tool.does)}</b> {tool.description}

@@ -9,8 +9,10 @@ import type {
   SecretToVaultInput,
   VaultContactFields,
   VaultItem,
+  VaultItemApp,
   VaultItemDetail,
   VaultOverview,
+  VaultUse,
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -137,7 +139,12 @@ function overviewOf(patch: Partial<VaultOverview> = {}): VaultOverview {
 function fakeVault(
   state: FakeState,
   overview: VaultOverview,
-  details: { fields?: Record<string, VaultContactFields>; unreadable?: string[] } = {
+  details: {
+    fields?: Record<string, VaultContactFields>;
+    unreadable?: string[];
+    apps?: VaultItemApp[];
+    uses?: VaultUse[];
+  } = {
     fields: { [CONTACT.id]: CONTACT_FIELDS },
   },
 ): NonNullable<ApiClient["vault"]> {
@@ -157,7 +164,13 @@ function fakeVault(
       const listed = structuredClone(find(itemId));
       const unreadable = details.unreadable?.includes(itemId) === true;
       const contact = unreadable ? null : (details.fields?.[itemId] ?? listed.contact);
-      const detail: VaultItemDetail = { ...listed, contact, uses: [], unreadable };
+      const detail: VaultItemDetail = {
+        ...listed,
+        contact,
+        uses: details.uses ?? [],
+        apps: structuredClone(details.apps ?? []),
+        unreadable,
+      };
       return detail;
     },
     create: async (orgId, input) => {
@@ -183,6 +196,10 @@ function fakeVault(
       log("removeMany", orgId, ids);
       overview.items = overview.items.filter((i) => !ids.includes(i.id));
       return { deleted: ids.length, kept: 0 };
+    },
+    takeAppOff: async (orgId, itemId, appId) => {
+      log("takeAppOff", orgId, itemId, appId);
+      details.apps = details.apps?.filter((a) => a.id !== appId);
     },
     importCsv: async (orgId, input) => {
       log("importCsv", orgId, input.scope, input.dryRun, input.access);
@@ -489,6 +506,45 @@ describe("Settings › Vault (ADR 0144)", () => {
 
 /** Opens the header's Import menu (Radix: keyboard) and picks one of its two files. */
 describe("many items at once (ADR 0144)", () => {
+  test("an item an app's account uses names the app and where its value went, and takes the app off it once asked", async () => {
+    const { state, t } = await openVault(seedState(), overviewOf(), {
+      apps: [
+        {
+          id: "app-orders",
+          name: "Orders",
+          fields: [{ account: "shop", field: "password", pointedByUserId: "u-walter" }],
+          lastUsedAt: NOW,
+        },
+      ],
+      uses: [
+        {
+          id: "vu-1",
+          action: "app",
+          agentId: null,
+          userId: null,
+          onBehalfOfUserId: null,
+          routineName: null,
+          appName: "Orders",
+          origin: "https://api.example.com",
+          at: NOW,
+        },
+      ],
+    });
+    await click(rows()[0] as HTMLElement);
+    await settle(4);
+    expect(
+      screen().getByText(t("vault.apps.fieldBy", { account: "shop", field: "password", name: "Walter" })),
+    ).toBeTruthy();
+    expect(screen().getByText(t("vault.use.app", { app: "Orders", host: "api.example.com" }))).toBeTruthy();
+    await click(screen().getByRole("button", { name: t("vault.apps.removeName", { app: "Orders" }) }));
+    expect(state.calls.some((c) => c.method === "vault.takeAppOff")).toBe(false);
+    const sure = screen().getByRole("dialog", { name: t("vault.apps.removing", { app: "Orders" }) });
+    await click(within(sure).getByRole("button", { name: t("vault.apps.remove") }));
+    await settle(6);
+    expect(state.calls.find((c) => c.method === "vault.takeAppOff")?.args).toEqual([ORG_ID, LOGIN.id, "app-orders"]);
+    expect(screen().queryByRole("button", { name: t("vault.apps.removeName", { app: "Orders" }) })).toBeNull();
+  });
+
   test("Select: every row a checkbox, all of them at once, one access for all in one call", async () => {
     const { state, t } = await openVault();
     await click(screen().getByRole("button", { name: t("vault.bulk.select") }));

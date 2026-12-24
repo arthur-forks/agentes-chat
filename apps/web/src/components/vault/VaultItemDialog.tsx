@@ -2,6 +2,7 @@ import type {
   VaultConnection,
   VaultContactFields,
   VaultItem,
+  VaultItemApp,
   VaultItemKind,
   VaultItemPatch,
   VaultMatch,
@@ -9,12 +10,16 @@ import type {
   VaultScope,
   VaultUse,
 } from "@agenteschat/client";
-import { useVaultItem } from "@agenteschat/client";
+import { useTakeAppOffItem, useVaultItem } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { MAX_SECRET_BYTES } from "@agenteschat/client/lib/secret-box";
 import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { itemAppLines } from "@agenteschat/client/lib/workspace-app-accounts";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
+  AppMark,
   Button,
   Chip,
   codeAndBold,
@@ -39,6 +44,7 @@ import { SiteIcon } from "@/components/browser/SiteIcon";
 import { LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { useVaultItemActions } from "./data";
 import { CONTACT_FIELDS, type ContactField, hostOf, KEY_NAME, KIND_ICON, LIMITS, vaultOrigin } from "./lib";
@@ -407,6 +413,16 @@ function SecretValue({
   );
 }
 
+/** A Workspace app's mark leading the first line of what is said of it, which takes the row's width from there on. */
+const AppLine = ({ id, name, line }: { id: string | null; name: string; line: string }) => (
+  <b className="ac-iconline">
+    <span className="vlt-app__mark">
+      <AppMark color={workspaceAppColor(id)} name={name} size={20} />
+    </span>
+    <span>{line}</span>
+  </b>
+);
+
 /** One use: who, where, for whom and when. */
 function UseRow({ use }: { use: VaultUse }) {
   const { t, i18n } = useTranslation();
@@ -416,14 +432,18 @@ function UseRow({ use }: { use: VaultUse }) {
   const person = use.userId ? (dir.memberById.get(use.userId)?.name ?? t("channel.unknownPerson")) : null;
   const who = agent ?? person ?? t("channel.unknownPerson");
   const host = hostOf(use.origin);
-  const line =
-    use.action === "fill"
+  const app = use.action === "app" ? (use.appName ?? t("workspaceApps.one")) : null;
+  const line = app
+    ? host
+      ? t("vault.use.app", { app, host })
+      : t("vault.use.appSomewhere", { app })
+    : use.action === "fill"
       ? host
         ? t("vault.use.fill", { agent: who, host })
         : t("vault.use.fillSomewhere", { agent: who })
       : use.action === "key"
         ? t("vault.use.key", { agent: who })
-        : t(`vault.use.${use.action}`, { who });
+        : t(`vault.use.${use.action as "read"}`, { who });
   const behalf = use.onBehalfOfUserId ? dir.memberById.get(use.onBehalfOfUserId)?.name : undefined;
   const whom = behalf
     ? t("vault.use.for", { name: behalf })
@@ -431,6 +451,13 @@ function UseRow({ use }: { use: VaultUse }) {
       ? t("vault.use.routine", { name: use.routineName })
       : null;
   const meta = [whom, relativeTime(t, i18n.language, use.at)].filter(Boolean);
+  if (app)
+    return (
+      <li className="vlt-use__text">
+        <AppLine id={null} name={app} line={line} />
+        <small>{meta.join(" · ")}</small>
+      </li>
+    );
   return (
     <li className="vlt-use">
       <ActorAvatar
@@ -443,6 +470,65 @@ function UseRow({ use }: { use: VaultUse }) {
         <small>{meta.join(" · ")}</small>
       </span>
     </li>
+  );
+}
+
+/** The Workspace apps whose accounts use the item (ADR 0144), each taken off it at once. */
+function ItemApps({ item, apps }: { item: VaultItem; apps: VaultItemApp[] }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const dir = useDirectory(org.id);
+  const person = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
+  const [taking, setTaking] = useState<VaultItemApp | null>(null);
+  const { mutate, isPending } = useTakeAppOffItem(org.id, item.id);
+  return (
+    <DetailsSection title={t("vault.apps.title")} count={apps.length}>
+      <ul className="vlt-uses">
+        {apps.map((app) => (
+          <li key={app.id} className="vlt-use__text">
+            <AppLine id={app.id} name={app.name} line={app.name} />
+            {itemAppLines(t, i18n.language, app, person).map((line) => (
+              <small key={line}>{softBreaks(line, "._")}</small>
+            ))}
+            <Button
+              size="sm"
+              className="vlt-app__remove"
+              aria-label={t("vault.apps.removeName", { app: app.name })}
+              onClick={() => setTaking(app)}
+            >
+              {t("vault.apps.remove")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {taking && (
+        <Dialog
+          open
+          onOpenChange={(open) => !open && setTaking(null)}
+          title={t("vault.apps.removing", { app: taking.name })}
+          description={t("vault.apps.removingLine")}
+          closeLabel={t("common.close")}
+          size="sm"
+        >
+          <DialogFooter>
+            <Button onClick={() => setTaking(null)}>{t("common.cancel")}</Button>
+            <Button
+              variant="danger"
+              loading={isPending}
+              onClick={() =>
+                mutate(taking.id, {
+                  onSuccess: () => setTaking(null),
+                  onError: (error) => toast.show(errorText(t, error), "error"),
+                })
+              }
+            >
+              {t("vault.apps.remove")}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
+    </DetailsSection>
   );
 }
 
@@ -471,6 +557,7 @@ export function VaultItemDialog({
       key={fieldsPending ? "listed" : "detail"}
       item={item}
       uses={detail.data?.uses}
+      apps={detail.data?.apps}
       usesFailed={detail.isError}
       fieldsPending={fieldsPending}
       unreadable={detail.data?.unreadable === true}
@@ -484,6 +571,7 @@ export function VaultItemDialog({
 function ItemDialog({
   item,
   uses,
+  apps,
   usesFailed,
   fieldsPending,
   unreadable,
@@ -493,6 +581,7 @@ function ItemDialog({
 }: {
   item: VaultItem;
   uses: VaultUse[] | undefined;
+  apps: VaultItemApp[] | undefined;
   /** The item's details didn't load: its uses are unknown, not none. */
   usesFailed: boolean;
   /** A contact whose fields haven't come yet (or didn't load): no form until they do. */
@@ -672,6 +761,7 @@ function ItemDialog({
                 </Button>
               )}
             </DetailsSection>
+            {apps && apps.length > 0 && <ItemApps item={item} apps={apps} />}
             {/* Recent uses only once there are some (or they failed to load). */}
             {(usesFailed && !uses) || (uses && uses.length > 0) ? (
               <DetailsSection title={t("vault.use.title")} count={uses?.length || undefined}>

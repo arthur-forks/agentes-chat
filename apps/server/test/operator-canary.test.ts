@@ -933,6 +933,34 @@ beforeAll(async () => {
     userId: ownerId,
   });
   await db.insert(schema.workspaceAppAudience).values({ orgId, appId, level: "use" });
+  // An account somebody connected for it (ADR 0408), with all that is kept of what they filled in.
+  await db.insert(schema.workspaceAppAccountReach).values({
+    orgId,
+    appId,
+    account: "tripwire app account",
+    hosts: ["tripwire-account.example.com"],
+    readable: ["tripwireReadable"],
+  });
+  const appAccountId = crypto.randomUUID();
+  await db.insert(schema.workspaceAppAccounts).values({
+    id: appAccountId,
+    orgId,
+    appId,
+    account: "tripwire app account",
+    revision: crypto.randomUUID(),
+    connectedAs: "tripwire connected as",
+    connectedByUserId: ownerId,
+    broken: "app",
+    brokenAt: new Date(),
+    brokenSaid: "tripwire account words",
+  });
+  await db.insert(schema.workspaceAppAccountFields).values({
+    ...sealed,
+    orgId,
+    accountId: appAccountId,
+    field: "tripwire app field",
+    standIn: "tripwire-stand-in",
+  });
   await db
     .insert(schema.workspaceAppDatabases)
     .values({ orgId, appId, bytes: 34, broken: "tripwire-app-fault", brokenAt: new Date() });

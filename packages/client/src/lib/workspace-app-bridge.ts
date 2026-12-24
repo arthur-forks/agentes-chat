@@ -41,6 +41,8 @@ export interface AppBridgeHost {
   back(fallback: string): void;
   dim(on: boolean): void;
   copy(text: string): void;
+  /** Opens the product's own dialog for one of the app's accounts (ADR 0408 §7): the page hears nothing of it. */
+  connect(account: string): void;
   open(kind: AppOpenKind, id: string): void;
   report(error: { kind: PageErrorKind; message: string; stack?: string }): void;
 }
@@ -78,6 +80,8 @@ const NEVER_RAN = new Set(["unknown_tool", "invalid_input", "message_too_large",
 const HEAD = /^\{"agentes":1,"type":"(call|watch)","id":(\d{1,15}),/;
 /** An id, or a wiki page's name in its folders. */
 const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
+/** What an app may call an account of its own: a name in code. */
+const ACCOUNT = /^[A-Za-z_$][\w$]{0,199}$/;
 const SECOND = 1000;
 /** Codes that only say there is no room now: the page's last answer stands. */
 const NO_ROOM = new Set(["rate_limited", "limit_reached"]);
@@ -183,6 +187,10 @@ export class AppBridge {
         break;
       case "copy":
         if (typeof m.text === "string" && m.text) host.copy(m.text);
+        break;
+      case "connect":
+        // What accounts it has, the server says: any other name opens nothing.
+        if (typeof m.account === "string" && ACCOUNT.test(m.account)) host.connect(m.account);
         break;
       case "open": {
         const kind = APP_OPENS.find((one) => one === m.kind);

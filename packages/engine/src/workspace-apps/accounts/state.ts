@@ -1,0 +1,109 @@
+/**
+ * Why a connected App account needs reconnecting (ADR 0408 §7), and what writes that down. A field that points at a Vault
+ * item works for as long as whoever pointed it there may use the item, which is asked anew at each use: whatever may end it
+ * calls `settlePointers` too, so that whoever connected the account hears of it at once and not from a call that fails.
+ */
+import { and, type Executor, eq, isNotNull, isNull, type SQL, schema, sql } from "@agenteschat/db";
+import { enqueueAppChanged } from "../database/changes";
+import type { AppRef } from "../database/records";
+
+const { vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
+
+export const ACCOUNT_BREAKS = [
+  /** The app's own code said so, with what it said in `broken_said`. */
+  "app",
+  /** The Vault item a field points at was deleted. */
+  "vault_gone",
+  /** Whoever pointed a field at an item may not use it any more. */
+  "vault_unshared",
+  /** The app was taken off the item's list. */
+  "vault_removed",
+  /** The item holds no such value any more. */
+  "vault_empty",
+  /** A sealed value doesn't open here: the server came back from a backup without the secret it was sealed with. */
+  "unreadable",
+  /** The live Version asks for a field nobody filled in, or for one of another kind. */
+  "fields",
+] as const;
+/** As `workspace_app_accounts.broken` keeps it. */
+export type AccountBreak = (typeof ACCOUNT_BREAKS)[number];
+
+/** What of a Vault item a field points at. */
+export const VAULT_PARTS = ["username", "secret"] as const;
+export type VaultPart = (typeof VAULT_PARTS)[number];
+
+/**
+ * Over a row of the fields and, joined to its left, the item it points at: why that is no value of its any more. A personal
+ * item is its owner's alone. A team's is for whoever its audience takes in, and stays for one who left the workspace: what
+ * the team keeps goes on (ADR 0408 §7).
+ */
+export const pointerBreakSql = (): SQL<AccountBreak | null> => sql<AccountBreak | null>`case
+  when ${fields.vaultPart} is null then null
+  when ${vaultItems.id} is null then 'vault_gone'
+  when ${vaultItems.ownerUserId} is not null and ${vaultItems.ownerUserId} is distinct from ${fields.pointedByUserId}
+    then 'vault_unshared'
+  when ${vaultItems.ownerUserId} is null and not ${vaultItems.audienceEveryone}
+    and exists (select 1 from organization_members m
+      where m.org_id = ${fields.orgId} and m.user_id = ${fields.pointedByUserId})
+    and not ${fields.pointedByUserId} = any(${vaultItems.audienceUserIds})
+    and not exists (select 1 from organization_member_roles held
+      where held.org_id = ${fields.orgId} and held.user_id = ${fields.pointedByUserId}
+        and held.role_id = any(${vaultItems.audienceRoleIds}))
+    then 'vault_unshared'
+  when (${fields.vaultPart} = 'username' and ${vaultItems.username} is null)
+    or (${fields.vaultPart} = 'secret' and ${vaultItems.secretCiphertext} is null) then 'vault_empty'
+  end`;
+
+/**
+ * An account needs reconnecting from now on, unless it did already or was connected anew since `revision`. False: nothing
+ * changed. Whoever connected it is told once that is kept (`tell.ts`).
+ */
+export async function breakAccount(
+  tx: Executor,
+  app: AppRef,
+  { id, revision }: { id: string; revision: string },
+  why: AccountBreak,
+  said: string | null = null,
+): Promise<boolean> {
+  const [broken] = await tx
+    .update(accounts)
+    .set({ broken: why, brokenAt: new Date(), brokenSaid: said })
+    .where(and(eq(accounts.id, id), eq(accounts.revision, revision), isNull(accounts.broken)))
+    .returning({ id: accounts.id });
+  if (!broken) return false;
+  await enqueueAppChanged(tx, app, { state: true });
+  return true;
+}
+
+/** What was wrong is over by itself: the account works again as it was connected. */
+export async function mendAccount(tx: Executor, app: AppRef, { id }: { id: string }): Promise<void> {
+  await tx.update(accounts).set({ broken: null, brokenAt: null, brokenSaid: null }).where(eq(accounts.id, id));
+  await enqueueAppChanged(tx, app, { state: true });
+}
+
+/** Marks every account whose field points at what it may not use any more. `which`: over the fields; none is all there are. */
+export async function settlePointers(tx: Executor, which?: SQL): Promise<void> {
+  const why = pointerBreakSql();
+  const lost = await tx
+    .select({ id: accounts.id, revision: accounts.revision, appId: accounts.appId, orgId: accounts.orgId, why })
+    .from(fields)
+    .innerJoin(accounts, eq(accounts.id, fields.accountId))
+    .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
+    .where(and(isNotNull(fields.vaultPart), isNull(accounts.broken), sql`(${why}) is not null`, which))
+    .orderBy(accounts.id);
+  for (const { why, appId, orgId, ...account } of lost)
+    await breakAccount(tx, { id: appId, orgId }, account, why as AccountBreak);
+}
+/** The same for a workspace, after something of its Vault or of who is in it changed, in the transaction that changed it. */
+export const settleOrgPointers = (tx: Executor, orgId: string) => settlePointers(tx, eq(fields.orgId, orgId));
+
+/** Which of the accounts an app declares, by name, aren't connected or need it anew. */
+export async function unconnected(db: Executor, appId: string, declared: object): Promise<string[]> {
+  const names = Object.keys(declared);
+  if (names.length === 0) return [];
+  const working = await db
+    .select({ account: accounts.account })
+    .from(accounts)
+    .where(and(eq(accounts.appId, appId), isNull(accounts.broken)));
+  return names.filter((name) => !working.some(({ account }) => account === name));
+}

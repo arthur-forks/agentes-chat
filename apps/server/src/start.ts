@@ -70,6 +70,7 @@ import {
   allowOutbound,
   allowsPrivateEndpoints,
   backfillMemoryTrust,
+  checkAppAccounts,
   composioUsageHook,
   createAppWatchers,
   createGifKey,
@@ -663,6 +664,16 @@ async function boot(
           },
         ]
       : []),
+    // Accounts of Workspace apps sealed with a secret this server no longer has, as after a restore, need reconnecting
+    // (ADR 0408 §7), and work again once the secret is back.
+    ...(engine.appAccounts
+      ? [
+          {
+            name: "app-accounts",
+            run: () => checkAppAccounts({ db: database.db, keyWrappers: [adapters.keyWrapper] }),
+          },
+        ]
+      : []),
     // Tasks' comments from before their conversations move into them (ADR 0145).
     {
       name: "issue-comments",
@@ -851,6 +862,7 @@ async function boot(
       appWatchers,
       appExecutions: engine.appExecutions,
       appOutbound: engine.appOutbound,
+      appAccounts: engine.appAccounts,
       browserLive: engine.browserLive,
       streams: engine.streams,
       talker: engine.talker,
