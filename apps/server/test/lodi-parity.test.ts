@@ -60,6 +60,8 @@ const LODI_APP_ONLY: Record<string, string> = {
     "a person switches an app's schedule off and on, and lets one its failing firings paused go on (ADR 0406 §2)",
   "POST /workspace-apps/:app/messages/resume":
     "messages its failing code paused go on once a person says so (ADR 0406 §6)",
+  "POST /workspace-apps/:app/listeners/:listener/change":
+    "a person stops, starts and restarts what an app keeps running, and their stop is theirs to lift (ADR 0407 §10)",
   "PUT /workspace-apps/:app/versions/alone":
     "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
   "PUT /artifacts/:artifactId/workspace-apps":

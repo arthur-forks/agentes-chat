@@ -1,7 +1,9 @@
 import type { ErrorReporter, PubSub, PushSender } from "@agenteschat/adapters";
+import { APP_LISTENER_RENEW_MS } from "@agenteschat/adapters/app-guards";
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type AppExecutions,
+  type AppListeners,
   type AppMessages,
   type AppOutbound,
   type AppSchedules,
@@ -191,6 +193,8 @@ export interface WorkerDeps {
   appSchedules?: Pick<AppSchedules, "tick" | "sweep" | "prune"> | null;
   /** The messages they are told of; null or absent as above. */
   appMessages?: Pick<AppMessages, "tick" | "sweep"> | null;
+  /** What the server keeps running of them; null or absent as above. */
+  appListeners?: Pick<AppListeners, "renew" | "tick" | "prune"> | null;
   /** What was written down of their outside calls goes after its days. */
   appOutbound?: Pick<AppOutbound, "sweep"> | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
@@ -390,6 +394,9 @@ export const WORKER_INTERVALS_MS = {
   appFirings: 60 * 60_000,
   appMessages: 1_000,
   appMessagesSweep: 60_000,
+  appListeners: 1_000,
+  appListenerLeases: APP_LISTENER_RENEW_MS,
+  appListenerRecords: 60 * 60_000,
   appOutsideCalls: 60 * 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
@@ -690,7 +697,7 @@ export function startWorkers(deps: WorkerDeps) {
       if (dropped + failed > 0) log.info("dropped apps' old files", { dropped, failed });
     });
   const channelSenders = deps.liveActivityChannels;
-  const { appExecutions, appMessages, appOutbound, appSchedules, appWebhooks } = deps;
+  const { appExecutions, appListeners, appMessages, appOutbound, appSchedules, appWebhooks } = deps;
   if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
   if (appWebhooks) {
     every("appWebhooks", WORKER_INTERVALS_MS.appWebhooks, () => appWebhooks.tick());
@@ -705,6 +712,14 @@ export function startWorkers(deps: WorkerDeps) {
   if (appMessages) {
     every("appMessages", WORKER_INTERVALS_MS.appMessages, () => appMessages.tick());
     every("appMessagesSweep", WORKER_INTERVALS_MS.appMessagesSweep, () => appMessages.sweep());
+  }
+  if (appListeners) {
+    every("appListeners", WORKER_INTERVALS_MS.appListeners, () => appListeners.tick());
+    // Beside the rest: what a second's look waits for costs no copy its lease.
+    every("appListenerLeases", WORKER_INTERVALS_MS.appListenerLeases, () => appListeners.renew());
+    every("appListenerRecords", WORKER_INTERVALS_MS.appListenerRecords, async () => {
+      if (await sweepsHere(db, deps.role)) await appListeners.prune();
+    });
   }
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());

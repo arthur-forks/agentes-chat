@@ -10,6 +10,7 @@ import { isSafeId } from "../shared/logic";
 import {
   appExecutionHref,
   appExecutionsHref,
+  appListenerHref,
   appManageHref,
   appPageHref,
   appScheduleHref,
@@ -169,6 +170,7 @@ function workspaceScreen(
       if (!id || id.length > 200) return null;
       if (sub === "webhooks" && last) return last.length > 200 ? null : appWebhookHref(id, last);
       if (sub === "schedules" && last) return last.length > 200 ? null : appScheduleHref(id, last);
+      if (sub === "listeners" && last) return isSafeId(last) ? appListenerHref(id, last) : null;
       // Its executions, or one of them, on the Step the address names (ADR 0405 §11).
       if (sub === "executions") {
         if (last) return isSafeId(last) ? appExecutionHref(id, last, isSafeId(q.step) ? q.step : undefined) : null;

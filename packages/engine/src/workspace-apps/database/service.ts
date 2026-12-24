@@ -52,6 +52,7 @@ import { type Finding, findDrift, STAND_IN } from "./check";
 import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, sweepAppDatabases } from "./records";
 import {
   type AppsLogin,
+  ASK_HOLDS_COPY,
   ASK_STILL,
   BackupRunning,
   createFunctionsSchema,
@@ -647,6 +648,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
       };
       const answer = await trip(app, limits, { readOnly, signal, kept }, (query) =>
         whole(async () => {
+          if (app.copy) await query(ASK_HOLDS_COPY, [app.copy.id, String(app.copy.generation)]);
           // Reads change nothing, and a Step that runs again reads afresh.
           const write = once && ready.some((statement) => statement.writes.length > 0) ? once : null;
           const receipt = async (answer: string | null) =>

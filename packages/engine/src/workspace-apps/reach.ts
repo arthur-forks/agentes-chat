@@ -5,10 +5,19 @@
  */
 import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { type AccountToApprove, approvedAccounts, approvedOf, fieldsOf, readsField } from "./accounts/approved";
+import {
+  type AccountToApprove,
+  approvedAccounts,
+  approvedOf,
+  declaredAccounts,
+  everyHost,
+  fieldsOf,
+  readsField,
+} from "./accounts/approved";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
-import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
+import { ANY_SITE, type AppHost, declaredHosts, hostsToApprove } from "./hosts";
+import { listenerOf } from "./listeners/approved";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
 import type { PlaceToApprove } from "./places/approved";
 import { bindPlace, type PlaceChoice } from "./places/bind";
@@ -27,6 +36,7 @@ const {
   workspaceAppAccountReach,
   workspaceAppAudience,
   workspaceAppHosts,
+  workspaceAppListenerReach,
   workspaceAppNoticeOutsiders,
   workspaceAppWebhooks,
 } = schema;
@@ -87,6 +97,12 @@ export interface NotifyPiece {
   kind: "notify";
   person: string;
 }
+/** The app may keep a Listener running all the time, whatever keys of it its code starts (ADR 0407 §2). */
+export interface ListenerPiece {
+  id: string;
+  kind: "listener";
+  listener: string;
+}
 /** The app may read any public site. */
 export interface WebPiece {
   id: string;
@@ -106,6 +122,7 @@ export type ReachPiece = (
   | WebPiece
   | WebhookPiece
   | PlacePiece
+  | ListenerPiece
 ) & {
   anywhere?: true;
 };
@@ -142,6 +159,10 @@ export interface AudiencePieceView extends AudiencePiece {
 export interface PlacePieceView extends PlacePiece {
   now?: string;
 }
+/** What of a Listener its row shows: the hosts it may hold connections open to. `*`: any public site. */
+export interface ListenerPieceView extends ListenerPiece {
+  hosts: string[];
+}
 export type ReachPieceView = (
   | AudiencePieceView
   | PlacePieceView
@@ -151,6 +172,7 @@ export type ReachPieceView = (
   | HostPiece
   | WebPiece
   | WebhookPieceView
+  | ListenerPieceView
 ) & {
   anywhere?: true;
 };
@@ -318,6 +340,26 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return true;
     },
   },
+  listener: {
+    view: (piece, declaration) =>
+      listenerOf(declaration, piece.listener) && {
+        ...piece,
+        hosts: [
+          ...new Set(
+            everyHost({ hosts: declaredHosts(declaration), accounts: declaredAccounts(declaration) }).map(
+              ({ host }) => host,
+            ),
+          ),
+        ],
+      },
+    async approve(tx, { listener: name }, { app, by }) {
+      await tx
+        .insert(workspaceAppListenerReach)
+        .values({ orgId: app.orgId, appId: app.id, name, approvedByUserId: by })
+        .onConflictDoNothing();
+      return true;
+    },
+  },
 };
 const kindOf = <P extends ReachPiece>(piece: P) => KINDS[piece.kind] as unknown as ReachKind<P>;
 
@@ -420,6 +462,14 @@ export const webhookPiece = ({ unsigned, adds, ...one }: WebhookToApprove): Webh
   ...one,
   ...(unsigned ? { unsigned } : {}),
   ...(adds ? { adds } : {}),
+});
+
+/* The Listeners. */
+
+export const listenerPiece = (listener: string): ListenerPiece => ({
+  id: `listener:${listener}`,
+  kind: "listener",
+  listener,
 });
 
 /* The places of the workspace. */

@@ -5,6 +5,7 @@ import type {
   AppDatabases,
   AppExecutions,
   AppFileRefs,
+  AppListeners,
   AppMessages,
   AppOutbound,
   AppSchedules,
@@ -75,6 +76,8 @@ export interface AppExtras {
   appSchedules?: Pick<AppSchedules, "change"> | null;
   /** The messages they are told of (ADR 0406 §6); null/absent: none are. */
   appMessages?: Pick<AppMessages, "resume"> | null;
+  /** What the server keeps running of them (ADR 0407); null/absent: nothing. */
+  appListeners?: Pick<AppListeners, "change"> | null;
   /** Their way out to outside services (ADR 0408 §4); null/absent: they reach none. */
   appOutbound?: Pick<AppOutbound, "answer"> | null;
   /** The accounts they use there (ADR 0408 §1); null/absent with no App sandbox. */

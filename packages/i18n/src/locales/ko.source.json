@@ -46131,6 +46131,15 @@
   "errors.workspaceApps.scheduleNotLive": {
     "value": "The live Version doesn't have this schedule. Nothing was changed."
   },
+  "errors.workspaceApps.listenerNotLive": {
+    "value": "The live Version doesn't have this Listener. Nothing was changed."
+  },
+  "errors.workspaceApps.listenerKeys": {
+    "value": "An app keeps at most {{max}} Listeners running. Stop one first."
+  },
+  "errors.workspaceApps.listenerKeysWorkspace": {
+    "value": "The workspace's apps keep at most {{max}} Listeners running. Stop one first."
+  },
   "errors.workspaceApps.accountItemUnusable": {
     "value": "This Vault item can't be used here any more. Pick another one."
   },
@@ -50246,6 +50255,21 @@
   "audit.change.workspaceAppSchedule.on": {
     "value": "Switched on the schedule {{schedule}} of the Workspace app {{app}}"
   },
+  "audit.change.workspaceAppListener.started": {
+    "value": "Started the Listener {{listener}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppListener.startedTogether": {
+    "value": {
+      "one": "Started {{count}} halted Listener of the Workspace app {{app}}",
+      "other": "Started {{count}} halted Listeners of the Workspace app {{app}}"
+    }
+  },
+  "audit.change.workspaceAppListener.stopped": {
+    "value": "Stopped the Listener {{listener}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppListener.restarted": {
+    "value": "Restarted the Listener {{listener}} of the Workspace app {{app}}"
+  },
   "audit.change.workspaceAppWebhook.retried": {
     "value": {
       "one": "Tried {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}} again",
@@ -50401,6 +50425,18 @@
   },
   "audit.change.workspaceAppReach.webhookTakenBack": {
     "value": "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}"
+  },
+  "audit.change.workspaceAppReach.listenerRequested": {
+    "value": "Asked to let the Workspace app {{app}} keep the Listener {{listener}} running"
+  },
+  "audit.change.workspaceAppReach.listenerApproved": {
+    "value": "Let the Workspace app {{app}} keep the Listener {{listener}} running"
+  },
+  "audit.change.workspaceAppReach.listenerDeclined": {
+    "value": "Did not let the Workspace app {{app}} keep the Listener {{listener}} running"
+  },
+  "audit.change.workspaceAppReach.listenerTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} keep the Listener {{listener}} running"
   },
   "audit.change.workspaceAppReach.placeRequested": {
     "value": "Asked to let the Workspace app {{app}} read {{place}}"
@@ -68373,6 +68409,18 @@
       "other": "The schedule {{schedule}} of {{app}} failed {{count}} times in a row"
     }
   },
+  "workspaceApps.halted.listener": {
+    "value": {
+      "one": "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
+      "other": "{{count}} Listeners of {{app}} are halted: {{listener}} ended {{times}} times in a row"
+    }
+  },
+  "workspaceApps.halted.listenersMemory": {
+    "value": "The Listeners of {{app}} are halted. Its code used too much memory {{times}} times in a row."
+  },
+  "workspaceApps.halted.listenersComputing": {
+    "value": "The Listeners of {{app}} are halted. Its code computed for too long {{times}} times in a row."
+  },
   "workspaceApps.halted.messages": {
     "value": {
       "one": "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
@@ -68627,6 +68675,9 @@
   },
   "workspaceApps.limits.reads": {
     "value": "how often it can read the workspace in a day"
+  },
+  "workspaceApps.limits.listeners": {
+    "value": "how many Listeners may run"
   },
   "workspaceApps.limits.other": {
     "value": "what one app may use"
@@ -69297,6 +69348,225 @@
   "workspaceApps.schedules.ran.why.restored": {
     "value": "The app was archived meanwhile"
   },
+  "workspaceApps.listeners.title": {
+    "value": "Listeners"
+  },
+  "workspaceApps.listeners.hint": {
+    "value": "Code of this app that keeps running all the time, even when nobody uses the app."
+  },
+  "workspaceApps.listeners.of": {
+    "value": "Listener of {{app}}"
+  },
+  "workspaceApps.listeners.oneOf": {
+    "value": "Listener {{listener}} of {{app}}"
+  },
+  "workspaceApps.listeners.keys": {
+    "value": {
+      "one": "The app started {{count}}",
+      "other": "The app started {{count}}"
+    }
+  },
+  "workspaceApps.listeners.noKeys": {
+    "value": "The app hasn't started it"
+  },
+  "workspaceApps.listeners.unused": {
+    "value": "The live Version doesn't have it, so it doesn't run."
+  },
+  "workspaceApps.listeners.missing": {
+    "value": "Taken back. The live Version still has it, and it doesn't run."
+  },
+  "workspaceApps.listeners.takeBackName": {
+    "value": "Take back {{listener}}"
+  },
+  "workspaceApps.listeners.asking": {
+    "value": "Stop {{name}} keeping {{listener}} running?"
+  },
+  "workspaceApps.listeners.askingLine": {
+    "value": "It is told to end at once, and stays stopped. Running it again takes a new approval."
+  },
+  "workspaceApps.listeners.state.starting": {
+    "value": "Starting"
+  },
+  "workspaceApps.listeners.state.running": {
+    "value": "Running"
+  },
+  "workspaceApps.listeners.state.waiting": {
+    "value": "Waiting to start again"
+  },
+  "workspaceApps.listeners.state.stopped": {
+    "value": "Stopped"
+  },
+  "workspaceApps.listeners.state.halted": {
+    "value": "Halted"
+  },
+  "workspaceApps.listeners.state.paused": {
+    "value": "Paused with the app"
+  },
+  "workspaceApps.listeners.since": {
+    "value": "Since {{when}}"
+  },
+  "workspaceApps.listeners.next": {
+    "value": "Starts again {{when}}"
+  },
+  "workspaceApps.listeners.restarts": {
+    "value": {
+      "one": "Ended {{count, number}} time in 24 hours",
+      "other": "Ended {{count, number}} times in 24 hours"
+    }
+  },
+  "workspaceApps.listeners.lastEnded": {
+    "value": "Last ended {{when}}: {{why}}"
+  },
+  "workspaceApps.listeners.ended.returned": {
+    "value": "its code came to an end"
+  },
+  "workspaceApps.listeners.ended.threw": {
+    "value": "its code failed"
+  },
+  "workspaceApps.listeners.ended.memory": {
+    "value": "the app used too much memory"
+  },
+  "workspaceApps.listeners.ended.computing": {
+    "value": "the app computed for too long"
+  },
+  "workspaceApps.listeners.ended.crashed": {
+    "value": "the app's code stopped running"
+  },
+  "workspaceApps.listeners.ended.person": {
+    "value": "a person stopped it"
+  },
+  "workspaceApps.listeners.ended.app": {
+    "value": "the app stopped it"
+  },
+  "workspaceApps.listeners.ended.new_version": {
+    "value": "another Version went live"
+  },
+  "workspaceApps.listeners.ended.new_process": {
+    "value": "agentes.chat restarted"
+  },
+  "workspaceApps.listeners.ended.paused": {
+    "value": "the app was paused"
+  },
+  "workspaceApps.listeners.ended.workspace_hold": {
+    "value": "the workspace was put on hold"
+  },
+  "workspaceApps.listeners.ended.platform": {
+    "value": "apps couldn't run"
+  },
+  "workspaceApps.listeners.ended.other": {
+    "value": "it ended"
+  },
+  "workspaceApps.listeners.halted.endings": {
+    "value": {
+      "one": "Ended {{count}} time in a row",
+      "other": "Ended {{count}} times in a row"
+    }
+  },
+  "workspaceApps.listeners.halted.memory": {
+    "value": {
+      "one": "The app's code was ended {{count}} time in a row, for using too much memory",
+      "other": "The app's code was ended {{count}} times in a row, for using too much memory"
+    }
+  },
+  "workspaceApps.listeners.halted.computing": {
+    "value": {
+      "one": "The app's code was ended {{count}} time in a row, for computing too long",
+      "other": "The app's code was ended {{count}} times in a row, for computing too long"
+    }
+  },
+  "workspaceApps.listeners.stoppedBy.person": {
+    "value": "A person stopped it"
+  },
+  "workspaceApps.listeners.stoppedBy.app": {
+    "value": "The app stopped it"
+  },
+  "workspaceApps.listeners.stoppedBy.approval": {
+    "value": "Nobody lets it keep running any more"
+  },
+  "workspaceApps.listeners.stands.appPaused": {
+    "value": "{{app}} is paused. This Listener starts again once the app goes on."
+  },
+  "workspaceApps.listeners.stands.appArchived": {
+    "value": "{{app}} is archived. This Listener doesn't run."
+  },
+  "workspaceApps.listeners.stands.halted": {
+    "value": "Halted {{when}}. It runs again once someone starts it."
+  },
+  "workspaceApps.listeners.stands.person": {
+    "value": "A person stopped it {{when}}. The app can't start it, only a person can."
+  },
+  "workspaceApps.listeners.stands.app": {
+    "value": "The app stopped it {{when}}. It runs again once the app or a person starts it."
+  },
+  "workspaceApps.listeners.stands.approval": {
+    "value": "Nobody lets it keep running any more. It runs again once someone who manages apps approves it."
+  },
+  "workspaceApps.listeners.together": {
+    "value": {
+      "one": "Starting it starts {{count}} more that halted with it.",
+      "other": "Starting it starts {{count}} more that halted with it."
+    }
+  },
+  "workspaceApps.listeners.fact.status": {
+    "value": "Doing now"
+  },
+  "workspaceApps.listeners.fact.since": {
+    "value": "Since"
+  },
+  "workspaceApps.listeners.fact.next": {
+    "value": "Starts again"
+  },
+  "workspaceApps.listeners.fact.restarts": {
+    "value": "Ended"
+  },
+  "workspaceApps.listeners.fact.last": {
+    "value": "Last ended"
+  },
+  "workspaceApps.listeners.inADay": {
+    "value": {
+      "one": "{{count, number}} time in 24 hours",
+      "other": "{{count, number}} times in 24 hours"
+    }
+  },
+  "workspaceApps.listeners.act.start": {
+    "value": "Start"
+  },
+  "workspaceApps.listeners.act.stop": {
+    "value": "Stop"
+  },
+  "workspaceApps.listeners.act.restart": {
+    "value": "Restart"
+  },
+  "workspaceApps.listeners.done.start": {
+    "value": "{{listener}} starts"
+  },
+  "workspaceApps.listeners.done.stop": {
+    "value": "{{listener}} stops, and stays stopped until a person starts it"
+  },
+  "workspaceApps.listeners.done.restart": {
+    "value": "{{listener}} starts again"
+  },
+  "workspaceApps.listeners.endings": {
+    "value": "How it ended"
+  },
+  "workspaceApps.listeners.never": {
+    "value": "It hasn't ended yet"
+  },
+  "workspaceApps.listeners.older": {
+    "value": "Show older ones"
+  },
+  "workspaceApps.listeners.ran": {
+    "value": "Ran {{time}}"
+  },
+  "workspaceApps.listeners.noLog": {
+    "value": "Nothing in the last 30 days"
+  },
+  "workspaceApps.listeners.olderLog": {
+    "value": "Show older lines"
+  },
+  "workspaceApps.listeners.all": {
+    "value": "All its Listeners"
+  },
   "workspaceApps.webhooks.hint": {
     "value": "Addresses of this app that outside services call. Each answers once a person approved it."
   },
@@ -69764,6 +70034,9 @@
   },
   "workspaceApps.activity.execution.via.schedule": {
     "value": "The schedule {{name}}"
+  },
+  "workspaceApps.activity.execution.via.listener": {
+    "value": "A Listener of the app"
   },
   "workspaceApps.activity.execution.via.execution": {
     "value": "Another execution"
@@ -70266,6 +70539,15 @@
   "workspaceApps.reach.webhookSigned": {
     "value": "Calls are checked by a signature, and the rest are turned away."
   },
+  "workspaceApps.reach.listener": {
+    "value": "It can keep the Listener {{listener}} running all the time"
+  },
+  "workspaceApps.reach.listenerLine": {
+    "value": "It runs even when nobody uses the app."
+  },
+  "workspaceApps.reach.listenerHosts": {
+    "value": "It can hold a connection open to {{hosts}}."
+  },
   "workspaceApps.reach.channel": {
     "value": "It can read a channel for {{label}}"
   },
@@ -70361,6 +70643,9 @@
   },
   "workspaceApps.reach.groups.outside": {
     "value": "Outside addresses"
+  },
+  "workspaceApps.reach.groups.listener": {
+    "value": "Keeps running"
   },
   "workspaceApps.reach.groups.webhook": {
     "value": "Webhooks"
@@ -70551,6 +70836,9 @@
   "workspaceApps.versions.kind.schedule": {
     "value": "Schedule"
   },
+  "workspaceApps.versions.kind.listener": {
+    "value": "Listener"
+  },
   "workspaceApps.versions.kind.durable": {
     "value": "Long work"
   },
@@ -70619,6 +70907,27 @@
   },
   "workspaceApps.versions.notServed": {
     "value": "Apps can't be given this yet."
+  },
+  "workspaceApps.versions.listens": {
+    "value": "Keeps running once live"
+  },
+  "workspaceApps.versions.listenerRestarts": {
+    "value": {
+      "one": "It stops for a moment and starts again.",
+      "other": "{{count}} of them stop for a moment and start again."
+    }
+  },
+  "workspaceApps.versions.listenerStarts": {
+    "value": "It starts, and runs all the time."
+  },
+  "workspaceApps.versions.listenerStops": {
+    "value": "It stops for good."
+  },
+  "workspaceApps.versions.listenerKeyed": {
+    "value": "The app can now run several of it."
+  },
+  "workspaceApps.versions.listenerOne": {
+    "value": "The app now runs only one of it."
   },
   "workspaceApps.versions.starts": {
     "value": "Runs by itself once live"

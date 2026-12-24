@@ -18868,6 +18868,9 @@
       "notShareable": "Bu dosya uygulamalara verilemez.",
       "fileRefOver": "Sayfa bunu çok uzun zaman önce gösterdi. Uygulamayı yeniden açın.",
       "scheduleNotLive": "Yayındaki Sürümde bu zamanlama yok. Hiçbir şey değişmedi.",
+      "listenerNotLive": "Yayındaki Sürümde bu Listener yok. Hiçbir şey değişmedi.",
+      "listenerKeys": "Bir uygulama en fazla {{max}} Listener'ı sürekli çalıştırır. Önce birini kapatın.",
+      "listenerKeysWorkspace": "Çalışma alanının uygulamaları en fazla {{max}} Listener'ı sürekli çalıştırır. Önce birini kapatın.",
       "accountItemUnusable": "Bu Vault öğesi artık burada kullanılamaz. Başka birini seç.",
       "accountsFull": "Bu uygulama en fazla {{max}} hesap tutabilir ve bu sınıra ulaştı. Önce birinin bir hesabı geri alması gerekiyor.",
       "noSignInClient": "Bu çalışma alanının {{host}} için henüz bir Oturum açma istemcisi yok.",
@@ -20519,6 +20522,13 @@
         "off": "{{app}} çalışma alanı uygulamasının {{schedule}} zamanlamasını kapattı",
         "on": "{{app}} çalışma alanı uygulamasının {{schedule}} zamanlamasını açtı"
       },
+      "workspaceAppListener": {
+        "started": "{{app}} çalışma alanı uygulamasının {{listener}} Listener'ını açtı",
+        "startedTogether_one": "{{app}} çalışma alanı uygulamasının duran {{count}} Listener'ını açtı",
+        "startedTogether_other": "{{app}} çalışma alanı uygulamasının duran {{count}} Listener'ını açtı",
+        "stopped": "{{app}} çalışma alanı uygulamasının {{listener}} Listener'ını kapattı",
+        "restarted": "{{app}} çalışma alanı uygulamasının {{listener}} Listener'ını yeniden başlattı"
+      },
       "workspaceAppWebhook": {
         "retried_one": "{{app}} çalışma alanı uygulamasının {{webhook}} webhook'unda duran {{count}} çağrıyı yeniden denedi",
         "retried_other": "{{app}} çalışma alanı uygulamasının {{webhook}} webhook'unda duran {{count}} çağrıyı yeniden denedi",
@@ -20582,6 +20592,10 @@
         "webhookApproved": "Dış hizmetlerin {{app}} çalışma alanı uygulamasını {{webhook}} üzerinden çağırmasına izin verdi",
         "webhookDeclined": "Dış hizmetlerin {{app}} çalışma alanı uygulamasını {{webhook}} üzerinden çağırmasına izin vermedi",
         "webhookTakenBack": "Dış hizmetlerin {{app}} çalışma alanı uygulamasını {{webhook}} üzerinden çağırma iznini geri aldı",
+        "listenerRequested": "{{app}} çalışma alanı uygulamasının {{listener}} Listener'ını sürekli çalıştırması için izin istedi",
+        "listenerApproved": "{{app}} çalışma alanı uygulamasının {{listener}} Listener'ını sürekli çalıştırmasına izin verdi",
+        "listenerDeclined": "{{app}} çalışma alanı uygulamasının {{listener}} Listener'ını sürekli çalıştırmasına izin vermedi",
+        "listenerTakenBack": "{{app}} çalışma alanı uygulamasının {{listener}} Listener'ını sürekli çalıştırma iznini geri aldı",
         "placeRequested": "{{app}} çalışma alanı uygulamasının şu yeri okuması için izin istedi: {{place}}",
         "placeApproved": "{{app}} çalışma alanı uygulamasının şu yeri okumasına izin verdi: {{place}}",
         "placeHistory": "{{app}} çalışma alanı uygulamasının şu yeri geçmişiyle okumasına izin verdi: {{place}}",
@@ -28059,6 +28073,10 @@
       "scheduleOnce": "{{app}} uygulamasının {{schedule}} zamanlaması başarısız oldu",
       "schedule_one": "{{app}} uygulamasının {{schedule}} zamanlaması art arda {{count}} kez başarısız oldu",
       "schedule_other": "{{app}} uygulamasının {{schedule}} zamanlaması art arda {{count}} kez başarısız oldu",
+      "listener_one": "{{app}} uygulamasının {{listener}} Listener'ı durdu: art arda {{times}} kez sona erdi",
+      "listener_other": "{{app}} uygulamasının {{count}} Listener'ı durdu: {{listener}} art arda {{times}} kez sona erdi",
+      "listenersMemory": "{{app}} uygulamasının Listener'ları durdu. Kodu art arda {{times}} kez çok fazla bellek kullandı.",
+      "listenersComputing": "{{app}} uygulamasının Listener'ları durdu. Kodu art arda {{times}} kez çok uzun süre hesaplama yaptı.",
       "messages_one": "{{app}}, kodu başarısız olduğu için paylaşımlarına gelen {{count}} yanıtı atladı",
       "messages_other": "{{app}}, kodu başarısız olduğu için paylaşımlarına art arda gelen {{count}} yanıtı atladı",
       "over_one": "{{app}} uygulamasında duran {{count}} yürütme, 30 gün boyunca kimse karar vermediği için iptal edildi",
@@ -28178,6 +28196,7 @@
       "requests": "dış adreslere aynı anda çok fazla çağrı",
       "uploads": "bir günde saklanabilecek miktar",
       "reads": "çalışma alanını bir günde kaç kez okuyabileceği",
+      "listeners": "kaç Listener'ın çalışabileceği",
       "other": "bir uygulamanın kullanabileceği miktar"
     },
     "oneOf": "Çalışma alanı uygulaması",
@@ -28444,6 +28463,97 @@
         }
       }
     },
+    "listeners": {
+      "title": "Listener'lar",
+      "hint": "Bu uygulamanın, kimse kullanmasa bile sürekli çalışan kodu.",
+      "of": "{{app}} uygulamasının Listener'ı",
+      "oneOf": "{{app}} uygulamasının {{listener}} Listener'ı",
+      "keys_one": "Uygulama {{count}} tane açtı",
+      "keys_other": "Uygulama {{count}} tane açtı",
+      "noKeys": "Uygulama henüz açmadı",
+      "unused": "Yayındaki Sürümde yok, bu yüzden çalışmaz.",
+      "missing": "Geri alındı. Yayındaki Sürümde hâlâ var, ama çalışmıyor.",
+      "takeBackName": "{{listener}} iznini geri al",
+      "asking": "{{name}} artık {{listener}} Listener'ını sürekli çalıştırmasın mı?",
+      "askingLine": "Hemen bitmesi söylenir ve kapalı kalır. Yeniden çalışması için yeni bir onay gerekir.",
+      "state": {
+        "starting": "Başlıyor",
+        "running": "Çalışıyor",
+        "waiting": "Yeniden başlamayı bekliyor",
+        "stopped": "Kapalı",
+        "halted": "Durdu",
+        "paused": "Uygulamayla birlikte duraklatıldı"
+      },
+      "since": "Başlangıç: {{when}}",
+      "next": "Yeniden başlama: {{when}}",
+      "restarts_one": "24 saatte {{count, number}} kez sona erdi",
+      "restarts_other": "24 saatte {{count, number}} kez sona erdi",
+      "lastEnded": "Son sona erme: {{when}}, {{why}}",
+      "ended": {
+        "returned": "kodu sonuna geldi",
+        "threw": "kodu başarısız oldu",
+        "memory": "uygulama çok fazla bellek kullandı",
+        "computing": "uygulama çok uzun süre hesaplama yaptı",
+        "crashed": "uygulamanın kodu çalışmayı bıraktı",
+        "person": "bir kişi kapattı",
+        "app": "uygulama kapattı",
+        "new_version": "başka bir Sürüm yayına alındı",
+        "new_process": "agentes.chat yeniden başladı",
+        "paused": "uygulama duraklatıldı",
+        "workspace_hold": "çalışma alanı beklemeye alındı",
+        "platform": "uygulamalar çalışamadı",
+        "other": "sona erdi"
+      },
+      "halted": {
+        "endings_one": "Art arda {{count}} kez sona erdi",
+        "endings_other": "Art arda {{count}} kez sona erdi",
+        "memory_one": "Uygulamanın kodu, çok fazla bellek kullandığı için art arda {{count}} kez sonlandırıldı",
+        "memory_other": "Uygulamanın kodu, çok fazla bellek kullandığı için art arda {{count}} kez sonlandırıldı",
+        "computing_one": "Uygulamanın kodu, çok uzun süre hesaplama yaptığı için art arda {{count}} kez sonlandırıldı",
+        "computing_other": "Uygulamanın kodu, çok uzun süre hesaplama yaptığı için art arda {{count}} kez sonlandırıldı"
+      },
+      "stoppedBy": {
+        "person": "Bir kişi kapattı",
+        "app": "Uygulama kapattı",
+        "approval": "Artık kimse sürekli çalışmasına izin vermiyor"
+      },
+      "stands": {
+        "appPaused": "{{app}} duraklatıldı. Uygulama devam edince bu Listener yeniden başlar.",
+        "appArchived": "{{app}} arşivlendi. Bu Listener çalışmaz.",
+        "halted": "Durdu: {{when}}. Biri açınca yeniden çalışır.",
+        "person": "Bir kişi kapattı: {{when}}. Uygulama açamaz, yalnızca bir kişi açabilir.",
+        "app": "Uygulama kapattı: {{when}}. Uygulama ya da bir kişi açınca yeniden çalışır.",
+        "approval": "Artık kimse sürekli çalışmasına izin vermiyor. Uygulamaları yöneten biri onaylayınca yeniden çalışır."
+      },
+      "together_one": "Bunu açmak, onunla birlikte duran {{count}} tanesini daha açar.",
+      "together_other": "Bunu açmak, onunla birlikte duran {{count}} tanesini daha açar.",
+      "fact": {
+        "status": "Şu an yaptığı",
+        "since": "Başlangıç",
+        "next": "Yeniden başlama",
+        "restarts": "Sona erme",
+        "last": "Son sona erme"
+      },
+      "inADay_one": "24 saatte {{count, number}} kez",
+      "inADay_other": "24 saatte {{count, number}} kez",
+      "act": {
+        "start": "Aç",
+        "stop": "Kapat",
+        "restart": "Yeniden başlat"
+      },
+      "done": {
+        "start": "{{listener}} başlıyor",
+        "stop": "{{listener}} kapanıyor ve bir kişi açana kadar kapalı kalır",
+        "restart": "{{listener}} yeniden başlıyor"
+      },
+      "endings": "Nasıl sona erdi",
+      "never": "Henüz sona ermedi",
+      "older": "Daha eskileri göster",
+      "ran": "{{time}} çalıştı",
+      "noLog": "Son 30 günde bir şey yok",
+      "olderLog": "Daha eski satırları göster",
+      "all": "Tüm Listener'ları"
+    },
     "webhooks": {
       "hint": "Bu uygulamanın dış hizmetlerin çağırdığı adresleri. Her biri, bir kişi onayladıktan sonra yanıt verir.",
       "none": "Hiçbir dış hizmet onu çağıramaz.",
@@ -28625,6 +28735,7 @@
           "agent": "Bir ajan",
           "webhook": "{{name}} webhook'u",
           "schedule": "{{name}} zamanlaması",
+          "listener": "Uygulamanın bir Listener'ı",
           "execution": "Başka bir yürütme",
           "other": "Uygulama"
         },
@@ -28815,6 +28926,9 @@
       "webhookMethods": "Onu {{methods}} ile çağırırlar.",
       "webhookMoreMethods": "Onu {{methods}} ile de çağırırlar.",
       "webhookSigned": "Çağrılar bir imzayla denetlenir ve kalanlar geri çevrilir.",
+      "listener": "{{listener}} Listener'ını sürekli çalıştırabilir",
+      "listenerLine": "Uygulamayı kimse kullanmasa bile çalışır.",
+      "listenerHosts": "{{hosts}} ile bir bağlantıyı açık tutabilir.",
       "channel": "Bir kanalı okuyabilir, amaç: {{label}}",
       "channelMore": "Daha önce yazılanları da okuyabilir, amaç: {{label}}",
       "channelPosts": "Bir kanalda paylaşım yapabilir, amaç: {{label}}",
@@ -28848,6 +28962,7 @@
       "groups": {
         "account": "Hesaplar",
         "outside": "Dış adresler",
+        "listener": "Sürekli çalışır",
         "webhook": "Webhook'lar",
         "place": "Çalışma alanındaki yerler",
         "audience": "Çalışma alanında",
@@ -28917,6 +29032,7 @@
         "tool": "Araç",
         "skill": "Uygulama becerisi",
         "schedule": "Zamanlama",
+        "listener": "Listener",
         "durable": "Uzun iş",
         "page": "Sayfası",
         "channel": "Kanal",
@@ -28943,6 +29059,13 @@
         "listener": "Listener"
       },
       "notServed": "Bu henüz uygulamalara verilemez.",
+      "listens": "Yayına alınınca sürekli çalışır",
+      "listenerRestarts_one": "Kısa bir süre durur ve yeniden başlar.",
+      "listenerRestarts_other": "{{count}} tanesi kısa bir süre durur ve yeniden başlar.",
+      "listenerStarts": "Başlar ve sürekli çalışır.",
+      "listenerStops": "Tamamen durur.",
+      "listenerKeyed": "Uygulama artık bundan birkaç tane çalıştırabilir.",
+      "listenerOne": "Uygulama artık bundan yalnızca birini çalıştırır.",
       "starts": "Yayına girince kendiliğinden çalışır",
       "scheduleWas": "Şimdiye kadar: {{timing}}",
       "scheduleOff": "Biri kapattı ve kapalı kalır.",

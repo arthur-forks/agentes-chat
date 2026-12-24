@@ -30,10 +30,9 @@
   `packages/engine/test/workspace-app-go-live.test.ts`, and two people at once on a real PostgreSQL in
   `packages/engine/test/app-database/`.
 - Built: §1 to §9, §13 and §14, but for what follows. Not built yet: what `ctx` reaches but for `ctx.sql` (ADR
-  0404), `ctx.durable` (ADR 0405), `ctx.accounts` (ADR 0408) and the places it reads with `ctx.needs` and `ctx.workspace`
+  0404), `ctx.durable` (ADR 0405), `ctx.listeners` (ADR 0407), `ctx.accounts` (ADR 0408) and the places it reads with `ctx.needs` and `ctx.workspace`
   (ADR 0409 §6), which each ADR that owns a part of it adds with a protocol of its own (a call to one is refused by name);
-  of the go-live's dialog (§6), what it says of Listeners, which comes with
-  them, and of a Version's page (§13), "Choose" beside a Need; the build's report of deprecated names (§7); the
+  of a Version's page (§13), "Choose" beside a Need; the build's report of deprecated names (§7); the
   caller's language on `ctx` (§2); taking an app's stored files along when a workspace changes its
   storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
   package (§11), which has `packages/engine/src/zip.ts` to read and write with.

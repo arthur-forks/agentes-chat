@@ -3,7 +3,11 @@
  * its executions, and the Steps of one. One for the web and the phone. A title, a result, an error and a log line are the
  * app's own text, as it wrote them: text, never markup.
  */
-import { APP_EXECUTIONS_COUNTED } from "@agenteschat/adapters/app-guards";
+import {
+  APP_EXECUTIONS_COUNTED,
+  APP_KILLS_IN_A_ROW,
+  APP_LISTENER_ENDINGS_IN_A_ROW,
+} from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type {
   WorkspaceAppExecution,
@@ -15,6 +19,7 @@ import type {
   WorkspaceAppHaltedOn,
   WorkspaceAppHaltedTogether,
   WorkspaceAppHaltedWhy,
+  WorkspaceAppListenerHalt,
   WorkspaceAppLog,
   WorkspaceAppNeed,
   WorkspaceAppStep,
@@ -102,10 +107,17 @@ const onlyCancels = (why: WorkspaceAppHaltedWhy) => why === "too_many_steps" || 
 
 /* What needs a person. */
 
-/** The page a row opens: one webhook's, one schedule's, one execution's, or that of all that Halted together. */
+/** What had a Listener Halted: "Ended 5 times in a row", or what the app's code did as many times. */
+export const listenerHaltedWhy = (t: TFunction, why: WorkspaceAppListenerHalt) =>
+  t(`workspaceApps.listeners.halted.${why}`, {
+    count: why === "endings" ? APP_LISTENER_ENDINGS_IN_A_ROW : APP_KILLS_IN_A_ROW,
+  });
+
+/** The page a row opens: one webhook's, one schedule's, one Listener's by its id, one execution's, or that of all that Halted together. */
 export type NeedOpens =
   | { webhook: string }
   | { schedule: string }
+  | { listener: string }
   | { execution: string }
   | { on: WorkspaceAppHaltedOn }
   /** Nothing opens: the row's own button has the app told of the answers to its posts again. */
@@ -150,6 +162,14 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       ],
       line: `${t("workspaceApps.activity.needs.skipped", { count: need.skipped })} · ${since}`,
       opens: "resume",
+    };
+  if (need.kind === "listener")
+    return {
+      key: `listener ${need.listener}:${need.why}`,
+      title: need.listener ?? t("workspaceApps.listeners.all"),
+      why: [listenerHaltedWhy(t, need.why)],
+      line: need.count > 1 ? `${halted(need.count)} · ${since}` : since,
+      opens: { listener: need.first },
     };
   const { function: name, why, step, count, only } = need;
   return {
@@ -309,7 +329,7 @@ export function haltedNotice(
   };
 }
 
-const VIAS = ["page", "agent", "webhook", "schedule", "execution"] as const;
+const VIAS = ["page", "agent", "webhook", "schedule", "listener", "execution"] as const;
 /** What started it: a person's or an agent's name, or the way it came. */
 function starterText(
   t: TFunction,
@@ -318,6 +338,7 @@ function starterText(
   const known = VIAS.find((one) => one === via) ?? "other";
   if (known === "webhook") return t("workspaceApps.activity.execution.via.webhook", { name: webhook ?? "" }).trim();
   if (known === "schedule") return t("workspaceApps.activity.execution.via.schedule", { name: schedule ?? "" }).trim();
+  if (known === "listener") return t("workspaceApps.activity.execution.via.listener");
   if (known === "execution") return t("workspaceApps.activity.execution.via.execution");
   return [agent, person].filter(Boolean).join(" · ") || t(`workspaceApps.activity.execution.via.${known}`);
 }

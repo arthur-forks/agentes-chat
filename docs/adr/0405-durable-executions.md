@@ -33,8 +33,7 @@
   deletion of one app, and for a suspended workspace that a Step which runs is ended at once and the notice of it (it
   lets the Step end, as a pause does), the count of starts per day (§4). Of
   §10 a Visit's commands (ADR 0411), who reads from a dialog of their own what was read in their name (ADR 0409), the
-  builder's reads (ADR 0412) and the operator's (ADR 0414). Of §11 what comes with ADRs 0407, 0409, 0411 and 0412: a
-  Listener's rows, the way to an agent's work, a wait for a computer or a browser, and Test runs.
+  builder's reads (ADR 0412) and the operator's (ADR 0414). Of §11 what comes with ADRs 0409, 0411 and 0412: the way to an agent's work, a wait for a computer or a browser, and Test runs.
 
 ## Context
 

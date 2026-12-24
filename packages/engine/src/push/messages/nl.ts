@@ -94,6 +94,8 @@ export const strings: Partial<PushStrings> = {
       : `${n} gestopte aanroepen naar ${webhook} van ${app} wachten op je`,
   appWebhookPausedTitle: (webhook, app) => `De webhook ${webhook} van ${app} is gepauzeerd`,
   appSchedulePausedTitle: (schedule, app) => `De planning ${schedule} van ${app} is gepauzeerd`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `De Listener ${listener} van ${app} is gestopt` : `De Listeners van ${app} zijn gestopt`,
   appScheduleFailedTitle: (app, schedule, n) =>
     n === 1
       ? `De planning ${schedule} van ${app} is mislukt`

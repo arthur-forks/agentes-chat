@@ -33,6 +33,7 @@ import { assertStorageRoom, lockStorageRoom } from "../../limits";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import { keepReceipt, receiptOf } from "../executions/state";
+import { holdCopy } from "../listeners/holds";
 import { afterPrefix, NoSuchFile, nameOf } from "./path";
 
 const { workspaceAppStoredFiles: files, workspaceAppStoredHours: hours, workspaceAppStoredTotals: totals } = schema;
@@ -102,6 +103,7 @@ export async function lockTotals(tx: Transaction, app: AppRef) {
   await tx.insert(totals).values({ appId: app.id, orgId: app.orgId }).onConflictDoNothing();
   const [row] = await tx.select().from(totals).where(eq(totals.appId, app.id)).for("update");
   if (!row) throw new Error("an app's totals went away");
+  await holdCopy(tx, app);
   return row;
 }
 

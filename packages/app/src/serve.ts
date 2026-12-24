@@ -3,6 +3,7 @@ import { accountsOf } from "./accounts";
 import { declarationOf, toolsOf } from "./declaration";
 import { type DurableRuntime, describe, durableHandle, runDurable } from "./durable";
 import { filesWith } from "./files";
+import { type AppErrors, type CopyStart, listenersOf, runListener } from "./listeners";
 import { notificationsWith } from "./notifications";
 import { needsOf, workspace } from "./places";
 import { sqlWith } from "./sql";
@@ -47,12 +48,13 @@ async function approvalOf({ approval }: Tool, ctx: Ctx, given: unknown): Promise
 }
 
 /** What `ctx` holds that this protocol number has no way to ask the server for. */
-const NOT_YET = ["listeners", "openSocket"] as const;
+const NOT_YET = ["openSocket"] as const;
 
 /** The calls that name a tool. `approval`: only whether the call would ask a person, and nothing of the tool runs. */
 const RUNS_A_TOOL = new Set(["tool", "read", "action", "approval"]);
 
 export function serve(app: App | undefined) {
+  let AppError: ReturnType<AppErrors>;
   const tools = new Map(toolsOf(app?.app?.tools).map(({ path, tool }) => [path.join("."), { path, tool }]));
 
   const run = async (tool: Tool, ctx: Ctx, input: unknown): Promise<unknown> => {
@@ -78,6 +80,7 @@ export function serve(app: App | undefined) {
     );
     const accounts = accountsOf(app?.app?.accounts);
     const webhooks = webhooksOf(app?.app?.webhooks);
+    const listeners = listenersOf(app?.app?.listeners, () => AppError);
     const notifications = notificationsWith(nthOf);
     const ctx = {
       caller,
@@ -88,6 +91,7 @@ export function serve(app: App | undefined) {
       durable,
       accounts,
       webhooks,
+      listeners,
       notifications,
       needs: needsOf(app?.app?.needs, nthOf),
       workspace,
@@ -113,8 +117,13 @@ export function serve(app: App | undefined) {
   return {
     async call(
       { kind, name, input, caller }: Request,
-      { signal, durable: runtime }: { signal: AbortSignal; durable?: DurableRuntime },
+      {
+        signal,
+        durable: runtime,
+        ...own
+      }: { signal: AbortSignal; durable?: DurableRuntime; AppError?: typeof AppError },
     ): Promise<unknown> {
+      AppError = own.AppError;
       if (kind === "declaration") return declarationOf(app);
       if (kind === "body" || kind === "step") {
         const durable = Object.hasOwn(app?.app?.durable ?? {}, name) ? app?.app?.durable?.[name] : undefined;
@@ -149,6 +158,11 @@ export function serve(app: App | undefined) {
           of === "webhooks" && Object.hasOwn(app?.app?.webhooks ?? {}, its) ? app?.app?.webhooks?.[its] : undefined;
         if (!webhook) throw new Error(`the app has no handler ${name}`);
         return runWebhook(webhook, kind, ctxOf(caller, signal), input as SentCall);
+      }
+      if (kind === "listener") {
+        const listener = Object.hasOwn(app?.app?.listeners ?? {}, name) ? app?.app?.listeners?.[name] : undefined;
+        if (!listener) throw new Error(`the app has no Listener ${name}`);
+        return runListener(listener, ctxOf(caller, signal), input as CopyStart, signal);
       }
       const found = RUNS_A_TOOL.has(kind) ? tools.get(name) : undefined;
       if (!found) throw new Error(`the app has nothing to run for ${kind} ${name}`);

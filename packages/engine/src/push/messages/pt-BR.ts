@@ -93,6 +93,8 @@ export const ptBR: PushStrings = {
       : `${n} chamadas paradas a ${webhook} de ${app} esperam você`,
   appWebhookPausedTitle: (webhook, app) => `O webhook ${webhook} de ${app} foi pausado`,
   appSchedulePausedTitle: (schedule, app) => `O agendamento ${schedule} de ${app} foi pausado`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `O Listener ${listener} de ${app} está parado` : `Os Listeners de ${app} estão parados`,
   appScheduleFailedTitle: (app, schedule, n) =>
     n === 1
       ? `O agendamento ${schedule} de ${app} falhou`

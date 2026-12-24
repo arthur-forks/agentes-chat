@@ -223,6 +223,9 @@ export const keys = {
   /** One of its schedules, and under it the record of its firings. */
   workspaceAppSchedule: (orgId: string, app: string, schedule: string) =>
     ["org", orgId, "workspace-app-reach", "schedule", app, schedule] as const,
+  /** One of its Listeners, and under it how it ended and what it logged. */
+  workspaceAppListener: (orgId: string, app: string, listener: string) =>
+    ["org", orgId, "workspace-app-reach", "listener", app, listener] as const,
   /** What apps do: one's Activity tab, its executions and theirs across every app. */
   workspaceAppActivity: (orgId: string) => ["org", orgId, "workspace-app-reach", "activity"] as const,
   workspaceAppAccountItems: (orgId: string) => ["org", orgId, "vault", "account-items"] as const,

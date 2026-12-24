@@ -4,10 +4,28 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps: Reach, the states, `manage_apps`), ADR 0005 (PostgreSQL as the only required
   dependency, where the lease is kept), ADR 0053 (one gate for unattended work), ADR 0060 (native mode)
-- Code: none is written yet. Where the decision already names a place: `listener` and the `listeners` key of
-  `defineApp`, `ctx.listeners.<name>` (`start`, `stop`, `send`), the `run` a copy is given and `ctx.openSocket`, all in
-  the Authoring package (`@agenteschat/app`, ADR 0403); a lease for each key in PostgreSQL; the "Listeners" list on an
-  app's Activity tab; `test_app` for a test's Listener (ADR 0412). ADRs 0402, 0408 and 0413 name the rest.
+- Code: §1 to §7 and §10 are written, but for what follows. What a copy is given and says as it runs is
+  `packages/app/src/listeners.ts`, with the lines it logs meanwhile in `runtime.js` beside it. The server's part is
+  `packages/engine/src/workspace-apps/listeners/`: `copies.ts` (the copies one server process runs: their leases, who
+  starts, who is told to stop and who is cut off), `holds.ts` (the one check of a copy's generation, which everything it
+  asks passes in `workspace-apps/ask.ts` and every write once more in its own transaction), `door.ts` and `mailbox.ts`
+  (`start`, `stop` and `send`, also to a copy of another server), `ask.ts` (what the app's code asks), `settle.ts` (how a
+  copy ended and what becomes of its key), `state.ts` (what a Version that goes live changes, with the order the locks are
+  taken in), `decide.ts` (a person's Start, Stop and Restart), `halted.ts` (told as Halted executions are, ADR 0405),
+  `read.ts` (its page), `log.ts` and `approved.ts` (the kind `listener` of `reach.ts`). The tables are in
+  `packages/db/src/schema/workspace-app-listeners.ts`, the Guards in `packages/adapters/src/app-guards.ts`
+  (`APP_LISTENER*`), the route is `apps/server/src/routes/app/workspace-app-listeners.ts`. The words are
+  `packages/client/src/lib/workspace-app-listeners.ts`, the screens
+  `apps/web/src/components/workspace-app/listeners/` and `AppListener.tsx` in
+  `apps/mobile/src/features/workspace-apps/`, and the Building guide's topic is `packages/app/skills/listeners.md`.
+  Tests: engine `workspace-app-listeners.test.ts`, on a real PostgreSQL `app-database/listeners.test.ts`
+  (`scripts/app-database-test.sh`), adapters `app-listener-contract.ts` on the fake and on the App sandbox, and there
+  `apps/server/test/app-sandbox/listeners.test.ts` (`scripts/app-sandbox-test.sh listeners 2g`, which runs the engine's
+  with two App sandboxes too). Not written yet:
+  sockets, so all of §8 and a key's open connections in §10 (ADR 0408 §8; a copy meanwhile holds a request whose answer
+  goes on); `held` accounts and `onChange` (§9, ADR 0408); a Test run's Listener (§4) and what the building agent reads of
+  the record (§10), both ADR 0412's; the App hold and the deletion of one app (§7, ADR 0414 §6 and §10); and the
+  operator's counts (§10, ADR 0414 §9).
 
 ## Context
 
@@ -42,9 +60,9 @@ stopped, who is told, and how people see it.
   (ADR 0406). `ctx.caller.via` is `"listener"`.
 - `run` holds:
   - `key`, the key this copy runs for (§3)
-  - `reason`, why it started, a listed word: first start, after it ended, after a kill, a new Version, a new process, a
-    resume
-  - `attempt`, which try this is
+  - `reason`, why it started, a listed word: first start (`started`), after it ended (`ended`), after a kill (`killed`),
+    a new Version (`new_version`), a new process (`new_process`), a resume (`resumed`)
+  - `attempt`, which try this is: one more than the endings in a row before it
   - `signal`, which fires before the copy is stopped (§7)
   - `status(text)`, a short line of its own that people read (§10)
   - `stop(reason)`, to stop on purpose (§6)
@@ -78,14 +96,30 @@ stopped, who is told, and how people see it.
 - **With `{ keyed: true }` there is one copy for each key the app names**: a phone number, a mailbox. The app's code
   starts and stops a key with `ctx.listeners.whatsapp.start(key)` and `.stop(key)`. Each key has its own single-copy
   promise, its own restarts and its own state.
-- **Without keys** a Listener is one copy that runs whenever the app is live.
+- **Without keys** a Listener is one copy that runs whenever the app is live. Its `start()`, `stop()` and
+  `send(message)` take no key. One that the app's code stopped stays Stopped, also across Versions, until `start()`.
 - **The platform keeps the set of started keys.** They survive restarts, new Versions, a pause, and an approval
   taken back and given again. `start` on a running key does nothing.
 - **Exactly one copy runs for a key**, across every instance of the App sandbox. It is kept by a lease for each key in
   PostgreSQL with a generation number. Everything a copy asks of the server carries its generation: database writes,
   outbound calls, its sockets. The server refuses an older generation and closes its sockets, so a copy that lost its
   lease is cut off even when its instance cannot be reached.
-- An app runs at most 50 keys at once and a workspace 200. Both are Guards and starting values (ADR 0413).
+- **It is one check, passed by all a copy asks**, whatever it asks for, and what it writes passes it again in the
+  transaction that writes it, with the key held: no write of an older copy lands after a newer one began.
+- **A lease lasts 20 s and is renewed every 5 s**, all of a server's in one statement, by the database's clock and never a
+  server's own. A server that could not renew one for 15 s cuts the copy off itself, by a clock nobody sets, so the old copy
+  is gone before another may start. So a key starts elsewhere within about 21 s of its server being lost, and within
+  about a second of a server that ends in order.
+- **Every server that has an App sandbox starts copies, whichever comes first**, also during a deploy, when two versions of
+  the server share the database (ADR 0005, addendum of 2026-12-19). The lease alone decides, so there is no server to choose
+  and none whose loss stops the starts. A process that is told to end starts no more, tells its copies `new_process`, waits
+  their 10 s and gives each key up as its copy ends. Holding starts back until the older version is gone would leave
+  every key down for the whole deploy.
+- **Many keys come back spread out**: a server starts at most 10 copies a second, and 5 of one app.
+- An app runs at most 50 keys at once and a workspace 200. Both are Guards and starting values (ADR 0413). A `start` past
+  one is refused with `limit_reached`. A key counts while it is started, also where it waits or is Halted, and an
+  Archived app's keys count for no other app. Where a Version or an app that is restored brings back more than may run,
+  the ones past it wait, shown as Starting, until another ends.
 
 ### 4. Versions and tests
 
@@ -104,7 +138,9 @@ stopped, who is told, and how people see it.
   code reaches a Listener's socket only through the Listener: `ctx.listeners.whatsapp.send(key, message)` delivers
   to the handler the copy registered with `run.onMessage`, inside the Listener's own call, and returns its answer.
 - A `send` carries at most 1 MiB and its handler has 30 s. Both are starting values (ADR 0413).
-- It fails at once with `not_running` when the copy is not up, and with `stopping` while it is being stopped.
+- It fails at once with `not_running` when the copy is not up, and with `stopping` while it is being stopped. Both can be
+  tried again. A copy that ends with a message in its hands fails it with `not_running` there and then. A message that
+  reaches a copy already on its way out, also one that stopped itself, isn't handed to its code.
 - **The platform queues nothing.** A `send` that must survive is a Step, which retries (ADR 0405).
 - Any of the app's own code may send: tools, Steps, handlers. A Step on an older Version reaches the live Version's
   Listener, and keeping the message's shape compatible is the app's.
@@ -116,18 +152,28 @@ stopped, who is told, and how people see it.
   The wait starts over once a copy has run 5 minutes.
 - **A stop on purpose is not an ending**: `run.stop(reason)` from the copy, or `stop(key)` from other code. The key
   is then Stopped, with its reason, until `start(key)`.
+- **`start` on a key that a person stopped, or that is Halted, does nothing**, and so does `stop` on a Halted one. Neither
+  is an error: the app's code starts what it wants to run and a person's decision stands.
 - **Five endings in a row, none having run 5 minutes, and that key is Halted.** It is not started again until the app's
   owner or a person who holds `manage_apps` presses Start, or a new Version goes live. The app's own `start` cannot
   clear it. Other keys keep running.
 - The owner is told once, grouped with the app's other failures (ADR 0405). Before that an ending is a line in
-  Activity.
+  Activity. The notice opens the app's Activity tab.
+- **A process that vanished with nobody ending it** (`crashed`) makes its keys wait longer each time and never halts them:
+  it is the platform's fault (ADR 0402 §8).
 - **A killed process counts once against the app**, not against each key. Every key starts again, a moment apart.
 - **Five kills in a row, none of the processes having lasted 5 minutes, and all the app's Listeners are Halted
   together.** The notice names the limit that killed the process. Tools, pages and schedules keep working. A
   Listener is the only thing that restarts a process by itself, so it is stopped first. Five more kills after that
-  and the platform pauses the app and tells its owner (ADR 0401, ADR 0413).
+  and the platform pauses the app and tells its owner (ADR 0401, ADR 0413). A person's Start of one of them starts all
+  that were Halted together.
 - **The App sandbox being down is not a failure.** Copies start again when it is back.
-- These numbers are starting values, and ADR 0413 holds them.
+- **Why a copy ended is a listed word**: `returned`, `threw`, the limit that ended its process (`memory`, `computing`),
+  `crashed`, a reason of §7 (`new_version`, `new_process`, `paused`, `workspace_hold`, `person`, `app`), or `platform` where
+  the server or the App sandbox that ran it went away.
+- These numbers are starting values, and ADR 0413 holds them. With five endings halting a key, and
+  vanished processes counted as four at most, the wait never passes 8 s: the 5 minutes are there for when more are let
+  pass.
 
 ### 7. Stopping a copy
 
@@ -232,13 +278,24 @@ MB during the history sync and 134 MB connected after a restart, against 54 MB f
 1.2 s of CPU. Another call that used the Listener's socket was refused by the runtime, while a message handed over in
 memory to the Listener's own call went out. The Listener's call outlived the call that started it. When the socket relay
 was tried, a retired generation closed a socket on both sides 0 to 1 ms later, during traffic, and the next dial was
-refused. Not yet measured: the lease itself, with two instances of the App sandbox competing for one key. The restart
-wait, the five endings, the 5 minutes, the 10 s to stop, the 50 and 200 keys, the 4 sockets, the 1 MiB and 30 s of a
-`send` and the 15 minutes of a test are chosen values nobody has tried. The cap on unbroken computing was tried on
-Listeners that wait, that handle a burst and that compute without a break: with the small call every one of the first
-two was left alone, in 40 of 40 runs, and a loop was ended. A long idle while connected has one reading of 26 s. Whether
-a history sync cut by a restart is sent again was not seen. Receiving a picture, pairing by the 8-character code, video,
-audio, documents, groups and more than one key in a process were not walked.
+refused. The lease was measured on a real PostgreSQL 17 with a stand-in for the App sandbox in each server. Of fifty
+keys that two servers with eight looks at once wanted, each ran one copy. With three servers, the keys of one that was
+told to end ran elsewhere after 0.7 to 1.0 s, and those of one that was killed after 19.6 to 19.9 s. A server that was
+stopped for longer than its lease and then went on, its copies with it, wrote nothing for a key that was another's by
+then. Renewing 200 leases took 6 to 9 ms every 5 s, with no index written in half to four fifths of the rows, and a
+server's look at its 200 copies 25 to 50 ms each second; on a machine busy with other things they took up to 26 and 94
+ms. On the real App sandbox a copy that handled 15 messages of a second's computing each, one after another, was left
+alone, one in a loop was ended after 5.1 s, and 50 copies took none of the 100 calls an app may have in flight. The
+runtime itself ended a copy that waited for nothing it knows of, so a copy now holds a timer for as long as it runs.
+With two servers and a real App sandbox for each, a key ran in one of them alone as both wanted it, as its server
+vanished or was told to end, as its lease was lost while its copy still ran, and as the clock jumped an hour either way.
+Not yet measured: many keys against a service that limits how often one connects. The restart wait, the five endings,
+the 5 minutes, the starts a second, the 50 and 200 keys, the 4 sockets, the 1 MiB and 30 s of a `send` and the 15
+minutes of a test are chosen values nobody has tried. The cap on unbroken computing was tried on Listeners that wait,
+that handle a burst and that compute without a break: with the small call every one of the first two was left alone, in
+40 of 40 runs, and a loop was ended. A long idle while connected has one reading of 26 s. Whether a history sync cut by
+a restart is sent again was not seen. Receiving a picture, pairing by the 8-character code, video, audio, documents,
+groups and more than one key in a process were not walked.
 
 ## Alternatives turned down
 
@@ -267,11 +324,5 @@ audio, documents, groups and more than one key in a process were not walked.
 
 ## Not decided here
 
-- How long a lease lasts and how often a copy renews it, and so how soon a key starts elsewhere after its instance
-  of the App sandbox is lost. They are chosen with the build and measured with the lease.
-- Which server process starts copies and answers for leases while two versions of the server share the database
-  during a deploy (ADR 0005, addendum of 2026-12-19).
-- What `start`, `stop` and `send` look like for a Listener declared without keys, and how one that stopped itself
-  is started again by the app's code. The names are ADR 0403's.
-- The words of the rows, the reasons and the notices, written with the screens under the rules of ADR 0416. A key's
-  state "Stopped" uses a word the glossary keeps away from Paused and Halted.
+- Whether a copy that lets a refusal of the server's own (`unreachable`) end it is held against its key. It is, as any throw
+  is (§6), so an app whose database is out of reach for a while may find its keys Halted unless its code tries again.

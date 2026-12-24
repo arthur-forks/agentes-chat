@@ -90,6 +90,7 @@ import { Route as OrgOrgIdSettingsLentAppRouteImport } from './routes/org.$orgId
 import { Route as OrgOrgIdSettingsRolesRoleIdRouteImport } from './routes/org.$orgId.settings_.roles.$roleId'
 import { Route as OrgOrgIdAppManageAppExecutionsIndexRouteImport } from './routes/org.$orgId.app-manage.$app_.executions.index'
 import { Route as OrgOrgIdAppManageAppExecutionsExecutionRouteImport } from './routes/org.$orgId.app-manage.$app_.executions.$execution'
+import { Route as OrgOrgIdAppManageAppListenersListenerRouteImport } from './routes/org.$orgId.app-manage.$app_.listeners.$listener'
 import { Route as OrgOrgIdAppManageAppSchedulesScheduleRouteImport } from './routes/org.$orgId.app-manage.$app_.schedules.$schedule'
 import { Route as OrgOrgIdAppManageAppWebhooksWebhookRouteImport } from './routes/org.$orgId.app-manage.$app_.webhooks.$webhook'
 import { Route as OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport } from './routes/org.$orgId.settings_.devices.phones.$phoneId'
@@ -512,6 +513,12 @@ const OrgOrgIdAppManageAppExecutionsExecutionRoute =
     path: '/app-manage/$app/executions/$execution',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppManageAppListenersListenerRoute =
+  OrgOrgIdAppManageAppListenersListenerRouteImport.update({
+    id: '/app-manage/$app_/listeners/$listener',
+    path: '/app-manage/$app/listeners/$listener',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdAppManageAppSchedulesScheduleRoute =
   OrgOrgIdAppManageAppSchedulesScheduleRouteImport.update({
     id: '/app-manage/$app_/schedules/$schedule',
@@ -612,6 +619,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
+  '/org/$orgId/app-manage/$app/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
@@ -697,6 +705,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
+  '/org/$orgId/app-manage/$app/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
@@ -784,6 +793,7 @@ export interface FileRoutesById {
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
   '/org/$orgId/app-manage/$app_/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
+  '/org/$orgId/app-manage/$app_/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app_/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   '/org/$orgId/app-manage/$app_/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings_/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
@@ -872,6 +882,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
     | '/org/$orgId/app-manage/$app/executions/$execution'
+    | '/org/$orgId/app-manage/$app/listeners/$listener'
     | '/org/$orgId/app-manage/$app/schedules/$schedule'
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/settings/devices/phones/$phoneId'
@@ -957,6 +968,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/agents/$agentId'
     | '/org/$orgId/app-versions/$app'
     | '/org/$orgId/app-manage/$app/executions/$execution'
+    | '/org/$orgId/app-manage/$app/listeners/$listener'
     | '/org/$orgId/app-manage/$app/schedules/$schedule'
     | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/settings/devices/phones/$phoneId'
@@ -1043,6 +1055,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
     | '/org/$orgId/app-manage/$app_/executions/$execution'
+    | '/org/$orgId/app-manage/$app_/listeners/$listener'
     | '/org/$orgId/app-manage/$app_/schedules/$schedule'
     | '/org/$orgId/app-manage/$app_/webhooks/$webhook'
     | '/org/$orgId/settings_/devices/phones/$phoneId'
@@ -1649,6 +1662,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdAppManageAppExecutionsExecutionRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-manage/$app_/listeners/$listener': {
+      id: '/org/$orgId/app-manage/$app_/listeners/$listener'
+      path: '/app-manage/$app/listeners/$listener'
+      fullPath: '/org/$orgId/app-manage/$app/listeners/$listener'
+      preLoaderRoute: typeof OrgOrgIdAppManageAppListenersListenerRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/app-manage/$app_/schedules/$schedule': {
       id: '/org/$orgId/app-manage/$app_/schedules/$schedule'
       path: '/app-manage/$app/schedules/$schedule'
@@ -1726,6 +1746,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
   OrgOrgIdAppVersionsAppIndexRoute: typeof OrgOrgIdAppVersionsAppIndexRoute
   OrgOrgIdAppManageAppExecutionsExecutionRoute: typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
+  OrgOrgIdAppManageAppListenersListenerRoute: typeof OrgOrgIdAppManageAppListenersListenerRoute
   OrgOrgIdAppManageAppSchedulesScheduleRoute: typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
   OrgOrgIdAppManageAppWebhooksWebhookRoute: typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute: typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
@@ -1790,6 +1811,8 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdAppVersionsAppIndexRoute: OrgOrgIdAppVersionsAppIndexRoute,
   OrgOrgIdAppManageAppExecutionsExecutionRoute:
     OrgOrgIdAppManageAppExecutionsExecutionRoute,
+  OrgOrgIdAppManageAppListenersListenerRoute:
+    OrgOrgIdAppManageAppListenersListenerRoute,
   OrgOrgIdAppManageAppSchedulesScheduleRoute:
     OrgOrgIdAppManageAppSchedulesScheduleRoute,
   OrgOrgIdAppManageAppWebhooksWebhookRoute:

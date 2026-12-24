@@ -1,12 +1,15 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
 import type { AppAnswer, AppCall, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
-import { accountsAsked, type Trying } from "./accounts/service";
+import { type AccountsAsking, accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
+import type { AppRef } from "./database";
 import { AppFilesLostError } from "./files";
 import type { HandlerRef } from "./handlers";
 import { declaredHosts } from "./hosts";
+import type { CopyRef } from "./listeners/holds";
 import { declaredPlaces } from "./places/approved";
+import { fitWords } from "./said";
 import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
 
@@ -150,6 +153,40 @@ export const callAppMessage = (
     caller: { via: "event" },
     readOnly: false,
   });
+/**
+ * Runs one copy of a Listener until it ends (ADR 0407). `copy`: which it is, by which everything it asks is known. `stop`
+ * tells its code to end, `signal` cuts it off.
+ */
+export const callAppListener = (
+  deps: AppCallDeps,
+  version: AppVersion,
+  standing: AppStanding,
+  call: {
+    listener: string;
+    input: { key: string; reason: string; attempt: number };
+    copy: CopyRef;
+    stop: AbortSignal;
+    signal: AbortSignal;
+    ask: (own: AppCall["ask"]) => AppCall["ask"];
+  },
+): Promise<AppAnswer> => {
+  const { listener, ...rest } = call;
+  return run(deps, version, standing, {
+    ...rest,
+    kind: "listener",
+    name: listener,
+    caller: { via: "listener" },
+    readOnly: false,
+  });
+};
+
+/** Why a copy stopped itself is kept and shown as its other words are. */
+async function fitStop(deps: AppCallDeps, app: AppRef, asking: AccountsAsking, answer: AppAnswer): Promise<AppAnswer> {
+  const { stopped } = ((answer.ok && answer.value) || {}) as { stopped?: unknown };
+  if (!answer.ok || typeof stopped !== "string") return answer;
+  const [said = ""] = await fitWords(deps, app, asking, [stopped]);
+  return { ...answer, value: { stopped: said } };
+}
 
 async function run(
   deps: AppCallDeps,
@@ -166,15 +203,17 @@ async function run(
     reads?: (tables: string[]) => void;
     shows?: () => void;
     handling?: HandlerRef;
+    copy?: CopyRef;
+    stop?: AbortSignal;
     ask?: (own: AppCall["ask"]) => AppCall["ask"];
   },
 ): Promise<AppAnswer> {
-  const { kind, name, input, caller, signal, readOnly, trying, reads, shows, handling } = call;
+  const { kind, name, input, caller, signal, stop, readOnly, trying, reads, shows, handling, copy } = call;
   const pause = pauseReason(standing);
   if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
-  const app = { id: appId, orgId };
+  const app = { id: appId, orgId, copy };
   const accounts = accountsAsked(version.declaration, caller, trying);
   const hosts = declaredHosts(version.declaration);
   const places = declaredPlaces(version.declaration);
@@ -199,10 +238,12 @@ async function run(
       input,
       caller,
       signal,
+      stop,
       ask: call.ask?.(own) ?? own,
     })
     .finally(() => over.abort())
-    .then(async (answer) => (await deps.accounts?.clean(app, accounts, answer)) ?? answer);
+    .then(async (answer) => (await deps.accounts?.clean(app, accounts, answer)) ?? answer)
+    .then((answer) => (kind === "listener" ? fitStop(deps, app, accounts, answer) : answer));
   // Paused for it from now on, if it wasn't yet: also a read has nothing to run.
   return answer.catch((error) => {
     if (!(error instanceof AppFilesLostError)) throw error;

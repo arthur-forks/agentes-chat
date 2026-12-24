@@ -17,7 +17,7 @@
  *
  * Nothing here reaches people or agents: `app-sandbox.ts` is the adapter the server uses.
  */
-import { APP_ANSWER_BYTES, type APP_CALL_MS, APP_LOG_BYTES } from "../app-guards";
+import { APP_ANSWER_BYTES, type APP_CALL_MS, APP_COPY_STOP_MS, APP_LOG_BYTES, APP_STEP_STOP_MS } from "../app-guards";
 
 /** The port the App sandbox answers on. A constant and no setting: its container gets no environment (ADR 0402 §1). */
 export const APP_SANDBOX_PORT = 3200;
@@ -136,10 +136,15 @@ export type AppEndReason = AppKillReason | "server_memory";
 export type AppLimitInFlight = "calls_in_flight" | "bytes_in_flight";
 
 /**
- * Why the platform stops a call. A Listener's copy (ADR 0407 §7): `new_process`, its app moves to one, for the old had
- * grown, or `new_version`, another Version of its app went live. A Step: `cancelled`, its execution was (ADR 0405 §7).
+ * Why a Listener's copy is stopped, which its code reads (ADR 0407 §7). `new_process`: its app moves to one, for the old
+ * had grown, or its server ends. `new_version`: another Version went live. `paused`: its app was, or archived.
+ * `workspace_hold`: its workspace is on hold or waits to be deleted. `person`: somebody stopped it, or took back that it
+ * may run. `app`: the app's own code did.
  */
-export type AppStopReason = "new_process" | "new_version" | "cancelled";
+export const APP_COPY_STOPS = ["new_version", "new_process", "paused", "workspace_hold", "person", "app"] as const;
+export type AppCopyStop = (typeof APP_COPY_STOPS)[number];
+/** Why the platform stops a call: a Listener's copy, or a Step, whose execution was `cancelled` (ADR 0405 §7). */
+export type AppStopReason = AppCopyStop | "cancelled";
 
 /** What the App sandbox counts of an app whose process it has killed. */
 export interface AppKills {
@@ -177,12 +182,15 @@ export interface HeldMessage {
 }
 
 /**
- * `POST /stop`: a call in flight is told that it is `cancelled`, and cut off `APP_STEP_STOP_MS` later. Answered 204, also
- * where it is over by then.
+ * `POST /stop`: a call in flight is told why it has to stop, and cut off `stopMs` of it later. Answered 204, also where it
+ * is over by then.
  */
 export interface StopMessage {
   ticket: string;
+  reason: AppStopReason;
 }
+/** What a call has from being told until it is cut off. */
+export const stopMs = (reason: AppStopReason) => (reason === "cancelled" ? APP_STEP_STOP_MS : APP_COPY_STOP_MS);
 
 /** `POST /retire`: an app's Versions but these take no new calls, and their processes end with their last. Answered 204. */
 export interface RetireMessage {

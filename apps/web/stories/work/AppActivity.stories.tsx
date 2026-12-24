@@ -10,6 +10,7 @@ import {
   fakeStep,
   fakeTry,
 } from "../../test/fakes/workspace-app-executions";
+import { type FakeListener, fakeListener } from "../../test/fakes/workspace-app-listeners";
 import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
 import { fakeHaltedCalls, fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
@@ -176,9 +177,35 @@ const STARTS: Partial<FakeAppAccess> = {
   ],
 };
 
+/** One for each number it answers. */
+const NUMBERS: FakeListener[] = [
+  fakeListener("l1", {
+    key: "+55 11 5550-0101",
+    ...{ state: "halted", haltedFor: "endings", restarts: 5, since: ago(1), last: { at: ago(1), reason: "threw" } },
+  }),
+  fakeListener("l2", {
+    key: "+55 11 5550-0102",
+    ...{ state: "waiting", restarts: 2, since: ago(0), nextAt: ago(-0.002), last: { at: ago(0), reason: "returned" } },
+  }),
+  fakeListener("l3", { key: "+55 11 5550-0103", since: ago(30), status: "Connected, 3 chats open" }),
+  fakeListener("l4", { listener: "prices", state: "stopped", stoppedBy: "person", since: ago(50) }),
+];
+const LONG_LISTENERS = Array.from({ length: 50 }, (_, n) =>
+  fakeListener(`l${n}`, {
+    listener: "receive_messages_of_every_shop_of_the_whole_south_region_v2",
+    key: n % 2 ? `${n}` : `bartholomew.featherstonehaugh-cholmondeley+shop-${n}@accounting.example.com`,
+    status: n % 3 ? LONG_TITLE : null,
+    ...{ restarts: 12_000, since: ago(400), last: { at: ago(400), reason: "crashed" } },
+    ...(n === 0 ? { state: "halted", haltedFor: "computing" } : {}),
+  }),
+);
+
 const TAB = `${APP}?tab=activity`;
-/** What needs a person first, under how many are in each state, then the newest executions, the schedules and the webhooks. */
-export const Tab = at(TAB, { executions: MIXED }, { access: STARTS });
+/**
+ * What needs a person first, under how many are in each state, then the newest executions, what keeps running, the
+ * schedules and the webhooks.
+ */
+export const Tab = at(TAB, { executions: MIXED }, { access: { ...STARTS, runs: NUMBERS } });
 /** Nothing waits for anybody. */
 /** Its code failed on what people answered to its posts: it is told of no more until somebody resumes it. */
 const answers = { since: ago(3), skipped: 1284, failure: fakeFailure(REFUSED) };
@@ -189,6 +216,8 @@ export const AnswersStoppedWorstCase = at(TAB, {
 export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
 /** One that only runs at its times, and never did yet. */
 export const OnlySchedules = at(TAB, {}, { access: { timed: [fakeSchedule("morning", { last: null })] } });
+/** One that only keeps running. */
+export const OnlyListeners = at(TAB, {}, { access: { runs: NUMBERS.slice(2) } });
 /** It never did anything by itself. */
 export const Empty = at(TAB, {}, { play: shows(".ac-empty") });
 /** For whoever manages the workspace's apps and isn't in this one's audience: facts, and the way in. */
@@ -206,7 +235,7 @@ export const TabWorstCase = at(
       ...Array.from({ length: 10_001 }, (_, i) => fakeExecution(`d${i}`, { startedAt: ago(100) })),
     ],
   },
-  { app: { app: LONG_APP }, access: STARTS },
+  { app: { app: LONG_APP }, access: { ...STARTS, runs: LONG_LISTENERS } },
 );
 
 const LIST = `${APP}/executions`;

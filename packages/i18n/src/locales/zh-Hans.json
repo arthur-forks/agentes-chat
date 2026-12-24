@@ -18342,6 +18342,9 @@
       "notShareable": "无法把此文件提供给应用。",
       "fileRefOver": "页面显示此内容的时间过久。请重新打开应用。",
       "scheduleNotLive": "当前上线的版本没有这个定时计划。未做任何更改。",
+      "listenerNotLive": "当前上线的版本没有这个 Listener。没有做任何更改。",
+      "listenerKeys": "一个应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
+      "listenerKeysWorkspace": "工作区的应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
       "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。",
       "accountsFull": "此应用已保存 {{max}} 个账号，达到上限。需要先有人收回一个。",
       "noSignInClient": "此工作区还没有 {{host}} 的登录客户端。",
@@ -19966,6 +19969,12 @@
         "off": "关闭了工作区应用 {{app}} 的定时计划 {{schedule}}",
         "on": "开启了工作区应用 {{app}} 的定时计划 {{schedule}}"
       },
+      "workspaceAppListener": {
+        "started": "开启了工作区应用 {{app}} 的 Listener {{listener}}",
+        "startedTogether_other": "开启了工作区应用 {{app}} 的 {{count}} 个已停止的 Listener",
+        "stopped": "关闭了工作区应用 {{app}} 的 Listener {{listener}}",
+        "restarted": "重启了工作区应用 {{app}} 的 Listener {{listener}}"
+      },
       "workspaceAppWebhook": {
         "retried_other": "重试了工作区应用 {{app}} 的 Webhook {{webhook}} 的 {{count}} 个已停止的调用",
         "discarded_other": "丢弃了工作区应用 {{app}} 的 Webhook {{webhook}} 的 {{count}} 个已停止的调用",
@@ -20026,6 +20035,10 @@
         "webhookApproved": "允许外部服务通过 {{webhook}} 调用工作区应用 {{app}}",
         "webhookDeclined": "未允许外部服务通过 {{webhook}} 调用工作区应用 {{app}}",
         "webhookTakenBack": "不再允许外部服务通过 {{webhook}} 调用工作区应用 {{app}}",
+        "listenerRequested": "请求允许工作区应用 {{app}} 让 Listener {{listener}} 持续运行",
+        "listenerApproved": "允许工作区应用 {{app}} 让 Listener {{listener}} 持续运行",
+        "listenerDeclined": "未允许工作区应用 {{app}} 让 Listener {{listener}} 持续运行",
+        "listenerTakenBack": "不再允许工作区应用 {{app}} 让 Listener {{listener}} 持续运行",
         "placeRequested": "请求允许工作区应用 {{app}} 读取{{place}}",
         "placeApproved": "允许工作区应用 {{app}} 读取{{place}}",
         "placeHistory": "允许工作区应用 {{app}} 读取{{place}}及其历史记录",
@@ -27502,6 +27515,9 @@
       "callsOver_other": "{{app}} 的 {{count}} 个已停止的调用因 30 天内无人决定，已被丢弃",
       "scheduleOnce": "{{app}} 的定时计划 {{schedule}} 失败了",
       "schedule_other": "{{app}} 的定时计划 {{schedule}} 连续失败了 {{count}} 次",
+      "listener_other": "{{app}} 的 {{count}} 个 Listener 已停止：{{listener}} 连续结束了 {{times}} 次",
+      "listenersMemory": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次占用内存过多。",
+      "listenersComputing": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次计算时间过长。",
       "messages_other": "{{app}} 跳过了对其帖子的 {{count}} 条回复，因为它的代码失败了",
       "over_other": "{{app}} 的 {{count}} 个已停止的执行已取消，因为 30 天内没有人做决定"
     },
@@ -27615,6 +27631,7 @@
       "requests": "同时调用外部地址的次数过多",
       "uploads": "一天内可以存储的数据量",
       "reads": "一天内可以读取工作区的次数",
+      "listeners": "可以运行多少个 Listener",
       "other": "单个应用可使用的量"
     },
     "oneOf": "工作区应用",
@@ -27870,6 +27887,90 @@
         }
       }
     },
+    "listeners": {
+      "title": "Listener",
+      "hint": "这个应用中一直运行的代码，即使没有人在使用应用。",
+      "of": "{{app}} 的 Listener",
+      "oneOf": "{{app}} 的 Listener {{listener}}",
+      "keys_other": "应用开启了 {{count}} 个",
+      "noKeys": "应用还没有开启它",
+      "unused": "当前上线的版本没有它，所以它不运行。",
+      "missing": "许可已收回。当前上线的版本仍有它，但它不运行。",
+      "takeBackName": "收回 {{listener}}",
+      "asking": "不再让 {{name}} 使 {{listener}} 持续运行吗？",
+      "askingLine": "它会立即收到结束的通知，并保持关闭。再次运行需要新的批准。",
+      "state": {
+        "starting": "正在启动",
+        "running": "运行中",
+        "waiting": "等待再次启动",
+        "stopped": "已关闭",
+        "halted": "已停止",
+        "paused": "随应用暂停"
+      },
+      "since": "自 {{when}} 起",
+      "next": "再次启动：{{when}}",
+      "restarts_other": "24 小时内结束了 {{count, number}} 次",
+      "lastEnded": "上次结束：{{when}}，{{why}}",
+      "ended": {
+        "returned": "它的代码运行到了结尾",
+        "threw": "它的代码出错了",
+        "memory": "应用占用内存过多",
+        "computing": "应用计算时间过长",
+        "crashed": "应用的代码停止了运行",
+        "person": "有人关闭了它",
+        "app": "应用关闭了它",
+        "new_version": "另一个版本上线了",
+        "new_process": "agentes.chat 重启了",
+        "paused": "应用被暂停了",
+        "workspace_hold": "工作区被暂停了",
+        "platform": "应用当时无法运行",
+        "other": "它结束了"
+      },
+      "halted": {
+        "endings_other": "连续结束了 {{count}} 次",
+        "memory_other": "应用的代码因占用内存过多，连续 {{count}} 次被终止",
+        "computing_other": "应用的代码因计算时间过长，连续 {{count}} 次被终止"
+      },
+      "stoppedBy": {
+        "person": "有人关闭了它",
+        "app": "应用关闭了它",
+        "approval": "已没有人允许它持续运行"
+      },
+      "stands": {
+        "appPaused": "{{app}} 已暂停。应用恢复后，这个 Listener 会再次启动。",
+        "appArchived": "{{app}} 已归档。这个 Listener 不运行。",
+        "halted": "停止时间：{{when}}。有人开启后，它会再次运行。",
+        "person": "被人关闭的时间：{{when}}。应用不能开启它，只有人可以。",
+        "app": "被应用关闭的时间：{{when}}。应用或有人开启后，它会再次运行。",
+        "approval": "已没有人允许它持续运行。管理应用的人批准后，它会再次运行。"
+      },
+      "together_other": "开启它时，也会开启同时停止的另外 {{count}} 个。",
+      "fact": {
+        "status": "正在做什么",
+        "since": "开始时间",
+        "next": "再次启动",
+        "restarts": "结束",
+        "last": "上次结束"
+      },
+      "inADay_other": "24 小时内 {{count, number}} 次",
+      "act": {
+        "start": "开启",
+        "stop": "关闭",
+        "restart": "重启"
+      },
+      "done": {
+        "start": "{{listener}} 正在启动",
+        "stop": "{{listener}} 将关闭，并保持关闭，直到有人开启它",
+        "restart": "{{listener}} 正在重启"
+      },
+      "endings": "结束记录",
+      "never": "它还没有结束过",
+      "older": "显示更早的记录",
+      "ran": "运行了 {{time}}",
+      "noLog": "最近 30 天没有内容",
+      "olderLog": "显示更早的行",
+      "all": "它的所有 Listener"
+    },
     "webhooks": {
       "hint": "外部服务调用这个应用的地址。每个地址都要有人批准后才会响应。",
       "none": "没有外部服务可以调用它。",
@@ -28038,6 +28139,7 @@
           "agent": "智能体",
           "webhook": "Webhook {{name}}",
           "schedule": "定时计划 {{name}}",
+          "listener": "应用的一个 Listener",
           "execution": "另一个执行",
           "other": "应用"
         },
@@ -28220,6 +28322,9 @@
       "webhookMethods": "它们通过 {{methods}} 调用。",
       "webhookMoreMethods": "它们也通过 {{methods}} 调用。",
       "webhookSigned": "调用会通过签名检查，其余的会被拒绝。",
+      "listener": "它可以让 Listener {{listener}} 一直运行",
+      "listenerLine": "即使没有人使用应用，它也会运行。",
+      "listenerHosts": "它可以与 {{hosts}} 保持连接。",
       "channel": "它可以读取一个频道，用于{{label}}",
       "channelMore": "它还可以读取之前的内容，用于{{label}}",
       "channelPosts": "它可以在一个频道发帖，用于{{label}}",
@@ -28252,6 +28357,7 @@
       "groups": {
         "account": "账号",
         "outside": "外部地址",
+        "listener": "持续运行",
         "webhook": "Webhook",
         "place": "工作区中的位置",
         "audience": "在工作区中",
@@ -28320,6 +28426,7 @@
         "tool": "工具",
         "skill": "应用技能",
         "schedule": "定时计划",
+        "listener": "Listener",
         "durable": "长时间工作",
         "page": "它的页面",
         "channel": "频道",
@@ -28343,9 +28450,15 @@
         "host": "地址",
         "need": "需要",
         "webhook": "Webhook",
-        "listener": "监听器"
+        "listener": "Listener"
       },
       "notServed": "目前还不能把它开放给应用。",
+      "listens": "上线后持续运行",
+      "listenerRestarts_other": "其中 {{count}} 个会短暂停止，然后再次启动。",
+      "listenerStarts": "它会启动，并一直运行。",
+      "listenerStops": "它会永久停止。",
+      "listenerKeyed": "应用现在可以同时运行多个。",
+      "listenerOne": "应用现在只运行一个。",
       "starts": "上线后自动运行",
       "scheduleWas": "此前：{{timing}}",
       "scheduleOff": "有人关闭了它，它会保持关闭。",

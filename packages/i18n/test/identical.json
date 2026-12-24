@@ -402,7 +402,8 @@
       "agentPackage.apps",
       "share.groupApps",
       "share.app",
-      "workspaceApps.posts.badge"
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title"
     ],
     "es": [
       "settings.workspaceApps.sandbox",
@@ -746,7 +747,8 @@
       "share.groupApps",
       "share.app",
       "workspaceApps.versions.kind.wiki",
-      "workspaceApps.posts.badge"
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title"
     ],
     "fr": [
       "settings.workspaceApps.sandbox",
@@ -1363,7 +1365,8 @@
       "share.groupApps",
       "share.app",
       "workspaceApps.versions.kind.wiki",
-      "workspaceApps.posts.badge"
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -3218,7 +3221,8 @@
       "share.groupApps",
       "share.app",
       "workspaceApps.versions.kind.wiki",
-      "workspaceApps.posts.badge"
+      "workspaceApps.posts.badge",
+      "workspaceApps.listeners.title"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",

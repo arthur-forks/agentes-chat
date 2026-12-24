@@ -31,8 +31,6 @@ export const APP_CALL_MS = {
   step: 5 * MINUTE,
   /** One turn of a Durable function's body. */
   body: 30 * SECOND,
-  /** A Listener's `onMessage`. */
-  message: 30 * SECOND,
   listener: null,
 } as const satisfies Record<string, number | null>;
 
@@ -558,6 +556,48 @@ export const APP_FIRING_DAYS = 30;
 /** Firings one page of the record lists, and executions it names of each. */
 export const APP_FIRINGS_SHOWN = 50;
 export const APP_FIRING_EXECUTIONS_SHOWN = 3;
+
+/*
+ * Listeners (ADR 0407). Their time to stop is `APP_COPY_STOP_MS`, and the kills in a row that halt them
+ * `APP_KILLS_IN_A_ROW`.
+ */
+
+/** Listeners an app declares. Chosen, not yet measured. */
+export const APP_LISTENERS = 10;
+/** Keys started at once, of one app and of one workspace. Chosen, not yet measured. */
+export const APP_LISTENER_KEYS = 50;
+export const APP_LISTENER_ORG_KEYS = 200;
+/** Characters of a key, of a copy's own line, and of why the app's code stopped one. Chosen. */
+export const APP_LISTENER_KEY_CHARS = 200;
+export const APP_LISTENER_STATUS_CHARS = 200;
+/**
+ * How long a key's lease lasts, and how often its server renews it. A server that vanished gives its keys up after it: they
+ * start elsewhere within 21 s, 19.6 to 19.9 s as measured. A renewal of 200 keys is one statement of 6 to 9 ms.
+ */
+export const APP_LISTENER_LEASE_MS = 20 * SECOND;
+export const APP_LISTENER_RENEW_MS = 5 * SECOND;
+/** A server that couldn't renew cuts its copies off so long before the lease ends, so that no two run. */
+export const APP_LISTENER_MARGIN_MS = 5 * SECOND;
+/** Copies one server starts in a second, in all and of one app: many keys don't come back at once. Chosen, not yet measured. */
+export const APP_LISTENER_STARTS_A_SECOND = 10;
+export const APP_LISTENER_APP_STARTS_A_SECOND = 5;
+/** The wait after a copy that ended by itself: it doubles, and starts over once one ran `APP_LASTING_MS`. Chosen. */
+export const APP_LISTENER_WAIT_MS = SECOND;
+export const APP_LISTENER_WAIT_MAX_MS = 5 * MINUTE;
+/** Endings in a row, none having run `APP_LASTING_MS`, that halt a key. Chosen, not yet measured. */
+export const APP_LISTENER_ENDINGS_IN_A_ROW = 5;
+/** A `send`: its message and its answer, and how long its handler has. Chosen, not yet measured. */
+export const APP_LISTENER_MESSAGE_BYTES = MiB;
+export const APP_LISTENER_MESSAGE_MS = 30 * SECOND;
+/** A copy waits for its next message in one question of the server's, asked again after it. */
+export const APP_LISTENER_ASK_MS = 25 * SECOND;
+/** What is written down of a key: its endings and its log lines, the newest, and for how long. Chosen, not yet measured. */
+export const APP_LISTENER_DAYS = 30;
+export const APP_LISTENER_ENDINGS = 1000;
+export const APP_LISTENER_LOG_BYTES = 16 * MiB;
+/** Endings, and batches of log lines, that one page of a key lists. */
+export const APP_LISTENER_ENDINGS_SHOWN = 50;
+export const APP_LISTENER_LOGS_SHOWN = 100;
 
 /*
  * App files (ADR 0415 §13).

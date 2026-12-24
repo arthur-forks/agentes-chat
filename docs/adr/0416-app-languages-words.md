@@ -22,7 +22,8 @@
   live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),
   what it does and did, with the platform's words for why something failed (`workspaceApps.activity`, ADR 0405 §10 and
   §11), its App webhooks and its schedules (`workspaceApps.webhooks`, `workspaceApps.schedules`,
-  `audit.change.workspaceAppWebhook` and `audit.change.workspaceAppSchedule`, ADR 0406), a person's own
+  `audit.change.workspaceAppWebhook` and `audit.change.workspaceAppSchedule`, ADR 0406), what it keeps running
+  (`workspaceApps.listeners`, `errors.workspaceApps.listener*` and `audit.change.workspaceAppListener`, ADR 0407 §10), a person's own
   account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
   `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), the places of the
   workspace it reads and "Apps here" (`workspaceApps.reads`, `share.app` and `audit.change.workspaceAppFile`, ADR 0409 §6),
@@ -221,7 +222,7 @@ The notice on an app's page (ADR 0401, ADR 0414).
 | Paused by a person | Paused by {name}. People can read it. Nothing can be changed and it does nothing by itself. | Pausado por {name}. Dá para ler. Nada pode ser alterado e ele não faz nada sozinho. |
 | Paused at the day's computing limit | Paused by agentes.chat until tomorrow. The workspace's apps used today's computing limit. | Pausado pelo agentes.chat até amanhã. Os apps do workspace usaram o limite de processamento de hoje. |
 | Paused for being ended again and again | Paused by agentes.chat. Its code kept being ended for using too much memory or computing. | Pausado pelo agentes.chat. O código dele era encerrado toda vez por usar memória ou processamento demais. |
-| Its Listeners Halted first | Its Listeners are halted. Its code was ended 5 times in a row. | Os Listeners dele estão parados. O código foi encerrado 5 vezes seguidas. |
+| Its Listeners Halted first, told to its owner (ADR 0407 §6) | The Listeners of {app} are halted. Its code used too much memory 5 times in a row. (or: Its code computed for too long 5 times in a row.) | Os Listeners de {app} estão parados. O código usou memória demais 5 vezes seguidas. (ou: O código processou por tempo demais 5 vezes seguidas.) |
 | Needs an update | Paused by agentes.chat. It needs an update. It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it. | Pausado pelo agentes.chat. Ele precisa de uma atualização. Foi feito para uma versão do agentes.chat que não é mais mantida. Peça a quem construiu para refazer. |
 | A Draft whose owner left | Paused by agentes.chat. The person who owned it left the workspace. It is now {name}'s, who can resume it. | Pausado pelo agentes.chat. Quem era dono dele saiu do workspace. Agora é de {name}, que pode retomar. |
 | A Draft whose owner is blocked, or is deleting their account | Paused by agentes.chat. Its owner cannot use this workspace right now. | Pausado pelo agentes.chat. Quem é dono dele não pode usar este workspace agora. |
@@ -314,10 +315,9 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 - **Accounts and Sign-in clients** (ADR 0408): a certificate's refusals and its labels, "Add several" with the reasons a
   row fails, the Sign-in client's form, list and confirmation, and the phone's "add it on the web".
 - **Files** (ADR 0415): the labels of the Sound and the Recorder, and why a recording's words are unavailable.
-- **Activity** (ADR 0406, 0407, 0408): a Listener's start and
-  stop reasons, a socket's closings and who closed it, and the pause of an app's message deliveries.
+- **Activity** (ADR 0406, 0408): a socket's closings and who closed it, and the pause of an app's message deliveries.
 - **Limits and usage** (ADR 0413): the owner's notice once per limit and day, the workspace's notice on the limits
-  screen, the notice of Halted Listeners that names the limit, and the labels of what is counted.
+  screen, and the labels of what is counted.
 - **Notifications and the audit log** (ADR 0405 to 0409, ADR 0414): a line for each kind of notification and a
   sentence for each kind of audit entry.
 

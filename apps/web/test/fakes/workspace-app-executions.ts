@@ -11,6 +11,7 @@ import {
   type WorkspaceAppStepLine,
   type WorkspaceAppStepTry,
 } from "@agenteschat/client";
+import { type FakeListener, listenerLine, listenerNeeds } from "./workspace-app-listeners";
 import { type FakeSchedule, scheduleLine } from "./workspace-app-schedules";
 import type { FakeWebhook } from "./workspace-app-webhooks";
 
@@ -170,7 +171,12 @@ const facts = ({ execution: one, steps }: FakeExecution): FakeExecution => ({
   })),
 });
 
-function needsOf(executions: FakeExecution[], timed: FakeSchedule[], hooks: FakeWebhook[]): WorkspaceAppNeed[] {
+interface Starts {
+  timed?: FakeSchedule[];
+  hooks?: FakeWebhook[];
+  runs?: FakeListener[];
+}
+function needsOf(executions: FakeExecution[], { timed = [], hooks = [], runs = [] }: Starts): WorkspaceAppNeed[] {
   const groups = new Map<string, Extract<WorkspaceAppNeed, { kind: "executions" }>>();
   for (const { execution: one } of executions) {
     if (one.state !== "halted" || !one.halted) continue;
@@ -191,6 +197,7 @@ function needsOf(executions: FakeExecution[], timed: FakeSchedule[], hooks: Fake
   }
   return [
     ...groups.values(),
+    ...listenerNeeds(runs),
     ...timed.flatMap(({ schedule, pausedAt }) =>
       pausedAt ? [{ kind: "schedule" as const, schedule, pausedAt, since: pausedAt }] : [],
     ),
@@ -211,8 +218,8 @@ export function createFakeExecutions(
   activity: () => FakeAppActivity,
   /** An app I look after, by its handle or its id. */
   appOf: (app: string) => App,
-  /** What starts its code by itself. */
-  startsOf: (app: string) => { timed?: FakeSchedule[]; hooks?: FakeWebhook[] },
+  /** What starts its code by itself, or keeps running. */
+  startsOf: (app: string) => Starts,
   refusal: () => ApiError | undefined,
 ): Pick<
   ApiClient["workspaceApps"],
@@ -235,10 +242,11 @@ export function createFakeExecutions(
     activity: async (orgId, which) => {
       log("workspaceApps.activity", orgId, which);
       const app = appOf(which);
-      const { timed = [], hooks = [] } = startsOf(which);
+      const starts = startsOf(which);
+      const { timed = [], hooks = [], runs = [] } = starts;
       const all = of(app);
       const { messages } = activity();
-      const needs = [...needsOf(all, timed, hooks), ...(messages ? [{ kind: "messages" as const, ...messages }] : [])];
+      const needs = [...needsOf(all, starts), ...(messages ? [{ kind: "messages" as const, ...messages }] : [])];
       const count = (state: WorkspaceAppExecutionState) => all.filter((one) => one.execution.state === state).length;
       return structuredClone({
         app,
@@ -253,6 +261,7 @@ export function createFakeExecutions(
         },
         needs: { rows: needs.slice(0, 50), count: needs.length },
         newest: all.slice(0, 5).map(lineOf),
+        listeners: runs.map(listenerLine),
         schedules: timed.map(scheduleLine),
         webhooks: hooks.map(({ webhook, approvedAt, pausedAt, lastCallAt }) => ({
           webhook,

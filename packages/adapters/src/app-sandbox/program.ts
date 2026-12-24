@@ -3,6 +3,7 @@ import generateKeyPair from "@agenteschat/app/fixes/generate-key-pair.js" with {
 import rawHeaders from "@agenteschat/app/fixes/raw-headers.js" with { type: "text" };
 import setCookie from "@agenteschat/app/fixes/set-cookie.js" with { type: "text" };
 import runtime from "@agenteschat/app/runtime.js" with { type: "text" };
+import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { APP_LOG_BYTES, APP_LOG_LINE_BYTES } from "../app-guards";
 import type { AppProgram } from "./protocol";
 
@@ -42,7 +43,7 @@ export function appProgram(bundle: string, compatibilityDate = APP_COMPATIBILITY
         .map((name) => `import "./${name}";\n`)
         .join("")}import { serve } from "./runtime.js";
 import app from "./app.js";
-export default serve(app, { logBytes: ${APP_LOG_BYTES}, lineBytes: ${APP_LOG_LINE_BYTES} });
+export default serve(app, ${JSON.stringify({ logBytes: APP_LOG_BYTES, lineBytes: APP_LOG_LINE_BYTES, platform: PLATFORM_URL })});
 `,
       ...FIXES,
       "runtime.js": runtime,

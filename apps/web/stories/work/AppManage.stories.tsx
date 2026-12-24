@@ -38,6 +38,7 @@ const meta = {
         "components/workspace-app/OutsideHosts.tsx",
         "components/workspace-app/ReadPlaces.tsx",
         "components/workspace-app/webhooks/AppWebhooks.tsx",
+        "components/workspace-app/listeners/AppListeners.tsx",
         "components/workspace-app/schedules/AppSchedules.tsx",
         "components/workspace-app/AppTools.tsx",
         "components/workspace-app/AppState.tsx",
@@ -205,6 +206,17 @@ export const WorstCase = at({
       fakeWebhook("taken_back", { approvedAt: null, halted: { count: 1, groups: [] } }),
       ...Array.from({ length: 18 }, (_, n) => fakeWebhook(`region_${n + 1}`)),
     ),
+    listeners: [
+      {
+        ...{ listener: "receive_messages_of_every_shop_of_the_whole_south_region_v2", approvedAt },
+        ...{ used: true, keys: 50 },
+      },
+      { listener: "prices", approvedAt, used: false, keys: 0 },
+    ],
+    listenersMissing: [
+      { listener: "follow_the_statement_of_the_bank_of_the_whole_south_region", asked: false },
+      { listener: "stock", asked: true },
+    ],
     timed: [
       fakeSchedule("reconcile_invoices_of_every_shop_of_the_whole_south_region_v2", {
         pausedAt: approvedAt,
@@ -247,7 +259,10 @@ const told: Partial<FakeAppAccess> = {
   notifies: [0, 1].map((n) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt })),
 };
 export const NotifiesOthers = at({ access: told });
-/** Every kind of piece at once: its accounts, its outside hosts, its webhooks, its schedules, whom it is open to, whom it notifies and its tools. */
+/**
+ * Every kind of piece at once: its accounts, its outside hosts, its webhooks, what keeps running, its schedules, whom it is
+ * open to, whom it notifies and its tools.
+ */
 export const EveryKind = at({
   access: {
     ...told,
@@ -255,6 +270,10 @@ export const EveryKind = at({
       fakeWebhook("orders"),
       fakeWebhook("shop", { pausedAt: approvedAt, halted: { count: 5, groups: [] } }),
     ),
+    listeners: [
+      { listener: "whatsapp", approvedAt, used: true, keys: 3 },
+      { listener: "prices", approvedAt, used: true, keys: 0 },
+    ],
     timed: [
       fakeSchedule("morning"),
       fakeSchedule("shelves", { timing: { every: 900_000 }, offAt: approvedAt, nextAt: null }),
@@ -271,6 +290,11 @@ export const EveryKind = at({
     ),
   },
   play: shows('[role="tabpanel"] .ac-setrow button:not([aria-haspopup])'),
+});
+/** Asked before what keeps running is stopped for good. */
+export const TakingAListenerBack = at({
+  access: { listeners: [{ listener: "whatsapp", approvedAt, used: true, keys: 3 }] },
+  play: asks('[role="tabpanel"] .ac-setrow .ac-btn'),
 });
 export const TakingANotifiedBack = at({
   access: { ...told, app: { ...ORDERS, name: LONG, draft: false } },

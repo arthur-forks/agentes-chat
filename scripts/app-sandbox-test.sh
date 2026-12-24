@@ -12,6 +12,9 @@
 #                                            an app's code gets of Node, beside Node itself
 #   scripts/app-sandbox-test.sh files 2g     files of 256 MiB that apps keep, on a folder and on a bucket, and who holds
 #                                            how much of them
+#   scripts/app-sandbox-test.sh listeners 2g Listeners: what one hears and says, a busy one, a loop in one, and many beside
+#                                            all the calls an app may have in flight; and two servers, each with an App
+#                                            sandbox of its own, that want the same keys
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
@@ -32,7 +35,7 @@ beside=()
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | files | inbox | libraries)
+  limits | together | lasting | build | files | listeners | inbox | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
@@ -63,6 +66,8 @@ esac
 # docker-compose.yml asks for these; the canary is what the App sandbox must not get from the server's .env.
 printf 'POSTGRES_PASSWORD=stand-in\nCANARY=of-the-server\n' > "$built/.env"
 export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base FETCHES=$fetches COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
+# Its tests of the engine each have a database in memory.
+if [ "$suite" = listeners ]; then export AGENTES_MEMORY=3g; fi
 project=${APP_SANDBOX_TEST_PROJECT:-agentes-app-sandbox-$$}
 compose() { docker compose --project-directory "$built" -p "$project" "${files[@]}" "$@"; }
 
@@ -88,13 +93,23 @@ if [ "$suite" = files ]; then
   docker run --rm --memory 64m --memory-swap 64m -v "${project}_app-files:/a" -v "${project}_outside-files:/b" "$base" \
     chown bun:bun /a /b
 fi
-compose up --detach --wait app-sandbox agentes postgres "${beside[@]}"
+scale=1
+if [ "$suite" = listeners ]; then scale=2; fi
+compose up --detach --wait --scale "app-sandbox=$scale" app-sandbox agentes postgres "${beside[@]}"
 address=$(docker inspect --format '{{range .NetworkSettings.Networks}}{{.IPAddress}}{{end}}' "$(compose ps --quiet postgres)")
 in_server() { compose exec -T -e APP_SANDBOX_TEST_URL=http://app-sandbox:3200 -e POSTGRES_ADDRESS="$address" agentes "$@"; }
 
 compose exec -T agentes bun -e 'process.exit(process.env.CANARY === "of-the-server" ? 0 : 1)'
 in_server bun -e 'console.log(await (await fetch("http://app-sandbox:3200/status")).text())'
 
+if [ "$suite" = listeners ]; then
+  # By their own names: the service's is either's.
+  first="http://$project-app-sandbox-1:3200"
+  in_server env APP_SANDBOX_LIMITS=1 APP_SANDBOX_TEST_URL="$first" bun "${run[@]}" "$@"
+  in_server env APP_SANDBOX_TEST_URL="$first" APP_SANDBOX_OTHER_URL="http://$project-app-sandbox-2:3200" \
+    bun test --timeout 60000 ./packages/engine/test/workspace-app-listeners.test.ts -t "^(one copy|a stop|a message) "
+  exit
+fi
 if [ -n "$suite" ]; then
   in_server env APP_SANDBOX_LIMITS=1 bun "${run[@]}" "$@"
   exit

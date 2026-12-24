@@ -502,6 +502,10 @@ import type {
   WorkspaceAppFirings,
   WorkspaceAppLent,
   WorkspaceAppList,
+  WorkspaceAppListener,
+  WorkspaceAppListenerAct,
+  WorkspaceAppListenerEndings,
+  WorkspaceAppListenerLog,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppPlace,
@@ -1946,6 +1950,19 @@ export interface ApiClient {
     changeSchedule(orgId: string, app: string, schedule: string, act: WorkspaceAppScheduleAct): Promise<void>;
     /** Has its code told of the answers to its posts again, which it failed on until agentes.chat stopped that. */
     resumeMessages(orgId: string, app: string): Promise<void>;
+    /** One of its Listeners by its id, for its owner and whoever manages the workspace's apps. */
+    listener(orgId: string, app: string, listener: string): Promise<WorkspaceAppListener>;
+    /** How it ended, the newest first. `before`: the last answer's `next`. */
+    listenerEndings(
+      orgId: string,
+      app: string,
+      listener: string,
+      before?: string,
+    ): Promise<WorkspaceAppListenerEndings>;
+    /** What it logged, the newest last. `before`: the last answer's `next`, for what is older. */
+    listenerLog(orgId: string, app: string, listener: string, before?: string): Promise<WorkspaceAppListenerLog>;
+    /** Stops it, starts it, or has it start anew. */
+    changeListener(orgId: string, app: string, listener: string, act: WorkspaceAppListenerAct): Promise<void>;
     /** One of its webhooks, for its owner and whoever manages the workspace's apps: never with its address. */
     webhook(orgId: string, app: string, webhook: string): Promise<WorkspaceAppWebhook>;
     /** The record of its calls, the newest first. `before`: the last answer's `next`. */

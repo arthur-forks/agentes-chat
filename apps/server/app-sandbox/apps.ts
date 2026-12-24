@@ -1,6 +1,5 @@
 import { join } from "node:path";
 import {
-  APP_COPY_STOP_MS,
   APP_IDLE_MS,
   APP_KILLS_IN_A_ROW,
   APP_LASTING_MS,
@@ -21,9 +20,11 @@ import {
   type AppKillReason,
   type AppKills,
   type AppProgram,
+  type AppStopReason,
   type AppVersionRef,
   PROGRAM_HEADER,
   type RetireMessage,
+  type StopMessage,
   TICKET_HEADER,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import type { Confinement } from "./confine";
@@ -67,7 +68,7 @@ interface AppsCall extends Omit<ProcessCall, "stop"> {
 interface Caller extends AppsCall {
   stop: AbortSignal;
   /** Fires `stop`. */
-  tellToStop(): void;
+  tellToStop(why: AppStopReason): void;
   held: CallInFlight;
   app: App;
   /** Settles once the server was asked for the program in this call's name: until then the call can't be let go of. */
@@ -145,7 +146,7 @@ export class Apps {
     if (refused) throw new CallStopped(refused);
     const stop = new AbortController();
     const held = app.inFlight.enter(Buffer.byteLength(call.request), counted);
-    const caller: Caller = { ...call, app, held, stop: stop.signal, tellToStop: () => stop.abort() };
+    const caller: Caller = { ...call, app, held, stop: stop.signal, tellToStop: (why) => stop.abort(why) };
     this.calls.set(call.ticket, caller);
     try {
       let process: AppProcess;
@@ -170,8 +171,8 @@ export class Apps {
   }
 
   /** The server has a call stop (`POST /stop`). */
-  stopCall(ticket: string) {
-    this.calls.get(ticket)?.tellToStop();
+  stopCall({ ticket, reason }: StopMessage) {
+    this.calls.get(ticket)?.tellToStop(reason);
   }
 
   /** A build's 900 MB (ADR 0402 §11), once they can be had. Fails when `signal` fires. */
@@ -334,7 +335,7 @@ export class Apps {
     place.start = start;
     void start.process.then(
       async () => {
-        await old.drain("new_process", APP_COPY_STOP_MS);
+        await old.drain("new_process");
         if (!old.leaving)
           this.say("info", "an app's process had grown and was replaced", { ...this.names(place), bytes: from });
         await this.end(old, "replaced");
@@ -356,7 +357,7 @@ export class Apps {
       place.current = undefined;
       this.tidy(place);
       const late = setTimeout(() => void this.end(old, "replaced"), APP_OLD_VERSION_MS);
-      void old.drain("new_version", APP_COPY_STOP_MS).then(() => {
+      void old.drain("new_version").then(() => {
         clearTimeout(late);
         return this.end(old, "replaced");
       });

@@ -3,6 +3,8 @@ import {
   APP_FAILURE_CAUSES,
   APP_FIRING_OUTCOMES,
   APP_HALTED_WHY,
+  APP_LISTENER_ENDS,
+  APP_LISTENER_STATES,
   appActivity,
   appExecution,
   appExecutionStep,
@@ -78,6 +80,37 @@ export const AppScheduleLine = z.object({
     .openapi({ description: "Its last firing" }),
 });
 
+const ListenerEnd = z.enum(APP_LISTENER_ENDS);
+const ListenerHalt = z.enum(["endings", "memory", "computing"]);
+/** One key of a Listener of an app's. */
+export const AppListenerLine = z.object({
+  id: z.uuid(),
+  listener: z.string().openapi({ description: "Its name in the app" }),
+  key: z.string().nullable().openapi({ description: "`null`: it runs once, and has none" }),
+  state: z.enum(APP_LISTENER_STATES).openapi({
+    description: "`waiting`: it ended, and starts again at `nextAt`. `paused`: with the app.",
+  }),
+  since: z.date(),
+  nextAt: z.date().nullable(),
+  stoppedBy: z.enum(["person", "app", "approval"]).nullable().openapi({
+    description: "Of one that is stopped. `approval`: nobody lets it keep running any more.",
+  }),
+  stopReason: z.string().nullable().openapi({
+    description: "Why the app's code stopped it, as it says. `null` too where `readsAll` is false.",
+  }),
+  haltedFor: ListenerHalt.nullable().openapi({
+    description: "Of one that is Halted: it kept ending, or the app's code kept being ended at a limit",
+  }),
+  restarts: z
+    .number()
+    .int()
+    .openapi({ description: "How many times it ended in the last 24 hours with nobody stopping it" }),
+  last: z.object({ at: z.date(), reason: ListenerEnd }).nullable().openapi({ description: "How it last ended" }),
+  status: z.string().nullable().openapi({
+    description: "What it says it is doing. `null` too where `readsAll` is false.",
+  }),
+});
+
 const Activity = z
   .object({
     app: App,
@@ -112,6 +145,14 @@ const Activity = z
               skipped: z.number().int().openapi({ description: "Messages its code was never told of" }),
               failure: AppFailure.nullable(),
             }),
+            z.object({
+              kind: z.literal("listener"),
+              listener: z.string().nullable().openapi({ description: "`null`: all of them, which Halted together" }),
+              why: ListenerHalt,
+              count: z.number().int().openapi({ description: "How many of its keys" }),
+              since: z.date(),
+              first: z.uuid().openapi({ description: "The key that has waited longest" }),
+            }),
           ]),
         ),
         count: z.number().int().openapi({ description: "All there are, where `rows` leaves some out" }),
@@ -127,6 +168,7 @@ const Activity = z
       }),
     ),
     schedules: z.array(AppScheduleLine),
+    listeners: z.array(AppListenerLine),
   })
   .openapi("WorkspaceAppActivity");
 
@@ -295,7 +337,8 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
   app.openapi(
     createRoute({
       ...{ method: "get", path: `${path}/activity`, ...common, request: { params } },
-      summary: "What an app does: what needs a person first, its executions, its webhooks and its schedules",
+      summary:
+        "What an app does: what needs a person first, its executions, its Listeners, its webhooks and its schedules",
       responses: { 200: json(Activity), ...errors },
     }),
     async (c) => c.json(await appActivity(atWork(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),

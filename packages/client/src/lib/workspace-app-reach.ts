@@ -17,6 +17,7 @@ import type {
   WorkspaceAppTool,
 } from "../api/types";
 import { joinNames, namesText } from "./format";
+import { listenerNotes } from "./workspace-app-listeners";
 import { webhookNotes } from "./workspace-app-webhooks";
 
 type Pieces = readonly WorkspaceAppReachPiece[];
@@ -62,6 +63,7 @@ const GROUPS = {
   account: "account",
   host: "outside",
   web: "outside",
+  listener: "listener",
   webhook: "webhook",
   place: "place",
   audience: "audience",
@@ -188,6 +190,7 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
     return t(`workspaceApps.reach.${piece.adds ? "accountMore" : "account"}`, { account: piece.account });
   if (piece.kind === "webhook")
     return t(`workspaceApps.reach.${piece.adds ? "webhookMore" : "webhook"}`, { webhook: piece.webhook });
+  if (piece.kind === "listener") return t("workspaceApps.reach.listener", { listener: piece.listener });
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
   if (piece.kind === "place")
     return t(`workspaceApps.reach.${placeAsks(piece)}`, { label: fieldsSaid(t, [piece.label]) });
@@ -216,6 +219,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
     return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
   if (piece.kind === "notify") return [t("workspaceApps.reach.notifyLine")];
   if (piece.kind === "webhook") return webhookNotes(t, piece);
+  if (piece.kind === "listener") return listenerNotes(t, piece);
   if (piece.kind === "place") return placeNotes(t, piece);
   if (piece.kind === "audience") return piece.privately ? privatelyNotes(t, piece.privately) : [];
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];

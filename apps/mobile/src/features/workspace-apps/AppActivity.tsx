@@ -1,33 +1,39 @@
-import { useResumeAppMessages, useWorkspaceAppActivity } from "@agenteschat/client";
+import { useResumeAppMessages, useWorkspaceAppActivity, type WorkspaceAppActivity } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
+import { listenerRow } from "@agenteschat/client/lib/workspace-app-listeners";
+import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
-import { appExecutionHref, appExecutionsHref, appScheduleHref, appWebhookHref } from "../links/logic";
+import { appExecutionHref, appExecutionsHref, appListenerHref, appScheduleHref, appWebhookHref } from "../links/logic";
 import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { ExecutionRow, Outsider } from "./ActivityParts";
+import { listenerTone } from "./AppListener";
+import { SeeAll } from "./AppReach";
 
 /**
  * What an app does and did (ADR 0405 §11), as the web's tab: what waits for a person first, how many executions are in each
- * state, the newest ones, and what starts its code by itself: its schedules and its webhooks.
+ * state, the newest ones, what keeps running, and what starts its code by itself: its schedules and its webhooks.
  */
 export function AppActivity({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
   const { data, isError, refetch } = useWorkspaceAppActivity(useOrgId(), app);
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={5} />;
-  const { counts, needs, newest, schedules = [], webhooks, readsAll } = data;
+  const { counts, needs, newest, listeners = [], schedules = [], webhooks, readsAll } = data;
   const { handle } = data.app;
   const states = stateCounts(t, i18n.language, counts).filter(({ count }) => count > 0);
+  const quiet = [listeners, schedules, webhooks].every((some) => some.length === 0);
   const title = t("workspaceApps.activity.needs.title");
   return (
     <>
       {readsAll ? null : <Outsider app={data.app.id} />}
-      {states.length === 0 && needs.count === 0 && schedules.length === 0 && webhooks.length === 0 ? (
+      {states.length === 0 && needs.count === 0 && quiet ? (
         <EmptyState size="inline" title={t("workspaceApps.activity.none")} />
       ) : (
         <>
@@ -60,9 +66,11 @@ export function AppActivity({ app }: { app: string }) {
                           ? appWebhookHref(handle, opens.webhook)
                           : "schedule" in opens
                             ? appScheduleHref(handle, opens.schedule)
-                            : "execution" in opens
-                              ? appExecutionHref(handle, opens.execution)
-                              : appExecutionsHref(handle, { on: opens.on }),
+                            : "listener" in opens
+                              ? appListenerHref(handle, opens.listener)
+                              : "execution" in opens
+                                ? appExecutionHref(handle, opens.execution)
+                                : appExecutionsHref(handle, { on: opens.on }),
                       )
                     }
                   />
@@ -101,6 +109,7 @@ export function AppActivity({ app }: { app: string }) {
               </GroupedList>
             </>
           ) : null}
+          <Listeners app={handle} listeners={listeners} />
           {schedules.length > 0 || webhooks.length > 0 ? (
             <>
               <GroupedHeader>{t("workspaceApps.activity.startsItself")}</GroupedHeader>
@@ -170,5 +179,39 @@ function MessagesRow({ app, title, why, line }: { app: string; title: string; wh
         onPress: () => mutate(undefined, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
       }}
     />
+  );
+}
+
+/** What it keeps running (ADR 0407 §10), what needs a look first. */
+function Listeners({ app, listeners }: { app: string; listeners: NonNullable<WorkspaceAppActivity["listeners"]> }) {
+  const { t, i18n } = useTranslation();
+  const [all, setAll] = useState(false);
+  if (listeners.length === 0) return null;
+  const { shown, folds } = folded(listeners, all);
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.listeners.title")}</GroupedHeader>
+      <GroupedList>
+        {shown.map((one) => {
+          const { id, title, state, stateText, why, facts } = listenerRow(t, i18n.language, one);
+          return (
+            <GroupedRow
+              key={id}
+              label={title}
+              labelLines={0}
+              value={stateText}
+              valueTone={listenerTone(state)}
+              wholeValue
+              subLines={0}
+              {...(why ? { sub: why, belowText: facts } : { sub: facts })}
+              chevron
+              onPress={() => router.push(appListenerHref(app, id))}
+            />
+          );
+        })}
+      </GroupedList>
+      {folds && !all ? <SeeAll count={listeners.length} onPress={() => setAll(true)} /> : null}
+      <GroupedFooter>{t("workspaceApps.listeners.hint")}</GroupedFooter>
+    </>
   );
 }

@@ -82,6 +82,8 @@ export interface PushTextInput {
   schedule?: string | null;
   /** It is about the answers to the app's posts, which it no longer hears or skipped (`halted` of them). */
   messages?: boolean;
+  /** The same of its Listeners: which kept ending. None with `reason` `memory` or `computing`: all of them are Halted. */
+  listener?: string | null;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
   computerIn?: ((locale: PushLocale) => string) | null;
 }
@@ -248,6 +250,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       if (input.messages) return out(s.appMessagesSkippedTitle(what, input.halted ?? 1), s.appPausedBody);
       if (input.schedule)
         return out(s.appScheduleFailedTitle(what, input.schedule, input.halted ?? 1), s.appPausedBody);
+      if (input.listener || input.reason === "memory" || input.reason === "computing")
+        return out(s.appListenerHaltedTitle(what, input.listener ?? null), s.appPausedBody);
       return out(
         input.webhook
           ? s.appHaltedCallsTitle(what, input.webhook, input.halted ?? 1)

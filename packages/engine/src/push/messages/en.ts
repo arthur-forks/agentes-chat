@@ -85,6 +85,8 @@ export interface PushStrings {
   appWebhookPausedTitle: (webhook: string, app: string) => string;
   /** The same of one schedule: a time at which the app's code runs by itself. */
   appSchedulePausedTitle: (schedule: string, app: string) => string;
+  /** Code of an app that kept running and is Halted until a person starts it. No `listener`: all of the app's are. */
+  appListenerHaltedTitle: (app: string, listener: string | null) => string;
   /** What a schedule started failed, so many times since it last went well. */
   appScheduleFailedTitle: (app: string, schedule: string, count: number) => string;
   /** It no longer hears the answers to its posts, or skipped so many of them in a row (ADR 0406 §7). */
@@ -281,6 +283,8 @@ export const en: PushStrings = {
     `${n} halted ${n === 1 ? "call" : "calls"} to ${webhook} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
   appWebhookPausedTitle: (webhook, app) => `The webhook ${webhook} of ${app} was paused`,
   appSchedulePausedTitle: (schedule, app) => `The schedule ${schedule} of ${app} was paused`,
+  appListenerHaltedTitle: (app, listener) =>
+    listener ? `The Listener ${listener} of ${app} is halted` : `The Listeners of ${app} are halted`,
   appScheduleFailedTitle: (app, schedule, n) =>
     n === 1
       ? `The schedule ${schedule} of ${app} failed`

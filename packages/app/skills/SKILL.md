@@ -30,7 +30,7 @@ The types show the whole product. This server serves a part of it so far:
 - An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
   an app doesn't give you its tools (`tools.md`).
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts`,
-  `ctx.notifications`, `ctx.webhooks`, `ctx.files`, `ctx.needs` and `ctx.workspace`. What the app has to remember goes in tables of its own, which its
+  `ctx.notifications`, `ctx.webhooks`, `ctx.listeners`, `ctx.files`, `ctx.needs` and `ctx.workspace`. What the app has to remember goes in tables of its own, which its
   migrations make (`data.md`). Work that waits, repeats or takes longer than a call goes in a Durable function (`durable.md`).
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
@@ -44,16 +44,17 @@ The types show the whole product. This server serves a part of it so far:
 - An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,
   keeps the call and has the app handle it (`webhooks.md`).
 - The app's code runs by itself at the times its source says, with nobody there (`schedules.md`).
+- A Listener is code of the app that the server keeps running, to stay connected to a service, once a person let it
+  (`listeners.md`).
 - `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
   them on. A page shows them small, opens them in the product's viewer and takes new ones from people (`files.md`).
 - With `ctx.needs` and `ctx.workspace` it reads the channels, folders, wiki and tasks a person gave it, and searches only
   those (`places.md`).
 - It posts in the channels a person gave it for that, as itself, with files and a button to its page. It changes and
   deletes its own posts, and hears what is answered under them (`posts.md`). It writes nowhere else in the workspace.
-- Anything else on `ctx` (`listeners`, `openSocket`) passes the type check and throws when
-  it is reached.
-- A Version that declares another Need, a Listener or an account of another kind is kept and does not go live, because a person
-  has to approve those and can't be asked yet.
+- `ctx.openSocket` passes the type check and throws when it is reached: an app opens no WebSocket yet.
+- A Version that declares another Need or an account of another kind is kept and does not go live, because a person has to
+  approve those and can't be asked yet.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
 

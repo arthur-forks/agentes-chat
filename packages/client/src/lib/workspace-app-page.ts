@@ -189,6 +189,7 @@ const LIMIT_WORDS = {
   uploads_a_day: "uploads",
   files_a_day: "uploads",
   reads_a_day: "reads",
+  listener_keys: "listeners",
 } as const;
 const limitText = (t: TFunction, what = "") =>
   t(

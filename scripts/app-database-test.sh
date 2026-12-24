@@ -3,8 +3,8 @@
 # size, the standing check with changes planted, the pool beside busy apps, a pooler that keeps no session, a backup
 # restored as the self-hosting guide says, without the server's secret and with changes planted in it too, and Durable
 # executions (ADR 0405) under servers that end, several of them, and a burst, App webhooks (ADR 0406) called at once,
-# schedules (ADR 0406) taken by two servers, what changed in an app's places (ADR 0409), and an app's posts and the
-# answers under them on two servers.
+# schedules (ADR 0406) taken by two servers, Listeners (ADR 0407) under servers that end, are lost or stand still, what
+# changed in an app's places (ADR 0409), and an app's posts and the answers under them on two servers.
 # Starts docker-compose.yml's PostgreSQL, a PgBouncer and the restores' servers in containers that go once they stop, on
 # ports Docker picks. After `bun install`.
 # What follows goes to `bun test` (`-t "a pooler"`).
@@ -71,5 +71,5 @@ APP_DATABASE_TEST_URL="postgres://agentes:$password@127.0.0.1:$(port_of "$prefix
   APP_DATABASE_TEST_CONTAINER="$prefix-servers" \
   bun test ./packages/engine/test/app-database/postgres.test.ts ./packages/engine/test/app-database/executions.test.ts \
   ./packages/engine/test/app-database/webhooks.test.ts ./packages/engine/test/app-database/schedules.test.ts \
-  ./packages/engine/test/app-database/places.test.ts ./packages/engine/test/app-database/posts.test.ts \
-  ./packages/engine/test/app-database/restore.test.ts "$@"
+  ./packages/engine/test/app-database/listeners.test.ts ./packages/engine/test/app-database/places.test.ts \
+  ./packages/engine/test/app-database/posts.test.ts ./packages/engine/test/app-database/restore.test.ts "$@"

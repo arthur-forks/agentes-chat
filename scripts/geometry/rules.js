@@ -2492,7 +2492,11 @@
         const walk = (node) => {
           for (const n of node.childNodes) {
             if (n.nodeType === 3) {
-              const rects = n.textContent.trim() && seen(layoutParent(n)) ? textRects(n) : [];
+              // Words with a break offered between them (`<wbr>`) are one text: its lines are read once, at the first.
+              const words = n.parentElement;
+              const isBroken = words.querySelector(":scope > wbr") && !words.querySelector(":scope > :not(wbr)");
+              if (isBroken && n.previousSibling) continue;
+              const rects = n.textContent.trim() && seen(layoutParent(n)) ? textRects(isBroken ? words : n) : [];
               if (!rects.length) continue;
               // Its lines' box: their words' box and half the leading, or the box they lay out in when it fits them
               // (a cell's padding is the row's room; a box stretched past its lines isn't).

@@ -398,6 +398,8 @@ export type WorkspaceAppReachPiece = {
       /** The methods its own code answers. */
       respond: string[];
     }
+  /** Code of its own that it keeps running (ADR 0407). `hosts`: where it may hold a connection open, `*` any public site. */
+  | { kind: "listener"; listener: string; hosts: string[] }
   /** A place of the workspace it reads (ADR 0409 §6), which whoever approves it picks: a channel, or a folder. */
   | {
       kind: "place";
@@ -492,6 +494,10 @@ export interface WorkspaceAppAccess {
   webhooksMissing?: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
   /** When its code runs by itself, which nobody approves. Absent from a server of before it could. */
   schedules?: WorkspaceAppScheduleLine[];
+  /** What it may keep running all the time, and how many of each its code started. Absent from a server of before it could. */
+  listeners?: { listener: string; approvedAt: string; used: boolean; keys: number }[];
+  /** What its live Version has and nobody approves any more. */
+  listenersMissing?: { listener: string; asked: boolean }[];
   /** The people it isn't open to that it may notify. Absent from a server of before it could. */
   notifies?: { id: string; name: string; approvedAt: string }[];
   /** The places of the workspace it was given to read. Absent from a server of before it could. */
@@ -561,7 +567,7 @@ export interface FileWorkspaceApp {
 /**
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
- * `webhooksAgain` of its webhooks, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
+ * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
  * private, to read again. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
@@ -573,6 +579,8 @@ export interface WorkspaceAppAccessChange {
   accountsAgain?: string[];
   webhooksOut?: string[];
   webhooksAgain?: string[];
+  listenersOut?: string[];
+  listenersAgain?: string[];
   placesOut?: string[];
   placesAgain?: string[];
   placesOn?: string[];
@@ -754,6 +762,70 @@ export interface WorkspaceAppFirings {
 /** Switched off, it passes over its times. Resumed, it fires once for those it missed. */
 export type WorkspaceAppScheduleAct = "switch_off" | "switch_on" | "resume";
 
+/* What an app keeps running all the time (ADR 0407 §10). */
+
+/** Its copies kept ending, or the app's code kept being ended at that limit. */
+export type WorkspaceAppListenerHalt = "endings" | "memory" | "computing";
+/** `waiting`: it ended, and starts again after a while. `paused`: with the app. */
+export type WorkspaceAppListenerState = "starting" | "running" | "waiting" | "stopped" | "halted" | "paused";
+/** Why one ended. A newer server may say another. */
+export type WorkspaceAppListenerEnd =
+  | ("returned" | "threw" | "memory" | "computing" | "crashed" | "person" | "app" | "new_version" | "new_process")
+  | ("paused" | "workspace_hold" | "platform")
+  | (string & {});
+/** One key of a Listener: an app may keep one running for each of many things, such as its numbers. */
+export interface WorkspaceAppListenerLine {
+  id: string;
+  /** Its name in the app, never translated. */
+  listener: string;
+  /** Which of its Listener's it is, as the app calls it. Null: it runs once. */
+  key: string | null;
+  state: WorkspaceAppListenerState;
+  since: string;
+  /** When it starts again, while it waits to. */
+  nextAt: string | null;
+  /** `approval`: nobody lets it keep running any more. */
+  stoppedBy: "person" | "app" | "approval" | null;
+  /** Why the app's code stopped it, in its own words. Null too where I may not read them. */
+  stopReason: string | null;
+  /** It kept ending, or the app's code kept being ended at a limit. */
+  haltedFor: WorkspaceAppListenerHalt | null;
+  /** How many times it ended in the last 24 hours with nobody stopping it. */
+  restarts: number;
+  last: { at: string; reason: WorkspaceAppListenerEnd } | null;
+  /** What it says it is doing. Null too where I may not read it. */
+  status: string | null;
+}
+/** One of them (`GET …/workspace-apps/{app}/listeners/{id}`). */
+export interface WorkspaceAppListener extends WorkspaceAppListenerLine {
+  app: { id: string; handle: string; name: string };
+  /** False: I manage the workspace's apps and am not in this one's audience, so what its code said is left out. */
+  readsAll: boolean;
+  standing: WorkspaceAppStanding;
+  /** Of one that Halted as the app's code kept being ended: how many did together, and start together. */
+  together: number;
+}
+export interface WorkspaceAppListenerEndings {
+  /** The newest first. */
+  endings: {
+    id: string;
+    startedAt: string;
+    endedAt: string;
+    reason: WorkspaceAppListenerEnd;
+    /** Why its code stopped it, in its own words. */
+    said: string | null;
+    failure: WorkspaceAppFailure | null;
+  }[];
+  next: string | null;
+}
+export interface WorkspaceAppListenerLog {
+  /** The newest last. Null: I am not in the app's audience. */
+  lines: { level: string; text: string; at: string }[] | null;
+  next: string | null;
+}
+/** A stop holds until a person's start, whatever the app's code does. */
+export type WorkspaceAppListenerAct = "start" | "stop" | "restart";
+
 /* What an app does and did (ADR 0405 §11): its executions, their Steps, and what waits for a person. */
 
 export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";
@@ -797,7 +869,16 @@ export type WorkspaceAppNeed =
   | { kind: "webhook"; webhook: string; halted: number; pausedAt: string | null; since: string }
   | { kind: "schedule"; schedule: string; since: string }
   /** The answers to its posts, of which its code is told no more. `skipped`: all it was never told of. */
-  | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null };
+  | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null }
+  /** `count` of one Listener that kept ending, or every one of the app's, `listener` null. `first`: the one Halted first. */
+  | {
+      kind: "listener";
+      listener: string | null;
+      why: WorkspaceAppListenerHalt;
+      count: number;
+      since: string;
+      first: string;
+    };
 /** An app's Activity tab (`GET …/workspace-apps/{app}/activity`). */
 export interface WorkspaceAppActivity {
   app: { id: string; handle: string; name: string };
@@ -810,6 +891,8 @@ export interface WorkspaceAppActivity {
   webhooks: { webhook: string; approvedAt: string | null; pausedAt: string | null; lastCallAt: string | null }[];
   /** Absent from a server of before it could. */
   schedules?: WorkspaceAppScheduleLine[];
+  /** What it keeps running, what needs a look first. Absent from a server of before it could. */
+  listeners?: WorkspaceAppListenerLine[];
 }
 /** Which executions (`GET …/workspace-app-executions`). `app` left out: every app's. `on`: with an app, what Halted together. */
 export interface WorkspaceAppExecutionsAsked {
@@ -1206,6 +1289,9 @@ export type WorkspaceAppVersionChange =
   /** When code of its own runs by itself. */
   | { what: "schedule"; change: "added" | "removed"; name: string; timing: WorkspaceAppTiming }
   | { what: "schedule"; change: "changed"; name: string; timing: Turned<WorkspaceAppTiming> }
+  /** Code of its own that keeps running. `keyed`: one for each of the things its code starts it for. */
+  | { what: "listener"; change: "added" | "removed"; name: string; keyed: boolean }
+  | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
   /** A place of the workspace it reads, by its name in the app. `history`: what was said in the channel before too. */
   | {
       what: "place";
@@ -1236,6 +1322,8 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   executions?: { name: string; count: number; halted: number; moves: boolean | null }[];
   /** The schedules that start once it goes live, or run at other times. `was` null: it is new. `off`: it stays so. */
   starts?: { schedule: string; timing: WorkspaceAppTiming; was: WorkspaceAppTiming | null; off: boolean }[];
+  /** What it keeps running as it goes live: `keys` of each start again with its code, end for good, or start. */
+  listeners?: { listener: string; keys: number; does: "restarts" | "stops" | "starts" }[];
   /** The webhooks outside services may call once it goes live, and can't on the live one. */
   opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
   waitsFor: {
@@ -10590,6 +10678,8 @@ export interface NotificationLatest {
   schedule?: string;
   /** Of an app: the answers to its posts, of which `halted` in a row were skipped, or that it is told of no more. */
   messages?: boolean;
+  /** Of an app: of which of its Listeners `halted` are. Absent with `reason` `memory` or `computing`: all of them. */
+  listener?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

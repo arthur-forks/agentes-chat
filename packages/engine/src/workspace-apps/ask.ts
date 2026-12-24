@@ -20,6 +20,8 @@ import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from 
 import type { AppExecutionDeps } from "./executions/state";
 import type { HandlerRef } from "./handlers";
 import type { AppHost } from "./hosts";
+import { answerListeners } from "./listeners/ask";
+import { requireCopy } from "./listeners/holds";
 import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
 import type { PlaceNeed } from "./places/approved";
@@ -35,7 +37,7 @@ export interface AppAskDeps {
   fileRefs?: AppFileRefs | null;
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: (Pick<AppDatabases, "run"> & Partial<Pick<AppDatabases, "changed">>) | null;
-  /** For `ctx.durable` and `ctx.notifications`. Null, or left out: this server runs no Durable executions and keeps neither. */
+  /** For `ctx.durable`, `ctx.listeners` and `ctx.notifications`. Null, or left out: this server keeps none of them. */
   executions?: AppExecutionDeps | null;
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
@@ -108,6 +110,7 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     db && blobs && deps.places ? answerPosts({ ...deps.places, accounts: deps.accounts }, app, asking) : null;
   return async (request, whole) => {
     const { origin, pathname } = new URL(request.url);
+    if (app.copy && db) await requireCopy(db, app);
     if (origin !== PLATFORM_URL) return outside(request);
     const [, of, place = ""] = /^\/(places|posts)\/([\w-]+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && place) {
@@ -135,6 +138,15 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     const [, account = ""] = /^\/accounts\/([\w-]+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && account) return accounts(account, request);
     if (request.method === "POST" && pathname === "/webhooks/url") return answerWebhookUrl(deps, app, request);
+    const [, listener = ""] = /^\/listeners\/(\w+)$/.exec(pathname) ?? [];
+    if (request.method === "POST" && listener) {
+      const door = deps.executions?.listeners;
+      if (!db || !door) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+      const said = { door, db, accounts: deps.accounts };
+      return (
+        (await answerListeners(said, app, asking, listener, request, whole)) ?? new Response(null, { status: 400 })
+      );
+    }
     return new Response(null, { status: 404 });
   };
 }

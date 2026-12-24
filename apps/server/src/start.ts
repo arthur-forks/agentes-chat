@@ -796,6 +796,7 @@ async function boot(
     appWebhooks: engine.appWebhooks,
     appSchedules: engine.appSchedules,
     appMessages: engine.appMessages,
+    appListeners: engine.appListeners,
     appOutbound: engine.appOutbound,
     siteIcons,
     approvalDigest: { publicUrl: config.PUBLIC_URL, afterHours: config.APPROVAL_REMINDER_HOURS },
@@ -889,6 +890,7 @@ async function boot(
       appWebhooks: engine.appWebhooks,
       appSchedules: engine.appSchedules,
       appMessages: engine.appMessages,
+      appListeners: engine.appListeners,
       appOutbound: engine.appOutbound,
       appAccounts: engine.appAccounts,
       appSignInWire: engine.appSignInWire,
@@ -1055,6 +1057,10 @@ async function boot(
     log.info("shutting down", { signal });
     // No new jobs, from now on: one started during the delay below would be cut by the drain.
     workers.stop();
+    // The copies of apps' Listeners are told, and have 10 s: another server takes each key as its copy ends (ADR 0407 §3).
+    const listenersEnd = engine.appListeners?.stop().catch((error: unknown) => {
+      log.warn("Listeners weren't given up: they start elsewhere as their leases end", { error: String(error) });
+    });
     // The lists are the process's: a server started after this one sets its own.
     allowOutbound();
     setServerLending(false);
@@ -1104,6 +1110,7 @@ async function boot(
     // Their close frames get a moment to leave before the forced stop cuts the sockets.
     if (realtime.closeForRestart() > 0) await Bun.sleep(100);
     await server?.stop(true);
+    await listenersEnd;
     await appSandbox?.close();
     // A sign-in a service just renewed is stored: what it held before is worth nothing by now (ADR 0408 §6).
     await Promise.race([engine.appAccounts?.settled(), Bun.sleep(JOB_DRAIN_MS)]);

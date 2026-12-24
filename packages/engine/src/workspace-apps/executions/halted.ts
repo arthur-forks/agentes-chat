@@ -19,6 +19,7 @@ import {
 import { getMembership } from "../../organizations";
 import { enqueue } from "../../outbox";
 import type { AppRef } from "../database";
+import { haltedKeys } from "../listeners/halted";
 import { failingMessages } from "../messages/halted";
 import { failingSchedules } from "../schedules/halted";
 import { actsSql } from "../standing";
@@ -113,6 +114,7 @@ const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> 
   ...(await haltedExecutions(db, app)),
   ...(await haltedCallGroups(db, app)),
   ...(await failingSchedules(db, app)),
+  ...(await haltedKeys(db, app)),
   ...(await failingMessages(db, app)),
 ];
 

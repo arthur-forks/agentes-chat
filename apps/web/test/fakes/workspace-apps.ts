@@ -32,6 +32,7 @@ import {
 } from "@agenteschat/client";
 import { createFakeAppSignIn, type FakeAppSignIn } from "./app-sign-in";
 import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-executions";
+import { changeListeners, createFakeListeners, type FakeListener } from "./workspace-app-listeners";
 import { changePlaces, createFakeAppPlaces, type FakeAppPlaces } from "./workspace-app-places";
 import { createFakeSchedules, type FakeSchedule, scheduleLine } from "./workspace-app-schedules";
 import { createFakeAppVersions, type FakeAppVersions } from "./workspace-app-versions";
@@ -206,6 +207,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   hooks?: FakeWebhook[];
   /** Each of its schedules, as its page has it. */
   timed?: FakeSchedule[];
+  /** Each of its Listeners that was ever started, as its page has it. */
+  runs?: FakeListener[];
   /** What its own check of an account says against what was filled in. */
   check?: (given: WorkspaceAppAccountConnect) => WorkspaceAppAccountConnected["check"];
   /** The accounts of my own I said "Not now" to. */
@@ -396,9 +399,10 @@ function createFakeReach(
   | "decideRequest"
   | keyof ReturnType<typeof createFakeWebhooks>
   | keyof ReturnType<typeof createFakeSchedules>
+  | keyof ReturnType<typeof createFakeListeners>
 > {
   /** What the server says of it: how an account's check goes is the fake's own. */
-  const said = ({ check: _, hooks: __, answered: ___, timed = [], ...access }: FakeAppAccess) =>
+  const said = ({ check: _, hooks: __, answered: ___, runs: ____, timed = [], ...access }: FakeAppAccess) =>
     structuredClone({ ...access, schedules: timed.map(scheduleLine) });
   const accessOf = (id: string) => {
     const found = accesses().find(({ app }) => app.id === id || app.handle === id);
@@ -426,6 +430,7 @@ function createFakeReach(
   return {
     ...createFakeWebhooks(log, accessOf, refusal),
     ...createFakeSchedules(log, accessOf, refusal),
+    ...createFakeListeners(log, accessOf, refusal),
     access: async (orgId, app) => {
       log("workspaceApps.access", orgId, app);
       return said(accessOf(app));
@@ -466,6 +471,7 @@ function createFakeReach(
         ...wider,
         ...(change.tools ? [fakeToolPiece("orders.list")] : []),
         ...changeWebhooks(access, change),
+        ...changeListeners(access, change),
         ...changePlaces(access, change),
         ...again.map(({ host }) => ({ id: `host:${host}`, kind: "host" as const, host })),
       ];

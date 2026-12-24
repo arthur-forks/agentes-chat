@@ -1,9 +1,10 @@
 /** What of an app needs a person, across kinds (ADR 0405 §11): each kind says its own, and a row opens a page of its own. */
 import { APP_NEEDS_SHOWN } from "@agenteschat/adapters";
-import { and, type Database, eq, isNotNull, isNull, sql } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, isNull, type schema, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import type { AppHaltedWhy } from "../executions/halted";
 import { executions } from "../executions/state";
+import { haltedSql, listeners } from "../listeners/state";
 import { pausedMessages } from "../messages/halted";
 import { schedules } from "../schedules/state";
 import { calls, webhooks } from "../webhooks/state";
@@ -40,7 +41,20 @@ export interface AppMessagesNeed {
   skipped: number;
   failure: AppFailureShown | null;
 }
-export type AppNeed = AppHaltedNeed | AppWebhookNeed | AppScheduleNeed | AppMessagesNeed;
+/**
+ * Keys of one Listener that Halted for their copies kept ending, or every key the app had running, `listener` null, for its
+ * process kept being killed.
+ */
+export interface AppListenerNeed {
+  kind: "listener";
+  listener: string | null;
+  why: schema.WorkspaceAppListenerHalt;
+  count: number;
+  since: Date;
+  /** The one that has waited longest. */
+  first: string;
+}
+export type AppNeed = AppHaltedNeed | AppWebhookNeed | AppScheduleNeed | AppListenerNeed | AppMessagesNeed;
 
 /** All there are are counted, however many are listed: the names of an app's Steps are its own, and may be many. */
 interface Found {
@@ -113,10 +127,24 @@ async function messagesPaused(db: Database, app: AppRef, readsAll: boolean): Pro
   const failure = error && failureShown(error, readsAll);
   return { rows: [{ kind: "messages", since, skipped, failure }], count: 1 };
 }
+async function haltedListeners(db: Database, app: AppRef): Promise<Found> {
+  const listener = sql<string | null>`case when ${listeners.haltedFor} = 'endings' then ${listeners.name} end`;
+  const why = sql<AppListenerNeed["why"]>`${listeners.haltedFor}`;
+  const since = sql<Date>`min(${listeners.haltedAt})`.mapWith(listeners.haltedAt);
+  const first = sql<string>`(array_agg(${listeners.id} order by ${listeners.haltedAt}, ${listeners.id}))[1]`;
+  const rows = await db
+    .select({ listener, why, since, first, count: sql<number>`count(*)::int` })
+    .from(listeners)
+    .where(and(eq(listeners.appId, app.id), haltedSql))
+    .groupBy(listener, why)
+    .orderBy(since);
+  return { rows: rows.map((row) => ({ kind: "listener", ...row })), count: rows.length };
+}
 
 /** Every kind there is. A new one adds its row to `AppNeed`, and its words and its page to `packages/client`. */
 const KINDS: ((db: Database, app: AppRef, readsAll: boolean) => Promise<Found>)[] = [
   haltedExecutions,
+  haltedListeners,
   stoppedWebhooks,
   pausedSchedules,
   messagesPaused,

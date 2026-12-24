@@ -105,7 +105,7 @@ export function startSupervisor(confinement: Confinement, say: Say, port = APP_S
       }
       if (req.method === "POST" && pathname === "/held") return held((await req.json()) as HeldMessage);
       if (req.method === "POST" && pathname === "/stop") {
-        apps.stopCall(((await req.json()) as StopMessage).ticket);
+        apps.stopCall((await req.json()) as StopMessage);
         return new Response(null, { status: 204 });
       }
       if (req.method === "POST" && pathname === "/retire") {

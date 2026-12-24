@@ -158,9 +158,20 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (post) return t(`audit.change.workspaceAppPost.${post}`);
   const messages = MESSAGE_CHANGES[row.action];
   if (messages) return t(`audit.change.workspaceAppMessages.${messages}`, { app: auditStr(row.details.app) ?? "" });
+  // One of its Listeners (ADR 0407 §10). Which key of it is the app's own data, which no entry has.
+  const listening = LISTENER_CHANGES[row.action];
+  if (listening) {
+    const count = Number(row.details.count) || 1;
+    const what = listening === "started" && count > 1 ? "startedTogether" : listening;
+    return t(`audit.change.workspaceAppListener.${what}`, {
+      app: auditStr(row.details.app) ?? "",
+      listener: auditStr(row.details.listener) ?? "",
+      count,
+    });
+  }
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name, host, account, webhook, place } = row.details;
+    const { app, tool, name, host, account, webhook, listener, place } = row.details;
     const is = APP_PLACES.find((one) => one === row.details.is) ?? "folder";
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
@@ -168,6 +179,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       host: auditStr(host) ?? t("audit.change.workspaceAppReach.anySite"),
       account: auditStr(account) ?? "",
       webhook: auditStr(webhook) ?? "",
+      listener: auditStr(listener) ?? "",
       place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
@@ -327,6 +339,8 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(ACCOUNT_CHANGES, action) ? ACCOUNT_CHANGES[action as keyof typeof ACCOUNT_CHANGES] : null;
   if (details.kind === "webhook")
     return Object.hasOwn(WEBHOOK_REACH, action) ? WEBHOOK_REACH[action as keyof typeof WEBHOOK_REACH] : null;
+  if (details.kind === "listener")
+    return Object.hasOwn(LISTENER_REACH, action) ? LISTENER_REACH[action as keyof typeof LISTENER_REACH] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   if (details.kind === "place") {
@@ -377,6 +391,18 @@ const SCHEDULE_CHANGES: Partial<Record<string, "paused" | "resumed" | "off" | "o
   "workspace_app.schedule_switched_off": "off",
   "workspace_app.schedule_switched_on": "on",
 };
+const LISTENER_CHANGES: Partial<Record<string, "started" | "stopped" | "restarted">> = {
+  "workspace_app.listener_started": "started",
+  "workspace_app.listener_stopped": "stopped",
+  "workspace_app.listener_restarted": "restarted",
+};
+/** Code of its own that it keeps running (ADR 0407 §2). */
+const LISTENER_REACH = {
+  "workspace_app.reach_requested": "listenerRequested",
+  "workspace_app.reach_approved": "listenerApproved",
+  "workspace_app.reach_declined": "listenerDeclined",
+  "workspace_app.reach_taken_back": "listenerTakenBack",
+} as const;
 /** Someone it isn't open to, whom it may notify (ADR 0409 §11). */
 const NOTIFY_CHANGES = {
   "workspace_app.reach_requested": "notifyRequested",

@@ -20347,6 +20347,9 @@ export const en = {
       accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
       webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
       scheduleNotLive: "The live Version doesn't have this schedule. Nothing was changed.",
+      listenerNotLive: "The live Version doesn't have this Listener. Nothing was changed.",
+      listenerKeys: "An app keeps at most {{max}} Listeners running. Stop one first.",
+      listenerKeysWorkspace: "The workspace's apps keep at most {{max}} Listeners running. Stop one first.",
       /** Places of the workspace an app reads: a channel, a folder of the Drive, the wiki. */
       notInChannel: "Only a member of that channel who manages apps can do this.",
       privatePlaces: "The app reads private channels. Look at the request again before you open it to more people.",
@@ -22250,6 +22253,14 @@ export const en = {
         off: "Switched off the schedule {{schedule}} of the Workspace app {{app}}",
         on: "Switched on the schedule {{schedule}} of the Workspace app {{app}}",
       },
+      /** `listener`: code of an app that runs all the time, by the app's name for it. `count`: several started at once. */
+      workspaceAppListener: {
+        started: "Started the Listener {{listener}} of the Workspace app {{app}}",
+        startedTogether_one: "Started {{count}} halted Listener of the Workspace app {{app}}",
+        startedTogether_other: "Started {{count}} halted Listeners of the Workspace app {{app}}",
+        stopped: "Stopped the Listener {{listener}} of the Workspace app {{app}}",
+        restarted: "Restarted the Listener {{listener}} of the Workspace app {{app}}",
+      },
       /** Calls of outside services to a webhook of an app, and what a person did to the webhook. */
       workspaceAppWebhook: {
         retried_one: "Tried {{count}} halted call to the webhook {{webhook}} of the Workspace app {{app}} again",
@@ -22322,6 +22333,11 @@ export const en = {
         webhookApproved: "Let outside services call the Workspace app {{app}} at {{webhook}}",
         webhookDeclined: "Did not let outside services call the Workspace app {{app}} at {{webhook}}",
         webhookTakenBack: "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}",
+        /** Code of the app that runs all the time, by its name in the app. */
+        listenerRequested: "Asked to let the Workspace app {{app}} keep the Listener {{listener}} running",
+        listenerApproved: "Let the Workspace app {{app}} keep the Listener {{listener}} running",
+        listenerDeclined: "Did not let the Workspace app {{app}} keep the Listener {{listener}} running",
+        listenerTakenBack: "Stopped letting the Workspace app {{app}} keep the Listener {{listener}} running",
         /** A place of the workspace it reads. `place`: a channel's or a folder's name, or `places` below. */
         placeRequested: "Asked to let the Workspace app {{app}} read {{place}}",
         placeApproved: "Let the Workspace app {{app}} read {{place}}",
@@ -30767,6 +30783,12 @@ export const en = {
       /** Answers of people to posts of the app, which its code failed on. The app is never told of them again. */
       messages_one: "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
       messages_other: "{{app}} skipped {{count}} answers to its posts in a row, because its code failed on them",
+      /** Code of the app that kept ending by itself (`listener`: its name), then all of it at once at a limit. */
+      listener_one: "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
+      listener_other: "{{count}} Listeners of {{app}} are halted: {{listener}} ended {{times}} times in a row",
+      listenersMemory: "The Listeners of {{app}} are halted. Its code used too much memory {{times}} times in a row.",
+      listenersComputing:
+        "The Listeners of {{app}} are halted. Its code computed for too long {{times}} times in a row.",
       over_one: "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
       over_other: "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days",
     },
@@ -30906,6 +30928,8 @@ export const en = {
       uploads: "how much can be stored in a day",
       /** The channels, files, pages and tasks it was given to read. */
       reads: "how often it can read the workspace in a day",
+      /** Code of the app that keeps running all the time ("Listener" in every language). */
+      listeners: "how many Listeners may run",
       other: "what one app may use",
     },
     /** One of the apps people and agents make here, where others are near. */
@@ -31259,6 +31283,112 @@ export const en = {
       },
     },
     /**
+     * An app's Listeners ("Listener" in every language): code of its own that agentes.chat keeps running all the time, such
+     * as to hold a connection open to a service. An app may run one for each of many things, such as its phone numbers, and
+     * each is a Listener to people. `listener`: its name, which comes from the app and is never translated.
+     */
+    listeners: {
+      title: "Listeners",
+      hint: "Code of this app that keeps running all the time, even when nobody uses the app.",
+      of: "Listener of {{app}}",
+      /** One of several that the app runs of `listener`. */
+      oneOf: "Listener {{listener}} of {{app}}",
+      /** How many of one the app started. */
+      keys_one: "The app started {{count}}",
+      keys_other: "The app started {{count}}",
+      noKeys: "The app hasn't started it",
+      unused: "The live Version doesn't have it, so it doesn't run.",
+      missing: "Taken back. The live Version still has it, and it doesn't run.",
+      /** For a screen reader. */
+      takeBackName: "Take back {{listener}}",
+      /** The dialog before that. `name`: the app's. */
+      asking: "Stop {{name}} keeping {{listener}} running?",
+      askingLine: "It is told to end at once, and stays stopped. Running it again takes a new approval.",
+      state: {
+        starting: "Starting",
+        running: "Running",
+        waiting: "Waiting to start again",
+        stopped: "Stopped",
+        halted: "Halted",
+        /** Its app is paused. */
+        paused: "Paused with the app",
+      },
+      /** `when`: such as "today 10:44" or "now". */
+      since: "Since {{when}}",
+      next: "Starts again {{when}}",
+      restarts_one: "Ended {{count, number}} time in 24 hours",
+      restarts_other: "Ended {{count, number}} times in 24 hours",
+      /** `why`: one of the reasons in `ended`. */
+      lastEnded: "Last ended {{when}}: {{why}}",
+      /** Why one ended, after a colon or by itself with a capital. */
+      ended: {
+        returned: "its code came to an end",
+        threw: "its code failed",
+        memory: "the app used too much memory",
+        computing: "the app computed for too long",
+        crashed: "the app's code stopped running",
+        person: "a person stopped it",
+        app: "the app stopped it",
+        new_version: "another Version went live",
+        new_process: "agentes.chat restarted",
+        paused: "the app was paused",
+        workspace_hold: "the workspace was put on hold",
+        platform: "apps couldn't run",
+        /** For a reason this app doesn't know yet. */
+        other: "it ended",
+      },
+      halted: {
+        endings_one: "Ended {{count}} time in a row",
+        endings_other: "Ended {{count}} times in a row",
+        memory_one: "The app's code was ended {{count}} time in a row, for using too much memory",
+        memory_other: "The app's code was ended {{count}} times in a row, for using too much memory",
+        computing_one: "The app's code was ended {{count}} time in a row, for computing too long",
+        computing_other: "The app's code was ended {{count}} times in a row, for computing too long",
+      },
+      stoppedBy: {
+        person: "A person stopped it",
+        app: "The app stopped it",
+        approval: "Nobody lets it keep running any more",
+      },
+      /** Over its page, why it doesn't run. */
+      stands: {
+        appPaused: "{{app}} is paused. This Listener starts again once the app goes on.",
+        appArchived: "{{app}} is archived. This Listener doesn't run.",
+        halted: "Halted {{when}}. It runs again once someone starts it.",
+        person: "A person stopped it {{when}}. The app can't start it, only a person can.",
+        app: "The app stopped it {{when}}. It runs again once the app or a person starts it.",
+        approval: "Nobody lets it keep running any more. It runs again once someone who manages apps approves it.",
+      },
+      /** After it halted. `count`: the others, which halted at the same moment. */
+      together_one: "Starting it starts {{count}} more that halted with it.",
+      together_other: "Starting it starts {{count}} more that halted with it.",
+      fact: {
+        /** What the app itself says it is doing. */
+        status: "Doing now",
+        since: "Since",
+        next: "Starts again",
+        restarts: "Ended",
+        last: "Last ended",
+      },
+      inADay_one: "{{count, number}} time in 24 hours",
+      inADay_other: "{{count, number}} times in 24 hours",
+      act: { start: "Start", stop: "Stop", restart: "Restart" },
+      done: {
+        start: "{{listener}} starts",
+        stop: "{{listener}} stops, and stays stopped until a person starts it",
+        restart: "{{listener}} starts again",
+      },
+      /** The record of how it ended. */
+      endings: "How it ended",
+      never: "It hasn't ended yet",
+      older: "Show older ones",
+      ran: "Ran {{time}}",
+      noLog: "Nothing in the last 30 days",
+      olderLog: "Show older lines",
+      /** In place of one's name, where every one the app has halted together. */
+      all: "All its Listeners",
+    },
+    /**
      * An app's webhooks: addresses of its own that outside services call. The page of one, under `reach.groups.webhook`.
      * A webhook's name comes from the app and is never translated. A "call" is what a service sends to the address.
      */
@@ -31474,6 +31604,7 @@ export const en = {
           agent: "An agent",
           webhook: "The webhook {{name}}",
           schedule: "The schedule {{name}}",
+          listener: "A Listener of the app",
           execution: "Another execution",
           other: "The app",
         },
@@ -31714,6 +31845,10 @@ export const en = {
       webhookMoreMethods: "They call it with {{methods}} too.",
       /** agentes.chat checks who calls by a signature. */
       webhookSigned: "Calls are checked by a signature, and the rest are turned away.",
+      /** Code of its own that never stops by itself. `listener`: its name in the app. */
+      listener: "It can keep the Listener {{listener}} running all the time",
+      listenerLine: "It runs even when nobody uses the app.",
+      listenerHosts: "It can hold a connection open to {{hosts}}.",
       /** A place of the workspace it asks to read. `label`: what it is for, in the app's own words and in quotation marks. */
       channel: "It can read a channel for {{label}}",
       /** It reads the channel already, from when that was approved. */
@@ -31764,6 +31899,7 @@ export const en = {
       groups: {
         account: "Accounts",
         outside: "Outside addresses",
+        listener: "Keeps running",
         webhook: "Webhooks",
         place: "Places in the workspace",
         audience: "In the workspace",
@@ -31839,6 +31975,8 @@ export const en = {
         skill: "App skill",
         /** When code of the app runs by itself. */
         schedule: "Schedule",
+        /** Code of the app that keeps running ("Listener" in every language). */
+        listener: "Listener",
         /** A Durable function: work of the app that lasts days. */
         durable: "Long work",
         page: "Its page",
@@ -31877,6 +32015,15 @@ export const en = {
       scheduleEnds: "It no longer runs by itself.",
       /** Under a thing the app needs that no approval can give it on this server yet. */
       notServed: "Apps can't be given this yet.",
+      /** Heads the Listeners (code of the app that keeps running) that end or start as it goes live. */
+      listens: "Keeps running once live",
+      /** Under one: it ends, and starts with this Version's code. The second: several that the app runs of it. */
+      listenerRestarts_one: "It stops for a moment and starts again.",
+      listenerRestarts_other: "{{count}} of them stop for a moment and start again.",
+      listenerStarts: "It starts, and runs all the time.",
+      listenerStops: "It stops for good.",
+      listenerKeyed: "The app can now run several of it.",
+      listenerOne: "The app now runs only one of it.",
       /** Heads the webhooks that outside services may call once it is live. */
       opens: "Webhooks that go live",
       methodsMore: "It can be called with {{methods}} too.",

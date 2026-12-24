@@ -11,9 +11,7 @@ import {
   eq,
   inArray,
   isNotNull,
-  isNull,
   lte,
-  or,
   schema,
   sql,
   type Transaction,
@@ -30,9 +28,10 @@ import { requireAppRoom } from "./apps";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
 import type { AppRef } from "./database/records";
 import type { AppExecutions } from "./executions";
-import { tellOfHaltedNow } from "./executions/halted";
+import { tellOfHalted, tellOfHaltedNow } from "./executions/halted";
 import { haltAll } from "./executions/state";
 import { lockHandles } from "./handles";
+import { clock, haltListeners } from "./listeners/state";
 import type { AppMessages } from "./messages";
 import { hearAnew } from "./messages/forget";
 import { pausedMessages } from "./messages/halted";
@@ -154,30 +153,37 @@ async function listsChanged({ pubsub }: AppStateDeps, orgId: string) {
 /* The platform. */
 
 /**
- * Pauses the apps whose code kept being ended (ADR 0402 §8), as the App sandbox tells it: five in a row since a person
- * last resumed the app. No app has a Listener yet: one whose Listeners run has them Halted first, and is Paused after
- * five more (ADR 0407 §6), which is for whoever builds them to add here.
+ * What follows where an app's code kept being ended (ADR 0402 §8), as the App sandbox tells it: five in a row since a person
+ * last resumed the app. Its Listeners are Halted first, for they alone start a process again by themselves (ADR 0407 §6),
+ * and after five more, or where it has none to halt, the app is Paused. Told of the same again, it does nothing.
  */
-export async function pauseKilledApps({ db }: Pick<AppStateDeps, "db">, killed: readonly AppKills[]): Promise<void> {
-  for (const { appId, orgId, times } of killed) {
-    const first = times.at(-APP_KILLS_IN_A_ROW);
-    if (first === undefined) continue;
-    await db.transaction(async (tx) => {
+export async function pauseKilledApps(
+  deps: Pick<AppStateDeps, "db"> & { now?: () => Date },
+  killed: readonly AppKills[],
+): Promise<void> {
+  for (const { appId, orgId, times, inARow, reason } of killed) {
+    const [first, last] = [times.at(-APP_KILLS_IN_A_ROW), times.at(-1)];
+    if (first === undefined || last === undefined) continue;
+    const halted = await deps.db.transaction(async (tx) => {
       const its = and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId));
-      const [paused] = await tx
-        .update(workspaceApps)
-        .set({ killedAt: new Date() })
-        .where(
-          and(
-            its,
-            isNull(workspaceApps.killedAt),
-            isNull(workspaceApps.archivedAt),
-            or(isNull(workspaceApps.resumedAt), lte(workspaceApps.resumedAt, new Date(first))),
-          ),
-        )
-        .returning({ id: workspaceApps.id });
-      if (paused) await notePauses(tx, its);
+      const [app] = await tx.select().from(workspaceApps).where(its).for("no key update");
+      const counts = (from: Date | null | undefined) => !from || from.getTime() < first;
+      if (!app || app.killedAt || app.archivedAt || !counts(app.listenersHaltedAt)) return false;
+      if (app.resumedAt && app.resumedAt.getTime() > first) return false;
+      // Halted once already, and started again since by a person or a Version: the app has had its five more.
+      const isSpent = app.listenersHaltedAt !== null && inARow >= 2 * APP_KILLS_IN_A_ROW;
+      if (!isSpent && (await haltListeners(tx, app, reason, await clock(deps, tx)))) {
+        await tx
+          .update(workspaceApps)
+          .set({ listenersHaltedAt: new Date(last) })
+          .where(its);
+        return true;
+      }
+      await tx.update(workspaceApps).set({ killedAt: new Date() }).where(its);
+      await notePauses(tx, its);
+      return false;
     });
+    if (halted) await tellOfHalted(deps, { id: appId, orgId });
   }
 }
 

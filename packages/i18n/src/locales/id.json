@@ -18330,6 +18330,9 @@
       "notShareable": "File ini tidak bisa diberikan ke aplikasi.",
       "fileRefOver": "Halaman menampilkan ini terlalu lama yang lalu. Buka lagi aplikasinya.",
       "scheduleNotLive": "Versi yang aktif tidak punya jadwal ini. Tidak ada yang diubah.",
+      "listenerNotLive": "Versi yang aktif tidak memiliki Listener ini. Tidak ada yang diubah.",
+      "listenerKeys": "Satu aplikasi menjaga paling banyak {{max}} Listener tetap berjalan. Matikan satu dulu.",
+      "listenerKeysWorkspace": "Aplikasi ruang kerja menjaga paling banyak {{max}} Listener tetap berjalan. Matikan satu dulu.",
       "accountItemUnusable": "Item Vault ini tidak bisa lagi dipakai di sini. Pilih yang lain.",
       "accountsFull": "Aplikasi ini menyimpan {{max}} akun, jumlah terbanyaknya. Seseorang harus mencabut satu akun dulu.",
       "noSignInClient": "Workspace ini belum punya Klien login untuk {{host}}.",
@@ -19954,6 +19957,12 @@
         "off": "Mematikan jadwal {{schedule}} dari aplikasi ruang kerja {{app}}",
         "on": "Menyalakan jadwal {{schedule}} dari aplikasi ruang kerja {{app}}"
       },
+      "workspaceAppListener": {
+        "started": "Menyalakan Listener {{listener}} dari aplikasi ruang kerja {{app}}",
+        "startedTogether_other": "Menyalakan {{count}} Listener yang terhenti dari aplikasi ruang kerja {{app}}",
+        "stopped": "Mematikan Listener {{listener}} dari aplikasi ruang kerja {{app}}",
+        "restarted": "Memulai ulang Listener {{listener}} dari aplikasi ruang kerja {{app}}"
+      },
       "workspaceAppWebhook": {
         "retried_other": "Mencoba lagi {{count}} panggilan yang terhenti ke webhook {{webhook}} dari aplikasi ruang kerja {{app}}",
         "discarded_other": "Membuang {{count}} panggilan yang terhenti ke webhook {{webhook}} dari aplikasi ruang kerja {{app}}",
@@ -20014,6 +20023,10 @@
         "webhookApproved": "Mengizinkan layanan luar memanggil aplikasi ruang kerja {{app}} di {{webhook}}",
         "webhookDeclined": "Tidak mengizinkan layanan luar memanggil aplikasi ruang kerja {{app}} di {{webhook}}",
         "webhookTakenBack": "Tidak lagi mengizinkan layanan luar memanggil aplikasi ruang kerja {{app}} di {{webhook}}",
+        "listenerRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh menjaga Listener {{listener}} tetap berjalan",
+        "listenerApproved": "Mengizinkan aplikasi ruang kerja {{app}} menjaga Listener {{listener}} tetap berjalan",
+        "listenerDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} menjaga Listener {{listener}} tetap berjalan",
+        "listenerTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} menjaga Listener {{listener}} tetap berjalan",
         "placeRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh membaca {{place}}",
         "placeApproved": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}}",
         "placeHistory": "Mengizinkan aplikasi ruang kerja {{app}} membaca {{place}} beserta riwayatnya",
@@ -27421,6 +27434,9 @@
       "callsOver_other": "{{count}} panggilan ke {{app}} yang terhenti dibuang karena tidak ada yang memutuskan dalam 30 hari",
       "scheduleOnce": "Jadwal {{schedule}} dari {{app}} gagal",
       "schedule_other": "Jadwal {{schedule}} dari {{app}} gagal {{count}} kali berturut-turut",
+      "listener_other": "{{count}} Listener {{app}} terhenti: {{listener}} berakhir {{times}} kali berturut-turut",
+      "listenersMemory": "Listener {{app}} terhenti. Kodenya memakai terlalu banyak memori {{times}} kali berturut-turut.",
+      "listenersComputing": "Listener {{app}} terhenti. Kodenya menghitung terlalu lama {{times}} kali berturut-turut.",
       "messages_other": "{{app}} melewati {{count}} balasan ke postingannya karena kodenya gagal",
       "over_other": "{{count}} eksekusi {{app}} yang terhenti dibatalkan karena tidak ada yang memutuskan dalam 30 hari"
     },
@@ -27534,6 +27550,7 @@
       "requests": "terlalu banyak panggilan ke alamat luar secara bersamaan",
       "uploads": "banyaknya data yang bisa disimpan dalam sehari",
       "reads": "seberapa sering ia bisa membaca ruang kerja dalam sehari",
+      "listeners": "berapa banyak Listener yang boleh berjalan",
       "other": "yang boleh dipakai satu aplikasi"
     },
     "oneOf": "Aplikasi ruang kerja",
@@ -27789,6 +27806,90 @@
         }
       }
     },
+    "listeners": {
+      "title": "Listener",
+      "hint": "Kode aplikasi ini yang terus berjalan, bahkan saat tidak ada yang memakai aplikasinya.",
+      "of": "Listener {{app}}",
+      "oneOf": "Listener {{listener}} dari {{app}}",
+      "keys_other": "Aplikasi menyalakan {{count}}",
+      "noKeys": "Aplikasi belum menyalakannya",
+      "unused": "Versi yang aktif tidak memilikinya, jadi ia tidak berjalan.",
+      "missing": "Ditarik kembali. Versi yang aktif masih memilikinya, tetapi ia tidak berjalan.",
+      "takeBackName": "Cabut izin {{listener}}",
+      "asking": "Hentikan {{name}} menjaga {{listener}} tetap berjalan?",
+      "askingLine": "Ia langsung diminta berakhir dan tetap mati. Menjalankannya lagi butuh persetujuan baru.",
+      "state": {
+        "starting": "Sedang mulai",
+        "running": "Berjalan",
+        "waiting": "Menunggu untuk mulai lagi",
+        "stopped": "Dimatikan",
+        "halted": "Terhenti",
+        "paused": "Dijeda bersama aplikasi"
+      },
+      "since": "Sejak {{when}}",
+      "next": "Mulai lagi {{when}}",
+      "restarts_other": "Berakhir {{count, number}} kali dalam 24 jam",
+      "lastEnded": "Terakhir berakhir {{when}}: {{why}}",
+      "ended": {
+        "returned": "kodenya sampai di akhir",
+        "threw": "kodenya gagal",
+        "memory": "aplikasi memakai terlalu banyak memori",
+        "computing": "aplikasi menghitung terlalu lama",
+        "crashed": "kode aplikasi berhenti berjalan",
+        "person": "seseorang mematikannya",
+        "app": "aplikasi mematikannya",
+        "new_version": "Versi lain menjadi aktif",
+        "new_process": "agentes.chat dimulai ulang",
+        "paused": "aplikasi dijeda",
+        "workspace_hold": "ruang kerja ditangguhkan",
+        "platform": "aplikasi tidak bisa berjalan",
+        "other": "ia berakhir"
+      },
+      "halted": {
+        "endings_other": "Berakhir {{count}} kali berturut-turut",
+        "memory_other": "Kode aplikasi dihentikan {{count}} kali berturut-turut karena memakai terlalu banyak memori",
+        "computing_other": "Kode aplikasi dihentikan {{count}} kali berturut-turut karena menghitung terlalu lama"
+      },
+      "stoppedBy": {
+        "person": "Seseorang mematikannya",
+        "app": "Aplikasi mematikannya",
+        "approval": "Tidak ada lagi yang mengizinkannya terus berjalan"
+      },
+      "stands": {
+        "appPaused": "{{app}} dijeda. Listener ini mulai lagi begitu aplikasi berlanjut.",
+        "appArchived": "{{app}} diarsipkan. Listener ini tidak berjalan.",
+        "halted": "Terhenti {{when}}. Ia berjalan lagi begitu ada yang menyalakannya.",
+        "person": "Seseorang mematikannya {{when}}. Aplikasi tidak bisa menyalakannya, hanya orang yang bisa.",
+        "app": "Aplikasi mematikannya {{when}}. Ia berjalan lagi begitu aplikasi atau seseorang menyalakannya.",
+        "approval": "Tidak ada lagi yang mengizinkannya terus berjalan. Ia berjalan lagi begitu orang yang mengelola aplikasi menyetujuinya."
+      },
+      "together_other": "Menyalakannya juga menyalakan {{count}} lainnya yang terhenti bersamanya.",
+      "fact": {
+        "status": "Sedang mengerjakan",
+        "since": "Sejak",
+        "next": "Mulai lagi",
+        "restarts": "Berakhir",
+        "last": "Terakhir berakhir"
+      },
+      "inADay_other": "{{count, number}} kali dalam 24 jam",
+      "act": {
+        "start": "Nyalakan",
+        "stop": "Matikan",
+        "restart": "Mulai ulang"
+      },
+      "done": {
+        "start": "{{listener}} sedang mulai",
+        "stop": "{{listener}} dimatikan, dan tetap mati sampai seseorang menyalakannya",
+        "restart": "{{listener}} sedang dimulai ulang"
+      },
+      "endings": "Bagaimana ia berakhir",
+      "never": "Belum pernah berakhir",
+      "older": "Tampilkan yang lebih lama",
+      "ran": "Berjalan {{time}}",
+      "noLog": "Tidak ada dalam 30 hari terakhir",
+      "olderLog": "Tampilkan baris yang lebih lama",
+      "all": "Semua Listener-nya"
+    },
     "webhooks": {
       "hint": "Alamat aplikasi ini yang dipanggil layanan luar. Masing-masing menjawab setelah disetujui seseorang.",
       "none": "Tidak ada layanan luar yang bisa memanggilnya.",
@@ -27957,6 +28058,7 @@
           "agent": "Agen",
           "webhook": "Webhook {{name}}",
           "schedule": "Jadwal {{name}}",
+          "listener": "Listener milik aplikasi",
           "execution": "Eksekusi lain",
           "other": "Aplikasi"
         },
@@ -28139,6 +28241,9 @@
       "webhookMethods": "Mereka memanggilnya dengan {{methods}}.",
       "webhookMoreMethods": "Mereka juga memanggilnya dengan {{methods}}.",
       "webhookSigned": "Panggilan diperiksa dengan tanda tangan, dan sisanya ditolak.",
+      "listener": "Ia bisa menjaga Listener {{listener}} berjalan sepanjang waktu",
+      "listenerLine": "Ia berjalan bahkan saat tidak ada yang memakai aplikasinya.",
+      "listenerHosts": "Ia bisa menjaga sambungan ke {{hosts}} tetap terbuka.",
       "channel": "Bisa membaca sebuah kanal untuk {{label}}",
       "channelMore": "Bisa juga membaca yang dikatakan sebelumnya, untuk {{label}}",
       "channelPosts": "Bisa memposting di sebuah kanal untuk {{label}}",
@@ -28171,6 +28276,7 @@
       "groups": {
         "account": "Akun",
         "outside": "Alamat luar",
+        "listener": "Terus berjalan",
         "webhook": "Webhook",
         "place": "Tempat di ruang kerja",
         "audience": "Di ruang kerja",
@@ -28239,6 +28345,7 @@
         "tool": "Alat",
         "skill": "Skill aplikasi",
         "schedule": "Jadwal",
+        "listener": "Listener",
         "durable": "Pekerjaan panjang",
         "page": "Halamannya",
         "channel": "Kanal",
@@ -28265,6 +28372,12 @@
         "listener": "Listener"
       },
       "notServed": "Aplikasi belum bisa diberi ini.",
+      "listens": "Terus berjalan setelah aktif",
+      "listenerRestarts_other": "{{count}} di antaranya berhenti sejenak lalu mulai lagi.",
+      "listenerStarts": "Ia mulai, dan berjalan sepanjang waktu.",
+      "listenerStops": "Ia berhenti untuk selamanya.",
+      "listenerKeyed": "Aplikasi kini bisa menjalankan beberapa.",
+      "listenerOne": "Aplikasi kini hanya menjalankan satu.",
       "starts": "Berjalan sendiri setelah aktif",
       "scheduleWas": "Sampai sekarang: {{timing}}",
       "scheduleOff": "Seseorang mematikannya, dan tetap mati.",

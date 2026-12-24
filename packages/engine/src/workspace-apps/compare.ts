@@ -7,6 +7,7 @@ import { canonicalJson } from "../tools/json-schema";
 import { type DeclaredAccount, isOwn, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
+import { listenerOf } from "./listeners/approved";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
 import { declaredPlaces, type PlaceNeed } from "./places/approved";
 import { scheduleOf } from "./schedules/state";
@@ -28,7 +29,7 @@ export interface Turned<T> {
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
  * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
- * runs by itself. `place`: one of the workspace that it reads, by the name its code has for it.
+ * runs by itself. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `place`: one of the workspace that it reads, by the name its code has for it.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -86,6 +87,8 @@ export type AppVersionChange =
     }
   | { what: "schedule"; change: "added" | "removed"; name: string; timing: AppTiming }
   | { what: "schedule"; change: "changed"; name: string; timing: Turned<AppTiming> }
+  | { what: "listener"; change: "added" | "removed"; name: string; keyed: boolean }
+  | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
   /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. */
   | ({ what: "place"; change: "added" | "removed" | "changed"; name: string } & Pick<
       PlaceNeed,
@@ -233,6 +236,21 @@ function scheduleChanges(from: Declaration, to: Declaration): AppVersionChange[]
   ];
 }
 
+function listenerChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  return [
+    ...Object.entries(to.listeners).flatMap(([name, { keyed }]): AppVersionChange[] => {
+      const was = listenerOf(from, name);
+      if (!was) return [{ what: "listener", change: "added", name, keyed }];
+      return was.keyed === keyed
+        ? []
+        : [{ what: "listener", change: "changed", name, keyed: { from: was.keyed, to: keyed } }];
+    }),
+    ...Object.entries(from.listeners).flatMap(([name, { keyed }]): AppVersionChange[] =>
+      listenerOf(to, name) ? [] : [{ what: "listener", change: "removed", name, keyed }],
+    ),
+  ];
+}
+
 /** One bound to another kind of thing by the same name is another place. */
 function placeChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   const [before, now] = [declaredPlaces(from), declaredPlaces(to)];
@@ -289,6 +307,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...hostChanges(before, now),
     ...webhookChanges(before, now),
     ...scheduleChanges(before, now),
+    ...listenerChanges(before, now),
     ...placeChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {

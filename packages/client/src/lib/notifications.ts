@@ -906,7 +906,7 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   if (n.kind === "workspace_app_request")
     return { kind: "question", title: l.text ?? "", expiresAt: null, action: "review" };
   // An app agentes.chat paused until a person resumes or rebuilds it: its page, whose headline says why.
-  // So do its Halted executions, until a person decides on them.
+  // So do its Halted executions and Listeners, until a person decides on them.
   if (n.kind === "workspace_app_paused" || n.kind === "workspace_app_halted")
     return { kind: "question", title: "", expiresAt: null, action: "open" };
   // An account of an app's to connect again, on the app's page: which one it is.
