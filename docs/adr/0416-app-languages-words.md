@@ -19,7 +19,8 @@
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
   and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
-  live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),
+  live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405), what it does and did, with the platform's words for why something
+  failed (`workspaceApps.activity`, ADR 0405 §10 and §11),
   its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
@@ -305,7 +306,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
   row fails, the Sign-in client's form, list and confirmation, the phone's "add it on the web", and how a check ends for
   a person's own account.
 - **Files** (ADR 0415): the labels of the Sound and the Recorder, and why a recording's words are unavailable.
-- **Activity** (ADR 0405, 0406, 0407, 0408): the full list of words for why a Step failed, a Listener's start and
+- **Activity** (ADR 0406, 0407, 0408): a Listener's start and
   stop reasons, a socket's closings and who closed it, and the pause of an app's message deliveries.
 - **Limits and usage** (ADR 0413): the owner's notice once per limit and day, the workspace's notice on the limits
   screen, the notice of Halted Listeners that names the limit, and the labels of what is counted.

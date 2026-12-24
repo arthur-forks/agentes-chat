@@ -14,8 +14,11 @@
   `apps/server/src/routes/app-hooks.ts`, the private one `apps/server/src/routes/app/workspace-app-webhooks.ts`, the
   tables `packages/db/src/schema/workspace-app-webhooks.ts`. The screens are
   `apps/web/src/components/workspace-app/webhooks/` and, on the phone, `AppWebhook.tsx` in
-  `apps/mobile/src/features/workspace-apps/`. Schedules (§2) and messages (§6) are not written yet, nor are the Activity
-  tab, the Test runs' made-up calls and the operator's counts by outcome that §10 speaks of. Where the decision
+  `apps/mobile/src/features/workspace-apps/`. Schedules (§2) and messages (§6) are not written yet, nor are
+  the Test runs' made-up calls and the operator's counts by outcome that §10 speaks of. A paused webhook and one with
+  Halted calls are among what needs a person on the app's Activity tab, which lists the webhooks too (ADR 0405 §11).
+  What a call failed with is left out for whoever manages the app and is not in its audience, there and on the
+  webhook's page (`readsAll`). Where the decision
   already names a place: the keys `schedules` and `on` of an app's definition in the Authoring package (ADR 0403), the
   outbox (`packages/engine/src/outbox.ts`) and the workers' ticks (`apps/server/src/workers.ts`). The numbers are named
   constants of ADR 0413.

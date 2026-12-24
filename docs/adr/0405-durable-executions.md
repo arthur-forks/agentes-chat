@@ -5,7 +5,7 @@
 - Builds on: ADR 0401 (Workspace apps, Reach, the states and the manage page), ADR 0005 (the outbox, its leases and
   back-off), ADR 0163 (the lanes, and workspaces taking turns in each), ADR 0053 (background work, and how
   routines fail and pause), ADR 0218 (the inbox), ADR 0060 (native mode)
-- Code: §1 to §8, §9 but for what is said below, and the names of §12 that go with them are written. What an app's process does is
+- Code: §1 to §8, §9 to §11 but for what is said below, and the names of §12 that go with them are written. What an app's process does is
   `packages/app/src/durable.ts` (a pass, a Step's call, `ctx.durable`) and `runtime.js` beside it (what a body is
   refused). The server's part is `packages/engine/src/workspace-apps/executions/`: `start.ts` (`startExecutions`, the
   one way an execution begins), `line.ts` (the app's own line and its 10 places in the outbox), `run.ts` (a pass, a try
@@ -18,13 +18,23 @@
   `flight` of `goLiveParts` (`packages/client/src/lib/workspace-app-versions.ts`). Its tables are in
   `packages/db/src/schema/workspace-app-executions.ts`, its Guards in `packages/adapters/src/app-guards.ts` and the
   receipts in `workspace-apps/database/{service,shape,check}.ts` (ADR 0404). A Step's outside calls go
-  through `workspace-apps/outbound.ts` (ADR 0408 §4) and are written down with its name. Tests: engine
-  `workspace-app-{executions,decisions,moving,halted}.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
+  through `workspace-apps/outbound.ts` (ADR 0408 §4) and are written down with its name. The log (§10) is
+  `executions/logs.ts` (written beside the work, table `workspace_app_execution_logs`) and `forget.ts` (the 30 days and
+  the year). What a person reads (§11) is `packages/engine/src/workspace-apps/activity/`: `reader.ts` (who reads all of it
+  and who the facts alone, and the platform's word for a failure), `needs.ts` ("Needs a person", a kind each),
+  `read.ts` (the tab, the lists) and `execution.ts` (one, its Steps), over
+  `apps/server/src/routes/app/workspace-app-activity.ts`. Its words are `packages/client/src/lib/workspace-app-activity.ts`,
+  its hooks `packages/client/src/api/workspace-app-manage.ts`, the web's screens
+  `apps/web/src/components/workspace-app/activity/*` and the phone's
+  `apps/mobile/src/features/workspace-apps/{AppActivity,AppExecutions,AppExecution}.tsx`. Tests: engine
+  `workspace-app-{executions,decisions,moving,halted,activity,execution-log}.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
   yet: stopping the Assignment a cancelled execution waits on (§7, ADR 0409), of §9 the operator's App hold, the
   deletion of one app, and for a suspended workspace that a Step which runs is ended at once and the notice of it (it
-  lets the Step end, as a pause does), the count of starts per day (§4), the log (§10) and the views (§11), the Retry and Cancel buttons
-  among them: the Halted notice opens the app's manage page until its Activity tab is there (ADR 0401).
+  lets the Step end, as a pause does), the count of starts per day (§4). Of
+  §10 a Visit's commands (ADR 0411), who reads from a dialog of their own what was read in their name (ADR 0409), the
+  builder's reads (ADR 0412) and the operator's (ADR 0414). Of §11 what comes with ADRs 0407, 0409, 0411 and 0412: a
+  Listener's rows, the way to an agent's work, a wait for a computer or a browser, and Test runs.
 
 ## Context
 
@@ -287,6 +297,11 @@ says what was measured.
 - **Why a Step failed** is shown as the platform's word for the cause, from a list in the code ("An outside call
   failed", "The app's code threw"), beside the error itself for those who may read it.
 
+- **As built.** The lines an app's executions logged are kept up to 256 MiB for each app, the newest, for one that logs in
+  a loop would fill the server's disk. The row that stays a year keeps the title and why it Halted, and its start key,
+  so a start with that key does nothing for as long. An execution that another in flight waits for, or was started by, is
+  forgotten with that one.
+
 ### 11. The view
 
 - **Where it lives.** On the Activity tab of the app's manage page (ADR 0401), not in the agents' task manager
@@ -298,7 +313,8 @@ says what was measured.
   both and understands neither.
 - **The Activity tab** is sections on one page. Counts of executions by state come first. "Needs a person" follows,
   across kinds: Halted executions, with what ADR 0406 and ADR 0407 put there. The tab's label carries the count.
-  Then come the first few executions, with a way to all of them, before the sections of the other ADRs.
+  Then come the first few executions, with a way to all of them, before the sections of the other ADRs. As built the
+  counts are one line of links, each to its list, so that "Needs a person" is the first section.
 - **An execution opens as a page of its own**, with an address and a way back. A notification, a hand-off card and
   the list across every app link to it.
 - **On that page:** the title, the state and which app it is an execution of. Retry, Retry on the current Version

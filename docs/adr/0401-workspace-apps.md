@@ -38,9 +38,10 @@
   `POST …/workspace-apps/{app}/state` (`apps/server/src/routes/app/workspace-app-states.ts`): Settings › Apps shows it, on the web
   `components/workspace-app/AppsMadeHere.tsx` and `AppState.tsx`, on the phone `features/workspace-apps/AppTools.tsx`
   and `AppState.tsx`, its words in `packages/client/src/lib/workspace-app-states.ts`. Each row opens the app's own manage
-  page (§5), `/org/<id>/app-manage/<handle>`, with the tabs Reach, Tools, Versions and Data: on the web
+  page (§5), `/org/<id>/app-manage/<handle>`, with the tabs Reach, Tools, Versions, Activity and Data: on the web
   `components/workspace-app/manage/*`, on the phone a screen for each, `features/workspace-apps/{AppManage,AppReach,AppData}.tsx`,
-  its rules `packages/client/src/lib/workspace-app-manage.ts` (`APP_TABS`, where Activity has its place). The Reach tab has a
+  its rules `packages/client/src/lib/workspace-app-manage.ts` (`APP_TABS`). The Activity tab is ADR 0405 §11, and "Add me to its audience" on it is
+  `joinAppAudience` in `packages/engine/src/workspace-apps/reach.ts`, an audit entry. The Reach tab has a
   section for each kind that is written, each piece with its "Take back": the outside hosts, who can use the app, the
   people it may notify beyond them (web `manage/NotifiedBeyond.tsx`, phone in `AppReach.tsx`) and its tools. A piece taken back
   ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut, while an
@@ -49,7 +50,7 @@
   again with `hostsAgain` of `changeAppAccess`, and an account the same way with `accountsAgain`. The places an app reads (ADR 0409 §14) and what
   keeps running have their place in the Reach tab and nothing in it yet. None of the rest is written: every
   other kind of Reach (so nobody can approve what the third tier of §6 waits for yet), the Version the platform builds by
-  itself (§6), the Activity tab of the manage page (§5, ADR 0405), the builder's calls
+  itself (§6), the builder's calls
   with no grant (§2), lent accounts that leave with their owner (§9), the limit on how many apps a workspace has, and
   deleting. ADRs 0402 to 0416 name the rest.
 
