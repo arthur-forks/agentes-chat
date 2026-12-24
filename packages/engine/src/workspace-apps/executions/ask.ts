@@ -33,7 +33,7 @@ export function writeOf({ step, claim }: Pick<StepWrite, "step" | "claim">, text
 }
 
 /** PostgreSQL keeps no NUL, and half of a pair is no letter. */
-const isKept = (text: string) => !text.includes("\0") && text.isWellFormed();
+const isKept = (text: string) => !text.includes("\0") && Buffer.from(text).toString() === text;
 const word = (most: number) => z.string().min(1).max(most).refine(isKept);
 const title = z
   .string()

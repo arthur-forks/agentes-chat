@@ -34,7 +34,7 @@ import { refusal } from "../database/answers";
 import { isUpdating } from "../migrations";
 import { appVersionProgram, versionOf } from "../versions";
 import { takeEvent, tellEnds } from "./events";
-import { feedLine } from "./line";
+import { fillPlaces, jobDone } from "./line";
 import { historyPage } from "./read";
 import {
   type AppExecutionDeps,
@@ -72,11 +72,12 @@ interface Taken {
   ex: Execution;
   step: ExecutionStep | null;
   work: ExecutionWork & { claim: string };
+  jobId: string;
   version: ReturnType<typeof versionOf>;
 }
 
 /** Null: there is nothing to do of it now, and it is back in the line if it is still to be done. */
-async function take({ db, appDatabases, now }: AppExecutionDeps, workId: string): Promise<Taken | null> {
+async function take({ db, appDatabases, now }: AppExecutionDeps, workId: string, jobId: string): Promise<Taken | null> {
   const [found] = await db
     .select({ open: openOrg, updating: isUpdating, state: executions.state, stepId: work.stepId })
     .from(work)
@@ -86,7 +87,10 @@ async function take({ db, appDatabases, now }: AppExecutionDeps, workId: string)
     .where(and(eq(work.id, workId), isNotNull(work.queuedAt)));
   if (!found) return null;
   if (!found.open || found.state === "halted") {
-    await db.update(work).set({ queuedAt: null, claim: null, claimedAt: null }).where(eq(work.id, workId));
+    await db.transaction(async (tx) => {
+      await tx.update(work).set({ queuedAt: null, claim: null, claimedAt: null }).where(eq(work.id, workId));
+      await jobDone(tx, jobId);
+    });
     return null;
   }
   // A body reaches no tables.
@@ -109,13 +113,13 @@ async function take({ db, appDatabases, now }: AppExecutionDeps, workId: string)
     .leftJoin(steps, eq(steps.id, mine.stepId ?? sql`null`))
     .where(eq(executions.id, mine.executionId));
   if (!row) return null;
-  return { ex: row.ex, step: row.step, version: versionOf(row.version), work: { ...mine, claim: mine.claim } };
+  return { ex: row.ex, step: row.step, jobId, version: versionOf(row.version), work: { ...mine, claim: mine.claim } };
 }
 
 /** One job of the outbox. Throws only to be tried again as it is, with nothing counted. */
 export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<void> {
   const { workId, appId } = job.payload as { workId: string; appId: string };
-  const taken = await take(deps, workId);
+  const taken = await take(deps, workId, job.id);
   if (taken) {
     const { answer, begun } = await call(deps, taken);
     const fault = answer.ok ? null : await faultOf(deps, answer.error, begun.refused);
@@ -128,7 +132,7 @@ export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<v
     else if (taken.step) await stepEnded(deps, { ...taken, step: taken.step }, answer, begun.step);
     else await passEnded(deps, taken, answer);
   }
-  await feedLine(deps, { id: appId, orgId: job.orgId ?? "" }, job);
+  await fillPlaces(deps, { id: appId, orgId: job.orgId ?? "" });
 }
 
 const mine = ({ work: { id, claim } }: Taken) => and(eq(work.id, id), eq(work.claim, claim));
@@ -211,10 +215,14 @@ async function faultOf(
 
 /** Back in the line, to run with nothing beside it (ADR 0405 §2). No attempt is counted. */
 async function again({ db, now }: AppExecutionDeps, taken: Taken) {
-  await db
-    .update(work)
-    .set({ solo: true, queuedAt: null, claim: null, claimedAt: null, dueAt: now?.() ?? new Date() })
-    .where(mine(taken));
+  await db.transaction(async (tx) => {
+    const [back] = await tx
+      .update(work)
+      .set({ solo: true, queuedAt: null, claim: null, claimedAt: null, dueAt: now?.() ?? new Date() })
+      .where(mine(taken))
+      .returning({ id: work.id });
+    if (back) await jobDone(tx, taken.jobId);
+  });
 }
 
 const errorOf = ({ code, what, reason, appCode, message }: AppFailure, logs: AppAnswer["logs"]): StepError => ({
@@ -226,7 +234,7 @@ const errorOf = ({ code, what, reason, appCode, message }: AppFailure, logs: App
   message:
     message ??
     (code === "failed"
-      ? cutText(logs.findLast(({ level }) => level === "error")?.text ?? "", APP_STEP_ERROR_CHARS) || undefined
+      ? cutText(logs.filter(({ level }) => level === "error").at(-1)?.text ?? "", APP_STEP_ERROR_CHARS) || undefined
       : undefined),
 });
 
@@ -254,6 +262,7 @@ async function settle(
     if (!ex || ex.endedAt) return null;
     const [held] = await tx.select({ id: work.id }).from(work).where(mine(taken)).for("update");
     if (!held) return null;
+    await jobDone(tx, taken.jobId);
     await write(tx, ex, now);
     return ex;
   });

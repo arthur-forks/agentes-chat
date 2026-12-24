@@ -295,7 +295,7 @@ export default defineApp({ name: "Types", description: "Every type there and bac
       name,
       input: {},
       caller: { via: "agent" },
-      ask: answerApp({ appDatabases: databases }, app, { readOnly }),
+      ask: answerApp({ appDatabases: databases }, app, { readOnly, caller: { via: "agent" } }),
     });
     return answer.ok ? answer.value : answer;
   };
@@ -369,7 +369,8 @@ describe("an app's database", () => {
           left join workspace_app_databases d on n.nspname = 'app_' || replace(d.id::text, '-', '')
           left join workspace_apps a on a.id = d.app_id where n.nspname like 'app\\_%') as schemas,
         (select count(*)::int from pg_roles where rolname like 'app\\_%') as roles,
-        (select count(*)::int from pg_proc where pronamespace = 'agentes_apps_run'::regnamespace) as functions`),
+        (select count(*)::int from pg_proc where pronamespace = 'agentes_apps_run'::regnamespace
+          and proname like 'app\\_%') as functions`),
     );
     return row;
   };

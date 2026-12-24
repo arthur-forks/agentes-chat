@@ -149,6 +149,28 @@ end
 `,
 } as const;
 
+/** What is wrong with the stored one, as a query of one text (`wrong`) and no row where it is as the server writes it. */
+export function receiptFault(login: string | null) {
+  const pins = `{${RECEIPT.pins.map(([setting, value]) => `"${setting}=${value}"`).join(",")}}`;
+  return sql`
+    select 'the server''s own function for receipts ' || case
+        when f.oid is null then 'is missing'
+        when f.owner <> current_user then 'belongs to ' || f.owner
+        when f.grants is distinct from r.grants then 'is open to others, or closed to the apps'
+        else 'is not as the server writes it' end as wrong
+      from (select array(select g from unnest(array[current_user || ' EXECUTE', ${login}::text || ' EXECUTE']) g
+          where g is not null order by g) as grants) r
+      left join (
+        select p.oid, pg_get_userbyid(p.proowner) as owner, p.prosecdef, p.prosrc, p.proconfig, array(
+            select pg_get_userbyid(a.grantee) || ' ' || a.privilege_type || case when a.is_grantable then '*' else '' end
+            from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a order by 1) as grants
+          from pg_proc p where p.pronamespace = to_regnamespace(${FUNCTIONS_SCHEMA}) and p.proname = ${RECEIPT.name}
+            and oidvectortypes(p.proargtypes) = ${RECEIPT.args}
+      ) f on true
+      where f.oid is null or f.owner <> current_user or not f.prosecdef or f.prosrc <> ${RECEIPT.source}
+        or f.proconfig is distinct from ${pins}::text[] or f.grants is distinct from r.grants`;
+}
+
 const run = (db: Executor, statement: string) => db.execute(sql.raw(statement));
 
 /** Whether the server's user is a superuser, which needs no right to the functions' schema for a role it hands one to. */
@@ -271,7 +293,9 @@ export async function createFunctionsSchema(tx: Transaction, login: string | nul
   await run(tx, `revoke all on schema ${FUNCTIONS_SCHEMA} from public`);
   if (login) await run(tx, `grant usage on schema ${FUNCTIONS_SCHEMA} to ${quoted(login)}`);
   const receipt = `${FUNCTIONS_SCHEMA}.${RECEIPT.name}(${RECEIPT.args})`;
-  // Dropped first: one that somebody else came to own, or opened to others, is put right with it.
+  // Another server may be calling it now: it is made anew only where it isn't as it should be, and dropped first, so
+  // that one somebody else came to own or opened to others is put right with it.
+  if (rowsOf(await tx.execute(receiptFault(login))).length === 0) return;
   await run(tx, `drop function if exists ${receipt}`);
   await run(
     tx,
