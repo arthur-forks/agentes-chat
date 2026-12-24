@@ -22,9 +22,14 @@
   are held by `packages/engine/src/workspace-apps/executions/`, and what a person is shown of them at once by
   `packages/engine/src/workspace-apps/activity/`. What an agent is told of an app is cut at
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
-  (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`, and the pause until the day
-  turns is written (`pauseForComputing` in `packages/engine/src/workspace-apps/states.ts`), with nothing that counts the
-  computing and calls it yet. Those of outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
+  (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`. What apps use is counted
+  (§3) in `packages/engine/src/workspace-apps/usage/`: the App sandbox adds up computing, starts and kills
+  (`packages/adapters/src/app-sandbox/used.ts`), the server the rest (`meter.ts`), `computing.ts` holds the workspace's
+  day and `read.ts` is what every reader asks, in the tables `workspace_app_usage_days` and `app_sandbox_batches`. The
+  two Workspace limits stand beside the others (`packages/engine/src/limits.ts`, `apps/server/src/operator/limits.ts`),
+  and people read them in Settings › Apps and on an app's Usage tab (`packages/client/src/lib/workspace-app-usage.ts`).
+  Visits, browser minutes and recordings have their place in the counts and nothing that counts them yet. Those of
+  outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by
   `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of accounts (`APP_ACCOUNT*`,
   `APP_SWAPPED_BYTES`, `APP_MASKED_CHARS`, `APP_VAULT_USE_MS`) are held by the build and by
@@ -48,8 +53,7 @@
   `packages/engine/src/workspace-apps/posts/`, their minute and their day counted over the posts themselves, and those of the
   messages it is told of (`APP_MESSAGE*`, with the tries and the five in a row that every handler has) by
   `packages/engine/src/workspace-apps/messages/`. None
-  of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
-  `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
+  of the rest is written yet: the operator's read of one app and its event at a limit (§9) are among it. ADRs 0402 to
   0416 name what each limit guards.
 
 ## Context
@@ -113,6 +117,19 @@ Nothing else of an app gets a Workspace limit of its own.
   reason.
 - **Storage** is read every hour: bytes for the database, the files and the source.
 - The daily counts are kept 400 days.
+- **Counting holds up no call, and each second counts once.** The App sandbox adds up what its processes used and hands
+  it to whichever server asks, every 5 s, in a batch with a number. A server writes the number in the transaction that
+  adds the counts, so a batch that two servers read, or one that is read again after an answer was lost, counts once.
+  The sandbox gives the same batch until one of them says that it is kept, and another start of it begins another count.
+- **What is lost is small.** A sandbox that dies takes with it what it used since it was last asked, 5 s where all goes
+  well. A server that ends without closing loses up to 5 s of what it adds up itself: calls, outside requests,
+  refusals and builds. The executions started are exact, for they are written with their start. Computing counts in the
+  day it is read in, so the last seconds before midnight may count in the next one.
+- **A limit may be passed by a little** for the same reason: the apps pause once a batch says that it is used up.
+- **A refusal counts by its code**, and by which limit where a code has several. An App webhook's calls that are too
+  large, too many or without room count too. Those with a wrong method or signature are on the webhook's own record
+  alone.
+- **A reset of a workspace keeps its counts**, so it gives no computing back.
 - **An owner sees their app's counts.** The operator reads them per app and per workspace (§9). None of it holds
   content or a host's name.
 - **A Test run spends the app's and the workspace's ordinary meters.** It has no allowance of its own (ADR 0412).
@@ -132,8 +149,8 @@ Nothing else of an app gets a Workspace limit of its own.
   are full.
 - **At the workspace's computing limit** its apps are Paused by the platform until the day turns or the operator raises
   the limit, whichever comes first. They still answer people's reads, as any Paused app does (ADR 0401). At 80% of it,
-  whoever manages apps is told, with the apps that used most named. The 80% is a starting value, chosen and not yet
-  measured.
+  whoever manages apps is told, with the apps that used most named, once a day. The 80% is a starting value, chosen and
+  not yet measured. Building goes on at the limit, under its own Guards, so an app can be mended meanwhile.
 - **At the apps limit** a new app is refused and existing ones are untouched.
 - **A sixth Draft** of one person is refused. Drafts also count toward the workspace's apps limit. Closing a shared app
   to everyone else is never refused, though it makes it a Draft again: its owner may hold more than five then, and makes

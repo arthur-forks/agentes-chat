@@ -267,8 +267,9 @@ stopped mid-work, and `browser_do` checks handed the agent the provider's words.
 
 ## Addendum (2026-12-21): two limits for Workspace apps, and what the storage limits count of an app
 
-Proposed with ADR 0413, and not built. A Workspace app is code an agent wrote that the workspace keeps and its people
-use (ADR 0401). Its code runs on the server's side in the App sandbox, so a workspace's apps take computing and
+Decided with ADR 0413. The two limits, their meters, the notices and the screens are built (points 1, 2, 4 and 5). What
+the storage limits count of an app is ADR 0413's and 0415's to say, and the read per app (6) is not built. A Workspace
+app is code an agent wrote that the workspace keeps and its people use (ADR 0401). Its code runs on the server's side in the App sandbox, so a workspace's apps take computing and
 storage that nothing above counts.
 
 1. **Two more limits** on `PUT /orgs/{orgId}/limits`, each a number or null (none), beside the five of §4. ADR 0413
@@ -297,4 +298,5 @@ storage that nothing above counts.
 6. **A read per app** in the operator API gives counts, bytes, CPU time, memory, starts, and endings and refusals by
    listed reason, facts only. ADR 0414 holds it.
 
-Not decided: the two fields' names, and what `from` a billing link opened there carries (§3).
+The two fields are `apps` and `appSecondsPerDay`, whose meters are `apps` and `appSecondsToday`. A billing link opened
+there carries the `from` that exists, `settings`.

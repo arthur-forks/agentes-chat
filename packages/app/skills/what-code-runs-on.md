@@ -37,6 +37,9 @@ server (`pg`, `mysql2`, `nodemailer`). Talk to such a service over HTTP or a Web
 - Work a call leaves behind has nobody to ask in the name of: finish it, or `await` it, before you answer.
 - A call that waits for what can never come is ended as `failed`, with nothing in its log.
 - Compute no more than 4 seconds on end. Past that the process is ended, with every call in it.
+- A workspace may have a limit on what all of its apps compute in a day. Once it is used up they are all paused until
+  midnight UTC. So do no work that nobody needs: ask a service for what changed since the last time, not for all of it, and
+  leave a schedule's `every` as long as its purpose allows. The app's Usage tab says what it computes in a day.
 - The server's code is rewritten in plain ASCII. `String.raw`, a tag that reads `.raw`, a regular expression's `.source`
   and a function's `toString()` show `\u` where you wrote another letter, and a name in the code with a letter beyond the
   common ones (`𝑥`) doesn't load.

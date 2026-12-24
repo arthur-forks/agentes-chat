@@ -23,7 +23,9 @@
   what it does and did, with the platform's words for why something failed (`workspaceApps.activity`, ADR 0405 §10 and
   §11), its App webhooks and its schedules (`workspaceApps.webhooks`, `workspaceApps.schedules`,
   `audit.change.workspaceAppWebhook` and `audit.change.workspaceAppSchedule`, ADR 0406), what it keeps running
-  (`workspaceApps.listeners`, `errors.workspaceApps.listener*` and `audit.change.workspaceAppListener`, ADR 0407 §10), a person's own
+  (`workspaceApps.listeners`, `errors.workspaceApps.listener*` and `audit.change.workspaceAppListener`, ADR 0407 §10),
+  what apps use, the limits they meet and the two notices about them (`workspaceApps.usage`, `.limits`, `.limitNotice`,
+  `.nearNotice` and `errors.workspaceApps.appsLimit`, ADR 0413), a person's own
   account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
   `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), the places of the
   workspace it reads and "Apps here" (`workspaceApps.reads`, `share.app` and `audit.change.workspaceAppFile`, ADR 0409 §6),
@@ -316,8 +318,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
   row fails, the Sign-in client's form, list and confirmation, and the phone's "add it on the web".
 - **Files** (ADR 0415): the labels of the Sound and the Recorder, and why a recording's words are unavailable.
 - **Activity** (ADR 0406, 0408): a socket's closings and who closed it, and the pause of an app's message deliveries.
-- **Limits and usage** (ADR 0413): the owner's notice once per limit and day, the workspace's notice on the limits
-  screen, and the labels of what is counted.
+- **Limits and usage** (ADR 0413): the labels of what is counted of a Visit and of a recording.
 - **Notifications and the audit log** (ADR 0405 to 0409, ADR 0414): a line for each kind of notification and a
   sentence for each kind of audit entry.
 
