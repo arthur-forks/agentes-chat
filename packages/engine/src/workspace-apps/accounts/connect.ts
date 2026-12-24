@@ -202,7 +202,8 @@ export async function listAppAccounts(db: Database, asking: Asking): Promise<App
       said: row?.brokenSaid ?? null,
       mayConnect,
       mayDisconnect: may.disconnect,
-      ask: may.connect ? null : reader.owner,
+      // One that works is another person's to replace, though the reader owns the app.
+      ask: may.connect ? null : reader.owner?.id === asking.userId ? (found?.by ?? null) : reader.owner,
       form:
         mayConnect && one
           ? {

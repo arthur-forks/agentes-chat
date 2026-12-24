@@ -4,15 +4,15 @@ import { Card, Section, SettingRow, SettingRows } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { AppAccounts } from "../AppAccounts";
 import { OutsideHosts } from "../OutsideHosts";
 import { ReachRequest } from "../ReachRequest";
 import { WhoCanUse } from "./WhoCanUse";
 
 /**
  * What an app reaches (ADR 0401 §3), a section for each kind, under what it asks for now. Every piece can be taken back.
- * A kind that is written later has its section here, in the order of a request's headings: the accounts it holds (ADR
- * 0408) before the outside addresses, what keeps running after them, and last the places it reads, with their counts (ADR
- * 0409 §14).
+ * A kind that is written later has its section here, in the order of a request's headings: what keeps running after the
+ * outside addresses, and last the places it reads, with their counts (ADR 0409 §14).
  */
 export function ReachTab({ app, onTab }: { app: ManagedWorkspaceApp; onTab: (tab: AppTab) => void }) {
   const { t } = useTranslation();
@@ -24,6 +24,7 @@ export function ReachTab({ app, onTab }: { app: ManagedWorkspaceApp; onTab: (tab
   return (
     <div className="app-tools">
       {access.request && !archived && <ReachRequest id={access.request.id} wide />}
+      <AppAccounts access={access} archived={archived} />
       <OutsideHosts access={access} archived={archived} />
       <WhoCanUse access={access} archived={archived} />
       <Section title={t("workspaceApps.reach.groups.tool")}>

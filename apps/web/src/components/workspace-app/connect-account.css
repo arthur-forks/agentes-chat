@@ -1,0 +1,30 @@
+/* The dialog an app's account is connected in (ADR 0408 §7). */
+/* A field and the Vault beside it: the field takes the room, and the two stack where it would be too narrow to type in. */
+.wa-account__box {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.wa-account__box > :first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.wa-account__box > :not(:first-child) {
+  flex: 0 1 auto;
+}
+.wa-account__reads {
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+/* What the app's check or its service answered, in its own words. */
+.wa-account__said {
+  display: block;
+  margin-top: var(--space-1);
+  overflow-wrap: anywhere;
+}
+@media (max-width: 640px) {
+  .wa-account__box > * {
+    flex: 1 1 100%;
+  }
+}

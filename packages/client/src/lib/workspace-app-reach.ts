@@ -15,7 +15,7 @@ import type {
   WorkspaceAppSubject,
   WorkspaceAppTool,
 } from "../api/types";
-import { namesText } from "./format";
+import { joinNames, namesText } from "./format";
 
 type Pieces = readonly WorkspaceAppReachPiece[];
 type Ticks = ReadonlySet<string>;
@@ -39,6 +39,7 @@ export function sweep(pieces: Pieces, ticks: Ticks): Set<string> {
 
 /** The headings of a long request, in order. */
 const GROUPS = {
+  account: "account",
   host: "outside",
   web: "outside",
   audience: "audience",
@@ -58,9 +59,10 @@ export function reachGroups(
 
 /** A person's hand on an open request: what is ticked, what they chose of each tool, and what approving it sends. */
 export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id" | "pieces">) {
-  const [state, setState] = useState({ id, ticks: ticksOf(pieces), choices: {} as Record<string, Choice> });
+  const start = { id, ticks: ticksOf(pieces), choices: {} as Record<string, Choice>, later: new Set<string>() };
+  const [state, setState] = useState(start);
   // Another request in the same place starts over.
-  const now = state.id === id ? state : { id, ticks: ticksOf(pieces), choices: {} };
+  const now = state.id === id ? state : start;
   // Only with its box can it be left out: one thing alone has none, unless it reaches anywhere.
   const boxed = pieces.length > 1 || pieces.some(({ anywhere }) => anywhere);
   return {
@@ -76,6 +78,19 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     },
     sweep: (some: Pieces) => setState({ ...now, ticks: sweep(some, now.ticks) }),
     choose: (piece: string, choice: Choice) => setState({ ...now, choices: { ...now.choices, [piece]: choice } }),
+    /** Whether an account's own dialog comes right after the approval, or it is connected later. */
+    connectsNow: (piece: string) => !now.later.has(piece),
+    connectNow: (piece: string, yes: boolean) => {
+      const later = new Set(now.later);
+      if (yes) later.delete(piece);
+      else later.add(piece);
+      setState({ ...now, later });
+    },
+    /** The accounts to connect once it is approved, by their names. */
+    toConnect: () =>
+      pieces.flatMap((piece) =>
+        piece.kind === "account" && now.ticks.has(piece.id) && !now.later.has(piece.id) ? [piece.account] : [],
+      ),
     approvals: (): WorkspaceAppReachApproval[] =>
       pieces
         .filter((piece) => now.ticks.has(piece.id))
@@ -108,16 +123,33 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "tool") return t("workspaceApps.reach.tool", { tool: piece.title });
   if (piece.kind === "host") return t("workspaceApps.reach.host", { host: piece.host });
   if (piece.kind === "web") return t("workspaceApps.reach.web");
+  if (piece.kind === "account")
+    return t(`workspaceApps.reach.${piece.adds ? "accountMore" : "account"}`, { account: piece.account });
   const who = subjectName(t, piece.who, names);
   return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
 }
 
 /** What a person has to know of a piece before they tick it, under its title. */
-export function pieceNote(t: TFunction, piece: WorkspaceAppReachPiece): string | null {
-  if (piece.kind === "web") return t("workspaceApps.reach.webLine");
-  if (piece.anywhere) return t("workspaceApps.reach.anywhereLine");
-  return piece.kind === "host" && piece.postReads ? t("workspaceApps.reach.postReads") : null;
+export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[] {
+  if (piece.kind === "web") return [t("workspaceApps.reach.webLine")];
+  if (piece.kind === "account") return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
+  if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
+  return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];
 }
+
+/** Where an account's secret goes, and what of it the app's code reads itself. Of one it has already, what is new. */
+function accountNotes(t: TFunction, { adds, hosts, readable, fields }: AccountPiece): string[] {
+  const labelOf = (name: string) => fields.find((field) => field.name === name)?.label ?? name;
+  const read = (adds?.readable ?? readable).map(labelOf);
+  return [
+    ...(!adds ? [t("workspaceApps.reach.accountHosts", { hosts: joinNames(hosts, t) })] : []),
+    ...(adds?.hosts.length ? [t("workspaceApps.reach.accountMoreHosts", { hosts: joinNames(adds.hosts, t) })] : []),
+    ...(read.length > 0
+      ? [t("workspaceApps.reach.accountReads", { fields: joinNames(read, t), count: read.length })]
+      : []),
+  ];
+}
+export type AccountPiece = Extract<WorkspaceAppReachPiece, { kind: "account" }>;
 
 export const reachTitle = (t: TFunction, { app, pieces }: Pick<WorkspaceAppReachRequest, "app" | "pieces">) =>
   t("workspaceApps.reach.asks", { app: app.name, count: pieces.length });

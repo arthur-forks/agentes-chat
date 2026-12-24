@@ -5,7 +5,7 @@ import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "../src/in
 import {
   accessChange,
   accessOf,
-  pieceNote,
+  pieceNotes,
   pieceTitle,
   reachGroups,
   reachStanding,
@@ -102,10 +102,35 @@ describe("ticking a request", () => {
 
 test("a host says what it lets the app do, and any public site warns", () => {
   expect(pieceTitle(t, host("api.example.com"), names)).toBe("It can call api.example.com");
-  expect(pieceNote(t, host("api.example.com"))).toBeNull();
-  expect(pieceNote(t, host("search.example.com", { postReads: true }))).toContain("only read");
+  expect(pieceNotes(t, host("api.example.com"))).toEqual([]);
+  expect(pieceNotes(t, host("search.example.com", { postReads: true })).join()).toContain("only read");
   expect([...ticksOf([host("api.example.com"), anySite])]).toEqual(["host:api.example.com"]);
-  expect(pieceNote(t, anySite)).toContain("any address on the internet");
+  expect(pieceNotes(t, anySite).join()).toContain("any address on the internet");
+});
+
+test("an account says where its secrets go and what the app reads of it, and only what is new of one it has", () => {
+  const account: WorkspaceAppReachPiece = {
+    id: "account:shop",
+    kind: "account",
+    account: "shop",
+    hosts: ["api.example.com", "login.example.com"],
+    readable: ["user"],
+    fields: [
+      { name: "user", label: "User name", kind: "plain", readable: true },
+      { name: "password", label: null, kind: "secret", readable: false },
+    ],
+  };
+  expect(pieceTitle(t, account, names)).toBe("It can use the account shop");
+  expect(pieceNotes(t, account)).toEqual([
+    "Its secrets go only to api.example.com and login.example.com.",
+    "The app's code can read User name itself.",
+  ]);
+  const more = { ...account, adds: { hosts: ["login.example.com"], readable: ["password"] } };
+  expect(pieceTitle(t, more, names)).toBe("It can do more with the account shop");
+  expect(pieceNotes(t, more)).toEqual([
+    "Its secrets go to login.example.com too.",
+    "The app's code can read password itself.",
+  ]);
 });
 
 test("a piece says who may do what, and a request where it stands", () => {

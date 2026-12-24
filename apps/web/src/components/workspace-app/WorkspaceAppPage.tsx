@@ -21,6 +21,7 @@ import { usePageTitle } from "@/lib/page-title";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
 import { AppActs } from "./AppState";
+import { ConnectAccount } from "./ConnectAccount";
 import { RequestDialog } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
 import { GoLive } from "./versions/GoLive";
@@ -39,6 +40,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const { route, go, back } = useAppRoute(org.id, app);
   const api = useApi();
   const [sharing, setSharing] = useState(false);
+  const [connecting, setConnecting] = useState<string | null>(null);
   const { handle, name } = opened?.app ?? {};
   usePageTitle([name]);
 
@@ -128,6 +130,9 @@ export function WorkspaceAppPage({ app }: { app: string }) {
       ) : (
         !hasNew && manages && !archived && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
       )}
+      {connecting && (
+        <ConnectAccount app={{ id, name: called }} account={connecting} onClose={() => setConnecting(null)} />
+      )}
       {sharing && <ShareApp app={id} name={called} onClose={() => setSharing(false)} />}
       {hasNew && (
         <Notice
@@ -152,6 +157,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           go={go}
           back={back}
           onOpen={(kind, id) => void appOpenPath(api, org.id, kind, id).then((path) => path && history.push(path))}
+          onConnect={setConnecting}
         />
       ) : (
         why && (

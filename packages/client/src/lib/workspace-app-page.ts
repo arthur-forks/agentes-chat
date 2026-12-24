@@ -186,6 +186,8 @@ const REFUSAL_SENTENCES = {
   timed_out: "timedOut",
   failed: "failed",
   host_not_approved: "hostNotApproved",
+  not_bound: "notBound",
+  needs_reconnect: "needsReconnect",
   read_only: "readOnly",
   sql_refused: "sqlRefused",
   sql_error: "sqlError",

@@ -40,6 +40,7 @@ function opened(answer: (ask: Ask) => Answer | Promise<Answer> = () => ({ ok: tr
       back: note("back"),
       dim: note("dim"),
       copy: note("copy"),
+      connect: note("connect"),
       open: note("open"),
       report: note("report"),
     },

@@ -10,6 +10,11 @@ import {
   type AppPageNews,
   type ManagedWorkspaceApp,
   type WorkspaceAppAccess,
+  type WorkspaceAppAccount,
+  type WorkspaceAppAccountConnect,
+  type WorkspaceAppAccountConnected,
+  type WorkspaceAppAccountField,
+  type WorkspaceAppAccountItem,
   type WorkspaceAppEntry,
   type WorkspaceAppList,
   type WorkspaceAppPage,
@@ -151,6 +156,10 @@ const managedApp = ({ app, tools, listed }: FakeAppTools): ManagedWorkspaceApp =
 /** Who may use an app, with what it asks now; `was`: its requests that are over. */
 export interface FakeAppAccess extends WorkspaceAppAccess {
   was?: WorkspaceAppReachRequest[];
+  /** How each of its accounts stands, whoever looks. */
+  held?: WorkspaceAppAccount[];
+  /** What its own check of an account says against what was filled in. */
+  check?: (given: WorkspaceAppAccountConnect) => WorkspaceAppAccountConnected["check"];
 }
 const EVERYONE: WorkspaceAppReachPiece = {
   id: "audience:everyone",
@@ -168,6 +177,53 @@ export const fakeAppHost = (
   used: true,
   ...over,
 });
+/** An account of an outside service, for the app's owner to connect. */
+export const fakeAppAccount = (account: string, over: Partial<WorkspaceAppAccount> = {}): WorkspaceAppAccount => ({
+  account,
+  state: "not_connected",
+  approved: true,
+  used: true,
+  hosts: ["api.example.com"],
+  connectedAs: null,
+  connectedBy: null,
+  connectedAt: null,
+  why: null,
+  said: null,
+  mayConnect: true,
+  mayDisconnect: false,
+  ask: null,
+  form: {
+    over: null,
+    checks: true,
+    fields: [
+      fakeAccountField("user", { label: "User", kind: "plain", readable: true, takes: "username" }),
+      fakeAccountField("password", { label: "Password" }),
+    ],
+  },
+  ...over,
+});
+export const fakeAccountField = (
+  name: string,
+  over: Partial<WorkspaceAppAccountField> = {},
+): WorkspaceAppAccountField => ({
+  name,
+  label: null,
+  kind: "secret",
+  readable: false,
+  takes: "secret",
+  kept: null,
+  ...over,
+});
+/** The accounts of `fakeAppAccess` as its lists have them. */
+export const fakeAccounts = (...held: WorkspaceAppAccount[]): Pick<FakeAppAccess, "accounts" | "held"> => ({
+  accounts: held.map(({ account, hosts, used }) => ({
+    account,
+    hosts,
+    approvedAt: "2026-12-23T12:00:00.000Z",
+    used,
+  })),
+  held,
+});
 /** A tool an app asks to offer agents. */
 type ToolPiece = Extract<WorkspaceAppReachPiece, { kind: "tool" }>;
 export const fakeToolPiece = (tool: string, over: Partial<ToolPiece> = {}): ToolPiece => ({
@@ -179,6 +235,19 @@ export const fakeToolPiece = (tool: string, over: Partial<ToolPiece> = {}): Tool
   does: "read",
   choice: "never",
   decides: false,
+  ...over,
+});
+type AccountPiece = Extract<WorkspaceAppReachPiece, { kind: "account" }>;
+export const fakeAccountPiece = (account: string, over: Partial<AccountPiece> = {}): AccountPiece => ({
+  id: `account:${account}`,
+  kind: "account",
+  account,
+  hosts: ["api.example.com"],
+  readable: ["user"],
+  fields: [
+    { name: "user", label: "User", kind: "plain", readable: true },
+    { name: "password", label: "Password", kind: "secret", readable: false },
+  ],
   ...over,
 });
 export const fakeReachRequest = (over: Partial<WorkspaceAppReachRequest> = {}): WorkspaceAppReachRequest => ({
@@ -208,19 +277,48 @@ export const fakeAppAccess = (over: Partial<FakeAppAccess> = {}): FakeAppAccess 
   audience: [],
   hosts: [],
   hostsMissing: [],
+  accounts: [],
+  accountsMissing: [],
   tools: { count: 0, offered: 0 },
   request: null,
   ...over,
 });
+
+/** What connecting makes of an account: whoever did it, and what each field holds from then on. */
+function connectedNow(one: WorkspaceAppAccount, given: WorkspaceAppAccountConnect): WorkspaceAppAccount {
+  const me = { id: "u-walter", name: "Walter Neto" };
+  return {
+    ...one,
+    state: "connected",
+    connectedAs: given.unchecked ? null : "The shop of Ana",
+    connectedBy: me,
+    connectedAt: new Date().toISOString(),
+    why: null,
+    said: null,
+    mayDisconnect: true,
+    form: one.form && {
+      ...one.form,
+      over: crypto.randomUUID(),
+      fields: one.form.fields.map((field) => ({ ...field, kept: { item: null, vault: false, by: null } })),
+    },
+  };
+}
 
 /** `workspaceApps`' part about who may use an app and what it asks. */
 function createFakeReach(
   log: (method: string, ...args: unknown[]) => void,
   accesses: () => FakeAppAccess[],
   refusal: () => ApiError | undefined,
+  items: () => WorkspaceAppAccountItem[],
 ): Pick<
   ApiClient["workspaceApps"],
-  "access" | "changeAccess" | "request" | "requestSkill" | "sendRequest" | "withdrawRequest" | "decideRequest"
+  | "access"
+  | "changeAccess"
+  | "accounts"
+  | "connectAccount"
+  | "disconnectAccount"
+  | "accountItems"
+  | "request" | "requestSkill" | "sendRequest" | "withdrawRequest" | "decideRequest"
 > {
   const accessOf = (id: string) => {
     const found = accesses().find(({ app }) => app.id === id || app.handle === id);
@@ -272,7 +370,14 @@ function createFakeReach(
       );
       const again = access.hostsMissing.filter(({ host }) => change.hostsAgain?.includes(host));
       for (const one of again) one.asked = true;
+      const taken = access.accounts.filter(({ account }) => change.accountsOut?.includes(account));
+      access.accounts = access.accounts.filter((one) => !taken.includes(one));
+      access.held = access.held?.filter(({ account }) => !change.accountsOut?.includes(account));
+      access.accountsMissing.push(...taken.flatMap((one) => (one.used ? [{ ...one, asked: false }] : [])));
+      const wanted = access.accountsMissing.filter(({ account }) => change.accountsAgain?.includes(account));
+      for (const one of wanted) one.asked = true;
       const pieces: WorkspaceAppReachPiece[] = [
+        ...wanted.map(({ account, hosts }) => fakeAccountPiece(account, { hosts })),
         ...wider,
         ...(change.tools ? [fakeToolPiece("orders.list")] : []),
         ...again.map(({ host }) => ({ id: `host:${host}`, kind: "host" as const, host })),
@@ -288,6 +393,27 @@ function createFakeReach(
         });
       return structuredClone(access);
     },
+    accounts: async (orgId, app) => {
+      log("workspaceApps.accounts", orgId, app);
+      return structuredClone(accessOf(app).held ?? []);
+    },
+    connectAccount: async (orgId, app, account, given) => {
+      log("workspaceApps.connectAccount", orgId, app, account, given);
+      const refused = refusal();
+      if (refused) throw refused;
+      const access = accessOf(app);
+      const check = given.unchecked ? null : (access.check?.(given) ?? null);
+      if (!check)
+        access.held = access.held?.map((one) => (one.account === account ? connectedNow(one, given) : one));
+      return structuredClone({ accounts: access.held ?? [], check });
+    },
+    disconnectAccount: async (orgId, app, account) => {
+      log("workspaceApps.disconnectAccount", orgId, app, account);
+      const access = accessOf(app);
+      access.held = access.held?.map((one) => (one.account === account ? fakeAppAccount(account) : one));
+      return structuredClone(access.held ?? []);
+    },
+    accountItems: async () => structuredClone(items()),
     request: async (orgId, id) => {
       log("workspaceApps.request", orgId, id);
       return structuredClone(holding(id).request);
@@ -323,6 +449,7 @@ export function createFakeWorkspaceApps(
   kept: { get(): WorkspaceAppList | undefined; set(list: WorkspaceAppList): void },
   accesses: () => FakeAppAccess[] = () => [],
   versions: () => FakeAppVersions[] = () => [],
+  items: () => WorkspaceAppAccountItem[] = () => [],
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
     const found = managed().find(({ app }) => app.id === id || app.handle === id);
@@ -341,7 +468,7 @@ export function createFakeWorkspaceApps(
       .map(({ app, manages }) => fakeAppAccess({ app: { ...app, draft: true }, decides: manages }));
   const list = () => structuredClone(kept.get() ?? listOf(refusal() ? [] : apps()));
   return {
-    ...createFakeReach(log, () => [...accesses(), ...untold()], refusal),
+    ...createFakeReach(log, () => [...accesses(), ...untold()], refusal, items),
     ...createFakeAppVersions(log, versions),
     list: async () => list(),
     arrange: async (orgId, places) => {

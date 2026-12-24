@@ -2,6 +2,7 @@ import type {
   VaultConnection,
   VaultContactFields,
   VaultItem,
+  VaultItemApp,
   VaultItemKind,
   VaultItemPatch,
   VaultMatch,
@@ -9,12 +10,15 @@ import type {
   VaultScope,
   VaultUse,
 } from "@agenteschat/client";
-import { useVaultItem } from "@agenteschat/client";
+import { useTakeAppOffItem, useVaultItem } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { MAX_SECRET_BYTES } from "@agenteschat/client/lib/secret-box";
 import { canMoveVaultItem } from "@agenteschat/client/lib/vault";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
+  AppMark,
   Button,
   Chip,
   codeAndBold,
@@ -416,14 +420,18 @@ function UseRow({ use }: { use: VaultUse }) {
   const person = use.userId ? (dir.memberById.get(use.userId)?.name ?? t("channel.unknownPerson")) : null;
   const who = agent ?? person ?? t("channel.unknownPerson");
   const host = hostOf(use.origin);
-  const line =
-    use.action === "fill"
+  const app = use.action === "app" ? (use.appName ?? t("workspaceApps.one")) : null;
+  const line = app
+    ? host
+      ? t("vault.use.app", { app, host })
+      : t("vault.use.appSomewhere", { app })
+    : use.action === "fill"
       ? host
         ? t("vault.use.fill", { agent: who, host })
         : t("vault.use.fillSomewhere", { agent: who })
       : use.action === "key"
         ? t("vault.use.key", { agent: who })
-        : t(`vault.use.${use.action}`, { who });
+        : t(`vault.use.${use.action as "read"}`, { who });
   const behalf = use.onBehalfOfUserId ? dir.memberById.get(use.onBehalfOfUserId)?.name : undefined;
   const whom = behalf
     ? t("vault.use.for", { name: behalf })
@@ -433,16 +441,80 @@ function UseRow({ use }: { use: VaultUse }) {
   const meta = [whom, relativeTime(t, i18n.language, use.at)].filter(Boolean);
   return (
     <li className="vlt-use">
-      <ActorAvatar
-        actor={use.agentId ? { type: "agent", id: use.agentId } : { type: "person", id: use.userId ?? "" }}
-        name={who}
-        size="sm"
-      />
+      {app ? (
+        <AppMark color={workspaceAppColor(null)} name={app} size={24} />
+      ) : (
+        <ActorAvatar
+          actor={use.agentId ? { type: "agent", id: use.agentId } : { type: "person", id: use.userId ?? "" }}
+          name={who}
+          size="sm"
+        />
+      )}
       <span className="vlt-use__text">
         <b>{line}</b>
         <small>{meta.join(" · ")}</small>
       </span>
     </li>
+  );
+}
+
+/** The Workspace apps whose accounts use the item (ADR 0144), each taken off it at once. */
+function ItemApps({ item, apps }: { item: VaultItem; apps: VaultItemApp[] }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const [taking, setTaking] = useState<VaultItemApp | null>(null);
+  const { mutate, isPending } = useTakeAppOffItem(org.id, item.id);
+  return (
+    <DetailsSection title={t("vault.apps.title")} count={apps.length}>
+      <ul className="vlt-uses">
+        {apps.map((app) => (
+          <li key={app.id} className="vlt-use">
+            <AppMark color={workspaceAppColor(app.id)} name={app.name} size={24} />
+            <span className="vlt-use__text">
+              <b>{app.name}</b>
+              {app.fields.map(({ account, field }) => (
+                <small key={`${account} ${field}`}>{t("vault.apps.field", { account, field })}</small>
+              ))}
+            </span>
+            <Button
+              size="sm"
+              className="vlt-app__remove"
+              aria-label={t("vault.apps.removeName", { app: app.name })}
+              onClick={() => setTaking(app)}
+            >
+              {t("vault.apps.remove")}
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {taking && (
+        <Dialog
+          open
+          onOpenChange={(open) => !open && setTaking(null)}
+          title={t("vault.apps.removing", { app: taking.name })}
+          description={t("vault.apps.removingLine")}
+          closeLabel={t("common.close")}
+          size="sm"
+        >
+          <DialogFooter>
+            <Button onClick={() => setTaking(null)}>{t("common.cancel")}</Button>
+            <Button
+              variant="danger"
+              loading={isPending}
+              onClick={() =>
+                mutate(taking.id, {
+                  onSuccess: () => setTaking(null),
+                  onError: (error) => toast.show(errorText(t, error), "error"),
+                })
+              }
+            >
+              {t("vault.apps.remove")}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
+    </DetailsSection>
   );
 }
 
@@ -471,6 +543,7 @@ export function VaultItemDialog({
       key={fieldsPending ? "listed" : "detail"}
       item={item}
       uses={detail.data?.uses}
+      apps={detail.data?.apps}
       usesFailed={detail.isError}
       fieldsPending={fieldsPending}
       unreadable={detail.data?.unreadable === true}
@@ -484,6 +557,7 @@ export function VaultItemDialog({
 function ItemDialog({
   item,
   uses,
+  apps,
   usesFailed,
   fieldsPending,
   unreadable,
@@ -493,6 +567,7 @@ function ItemDialog({
 }: {
   item: VaultItem;
   uses: VaultUse[] | undefined;
+  apps: VaultItemApp[] | undefined;
   /** The item's details didn't load: its uses are unknown, not none. */
   usesFailed: boolean;
   /** A contact whose fields haven't come yet (or didn't load): no form until they do. */
@@ -672,6 +747,7 @@ function ItemDialog({
                 </Button>
               )}
             </DetailsSection>
+            {apps && apps.length > 0 && <ItemApps item={item} apps={apps} />}
             {/* Recent uses only once there are some (or they failed to load). */}
             {(usesFailed && !uses) || (uses && uses.length > 0) ? (
               <DetailsSection title={t("vault.use.title")} count={uses?.length || undefined}>

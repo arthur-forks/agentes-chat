@@ -358,6 +358,9 @@ html:not([data-pointer]) .vlt-list .vlt-row:focus-visible {
   gap: 1px;
   font-size: var(--text-md);
 }
+.vlt-app__remove {
+  margin-inline-start: auto;
+}
 .vlt-use__text b {
   font-weight: 600;
 }

@@ -106,6 +106,16 @@ const KNOWN = {
   "workspace_app.no_file": "errors.said.gone",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   "workspace_app.archived": "errors.workspaceApps.archived",
+  // An account of an outside service, connected for one (ADR 0408).
+  "workspace_app.no_account": "errors.said.gone",
+  "workspace_app.account_not_yours": "errors.workspaceApps.accountNotYours",
+  "workspace_app.account_not_served": "errors.workspaceApps.accountNotServed",
+  "workspace_app.account_not_approved": "errors.workspaceApps.accountNotApproved",
+  "workspace_app.account_changed": "errors.workspaceApps.accountChanged",
+  "workspace_app.account_field_missing": "errors.workspaceApps.accountFieldMissing",
+  "workspace_app.account_field_too_large": "errors.workspaceApps.accountFieldTooLarge",
+  "workspace_app.account_item_unusable": "errors.workspaceApps.accountItemUnusable",
+  "vault.app_not_there": "errors.said.gone",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",
   "recording.busy": "errors.call.recording.busy",

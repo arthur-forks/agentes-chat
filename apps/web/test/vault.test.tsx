@@ -9,8 +9,10 @@ import type {
   SecretToVaultInput,
   VaultContactFields,
   VaultItem,
+  VaultItemApp,
   VaultItemDetail,
   VaultOverview,
+  VaultUse,
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
@@ -137,7 +139,12 @@ function overviewOf(patch: Partial<VaultOverview> = {}): VaultOverview {
 function fakeVault(
   state: FakeState,
   overview: VaultOverview,
-  details: { fields?: Record<string, VaultContactFields>; unreadable?: string[] } = {
+  details: {
+    fields?: Record<string, VaultContactFields>;
+    unreadable?: string[];
+    apps?: VaultItemApp[];
+    uses?: VaultUse[];
+  } = {
     fields: { [CONTACT.id]: CONTACT_FIELDS },
   },
 ): NonNullable<ApiClient["vault"]> {
@@ -157,7 +164,13 @@ function fakeVault(
       const listed = structuredClone(find(itemId));
       const unreadable = details.unreadable?.includes(itemId) === true;
       const contact = unreadable ? null : (details.fields?.[itemId] ?? listed.contact);
-      const detail: VaultItemDetail = { ...listed, contact, uses: [], unreadable };
+      const detail: VaultItemDetail = {
+        ...listed,
+        contact,
+        uses: details.uses ?? [],
+        apps: structuredClone(details.apps ?? []),
+        unreadable,
+      };
       return detail;
     },
     create: async (orgId, input) => {
@@ -183,6 +196,10 @@ function fakeVault(
       log("removeMany", orgId, ids);
       overview.items = overview.items.filter((i) => !ids.includes(i.id));
       return { deleted: ids.length, kept: 0 };
+    },
+    takeAppOff: async (orgId, itemId, appId) => {
+      log("takeAppOff", orgId, itemId, appId);
+      details.apps = details.apps?.filter((a) => a.id !== appId);
     },
     importCsv: async (orgId, input) => {
       log("importCsv", orgId, input.scope, input.dryRun, input.access);

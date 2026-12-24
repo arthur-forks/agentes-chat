@@ -1,0 +1,397 @@
+import type { WorkspaceAppAccount } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
+import { joinNames } from "@agenteschat/client/lib/format";
+import {
+  type AccountFieldInHand,
+  type AccountForm,
+  accountAct,
+  accountHosts,
+  accountIs,
+  accountWhy,
+  checkText,
+  fieldLabel,
+  keptText,
+  useAccountForm,
+  useAppAccount,
+} from "@agenteschat/client/lib/workspace-app-accounts";
+import { modeKey } from "@agenteschat/client/lib/workspace-mode";
+import {
+  Button,
+  Card,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  Field,
+  FormStack,
+  Input,
+  Locked,
+  Notice,
+  SearchSelect,
+  SettingRow,
+  SettingRows,
+} from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
+import type { TFunction } from "i18next";
+import { useEffect, useId, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { useOrg } from "@/components/org-context";
+import { softBreaks } from "@/lib/soft-breaks";
+import { useToast } from "@/lib/toast";
+import "./connect-account.css";
+
+/** To the conversation with whoever an account is asked of. */
+export function AskFor({ ask, size }: { ask: NonNullable<WorkspaceAppAccount["ask"]>; size?: "sm" }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  return (
+    <Button size={size} asChild>
+      <Link to="/org/$orgId/dm/person/$userId" params={{ orgId: org.id, userId: ask.id }}>
+        {t("workspaceApps.reach.ask", { name: ask.name })}
+      </Link>
+    </Button>
+  );
+}
+
+/**
+ * The product's one dialog for an account a Workspace app uses (ADR 0408 §7), opened from the app's manage page, its card
+ * in the chat and its own page: whoever may connect it fills it in, anyone else reads how it stands and whom to ask. What
+ * is typed goes from here to the server, and through no frame. A name the app has no account of shows nothing.
+ */
+export function ConnectAccount({
+  app,
+  account: name,
+  onClose,
+  onDone,
+}: {
+  app: { id: string; name: string };
+  account: string;
+  onClose: () => void;
+  /** Closed once it is connected. */
+  onDone?: () => void;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const { account, error, isFetching } = useAppAccount(org.id, app.id, name);
+  // Just approved: what was read before says it can't be connected yet.
+  const waits = isFetching && !account?.mayConnect;
+  const gone = !waits && !account;
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    if (!gone) return;
+    if (error) toast.show(errorText(t, error), "error");
+    close.current();
+  }, [gone, error, t, toast]);
+  if (waits || !account) return null;
+  return <Opened app={app} account={account} onClose={onClose} onDone={onDone ?? onClose} />;
+}
+
+type Shown = { app: { id: string; name: string }; account: WorkspaceAppAccount; onClose: () => void };
+
+function Opened({ onDone, ...shown }: Shown & { onDone: () => void }) {
+  // As it was opened: one they fill in stays theirs to finish, whatever anyone else does meanwhile.
+  const [fills] = useState(shown.account.mayConnect);
+  return fills ? <Fill {...shown} onDone={onDone} /> : <Look {...shown} />;
+}
+
+/** How an account stands, for whoever may not connect it. */
+function Look({ app, account, onClose }: Shown) {
+  const { t } = useTranslation();
+  const why = accountWhy(t, account);
+  return (
+    <Dialog
+      open
+      onOpenChange={(on) => !on && onClose()}
+      title={account.account}
+      description={t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) })}
+      closeLabel={t("common.close")}
+      size="sm"
+    >
+      <DialogBody>
+        <Notice icon={account.state === "connected" ? "check" : "alert"} title={accountIs(t, account)}>
+          {why ?? (account.approved ? null : t("workspaceApps.accounts.waits"))}
+        </Notice>
+      </DialogBody>
+      <DialogFooter
+        note={!account.ask && !account.mayDisconnect ? t("workspaceApps.reach.askManager") : undefined}
+      >
+        {account.ask ? <AskFor ask={account.ask} /> : <Button onClick={onClose}>{t("common.close")}</Button>}
+      </DialogFooter>
+    </Dialog>
+  );
+}
+
+function Fill({ app, account, onClose, onDone }: Shown & { onDone: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const id = useId();
+  const hand = useAccountForm(t, org.id, app.id, account);
+  const { form, done, failed, busy, count, total, asRows } = hand;
+  // What it was opened for: it is connected by the time that worked.
+  const [act] = useState(() => accountAct(account));
+  const why = accountWhy(t, account);
+  return (
+    <Dialog
+      open
+      onOpenChange={(on) => !on && (done ? onDone() : onClose())}
+      title={t(`workspaceApps.accounts.title.${act}`, { account: account.account })}
+      description={t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) })}
+      closeLabel={t("common.close")}
+      unsaved={hand.isChanged && !done}
+    >
+      {done || !form ? (
+        <>
+          <DialogBody>
+            <Notice icon={(done ?? account).state === "connected" ? "check" : "alert"} iconTone={done ? "ok" : undefined}>
+              {accountIs(t, done ?? account)}
+            </Notice>
+          </DialogBody>
+          <DialogFooter>
+            <Button variant="primary" onClick={done ? onDone : onClose}>
+              {t("common.close")}
+            </Button>
+          </DialogFooter>
+        </>
+      ) : (
+        <>
+          <DialogBody>
+            <Locked when={busy}>
+              <form
+                id={id}
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  // From a dialog over a card: the card is no form of its own, but what holds it may be.
+                  event.stopPropagation();
+                  if (hand.ready && !busy) void hand.connect();
+                }}
+              >
+                <FormStack>
+                  {why && (
+                    <Notice tone="warn" icon="alert">
+                      {why}
+                    </Notice>
+                  )}
+                  {hand.items.length > 0 && <FillAll hand={hand} />}
+                  {asRows ? (
+                    <Card>
+                      <SettingRows>
+                        {hand.fields.map((field) => (
+                          <FieldRow key={field.name} field={field} hand={hand} />
+                        ))}
+                      </SettingRows>
+                    </Card>
+                  ) : (
+                    hand.fields.map((field) => <NewField key={field.name} field={field} hand={hand} />)
+                  )}
+                  {failed && (
+                    <Notice tone="danger" icon="alert">
+                      {failed.check ? checkText(t, failed.check) : failed.error}
+                      {failed.check?.said && <span className="wa-account__said">{failed.check.said}</span>}
+                    </Notice>
+                  )}
+                </FormStack>
+              </form>
+            </Locked>
+          </DialogBody>
+          <DialogFooter note={t("workspaceApps.accounts.set", { count, total })}>
+            {failed?.check && (
+              <Button
+                variant="ghost"
+                loading={hand.unchecked}
+                disabled={busy || !hand.ready}
+                onClick={() => void hand.connectUnchecked()}
+              >
+                {t("workspaceApps.accounts.without")}
+              </Button>
+            )}
+            <Button
+              type="submit"
+              form={id}
+              variant="primary"
+              loading={busy && !hand.unchecked}
+              disabled={busy || !hand.ready}
+            >
+              {failed ? t("common.retry") : t(`workspaceApps.accounts.act.${act}`)}
+            </Button>
+          </DialogFooter>
+        </>
+      )}
+    </Dialog>
+  );
+}
+
+/** Every field one Vault item can fill, at once. */
+function FillAll({ hand }: { hand: AccountForm }) {
+  const { t } = useTranslation();
+  return (
+    <ItemSelect
+      label={t("workspaceApps.accounts.fill")}
+      items={hand.items}
+      value={undefined}
+      onPick={(item) => hand.fill(item)}
+    />
+  );
+}
+
+type Item = AccountFieldInHand["items"][number];
+function ItemSelect({
+  id,
+  label,
+  of,
+  items,
+  value,
+  onPick,
+}: {
+  /** Its own beside a field, whose label names the field. */
+  id?: string;
+  label: string;
+  /** The field it is for. */
+  of?: string;
+  items: Item[];
+  value: Item | undefined;
+  onPick: (item: Item) => void;
+}) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  return (
+    <SearchSelect
+      id={id}
+      aria-label={of ? `${label}: ${of}` : label}
+      placeholder={label}
+      value={value?.id}
+      options={items.map((item) => ({
+        value: item.id,
+        label: item.title,
+        description: item.username ?? undefined,
+        group: item.personal ? t("vault.tab.personal") : t(modeKey(org, "vault.tab.team")),
+      }))}
+      onValueChange={(id) => {
+        const item = items.find((one) => one.id === id);
+        if (item) onPick(item);
+      }}
+      labels={{
+        search: t("vault.list.search"),
+        searchPlaceholder: t("vault.list.search"),
+        noResults: t("vault.list.noMatch"),
+        list: label,
+      }}
+    />
+  );
+}
+
+/** What a field is to hold: typed, or a Vault item picked beside it. */
+function FieldBox({ field, hand, label }: { field: AccountFieldInHand; hand: AccountForm; label?: string }) {
+  const { t } = useTranslation();
+  const beside = useId();
+  const { name, item, items, value, kind } = field;
+  const pick = (
+    <ItemSelect
+      id={item ? undefined : beside}
+      label={t("workspaceApps.accounts.use")}
+      of={fieldLabel(field)}
+      items={items}
+      value={item ?? undefined}
+      onPick={(one) => hand.use(name, one)}
+    />
+  );
+  return (
+    <span className="wa-account__box">
+      {item ? (
+        <>
+          {pick}
+          <Button variant="ghost" onClick={() => hand.use(name, null)}>
+            {t("workspaceApps.accounts.typeIt")}
+          </Button>
+        </>
+      ) : (
+        <>
+          <Input
+            type={kind === "secret" ? "password" : "text"}
+            value={value}
+            aria-label={label}
+            autoComplete={kind === "secret" ? "new-password" : "off"}
+            spellCheck={false}
+            data-1p-ignore
+            onChange={(event) => hand.type(name, event.target.value)}
+            onPaste={(event) => {
+              // A key of many lines, which a field of one line would join into another key.
+              const text = event.clipboardData.getData("text/plain").trim();
+              if (!text.includes("\n")) return;
+              event.preventDefault();
+              hand.type(name, text);
+            }}
+          />
+          {items.length > 0 && pick}
+        </>
+      )}
+    </span>
+  );
+}
+
+/** What there is to know of a field whose value the app's code gets. */
+const readsHint = (t: TFunction, { readable }: AccountFieldInHand, label: string) =>
+  readable ? { name: t("common.about", { label }), text: t("workspaceApps.accounts.readableHint") } : undefined;
+
+function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
+  const { t } = useTranslation();
+  const label = fieldLabel(field);
+  return (
+    <Field
+      label={softBreaks(label, "._")}
+      hint={readsHint(t, field, label)}
+      labelAside={
+        field.readable && <span className="wa-account__reads">{t("workspaceApps.accounts.readable")}</span>
+      }
+    >
+      <FieldBox field={field} hand={hand} />
+    </Field>
+  );
+}
+
+/** A field of an account filled in before: what it holds, and its box once it is to hold something else. */
+function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
+  const { t } = useTranslation();
+  const { name, kept, item, isChanged, readable } = field;
+  const label = fieldLabel(field);
+  const isOpen = hand.open === name;
+  const holds = item
+    ? t("workspaceApps.accounts.fromVault", { title: item.title })
+    : isChanged
+      ? t("workspaceApps.accounts.new")
+      : kept
+        ? keptText(t, kept)
+        : t("workspaceApps.accounts.empty");
+  const act = isOpen ? "keep" : "change";
+  return (
+    <SettingRow
+      title={softBreaks(label, "._")}
+      hint={readsHint(t, field, label)}
+      status={
+        <>
+          {holds}
+          {readable && (
+            <>
+              <br />
+              {t("workspaceApps.accounts.readable")}
+            </>
+          )}
+        </>
+      }
+      under={isOpen ? <FieldBox field={field} hand={hand} label={label} /> : undefined}
+    >
+      {(!isOpen || kept) && (
+        <Button
+          size="sm"
+          aria-label={`${t(`workspaceApps.accounts.${act}`)}: ${label}`}
+          onClick={() => {
+            if (isOpen) hand.type(name, "");
+            hand.setOpen(isOpen ? null : name);
+          }}
+        >
+          {t(`workspaceApps.accounts.${act}`)}
+        </Button>
+      )}
+    </SettingRow>
+  );
+}

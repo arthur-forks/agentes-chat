@@ -201,6 +201,9 @@ export const keys = {
   workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,
   workspaceAppAccess: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "access", app] as const,
   workspaceAppRequest: (orgId: string, id: string) => ["org", orgId, "workspace-app-reach", "request", id] as const,
+  workspaceAppAccounts: (orgId: string, app: string) =>
+    ["org", orgId, "workspace-app-reach", "accounts", app] as const,
+  workspaceAppAccountItems: (orgId: string) => ["org", orgId, "vault", "account-items"] as const,
   /** Every app's Versions, each read against the one that was live. */
   workspaceAppVersions: (orgId: string, app?: string) =>
     ["org", orgId, "workspace-app-versions", ...(app === undefined ? [] : [app])] as const,
