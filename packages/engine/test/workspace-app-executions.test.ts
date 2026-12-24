@@ -5,6 +5,7 @@ import {
   APP_EXECUTION_MS,
   APP_STARTS_AT_ONCE,
   APP_STEPS_AT_ONCE,
+  type AppAnswer,
   createMemoryBlobStore,
   createMemoryRateLimiter,
   singleStoreResolver,
@@ -669,7 +670,7 @@ describe("what goes wrong around it", () => {
   test("while the app's other calls take all it may have in flight its work waits, and nothing is counted", async () => {
     const id = await start("steps", { n: 1 });
     const error = { code: "limit_reached", what: "bytes_in_flight", retryable: true } as const;
-    const full = { status: sandbox.status, call: async () => ({ ok: false, error, logs: [] }) as const };
+    const full = { status: sandbox.status, call: async (): Promise<AppAnswer> => ({ ok: false, error, logs: [] }) };
     const { run } = createAppExecutions({ ...executions.deps, appSandbox: full });
     await drainOutbox(f.db, { [EXECUTION_JOB]: run }, { now });
     expect((await row(id)).state).toBe("running");

@@ -29,7 +29,7 @@ export interface AppExecutionDeps {
   appDatabases?: Pick<AppDatabases, "run" | "changed" | "status"> | null;
   /** Tells the workers that something new is in the outbox. */
   wake?: () => void;
-  log?: { [level in "warn" | "error"]: (message: string, fields?: Record<string, unknown>) => void };
+  log?: { warn(message: string, fields?: Record<string, unknown>): void };
   now?: () => Date;
 }
 
