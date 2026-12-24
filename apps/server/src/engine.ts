@@ -51,6 +51,7 @@ import {
   connectorMediaLinks,
   connectorsInReview,
   createAgentGifPoster,
+  createAgentMailToolSource,
   createAgentStyleToolSource,
   createAppAccounts,
   createAppAgentToolSource,
@@ -824,6 +825,8 @@ export function buildEngine(o: EngineOptions) {
           resolveHost: o.resolveHost,
         }),
       }),
+      // The agent's own address (ADR 0333). Before people's mailboxes: `mail_own_…` names are its own.
+      createAgentMailToolSource({ artifacts }),
       // People's mailboxes (ADR 0038): only when the server has a mail path (Composio, IMAP).
       createMailToolSource({
         keyWrappers,
