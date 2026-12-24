@@ -109,6 +109,9 @@ was recorded. So the body has to go the same way every time, and everything it d
 - `atOnce: { total: 5, per: (input) => input.customer }` runs 5 at once at most, and one at a time for each customer.
   The rest wait in line in the order they were started.
 - Work that lasts gives way to people. Ten Steps of an app run at once, and a long line takes its time.
+- While the app is Paused nothing starts and no new Step runs. Sleeps and waits go on, events are kept, and what came
+  due runs once the app goes on, so a Step may run later than planned: read the clock in it. Executions of an app that
+  was Archived and restored are Halted.
 - An app has at most 20,000 executions that haven't ended, and starts 10,000 a minute. More is refused with
   `limit_reached`, or `rate_limited` with the seconds to wait.
 

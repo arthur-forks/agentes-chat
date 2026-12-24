@@ -27,7 +27,7 @@
   `apps/mobile/src/features/workspace-apps/AppScreen.tsx` (§11). A page that looks for a way out of the frame, in a real
   browser: `bun run check:app-page` (`scripts/app-page-e2e.ts`).
 - Not built yet: of §2, everything around the frame but the app's name, sharing it, the strip with what it asks or that a
-  Draft may be shared, the line about a new Version, and the two notices of a workspace on hold or being deleted; of §3,
+  Draft may be shared, the line about a new Version, and the notice of why it is Paused, with its button to resume; of §3,
   `lookup`, `rects`, `marked`, `mark` and the messages for files, and `review` and `connect` have nothing to open yet, so
   the host drops them; the parts for files and for workspace things by id (§6); majors (§9); of §11, the keyboard, the
   strip along the iPhone's left edge and a real device.
@@ -224,8 +224,9 @@ ways, is `{agentes: 1, type, …}`.
   once it is out of date. The page then hears `standing`, and the page of a person who may no longer open the app closes
   and says so. That note and every Watch are out of date once a Version goes live, something the app asked is approved,
   somebody is taken out of its audience or put at another level, a role it is open to is given, taken or deleted
-  (ADR 0401 §5), and once the app is deleted. Nothing pauses one app or hands it on yet: whatever does has to say so the
-  same way (`enqueueAppChanged`). A workspace put on hold or being deleted, and whether the person manages its apps, is
+  (ADR 0401 §5), once the app is Paused, goes on, is Archived, is restored or passes to another owner (§7 and §9
+  there), and once it is deleted. Whatever else changes how an app stands says so the same way (`enqueueAppChanged`).
+  The page of an app that is Archived gives way to a line that says so. A workspace put on hold or being deleted, and whether the person manages its apps, is
   heard with the rest a person hears of their workspace. And a run or a call that is refused as one of somebody who may
   not open the app has the host ask at once.
 - **Somebody whose level changes keeps their page.** It hears `level`, so `useViewer()` answers with the new one, and
