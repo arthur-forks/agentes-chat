@@ -7,11 +7,13 @@ import {
   haltedNotice,
   logText,
 } from "@agenteschat/client/lib/workspace-app-activity";
+import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
 import { EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
+import { AppLink } from "@/chat/AppLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
@@ -123,13 +125,10 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
             <div>
               <dt>{t("workspaceApps.activity.execution.link")}</dt>
               <dd>
-                <Link
-                  to="/org/$orgId/apps/$app/$"
-                  params={{ orgId: org.id, app: app.handle, _splat: link.replace(/^\//, "") }}
-                  className="ac-link"
-                >
+                {/* Not the router's own: it writes a "?" of the app's as a letter of the path. */}
+                <AppLink path={appPath(org.id, app.handle, link)} className="ac-link">
                   {named(link)}
-                </Link>
+                </AppLink>
               </dd>
             </div>
           )}

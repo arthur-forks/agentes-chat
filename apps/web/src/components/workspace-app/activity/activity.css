@@ -44,7 +44,7 @@
   flex-direction: column;
   gap: var(--space-4);
 }
-/* The app's own words: a title, an error, a result, what it logged. As it wrote them, mono but for its errors. */
+/* The app's own words: a title, an error, a result, what it logged. As it wrote them. */
 .app-act__text {
   display: flex;
   flex-direction: column;

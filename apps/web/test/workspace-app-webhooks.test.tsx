@@ -107,6 +107,15 @@ describe("a webhook's page", () => {
     expect(asked(state, "joinAudience")).toHaveLength(1);
   });
 
+  test("so are they told of a call in the record that failed, and of nothing where none did", async () => {
+    const failed = fakeWebhookCall({ state: "unanswered", failure: { cause: "threw", error: null } });
+    await open(PAGE, [fakeWebhook("orders", { readsAll: false, calls: [failed] })]);
+    expect(screen().getByRole("button", { name: "Me adicionar a quem pode usar" })).toBeTruthy();
+    cleanup();
+    await open(PAGE, [fakeWebhook("orders", { readsAll: false, calls: [fakeWebhookCall()] })]);
+    expect(screen().queryByRole("button", { name: "Me adicionar a quem pode usar" })).toBeNull();
+  });
+
   test("one paused for its failures says so and goes on from a press", async () => {
     const { state } = await open(PAGE, [fakeWebhook("orders", { pausedAt: "2026-12-23T12:00:00.000Z" })]);
     expect(words()).toContain("as chamadas falhavam toda vez");

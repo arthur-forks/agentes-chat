@@ -30,7 +30,6 @@ import {
 import { and, type Database, eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { ConflictError } from "../../errors";
 import { assertStorageRoom } from "../../limits";
-import { addChanges } from "../executions/logs";
 import { checkFilesOfAll } from "../files";
 import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, versionMigrations } from "../migrations";
 import { notePauses } from "../standing";
@@ -48,7 +47,7 @@ import {
   refusal,
   rowsAnswer,
 } from "./answers";
-import { createAppChanges } from "./changes";
+import { addChanges, createAppChanges, type TableChanges } from "./changes";
 import { type Finding, findDrift, STAND_IN } from "./check";
 import { type AppDatabaseRecord, type AppRef, appDatabaseOf, ensureAppDatabase, sweepAppDatabases } from "./records";
 import {
@@ -177,7 +176,7 @@ export interface AppStatementsCall<T> {
    * Hears how many rows they changed in each table, once that is kept: null where nothing counted them. What a try before
    * wrote isn't told again.
    */
-  wrote?: (changes: Record<string, number | null>) => void;
+  wrote?: (changes: TableChanges) => void;
   /** A try of a Step asks: what they write is kept once, whichever try gets there, and answers the same after. */
   once?: StepWrite;
 }
@@ -641,7 +640,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
       reads?.(ready.flatMap((statement) => statement.reads));
       const limits = { statementMs: APP_SQL_STATEMENT_MS, lockMs: APP_SQL_LOCK_MS, tripMs: APP_SQL_TRIP_MS };
       const writes: TableWrite[] = [];
-      const counts: Record<string, number | null> = {};
+      const counts: TableChanges = {};
       const kept = () => {
         if (Object.keys(counts).length > 0) wrote?.(counts);
         if (writes.length > 0) changes.changed(app, { schemaName: namesOf(database.record.id).schema, writes });

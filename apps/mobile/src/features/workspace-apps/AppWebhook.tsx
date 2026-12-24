@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import {
+  callErrorsLeftOut,
   callRow,
   haltedRows,
   hasMoreHalted,
@@ -59,7 +60,12 @@ export function AppWebhookScreen({ app, webhook }: { app: string; webhook: strin
       {hook ? (
         <>
           <Stands hook={hook} />
-          {!hook.readsAll && hook.halted.count > 0 ? <Outsider app={hook.app.id} /> : null}
+          {callErrorsLeftOut(
+            hook,
+            calls.data?.pages.flatMap((page) => page.calls),
+          ) ? (
+            <Outsider app={hook.app.id} />
+          ) : null}
           <HaltedCalls hook={hook} />
           <AddressAndCheck hook={hook} />
           <Calls hook={hook} />

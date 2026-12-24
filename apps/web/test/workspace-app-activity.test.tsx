@@ -131,15 +131,19 @@ describe("the lists of executions", () => {
 
   test("those that Halted together are decided at once, and cancelling them takes a yes", async () => {
     const { state } = await open(`${APP}/executions?function=fulfil&why=step_failed&step=charge`, {
-      executions: [failing("1", { version: 3 }), failing("2"), fakeExecution("3")],
+      executions: [
+        fakeExecution("done"),
+        ...Array.from({ length: 25 }, (_, i) => failing(`${i}`)),
+        failing("last", { acts: { cancel: true, retry: { same: 3, current: 1, before: null } } }),
+      ],
     });
     const on = { function: "fulfil", why: "step_failed", step: "charge" };
     expect(asked(state, "executions")[0]?.[1]).toEqual({ app: "orders", state: "halted", on });
-    // One of them is on a Version that isn't live.
+    // The last of them, which isn't listed yet, is on a Version that isn't live.
     expect(screen().getByRole("button", { name: "Tentar todas de novo na Versão 1" })).toBeTruthy();
     await press("Cancelar todas");
     expect(asked(state, "decideExecutions")).toEqual([]);
-    expect(dialog().getByText("Cancelar 2 execuções?")).toBeTruthy();
+    expect(dialog().getByText("Cancelar 26 execuções?")).toBeTruthy();
     await press("Cancelar todas", "button", dialog());
     expect(asked(state, "decideExecutions")[0]?.[2]).toEqual({ act: "cancel", which: on });
     expect(screen().queryByRole("dialog")).toBeNull();
@@ -177,6 +181,12 @@ describe("an execution's page", () => {
     expect(asked(state, "decideExecutions")[0]?.[2]).toEqual({ act: "retry", which: { id: "1" } });
     expect(words()).toContain("1 execução continua");
     expect(words()).not.toContain("Ela nunca continua sozinha");
+  });
+
+  test("the app's own link opens its page as the app wrote it, what it asks for included", async () => {
+    const { router } = await open(page("1"), { executions: [fakeExecution("1", { link: "/orders?id=5#notes" })] });
+    await press("/orders?id=5#notes", "link");
+    expect(router.history.location.href).toBe(`/org/${ORG_ID}/apps/orders/orders?id=5#notes`);
   });
 
   test("with a newer Version live it goes on there or on its own, and cancelling takes a yes", async () => {

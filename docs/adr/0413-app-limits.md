@@ -374,7 +374,9 @@ the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1
 | The log | detail 30 days, the bare row one year |
 | The lines executions logged and the counts of what they changed, per app | 256 MiB, the newest |
 | Shown at once: executions, Steps, a Step's outside calls | 50, 200, 100 |
-| Shown of an input or a result, and of what one call logged | 20,000 characters |
+| Shown of an input or a result | 20,000 characters |
+| Shown of the lines logged, on one page | 200,000 characters |
+| Shown of what needs a person, rows of each kind | 50 |
 | Executions of one state are counted up to | 10,000, then "10,000+" |
 | Executions one search by title looks through | the newest 100,000, then further back on a press |
 

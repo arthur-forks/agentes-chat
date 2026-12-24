@@ -3,6 +3,7 @@
  * its executions, and the Steps of one. One for the web and the phone. A title, a result, an error and a log line are the
  * app's own text, as it wrote them: text, never markup.
  */
+import { APP_EXECUTIONS_COUNTED } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type {
   WorkspaceAppExecution,
@@ -12,6 +13,7 @@ import type {
   WorkspaceAppFailure,
   WorkspaceAppFailureCause,
   WorkspaceAppHaltedOn,
+  WorkspaceAppHaltedTogether,
   WorkspaceAppHaltedWhy,
   WorkspaceAppLog,
   WorkspaceAppNeed,
@@ -26,6 +28,7 @@ import {
   formatLineTime,
   formatTimeToSecond,
   upcomingAt,
+  upperFirst,
   whenAt,
 } from "./format";
 import { appRefusalText } from "./workspace-app-page";
@@ -35,10 +38,9 @@ export const EXECUTION_STATES = ["halted", "running", "sleeping", "waiting", "do
 export const executionStateOf = (state: unknown) => EXECUTION_STATES.find((one) => one === state);
 export const executionStateText = (t: TFunction, state: WorkspaceAppExecutionState) => t(`appKit.execution.${state}`);
 
-/** The server counts no further than this. */
-const COUNTED = 10_000;
+/** The server counts no further. */
 export const countText = (locale: string, count: number) =>
-  count > COUNTED ? `${formatInt(locale, COUNTED)}+` : formatInt(locale, count);
+  count > APP_EXECUTIONS_COUNTED ? `${formatInt(locale, APP_EXECUTIONS_COUNTED)}+` : formatInt(locale, count);
 /** Executions by state. */
 export const stateCounts = (
   t: TFunction,
@@ -94,7 +96,6 @@ export function haltedWhy(t: TFunction, { why, step }: { why: WorkspaceAppHalted
   const known = why === "step_failed" && !step ? "body_failed" : why;
   return t(`workspaceApps.halted.why.${known}`, { step: step ?? "" });
 }
-const sentence = (text: string, locale: string) => text.charAt(0).toLocaleUpperCase(locale) + text.slice(1);
 
 /** One tried again would halt at once for these. */
 const onlyCancels = (why: WorkspaceAppHaltedWhy) => why === "too_many_steps" || why === "too_old";
@@ -129,7 +130,7 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
   return {
     key: `executions ${name}:${why}:${step ?? ""}`,
     title: name,
-    why: [sentence(haltedWhy(t, need), locale)],
+    why: [upperFirst(haltedWhy(t, need), locale)],
     line: `${halted(count)} · ${since}`,
     opens: only ? { execution: only } : { on: { function: name, why, step } },
   };
@@ -154,7 +155,7 @@ export function executionRow(
     title: executionTitle(line),
     state,
     stateText: executionStateText(t, state),
-    why: halted && sentence(haltedWhy(t, halted), locale),
+    why: halted && upperFirst(haltedWhy(t, halted), locale),
     facts: [
       withApp ? (app?.name ?? "") : "",
       title?.trim() ? name : "",
@@ -233,40 +234,28 @@ export function executionActs(t: TFunction, { id, version, acts }: WorkspaceAppE
   ];
 }
 
-/**
- * What may be decided on all that Halted together. `live`: the app's live Version, offered where any of `versions`, those
- * of the ones that are listed, is another.
- */
+/** What may be decided on all that Halted together. */
 export function groupActs(
   t: TFunction,
   which: WorkspaceAppHaltedOn,
-  { live, versions }: { live: number | null; versions: readonly number[] },
+  { cancel, retry: { same, current } }: WorkspaceAppHaltedTogether,
 ): ExecutionAct[] {
-  const cancel: ExecutionAct = {
-    key: "cancel",
-    label: t("workspaceApps.activity.execution.cancelAll"),
-    decision: { act: "cancel", which },
-    asks: true,
-  };
-  if (onlyCancels(which.why)) return [cancel];
+  const act = (
+    key: string,
+    label: string,
+    decision: { act: "retry"; on?: "current" } | { act: "cancel" },
+  ): ExecutionAct => ({ key, label, decision: { ...decision, which }, asks: decision.act === "cancel" });
   return [
-    ...(live !== null && versions.some((version) => version !== live)
-      ? [
-          {
-            key: "current",
-            label: t("workspaceApps.activity.execution.retryAllOn", { version: live }),
-            decision: { act: "retry", which, on: "current" } as const,
-            asks: false,
-          },
-        ]
-      : []),
-    {
-      key: "same",
-      label: t("workspaceApps.activity.execution.retryAll"),
-      decision: { act: "retry", which },
-      asks: false,
-    },
-    cancel,
+    ...(current === null
+      ? []
+      : [
+          act("current", t("workspaceApps.activity.execution.retryAllOn", { version: current }), {
+            act: "retry",
+            on: "current",
+          }),
+        ]),
+    ...(same ? [act("same", t("workspaceApps.activity.execution.retryAll"), { act: "retry" })] : []),
+    ...(cancel ? [act("cancel", t("workspaceApps.activity.execution.cancelAll"), { act: "cancel" })] : []),
   ];
 }
 
@@ -288,7 +277,7 @@ export function haltedNotice(
   if (!halted) return null;
   const when = whenAt(t, locale, halted.at ?? startedAt, now);
   return {
-    why: sentence(haltedWhy(t, halted), locale),
+    why: upperFirst(haltedWhy(t, halted), locale),
     line: t(`workspaceApps.activity.execution.${onlyCancels(halted.why) ? "onlyCancel" : "halted"}`, { when }),
     failure: halted.failure && failureSaid(t, halted.failure),
     step: halted.stepId,

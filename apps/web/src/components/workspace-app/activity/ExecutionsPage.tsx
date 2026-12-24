@@ -5,6 +5,7 @@ import {
   type WorkspaceAppHaltedOn,
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import {
   EXECUTION_STATES,
   executionStateText,
@@ -69,7 +70,6 @@ export function AppExecutionsPage({
   const title = on ? on.function : t("workspaceApps.activity.executions");
   usePageTitle([title, name]);
   const why = on && haltedWhy(t, on);
-  const versions = rows.map(({ version }) => version);
   return (
     <div className="page page--list">
       <Link
@@ -83,15 +83,11 @@ export function AppExecutionsPage({
       </Link>
       <PageHeader
         title={named(title)}
-        meta={why && why.charAt(0).toLocaleUpperCase(i18n.language) + why.slice(1)}
+        meta={why && upperFirst(why, i18n.language)}
         actions={
           on &&
-          rows.length > 0 && (
-            <DecisionButtons
-              app={app}
-              acts={groupActs(t, on, { live: managed?.version ?? null, versions })}
-              count={rows.length}
-            />
+          head?.together && (
+            <DecisionButtons app={app} acts={groupActs(t, on, head.together)} count={head.together.count} />
           )
         }
       />

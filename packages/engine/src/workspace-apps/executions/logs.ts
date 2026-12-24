@@ -5,19 +5,10 @@
 import { APP_EXECUTION_LOG_BYTES, type AppAnswer } from "@agenteschat/adapters";
 import { type Database, eq, schema, sql } from "@agenteschat/db";
 import { pgSafeText } from "../../format";
-import type { AppRef } from "../database";
+import type { AppRef, TableChanges } from "../database";
 import { withoutAddresses } from "../webhooks/address";
 
 const { workspaceAppExecutionLogs: logs } = schema;
-
-/** Rows changed in each table. Null: some, and nothing counted them. */
-export type TableChanges = Record<string, number | null>;
-export const addChanges = (to: TableChanges, more: TableChanges): void => {
-  for (const [table, rows] of Object.entries(more)) {
-    const before = Object.hasOwn(to, table) ? to[table] : 0;
-    to[table] = typeof before === "number" && rows !== null ? before + rows : null;
-  }
-};
 
 /** One call of an execution. `stepId` null: a pass of its body. */
 export interface ExecutionCall {

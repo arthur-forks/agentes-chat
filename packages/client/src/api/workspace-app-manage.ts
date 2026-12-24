@@ -257,6 +257,7 @@ export const usePrepareAppData = (orgId: string) => {
 /** How often what an app does is read again: while something of it goes on, and else. */
 const FLOWS_MS = 3000;
 const RESTS_MS = 15_000;
+const FURTHER_MS = 60_000;
 
 /** An app's Activity tab: what waits for a person, its executions and its webhooks. */
 export const useWorkspaceAppActivity = (orgId: string, app: string, enabled = true) => {
@@ -270,13 +271,13 @@ export const useWorkspaceAppActivity = (orgId: string, app: string, enabled = tr
   });
 };
 
-/** Executions, the newest first: one app's, or every app's. What comes meanwhile shows, unless I read further back. */
+/** Executions, the newest first: one app's, or every app's. Further back all of them are read again, so less often. */
 export const useWorkspaceAppExecutions = (orgId: string, asked: WorkspaceAppExecutionsAsked) => {
   const api = useApi();
   return useInfiniteQuery({
     queryKey: [...keys.workspaceAppActivity(orgId), "list", asked],
     queryFn: ({ pageParam }) => api.workspaceApps.executions(orgId, asked, pageParam),
-    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : RESTS_MS),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? FURTHER_MS : RESTS_MS),
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (page) => page.next ?? undefined,
     // What was found stays until what is looked for now is there.

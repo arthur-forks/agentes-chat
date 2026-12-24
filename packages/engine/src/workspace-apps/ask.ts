@@ -12,7 +12,7 @@ import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { z } from "zod";
 import { answerAccounts } from "./accounts/ask";
 import type { AccountsAsking, AppAccounts } from "./accounts/service";
-import type { AppDatabases, AppRef } from "./database";
+import type { AppDatabases, AppRef, TableChanges } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
 import type { AppHost } from "./hosts";
@@ -55,7 +55,7 @@ export interface AppAsking extends AccountsAsking {
   /** Hears the tables and views its statements read, and the executions. */
   reads?: (tables: string[]) => void;
   /** Hears how many rows its statements changed in each table (`AppStatementsCall.wrote`). */
-  wrote?: (changes: Record<string, number | null>) => void;
+  wrote?: (changes: TableChanges) => void;
 }
 
 export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): AppCall["ask"] {

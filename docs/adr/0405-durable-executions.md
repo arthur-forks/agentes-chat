@@ -298,9 +298,10 @@ says what was measured.
   failed", "The app's code threw"), beside the error itself for those who may read it.
 
 - **As built.** The lines an app's executions logged are kept up to 256 MiB for each app, the newest, for one that logs in
-  a loop would fill the server's disk. The row that stays a year keeps the title and why it Halted, and its start key,
-  so a start with that key does nothing for as long. An execution that another in flight waits for, or was started by, is
-  forgotten with that one.
+  a loop would fill the server's disk. So an app past it loses its oldest lines, those of an execution in flight among
+  them. Everything else of one in flight is kept. The row that stays a year keeps the title and why it Halted, and its
+  start key, so a start with that key does nothing for as long. An execution that another in flight waits for, or was
+  started by, is forgotten with that one.
 
 ### 11. The view
 

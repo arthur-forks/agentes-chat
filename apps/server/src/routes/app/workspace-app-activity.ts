@@ -107,6 +107,19 @@ const List = z
         "The `before` of the page after this one. A search may answer none and still have more to look through.",
     }),
     readsAll: ReadsAll,
+    together: z
+      .object({
+        count: z.number().int().openapi({ description: "All there are, however many are listed" }),
+        cancel: z.boolean(),
+        retry: z.object({
+          same: z.boolean().openapi({ description: "Some can go on with the Version they are on" }),
+          current: z.number().int().nullable().openapi({
+            description: "The live Version's number, where some are on another and can go on with it",
+          }),
+        }),
+      })
+      .nullable()
+      .openapi({ description: "Asked for by what they Halted on: what may be decided on all of them at once" }),
   })
   .openapi("WorkspaceAppExecutions");
 

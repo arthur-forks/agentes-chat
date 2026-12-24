@@ -1,4 +1,5 @@
 /** What of an app needs a person, across kinds (ADR 0405 §11): each kind says its own, and a row opens a page of its own. */
+import { APP_NEEDS_SHOWN } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import type { AppHaltedWhy } from "../executions/halted";
@@ -25,9 +26,7 @@ export interface AppWebhookNeed {
 }
 export type AppNeed = AppHaltedNeed | AppWebhookNeed;
 
-/** Rows of one kind that are listed. All of them are counted: the names of an app's Steps are its own, and may be many. */
-const LISTED = 50;
-
+/** All there are are counted, however many are listed: the names of an app's Steps are its own, and may be many. */
 interface Found {
   rows: AppNeed[];
   count: number;
@@ -48,7 +47,7 @@ async function haltedExecutions(db: Database, app: AppRef): Promise<Found> {
     .where(and(eq(executions.appId, app.id), eq(executions.state, "halted"), isNull(executions.endedAt)))
     .groupBy(executions.name, why, step)
     .orderBy(since, executions.name)
-    .limit(LISTED);
+    .limit(APP_NEEDS_SHOWN);
   return {
     rows: found.map(({ groups: _, ...row }) => ({ kind: "executions", ...row })),
     count: found[0]?.groups ?? 0,

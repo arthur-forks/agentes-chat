@@ -3,6 +3,7 @@
  * code wrote has its secrets taken out before it leaves, and is cut to a size a screen can hold.
  */
 import {
+  APP_EXECUTION_LOG_CHARS,
   APP_EXECUTION_TEXT_CHARS,
   APP_STEP_CALLS_SHOWN,
   APP_STEP_TRIES_KEPT,
@@ -12,9 +13,9 @@ import { and, type Database, desc, eq, gt, or, type SQL, schema, sql } from "@ag
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
 import { accountsAsked } from "../accounts/service";
+import type { TableChanges } from "../database";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import type { AppHaltedWhy } from "../executions/halted";
-import type { TableChanges } from "../executions/logs";
 import { type ExecutionStep, executions, steps, work } from "../executions/state";
 import type { Asking } from "../requests";
 import { fitWords } from "../said";
@@ -206,11 +207,9 @@ async function actsOn(
   return { cancel, retry: { same, current, before: before === current ? null : before } };
 }
 
-/** Characters of log lines that one page holds. */
-const LOG_CHARS = 200_000;
 /** The lines of each call, the newest call's first to be kept and in each the first said. */
 function withinRoom(all: schema.WorkspaceAppLogLine[][]): AppLogShown[] {
-  let left = LOG_CHARS;
+  let left = APP_EXECUTION_LOG_CHARS;
   return all.map((lines) => {
     const kept = lines.filter(({ text }) => {
       left -= text.length;

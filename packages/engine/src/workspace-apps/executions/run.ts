@@ -31,6 +31,7 @@ import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
 import { type AccountsAsking, accountsAsked } from "../accounts/service";
 import { answerApp } from "../ask";
+import { addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
 import { isUpdating } from "../migrations";
@@ -42,7 +43,7 @@ import { windDown } from "./cancel";
 import { takeEvent, tellEnds, withExecution } from "./events";
 import { tellOfHalted } from "./halted";
 import { fillPlaces, jobDone } from "./line";
-import { addChanges, type ExecutionLogs, type TableChanges } from "./logs";
+import type { ExecutionLogs } from "./logs";
 import { historyPage } from "./read";
 import {
   type AppExecutionDeps,

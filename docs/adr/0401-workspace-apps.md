@@ -41,7 +41,7 @@
   page (§5), `/org/<id>/app-manage/<handle>`, with the tabs Reach, Tools, Versions, Activity and Data: on the web
   `components/workspace-app/manage/*`, on the phone a screen for each, `features/workspace-apps/{AppManage,AppReach,AppData}.tsx`,
   its rules `packages/client/src/lib/workspace-app-manage.ts` (`APP_TABS`). The Activity tab is ADR 0405 §11, and "Add me to its audience" on it is
-  `joinAppAudience` in `packages/engine/src/workspace-apps/reach.ts`, an audit entry. The Reach tab has a
+  `joinAppAudience` in `packages/engine/src/workspace-apps/activity/reader.ts`, an audit entry. The Reach tab has a
   section for each kind that is written, each piece with its "Take back": the outside hosts, who can use the app, the
   people it may notify beyond them (web `manage/NotifiedBeyond.tsx`, phone in `AppReach.tsx`) and its tools. A piece taken back
   ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut, while an

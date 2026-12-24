@@ -630,6 +630,15 @@ export interface WorkspaceAppExecutions {
   /** Of the page after this one. A search may answer none and still have more to look through. */
   next: string | null;
   readsAll: boolean;
+  /** Asked for by what they Halted on: all of them, however many are listed. */
+  together: WorkspaceAppHaltedTogether | null;
+}
+/** What may be decided at once on all that Halted together. */
+export interface WorkspaceAppHaltedTogether {
+  count: number;
+  cancel: boolean;
+  /** `same`: some can go on with the Version they are on. `current`: the live one's number, where some are on another. */
+  retry: { same: boolean; current: number | null };
 }
 
 /** What the app's code handed over or answered, as JSON. `cut`: there is more of it than the server gives. */

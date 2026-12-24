@@ -62,7 +62,8 @@ describe("deciding", () => {
 
   test("those that would halt again at once are only cancelled, alone and together", () => {
     const on: WorkspaceAppHaltedOn = { function: "fulfil", why: "too_many_steps", step: null };
-    expect(groupActs(t, on, { live: 5, versions: [3] }).map(({ key }) => key)).toEqual(["cancel"]);
+    const retry = { same: false, current: null };
+    expect(groupActs(t, on, { count: 2, cancel: true, retry }).map(({ key }) => key)).toEqual(["cancel"]);
     const halted = { ...on, stepId: null, at: AT, failure: null };
     expect(haltedNotice(t, "en", { ...EXECUTION, halted }, NOW)?.line).toContain("it can only be cancelled");
   });

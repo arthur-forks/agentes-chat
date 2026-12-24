@@ -200,6 +200,12 @@ const STATES = {
 type CallTone = (typeof STATES)[keyof typeof STATES];
 const REFUSED = ["method", "too_large", "rate", "signature", "no_secret", "full", "busy", "paused", "away"] as const;
 
+/** Whether errors of its calls are left out of what is on its page, for they are for whoever is in the app's audience. */
+export const callErrorsLeftOut = (
+  { readsAll, halted }: Pick<WorkspaceAppWebhook, "readsAll" | "halted">,
+  calls: readonly WorkspaceAppWebhookCall[] = [],
+) => !readsAll && (halted.count > 0 || calls.some(({ failure }) => failure !== null));
+
 /** Why a call came to what it did. Null: nothing went wrong. */
 function callWhy(t: TFunction, { state, why, failure, attempts }: WorkspaceAppWebhookCall): string | null {
   if (state === "refused") {

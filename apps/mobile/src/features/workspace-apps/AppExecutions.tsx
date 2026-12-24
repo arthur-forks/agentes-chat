@@ -5,6 +5,7 @@ import {
   type WorkspaceAppHaltedOn,
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
+import { upperFirst } from "@agenteschat/client/lib/format";
 import {
   EXECUTION_STATES,
   executionStateOf,
@@ -81,28 +82,20 @@ export function AppExecutionsScreen({ app, state: first }: { app: string; state?
 /** Those that Halted together, decided on at once. */
 export function HaltedTogetherScreen({ app, on }: { app: string; on: WorkspaceAppHaltedOn }) {
   const { t, i18n } = useTranslation();
-  const orgId = useOrgId();
-  const list = useWorkspaceAppExecutions(orgId, { app, state: "halted", on });
-  const apps = useManagedApps(orgId).data;
-  const rows = list.data?.pages.flatMap((page) => page.executions) ?? [];
-  const why = haltedWhy(t, on);
-  const live = (apps && managedAppNamed(apps, app)?.version) ?? null;
+  const list = useWorkspaceAppExecutions(useOrgId(), { app, state: "halted", on });
+  const head = list.data?.pages[0];
   return (
     <SettingsPage
       title={on.function}
-      subtitle={why.charAt(0).toLocaleUpperCase(i18n.language) + why.slice(1)}
+      subtitle={upperFirst(haltedWhy(t, on), i18n.language)}
       onRefresh={list.refetch}
       bottom={
-        rows.length > 0 ? (
-          <DecisionButtons
-            app={app}
-            acts={groupActs(t, on, { live, versions: rows.map(({ version }) => version) })}
-            count={rows.length}
-          />
+        head?.together ? (
+          <DecisionButtons app={app} acts={groupActs(t, on, head.together)} count={head.together.count} />
         ) : undefined
       }
     >
-      {list.data?.pages[0]?.readsAll === false ? <Outsider app={app} /> : null}
+      {head?.readsAll === false ? <Outsider app={app} /> : null}
       <Gap />
       <Found list={list} />
     </SettingsPage>

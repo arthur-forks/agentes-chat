@@ -276,6 +276,18 @@ export function createFakeExecutions(
         executions: page.map((one) => ({ ...lineOf(one), app: one.execution.app })),
         next: found.length > from + PAGE ? (page.at(-1)?.execution.id ?? null) : null,
         readsAll: app === undefined ? !activity().outside?.length : !isOutside(appOf(app)),
+        together: on
+          ? {
+              count: found.length,
+              cancel: found.length > 0,
+              retry: {
+                same: found.some(({ execution: { acts } }) => acts.retry.same !== null),
+                current:
+                  found.find(({ execution: { acts } }) => acts.retry.current !== null)?.execution.acts.retry.current ??
+                  null,
+              },
+            }
+          : null,
       });
     },
     execution: async (orgId, app, id) => {

@@ -250,6 +250,28 @@ describe("a Step", () => {
   });
 });
 
+describe("those that Halted together", () => {
+  const on = { name: "asks", why: "step_failed", op: "sends" } as const;
+  const together = async () => (await list({ on })).together;
+
+  test("are all counted however many are listed, and offered what can be decided on them", async () => {
+    await a.start("asks", { n: 1 });
+    await settled();
+    const [halted] = await a.f.db.select().from(schema.workspaceAppExecutions);
+    const { id: _, ...like } = halted as NonNullable<typeof halted>;
+    await a.f.db.insert(schema.workspaceAppExecutions).values(Array.from({ length: 60 }, () => like));
+    expect((await list({ on })).executions).toHaveLength(50);
+    expect(await together()).toEqual({ count: 61, cancel: true, retry: { same: true, current: null } });
+    await a.submit({ "index.ts": `${INDEX}\n// Mended.`, ...TABLES }, 1);
+    expect(await together()).toEqual({ count: 61, cancel: true, retry: { same: true, current: 2 } });
+    // A Version that has no such function can't take them on.
+    await a.submit({ "index.ts": INDEX.replace("  asks: durable(", "  asked: durable("), ...TABLES }, 2);
+    expect((await together())?.retry).toEqual({ same: true, current: null });
+    await changeAppState(a.deps, a.asking, "archive");
+    expect(await together()).toMatchObject({ cancel: false, retry: { same: false, current: null } });
+  });
+});
+
 describe("the list", () => {
   test("goes page by page, by state and by a part of the title", async () => {
     const [version] = await a.f.db.select().from(schema.workspaceAppVersions);

@@ -458,6 +458,9 @@ export const APP_EXECUTIONS_SHOWN = 50;
 export const APP_STEPS_SHOWN = 200;
 export const APP_STEP_CALLS_SHOWN = 100;
 export const APP_EXECUTION_TEXT_CHARS = 20_000;
+/** Characters of log lines that one page holds, and rows of one kind that need a person. */
+export const APP_EXECUTION_LOG_CHARS = 200_000;
+export const APP_NEEDS_SHOWN = 50;
 /** Executions of one state are counted up to here, and one search by title looks through so many. */
 export const APP_EXECUTIONS_COUNTED = 10_000;
 export const APP_EXECUTIONS_SEARCHED = 100_000;

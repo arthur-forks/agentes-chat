@@ -8,8 +8,10 @@ import { UUID } from "../../authority";
 import { escapeLike } from "../../notifications";
 import { can, requireActiveMembership } from "../../organizations";
 import { areAppsOn } from "../../tools/scopes";
+import type { AppRef } from "../database";
+import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import { type AppHaltedOn, type AppHaltedWhy, haltedOn } from "../executions/halted";
-import { type Execution, executions, workspaceApps } from "../executions/state";
+import { type Execution, executions, liveVersion, workspaceApps } from "../executions/state";
 import type { Asking } from "../requests";
 import type { SaidDeps } from "../said";
 import { appLevelSql } from "../seen";
@@ -154,6 +156,41 @@ export interface AppExecutionsPage {
   next: string | null;
   /** Whether the reader reads every one's title. */
   readsAll: boolean;
+  /** Asked for with `on`: all that Halted together, however many of them this page lists. */
+  together: AppHaltedTogether | null;
+}
+/** What Halted together: how many it is, and what may be decided on them at once. */
+export interface AppHaltedTogether {
+  count: number;
+  cancel: boolean;
+  /** `same`: some can go on with the Version they are on. `current`: the live one's number, where some are on another. */
+  retry: { same: boolean; current: number | null };
+}
+async function haltedTogether(
+  db: Database,
+  app: AppRef & { archivedAt: Date | null },
+  on: AppHaltedOn,
+): Promise<AppHaltedTogether> {
+  const { versionId } = executions;
+  const by = await db
+    .select({ versionId, count: sql<number>`count(*)::int` })
+    .from(executions)
+    .where(haltedOn(app, on))
+    .groupBy(versionId);
+  const count = by.reduce((sum, { count }) => sum + count, 0);
+  const cancel = count > 0 && !app.archivedAt;
+  if (!cancel || onlyCancels({ halt: { why: on.why } }))
+    return { count, cancel, retry: { same: false, current: null } };
+  const some = async (to: "current" | undefined) => {
+    const versionFor = await versionsToGoOnWith(db, app, to);
+    for (const { versionId } of by) {
+      const id = await versionFor({ versionId, name: on.name, movedFromId: null });
+      if (id && (to === undefined || id !== versionId)) return true;
+    }
+    return false;
+  };
+  const [same, moves, live] = await Promise.all([some(undefined), some("current"), liveVersion(db, app)]);
+  return { count, cancel, retry: { same, current: moves ? (live?.number ?? null) : null } };
 }
 
 /**
@@ -166,9 +203,11 @@ export async function appExecutions(
   { state, title, on, before }: AppExecutionsAsked,
 ): Promise<AppExecutionsPage> {
   let apps: { id: string; handle: string; name: string; readsAll: boolean }[];
+  let together: AppHaltedTogether | null = null;
   if (which !== undefined) {
     const { app, readsAll } = await activityReader(db, { orgId, userId, app: which });
     apps = [{ id: app.id, handle: app.handle, name: app.name, readsAll }];
+    if (on) together = await haltedTogether(db, app, on);
   } else {
     if (!can(await requireActiveMembership(db, userId, orgId), "manage_apps")) throw notManager();
     const { id, handle, name } = workspaceApps;
@@ -244,5 +283,6 @@ export async function appExecutions(
     }),
     next,
     readsAll: apps.every(({ readsAll }) => readsAll),
+    together,
   };
 }
