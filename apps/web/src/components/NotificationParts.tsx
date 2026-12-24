@@ -309,7 +309,7 @@ export function Headline({
   if (fromApp) return <bdi>{fromApp}</bdi>;
   const own = workspaceHeadline(n);
   if (own === "computerSetup.notification.ready" && personal) return t("computerSetup.notification.readyPersonal");
-  if (own) return t(own, { name: n.source.label });
+  if (own) return t(own, { name: n.source.label, webhook: n.latest.webhook });
   if (n.kind === "app_created") return appCreatedLine(t, n);
   if (n.kind === "new_sign_in") return newSignInLine(t, n);
   if (deviceNoticeOf(n)) return <DeviceHeadline n={n} dir={dir} />;

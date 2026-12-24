@@ -168,7 +168,7 @@ const REFUSAL_SENTENCES = {
 } as const;
 
 /** What a person reads for a refusal, in their language: the app's own words where it refused in them. */
-export function appRefusalText(t: TFunction, failure: AppFailure): string {
+export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryable"> & { retryable?: boolean }): string {
   const { code, what, message, seconds } = failure;
   if (code === "app_error" && message) return message;
   if (code === "limit_reached") return t("workspaceApps.refusals.limitReached", { what: limitText(t, what) });

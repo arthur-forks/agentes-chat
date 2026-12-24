@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
 import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
+import { fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
 import {
   ARCHIVED,
   type FakeAppAccess,
@@ -33,6 +34,7 @@ const meta = {
         "components/workspace-app/manage/DataTab.tsx",
         "components/workspace-app/manage/TakeBack.tsx",
         "components/workspace-app/OutsideHosts.tsx",
+        "components/workspace-app/webhooks/AppWebhooks.tsx",
         "components/workspace-app/AppTools.tsx",
         "components/workspace-app/AppState.tsx",
       ],
@@ -166,6 +168,14 @@ export const WorstCase = at({
       { host: "receipts-and-invoices-of-every-supplier.accounting.example.com", postReads: false, asked: false },
       { host: "maps.example.com", postReads: false, asked: true },
     ],
+    ...fakeWebhooks(
+      fakeWebhook("payments_and_refunds_of_every_shop_of_the_whole_south_region_v2", {
+        pausedAt: approvedAt,
+        halted: { count: 1000, groups: [] },
+      }),
+      fakeWebhook("taken_back", { approvedAt: null, halted: { count: 1, groups: [] } }),
+      ...Array.from({ length: 18 }, (_, n) => fakeWebhook(`region_${n + 1}`)),
+    ),
     notifies: PEOPLE.map((name, n) => ({ id: `told-${n}`, name, approvedAt })),
     tools: { count: 128, offered: 41 },
     request: fakeReachRequest({
@@ -198,10 +208,14 @@ const told: Partial<FakeAppAccess> = {
   notifies: [0, 1].map((n) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt })),
 };
 export const NotifiesOthers = at({ access: told });
-/** Every kind of piece at once: its accounts, its outside hosts, whom it is open to, whom it notifies and its tools. */
+/** Every kind of piece at once: its accounts, its outside hosts, its webhooks, whom it is open to, whom it notifies and its tools. */
 export const EveryKind = at({
   access: {
     ...told,
+    ...fakeWebhooks(
+      fakeWebhook("orders"),
+      fakeWebhook("shop", { pausedAt: approvedAt, halted: { count: 5, groups: [] } }),
+    ),
     ...fakeAccounts(
       fakeAppAccount("bank"),
       fakeAppAccount("shop", {

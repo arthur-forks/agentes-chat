@@ -8,7 +8,7 @@ import type { AppNotification, WorkspaceAppCount, WorkspaceAppEntry } from "../a
 
 export const isAppNotice = (n: Pick<AppNotification, "kind">): boolean => n.kind === "workspace_app_notice";
 
-/** Executions of an app are Halted, or were cancelled as nobody decided on them (ADR 0405 §6). */
+/** Work of an app is Halted, or was dropped as nobody decided on it: executions (ADR 0405 §6), or calls (ADR 0406 §5). */
 export const isHaltedNotice = ({ kind }: Pick<AppNotification, "kind">): boolean =>
   kind === "workspace_app_halted" || kind === "workspace_app_halted_over";
 
@@ -53,7 +53,7 @@ function noisyAppTitle(
     : t("workspaceApps.notices.noisy", { app, name, limit });
 }
 
-/** Why executions Halted, as their notice says it. A reason of a newer server's is left out. */
+/** Why work Halted, as its notice says it. A reason of a newer server's is left out. */
 const HALTED = [
   "step_failed",
   "another_path",
@@ -62,11 +62,26 @@ const HALTED = [
   "too_old",
   "restored",
   "files_lost",
+  "not_declared",
+  "taken_back",
 ] as const;
+
+/** Calls of outside services that wait for a person's decision, or waited too long for one. */
+function haltedCallsTitle(t: TFunction, { kind, latest, source }: Pick<AppNotification, "kind" | "latest" | "source">) {
+  const { halted: count = 1, webhook, reason } = latest;
+  const said = { app: source.label ?? "", webhook, count };
+  if (kind === "workspace_app_halted_over") return t("workspaceApps.halted.callsOver", said);
+  // What a call failed with, its webhook's page says.
+  const why = reason === "failed" ? "body_failed" : HALTED.find((one) => one === reason);
+  return why
+    ? t("workspaceApps.halted.callsBecause", { ...said, why: t(`workspaceApps.halted.why.${why}`, { step: "" }) })
+    : t("workspaceApps.halted.calls", said);
+}
 
 /** Executions that wait for a person's decision, or waited too long for one. Null for any other notice. */
 function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | "source">): string | null {
   if (!isHaltedNotice(n)) return null;
+  if (n.latest.webhook !== undefined) return haltedCallsTitle(t, n);
   const { halted: count = 1, reason, step } = n.latest;
   const said = { app: n.source.label ?? "", count };
   if (n.kind === "workspace_app_halted_over") return t("workspaceApps.halted.over", said);

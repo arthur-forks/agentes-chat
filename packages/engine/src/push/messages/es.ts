@@ -88,6 +88,11 @@ export const strings: Partial<PushStrings> = {
   appPassedTitle: (app) => `Ahora ${app} está a tu cargo`,
   appHaltedTitle: (app, n) =>
     n === 1 ? `${n} ejecución detenida de ${app} te espera` : `${n} ejecuciones detenidas de ${app} te esperan`,
+  appHaltedCallsTitle: (app, webhook, n) =>
+    n === 1
+      ? `${n} llamada detenida a ${webhook} de ${app} te espera`
+      : `${n} llamadas detenidas a ${webhook} de ${app} te esperan`,
+  appWebhookPausedTitle: (webhook, app) => `Se pausó el webhook ${webhook} de ${app}`,
   appAccountTitle: (account, app) => `Hay que reconectar la cuenta ${account} de ${app}`,
   appNoticesWait: (n) => `${n} cosas te esperan`,
   joinRequestTitle: (name, org) => `${name} pide unirse a ${org}`,

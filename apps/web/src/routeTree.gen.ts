@@ -86,6 +86,7 @@ import { Route as OrgOrgIdSettingsDevicesAndroidSetupRouteImport } from './route
 import { Route as OrgOrgIdSettingsDevicesBrowserSetupRouteImport } from './routes/org.$orgId.settings_.devices.browser-setup'
 import { Route as OrgOrgIdSettingsDevicesIphoneSetupRouteImport } from './routes/org.$orgId.settings_.devices.iphone-setup'
 import { Route as OrgOrgIdSettingsRolesRoleIdRouteImport } from './routes/org.$orgId.settings_.roles.$roleId'
+import { Route as OrgOrgIdAppManageAppWebhooksWebhookRouteImport } from './routes/org.$orgId.app-manage.$app_.webhooks.$webhook'
 import { Route as OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport } from './routes/org.$orgId.settings_.devices.phones.$phoneId'
 
 const IndexRoute = IndexRouteImport.update({
@@ -484,6 +485,12 @@ const OrgOrgIdSettingsRolesRoleIdRoute =
     path: '/settings/roles/$roleId',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppManageAppWebhooksWebhookRoute =
+  OrgOrgIdAppManageAppWebhooksWebhookRouteImport.update({
+    id: '/app-manage/$app_/webhooks/$webhook',
+    path: '/app-manage/$app/webhooks/$webhook',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdSettingsDevicesPhonesPhoneIdRoute =
   OrgOrgIdSettingsDevicesPhonesPhoneIdRouteImport.update({
     id: '/settings_/devices/phones/$phoneId',
@@ -569,6 +576,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 export interface FileRoutesByTo {
@@ -648,6 +656,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 export interface FileRoutesById {
@@ -729,6 +738,7 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app_/webhooks/$webhook': typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   '/org/$orgId/settings_/devices/phones/$phoneId': typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 export interface FileRouteTypes {
@@ -811,6 +821,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
+    | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/settings/devices/phones/$phoneId'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -890,6 +901,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId'
     | '/org/$orgId/app-versions/$app'
+    | '/org/$orgId/app-manage/$app/webhooks/$webhook'
     | '/org/$orgId/settings/devices/phones/$phoneId'
   id:
     | '__root__'
@@ -970,6 +982,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
+    | '/org/$orgId/app-manage/$app_/webhooks/$webhook'
     | '/org/$orgId/settings_/devices/phones/$phoneId'
   fileRoutesById: FileRoutesById
 }
@@ -1545,6 +1558,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdSettingsRolesRoleIdRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-manage/$app_/webhooks/$webhook': {
+      id: '/org/$orgId/app-manage/$app_/webhooks/$webhook'
+      path: '/app-manage/$app/webhooks/$webhook'
+      fullPath: '/org/$orgId/app-manage/$app/webhooks/$webhook'
+      preLoaderRoute: typeof OrgOrgIdAppManageAppWebhooksWebhookRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/settings_/devices/phones/$phoneId': {
       id: '/org/$orgId/settings_/devices/phones/$phoneId'
       path: '/settings/devices/phones/$phoneId'
@@ -1605,6 +1625,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsRolesRoleIdRoute: typeof OrgOrgIdSettingsRolesRoleIdRoute
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
   OrgOrgIdAppVersionsAppIndexRoute: typeof OrgOrgIdAppVersionsAppIndexRoute
+  OrgOrgIdAppManageAppWebhooksWebhookRoute: typeof OrgOrgIdAppManageAppWebhooksWebhookRoute
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute: typeof OrgOrgIdSettingsDevicesPhonesPhoneIdRoute
 }
 
@@ -1662,6 +1683,8 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSettingsRolesRoleIdRoute: OrgOrgIdSettingsRolesRoleIdRoute,
   OrgOrgIdAgentsAgentIdIndexRoute: OrgOrgIdAgentsAgentIdIndexRoute,
   OrgOrgIdAppVersionsAppIndexRoute: OrgOrgIdAppVersionsAppIndexRoute,
+  OrgOrgIdAppManageAppWebhooksWebhookRoute:
+    OrgOrgIdAppManageAppWebhooksWebhookRoute,
   OrgOrgIdSettingsDevicesPhonesPhoneIdRoute:
     OrgOrgIdSettingsDevicesPhonesPhoneIdRoute,
 }

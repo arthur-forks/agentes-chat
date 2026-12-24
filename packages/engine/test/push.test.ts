@@ -191,6 +191,14 @@ describe("push text", () => {
     });
     const question = renderPush("en", { kind: "agent_question", waiting: true, actorName: "Dev", text: "Which?" });
     expect(question).toEqual({ title: "Dev has a question for you", body: "Which?" });
+    // One of an app's webhooks is named beside the app: the app itself still runs.
+    const ofApp = { waiting: true, actorName: null, label: "Orders", webhook: "payments" };
+    expect(renderPush("en", { ...ofApp, kind: "workspace_app_halted", halted: 3 }).title).toBe(
+      "3 halted calls to payments of Orders wait for you",
+    );
+    expect(renderPush("pt-BR", { ...ofApp, kind: "workspace_app_paused", reason: "webhook" }).title).toBe(
+      "O webhook payments de Orders foi pausado",
+    );
     const risky = renderPush("pt-BR", {
       kind: "approval",
       waiting: true,

@@ -150,6 +150,54 @@ test("Halted work of an app says how much waits for me and why, and opens where 
   expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1");
 });
 
+test("a webhook's notices name it, say how many calls wait for me and why, and open its own page", () => {
+  const told = (kind: AppNotification["kind"], latest: object) => {
+    const n = notice(kind, undefined, "app-1");
+    return { ...n, latest: { webhook: "payments", ...latest } } as AppNotification;
+  };
+  const failing = told("workspace_app_halted", { halted: 40, reason: "failed" });
+  expect(appToldTitle(t, failing, "u-ana")).toBe(
+    "40 halted calls to payments of Orders wait for your decision: the code failed",
+  );
+  expect(appToldTitle(t, told("workspace_app_halted", { halted: 1, reason: "something_new" }), "u-ana")).toBe(
+    "1 halted call to payments of Orders waits for your decision",
+  );
+  expect(appToldTitle(t, told("workspace_app_halted_over", { halted: 2 }), "u-ana")).toBe(
+    "2 halted calls to Orders were discarded, for nobody decided on them in 30 days",
+  );
+  const paused = told("workspace_app_paused", { reason: "webhook" });
+  expect(t(workspaceHeadline(paused) as never, { name: "Orders", webhook: "payments" }) as string).toBe(
+    "The webhook payments of Orders was paused because its calls kept failing",
+  );
+  for (const n of [failing, paused]) {
+    const target = openTarget(n);
+    expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1/webhooks/payments");
+  }
+});
+
+test("the audit log says what was done to a webhook, never its address", () => {
+  const says = (action: string, details: object = {}) =>
+    auditPhrase(t, {
+      action: `workspace_app.${action}`,
+      details: { app: "Orders", webhook: "payments", ...details },
+      target: { type: "workspace_app", id: "app-1" },
+      actor: { type: "person", id: null, name: null },
+    } as unknown as AuditRow);
+  const said = [
+    says("webhook_calls_retried", { count: 3 }),
+    says("webhook_calls_discarded", { count: 1 }),
+    says("webhook_paused"),
+    says("webhook_resumed"),
+    says("webhook_address_made"),
+    says("webhook_secret_made"),
+    says("reach_approved", { kind: "webhook" }),
+    says("reach_taken_back", { kind: "webhook" }),
+  ];
+  for (const one of said) expect(one).toMatch(/payments/);
+  expect(new Set(said).size).toBe(said.length);
+  expect(said[0]).toContain("3");
+});
+
 test("the audit log says who stopped an app, and why where agentes.chat did", () => {
   const says = (action: string, reason?: string) =>
     auditPhrase(t, {

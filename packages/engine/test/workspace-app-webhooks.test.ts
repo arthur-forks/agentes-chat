@@ -4,6 +4,7 @@ import { createHmac } from "node:crypto";
 import { type AppSandboxStatus, createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
+  appVersionPage,
   appWebhookCalls,
   appWebhookPage,
   changeAppAccess,
@@ -20,6 +21,36 @@ const sandbox = executionsSandbox();
 afterAll(() => sandbox.close());
 let a: WebhooksApp;
 afterEach(() => a.close());
+
+test("the Building guide's own example answers Meta's check and keeps a message once", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/webhooks.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, file = "", text = ""] = /```sql\n-- migrations\/(\S+)\n([\s\S]*?)```/.exec(guide) ?? [];
+  a = await webhooksApp(sandbox, index, {
+    // Beside the tables of every app of these tests.
+    files: { [`migrations/${file.replace("0001", "0002")}`]: text },
+  });
+  const fields = { app_secret: { value: "a-made-up-app-secret" }, verify_token: { value: "a-made-up-token" } };
+  await connectAppAccount(a.deps as never, a.asking, "meta", { over: null, unchecked: true, fields });
+  const check = (token: string) =>
+    a.send("whatsapp", { method: "GET", query: `hub.challenge=1158201444&hub.verify_token=${token}` });
+  expect(await check("a-made-up-token")).toMatchObject({ status: 200, body: "1158201444" });
+  expect(await check("another")).toMatchObject({ status: 403 });
+  // As https://developers.facebook.com/docs/whatsapp/cloud-api/webhooks/payload-examples has it, a status update beside.
+  const update = (value: object) => ({ id: "0", changes: [{ field: "messages", value }] });
+  const messages = [
+    { from: "16315551234", id: "wamid.ID", timestamp: "1603059201", type: "text", text: { body: "Hi" } },
+  ];
+  const body = JSON.stringify({
+    object: "whatsapp_business_account",
+    entry: [update({ messages }), update({ statuses: [] })],
+  });
+  const signed = { body, headers: { "x-hub-signature-256": `sha256=${sha256Of("a-made-up-app-secret", body)}` } };
+  for (let i = 0; i < 2; i++) expect(await a.send("whatsapp", signed)).toMatchObject({ status: 200 });
+  await a.settle();
+  expect((await a.rows()).map(({ state }) => state)).toEqual(["answered", "answered", "handled", "handled"]);
+  expect(await a.call("list")).toEqual([{ said: "Hi" }]);
+});
 
 describe("Meta's webhooks", () => {
   /** As its documentation has it: https://developers.facebook.com/docs/graph-api/webhooks/getting-started */
@@ -592,6 +623,17 @@ describe("its address", () => {
     );
     expect(await a.submit({ "index.ts": more, ...(await tables()) }, 1)).toMatchObject({ ok: true, live: false });
     expect((await a.send("other", { method: "DELETE" })).status).toBe(405);
+  });
+
+  test("whoever makes one live reads which addresses answer from then on, and which do already", async () => {
+    const more = HOOKS.replace(
+      "    plain:",
+      '    late: webhook({ methods: ["PUT", "GET"], signature: none(), handle: work }), plain:',
+    );
+    await a.submit({ "index.ts": more, ...(await tables()) }, 1);
+    const page = (number: number) => appVersionPage(a.deps as never, a.asking, number);
+    expect((await page(2)).opens).toEqual([{ webhook: "late", methods: ["GET", "PUT"], unsigned: true }]);
+    expect((await page(1)).opens).toEqual([]);
   });
 });
 const tables = async () => (await import("./executions-app")).TABLES;

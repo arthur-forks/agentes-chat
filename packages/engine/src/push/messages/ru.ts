@@ -87,6 +87,8 @@ export const strings: Partial<PushStrings> = {
   appsComputingBody: "Они приостановлены до завтра.",
   appPassedTitle: (app) => `Теперь за приложение ${app} отвечаете вы`,
   appHaltedTitle: (app, n) => `Вас ждут остановленные выполнения приложения ${app}: ${n}`,
+  appHaltedCallsTitle: (app, webhook, n) => `Вас ждут остановленные вызовы ${webhook} приложения ${app}: ${n}`,
+  appWebhookPausedTitle: (webhook, app) => `Вебхук ${webhook} приложения ${app} приостановлен`,
   appAccountTitle: (account, app) => `Аккаунт ${account} приложения ${app} нужно переподключить`,
   appNoticesWait: (n) => `Вас ждёт: ${n}`,
   joinRequestTitle: (name, org) => `${name} просит доступ в ${org}`,

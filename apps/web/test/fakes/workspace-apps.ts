@@ -26,6 +26,7 @@ import {
   type WorkspaceAppTools,
 } from "@agenteschat/client";
 import { createFakeAppVersions, type FakeAppVersions } from "./workspace-app-versions";
+import { changeWebhooks, createFakeWebhooks, type FakeWebhook } from "./workspace-app-webhooks";
 
 /** An app that acts. */
 export const LIVE: WorkspaceAppStanding = { state: "live", reasons: [], resumable: false, by: null };
@@ -158,6 +159,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   was?: WorkspaceAppReachRequest[];
   /** How each of its accounts stands, whoever looks. */
   held?: WorkspaceAppAccount[];
+  /** Each of its webhooks, as its page has it (`fakeWebhooks`). */
+  hooks?: FakeWebhook[];
   /** What its own check of an account says against what was filled in. */
   check?: (given: WorkspaceAppAccountConnect) => WorkspaceAppAccountConnected["check"];
 }
@@ -322,9 +325,10 @@ function createFakeReach(
   | "sendRequest"
   | "withdrawRequest"
   | "decideRequest"
+  | keyof ReturnType<typeof createFakeWebhooks>
 > {
   /** What the server says of it: how an account's check goes is the fake's own. */
-  const said = ({ check: _, ...access }: FakeAppAccess) => structuredClone(access);
+  const said = ({ check: _, hooks: __, ...access }: FakeAppAccess) => structuredClone(access);
   const accessOf = (id: string) => {
     const found = accesses().find(({ app }) => app.id === id || app.handle === id);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
@@ -349,6 +353,7 @@ function createFakeReach(
     return structuredClone(request);
   };
   return {
+    ...createFakeWebhooks(log, accessOf, refusal),
     access: async (orgId, app) => {
       log("workspaceApps.access", orgId, app);
       return said(accessOf(app));
@@ -388,6 +393,7 @@ function createFakeReach(
         ...wanted.map(({ account, hosts }) => fakeAccountPiece(account, { hosts })),
         ...wider,
         ...(change.tools ? [fakeToolPiece("orders.list")] : []),
+        ...changeWebhooks(access, change),
         ...again.map(({ host }) => ({ id: `host:${host}`, kind: "host" as const, host })),
       ];
       if (pieces.length > 0)

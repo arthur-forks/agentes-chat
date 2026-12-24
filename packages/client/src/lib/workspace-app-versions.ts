@@ -1,7 +1,7 @@
 /**
  * An app's Versions as people read them and make one live (ADR 0403 §6, §13): what a Version changes in words, the parts
  * of the dialog it goes live by, its files by folder and one beside what it was. One for the web and the phone. What
- * going live comes to change besides (schedules, webhooks, Listeners) gets its part in `goLiveParts`.
+ * going live comes to change besides (schedules, Listeners) gets its part in `goLiveParts`.
  */
 import { type DiffFold, type DiffLine, diffLines, foldDiff } from "@agenteschat/ui/diff";
 import type { TFunction } from "i18next";
@@ -22,6 +22,7 @@ import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
 import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
+import { webhookNotes } from "./workspace-app-webhooks";
 
 /** One thing said of a Version, and what more there is to say of it. */
 export interface VersionPoint {
@@ -64,6 +65,40 @@ const accountPoint = (t: TFunction, name: string | null, notes: string[] = []): 
   ...(notes.length > 0 ? { notes } : {}),
 });
 
+/** An address outside services call it at, by its name in the app. */
+const webhookPoint = (t: TFunction, name: string | null, notes: string[] = []): VersionPoint => ({
+  key: `webhook ${name}`,
+  text: t("workspaceApps.versions.item", { kind: t("workspaceApps.versions.waitsFor.webhook"), name: name ?? "" }),
+  ...(notes.length > 0 ? { notes } : {}),
+});
+
+type WebhookChange = Extract<WorkspaceAppVersionChange, { what: "webhook" }>;
+function webhookChange(t: TFunction, change: WebhookChange): VersionPoint {
+  const { name, methods, signed } = change;
+  // `methods` is a list of one that comes or goes, and of one that changed what it gained and lost.
+  if (Array.isArray(methods))
+    return webhookPoint(
+      t,
+      name,
+      change.change === "removed"
+        ? [t("workspaceApps.versions.webhookEnds")]
+        : webhookNotes(t, { methods, unsigned: !signed }),
+    );
+  const said = [
+    ["methodsMore", methods.added],
+    ["methodsLess", methods.removed],
+  ] as const;
+  const isSigned = typeof signed === "object" ? signed.to : undefined;
+  return webhookPoint(t, name, [
+    ...said.flatMap(([key, some]) =>
+      some.length > 0 ? [t(`workspaceApps.versions.${key}`, { methods: joinNames(some, t) })] : [],
+    ),
+    ...(isSigned === undefined
+      ? []
+      : [t(isSigned ? "workspaceApps.versions.nowSigned" : "workspaceApps.webhooks.check.none")]),
+  ]);
+}
+
 function pointOf(
   t: TFunction,
   locale: string,
@@ -82,6 +117,7 @@ function pointOf(
     const note = postReads ? "workspaceApps.reach.postReads" : "workspaceApps.versions.postStops";
     return { ...hostPoint(t, change.name), ...(postReads || became === "changed" ? { notes: [t(note)] } : {}) };
   }
+  if (change.what === "webhook") return webhookChange(t, change);
   if (change.what === "account") {
     const { name, hosts } = change;
     if (change.change !== "changed")
@@ -134,7 +170,8 @@ function changeParts(
 /** What a person has to approve before it can go live. */
 function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsFor">): VersionPart[] {
   if (waitsFor.length === 0) return [];
-  const points = waitsFor.map(({ kind, name, need, postReads, unserved }): VersionPoint => {
+  const points = waitsFor.map(({ kind, name, need, postReads, unsigned, unserved }): VersionPoint => {
+    if (kind === "webhook") return webhookPoint(t, name, unsigned ? [t("workspaceApps.webhooks.check.none")] : []);
     if (kind === "account") return accountPoint(t, name, unserved ? [t("errors.workspaceApps.accountNotServed")] : []);
     if (kind === "host")
       return { ...hostPoint(t, name), ...(postReads ? { notes: [t("workspaceApps.reach.postReads")] } : {}) };
@@ -168,6 +205,15 @@ function betweenPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] 
       ],
     },
   ];
+}
+
+/** The addresses outside services may call from then on. What a first Version has, no comparison with another says. */
+function opensPart(t: TFunction, { opens = [] }: WorkspaceAppVersion): VersionPart[] {
+  if (opens.length === 0) return [];
+  const points = opens.map(({ webhook, methods, unsigned }) =>
+    webhookPoint(t, webhook, webhookNotes(t, { methods, unsigned })),
+  );
+  return [{ key: "opens", title: t("workspaceApps.versions.opens"), points }];
 }
 
 /** What going live does to the app's data, and what going back leaves of it. */
@@ -277,8 +323,10 @@ export const versionsBeside = (
 
 /** What the dialog says before a Version goes live: a sentence over it, and its parts. */
 function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion, chosen: Moving) {
-  const { live, app, built, mayAsk } = version;
-  const declared = changeParts(t, locale, version);
+  const { live, app, built, mayAsk, opens, changes } = version;
+  // A webhook that is new is said once, among those that go live.
+  const said = changes.filter((one) => !(opens && one.what === "webhook" && one.change === "added"));
+  const declared = changeParts(t, locale, { ...version, changes: said });
   return {
     lead:
       live === null
@@ -288,7 +336,8 @@ function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion,
       ...waitsPart(t, version),
       ...betweenPart(t, version),
       ...declared,
-      ...(declared.length === 0 && live !== null
+      ...opensPart(t, version),
+      ...(changes.length === 0 && live !== null
         ? [
             {
               key: "same",

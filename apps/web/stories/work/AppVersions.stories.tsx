@@ -141,6 +141,30 @@ const outside: FakeVersion["changes"] = [
 const calls = fakeVersion(8, { ...whole, message: "Read the supplier's prices", changes: outside });
 export const GoingLiveWithHosts: StoryObj = at("/8", { versions: [calls, ...others] }, asked);
 
+/** What outside services may call from then on, and one that ends. */
+export const GoingLiveWithWebhooks: StoryObj = at(
+  "/8",
+  {
+    versions: [
+      fakeVersion(8, {
+        ...whole,
+        message: "Take orders from WhatsApp",
+        changes: [{ what: "webhook", change: "removed", name: "shop", methods: ["POST"], signed: true }],
+        opens: [
+          { webhook: "whatsapp", methods: ["GET", "POST"], unsigned: false },
+          {
+            webhook: "payments_and_refunds_of_every_shop_of_the_whole_south_region_v2",
+            methods: ["POST"],
+            unsigned: true,
+          },
+        ],
+      }),
+      ...others,
+    ],
+  },
+  asked,
+);
+
 /** Work that lasts days is in flight: some moves, some stays, some has no place in it, and some is Halted. */
 const inFlight = [
   { name: "renewContracts", count: 214, halted: 2, moves: true },

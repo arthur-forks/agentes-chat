@@ -365,6 +365,8 @@ import type {
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
   WorkspaceAppVersions,
+  WorkspaceAppWebhook,
+  WorkspaceAppWebhookCalls,
   WorkspaceAppWentLive,
   WorkspaceBoot,
   WorkspaceEmail,
@@ -384,6 +386,8 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+const webhookPath = (orgId: string, app: string, webhook: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
 /** A view page's secret on its request: the page has no session cookie to send. */
 const viewSession = (session: string) => ({ headers: { authorization: `Bearer ${session}` } });
 /** `?others=1`: a list that also holds everyone else's personal connections (who manages connectors gets them). */
@@ -1925,6 +1929,20 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         ).accounts,
       accountItems: async (orgId) =>
         (await request<{ items: WorkspaceAppAccountItem[] }>(`${org(orgId)}/workspace-app-account-items`)).items,
+      webhook: (orgId, app, webhook) => request<WorkspaceAppWebhook>(webhookPath(orgId, app, webhook)),
+      webhookCalls: (orgId, app, webhook, before) =>
+        request<WorkspaceAppWebhookCalls>(`${webhookPath(orgId, app, webhook)}/calls`, { query: { before } }),
+      webhookAddress: (orgId, app, webhook) =>
+        request<{ address: string }>(`${webhookPath(orgId, app, webhook)}/address`),
+      newWebhookAddress: (orgId, app, webhook) =>
+        request<{ address: string }>(`${webhookPath(orgId, app, webhook)}/address`, { json: {} }),
+      makeWebhookSecret: (orgId, app, webhook) =>
+        request<{ secret: string }>(`${webhookPath(orgId, app, webhook)}/secret`, { json: {} }),
+      decideCalls: (orgId, app, webhook, decision) =>
+        request<{ count: number }>(`${webhookPath(orgId, app, webhook)}/decide`, { json: decision }),
+      resumeWebhook: async (orgId, app, webhook) => {
+        await request(`${webhookPath(orgId, app, webhook)}/resume`, { json: {} });
+      },
       request: (orgId, id) => request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}`),
       requestSkill: (orgId, id, name) =>
         request<{ text: string }>(`${org(orgId)}/workspace-app-requests/${enc(id)}/skills/${enc(name)}`),

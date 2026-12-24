@@ -150,6 +150,9 @@ const Version = z
       description:
         "Its tools, by name, that agents have now and lose as it goes live: they came to do more than was approved.",
     }),
+    opens: z
+      .array(z.object({ webhook: z.string(), methods: z.array(z.string()), unsigned: z.boolean() }))
+      .openapi({ description: "The webhooks outside services may call once it goes live, and can't on the live one" }),
     waitsFor: z
       .array(
         z.object({

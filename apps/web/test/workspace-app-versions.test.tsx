@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { WorkspaceAppWentLive } from "@agenteschat/client";
+import type { WorkspaceAppVersionChange, WorkspaceAppWentLive } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
@@ -200,6 +200,34 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(under("Mudou")[0]).toContain("Endereço: search.example.com");
     expect(under("Mudou")[0]).toContain("só pede dados");
     expect(under("Retirado")).toEqual(["Endereço: old.example.com"]);
+  });
+
+  test("it says which addresses outside services call open, change and end", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const changes: WorkspaceAppVersionChange[] = [
+      { what: "webhook", change: "added", name: "orders", methods: ["GET", "POST"], signed: true },
+      {
+        what: "webhook",
+        change: "changed",
+        name: "shop",
+        methods: { added: ["PUT"], removed: [] },
+        signed: { from: true, to: false },
+      },
+      { what: "webhook", change: "removed", name: "old", methods: ["POST"], signed: true },
+    ];
+    const opens = [{ webhook: "orders", methods: ["GET", "POST"], unsigned: false }];
+    await open("/app-versions/orders/8", {
+      versions: [fakeVersion(8, { ...ready, opens, changes }), ...others],
+    });
+    await press("Colocar no ar");
+    const said = dialog()
+      .getAllByRole("listitem")
+      .map((one) => one.textContent ?? "");
+    // What is new is said once, with what a GET means for whoever has the address.
+    expect(said.filter((one) => one.includes("Webhook: orders"))).toHaveLength(1);
+    expect(said.find((one) => one.includes("orders"))).toContain("roda o código do app para quem tiver o endereço");
+    expect(said.find((one) => one.includes("shop"))).toContain("Ninguém verifica quem chama");
+    expect(said.find((one) => one.includes("old"))).toBeTruthy();
   });
 
   test("what it waits for is decided on its page, where the app asks for that", async () => {

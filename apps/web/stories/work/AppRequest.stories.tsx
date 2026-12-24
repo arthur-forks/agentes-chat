@@ -2,6 +2,7 @@ import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "@agentesc
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { notification } from "../../test/fakes/notifications";
+import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
 import {
   type FakeAppAccess,
   fakeAccountPiece,
@@ -143,6 +144,20 @@ export const ItsAccounts: StoryObj = inbox(
   shows('.wa-reach__piece [role="combobox"]'),
 );
 
+/** Addresses outside services may call it at: one checked, one a `GET` runs its code by, and one nobody checks. */
+export const ItsWebhooks: StoryObj = inbox(
+  {
+    pieces: [
+      fakeWebhookPiece("orders"),
+      fakeWebhookPiece("whatsapp", { methods: ["GET", "POST"], respond: ["GET"] }),
+      fakeWebhookPiece("payments_and_refunds_of_every_shop_of_the_whole_south_region_v2", {
+        methods: ["DELETE", "PATCH", "POST", "PUT"],
+        check: { kind: "none", header: null, account: null, field: null, made: null },
+      }),
+    ],
+  },
+  shows(".wa-reach__piece"),
+);
 /** Someone it isn't open to, whom it wants to notify all the same. */
 export const NotifySomeoneElse: StoryObj = inbox(
   { pieces: [EVERYONE, { id: "notify:u-joao", kind: "notify", person: "u-joao" }] },

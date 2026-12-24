@@ -35,6 +35,8 @@ const FIELDS = [
   "workspaceAppId",
   "appHandle",
   "appRoute",
+  // One of its webhooks (ADR 0406 §8): the one whose calls wait.
+  "webhook",
   // A call that rings or was missed (ADR 0297): the ring opens its screen.
   "callId",
 ] as const;

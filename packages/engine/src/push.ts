@@ -798,6 +798,8 @@ async function deliverRow(
     if (key.startsWith("app") && !inApp) continue;
     if (source[key] != null && source[key] !== "") data[key] = String(source[key]);
   }
+  // About one of an app's webhooks (ADR 0406 §8): the page of that one opens.
+  if (latest.webhook) data.webhook = latest.webhook;
   const personal = await isPersonalWorkspace(db, row.orgId);
   const workspace = await workspaceOf(db, row.orgId, row.userId);
   const workspaceOn = (d: { elsewhere: boolean }) =>
@@ -831,6 +833,7 @@ async function deliverRow(
     routines: stalled?.count ?? null,
     waits: options.waits ?? null,
     halted: latest.halted ?? null,
+    webhook: latest.webhook ?? null,
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };
 

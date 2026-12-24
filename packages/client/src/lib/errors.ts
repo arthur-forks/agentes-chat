@@ -119,6 +119,9 @@ const KNOWN = {
   "workspace_app.account_changed": "errors.workspaceApps.accountChanged",
   "workspace_app.account_field_missing": "errors.workspaceApps.accountFieldMissing",
   "workspace_app.account_field_too_large": "errors.workspaceApps.accountFieldTooLarge",
+  "workspace_app.no_webhook": "errors.said.gone",
+  "workspace_app.webhook_not_live": "errors.workspaceApps.webhookNotLive",
+  "workspace_app.no_made_secret": "errors.said.changed",
   "workspace_app.account_item_unusable": "errors.workspaceApps.accountItemUnusable",
   "vault.app_not_there": "errors.said.gone",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
