@@ -77,6 +77,7 @@ export const CountsAndPaused: StoryObj = screen(home, {
     app("Vacations", { draft: false, unread: 8 }),
     app("Supplier contracts", { waiting: 120 }),
     app(NINETY, { unread: 1 }),
+    app("Night shifts", { draft: false, waiting: 1, muted: true }),
     app("Stock count", { draft: false, state: "paused" }),
     app("Expenses", { state: "paused", waiting: 2 }),
     app("Travel", { draft: false, state: "paused", unread: 4, place: "more" }),

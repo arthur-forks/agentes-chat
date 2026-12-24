@@ -93,6 +93,14 @@ const callsOutside: StoryObj = {
       appTools: [fakeAppTools({ tools: TOOLS })],
       appAccesses: [
         fakeAppAccess({
+          notifies: [
+            { id: "u-joao", name: "João Lima", approvedAt: "2026-12-20T12:00:00.000Z" },
+            {
+              id: "u-long",
+              name: "Maximiliana Fernandes de Albuquerque Cavalcanti",
+              approvedAt: "2026-12-20T12:00:00.000Z",
+            },
+          ],
           hosts: [
             fakeAppHost("api.example.com"),
             fakeAppHost("search.example.com:8443", { postReads: true }),

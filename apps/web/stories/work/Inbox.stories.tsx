@@ -1,3 +1,4 @@
+import type { AppNotification } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
@@ -14,6 +15,7 @@ const meta = {
         "pages/InboxSummary.tsx",
         "pages/ApprovalsPage.tsx",
         "pages/InboxImprovements.tsx",
+        "components/workspace-app/AppNotices.tsx",
       ],
     },
   },
@@ -105,6 +107,58 @@ export const Today: StoryObj = screen(path, {
 });
 
 export const Waiting: StoryObj = screen(`${path}?filter=waiting`, { state: { notifications: items() } });
+
+const APP = "0b9f0a3e-8f7f-4c55-9a38-0d1c4f1f00aa";
+/** What a Workspace app tells by itself, by the words it chose. */
+const told = (id: string, title: string, minutes: number, over: Partial<AppNotification> = {}) =>
+  notification({
+    id,
+    kind: "workspace_app_notice",
+    source: { workspaceAppId: APP, label: "Supplier contracts", appHandle: "contracts", appRoute: "/" },
+    latest: { title },
+    createdAt: ago(minutes),
+    updatedAt: ago(minutes),
+    ...over,
+  });
+const EIGHTY = "Quarterly renewal of the packaging supplier waits for your approval since Monday";
+const LINE = `${"The price went up and the term got shorter, so the old conditions end this week. ".repeat(2)}Read both before you sign.`;
+
+/** All one app has open, under its one row: what waits first, each done by itself. */
+export const FromAnApp: StoryObj = {
+  ...screen(`${path}?item=n-app-1&app=${APP}`, {
+    state: {
+      notifications: [
+        told("n-app-1", EIGHTY, 3, { waiting: true, latest: { title: EIGHTY, text: LINE } }),
+        told("n-app-2", "Renew", 12, { waiting: true }),
+        told("n-app-3", "عقد المورد الجديد جاهز للمراجعة", 20, {
+          latest: { title: "عقد المورد الجديد جاهز للمراجعة", text: "取引先ごとの契約更新と価格改定の一覧" },
+        }),
+        told("n-app-4", "Contractrenewalsandpricechangesforeverysupplierwehavesincethebeginningoftheyear", 60 * 26, {
+          readAt: ago(60),
+        }),
+        told("n-app-5", "", 30, { count: 1234, latest: { more: true, day: ago(0).slice(0, 10) } }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
+/** One by itself, of an app that isn't open to me: its words, and nothing to open. */
+export const FromAnAppNotOpenToMe: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "Your order left the warehouse", 3, {
+          source: { workspaceAppId: APP, label: "Supplier contracts" },
+          latest: { title: "Your order left the warehouse", text: LINE },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow"],
+};
 
 export const Empty: StoryObj = screen(path, { state: { notifications: [] } });
 

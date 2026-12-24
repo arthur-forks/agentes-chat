@@ -37,6 +37,7 @@ import {
   deliverPush,
   drainOutbox,
   EXECUTION_JOB,
+  listAudit,
   listNotifications,
   listWorkspaceApps,
   markAllNotificationsDone,
@@ -601,4 +602,10 @@ test("an entry with the app as its actor says how many it reached, and never wha
     { actorType: "app", actorId: app.id, details: { app: "Support", handle: "support", people: 2, waits: true } },
   ]);
   expect(JSON.stringify(entries)).not.toContain("secret");
+  const { rows } = await listAudit(f.db, f.owner.id, f.org.id, {});
+  expect(rows.find(({ action }) => action === "workspace_app.notified")?.actor).toEqual({
+    type: "app",
+    id: app.id,
+    name: "Support",
+  });
 });

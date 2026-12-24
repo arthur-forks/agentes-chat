@@ -406,6 +406,42 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     await close();
   });
 
+  test("is muted for the person, who reads its notifications in the inbox and by opening its pages", async () => {
+    const { t, owner, user, app, path, close } = await desk();
+    const org = `/api/app/organizations/${app.orgId}`;
+    const from = (title: string, over: Partial<typeof schema.notifications.$inferInsert>) => ({
+      orgId: app.orgId,
+      userId: user.id,
+      kind: "workspace_app_notice",
+      groupKey: title,
+      source: { workspaceAppId: app.id, label: app.name, appHandle: app.handle, appRoute: "/orders/12" },
+      latest: { title },
+      ...over,
+    });
+    await t.db
+      .insert(schema.notifications)
+      .values([from("Waits", { waiting: true }), from("One", {}), from("Another", {})]);
+    const list = async (query: string) =>
+      (await (await owner(`${org}/notifications${query}`)).json()) as { items: { group?: object }[] };
+    expect((await list("")).items).toMatchObject([{ latest: { title: "Waits" }, group: { open: 3, waiting: 1 } }]);
+    expect((await list(`?app=${app.id}`)).items).toHaveLength(3);
+    const mute = (b: Browser, muted: unknown) =>
+      b(`${org}/workspace-apps/front-desk/mute`, { method: "PUT", json: { muted } });
+    expect(await (await mute(owner, true)).json()).toEqual({ waiting: 1, unread: 0, muted: true });
+    expect((await mute(owner, "yes")).status).toBe(400);
+    const apps = (await (await owner(`${org}/workspace-apps`)).json()) as { apps: object[] };
+    expect(apps.apps).toMatchObject([{ handle: "front-desk", waiting: 1, unread: 0, muted: true }]);
+    const opened = (b: Browser, route: string) => b(`${path}/opened`, { method: "POST", json: { route } });
+    expect(await (await opened(owner, "/orders/13")).json()).toEqual({ read: 0 });
+    expect(await (await opened(owner, "/orders/12")).json()).toEqual({ read: 2 });
+    // Nobody the app isn't open to learns that it is there.
+    const other = browser(t);
+    const { user: them } = (await (await signUp(other, "other@example.com")).json()) as { user: { id: string } };
+    await t.db.insert(schema.organizationMembers).values({ orgId: app.orgId, userId: them.id, role: "member" });
+    expect([(await mute(other, true)).status, (await opened(other, "/")).status]).toEqual([404, 404]);
+    await close();
+  });
+
   test("hears on its person's connection which of its Watches to run again, and nothing of why", async () => {
     const { t, owner, app, call, close } = await desk();
     const server = listen(t);
@@ -605,6 +641,17 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     expect(await (await owner(access)).json()).toMatchObject({ hosts });
     const narrowed = await owner(access, { json: { hostsOut: ["api.example.com"] } });
     expect(await narrowed.json()).toMatchObject({ hosts: [], request: null });
+    // Someone it isn't open to, whom it may notify all the same once a person approves that.
+    const notify = (on: boolean) => ({ notify: [{ person: joined.user.id, on }] });
+    const { request: more } = (await (await owner(access, { json: notify(true) })).json()) as {
+      request: { id: string; pieces: { id: string }[] };
+    };
+    expect(more.pieces).toMatchObject([{ kind: "notify", person: joined.user.id }]);
+    await owner(`${path}/workspace-app-requests/${more.id}/decide`, {
+      json: { approve: more.pieces.map(({ id }) => ({ id })) },
+    });
+    expect(await (await owner(access)).json()).toMatchObject({ notifies: [{ id: joined.user.id }] });
+    expect(await (await owner(access, { json: notify(false) })).json()).toMatchObject({ notifies: [] });
     await sandbox.close();
   });
 

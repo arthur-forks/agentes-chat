@@ -21,11 +21,21 @@
   `components/workspace-app/AppTools.tsx` and phone `features/workspace-apps/AppTools.tsx`, reached from Settings ›
   Apps until the app's manage page is there. The first layer is also a piece of
   the app's request (`reach.ts`, ADR 0401), which a new Version asks again for a tool it adds or widens
-  (`askForNewTools` in `requests.ts`). Of §2 to §4 these are not written yet: the caller's language on `ctx`, a Version's page and the builder told of App skills with no grant. None of the rest is
+  (`askForNewTools` in `requests.ts`). Of §2 to §4 these are not written yet: the caller's language on `ctx`, a Version's page and the builder told of App skills with no grant. Notifications (§11) are
+  `packages/engine/src/workspace-apps/notices/`: `ask.ts` keeps what an app raises and resolves (table
+  `workspace_app_notices`, by a digest of the app's key) with its receipt in a Step, `deliver.ts` makes the inboxes say so
+  in a job, holds the day's two counts and settles them as an app or its audience changes, `push.ts` gives one push a
+  minute, `person.ts` is a person's mute and the page they opened (table `workspace_app_notice_people`, the counts too).
+  The inbox makes one row of an app's in `packages/engine/src/notifications.ts`. Its words and what it opens are
+  `packages/client/src/lib/app-notices.ts`, web `components/workspace-app/AppNotices.tsx`, phone
+  `features/workspace-apps/AppNotices.tsx`. Notifying someone beyond the audience is the kind `notify` of `reach.ts`,
+  asked with `share_app` or on the app's page and in no Declaration yet. The switch of Mute on a person's page for the app
+  comes with that page (§8). Red counts every notification that waits and names an app in `source.workspaceAppId`, so the one of
+  Halted executions, which isn't written, needs no counter of its own. The Building guide's topic is
+  `packages/app/skills/notifications.md`. None of the rest is
   written. Where the decision already names a place: a new value of `messages.origin`
   (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
-  kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; a row for an app in the kit's `AccessDialog`; a new kind in
-  `notifications.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
+  kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; a row for an app in the kit's `AccessDialog`; and the names on `ctx` that an app's code is written against (ADR 0403).
 
 ## Context
 
@@ -360,7 +370,9 @@ directly. The promise has to be made when the Reach is approved.
   - those that wait on the person have a count of their own, 200 a day, and do the same past it, so a person on duty
     hears of each conversation that waits
   - pushes to one person from one app come at most one a minute, and the next one says how many wait
-  - the 20, the 200 and the minute are starting values (ADR 0413)
+  - the 20, the 200 and the minute are starting values (ADR 0413), and the day turns at midnight UTC as every Guard's
+    does
+  - a chat app outside the product that a person linked (ADR 0234) hears of an app's only while they wait and it isn't muted
 - **Mute** is a switch on the person's page for that app (§8) and an entry in the app's sidebar menu, a long press
   on the phone.
 

@@ -23,7 +23,9 @@
   (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`, and the pause until the day
   turns is written (`pauseForComputing` in `packages/engine/src/workspace-apps/states.ts`), with nothing that counts the
   computing and calls it yet. Those of outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
-  `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the count of hosts by the build. None
+  `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the count of hosts by the build. Those of
+  notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
+  and the minute in the database for each person and app. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.

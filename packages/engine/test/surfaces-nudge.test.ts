@@ -86,6 +86,29 @@ describe("who gets a nudge, decided by core", () => {
     expect(await queueSurfaceNudges(f.db, NOON)).toBe(1);
   });
 
+  test("a Workspace app's nudge only while they wait, and never a muted one's", async () => {
+    await seenAt(hoursAgo(24, NOON));
+    const own = { orgId: f.org.id, name: "Support", ownerUserId: f.owner.id };
+    const apps = await f.db
+      .insert(schema.workspaceApps)
+      .values([
+        { ...own, handle: "loud" },
+        { ...own, handle: "muted" },
+      ])
+      .returning();
+    const [loud = "", muted = ""] = apps.map(({ id }) => id);
+    await f.db
+      .insert(schema.workspaceAppNoticePeople)
+      .values({ orgId: f.org.id, appId: muted, userId: f.owner.id, mutedAt: NOON });
+    const from = (workspaceAppId: string, waiting: boolean) =>
+      unread(hoursAgo(6, NOON), { kind: "workspace_app_notice", waiting, source: { workspaceAppId } });
+    await from(loud, false);
+    await from(muted, true);
+    expect(await queueSurfaceNudges(f.db, NOON)).toBe(0);
+    await from(loud, true);
+    expect(await queueSurfaceNudges(f.db, NOON)).toBe(1);
+  });
+
   test("quiet hours in the person's time zone, turned off, silent for 30 days, a phone that takes pushes", async () => {
     await seenAt(hoursAgo(24, NOON));
     await unread(hoursAgo(6, NOON));
