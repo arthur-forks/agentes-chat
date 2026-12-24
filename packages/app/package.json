@@ -13,6 +13,10 @@
       "types": "./src/runtime.d.ts",
       "default": "./src/runtime.js"
     },
+    "./sockets.js": {
+      "types": "./src/fixes/text.d.ts",
+      "default": "./src/sockets.js"
+    },
     "./fixes/*.js": {
       "types": "./src/fixes/text.d.ts",
       "default": "./src/fixes/*.js"

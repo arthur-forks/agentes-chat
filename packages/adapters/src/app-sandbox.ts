@@ -71,6 +71,8 @@ import {
   type UsedBatch,
   type UsedKept,
 } from "./app-sandbox/protocol";
+import { AppSocketAnswer, type AppSocketOver } from "./app-sandbox/socket";
+import { listenForSockets } from "./app-sandbox/socket-listener";
 import { readCapped } from "./read-capped";
 
 export * from "./app-guards";
@@ -78,6 +80,13 @@ export { type AppDeclaration, type AppTiming, webhookBodyBytes } from "./app-san
 export { replacedLine } from "./app-sandbox/build/replaced";
 export { hostOf, hostTakesIn, readAppHost } from "./app-sandbox/hosts";
 export { APP_COMPATIBILITY_DATE, APP_COMPATIBILITY_FLAGS, appProgram } from "./app-sandbox/program";
+export {
+  AppSocketAnswer,
+  type AppSocketHeard,
+  type AppSocketOver,
+  type SocketEnd,
+  type SocketHeard,
+} from "./app-sandbox/socket";
 export type {
   AppAnswer,
   AppBuild,
@@ -133,7 +142,8 @@ export interface AppCall extends Omit<AppRequest, "input"> {
   /**
    * Answers what the call's code asks for: every `fetch` it makes, whole, as it made it. The request's signal fires when
    * the call is over, and whatever is still open then is cut. Throw an `AppRefusal` to refuse: the code meets a
-   * `PlatformError` with that code, or an `AppUnanswered`. What isn't a stream goes through `whole`.
+   * `PlatformError` with that code, or an `AppUnanswered`. What isn't a stream goes through `whole`. A request with an
+   * `Upgrade` opens a WebSocket: answer it with an `AppSocketAnswer`, whose socket is told when the code is done with it.
    */
   ask: (request: Request, whole: AnswerWhole) => Response | Promise<Response>;
 }
@@ -285,8 +295,16 @@ export const answerWhole =
 /** JSON as a header carries it: a refusal's words may be in any language, and a header takes no letter past ASCII. */
 const inHeader = (failure: AppFailure) =>
   JSON.stringify(failure).replace(/[^\x20-\x7e]/g, (c) => `\\u${c.charCodeAt(0).toString(16).padStart(4, "0")}`);
+const refusedWith = (failure: AppFailure) =>
+  new Response(null, { status: 403, headers: { [REFUSED_HEADER]: inHeader(failure) } });
+/** Of a socket dialled by code whose call is over. */
+const DIALLED_LATE: AppFailure = { code: "stopping", retryable: false };
+const dialledLate = () => refusedWith(DIALLED_LATE);
 
-/** What the code gets for `ask`: the answer, or the refusal that its `fetch` throws, kept in `refusals`. */
+/**
+ * What the code gets for `ask`: the answer, or the refusal that its `fetch` throws, kept in `refusals`. An
+ * `AppSocketAnswer` comes as it is, for whoever holds the connection to join.
+ */
 export async function answerAsk(
   ask: AppCall["ask"],
   request: Request,
@@ -294,7 +312,9 @@ export async function answerAsk(
   refusals: Refusals,
 ): Promise<Response> {
   try {
-    const { status, statusText, headers, body } = await ask(request, whole);
+    const answer = await ask(request, whole);
+    if (answer instanceof AppSocketAnswer) return answer;
+    const { status, statusText, headers, body } = answer;
     return new Response(body, { status, statusText, headers: withoutInternal(headers) });
   } catch (error) {
     if (error instanceof AppUnanswered)
@@ -303,7 +323,7 @@ export async function answerAsk(
     const failure: AppFailure =
       error instanceof AppRefusal ? error.failure : { code: "unreachable", reason: "server", retryable: true };
     refusals.set(failure.code, failure);
-    return new Response(null, { status: 403, headers: { [REFUSED_HEADER]: inHeader(failure) } });
+    return refusedWith(failure);
   }
 }
 
@@ -452,14 +472,24 @@ interface RunningCall {
   program: () => Promise<Response>;
   over: AbortSignal;
   refusals: Refusals;
+  /** Tells each of its sockets why its code is done with it. */
+  sockets: Set<(why: AppSocketOver) => void>;
+}
+
+/** Why the sockets of a call are closed, by what it came to. `wasStopped`: it was told to stop, or given up. */
+export function overOf(kind: AppCallKind, answer: AppAnswer | null, wasStopped: boolean): AppSocketOver {
+  const failure = answer && !answer.ok ? answer.error : null;
+  if (failure?.code === "unreachable" || failure?.reason === "suspended") return "app_ended";
+  if (wasStopped) return kind === "listener" ? "generation_retired" : "call_ended";
+  return answer ? "call_ended" : "app_ended";
 }
 
 export interface AppSandboxOptions {
   /** The App sandbox's address (`APP_SANDBOX_URL`). */
   url: string;
   /**
-   * The address it reaches this process at (`APP_SANDBOX_CALLBACK_URL`). Unset: the address this process calls from, on
-   * a port the system picks.
+   * The address it reaches this process at (`APP_SANDBOX_CALLBACK_URL`), whose next port takes the code's WebSockets.
+   * Unset: the address this process calls from, on two ports the system picks.
    */
   callbackUrl?: string;
   /** The interface the listener for the code's requests binds to. */
@@ -512,9 +542,55 @@ export function createAppSandbox({
       (error) => failed(causeOf(error)),
     );
 
+  /** What a call's code asked for, as its `ask` answers it. */
+  const answerCall = (call: RunningCall, ticket: string, req: Request) => {
+    const target = new URL(req.url);
+    target.protocol = req.headers.get("x-forwarded-proto") ?? "http";
+    const headers = withoutInternal(req.headers);
+    headers.delete("x-forwarded-proto");
+    return answerAsk(
+      call.ask,
+      new Request(target.href, {
+        method: req.method,
+        headers,
+        body: req.body,
+        redirect: "manual",
+        signal: AbortSignal.any([req.signal, call.over]),
+      }),
+      answerWhole(
+        () => held({ ticket }),
+        (bytes) => held({ ticket, bytes }),
+      ),
+      call.refusals,
+    );
+  };
+
+  const given = callbackUrl ? Number(new URL(callbackUrl).port || 80) : 0;
+  const sockets = listenForSockets({
+    hostname,
+    port: given && given + 1,
+    async open(req) {
+      const ticket = req.headers.get(TICKET_HEADER) ?? "";
+      const call = calls.get(ticket);
+      const answer = call ? await answerCall(call, ticket, req) : dialledLate();
+      if (!call || !(answer instanceof AppSocketAnswer)) {
+        answer.headers.set("connection", "close");
+        return answer;
+      }
+      const until = (tell: (why: AppSocketOver) => void) =>
+        void (call.over.aborted ? tell("call_ended") : call.sockets.add(tell));
+      return { answer, until };
+    },
+  });
+  /** 0 where it couldn't listen: apps go on without sockets. */
+  const socketsPort = sockets.port.catch((error) => {
+    failed(`sockets: ${causeOf(error)}`);
+    return 0;
+  });
+
   const listener = Bun.serve({
     hostname,
-    port: callbackUrl ? Number(new URL(callbackUrl).port || 80) : 0,
+    port: given,
     // A request waits as long as its call does.
     idleTimeout: 0,
     async fetch(req) {
@@ -528,25 +604,7 @@ export function createAppSandbox({
       const call = calls.get(ticket);
       if (!call) return new Response(null, { status: 403, headers: { connection: "close" } });
       if (req.headers.has(PROGRAM_HEADER)) return call.program();
-      const target = new URL(req.url);
-      target.protocol = req.headers.get("x-forwarded-proto") ?? "http";
-      const headers = withoutInternal(req.headers);
-      headers.delete("x-forwarded-proto");
-      const answer = await answerAsk(
-        call.ask,
-        new Request(target.href, {
-          method: req.method,
-          headers,
-          body: req.body,
-          redirect: "manual",
-          signal: AbortSignal.any([req.signal, call.over]),
-        }),
-        answerWhole(
-          () => held({ ticket }),
-          (bytes) => held({ ticket, bytes }),
-        ),
-        call.refusals,
-      );
+      const answer = await answerCall(call, ticket, req);
       // One request per connection: the next one on it could belong to a call of another server process.
       answer.headers.set("connection", "close");
       return answer.body && !call.over.aborted ? new Response(whileRunning(answer.body, call.over), answer) : answer;
@@ -645,7 +703,8 @@ export function createAppSandbox({
             return new Response(null, { status: 500, headers: { connection: "close" } });
           }
         };
-        calls.set(ticket, { ask: call.ask, program, over: over.signal, refusals });
+        const its = new Set<(why: AppSocketOver) => void>();
+        calls.set(ticket, { ask: call.ask, program, over: over.signal, refusals, sockets: its });
         const signals = [
           ...(call.signal ? [call.signal] : []),
           ...(timeoutMs === null ? [] : [AbortSignal.timeout(timeoutMs + GRACE_MS)]),
@@ -656,9 +715,10 @@ export function createAppSandbox({
           tellToStop(ticket, reason);
           return setTimeout(() => cut.abort(), stopMs(reason) + GRACE_MS);
         });
+        let reply: AppAnswer | null = null;
         try {
-          const message = { version, kind, ticket, callback, timeoutMs, request };
-          const reply = await post(message, refusals, [...signals, cut.signal]);
+          const message = { version, kind, ticket, callback, sockets: await socketsPort, timeoutMs, request };
+          reply = await post(message, refusals, [...signals, cut.signal]);
           call.signal?.throwIfAborted();
           if (unread && !reply?.ok) throw unread.error;
           const stopped = heard();
@@ -667,6 +727,8 @@ export function createAppSandbox({
           end();
           calls.delete(ticket);
           over.abort();
+          const why = overOf(kind, reply, heard() !== null || call.signal?.aborted === true);
+          for (const tell of its) tell(why);
         }
       }),
 
@@ -733,6 +795,7 @@ export function createAppSandbox({
     },
 
     async close() {
+      await sockets.close();
       await listener.stop(true);
     },
   };

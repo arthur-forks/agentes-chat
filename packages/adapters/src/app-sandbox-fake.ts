@@ -15,12 +15,16 @@ import {
   AppRefusal,
   type AppSandbox,
   type AppSandboxStatus,
+  AppSocketAnswer,
+  type AppSocketHeard,
+  type AppSocketOver,
   type AppStopReason,
   type AppUsed,
   answerAsk,
   answerWhole,
   appFailed,
   onStop,
+  overOf,
   processReply,
   type Refusals,
   stoppedCall,
@@ -29,7 +33,7 @@ import {
 import { type AppBuild, withBuildChecks } from "./app-sandbox/build/ask";
 import type { NpmMirror } from "./app-sandbox/build/npm";
 import { type BuildPlace, BuildRefused, buildApp, openFiles } from "./app-sandbox/build/pipeline";
-import type { AskMessage, FromWorker, ToWorker } from "./app-sandbox/fake-worker";
+import type { AskMessage, FromWorker, SocketDoes, ToWorker } from "./app-sandbox/fake-worker";
 import { type CallInFlight, InFlight } from "./app-sandbox/in-flight";
 import { type AppProgram, type BuildReply, stopMs } from "./app-sandbox/protocol";
 import { Used } from "./app-sandbox/used";
@@ -56,8 +60,69 @@ interface RunningCall {
   over: AbortController;
   refusals: Refusals;
   done: (answer: AppAnswer) => void;
+  sockets: Map<number, { hear: (does: SocketDoes) => void; over: (why: AppSocketOver) => void }>;
   /** Tells it to stop, and ends it 10 s later. */
   stop: (why: AppStopReason) => void;
+}
+
+/** The app's end of a socket whose code is in a worker: `tell` says to it what the server's end does. */
+function socketOf(answer: AppSocketAnswer, tell: (does: SocketDoes) => void) {
+  let waiting = 0;
+  let isClosed = false;
+  /** What the app said while nobody read it. Null: it is read as it comes. */
+  let unread: SocketDoes[] | null = null;
+  let heard: AppSocketHeard | undefined;
+  const closed = (code: number, reason: string) => {
+    if (isClosed) return;
+    isClosed = true;
+    waiting = 0;
+    heard?.closed(code, reason);
+  };
+  const close = (code: number, reason: string) => {
+    if (isClosed) return;
+    tell({ closed: [code, reason] });
+    setTimeout(() => closed(code, reason));
+  };
+  const hear = (does: SocketDoes) => {
+    if (isClosed) return;
+    if ("took" in does) waiting = Math.max(0, waiting - does.took);
+    else if (unread) unread.push(does);
+    else if ("says" in does) {
+      tell({ took: Buffer.byteLength(does.says) });
+      heard?.message(does.says);
+    } else {
+      // The runtime's own goodbye, answered as the other side of any WebSocket does.
+      tell(does);
+      closed(...does.closed);
+    }
+  };
+  heard = answer.join({
+    send(says) {
+      waiting += Buffer.byteLength(says);
+      tell({ says });
+    },
+    get waiting() {
+      return waiting;
+    },
+    unfinished: 0,
+    pause() {
+      unread ??= [];
+    },
+    resume() {
+      const said = unread ?? [];
+      unread = null;
+      for (const does of said) hear(does);
+    },
+    close: (code = 1005, reason = "") => close(code, reason),
+    cut: () => close(1006, ""),
+  });
+  return {
+    hear,
+    over(why: AppSocketOver) {
+      heard?.over(why);
+      closed(1006, "");
+    },
+  };
 }
 
 /** `npmRegistry`: a stand-in's address (`packages/adapters/test/npm-registry.ts`). Left out, apps bring no packages. */
@@ -95,6 +160,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
             logs: [{ level: "error", text: data.broken, at: Date.now() }],
           });
         else if ("unread" in data) this.unread.get(data.unread)?.abort();
+        else if ("socket" in data) call.sockets.get(data.socket)?.hear(data.does);
         else void this.answer(call, data);
       };
       this.worker.onerror = () => this.end(appFailed("unreachable", true));
@@ -113,6 +179,16 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
         (bytes) => call.held.hand(bytes),
       );
       const answer = await answerAsk(call.ask, request, whole, call.refusals);
+      if (answer instanceof AppSocketAnswer) {
+        this.unread.delete(ask);
+        if (call.over.signal.aborted) return answer.drop();
+        this.post({ call: id, socket: ask, protocol: answer.protocol });
+        call.sockets.set(
+          ask,
+          socketOf(answer, (does) => this.post({ call: id, socket: ask, does })),
+        );
+        return;
+      }
       const sent = { status: answer.status, headers: [...answer.headers] as [string, string][] };
       this.post({ call: id, answer: ask, ...sent, body: answer.body !== null });
       const reader = answer.body?.getReader();
@@ -211,6 +287,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       over,
       refusals: new Map(),
       done: resolve,
+      sockets: new Map(),
       stop: (why) => retired.abort(why),
     });
     process.post({ call: id, request });
@@ -219,8 +296,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       process.post({ call: id, stop: reason });
       return setTimeout(() => resolve(stoppedCall(reason)), stopMs(reason));
     });
+    let came: AppAnswer | null = null;
     try {
       const answer = await promise;
+      came = answer;
       call.signal?.throwIfAborted();
       const stopped = heard();
       if (!stopped || (stopped === "cancelled" && answer.ok)) return answer;
@@ -229,9 +308,12 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       end();
       clearTimeout(timer);
       call.signal?.removeEventListener("abort", givenUp);
+      const its = process.inFlight.get(id)?.sockets.values() ?? [];
       process.inFlight.delete(id);
       process.left();
       over.abort();
+      const why = overOf(call.kind, came, heard() !== null || call.signal?.aborted === true);
+      for (const one of its) one.over(why);
     }
   };
 

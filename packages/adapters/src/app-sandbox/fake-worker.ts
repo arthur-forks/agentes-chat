@@ -9,7 +9,11 @@ export type ToWorker =
   | { call: number; stop: string }
   | { call: number; request: string }
   | { call: number; answer: number; status: number; headers: [string, string][]; body: boolean }
-  | { call: number; of: number; piece: Uint8Array | "broken" | null };
+  | { call: number; of: number; piece: Uint8Array | "broken" | null }
+  | { call: number; socket: number; protocol: string | null }
+  | { call: number; socket: number; does: SocketDoes };
+/** What one side of a WebSocket tells the other: it closes, it has taken so many bytes, or it sends a message. */
+export type SocketDoes = { closed: [code: number, reason: string] } | { took: number } | { says: string | Uint8Array };
 export interface AskMessage {
   call: number;
   ask: number;
@@ -22,6 +26,7 @@ export type FromWorker =
   | { call: number; reply: string }
   | { call: number; broken: string }
   | { call: number; unread: number }
+  | { call: number; socket: number; does: SocketDoes }
   | AskMessage;
 
 declare const self: Worker & { fetch: unknown };
@@ -35,6 +40,64 @@ let program: Promise<{ default: { fetch(request: Request): Promise<Response> } }
 /** Of a redirect that is followed: the fetch standard's. */
 const HOPS = 20;
 const isRedirect = (status: number) => [301, 302, 303, 307, 308].includes(status);
+
+/** The runtime's own socket, as an answer to an `Upgrade` carries it, with what sets it apart from any other's. */
+class RuntimeSocket extends EventTarget {
+  binaryType: "blob" | "arraybuffer" = "blob";
+  readonly protocol = "";
+  readyState = 1;
+  bufferedAmount = 0;
+  /** Null once it was accepted. */
+  private early: SocketDoes[] | null = [];
+  constructor(private readonly tell: (does: SocketDoes) => void) {
+    super();
+  }
+  accept() {
+    const early = this.early ?? [];
+    this.early = null;
+    // Its events come later than the code that accepts it.
+    for (const does of early) setTimeout(() => this.hear(does));
+  }
+  send(data: string | ArrayBuffer | ArrayBufferView) {
+    if (this.readyState > 1) throw new TypeError("Can't call WebSocket send() after close().");
+    const says =
+      typeof data === "string"
+        ? data
+        : new Uint8Array(
+            ArrayBuffer.isView(data)
+              ? data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength)
+              : data.slice(0),
+          );
+    this.bufferedAmount += Buffer.byteLength(says);
+    this.tell({ says });
+  }
+  close(code = 1005, reason = "") {
+    if (this.readyState > 1) return;
+    this.readyState = 2;
+    this.tell({ closed: [code, reason] });
+  }
+  hear(does: SocketDoes) {
+    if (this.early) return void this.early.push(does);
+    if ("took" in does) {
+      this.bufferedAmount -= does.took;
+      return;
+    }
+    if ("says" in does) {
+      const { says } = does;
+      this.tell({ took: Buffer.byteLength(says) });
+      const bytes = typeof says === "string" ? says : (says.slice().buffer as ArrayBuffer);
+      const data = typeof bytes !== "string" && this.binaryType === "blob" ? new Blob([bytes]) : bytes;
+      this.dispatchEvent(new MessageEvent("message", { data }));
+      return;
+    }
+    const [code, reason] = does.closed;
+    const isCut = code === 1006;
+    if (!isCut) this.readyState = 3;
+    this.dispatchEvent(new CloseEvent("close", { code, reason: isCut ? "WebSocket disconnected" : reason }));
+    if (!isCut) this.dispatchEvent(new ErrorEvent("error", { message: "Network connection lost." }));
+  }
+}
+const sockets = new Map<number, RuntimeSocket>();
 const DECODE: Record<string, (data: Uint8Array) => Uint8Array> = { gzip: gunzipSync, br: brotliDecompressSync };
 
 /** As the App sandbox's runtime does it: it follows a redirect itself, a request for each hop, and decodes the answer. */
@@ -98,6 +161,20 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
     });
     waiting.get(data.answer)?.(new Response(data.body ? body : null, { status, headers }));
     waiting.delete(data.answer);
+    return;
+  }
+  if ("protocol" in data) {
+    const { call, socket: of, protocol } = data;
+    const socket = new RuntimeSocket((does) => send({ call, socket: of, does }));
+    sockets.set(of, socket);
+    const headers = { ...(protocol !== null && { "sec-websocket-protocol": protocol }) };
+    waiting.get(of)?.(Object.assign(new Response(null, { headers }), { webSocket: socket }));
+    waiting.delete(of);
+    return;
+  }
+  if ("does" in data) {
+    sockets.get(data.socket)?.hear(data.does);
+    if ("closed" in data.does) sockets.delete(data.socket);
     return;
   }
   if ("piece" in data) {

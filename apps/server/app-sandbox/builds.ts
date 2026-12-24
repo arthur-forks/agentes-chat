@@ -269,6 +269,7 @@ class BuildWatch {
         ticket: crypto.randomUUID(),
         listener: false,
         callback: null,
+        sockets: 0,
         request: JSON.stringify(request),
         over,
       });

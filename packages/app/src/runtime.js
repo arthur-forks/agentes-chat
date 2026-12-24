@@ -9,10 +9,11 @@
  * A POST with `x-agentes-stop` is no call: it tells the Listener's copy with that ticket to stop, and why. Anything but a
  * POST is the supervisor's small call, answered 204 as soon as the app's code lets go of the thread (ADR 0402 §10).
  *
- * Plain JavaScript with no import but the runtime's own: it is handed over as text, not bundled.
+ * Plain JavaScript with no import but the runtime's own and `sockets.js` beside it: it is handed over as text, not bundled.
  */
 import { AsyncLocalStorage } from "node:async_hooks";
 import { format } from "node:util";
+import { createSockets } from "./sockets.js";
 
 const TICKET = "x-agentes-ticket";
 const REFUSED = "x-agentes-refused";
@@ -128,6 +129,15 @@ globalThis.fetch = async (input, init) => {
   return response;
 };
 
+/** Given as the process starts (`serve`), before any code of the app's is called. */
+let socketMessageBytes = Number.POSITIVE_INFINITY;
+const { openSocket, OutsideSocket } = createSockets({
+  PlatformError,
+  onlyInStep,
+  messageBytes: () => socketMessageBytes,
+});
+globalThis.WebSocket = OutsideSocket;
+
 for (const level of ["debug", "log", "info", "warn", "error"]) {
   const runtimeLog = console[level].bind(console);
   console[level] = (...args) => {
@@ -210,7 +220,8 @@ const durableOf = (call) => ({
 const tells = new Map();
 
 /** The worker of an app whose module's default export is `app`: `{ call({ kind, name, input, caller }, { signal }) }`. */
-export function serve(app, { logBytes, lineBytes, platform }) {
+export function serve(app, { logBytes, lineBytes, messageBytes, platform }) {
+  socketMessageBytes = messageBytes;
   return {
     async fetch(request) {
       if (request.method !== "POST") return new Response(null, { status: 204 });
@@ -233,7 +244,8 @@ export function serve(app, { logBytes, lineBytes, platform }) {
         tells.set(ticket, tell);
         told.then((reason) => stopping.abort(reason));
         try {
-          const value = await app.call(asked, { signal: stopping.signal, durable: durableOf(call), AppError });
+          const given = { signal: stopping.signal, durable: durableOf(call), AppError, openSocket };
+          const value = await app.call(asked, given);
           // Turned into text here, so that what has no JSON fails as the app's code and not as the platform's.
           return `{"ok":true,"value":${JSON.stringify(value) ?? "null"}`;
         } catch (error) {

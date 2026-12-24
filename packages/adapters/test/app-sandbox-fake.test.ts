@@ -1,11 +1,13 @@
 import { afterAll, expect, test } from "bun:test";
 import { createFakeAppSandbox } from "../src/app-sandbox-fake";
 import { appSandboxContract, toolCall, usedUntilNow } from "./app-sandbox-contract";
+import { appSocketContract } from "./app-socket-contract";
 
 const fake = createFakeAppSandbox();
 afterAll(() => fake.close());
 
 appSandboxContract("the fake App sandbox", () => fake);
+appSocketContract("the sockets of the fake App sandbox", () => fake);
 
 test("down, a call answers unreachable, those in flight too, and it works again once up", async () => {
   const inFlight = fake.call(toolCall("wait", { ms: 20_000 }));

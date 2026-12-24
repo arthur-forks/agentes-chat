@@ -15,6 +15,7 @@ import {
   createAppSandbox,
 } from "@agenteschat/adapters/app-sandbox";
 import { appSandboxContract, toolCall, usedUntilNow } from "../../../../packages/adapters/test/app-sandbox-contract";
+import { appSocketContract } from "../../../../packages/adapters/test/app-socket-contract";
 
 const url = process.env.APP_SANDBOX_TEST_URL;
 let made: AppSandbox | undefined;
@@ -22,6 +23,7 @@ const sandbox = () => (made ??= createAppSandbox({ url: url as string }));
 afterAll(() => made?.close());
 
 if (url) appSandboxContract("the App sandbox's service", sandbox);
+if (url) appSocketContract("the sockets of the App sandbox's service", sandbox);
 
 describe.skipIf(!url)("a workspace is suspended", () => {
   const theirs = (orgId: string) => ({ ...toolCall("").version, orgId });

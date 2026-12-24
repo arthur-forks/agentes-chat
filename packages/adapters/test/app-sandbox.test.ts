@@ -8,7 +8,10 @@ import {
   type AppCall,
   AppRefusal,
   type AppSandbox,
+  AppSocketAnswer,
+  type AppSocketOver,
   createAppSandbox,
+  type SocketEnd,
 } from "../src/app-sandbox";
 import {
   type CallMessage,
@@ -35,11 +38,18 @@ function pair(answer: (message: CallMessage) => Response | Promise<Response>) {
 const says = (from: ReplyFrom, body = "") => new Response(body, { headers: { [REPLY_HEADER]: from } });
 const ok = (value: unknown) => says("process", JSON.stringify({ ok: true, value, logs: [] }));
 
+const UPGRADE = [
+  "connection: upgrade",
+  "upgrade: websocket",
+  "sec-websocket-version: 13",
+  `sec-websocket-key: ${Buffer.alloc(16).toString("base64")}`,
+  "\r\n",
+].join("\r\n");
 /** Sends `text` to the listener the code's requests come back to, and gives all it answers until it closes. */
-const raw = (message: CallMessage, text: string) =>
+const raw = (message: CallMessage, text: string, port = Number(message.callback.slice(1))) =>
   new Promise<string>((done, fail) => {
     let got = "";
-    const socket = connect(Number(message.callback.slice(1)), "127.0.0.1", () => socket.write(text));
+    const socket = connect(port, "127.0.0.1", () => socket.write(text));
     socket.on("data", (chunk) => {
       got += chunk;
     });
@@ -146,7 +156,11 @@ test("a ticket is worth nothing once its call is over", async () => {
     return ok(null);
   });
   await sandbox.call(toolCall("x", null, { ask: () => new Response("yes") }));
-  expect(await raw(message as CallMessage, request((message as CallMessage).ticket, "/"))).toStartWith("HTTP/1.1 403");
+  const { ticket, sockets } = message as CallMessage;
+  expect(await raw(message as CallMessage, request(ticket, "/"))).toStartWith("HTTP/1.1 403");
+  // A socket dialled with it is told that its call is over.
+  const late = await raw(message as CallMessage, request(ticket, "/").replace("\r\n\r\n", `\r\n${UPGRADE}`), sockets);
+  expect(late).toContain(`x-agentes-refused: {"code":"stopping","retryable":false}`);
 });
 
 /** As the App sandbox asks for the program of `message`'s Version, to start a process of it. */
@@ -272,4 +286,103 @@ test("a Step may ask for up to half an hour, any other call for no more than its
   await sandbox.call(toolCall("x", null, { kind: "read", timeoutMs: hour }));
   await sandbox.call(toolCall("x", null, { kind: "listener" }));
   expect(given).toEqual([step, APP_STEP_MAX_MS, read, listener]);
+});
+
+/** The connection of one socket an app opened, and the server's end of it. */
+async function socketIn(more: Partial<AppCall> = {}) {
+  const asked = Promise.withResolvers<CallMessage>();
+  const over = Promise.withResolvers<Response>();
+  const sandbox = pair((message) => {
+    asked.resolve(message);
+    return over.promise;
+  });
+  const joined = Promise.withResolvers<SocketEnd>();
+  const heard: (string | number)[] = [];
+  const closed = Promise.withResolvers<[number, string, string?]>();
+  const done = Promise.withResolvers<AppSocketOver>();
+  const answer = new AppSocketAnswer(
+    null,
+    (end) => {
+      joined.resolve(end);
+      return {
+        message: (message) => void heard.push(typeof message === "string" ? message : message.byteLength),
+        closed: (...how) => closed.resolve(how),
+        over: done.resolve,
+      };
+    },
+    () => {},
+  );
+  const call = sandbox.call(toolCall("x", null, { ask: () => answer, ...more }));
+  const { ticket, sockets } = await asked.promise;
+  const app = connect(sockets, "127.0.0.1", () =>
+    app.write(request(ticket, "/ws").replace("\r\n\r\n", `\r\n${UPGRADE}`)),
+  );
+  app.on("error", () => {});
+  app.resume();
+  return { app, end: await joined.promise, heard, closed: closed.promise, over: done.promise, finish: over, call };
+}
+/** A frame of a binary message as a client sends it, with a mask of nothing. */
+const frame = (size: number) => {
+  const head = Buffer.alloc(14);
+  head[0] = 0x82;
+  head[1] = 0xff;
+  head.writeBigUInt64BE(BigInt(size), 2);
+  return Buffer.concat([head, Buffer.alloc(size)]);
+};
+const until = async (what: () => boolean) => {
+  for (let i = 0; i < 400 && !what(); i++) await Bun.sleep(5);
+  expect(what()).toBe(true);
+};
+const MB = 1_000_000;
+
+test("what of an app's message has come is counted before the rest of it does, and nothing once it is whole", async () => {
+  const { app, end, heard, finish, call } = await socketIn();
+  const whole = frame(5 * MB);
+  app.write(whole.subarray(0, 3 * MB));
+  await until(() => end.unfinished >= 3 * MB);
+  expect(end.unfinished).toBeLessThan(3.1 * MB);
+  expect(heard).toEqual([]);
+  app.write(whole.subarray(3 * MB));
+  await until(() => heard.length === 1);
+  expect([heard, end.unfinished]).toEqual([[5 * MB], 0]);
+  finish.resolve(ok(null));
+  await call;
+});
+
+test("an app that is held is read no more, and nothing it sent is lost", async () => {
+  const { app, end, heard, finish, call } = await socketIn();
+  end.pause();
+  for (let i = 0; i < 40; i++) app.write(frame(MB));
+  await Bun.sleep(300);
+  // The rest stays with the app: what the kernel keeps on the way is all that got out of it.
+  expect(app.writableLength).toBeGreaterThan(20 * MB);
+  expect(heard.length).toBeLessThan(5);
+  end.resume();
+  await until(() => heard.length === 40);
+  finish.resolve(ok(null));
+  await call;
+});
+
+test("an app's process that is gone is heard of at once, held or not, and why only from its call", async () => {
+  for (const isHeld of [false, true]) {
+    const { app, end, closed, over, finish, call } = await socketIn();
+    if (isHeld) end.pause();
+    app.resetAndDestroy();
+    if (!isHeld) expect(await closed).toEqual([1006, "", undefined]);
+    finish.resolve(says("supervisor", JSON.stringify({ ok: false, error: { code: "unreachable" }, logs: [] })));
+    await call;
+    expect(await over).toBe("app_ended");
+  }
+});
+
+test("what no WebSocket may send ends it, and says which it was", async () => {
+  const tooBig = Buffer.from(frame(9 * MB));
+  const sent = { message_too_big: tooBig.subarray(0, 14), protocol: Buffer.from([0x81, 1, 65]) };
+  for (const [broken, bytes] of Object.entries(sent)) {
+    const { app, closed, finish, call } = await socketIn();
+    app.write(bytes);
+    expect(await closed).toEqual([1006, "", broken]);
+    finish.resolve(ok(null));
+    await call;
+  }
 });

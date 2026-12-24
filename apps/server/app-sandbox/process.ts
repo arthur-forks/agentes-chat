@@ -45,6 +45,8 @@ export interface ProcessCall {
   listener: boolean;
   /** Where the code's requests go. */
   callback: URL | null;
+  /** The port there that takes its WebSockets. */
+  sockets: number;
   request: string;
   /** Fires at the call's time limit, or when the server gave it up. */
   over: AbortSignal;
@@ -193,10 +195,10 @@ export class AppProcess implements MemoryHolder, Sharer {
   }
 
   /** Runs one call and gives its reply as the process wrote it. */
-  async call({ ticket, listener, callback, request, over, stop }: ProcessCall): Promise<ProcessReply> {
+  async call({ ticket, listener, callback, sockets, request, over, stop }: ProcessCall): Promise<ProcessReply> {
     // It never began.
     if (stop?.aborted) throw new CallStopped({ code: "stopping", reason: stop.reason, retryable: true });
-    const call: Running = { callback, open: new Set(), listener, cut: new AbortController() };
+    const call: Running = { callback, sockets, open: new Set(), listener, cut: new AbortController() };
     this.calls.set(ticket, call);
     stop?.addEventListener("abort", () => this.tellToStop(ticket, call, stop.reason), { once: true });
     try {

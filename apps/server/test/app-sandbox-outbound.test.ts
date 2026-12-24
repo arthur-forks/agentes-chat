@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { connect, createServer, type Server, type Socket } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { type Cut, serveOutbound } from "../app-sandbox/outbound";
+import { type OutboundCall, serveOutbound } from "../app-sandbox/outbound";
 
 // An app's way out to the server (ADR 0402 §6), spoken to as code that escaped the isolate could: byte by byte.
 let dir = "";
@@ -11,7 +11,7 @@ let way: Server;
 let server: ReturnType<typeof Bun.serve>;
 let asked: string[] = [];
 let broke: string[] = [];
-const calls = new Map<string, { callback: URL; open: Set<Cut> }>();
+const calls = new Map<string, OutboundCall>();
 
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "way-out-"));
@@ -25,7 +25,7 @@ beforeEach(() => {
       return new Response("from the server", { headers: { connection: "close" } });
     },
   });
-  calls.set("good", { callback: new URL(server.url), open: new Set() });
+  calls.set("good", { callback: new URL(server.url), sockets: 0, open: new Set() });
 });
 afterEach(async () => {
   way.close();
@@ -126,7 +126,7 @@ test.skipIf(process.platform !== "linux")(
     // It leaves its connections open, as every server does for the moment between its answer and its goodbye.
     await server.stop(true);
     server = Bun.serve({ port: 0, hostname: "127.0.0.1", fetch: () => new Response("from the server") });
-    const call = { callback: new URL(server.url), open: new Set<Cut>() };
+    const call = { callback: new URL(server.url), sockets: 0, open: new Set() } satisfies OutboundCall;
     calls.set("good", call);
     const answered = () =>
       new Promise<Socket>((done, fail) => {
@@ -144,10 +144,24 @@ test.skipIf(process.platform !== "linux")(
   },
 );
 
-test("the goodbye of an app's WebSocket reaches a server that is slow to read it", async () => {
+/** What takes the sockets of the call `good`, on a port of its own, each handed over as it is joined. */
+async function socketsOf(take: (socket: Socket) => void) {
+  const theirs = createServer({ allowHalfOpen: true }, (socket) => {
+    socket.on("error", () => {});
+    take(socket);
+  }).listen(0, "127.0.0.1");
+  while (!theirs.listening) await Bun.sleep(1);
+  const { port } = theirs.address() as { port: number };
+  const call: OutboundCall = { callback: new URL(server.url), sockets: port, open: new Set() };
+  calls.set("good", call);
+  return { call, stop: () => theirs.close() };
+}
+const OPENING = head("x-agentes-ticket: good", "upgrade: websocket");
+
+test("a WebSocket goes to the port of its own, and its goodbye reaches a server that is slow to read it", async () => {
   await start(null);
   const heard = Promise.withResolvers<string>();
-  const slow = createServer((socket) => {
+  const { stop } = await socketsOf((socket) => {
     let got = "";
     socket.pause();
     setTimeout(() => socket.resume(), 200);
@@ -155,12 +169,52 @@ test("the goodbye of an app's WebSocket reaches a server that is slow to read it
       got += chunk;
       if (got.endsWith("goodbye")) heard.resolve(got);
     });
-    socket.on("error", heard.reject);
-  }).listen(0, "127.0.0.1");
-  while (!slow.listening) await Bun.sleep(1);
-  const { port } = slow.address() as { port: number };
-  calls.set("good", { callback: new URL(`http://127.0.0.1:${port}`), open: new Set() });
-  connect(join(dir, "out.sock")).end(`${head("x-agentes-ticket: good", "upgrade: websocket")}goodbye`);
+  });
+  const app = connect(join(dir, "out.sock"), async () => {
+    app.write(OPENING);
+    await Bun.sleep(50);
+    app.end("goodbye");
+  });
   expect(await heard.promise).toEndWith("goodbye");
-  slow.close();
+  expect(asked).toEqual([]);
+  stop();
+});
+
+test("the server's last words reach an app that is slow to read them, and both sides are let go of", async () => {
+  await start(null);
+  const words = "w".repeat(5_000_000);
+  const { call, stop } = await socketsOf((socket) => socket.end(words));
+  let got = 0;
+  const over = Promise.withResolvers<void>();
+  const app = connect(join(dir, "out.sock"), () => app.write(OPENING));
+  app.on("data", (chunk) => {
+    got += chunk.byteLength;
+    app.pause();
+    setTimeout(() => app.resume(), 1);
+  });
+  app.on("end", over.resolve);
+  await over.promise;
+  expect(got).toBe(words.length);
+  for (let i = 0; i < 100 && call.open.size > 0; i++) await Bun.sleep(5);
+  expect(call.open.size).toBe(0);
+  stop();
+});
+
+test("a socket is cut with its call, and dialled for one that ended it is told so", async () => {
+  await start(null);
+  const cut = Promise.withResolvers<void>();
+  const { call, stop } = await socketsOf((socket) => {
+    socket.resume();
+    socket.on("close", () => cut.resolve());
+  });
+  const app = connect(join(dir, "out.sock"), () => app.write(OPENING));
+  app.on("error", () => {});
+  while (call.open.size === 0) await Bun.sleep(1);
+  await Bun.sleep(20);
+  for (const end of call.open) end();
+  await cut.promise;
+  expect(call.open.size).toBe(0);
+  calls.clear();
+  expect(await send(OPENING)).toContain(`{"code":"stopping","retryable":false}`);
+  stop();
 });
