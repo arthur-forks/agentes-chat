@@ -9,8 +9,9 @@ const DAY_MS = 24 * 60 * 60_000;
 /** Lets go of what waited for so long. The next message told of a channel says that some before it never were. */
 export async function forgetMessages({ db }: { db: Database }, now: Date): Promise<void> {
   const before = new Date(now.getTime() - APP_MESSAGE_DAYS * DAY_MS).toISOString();
-  await db.execute(sql`with gone as (delete from ${heard} h where h.at < ${before}::timestamptz and h.claim is null
-      returning h.app_id, h.channel_id)
+  await db.execute(sql`with gone as (delete from ${heard} where (app_id, message_id) in (select h.app_id, h.message_id
+        from ${heard} h where h.at < ${before}::timestamptz and h.claim is null for update skip locked)
+      returning app_id, channel_id)
     update ${places} p set gap = true from gone where p.app_id = gone.app_id and p.channel_id = gone.channel_id
       and p.posts_from is not null and not p.gap`);
 }

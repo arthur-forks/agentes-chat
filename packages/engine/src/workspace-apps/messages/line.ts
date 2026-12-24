@@ -32,9 +32,10 @@ async function fill(deps: AppMessageDeps, app: AppRef): Promise<number> {
     const its = eq(heard.appId, app.id);
     const free = APP_MESSAGES_AT_ONCE - (await tx.$count(heard, and(its, isNotNull(heard.queuedAt))));
     if (free <= 0) return 0;
+    // One that a write changes right now is taken on the next look: whoever changes several messages waits for no line.
     const next = rowsOf<{ id: string }>(
       await tx.execute(sql`select h.message_id as id from ${heard} h where h.app_id = ${app.id}::uuid and ${isDue(now)}
-        order by h.at, h.message_id limit ${free}`),
+        order by h.at, h.message_id limit ${free} for update of h skip locked`),
     );
     const ids: string[] = [];
     // The rest wait for the next look, in their order.
@@ -70,13 +71,15 @@ export const appsWithMessages = ({ db }: AppMessageDeps, now: Date): Promise<App
 /** A place whose job is gone is free again, and its message back in the line. */
 export async function freeMessagePlaces({ db }: AppMessageDeps, now: Date): Promise<void> {
   const before = new Date(now.getTime() - 60_000).toISOString();
-  await db
-    .update(heard)
-    .set(NO_PLACE)
+  const left = db
+    .select({ appId: heard.appId, messageId: heard.messageId })
+    .from(heard)
     .where(
       and(
         sql`${heard.queuedAt} < ${before}::timestamptz`,
         hasNoJob(MESSAGE_JOB, { messageId: sql`${heard.messageId}`, appId: sql`${heard.appId}` }),
       ),
-    );
+    )
+    .for("update", { skipLocked: true });
+  await db.update(heard).set(NO_PLACE).where(sql`(${heard.appId}, ${heard.messageId}) in ${left}`);
 }
