@@ -55,6 +55,13 @@ describe("a webhook's screen", () => {
     expect(calls(state, "decideCalls").at(-1)?.at(3)).toEqual({ act: "discard", what: undefined });
   });
 
+  test("whoever manages it outside the app's audience is told what is left out, and lets themselves in", async () => {
+    const groups = [fakeHaltedCalls(3, { failure: { cause: "threw", error: null } })];
+    const state = await open({ readsAll: false, halted: { count: 1, groups } });
+    await press("Add me to its audience");
+    expect(calls(state, "joinAudience")).toHaveLength(1);
+  });
+
   test("one paused for its failures goes on from a tap", async () => {
     const state = await open({ pausedAt: "2026-12-23T12:00:00.000Z" });
     expect(words()).toContain("its calls kept failing");

@@ -100,6 +100,13 @@ describe("a webhook's page", () => {
     expect(words()).not.toContain("Esperando uma decisão");
   });
 
+  test("whoever manages it outside the app's audience is told what is left out, and lets themselves in", async () => {
+    const groups = [fakeHaltedCalls(3, { failure: { cause: "threw", error: null } })];
+    const { state } = await open(PAGE, [fakeWebhook("orders", { readsAll: false, halted: { count: 1, groups } })]);
+    await press("Me adicionar a quem pode usar");
+    expect(asked(state, "joinAudience")).toHaveLength(1);
+  });
+
   test("one paused for its failures says so and goes on from a press", async () => {
     const { state } = await open(PAGE, [fakeWebhook("orders", { pausedAt: "2026-12-23T12:00:00.000Z" })]);
     expect(words()).toContain("as chamadas falhavam toda vez");

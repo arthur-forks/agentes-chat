@@ -38,6 +38,7 @@ import { appRequestHref } from "../links/logic";
 import { CommandBlock, confirmAction, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { Outsider } from "./ActivityParts";
 import { useChange } from "./AppReach";
 
 /**
@@ -58,6 +59,7 @@ export function AppWebhookScreen({ app, webhook }: { app: string; webhook: strin
       {hook ? (
         <>
           <Stands hook={hook} />
+          {!hook.readsAll && hook.halted.count > 0 ? <Outsider app={hook.app.id} /> : null}
           <HaltedCalls hook={hook} />
           <AddressAndCheck hook={hook} />
           <Calls hook={hook} />

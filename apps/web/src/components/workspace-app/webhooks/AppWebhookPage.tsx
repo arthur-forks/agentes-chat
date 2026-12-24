@@ -17,6 +17,7 @@ import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { Outsider } from "../activity/ActivityParts";
 import { TakeBack } from "../manage/TakeBack";
 import { RequestDialog } from "../ReachRequest";
 import { HaltedCalls } from "./HaltedCalls";
@@ -98,6 +99,7 @@ function Webhook({ hook }: { hook: WorkspaceAppWebhook }) {
           {stands.text}
         </Notice>
       )}
+      {!hook.readsAll && hook.halted.count > 0 && <Outsider app={app.id} />}
       <div className="app-tools">
         <HaltedCalls hook={hook} />
         <WebhookCheck hook={hook} />
