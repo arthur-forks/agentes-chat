@@ -38,9 +38,11 @@ function Row({ app }: { app: ChannelWorkspaceApp }) {
             {app.name}
           </span>
           {app.paused && (
-            <Chip tone="neutral" icon="pause">
-              {t("workspaceApps.paused")}
-            </Chip>
+            <span className="side-row__mark">
+              <Chip tone="neutral" icon="pause">
+                {t("workspaceApps.paused")}
+              </Chip>
+            </span>
           )}
         </span>
         <span className="side-row__sub">{t(`workspaceApps.reads.${app.history ? "hereHistory" : "hereNow"}`)}</span>

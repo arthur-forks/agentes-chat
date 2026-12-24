@@ -267,6 +267,10 @@ html:not([data-pointer]) .side-row--press:focus-visible {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* What the row says beside its name keeps its width: the name gives way. */
+.side-row__mark {
+  flex: none;
+}
 /* What is said about it wraps whole (a routine's schedule), never cut. */
 .side-row__sub {
   overflow-wrap: anywhere;
