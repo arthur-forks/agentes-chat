@@ -1,6 +1,6 @@
 import type { ShownFile } from "@agenteschat/app-kit/files";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { fn } from "storybook/test";
+import { expect, fn, waitFor } from "storybook/test";
 import { Button, List, Page, Section } from "../src";
 import type { SoundNow } from "../src/host";
 import { File, FilePicker, Image, Recorder, Sound } from "../src/pieces/files";
@@ -159,7 +159,12 @@ const pressed = (now: Pick<SoundNow, "state" | "at">): Story => ({
   render: () => heard(ENGLISH),
   parameters: { app: { files, sounds: ({ ref }: { ref: string }): SoundNow => ({ ref, length: 42, ...now }) } },
   play: async ({ canvasElement }) => {
-    canvasElement.querySelector<HTMLElement>(".app-sound button")?.click();
+    // The page hears its host from a moment after it is drawn.
+    await waitFor(() => {
+      const bar = canvasElement.querySelector(".app-sound");
+      bar?.querySelector<HTMLElement>("button")?.click();
+      expect(bar?.querySelector(now.state === "failed" ? "[role=alert]" : "[aria-label^=Pause]")).toBeTruthy();
+    });
   },
 });
 export const Sounds: Story = { name: "Sounds and a recorder", render: () => heard(ENGLISH) };

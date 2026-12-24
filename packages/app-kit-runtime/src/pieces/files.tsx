@@ -154,7 +154,7 @@ export const Sound: typeof Kit.Sound = ({ file, ...rest }) =>
   file && file.ref !== null && HEARD.test(file.type) ? (
     <Player file={file} sound={file.ref} {...rest} />
   ) : (
-    <File file={file} className={rest.className} />
+    <File file={file} className={cx("app-sound__none", rest.className)} />
   );
 
 function Player({

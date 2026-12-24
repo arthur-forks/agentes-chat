@@ -207,8 +207,13 @@ const LONG_APP = {
 export const Recorder: StoryObj = recording();
 export const RecorderLongName: StoryObj = recording(undefined, LONG_APP);
 export const Recording: StoryObj = recording(async (context) => {
+  // Its picture is taken with this clock stopped at one second in: seven seconds after this.
+  performance.now = () => -6000;
   await does(context, "voice.record");
   await button(context, "voice.pause");
+  performance.now = () => 1000;
+  // Once the wave fills its row it no longer grows.
+  await new Promise((done) => setTimeout(done, 5000));
 });
 export const RecordingPaused: StoryObj = recording(async (context) => {
   await speaks(context);

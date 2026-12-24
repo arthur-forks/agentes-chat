@@ -703,6 +703,10 @@ html:not([data-pointer]) .app-image:focus-visible {
   color: var(--muted);
   font-size: var(--text-sm);
 }
+/* On the players' own edge, where it is not a list's row. */
+.app-sound__none:not(.ac-list > *) {
+  padding-inline: 0;
+}
 .app-sound__time {
   flex: none;
   min-width: 4ch;
