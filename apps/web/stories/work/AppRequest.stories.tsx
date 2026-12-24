@@ -135,6 +135,12 @@ export const OutsideAddresses: StoryObj = inbox(
   shows(".wa-reach__piece[data-off]"),
 );
 
+/** Someone it isn't open to, whom it wants to notify all the same. */
+export const NotifySomeoneElse: StoryObj = inbox(
+  { pieces: [EVERYONE, { id: "notify:u-joao", kind: "notify", person: "u-joao" }] },
+  shows(".wa-reach__piece"),
+);
+
 const many = Array.from({ length: 9 }, (_, i) =>
   fakeToolPiece(`orders.report_${i}`, { title: `Report ${i + 1}`, description: "Adds up a month." }),
 );

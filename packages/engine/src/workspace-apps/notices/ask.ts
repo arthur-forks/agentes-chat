@@ -3,8 +3,13 @@
  * raises or resolves is checked and kept here, and a job then makes the inboxes say so (`deliver.ts`).
  */
 import { createHash, randomUUID } from "node:crypto";
-import { APP_NOTICE_KEY_CHARS, APP_NOTICE_LINE_CHARS, APP_NOTICE_TITLE_CHARS } from "@agenteschat/adapters";
-import { and, eq, schema, type Transaction } from "@agenteschat/db";
+import {
+  APP_NOTICE_KEY_CHARS,
+  APP_NOTICE_LINE_CHARS,
+  APP_NOTICE_TITLE_CHARS,
+  type AppCaller,
+} from "@agenteschat/adapters";
+import { and, eq, schema, sql, type Transaction } from "@agenteschat/db";
 import { z } from "zod";
 import { cutMarked } from "../../format";
 import { enqueue } from "../../outbox";
@@ -64,7 +69,7 @@ export const NOTICE_ASK_BYTES = 64 * 1024;
 export async function answerNotice(
   deps: Pick<AppExecutionDeps, "db" | "wake" | "now">,
   app: AppRef,
-  { readOnly, step }: { readOnly: boolean; step?: AskingStep },
+  { readOnly, caller, step }: { readOnly: boolean; caller: AppCaller; step?: AskingStep },
   what: NoticeAsk,
   body: unknown,
 ): Promise<string | null> {
@@ -82,11 +87,24 @@ export async function answerNotice(
     if (once && (await receiptOf(tx, once)) !== null) return;
     if (notice && typeof notice.to === "object" && "person" in notice.to)
       await requireReachable(tx, app, notice.to.person);
-    const now = { asked: randomUUID(), notice, at: deps.now?.() ?? new Date() };
+    const by = caller.person?.id;
+    const now = {
+      asked: randomUUID(),
+      notice: notice && { ...notice, ...(by ? { by } : {}) },
+      at: deps.now?.() ?? new Date(),
+    };
     await tx
       .insert(workspaceAppNotices)
       .values({ orgId: app.orgId, appId: app.id, key: noticeKey(key), ...now })
-      .onConflictDoUpdate({ target: [workspaceAppNotices.appId, workspaceAppNotices.key], set: now });
+      .onConflictDoUpdate({
+        target: [workspaceAppNotices.appId, workspaceAppNotices.key],
+        // Raised over a resolve that no inbox said yet: that one still ends what was there.
+        set: {
+          ...now,
+          notice: sql`case when ${workspaceAppNotices.notice} is null or ${workspaceAppNotices.notice}->'anew' is not null
+            then excluded.notice || '{"anew": true}'::jsonb else excluded.notice end`,
+        },
+      });
     await enqueue(tx, {
       orgId: app.orgId,
       kind: APP_NOTICE_JOB,

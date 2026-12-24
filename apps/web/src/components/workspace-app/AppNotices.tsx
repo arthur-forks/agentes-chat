@@ -29,7 +29,13 @@ export function AppNotices({ app, onOpen }: { app: string; onOpen: (n: AppNotifi
           ))}
       </List>
       {hasNextPage && (
-        <Button variant="ghost" size="sm" loading={isFetchingNextPage} onClick={() => void fetchNextPage()}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="app-notices__more"
+          loading={isFetchingNextPage}
+          onClick={() => void fetchNextPage()}
+        >
           {t("notifications.more")}
         </Button>
       )}

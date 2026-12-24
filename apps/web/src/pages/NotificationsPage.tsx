@@ -16,13 +16,7 @@ import {
   useTaskConversation,
   useThreadMessages,
 } from "@agenteschat/client";
-import {
-  appGroupOf,
-  appNoticeFrom,
-  appNoticeTitle,
-  isAppNotice,
-  noisyAppTitle,
-} from "@agenteschat/client/lib/app-notices";
+import { appGroupOf, appNoticeFrom, appToldTitle, isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { approvalCardItems } from "@agenteschat/client/lib/approval-card";
 import { approvalOriginWords } from "@agenteschat/client/lib/approval-origin";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
@@ -211,8 +205,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   if (device) [icon, label] = [device.phoneId ? "phone" : "computer", t("devices.notice.source")];
   else if (WIDGET_NOTICES.has(n.kind)) [icon, label] = ["grid", t("notifications.source.dashboard")];
   else if (isAppNotice(n)) [icon, label] = ["grid", appNoticeFrom(t, n)];
-  else if (isAppRequestNotice(n.kind) || isAppStateNotice(n.kind) || n.kind === "workspace_app_noisy")
-    [icon, label] = ["grid", t("workspaceApps.one")];
+  else if (isAppRequestNotice(n.kind) || isAppStateNotice(n.kind)) [icon, label] = ["grid", t("workspaceApps.one")];
   else if (n.kind === "approval") [icon, label] = ["shield", t("notifications.source.approval")];
   // A sign-in on another device: Your account, where a new password ends every other session.
   else if (n.kind === "new_sign_in") [icon, label] = ["lock", t("settings.section.account")];
@@ -733,7 +726,7 @@ function InboxRow({
   // What a screen reader hears for the row: the workspace's own headline, who asks to join (someone asking is no
   // member yet, and a notice that someone joined names them itself, ADR 0090), else who it is from.
   const asked = n.kind === "join_request" ? askersOf(n) : null;
-  const fromApp = appNoticeTitle(t, n) ?? noisyAppTitle(t, n, me.user.id);
+  const fromApp = appToldTitle(t, n, me.user.id);
   const label = fromApp
     ? fromApp
     : own

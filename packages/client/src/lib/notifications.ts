@@ -17,7 +17,7 @@ import { appGroupOf, isAppNotice } from "./app-notices";
 import { billingHoldOf } from "./billing";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
-import { appPath } from "./workspace-app-address";
+import { appPath, appRoute } from "./workspace-app-address";
 import { appService } from "./workspace-app-states";
 
 /** The inbox's filters, each counted ("Concluídas" is apart: `done`). */
@@ -460,9 +460,12 @@ const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "f
   owner_left: "ownerLeft",
   computing: "computing",
 };
-/** What became of an app without its owner's hand (ADR 0401 §7, §9): paused by agentes.chat, or theirs now. */
+/**
+ * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), or it told
+ * somebody more than a day takes (ADR 0409 §11).
+ */
 export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
-  kind === "workspace_app_paused" || kind === "workspace_app_passed";
+  kind === "workspace_app_paused" || kind === "workspace_app_passed" || kind === "workspace_app_noisy";
 
 /** Where "Abrir" goes (the app's routes). */
 export type OpenTarget =
@@ -557,13 +560,12 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // and so does one of an app that isn't open to me: its words are all there is.
   if (isAppNotice(n))
     return s.appHandle && !appGroupOf(n)
-      ? { to: "/org/$orgId/apps/$app/$", params: { app: s.appHandle }, route: s.appRoute ?? "/" }
+      ? { to: "/org/$orgId/apps/$app/$", params: { app: s.appHandle }, route: appRoute(s.appRoute) ?? "/" }
       : // `app`: another of its notifications may stand for them all by then.
         {
           to: "/org/$orgId/notifications",
           search: { item: n.id, ...(s.workspaceAppId ? { app: s.workspaceAppId } : {}) },
         };
-  if (n.kind === "workspace_app_noisy") return appStateTarget(s.workspaceAppId);
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };

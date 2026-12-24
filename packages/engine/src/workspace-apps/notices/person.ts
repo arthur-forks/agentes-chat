@@ -5,7 +5,7 @@ import { type AppNoticeCount, appNoticeCounts, inboxVisible, publishCounts } fro
 import { requirePermission } from "../../organizations";
 import { appNamed, seesAppSql } from "../seen";
 import type { AppNoticeDeps } from "./deliver";
-import { APP_NOTICE_KIND } from "./push";
+import { APP_NOTICE_KIND, noticeAppSql } from "./push";
 
 const { notifications, workspaceAppNoticePeople: people, workspaceApps } = schema;
 
@@ -60,7 +60,7 @@ export async function appPageRead(
       and(
         inboxVisible(orgId, userId, now),
         eq(notifications.kind, APP_NOTICE_KIND),
-        sql`${notifications.source}->>'workspaceAppId' = ${appId}`,
+        eq(noticeAppSql, appId),
         eq(notifications.waiting, false),
         isNull(notifications.readAt),
       ),

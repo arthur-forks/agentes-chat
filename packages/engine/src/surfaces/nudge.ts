@@ -14,7 +14,7 @@ import {
 } from "@agenteschat/db";
 import { zonedParts } from "../cron";
 import { NotFoundError } from "../errors";
-import { APP_NOTICE_KIND } from "../workspace-apps/notices/push";
+import { APP_NOTICE_KIND, noticeAppSql } from "../workspace-apps/notices/push";
 import { surfaceOn } from "./config";
 
 /**
@@ -108,7 +108,7 @@ export async function unreadFor(db: Executor, orgId: string, userId: string, bef
         sql`(${notifications.kind} <> ${APP_NOTICE_KIND} or (${notifications.waiting} and not exists (
           select 1 from ${workspaceAppNoticePeople} p where p.org_id = ${notifications.orgId}
             and p.user_id = ${notifications.userId} and p.muted_at is not null
-            and p.app_id::text = ${notifications.source}->>'workspaceAppId')))`,
+            and p.app_id::text = ${noticeAppSql})))`,
       ),
     );
   return { unread: row?.unread ?? 0, waiting: row?.waiting ?? 0 };

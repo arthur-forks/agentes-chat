@@ -402,7 +402,7 @@ export function notificationHref(
     return isSafeId(s.workspaceAppId) ? appNoticesHref(s.workspaceAppId) : null;
   }
   // An app that was paused or passed on (ADR 0401 §7, §9): its page among the workspace's. All of them at once: their list.
-  if (isAppStateNotice(n.kind) || n.kind === "workspace_app_noisy")
+  if (isAppStateNotice(n.kind))
     return isSafeId(s.workspaceAppId) ? `/connectors/made/${s.workspaceAppId}` : "/connectors";
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).

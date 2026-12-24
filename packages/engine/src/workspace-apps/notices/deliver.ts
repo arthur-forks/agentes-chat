@@ -17,27 +17,30 @@ import {
   inArray,
   isNull,
   like,
+  not,
   notInArray,
   or,
+  type SQL,
   schema,
   sql,
   type Transaction,
 } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import { publishUserEvent } from "../../events";
-import { noticeOn, noticePrefsOf } from "../../notice-prefs";
+import { noticeOn, readNoticePrefs } from "../../notice-prefs";
 import { adminsOf } from "../../notification-producers";
-import { escapeLike, notificationView, notify, publishCounts, resolveNotifications } from "../../notifications";
+import { escapeLike, notificationView, notify, publishCounts } from "../../notifications";
 import { getMembership } from "../../organizations";
 import { enqueuePush } from "../../push";
 import type { AppRef } from "../database";
 import { type AppReader, appReaders } from "./people";
+import { APP_NOTICE_KIND } from "./push";
 
 const {
   notifications,
   organizationMembers,
   users,
-  workspaceAppNoticeMore: more,
+  workspaceAppNoticeMore: mergedKeys,
   workspaceAppNoticePeople: people,
   workspaceAppNotices,
   workspaceApps,
@@ -54,7 +57,6 @@ type Asked = typeof workspaceAppNotices.$inferSelect;
 type App = typeof workspaceApps.$inferSelect;
 type Row = typeof notifications.$inferSelect;
 
-const KIND = "workspace_app_notice";
 /** `of`: the key, and after it which asking made the row. */
 const noticeGroup = (appId: string, of = "") => `app-notice:${appId}:${of}`;
 const moreGroup = (appId: string, of = "") => `app-more:${appId}:${of}`;
@@ -63,6 +65,22 @@ const ofGroup = (prefix: string) => like(notifications.groupKey, `${escapeLike(p
 /** Every notification of the app's own, whichever key it stands for. */
 const ofApp = ({ id, orgId }: AppRef) =>
   and(eq(notifications.orgId, orgId), or(ofGroup(noticeGroup(id)), ofGroup(moreGroup(id))));
+
+/** What stands for one key: its own rows, and the merged ones it is in. */
+const ofKey = (db: Database, app: AppRef, key: string) =>
+  and(
+    eq(notifications.orgId, app.orgId),
+    or(
+      ofGroup(noticeGroup(app.id, `${key}:`)),
+      inArray(
+        notifications.id,
+        db
+          .select({ id: mergedKeys.notificationId })
+          .from(mergedKeys)
+          .where(and(eq(mergedKeys.appId, app.id), eq(mergedKeys.key, key))),
+      ),
+    ),
+  );
 
 /** The two counts of a day, each with its limit. */
 const LIMITS = { informs: APP_NOTICES_INFORM_A_DAY, waits: APP_NOTICES_WAIT_A_DAY };
@@ -80,21 +98,21 @@ export async function deliverAppNotice(deps: AppNoticeDeps, app: AppRef, key: st
   const { notice } = asked;
   // Archived since: what it left open was cleared, and nothing more comes.
   const to = notice && !found.archivedAt ? await readersOf(db, app, notice) : [];
-  await clearKey(
-    deps,
-    app,
-    key,
-    to.map(({ userId }) => userId),
-  );
+  const stays = to.map(({ userId }) => userId);
+  // Raised or resolved again meanwhile, here and below: the job of that one does the rest.
+  if (!(await clearKey(deps, app, asked, stays))) return;
   let reached = 0;
   if (notice)
     for (const reader of to.filter(({ away }) => !away)) {
       const done = await tellOne(deps, found, asked, notice, reader);
-      // Raised or resolved again meanwhile: the job of that one does the rest.
       if (done === "stale") return;
       if (done === "new") reached++;
     }
-  if (notice) await tellOwner(deps, found);
+  if (notice) {
+    // Whoever left the audience after it was read is among those told, and what followed from that may be over.
+    await settleAppNotices(deps, app, key);
+    await tellOwner(deps, found);
+  }
   await db.transaction(async (tx) => {
     const [ended] = await tx
       .delete(workspaceAppNotices)
@@ -106,7 +124,14 @@ export async function deliverAppNotice(deps: AppNoticeDeps, app: AppRef, key: st
         actor: { type: "app", id: app.id },
         action: "workspace_app.notified",
         target: { type: "workspace_app", id: app.id },
-        details: { app: found.name, handle: found.handle, people: reached, waits: notice.waits },
+        onBehalfOfUserId: notice.by,
+        details: {
+          app: found.name,
+          handle: found.handle,
+          people: reached,
+          waits: notice.waits,
+          ...(notice.by ? { behind: "person" } : {}),
+        },
       });
   });
 }
@@ -118,6 +143,19 @@ async function readersOf(db: Database, app: AppRef, { to }: Notice): Promise<App
   return readers.filter(({ level }) => level === to.level);
 }
 
+/**
+ * Whether this is still what the app asked last of the key. A newer asking waits until `tx` ends, so that its own job
+ * finds what is written here.
+ */
+async function isAskedLast(tx: Transaction, { appId, key, asked }: Asked): Promise<boolean> {
+  const [last] = await tx
+    .select({ asked: workspaceAppNotices.asked })
+    .from(workspaceAppNotices)
+    .where(and(eq(workspaceAppNotices.appId, appId), eq(workspaceAppNotices.key, key)))
+    .for("share");
+  return last?.asked === asked;
+}
+
 /** What the person is told live once it is kept. */
 interface Telling {
   row?: { row: Row; alert: boolean };
@@ -125,8 +163,8 @@ interface Telling {
 }
 
 /**
- * One person's inbox says what the app asks, once. `new`: a row of its own came of it. `stale`: the app asked something
- * else of the key meanwhile, which waits until this is written, so that its own job finds it.
+ * One person's inbox says what the app asks, once. `new`: it is one more for them. `stale`: the app asked something else
+ * of the key meanwhile.
  */
 async function tellOne(
   deps: AppNoticeDeps,
@@ -139,12 +177,7 @@ async function tellOne(
   const { userId } = reader;
   const telling: Telling = {};
   const done = await deps.db.transaction(async (tx) => {
-    const [still] = await tx
-      .select({ asked: workspaceAppNotices.asked })
-      .from(workspaceAppNotices)
-      .where(and(eq(workspaceAppNotices.appId, app.id), eq(workspaceAppNotices.key, asked.key)))
-      .for("share");
-    if (still?.asked !== asked.asked) return "stale";
+    if (!(await isAskedLast(tx, asked))) return "stale";
     const mine = await holdPerson(tx, app, userId);
     // Gone from the workspace since.
     if (!mine) return "same";
@@ -183,9 +216,9 @@ async function tellOne(
     const day = dayOf(now);
     const merged = await tx
       .select({ row: notifications })
-      .from(more)
-      .innerJoin(notifications, eq(notifications.id, more.notificationId))
-      .where(and(eq(more.appId, app.id), eq(more.key, asked.key), theirs, isNull(notifications.doneAt)));
+      .from(mergedKeys)
+      .innerJoin(notifications, eq(notifications.id, mergedKeys.notificationId))
+      .where(and(eq(mergedKeys.appId, app.id), eq(mergedKeys.key, asked.key), theirs, isNull(notifications.doneAt)));
     if (merged.some(({ row }) => row.waiting === notice.waits)) return "same";
     for (const { row } of merged) {
       const left = await dropMerged(tx, row, [asked.key], now);
@@ -202,7 +235,7 @@ async function tellOne(
             .values({
               orgId,
               userId,
-              kind: KIND,
+              kind: APP_NOTICE_KIND,
               waiting: notice.waits,
               groupKey: noticeGroup(app.id, `${asked.key}:${asked.asked}`),
               ...said,
@@ -213,13 +246,9 @@ async function tellOne(
         )[0];
     if (!row) return "same";
     today[count]++;
-    const [member] = await tx
-      .select({ prefs: organizationMembers.noticePrefs })
-      .from(organizationMembers)
-      .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, userId)));
-    const prefs = noticePrefsOf(member?.prefs);
+    const prefs = await readNoticePrefs(tx, orgId, userId);
     // Their devices and the apps they have open hear of what waits, unless they muted this app, and not in a burst.
-    const loud = notice.waits && !mine.mutedAt && noticeOn(prefs, KIND, true);
+    const loud = notice.waits && !mine.mutedAt && noticeOn(prefs, APP_NOTICE_KIND, true);
     const alert = loud && (!mine.alertedAt || mine.alertedAt.getTime() + APP_NOTICE_PUSH_EVERY_MS <= now.getTime());
     await tx
       .update(people)
@@ -227,7 +256,7 @@ async function tellOne(
       .where(and(eq(people.appId, app.id), eq(people.userId, userId)));
     if (loud) await enqueuePush(tx, row, now, prefs, `push.send:${row.id}:${asked.key}:${asked.asked}`);
     telling.row = { row, alert };
-    return past ? "same" : "new";
+    return "new";
   });
   for (const id of telling.gone ?? [])
     await publishUserEvent(deps.pubsub, orgId, userId, { type: "notification.removed", id });
@@ -285,7 +314,7 @@ async function mergeInto(
     .where(and(eq(notifications.orgId, orgId), eq(notifications.userId, userId), eq(notifications.groupKey, groupKey)));
   const latest = { more: true, day };
   // One that was put away starts over, with what came since.
-  if (there?.doneAt) await tx.delete(more).where(eq(more.notificationId, there.id));
+  if (there?.doneAt) await tx.delete(mergedKeys).where(eq(mergedKeys.notificationId, there.id));
   const count = there && !there.doneAt ? there.count + 1 : 1;
   const [row] = there
     ? await tx
@@ -298,7 +327,7 @@ async function mergeInto(
         .values({
           orgId,
           userId,
-          kind: KIND,
+          kind: APP_NOTICE_KIND,
           waiting,
           groupKey,
           count,
@@ -308,56 +337,103 @@ async function mergeInto(
           updatedAt: now,
         })
         .returning();
-  if (row) await tx.insert(more).values({ orgId, appId, notificationId: row.id, key });
+  if (row) await tx.insert(mergedKeys).values({ orgId, appId, notificationId: row.id, key });
   return row;
 }
 
-/** Takes keys out of a merged row. The row as it is then, or null: it stands for none any more, and is done. */
+/**
+ * Takes keys out of a merged row, put away or not. The row as it is then, or null: it isn't open, for it stands for none
+ * any more or was put away.
+ */
 async function dropMerged(tx: Transaction, row: Row, keys: string[], now: Date): Promise<Row | null> {
   const gone = await tx
-    .delete(more)
-    .where(and(eq(more.notificationId, row.id), inArray(more.key, keys)))
-    .returning({ key: more.key });
+    .delete(mergedKeys)
+    .where(and(eq(mergedKeys.notificationId, row.id), inArray(mergedKeys.key, keys)))
+    .returning({ key: mergedKeys.key });
   if (gone.length === 0) return row;
   const [left] = await tx
     .update(notifications)
     .set({
       count: sql`greatest(${notifications.count} - ${gone.length}, 0)`,
-      doneAt: sql`case when ${notifications.count} <= ${gone.length} then ${now.toISOString()}::timestamptz end`,
+      doneAt: sql`case when ${notifications.count} <= ${gone.length}
+        then coalesce(${notifications.doneAt}, ${now.toISOString()}::timestamptz) else ${notifications.doneAt} end`,
+      doneByUser: sql`${notifications.doneByUser} and ${notifications.count} > ${gone.length}`,
     })
     .where(eq(notifications.id, row.id))
     .returning();
   return left && !left.doneAt ? left : null;
 }
 
-/** Clears a key for everyone it went to but `stays`: whoever left the audience meanwhile too. */
-async function clearKey(deps: AppNoticeDeps, app: AppRef, key: string, stays: string[]): Promise<void> {
+/**
+ * Out of the inbox for good: what the person had put away themselves too, which then holds back nothing the app raises
+ * later and can't be brought back. Gives the ones that were open.
+ */
+async function clearRows(tx: Transaction, which: SQL | undefined, now: Date) {
+  const open = await tx
+    .update(notifications)
+    .set({ doneAt: now })
+    .where(and(which, isNull(notifications.doneAt)))
+    .returning({ id: notifications.id, userId: notifications.userId });
+  await tx
+    .update(notifications)
+    .set({ doneByUser: false })
+    .where(and(which, eq(notifications.doneByUser, true)));
+  return open;
+}
+
+async function tellCleared(deps: AppNoticeDeps, orgId: string, rows: { id: string; userId: string }[]) {
+  for (const { id, userId } of rows)
+    await publishUserEvent(deps.pubsub, orgId, userId, { type: "notification.removed", id });
+  for (const userId of new Set(rows.map((row) => row.userId))) await publishCounts(deps, orgId, userId);
+}
+
+/**
+ * Clears a key for everyone it went to but `stays`, whoever left the audience meanwhile too; for `stays` as well where it
+ * was resolved before it was raised anew. False: the app asked something else of the key meanwhile, and what is there
+ * now is that one's.
+ */
+export async function clearKey(deps: AppNoticeDeps, app: AppRef, asked: Asked, stays: string[]): Promise<boolean> {
   const { db } = deps;
-  const others = stays.length > 0 ? notInArray(notifications.userId, stays) : undefined;
-  const own = await db
-    .select({ id: notifications.id })
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.orgId, app.orgId),
-        ofGroup(noticeGroup(app.id, `${key}:`)),
-        isNull(notifications.doneAt),
-        others,
-      ),
-    );
-  await resolveNotifications(deps, app.orgId, { ids: own.map(({ id }) => id) });
+  const { key, notice } = asked;
+  const now = deps.now?.() ?? new Date();
+  const others = stays.length > 0 ? notInArray(notifications.userId, stays) : sql`true`;
+  const ofThisAsking = ofGroup(noticeGroup(app.id, `${key}:${asked.asked}`));
+  const own = await db.transaction(async (tx) =>
+    (await isAskedLast(tx, asked))
+      ? clearRows(
+          tx,
+          and(
+            eq(notifications.orgId, app.orgId),
+            ofGroup(noticeGroup(app.id, `${key}:`)),
+            notice?.anew ? or(others, not(ofThisAsking)) : others,
+          ),
+          now,
+        )
+      : null,
+  );
+  if (!own) return false;
+  await tellCleared(deps, app.orgId, own);
   const merged = await db
     .select({ id: notifications.id, userId: notifications.userId })
-    .from(more)
-    .innerJoin(notifications, eq(notifications.id, more.notificationId))
-    .where(and(eq(more.appId, app.id), eq(more.key, key), isNull(notifications.doneAt), others));
+    .from(mergedKeys)
+    .innerJoin(notifications, eq(notifications.id, mergedKeys.notificationId))
+    .where(
+      and(
+        eq(mergedKeys.appId, app.id),
+        eq(mergedKeys.key, key),
+        or(isNull(notifications.doneAt), eq(notifications.doneByUser, true)),
+        notice?.anew ? undefined : others,
+      ),
+    );
   for (const { id, userId } of merged) {
     const left = await db.transaction(async (tx) => {
+      if (!(await isAskedLast(tx, asked))) return "stale";
       // As whoever adds to it does.
       await holdPerson(tx, app, userId);
       const [row] = await tx.select().from(notifications).where(eq(notifications.id, id)).for("update");
-      return row && !row.doneAt ? dropMerged(tx, row, [key], deps.now?.() ?? new Date()) : null;
+      return row ? dropMerged(tx, row, [key], now) : null;
     });
+    if (left === "stale") return false;
     await publishUserEvent(
       deps.pubsub,
       app.orgId,
@@ -368,6 +444,7 @@ async function clearKey(deps: AppNoticeDeps, app: AppRef, key: string, stays: st
     );
     await publishCounts(deps, app.orgId, userId);
   }
+  return true;
 }
 
 /** The app went past a day's count for somebody: whoever looks after it hears of it once a day, for each of the two. */
@@ -400,35 +477,43 @@ async function tellOwner(deps: AppNoticeDeps, app: App): Promise<void> {
 /**
  * The app's state, or whom it is open to, changed: nobody keeps an open notification of an app that was put away or is
  * gone, nor whoever may not be notified any more, and whoever is only approved beyond the audience keeps it with no way
- * into the app (ADR 0409 §13). Asking again does no more.
+ * into the app (ADR 0409 §13). Asking again does no more. `key`: of that one alone.
  */
-export async function settleAppNotices(deps: AppNoticeDeps, app: AppRef): Promise<void> {
+export async function settleAppNotices(deps: AppNoticeDeps, app: AppRef, key?: string): Promise<void> {
   const { db } = deps;
-  const open = await db
-    .select({ id: notifications.id, userId: notifications.userId, source: notifications.source })
-    .from(notifications)
-    .where(and(ofApp(app), isNull(notifications.doneAt)));
+  const which = key === undefined ? ofApp(app) : ofKey(db, app, key);
   const [found] = await db.select().from(workspaceApps).where(eq(workspaceApps.id, app.id));
   const stands = found && !found.archivedAt;
+  // First: whoever is being told of one is done by then, and nobody else will be.
   if (!stands) await db.delete(workspaceAppNotices).where(eq(workspaceAppNotices.appId, app.id));
-  if (open.length === 0) return;
+  const kept = await db
+    .select({ userId: notifications.userId })
+    .from(notifications)
+    .where(and(which, or(isNull(notifications.doneAt), eq(notifications.doneByUser, true))))
+    .groupBy(notifications.userId);
+  if (kept.length === 0) return;
   const readers = new Map(stands ? (await appReaders(db, app)).map(({ userId, level }) => [userId, level]) : []);
-  await resolveNotifications(deps, app.orgId, {
-    ids: open.flatMap(({ id, userId }) => (readers.has(userId) ? [] : [id])),
-  });
-  const outside = open.filter(({ userId, source }) => readers.get(userId) === null && source.appHandle);
+  const gone = kept.flatMap(({ userId }) => (readers.has(userId) ? [] : [userId]));
+  if (gone.length > 0) {
+    const theirs = and(which, inArray(notifications.userId, gone));
+    const cleared = await db.transaction((tx) => clearRows(tx, theirs, deps.now?.() ?? new Date()));
+    await tellCleared(deps, app.orgId, cleared);
+  }
+  const outside = kept.flatMap(({ userId }) => (readers.get(userId) === null ? [userId] : []));
   if (outside.length === 0) return;
   const rows = await db
     .update(notifications)
     .set({ source: sql`${notifications.source} - 'appHandle' - 'appRoute'` })
     .where(
-      inArray(
-        notifications.id,
-        outside.map(({ id }) => id),
+      and(
+        which,
+        inArray(notifications.userId, outside),
+        sql`${notifications.source}->'appHandle' is not null`,
+        or(isNull(notifications.doneAt), eq(notifications.doneByUser, true)),
       ),
     )
     .returning();
-  for (const row of rows)
+  for (const row of rows.filter(({ doneAt }) => !doneAt))
     await publishUserEvent(deps.pubsub, app.orgId, row.userId, {
       type: "notification.upserted",
       notification: notificationView(row),

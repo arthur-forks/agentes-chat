@@ -41,8 +41,10 @@ const title = z
   .transform((text) =>
     text.length > APP_EXECUTION_TITLE_CHARS ? `${text.slice(0, APP_EXECUTION_TITLE_CHARS - 1)}…` : text,
   );
-/** A path inside the app, and no address a browser would read as another host's. */
-export const link = word(APP_PAGE_ROUTE_CHARS).regex(/^\/(?![/\\])/);
+/** A path inside the app: no address a browser would read as another host's, and none that climbs out of it. */
+export const link = word(APP_PAGE_ROUTE_CHARS)
+  .regex(/^\/(?!\/)[^\\\p{Cc}]*$/u)
+  .refine((path) => !/\/(\.|%2e){1,2}(\/|$)/i.test(path.replace(/[?#].*$/, "")));
 export const nth = z.number().int().min(0).optional();
 const name = word(APP_STEP_NAME_CHARS);
 

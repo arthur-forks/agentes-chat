@@ -12,10 +12,14 @@ export interface WorkspaceAppNotice {
   /** A path inside the app. */
   link?: string;
   waits: boolean;
+  /** The key was resolved just before, and no inbox said so yet: what it was is cleared first, and this is news. */
+  anew?: boolean;
+  /** The person whose use of the app raised it, where there is one. */
+  by?: string;
 }
 
 /**
- * What an app asked last of each of its keys, until every inbox says so (job `workspace_app.notices`): one that was
+ * What an app asked last of each of its keys, until every inbox says so (job `workspace_app.notice`): one that was
  * raised or resolved again meanwhile takes the place of the one before.
  */
 export const workspaceAppNotices = pgTable(

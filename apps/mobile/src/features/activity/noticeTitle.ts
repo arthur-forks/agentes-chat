@@ -1,5 +1,5 @@
 import type { AppNotification } from "@agenteschat/client";
-import { appNoticeTitle, noisyAppTitle } from "@agenteschat/client/lib/app-notices";
+import { appToldTitle } from "@agenteschat/client/lib/app-notices";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { newSignInLine } from "@agenteschat/client/lib/devices";
 import { formatUsd } from "@agenteschat/client/lib/format";
@@ -78,8 +78,7 @@ export function useNoticeTitle(n: AppNotification) {
   const said =
     problem ??
     // A Workspace app's own words (ADR 0409 §11).
-    appNoticeTitle(t, n) ??
-    noisyAppTitle(t, n, meId) ??
+    appToldTitle(t, n, meId) ??
     (n.kind === "budget_paused"
       ? t("chat.body.usage_paused_budget", { agent: NAMES, percent: n.latest.percent ?? 0 })
       : n.kind === "new_sign_in"

@@ -7,6 +7,8 @@ const { notifications, workspaceAppNoticePeople: people } = schema;
 type Row = typeof notifications.$inferSelect;
 
 export const APP_NOTICE_KIND = "workspace_app_notice";
+/** Over a row of `notifications`: the Workspace app it is from, or about. */
+export const noticeAppSql = sql<string | null>`${notifications.source}->>'workspaceAppId'`;
 
 export interface AppPush {
   /** The newest of what came since the last push. */
@@ -35,7 +37,7 @@ export async function nextAppPush(db: Database, row: Row, now: Date): Promise<Ap
       eq(notifications.userId, row.userId),
       eq(notifications.kind, APP_NOTICE_KIND),
       eq(notifications.waiting, true),
-      sql`${notifications.source}->>'workspaceAppId' = ${last.appId}`,
+      eq(noticeAppSql, last.appId),
       isNull(notifications.doneAt),
       or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, now)),
     );
@@ -57,7 +59,9 @@ export async function nextAppPush(db: Database, row: Row, now: Date): Promise<Ap
       await putOff(tx, row, next);
       return null;
     }
-    await tx.update(people).set({ pushedAt: now }).where(theirs(row));
+    // It may have come after this push was asked for: it isn't told again.
+    const pushedAt = newest.updatedAt > now ? newest.updatedAt : now;
+    await tx.update(people).set({ pushedAt }).where(theirs(row));
     return {
       row: newest,
       waits: await waitsOf(tx, waiting),
@@ -65,10 +69,17 @@ export async function nextAppPush(db: Database, row: Row, now: Date): Promise<Ap
         await db
           .update(people)
           .set({ pushedAt: last.pushedAt })
-          .where(and(theirs(row), eq(people.pushedAt, now)));
+          .where(and(theirs(row), eq(people.pushedAt, pushedAt)));
       },
     };
   });
+}
+
+/** One of an app's that the person muted: it comes with no banner (ADR 0409 §11). */
+export async function isMuted(db: Executor, row: Row): Promise<boolean> {
+  if (row.kind !== APP_NOTICE_KIND) return false;
+  const [found] = await db.select({ mutedAt: people.mutedAt }).from(people).where(theirs(row));
+  return Boolean(found?.mutedAt);
 }
 
 /** One for each last push: whatever comes until then goes with it. */

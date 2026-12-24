@@ -27,6 +27,7 @@ import { noticeOn, noticePrefsOf, readNoticePrefs } from "./notice-prefs";
 import { listMemberships, requirePermission } from "./organizations";
 import { enqueuePush } from "./push";
 import type { ApprovalOrigin } from "./tools/run-policy";
+import { APP_NOTICE_KIND, isMuted, noticeAppSql } from "./workspace-apps/notices/push";
 import { areAppsOn } from "./workspace-apps/on";
 
 const { notifications, organizationMembers } = schema;
@@ -1337,7 +1338,7 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     await publishUserEvent(deps.pubsub, r.orgId, r.userId, {
       type: "notification.upserted",
       notification: notificationView(r),
-      alert: noticeOn(prefs, r.kind, r.waiting),
+      alert: noticeOn(prefs, r.kind, r.waiting) && !(await isMuted(deps.db, r)),
     });
     await enqueuePush(deps.db, r, now, prefs, `push.send:${r.id}:woke:${now.getTime()}`).catch(() => false);
   }
@@ -1431,25 +1432,23 @@ function decodeCursor(cursor: string): [number, Date, string] {
   }
 }
 
-const APP_NOTICE = "workspace_app_notice" satisfies NotificationKind;
-const appIdSql = sql<string | null>`${notifications.source}->>'workspaceAppId'`;
 /** What the inbox shows as one row: a Workspace app's notifications together (ADR 0409 §11), any other by itself. */
-const shownAsSql = sql`case when ${notifications.kind} = ${sql.raw(`'${APP_NOTICE}'`)} then ${appIdSql} else ${notifications.id}::text end`;
-const ofApp = (appId: string) => and(eq(notifications.kind, APP_NOTICE), eq(appIdSql, appId)) as SQL;
+const shownAsSql = sql`case when ${notifications.kind} = ${sql.raw(`'${APP_NOTICE_KIND}'`)} then ${noticeAppSql} else ${notifications.id}::text end`;
+const ofApp = (appId: string) => and(eq(notifications.kind, APP_NOTICE_KIND), eq(noticeAppSql, appId)) as SQL;
 /** A merged row stands for as many as it says. */
-const thingsSql = sql`case when ${notifications.kind} = ${sql.raw(`'${APP_NOTICE}'`)} then ${notifications.count} else 1 end`;
+const thingsSql = sql`case when ${notifications.kind} = ${sql.raw(`'${APP_NOTICE_KIND}'`)} then ${notifications.count} else 1 end`;
 
 /** Of what `which` lists, each app's newest, waiting first: the row that stands for the app. */
 const standsForItsApp = (db: Database, which: SQL | undefined): SQL =>
   or(
-    ne(notifications.kind, APP_NOTICE),
+    ne(notifications.kind, APP_NOTICE_KIND),
     inArray(
       notifications.id,
       db
-        .selectDistinctOn([appIdSql], { id: notifications.id })
+        .selectDistinctOn([noticeAppSql], { id: notifications.id })
         .from(notifications)
-        .where(and(which, eq(notifications.kind, APP_NOTICE)))
-        .orderBy(appIdSql, desc(notifications.waiting), desc(notifications.updatedAt), desc(notifications.id)),
+        .where(and(which, eq(notifications.kind, APP_NOTICE_KIND)))
+        .orderBy(noticeAppSql, desc(notifications.waiting), desc(notifications.updatedAt), desc(notifications.id)),
     ),
   ) as SQL;
 
@@ -1465,14 +1464,14 @@ export async function appNoticeCounts(
   const [rows, mutes] = await Promise.all([
     db
       .select({
-        appId: appIdSql,
+        appId: noticeAppSql,
         waiting: sql<number>`(coalesce(sum(${thingsSql}) filter (where ${notifications.waiting}), 0))::int`,
         unread: sql<number>`(coalesce(sum(${thingsSql}) filter (where not ${notifications.waiting}
-          and ${notifications.readAt} is null and ${eq(notifications.kind, APP_NOTICE)}), 0))::int`,
+          and ${notifications.readAt} is null and ${eq(notifications.kind, APP_NOTICE_KIND)}), 0))::int`,
       })
       .from(notifications)
-      .where(and(visible(orgId, userId, nowOf(deps)), sql`${appIdSql} is not null`))
-      .groupBy(appIdSql),
+      .where(and(visible(orgId, userId, nowOf(deps)), sql`${noticeAppSql} is not null`))
+      .groupBy(noticeAppSql),
     db
       .select({ appId: people.appId })
       .from(people)
@@ -1507,19 +1506,19 @@ async function countsOf(db: Database, orgId: string, userId: string, now: Date):
 
 /** How much is open from each app that a row of the page stands for. */
 async function withGroups(db: Database, page: Row[], open: SQL): Promise<NotificationView[]> {
-  const apps = page.flatMap(({ kind, source }) => (kind === APP_NOTICE ? [String(source.workspaceAppId)] : []));
+  const apps = page.flatMap(({ kind, source }) => (kind === APP_NOTICE_KIND ? [String(source.workspaceAppId)] : []));
   const rows =
     apps.length > 0
       ? await db
           .select({
-            appId: appIdSql,
+            appId: noticeAppSql,
             open: sql<number>`count(*)::int`,
             unread: sql<number>`(count(*) filter (where ${notifications.readAt} is null))::int`,
             waiting: sql<number>`(count(*) filter (where ${notifications.waiting}))::int`,
           })
           .from(notifications)
-          .where(and(open, eq(notifications.kind, APP_NOTICE), inArray(appIdSql, apps)))
-          .groupBy(appIdSql)
+          .where(and(open, eq(notifications.kind, APP_NOTICE_KIND), inArray(noticeAppSql, apps)))
+          .groupBy(noticeAppSql)
       : [];
   const groups = new Map(
     rows.map(({ appId, open, unread, waiting }) => [
@@ -1528,7 +1527,7 @@ async function withGroups(db: Database, page: Row[], open: SQL): Promise<Notific
     ]),
   );
   return page.map((row) => {
-    const group = row.kind === APP_NOTICE ? groups.get(String(row.source.workspaceAppId)) : undefined;
+    const group = row.kind === APP_NOTICE_KIND ? groups.get(String(row.source.workspaceAppId)) : undefined;
     return { ...notificationView(row), ...(group ? { group } : {}) };
   });
 }
@@ -1700,6 +1699,8 @@ export async function markNotificationDone(
   done: boolean,
 ): Promise<NotificationView> {
   const row = await mine(deps, userId, orgId, id);
+  // What an app cleared has ended for everyone (ADR 0409 §11): it isn't the person's to bring back.
+  if (!done && row.kind === APP_NOTICE_KIND && row.doneAt && !row.doneByUser) return notificationView(row);
   let updated = await change(
     deps,
     row,

@@ -2438,11 +2438,12 @@ export interface ApiClient {
     /** "Lembrar depois": hidden until `until` (ISO). */
     /** `until: null` ends a snooze early (undo). */
     snooze(orgId: string, id: string, until: string | null): Promise<AppNotification>;
-    /** "Marcar tudo como lido": the ids it changed (undo marks them unread again). */
-    /** `app`: one Workspace app's alone. */
+    /** "Marcar tudo como lido": the ids it changed (undo marks them unread again). `app`: one Workspace app's alone. */
     readAll(orgId: string, filter?: NotificationFilter, app?: string): Promise<{ ids: string[] }>;
-    /** "Concluir todas" but what waits on me: the ids it changed (undo brings each back with `done(…, false)`). */
-    /** `app`: every one of a Workspace app's, what waits on me too. */
+    /**
+     * "Concluir todas" but what waits on me: the ids it changed (undo brings each back with `done(…, false)`). `app`:
+     * every one of a Workspace app's, what waits on me too.
+     */
     doneAll(orgId: string, filter?: NotificationFilter, app?: string): Promise<{ ids: string[] }>;
     /** What reaches my devices as a notification in this workspace (ADR 0071 §8). */
     prefs(orgId: string): Promise<NoticePrefs>;

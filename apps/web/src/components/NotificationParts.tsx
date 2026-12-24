@@ -1,5 +1,5 @@
 import { type AppNotification, type NotificationActor, useApprovals } from "@agenteschat/client";
-import { appNoticeTitle, appOfNotice, noisyAppTitle } from "@agenteschat/client/lib/app-notices";
+import { appOfNotice, appToldTitle } from "@agenteschat/client/lib/app-notices";
 import { approvalDoing } from "@agenteschat/client/lib/approval-words";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
@@ -305,7 +305,7 @@ export function Headline({
     <Trans i18nKey={`notifications.what.${key}`} values={values} components={{ b: <b /> }} {...TYPED_VALUES} />
   );
   // A Workspace app's own words (ADR 0409 §11): text, never markup.
-  const fromApp = appNoticeTitle(t, n) ?? noisyAppTitle(t, n, me.user.id);
+  const fromApp = appToldTitle(t, n, me.user.id);
   if (fromApp) return <bdi>{fromApp}</bdi>;
   const own = workspaceHeadline(n);
   if (own === "computerSetup.notification.ready" && personal) return t("computerSetup.notification.readyPersonal");

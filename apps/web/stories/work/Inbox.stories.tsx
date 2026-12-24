@@ -160,6 +160,23 @@ export const FromAnAppNotOpenToMe: StoryObj = {
   tags: ["narrow"],
 };
 
+/** It told somebody more than a day takes: whoever looks after it hears so. */
+export const AppToldTooMuch: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_noisy",
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes", userId: "u-joao" },
+          latest: { names: ["Maximiliana Vasconcellos de Albuquerque"], limit: 200 },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
 export const Empty: StoryObj = screen(path, { state: { notifications: [] } });
 
 /** An approval request open beside the list (`?approval=`): decide, refuse, hold to approve. */

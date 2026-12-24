@@ -1,5 +1,6 @@
 /** What a Workspace app tells people itself (ADR 0409 §11): raised by an app's real code on the fakes, to the inbox. */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import {
   APP_NOTICES_INFORM_A_DAY,
   APP_NOTICES_WAIT_A_DAY,
@@ -49,10 +50,13 @@ import {
   notify,
   registerPushDevice,
   setAppsOn,
+  snoozeNotification,
   submitAppVersion,
+  wakeSnoozedNotifications,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { noticeKey } from "../src/workspace-apps/notices/ask";
+import { clearKey } from "../src/workspace-apps/notices/deliver";
 import { addMember, type Fixture, setup } from "./fixtures";
 
 const INDEX = `import { defineApp, durable, mutation, query, z } from "@agenteschat/app";
@@ -266,7 +270,17 @@ describe("whom it is for", () => {
   });
 
   test("a link outside the app is refused, and words are cut, on one line and with nothing that hides or reorders", async () => {
-    for (const link of ["https://example.com", "//example.com", "/\\example.com", "javascript:alert(1)", "months"])
+    for (const link of [
+      "https://example.com",
+      "//example.com",
+      "/\\example.com",
+      "javascript:alert(1)",
+      "months",
+      "/../../settings/members",
+      "/a/%2E%2e/b",
+      "/a\\..\\b",
+      "/a/.",
+    ])
       expect(await call("raise", { all: [informs("x", { link })] })).toMatchObject({ ok: false });
     await raise(informs("x", { title: `a\u202eb\u0007\n${"c".repeat(100)}`, line: "d".repeat(300) }));
     const { latest } = await only(ada);
@@ -310,6 +324,55 @@ describe("a key", () => {
     expect(await titles(f.owner.id)).toEqual(["a waits"]);
     await raise(waits("a", { line: "Twice now" }));
     expect((await only(ada)).id).not.toBe(first.id);
+  });
+
+  test("resolved, it ends what the person had put away too: raised again in the same words it is news", async () => {
+    await raise(waits("a"));
+    const first = await only(ada);
+    await done(ada, first.id);
+    await resolve("a");
+    // What it was about has ended: nothing of it comes back by hand.
+    await markNotificationDone({ db: f.db, ...inbox }, ada, app.orgId, first.id, false);
+    expect(await rowsOf(ada)).toEqual([]);
+    await raise(waits("a"));
+    await done(ada, (await only(ada)).id);
+    // Both before a job ran.
+    await call("resolve", { key: "a" });
+    await raise(waits("a"));
+    expect(await titles(ada)).toEqual(["a waits"]);
+  });
+
+  test("a job that is late clears nothing the app raised since", async () => {
+    await raise(waits("a"));
+    expect(await call("resolve", { key: "a" })).toMatchObject({ ok: true });
+    const [old] = await f.db.select().from(schema.workspaceAppNotices);
+    await raise(waits("a", { line: "Again" }));
+    // As if it had read the older asking before the newer one was written.
+    await f.db.insert(schema.workspaceAppNotices).values({ ...(old as NonNullable<typeof old>), asked: randomUUID() });
+    expect(await clearKey({ db: f.db }, app, old as NonNullable<typeof old>, [])).toBe(false);
+    expect((await only(ada)).latest.text).toBe("Again");
+  });
+
+  test("whoever leaves the audience while it is told keeps none of it", async () => {
+    await letIn(bruno);
+    expect(await call("raise", { all: [waits("a", { link: "/a" })] })).toMatchObject({ ok: true });
+    // The audience shrinks, and what follows from that is done, as the first of them is told.
+    let left = false;
+    const pubsub = {
+      ...f.pubsub,
+      publish: async (...said: Parameters<typeof f.pubsub.publish>) => {
+        if (!left) {
+          left = true;
+          await f.db.delete(schema.workspaceAppAudience).where(eq(schema.workspaceAppAudience.appId, app.id));
+          await appChanged({ db: f.db }, app, {});
+        }
+        return f.pubsub.publish(...said);
+      },
+    };
+    await deliverAppNotice({ db: f.db, pubsub, now: () => now }, app, noticeKey("a"));
+    expect(left).toBe(true);
+    expect([await titles(ada), await titles(bruno)]).toEqual([[], []]);
+    expect(await titles(f.owner.id)).toEqual(["a waits"]);
   });
 
   test("raised twice at once, or its job run again, it is one, saying what was asked last", async () => {
@@ -402,10 +465,11 @@ describe("against noise", () => {
   });
 
   test("past a day's 200 that wait they do the same", async () => {
-    await f.db
-      .insert(schema.workspaceAppNoticePeople)
-      .values({ ...{ orgId: app.orgId, appId: app.id, userId: ada }, day: now.toISOString().slice(0, 10), waits: 199 });
-    expect(APP_NOTICES_WAIT_A_DAY).toBe(200);
+    await f.db.insert(schema.workspaceAppNoticePeople).values({
+      ...{ orgId: app.orgId, appId: app.id, userId: ada },
+      day: now.toISOString().slice(0, 10),
+      waits: APP_NOTICES_WAIT_A_DAY - 1,
+    });
     for (const from of [0, 1, 2]) await raise(...many(1, (key) => waits(key, { to: { person: ada } }), from));
     expect(
       (await rowsOf(ada)).map(({ latest, count, waiting }) => [latest.title ?? "more", count, waiting]).sort(),
@@ -567,13 +631,21 @@ describe("for the person", () => {
     expect([push.sent.length, alerts]).toEqual([0, [false, false]]);
     expect(await counts()).toEqual({ waiting: 1, unread: 0, muted: true });
     expect((await list({ app: app.id })).items).toHaveLength(2);
+    // One put off comes back as quietly.
+    const [asleep] = (await list({ app: app.id })).items;
+    await snoozeNotification({ db: f.db, ...box }, ada, app.orgId, asleep?.id ?? "", new Date(now.getTime() + MINUTE));
+    alerts.length = 0;
+    later(2 * MINUTE);
+    await wakeSnoozedNotifications({ db: f.db, pubsub: f.pubsub, ...box });
+    await work();
+    expect([push.sent.length, alerts]).toEqual([0, [false]]);
     // Bruno's is his own.
     await letIn(bruno);
     expect((await appNoticeCounts({ db: f.db }, app.orgId, bruno))?.[app.id]).toBeUndefined();
     expect(await muteApp({ db: f.db, ...box }, me(), false)).toEqual({ waiting: 1, unread: 1, muted: false });
     await raise(waits("c"));
     expect(push.sent.map(({ body }) => body)).toEqual(["2 things wait for you · c waits"]);
-    expect(alerts).toEqual([false, false, true]);
+    expect(alerts).toEqual([false, true]);
     await expect(
       muteApp({ db: f.db }, { ...me(), userId: (await addMember(f.db, app.orgId, "member")).id }, true),
     ).rejects.toThrow("no such app");
@@ -599,7 +671,12 @@ test("an entry with the app as its actor says how many it reached, and never wha
   await raise(waits("a", { title: "A secret name", line: "changed" }));
   const entries = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "workspace_app.notified"));
   expect(entries).toMatchObject([
-    { actorType: "app", actorId: app.id, details: { app: "Support", handle: "support", people: 2, waits: true } },
+    {
+      actorType: "app",
+      actorId: app.id,
+      onBehalfOfUserId: f.owner.id,
+      details: { app: "Support", handle: "support", people: 2, waits: true, behind: "person" },
+    },
   ]);
   expect(JSON.stringify(entries)).not.toContain("secret");
   const { rows } = await listAudit(f.db, f.owner.id, f.org.id, {});

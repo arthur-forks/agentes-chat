@@ -37,7 +37,7 @@ export function appNoticeTitle(
 }
 
 /** An app that sent someone more than a day takes, told to whoever looks after it. Null for any other notice. */
-export function noisyAppTitle(
+function noisyAppTitle(
   t: TFunction,
   n: Pick<AppNotification, "kind" | "latest" | "source">,
   meId: string | null | undefined,
@@ -48,6 +48,13 @@ export function noisyAppTitle(
     ? t("workspaceApps.notices.noisyYou", { app, limit })
     : t("workspaceApps.notices.noisy", { app, name, limit });
 }
+
+/** What a notice of an app's own, or of one that told too much, says at its head. Null for any other notice. */
+export const appToldTitle = (
+  t: TFunction,
+  n: Pick<AppNotification, "kind" | "latest" | "source" | "count">,
+  meId: string | null | undefined,
+): string | null => appNoticeTitle(t, n) ?? noisyAppTitle(t, n, meId);
 
 /** Under the title: which app, and how many more of its own the row stands for. */
 export function appNoticeFrom(t: TFunction, n: Pick<AppNotification, "group" | "latest" | "source">): string {

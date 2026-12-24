@@ -21837,10 +21837,10 @@ export const en = {
         owner_left: "Paused the Workspace app {{app}}: its owner left the workspace",
         owner_away: "Paused the Workspace app {{app}}: its owner cannot use the workspace",
       },
-      /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
       /** What a Workspace app did by itself, after its name. */
       workspaceAppNotified_one: "Notified {{count}} person",
       workspaceAppNotified_other: "Notified {{count}} people",
+      /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
       workspaceAppReach: {
         everyone: "everyone in the workspace",
         requested: "Asked to open the Workspace app {{app}} to {{who}}",
