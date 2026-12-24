@@ -532,7 +532,9 @@ describe("many items at once (ADR 0144)", () => {
     });
     await click(rows()[0] as HTMLElement);
     await settle(4);
-    expect(screen().getByText(t("vault.apps.fieldBy", { account: "shop", field: "password", name: "Walter" }))).toBeTruthy();
+    expect(
+      screen().getByText(t("vault.apps.fieldBy", { account: "shop", field: "password", name: "Walter" })),
+    ).toBeTruthy();
     expect(screen().getByText(t("vault.use.app", { app: "Orders", host: "api.example.com" }))).toBeTruthy();
     await click(screen().getByRole("button", { name: t("vault.apps.removeName", { app: "Orders" }) }));
     expect(state.calls.some((c) => c.method === "vault.takeAppOff")).toBe(false);
