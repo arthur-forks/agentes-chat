@@ -165,7 +165,8 @@ export function useKitTexts(
 }
 
 /** Where the page is shown: what the host tells it, and what it does of the page's asking. */
-export interface AppPlace extends Pick<AppBridgeHost, "post" | "go" | "back" | "copy" | "open" | "connect" | "review"> {
+export interface AppPlace
+  extends Pick<AppBridgeHost, "post" | "go" | "back" | "copy" | "open" | "connect" | "review" | "file" | "pick"> {
   orgId: string;
   t: TFunction;
   language: string;
@@ -257,6 +258,19 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         connect: (account) => now.current.connect(account),
         review: (what) => now.current.review(what),
         open: (kind, id) => now.current.open(kind, id),
+        file: (ref, to) => now.current.file(ref, to),
+        pick: (ask) => now.current.pick(ask),
+        picture: async (ref, width) => {
+          try {
+            return { ok: true, value: await api.workspaceApps.picture(now.current.orgId, app.id, ref, width) };
+          } catch (error) {
+            if (!(error instanceof ApiError)) throw error;
+            const { status, retryAfterMs, params } = error;
+            const wait = status === 429 || status >= 500;
+            const seconds = Number(params?.seconds) || Math.ceil((retryAfterMs ?? 0) / 1000) || undefined;
+            return { ok: false, error: { code: wait ? "rate_limited" : "failed", seconds, retryable: wait } };
+          }
+        },
         call: async (ask) => {
           try {
             return await api.workspaceApps.call(now.current.orgId, app.id, ask);

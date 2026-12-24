@@ -14,6 +14,7 @@ import { z } from "zod";
 import { answerAccounts } from "./accounts/ask";
 import type { AccountsAsking, AppAccounts } from "./accounts/service";
 import { answerFiles } from "./app-files/ask";
+import type { AppFileRefs, RefOf } from "./app-files/refs";
 import type { AppDatabases, AppRef, TableChanges } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
@@ -29,6 +30,8 @@ export interface AppAskDeps {
   /** Where the app's files are (ADR 0415). Left out: it keeps none. */
   db?: Database;
   blobs?: BlobStoreResolver;
+  /** Makes what stands for a file on a page. Null, or left out: no page of this server's shows any. */
+  fileRefs?: AppFileRefs | null;
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: (Pick<AppDatabases, "run"> & Partial<Pick<AppDatabases, "changed">>) | null;
   /** For `ctx.durable` and `ctx.notifications`. Null, or left out: this server runs no Durable executions and keeps neither. */
@@ -67,6 +70,8 @@ export interface AppAsking extends AccountsAsking {
   reads?: (tables: string[]) => void;
   /** Hears how many rows its statements changed in each table (`AppStatementsCall.wrote`). */
   wrote?: (changes: TableChanges) => void;
+  /** Hears that the answer may hold references to files, which end by themselves. */
+  shows?: () => void;
   /** Fires once the call is over, however it ended. */
   over?: AbortSignal;
 }
@@ -78,13 +83,26 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     if (deps.outbound) return deps.outbound.answer(app, { ...asking, isBodyAFile }, request);
     throw new AppRefusal({ code: "host_not_approved", what: new URL(request.url).hostname, retryable: false });
   };
-  const { db, blobs, appDatabases } = deps;
+  const { db, blobs, appDatabases, fileRefs } = deps;
+  const { via, person } = asking.caller;
+  /** Only for the person whose page asks: an agent, or work nobody waits for, shows no file to anyone. */
+  const refTo = (of: RefOf) => {
+    if (via !== "page" || !person || !fileRefs) return null;
+    asking.shows?.();
+    return fileRefs.make({ orgId: app.orgId, appId: app.id, userId: person.id }, of);
+  };
   const files =
     db && blobs
-      ? answerFiles({ db, blobs, appDatabases }, app, { ...asking, outside: (request) => outside(request, true) })
+      ? answerFiles({ db, blobs, appDatabases }, app, {
+          ...asking,
+          refTo,
+          outside: (request) => outside(request, true),
+        })
       : null;
   const places =
-    db && blobs && deps.places ? answerPlaces(deps.places, { db, blobs, appDatabases }, app, asking) : null;
+    db && blobs && deps.places
+      ? answerPlaces(deps.places, { db, blobs, appDatabases }, app, { ...asking, refTo })
+      : null;
   return async (request, whole) => {
     const { origin, pathname } = new URL(request.url);
     if (origin !== PLATFORM_URL) return outside(request);

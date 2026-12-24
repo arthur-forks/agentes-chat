@@ -357,7 +357,7 @@ const isReport = (given: unknown): given is BundleReport => {
   return (
     Object.keys(BUNDLE_LIMITS).every((file) => typeof sizes?.[file as keyof typeof BUNDLE_LIMITS] === "number") &&
     Array.isArray(pieces) &&
-    pieces.every((piece) => ["table", "chart", "date"].includes(piece)) &&
+    pieces.every((piece) => ["table", "chart", "date", "files"].includes(piece)) &&
     isList(packages?.app) &&
     isList(packages?.page) &&
     Array.isArray(replaced) &&

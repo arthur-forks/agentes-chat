@@ -12,6 +12,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { users } from "./auth";
 import { organizations } from "./tenancy";
 import { workspaceApps } from "./workspace-apps";
 
@@ -52,6 +53,8 @@ export const workspaceAppStoredFiles = pgTable(
     /** Null: platform storage, as on `artifact_versions`. */
     storageConfigId: uuid(),
     blobKey: text().notNull(),
+    /** Who sends it, or sent it, with a File picker (ADR 0415 §5). Null: the app's code wrote it, or their account is gone. */
+    pickedByUserId: text(),
     /** What the store calls the write in parts it is in. Null: it is in one piece, or none came yet. */
     storeUploadId: text(),
     partSize: integer().notNull(),
@@ -71,10 +74,16 @@ export const workspaceAppStoredFiles = pgTable(
       columns: [t.appId],
       foreignColumns: [workspaceApps.id],
     }).onDelete("set null"),
+    foreignKey({
+      name: "workspace_app_stored_files_picked_fk",
+      columns: [t.pickedByUserId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
     uniqueIndex("workspace_app_stored_files_path").on(t.appId, t.path).where(sql`${t.state} = 'live'`),
     index("workspace_app_stored_files_writing").on(t.orgId, t.beatAt).where(sql`${t.state} = 'writing'`),
     index("workspace_app_stored_files_dropped").on(t.dropAfter).where(sql`${t.state} = 'dropped'`),
     index("workspace_app_stored_files_left").on(t.id).where(sql`${t.appId} is null`),
+    index("workspace_app_stored_files_picked").on(t.pickedByUserId).where(sql`${t.pickedByUserId} is not null`),
     index("workspace_app_stored_files_org").on(t.orgId, t.storageConfigId),
   ],
 );

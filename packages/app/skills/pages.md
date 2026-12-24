@@ -47,8 +47,8 @@ export default function BillPage() {
 
 ## What a page is made of
 
-- A page imports from `react`, from `@agenteschat/app-kit` and from its three pieces, `/table`, `/chart` and `/date`.
-  Never from `react-dom`: the platform draws the component.
+- A page imports from `react`, from `@agenteschat/app-kit` and from its four pieces, `/table`, `/chart`, `/date`
+  and `/files` (`files.md` has the pictures, files and picker). Never from `react-dom`: the platform draws the component.
 - Use the kit's parts for everything it has: buttons, fields, tables, dialogs, empty and failed states. They follow the
   product's look, dark mode, the keyboard and the phone. Read `@agenteschat/app-kit/parts.d.ts` for each one's props.
 - A part takes `className` for its outer box's size and margin alone. None takes `style`.

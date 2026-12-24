@@ -113,6 +113,7 @@ import { workspaceAppAccountsRoutes } from "./routes/app/workspace-app-accounts"
 import { workspaceAppActivityRoutes } from "./routes/app/workspace-app-activity";
 import { workspaceAppDataRoutes } from "./routes/app/workspace-app-data";
 import { workspaceAppExecutionsRoutes } from "./routes/app/workspace-app-executions";
+import { workspaceAppPageFileRoutes } from "./routes/app/workspace-app-page-files";
 import { workspaceAppPlacesRoutes } from "./routes/app/workspace-app-places";
 import { workspaceAppReachRoutes } from "./routes/app/workspace-app-reach";
 import { workspaceAppSchedulesRoutes } from "./routes/app/workspace-app-schedules";
@@ -346,6 +347,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", dashboardRoutes(deps));
     api.route("/app", telemetryRoutes(deps));
     api.route("/app", workspaceAppsRoutes(deps, appKit));
+    api.route("/app", workspaceAppPageFileRoutes(deps));
     api.route("/app", workspaceAppDataRoutes(deps));
     api.route("/app", workspaceAppToolsRoutes(deps));
     api.route("/app", workspaceAppStatesRoutes(deps));

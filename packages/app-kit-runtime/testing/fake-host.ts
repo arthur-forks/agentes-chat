@@ -2,6 +2,7 @@
 import { en } from "@agenteschat/i18n/en";
 import type { Answer, HostEvent, PageHost, PageStart, RefusalData } from "../src/host";
 import { kitText } from "../src/text";
+import type { FileAsk } from "../src/wire";
 
 /** A tool's answer, or a function that makes one. Throw a `refuse(…)` to refuse, return a promise to take time. */
 export type FakeTool = unknown | ((input: unknown) => unknown);
@@ -29,10 +30,12 @@ export interface FakeHost extends PageHost {
 
 export interface FakeStart extends Partial<Omit<PageStart, "text">> {
   tools?: Record<string, FakeTool>;
+  /** What stands behind the page's files: a small picture in base64 by its `ref`, and what the person adds. */
+  files?: (ask: FileAsk, dropped: File[]) => unknown;
   text?: PageStart["text"];
 }
 
-export function fakeHost({ tools = {}, ...start }: FakeStart = {}): FakeHost {
+export function fakeHost({ tools = {}, files = () => null, ...start }: FakeStart = {}): FakeHost {
   const answers: Record<string, FakeTool> = { ...tools };
   const asked: FakeHost["asked"] = [];
   const hearing = new Set<(event: HostEvent) => void>();
@@ -109,6 +112,12 @@ export function fakeHost({ tools = {}, ...start }: FakeStart = {}): FakeHost {
     copy: note("copy"),
     connect: note("connect"),
     review: note("review"),
+    file: note("file"),
+    files: async (ask, dropped = []) => {
+      const { type, ...rest } = ask;
+      asked.push([type, rest, ...(dropped.length > 0 ? [dropped.map(({ name }) => name)] : [])]);
+      return { ok: true, value: await files(ask, dropped) };
+    },
     dim: note("dim"),
     report: note("report"),
     hear: (listener) => {

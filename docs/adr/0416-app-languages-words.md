@@ -26,6 +26,7 @@
   account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
   `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), the places of the
   workspace it reads and "Apps here" (`workspaceApps.reads`, `share.app` and `audit.change.workspaceAppFile`, ADR 0409 §6),
+  adding files to an app from its page (`workspaceApps.files`, §13),
   and `skills.guide`, the
   Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for

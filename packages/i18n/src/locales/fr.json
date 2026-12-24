@@ -19546,6 +19546,7 @@
       "placeGone": "Ce lieu ne peut pas être donné à l'app. Choisissez-en un autre.",
       "notInDrive": "L'app ne lit plus rien du Drive, elle ne peut donc pas recevoir de fichier.",
       "notShareable": "Ce fichier ne peut pas être donné à des apps.",
+      "fileRefOver": "La page a montré ceci il y a trop longtemps. Rouvrez l'app.",
       "scheduleNotLive": "La Version en ligne n'a pas cette planification. Rien n'a été modifié.",
       "accountItemUnusable": "Cet élément du Vault ne peut plus être utilisé ici. Choisissez-en un autre.",
       "accountsFull": "Cette app garde {{max}} comptes, son maximum. Quelqu'un doit d'abord en retirer un.",
@@ -29065,6 +29066,14 @@
         "line": "Sa page a rencontré un problème au démarrage. La personne qui construit l'app peut lire ce qui n'a pas marché."
       }
     },
+    "files": {
+      "title": "Ajouter des fichiers à {{name}}",
+      "tooLarge": "{{name}} dépasse {{max}}.",
+      "thisTooLarge": "Ce fichier dépasse {{max}}.",
+      "atMost_one": "Choisissez un seul fichier.",
+      "atMost_many": "Choisissez au plus {{count}} fichiers.",
+      "atMost_other": "Choisissez au plus {{count}} fichiers."
+    },
     "refusals": {
       "unknownTool": "Cette app n'a pas cet outil.",
       "invalidInput": "Ce qui a été envoyé n'est pas ce que cet outil accepte.",
@@ -29961,6 +29970,7 @@
     "review": "Vérifier",
     "paused": "Cette app est en pause. Rien ne peut être modifié tant qu'elle n'a pas repris.",
     "crashed": "Le code de l'app a échoué.",
+    "chooseFiles": "Choisir des fichiers",
     "execution": {
       "running": "En cours",
       "sleeping": "En sommeil",

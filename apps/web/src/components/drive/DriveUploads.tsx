@@ -36,16 +36,8 @@ export function UploadProgress({
   onCancel: (id: number) => void;
   onRetry: (id: number) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
   const going = queue.some((item) => item.status === "waiting" || item.status === "sending");
-  const statusOf = ({ status, progress }: UploadItem) => {
-    if (status === "waiting") return t("drive.uploadWaiting");
-    if (status === "done") return t("drive.uploadDone");
-    if (progress === undefined) return t("drive.uploadSending");
-    return numberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 }).format(
-      Math.floor(progress * 100) / 100,
-    );
-  };
   return (
     <div className="drive-uploads" role="status">
       <div className="drive-uploads__head">
@@ -55,32 +47,71 @@ export function UploadProgress({
       </div>
       <ul>
         {queue.map((item) => (
-          <li key={item.id} className="drive-uploads__row" data-status={item.status}>
-            <Icon name={item.status === "done" ? "check" : fileIcon(item.name)} size={16} />
-            <span className="drive-uploads__name">{item.name}</span>
-            {item.status === "failed" ? (
-              <span className="drive-uploads__why">
-                {item.why ?? t("drive.uploadFailed")}{" "}
-                <Button variant="link" onClick={() => onRetry(item.id)}>
-                  {t("common.retry")}
-                </Button>
-              </span>
-            ) : (
-              <span className="drive-uploads__status" aria-live="off">
-                {statusOf(item)}
-              </span>
-            )}
-            {(item.status === "waiting" || item.status === "sending") && (
-              <CloseButton label={t("drive.cancelUpload", { name: item.name })} onClick={() => onCancel(item.id)} />
-            )}
-            {item.status !== "failed" && (
-              <span className="drive-uploads__track" data-measured={item.progress !== undefined || undefined}>
-                <i style={item.progress === undefined ? undefined : { width: `${item.progress * 100}%` }} />
-              </span>
-            )}
-          </li>
+          <UploadRow
+            key={item.id}
+            item={item}
+            onRetry={() => onRetry(item.id)}
+            onRemove={
+              item.status === "waiting" || item.status === "sending"
+                ? { label: t("drive.cancelUpload", { name: item.name }), run: () => onCancel(item.id) }
+                : undefined
+            }
+          />
         ))}
       </ul>
     </div>
+  );
+}
+
+/** One file on its way: its name, how much of it went, why it failed. `says`: words in place of its status. */
+export function UploadRow({
+  item,
+  says,
+  onRetry,
+  onRemove,
+}: {
+  item: UploadItem;
+  says?: string;
+  onRetry?: (() => void) | undefined;
+  onRemove?: { label: string; run: () => void } | undefined;
+}) {
+  const { t, i18n } = useTranslation();
+  const { status, progress } = item;
+  const statusOf = () => {
+    if (status === "waiting") return t("drive.uploadWaiting");
+    if (status === "done") return t("drive.uploadDone");
+    if (progress === undefined) return t("drive.uploadSending");
+    return numberFormat(i18n.language, { style: "percent", maximumFractionDigits: 0 }).format(
+      Math.floor(progress * 100) / 100,
+    );
+  };
+  return (
+    <li className="drive-uploads__row" data-status={status}>
+      <Icon name={status === "done" ? "check" : fileIcon(item.name)} size={16} />
+      <span className="drive-uploads__name">{item.name}</span>
+      {status === "failed" ? (
+        <span className="drive-uploads__why">
+          {item.why ?? t("drive.uploadFailed")}
+          {onRetry && (
+            <>
+              {" "}
+              <Button variant="link" onClick={onRetry}>
+                {t("common.retry")}
+              </Button>
+            </>
+          )}
+        </span>
+      ) : (
+        <span className="drive-uploads__status" aria-live="off">
+          {says ?? statusOf()}
+        </span>
+      )}
+      {onRemove && <CloseButton label={onRemove.label} onClick={onRemove.run} />}
+      {status !== "failed" && says === undefined && (
+        <span className="drive-uploads__track" data-measured={progress !== undefined || undefined}>
+          <i style={progress === undefined ? undefined : { width: `${progress * 100}%` }} />
+        </span>
+      )}
+    </li>
   );
 }

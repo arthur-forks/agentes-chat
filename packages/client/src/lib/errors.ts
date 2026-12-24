@@ -130,6 +130,17 @@ const KNOWN = {
   "workspace_app.no_such_place": "errors.workspaceApps.placeGone",
   "workspace_app.not_in_drive": "errors.workspaceApps.notInDrive",
   "workspace_app.not_shareable": "errors.workspaceApps.notShareable",
+  // Its page's files (ADR 0415 §5).
+  "workspace_app.file_gone": "errors.said.gone",
+  // Said with the server's limit, below.
+  "workspace_app.file_too_large": "workspaceApps.files.thisTooLarge",
+  // Said with what it is a limit of, below.
+  "workspace_app.files_a_day": "workspaceApps.refusals.limitReached",
+  "workspace_app.file_ref_over": "errors.workspaceApps.fileRefOver",
+  "workspace_app.paused": "workspaceApps.refusals.paused",
+  "workspace_app.no_folder": "errors.said.gone",
+  "workspace_app.full": "workspaceApps.refusals.appFull",
+  "workspace_app.files_away": "errors.said.storageDown",
   "workspace_app.no_webhook": "errors.said.gone",
   "workspace_app.webhook_not_live": "errors.workspaceApps.webhookNotLive",
   "workspace_app.no_made_secret": "errors.said.changed",
@@ -1342,6 +1353,14 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
     const max = typeof maxMb === "number" ? maxMb * 1024 * 1024 : MAX_UPLOAD_BYTES;
     return t("errors.artifact.fileTooLarge", { max: formatBytes(locale, max) });
   }
+  if (error.code === "workspace_app.file_too_large") {
+    const most = error.params?.limitBytes;
+    return t("workspaceApps.files.thisTooLarge", {
+      max: formatBytes(locale, typeof most === "number" ? most : MAX_UPLOAD_BYTES),
+    });
+  }
+  if (error.code === "workspace_app.files_a_day")
+    return t("workspaceApps.refusals.limitReached", { what: t("workspaceApps.limits.uploads") });
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   if (key) return t(key, { max: MAX_UPLOAD_MB, ...error.params });

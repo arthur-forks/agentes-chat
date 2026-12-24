@@ -18865,6 +18865,7 @@
       "placeGone": "Bu yer uygulamaya verilemez. Başka birini seçin.",
       "notInDrive": "Uygulama artık Drive'da hiçbir şey okumuyor, bu yüzden ona dosya verilemez.",
       "notShareable": "Bu dosya uygulamalara verilemez.",
+      "fileRefOver": "Sayfa bunu çok uzun zaman önce gösterdi. Uygulamayı yeniden açın.",
       "scheduleNotLive": "Yayındaki Sürümde bu zamanlama yok. Hiçbir şey değişmedi.",
       "accountItemUnusable": "Bu Vault öğesi artık burada kullanılamaz. Başka birini seç.",
       "accountsFull": "Bu uygulama en fazla {{max}} hesap tutabilir ve bu sınıra ulaştı. Önce birinin bir hesabı geri alması gerekiyor.",
@@ -28112,6 +28113,13 @@
         "line": "Sayfası başlarken bir sorunla karşılaştı. Uygulamayı yapan kişi neyin ters gittiğini okuyabilir."
       }
     },
+    "files": {
+      "title": "{{name}} uygulamasına dosya ekle",
+      "tooLarge": "{{name}}, {{max}} sınırından büyük.",
+      "thisTooLarge": "Bu dosya {{max}} sınırından büyük.",
+      "atMost_one": "Yalnızca bir dosya seçin.",
+      "atMost_other": "En fazla {{count}} dosya seçin."
+    },
     "refusals": {
       "unknownTool": "Bu uygulamada böyle bir araç yok.",
       "invalidInput": "Gönderilen, bu aracın kabul ettiği şey değil.",
@@ -28969,6 +28977,7 @@
     "review": "İncele",
     "paused": "Bu uygulama duraklatıldı. Devam ettirilene kadar hiçbir şey değiştirilemez.",
     "crashed": "Uygulamanın kodu hata verdi.",
+    "chooseFiles": "Dosya seç",
     "execution": {
       "running": "Çalışıyor",
       "sleeping": "Uykuda",

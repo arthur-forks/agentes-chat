@@ -4,6 +4,7 @@ import {
   APP_FILE_BYTES,
   APP_FILE_WHOLE_BYTES,
   APP_FILES_LISTED,
+  APP_FILES_SHOWN,
   APP_PACK_ASK_BYTES,
   APP_PACK_BYTES,
   APP_PACK_FILES,
@@ -28,10 +29,12 @@ import {
   fileAt,
   fileOrNone,
   filesAt,
+  filesThere,
   fileValue,
   listFiles,
   moveFile,
 } from "./records";
+import type { RefOf } from "./refs";
 import { requestOf, sendAsk } from "./send";
 
 export interface FilesAsking {
@@ -40,6 +43,8 @@ export interface FilesAsking {
   reads?: (names: string[]) => void;
   /** Fires once the call that asks is over: what it was writing then is given up. */
   over?: AbortSignal;
+  /** What stands for a file, or a folder, on the page that asks (`refs.ts`). Null: no person's page does. */
+  refTo?: (of: RefOf) => string | null;
   /** Lets a request of the code's out, with every check of its host. */
   outside: (request: Request) => Promise<Response>;
 }
@@ -73,11 +78,14 @@ const ASKS = {
   thumbnail: z.object({ path, width: z.number() }),
   pack: z.object({ to: path, from: z.array(path), nth }),
   send: sendAsk,
+  show: z.object({ paths: z.array(path).max(APP_FILES_SHOWN) }),
+  folder: z.object({ folder: z.string() }),
 };
 type What = keyof typeof ASKS;
 const WRITES = new Set<string>(["write", "copy", "delete", "delete-prefix", "move", "pack"] satisfies What[]);
 /** A list of paths may be long, a form's fields are text of the app's, and the rest is a few words. */
-const askBytes = (what: What) => (what === "pack" ? APP_PACK_ASK_BYTES : what === "send" ? 1024 * 1024 : 16 * 1024);
+const askBytes = (what: What) =>
+  what === "pack" ? APP_PACK_ASK_BYTES : what === "send" || what === "show" ? 1024 * 1024 : 16 * 1024;
 
 /** What a write in a Step answers when it is asked again: what it did the first time. */
 const asJson = (kept: AppFileValue | { before: string }) => ("before" in kept ? kept.before : JSON.stringify(kept));
@@ -208,6 +216,25 @@ export function answerFiles(deps: AppFileDeps, app: AppRef, asking: FilesAsking)
       const zip = storedZip(files, (file) => bytesOf(deps, file));
       const file = { path: at, size, type: "application/zip", most: APP_PACK_BYTES };
       return new Response(asJson(await writeWhole(deps, app, file, untilOver(zip), once)));
+    },
+    async show({ paths }, _, whole) {
+      const at = paths.map(weighPath);
+      asking.reads?.([FILES_WATCH]);
+      return whole(async () => {
+        const there = new Map((await filesThere(deps.db, app, at)).map((row) => [row.path, row]));
+        const shown = at.map((one) => {
+          const row = there.get(one);
+          if (!row) return null;
+          const { path: _, sha256: __, ...facts } = fileValue(row);
+          return { ref: asking.refTo?.({ own: row.id }) ?? null, ...facts };
+        });
+        return JSON.stringify(shown);
+      });
+    },
+    async folder({ folder }) {
+      if (!folder.endsWith("/")) throw new NotTaken('a folder to add files to ends in "/"');
+      weighPath(`${folder}a`);
+      return Response.json(asking.refTo?.({ folder }) ?? null);
     },
     async send(asked, { signal }) {
       const request = await requestOf(deps, app, asked, signal);

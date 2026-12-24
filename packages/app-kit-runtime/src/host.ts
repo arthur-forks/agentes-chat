@@ -4,6 +4,7 @@
  */
 import type { OpenKind } from "@agenteschat/app-kit";
 import type { KitText } from "./text";
+import type { FileAsk } from "./wire";
 
 /** The product's look: its theme and the workspace's accent (ADR 0193). */
 export interface Look {
@@ -79,6 +80,13 @@ export interface PageHost {
   open(kind: OpenKind, id: string): void;
   copy(text: string): void;
   connect(account: string): void;
+  /** Opens one of the app's files in the product's viewer, or downloads it. */
+  file(ref: string, to: "open" | "download"): void;
+  /**
+   * A small picture of a file, in base64, or null; or what the person added, or null for nothing. `dropped`: the files
+   * they put on the page, which goes on to the host. Never rejects.
+   */
+  files(ask: FileAsk, dropped?: File[]): Promise<Answer>;
   /** Opens the card on which the person lends the app something. */
   review(what: string | undefined): void;
   /** Something opened over the page, or the last of it closed: the rest of the window dims with it. */

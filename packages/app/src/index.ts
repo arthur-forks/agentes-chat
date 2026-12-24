@@ -44,6 +44,16 @@ export { AppError, PlatformError } from "./runtime.js";
 export * from "./types";
 export { z };
 
+/** For the `output` of a tool that answers with what `ctx.files.show` gave. */
+export const shownFile = z.object({
+  ref: z.string().nullable(),
+  name: z.string(),
+  type: z.string(),
+  size: z.number().nullable(),
+  width: z.number().optional(),
+  height: z.number().optional(),
+});
+
 /** An app: the default export of its `index.ts`. */
 export const defineApp = (definition: Definition): App => ({ app: definition });
 

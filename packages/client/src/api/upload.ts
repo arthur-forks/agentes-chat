@@ -8,10 +8,9 @@ import {
   type Requester,
   type UploadOptions,
 } from "./http";
-import type { ArtifactDetail } from "./types";
 
 /**
- * A large file to the Drive in parts (ADR 0328): each part is cut from the file as its turn comes, so the file is
+ * A large file in parts (ADR 0328): each part is cut from the file as its turn comes, so the file is
  * never whole in memory, and goes straight to the bucket by a signed link, or through the server where the storage
  * signs none or the bucket can't be reached from here. A part that fails goes again alone, and a file sent again
  * after a failure goes on from the parts that arrived.
@@ -27,7 +26,7 @@ interface FileUpload {
   direct: boolean;
 }
 
-/** Where the finished file goes: the start's body besides the file itself. */
+/** Where in the Drive the finished file goes: the start's body besides the file itself. */
 export interface UploadTarget {
   title?: string | undefined;
   channelId?: string | null | undefined;
@@ -35,6 +34,13 @@ export interface UploadTarget {
   folderId?: string | null | undefined;
   artifactId?: string | undefined;
   note?: string | undefined;
+}
+
+export interface PartUploadOptions extends UploadOptions {
+  /** Waited for once the server takes the file, before any of its bytes goes. */
+  onceBegun?: () => Promise<void>;
+  /** Waited for between the last part and the finish: until then nothing of the file is anywhere. */
+  onceSent?: () => Promise<void>;
 }
 
 /**
@@ -133,14 +139,14 @@ function leave(file: File, left: { place: string; id: string }) {
   else leftBehind.set(file, left);
 }
 
-const placeOf = (base: string, target: UploadTarget) => JSON.stringify([base, target]);
+const placeOf = (base: string, target: object) => JSON.stringify([base, target]);
 
 /** A server from before uploads in parts has no such route; its other 404s name what it couldn't find. */
 const noRoute = (error: unknown) => codeOf(error) === "not_found" && (error as ApiError).message === "Route not found";
 
 export function createPartUploads(request: Requester, files: FileRequester, pause: UploadPause = pauseOnline) {
   /** Null when the server takes no uploads in parts. */
-  async function begin(base: string, file: File, target: UploadTarget, signal?: AbortSignal) {
+  async function begin(base: string, file: File, target: object, signal?: AbortSignal) {
     const place = placeOf(base, target);
     const left = takeLeft(file, place);
     if (left) {
@@ -188,7 +194,7 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
     const arrived = () => [...have].reduce((sum, n) => sum + bytesOf(n), 0);
     const report = () => {
       const under = [...moving].reduce((sum, [n, share]) => sum + bytesOf(n) * share, 0);
-      options.onProgress?.(Math.min(1, (arrived() + under) / up.size));
+      options.onProgress?.(up.size === 0 ? 1 : Math.min(1, (arrived() + under) / up.size));
     };
 
     async function linkOf(n: number): Promise<string | null> {
@@ -271,14 +277,14 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
     }
   }
 
-  async function finish(one: string, again: () => Promise<void>, signal?: AbortSignal): Promise<ArtifactDetail> {
+  async function finish<Saved>(one: string, again: () => Promise<void>, signal?: AbortSignal): Promise<Saved> {
     let asks = 0;
     let missed = 0;
     let tries = 0;
     while (true) {
       if (signal?.aborted) throw abortError();
       try {
-        return await answerWithin(request<ArtifactDetail>(`${one}/finish`, { json: {} }), FINISH_MS);
+        return await answerWithin(request<Saved>(`${one}/finish`, { json: {} }), FINISH_MS);
       } catch (error) {
         const code = codeOf(error);
         if (code === "upload.incomplete" && ++missed <= 3) await again();
@@ -289,17 +295,21 @@ export function createPartUploads(request: Requester, files: FileRequester, paus
     }
   }
 
-  /** `file` in parts to the workspace at `org` (its API path); null when this server takes none. */
-  return (org: string, file: File, target: UploadTarget, options: UploadOptions = {}): Promise<ArtifactDetail | null> =>
+  /**
+   * `file` in parts to the uploads at `base` (their API path), and what the server made of it; null when this server
+   * takes none.
+   */
+  return <Saved>(base: string, file: File, target: object, options: PartUploadOptions = {}): Promise<Saved | null> =>
     files.asOneWrite(async () => {
-      const base = `${org}/uploads`;
       const up = await begin(base, file, target, options.signal);
       if (!up) return null;
       const one = `${base}/${enc(up.id)}`;
       const route = { direct: up.direct, directWorked: false };
       try {
+        await options.onceBegun?.();
         await sendParts(one, file, up, new Set(up.received), route, options);
-        return await finish(
+        await options.onceSent?.();
+        return await finish<Saved>(
           one,
           async () => {
             const now = await request<FileUpload>(one);

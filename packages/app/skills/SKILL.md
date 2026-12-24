@@ -45,7 +45,7 @@ The types show the whole product. This server serves a part of it so far:
   keeps the call and has the app handle it (`webhooks.md`).
 - The app's code runs by itself at the times its source says, with nobody there (`schedules.md`).
 - `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
-  them on. A page can't show or take one yet (`files.md`).
+  them on. A page shows them small, opens them in the product's viewer and takes new ones from people (`files.md`).
 - With `ctx.needs` and `ctx.workspace` it reads the channels, folders, wiki and tasks a person gave it, and searches only
   those. It can't write there yet (`places.md`).
 - Anything else on `ctx` (`listeners`, `openSocket`) passes the type check and throws when

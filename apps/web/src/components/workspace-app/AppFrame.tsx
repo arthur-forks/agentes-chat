@@ -12,6 +12,7 @@ import { usePageVisible } from "@/hooks/useWindowActive";
 import { DEFAULT_LOCALE } from "@/i18n";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
+import { usePageFiles } from "./page-files";
 
 /**
  * An app's page in the sealed frame (ADR 0410 §1): a sandbox with no origin, whose document the server answers cut off
@@ -48,6 +49,7 @@ export function AppFrame({
   const { name } = opened.app;
 
   const files = useKitTexts(opened.page.kit);
+  const added = usePageFiles(opened.app, () => pressedInside());
   const frame = useAppFrame(opened, files.kit, {
     orgId: org.id,
     t,
@@ -66,6 +68,8 @@ export function AppFrame({
     open: (kind, id) => pressedInside() && onOpen(kind, id),
     connect: (account) => pressedInside() && onConnect(account),
     review: (what) => pressedInside() && onReview(what),
+    file: added.file,
+    pick: added.pick,
     copy: (text) => {
       // A page that copies by itself would swap what the person copied elsewhere.
       if (!pressedInside()) return;
@@ -127,6 +131,7 @@ export function AppFrame({
         </div>
       )}
       {dimmed && <Dim around={iframe} onClear={undim} />}
+      {added.dialogs}
     </div>
   );
 }

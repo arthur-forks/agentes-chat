@@ -1,0 +1,167 @@
+import { ApiError } from "@agenteschat/client";
+import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
+import type { Meta, StoryObj } from "@storybook/react-vite";
+import { expect, userEvent, waitFor, within } from "storybook/test";
+import type { FakeState } from "../../test/fake-api";
+import { type FakeWorkspaceApp, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
+import { ORG_ID, screen, storyI18n } from "../app";
+
+/** The files of an app's page: the ones a person adds, and the ones they open (ADR 0415 §5, §6). */
+const meta = {
+  title: "Web/Work/Files of a workspace app",
+  tags: ["long-text"],
+  parameters: {
+    covers: {
+      route: "/org/$orgId/apps/$app/$",
+      files: [
+        "components/workspace-app/page-files.tsx",
+        "components/workspace-app/AddFiles.tsx",
+        "components/workspace-app/AppFileView.tsx",
+      ],
+    },
+  },
+} satisfies Meta;
+export default meta;
+type Context = Parameters<NonNullable<StoryObj["play"]>>[0];
+
+const frame = URL.createObjectURL(new Blob([APP_PAGE_FRAME], { type: "text/html" }));
+const at = `/org/${ORG_ID}/apps/orders`;
+/** The app opened, its page running `script`. */
+const opened = (script: string, over: Partial<FakeWorkspaceApp> = {}) => {
+  const { page, ...rest } = fakeWorkspaceApp(over);
+  const app = { ...rest, page: page && { ...page, script, kit: { ...page.kit, frame } } };
+  return { state: (s: FakeState): FakeState => ({ ...s, openedApps: [app] }) };
+};
+/** The person drops these on the page: by name, each with its size in bytes. */
+const dropping = (files: [string, number][], most = 10) => `document.body.textContent = "Orders";
+setTimeout(() => parent.postMessage({ agentes: 1, type: "pick", id: 1, to: "Zm9sZGVy.c2lnbmVk", most: ${most},
+  files: ${JSON.stringify(files)}.map(([name, size]) => new File([new Uint8Array(size)], name)) }, "*"), 50);`;
+const THREE: [string, number][] = [
+  ["cake.png", 184_000],
+  ["invoice.pdf", 84_000],
+  ["oven.mp4", 2_400_000],
+];
+const LONG = "WhatsApp-Image-2026-12-24-at-09.41.27_final_version_approved_by_the_client_and_the_kitchen.png";
+
+const button = (context: Context, key: string, more?: object) =>
+  within(document.body).findByRole(
+    "button",
+    { name: storyI18n(context).t(key as never, more as never) as string },
+    { timeout: 5000 },
+  );
+const chosen: StoryObj["play"] = async (context) => void (await button(context, "issues.files.add"));
+const added: StoryObj["play"] = async (context) => {
+  await userEvent.click(await button(context, "issues.files.add"));
+};
+
+export const Chosen: StoryObj = screen(at, { ...opened(dropping(THREE)), play: chosen });
+
+/** Opened from the page's own button, before anything was chosen. */
+export const NothingChosen: StoryObj = screen(at, {
+  ...opened(dropping([["cake.png", 10]])),
+  play: async (context) => {
+    await userEvent.click(await button(context, "common.removeName", { name: "cake.png" }));
+    await waitFor(() => expect(document.querySelector(".drive-uploads__row")).toBeNull());
+  },
+});
+
+export const OneTooMany: StoryObj = screen(at, { ...opened(dropping(THREE, 2)), play: chosen });
+export const OneTooManyOfOne: StoryObj = screen(at, { ...opened(dropping(THREE.slice(0, 2), 1)), play: chosen });
+
+export const Sending: StoryObj = screen(at, {
+  ...opened(dropping(THREE), {
+    takes: async (file, { onProgress, onceBegun, onceSent }) => {
+      await onceBegun?.();
+      if (file.name === "cake.png") await onceSent?.();
+      onProgress?.(0.42);
+      return new Promise(() => {});
+    },
+  }),
+  play: async (context) => {
+    await added(context);
+    await within(document.body).findByText(/42/, undefined, { timeout: 5000 });
+  },
+});
+
+export const Failed: StoryObj = screen(at, {
+  ...opened(dropping([...THREE, [LONG, 10]]), {
+    takes: async (file, { onceBegun, onceSent }) => {
+      await onceBegun?.();
+      if (file.name === "invoice.pdf") throw new ApiError(429, "workspace_app.files_a_day", "", { seconds: 7200 });
+      if (file.name === LONG) throw new ApiError(409, "workspace_app.paused", "");
+      await onceSent?.();
+      return new Promise(() => {});
+    },
+  }),
+  play: async (context) => {
+    await added(context);
+    await button(context, "common.retry");
+  },
+});
+
+export const LongNames: StoryObj = screen(at, {
+  ...opened(
+    dropping(
+      Array.from({ length: 12 }, (_, i): [string, number] => [`${i + 1}-${LONG}`, 10_000 * (i + 1)]),
+      10,
+    ),
+    {
+      app: {
+        id: "app-orders",
+        handle: "orders",
+        name: "Donaudampfschifffahrtsgesellschaft, orders for every conference",
+        draft: false,
+      },
+    },
+  ),
+  play: chosen,
+});
+
+/** A picture, drawn here: the catalog has no server to ask for one. */
+function cake(): string {
+  const canvas = document.createElement("canvas");
+  Object.assign(canvas, { width: 1200, height: 800 });
+  const pen = canvas.getContext("2d") as CanvasRenderingContext2D;
+  pen.fillStyle = "#f6c177";
+  pen.fillRect(0, 0, 1200, 800);
+  pen.fillStyle = "#fff4e0";
+  pen.beginPath();
+  pen.arc(600, 400, 220, 0, Math.PI * 2);
+  pen.fill();
+  return canvas.toDataURL("image/png");
+}
+const REF = "Y2FrZQ.c2lnbmVk";
+/** The person presses "Open" on the page. */
+const opening = (file: { name: string; type: string; size: number; url?: string }): StoryObj =>
+  screen(at, {
+    ...opened(
+      `document.body.textContent = "Orders";
+setInterval(() => parent.postMessage('{"agentes":1,"type":"file","ref":"${REF}","to":"open"}', "*"), 200);`,
+      { files: { [REF]: file } },
+    ),
+    play: async () => {
+      // No press of a script's counts in a browser: here it is the person's.
+      Object.defineProperty(navigator, "userActivation", { value: { isActive: true }, configurable: true });
+      const page = await waitFor(() => {
+        const found = document.querySelector(".app-page__frame[data-ready] iframe");
+        expect(found).not.toBeNull();
+        return found as Element;
+      });
+      page.dispatchEvent(new PointerEvent("pointerover", { bubbles: true }));
+      await within(document.body).findByRole("dialog", undefined, { timeout: 5000 });
+      Reflect.deleteProperty(navigator, "userActivation");
+    },
+  });
+
+/** Its bytes are drawn as the type the server keeps for it. */
+export const Picture: StoryObj = opening({ name: "cake.png", type: "image/png", size: 184_000, url: cake() });
+/** A page or a drawing that could run something only downloads. */
+export const OnlyDownloads: StoryObj = opening({ name: "menu.html", type: "text/html", size: 5_200 });
+export const TooLargeToShow: StoryObj = opening({ name: LONG, type: "image/png", size: 90_000_000 });
+/** One that can't be played says so, with its download. */
+export const CannotPlay: StoryObj = opening({
+  name: "oven.mp4",
+  type: "video/mp4",
+  size: 48_000_000,
+  url: "data:video/mp4;base64,AAAA",
+});

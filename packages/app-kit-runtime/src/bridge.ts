@@ -13,8 +13,11 @@ declare global {
   }
 }
 
-function send(message: ToHost) {
-  const text = JSON.stringify({ agentes: 1, ...message });
+function send(message: ToHost, files?: File[]) {
+  const whole = { agentes: 1, ...message };
+  // No text holds a file. The phone's web view takes text alone, and its page none.
+  if (files?.length && !window.ReactNativeWebView) return window.parent.postMessage({ ...whole, files }, "*");
+  const text = JSON.stringify(whole);
   if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(text);
   else window.parent.postMessage(text, "*");
 }
@@ -118,6 +121,14 @@ export function bridge(start: PageStart): PageHost {
     open: (kind, id) => send({ type: "open", kind, id }),
     copy: (text) => send({ type: "copy", text }),
     connect: (account) => send({ type: "connect", account }),
+    file: (ref, to) => send({ type: "file", ref, to }),
+    files: (ask, dropped) =>
+      new Promise((done) => {
+        calls.set(++last, done);
+        // `id` right after `type`, as in a call.
+        const { type, ...rest } = ask;
+        send({ type, id: last, ...rest } as ToHost, dropped);
+      }),
     review: (what) => send({ type: "review", what }),
     dim: (on) => send({ type: "dim", on }),
     report: (error, kind = "code") => send({ type: "error", kind, ...error }),

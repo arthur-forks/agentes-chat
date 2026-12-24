@@ -4,6 +4,7 @@ import type {
   AppAccounts,
   AppDatabases,
   AppExecutions,
+  AppFileRefs,
   AppOutbound,
   AppSchedules,
   AppWatchers,
@@ -63,6 +64,8 @@ export interface AppExtras {
   appDatabases?: AppDatabases | null;
   /** Tells apps' open pages what of theirs is out of date (ADR 0410 §4); null/absent with no App sandbox. */
   appWatchers?: AppWatchers | null;
+  /** What stands for files on apps' pages (ADR 0415 §5). */
+  appFileRefs?: AppFileRefs | null;
   /** Their Durable executions (ADR 0405); null/absent with no App sandbox. */
   appExecutions?: Pick<AppExecutions, "deps"> | null;
   /** What outside services call them at (ADR 0406); null/absent: their addresses answer nobody. */

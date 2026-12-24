@@ -26,7 +26,7 @@ const KIND_ICON: Record<Exclude<ArtifactContent["kind"], "file">, IconName> = {
 };
 
 /** The app's icon for a file's type, as its details (`FileInfo.type`) or its name (`fileIcon`) tell it. */
-function iconOf(type: string): IconName {
+export function iconOf(type: string): IconName {
   switch (type) {
     case "video":
       return "play";

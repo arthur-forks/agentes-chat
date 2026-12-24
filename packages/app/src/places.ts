@@ -2,7 +2,7 @@
  * `ctx.needs` and `ctx.workspace` (ADR 0409 §6): the places of the workspace a person gave the app, as the server hears of
  * them. A place is asked for by its Need's name: no id of it ever comes here.
  */
-import { answered, fileStream } from "./files";
+import { answered, fileStream, showing } from "./files";
 import { PLATFORM_URL } from "./sql";
 import type { FileRef, FileStream, Need, PageAsked, Workspace } from "./types";
 
@@ -27,6 +27,7 @@ const files = (need: string, nthOf: Counted) => ({
     const isWhole = response.headers.get("x-file-whole") === "true";
     return fileStream(response.body, async () => isWhole || ask("whole", { need, file }));
   },
+  show: showing((files) => ask("show", { need, files })),
   copy: (file: string, to: string) =>
     ask<FileRef>("copy", { need, file, to, nth: nthOf?.(JSON.stringify(["places", "copy", String(to)])) }),
 });
@@ -34,10 +35,10 @@ const files = (need: string, nthOf: Counted) => ({
 const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = {
   channel(need, nthOf) {
     const { list: history, changes } = listed(need, "messages");
-    const { read, copy } = files(need, nthOf);
+    const { read, copy, show } = files(need, nthOf);
     const later = (what: string) => notServed(`ctx.needs.${need}.${what}`);
     return {
-      ...{ history, changes, read, copy, tasks: Object.freeze(listed(need, "tasks")) },
+      ...{ history, changes, read, copy, show, tasks: Object.freeze(listed(need, "tasks")) },
       ...{ post: later("post"), reply: later("reply"), edit: later("edit"), delete: later("delete") },
     };
   },

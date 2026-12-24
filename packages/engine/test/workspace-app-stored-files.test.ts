@@ -24,11 +24,13 @@ import {
   filesKept,
   getMigration,
   type OrgLimits,
+  pageUpload,
   readZip,
   runMigration,
   saveStorage,
   setOrgLimits,
   startMigration,
+  startPageUpload,
   sweepStoredFiles,
   testStorage,
 } from "../src/index";
@@ -659,6 +661,25 @@ test("the Building guide's own example fetches a case's documents, packs them an
   expect(zip.name).toBe("case-42.zip");
   const packed = readZip(new Uint8Array(await zip.arrayBuffer()), { maxFiles: 9, maxBytes: MiB });
   expect(packed.map(({ path }) => path)).toEqual(["cases/42/a letter.json", "cases/42/photo"]);
+});
+
+test("the Building guide's page shows a visit's files and keeps the ones a person adds", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/files.md", import.meta.url)).text();
+  const [, index = ""] = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)][1] ?? [];
+  const [, table = ""] = /```sql\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, page = ""] = /```tsx\n([\s\S]*?)```/.exec(guide) ?? [];
+  await open(undefined, { "index.ts": index, "page.tsx": page, "migrations/0001_papers.sql": table });
+  const { addTo } = await a.call("visit", { visit: "42" });
+  const added = [];
+  for (const _ of [1, 2]) {
+    const up = await startPageUpload(a.deps, a.asking, { to: addTo, name: "roof.png", size: PNG.length });
+    await pageUpload(a.deps, a.asking, up.id).take(1, async () => new Uint8Array(PNG));
+    added.push((await pageUpload(a.deps, a.asking, up.id).finish()).path);
+  }
+  await a.call("keep", { visit: "42", paths: [...added, "visits/7/another.png"] });
+  const { files } = await a.call("visit", { visit: "42" });
+  expect(files.map(({ id }: { id: string }) => id).sort()).toEqual(["visits/42/roof (2).png", "visits/42/roof.png"]);
+  expect(files[0].kept).toMatchObject({ ref: expect.any(String), type: "image/png", width: 2 });
 });
 
 test("the files of an app that is gone are swept, and nobody else's", async () => {

@@ -179,6 +179,8 @@ export interface ChannelHandle {
   read(fileId: string): Promise<FileStream>;
   /** Copies one into the app's own files, without its bytes passing through the app. */
   copy(fileId: string, to: string): Promise<FileRef>;
+  /** For a page to show one, by its id. */
+  readonly show: ShowsFiles;
   /** The tasks tied to the channel that aren't limited to some people. */
   readonly tasks: {
     list(asked?: PageAsked): Promise<Page & { tasks: ChannelTask[] }>;
@@ -196,6 +198,8 @@ export interface FolderHandle {
   read(fileId: string): Promise<FileStream>;
   /** Copies one into the app's own files, without its bytes passing through the app. */
   copy(fileId: string, to: string): Promise<FileRef>;
+  /** For a page to show one, by its id. */
+  readonly show: ShowsFiles;
 }
 export interface WikiHandle {
   list(asked?: PageAsked): Promise<Page & { pages: WikiEntry[] }>;
@@ -622,6 +626,25 @@ export type FileBody =
   | Response
   | { file: string };
 /**
+ * What a page draws a file from: hand it to the kit's `Image` or `File`. `ref` is for the person whose page asked and
+ * nobody else, and ends within the hour, so an app keeps the path and never this. Null: no person's page asked.
+ */
+export interface ShownFile {
+  ref: string | null;
+  name: string;
+  type: string;
+  /** Null: of a file the workspace writes as it is opened, such as a document. */
+  size: number | null;
+  width?: number;
+  height?: number;
+}
+/** Null: no file is there. */
+export interface ShowsFiles {
+  (which: string): Promise<ShownFile | null>;
+  /** Up to 500 of the app's own, or 100 of a place's. */
+  (which: readonly string[]): Promise<(ShownFile | null)[]>;
+}
+/**
  * One of the app's own files on its way outside, by its path. `name` and `type`: what the service hears, if not its own.
  * `start` and `end`: only the bytes from the one up to the other, for a service that takes a large file in parts.
  */
@@ -652,6 +675,13 @@ export interface AppFiles {
   move(from: string, to: string): Promise<void>;
   /** Of a JPEG, PNG or WebP picture, as WebP, at most this wide and high. */
   thumbnail(path: string, width: 96 | 480 | 960): Promise<FileStream>;
+  /** For a page to show the file, by its path: its bytes never come to the page. */
+  readonly show: ShowsFiles;
+  /**
+   * For the page's `FilePicker`: the person it is for may add files under `folder`, which ends in `/`, within the hour.
+   * Each keeps its name there, with a number where that is taken. Null: no person's page asked.
+   */
+  folder(folder: string): Promise<string | null>;
   /** A zip of these files, each under its path. */
   pack(zip: { to: string; from: string[] }): Promise<FileRef>;
   /**

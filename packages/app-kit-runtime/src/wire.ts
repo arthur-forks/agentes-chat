@@ -16,6 +16,13 @@ export const WIRE = 1;
  */
 export type PageErrorKind = "load" | "draw" | "code";
 
+/** The widths the server makes small pictures in. */
+export type PictureWidth = 96 | 480 | 960;
+/** What the page asks of the files its app showed it (ADR 0415 §5). `ref` and `to` are the server's own words for them. */
+export type FileAsk =
+  | { type: "picture"; ref: string; width: PictureWidth }
+  | { type: "pick"; to: string; most: number };
+
 export type ToHost =
   | { type: "ready"; wire: number }
   | { type: "error"; kind: PageErrorKind; message: string; stack?: string }
@@ -30,7 +37,10 @@ export type ToHost =
   | { type: "dim"; on: boolean }
   | { type: "review"; what?: string }
   | { type: "copy"; text: string }
-  | { type: "connect"; account: string };
+  | { type: "connect"; account: string }
+  | { type: "file"; ref: string; to: "open" | "download" }
+  /** Files the person dropped or pasted go as they are beside it, and it is then no text. */
+  | ({ id: number } & FileAsk);
 
 export type ToPage =
   /** `reply` ends a call. `data` is a Watch's answer, each time it differs. */

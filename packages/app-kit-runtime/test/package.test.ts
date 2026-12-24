@@ -21,6 +21,7 @@ test("what the types promise is in the kit, and the kit gives a page nothing els
     ["/table", import("../src/pieces/table")],
     ["/chart", import("../src/pieces/chart")],
     ["/date", import("../src/pieces/date")],
+    ["/files", import("../src/pieces/files")],
   ] as const) {
     const from = `@agenteschat/app-kit${entry} has `;
     const names = promised.flatMap((fact) => (fact.startsWith(from) ? [fact.slice(from.length)] : []));

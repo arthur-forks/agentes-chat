@@ -75,6 +75,7 @@ import {
   backfillMemoryTrust,
   checkAppAccounts,
   composioUsageHook,
+  createAppFileRefs,
   createAppWatchers,
   createGifKey,
   createLocalKeyWrapper,
@@ -585,6 +586,7 @@ async function boot(
         blobs: () => engine.artifacts.blobs,
       })
     : null;
+  const appFileRefs = appSandbox ? createAppFileRefs({ masterSecret: config.AGENTES_SECRET }) : null;
   const appWatchers = appSandbox
     ? createAppWatchers({ db: database.db, pubsub: adapters.pubsub, masterSecret: config.AGENTES_SECRET })
     : null;
@@ -881,6 +883,7 @@ async function boot(
       appSandbox,
       appDatabases,
       appWatchers,
+      appFileRefs,
       appExecutions: engine.appExecutions,
       appWebhooks: engine.appWebhooks,
       appSchedules: engine.appSchedules,

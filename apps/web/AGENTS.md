@@ -64,6 +64,7 @@ exists; a job that isn't here gets its line when it gets its first dialog. [`tes
 | Who sees a thing | `WhoSeesDialog`; `AccessDialog` where each person has a level |
 | Pick agents, pick people | `AgentCheckList`; `PeoplePicker` |
 | An agent asks for something in the chat | `RequestCard`; an offer or a note, `RequestNote`: the main button first, the quiet one after |
+| Give files to an app, open one of its files | `usePageFiles()`: `AddFiles`, `AppFileView`; what a page asks for never draws a picker of its own |
 | Ask before something that can't be undone | the kit's `Dialog size="sm"`, Cancel and a `danger` button named by its verb |
 | Say what happened | a toast with Undo where it can be undone, never a second question |
 

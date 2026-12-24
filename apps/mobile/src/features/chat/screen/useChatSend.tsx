@@ -38,18 +38,18 @@ import { micShown, voiceOf, voiceSetupAsk } from "@agenteschat/client/lib/voice"
 import { isIdHandle } from "@agenteschat/ui/names";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Clipboard from "expo-clipboard";
-import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
-import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { useTranslation } from "react-i18next";
-import { Linking, Platform } from "react-native";
+import { Platform } from "react-native";
 import { voiceSetupSeen } from "@/lib/storage";
 import type { ComposerProps, SendHow, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { handKeyToConnectAi } from "../../ai/connect-flow";
 import { openConnectAi } from "../../ai/NoAiCard";
 import { LOCAL_FILES, type LocalFile, localFilesOf, uploadMessageFiles, withSentFiles } from "../../files/local-files";
+import { chooseFiles, choosePhotos } from "../../files/pick";
+import { pastedOrSaid, photoOrSaid } from "../../files/pick-said";
 import { canCancelUpload, cancelUpload, uploadEnded, uploadStarts } from "../../files/upload-progress";
 import { chatHref } from "../../links/logic";
 import { LiveQuoteBar } from "../../live-files/talk/AboutLine";
@@ -780,15 +780,6 @@ export function useChatSend({
       toEnd();
     }
   }, [shareIn?.at, shareReady]);
-  const pickedAsset = (a: ImagePicker.ImagePickerAsset) => ({
-    uri: a.uri,
-    name: a.fileName ?? (a.type === "video" ? "video.mp4" : "photo.jpg"),
-    type: a.mimeType ?? (a.type === "video" ? "video/mp4" : "image/jpeg"),
-    ...(a.fileSize ? { size: a.fileSize } : {}),
-    // Its shape and length for its thumbnail in the field.
-    ...(a.width > 0 && a.height > 0 ? { width: a.width, height: a.height } : {}),
-    ...(a.type === "video" && a.duration ? { duration: a.duration / 1000 } : {}),
-  });
   const openPlus = async () => {
     // Asked before the sheet opens, so its tiles never move under the thumb. Only whether there is one: reading it is
     // what makes iOS ask, at the tap on Paste.
@@ -823,78 +814,19 @@ export function useChatSend({
       return;
     }
     switch (pick) {
-      case "camera": {
-        const perm = await ImagePicker.requestCameraPermissionsAsync();
-        if (!perm.granted) {
-          toast({
-            title: t("mobile.plus.noCamera"),
-            icon: "camera",
-            action: { label: t("mobile.common.openSettings"), onPress: () => void Linking.openSettings() },
-          });
-          return;
-        }
-        const res = await ImagePicker.launchCameraAsync({ quality: 0.8 });
-        if (!res.canceled) addPending(res.assets.map(pickedAsset));
-        return;
-      }
-      case "photos": {
+      case "camera":
+        return addPending(await photoOrSaid(t, toast));
+      case "photos":
         // iOS closes its picker as soon as the person picks and converts a video after (seconds for a long one), with
         // nothing on the screen: a thumbnail that says "preparing" holds the place until the files arrive.
-        const res = await whilePicking(() =>
-          ImagePicker.launchImageLibraryAsync({
-            mediaTypes: ["images", "videos"],
-            quality: 0.8,
-            // A video goes as 720p H.264 (iOS converts it as it is picked): the library's own (4K, HEVC) passed the
-            // upload limit in seconds, and H.264 plays in every browser. Android hands the original, checked by size.
-            videoExportPreset: ImagePicker.VideoExportPreset.H264_1280x720,
-            allowsMultipleSelection: true,
-            selectionLimit: Math.max(1, MAX_PENDING - pending.length),
-            orderedSelection: true,
-          }),
-        );
-        if (!res.canceled) addPending(res.assets.map(pickedAsset));
-        return;
-      }
-      case "paste": {
-        const image = await Clipboard.getImageAsync({ format: "png" }).catch(() => null);
-        if (!image) {
-          toast({ title: t("mobile.plus.pasteGone"), icon: "paste" });
-          return;
-        }
-        const dir = new Directory(Paths.cache, "pasted", String(Date.now()));
-        dir.create({ intermediates: true, idempotent: true });
-        const file = new File(dir, "image.png");
-        file.write(image.data.slice(image.data.indexOf(",") + 1), { encoding: "base64" });
-        addPending([
-          {
-            uri: file.uri,
-            name: file.name,
-            type: "image/png",
-            size: file.size,
-            ...(image.size.width > 0 && image.size.height > 0
-              ? { width: image.size.width, height: image.size.height }
-              : {}),
-          },
-        ]);
-        return;
-      }
-      case "file": {
+        return addPending(await whilePicking(() => choosePhotos(MAX_PENDING - pending.length)));
+      case "paste":
+        return addPending(await pastedOrSaid(t, toast));
+      case "file":
         // Android copies a large file before its picker answers: the same "preparing" thumbnail meanwhile. iOS answers
         // only as its picker goes away, a cancel included: the thumbnail set under it came up and went on every cancel,
         // as if a file had been picked.
-        const pickFiles = () => DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: true });
-        const res = Platform.OS === "ios" ? await pickFiles() : await whilePicking(pickFiles);
-        if (!res.canceled)
-          addPending(
-            res.assets.map((a) => ({
-              uri: a.uri,
-              name: a.name,
-              type: a.mimeType ?? "application/octet-stream",
-              ...(a.size ? { size: a.size } : {}),
-            })),
-          );
-        return;
-      }
+        return addPending(Platform.OS === "ios" ? await chooseFiles() : await whilePicking(chooseFiles));
     }
   };
 

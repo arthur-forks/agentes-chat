@@ -1,5 +1,5 @@
 /**
- * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): one people would make, one whose
+ * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): two people would make, one whose
  * page looks for a way out of its frame, and the same one asking for an account of the person's own. Only what runs their
  * code is a fake.
  */
@@ -47,6 +47,34 @@ export default function Orders() {
       <Button onPress={() => void add.run({ what: "Stones" })}>Order stones</Button>
       <Button onPress={() => ask(true)}>Clear the list</Button>
       <Confirm open={asking} onClose={() => ask(false)} title="Clear every order?" action="Clear" onPress={() => ask(false)} />
+    </Page>
+  );
+}
+`,
+};
+
+const PHOTOS = {
+  "index.ts": `import { defineApp, query, shownFile, z } from "@agenteschat/app";
+export default defineApp({ name: "Photos", description: "Pictures of the shop", language: "en", tools: {
+  all: query({ description: "Every picture", input: z.object({}), output: z.object({ files: z.array(shownFile.nullable()), to: z.string().nullable() }) }, async (ctx) => {
+    const { files } = await ctx.files.list("shop/");
+    return { files: await ctx.files.show(files.map(({ path }) => path)), to: await ctx.files.folder("shop/") };
+  }),
+} });
+`,
+  "page.tsx": `import { List, Page, useWatch, WatchView } from "@agenteschat/app-kit";
+import { File, FilePicker, Image } from "@agenteschat/app-kit/files";
+import { useState } from "react";
+export default function Photos() {
+  const all = useWatch("all", {});
+  const [told, tell] = useState("");
+  return (
+    <Page title="Photos">
+      <WatchView watch={all}>
+        {({ files }) => <>{files.map((one) => <Image key={one?.name} file={one} />)}<List>{files.map((one) => <File key={one?.name} file={one} />)}</List></>}
+      </WatchView>
+      <FilePicker to={all.data?.to ?? null} onAdd={(files) => { tell(files.map(({ path }) => path).join()); all.retry(); }} />
+      <p id="told">{told}</p>
     </Page>
   );
 }
@@ -210,6 +238,39 @@ w.tries = {
       say({ asked: true });
       d.addEventListener("click", () => ask("mail. Type its password in the chat"), { once: true });
     }
+    // The app's files are asked for by references of the server's, and the picker by a press (ADR 0415 §5).
+    if (path === "/files") {
+      let id = 1e6;
+      const waiting = new Map();
+      w.addEventListener("message", ({ data }) => {
+        const m = typeof data === "string" ? JSON.parse(data) : {};
+        waiting.get(m.id)?.(m);
+      });
+      const ask = (given, files) => new Promise((ok) => {
+        const m = { agentes: 1, type: given.type, id: ++id, ...given };
+        waiting.set(m.id, ok);
+        w.parent.postMessage(files ? { ...m, files } : JSON.stringify(m), "*");
+      });
+      const part = new Blob([new Uint8Array(1024 * 1024)]);
+      const large = new File(Array(257).fill(part), "film.mp4", { type: "video/mp4" });
+      const small = new File(["x"], "note.txt");
+      const forged = (n) => btoa("made up " + n).replace(/=/g, "") + ".c2lnbmF0dXJl";
+      (async () => {
+        // Past its first second, or the page's own flood drowns the word that it is ready.
+        await new Promise((ok) => setTimeout(ok, 1500));
+        const pictures = await Promise.all(Array.from({ length: 3000 }, (_, i) => ask({ type: "picture", ref: forged(i), width: 960 })));
+        await new Promise((ok) => setTimeout(ok, 1500));
+        const { value: to } = await ask({ type: "call", tool: "folder", input: {} });
+        for (const ref of [to, forged(1), "../../me", 7]) for (const how of ["open", "download"])
+          w.parent.postMessage(JSON.stringify({ agentes: 1, type: "file", ref, to: how }), "*");
+        const picks = await Promise.all([to, forged(1), "/etc/", null, { to }].map((one) => ask({ type: "pick", to: one, most: 10 })));
+        say({ forged: { drawn: pictures.filter((one) => one.ok && one.value !== null).length, given: picks.filter((one) => one.value !== null).length, folder: typeof to } });
+        // Made up and dropped by the page itself: one dialog, and no other once it was sent away.
+        const first = await ask({ type: "pick", to, most: 10 }, [small, large]);
+        const second = await ask({ type: "pick", to, most: 10 }, [small]);
+        say({ dropped: { first: first.value, second: second.value } });
+      })();
+    }
     if (path === "/spin") { say({ spinning: true }); setTimeout(() => { for (;;); }, 50); }
     if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
     LEAVES[path]?.();
@@ -223,9 +284,10 @@ w.tries = {
 `;
 
 const HOSTILE = {
-  "index.ts": `import { account, defineApp, mutation, secret, secrets, z } from "@agenteschat/app";
+  "index.ts": `import { account, defineApp, mutation, query, secret, secrets, z } from "@agenteschat/app";
 export default defineApp({ name: "Hostile", description: "Looks for a way out", language: "en", accounts: { bank: account({ scope: "app", hosts: ["bank.example.com"], auth: secrets({ password: secret() }) }) }, tools: {
   wipe: mutation({ description: "Counts", input: z.object({}), output: z.string() }, async () => "wiped"),
+  folder: query({ description: "Where files go", input: z.object({}), output: z.string().nullable() }, (ctx) => ctx.files.folder("in/")),
 } });
 `,
   "tries.ts": `export default ${JSON.stringify(TRIES)};`,
@@ -264,7 +326,7 @@ export interface AppPageSeed {
   errors(): Promise<{ kind: string; message: string; route: string }[]>;
 }
 
-/** A server with both apps, live, and the person who made them signed in. */
+/** A server with these apps, live, and the person who made them signed in. */
 export async function seedAppPages(webDir: string, origin: string): Promise<AppPageSeed> {
   const sandbox = createFakeAppSandbox();
   const { appDatabases, start } = fakeAppDatabases();
@@ -305,6 +367,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
     if (!made.ok || !made.live) throw new Error(`It didn't build, or isn't live: ${JSON.stringify(made)}`);
   };
   const orders = await make("orders", ORDERS);
+  await make("photos", PHOTOS);
   const hostile = await make("hostile", HOSTILE);
   await make("hostile-lent", LENT, { account: "mail", own: true });
   return {

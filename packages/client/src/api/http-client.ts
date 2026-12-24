@@ -357,12 +357,14 @@ import type {
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
   WorkspaceAppActivity,
+  WorkspaceAppAddedFile,
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
   WorkspaceAppExecution,
   WorkspaceAppExecutions,
+  WorkspaceAppFileAbout,
   WorkspaceAppFirings,
   WorkspaceAppLent,
   WorkspaceAppList,
@@ -403,6 +405,7 @@ const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to)
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
 const schedulePath = (orgId: string, app: string, schedule: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/schedules/${enc(schedule)}`;
+const pagePath = (orgId: string, app: string) => `${org(orgId)}/workspace-apps/${enc(app)}/page`;
 const webhookPath = (orgId: string, app: string, webhook: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
 const executionPath = (orgId: string, app: string, id: string) =>
@@ -1932,6 +1935,21 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       now: (orgId, app) => request<WorkspaceAppPageNow>(`${org(orgId)}/workspace-apps/${enc(app)}/page/now`),
       reportError: (orgId, app, error) =>
         request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
+      aboutFile: (orgId, app, ref) => request<WorkspaceAppFileAbout>(`${pagePath(orgId, app)}/files/${enc(ref)}/about`),
+      fileUrl: (orgId, app, ref) => `${base}${pagePath(orgId, app)}/files/${enc(ref)}`,
+      fileBlob: (orgId, app, ref) => files.blob(`${pagePath(orgId, app)}/files/${enc(ref)}`),
+      picture: async (orgId, app, ref, width) =>
+        (
+          await request<{ webp: string | null }>(`${pagePath(orgId, app)}/files/${enc(ref)}/picture`, {
+            query: { width },
+          })
+        ).webp,
+      addFile: async (orgId, app, to, file, options) => {
+        const added = await inParts<WorkspaceAppAddedFile>(`${pagePath(orgId, app)}/uploads`, file, { to }, options);
+        // Only a server from before apps took files answers so, and no page of one asks.
+        if (!added) throw new ApiError(404, "not_found", "Route not found");
+        return added;
+      },
       managed: async (orgId) =>
         (await request<{ apps: ManagedWorkspaceApp[] }>(`${org(orgId)}/managed-workspace-apps`)).apps,
       connectors: async (orgId) =>
@@ -2256,7 +2274,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       thumbUrl: (orgId, id, { version, width }) =>
         `${base}${org(orgId)}/artifacts/${enc(id)}/thumb?version=${version}&w=${width}`,
       upload: async (orgId, file, options = {}, upload) => {
-        const sent = goesInParts(file) ? await inParts(org(orgId), file, options, upload) : null;
+        const sent = goesInParts(file)
+          ? await inParts<ArtifactDetail>(`${org(orgId)}/uploads`, file, options, upload)
+          : null;
         if (sent) return sent;
         const form = new FormData();
         form.append("file", file, file.name);
@@ -2268,7 +2288,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       },
       uploadVersion: async (orgId, id, file, options = {}, upload) => {
         const target = { artifactId: id, ...options };
-        const sent = goesInParts(file) ? await inParts(org(orgId), file, target, upload) : null;
+        const sent = goesInParts(file)
+          ? await inParts<ArtifactDetail>(`${org(orgId)}/uploads`, file, target, upload)
+          : null;
         if (sent) return sent;
         const form = new FormData();
         form.append("file", file, file.name);
