@@ -310,7 +310,7 @@ export function nestsPast(json: string, most: number): boolean {
 }
 
 /** The lines that are lines, up to what a call may write: the runtime part holds an app to the same. */
-function checkedLogs(logs: unknown): AppLogLine[] {
+export function checkedLogs(logs: unknown): AppLogLine[] {
   const kept: AppLogLine[] = [];
   let left = APP_LOG_BYTES;
   for (const line of Array.isArray(logs) ? logs : []) {

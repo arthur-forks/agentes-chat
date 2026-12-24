@@ -18,6 +18,7 @@ import {
 import { getMembership } from "../../organizations";
 import { enqueue } from "../../outbox";
 import type { AppRef } from "../database";
+import { haltedKeys } from "../listeners/halted";
 import { failingSchedules } from "../schedules/halted";
 import { actsSql } from "../standing";
 import { haltedCallGroups } from "../webhooks/halted";
@@ -111,6 +112,7 @@ const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> 
   ...(await haltedExecutions(db, app)),
   ...(await haltedCallGroups(db, app)),
   ...(await failingSchedules(db, app)),
+  ...(await haltedKeys(db, app)),
 ];
 
 /** Of an Archived app nothing waits for anybody. */

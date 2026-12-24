@@ -21,6 +21,8 @@ import {
 import type { AppAccounts } from "../accounts/service";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
+import type { AppListenerDoor } from "../listeners/door";
+import { holdCopy } from "../listeners/holds";
 import type { AppOutbound } from "../outbound";
 import type { AppPlacesDeps } from "../places/ask";
 import { pauseReason, stateColumns, stateOf } from "../standing";
@@ -51,6 +53,8 @@ export interface AppExecutionDeps {
   places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */
   webhooks?: WebhookAddresses | null;
+  /** Null, or left out: this server keeps no Listeners. */
+  listeners?: AppListenerDoor | null;
   /** Tells the workers that something new is in the outbox. */
   wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
@@ -68,15 +72,16 @@ export const watchName = (name: string) => `durable ${name}`;
 
 /**
  * The app as it is now, held against its deletion until the transaction ends. Null: it is gone. `pause`: why it does
- * nothing now, `archived` too, and null while it acts.
+ * nothing now, `archived` too, and null while it acts. Throws where an older copy of a Listener asks.
  */
-export async function holdApp(tx: Transaction, { id, orgId }: AppRef) {
+export async function holdApp(tx: Transaction, { id, orgId, copy }: AppRef) {
   const [found] = await tx
     .select(stateColumns())
     .from(workspaceApps)
     .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
     .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
     .for("key share");
+  await holdCopy(tx, { copy });
   return found ? { pause: pauseReason(stateOf(found)) } : null;
 }
 

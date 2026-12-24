@@ -578,8 +578,9 @@ export const APP_LISTENER_LEASE_MS = 20 * SECOND;
 export const APP_LISTENER_RENEW_MS = 5 * SECOND;
 /** A server that couldn't renew cuts its copies off so long before the lease ends, so that no two run. */
 export const APP_LISTENER_MARGIN_MS = 5 * SECOND;
-/** Copies one server starts in a second, and of one app one: many keys don't come back at once. Chosen, not yet measured. */
+/** Copies one server starts in a second, in all and of one app: many keys don't come back at once. Chosen, not yet measured. */
 export const APP_LISTENER_STARTS_A_SECOND = 10;
+export const APP_LISTENER_APP_STARTS_A_SECOND = 5;
 /** The wait after a copy that ended by itself: it doubles, and starts over once one ran `APP_LASTING_MS`. Chosen. */
 export const APP_LISTENER_WAIT_MS = SECOND;
 export const APP_LISTENER_WAIT_MAX_MS = 5 * MINUTE;

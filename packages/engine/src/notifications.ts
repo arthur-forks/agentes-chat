@@ -608,6 +608,8 @@ export interface NotificationLatest {
   webhook?: string;
   /** Which of its schedules is paused, or failed `halted` times in a row. */
   schedule?: string;
+  /** Of which of its Listeners `halted` keys are. Left out: of them all, whose process kept being ended for `reason`. */
+  listener?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
   still?: number;
 }

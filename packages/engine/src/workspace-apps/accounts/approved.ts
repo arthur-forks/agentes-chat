@@ -5,6 +5,7 @@
 import { hostOf, hostTakesIn } from "@agenteschat/adapters";
 import { asc, type Executor, eq, schema } from "@agenteschat/db";
 import { type AppHost, approvedHosts } from "../hosts";
+import { approvedListeners } from "../listeners/approved";
 import { type ApprovedPlace, approvedPlaces } from "../places/approved";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import type { AppVersion } from "../versions";
@@ -91,15 +92,18 @@ export interface ApprovedReach {
   webhooks: WebhookReach[];
   /** The places of the workspace it was given to read. */
   places: ApprovedPlace[];
+  /** The Listeners it may keep running. */
+  listeners: string[];
 }
 export async function approvedReach(db: Executor, appId: string): Promise<ApprovedReach> {
-  const [hosts, accounts, webhooks, places] = await Promise.all([
+  const [hosts, accounts, webhooks, places, listeners] = await Promise.all([
     approvedHosts(db, appId),
     approvedAccounts(db, appId),
     approvedWebhooks(db, appId),
     approvedPlaces(db, appId),
+    approvedListeners(db, appId),
   ]);
-  return { hosts, accounts, webhooks, places };
+  return { hosts, accounts, webhooks, places, listeners };
 }
 
 /** An account nobody approved as it is declared. `adds`: what is new of one that was approved for less. */

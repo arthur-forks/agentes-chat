@@ -33,6 +33,7 @@ import { dropAccount } from "./accounts/connect";
 import { dropOwn } from "./accounts/own";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, declaredHosts } from "./hosts";
+import { approvedKeys, listenersToApprove } from "./listeners/approved";
 import { mayNotify } from "./notices/people";
 import { forgetAppGrants, offeredIn, offeredTools } from "./offers";
 import { declaredPlaces, placesToApprove } from "./places/approved";
@@ -51,6 +52,8 @@ import {
   hostPiece,
   hostPieces,
   isThere,
+  type ListenerPiece,
+  listenerPiece,
   notifyPiece,
   type PlacePiece,
   placePiece,
@@ -90,6 +93,7 @@ const {
   workspaceAppAccounts,
   workspaceAppAudience,
   workspaceAppHosts,
+  workspaceAppListenerReach,
   workspaceAppNoticeOutsiders,
   workspaceAppRequests,
   workspaceApps,
@@ -272,6 +276,10 @@ export async function changeAppAccess(
     webhooksOut?: readonly string[];
     /** App webhooks its live Version still has and that were taken back, to ask for again. */
     webhooksAgain?: readonly string[];
+    /** Listeners it may keep running no more, each by its name: their copies are told to end. */
+    listenersOut?: readonly string[];
+    /** Listeners its live Version still has and that were taken back, to ask for again. */
+    listenersAgain?: readonly string[];
     /** Places of the workspace it may read no more, each by its Need. */
     placesOut?: readonly string[];
     /** Places its live Version still reads and that were taken back, or are gone, to ask for again. */
@@ -302,6 +310,7 @@ export async function changeAppAccess(
         change.hostsAgain?.length ||
         change.accountsAgain?.length ||
         change.webhooksAgain?.length ||
+        change.listenersAgain?.length ||
         change.placesAgain?.length ||
         change.placesOn?.length ||
         change.notify?.some(({ on }) => on) ||
@@ -361,6 +370,18 @@ export async function changeAppAccess(
       await dropOwn(tx, its, userId, "reach");
     }
     const webhooksOut = await takeWebhooksBack(tx, app, change.webhooksOut ?? [], by);
+    const listenersOut = change.listenersOut?.length
+      ? await tx
+          .delete(workspaceAppListenerReach)
+          .where(
+            and(
+              eq(workspaceAppListenerReach.appId, app.id),
+              inArray(workspaceAppListenerReach.name, [...change.listenersOut]),
+            ),
+          )
+          .returning()
+      : [];
+    for (const { name } of listenersOut) await auditReach(tx, app, "taken_back", listenerPiece(name), by);
     const known = new Map((await heldPlaces(tx, app, userId)).map((one) => [one.need, one.place?.name]));
     const auditPlace = (what: "approved" | "taken_back", need: string, is: HeldPlace["is"], more: object = {}) => {
       const place = known.get(need);
@@ -397,6 +418,7 @@ export async function changeAppAccess(
       await auditReach(tx, app, "taken_back", piece, by);
     }
     if (narrowed || hostsOut.length > 0) await enqueueAppChanged(tx, app);
+    if (listenersOut.length > 0) await enqueueAppChanged(tx, app);
     if (accountsOut.length + webhooksOut + placesOut.length > 0) await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
@@ -422,13 +444,14 @@ export async function changeAppAccess(
     const asks = asked.some(({ id }) => !wasAsked.has(id));
     const waits =
       open !== undefined &&
-      hostsOut.length + accountsOut.length + webhooksOut + placesOut.length > 0 &&
+      hostsOut.length + accountsOut.length + webhooksOut + placesOut.length + listenersOut.length > 0 &&
       version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
     if (
       change.hostsAgain?.length ||
       change.accountsAgain?.length ||
       change.webhooksAgain?.length ||
+      change.listenersAgain?.length ||
       change.placesAgain?.length
     )
       for (const piece of await lostPieces(tx, app)) if (isAskedAgain(piece, change)) pieces.set(piece.id, piece);
@@ -457,18 +480,22 @@ async function takeWebhooksBack(tx: Transaction, app: App, names: readonly strin
 
 const isAskedAgain = (
   piece: DeclaredPiece,
-  again: Pick<Parameters<typeof changeAppAccess>[2], "hostsAgain" | "accountsAgain" | "webhooksAgain" | "placesAgain">,
+  again: Pick<
+    Parameters<typeof changeAppAccess>[2],
+    "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain"
+  >,
 ): boolean | undefined => {
   if (piece.kind === "account") return again.accountsAgain?.includes(piece.account);
   if (piece.kind === "webhook") return again.webhooksAgain?.includes(piece.webhook);
+  if (piece.kind === "listener") return again.listenersAgain?.includes(piece.listener);
   if (piece.kind === "place") return again.placesAgain?.includes(piece.need);
   return again.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
 };
 
 /** A Version that is kept or goes live, for what it asks. */
 type VersionAsking = Pick<AppVersion, "id" | "appId" | "declaration"> & { by: ReachActor };
-/** What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks and places, each a piece. */
-type DeclaredPiece = AccountPiece | HostPiece | WebPiece | WebhookPiece | PlacePiece;
+/** What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks, places and Listeners, each a piece. */
+type DeclaredPiece = AccountPiece | HostPiece | WebPiece | WebhookPiece | PlacePiece | ListenerPiece;
 async function unapproved(
   db: Executor,
   { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
@@ -479,9 +506,10 @@ async function unapproved(
     ...hostPieces(declaredHosts(declaration), approved.hosts),
     ...webhooksToApprove(declaredWebhooks(declaration), approved.webhooks).map(webhookPiece),
     ...placesToApprove(declaredPlaces(declaration), approved.places).map(placePiece),
+    ...listenersToApprove(declaration, approved.listeners).map(listenerPiece),
   ];
 }
-/** The accounts, outside hosts, webhooks and places a Version waits for. None where it waits for more, for they alone wouldn't do. */
+/** The accounts, outside hosts, webhooks, places and Listeners a Version waits for. None where it waits for more, for they alone wouldn't do. */
 async function missingPieces(
   db: Executor,
   version: Pick<AppVersion, "appId" | "declaration">,
@@ -577,7 +605,7 @@ export async function askForNewTools(tx: Executor, app: App, version: VersionAsk
 }
 
 /**
- * A Version waits for a person: the app's request asks for every account, outside host, webhook and place of it nobody approved yet,
+ * A Version waits for a person: the app's request asks for every account, outside host, webhook, place and Listener of it nobody approved yet,
  * with what else it would ask as it goes live, so that one decision is enough. One that asks for them already stays, with the Version
  * it names (ADR 0403 §6): approving it is what both wait for. In a transaction that holds the app's row.
  */
@@ -815,6 +843,10 @@ export interface WorkspaceAppAccess {
   otherReads: number[];
   /** What its live Version reads and nobody gave it, or that is gone, or not all of. */
   placesMissing: { need: string; is: HeldPlace["is"]; label: string; asked: boolean }[];
+  /** The Listeners it may keep running. `used`: its live Version has it. `keys`: how many of it are started. */
+  listeners: { listener: string; approvedAt: Date; used: boolean; keys: number }[];
+  /** What its live Version has of Listeners and nobody approves any more. */
+  listenersMissing: { listener: string; asked: boolean }[];
   /** When its code runs by itself. Nobody approves a schedule: these are facts beside what somebody did. */
   schedules: AppScheduleLine[];
   /** The people beyond its audience it may notify, each approved by a person. */
@@ -848,6 +880,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     missing,
     itsWebhooks,
     schedules,
+    listeners,
     places,
     reads,
     notifies,
@@ -871,6 +904,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     lostPieces(db, app),
     webhooksOfApp(db, app.id),
     schedulesOfApp(db, app.id, new Date()),
+    approvedKeys(db, app.id),
     heldPlaces(db, app, asking.userId),
     readsOf(db, app),
     db
@@ -948,6 +982,13 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     otherReads: readsIn(reads, ""),
     placesMissing: missing.flatMap((one) =>
       one.kind === "place" ? [{ need: one.need, is: one.is, label: one.label, asked: isAsked(one.id) }] : [],
+    ),
+    listeners: listeners.map((one) => ({
+      ...one,
+      used: version !== null && Object.hasOwn(version.declaration.listeners, one.listener),
+    })),
+    listenersMissing: missing.flatMap((one) =>
+      one.kind === "listener" ? [{ listener: one.listener, asked: isAsked(one.id) }] : [],
     ),
     schedules,
     notifies,

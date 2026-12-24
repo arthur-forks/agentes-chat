@@ -9,6 +9,7 @@ import { createHash } from "node:crypto";
 import { type Executor, rowsOf, type SQL, sql, type Transaction } from "@agenteschat/db";
 import { BusyJobError } from "../../outbox";
 import { openOrgText } from "../../standing-open";
+import { holdsCopy, RETIRED_STATE } from "../listeners/holds";
 
 /** The schema of every app's functions. The apps' login role may use it, and no app's role. */
 export const FUNCTIONS_SCHEMA = "agentes_apps_run";
@@ -196,8 +197,24 @@ end
 `,
 } as const;
 
+/** `holds_copy(copy, generation)`: raises for a copy of a Listener that isn't its key's any more (ADR 0407 §3). */
+const HOLDS_COPY = {
+  name: "holds_copy",
+  does: "for Listeners",
+  params: "a_copy uuid, a_generation bigint",
+  args: "uuid, bigint",
+  pins: [["search_path", "pg_catalog, pg_temp"]],
+  source: `
+begin
+  perform 1 from (${holdsCopy("a_copy", "a_generation")}) held;
+  if not found then raise exception 'retired' using errcode = '${RETIRED_STATE}'; end if;
+  return 'yes';
+end
+`,
+} as const;
+
 /** The server's own functions among the apps', beside the ones each app has. */
-export const OWN_FUNCTIONS = [RECEIPT, STILL] as const;
+export const OWN_FUNCTIONS = [RECEIPT, STILL, HOLDS_COPY] as const;
 type OwnFunction = (typeof OWN_FUNCTIONS)[number];
 
 /** A call of one, on the apps' connection. */
@@ -208,6 +225,7 @@ const callOf = ({ name, args }: OwnFunction) =>
     .join(", ")})`;
 export const TAKE_RECEIPT = callOf(RECEIPT);
 export const ASK_STILL = callOf(STILL);
+export const ASK_HOLDS_COPY = callOf(HOLDS_COPY);
 
 /** What is wrong with the stored one, as a query of one text (`wrong`) and no row where it is as the server writes it. */
 export function ownFunctionFault(own: OwnFunction, login: string | null) {

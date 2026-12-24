@@ -1,5 +1,6 @@
 /** What a trip to an app's database answers, and how it says no. */
 import { type AppDatabaseError, type AppFailure, AppRefusal } from "@agenteschat/adapters";
+import { RETIRED_STATE, retired } from "../listeners/holds";
 import { FUNCTIONS_SCHEMA, SUPERSEDED_STATE, TOO_LARGE_STATE } from "./shape";
 
 export const refusal = (code: string, more: Partial<AppFailure> = {}) =>
@@ -40,6 +41,7 @@ export function databaseRefusal(error: AppDatabaseError, place: Place): AppRefus
     return refusal("sql_error", { what: placed(NO_ROOM, place), reason: error.state ?? undefined });
   if (error.state === TOO_LARGE_STATE) return refusal("answer_too_large", { reason: error.message });
   if (error.state === SUPERSEDED_STATE) return superseded();
+  if (error.state === RETIRED_STATE) return retired();
   if (error.state === "25006") return refusal("read_only");
   if (isOwnFault(error)) return notSafe();
   // PostgreSQL's own code, by which an app tells a row that is there already from a mistake.

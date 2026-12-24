@@ -42,6 +42,8 @@ import type { AppDatabases } from "./database/service";
 import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
 import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
+import { listenersToApprove } from "./listeners/approved";
+import { settleListeners } from "./listeners/state";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
 import {
   type AppShape,
@@ -165,15 +167,13 @@ export interface WaitsForPiece {
 
 /**
  * What holds a Version back until a person approves it (ADR 0401 §3): of what its Declaration reaches, whatever isn't
- * among the `approved` accounts, hosts, places and webhooks. The one rule for it, asked anew each time, for either may be taken back at any
+ * among the `approved` accounts, hosts, places, webhooks and Listeners. The one rule for it, asked anew each time, for either may be taken back at any
  * time. Its tools are none, since the agent that builds for the owner needs no approval to call them, and nor is an account
  * that nobody connected yet: that comes after (ADR 0408 §7).
  */
 export function waitsFor(declaration: AppVersion["declaration"], approved: ApprovedReach): WaitsForPiece[] {
-  const { needs, listeners } = declaration;
+  const { needs } = declaration;
   const unapproved = accountsToApprove(declaredAccounts(declaration), approved.accounts).map(({ account }) => account);
-  const named = (kind: WaitsForPiece["kind"], of: Record<string, unknown>) =>
-    Object.keys(of).map((name) => ({ kind, name }));
   return [
     ...Object.entries(declaration.accounts).flatMap(([name, one]) => {
       if (!isServed(one)) return [{ kind: "account" as const, name, unserved: true as const }];
@@ -195,7 +195,7 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
       name: webhook,
       ...(unsigned ? { unsigned } : {}),
     })),
-    ...named("listener", listeners),
+    ...listenersToApprove(declaration, approved.listeners).map((name) => ({ kind: "listener" as const, name })),
   ];
 }
 /** What a Version waits for as its app stands now. */
@@ -205,7 +205,7 @@ export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVer
 /** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
 export const notAskable = (waits: readonly WaitsForPiece[]) =>
   waits.filter(({ kind, unserved }) => unserved || !ASKABLE.has(kind));
-const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need"]);
+const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need", "listener"]);
 
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
@@ -465,6 +465,7 @@ export async function putLive(
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const halts = await haltUndeclared(tx, version, now);
   const settled = await settleSchedules(tx, version, now);
+  await settleListeners(tx, version);
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
   await settleAccountFields(tx, live, declaration);

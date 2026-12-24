@@ -6,6 +6,7 @@
 import { and, type Executor, eq, isNotNull, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
+import { holdCopy } from "../listeners/holds";
 
 const { vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
 
@@ -77,6 +78,7 @@ export async function breakAccount(
   why: AccountBreak,
   said: string | null = null,
 ): Promise<boolean> {
+  await holdCopy(tx, app);
   const [broken] = await tx
     .update(accounts)
     .set({ broken: why, brokenAt: new Date(), brokenSaid: said })

@@ -51,6 +51,8 @@ export const workspaceApps = pgTable(
     pausedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     /** The platform paused it, for its code kept being ended at a limit. Until a person resumes it. */
     killedAt: timestamp({ withTimezone: true }),
+    /** Its Listeners were halted for the kills until then (ADR 0407 §6): so many more, and the app is paused. */
+    listenersHaltedAt: timestamp({ withTimezone: true }),
     /** A person resumed it: no kill before that counts any more. */
     resumedAt: timestamp({ withTimezone: true }),
     /** Its owner left while only they used it. Until its new owner, or whoever manages the apps, resumes it. */

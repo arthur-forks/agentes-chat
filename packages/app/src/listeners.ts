@@ -6,6 +6,8 @@ import type { Ctx, Listener, ListenerHandle, ListenerReason, ListenerRun, Listen
 const STATUS_EVERY_MS = 1000;
 /** What a copy that stopped itself has to finish, as one that was told to. */
 const STOP_MS = 10_000;
+/** Characters of a copy's own line, and of why it stopped, that are sent on: the platform keeps the first of them. */
+const WORDS = 1000;
 /** How soon a copy asks for its messages again after it couldn't. */
 const AGAIN_MS = 1000;
 
@@ -103,7 +105,11 @@ export async function runListener(
       if (!own) console.error(error);
       answered = { ok: false, ...own };
     }
-    await post("answer", { id, answered }).catch(() => {});
+    // More than the platform takes in, and its sender is told so.
+    const tooLarge = () => post("answer", { id, answered: { ok: false, tooLarge: true } });
+    await post("answer", { id, answered })
+      .catch(tooLarge)
+      .catch(() => {});
   };
   // Its messages are asked for in the copy's own call: only that call may use the sockets it holds.
   const receive = async () => {
@@ -124,12 +130,12 @@ export async function runListener(
     attempt: start.attempt,
     signal,
     status(text) {
-      line = String(text);
+      line = String(text).slice(0, WORDS);
       void tellStatus();
     },
     stop(reason) {
       if (stopped !== null) return;
-      stopped = String(reason ?? "");
+      stopped = String(reason ?? "").slice(0, WORDS);
       stopping.abort("app" satisfies ListenerStop);
       setTimeout(() => leave(null), STOP_MS);
     },

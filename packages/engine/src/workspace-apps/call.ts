@@ -6,6 +6,7 @@ import { type AppAskDeps, answerApp } from "./ask";
 import { AppFilesLostError } from "./files";
 import type { HandlerRef } from "./handlers";
 import { declaredHosts } from "./hosts";
+import type { CopyRef } from "./listeners/holds";
 import { declaredPlaces } from "./places/approved";
 import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
@@ -136,6 +137,33 @@ export const callAppSchedule = (
   });
 };
 
+/**
+ * Runs one copy of a Listener until it ends (ADR 0407). `copy`: which it is, by which everything it asks is known. `stop`
+ * tells its code to end, `signal` cuts it off.
+ */
+export const callAppListener = (
+  deps: AppCallDeps,
+  version: AppVersion,
+  standing: AppStanding,
+  call: {
+    listener: string;
+    input: { key: string; reason: string; attempt: number };
+    copy: CopyRef;
+    stop: AbortSignal;
+    signal: AbortSignal;
+    ask: (own: AppCall["ask"]) => AppCall["ask"];
+  },
+): Promise<AppAnswer> => {
+  const { listener, ...rest } = call;
+  return run(deps, version, standing, {
+    ...rest,
+    kind: "listener",
+    name: listener,
+    caller: { via: "listener" },
+    readOnly: false,
+  });
+};
+
 async function run(
   deps: AppCallDeps,
   version: AppVersion,
@@ -151,15 +179,17 @@ async function run(
     reads?: (tables: string[]) => void;
     shows?: () => void;
     handling?: HandlerRef;
+    copy?: CopyRef;
+    stop?: AbortSignal;
     ask?: (own: AppCall["ask"]) => AppCall["ask"];
   },
 ): Promise<AppAnswer> {
-  const { kind, name, input, caller, signal, readOnly, trying, reads, shows, handling } = call;
+  const { kind, name, input, caller, signal, stop, readOnly, trying, reads, shows, handling, copy } = call;
   const pause = pauseReason(standing);
   if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
-  const app = { id: appId, orgId };
+  const app = { id: appId, orgId, copy };
   const accounts = accountsAsked(version.declaration, caller, trying);
   const hosts = declaredHosts(version.declaration);
   const places = declaredPlaces(version.declaration);
@@ -184,6 +214,7 @@ async function run(
       input,
       caller,
       signal,
+      stop,
       ask: call.ask?.(own) ?? own,
     })
     .finally(() => over.abort())

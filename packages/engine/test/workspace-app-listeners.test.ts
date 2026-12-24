@@ -1,0 +1,769 @@
+/** When a Listener's copies start, end and start again, and that there is one of each key (ADR 0407). */
+import { afterAll, afterEach, describe, expect, test } from "bun:test";
+import { and, eq, isNull, schema } from "@agenteschat/db";
+import {
+  type AppListenerAct,
+  appListenerLog,
+  appListenerPage,
+  changeAppAccess,
+  changeAppState,
+  decideReachRequest,
+  type ReachPieceView,
+  setOrgStanding,
+} from "../src/index";
+import { executionsSandbox, MINUTE } from "./executions-app";
+import { type ListenersApp, listenersApp, listens, SECOND } from "./listeners-app";
+
+const sandbox = executionsSandbox();
+afterAll(() => sandbox.close());
+let l: ListenersApp;
+afterEach(() => l?.close());
+
+const KEYED = listens(`{ line: listener({ keyed: true }, line) }`);
+const BARE = listens(`{ line: listener({}, line) }`);
+
+const { workspaceAppListeners: listeners } = schema;
+/** Has these keys run. */
+const running = async (...keys: string[]) => {
+  for (const key of keys) await l.call("up", { key });
+  await l.tick();
+  for (const key of keys) await l.up(key);
+};
+const startsOf = async (key: string) =>
+  (await l.starts()).filter(([its]) => its === key).map(([, reason, attempt]) => [reason, attempt]);
+const page = async (key: string, userId = l.f.owner.id) =>
+  appListenerPage(l.f.db, { ...l.asking, userId, listener: (await l.row(key)).id });
+const change = async (key: string, act: AppListenerAct, userId = l.f.owner.id) =>
+  l.listeners.change({ ...l.asking, userId, listener: (await l.row(key)).id }, act);
+const inbox = async (kind: "workspace_app_halted" | "workspace_app_paused" = "workspace_app_halted") => {
+  await l.work();
+  // What changes within two seconds is told together.
+  l.later(2 * SECOND);
+  const { notifications } = schema;
+  return l.f.db
+    .select()
+    .from(notifications)
+    .where(and(eq(notifications.kind, kind), isNull(notifications.doneAt)));
+};
+/** Goes on until what is due has started, however many that is. */
+const again = async (key: string, after: number) => {
+  const { generation } = await l.row(key);
+  await l.after(after);
+  await l.until(async () => {
+    await l.tick();
+    return (await l.row(key)).generation > generation;
+  }, `another copy of ${key}`);
+};
+
+describe("a key", () => {
+  test("starts once its app's code starts it, and is stopped by it", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await l.tick();
+    expect(await l.rows()).toEqual([]);
+    await running("ana");
+    // One that runs already.
+    await l.call("up", { key: "ana" });
+    await l.after(SECOND);
+    expect(await l.starts()).toEqual([["ana", "started", 1]]);
+    expect(await page("ana")).toMatchObject({ state: "running", restarts: 0, last: null });
+    await l.until(async () => (await page("ana")).status === "up ana");
+    await l.call("down", { key: "ana" });
+    await l.after(SECOND);
+    await l.down("ana");
+    expect(await l.notes()).toContain("told ana app");
+    expect(await l.ends("ana")).toEqual(["app"]);
+    await l.after(60 * SECOND);
+    expect(await l.starts()).toHaveLength(1);
+    expect(await page("ana")).toMatchObject({ state: "stopped", stoppedBy: "app", status: null, restarts: 0 });
+    await running("ana");
+    expect(await l.starts()).toHaveLength(2);
+  });
+
+  test("of a Listener without keys there is one, which runs as its Version is live", async () => {
+    l = await listenersApp(sandbox, BARE);
+    await l.tick();
+    await l.up();
+    expect(await l.starts()).toEqual([["", "started", 1]]);
+    expect(await l.call("tell", { message: 5 })).toEqual({ key: "", message: 5 });
+    await l.call("down");
+    await l.after(SECOND);
+    await l.down();
+    // Another Version doesn't start what was stopped on purpose.
+    await l.version(`${BARE}// 2`);
+    await l.after(SECOND);
+    expect(await page("")).toMatchObject({ key: null, state: "stopped" });
+    await l.call("up");
+    await l.tick();
+    await l.up();
+  });
+
+  test("that stopped itself stays stopped, with its reason, until it is started", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana", "bia");
+    await l.call("tell", { key: "ana", message: "stop" });
+    await l.down("ana");
+    await l.after(10 * MINUTE);
+    expect(await page("ana")).toMatchObject({ state: "stopped", stoppedBy: "app", stopReason: "It was told to" });
+    expect((await l.endings("ana")).map(({ reason, said }) => [reason, said])).toEqual([["app", "It was told to"]]);
+    expect((await page("bia")).state).toBe("running");
+    expect(await inbox()).toEqual([]);
+    await running("ana");
+    expect(await page("ana")).toMatchObject({ state: "running", stopReason: null });
+  });
+
+  test("past the most an app keeps running is refused, and one stopped makes room", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const { id: appId, orgId } = l.app;
+    const some = Array.from({ length: 50 }, (_, i) => ({ appId, orgId, name: "line", key: `n${i}` }));
+    await l.f.db.insert(listeners).values(some);
+    await expect(l.call("up", { key: "one more" })).rejects.toMatchObject({
+      failure: { code: "limit_reached", what: "listener_keys" },
+    });
+    await l.call("down", { key: "n7" });
+    await l.call("up", { key: "one more" });
+  });
+});
+
+describe("one copy", () => {
+  const holding = async (key: string) => (await l.row(key)).holder;
+
+  test("runs for a key, whichever of two servers comes first", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const second = l.server();
+    const keys = ["a", "b", "c", "d", "e"];
+    for (const key of keys) await l.call("up", { key });
+    for (let i = 0; i < 4; i++) await Promise.all([l.tick(), second.tick()]);
+    for (const key of keys) await l.up(key);
+    expect((await l.starts()).map(([key]) => key).sort()).toEqual(keys);
+    for (const { holder, generation } of await l.rows()) {
+      expect([l.first.door.holder, second.door.holder]).toContain(holder as string);
+      expect(generation).toBe(1);
+    }
+  });
+
+  test("starts elsewhere once the lease of a server that vanished is over, and not before", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const second = l.server();
+    await running("ana");
+    l.first.its.vanish();
+    l.later(19 * SECOND);
+    await second.tick();
+    expect(await holding("ana")).toBe(l.first.door.holder);
+    l.later(2 * SECOND);
+    await second.tick();
+    await l.up("ana");
+    expect(await holding("ana")).toBe(second.door.holder);
+    expect(await startsOf("ana")).toEqual([
+      ["started", 1],
+      ["new_process", 1],
+    ]);
+    expect(await l.ends("ana")).toEqual(["platform"]);
+  });
+
+  test("starts elsewhere at once where its server is told to end, and is told so", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const second = l.server();
+    await running("ana");
+    await l.first.its.stop();
+    expect(await l.notes()).toContain("told ana new_process");
+    await second.tick();
+    await l.up("ana");
+    expect(await holding("ana")).toBe(second.door.holder);
+    expect(await l.ends("ana")).toEqual(["new_process"]);
+  });
+
+  test("that lost its lease as it runs may ask for nothing more, and is cut off", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    // An App sandbox of its own, which the first server knows nothing of.
+    const second = l.server();
+    await running("ana");
+    const old = l.first.door.mailbox({ id: (await l.row("ana")).id, generation: 1 });
+    if (!old) throw new Error("the first server runs none");
+    // The first server is stuck: it renews nothing, and its copy runs on.
+    l.later(21 * SECOND);
+    await second.tick();
+    await l.up("ana");
+    expect((await l.row("ana")).generation).toBe(2);
+    await old.send(JSON.stringify("note"), 5 * SECOND);
+    expect(await l.notes()).not.toContain("a message of ana");
+    // Back again, it finds the key another's.
+    await l.tick();
+    await l.first.its.settled();
+    expect(await holding("ana")).toBe(second.door.holder);
+    expect(await l.starts()).toHaveLength(2);
+    await l.call("tell", { key: "ana", message: "note" });
+    expect(await l.notes()).toContain("a message of ana");
+  });
+
+  test("is cut off by a server that can't renew its lease, before another may start one", async () => {
+    let deaf = false;
+    l = await listenersApp(sandbox, KEYED);
+    l.first.its.vanish();
+    const lone = l.server({
+      leaseMs: 2 * SECOND,
+      db: new Proxy(l.f.db, {
+        get(db, name) {
+          if (deaf) throw new Error("the database is out of reach");
+          return Reflect.get(db, name);
+        },
+      }),
+    });
+    await l.call("up", { key: "ana" });
+    await lone.tick();
+    await l.up("ana");
+    deaf = true;
+    await expect(lone.its.renew()).rejects.toThrow();
+    const from = performance.now();
+    await lone.its.settled();
+    expect(performance.now() - from).toBeLessThan(2 * SECOND);
+    expect(lone.door.mailbox({ id: (await l.row("ana")).id, generation: 1 })).toBe(null);
+  });
+
+  test("is there of each key, whichever way the clock jumps", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const second = l.server();
+    await running("ana");
+    // Forward: every lease is over at once.
+    l.later(60 * MINUTE);
+    await second.tick();
+    await l.up("ana");
+    expect(await holding("ana")).toBe(second.door.holder);
+    await l.tick();
+    await l.first.its.settled();
+    // Back: the lease would last for an hour more, and its server vanishes just then.
+    l.later(-60 * MINUTE);
+    second.its.vanish();
+    await l.tick();
+    expect(await holding("ana")).toBe(second.door.holder);
+    await l.after(21 * SECOND);
+    await l.up("ana");
+    expect(await holding("ana")).toBe(l.first.door.holder);
+    expect((await l.row("ana")).generation).toBe(3);
+  });
+});
+
+/** Its next copies each end as they start: `what` is `throw` or `return`. */
+const spoil = (what: "throw" | "return", key: string) => l.call("note", { what: `${what} ${key}` });
+const mend = (key: string) => l.call("mend", { what: `throw ${key}` });
+/** Has one run that ends as it starts. */
+const begin = async (key: string) => {
+  await l.call("up", { key });
+  await l.tick();
+};
+/** Has them end as they start until they are Halted. */
+const halt = async (...keys: string[]) => {
+  for (const key of keys) await spoil("throw", key);
+  for (const key of keys) await l.call("up", { key });
+  await l.until(async () => {
+    await l.after(8 * SECOND);
+    return (await Promise.all(keys.map((key) => l.row(key)))).every(({ haltedAt }) => haltedAt);
+  }, "the Halt");
+};
+
+describe("endings in a row", () => {
+  /** What is waited after each of the first four. */
+  const WAITS = [1, 2, 4, 8].map((some) => some * SECOND);
+
+  for (const [what, reason] of [
+    ["throw", "threw"],
+    ["return", "returned"],
+  ] as const)
+    test(`that ${reason === "threw" ? "threw" : "came back"} wait twice as long each, and the fifth halts its key alone`, async () => {
+      l = await listenersApp(sandbox, KEYED);
+      await running("bia");
+      await spoil(what, "ana");
+      await begin("ana");
+      for (const [i, wait] of WAITS.entries()) {
+        await l.until(async () => (await l.ends("ana")).length === i + 1, "its end");
+        expect((await page("ana")).state).toBe("waiting");
+        await l.after(wait - 100);
+        expect((await l.row("ana")).generation).toBe(i + 1);
+        await l.after(100);
+        expect((await l.row("ana")).generation).toBe(i + 2);
+      }
+      await l.until(async () => (await page("ana")).state === "halted", "the Halt");
+      expect(await startsOf("ana")).toEqual([
+        ["started", 1],
+        ["ended", 2],
+        ["ended", 3],
+        ["ended", 4],
+        ["ended", 5],
+      ]);
+      expect(await l.ends("ana")).toEqual(Array(5).fill(reason));
+      expect(await page("ana")).toMatchObject({ haltedFor: "endings", restarts: 5, last: { reason }, together: 0 });
+      // It stays so, whatever time goes by and whatever its app's code asks.
+      await l.call("up", { key: "ana" });
+      await l.after(60 * MINUTE);
+      expect((await l.row("ana")).generation).toBe(5);
+      expect((await page("bia")).state).toBe("running");
+      expect(await startsOf("bia")).toHaveLength(1);
+    });
+
+  test("are told to its owner once, with the app's others, until none is left", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await halt("ana", "bia");
+    const [told, ...more] = await inbox();
+    expect(more).toEqual([]);
+    expect(told?.userId).toBe(l.f.owner.id);
+    expect(told?.latest).toMatchObject({ listener: "line", reason: "endings", halted: 2 });
+    await mend("ana");
+    await change("ana", "start");
+    await l.tick();
+    await l.up("ana");
+    expect((await inbox())[0]?.latest).toMatchObject({ listener: "line", halted: 1 });
+    await change("bia", "stop");
+    expect(await inbox()).toEqual([]);
+  });
+
+  test("start over once a copy ran for five minutes", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await spoil("throw", "ana");
+    await begin("ana");
+    for (const wait of WAITS) {
+      await l.down("ana");
+      if (wait === WAITS.at(-1)) await mend("ana");
+      await l.after(wait);
+    }
+    await l.up("ana");
+    expect((await startsOf("ana")).at(-1)).toEqual(["ended", 5]);
+    l.later(5 * MINUTE);
+    await l.first.its.renew();
+    await l.call("tell", { key: "ana", message: "end" });
+    await l.down("ana");
+    await l.after(SECOND);
+    await l.up("ana");
+    expect((await startsOf("ana")).at(-1)).toEqual(["ended", 1]);
+  });
+
+  test("are over as a person starts their key, or as another Version is live", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await halt("ana");
+    await mend("ana");
+    await change("ana", "start");
+    await l.tick();
+    await l.up("ana");
+    expect((await startsOf("ana")).at(-1)).toEqual(["started", 1]);
+    await l.call("tell", { key: "ana", message: "end" });
+    await l.down("ana");
+    await halt("ana");
+    await mend("ana");
+    await l.version(`${KEYED}// 2`);
+    await l.after(60 * SECOND);
+    await l.up("ana");
+    expect((await startsOf("ana")).at(-1)).toEqual(["new_version", 1]);
+    expect(await inbox()).toEqual([]);
+  });
+});
+
+describe("a process that is killed", () => {
+  /** Its process passes a limit, and every key is there again. */
+  const kill = async (...keys: string[]) => {
+    const before = new Map((await l.rows()).map(({ key, generation }) => [key, generation]));
+    sandbox.kill(l.app.id, "memory");
+    await l.until(async () => {
+      await l.after(SECOND);
+      const rows = await l.rows();
+      return keys.every((key) =>
+        rows.some((row) => row.key === key && row.upAt && row.generation > (before.get(key) ?? 0)),
+      );
+    }, "every key again");
+  };
+  const killed = async () => {
+    await Promise.all((await l.rows()).map(({ key }) => l.up(key)));
+    sandbox.kill(l.app.id, "memory");
+    await l.first.its.settled();
+  };
+
+  test("starts every key again a moment apart, and counts for none of them", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const keys = Array.from({ length: 8 }, (_, i) => `n${i}`);
+    for (const key of keys) await l.call("up", { key });
+    await l.after(0);
+    // Five of an app in a second.
+    expect(await l.rows().then((rows) => rows.filter(({ holder }) => holder))).toHaveLength(5);
+    await l.after(SECOND);
+    for (const key of keys) await l.up(key);
+    await kill(...keys);
+    for (const key of keys) {
+      expect(await l.ends(key)).toEqual(["memory"]);
+      expect((await startsOf(key)).at(-1)).toEqual(["killed", 1]);
+    }
+    expect(await inbox()).toEqual([]);
+  });
+
+  test("five times in a row halts them all together, and five more pause the app", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana", "bia");
+    for (let i = 0; i < 4; i++) await kill("ana", "bia");
+    await killed();
+    for (const key of ["ana", "bia"])
+      expect(await page(key)).toMatchObject({ state: "halted", haltedFor: "memory", together: 2 });
+    const told = await inbox();
+    expect(told).toHaveLength(1);
+    expect(told[0]?.latest).toEqual({ reason: "memory", halted: 2 });
+    await l.after(60 * MINUTE);
+    expect((await l.rows()).every(({ holder }) => holder === null)).toBe(true);
+    // Its app goes on without them.
+    await l.call("note", { what: "still here" });
+
+    // A person's start of one starts them all.
+    await change("ana", "start");
+    await l.tick();
+    await l.up("ana");
+    await l.up("bia");
+    expect(await inbox()).toEqual([]);
+    for (let i = 0; i < 4; i++) await kill("ana", "bia");
+    await killed();
+    expect((await page("ana")).state).toBe("paused");
+    expect(await inbox("workspace_app_paused")).toHaveLength(1);
+    expect(await inbox()).toEqual([]);
+    // Resumed, they are there again.
+    await changeAppState(l.deps, l.asking, "resume");
+    await l.after(SECOND);
+    await l.up("ana");
+    await l.up("bia");
+    expect((await startsOf("ana")).at(-1)).toEqual(["killed", 1]);
+  });
+
+  test("by nobody waits longer each time, and is never held against the key", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana");
+    const crash = async () => {
+      sandbox.down();
+      sandbox.up();
+      await l.down("ana");
+    };
+    for (const wait of [1, 2, 4, 8, 8, 8]) {
+      await crash();
+      await l.after(wait * SECOND - 100);
+      expect((await l.row("ana")).holder).toBe(null);
+      await l.after(100);
+      await l.up("ana");
+    }
+    expect(await l.ends("ana")).toEqual(Array(6).fill("crashed"));
+    expect(await inbox()).toEqual([]);
+  });
+});
+
+describe("a Listener whose App sandbox is out of reach", () => {
+  test("has no failure of its own: it is there again once the App sandbox is", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana", "bia");
+    sandbox.down();
+    await l.down("ana");
+    await l.down("bia");
+    for (let i = 0; i < 20; i++) await l.after(MINUTE);
+    expect(await page("ana")).toMatchObject({ state: "starting", restarts: 1, last: { reason: "platform" } });
+    // What is started meanwhile starts with the rest.
+    sandbox.up();
+    await l.tick();
+    await l.up("ana");
+    await l.up("bia");
+    expect(await startsOf("ana")).toEqual([
+      ["started", 1],
+      ["new_process", 1],
+    ]);
+    expect(await inbox()).toEqual([]);
+  });
+});
+
+describe("a stop", () => {
+  test("by a person holds until a person's start: the app's code doesn't lift it", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana");
+    await change("ana", "stop");
+    await l.after(SECOND);
+    await l.down("ana");
+    expect(await l.notes()).toContain("told ana person");
+    for (const act of ["up", "down", "up"]) await l.call(act, { key: "ana" });
+    await l.version(`${KEYED}// 2`);
+    await l.after(60 * MINUTE);
+    expect(await page("ana")).toMatchObject({ state: "stopped", stoppedBy: "person" });
+    await change("ana", "start");
+    await l.tick();
+    await l.up("ana");
+    expect(await startsOf("ana")).toEqual([
+      ["started", 1],
+      ["started", 1],
+    ]);
+  });
+
+  test("and a start at once are a restart: the old copy ends, then the new one starts", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana");
+    await change("ana", "restart");
+    await l.after(SECOND);
+    await l.down("ana");
+    await l.after(SECOND);
+    await l.up("ana");
+    const notes = (await l.notes()).filter((what) => what !== "up ana");
+    expect(notes).toEqual(['["ana","started",1]', "told ana person", '["ana","started",1]']);
+    expect(await page("ana")).toMatchObject({ restarts: 0 });
+  });
+
+  test("of a copy that doesn't end within ten seconds cuts it off", async () => {
+    l = await listenersApp(
+      sandbox,
+      listens(
+        "{ line: listener({}, deaf) }",
+        `async function deaf(ctx: Any, run: Any) {
+  run.signal.addEventListener("abort", () => note(ctx, "told"));
+  await new Promise(() => {});
+}`,
+      ),
+    );
+    await l.tick();
+    await l.up();
+    const from = performance.now();
+    await change("", "stop");
+    await l.after(SECOND);
+    await l.down();
+    expect(performance.now() - from).toBeGreaterThan(9500);
+    expect(await l.ends()).toEqual(["person"]);
+    expect(await l.notes()).toEqual(["told"]);
+  }, 30_000);
+});
+
+describe("an app that does nothing", () => {
+  const standing = (state: "active" | "hold" | "suspended") =>
+    setOrgStanding({ db: l.f.db, pubsub: l.f.pubsub }, l.f.org.id, { state, reason: null, notice: "shown" });
+
+  for (const [what, off, on, told] of [
+    [
+      "is Paused",
+      () => changeAppState(l.deps, l.asking, "pause"),
+      () => changeAppState(l.deps, l.asking, "resume"),
+      "paused",
+    ],
+    [
+      "is Archived",
+      () => changeAppState(l.deps, l.asking, "archive"),
+      () => changeAppState(l.deps, l.asking, "restore"),
+      "paused",
+    ],
+    ["is of a workspace on hold", () => standing("hold"), () => standing("active"), "workspace_hold"],
+  ] as const)
+    test(`as it ${what} has its copies told so, and has the same keys again after`, async () => {
+      l = await listenersApp(sandbox, KEYED);
+      await running("ana", "bia", "caio");
+      await l.call("down", { key: "caio" });
+      await l.after(SECOND);
+      await l.down("caio");
+      await off();
+      await l.after(SECOND);
+      await l.down("ana");
+      await l.down("bia");
+      expect(await l.ends("ana")).toEqual([told]);
+      await l.after(60 * MINUTE);
+      expect((await page("ana")).state).toBe("paused");
+      await on();
+      await l.after(SECOND);
+      await l.up("ana");
+      await l.up("bia");
+      expect(await l.notes()).toContain(`told ana ${told}`);
+      expect((await startsOf("ana")).at(-1)).toEqual(["resumed", 1]);
+      expect((await page("caio")).state).toBe("stopped");
+    });
+
+  test("as its workspace is Suspended is ended with no word to its code", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana");
+    await standing("suspended");
+    await l.after(SECOND);
+    await l.down("ana");
+    await l.after(60 * SECOND);
+    await standing("active");
+    expect((await l.notes()).filter((what) => what.startsWith("told"))).toEqual([]);
+    await l.after(SECOND);
+    await l.up("ana");
+    expect((await startsOf("ana")).at(-1)).toEqual(["resumed", 1]);
+  });
+});
+
+describe("a person's approval", () => {
+  test("is waited for by a Version that keeps something running, and is enough for every key", async () => {
+    const asked: ReachPieceView[] = [];
+    l = await listenersApp(sandbox, KEYED, {
+      approves: (_, pieces) => {
+        asked.push(...pieces);
+        return pieces.map(({ id }) => ({ id }));
+      },
+    });
+    expect(asked).toMatchObject([{ kind: "listener", listener: "line", hosts: [] }]);
+    await running("ana", "bia");
+    // Another Listener is another thing to approve.
+    const kept = await l.version(listens("{ line: listener({ keyed: true }, line), mail: listener({}, line) }"));
+    expect(kept).toMatchObject({ live: false });
+    await l.after(SECOND);
+    expect((await l.rows()).map(({ name }) => name)).toEqual(["line", "line"]);
+  });
+
+  test("taken back stops every key as a person would, until it is given again", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana", "bia");
+    await changeAppAccess(l.deps, l.asking, { changes: [], listenersOut: ["line"] });
+    await l.after(SECOND);
+    await l.down("ana");
+    await l.down("bia");
+    expect(await l.ends("ana")).toEqual(["person"]);
+    await l.call("up", { key: "caio" });
+    await l.after(60 * MINUTE);
+    for (const key of ["ana", "caio"])
+      expect(await page(key)).toMatchObject({ state: "stopped", stoppedBy: "approval" });
+    const { request } = await changeAppAccess(l.deps, l.asking, { changes: [], listenersAgain: ["line"] });
+    if (!request) throw new Error("nothing was asked");
+    await decideReachRequest(
+      l.deps,
+      { ...l.asking, request: request.id },
+      request.pieces.map(({ id }) => ({ id })),
+    );
+    await l.after(SECOND);
+    for (const key of ["ana", "bia", "caio"]) await l.up(key);
+    expect((await startsOf("ana")).at(-1)).toEqual(["resumed", 1]);
+  });
+});
+
+describe("another Version live", () => {
+  test("stops the old copy, then starts the new one, and forgets a Listener it doesn't have", async () => {
+    l = await listenersApp(sandbox, listens("{ line: listener({ keyed: true }, line), mail: listener({}, line) }"));
+    await running("ana");
+    await l.up("", "mail");
+    await l.version(`${KEYED}// 2`);
+    await l.after(SECOND);
+    await l.down("ana");
+    await l.after(SECOND);
+    await l.up("ana");
+    const notes = (await l.notes()).filter((what) => what.includes("ana"));
+    expect(notes).toEqual(['["ana","started",1]', "told ana new_version", '["ana","new_version",1]']);
+    expect(await l.ends("", "mail")).toEqual(["new_version"]);
+    await l.after(60 * MINUTE);
+    expect((await l.row("", "mail")).holder).toBe(null);
+    // Back at the Version that has it, it runs again.
+    await l.version(listens("{ line: listener({ keyed: true }, line), mail: listener({}, line) }", "// 3"));
+    await l.after(SECOND);
+    await l.up("", "mail");
+  });
+
+  test("that fails to be leaves the old copy running", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    await running("ana");
+    const kept = await l.version(`${KEYED}// 2`, { "migrations/0002_a.sql": "alter table nothing add column a int;" });
+    expect(kept).toMatchObject({ live: false, heldBack: {} });
+    await l.after(SECOND);
+    await Bun.sleep(300);
+    expect((await page("ana")).state).toBe("running");
+    expect(await startsOf("ana")).toHaveLength(1);
+  });
+});
+
+describe("a message", () => {
+  const refused = (key: string, message: unknown = 1) =>
+    l.call("tell", { key, message }).then(
+      () => null,
+      (error) => error.failure,
+    );
+
+  test("goes to the copy that runs, whichever server runs it, and its handler's answer comes back", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    const second = l.server();
+    await l.call("up", { key: "ana" });
+    await second.tick();
+    await l.up("ana");
+    await running("bia");
+    // Asked of the first server.
+    expect(await l.call("tell", { key: "ana", message: { text: "Oi" } })).toEqual({
+      key: "ana",
+      message: { text: "Oi" },
+    });
+    expect(await l.call("tell", { key: "bia", message: 2 })).toEqual({ key: "bia", message: 2 });
+    for (const key of ["ana", "bia"]) {
+      expect(await refused(key, "fail")).toMatchObject({ code: "app_error", appCode: "no", message: "Not now" });
+      expect(await refused(key, "x".repeat(1024 * 1024))).toMatchObject({ code: "message_too_large" });
+    }
+    // Its copy ended before the answer: the sender hears of it at once.
+    const slow = refused("ana", "slow");
+    await Bun.sleep(100);
+    await second.its.stop();
+    expect(await slow).toMatchObject({ code: "not_running" });
+  });
+
+  test("is refused at once where nothing runs, and kept for nobody", async () => {
+    l = await listenersApp(sandbox, KEYED);
+    expect(await refused("ana")).toMatchObject({ code: "not_running", retryable: true });
+    await l.call("up", { key: "ana" });
+    expect(await refused("ana", "note")).toMatchObject({ code: "not_running" });
+    await l.tick();
+    await l.up("ana");
+    const second = l.server();
+    await l.first.its.stop();
+    expect(await refused("ana")).toMatchObject({ code: "not_running" });
+    await second.tick();
+    await l.up("ana");
+    // Its server vanished, and nothing knows yet.
+    second.its.vanish();
+    const from = performance.now();
+    expect(await refused("ana", "note")).toMatchObject({ code: "not_running" });
+    expect(performance.now() - from).toBeLessThan(5000);
+    expect(await l.notes()).not.toContain("a message of ana");
+  });
+});
+
+describe("what a copy that lost its key asks", () => {
+  test("is refused at every way in, and nothing of it is kept", async () => {
+    l = await listenersApp(
+      sandbox,
+      listens(
+        "{ line: listener({}, asks) }",
+        `async function asks(ctx: Any, run: Any) {
+  const tries: Record<string, () => Promise<unknown>> = {
+    sql: () => note(ctx, "late"),
+    batch: () => ctx.sql.batch([["insert into notes (what) values ('late')"]]),
+    read: () => ctx.sql.exec("select 1"),
+    execution: () => of(ctx, "work").start({}),
+    event: () => of(ctx, "work").send({ id: "0198d3a4-0000-7000-8000-000000000000" }, "x"),
+    notice: () => ctx.notifications.raise({ key: "late", to: { level: "use" }, title: "Late" }),
+    file: () => ctx.files.write("late.txt", "late"),
+    files: () => ctx.files.list(),
+    listener: () => ctx.listeners.line.stop(),
+    outside: () => fetch("https://api.example.com/"),
+    account: () => ctx.accounts.shop.get(),
+  };
+  const over = Promise.withResolvers<void>();
+  run.onMessage(async () => {
+    const outcomes: Record<string, unknown> = {};
+    for (const [name, one] of Object.entries(tries))
+      outcomes[name] = await one().then(() => "done", (error: Any) => error.code ?? String(error));
+    console.log(JSON.stringify(outcomes));
+    over.resolve();
+  });
+  await over.promise;
+}
+functions.work = durable({ input: any, events: { x: any } } as Any, async () => 1);`,
+      )
+        .replace("{ AppError,", "{ account, secret, secrets, AppError,")
+        .replace(
+          "listeners: {",
+          `accounts: { shop: account({ scope: "app", hosts: ["api.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }) },
+listeners: {`,
+        ),
+    );
+    await l.tick();
+    await l.up();
+    const { id } = await l.row();
+    const mailbox = l.first.door.mailbox({ id, generation: 1 });
+    await l.until(() => mailbox?.takes === true, "its handler");
+    // Another server took the key over, and this copy doesn't know.
+    await l.f.db.update(listeners).set({ generation: 2 });
+    void mailbox?.send("1", 5000);
+    await l.first.its.settled();
+    const { lines } = await appListenerLog(l.f.db, { ...l.asking, listener: id });
+    const outcomes = JSON.parse(lines?.at(-1)?.text ?? "") as Record<string, string>;
+    expect(Object.keys(outcomes)).toHaveLength(11);
+    expect(new Set(Object.values(outcomes))).toEqual(new Set(["stopping"]));
+    expect(await l.notes()).toEqual([]);
+    expect(await l.f.db.$count(schema.workspaceAppExecutions)).toBe(0);
+    expect(await l.f.db.$count(schema.workspaceAppNotices)).toBe(0);
+    expect(await l.f.db.$count(schema.workspaceAppStoredFiles)).toBe(0);
+    expect((await l.row()).stoppedAt).toBe(null);
+  });
+});

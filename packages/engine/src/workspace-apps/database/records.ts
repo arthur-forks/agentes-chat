@@ -1,6 +1,7 @@
 /** Which app has a database, and the making and dropping of one with its row (ADR 0404 §5, §13). */
 import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import { noSuchApp } from "../builds";
+import type { CopyRef } from "../listeners/holds";
 import { lockChanges } from "../migrations";
 import { findDrift } from "./check";
 import {
@@ -22,6 +23,8 @@ export type AppDatabaseRecord = typeof workspaceAppDatabases.$inferSelect;
 export interface AppRef {
   id: string;
   orgId: string;
+  /** The copy of a Listener that asks, which is refused once another has its key (`listeners/holds.ts`). */
+  copy?: CopyRef;
 }
 
 export async function appDatabaseOf(db: Executor, app: AppRef): Promise<AppDatabaseRecord | null> {
