@@ -875,7 +875,7 @@ describe("an agent that may not work now", () => {
     const ctx = await askedBy(f.owner.id);
     await call(ctx, "create_app", { name: "Orders" });
     await call(ctx, "change_app", first("orders"));
-    expect((await source().tools(ctx)).map(({ name }) => name).toSorted()).toEqual(Object.keys(TRIES).toSorted());
+    expect((await source().tools(ctx)).map(({ name }) => name).sort()).toEqual(Object.keys(TRIES).sort());
     await stop();
     const answers = [];
     for (const [name, input] of Object.entries(TRIES)) answers.push([name, codeOf(await call(ctx, name, input))]);

@@ -375,7 +375,7 @@ test("every route of Workspace apps in a workspace is on the table", async () =>
       ? Object.keys(methods).map((method) => `${method.toUpperCase()} ${path.replace("/app/", "/")}`)
       : [],
   );
-  expect(routes.toSorted()).toEqual(Object.keys(TABLE).toSorted());
+  expect(routes.sort()).toEqual(Object.keys(TABLE).sort());
 });
 
 /** What the ones that `are` not as they should be were answered. */
