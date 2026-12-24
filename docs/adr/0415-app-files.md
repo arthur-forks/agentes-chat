@@ -353,7 +353,7 @@ are chosen values that nothing has tried.
 
 What was measured as it was built, on the App sandbox's real service at 2 GB with the server's process held to 1 GB,
 by `scripts/app-sandbox-test.sh files 2g`: a file of 256 MiB, and a zip of two of them. "Held" is how much larger the
-server's process got at the most with its garbage collected every 50 ms.
+server's process got at the most with its garbage collected every 50 ms. The times are of a run that didn't do so.
 
 | | On a folder | Held | On a bucket | Held |
 | --- | --- | --- | --- | --- |
