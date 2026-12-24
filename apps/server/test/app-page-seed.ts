@@ -286,7 +286,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
     rateLimiter: t.adapters.rateLimiter,
     appDatabases: await start(t),
   };
-  const make = async (handle: string, files: Record<string, string>, account = "bank") => {
+  const make = async (handle: string, files: Record<string, string>, { account = "bank", own = false } = {}) => {
     const [app] = await t.db
       .insert(schema.workspaceApps)
       .values({ orgId, handle, name: handle, ownerUserId: user.id })
@@ -295,7 +295,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
     // The one account an app here declares: approved ahead, so its Version goes live as the others do.
     await t.db
       .insert(schema.workspaceAppAccountReach)
-      .values({ orgId, appId: app.id, account, hosts: ["bank.example.com"], readable: [] });
+      .values({ orgId, appId: app.id, account, own, hosts: ["bank.example.com"], readable: [] });
     await submit(app.id, null, files);
     return app.id;
   };
@@ -306,7 +306,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
   };
   const orders = await make("orders", ORDERS);
   const hostile = await make("hostile", HOSTILE);
-  await make("hostile-lent", LENT, "mail");
+  await make("hostile-lent", LENT, { account: "mail", own: true });
   return {
     t,
     orgId,
