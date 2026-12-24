@@ -96,8 +96,8 @@ const used = (
     room = null,
     paused = false,
   }: { limit?: number | null; apps?: number; room?: number | null; paused?: boolean } = {},
-): StoryObj =>
-  settingsScreen(LIST, {
+): StoryObj => ({
+  ...settingsScreen(LIST, {
     state: {
       appTools: [made("orders", "Orders", { ...(paused && { standing: fakePause(["computing"]) }) })],
       authConfig: { billingUrl: "https://billing.example.com" },
@@ -110,7 +110,12 @@ const used = (
         most: ["Orders", NAMES[3] ?? "", "Stock count"],
       }),
     },
-  });
+  }),
+  play: async () => {
+    const [title] = await within(document.body).findAllByText("Last 30 days", {}, { timeout: 5000 });
+    title?.closest("section")?.scrollIntoView({ block: "end" });
+  },
+});
 /** Numbers by themselves, as on any server where nobody set a limit. */
 export const AppsUsageWithoutLimits = used(1.6 * HOUR);
 export const AppsUsageUnderTheLimits = used(2 * HOUR, { limit: 10 * HOUR, room: 25 });

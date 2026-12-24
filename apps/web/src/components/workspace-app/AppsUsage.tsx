@@ -1,6 +1,6 @@
 import { useWorkspaceAppsUsage } from "@agenteschat/client";
 import { type AppsMeter, appsUsageView } from "@agenteschat/client/lib/workspace-app-usage";
-import { Card, Meter, Section, SettingRow, SettingRows } from "@agenteschat/ui";
+import { Card, Meter, SettingRow, SettingRows } from "@agenteschat/ui";
 import { Fragment } from "react";
 import { useTranslation } from "react-i18next";
 import { BillingLinkButton } from "@/components/BillingLinkButton";
@@ -26,7 +26,10 @@ export function AppsUsage() {
     </BillingLinkButton>
   );
   return (
-    <Section title={t("workspaceApps.manage.tabs.usage")}>
+    <section className="store-sec" aria-labelledby="sec-apps-usage">
+      <div className="store-sec__head">
+        <h3 id="sec-apps-usage">{t("workspaceApps.manage.tabs.usage")}</h3>
+      </div>
       {!view ? (
         error ? (
           <ErrorState error={error} onRetry={() => void refetch()} />
@@ -67,7 +70,7 @@ export function AppsUsage() {
           </SettingRows>
         </Card>
       )}
-    </Section>
+    </section>
   );
 }
 
