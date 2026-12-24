@@ -1,6 +1,7 @@
 import { cancelledReturn, oauthReturnText } from "@agenteschat/client/lib/errors";
 import { appNameOf } from "@agenteschat/client/lib/tool-labels";
 import type { TFunction } from "i18next";
+import { setSignInReturn } from "./app-sign-in-return";
 import type { ToastStore } from "./toast";
 
 /** The server's callbacks say why a provider's return didn't connect in these parameters (a code, never words). */
@@ -63,6 +64,13 @@ export function showNoticesIn(t: TFunction, show: ToastStore["show"], url: URL) 
   if (done !== null && Object.hasOwn(GITHUB_APP_DONE, done)) {
     show(t(GITHUB_APP_DONE[done as keyof typeof GITHUB_APP_DONE]));
     url.searchParams.delete("github_app");
+  }
+  const signIn = url.searchParams.get("app_sign_in");
+  if (signIn !== null) {
+    // The workspace shows how it ended, over the page it was left from. `over`: nothing of the person's waited there.
+    if (signIn === "over") show(t("workspaceApps.signIn.over"), "info");
+    else setSignInReturn(signIn);
+    url.searchParams.delete("app_sign_in");
   }
   if (url.pathname === "/" && url.searchParams.get("mail") === "failed") {
     show(t("mail.failed"), "error");

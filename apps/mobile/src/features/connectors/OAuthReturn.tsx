@@ -1,11 +1,13 @@
-import { useCompleteGitHubApp, useCompleteOAuth } from "@agenteschat/client";
-import { cancelledReturn, knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
+import { useCompleteAppSignIn, useCompleteGitHubApp, useCompleteOAuth } from "@agenteschat/client";
+import { cancelledReturn, errorText, knownErrorText, oauthReturnText } from "@agenteschat/client/lib/errors";
+import { signInBackOf } from "@agenteschat/client/lib/workspace-app-sign-in";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, StyleSheet, View } from "react-native";
 import { useToast } from "@/ui";
 import { router } from "@/ui/navigation";
+import { appAccountBackHref } from "../links/logic";
 import { useColors, useOrgId } from "../shared/hooks";
 import { errorHaptic, goBack, successHaptic } from "../shared/parts";
 import { useAnnounceConnected } from "./connect";
@@ -18,7 +20,7 @@ import { connectorsHref } from "./nav";
  * otherwise (the app was closed meanwhile) it finishes here and lands on Conectores with the notice connecting
  * always gives ("X conectado", its routine started, Ajustar); a new sign-in for an account, or the same account
  * again, lands on that account's screen. The agentes.chat GitHub app's install comes back with its
- * `installation_id` and lands on Conectores.
+ * `installation_id` and lands on Conectores; a sign-in for a Workspace app's account lands on that account's screen.
  */
 export function ConnectorOAuthReturn() {
   const { t } = useTranslation();
@@ -28,6 +30,7 @@ export function ConnectorOAuthReturn() {
   const announce = useAnnounceConnected();
   const complete = useCompleteOAuth(orgId);
   const completeApp = useCompleteGitHubApp(orgId);
+  const finishSignIn = useCompleteAppSignIn(orgId);
   const params = useLocalSearchParams<{ state?: string; code?: string; error?: string; installation_id?: string }>();
   const { state, code, error } = params;
   const ran = useRef(false);
@@ -45,6 +48,18 @@ export function ConnectorOAuthReturn() {
         icon: news ? "info" : "x",
       });
       return void router.replace("/connectors");
+    }
+    const signIn = signInBackOf({ state, code });
+    if (signIn) {
+      // An app's account (ADR 0408 §6): its own screen says how it ended.
+      return finishSignIn.mutate(signIn, {
+        onSuccess: ({ id, app, account }) => router.replace(appAccountBackHref(app.id, account, id)),
+        onError: (failed) => {
+          errorHaptic();
+          toast({ title: errorText(t, failed), icon: "x" });
+          router.replace("/connectors");
+        },
+      });
     }
     const installationId = installationIdOf(params.installation_id);
     if (installationId) {
@@ -84,7 +99,7 @@ export function ConnectorOAuthReturn() {
         },
       },
     );
-  }, [state, code, error, params.installation_id, complete, completeApp, toast, t, announce]);
+  }, [state, code, error, params.installation_id, complete, completeApp, finishSignIn, toast, t, announce]);
   return (
     <View style={[styles.screen, { backgroundColor: c.bg }]}>
       <ActivityIndicator color={c.muted} />

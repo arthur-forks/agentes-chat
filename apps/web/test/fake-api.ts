@@ -164,6 +164,7 @@ import { outlookSource } from "@agenteschat/client/lib/usage-overview";
 import { driveFolder, isSecretFile } from "@agenteschat/ui/names";
 import { createFakeAccess } from "./fakes/access";
 import { createFakeAgentEmail, type FakeAgentEmail } from "./fakes/agent-email";
+import type { FakeAppSignIn } from "./fakes/app-sign-in";
 import { createFakeApps, type FakeApps } from "./fakes/apps";
 import { createMockArtifacts } from "./fakes/artifacts";
 import { createFakeBrowser, type FakeBrowser } from "./fakes/browser";
@@ -602,6 +603,8 @@ export interface FakeState {
   appVersions?: FakeAppVersions[];
   /** The Vault items I may have an app's account use. */
   accountItems?: WorkspaceAppAccountItem[];
+  /** Signing in at the services of their accounts (ADR 0408 §6): the workspace's clients there, and how each ended. */
+  appSignIn?: FakeAppSignIn;
   /** My Workspace apps as the sidebar lists them; unset = `openedApps`, all in sight. */
   workspaceAppList?: WorkspaceAppList;
   gitSync?: WikiGitSync | null;
@@ -5800,6 +5803,10 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       () => state.appAccesses ?? [],
       () => state.appVersions ?? [],
       () => state.accountItems ?? [],
+      () => {
+        state.appSignIn ??= {};
+        return state.appSignIn;
+      },
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

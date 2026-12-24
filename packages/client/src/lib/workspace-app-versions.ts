@@ -20,6 +20,7 @@ import type {
 import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
+import { signInAsks } from "./workspace-app-reach";
 import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
 
@@ -94,6 +95,7 @@ function pointOf(
             }),
           ]
         : []),
+      ...(change.signIn ? signInAsks(t, change.signIn) : []),
     ]);
   }
   if (change.what !== "tool") return { key: `${change.what} ${change.name}`, text: named(t, change.what, change.name) };

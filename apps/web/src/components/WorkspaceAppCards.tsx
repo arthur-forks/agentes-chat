@@ -1,6 +1,6 @@
 import { useWorkspaceAppAccounts, useWorkspaceApps } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
-import { accountAct, accountIs, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
+import { accountAct, accountIs, accountWaits, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -14,7 +14,8 @@ import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
-import { AskFor, ConnectAccount } from "@/components/workspace-app/ConnectAccount";
+import { AskFor } from "@/components/workspace-app/AskFor";
+import { ConnectAccount } from "@/components/workspace-app/ConnectAccount";
 import { ReachRequest } from "@/components/workspace-app/ReachRequest";
 import { GoLive } from "@/components/workspace-app/versions/GoLive";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -117,10 +118,17 @@ function CardAccounts({ app, names }: { app: { id: string; name: string }; names
     <ul className="wa-card__accounts">
       {accounts.map((one) => {
         const act = accountAct(one);
+        const waits = accountWaits(t, one);
         return (
           <li key={one.account} className="ac-actline wa-card__line">
             <span className="wa-card__account">
               <b>{softBreaks(one.account, "._")}</b> {accountIs(t, one)}
+              {waits && (
+                <>
+                  <br />
+                  {softBreaks(waits, "._")}
+                </>
+              )}
             </span>
             {one.state !== "connected" &&
               (one.mayConnect ? (

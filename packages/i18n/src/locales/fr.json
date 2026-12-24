@@ -11281,6 +11281,7 @@
       }
     },
     "list": {
+      "noItems": "Pas encore d'éléments",
       "waitingYouCount_one": "{{count}} vous attend",
       "waitingYouCount_many": "{{count}} vous attendent",
       "waitingYouCount_other": "{{count}} vous attendent",
@@ -11295,8 +11296,7 @@
       "running_many": "{{count}} tâches en cours",
       "running_other": "{{count}} tâches en cours",
       "pausedSince": "En pause {{when}}",
-      "openThread": "Ouvrir le fil",
-      "noItems": "Pas encore d'éléments"
+      "openThread": "Ouvrir le fil"
     },
     "empty": {
       "title": "Fixez un objectif et suivez l'agent",
@@ -19175,7 +19175,16 @@
       "accountChanged": "Quelqu'un a connecté ou déconnecté ce compte entre-temps. Rien n'a été modifié.",
       "accountFieldMissing": "Chaque champ doit contenir quelque chose.",
       "accountFieldTooLarge": "Ce que vous avez mis dans {{field}} est trop volumineux. Un champ contient 16 Ko.",
-      "accountItemUnusable": "Cet élément du Vault ne peut plus être utilisé ici. Choisissez-en un autre."
+      "accountItemUnusable": "Cet élément du Vault ne peut plus être utilisé ici. Choisissez-en un autre.",
+      "noSignInClient": "Ce workspace n'a pas encore de Client de connexion pour {{host}}.",
+      "signInUnreachable": "{{host}} n'a pas répondu. Réessayez dans un instant.",
+      "signInMismatch": "{{host}} donne d'autres adresses que celles de l'app, donc personne n'y a été envoyé. Demandez que l'app soit corrigée.",
+      "signInWait": "{{host}} demande d'attendre avant une nouvelle connexion. Réessayez plus tard.",
+      "signInOver": "Cette connexion est terminée. Connectez-vous de nouveau.",
+      "signInClientId": "Cet ID client ne peut pas être correct. Copiez-le de nouveau depuis le service.",
+      "signInClientSecret": "Ce secret client ne peut pas être correct. Copiez-le de nouveau depuis le service.",
+      "signInClientInUse": "D'autres comptes utilisent désormais ce Client de connexion. Regardez-les avant de continuer.",
+      "signInClientsFull": "{{max}} Clients de connexion sont enregistrés ici, le maximum possible. Retirez-en un que vous n'utilisez pas."
     }
   },
   "agentProxy": {
@@ -20872,6 +20881,11 @@
         "connected": "A connecté le compte {{account}} de l'app de l'espace de travail {{app}}",
         "replaced": "A reconnecté le compte {{account}} de l'app de l'espace de travail {{app}}",
         "disconnected": "A déconnecté le compte {{account}} de l'app de l'espace de travail {{app}}"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "A enregistré le Client de connexion pour {{host}}",
+        "replaced": "A remplacé le Client de connexion pour {{host}}",
+        "removed": "A retiré le Client de connexion pour {{host}}"
       },
       "role": {
         "permission_set": "A modifié qui peut {{short}}",
@@ -28675,7 +28689,13 @@
         "vaultRemoved": "L'app a été retirée de l'élément du Vault qu'il utilisait.",
         "vaultEmpty": "L'élément du Vault qu'il utilisait ne contient plus rien.",
         "unreadable": "Ce qui était enregistré pour lui ne peut plus être ouvert.",
-        "fields": "L'app demande autre chose maintenant."
+        "fields": "L'app demande autre chose maintenant.",
+        "signIn": "L'app a besoin d'une nouvelle connexion, car elle demande maintenant autre chose au service.",
+        "refused": "Le service a mis fin à la connexion.",
+        "refusedSaid": "Le service a mis fin à la connexion : {{said}}",
+        "ended": "Sa connexion a expiré et rien ne la renouvelle.",
+        "clientRefused": "Le service n'accepte plus le Client de connexion.",
+        "clientGone": "Le Client de connexion qu'il utilisait a été retiré ou remplacé."
       },
       "act": {
         "connect": "Connecter",
@@ -28713,7 +28733,77 @@
       "disconnecting": "Déconnecter {{account}} ?",
       "disconnectingLine": "Ce qui a été rempli est supprimé, et {{app}} ne pourra pas l'utiliser tant que personne ne le reconnecte.",
       "asking": "Empêcher {{app}} d'utiliser {{account}} ?",
-      "askingLine": "Ses appels s'arrêtent aussitôt et ce qui a été rempli est supprimé. Pour l'utiliser de nouveau, il faut une nouvelle approbation."
+      "askingLine": "Ses appels s'arrêtent aussitôt et ce qui a été rempli est supprimé. Pour l'utiliser de nouveau, il faut une nouvelle approbation.",
+      "disconnectingSignIn": "Le service garde l'autorisation donnée jusqu'à ce que quelqu'un la retire sur {{host}}."
+    },
+    "signIn": {
+      "go": "Se connecter sur {{host}}",
+      "scopes": "Ce qu'elle y demande",
+      "noScopes": "Elle ne demande rien de particulier.",
+      "with": "Utilise le Client de connexion du workspace {{client}}.",
+      "withOwn": "Utilise le Client de connexion propre à cette app {{client}}.",
+      "withItself": "Utilise le Client de connexion que l'app a obtenu elle-même auprès du service.",
+      "itself": "L'app demande elle-même un Client de connexion à {{host}} quand vous vous connectez.",
+      "none": "Ce workspace n'a pas encore de Client de connexion pour {{host}}.",
+      "noneAdd": "Créez-en un sur {{host}} et ajoutez-le ici. Toute personne qui s'y connecte pour les apps de ce workspace l'utilise.",
+      "noneAsk": "Une personne qui gère les apps doit d'abord en ajouter un.",
+      "noneWeb": "Ajoutez-en un dans agentes.chat sur le web, dans Paramètres › Applications.",
+      "refusedClient": "{{host}} n'a pas donné de Client de connexion à l'app.",
+      "add": "Ajouter un Client de connexion",
+      "ended": {
+        "denied": "{{host}} indique que la connexion a été annulée. Rien n'a été modifié.",
+        "wrong_service": "Un autre service a répondu à la place de {{host}}. Rien n'a été modifié.",
+        "refused": "{{host}} n'a pas accepté la connexion.",
+        "client_refused": "{{host}} n'a pas accepté le Client de connexion. Vérifiez son ID et son secret.",
+        "unreachable": "{{host}} n'a pas répondu. Réessayez dans un instant.",
+        "changed": "Quelqu'un a connecté ce compte entre-temps, ou l'app a changé. Rien n'a été modifié.",
+        "not_allowed": "Vous ne pouvez plus connecter ce compte."
+      },
+      "over": "Cette connexion est terminée. Connectez-vous de nouveau."
+    },
+    "clients": {
+      "title": "Clients de connexion",
+      "hint": "Ce qui permet à un service externe de reconnaître ce workspace quand quelqu'un s'y connecte pour connecter le compte d'une app.",
+      "for": "Client de connexion pour {{host}}",
+      "line": "Créez-le sur {{host}}, puis collez ici ce que vous avez obtenu. Un administrateur devra peut-être l'approuver là-bas.",
+      "returnUrl": "Adresse de retour",
+      "returnHint": "Collez-la telle quelle sur {{host}}. Les personnes reviennent par elle après s'être connectées.",
+      "id": "ID client",
+      "idMissing": "Collez l'ID client.",
+      "secret": "Secret client",
+      "secretHint": "Il ne va qu'à {{host}}, et personne ne peut le relire ici. Laissez vide si vous n'en avez pas reçu.",
+      "secretSaved": "Enregistré. Laissez vide pour le garder.",
+      "elsewhere": "Cette app envoie le secret à {{tokenHost}}, pas à {{host}}. Ne continuez que si les deux sont le même service.",
+      "scopes": "Scopes",
+      "scopesHint": "Ce que les apps de ce workspace y demandent. Autorisez-les si le service veut une liste.",
+      "whose": "Qui l'utilise",
+      "all": "Toutes les apps du workspace",
+      "only": "{{app}} seulement",
+      "hasSecret": "ID client {{client}}, avec secret",
+      "noSecret": "ID client {{client}}, sans secret",
+      "registered": "{{app}} l'a obtenu elle-même auprès du service",
+      "named": "Là-bas, il s'appelle {{name}}",
+      "saved": "Ajouté par {{name}} {{when}}",
+      "accounts_one": "{{count}} compte de {{apps}} l'utilise",
+      "accounts_many": "{{count}} de comptes de {{apps}} l'utilisent",
+      "accounts_other": "{{count}} comptes de {{apps}} l'utilisent",
+      "unused": "Aucun compte ne l'utilise",
+      "wanted": "{{app}} s'y connecte et n'a pas encore de Client de connexion",
+      "wantedItself": "{{app}} en demande un elle-même au service quand quelqu'un se connecte",
+      "add": "Ajouter",
+      "change": "Modifier",
+      "remove": "Retirer",
+      "removing": "Retirer le Client de connexion pour {{host}} ?",
+      "removingLine_one": "{{count}} compte de {{apps}} cesse aussitôt de fonctionner.",
+      "removingLine_many": "{{count}} de comptes de {{apps}} cessent aussitôt de fonctionner.",
+      "removingLine_other": "{{count}} comptes de {{apps}} cessent aussitôt de fonctionner.",
+      "removingUnused": "Aucun compte ne l'utilise.",
+      "removingThere": "Supprimez aussi le client sur {{host}}, et retirez-y l'autorisation.",
+      "removingItself": "Le client reste sur {{host}}, inutilisé.",
+      "replacing_one": "Avec un autre ID client, {{count}} compte de {{apps}} cesse de fonctionner jusqu'à une nouvelle connexion.",
+      "replacing_many": "Avec un autre ID client, {{count}} de comptes de {{apps}} cessent de fonctionner jusqu'à une nouvelle connexion.",
+      "replacing_other": "Avec un autre ID client, {{count}} comptes de {{apps}} cessent de fonctionner jusqu'à une nouvelle connexion.",
+      "replace": "Remplacer"
     },
     "manage": {
       "open": "Gérer",
@@ -28782,6 +28872,9 @@
       "accountMore": "Elle peut faire plus avec le compte {{account}}",
       "accountHosts": "Ses secrets ne vont qu'à {{hosts}}.",
       "accountMoreHosts": "Ses secrets vont aussi à {{hosts}}.",
+      "accountSignIn": "Pour le connecter, quelqu'un se connecte sur {{host}}.",
+      "accountScopes": "Elle y demande {{scopes}}.",
+      "accountMoreScopes": "Elle demande plus à {{host}} : {{scopes}}.",
       "accountReads_one": "Le code de l'app peut lire {{fields}}.",
       "accountReads_many": "Le code de l'app peut lire {{fields}}.",
       "accountReads_other": "Le code de l'app peut lire {{fields}}.",

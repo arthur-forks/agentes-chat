@@ -11672,6 +11672,7 @@
       }
     },
     "list": {
+      "noItems": "Na razie brak punktów",
       "waitingYouCount_one": "{{count}} czeka na ciebie",
       "waitingYouCount_few": "{{count}} czekają na ciebie",
       "waitingYouCount_many": "{{count}} czeka na ciebie",
@@ -11688,8 +11689,7 @@
       "running_many": "{{count}} zadań w toku",
       "running_other": "{{count}} zadania w toku",
       "pausedSince": "Wstrzymana {{when}}",
-      "openThread": "Otwórz wątek",
-      "noItems": "Na razie brak punktów"
+      "openThread": "Otwórz wątek"
     },
     "empty": {
       "title": "Wyznacz cel i śledź pracę agenta",
@@ -19815,7 +19815,16 @@
       "accountChanged": "W międzyczasie ktoś połączył lub rozłączył to konto. Nic nie zostało zmienione.",
       "accountFieldMissing": "Każde pole musi coś zawierać.",
       "accountFieldTooLarge": "Zawartość pola {{field}} jest za duża. W polu mieści się 16 KB.",
-      "accountItemUnusable": "Tego elementu z Vault nie można już tu użyć. Wybierz inny."
+      "accountItemUnusable": "Tego elementu z Vault nie można już tu użyć. Wybierz inny.",
+      "noSignInClient": "Ten workspace nie ma jeszcze Klienta logowania dla {{host}}.",
+      "signInUnreachable": "{{host}} nie odpowiada. Spróbuj ponownie za chwilę.",
+      "signInMismatch": "{{host}} podaje inne adresy niż te w aplikacji, więc nikogo tam nie wysłano. Poproś o poprawienie aplikacji.",
+      "signInWait": "{{host}} prosi, by poczekać z kolejnym logowaniem. Spróbuj ponownie później.",
+      "signInOver": "To logowanie się skończyło. Zaloguj się ponownie.",
+      "signInClientId": "Ten identyfikator klienta nie może być poprawny. Skopiuj go z usługi jeszcze raz.",
+      "signInClientSecret": "Ten sekret klienta nie może być poprawny. Skopiuj go z usługi jeszcze raz.",
+      "signInClientInUse": "Z tego Klienta logowania korzystają już inne konta. Sprawdź je, zanim przejdziesz dalej.",
+      "signInClientsFull": "Liczba zapisanych tu Klientów logowania to {{max}}, więcej się nie zmieści. Usuń tego, którego nie używasz."
     }
   },
   "agentProxy": {
@@ -21540,6 +21549,11 @@
         "connected": "Połączono konto {{account}} aplikacji przestrzeni roboczej {{app}}",
         "replaced": "Połączono ponownie konto {{account}} aplikacji przestrzeni roboczej {{app}}",
         "disconnected": "Rozłączono konto {{account}} aplikacji przestrzeni roboczej {{app}}"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "Zapisano Klienta logowania dla {{host}}",
+        "replaced": "Zastąpiono Klienta logowania dla {{host}}",
+        "removed": "Usunięto Klienta logowania dla {{host}}"
       },
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
@@ -29442,7 +29456,13 @@
         "vaultRemoved": "Aplikacja została odłączona od używanego elementu z Vault.",
         "vaultEmpty": "Używany element z Vault nic już nie zawiera.",
         "unreadable": "Tego, co dla niego zapisano, nie da się już otworzyć.",
-        "fields": "Aplikacja prosi teraz o coś innego."
+        "fields": "Aplikacja prosi teraz o coś innego.",
+        "signIn": "Aplikacja potrzebuje nowego logowania, bo prosi teraz usługę o coś innego.",
+        "refused": "Usługa zakończyła logowanie.",
+        "refusedSaid": "Usługa zakończyła logowanie: {{said}}",
+        "ended": "Logowanie wygasło i nic go nie odnawia.",
+        "clientRefused": "Usługa nie przyjmuje już Klienta logowania.",
+        "clientGone": "Używany Klient logowania został usunięty lub zastąpiony."
       },
       "act": {
         "connect": "Połącz",
@@ -29480,7 +29500,80 @@
       "disconnecting": "Rozłączyć {{account}}?",
       "disconnectingLine": "To, co wpisano, zostanie usunięte, a {{app}} nie użyje tego konta, dopóki ktoś nie połączy go ponownie.",
       "asking": "Czy {{app}} ma przestać używać {{account}}?",
-      "askingLine": "Wywołania kończą się od razu, a to, co wpisano, zostanie usunięte. Ponowne używanie wymaga nowego zatwierdzenia."
+      "askingLine": "Wywołania kończą się od razu, a to, co wpisano, zostanie usunięte. Ponowne używanie wymaga nowego zatwierdzenia.",
+      "disconnectingSignIn": "Usługa zachowa udzieloną zgodę, dopóki ktoś nie usunie jej w {{host}}."
+    },
+    "signIn": {
+      "go": "Zaloguj się w {{host}}",
+      "scopes": "O co tam prosi",
+      "noScopes": "Nie prosi o nic szczególnego.",
+      "with": "Używa Klienta logowania tego workspace'u: {{client}}.",
+      "withOwn": "Używa własnego Klienta logowania tej aplikacji: {{client}}.",
+      "withItself": "Używa Klienta logowania, którego aplikacja sama dostała od usługi.",
+      "itself": "Gdy się logujesz, aplikacja sama prosi {{host}} o Klienta logowania.",
+      "none": "Ten workspace nie ma jeszcze Klienta logowania dla {{host}}.",
+      "noneAdd": "Utwórz go w {{host}} i dodaj tutaj. Skorzysta z niego każdy, kto loguje się tam na potrzeby aplikacji z tego workspace'u.",
+      "noneAsk": "Najpierw musi go dodać osoba, która zarządza aplikacjami.",
+      "noneWeb": "Dodaj go w agentes.chat w przeglądarce, w Ustawienia › Aplikacje.",
+      "refusedClient": "{{host}} nie dał aplikacji Klienta logowania.",
+      "add": "Dodaj Klienta logowania",
+      "ended": {
+        "denied": "{{host}} zgłasza, że logowanie anulowano. Nic nie zostało zmienione.",
+        "wrong_service": "Zamiast {{host}} odpowiedziała inna usługa. Nic nie zostało zmienione.",
+        "refused": "{{host}} nie przyjął logowania.",
+        "client_refused": "{{host}} nie przyjął Klienta logowania. Sprawdź jego identyfikator i sekret.",
+        "unreachable": "{{host}} nie odpowiada. Spróbuj ponownie za chwilę.",
+        "changed": "W międzyczasie ktoś połączył to konto albo aplikacja się zmieniła. Nic nie zostało zmienione.",
+        "not_allowed": "Nie możesz już połączyć tego konta."
+      },
+      "over": "To logowanie się skończyło. Zaloguj się ponownie."
+    },
+    "clients": {
+      "title": "Klienci logowania",
+      "hint": "Po tym zewnętrzna usługa rozpoznaje ten workspace, gdy ktoś loguje się tam, by połączyć konto aplikacji.",
+      "for": "Klient logowania dla {{host}}",
+      "line": "Utwórz go w {{host}}, a potem wklej tutaj to, co otrzymasz. Być może musi go zatwierdzić tamtejszy administrator.",
+      "returnUrl": "Adres powrotny",
+      "returnHint": "Wklej go w {{host}} dokładnie w tej postaci. Przez niego wraca się po zalogowaniu.",
+      "id": "Identyfikator klienta",
+      "idMissing": "Wklej identyfikator klienta.",
+      "secret": "Sekret klienta",
+      "secretHint": "Trafia tylko do {{host}} i nikt nie odczyta go tu ponownie. Zostaw puste, jeśli go nie masz.",
+      "secretSaved": "Zapisano. Zostaw puste, aby go zachować.",
+      "elsewhere": "Ta aplikacja wysyła sekret do {{tokenHost}}, a nie do {{host}}. Przejdź dalej tylko wtedy, gdy to ta sama usługa.",
+      "scopes": "Zakresy",
+      "scopesHint": "O co proszą tam aplikacje z tego workspace'u. Zezwól na nie, jeśli usługa chce listy.",
+      "whose": "Kto go używa",
+      "all": "Wszystkie aplikacje workspace'u",
+      "only": "Tylko {{app}}",
+      "hasSecret": "Identyfikator klienta {{client}}, z sekretem",
+      "noSecret": "Identyfikator klienta {{client}}, bez sekretu",
+      "registered": "{{app}}: klient otrzymany samodzielnie od usługi",
+      "named": "Tam nazywa się {{name}}",
+      "saved": "Dodane przez: {{name}} {{when}}",
+      "accounts_one": "Używa go {{count}} konto z: {{apps}}",
+      "accounts_few": "Używają go {{count}} konta z: {{apps}}",
+      "accounts_many": "Używa go {{count}} kont z: {{apps}}",
+      "accounts_other": "Używa go {{count}} konta z: {{apps}}",
+      "unused": "Nie używa go żadne konto",
+      "wanted": "{{app}} loguje się tam i nie ma jeszcze Klienta logowania",
+      "wantedItself": "Gdy ktoś się loguje, {{app}} sama prosi usługę o klienta",
+      "add": "Dodaj",
+      "change": "Zmień",
+      "remove": "Usuń",
+      "removing": "Usunąć Klienta logowania dla {{host}}?",
+      "removingLine_one": "Od razu przestanie działać {{count}} konto z: {{apps}}.",
+      "removingLine_few": "Od razu przestaną działać {{count}} konta z: {{apps}}.",
+      "removingLine_many": "Od razu przestanie działać {{count}} kont z: {{apps}}.",
+      "removingLine_other": "Od razu przestanie działać {{count}} konta z: {{apps}}.",
+      "removingUnused": "Nie używa go żadne konto.",
+      "removingThere": "Usuń klienta także w {{host}} i cofnij tam zgodę.",
+      "removingItself": "Klient pozostanie nieużywany w {{host}}.",
+      "replacing_one": "Z innym identyfikatorem klienta {{count}} konto z: {{apps}} przestanie działać, dopóki ktoś nie zaloguje się ponownie.",
+      "replacing_few": "Z innym identyfikatorem klienta {{count}} konta z: {{apps}} przestaną działać, dopóki ktoś nie zaloguje się ponownie.",
+      "replacing_many": "Z innym identyfikatorem klienta {{count}} kont z: {{apps}} przestanie działać, dopóki ktoś nie zaloguje się ponownie.",
+      "replacing_other": "Z innym identyfikatorem klienta {{count}} konta z: {{apps}} przestanie działać, dopóki ktoś nie zaloguje się ponownie.",
+      "replace": "Zastąp"
     },
     "manage": {
       "open": "Zarządzaj",
@@ -29552,6 +29645,9 @@
       "accountMore": "Może robić więcej z kontem {{account}}",
       "accountHosts": "Jego sekrety trafiają tylko do: {{hosts}}.",
       "accountMoreHosts": "Jego sekrety trafiają też do: {{hosts}}.",
+      "accountSignIn": "Aby je połączyć, ktoś loguje się w {{host}}.",
+      "accountScopes": "Prosi tam o: {{scopes}}.",
+      "accountMoreScopes": "Prosi {{host}} o więcej: {{scopes}}.",
       "accountReads_one": "Kod aplikacji może sam odczytać: {{fields}}.",
       "accountReads_few": "Kod aplikacji może sam odczytać: {{fields}}.",
       "accountReads_many": "Kod aplikacji może sam odczytać: {{fields}}.",

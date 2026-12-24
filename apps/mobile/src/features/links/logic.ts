@@ -245,6 +245,9 @@ export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIC
 /** One of an app's accounts, by the app's id and the account's name; `then`, the ones to connect after it. */
 export const appAccountHref = (app: string, account: string, then: string[] = []): AppHref =>
   `/app-account/${encodeURIComponent(app)}?account=${encodeURIComponent(account)}${then.length > 0 ? `&then=${then.map(encodeURIComponent).join(",")}` : ""}`;
+/** The same, with the sign-in at its service that came back to the app after it was closed. */
+export const appAccountBackHref = (app: string, account: string, signedIn: string): AppHref =>
+  `${appAccountHref(app, account)}&signedIn=${encodeURIComponent(signedIn)}` as AppHref;
 
 /**
  * Where "your workspace's computer is ready" opens (its push, its row in Atividade): Connect an AI, saying the

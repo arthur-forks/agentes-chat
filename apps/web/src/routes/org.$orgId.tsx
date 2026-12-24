@@ -49,6 +49,7 @@ import { useWebPushClear, useWebPushRefresh } from "@/components/WebPush";
 import { WereAt } from "@/components/WereAt";
 import { WhoThinksHost } from "@/components/WhoThinksHost";
 import { ComputerSetupNotice } from "@/components/WorkspaceComputer";
+import { SignInReturn } from "@/components/workspace-app/SignInReturn";
 import { HeaderSearchProvider } from "@/hooks/useWorkspaceSearch";
 import { useServerLocale } from "@/i18n";
 import { inDesktopApp } from "@/lib/desktop";
@@ -237,6 +238,7 @@ function OrgLayout() {
                                           <WereAt />
                                           <FeedbackHost />
                                           <SupportChatHost />
+                                          <SignInReturn />
                                           <ServerUpdateNotice />
                                           <ConversationOutlet orgId={membership.id} />
                                         </WhoThinksHost>

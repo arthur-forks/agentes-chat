@@ -337,8 +337,10 @@ export type WorkspaceAppReachPiece = {
       account: string;
       hosts: string[];
       readable: string[];
-      /** Of one approved before: what is new of it. */
-      adds?: { hosts: string[]; readable: string[] };
+      /** Of one approved before: what is new of it. `signIn`: where a person signs in, or what more is asked there. */
+      adds?: { hosts: string[]; readable: string[]; signIn?: "elsewhere" | { scopes: string[] } };
+      /** Someone connects it by signing in there. */
+      signsIn?: WorkspaceAppSignIn;
       fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
     }
 );
@@ -441,6 +443,11 @@ export interface WorkspaceAppAccount {
     | "vault_empty"
     | "unreadable"
     | "fields"
+    | "sign_in"
+    | "refused"
+    | "ended"
+    | "client_refused"
+    | "client_gone"
     | (string & {})
     | null;
   said: string | null;
@@ -450,6 +457,103 @@ export interface WorkspaceAppAccount {
   ask: { id: string; name: string } | null;
   /** What I fill in, where I may. */
   form: { over: string | null; fields: WorkspaceAppAccountField[] } | null;
+  /**
+   * It is connected by signing in at its service, and `form` has no field. `paste`: where I may save a Sign-in client for
+   * it. `manager`: who may, where it is one person and not me. Absent from a server of before it could.
+   */
+  signIn?: (WorkspaceAppSignIn & { paste: WorkspaceAppSignInPaste | null; manager: NamedPerson | null }) | null;
+}
+interface NamedPerson {
+  id: string;
+  name: string;
+}
+interface NamedApp {
+  id: string;
+  handle: string;
+  name: string;
+}
+/** How an account signs in at its service, and as which of the workspace's Sign-in clients. */
+export interface WorkspaceAppSignIn {
+  /** Where a person signs in, by which screens name the service. */
+  host: string;
+  /** Where the client's secret goes, and nowhere else. */
+  tokenHost: string;
+  scopes: string[];
+  /** Null: none is saved yet. */
+  client: { id: string; clientId: string; name: string | null; from: "app" | "workspace" | "registered" } | null;
+  /** With none saved, the app asks the service for one of its own first. */
+  registers: boolean;
+}
+/** The id a client is saved under and the address to give the service: for every app, or for one alone. */
+export interface WorkspaceAppSignInPaste {
+  workspace: { id: string; returnUrl: string };
+  app: { id: string; returnUrl: string };
+}
+/** How a sign-in of mine ended (`GET …/workspace-app-sign-ins/{id}`, ADR 0408 §6). */
+export interface WorkspaceAppSignInOutcome {
+  id: string;
+  app: NamedApp;
+  account: string;
+  ended:
+    | "connected"
+    | "denied"
+    | "wrong_service"
+    | "refused"
+    | "client_refused"
+    | "unreachable"
+    | "check_failed"
+    | "check_timed_out"
+    | "check_unavailable"
+    | "changed"
+    | "not_allowed"
+    | (string & {});
+  /** What the service, or the app's own check, said. */
+  said: string | null;
+  /** It can be tried once more, or kept without the check (`signedIn` of connecting the account). */
+  waits: boolean;
+  /** The page it was started on. */
+  returnTo: string;
+}
+/** A client an outside service knows the workspace by, never with its secret. */
+export interface WorkspaceAppSignInClient {
+  id: string;
+  host: string;
+  tokenHost: string;
+  clientId: string;
+  name: string | null;
+  hasSecret: boolean;
+  /** An app registered it by itself: there is nothing in it to change. */
+  registered: boolean;
+  /** The one app it is for. Null: every app of the workspace. */
+  app: NamedApp | null;
+  returnUrl: string;
+  savedBy: NamedPerson | null;
+  savedAt: string;
+  apps: NamedApp[];
+  /** The accounts that stop working with it, and the apps those are of. */
+  accounts: number;
+  accountsOf: NamedApp[];
+  scopes: string[];
+}
+/** `wanted`: the services an app signs in at with no client saved for them. */
+export interface WorkspaceAppSignInClients {
+  clients: WorkspaceAppSignInClient[];
+  wanted: {
+    host: string;
+    tokenHost: string;
+    app: NamedApp;
+    account: string;
+    scopes: string[];
+    registers: boolean;
+    paste: WorkspaceAppSignInPaste;
+  }[];
+}
+/** `secret` left out keeps the one that is saved. `of`: what a new one is for. `accounts`: how many I was told stop. */
+export interface WorkspaceAppSignInClientGiven {
+  clientId: string;
+  secret?: string | null;
+  of?: { app: string; account: string };
+  accounts?: number;
 }
 export interface WorkspaceAppAccountField {
   name: string;
@@ -466,7 +570,9 @@ export interface WorkspaceAppAccountField {
 /** What each field is to hold: `over` is the connection I saw. `unchecked`: without the app's own check. */
 export interface WorkspaceAppAccountConnect {
   over: string | null;
-  fields: Record<string, { value: string } | { item: string } | { keep: true }>;
+  fields?: Record<string, { value: string } | { item: string } | { keep: true }>;
+  /** In place of `fields`: a sign-in at the service that waits, once more. */
+  signedIn?: string;
   unchecked?: boolean;
 }
 /** `check` null: it is connected. Else why it isn't, and nothing changed. */
@@ -549,6 +655,8 @@ export type WorkspaceAppVersionChange =
       name: string;
       hosts: { added: string[]; removed: string[] };
       readable: string[];
+      /** Where a person signs in now, and what is asked there. */
+      signIn?: { host: string; scopes: string[] };
     };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */

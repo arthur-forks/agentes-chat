@@ -1,6 +1,6 @@
 import { useWorkspaceAppAccounts, useWorkspaceApps } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
-import { accountAct, accountIs, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
+import { accountAct, accountIs, accountWaits, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -16,7 +16,7 @@ import { AppMark, Button, Chip, type IconName, Text } from "@/ui";
 import { router } from "@/ui/navigation";
 import { CHAT_CARD_EDGES, SPACE } from "@/ui/rhythm";
 import { appAccountHref, appRequestHref, appVersionHref } from "../links/logic";
-import { useAskFor } from "../workspace-apps/ConnectAccount";
+import { useAskFor } from "../workspace-apps/account-parts";
 import { useCardTop, useMessageCardFrame } from "./look";
 import { useRowDirectory, useRowMeId } from "./row-data";
 
@@ -127,7 +127,7 @@ function Accounts({ app, names }: { app: string; names: string[] }) {
       <View key={account} style={styles.account}>
         <Text variant="small">{account}</Text>
         <Text variant="footnote" tone="ink2">
-          {accountIs(t, one)}
+          {[accountIs(t, one), accountWaits(t, one)].filter(Boolean).join("\n")}
         </Text>
         {button ? <Button variant="secondary" size="card" wrap label={button.label} onPress={button.onPress} /> : null}
       </View>

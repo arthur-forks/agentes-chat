@@ -5,7 +5,7 @@ import {
   type WorkspaceAppAccess,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { type AccountRow, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
+import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { sentTo } from "@agenteschat/client/lib/workspace-app-reach";
 import { Button, Card, MenuItem, MoreMenu, Section, SettingRow, SettingRows } from "@agenteschat/ui";
@@ -14,7 +14,8 @@ import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
-import { AskFor, ConnectAccount } from "./ConnectAccount";
+import { AskFor } from "./AskFor";
+import { ConnectAccount } from "./ConnectAccount";
 import { SeeAll } from "./manage/SeeAll";
 import { TakeBack } from "./manage/TakeBack";
 import { RequestDialog } from "./ReachRequest";
@@ -122,9 +123,12 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
             app: app.name,
             account: ending.account,
           })}
-          line={t(`workspaceApps.accounts.${ending.how === "disconnect" ? "disconnectingLine" : "askingLine"}`, {
-            app: app.name,
-          })}
+          line={accountEnding(
+            t,
+            app.name,
+            ending.how,
+            accounts?.find(({ account }) => account === ending.account),
+          )}
           action={t(
             ending.how === "disconnect" ? "workspaceApps.accounts.act.disconnect" : "workspaceApps.outside.takeBack",
           )}

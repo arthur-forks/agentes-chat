@@ -1,12 +1,14 @@
-import { ApiError, githubAppChanged, useCompleteOAuth } from "@agenteschat/client";
-import { cancelledReturn, errorCode, oauthReturnText } from "@agenteschat/client/lib/errors";
+import { ApiError, githubAppChanged, useCompleteAppSignIn, useCompleteOAuth } from "@agenteschat/client";
+import { cancelledReturn, errorCode, errorText, oauthReturnText } from "@agenteschat/client/lib/errors";
 import { safeRedirect } from "@agenteschat/client/lib/guards";
+import { signInBackOf } from "@agenteschat/client/lib/workspace-app-sign-in";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AuthShell } from "@/components/AuthLayout";
+import { setSignInReturn } from "@/lib/app-sign-in-return";
 import { DESKTOP_GITHUB_APP_STATE, DESKTOP_MAIL_STATE } from "@/lib/desktop";
 import { showNoticesIn } from "@/lib/return-notices";
 import { useToast } from "@/lib/toast";
@@ -37,6 +39,7 @@ export function DesktopConnectorPage({
   const toast = useToast();
   const navigate = useNavigate();
   const complete = useCompleteOAuth(org ?? "");
+  const finish = useCompleteAppSignIn(org ?? "");
   const qc = useQueryClient();
   const started = useRef(false);
 
@@ -59,6 +62,21 @@ export function DesktopConnectorPage({
       }
       toast.show(t("mail.failed"), "error");
       return go("/");
+    }
+    const signIn = signInBackOf({ state, code });
+    if (signIn) {
+      // An app's account (ADR 0408 §6): how it ended is said over the page it was left from.
+      if (!org) return go("/");
+      return finish.mutate(signIn, {
+        onSuccess: ({ id, returnTo }) => {
+          setSignInReturn(id);
+          go(safeRedirect(returnTo) ?? "/");
+        },
+        onError: (failed) => {
+          toast.show(errorText(t, failed), "error");
+          go(`/org/${encodeURIComponent(org)}`);
+        },
+      });
     }
     if (state === DESKTOP_GITHUB_APP_STATE) {
       // Said as the web's return says it (`?github_app=` or `?github_app_error=`).
@@ -85,7 +103,7 @@ export function DesktopConnectorPage({
           fail(errorCode(failed) ?? "failed", failed instanceof ApiError ? failed.params : undefined),
       },
     );
-  }, [org, state, code, iss, error, complete, navigate, toast, t, qc]);
+  }, [org, state, code, iss, error, complete, finish, navigate, toast, t, qc]);
 
   return (
     <AuthShell>

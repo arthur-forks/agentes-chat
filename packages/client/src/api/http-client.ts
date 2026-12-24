@@ -359,6 +359,8 @@ import type {
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
+  WorkspaceAppSignInClients,
+  WorkspaceAppSignInOutcome,
   WorkspaceAppStanding,
   WorkspaceAppTables,
   WorkspaceAppTools,
@@ -1923,6 +1925,25 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             { method: "DELETE" },
           )
         ).accounts,
+      startSignIn: (orgId, app, account, input) =>
+        request<{ url: string }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/sign-in`, {
+          json: input,
+        }),
+      completeSignIn: (orgId, back) =>
+        request<WorkspaceAppSignInOutcome>(`${org(orgId)}/workspace-app-sign-ins/complete`, { json: back }),
+      signInOutcome: (orgId, id) =>
+        request<WorkspaceAppSignInOutcome>(`${org(orgId)}/workspace-app-sign-ins/${enc(id)}`),
+      signInClients: (orgId) => request<WorkspaceAppSignInClients>(`${org(orgId)}/workspace-app-sign-in-clients`),
+      saveSignInClient: (orgId, id, given) =>
+        request<WorkspaceAppSignInClients>(`${org(orgId)}/workspace-app-sign-in-clients/${enc(id)}`, {
+          method: "PUT",
+          json: given,
+        }),
+      removeSignInClient: (orgId, id, accounts) =>
+        request<WorkspaceAppSignInClients>(
+          `${org(orgId)}/workspace-app-sign-in-clients/${enc(id)}?accounts=${accounts}`,
+          { method: "DELETE" },
+        ),
       accountItems: async (orgId) =>
         (await request<{ items: WorkspaceAppAccountItem[] }>(`${org(orgId)}/workspace-app-account-items`)).items,
       request: (orgId, id) => request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}`),

@@ -1,8 +1,10 @@
 import {
+  useAppSignInOutcome,
   useWorkspaceAppAccess,
   useWorkspaceApps,
   type WorkspaceAppAccount,
   type WorkspaceAppAccountItem,
+  type WorkspaceAppSignInOutcome,
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { joinNames } from "@agenteschat/client/lib/format";
@@ -18,6 +20,7 @@ import {
   useAccountForm,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
+import { signsIn } from "@agenteschat/client/lib/workspace-app-sign-in";
 import { Fragment, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -32,27 +35,16 @@ import {
   SkeletonList,
   Text,
 } from "@/ui";
-import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { KeyField } from "../connectors/KeyField";
-import { appAccountHref } from "../links/logic";
-import { useOpenDm } from "../new/useOpenDm";
 import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { goBack, successHaptic } from "../shared/parts";
+import { successHaptic } from "../shared/parts";
 import { InputField } from "../vault/parts";
-
-/** To the conversation with whoever an account is asked of. */
-export function useAskFor() {
-  const { t } = useTranslation();
-  const openDm = useOpenDm();
-  return (ask: NonNullable<WorkspaceAppAccount["ask"]>) => ({
-    label: t("workspaceApps.reach.ask", { name: ask.name }),
-    onPress: () => void openDm({ userId: ask.id }),
-  });
-}
+import { Settled, useAskFor } from "./account-parts";
+import { SignInAccount } from "./SignInAccount";
 
 /** An app's name for whoever has it in their list or looks after it. Null: it is being read. */
 function useAppName(app: string) {
@@ -73,17 +65,23 @@ export function ConnectAccountScreen({
   app,
   account: name,
   then = [],
+  signedIn,
 }: {
   app: string;
   account: string;
   then?: string[];
+  /** A sign-in at its service that came back to the app after it was closed. */
+  signedIn?: string;
 }) {
   const { t } = useTranslation();
+  const orgId = useOrgId();
   const appName = useAppName(app);
-  const { account, error, isFetching, refetch } = useAppAccount(useOrgId(), app, name);
+  const { account, error, isFetching, refetch } = useAppAccount(orgId, app, name);
+  const back = useAppSignInOutcome(orgId, signedIn ?? "", signedIn !== undefined);
   // Just approved: what was read before says it can't be connected yet.
-  const waits = appName === null || (isFetching && !account?.mayConnect);
-  if (!waits && account) return <Opened app={{ id: app, name: appName }} account={account} then={then} />;
+  const waits = appName === null || back.isLoading || (isFetching && !account?.mayConnect);
+  if (!waits && account)
+    return <Opened app={{ id: app, name: appName }} account={account} then={then} outcome={back.data} />;
   return (
     <SettingsPage title={t("workspaceApps.reach.groups.account")}>
       {error && !isGone(error) ? (
@@ -102,9 +100,15 @@ interface Shown {
   account: WorkspaceAppAccount;
 }
 
-function Opened({ then, ...shown }: Shown & { then: string[] }) {
+function Opened({
+  then,
+  outcome,
+  ...shown
+}: Shown & { then: string[]; outcome: WorkspaceAppSignInOutcome | undefined }) {
   // As it was opened: one they fill in stays theirs to finish, whatever anyone else does meanwhile.
   const [fills] = useState(shown.account.mayConnect);
+  const { app, account } = shown;
+  if (fills && signsIn(account)) return <SignInAccount app={app} account={account} then={then} outcome={outcome} />;
   return fills ? <Fill {...shown} then={then} /> : <Look {...shown} />;
 }
 
@@ -145,32 +149,17 @@ function Fill({ app, account, then }: Shown & { then: string[] }) {
   const press = async (how: () => Promise<boolean>) => {
     if (await how()) successHaptic();
   };
-  if (done || !form) {
-    const [next, ...rest] = done ? then : [];
-    const now = done ?? account;
+  if (done || !form)
     return (
-      <SettingsPage
+      <Settled
+        app={app.id}
         title={title}
-        bottom={
-          <Button
-            variant="primary"
-            wide
-            label={t(done ? "connectFlow.done.ok" : "common.close")}
-            onPress={() => {
-              leave();
-              if (next === undefined) goBack();
-              else router.replace(appAccountHref(app.id, next, rest));
-            }}
-          />
-        }
-      >
-        <Gap />
-        <Notice icon={now.state === "connected" ? "check" : "info"} style={styles.notice}>
-          {accountIs(t, now)}
-        </Notice>
-      </SettingsPage>
+        account={done ?? account}
+        then={done ? then : []}
+        isDone={!!done}
+        onLeave={leave}
+      />
     );
-  }
   return (
     <SettingsPage
       title={title}

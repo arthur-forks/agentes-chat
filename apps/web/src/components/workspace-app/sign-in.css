@@ -1,0 +1,21 @@
+/* Signing in at an outside service for an app's account (ADR 0408 §6). */
+.wa-sign-in__with {
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.wa-sign-in__with > button {
+  margin-inline-start: var(--space-2);
+}
+.wa-sign-in__scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+.wa-sign-in__scopes > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wa-sign-in__whose {
+  display: grid;
+  gap: var(--space-2);
+}
