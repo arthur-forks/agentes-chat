@@ -6,7 +6,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { APP_KILLS_IN_A_ROW } from "./app-guards";
+import { APP_KILLS_IN_A_ROW, APP_STEP_STOP_MS } from "./app-guards";
 import {
   type AppAnswer,
   type AppCall,
@@ -19,8 +19,10 @@ import {
   answerAsk,
   answerWhole,
   appFailed,
+  onStop,
   processReply,
   type Refusals,
+  stoppedCall,
   withCallLimits,
 } from "./app-sandbox";
 import { type AppBuild, withBuildChecks } from "./app-sandbox/build/ask";
@@ -176,11 +178,16 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       done: resolve,
     });
     process.post({ call: id, request });
+    const { heard, end } = onStop(call.stop, () => {
+      process.post({ call: id, stop: "cancelled" });
+      return setTimeout(() => resolve(stoppedCall()), APP_STEP_STOP_MS);
+    });
     try {
       const answer = await promise;
       call.signal?.throwIfAborted();
-      return answer;
+      return heard() && !answer.ok ? { ...stoppedCall(), logs: answer.logs } : answer;
     } finally {
+      end();
       clearTimeout(timer);
       call.signal?.removeEventListener("abort", givenUp);
       process.inFlight.delete(id);

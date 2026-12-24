@@ -1,10 +1,11 @@
 /** One Version's process in the tests' fake (`app-sandbox-fake.ts`): a Bun worker with an app's program in it. */
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
-import { TICKET_HEADER } from "./protocol";
+import { STOP_HEADER, TICKET_HEADER } from "./protocol";
 
-/** `load`: the program's main module. Else a call, or the answer to something its code asked for, which may break off. */
+/** `load`: the program's main module. `stop`: a call is told to. Else a call, or the answer to something its code asked for, which may break off. */
 export type ToWorker =
   | { load: string }
+  | { call: number; stop: string }
   | { call: number; request: string }
   | { call: number; answer: number; status: number; headers: [string, string][]; body: ArrayBuffer | "broken" | null };
 export interface AskMessage {
@@ -79,6 +80,11 @@ self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
     const broken = () => new ReadableStream({ pull: (stream) => stream.error(new TypeError("terminated")) });
     waiting.get(data.answer)?.(new Response(data.body === "broken" ? broken() : data.body, { status, headers }));
     waiting.delete(data.answer);
+    return;
+  }
+  if ("stop" in data) {
+    const headers = { [TICKET_HEADER]: String(data.call), [STOP_HEADER]: data.stop };
+    await (await program).default.fetch(new Request("http://app/", { method: "POST", headers }));
     return;
   }
   const { call, request } = data;

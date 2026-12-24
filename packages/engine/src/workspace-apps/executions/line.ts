@@ -13,11 +13,13 @@ const { outbox } = schema;
 
 /**
  * What may run now of the line, for a query that names it `w`, to be read in the order the executions were started, so
- * that what began ends before more begins. Its execution is looked up a row at a time, not joined: a join may read and
+ * that what began ends before more begins. One that was Halted holds no turn until it is given one again, and of one that
+ * is cancelled only its clean-up is there to run. Its execution is looked up a row at a time, not joined: a join may read and
  * sort a line of thousands for the ten asked for.
  */
 const due = (at: Date) => sql`w.queued_at is null and w.due_at <= ${at.toISOString()}::timestamptz and (
-  select e.state <> 'halted' and e.ended_at is null from workspace_app_executions e where e.id = w.execution_id)`;
+  select e.state <> 'halted' and e.ended_at is null and (e.began_at is not null or e.state = 'cancelled')
+  from workspace_app_executions e where e.id = w.execution_id)`;
 
 /**
  * A job goes as its place is freed, in the same transaction, so that an app never has more of them than places. None is

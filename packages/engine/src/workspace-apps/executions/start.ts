@@ -22,8 +22,10 @@ import {
   keepReceipt,
   lockStarts,
   receiptOf,
+  steps,
   watchName,
   work,
+  workspaceApps,
   workspaceAppVersions,
 } from "./state";
 
@@ -79,6 +81,12 @@ export async function startExecutions(
     await lockStarts(tx, app.id);
     const kept = from && (await receiptOf(tx, from.once));
     if (typeof kept === "string") return { answers: JSON.parse(kept) as AppStarted[], made: 0 };
+    if (from && starts.some(({ alone }) => !alone)) await requireGoing(tx, from);
+    // Another Version may have gone live as this waited for its turn, and what is in flight been told to move to it.
+    const [live] = await tx
+      .select({ id: workspaceApps.liveVersionId })
+      .from(workspaceApps)
+      .where(eq(workspaceApps.id, app.id));
 
     const keys = starts.flatMap(({ key }) => key ?? []);
     const known = new Map<string | null, string>();
@@ -99,7 +107,7 @@ export async function startExecutions(
     });
     if (fresh.length > 0) {
       await requireRoom(tx, app, fresh.length, now);
-      await make(tx, app, { name, by, from }, held.liveVersionId, fresh, now);
+      await make(tx, app, { name, by, from }, live?.id ?? null, fresh, now);
     }
     if (from) await keepReceipt(tx, app.orgId, from.once, JSON.stringify(answers));
     return { answers, made: fresh.length };
@@ -109,6 +117,16 @@ export async function startExecutions(
     await feedLine(deps, app);
   }
   return answers;
+}
+
+/** Refuses what would be cancelled at once: started by a Step whose execution is, but for its clean-up's. */
+async function requireGoing(tx: Transaction, from: NonNullable<AppStarts["from"]>) {
+  const [step] = await tx
+    .select({ state: executions.state, kind: steps.kind })
+    .from(steps)
+    .innerJoin(executions, eq(executions.id, steps.executionId))
+    .where(eq(steps.id, from.once.step));
+  if (step?.state === "cancelled" && step.kind !== "cleanup") throw refusal("not_running", { reason: "cancelled" });
 }
 
 async function make(

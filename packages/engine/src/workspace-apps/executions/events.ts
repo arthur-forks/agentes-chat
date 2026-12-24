@@ -11,6 +11,7 @@ import {
   endOps,
   events,
   executions,
+  giveTurns,
   holdApp,
   keepReceipt,
   lockExecution,
@@ -52,7 +53,7 @@ export async function sendEvent(deps: AppExecutionDeps, app: AppRef, sent: AppEv
       );
     const ex = found ? await lockExecution(tx, found.id) : null;
     if (once && (await receiptOf(tx, once)) !== null) return false;
-    if (!ex || ex.endedAt) throw refusal("not_running");
+    if (!ex || ex.endedAt || ex.state === "cancelled") throw refusal("not_running");
     const [waiting] = await tx
       .select({ id: steps.id })
       .from(steps)
@@ -125,7 +126,10 @@ export async function tellEnds(deps: AppExecutionDeps, of?: { ended?: string; wa
     });
 }
 
-/** Changes one execution that hasn't ended, tells what watches it, and brings on what became due of it. */
+/**
+ * Changes one execution that hasn't ended, tells what watches it, and brings on what became due of it. What `change` has
+ * end is told to whoever waits for that, and gives its turn on.
+ */
 export async function withExecution(
   deps: AppExecutionDeps,
   id: string,
@@ -136,14 +140,18 @@ export async function withExecution(
     .from(executions)
     .where(eq(executions.id, id));
   if (!found) return;
-  const isChanged = await deps.db.transaction(async (tx) => {
-    if (!(await holdApp(tx, found))) return false;
+  const ex = await deps.db.transaction(async (tx) => {
+    if (!(await holdApp(tx, found))) return null;
     const ex = await lockExecution(tx, id);
-    if (!ex || ex.endedAt) return false;
+    if (!ex || ex.endedAt) return null;
     await change(tx, ex);
-    return true;
+    return ex;
   });
-  if (!isChanged) return;
+  if (!ex) return;
   deps.appDatabases?.changed(found, [watchName(found.name)]);
+  if (ex.endedAt) {
+    await tellEnds(deps, { ended: id });
+    if (ex.atOnce !== null || ex.per !== null) await giveTurns(deps, found, found.name);
+  }
   await feedLine(deps, found);
 }

@@ -13,6 +13,7 @@ import { eq } from "@agenteschat/db";
 import { z } from "zod";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
+import { decideOwn } from "./decide";
 import { sendEvent, withExecution } from "./events";
 import { listExecutions, readExecution } from "./read";
 import { startExecutions } from "./start";
@@ -78,6 +79,8 @@ export const DURABLE_ASKS = {
     cursor: z.uuid().optional(),
   }),
   get: z.object({ name, id: z.string() }),
+  retry: z.object({ name, id: z.string(), nth }),
+  cancel: z.object({ name, id: z.string(), nth }),
   describe: z.object({ title: title.optional(), link: link.optional() }),
 };
 export type DurableAsk = keyof typeof DURABLE_ASKS;
@@ -136,6 +139,16 @@ export async function answerDurable(
     const once = onceFor(["send", name, to, event], nth);
     if (once === null) return null;
     await sendEvent(deps, app, { name, to, event, payload: json(payload), once });
+    return "null";
+  }
+  if (what === "retry" || what === "cancel") {
+    const asked = DURABLE_ASKS[what].safeParse(body);
+    if (!asked.success) return null;
+    const { name, id, nth } = asked.data;
+    const once = onceFor([what, name, id], nth);
+    if (once === null) return null;
+    if (!z.uuid().safeParse(id).success) throw refusal("not_running");
+    await decideOwn(deps, app, { act: what, name, id, once });
     return "null";
   }
   const asked = DURABLE_ASKS.start.safeParse(body);

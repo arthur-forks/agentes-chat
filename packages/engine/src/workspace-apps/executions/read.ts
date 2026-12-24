@@ -63,11 +63,12 @@ export async function historyPage(
   const rows = rowsOf<Pick<ExecutionStep, "kind" | "name" | "nth" | "result" | "error" | "seq">>(
     await db.execute(sql`
       select s.kind, s.name, s.nth, s.result, s.error, s.seq from (
-        select id, seq, sum(coalesce(octet_length(result), 0) + 200) over (order by seq) as bytes
+        select id, seq, sum(coalesce(octet_length(result), 0) + 200) over (order by seq) as bytes,
+          row_number() over (order by seq) as nth
         from workspace_app_execution_steps
         where execution_id = ${ex.id} and seq > ${after} and seq <= ${until}
       ) p join workspace_app_execution_steps s on s.id = p.id
-      where p.bytes <= ${APP_HISTORY_BYTES} or p.seq = ${after + 1}
+      where p.bytes <= ${APP_HISTORY_BYTES} or p.nth = 1
       order by s.seq`),
   );
   const last = rows.at(-1)?.seq ?? until;

@@ -83,7 +83,7 @@ export async function changeAppState(
       details: { app: app.name, handle: app.handle },
     });
     if (act === "restore") {
-      await haltAll(tx, app);
+      await haltAll(tx, app, new Date());
       await forgetTold(tx, app);
       await notePauses(tx, eq(workspaceApps.id, app.id));
     }

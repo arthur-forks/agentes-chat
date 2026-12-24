@@ -22,11 +22,14 @@ import { workspaceApps, workspaceAppVersions } from "./workspace-apps";
  * JSON text it was: `jsonb` takes no NUL and rounds numbers, and nothing here looks inside.
  */
 
-/** Where an execution stands, in the words people read. `done` and `cancelled` are its ends. */
+/**
+ * Where an execution stands, in the words people read. `done` and `cancelled` are its ends. One that is `cancelled` with no
+ * `endedAt` yet still has a Step that is being stopped, or its clean-up to run.
+ */
 export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";
 
 /**
- * Why an execution stopped until a person decides. `step_failed`: `op` names the Step. `another_path`: its body went
+ * Why an execution stopped until a person decides. `step_failed`: `op` names the Step, and `step` is its id. `another_path`: its body went
  * another way than the one recorded, and never came to `op`. `body_failed`: the body itself, as `code` says. `too_many_steps`
  * and `too_old`: it would stop again at once. `restored`: it was in flight as its app was archived. `files_lost`: the storage lost the code
  * of the Version it is on, and it can't be built again.
@@ -34,6 +37,7 @@ export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "h
 export interface WorkspaceAppExecutionHalt {
   why: "step_failed" | "another_path" | "body_failed" | "too_many_steps" | "too_old" | "restored" | "files_lost";
   op?: string;
+  step?: string;
   error?: WorkspaceAppStepError;
 }
 /** The platform's code for what went wrong, and the app's own words where it had any. */
@@ -64,8 +68,12 @@ export const workspaceAppExecutions = pgTable(
       .notNull()
       .references(() => organizations.id, { onDelete: "cascade" }),
     appId: uuid().notNull(),
-    /** The Version it runs on, the live one as it was started. */
+    /** The Version it runs on: the live one as it was started, or the one it moved to. */
     versionId: uuid().notNull(),
+    /** The Version it is to go on with from its next pass, as decided when that went live. */
+    movesToId: uuid(),
+    /** The Version it was on before it moved, which a person may put it back on. */
+    movedFromId: uuid(),
     /** The Durable function's name in the app. */
     name: text().notNull(),
     /** Its start key: a second start with it does nothing, for as long as this row is kept. Null: it was given none. */
@@ -85,6 +93,9 @@ export const workspaceAppExecutions = pgTable(
     per: text(),
     state: text().$type<WorkspaceAppExecutionState>().notNull(),
     halt: jsonb().$type<WorkspaceAppExecutionHalt>(),
+    /** Since when it waits for a person, and when they were reminded of it. */
+    haltedAt: timestamp({ withTimezone: true }),
+    remindedAt: timestamp({ withTimezone: true }),
     result: text(),
     /** How many Steps, sleeps and waits ended so far: the last one's `seq`. */
     seq: integer().notNull().default(0),
@@ -124,13 +135,27 @@ export const workspaceAppExecutions = pgTable(
       .where(sql`${t.beganAt} is null and ${t.endedAt} is null`),
     index("workspace_app_executions_oldest").on(t.startsAt).where(sql`${t.endedAt} is null and ${t.state} <> 'halted'`),
     index("workspace_app_executions_version").on(t.versionId),
+    index("workspace_app_executions_moves_to").on(t.movesToId).where(sql`${t.movesToId} is not null`),
+    index("workspace_app_executions_moved_from").on(t.movedFromId).where(sql`${t.movedFromId} is not null`),
+    index("workspace_app_executions_halted")
+      .on(t.appId, t.name)
+      .where(sql`${t.state} = 'halted' and ${t.endedAt} is null`),
+    index("workspace_app_executions_halted_since")
+      .on(t.haltedAt)
+      .where(sql`${t.state} = 'halted' and ${t.endedAt} is null`),
+    index("workspace_app_executions_stopping")
+      .on(t.id)
+      .where(sql`${t.state} = 'cancelled' and ${t.endedAt} is null`),
     index("workspace_app_executions_parent").on(t.parentId),
     index("workspace_app_executions_org").on(t.orgId),
   ],
 );
 
-/** What a body asks the platform for: work of its own, time, or something to come. */
-export type WorkspaceAppStepKind = "do" | "sleep" | "wait";
+/**
+ * What a body asks the platform for: work of its own, time, or something to come. `cleanup` is the one its function has run
+ * after a cancel, which no body asks for.
+ */
+export type WorkspaceAppStepKind = "do" | "sleep" | "wait" | "cleanup";
 /** `left`: its execution ended without it. */
 export type WorkspaceAppStepState = "open" | "done" | "failed" | "left";
 

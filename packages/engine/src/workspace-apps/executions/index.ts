@@ -7,12 +7,33 @@ import { and, eq, inArray, isNull, lt, ne, sql } from "@agenteschat/db";
 import type { OutboxJob } from "../../outbox";
 import type { AppRef } from "../database";
 import { actsSql } from "../standing";
+import { endCancelled } from "./cancel";
 import { tellEnds, withExecution } from "./events";
+import { tellOfHalted } from "./halted";
 import { appsInLine, feedLine, freePlaces } from "./line";
 import { runWork } from "./run";
-import { type AppExecutionDeps, endOps, executions, giveTurns, haltExecution, steps, workspaceApps } from "./state";
+import {
+  type AppExecutionDeps,
+  endOps,
+  executions,
+  giveTurns,
+  goesOn,
+  haltExecution,
+  isStopped,
+  steps,
+  workspaceApps,
+} from "./state";
 
+export {
+  APP_EXECUTION_ACTS,
+  type AppDecision,
+  type AppExecutionAct,
+  type AppHaltedOn,
+  decideExecutions,
+} from "./decide";
 export { type AppEvent, sendEvent } from "./events";
+export { APP_HALTED_JOB } from "./halted";
+export type { AppInFlight, AppMoving } from "./moving";
 export { type AppStart, type AppStarted, type AppStarts, startExecutions } from "./start";
 export type { AppExecutionDeps } from "./state";
 
@@ -49,12 +70,12 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       .from(steps)
       .innerJoin(executions, eq(executions.id, steps.executionId))
       .innerJoin(workspaceApps, ofActing)
-      .where(and(due, isNull(executions.endedAt), ne(executions.state, "halted")))
+      .where(and(due, goesOn))
       .limit(AT_A_LOOK);
     for (const { id } of found)
       await withExecution(deps, id, async (tx, ex) => {
-        // Halted since: nothing of it goes on by itself.
-        if (ex.state === "halted") return;
+        // Halted or cancelled since: nothing of it goes on by itself.
+        if (isStopped(ex)) return;
         const over = await tx
           .select({ id: steps.id })
           .from(steps)
@@ -85,20 +106,23 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
     }
   };
 
-  const halt = async (some: { id: string }[], why: "too_old" | "files_lost") => {
+  const halt = async (some: { id: string; appId: string; orgId: string }[], why: "too_old" | "files_lost") => {
     for (const { id } of some)
       await withExecution(deps, id, async (tx, ex) => {
-        if (ex.state !== "halted") await haltExecution(tx, ex, { why });
+        // Of a cancelled one only the clean-up is left, and that is lost with the code.
+        if (ex.state === "cancelled") await endCancelled(tx, [ex], clock());
+        else if (ex.state !== "halted") await haltExecution(tx, ex, { why }, clock());
       });
+    for (const [id, orgId] of new Map(some.map((one) => [one.appId, one.orgId]))) await tellOfHalted(deps, { id, orgId });
   };
 
   const haltOld = async (now: Date) => {
     const before = new Date(now.getTime() - APP_EXECUTION_MS);
     const old = await db
-      .select({ id: executions.id })
+      .select({ id: executions.id, appId: executions.appId, orgId: executions.orgId })
       .from(executions)
       .innerJoin(workspaceApps, ofActing)
-      .where(and(isNull(executions.endedAt), ne(executions.state, "halted"), lt(executions.startsAt, before)))
+      .where(and(goesOn, lt(executions.startsAt, before)))
       .limit(AT_A_LOOK);
     await halt(old, "too_old");
   };
@@ -112,7 +136,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
     },
     async haltOn(versionId) {
       const onIt = await db
-        .select({ id: executions.id })
+        .select({ id: executions.id, appId: executions.appId, orgId: executions.orgId })
         .from(executions)
         .where(and(eq(executions.versionId, versionId), isNull(executions.endedAt), ne(executions.state, "halted")));
       await halt(onIt, "files_lost");

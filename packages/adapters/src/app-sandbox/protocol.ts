@@ -3,6 +3,7 @@
  *
  * - The server calls `POST /call` (`CallMessage`) and reads `GET /status` (`SandboxFacts`) at the App sandbox's address.
  * - While a call runs, the server says with `POST /held` (`HeldMessage`) what it hands that call whole.
+ * - It has a call in flight stopped with `POST /stop` (`StopMessage`).
  * - Once a Version is live, it says with `POST /retire` (`RetireMessage`) which of the app's Versions still run.
  * - The supervisor asks for a Version's program (`AppProgram`) at a call's own listener, with that call's ticket and
  *   `PROGRAM_HEADER`, when it starts a process: it keeps no code.
@@ -35,8 +36,8 @@ export const KEY_HEADER = "x-agentes-key";
 /** Set on the supervisor's own request for the program of a call's Version. An app's request with it is refused. */
 export const PROGRAM_HEADER = "x-agentes-program";
 /**
- * Why a Listener's copy has to stop (`AppStopReason`). To a process: the copy whose ticket comes with it is told. On a
- * process's reply: this copy was told, so its end is no ending of its own (ADR 0407 §7).
+ * Why a call has to stop (`AppStopReason`). To a process: the call whose ticket comes with it is told. On a process's
+ * reply: this one was told, so its end is no ending of its own (ADR 0407 §7).
  */
 export const STOP_HEADER = "x-agentes-stop";
 /** Headers between the platform's parts: taken off whatever comes from or goes to anybody else. */
@@ -135,10 +136,10 @@ export type AppEndReason = AppKillReason | "server_memory";
 export type AppLimitInFlight = "calls_in_flight" | "bytes_in_flight";
 
 /**
- * Why the platform stops a Listener's copy (ADR 0407 §7). `new_process`: its app moves to one, for the old had grown.
- * `new_version`: another Version of its app went live.
+ * Why the platform stops a call. A Listener's copy (ADR 0407 §7): `new_process`, its app moves to one, for the old had
+ * grown, or `new_version`, another Version of its app went live. A Step: `cancelled`, its execution was (ADR 0405 §7).
  */
-export type AppStopReason = "new_process" | "new_version";
+export type AppStopReason = "new_process" | "new_version" | "cancelled";
 
 /** What the App sandbox counts of an app whose process it has killed. */
 export interface AppKills {
@@ -173,6 +174,14 @@ export interface HeldMessage {
   ticket: string;
   /** The answer's size, once there is one. Without it: whether there is room for one more. */
   bytes?: number;
+}
+
+/**
+ * `POST /stop`: a call in flight is told that it is `cancelled`, and cut off `APP_STEP_STOP_MS` later. Answered 204, also
+ * where it is over by then.
+ */
+export interface StopMessage {
+  ticket: string;
 }
 
 /** `POST /retire`: an app's Versions but these take no new calls, and their processes end with their last. Answered 204. */
