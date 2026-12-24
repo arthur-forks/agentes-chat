@@ -29059,6 +29059,7 @@
       "calls": "troppe chiamate nello stesso momento",
       "bytes": "troppi dati in transito nello stesso momento",
       "requests": "troppe chiamate a indirizzi esterni nello stesso momento",
+      "uploads": "quanto si può salvare in un giorno",
       "other": "quello che un'app può usare"
     },
     "oneOf": "App dello spazio di lavoro",
@@ -29424,6 +29425,10 @@
       "rows_many": "{{rows}} di righe",
       "rows_other": "{{rows}} righe",
       "moreRows": "Più di {{rows}} righe",
+      "files": "File",
+      "fileCount_one": "{{files}} file",
+      "fileCount_many": "{{files}} di file",
+      "fileCount_other": "{{files}} file",
       "takeOut": "Porta via i suoi dati"
     },
     "share": {

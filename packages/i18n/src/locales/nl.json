@@ -28350,6 +28350,7 @@
       "calls": "te veel aanroepen tegelijk",
       "bytes": "te veel gegevens tegelijk onderweg",
       "requests": "te veel aanroepen naar externe adressen tegelijk",
+      "uploads": "hoeveel er per dag kan worden opgeslagen",
       "other": "wat één app mag gebruiken"
     },
     "oneOf": "Werkruimte-app",
@@ -28699,6 +28700,9 @@
       "rows_one": "{{rows}} rij",
       "rows_other": "{{rows}} rijen",
       "moreRows": "Meer dan {{rows}} rijen",
+      "files": "Bestanden",
+      "fileCount_one": "{{files}} bestand",
+      "fileCount_other": "{{files}} bestanden",
       "takeOut": "De gegevens meenemen"
     },
     "share": {

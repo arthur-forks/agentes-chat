@@ -29817,6 +29817,7 @@
       "calls": "za dużo wywołań jednocześnie",
       "bytes": "za dużo danych przesyłanych jednocześnie",
       "requests": "zbyt wiele połączeń z adresami zewnętrznymi naraz",
+      "uploads": "ile można zapisać w ciągu dnia",
       "other": "tyle, ile może użyć jedna aplikacja"
     },
     "oneOf": "Aplikacja przestrzeni roboczej",
@@ -30198,6 +30199,11 @@
       "rows_many": "{{rows}} wierszy",
       "rows_other": "{{rows}} wiersza",
       "moreRows": "Ponad {{rows}} wierszy",
+      "files": "Pliki",
+      "fileCount_one": "{{files}} plik",
+      "fileCount_few": "{{files}} pliki",
+      "fileCount_many": "{{files}} plików",
+      "fileCount_other": "{{files}} pliku",
       "takeOut": "Pobierz jej dane"
     },
     "share": {

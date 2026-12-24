@@ -172,14 +172,20 @@ const REFUSAL_SENTENCES = {
 export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryable"> & { retryable?: boolean }): string {
   const { code, what, message, seconds } = failure;
   if (code === "app_error" && message) return message;
-  if (code === "limit_reached") return t("workspaceApps.refusals.limitReached", { what: limitText(t, what) });
+  // Both end with the day, which no count of seconds says to a person.
+  if (code === "limit_reached" || what === "files_a_day")
+    return t("workspaceApps.refusals.limitReached", { what: limitText(t, what) });
   if (code === "store_full" && what === "workspace") return t("workspaceApps.refusals.workspaceFull");
   const known = Object.hasOwn(REFUSAL_SENTENCES, code);
   const key = known ? REFUSAL_SENTENCES[code as keyof typeof REFUSAL_SENTENCES] : "failed";
   return t(`workspaceApps.refusals.${key}`, { host: what ?? "", what: what ?? "", seconds: seconds ?? 10 });
 }
 
-const LIMIT_WORDS = { calls_in_flight: "calls", bytes_in_flight: "bytes", requests_open: "requests" } as const;
+const LIMIT_WORDS = {
+  ...{ calls_in_flight: "calls", bytes_in_flight: "bytes", requests_open: "requests" },
+  // The workspace's day, and the app's own.
+  ...{ uploads_a_day: "uploads", files_a_day: "uploads" },
+} as const;
 const limitText = (t: TFunction, what = "") =>
   t(
     `workspaceApps.limits.${Object.hasOwn(LIMIT_WORDS, what) ? LIMIT_WORDS[what as keyof typeof LIMIT_WORDS] : "other"}`,

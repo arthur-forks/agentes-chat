@@ -171,6 +171,10 @@ test("a refusal is a sentence in the person's words, and the app's own words whe
   expect(say("host_not_approved", { what: "api.example.com" })).toBe(
     "The app is not approved to call api.example.com.",
   );
+  // A day's end is hours away: counted in seconds it would say nothing.
+  const day = "The app reached a limit: how much can be stored in a day.";
+  expect(say("rate_limited", { what: "files_a_day", seconds: 40_000 })).toBe(day);
+  expect(say("limit_reached", { what: "uploads_a_day" })).toBe(day);
   expect(say("rate_limited", { seconds: 4 })).toBe("Too many at once. Try again in 4 s.");
   expect(say("limit_reached", { what: "calls_in_flight" })).toBe(
     "The app reached a limit: too many calls at the same time.",

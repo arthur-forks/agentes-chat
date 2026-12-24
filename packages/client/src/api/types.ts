@@ -929,6 +929,8 @@ export interface WorkspaceAppTables {
   app: { id: string; handle: string; name: string };
   /** Null: its data didn't pass the server's check, and nobody reads it. */
   tables: WorkspaceAppTable[] | null;
+  /** The files it keeps for itself (ADR 0415), and what they take. */
+  files: { count: number; bytes: number };
 }
 export interface WorkspaceAppDownload {
   state: "making" | "ready" | "failed";

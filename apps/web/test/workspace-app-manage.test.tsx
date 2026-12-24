@@ -150,6 +150,7 @@ describe("an app's manage page (ADR 0401 §5)", () => {
           { name: "order_lines", rows: 100_000, more: true, bytes: 40 * 1024 ** 2 },
           { name: "locked", rows: null, more: false, bytes: 8192 },
         ],
+        files: { count: 1204, bytes: 3 * 1024 ** 3 },
       },
       more: {
         workspaceAppData: [
@@ -160,6 +161,8 @@ describe("an app's manage page (ADR 0401 §5)", () => {
     });
     expect(screen().getByText("1.240 linhas · 2 MB")).toBeTruthy();
     expect(screen().getByText("Mais de 100.000 linhas · 40 MB")).toBeTruthy();
+    expect(screen().getByText("1.204 arquivos")).toBeTruthy();
+    expect(screen().getByText("3 GB")).toBeTruthy();
     await press(/^Preparar o arquivo/);
     expect(state.calls.some(({ method, args }) => method.includes("prepare") && args.includes("app-orders"))).toBe(
       true,
@@ -167,8 +170,10 @@ describe("an app's manage page (ADR 0401 §5)", () => {
   });
 
   test("data that didn't pass the server's check isn't read", async () => {
-    await open(`${AT}?tab=data`, { app: { tables: null } });
+    await open(`${AT}?tab=data`, { app: { tables: null, files: { count: 1, bytes: 2048 } } });
     expect(screen().getByText(/não passaram em uma verificação de segurança/)).toBeTruthy();
+    // Its files are kept apart from its tables, and say how they are.
+    expect(screen().getByText("1 arquivo")).toBeTruthy();
     expect(screen().queryByRole("button", { name: /^Preparar o arquivo/ })).toBeNull();
   });
 

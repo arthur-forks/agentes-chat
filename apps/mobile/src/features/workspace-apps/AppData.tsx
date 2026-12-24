@@ -1,5 +1,6 @@
 import { useWorkspaceAppsData, useWorkspaceAppTables } from "@agenteschat/client";
-import { folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
+import { formatBytes } from "@agenteschat/client/lib/files";
+import { fileCount, folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
@@ -8,7 +9,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { SeeAll } from "./AppReach";
 
-/** What an app keeps (ADR 0404 §12), as the web's tab: its tables with their rows and size, and the one file of all of it. */
+/** What an app keeps (ADR 0404 §12), as the web's tab: its tables with their rows and size, its files, and the one file of all its rows. */
 export function AppData({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
@@ -16,15 +17,14 @@ export function AppData({ app }: { app: string }) {
   const taken = useWorkspaceAppsData(orgId);
   const [all, setAll] = useState(false);
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={4} />;
-  const { tables } = data;
-  if (!tables) return <EmptyState size="inline" title={t("workspaceApps.manage.unread")} />;
-  const { shown, folds } = folded(tables, all);
-  const mine = taken.data?.find(({ id }) => id === app);
+  const { tables, files } = data;
+  const { shown, folds } = folded(tables ?? [], all);
+  const mine = tables && taken.data?.find(({ id }) => id === app);
   return (
     <>
       <GroupedHeader>{t("workspaceApps.manage.tables")}</GroupedHeader>
-      {tables.length === 0 ? (
-        <EmptyState size="inline" title={t("workspaceApps.manage.noTables")} />
+      {!tables?.length ? (
+        <EmptyState size="inline" title={t(`workspaceApps.manage.${tables ? "noTables" : "unread"}`)} />
       ) : (
         <GroupedList>
           {shown.map((table) => (
@@ -38,7 +38,18 @@ export function AppData({ app }: { app: string }) {
           ))}
         </GroupedList>
       )}
-      {folds && !all ? <SeeAll count={tables.length} onPress={() => setAll(true)} /> : null}
+      {folds && !all ? <SeeAll count={tables?.length ?? 0} onPress={() => setAll(true)} /> : null}
+      {files.count > 0 ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.manage.files")}</GroupedHeader>
+          <GroupedList>
+            <GroupedRow
+              label={fileCount(t, i18n.language, files.count)}
+              sub={formatBytes(i18n.language, files.bytes)}
+            />
+          </GroupedList>
+        </>
+      ) : null}
       {mine ? (
         <>
           <GroupedHeader>{t("workspaceApps.manage.takeOut")}</GroupedHeader>
@@ -47,7 +58,7 @@ export function AppData({ app }: { app: string }) {
           </GroupedList>
           <GroupedFooter>{t("settings.import.apps.line")}</GroupedFooter>
         </>
-      ) : taken.isError ? (
+      ) : tables && taken.isError ? (
         <LoadFailed onRetry={() => void taken.refetch()} />
       ) : null}
     </>

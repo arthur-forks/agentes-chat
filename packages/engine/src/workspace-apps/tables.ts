@@ -1,10 +1,11 @@
 /**
  * What an app keeps, for its owner and whoever manages the workspace's apps (ADR 0404 §12): each table's name, how many
- * rows it has and its bytes, never a row. The rows leave by the download alone.
+ * rows it has and its bytes, never a row, and how many files. The rows leave by the download alone.
  */
 import { APP_TABLE_ROWS_COUNTED, APP_TABLES_LOOK_MS } from "@agenteschat/adapters/app-guards";
 import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { requireActiveMembership } from "../organizations";
+import { filesKept } from "./app-files/records";
 import { readingApp } from "./database/read";
 import { namesOf, quoted } from "./database/shape";
 import { type Asking, managedApp } from "./requests";
@@ -24,6 +25,8 @@ export interface AppTables {
   app: { id: string; handle: string; name: string };
   /** By name. Null: its database failed the server's check, and nobody reads it (ADR 0404 §5). */
   tables: AppTable[] | null;
+  /** The files it keeps for itself (ADR 0415), and what they take. */
+  files: { count: number; bytes: number };
 }
 
 export async function appTables(db: Database, asking: Asking): Promise<AppTables> {
@@ -36,6 +39,7 @@ export async function appTables(db: Database, asking: Asking): Promise<AppTables
   return {
     app: { id: app.id, handle: app.handle, name: app.name },
     tables: !found ? [] : found.broken === null ? await look(db, namesOf(found.id).schema) : null,
+    files: await filesKept(db, app),
   };
 }
 

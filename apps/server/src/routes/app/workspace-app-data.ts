@@ -40,6 +40,9 @@ const Tables = z
       )
       .nullable()
       .openapi({ description: "Null: its database failed the server's check, and nobody reads it." }),
+    files: z
+      .object({ count: z.number().int(), bytes: z.number() })
+      .openapi({ description: "The files it keeps for itself, and what they take" }),
   })
   .openapi("WorkspaceAppTables");
 
@@ -108,7 +111,7 @@ export function workspaceAppDataRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/workspace-apps/{app}/tables",
       tags,
       security,
-      summary: "What an app keeps: its tables, how many rows each has and its bytes",
+      summary: "What an app keeps: its tables, how many rows each has and its bytes, and how many files",
       description: "For its owner and whoever manages the workspace's apps. Never a row: those leave by the download.",
       request: {
         params: OrgParams.extend({ app: z.string().max(64).openapi({ description: "Its handle or its id" }) }),

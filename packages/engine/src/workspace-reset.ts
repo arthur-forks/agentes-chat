@@ -330,6 +330,9 @@ export const RESET_ERASES = [
   "workspace_app_webhook_room",
   "workspace_app_webhooks",
   "workspace_app_files",
+  "workspace_app_stored_files",
+  "workspace_app_stored_hours",
+  "workspace_app_stored_totals",
   "workspace_kpis",
 ] as const;
 
@@ -346,6 +349,7 @@ export const RESET_STORED_FILES = [
   "machine_file_pulls",
   "file_uploads",
   "workspace_app_files",
+  "workspace_app_stored_files",
   "workspace_app_downloads",
 ] as const;
 

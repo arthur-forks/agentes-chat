@@ -140,7 +140,7 @@ async function assertRoom(tx: Transaction, app: AppRef, storageConfigId: string 
   if (Number(written?.bytes) + Number(coming?.bytes) + incoming > APP_FILES_WRITTEN_A_DAY_BYTES)
     throw refusal("rate_limited", {
       retryable: true,
-      what: `an app writes ${formatBytes(APP_FILES_WRITTEN_A_DAY_BYTES)} a day`,
+      what: "files_a_day",
       seconds: Math.ceil((today.getTime() + DAY_MS - now.getTime()) / 1000),
     });
   if (storageConfigId !== null) return;

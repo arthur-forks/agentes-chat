@@ -933,6 +933,16 @@ beforeAll(async () => {
     size: 12,
     blobKey: `orgs/${orgId}/workspace-apps/${appId}/${appFileId}/tripwire-app-blob`,
   });
+  // A file it keeps (ADR 0415), whose size the meters read from its totals.
+  await db.insert(schema.workspaceAppStoredFiles).values({
+    ...{ orgId, appId, path: "tripwire/kept.txt", state: "live", size: 12, contentType: "text/tripwire" },
+    ...{ sha256: "tripwire-kept-digest", crc: 1, blobKey: "tripwire-kept-blob", storeUploadId: "tripwire-kept-parts" },
+    partSize: 1,
+  });
+  await db.insert(schema.workspaceAppStoredTotals).values({ appId, orgId, files: 1, platformBytes: 12 });
+  await db
+    .insert(schema.workspaceAppStoredHours)
+    .values({ appId, orgId, hour: new Date(), bytes: 12, platformBytes: 12 });
   // What it asks to reach (ADR 0401 §4), whose words are its asker's.
   const appVersionId = crypto.randomUUID();
   await db.insert(schema.workspaceAppVersions).values({

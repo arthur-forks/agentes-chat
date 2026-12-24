@@ -27529,6 +27529,7 @@
       "calls": "同时调用太多",
       "bytes": "同时传输的数据太多",
       "requests": "同时调用外部地址的次数过多",
+      "uploads": "一天内可以存储的数据量",
       "other": "单个应用可使用的量"
     },
     "oneOf": "工作区应用",
@@ -27862,6 +27863,8 @@
       "unread": "其数据未通过安全检查，通过之前任何人都无法读取。",
       "rows_other": "{{rows}} 行",
       "moreRows": "超过 {{rows}} 行",
+      "files": "文件",
+      "fileCount_other": "{{files}} 个文件",
       "takeOut": "取出它的数据"
     },
     "share": {

@@ -27448,6 +27448,7 @@
       "calls": "terlalu banyak panggilan bersamaan",
       "bytes": "terlalu banyak data yang dikirim bersamaan",
       "requests": "terlalu banyak panggilan ke alamat luar secara bersamaan",
+      "uploads": "banyaknya data yang bisa disimpan dalam sehari",
       "other": "yang boleh dipakai satu aplikasi"
     },
     "oneOf": "Aplikasi ruang kerja",
@@ -27781,6 +27782,8 @@
       "unread": "Datanya tidak lolos pemeriksaan keamanan, jadi tidak ada yang bisa membacanya sampai lolos.",
       "rows_other": "{{rows}} baris",
       "moreRows": "Lebih dari {{rows}} baris",
+      "files": "File",
+      "fileCount_other": "{{files}} file",
       "takeOut": "Ambil datanya"
     },
     "share": {

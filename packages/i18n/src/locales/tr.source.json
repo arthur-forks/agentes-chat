@@ -68431,6 +68431,9 @@
   "workspaceApps.limits.requests": {
     "value": "too many calls to outside addresses at the same time"
   },
+  "workspaceApps.limits.uploads": {
+    "value": "how much can be stored in a day"
+  },
   "workspaceApps.limits.other": {
     "value": "what one app may use"
   },
@@ -69312,6 +69315,15 @@
   },
   "workspaceApps.manage.moreRows": {
     "value": "More than {{rows}} rows"
+  },
+  "workspaceApps.manage.files": {
+    "value": "Files"
+  },
+  "workspaceApps.manage.fileCount": {
+    "value": {
+      "one": "{{files}} file",
+      "other": "{{files}} files"
+    }
   },
   "workspaceApps.manage.takeOut": {
     "value": "Take its data out"

@@ -325,6 +325,7 @@ export const Data = at({
       { name: "order_lines", rows: 100_000, more: true, bytes: 48_000_000 },
       { name: "suppliers", rows: 1, more: false, bytes: 16_384 },
     ],
+    files: { count: 312, bytes: 840_000_000 },
   },
   more: data(),
 });
@@ -341,11 +342,16 @@ export const DataLong = at({
       { name: "t", rows: null, more: false, bytes: 8192 },
       ...Array.from({ length: 58 }, (_, n) => ({ name: `region_${n + 1}`, rows: n, more: false, bytes: 8192 * n })),
     ],
+    files: { count: 1_000_000, bytes: 9.7e12 },
   },
   more: data({ download }),
 });
 export const DataNone = at({ tab: "data", more: data() });
-export const DataNotRead = at({ tab: "data", app: { tables: null }, play: shows(".ac-empty") });
+export const DataNotRead = at({
+  tab: "data",
+  app: { tables: null, files: { count: 1, bytes: 4096 } },
+  play: shows(".ac-empty"),
+});
 
 /** While it loads, and for whoever doesn't look after it. */
 export const Loading: StoryObj = screen(`/org/${ORG_ID}/app-manage/orders`, {

@@ -36,6 +36,7 @@ import { heavyRead } from "./operator-paging";
 import { requirePermission } from "./organizations";
 import { enqueue } from "./outbox";
 import { withoutTrailingSlashes } from "./url-text";
+import { appFilesNotAt, relocateAppFile } from "./workspace-apps/app-files/relocate";
 
 const {
   storageConfigs,
@@ -703,7 +704,11 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
     .select({ n: sql<number>`count(*)::int` })
     .from(liveAssets)
     .where(assetsNotAt(orgId, target));
-  const remaining = (counted?.n ?? 0) + (countedClips?.n ?? 0) + (countedAssets?.n ?? 0);
+  const [countedAppFiles] = await deps.db
+    .select({ n: sql<number>`count(*)::int` })
+    .from(workspaceAppStoredFiles)
+    .where(appFilesNotAt(orgId, target));
+  const remaining = (counted?.n ?? 0) + (countedClips?.n ?? 0) + (countedAssets?.n ?? 0) + (countedAppFiles?.n ?? 0);
   // Back onto this server's storage, the files it copies count against its limit.
   if (target === null) {
     const [moving] = await deps.db
@@ -718,7 +723,11 @@ export async function startMigration(deps: StorageDeps, actorId: string, orgId: 
       .select({ bytes: sql<string>`coalesce(sum(${liveAssets.size}), 0)` })
       .from(liveAssets)
       .where(assetsNotAt(orgId, null));
-    const bytes = Number(moving?.bytes ?? 0) + Number(movingClips?.bytes ?? 0) + Number(movingAssets?.bytes ?? 0);
+    const [movingAppFiles] = await deps.db
+      .select({ bytes: sql<string>`coalesce(sum(${workspaceAppStoredFiles.size}), 0)` })
+      .from(workspaceAppStoredFiles)
+      .where(appFilesNotAt(orgId, null));
+    const bytes = [moving, movingClips, movingAssets, movingAppFiles].reduce((sum, one) => sum + Number(one?.bytes), 0);
     if (bytes > 0) await assertStorageRoom(deps.db, orgId, bytes, { daily: false });
   }
   const resume = last && last.status !== "done" && last.toStorageConfigId === target ? last : null;
@@ -926,7 +935,7 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
       await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
     }
   }
-  // Live files' pictures last, the same way: each one copied stops matching.
+  // Live files' pictures, the same way: each one copied stops matching.
   for (;;) {
     const batch = await db
       .select()
@@ -948,6 +957,36 @@ export async function runMigration(deps: StorageDeps, migrationId: string, optio
         if (asset.storageConfigId === null && asset.blobKey !== key) {
           await source.delete(asset.blobKey).catch(() => undefined);
         }
+      } catch (error) {
+        await db
+          .update(storageMigrations)
+          .set({ status: "failed", error: storageErrorText(error), copied, cursor, updatedAt: new Date() })
+          .where(eq(storageMigrations.id, m.id));
+        return;
+      }
+      copied++;
+      await db.update(storageMigrations).set({ copied, updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+    }
+  }
+  // The files its apps keep last (ADR 0415).
+  for (;;) {
+    const batch = await db
+      .select()
+      .from(workspaceAppStoredFiles)
+      .where(appFilesNotAt(m.orgId, m.toStorageConfigId))
+      .limit(options.batch ?? 50);
+    if (batch.length === 0) break;
+    for (const file of batch) {
+      try {
+        const source = await resolver.forConfig(m.orgId, file.storageConfigId);
+        const { prefix, storageConfigId } = target;
+        const to = { prefix, storageConfigId, partSize: uploadPartBytes(file.size) };
+        await relocateAppFile(db, file, to, (key, beat) =>
+          copyObject(source, file.blobKey, target.store, key, file, async () => {
+            await beat();
+            await db.update(storageMigrations).set({ updatedAt: new Date() }).where(eq(storageMigrations.id, m.id));
+          }),
+        );
       } catch (error) {
         await db
           .update(storageMigrations)

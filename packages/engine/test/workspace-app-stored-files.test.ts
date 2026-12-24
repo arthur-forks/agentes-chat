@@ -18,8 +18,21 @@ import {
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { filesKept, type OrgLimits, readZip, setOrgLimits, sweepStoredFiles } from "../src/index";
+import {
+  appTables,
+  filesKept,
+  getMigration,
+  type OrgLimits,
+  readZip,
+  runMigration,
+  saveStorage,
+  setOrgLimits,
+  startMigration,
+  sweepStoredFiles,
+  testStorage,
+} from "../src/index";
 import { storageUsage } from "../src/limits";
+import { relocateAppFile } from "../src/workspace-apps/app-files/relocate";
 import { type ExecutionsApp, executionsApp, executionsSandbox, type Outside, PRELUDE, TABLES } from "./executions-app";
 
 const { workspaceAppStoredFiles, workspaceAppStoredHours, workspaceAppStoredTotals } = schema;
@@ -95,6 +108,11 @@ const open = async (make: (f: ExecutionsApp["f"]) => BlobStore = () => createMem
     return singleStoreResolver(store);
   });
 };
+/** Its files are where the workspace keeps its own: this server's storage first, and a bucket once it brings one. */
+const openAsAWorkspace = async () => {
+  a = await executionsApp(sandbox, FILES, outside, (f) => f.artifactDeps.blobs);
+};
+
 afterEach(async () => {
   got = [];
   await a?.close();
@@ -388,6 +406,8 @@ describe("how much an app keeps", () => {
     expect(puts).toEqual([]);
     expect(await look(`return (await ctx.files.read("b")).text()`)).toBe("0123456789");
     await act(`await ctx.files.move("b", "c"); await ctx.files.delete("a")`);
+    // And so does whoever looks after the app read it, on its page.
+    expect(await appTables(a.f.db, a.asking)).toMatchObject({ files: { count: 1, bytes: 10 } });
     expect(await totals()).toMatchObject([{ files: 1, platformBytes: 10 }]);
   });
 
@@ -444,7 +464,7 @@ describe("how much an app keeps", () => {
     expect(await act(`return (await ctx.files.write("a", "yy")).size`)).toBe(2);
     await a.f.db.update(workspaceAppStoredHours).set({ bytes: APP_FILES_WRITTEN_A_DAY_BYTES });
     const told = await heard(`await ctx.files.write("a", "z")`);
-    expect(told).toMatchObject({ code: "rate_limited" });
+    expect(told).toMatchObject({ code: "rate_limited", what: "files_a_day" });
     const midnight = new Date().setUTCHours(24, 0, 0, 0);
     expect(Math.abs((midnight - Date.now()) / 1000 - told.seconds)).toBeLessThan(5);
   });
@@ -563,4 +583,72 @@ test("the files of an app that is gone are swept, and nobody else's", async () =
   expect(await sweep()).toEqual({ dropped: 1, failed: 0 });
   expect(await store.list(`orgs/${a.app.orgId}/workspace-apps/${a.app.id}/files/`)).toEqual([]);
   expect(await rows()).toEqual([]);
+});
+
+describe("a workspace that brings a bucket", () => {
+  const BUCKET = {
+    ...{ endpoint: "https://s3.example.com", region: "us-east-1", bucket: "acme-files", prefix: "agentes" },
+    ...{ pathStyle: true, accessKeyId: "AKIATEST", secretAccessKey: "secret-test-key-123456" },
+  };
+  const move = async () => {
+    await startMigration(a.f.storage, a.f.owner.id, a.app.orgId);
+    const [begun] = await a.f.db
+      .select()
+      .from(schema.storageMigrations)
+      .where(eq(schema.storageMigrations.status, "running"));
+    await runMigration(a.f.storage, begun?.id as string);
+    return getMigration(a.f.db, a.f.owner.id, a.app.orgId);
+  };
+  const totals = async () => {
+    const [row] = await a.f.db.select().from(workspaceAppStoredTotals);
+    return [row?.files, row?.platformBytes, row?.ownBytes];
+  };
+  const list = () => a.f.platformBlobs.list(`orgs/${a.app.orgId}/workspace-apps/${a.app.id}/files/`);
+
+  test("its apps' files move there and back, read all the while, and stop counting here", async () => {
+    await openAsAWorkspace();
+    await act(
+      `await ctx.files.write("a", "small"); await ctx.files.write("b", new Uint8Array(9 * 1024 * 1024).fill(7))`,
+    );
+    expect((await testStorage(a.f.storage, a.f.owner.id, a.app.orgId, BUCKET)).ok).toBe(true);
+    await saveStorage(a.f.storage, a.f.owner.id, a.app.orgId, { kind: "s3", s3: BUCKET });
+    // What is written from now on is there at once.
+    await act(`await ctx.files.write("c", "new")`);
+    expect(await totals()).toEqual([3, 5 + 9 * MiB, 3]);
+
+    expect(await move()).toMatchObject({ status: "done" });
+    expect(await totals()).toEqual([3, 0, 5 + 9 * MiB + 3]);
+    expect(await list()).toHaveLength(2);
+    await sweep(2 * HOUR);
+    expect(await list()).toEqual([]);
+    const all = `return Promise.all(["a", "b", "c"].map(async (path) => {
+      const bytes = await (await ctx.files.read(path)).bytes(); return [bytes.length, bytes[0]] }))`;
+    const were = [
+      [5, 115],
+      [9 * MiB, 7],
+      [3, 110],
+    ];
+    expect(await look(all)).toEqual(were);
+
+    await saveStorage(a.f.storage, a.f.owner.id, a.app.orgId, { kind: "platform" });
+    expect(await move()).toMatchObject({ status: "done" });
+    await sweep(2 * HOUR);
+    expect(await totals()).toEqual([3, 5 + 9 * MiB + 3, 0]);
+    expect(await look(all)).toEqual(were);
+  });
+
+  test("a file that is replaced while it is copied stays the new one", async () => {
+    await openAsAWorkspace();
+    await act(`await ctx.files.write("a", "the old one")`);
+    const [old] = await rows();
+    const to = { prefix: `orgs/${a.app.orgId}/`, storageConfigId: null, partSize: 1 };
+    await relocateAppFile(a.f.db, old as NonNullable<typeof old>, to, async (key) => {
+      await a.f.platformBlobs.put(key, new TextEncoder().encode("the old one"), { contentType: "text/plain" });
+      await act(`await ctx.files.write("a", "the new one, written meanwhile")`);
+    });
+    expect(await look(`return (await ctx.files.read("a")).text()`)).toBe("the new one, written meanwhile");
+    await sweep(2 * HOUR);
+    expect(await list()).toHaveLength(1);
+    expect(await filesKept(a.f.db, a.app)).toEqual({ count: 1, bytes: 30 });
+  });
 });

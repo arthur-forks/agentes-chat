@@ -2428,7 +2428,8 @@
       "workspaceApps.versions.waitsFor.listener",
       "agentPage.tabs.email",
       "settings.section.email",
-      "agentEmail.cc"
+      "agentEmail.cc",
+      "workspaceApps.manage.fileCount"
     ],
     "nl": [
       "settings.workspaceApps.sandbox",

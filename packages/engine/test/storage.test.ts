@@ -770,6 +770,9 @@ describe("what a workspace's files take", () => {
     const ofApp = { orgId: f.org.id, appId: app.id, sha256: "", blobKey: "apps/source" };
     await f.db.insert(workspaceAppFiles).values({ ...ofApp, size: 30 });
     await f.db.insert(workspaceAppDatabases).values({ orgId: f.org.id, appId: app.id, bytes: 9000 });
+    await f.db
+      .insert(schema.workspaceAppStoredTotals)
+      .values({ orgId: f.org.id, appId: app.id, files: 2, platformBytes: 40_000 });
 
     const { organization: other } = await createOrganization(f.db, f.owner.id, { name: "Outra" });
     await upload(deps, other.id, "deles.pdf", 11_000);
@@ -783,7 +786,7 @@ describe("what a workspace's files take", () => {
 
     const each = await Promise.all([f.org.id, other.id, own.id].map((id) => storedBytes(f.db, id)));
     expect(each).toEqual([
-      { platformBytes: 3000 + 5000 + 400 + 600 + 120 + 70 + 30 + 9000, ownBucketBytes: 0 },
+      { platformBytes: 3000 + 5000 + 400 + 600 + 120 + 70 + 30 + 9000 + 40_000, ownBucketBytes: 0 },
       { platformBytes: 11_000, ownBucketBytes: 0 },
       { platformBytes: 2000, ownBucketBytes: 6000 },
     ]);
