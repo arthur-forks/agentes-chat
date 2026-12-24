@@ -572,7 +572,7 @@ export const APP_LISTENER_KEY_CHARS = 200;
 export const APP_LISTENER_STATUS_CHARS = 200;
 /**
  * How long a key's lease lasts, and how often its server renews it. A server that vanished gives its keys up after it: they
- * start elsewhere within 21 s, 19.7 s as measured. A renewal of 200 keys is one statement of 9 ms.
+ * start elsewhere within 21 s, 19.6 to 19.9 s as measured. A renewal of 200 keys is one statement of 6 to 9 ms.
  */
 export const APP_LISTENER_LEASE_MS = 20 * SECOND;
 export const APP_LISTENER_RENEW_MS = 5 * SECOND;

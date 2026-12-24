@@ -280,10 +280,11 @@ memory to the Listener's own call went out. The Listener's call outlived the cal
 was tried, a retired generation closed a socket on both sides 0 to 1 ms later, during traffic, and the next dial was
 refused. The lease was measured on a real
 PostgreSQL 17 with a stand-in for the App sandbox in each server. Of fifty keys that two servers with eight looks at once
-wanted, each ran one copy. With three servers, the keys of one that was told to end ran elsewhere after 0.8 to 1.0 s, and
-those of one that was killed after 19.6 to 19.7 s. A server that was stopped for longer than its lease and then went on,
-its copies with it, wrote nothing for a key that was another's by then. Renewing 200 leases took 8 to 9 ms every 5 s, in
-two thirds of the rows and more with no index written, and a server's look at its 200 copies 30 to 40 ms each second. On the
+wanted, each ran one copy. With three servers, the keys of one that was told to end ran elsewhere after 0.7 to 1.0 s, and
+those of one that was killed after 19.6 to 19.9 s. A server that was stopped for longer than its lease and then went on,
+its copies with it, wrote nothing for a key that was another's by then. Renewing 200 leases took 6 to 9 ms every 5 s, with
+no index written in half to four fifths of the rows, and a server's look at its 200 copies 25 to 50 ms each second; on a
+machine busy with other things they took up to 26 and 94 ms. On the
 real App sandbox a copy that handled 15 messages of a second's computing each, one after another, was left alone, one in a
 loop was ended after 5.1 s, and 50 copies took none of the 100 calls an app may have in flight. The runtime itself ended a
 copy that waited for nothing it knows of, so a copy now holds a timer for as long as it runs. With two servers and a real App

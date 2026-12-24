@@ -491,8 +491,8 @@ KiB a second. The 16 MiB is a requirement and not a measurement: with the `ws` m
 service's message over the limit was refused in 0.06 s with under 2 MB of it taken. A signature with a 2,048-bit key
 takes 0.5 to 0.9 ms, and opening a certificate file 10 to 17 ms, once. Chosen and not yet measured: the rates, the
 counts, the 1 MiB of a swapped body, the 10 s a Listener's copy has to stop, the relay's sum for the instance and more
-than 500 sockets. The lease of a Listener's key is measured (ADR 0407): 200 are renewed in 8 to 9 ms, and
-a key of a server that was killed runs elsewhere after 19.7 s. The 8 an hour stay under the one number a service publishes, GitLab's 10 an hour for one address.
+than 500 sockets. The lease of a Listener's key is measured (ADR 0407): 200 are renewed in 6 to 9 ms, and
+a key of a server that was killed runs elsewhere after 19.6 to 19.9 s. The 8 an hour stay under the one number a service publishes, GitLab's 10 an hour for one address.
 
 #### Reach, agents, posts and notifications (ADR 0409)
 
