@@ -87,20 +87,18 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
-            {(manages || (reads && !archived)) && (
+            {reads && !archived && (
               <span className="app-page__acts ac-acts">
                 <Button size="sm" asChild>
                   {manages ? (
-                    <Link to="/org/$orgId/app-manage/$app" params={{ orgId: org.id, app: opened.app.handle }}>
-                      {t("workspaceApps.manage.open")}
-                    </Link>
+                    <ManageLink app={opened.app.handle} />
                   ) : (
                     <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
                       {t("workspaceApps.versions.title")}
                     </Link>
                   )}
                 </Button>
-                {manages && !archived && !opened.app.draft && (
+                {manages && !opened.app.draft && (
                   <Button size="sm" onClick={() => setSharing(true)}>
                     {t("workspaceApps.share.open")}
                   </Button>
@@ -155,11 +153,32 @@ export function WorkspaceAppPage({ app }: { app: string }) {
         why && (
           <State
             {...why}
-            actions={archived && manages ? <AppActs app={{ id, name: called, owner }} acts={["restore"]} /> : undefined}
+            actions={
+              archived &&
+              manages && (
+                <>
+                  <AppActs app={{ id, name: called, owner }} acts={["restore"]} />
+                  <Button size="sm" asChild>
+                    <ManageLink app={opened.app.handle} />
+                  </Button>
+                </>
+              )
+            }
           />
         )
       )}
     </Shell>
+  );
+}
+
+/** To the page the app is looked after on (ADR 0401 §5). */
+function ManageLink({ app, ...rest }: { app: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  return (
+    <Link to="/org/$orgId/app-manage/$app" params={{ orgId: org.id, app }} {...rest}>
+      {t("workspaceApps.manage.open")}
+    </Link>
   );
 }
 

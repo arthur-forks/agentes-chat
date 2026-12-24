@@ -79,6 +79,7 @@ const withPeople = (s: FakeState): FakeState => {
   }));
   return { ...s, members: [...s.members, ...more] };
 };
+type Who = WorkspaceAppAccess["audience"][number];
 interface Managed {
   app?: Partial<FakeAppTools>;
   access?: Partial<FakeAppAccess>;
@@ -86,11 +87,19 @@ interface Managed {
   more?: Partial<FakeState>;
   play?: () => Promise<void>;
 }
+/** How the list of the apps counts those an app is open to. */
+const counted = (audience: Who[]) => ({
+  everyone: audience.some(({ who }) => who.type === "everyone"),
+  roles: audience.filter(({ who }) => who.type === "role").length,
+  people: audience.filter(({ who }) => who.type === "person").length,
+});
 const at = ({ app, access, tab, more, play = shows('[role="tabpanel"] .ac-setrow, .ac-empty') }: Managed): StoryObj =>
   screen(`/org/${ORG_ID}/app-manage/orders${tab ? `?tab=${tab}` : ""}`, {
     state: (s: FakeState): FakeState => ({
       ...withPeople(s),
-      appTools: [fakeAppTools({ app: ORDERS, ...app })],
+      appTools: [
+        fakeAppTools({ app: ORDERS, ...app, listed: { audience: counted(access?.audience ?? []), ...app?.listed } }),
+      ],
       appAccesses: [fakeAppAccess({ app: { ...ORDERS, draft: false }, ...access })],
       appVersions: [fakeAppVersions()],
       ...more,
@@ -98,7 +107,6 @@ const at = ({ app, access, tab, more, play = shows('[role="tabpanel"] .ac-setrow
     play,
   });
 
-type Who = WorkspaceAppAccess["audience"][number];
 const approvedAt = "2026-12-01T00:00:00.000Z";
 const everyone: Who = { who: { type: "everyone" }, level: "use", approvedAt };
 const role: Who = { who: { type: "role", id: ADMIN_ROLE_ID }, level: "edit", approvedAt };
@@ -132,7 +140,6 @@ export const WorstCase = at({
     listed: {
       owner: { id: "u-1", name: PEOPLE[1] ?? "" },
       standing: fakePause(["computing", "killed", "person"]),
-      audience: { everyone: true, roles: 1, people: 41 },
     },
   },
   access: {
@@ -186,7 +193,7 @@ export const Archived = at({ access: six, app: { listed: { standing: ARCHIVED } 
 export const Archiving = at({
   access: six,
   app: { app: { ...ORDERS, name: LONG } },
-  play: asks(".ac-pagehead .ac-btn--danger"),
+  play: asks(".ac-pagehead .ac-btn", 1),
 });
 
 const TOOLS = [
@@ -206,7 +213,7 @@ export const Tools = at({
   tab: "tools",
   app: { tools: TOOLS },
   play: async () => {
-    await userEvent.click(await found('[role="tabpanel"] [aria-expanded="false"]'));
+    await userEvent.click(await found('[role="tabpanel"] .ac-disclosure__summary'));
     await found(".app-tools__agents a");
   },
 });
