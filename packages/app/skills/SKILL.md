@@ -43,10 +43,11 @@ The types show the whole product. This server serves a part of it so far:
   connects (`connector.md`).
 - An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,
   keeps the call and has the app handle it (`webhooks.md`).
+- The app's code runs by itself at the times its source says, with nobody there (`schedules.md`).
 - `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
   them on. A page can't show or take one yet (`files.md`).
 - Anything else on `ctx` (`needs`, `listeners`, `workspace`, `openSocket`) passes the type check and throws when
-  it is reached. Nothing starts by the clock: a person, an agent or an outside service has to call first.
+  it is reached.
 - A Version that declares a Need, a Listener or an account of another kind is kept and does not go live, because a person
   has to approve those and can't be asked yet.
 

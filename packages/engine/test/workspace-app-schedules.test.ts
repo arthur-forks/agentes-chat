@@ -59,6 +59,33 @@ describe("when its slots are", () => {
   });
 });
 
+test("the Building guide's own example reminds of what is owed at nine, once and only on a weekday", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/schedules.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, file = "", text = ""] = /```sql\n-- migrations\/(\S+)\n([\s\S]*?)```/.exec(guide) ?? [];
+  // A Friday, at noon in São Paulo. Its tables go beside those of every app of these tests.
+  s = await schedulesApp(sandbox, index, {
+    at: "2026-06-05T15:00:00Z",
+    files: { [`migrations/${file.replace("0001", "0002")}`]: text },
+  });
+  await s.call("add", { who: "Ana", due: "2026-06-01T00:00:00Z" });
+  await s.call("add", { who: "Bruno", due: "2026-07-01T00:00:00Z" });
+  const owed = () => s.call("open");
+  await s.until("2026-06-08T11:59:00Z");
+  await s.settle();
+  expect(await owed()).toEqual([
+    { who: "Ana", reminders: 0 },
+    { who: "Bruno", reminders: 0 },
+  ]);
+  await s.run(3 * MINUTE);
+  expect(await owed()).toEqual([
+    { who: "Ana", reminders: 1 },
+    { who: "Bruno", reminders: 0 },
+  ]);
+  const [morning] = await lines("morning");
+  expect(morning).toMatchObject({ slot: new Date("2026-06-08T12:00:00Z"), missed: 0, executions: { count: 1 } });
+});
+
 const EVERY = declares(
   `{ every: schedule({ every: "10 minutes" }, work) }`,
   `{
