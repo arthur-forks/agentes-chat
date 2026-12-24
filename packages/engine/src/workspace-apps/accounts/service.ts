@@ -1,0 +1,246 @@
+/**
+ * App accounts as a running call uses them (ADR 0408 §1 to §3): what `ctx.accounts` gives the app's code, whose secrets go
+ * toward an address, and what is taken out of what the code says. Values are opened here, for as long as the one request or
+ * the one line needs them, and go nowhere else.
+ */
+import {
+  APP_ACCOUNT_SAID_CHARS,
+  APP_VAULT_USE_MS,
+  type AppAnswer,
+  type AppLogLine,
+  type KeyWrapper,
+} from "@agenteschat/adapters";
+import { and, asc, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { openSecret, sealSecret } from "../../crypto";
+import { redactCredentials } from "../../tool-detail";
+import { openItemValue } from "../../vault/seal";
+import { refusal } from "../database/answers";
+import type { AppRef } from "../database/records";
+import type { AppVersion } from "../versions";
+import { type AccountReach, approvedAccounts, type DeclaredAccount, heldAs } from "./approved";
+import { type HeldValue, maskedOf, maskText } from "./stand-ins";
+import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
+
+const { vaultItems, vaultUses, workspaceAppAccountFields, workspaceAppAccounts } = schema;
+
+export type DeclaredAccounts = AppVersion["declaration"]["accounts"];
+type FieldRow = typeof workspaceAppAccountFields.$inferSelect;
+
+/** An account as it is connected now, its values open. */
+export interface OpenAccount {
+  name: string;
+  /** Null: one being tried before it is kept (`Trying`). */
+  id: string | null;
+  revision: string | null;
+  broken: AccountBreak | null;
+  /** None of a broken one. */
+  values: HeldValue[];
+  /** Of every field, whether or not its value is there. */
+  standIns: string[];
+}
+
+/** An account as a person fills it in, for the app's own check before anything of it is kept. */
+export interface Trying {
+  account: string;
+  values: HeldValue[];
+}
+
+/** What of accounts a call may use: the ones the Version that runs declares. */
+export interface AccountsAsking {
+  accounts: DeclaredAccounts;
+  trying?: Trying;
+}
+
+const fieldAad = (orgId: string, accountId: string, field: string) =>
+  `workspace-app-account|${orgId}|${accountId}|${field}`;
+
+/** A field's columns for a value somebody typed. */
+export async function sealField(wrapper: KeyWrapper, orgId: string, accountId: string, field: string, value: string) {
+  const sealed = await sealSecret(wrapper, value, fieldAad(orgId, accountId, field));
+  return { secretCiphertext: sealed.ciphertext, wrappedDataKey: sealed.wrappedDataKey, kekId: sealed.kekId };
+}
+
+/** A typed field's value. Null: it is none, or it doesn't open here. */
+export async function openField(
+  wrappers: KeyWrapper[],
+  row: Pick<FieldRow, "orgId" | "accountId" | "field" | "secretCiphertext" | "wrappedDataKey" | "kekId">,
+): Promise<string | null> {
+  const { orgId, accountId, field, secretCiphertext: ciphertext, wrappedDataKey, kekId } = row;
+  if (!ciphertext || !wrappedDataKey || !kekId) return null;
+  return openSecret(wrappers, { ciphertext, wrappedDataKey, kekId }, fieldAad(orgId, accountId, field)).catch(
+    () => null,
+  );
+}
+
+/** What of an item a field may point at (ADR 0144): a name in the clear, or a secret its code never sees. Null: at none. */
+export const partFor = (field: DeclaredAccount["fields"][string] | undefined): VaultPart | null =>
+  field?.field === "plain" ? "username" : field?.field === "secret" && !field.readable ? "secret" : null;
+
+export interface AppAccountsDeps {
+  db: Database;
+  keyWrappers: KeyWrapper[];
+}
+
+export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
+  /** These accounts of the app, each as it is now. One that stopped working is written down as such. */
+  async function open(
+    app: AppRef,
+    { accounts: declared, trying }: AccountsAsking,
+    approved: readonly AccountReach[],
+    names: readonly string[],
+  ): Promise<OpenAccount[]> {
+    const tried = names.flatMap((name): OpenAccount[] =>
+      trying?.account === name
+        ? [{ name, id: null, revision: null, broken: null, values: trying.values, standIns: [] }]
+        : [],
+    );
+    const kept = names.filter((name) => name !== trying?.account);
+    const rows =
+      kept.length > 0
+        ? await db
+            .select({
+              account: workspaceAppAccounts,
+              field: workspaceAppAccountFields,
+              item: vaultItems,
+              lost: pointerBreakSql(),
+            })
+            .from(workspaceAppAccounts)
+            .innerJoin(workspaceAppAccountFields, eq(workspaceAppAccountFields.accountId, workspaceAppAccounts.id))
+            .leftJoin(vaultItems, eq(vaultItems.id, workspaceAppAccountFields.vaultItemId))
+            .where(and(eq(workspaceAppAccounts.appId, app.id), inArray(workspaceAppAccounts.account, [...kept])))
+            .orderBy(asc(workspaceAppAccounts.account), asc(workspaceAppAccountFields.field))
+        : [];
+    const opened = await Promise.all(
+      [...new Set(rows.map(({ account }) => account.account))].map(async (name) => {
+        const of = rows.filter(({ account }) => account.account === name);
+        const { account } = of[0] as (typeof rows)[number];
+        const one: OpenAccount = {
+          name: account.account,
+          id: account.id,
+          revision: account.revision,
+          broken: account.broken as AccountBreak | null,
+          values: [],
+          standIns: of.map(({ field }) => field.standIn),
+        };
+        const fields = declared[account.account]?.fields ?? {};
+        const reach = approved.find((reach) => reach.account === account.account);
+        const values: HeldValue[] = [];
+        let why: AccountBreak | null = null;
+        for (const [name, field] of Object.entries(fields)) {
+          const row = of.find((row) => row.field.field === name);
+          const isPointer = row?.field.vaultPart != null;
+          if (!row || (isPointer && row.field.vaultPart !== partFor(field))) why ??= "fields";
+          else if (row.lost) why ??= row.lost;
+          else {
+            const value = await readValue(row.field, row.item);
+            if (value === null) why ??= "unreadable";
+            else
+              values.push({
+                field: name,
+                standIn: row.field.standIn,
+                value,
+                kind: heldAs(field, name, reach),
+                itemId: row.item?.id,
+              });
+          }
+        }
+        if (one.broken) return one;
+        if (!why) return { ...one, values };
+        // Another Version may ask for other fields and still run: the one that goes live says it of the account (`connect.ts`).
+        if (why !== "fields") await db.transaction((tx) => breakAccount(tx, app, account, why as AccountBreak));
+        return { ...one, broken: why };
+      }),
+    );
+    return [...tried, ...opened];
+  }
+
+  async function readValue(field: FieldRow, item: typeof vaultItems.$inferSelect | null): Promise<string | null> {
+    if (!field.vaultPart) return openField(keyWrappers, field);
+    if (!item) return null;
+    return field.vaultPart === "username" ? item.username : openItemValue({ keyWrappers }, item).catch(() => null);
+  }
+
+  /** An app used these items' values: a line in each one's uses, no more often than anybody would read it. */
+  async function noteUse(app: AppRef, itemIds: readonly string[], host: string | null): Promise<void> {
+    for (const itemId of new Set(itemIds)) {
+      const origin = host && `https://${host}`;
+      const isNew = sql`not exists (select 1 from ${vaultUses} u where u.item_id = ${itemId}
+        and u.workspace_app_id = ${app.id} and u.origin is not distinct from ${origin}
+        and u.created_at > now() - ${APP_VAULT_USE_MS} * interval '1 millisecond')`;
+      const noted =
+        await db.execute(sql`insert into ${vaultUses} (id, org_id, item_id, action, workspace_app_id, origin)
+        select ${Bun.randomUUIDv7()}::uuid, ${app.orgId}::uuid, i.id, 'app', ${app.id}::uuid, ${origin}::text
+        from ${vaultItems} i where i.id = ${itemId} and i.org_id = ${app.orgId} and ${isNew} returning 1`);
+      if ([...(noted as Iterable<unknown>)].length > 0)
+        await db.update(vaultItems).set({ lastUsedAt: new Date() }).where(eq(vaultItems.id, itemId));
+    }
+  }
+
+  /** What `get` gives the code: a value it may read as it is, and any other as its Stand-in. */
+  async function get(app: AppRef, asking: AccountsAsking, name: string) {
+    const account = await usable(app, asking, name);
+    const plain = account.values.filter(({ kind }) => kind !== "hidden");
+    await noteUse(
+      app,
+      plain.flatMap(({ itemId }) => itemId ?? []),
+      null,
+    );
+    const fields = Object.fromEntries(
+      account.values.map(({ field, kind, value, standIn }) => [field, kind === "hidden" ? standIn : value]),
+    );
+    return { fields, revision: account.revision };
+  }
+
+  /** The account, or the refusal its state is. */
+  async function usable(app: AppRef, asking: AccountsAsking, name: string): Promise<OpenAccount> {
+    const [account] = Object.hasOwn(asking.accounts, name)
+      ? await open(app, asking, await approvedAccounts(db, app.id), [name])
+      : [];
+    if (!account) throw refusal("not_bound", { what: name });
+    if (account.broken) throw refusal("needs_reconnect", { what: name, reason: account.broken });
+    return account;
+  }
+
+  /** The app's code says its account is dead. `revision`: the one it was using, so that a later one stays as it is. */
+  async function needsReconnect(
+    app: AppRef,
+    asking: AccountsAsking,
+    { account: name, reason, revision }: { account: string; reason: string; revision?: string | null },
+  ): Promise<void> {
+    if (!Object.hasOwn(asking.accounts, name) || asking.trying?.account === name) return;
+    const [row] = await db
+      .select({ id: workspaceAppAccounts.id, revision: workspaceAppAccounts.revision })
+      .from(workspaceAppAccounts)
+      .where(and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, name)));
+    if (!row || (revision && revision !== row.revision)) return;
+    const { text } = await cleaner(app, asking);
+    const said = text(reason).trim().slice(0, APP_ACCOUNT_SAID_CHARS);
+    await db.transaction((tx) => breakAccount(tx, app, row, "app", said || null));
+  }
+
+  /** What takes an app's secrets, and whatever else looks like one, out of a text its code wrote. */
+  async function cleaner(app: AppRef, asking: AccountsAsking) {
+    const names = Object.keys(asking.accounts);
+    const accounts = names.length > 0 ? await open(app, asking, await approvedAccounts(db, app.id), names) : [];
+    const secrets = accounts.flatMap(({ values }) => values.filter(({ kind }) => kind !== "plain"));
+    const masked = maskedOf(secrets, "•••");
+    return { text: (text: string) => redactCredentials(maskText(text, masked)) };
+  }
+
+  /** An answer with its log cleaned, and the error of one that failed (ADR 0408 §3). What can't be cleaned is left out. */
+  async function clean(app: AppRef, asking: AccountsAsking, answer: AppAnswer): Promise<AppAnswer> {
+    const says = answer.logs.length > 0 || (!answer.ok && answer.error.message !== undefined);
+    if (!says) return answer;
+    const text = await cleaner(app, asking).then(
+      ({ text }) => text,
+      () => null,
+    );
+    const logs = text ? answer.logs.map((line): AppLogLine => ({ ...line, text: text(line.text) })) : [];
+    if (answer.ok) return { ...answer, logs };
+    const { message, ...error } = answer.error;
+    return { ...answer, logs, error: text && message !== undefined ? { ...error, message: text(message) } : error };
+  }
+
+  return { open, get, needsReconnect, clean, noteUse };
+}
+export type AppAccounts = ReturnType<typeof createAppAccounts>;

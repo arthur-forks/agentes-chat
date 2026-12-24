@@ -1,4 +1,5 @@
 /** What the platform calls in a built app: the bundle's default export (the build writes `serve(app)` around it). */
+import { accountsOf } from "./accounts";
 import { declarationOf, toolsOf } from "./declaration";
 import { type DurableRuntime, describe, durableHandle, runDurable } from "./durable";
 import { sqlWith } from "./sql";
@@ -42,16 +43,7 @@ async function approvalOf({ approval }: Tool, ctx: Ctx, given: unknown): Promise
 }
 
 /** What `ctx` holds that this protocol number has no way to ask the server for. */
-const NOT_YET = [
-  "needs",
-  "accounts",
-  "listeners",
-  "webhooks",
-  "files",
-  "workspace",
-  "notifications",
-  "openSocket",
-] as const;
+const NOT_YET = ["needs", "listeners", "webhooks", "files", "workspace", "notifications", "openSocket"] as const;
 
 /** The calls that name a tool. `approval`: only whether the call would ask a person, and nothing of the tool runs. */
 const RUNS_A_TOOL = new Set(["tool", "read", "action", "approval"]);
@@ -80,7 +72,8 @@ export function serve(app: App | undefined) {
     const durable = Object.fromEntries(
       Object.entries(app?.app?.durable ?? {}).map(([name, one]) => [name, durableHandle(name, one, nthOf)]),
     );
-    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, ...more };
+    const accounts = accountsOf(app?.app?.accounts);
+    const ctx = { caller, signal, sql: sqlWith(nthOf), tools: own, durable, accounts, ...more };
     for (const { path, tool } of tools.values()) {
       let at = own;
       for (const part of path.slice(0, -1)) {
@@ -111,6 +104,13 @@ export function serve(app: App | undefined) {
           const more = { step: { name: step, key, attempt }, execution: { id, describe } };
           return ctxOf(caller, signal, more) as StepCtx;
         });
+      }
+      if (kind === "check") {
+        const account = Object.hasOwn(app?.app?.accounts ?? {}, name) ? app?.app?.accounts?.[name] : undefined;
+        if (!account?.check) throw new Error(`the app checks no account ${name}`);
+        // A key is one of many's: the one the workspace shares has none.
+        const answer = await account.check(ctxOf(caller, signal), "");
+        return { as: String(answer?.as ?? "") };
       }
       const found = RUNS_A_TOOL.has(kind) ? tools.get(name) : undefined;
       if (!found) throw new Error(`the app has nothing to run for ${kind} ${name}`);

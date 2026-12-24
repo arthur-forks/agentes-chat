@@ -253,6 +253,12 @@ export const NOTIFICATION_KINDS = [
   /** A Workspace app came to this person as its owner left (ADR 0401 §9), and goes on: `source.workspaceAppId`, `label`. */
   "workspace_app_passed",
   /**
+   * An account of a Workspace app needs reconnecting (ADR 0408 §7), for whoever connected it, else the app's owner, else
+   * whoever manages the workspace's apps: `source.workspaceAppId` the app, its name in `label`, `latest.title` the
+   * account's and `latest.reason` why, a word of `ACCOUNT_BREAKS`. Waiting, done once it is connected again or taken away.
+   */
+  "workspace_app_account",
+  /**
    * An update of a skill from its link (`skill-updates.ts`), `source.skillId` and its name in `source.label`;
    * `latest.statusTo`: `updated` (who turned "Atualizar sozinha" on), `waiting` (it changes what runs: who manages
    * skills, waiting, the files in `latest.title`, resolved once applied or refused) or `failed` (once per reason, its
@@ -453,7 +459,7 @@ export interface NotificationSource {
   codeSessionId?: string;
   /** A call (ADR 0298): `call_incoming`, `call_missed`. */
   callId?: string;
-  /** A Workspace app (ADR 0401): `workspace_app_paused`, `workspace_app_passed`. */
+  /** A Workspace app (ADR 0401): `workspace_app_paused`, `workspace_app_passed`, `workspace_app_account`. */
   workspaceAppId?: string;
   /** Channel name, thread title, issue title, topic title, mission or routine name, widget or board title. */
   label?: string;

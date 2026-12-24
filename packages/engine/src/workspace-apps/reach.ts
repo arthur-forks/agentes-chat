@@ -5,6 +5,7 @@
  */
 import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
+import { type AccountToApprove, approvedAccounts, readsField } from "./accounts/approved";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
@@ -12,7 +13,8 @@ import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow
 import type { AppLevel } from "./seen";
 import type { AppVersion } from "./versions";
 
-const { organizationMembers, orgRoles, users, workspaceAppAudience, workspaceAppHosts } = schema;
+const { organizationMembers, orgRoles, users, workspaceAppAccountReach, workspaceAppAudience, workspaceAppHosts } =
+  schema;
 
 /** Whom an app may be open to beside its owner. */
 export type ReachSubject = { type: "everyone" } | { type: "role"; id: string } | { type: "person"; id: string };
@@ -32,6 +34,14 @@ export interface ToolPiece {
   tool: string;
   does: AppToolKind;
 }
+/**
+ * The app may use an account somebody connects for it (ADR 0408 §7): its credential goes to these hosts and to no other,
+ * and the app's code reads these fields itself. `adds`: what is new, where a smaller one was approved.
+ */
+export interface AccountPiece extends AccountToApprove {
+  id: string;
+  kind: "account";
+}
 /** The app may call an outside host. `postReads`: a tool that only reads may `POST` to it too. */
 export interface HostPiece {
   id: string;
@@ -49,7 +59,7 @@ export interface WebPiece {
  * One widening, as a request keeps it. `anywhere`: it lets the app reach any address, not one that is named, so a person
  * ticks it by itself.
  */
-export type ReachPiece = (AudiencePiece | ToolPiece | HostPiece | WebPiece) & { anywhere?: true };
+export type ReachPiece = (AudiencePiece | ToolPiece | AccountPiece | HostPiece | WebPiece) & { anywhere?: true };
 type PieceOf<K extends ReachPiece["kind"]> = Extract<ReachPiece, { kind: K }>;
 
 /** What of a tool its row on a request shows, beside what the piece keeps. */
@@ -60,7 +70,13 @@ export interface ToolPieceView extends ToolPiece {
   choice: AppToolApproval;
   decides: boolean;
 }
-export type ReachPieceView = (AudiencePiece | ToolPieceView | HostPiece | WebPiece) & { anywhere?: true };
+/** What of an account its row shows: every field a person will fill in, the ones the app's code reads marked. */
+export interface AccountPieceView extends AccountPiece {
+  fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
+}
+export type ReachPieceView = (AudiencePiece | ToolPieceView | AccountPieceView | HostPiece | WebPiece) & {
+  anywhere?: true;
+};
 
 /** What a person chose of a piece as they approved it. */
 export interface ReachChoice {
@@ -110,6 +126,34 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
     },
     async approve(tx, { tool, does }, { app, declaration, by, choice }) {
       await offerTool(tx, app, declaration, { tool, kind: does, approval: choice.approval }, by);
+      return true;
+    },
+  },
+  account: {
+    view(piece, { accounts }) {
+      const declared = Object.hasOwn(accounts, piece.account) ? accounts[piece.account] : undefined;
+      if (!declared) return null;
+      const fields = Object.entries(declared.fields).map(([name, field]) => ({
+        name,
+        label: field.label ?? null,
+        kind: field.field === "plain" ? ("plain" as const) : ("secret" as const),
+        readable: readsField(field),
+      }));
+      return { ...piece, fields };
+    },
+    async approve(tx, { account, hosts, readable }, { app, by }) {
+      // What was approved before goes on: a Version from then may still be gone back to.
+      const has = (await approvedAccounts(tx, app.id)).find((one) => one.account === account);
+      const set = {
+        hosts: [...new Set([...(has?.hosts ?? []), ...hosts])],
+        readable: [...new Set([...(has?.readable ?? []), ...readable])],
+        approvedByUserId: by,
+        approvedAt: new Date(),
+      };
+      await tx
+        .insert(workspaceAppAccountReach)
+        .values({ orgId: app.orgId, appId: app.id, account, ...set })
+        .onConflictDoUpdate({ target: [workspaceAppAccountReach.appId, workspaceAppAccountReach.account], set });
       return true;
     },
   },
@@ -192,6 +236,14 @@ export const toolPieces = (declaration: Declaration, wanted: (tool: string) => b
     if (!tool.agents || !wanted(name)) return [];
     return [{ id: toolPieceId(name), kind: "tool" as const, tool: name, does: appToolKind(tool, declaration) }];
   });
+
+/* The accounts. */
+
+export const accountPiece = (one: AccountToApprove): AccountPiece => ({
+  id: `account:${one.account}`,
+  kind: "account",
+  ...one,
+});
 
 /* The outside hosts. */
 

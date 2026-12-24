@@ -159,7 +159,11 @@ const host = (name: string, postReads = false) => ({ host: name, postReads });
 const approve = (...hosts: ReturnType<typeof host>[]) =>
   f.db.insert(schema.workspaceAppHosts).values(hosts.map((one) => ({ ...one, orgId: app.orgId, appId: app.id })));
 const takeBack = (name: string) => f.db.delete(schema.workspaceAppHosts).where(eq(schema.workspaceAppHosts.host, name));
-const asking = (hosts: ReturnType<typeof host>[], readOnly = false): OutsideAsking => ({ hosts, readOnly });
+const asking = (hosts: ReturnType<typeof host>[], readOnly = false): OutsideAsking => ({
+  hosts,
+  accounts: {},
+  readOnly,
+});
 const API = [host("api.example.com")];
 const ask = (url: string, init?: RequestInit, as = asking(API)) =>
   outbound.answer(app, as, new Request(url, { redirect: "manual", ...init }));

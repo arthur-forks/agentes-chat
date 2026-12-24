@@ -1,3 +1,19 @@
+export {
+  type AccountCheckFailed,
+  type AccountFieldGiven,
+  type AccountGiven,
+  type AccountItem,
+  type AppAccountDeps,
+  type AppAccountField,
+  type AppAccountView,
+  connectAppAccount,
+  disconnectAppAccount,
+  listAccountItems,
+  listAppAccounts,
+} from "./accounts/connect";
+export { checkAppAccounts, sweepAppAccounts } from "./accounts/keep";
+export { type AppAccounts, createAppAccounts } from "./accounts/service";
+export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
