@@ -1,0 +1,127 @@
+/* What an app does and did (ADR 0405 §11): its Activity tab, the lists of its executions, and the page of one. */
+.app-act__counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-act__more {
+  align-self: flex-start;
+}
+/* Whose an execution is, in a list of several apps': its mark on the quiet line under the title. */
+.app-act__whose {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.app-act__whose > :last-child {
+  flex: 1 1 0;
+}
+/* The app's own words: a title, an error, a result, what it logged. As it wrote them, mono but for its errors. */
+.app-act__text {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.app-act__text > pre {
+  align-self: stretch;
+  max-height: 60dvh;
+  margin: 0;
+  padding: var(--space-3);
+  overflow-y: auto;
+  border-radius: var(--radius-item);
+  background: var(--sunken);
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-variant-ligatures: none;
+  line-height: 18px;
+  color: var(--ink2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  tab-size: 2;
+}
+.app-act__failure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.app-act__name {
+  margin: 0;
+}
+.app-act__name,
+.app-act__failure > b {
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 600;
+}
+/* Its Steps, and the one that is picked. */
+.app-act__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  align-items: start;
+  gap: var(--space-6);
+}
+.app-act__side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+}
+.app-act__steps {
+  max-height: 70dvh;
+  overflow-y: auto;
+}
+.app-act__step {
+  align-items: flex-start;
+}
+.app-act__step[aria-current] {
+  background: var(--plate);
+}
+.app-act__step > :first-child {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-width: 0;
+}
+.app-act__step b {
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.app-act__tries {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-act__try {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* The way back to the Steps stands only where the two don't fit side by side. */
+.app-act__back {
+  display: none;
+}
+@media (max-width: 1199px) {
+  .app-act__pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-act__steps {
+    max-height: none;
+  }
+  .app-act__pair[data-picked] > :first-child,
+  .app-act__pair:not([data-picked]) > :last-child {
+    display: none;
+  }
+  .app-act__back {
+    display: inline-flex;
+  }
+}

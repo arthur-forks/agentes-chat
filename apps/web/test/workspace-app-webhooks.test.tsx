@@ -86,7 +86,7 @@ describe("a webhook's page", () => {
   });
 
   test("Halted calls are tried again or dropped by group, and all at once", async () => {
-    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", error: null })];
+    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", failure: null })];
     const { state } = await open(PAGE, [fakeWebhook("orders", { halted: { count: 9, groups } })]);
     // More are Halted than the groups name, which it says.
     expect(words()).toContain("As outras entram quando você tenta ou descarta todas");
@@ -140,7 +140,7 @@ describe("a webhook's page", () => {
   test("the record says what became of each call, and loads older ones on a press", async () => {
     const calls = [
       fakeWebhookCall({ state: "refused", why: "signature", status: 401 }),
-      fakeWebhookCall({ state: "kept", attempts: 2, error: { code: "timed_out" } }),
+      fakeWebhookCall({ state: "kept", attempts: 2, failure: { cause: "timed_out", error: { code: "timed_out" } } }),
       ...Array.from({ length: 40 }, () => fakeWebhookCall()),
     ];
     await open(PAGE, [fakeWebhook("orders", { calls })]);

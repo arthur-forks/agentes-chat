@@ -1,11 +1,15 @@
 import { Button, Dialog, DialogFooter } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 
-/** Before a piece of an app's Reach is taken back: what ends, and the button that ends it. */
+/**
+ * Before a piece of an app's Reach is taken back: what ends, and the button that ends it. `leave`: the way out in other
+ * words, where the button is itself about cancelling something.
+ */
 export function TakeBack({
   title,
   line,
   action,
+  leave,
   pending,
   onConfirm,
   onClose,
@@ -13,6 +17,7 @@ export function TakeBack({
   title: string;
   line: string;
   action: string;
+  leave?: string;
   pending: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -28,7 +33,7 @@ export function TakeBack({
       size="sm"
     >
       <DialogFooter>
-        <Button onClick={onClose}>{t("common.cancel")}</Button>
+        <Button onClick={onClose}>{leave ?? t("common.cancel")}</Button>
         <Button variant="danger" loading={pending} onClick={onConfirm}>
           {action}
         </Button>

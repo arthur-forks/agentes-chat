@@ -80,12 +80,23 @@ const at = (
 const call = (hours: number, over: Partial<WorkspaceAppWebhookCall> = {}) =>
   fakeWebhookCall({ receivedAt: ago(hours), ...over });
 const RECORD = [
-  call(0.05, { state: "kept", ms: null, attempts: 2, dueAt: ago(-0.1), error: { code: "timed_out" } }),
+  call(0.05, {
+    state: "kept",
+    ms: null,
+    attempts: 2,
+    dueAt: ago(-0.1),
+    failure: { cause: "timed_out", error: { code: "timed_out" } },
+  }),
   call(0.4),
   call(1, { state: "repeat", ms: null }),
   call(3, { state: "refused", why: "signature", status: 401, times: 14, ms: null, bytes: 0 }),
   call(5, { state: "answered", method: "GET", bytes: 0, ms: 31 }),
-  call(9, { state: "halted", attempts: 5, why: "failed", error: { code: "app_error", message: "No such customer" } }),
+  call(9, {
+    state: "halted",
+    attempts: 5,
+    why: "failed",
+    failure: { cause: "threw", error: { code: "app_error", message: "No such customer" } },
+  }),
 ];
 const orders = (over: Partial<FakeWebhook> = {}) =>
   fakeWebhook("orders", { calls: RECORD, lastCallAt: ago(0), ...over });
@@ -96,9 +107,9 @@ const HALTED = {
       what: "a",
       first: ago(30),
       last: ago(9),
-      error: { code: "app_error", message: "No such customer" },
+      failure: { cause: "threw", error: { code: "app_error", message: "No such customer" } },
     }),
-    fakeHaltedCalls(2, { what: "b", why: "not_declared", error: null, first: ago(50), last: ago(50) }),
+    fakeHaltedCalls(2, { what: "b", why: "not_declared", failure: null, first: ago(50), last: ago(50) }),
   ],
 };
 

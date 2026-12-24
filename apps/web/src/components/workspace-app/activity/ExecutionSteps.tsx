@@ -1,0 +1,265 @@
+import {
+  useWorkspaceAppStep,
+  useWorkspaceAppSteps,
+  type WorkspaceAppExecution,
+  type WorkspaceAppStep,
+} from "@agenteschat/client";
+import { isGone } from "@agenteschat/client/lib/errors";
+import {
+  executionTitle,
+  logText,
+  outsideRows,
+  pickedStep,
+  stepLimits,
+  stepRow,
+  type TryRow,
+  tryRows,
+} from "@agenteschat/client/lib/workspace-app-activity";
+import {
+  Button,
+  Card,
+  EmptyState,
+  Icon,
+  List,
+  Section,
+  Segmented,
+  SettingNote,
+  SettingRow,
+  SettingRows,
+} from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
+import { useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingList } from "@/components/Loading";
+import { useOrg } from "@/components/org-context";
+import { AppText, Failure, named } from "./ActivityParts";
+
+type Tone = ReturnType<typeof stepRow>["tone"];
+const TONES = {
+  success: { name: "check", tone: "ok" },
+  danger: { name: "alert", tone: "danger" },
+  warning: { name: "alert", tone: "warn" },
+  neutral: null,
+} as const satisfies Record<Tone, unknown>;
+function Sign({ tone }: { tone: Tone }) {
+  const sign = TONES[tone];
+  return sign && <Icon {...sign} size={16} />;
+}
+
+/**
+ * An execution's Steps in the order it came to them, and beside them what the picked one did. Where the two don't fit side
+ * by side, one or the other: a Step's address (`?step=`) shows it alone, with a way back.
+ */
+export function ExecutionSteps({
+  execution,
+  picked,
+}: {
+  execution: WorkspaceAppExecution;
+  picked: string | undefined;
+}) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const { app, id, steps, halted, endedAt } = execution;
+  const [notDone, setNotDone] = useState(false);
+  const list = useWorkspaceAppSteps(org.id, app.handle, id, { notDone, live: endedAt === null });
+  const rows = list.data?.pages.flatMap((page) => page.steps);
+  const shown = picked ?? (rows && pickedStep(rows, halted?.stepId));
+  const at = {
+    to: "/org/$orgId/app-manage/$app/executions/$execution",
+    params: { orgId: org.id, app: app.handle, execution: id },
+    resetScroll: false,
+  } as const;
+  const title = t("workspaceApps.activity.step.title");
+  return (
+    <Section title={title}>
+      <div className="app-act__pair" data-picked={picked ? "" : undefined}>
+        <div className="app-act__side">
+          {steps.notDone > 0 && steps.notDone < steps.count && (
+            <Segmented
+              size="sm"
+              label={t("workspaceApps.activity.step.filter")}
+              value={notDone ? "notDone" : "all"}
+              onValueChange={(value) => setNotDone(value === "notDone")}
+              options={[
+                { value: "all", label: t("workspaceApps.activity.step.all"), hint: steps.count },
+                { value: "notDone", label: t("workspaceApps.activity.step.notDone"), hint: steps.notDone },
+              ]}
+            />
+          )}
+          {!rows ? (
+            list.error ? (
+              <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+            ) : (
+              <LoadingList count={4} avatar={false} />
+            )
+          ) : rows.length === 0 ? (
+            <EmptyState size="inline" title={t(`workspaceApps.activity.step.${notDone ? "noneLeft" : "none"}`)} />
+          ) : (
+            <List className="app-act__steps">
+              {rows.map((step) => {
+                const row = stepRow(t, i18n.language, step);
+                return (
+                  <Link
+                    key={row.id}
+                    {...at}
+                    search={{ step: row.id }}
+                    className="ac-list__row ac-iconline app-act__step"
+                    aria-current={row.id === shown ? "true" : undefined}
+                  >
+                    <span>
+                      <b>{named(row.title)}</b>
+                      <span className="app-ver__quiet">{[row.state, row.facts].filter(Boolean).join(" · ")}</span>
+                    </span>
+                    <Sign tone={row.tone} />
+                  </Link>
+                );
+              })}
+            </List>
+          )}
+          {list.hasNextPage && (
+            <Button
+              className="app-ver__more"
+              loading={list.isFetchingNextPage}
+              onClick={() => void list.fetchNextPage()}
+            >
+              {t("workspaceApps.activity.step.more")}
+            </Button>
+          )}
+        </div>
+        <div className="app-act__side">
+          {picked && (
+            <Link {...at} search={{}} className="ac-back app-act__back">
+              <Icon name="chevronLeft" />
+              {title}
+            </Link>
+          )}
+          {shown && <Step key={shown} app={app.handle} execution={id} id={shown} />}
+        </div>
+      </div>
+    </Section>
+  );
+}
+
+function Step({ app, execution, id }: { app: string; execution: string; id: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const { data: step, error, refetch } = useWorkspaceAppStep(org.id, app, execution, id);
+  if (step) return <StepDetail app={app} step={step} />;
+  return !error ? (
+    <LoadingList count={3} avatar={false} />
+  ) : isGone(error) ? (
+    <EmptyState size="panel" title={t("workspaceApps.activity.step.gone")} />
+  ) : (
+    <ErrorState error={error} onRetry={() => void refetch()} />
+  );
+}
+
+/** What a Step did: how it stands, what it answered, every try of it with what failed and what it logged, its outside calls. */
+function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const row = stepRow(t, i18n.language, step);
+  const limits = stepLimits(t, step);
+  const tries = tryRows(t, i18n.language, step);
+  const calls = outsideRows(t, i18n.language, step);
+  const { result, waitsFor, outside } = step;
+  return (
+    <>
+      <div>
+        <h3 className="ac-iconline app-act__name">
+          <Sign tone={row.tone} />
+          <span>{named(row.title)}</span>
+        </h3>
+        <span className="app-ver__quiet">{[row.state, row.facts].filter(Boolean).join(" · ")}</span>
+        {limits && <span className="app-ver__quiet">{limits}</span>}
+      </div>
+      {(waitsFor || result) && (
+        <Card>
+          <SettingRows>
+            {waitsFor && (
+              <SettingRow
+                title={t("workspaceApps.activity.step.waitsFor")}
+                sub={
+                  <Link
+                    to="/org/$orgId/app-manage/$app/executions/$execution"
+                    params={{ orgId: org.id, app, execution: waitsFor.id }}
+                    className="ac-link"
+                  >
+                    {named(executionTitle(waitsFor))}
+                  </Link>
+                }
+              />
+            )}
+            {result && (
+              <SettingRow
+                title={t("workspaceApps.activity.execution.result")}
+                under={<AppText {...result} json label={t("workspaceApps.activity.execution.result")} />}
+              />
+            )}
+          </SettingRows>
+        </Card>
+      )}
+      {tries.length > 0 && (
+        <Section title={t("workspaceApps.activity.step.tried")}>
+          <ol className="app-act__tries">
+            {tries.map((one) => (
+              <Try key={one.key} one={one} reads={step.readsAll} />
+            ))}
+          </ol>
+        </Section>
+      )}
+      {calls.length > 0 && (
+        <Section title={t("workspaceApps.activity.step.outside")}>
+          <Card>
+            <SettingRows>
+              {calls.map(({ key, host, line, failed }) => (
+                <SettingRow
+                  key={key}
+                  title={named(host)}
+                  sub={line}
+                  lead={failed ? <Icon name="alert" size={16} tone="danger" /> : undefined}
+                />
+              ))}
+            </SettingRows>
+          </Card>
+          {outside.more && (
+            <SettingNote icon="info" quiet>
+              {t("workspaceApps.activity.step.moreCalls")}
+            </SettingNote>
+          )}
+        </Section>
+      )}
+    </>
+  );
+}
+
+function Try({ one, reads }: { one: TryRow; reads: boolean }) {
+  const { t, i18n } = useTranslation();
+  const { title, when, at, took, state, tone, failure, log, changes } = one;
+  const label = `${title}: ${t("workspaceApps.activity.execution.log")}`;
+  return (
+    <li className="app-act__try">
+      <span>
+        <b className="ac-iconline app-act__name">
+          <Sign tone={tone} />
+          <span>{`${title}: ${state}`}</span>
+        </b>
+        <span className="app-ver__quiet" title={at}>
+          {[when, took].filter(Boolean).join(" · ")}
+        </span>
+      </span>
+      {failure && <Failure failure={failure} />}
+      {changes.length > 0 && (
+        <span className="app-ver__quiet">
+          {`${t("workspaceApps.activity.step.changed")}: `}
+          {changes.join(", ")}
+        </span>
+      )}
+      {log && log.lines.length > 0 ? (
+        <AppText text={logText(i18n.language, log)} cut={log.cut} label={label} />
+      ) : (
+        reads && tone !== "neutral" && <span className="app-ver__quiet">{t("workspaceApps.activity.step.noLog")}</span>
+      )}
+    </li>
+  );
+}
