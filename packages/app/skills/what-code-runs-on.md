@@ -55,7 +55,6 @@ The platform closes the gaps it knows. These are left:
 | `node:http`: a cookie whose value holds a comma and then `name=` is cut in two in `headers["set-cookie"]` | use `fetch` and `headers.getSetCookie()` |
 | `node:http`: `write()` before `end()` throws where a header was given as a list | give the whole body to `end()`, or use `fetch` |
 | `fetch` sends half an emoji as broken bytes, after a cut like `text.slice(0, n)` | `text.toWellFormed()` |
-| `new WebSocket(url, { headers })` is refused | none yet |
 | `form-data` given to the global `fetch` or to `axios` is sent as the text `[object FormData]` | the global `FormData`, with a `Blob` for a file |
 | A library that tries again repeats a call the platform refused | turn its retries off, or read the error's `code` |
 

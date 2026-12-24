@@ -167,10 +167,8 @@ This is what a person reads when a call is refused. The list of codes is closed 
 The codes that a page can meet today have their sentences in all fourteen languages, and
 `packages/client/test/workspace-app-page.test.ts` holds the closed list to them. `not_lent` has a second one, for a
 person's own App account (`reason` `account`): "You have not let this app use your account {what}." / "Você não deixou este
-app usar a sua conta {what}." Its first one comes with the Lent view, and 11 more belong to parts that aren't built,
-and get theirs with the part: `redirected`,
-`scheme_refused`, `handshake_failed`, `step_failed`, `too_many_sockets`, `navigation_stalled`,
-`insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
+app usar a sua conta {what}." Its first one comes with the Lent view, and 8 more belong to parts that aren't built,
+and get theirs with the part: `scheme_refused`, `step_failed`, `navigation_stalled`, `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
 read as `failed`.
 
 | Code | English | Portuguese |

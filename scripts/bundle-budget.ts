@@ -79,9 +79,10 @@ export const BUDGET = {
    * reads, who may come to see a private one, "Apps here" and a file shared with an app, ADR 0409 §6; 424: an app's posts
    * in a channel, whose they are and what asks to make them, ADR 0409 §10; 426: what an app keeps
    * running, how each stands, why each ended and what starts it again, ADR 0407 §10; 427: what apps use, the
-   * workspace's two limits for them and what is said as one is met, ADR 0413 §3 and §6.
+   * workspace's two limits for them and what is said as one is met, ADR 0413 §3 and §6; 428: the connections an app
+   * holds open to outside services, how much went over each and every reason one closes, ADR 0408 §10.
    */
-  locale: 427,
+  locale: 428,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

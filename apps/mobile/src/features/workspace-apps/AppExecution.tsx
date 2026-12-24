@@ -1,6 +1,7 @@
 import {
   useManagedApps,
   useWorkspaceAppExecution,
+  useWorkspaceAppSockets,
   useWorkspaceAppStep,
   useWorkspaceAppSteps,
   type WorkspaceAppExecution,
@@ -49,6 +50,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { AppText, DecisionButtons, Failure, Outsider, stateTone } from "./ActivityParts";
 import { useAppActs } from "./AppState";
+import { Connections } from "./Connections";
 
 const TONES = { success: "ok", danger: "danger", warning: "amber", neutral: "ink" } as const;
 
@@ -263,11 +265,13 @@ function Steps({
 /** What one Step did, the web's right side on a screen of its own. */
 export function AppStepScreen({ app, execution, id }: { app: string; execution: string; id: string }) {
   const { t, i18n } = useTranslation();
-  const { data: step, error, refetch } = useWorkspaceAppStep(useOrgId(), app, execution, id);
+  const orgId = useOrgId();
+  const { data: step, error, refetch } = useWorkspaceAppStep(orgId, app, execution, id);
+  const sockets = useWorkspaceAppSockets(orgId, app, { step: id });
   return (
     <SettingsPage
       title={step ? stepRow(t, i18n.language, step).title : t("workspaceApps.activity.step.title")}
-      onRefresh={refetch}
+      onRefresh={() => Promise.all([refetch(), sockets.refetch()])}
     >
       {step ? (
         <StepDetail app={app} step={step} />
@@ -341,6 +345,7 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
           {outside.more ? <GroupedFooter>{t("workspaceApps.activity.step.moreCalls")}</GroupedFooter> : null}
         </>
       ) : null}
+      <Connections app={app} of={{ step: step.id }} />
     </>
   );
 }

@@ -58,7 +58,7 @@ export function executionsSandbox() {
 }
 
 /** What stands for the services outside, where one of these apps calls some. */
-export type Outside = Pick<Parameters<typeof createAppOutbound>[0], "request" | "resolve">;
+export type Outside = Pick<Parameters<typeof createAppOutbound>[0], "request" | "resolve" | "reach" | "ca">;
 export type ExecutionsApp = Awaited<ReturnType<typeof executionsApp>>;
 
 /** `files`: its first Version, live. Its tools `start` and `notes` are what `start` and `notes` here call. */

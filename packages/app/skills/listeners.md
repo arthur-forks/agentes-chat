@@ -1,7 +1,7 @@
 # Listeners: code that keeps running
 
-Read this before an app has to stay connected: a service that sends what happens over one answer that never ends, or
-anything else that has to be listened to all the time.
+Read this before an app has to stay connected: a service that sends what happens over one answer that never ends or over a
+WebSocket, or anything else that has to be listened to all the time.
 
 Look for something simpler first. A service that can call the app does so at an App webhook (`webhooks.md`). One that is
 asked every few minutes is a schedule (`schedules.md`). Work that waits for days is a Durable function (`durable.md`). A
@@ -143,6 +143,79 @@ run.onMessage(async (message) => {
   are worth another try, so send what has to arrive from a Step (`durable.md`).
 - A tool that only reads can't start, stop or send.
 
+## Over a WebSocket
+
+The same, where the service speaks both ways. This is a whole app; what a socket may do, and what each of its closings
+means, is in `outside.md`.
+
+```ts index.ts
+import { AppError, type AppSocket, defineApp, listener, mutation, query, z } from "@agenteschat/app";
+
+const Reading = z.object({ id: z.number().int(), scale: z.string(), grams: z.number() });
+const Zero = z.object({ zero: z.string() });
+
+export default defineApp({
+  name: "Scales",
+  description: "Keeps what the shop's scales weigh, and sets one to zero.",
+  language: "en",
+  hosts: ["stream.example.com"],
+  listeners: {
+    scales: listener({}, async (ctx, run) => {
+      let socket: AppSocket | undefined;
+      run.onMessage(async (message) => {
+        if (!socket) throw new AppError("connecting", "The scales are not connected yet");
+        socket.send(JSON.stringify(Zero.parse(message)));
+      });
+      const { rows } = await ctx.sql.exec<{ last: number }>("select coalesce(max(id), 0)::int as last from readings");
+
+      socket = await ctx.openSocket("wss://stream.example.com/readings");
+      const closed = new Promise<{ code: number }>((done) => socket?.addEventListener("close", done, { once: true }));
+      // One after another, as they came. The first that can't be kept closes the socket, and the copy ends with why.
+      let work = Promise.resolve();
+      socket.addEventListener("message", ({ data }) => {
+        work = work.then(async () => {
+          const { id, scale, grams } = Reading.parse(JSON.parse(String(data)));
+          const text = "insert into readings (id, scale, grams) values ($1, $2, $3) on conflict do nothing";
+          await ctx.sql.exec(text, id, scale, grams);
+        });
+        work.catch(() => socket?.close());
+      });
+      const hangUp = () => socket?.close();
+      if (run.signal.aborted) hangUp();
+      run.signal.addEventListener("abort", hangUp, { once: true });
+
+      // It sends again what came after the last one that was kept.
+      socket.send(JSON.stringify({ after: rows[0]?.last ?? 0 }));
+      run.status("Connected");
+      const { code } = await closed;
+      await work;
+      if (!run.signal.aborted) throw new AppError("closed", `The scales' service closed the connection (${code})`);
+    }),
+  },
+  tools: {
+    zero: mutation({ description: "Sets a scale to zero", input: z.object({ scale: z.string() }) }, async (ctx, { scale }) => {
+      await ctx.listeners.scales.send({ zero: scale });
+    }),
+    readings: query({ description: "What was weighed last", input: z.object({}) }, async (ctx) => {
+      const text = "select id, scale, grams::float8 as grams from readings order by id desc limit 100";
+      const { rows } = await ctx.sql.exec<{ id: number; scale: string; grams: number }>(text);
+      return rows;
+    }),
+  },
+});
+```
+
+```sql
+-- migrations/0001_readings.sql
+create table readings (id integer primary key, scale text not null, grams numeric not null);
+```
+
+- Its socket lives through the signal and the 10 seconds after it, so a goodbye still goes out.
+- A copy holds at most 4 open. Some clients dial two and keep the first that answers.
+- A socket that closes ends the copy, as above. The next one dials again after a wait that grows, which is what the service
+  wants of you too.
+- Its pings are answered for you. Where a service asks for a word of its own every so often, send it from a timer.
+
 ## How it comes to run
 
 - A Version with a new Listener is kept and waits until a person who manages apps lets it keep running. Which hosts it may
@@ -154,12 +227,11 @@ run.onMessage(async (message) => {
 ## What people see of it
 
 - The app's "Manage" page lists each key under "Activity": how it stands, your status line, how it ended last and why.
-  Opened, a key has its endings and what `console.log` wrote in it, for 30 days. There a person stops it, starts it or has it
-  start anew. A person's stop holds: your `start` does nothing on it until a person starts it.
+  Opened, a key has its connections, open and closed, its endings and what `console.log` wrote in it, for 30 days. There a
+  person stops it, starts it or has it start anew. A person's stop holds: your `start` does nothing on it until a person
+  starts it.
 - Never write what a message said, or who sent it, to the log or the status.
 
 ## What you can't do yet
 
-- `ctx.openSocket` throws: no WebSocket can be opened, only answers of `fetch` that go on. Tell the person where a service
-  offers nothing but a socket.
 - You can't have one run before the Version is live. Say which part nobody has tried.

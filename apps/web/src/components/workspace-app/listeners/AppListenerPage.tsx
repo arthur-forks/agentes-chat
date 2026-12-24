@@ -26,6 +26,7 @@ import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { useToast } from "@/lib/toast";
 import { AppText, named, Outsider } from "../activity/ActivityParts";
+import { Connections } from "../Connections";
 import { AppRecord } from "../Record";
 import { ListenerChip } from "./ListenerChip";
 import "../app-tools.css";
@@ -99,6 +100,7 @@ function Listener({ one }: { one: WorkspaceAppListener }) {
         ))}
       </dl>
       <div className="app-tools">
+        <Connections app={app.handle} of={{ listener: id }} />
         <AppRecord
           title={t("workspaceApps.listeners.endings")}
           rows={endings?.map((ending) => endingRow(t, i18n.language, ending))}

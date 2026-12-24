@@ -34,6 +34,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { Connections } from "../Connections";
 import { AppText, Failure, named } from "./ActivityParts";
 
 /** How a Step stands. Each has a sign, so their names stand under each other. */
@@ -232,6 +233,7 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
           )}
         </Section>
       )}
+      <Connections app={app} of={{ step: step.id }} />
     </>
   );
 }

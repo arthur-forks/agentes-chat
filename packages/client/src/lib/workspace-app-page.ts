@@ -164,6 +164,9 @@ const REFUSAL_SENTENCES = {
   store_full: "appFull",
   stopping: "stopping",
   not_running: "notRunning",
+  too_many_sockets: "tooManySockets",
+  redirected: "redirected",
+  handshake_failed: "handshakeFailed",
   rate_limited: "rateLimited",
   limit_reached: "limitReached",
   needs_approval: "needsApproval",
@@ -171,7 +174,7 @@ const REFUSAL_SENTENCES = {
 
 /** What a person reads for a refusal, in their language: the app's own words where it refused in them. */
 export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryable"> & { retryable?: boolean }): string {
-  const { code, what, message, seconds } = failure;
+  const { code, what, message, seconds, reason } = failure;
   if (code === "app_error" && message) return message;
   // Both end with the day, which no count of seconds says to a person.
   if (code === "limit_reached" || what === "files_a_day" || what === "reads_a_day")
@@ -179,5 +182,7 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
   if (code === "store_full" && what === "workspace") return t("workspaceApps.refusals.workspaceFull");
   const known = Object.hasOwn(REFUSAL_SENTENCES, code);
   const key = known ? REFUSAL_SENTENCES[code as keyof typeof REFUSAL_SENTENCES] : "failed";
-  return t(`workspaceApps.refusals.${key}`, { host: what ?? "", what: what ?? "", seconds: seconds ?? 10 });
+  // `redirected` says in its reason which answer it was: "status 302".
+  const status = reason?.replace(/\D/g, "") || "3xx";
+  return t(`workspaceApps.refusals.${key}`, { host: what ?? "", what: what ?? "", seconds: seconds ?? 10, status });
 }

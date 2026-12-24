@@ -29,6 +29,7 @@ const LIMIT_CODES = {
   answer_too_large: "answer",
   timed_out: "time",
   rate_limited: "rate",
+  too_many_sockets: "sockets",
   "sql_refused.size": "statement",
   store_full: "data",
 } as const;

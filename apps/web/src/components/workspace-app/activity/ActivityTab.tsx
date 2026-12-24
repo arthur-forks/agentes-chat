@@ -1,10 +1,16 @@
-import { useResumeAppMessages, useWorkspaceAppActivity, type WorkspaceAppActivity } from "@agenteschat/client";
+import {
+  useResumeAppMessages,
+  useWorkspaceAppActivity,
+  useWorkspaceAppSockets,
+  type WorkspaceAppActivity,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { type NeedRow, needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
 import { listenerRow } from "@agenteschat/client/lib/workspace-app-listeners";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
+import { appConnections } from "@agenteschat/client/lib/workspace-app-sockets";
 import { Button, Chip, CountChip, EmptyState, List, Section, SettingNote } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
@@ -12,6 +18,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
+import { Connections } from "../Connections";
 import { ListenerChip } from "../listeners/ListenerChip";
 import { SeeAll } from "../manage/SeeAll";
 import { ScheduleChip } from "../schedules/ScheduleChip";
@@ -40,7 +47,8 @@ function Activity({ activity }: { activity: WorkspaceAppActivity }) {
   const { org } = useOrg();
   const { app, counts, needs, newest, listeners = [], schedules = [], webhooks } = activity;
   const states = stateCounts(t, i18n.language, counts).filter(({ count }) => count > 0);
-  const quiet = [listeners, schedules, webhooks].every((some) => some.length === 0);
+  const { open, closed } = appConnections(useWorkspaceAppSockets(org.id, app.handle).data?.pages);
+  const quiet = [listeners, schedules, webhooks, open, closed].every((some) => some.length === 0);
   if (states.length === 0 && needs.count === 0 && quiet)
     return <EmptyState size="page" title={t("workspaceApps.activity.none")} />;
   const title = t("workspaceApps.activity.needs.title");
@@ -94,6 +102,7 @@ function Activity({ activity }: { activity: WorkspaceAppActivity }) {
         </Section>
       )}
       <Listeners app={app.handle} listeners={listeners} />
+      <Connections app={app.handle} />
       {(schedules.length > 0 || webhooks.length > 0) && (
         <Section title={t("workspaceApps.activity.startsItself")}>
           <List role="list">

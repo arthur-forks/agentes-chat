@@ -52,7 +52,8 @@ The types show the whole product. This server serves a part of it so far:
   those (`places.md`).
 - It posts in the channels a person gave it for that, as itself, with files and a button to its page. It changes and
   deletes its own posts, and hears what is answered under them (`posts.md`). It writes nowhere else in the workspace.
-- `ctx.openSocket` passes the type check and throws when it is reached: an app opens no WebSocket yet.
+- `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs
+  (`outside.md`). A Listener keeps one open (`listeners.md`).
 - A Version that declares another Need or an account of another kind is kept and does not go live, because a person has to
   approve those and can't be asked yet.
 

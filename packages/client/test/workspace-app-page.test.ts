@@ -123,13 +123,13 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   not_bound: "met",
   needs_reconnect: "met",
   // Connections.
-  redirected: "waits",
+  redirected: "met",
   scheme_refused: "waits",
-  handshake_failed: "waits",
+  handshake_failed: "met",
   not_running: "met",
   // What a Durable function's body meets, and no page; and Listeners.
   step_failed: "waits",
-  too_many_sockets: "waits",
+  too_many_sockets: "met",
   // Visits.
   navigation_stalled: "waits",
   insecure_address: "waits",

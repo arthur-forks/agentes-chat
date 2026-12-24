@@ -30959,6 +30959,11 @@ export const en = {
       stopping: "The app is stopping and takes nothing new.",
       /** An app sent something to work of its own that has ended, or to a connection it holds that is down. */
       notRunning: "What this was sent to isn't running.",
+      /** Connections that the app opens to outside services and keeps open. */
+      tooManySockets: "The app has too many connections open.",
+      /** `status`: the number of the service's answer, such as 302. */
+      redirected: "{{host}} sent the call elsewhere ({{status}}), and it was not followed.",
+      handshakeFailed: "The connection to {{host}} could not be opened.",
       readOnly: "This call may only read.",
       /** `what`: the part of the statement that isn't allowed, always in English: it is for whoever builds the app. */
       sqlRefused: "The app's data refused a statement: {{what}}.",
@@ -30982,6 +30987,8 @@ export const en = {
       reads: "how often it can read the workspace in a day",
       /** Code of the app that keeps running all the time ("Listener" in every language). */
       listeners: "how many Listeners may run",
+      /** To outside services, of the kind that stays open. */
+      sockets: "how many connections it may have open",
       input: "how large what it is sent may be",
       answer: "how large an answer may be",
       time: "how long one call may take",
@@ -31448,6 +31455,40 @@ export const en = {
       olderLog: "Show older lines",
       /** In place of one's name, where every one the app has halted together. */
       all: "All its Listeners",
+    },
+    /**
+     * The connections that the app's code opens to outside services and keeps open, on what the app does, on one of its
+     * Listeners and on a step of its work. What went over one is never said, only how much.
+     */
+    sockets: {
+      open: "Open connections",
+      closed: "Closed connections",
+      hint: "Connections of this app to outside services that stay open, for messages both ways.",
+      /** `name`: of the app's code, never translated. */
+      openedBy: "Opened by {{name}}",
+      /** How long it is or was open. `time`: such as "3 h". */
+      lasted: "Open for {{time}}",
+      /** By the app, from the service. `size`: such as "1.2 MB". */
+      received_one: "{{count, number}} message received ({{size}})",
+      received_other: "{{count, number}} messages received ({{size}})",
+      sent_one: "{{count, number}} message sent ({{size}})",
+      sent_other: "{{count, number}} messages sent ({{size}})",
+      /** `why`: one of `why` below. `code`: the number a connection is closed with, such as 1001. */
+      code: "{{why}} (code {{code}})",
+      why: {
+        app: "The app closed it",
+        service: "The service ended it",
+        host: "A person took back the address it was open to",
+        account: "The account it used was taken away",
+        large: "A message was too large",
+        slow: "One side took too long to read its messages",
+        restarted: "agentes.chat restarted",
+        /** The call, the step or the Listener. */
+        ended: "What opened it came to an end",
+        unreadable: "The service sent something that can't be read",
+        crashed: "The app's code stopped running",
+        other: "agentes.chat closed it",
+      },
     },
     /**
      * An app's webhooks: addresses of its own that outside services call. The page of one, under `reach.groups.webhook`.

@@ -7,6 +7,7 @@ import {
   appActivity,
   appListenerLog,
   appListenerPage,
+  appSockets,
   appVersionPage,
   changeAppAccess,
   changeAppState,
@@ -18,6 +19,7 @@ import {
 } from "../src/index";
 import { executionsSandbox, MINUTE, type Outside } from "./executions-app";
 import { type ListenersApp, listenersApp, listens, SECOND } from "./listeners-app";
+import { type Served, type SocketService, socketService } from "./socket-service";
 
 const sandbox = executionsSandbox();
 afterAll(() => sandbox.close());
@@ -953,6 +955,77 @@ test("the Building guide's own example follows a depot, and goes on after what i
   } finally {
     await service.stop(true);
   }
+});
+
+describe("the Building guide's sockets", () => {
+  const read = (topic: string) => Bun.file(new URL(`../../app/skills/${topic}.md`, import.meta.url)).text();
+  const over = async (
+    upgraded: (one: Served) => void,
+    run: (outside: Outside, service: SocketService) => Promise<void>,
+  ) => {
+    const service = await socketService(["stream.example.com"], upgraded);
+    try {
+      const resolve = async () => [{ address: "93.184.216.34", family: 4 as const }];
+      await run({ resolve, reach: service.reach, ca: service.cert }, service);
+    } finally {
+      service.stop();
+    }
+  };
+
+  test("a Listener keeps what the scales weigh, sets one to zero, and dials again after what it kept", async () => {
+    const [, guide = ""] = (await read("listeners")).split("## Over a WebSocket");
+    const [, index = ""] = /```ts index.ts\n([\s\S]*?)```/.exec(guide) ?? [];
+    const [, file = "", text = ""] = /```sql\n-- migrations\/(\S+)\n([\s\S]*?)```/.exec(guide) ?? [];
+    await over(
+      () => {},
+      async (outside, { served }) => {
+        l = await listenersApp(sandbox, index, {
+          outside,
+          files: { [`migrations/${file.replace("0001", "0002")}`]: text },
+        });
+        const kept = (count: number) => async () => ((await l.call("readings")) as unknown[]).length === count;
+        await l.tick();
+        await l.until(() => served[0]?.messages.length === 1, "its first word");
+        const reading = (id: number) => JSON.stringify({ id, scale: "till", grams: id * 100 });
+        for (const id of [1, 2, 3]) served[0]?.send(reading(id));
+        await l.until(kept(3), "the readings");
+        await l.call("zero", { scale: "till" });
+        await l.until(() => served[0]?.messages.length === 2, "the scale set to zero");
+        expect(served[0]?.messages).toEqual(['{"after":0}', '{"zero":"till"}']);
+        served[0]?.close(4000, "bye");
+        await l.down();
+        await l.after(SECOND);
+        await l.until(() => served[1]?.messages.length === 1, "the second connection");
+        expect(served[1]?.messages).toEqual(['{"after":3}']);
+        const its = async () => appSockets(l.f.db, l.asking, { listener: (await l.row()).id });
+        await l.until(async () => (await its()).closed.length === 1, "the first connection's end");
+        const { open, closed } = await its();
+        expect([open.length, closed[0]?.closed]).toMatchObject([1, { by: "service", code: 4000 }]);
+      },
+    );
+  });
+
+  test("a tool asks over one and has its answer before it returns", async () => {
+    const [, guide = ""] = (await read("outside")).split("## A connection that stays open");
+    const [, asks = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+    await over(
+      (one) => one.socket.on("data", () => one.send("4.20")),
+      async (outside, { served }) => {
+        l = await listenersApp(
+          sandbox,
+          `import { defineApp, mutation, z } from "@agenteschat/app";
+export default defineApp({ name: "Prices", description: "Asks prices", language: "en", hosts: ["stream.example.com"],
+  tools: { price: mutation({ description: "Asks", input: z.object({}), output: z.string() }, async (ctx) => {
+${asks}
+    return price;
+  }) } });`,
+          { outside },
+        );
+        expect(await l.call("price")).toBe("4.20");
+        expect(served[0]?.headers.get("x-client")).toBe("prices");
+      },
+    );
+  });
 });
 
 describe("what is written down of a key", () => {

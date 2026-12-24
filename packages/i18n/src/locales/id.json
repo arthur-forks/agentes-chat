@@ -27568,6 +27568,9 @@
       "needsApproval": "{{what}} belum disetujui.",
       "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
       "notRunning": "Yang seharusnya menerima ini sedang tidak berjalan.",
+      "tooManySockets": "Aplikasi ini membuka terlalu banyak sambungan.",
+      "redirected": "{{host}} mengalihkan panggilan ke tempat lain ({{status}}), dan itu tidak diikuti.",
+      "handshakeFailed": "Sambungan ke {{host}} tidak bisa dibuka.",
       "readOnly": "Panggilan ini hanya boleh membaca.",
       "sqlRefused": "Data aplikasi menolak sebuah perintah: {{what}}.",
       "sqlError": "Sebuah perintah pada data aplikasi gagal.",
@@ -27584,6 +27587,7 @@
       "uploads": "banyaknya data yang bisa disimpan dalam sehari",
       "reads": "seberapa sering ia bisa membaca ruang kerja dalam sehari",
       "listeners": "berapa banyak Listener yang boleh berjalan",
+      "sockets": "berapa banyak sambungan yang boleh terbuka",
       "input": "seberapa besar data yang dikirim kepadanya",
       "answer": "seberapa besar sebuah jawaban",
       "time": "seberapa lama satu panggilan boleh berjalan",
@@ -27930,6 +27934,29 @@
       "noLog": "Tidak ada dalam 30 hari terakhir",
       "olderLog": "Tampilkan baris yang lebih lama",
       "all": "Semua Listener-nya"
+    },
+    "sockets": {
+      "open": "Sambungan terbuka",
+      "closed": "Sambungan tertutup",
+      "hint": "Sambungan aplikasi ini ke layanan luar yang tetap terbuka, untuk pesan dua arah.",
+      "openedBy": "Dibuka oleh {{name}}",
+      "lasted": "Terbuka selama {{time}}",
+      "received_other": "{{count, number}} pesan diterima ({{size}})",
+      "sent_other": "{{count, number}} pesan dikirim ({{size}})",
+      "code": "{{why}} (kode {{code}})",
+      "why": {
+        "app": "Aplikasi menutupnya",
+        "service": "Layanan mengakhirinya",
+        "host": "Seseorang mencabut alamat yang terhubung dengannya",
+        "account": "Akun yang dipakainya dicabut",
+        "large": "Ada pesan yang terlalu besar",
+        "slow": "Salah satu sisi terlalu lama membaca pesannya",
+        "restarted": "agentes.chat dimulai ulang",
+        "ended": "Yang membukanya sudah berakhir",
+        "unreadable": "Layanan mengirim sesuatu yang tidak bisa dibaca",
+        "crashed": "Kode aplikasi berhenti berjalan",
+        "other": "agentes.chat menutupnya"
+      }
     },
     "webhooks": {
       "hint": "Alamat aplikasi ini yang dipanggil layanan luar. Masing-masing menjawab setelah disetujui seseorang.",

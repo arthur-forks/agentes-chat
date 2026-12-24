@@ -94,6 +94,7 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/listeners/{listener}`]: READ,
   [`GET ${APP}/listeners/{listener}/endings`]: READ,
   [`GET ${APP}/listeners/{listener}/log`]: READ,
+  [`GET ${APP}/sockets`]: READ,
   [`GET ${APP}/tables`]: READ,
   [`GET ${APP}/tools`]: READ,
   [`GET ${APP}/usage`]: READ,

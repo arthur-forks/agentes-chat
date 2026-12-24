@@ -2,6 +2,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { type FakeListener, fakeEnding, fakeListener } from "../../test/fakes/workspace-app-listeners";
+import { fakeClosedSocket, fakeSocket } from "../../test/fakes/workspace-app-sockets";
 import { ARCHIVED, type FakeAppAccess, fakeAppAccess, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
 import { NOW, ORG_ID, screen } from "../app";
 
@@ -15,6 +16,7 @@ const meta = {
       files: [
         "components/workspace-app/listeners/AppListenerPage.tsx",
         "components/workspace-app/listeners/ListenerChip.tsx",
+        "components/workspace-app/Connections.tsx",
       ],
     },
   },
@@ -56,6 +58,8 @@ const ENDINGS = [
   ended(50, { reason: "app", said: "The number was signed out" }),
   ended(74, { reason: "person" }),
 ];
+const LONG_HOST =
+  "stream-gateway-of-every-shop-of-the-whole-south-region.realtime.production.accounting.services.example.com";
 const LOG = [
   { level: "log", text: "Connected as +55 11 5550-0101", at: ago(1.9) },
   { level: "warn", text: "Reconnecting in 2 s", at: ago(2) },
@@ -74,6 +78,43 @@ const NUMBER: Partial<FakeListener> = {
 
 /** One that runs, with each way it ended before. */
 export const Runs = at(NUMBER);
+
+const SOCKET = { listener: "l1", openedBy: "whatsapp" };
+const closedAt = (hours: number, closed: Parameters<typeof fakeClosedSocket>[1]) =>
+  fakeClosedSocket(`closed ${hours}`, { at: ago(hours), ...closed }, { ...SOCKET, openedAt: ago(hours + 3) });
+/** One it holds open, and one for each way a connection closes. */
+export const HoldsConnections = at(NUMBER, {
+  sockets: [
+    fakeSocket("open", { ...SOCKET, openedAt: ago(1.9) }),
+    closedAt(2, { by: "service", code: 4001 }),
+    closedAt(4, { reason: "too_slow", code: 1013 }),
+    closedAt(6, { reason: "message_too_big", code: 1009 }),
+    closedAt(8, { reason: "restarting", code: 1012 }),
+    closedAt(10, { reason: "generation_retired", code: 1001 }),
+    closedAt(12, { reason: "host_removed", code: 4403 }),
+    closedAt(14, { reason: "account_removed", code: 4403 }),
+    closedAt(16, { reason: "broken" }),
+    closedAt(18, { reason: "app_ended" }),
+    closedAt(20, { by: "app", code: 1000 }),
+  ],
+});
+/** Many open to the longest addresses, and a record that goes on. */
+export const ManyConnections = at(NUMBER, {
+  sockets: [
+    ...Array.from({ length: 50 }, (_, n) =>
+      fakeSocket(`open ${n}`, {
+        ...SOCKET,
+        openedAt: ago(n * 40),
+        host: n % 2 ? LONG_HOST : "wss.example.com",
+        received: { messages: 48_000_000, bytes: 9e12 },
+        sent: { messages: n % 2, bytes: n % 2 },
+      }),
+    ),
+    ...Array.from({ length: 60 }, (_, n) =>
+      fakeClosedSocket(`closed ${n}`, { by: "service", code: 4999, at: ago(n) }, { ...SOCKET, host: LONG_HOST }),
+    ),
+  ],
+});
 /** It ended, and starts again in a while. */
 export const Waits = at({ ...NUMBER, state: "waiting", since: ago(0), nextAt: ago(-0.002), status: null });
 /** It ended five times in a row. */

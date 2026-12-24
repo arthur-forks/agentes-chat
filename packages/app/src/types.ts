@@ -602,7 +602,7 @@ export interface Sql {
 }
 export interface AppSocketEvents {
   message: { data: string | ArrayBuffer };
-  /** `code` and `reason`: the service's own, or the platform's (`Building guide: outside`). 1006: it was cut. */
+  /** `code` and `reason`: the service's own, or one of the platform's. 1006: it was cut. */
   close: { code: number; reason: string };
   /** What went wrong on the way. A `close` comes after it. */
   error: { message: string };

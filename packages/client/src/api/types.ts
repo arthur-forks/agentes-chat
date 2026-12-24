@@ -826,6 +826,44 @@ export interface WorkspaceAppListenerLog {
 /** A stop holds until a person's start, whatever the app's code does. */
 export type WorkspaceAppListenerAct = "start" | "stop" | "restart";
 
+/* The connections an app's code opens to outside services (ADR 0408 §10): facts alone, never what was said over one. */
+
+/** Why agentes.chat closed one. A newer server may say another. */
+export type WorkspaceAppSocketReason =
+  | ("host_removed" | "account_removed" | "message_too_big" | "too_slow" | "restarting" | "call_ended")
+  | ("generation_retired" | "broken" | "app_ended" | "server_ended")
+  | (string & {});
+export interface WorkspaceAppSocket {
+  id: string;
+  host: string;
+  /** What of the app's code opened it: the kind of call, and its name in the app, never translated. */
+  openedIn: string;
+  openedBy: string;
+  openedAt: string;
+  /** While it is open, as of the last few seconds. */
+  received: { messages: number; bytes: number };
+  sent: { messages: number; bytes: number };
+  /** Null while it is open. `code` null: it was cut, or whoever closed it said none. `reason`: agentes.chat's own. */
+  closed: {
+    at: string;
+    by: "app" | "service" | "server";
+    code: number | null;
+    reason: WorkspaceAppSocketReason | null;
+  } | null;
+}
+export interface WorkspaceAppSockets {
+  /** Every one that is open, on the first page alone. */
+  open: WorkspaceAppSocket[];
+  /** The newest first. */
+  closed: WorkspaceAppSocket[];
+  next: string | null;
+}
+/** Which of an app's: all of them, or those of one of its Listeners, or of one Step of an execution. */
+export interface WorkspaceAppSocketsOf {
+  listener?: string;
+  step?: string;
+}
+
 /* What an app does and did (ADR 0405 §11): its executions, their Steps, and what waits for a person. */
 
 export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";

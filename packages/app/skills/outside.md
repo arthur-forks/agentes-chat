@@ -62,7 +62,7 @@ Two things fail, and they are not the same:
 | `read_only` | a `query` sent something other than a `GET` or a `HEAD` |
 | `rate_limited` | over 1,200 requests in a minute, for the whole app: wait `seconds` |
 | `limit_reached` | 100 requests are open already. An answer counts until its body is read or cancelled |
-| `message_too_large` | what it sends is over 100 MB |
+| `message_too_large` | what it sends is over 100 MB, or one message of a socket over 8 MiB |
 | `paused` | the app is Paused |
 
 - **The service didn't answer.** `fetch` throws `TypeError: fetch failed`, with the system's word in `cause.code`
@@ -85,6 +85,60 @@ grows as it is read. Always read a body you asked for, or `await response.body?.
 
 To keep an answer as a file, or to send a file out, let the server move the bytes: `ctx.files.write(path, response)` and
 `ctx.files.send(url, …)` (`files.md`).
+
+## A connection that stays open
+
+For a service that speaks over a WebSocket. `ctx.openSocket` opens one to a host the app declares:
+
+```ts
+const socket = await ctx.openSocket("wss://stream.example.com/prices", { headers: { "x-client": "prices" } });
+const answer = new Promise<string>((done, fail) => {
+  socket.addEventListener("message", ({ data }) => done(String(data)), { once: true });
+  socket.addEventListener("close", ({ code }) => fail(new Error(`closed with ${code}`)), { once: true });
+});
+socket.send(JSON.stringify({ ask: "coffee" }));
+const price = await answer;
+socket.close();
+```
+
+- **It lives as long as the code that opened it.** In a tool, a Step or a handler it is closed the moment the call is
+  over, and what was sent and hasn't left yet is lost. So wait for the service's answer, or `close()` it and wait for its
+  `close`, before you return. Only a Listener keeps one open: `listeners.md` has a whole app that does.
+- **Add its listeners at once**, before any other `await`: a message that comes before them is missed.
+- Messages arrive whole and in order. Text is a string and bytes are an `ArrayBuffer`. They come as fast as the service
+  sends them, so do little for each one and keep none.
+- One message is at most 8 MiB. Measure what you send, for `send` throws `message_too_large` and the socket stays open.
+- `send` never waits. What a slow service hasn't taken yet waits in the app's memory: with much to send, look at
+  `socket.bufferedAmount` and go on once it is low.
+- `protocols` offers sub-protocols. Offer one only where the service's documentation names it: a service that chooses none
+  of those offered fails the opening. `socket.protocol` is the chosen one.
+- An account's secret goes in a header or a sub-protocol as in a `fetch` (`accounts.md`).
+- A `query` opens one only to a host with `postReads: true`, since what goes over a socket may change something.
+- An app has at most 50 open, a workspace 200, and one copy of a Listener 4.
+
+An npm package that makes a `new WebSocket` for itself gets the same thing, headers included. Where it is refused it hears
+an `error` event with the `PlatformError` in `error`, and then a `close` with 1006. Pass no package `ws`: give it the global
+`WebSocket`.
+
+An opening that is refused throws a `PlatformError`, one of those above or:
+
+| `code` | Why |
+| --- | --- |
+| `handshake_failed` | `reason` says how: `tls`, `no_answer`, `protocol`, `unknown`, or `status 401` with the service's number |
+| `redirected` | the service sent it elsewhere, which is never followed: look up the right address |
+| `too_many_sockets` | as many as may be are open. One that closes makes room |
+| `stopping` | the call that asks is over, or the server is about to restart |
+
+When it closes, `code` and `reason` are the service's own, or agentes.chat's:
+
+| `code` | `reason` | Why, and what to do |
+| --- | --- | --- |
+| 4403 | `host_removed`, `account_removed` | a person took the host or the account back: stop, a new try is refused |
+| 1009 | `message_too_big` | the service sent more than 8 MiB in one message |
+| 1013 | `too_slow` | the service read less than 512 KiB in a minute while more waited: send less |
+| 1012 | `restarting` | the server restarts: open it again, in a Listener by returning |
+| 1001 | `call_ended`, `generation_retired` | the code that opened it is over |
+| 1006 | | it was cut: the network, or a service that broke the rules |
 
 ## Doing a thing once
 

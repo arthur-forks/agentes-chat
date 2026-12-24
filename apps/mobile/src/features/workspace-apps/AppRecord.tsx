@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { Button, EmptyState, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
 import { SPACE } from "@/ui/rhythm";
@@ -20,12 +22,18 @@ export interface RecordRow {
 /** What an app was called for, the newest first, as the web's (`Record.tsx`): a webhook's calls, the times a schedule ran. */
 export function AppRecord({
   title,
+  hint,
+  foot,
   rows,
   list,
   none,
   older,
 }: {
   title: string;
+  /** What the list is of, behind the title's "i". */
+  hint?: string;
+  /** Under the rows. */
+  foot?: ReactNode;
   /** Undefined: not read yet, or that failed. */
   rows: RecordRow[] | undefined;
   list: {
@@ -36,13 +44,16 @@ export function AppRecord({
     fetchNextPage: () => unknown;
   };
   /** Said where nothing happened yet. */
-  none: string;
+  none?: string;
   /** The button that lists what is older. */
   older: string;
 }) {
+  const { t } = useTranslation();
   return (
     <>
-      <GroupedHeader>{title}</GroupedHeader>
+      <GroupedHeader {...(hint ? { hint: { name: t("common.about", { label: title }), text: hint } } : {})}>
+        {title}
+      </GroupedHeader>
       {!rows ? (
         list.error ? (
           <LoadFailed onRetry={() => void list.refetch()} />
@@ -50,7 +61,7 @@ export function AppRecord({
           <SkeletonList rows={4} />
         )
       ) : rows.length === 0 ? (
-        <EmptyState size="inline" title={none} />
+        none && <EmptyState size="inline" title={none} />
       ) : (
         <GroupedList>
           {rows.map((row) => (
@@ -58,6 +69,7 @@ export function AppRecord({
           ))}
         </GroupedList>
       )}
+      {foot}
       {list.hasNextPage ? (
         <View style={styles.more}>
           <Button

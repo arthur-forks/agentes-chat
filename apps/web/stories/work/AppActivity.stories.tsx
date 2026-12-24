@@ -12,6 +12,7 @@ import {
 } from "../../test/fakes/workspace-app-executions";
 import { type FakeListener, fakeListener } from "../../test/fakes/workspace-app-listeners";
 import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
+import { fakeClosedSocket, fakeSocket } from "../../test/fakes/workspace-app-sockets";
 import { fakeHaltedCalls, fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
 import { NOW, ORG_ID, screen } from "../app";
@@ -218,6 +219,23 @@ export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
 export const OnlySchedules = at(TAB, {}, { access: { timed: [fakeSchedule("morning", { last: null })] } });
 /** One that only keeps running. */
 export const OnlyListeners = at(TAB, {}, { access: { runs: NUMBERS.slice(2) } });
+/** Connections that its code opened to outside services, from a tool that an agent calls and from a Listener. */
+export const OnlyConnections = at(
+  TAB,
+  {},
+  {
+    access: {
+      sockets: [
+        fakeSocket("c1", { openedAt: ago(30) }),
+        fakeClosedSocket(
+          "c2",
+          { at: ago(2), reason: "call_ended", code: 1001 },
+          { openedAt: ago(2.01), openedIn: "tool", openedBy: "ask_the_scale", host: "scale.example.com" },
+        ),
+      ],
+    },
+  },
+);
 /** It never did anything by itself. */
 export const Empty = at(TAB, {}, { play: shows(".ac-empty") });
 /** For whoever manages the workspace's apps and isn't in this one's audience: facts, and the way in. */
@@ -285,6 +303,23 @@ const onStep = shows(".app-act__try, .app-act__name");
 export const Halted = at(PAGE, { executions: MIXED }, { play: onStep });
 /** Another Step of it, at its own address: what it answered, logged and changed. */
 export const OneStep = at(`${PAGE}?step=step-reserve%20the%20stock`, { executions: MIXED }, { play: onStep });
+/** A Step whose code spoke with a service over a connection. */
+export const StepWithConnections = at(
+  `${PAGE}?step=step-reserve%20the%20stock`,
+  { executions: MIXED },
+  {
+    play: onStep,
+    access: {
+      sockets: [
+        fakeClosedSocket(
+          "c1",
+          { at: ago(2.999), by: "app", code: 1000 },
+          { step: "step-reserve the stock", openedAt: ago(3), openedIn: "step", openedBy: "fulfilOrder" },
+        ),
+      ],
+    },
+  },
+);
 export const CancelAsked = at(
   PAGE,
   { executions: MIXED },

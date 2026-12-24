@@ -1,10 +1,16 @@
-import { useResumeAppMessages, useWorkspaceAppActivity, type WorkspaceAppActivity } from "@agenteschat/client";
+import {
+  useResumeAppMessages,
+  useWorkspaceAppActivity,
+  useWorkspaceAppSockets,
+  type WorkspaceAppActivity,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
 import { listenerRow } from "@agenteschat/client/lib/workspace-app-listeners";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
+import { appConnections } from "@agenteschat/client/lib/workspace-app-sockets";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
@@ -16,6 +22,7 @@ import { useOrgId } from "../shared/hooks";
 import { ExecutionRow, Outsider } from "./ActivityParts";
 import { listenerTone } from "./AppListener";
 import { SeeAll } from "./AppReach";
+import { Connections } from "./Connections";
 
 /**
  * What an app does and did (ADR 0405 §11), as the web's tab: what waits for a person first, how many executions are in each
@@ -23,12 +30,14 @@ import { SeeAll } from "./AppReach";
  */
 export function AppActivity({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
-  const { data, isError, refetch } = useWorkspaceAppActivity(useOrgId(), app);
+  const orgId = useOrgId();
+  const { data, isError, refetch } = useWorkspaceAppActivity(orgId, app);
+  const { open, closed } = appConnections(useWorkspaceAppSockets(orgId, app).data?.pages);
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={5} />;
   const { counts, needs, newest, listeners = [], schedules = [], webhooks, readsAll } = data;
   const { handle } = data.app;
   const states = stateCounts(t, i18n.language, counts).filter(({ count }) => count > 0);
-  const quiet = [listeners, schedules, webhooks].every((some) => some.length === 0);
+  const quiet = [listeners, schedules, webhooks, open, closed].every((some) => some.length === 0);
   const title = t("workspaceApps.activity.needs.title");
   return (
     <>
@@ -110,6 +119,7 @@ export function AppActivity({ app }: { app: string }) {
             </>
           ) : null}
           <Listeners app={handle} listeners={listeners} />
+          <Connections app={app} />
           {schedules.length > 0 || webhooks.length > 0 ? (
             <>
               <GroupedHeader>{t("workspaceApps.activity.startsItself")}</GroupedHeader>

@@ -16,6 +16,7 @@ import type {
   WorkspaceAppListenerAct,
   WorkspaceAppPage,
   WorkspaceAppScheduleAct,
+  WorkspaceAppSocketsOf,
   WorkspaceAppStateAct,
   WorkspaceAppToolDecision,
 } from "./types";
@@ -211,6 +212,19 @@ export const useChangeListener = (orgId: string, app: string, listener: string) 
   return useMutation({
     mutationFn: (act: WorkspaceAppListenerAct) => api.workspaceApps.changeListener(orgId, app, listener, act),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
+  });
+};
+
+/** An app's connections to outside services: those of one Listener or Step, or all. */
+export const useWorkspaceAppSockets = (orgId: string, app: string, of: WorkspaceAppSocketsOf = {}) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: keys.workspaceAppSockets(orgId, app, of),
+    queryFn: ({ pageParam }) => api.workspaceApps.sockets(orgId, app, { ...of, before: pageParam }),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : 10_000),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
   });
 };
 

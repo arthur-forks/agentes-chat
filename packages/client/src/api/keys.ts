@@ -229,6 +229,9 @@ export const keys = {
   /** One of its Listeners, and under it how it ended and what it logged. */
   workspaceAppListener: (orgId: string, app: string, listener: string) =>
     ["org", orgId, "workspace-app-reach", "listener", app, listener] as const,
+  /** Its connections to outside services: all of them, one Listener's or one Step's. */
+  workspaceAppSockets: (orgId: string, app: string, { listener, step }: { listener?: string; step?: string }) =>
+    ["org", orgId, "workspace-app-reach", "sockets", app, listener ?? null, step ?? null] as const,
   /** What apps do: one's Activity tab, its executions and theirs across every app. */
   workspaceAppActivity: (orgId: string) => ["org", orgId, "workspace-app-reach", "activity"] as const,
   workspaceAppAccountItems: (orgId: string) => ["org", orgId, "vault", "account-items"] as const,
