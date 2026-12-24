@@ -454,6 +454,12 @@ describe("in place of the page", () => {
     }
   });
 
+  test("one whose files the storage lost says why once", async () => {
+    await open("/orders", fakeWorkspaceApp({ page: null, without: "files_lost", standing: fakePause(["files"]) }));
+    expect(screen().getByText("Não dá para abrir Orders agora")).toBeTruthy();
+    expect(screen().getAllByText(/Faltam arquivos dele no armazenamento/)).toHaveLength(1);
+  });
+
   test("a Paused one is still read, says who paused it, and is resumed there by who looks after it", async () => {
     const paused = fakeWorkspaceApp({ manages: true, standing: fakePause(["person"]) });
     const { calls, heard } = await opened("/orders", paused);

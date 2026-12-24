@@ -333,6 +333,7 @@ async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: b
     owner_left: { since: String(app?.ownerLeftAt?.getTime()), waiting: true },
     outdated: { since: String(app?.liveVersionId), waiting: true },
     database: { since: String(await brokenSince(deps.db, id)), waiting: false },
+    files: { since: String(app?.liveVersionId), waiting: false },
   };
   const noted = app && !app.archivedAt ? (app.notedPauses as AppPlatformPause[]) : [];
   const now = noted.flatMap((reason) => {

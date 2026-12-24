@@ -18546,6 +18546,7 @@
       "liveChanged": "Bu sırada başka bir Sürüm yayına girdi. Şimdi nelerin değiştiğine bakın.",
       "needsApproval": "Sürüm {{version}} yayına girmeden önce içindeki bir şeyin onaylanması gerekiyor.",
       "notRebuilt": "Sürüm {{version}} yeniden derlenemedi, bu yüzden hiçbir şey değişmedi. Ondan yola çıkan yeni bir Sürüm isteyin.",
+      "filesLost": "Bu uygulamanın bazı dosyaları depolamada yok. Yedekleri tutan kişi geri yükleyebilir.",
       "notOwner": "Bunu yalnızca uygulamanın sahibi veya uygulamaları yöneten biri yapabilir.",
       "audienceFull": "Bir uygulama en çok {{max}} kişi ve rol belirtebilir. Bir rolde istediğiniz kadar kişi olabilir.",
       "off": "Çalışma alanı uygulamaları kapalı",
@@ -20172,6 +20173,7 @@
         "killed": "{{app}} çalışma alanı uygulamasını duraklattı: kodu sürekli sonlandırılıyordu",
         "outdated": "{{app}} çalışma alanı uygulamasını duraklattı: güncelleme gerekiyor",
         "database": "{{app}} çalışma alanı uygulamasını duraklattı: verileri güvenlik denetiminden geçmedi",
+        "files": "{{app}} çalışma alanı uygulamasını duraklattı: bazı dosyaları depolamada yok",
         "owner_left": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanından ayrıldı",
         "owner_away": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanını kullanamıyor"
       },
@@ -27556,6 +27558,7 @@
       "ownerLeftNobody": "agentes.chat tarafından duraklatıldı. Sahibi olan kişi çalışma alanından ayrıldı.",
       "ownerAway": "agentes.chat tarafından duraklatıldı. Sahibi şu anda bu çalışma alanını kullanamıyor.",
       "database": "agentes.chat tarafından duraklatıldı. Verileri güvenlik denetiminden geçmedi. Geçince kendiliğinden geri gelir.",
+      "files": "agentes.chat tarafından duraklatıldı. Bazı dosyaları depolamada yok. Geri yüklenince kendiliğinden geri gelir.",
       "archived": "{{name}} tarafından {{date}} tarihinde arşivlendi. Hiçbir şey çalışmaz ve kimse görmez. Verileri saklanır.",
       "archivedGone": "{{date}} tarihinde arşivlendi. Hiçbir şey çalışmaz ve kimse görmez. Verileri saklanır."
     },
@@ -27573,6 +27576,7 @@
       "killed": "{{name}}, kodu sürekli sonlandırıldığı için duraklatıldı",
       "outdated": "{{name}}, yeniden derlenene kadar duraklatıldı",
       "database": "{{name}}, verileri güvenlik denetiminden geçmediği için duraklatıldı",
+      "files": "{{name}}, bazı dosyaları depolamada olmadığı için duraklatıldı",
       "ownerLeft": "{{name}}, sahibi ayrıldığı için duraklatıldı",
       "computing": "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı ve yarına kadar duraklatıldı",
       "other": "{{name}} duraklatıldı"
@@ -27623,6 +27627,9 @@
       "noPage": {
         "title": "{{name}} uygulamasının sayfası yok",
         "line": "Araçları üzerinden kullanılır."
+      },
+      "filesLost": {
+        "title": "{{name}} şu anda açılamıyor"
       },
       "needsUpdate": {
         "title": "{{name}} güncelleme gerektiriyor",

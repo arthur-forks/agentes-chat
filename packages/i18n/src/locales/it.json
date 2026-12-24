@@ -19246,6 +19246,7 @@
       "liveChanged": "Nel frattempo è stata attivata un'altra Versione. Guarda che cosa cambia ora.",
       "needsApproval": "Qualcosa nella Versione {{version}} va approvato prima di attivarla.",
       "notRebuilt": "Non è stato possibile ricompilare la Versione {{version}}, quindi non è cambiato nulla. Chiedi una nuova Versione fatta a partire da questa.",
+      "filesLost": "Mancano alcuni file di questa app nell'archiviazione. Chi gestisce i backup può ripristinarli.",
       "notOwner": "Può farlo solo la persona a cui appartiene l'app o chi gestisce le app.",
       "audienceFull": "Un'app può indicare al massimo {{max}} persone e ruoli. Un ruolo può avere quante persone vuoi.",
       "off": "Le app dello spazio di lavoro sono disattivate",
@@ -20896,6 +20897,7 @@
         "killed": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: il suo codice veniva sempre interrotto",
         "outdated": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: ha bisogno di un aggiornamento",
         "database": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: i suoi dati non hanno superato un controllo di sicurezza",
+        "files": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: mancano alcuni suoi file nell'archiviazione",
         "owner_left": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: chi la possedeva ha lasciato lo spazio di lavoro",
         "owner_away": "Ha messo in pausa l'app dello spazio di lavoro {{app}}: chi la possiede non può usare lo spazio di lavoro"
       },
@@ -28512,6 +28514,7 @@
       "ownerLeftNobody": "Messa in pausa da agentes.chat. La persona che la possedeva ha lasciato lo spazio di lavoro.",
       "ownerAway": "Messa in pausa da agentes.chat. Chi la possiede non può usare questo spazio di lavoro in questo momento.",
       "database": "Messa in pausa da agentes.chat. I suoi dati non hanno superato un controllo di sicurezza. Torna da sola quando lo superano.",
+      "files": "Messa in pausa da agentes.chat. Mancano alcuni suoi file nell'archiviazione. Torna da sola quando vengono ripristinati.",
       "archived": "Archiviata da {{name}} il {{date}}. Nulla è in esecuzione e nessuno la vede. I suoi dati sono conservati.",
       "archivedGone": "Archiviata il {{date}}. Nulla è in esecuzione e nessuno la vede. I suoi dati sono conservati."
     },
@@ -28529,6 +28532,7 @@
       "killed": "{{name}} è stata messa in pausa perché il suo codice veniva sempre interrotto",
       "outdated": "{{name}} è in pausa finché non viene rifatta",
       "database": "{{name}} è stata messa in pausa perché i suoi dati non hanno superato un controllo di sicurezza",
+      "files": "{{name}} è stata messa in pausa perché mancano alcuni suoi file nell'archiviazione",
       "ownerLeft": "{{name}} è stata messa in pausa perché chi la possedeva se n'è andato",
       "computing": "Le app dello spazio di lavoro hanno raggiunto il limite di calcolo di oggi e sono in pausa fino a domani",
       "other": "{{name}} è stata messa in pausa"
@@ -28579,6 +28583,9 @@
       "noPage": {
         "title": "{{name}} non ha una pagina",
         "line": "Si usa tramite i suoi strumenti."
+      },
+      "filesLost": {
+        "title": "{{name}} non si può aprire adesso"
       },
       "needsUpdate": {
         "title": "{{name}} ha bisogno di un aggiornamento",

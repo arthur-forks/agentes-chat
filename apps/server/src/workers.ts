@@ -93,6 +93,7 @@ import {
   sweepFeedbackFiles,
   sweepFileUploads,
   sweepLiveActivityChannels,
+  sweepLostAppFiles,
   sweepPlugins,
   sweepSupportRequests,
   sweepWidgetDrafts,
@@ -338,6 +339,8 @@ export const WORKER_INTERVALS_MS = {
   appExecutionsSweep: 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
+  /** Whether what the storage lost of apps is back (ADR 0404 §13), as after a restore of the database alone. */
+  appFiles: 3600_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
   calls: 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
@@ -559,6 +562,9 @@ export function startWorkers(deps: WorkerDeps) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
     every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());
     every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
+    every("appFiles", WORKER_INTERVALS_MS.appFiles, async () => {
+      if (await sweepsHere(db, deps.role)) await sweepLostAppFiles(db);
+    });
   }
   if (channelSenders) {
     every(

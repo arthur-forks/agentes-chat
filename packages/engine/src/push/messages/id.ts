@@ -78,6 +78,7 @@ export const strings: Partial<PushStrings> = {
     killed: (app) => `${app} dijeda karena kodenya terus dihentikan`,
     outdated: (app) => `${app} dijeda sampai dibangun ulang`,
     database: (app) => `${app} dijeda karena datanya tidak lolos pemeriksaan keamanan`,
+    files: (app) => `${app} dijeda karena sebagian berkasnya hilang dari penyimpanan`,
     owner_left: (app) => `${app} dijeda karena pemiliknya keluar`,
   },
   appPausedTitle: (app) => `${app} dijeda`,

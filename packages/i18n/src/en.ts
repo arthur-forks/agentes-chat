@@ -19965,6 +19965,7 @@ export const en = {
       /** An older Version was to be built again before it goes live. */
       notRebuilt:
         "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it.",
+      filesLost: "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them.",
       notOwner: "Only the app's owner or someone who manages apps can do this.",
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
@@ -21832,6 +21833,7 @@ export const en = {
         killed: "Paused the Workspace app {{app}}: its code kept being ended",
         outdated: "Paused the Workspace app {{app}}: it needs an update",
         database: "Paused the Workspace app {{app}}: its data did not pass a safety check",
+        files: "Paused the Workspace app {{app}}: some of its files are missing from the storage",
         owner_left: "Paused the Workspace app {{app}}: its owner left the workspace",
         owner_away: "Paused the Workspace app {{app}}: its owner cannot use the workspace",
       },
@@ -30152,6 +30154,8 @@ export const en = {
       ownerLeftNobody: "Paused by agentes.chat. The person who owned it left the workspace.",
       ownerAway: "Paused by agentes.chat. Its owner cannot use this workspace right now.",
       database: "Paused by agentes.chat. Its data did not pass a safety check. It comes back by itself when it does.",
+      files:
+        "Paused by agentes.chat. Some of its files are missing from the storage. It comes back by itself once they are restored.",
       archived: "Archived by {{name}} on {{date}}. Nothing runs and nobody sees it. Its data is kept.",
       archivedGone: "Archived on {{date}}. Nothing runs and nobody sees it. Its data is kept.",
     },
@@ -30167,6 +30171,7 @@ export const en = {
       killed: "{{name}} was paused because its code kept being ended",
       outdated: "{{name}} is paused until it is rebuilt",
       database: "{{name}} was paused because its data did not pass a safety check",
+      files: "{{name}} was paused because some of its files are missing from the storage",
       ownerLeft: "{{name}} was paused because its owner left",
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
       other: "{{name}} was paused",
@@ -30217,6 +30222,8 @@ export const en = {
       },
       nothingLive: { title: "{{name}} has nothing to open yet", line: "It opens here once a Version of it is live." },
       noPage: { title: "{{name}} has no page", line: "It is used through its tools." },
+      /** Over `standing.files`. */
+      filesLost: { title: "{{name}} can't open right now" },
       needsUpdate: {
         title: "{{name}} needs an update",
         line: "It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it.",

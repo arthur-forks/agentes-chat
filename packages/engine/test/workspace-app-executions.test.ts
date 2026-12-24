@@ -26,6 +26,7 @@ import {
   appChanged,
   callFromPage,
   changeAppState,
+  checkAppFiles,
   createAppDatabases,
   createAppExecutions,
   createAppWatchers,
@@ -813,6 +814,30 @@ describe("what goes wrong around it", () => {
     const id = await start("wide");
     await settle();
     expect(await row(id)).toMatchObject({ state: "done", result: 435, steps: 30 });
+  });
+
+  test("one on an older Version whose code the storage lost goes on once it is built again, and is Halted where it can't be", async () => {
+    const id = await start("waits");
+    await settle();
+    await f.db.update(schema.workspaceApps).set({ liveVersionId: null });
+    const store = await deps.blobs.forConfig(f.org.id, null);
+    const lose = async (...roles: schema.WorkspaceAppFileRole[]) => {
+      const files = await f.db
+        .select({ key: schema.workspaceAppFiles.blobKey, role: schema.workspaceAppVersionFiles.role })
+        .from(schema.workspaceAppFiles)
+        .innerJoin(
+          schema.workspaceAppVersionFiles,
+          eq(schema.workspaceAppVersionFiles.fileId, schema.workspaceAppFiles.id),
+        );
+      for (const { key, role } of files) if (roles.includes(role)) await store.delete(key);
+    };
+    const look = () => checkAppFiles({ ...deps, haltOn: executions.haltOn }, { id: appId, orgId: f.org.id });
+    await lose("program");
+    await look();
+    expect((await row(id)).state).toBe("waiting");
+    await lose("source", "program");
+    await look();
+    expect(await row(id)).toMatchObject({ state: "halted", halt: { why: "files_lost" }, endedAt: null });
   });
 
   test("deleting the app takes its executions with it", async () => {

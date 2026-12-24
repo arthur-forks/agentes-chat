@@ -113,6 +113,9 @@ const notice = (kind: AppNotification["kind"], reason?: string, workspaceAppId?:
 test("a notice says what happened, a reason of a newer server's too, and opens the app among the workspace's", () => {
   const says = (n: AppNotification) => t(workspaceHeadline(n) as never, { name: "Orders" }) as string;
   expect(says(notice("workspace_app_paused", "owner_left"))).toBe("Orders was paused because its owner left");
+  expect(says(notice("workspace_app_paused", "files"))).toBe(
+    "Orders was paused because some of its files are missing from the storage",
+  );
   expect(says(notice("workspace_app_paused", "something_new"))).toBe("Orders was paused");
   expect(says(notice("workspace_app_passed"))).toBe("Orders is now yours to look after");
   const path = (n: AppNotification) => {
@@ -135,6 +138,7 @@ test("the audit log says who stopped an app, and why where agentes.chat did", ()
     } as unknown as AuditRow);
   expect(says("paused")).toBe("Paused the Workspace app Orders");
   expect(says("paused", "killed")).toBe("Paused the Workspace app Orders: its code kept being ended");
+  expect(says("paused", "files")).toEndWith("some of its files are missing from the storage");
   expect(says("resumed")).toBe("Resumed the Workspace app Orders");
   expect(says("resumed", "database")).toBe("Ended agentes.chat's pause of the Workspace app Orders");
   expect(says("computing_reached")).toStartWith("Paused the Workspace apps until tomorrow");

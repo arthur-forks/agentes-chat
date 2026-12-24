@@ -143,6 +143,7 @@ export type WorkspaceAppPause =
   | "deleting"
   | "workspace_hold"
   | "database"
+  | "files"
   | "outdated"
   | "killed"
   | "computing"
@@ -199,8 +200,8 @@ export interface WorkspaceAppPage extends AroundAppPage {
     /** The App kit's files on this server, in the order they are written into the page's document. */
     kit: { major: number; frame: string; scripts: string[]; styles: string[] };
   } | null;
-  /** `needs_update`: it was built for an App kit this server no longer has. */
-  without: "archived" | "nothing_live" | "no_page" | "needs_update" | null;
+  /** `needs_update`: it was built for an App kit this server no longer has. `files_lost`: the storage lost its page. */
+  without: "archived" | "nothing_live" | "no_page" | "needs_update" | "files_lost" | null;
 }
 
 /** A page's asking, as its host puts it to the server (`POST …/page/call`). */

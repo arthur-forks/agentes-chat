@@ -17,7 +17,18 @@ import {
   limitHit,
   type RateLimiter,
 } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  ne,
+  rowsOf,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "../errors";
 import { assertStorageRoom } from "../limits";
@@ -116,7 +127,7 @@ async function store<K extends { versionId: string }, T>(
   const hashes = [...new Set(files.map(({ sha256 }) => sha256))];
   const knownOf = (some: Executor) =>
     some
-      .select({ id: workspaceAppFiles.id, sha256: workspaceAppFiles.sha256 })
+      .select({ id: workspaceAppFiles.id, sha256: workspaceAppFiles.sha256, lostAt: workspaceAppFiles.lostAt })
       .from(workspaceAppFiles)
       .where(
         and(
@@ -136,12 +147,17 @@ async function store<K extends { versionId: string }, T>(
     const blobKey = `${prefix}workspace-apps/${appId}/${id}`;
     added.push({ id, orgId, appId, sha256, size: data.byteLength, storageConfigId, blobKey, data });
   }
+  // What the storage lost is put there again under its own name, whichever Version it was of.
+  const again = known.flatMap(({ id, sha256, lostAt }) => {
+    const data = lostAt && files.find((file) => file.sha256 === sha256)?.data;
+    return data ? [{ id, blobKey: `${prefix}workspace-apps/${appId}/${id}`, data }] : [];
+  });
   const incoming = added.reduce((sum, { size }) => sum + size, 0);
   // The workspace's own bucket counts against no limit of ours.
   if (storageConfigId === null && incoming > 0) await assertStorageRoom(db, orgId, incoming);
   signal?.throwIfAborted();
   try {
-    await mapInBatches(added, AT_A_TIME, ({ blobKey, data }) =>
+    await mapInBatches([...added, ...again], AT_A_TIME, ({ blobKey, data }) =>
       storage.put(blobKey, data, { contentType: "application/octet-stream" }),
     );
     return await db.transaction(async (tx) => {
@@ -154,6 +170,11 @@ async function store<K extends { versionId: string }, T>(
       if (!app) throw noSuchApp();
       const still = new Set((await knownOf(tx)).map(({ id }) => id));
       if (known.some(({ id }) => !still.has(id))) throw new Changed();
+      for (const { id, blobKey } of again)
+        await tx
+          .update(workspaceAppFiles)
+          .set({ blobKey, storageConfigId, lostAt: null })
+          .where(eq(workspaceAppFiles.id, id));
       const kept = await keep(tx);
       const mine =
         added.length > 0
@@ -190,14 +211,16 @@ async function store<K extends { versionId: string }, T>(
   }
 }
 
-/** Whether what was built of a Version is there. */
+/** Whether what was built of a Version is there, and none of it known to be lost. */
 export async function isBuilt(db: Executor, { id }: Pick<AppVersion, "id">): Promise<boolean> {
   const [program] = await db
-    .select({ id: workspaceAppVersionFiles.fileId })
+    .select({ lost: sql<boolean>`bool_or(${workspaceAppFiles.lostAt} is not null)` })
     .from(workspaceAppVersionFiles)
-    .where(and(eq(workspaceAppVersionFiles.versionId, id), eq(workspaceAppVersionFiles.role, "program")))
-    .limit(1);
-  return program !== undefined;
+    .innerJoin(workspaceAppFiles, eq(workspaceAppFiles.id, workspaceAppVersionFiles.fileId))
+    .where(and(eq(workspaceAppVersionFiles.versionId, id), ne(workspaceAppVersionFiles.role, "source")))
+    // One that has its page's script and no program isn't built.
+    .having(sql`bool_or(${workspaceAppVersionFiles.role} = 'program')`);
+  return program?.lost === false;
 }
 
 /** What `kept` says is what `now` says too. What only `now` has is a newer server's to add. */

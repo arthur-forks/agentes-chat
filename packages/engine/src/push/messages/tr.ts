@@ -78,6 +78,7 @@ export const strings: Partial<PushStrings> = {
     killed: (app) => `${app}, kodu sürekli sonlandırıldığı için duraklatıldı`,
     outdated: (app) => `${app}, yeniden oluşturulana kadar duraklatıldı`,
     database: (app) => `${app}, verileri güvenlik denetiminden geçmediği için duraklatıldı`,
+    files: (app) => `${app}, bazı dosyaları depolamada olmadığı için duraklatıldı`,
     owner_left: (app) => `${app}, sahibi ayrıldığı için duraklatıldı`,
   },
   appPausedTitle: (app) => `${app} duraklatıldı`,

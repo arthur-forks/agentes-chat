@@ -11,6 +11,7 @@ import {
   appOpenPath,
   appPageDocument,
   appWithoutPage,
+  saysItsStanding,
 } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
@@ -69,9 +70,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const here = { workspace: org?.name ?? "", locale: i18n.language };
   const why = opened?.page ? null : appWithoutPage(t, opened ? { opened, ...here } : { error });
   const archived = opened?.without === "archived";
-  // What has no page to show for the same reason says it once.
-  const saidBelow = why && (archived || opened?.standing.reason === "outdated");
-  const paused = opened && !saidBelow ? appStandingLine(t, opened, here) : null;
+  const paused = opened && !saysItsStanding(opened) ? appStandingLine(t, opened, here) : null;
   const does = opened?.manages ? appActs(opened.standing)[0] : undefined;
   const run = (what: "resume" | "restore") => opened && act({ ...opened.app, owner: opened.owner }, what);
   const [held, setHeld] = useState<Held | null>(null);

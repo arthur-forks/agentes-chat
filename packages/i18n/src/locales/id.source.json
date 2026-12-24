@@ -45371,6 +45371,9 @@
   "errors.workspaceApps.notRebuilt": {
     "value": "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it."
   },
+  "errors.workspaceApps.filesLost": {
+    "value": "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them."
+  },
   "errors.workspaceApps.notOwner": {
     "value": "Only the app's owner or someone who manages apps can do this."
   },
@@ -49437,6 +49440,9 @@
   },
   "audit.change.workspaceAppPaused.database": {
     "value": "Paused the Workspace app {{app}}: its data did not pass a safety check"
+  },
+  "audit.change.workspaceAppPaused.files": {
+    "value": "Paused the Workspace app {{app}}: some of its files are missing from the storage"
   },
   "audit.change.workspaceAppPaused.owner_left": {
     "value": "Paused the Workspace app {{app}}: its owner left the workspace"
@@ -67191,6 +67197,9 @@
   "workspaceApps.standing.database": {
     "value": "Paused by agentes.chat. Its data did not pass a safety check. It comes back by itself when it does."
   },
+  "workspaceApps.standing.files": {
+    "value": "Paused by agentes.chat. Some of its files are missing from the storage. It comes back by itself once they are restored."
+  },
   "workspaceApps.standing.archived": {
     "value": "Archived by {{name}} on {{date}}. Nothing runs and nobody sees it. Its data is kept."
   },
@@ -67223,6 +67232,9 @@
   },
   "workspaceApps.pausedNotice.database": {
     "value": "{{name}} was paused because its data did not pass a safety check"
+  },
+  "workspaceApps.pausedNotice.files": {
+    "value": "{{name}} was paused because some of its files are missing from the storage"
   },
   "workspaceApps.pausedNotice.ownerLeft": {
     "value": "{{name}} was paused because its owner left"
@@ -67316,6 +67328,9 @@
   },
   "workspaceApps.states.noPage.line": {
     "value": "It is used through its tools."
+  },
+  "workspaceApps.states.filesLost.title": {
+    "value": "{{name}} can't open right now"
   },
   "workspaceApps.states.needsUpdate.title": {
     "value": "{{name}} needs an update"

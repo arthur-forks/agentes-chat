@@ -18686,6 +18686,7 @@
       "liveChanged": "Intussen is een andere Versie live gegaan. Bekijk wat er nu verandert.",
       "needsApproval": "Iets in Versie {{version}} moet worden goedgekeurd voordat die live kan gaan.",
       "notRebuilt": "Versie {{version}} kon niet opnieuw worden gebouwd, dus er is niets veranderd. Vraag om een nieuwe Versie die hierop voortbouwt.",
+      "filesLost": "Er ontbreken bestanden van deze app in de opslag. Wie de back-ups beheert, kan ze herstellen.",
       "notOwner": "Alleen de eigenaar van de app of iemand die apps beheert, kan dit doen.",
       "audienceFull": "Een app kan hoogstens {{max}} personen en rollen noemen. Een rol kan zoveel mensen hebben als je wilt.",
       "off": "Werkruimte-apps staan uit",
@@ -20312,6 +20313,7 @@
         "killed": "De werkruimte-app {{app}} gepauzeerd: de code werd steeds beëindigd",
         "outdated": "De werkruimte-app {{app}} gepauzeerd: hij heeft een update nodig",
         "database": "De werkruimte-app {{app}} gepauzeerd: de gegevens kwamen niet door een veiligheidscontrole",
+        "files": "De werkruimte-app {{app}} gepauzeerd: er ontbreken bestanden in de opslag",
         "owner_left": "De werkruimte-app {{app}} gepauzeerd: de eigenaar heeft de werkruimte verlaten",
         "owner_away": "De werkruimte-app {{app}} gepauzeerd: de eigenaar kan de werkruimte niet gebruiken"
       },
@@ -27819,6 +27821,7 @@
       "ownerLeftNobody": "Gepauzeerd door agentes.chat. De persoon van wie de app was, heeft de werkruimte verlaten.",
       "ownerAway": "Gepauzeerd door agentes.chat. De eigenaar kan deze werkruimte nu niet gebruiken.",
       "database": "Gepauzeerd door agentes.chat. De gegevens kwamen niet door een veiligheidscontrole. De app komt vanzelf terug zodra dat wel lukt.",
+      "files": "Gepauzeerd door agentes.chat. Er ontbreken bestanden in de opslag. De app komt vanzelf terug zodra ze zijn hersteld.",
       "archived": "Gearchiveerd door {{name}} op {{date}}. Er draait niets en niemand ziet de app. De gegevens blijven bewaard.",
       "archivedGone": "Gearchiveerd op {{date}}. Er draait niets en niemand ziet de app. De gegevens blijven bewaard."
     },
@@ -27836,6 +27839,7 @@
       "killed": "{{name}} is gepauzeerd omdat de code steeds werd beëindigd",
       "outdated": "{{name}} is gepauzeerd tot de app opnieuw is gebouwd",
       "database": "{{name}} is gepauzeerd omdat de gegevens niet door een veiligheidscontrole kwamen",
+      "files": "{{name}} is gepauzeerd omdat er bestanden in de opslag ontbreken",
       "ownerLeft": "{{name}} is gepauzeerd omdat de eigenaar is vertrokken",
       "computing": "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt en zijn gepauzeerd tot morgen",
       "other": "{{name}} is gepauzeerd"
@@ -27886,6 +27890,9 @@
       "noPage": {
         "title": "{{name}} heeft geen pagina",
         "line": "De app wordt via zijn tools gebruikt."
+      },
+      "filesLost": {
+        "title": "{{name}} kan nu niet openen"
       },
       "needsUpdate": {
         "title": "{{name}} heeft een update nodig",

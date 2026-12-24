@@ -78,6 +78,7 @@ export const strings: Partial<PushStrings> = {
     killed: (app) => `${app} is gepauzeerd omdat de code steeds werd beëindigd`,
     outdated: (app) => `${app} is gepauzeerd tot de app opnieuw is gebouwd`,
     database: (app) => `${app} is gepauzeerd omdat de gegevens niet door een veiligheidscontrole kwamen`,
+    files: (app) => `${app} is gepauzeerd omdat er bestanden in de opslag ontbreken`,
     owner_left: (app) => `${app} is gepauzeerd omdat de eigenaar is vertrokken`,
   },
   appPausedTitle: (app) => `${app} is gepauzeerd`,

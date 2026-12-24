@@ -37,6 +37,7 @@ import { type Compared, toldCounts, versionChanges } from "./compare";
 import { away } from "./database/answers";
 import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
+import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
 import {
   type AppShape,
@@ -529,14 +530,6 @@ interface VersionRef {
   id: string;
 }
 
-/** A file of a Version, where the storage keeps it. */
-export interface StoredAppFile {
-  path: string;
-  size: number;
-  blobKey: string;
-  storageConfigId: string | null;
-}
-
 /** The files of one role in a Version, by their paths, without reading them. `folder`: only what is in it. */
 export async function storedAppFiles(
   db: Executor,
@@ -546,8 +539,10 @@ export async function storedAppFiles(
 ): Promise<StoredAppFile[]> {
   return db
     .select({
+      id: workspaceAppFiles.id,
       path: workspaceAppVersionFiles.path,
       size: workspaceAppFiles.size,
+      sha256: workspaceAppFiles.sha256,
       blobKey: workspaceAppFiles.blobKey,
       storageConfigId: workspaceAppFiles.storageConfigId,
     })
@@ -564,18 +559,10 @@ export async function storedAppFiles(
     .orderBy(workspaceAppVersionFiles.path);
 }
 
-export async function readAppFile(
-  { blobs }: Pick<ReadDeps, "blobs">,
-  orgId: string,
-  { blobKey, storageConfigId }: Pick<StoredAppFile, "blobKey" | "storageConfigId">,
-): Promise<Uint8Array> {
-  const found = await (await blobs.forConfig(orgId, storageConfigId)).get(blobKey);
-  // By its place there: a path is the app's own words, and this may end in the server's log.
-  if (!found) throw new Error(`the storage no longer has an app's file, ${blobKey}`);
-  return found.body;
-}
-
-/** The files of one role in a Version, by their paths: its source, or its page's script. `folder`: `migrations/` alone. */
+/**
+ * The files of one role in a Version, by their paths: its source, or its page's script. `folder`: `migrations/` alone.
+ * Throws `AppFilesLostError` where the storage lost one, which is written down (`files.ts`).
+ */
 export async function appVersionFiles(
   deps: ReadDeps,
   version: VersionRef,
@@ -583,10 +570,15 @@ export async function appVersionFiles(
   folder = "",
 ): Promise<AppSourceFile[]> {
   const rows = await storedAppFiles(deps.db, version, role, folder);
-  return mapInBatches(rows, AT_A_TIME, async (file) => ({
-    path: file.path,
-    data: await readAppFile(deps, version.orgId, file),
-  }));
+  try {
+    return await mapInBatches(rows, AT_A_TIME, async (file) => ({
+      path: file.path,
+      data: await readAppFile(deps, version.orgId, file),
+    }));
+  } catch (error) {
+    if (error instanceof AppFilesLostError) await noteLostFile(deps.db, error.fileId);
+    throw error;
+  }
 }
 
 /** What a process of the Version runs: `AppCall.program`. */

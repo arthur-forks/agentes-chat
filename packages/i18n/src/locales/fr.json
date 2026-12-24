@@ -19222,6 +19222,7 @@
       "liveChanged": "Entre-temps, une autre Version a été mise en ligne. Regardez ce qui change maintenant.",
       "needsApproval": "Quelque chose dans la Version {{version}} doit être approuvé avant sa mise en ligne.",
       "notRebuilt": "La Version {{version}} n'a pas pu être reconstruite, donc rien n'a changé. Demandez une nouvelle Version faite à partir d'elle.",
+      "filesLost": "Il manque des fichiers de cette app dans le stockage. La personne qui gère les sauvegardes peut les restaurer.",
       "notOwner": "Seule la personne à qui appartient l'app ou une personne qui gère les apps peut le faire.",
       "audienceFull": "Une app peut nommer au plus {{max}} personnes et rôles. Un rôle peut compter autant de personnes que vous voulez.",
       "off": "Les apps de l'espace de travail sont désactivées",
@@ -20872,6 +20873,7 @@
         "killed": "A mis en pause l'app de l'espace de travail {{app}} : son code était sans cesse interrompu",
         "outdated": "A mis en pause l'app de l'espace de travail {{app}} : elle a besoin d'une mise à jour",
         "database": "A mis en pause l'app de l'espace de travail {{app}} : ses données n'ont pas passé un contrôle de sécurité",
+        "files": "A mis en pause l'app de l'espace de travail {{app}} : il lui manque des fichiers dans le stockage",
         "owner_left": "A mis en pause l'app de l'espace de travail {{app}} : son propriétaire a quitté l'espace de travail",
         "owner_away": "A mis en pause l'app de l'espace de travail {{app}} : son propriétaire ne peut pas utiliser l'espace de travail"
       },
@@ -28492,6 +28494,7 @@
       "ownerLeftNobody": "En pause, par agentes.chat. La personne à qui elle appartenait a quitté l'espace de travail.",
       "ownerAway": "En pause, par agentes.chat. La personne à qui elle appartient ne peut pas utiliser cet espace de travail pour le moment.",
       "database": "En pause, par agentes.chat. Ses données n'ont pas passé un contrôle de sécurité. Elle revient d'elle-même quand elles le passent.",
+      "files": "En pause, par agentes.chat. Il lui manque des fichiers dans le stockage. Elle revient d'elle-même quand ils sont restaurés.",
       "archived": "Archivée par {{name}} le {{date}}. Rien ne s'exécute et personne ne la voit. Ses données sont conservées.",
       "archivedGone": "Archivée le {{date}}. Rien ne s'exécute et personne ne la voit. Ses données sont conservées."
     },
@@ -28509,6 +28512,7 @@
       "killed": "{{name}} a été mise en pause car son code était sans cesse interrompu",
       "outdated": "{{name}} est en pause jusqu'à ce qu'elle soit refaite",
       "database": "{{name}} a été mise en pause car ses données n'ont pas passé un contrôle de sécurité",
+      "files": "{{name}} a été mise en pause car il lui manque des fichiers dans le stockage",
       "ownerLeft": "{{name}} a été mise en pause car la personne à qui elle appartenait est partie",
       "computing": "Les apps de l'espace de travail ont atteint la limite de calcul du jour et sont en pause jusqu'à demain",
       "other": "{{name}} a été mise en pause"
@@ -28559,6 +28563,9 @@
       "noPage": {
         "title": "{{name}} n'a pas de page",
         "line": "Elle s'utilise par ses outils."
+      },
+      "filesLost": {
+        "title": "{{name}} ne peut pas s'ouvrir pour le moment"
       },
       "needsUpdate": {
         "title": "{{name}} a besoin d'une mise à jour",

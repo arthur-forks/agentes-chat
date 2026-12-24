@@ -101,6 +101,7 @@ const KNOWN = {
   "workspace_app.live_changed": "errors.workspaceApps.liveChanged",
   "workspace_app.needs_approval": "errors.workspaceApps.needsApproval",
   "workspace_app.not_rebuilt": "errors.workspaceApps.notRebuilt",
+  "workspace_app.files_lost": "errors.workspaceApps.filesLost",
   "workspace_app.not_owner": "errors.workspaceApps.notOwner",
   "workspace_app.no_file": "errors.said.gone",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",

@@ -1,7 +1,12 @@
 import { useApi, useWorkspaceAppAccess } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
-import { type AppWithPage, appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
+import {
+  type AppWithPage,
+  appOpenPath,
+  appWithoutPage,
+  saysItsStanding,
+} from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
 import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
 import { AppMark, Button, Chip, Dialog, DialogBody, EmptyState, Icon, Notice } from "@agenteschat/ui";
@@ -72,8 +77,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const here = { workspace: org.name, locale: i18n.language };
   const why = page ? null : appWithoutPage(t, { opened, ...here });
   const archived = without === "archived";
-  // What has no page to show for the same reason says it once.
-  const paused = why && (archived || standing.reason === "outdated") ? null : appStandingLine(t, opened, here);
+  const paused = saysItsStanding(opened) ? null : appStandingLine(t, opened, here);
   const [act] = appActs(standing);
   return (
     <Shell

@@ -1023,7 +1023,11 @@ describe("the outbox", () => {
     // A server that runs no Workspace apps leaves theirs to one that does.
     const handlers = {
       ...f.handlers,
-      ...createJobHandlers({ ...f.jobDeps, appExecutions: { run: async () => {}, goOn: async () => {} } }),
+      ...createJobHandlers({
+        ...f.jobDeps,
+        appExecutions: { run: async () => {}, goOn: async () => {} },
+        appFiles: async () => {},
+      }),
     };
     expect(LONG_JOB_KINDS.filter((kind) => !handlers[kind])).toEqual([]);
   });

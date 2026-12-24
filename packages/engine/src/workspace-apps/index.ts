@@ -7,6 +7,7 @@ export type { AppFileChangeKind, AppVersionChange } from "./compare";
 export * from "./database";
 export * from "./download";
 export * from "./executions";
+export { AppFilesLostError, checkAppFiles, sweepLostAppFiles } from "./files";
 export { type BuildingGuide, buildingGuide, readBuildingGuide } from "./guide";
 export * from "./list";
 export type { AppHeldBack } from "./live";

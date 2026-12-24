@@ -1,5 +1,7 @@
 /** App migrations (ADR 0404 §7) on PGlite. What takes two connections is in `app-database/postgres.test.ts`. */
+
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { createHash } from "node:crypto";
 import {
   APP_DATABASE_BYTES,
   APP_SQL_TRIP_MS,
@@ -390,8 +392,13 @@ describe("a name that leaves the server's lists", () => {
         eq(schema.workspaceAppVersionFiles.fileId, schema.workspaceAppFiles.id),
       )
       .where(eq(schema.workspaceAppVersionFiles.path, "migrations/0001_orders.sql"));
-    const put = (text: string) =>
-      store.put(file?.key as string, new TextEncoder().encode(text), { contentType: "text/plain" });
+    const put = async (text: string) => {
+      await store.put(file?.key as string, new TextEncoder().encode(text), { contentType: "text/plain" });
+      await f.db
+        .update(schema.workspaceAppFiles)
+        .set({ sha256: createHash("sha256").update(text).digest("hex") })
+        .where(eq(schema.workspaceAppFiles.blobKey, file?.key as string));
+    };
     // As a server had it whose list still held the name, and that checked it then.
     await put("create table orders (id int primary key, name text default pg_backend_pid()::text)");
     const refused = () =>

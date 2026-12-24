@@ -267,7 +267,7 @@ function appReachChange({ action, details }: AuditRow) {
 }
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */
-const APP_PAUSES = ["killed", "outdated", "database", "owner_left", "owner_away"] as const;
+const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "owner_away"] as const;
 const APP_STATES: Partial<
   Record<string, "paused" | "resumed" | "archived" | "restored" | "passed" | "computingReached" | "computingOver">
 > = {

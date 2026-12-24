@@ -18623,6 +18623,7 @@
       "liveChanged": "Inzwischen ist eine andere Version live gegangen. Sieh dir an, was sich jetzt ändert.",
       "needsApproval": "Etwas in Version {{version}} muss genehmigt werden, bevor sie live gehen kann.",
       "notRebuilt": "Version {{version}} ließ sich nicht neu bauen, daher wurde nichts geändert. Bitte um eine neue Version auf ihrer Grundlage.",
+      "filesLost": "Im Speicher fehlen Dateien dieser App. Wer die Backups verwaltet, kann sie wiederherstellen.",
       "notOwner": "Das können nur die Person, der die App gehört, oder jemand, der Apps verwaltet.",
       "audienceFull": "Eine App kann höchstens {{max}} Personen und Rollen nennen. Eine Rolle kann beliebig viele Personen haben.",
       "off": "Workspace-Apps sind aus",
@@ -20249,6 +20250,7 @@
         "killed": "Hat die Workspace-App {{app}} pausiert: Ihr Code wurde immer wieder beendet",
         "outdated": "Hat die Workspace-App {{app}} pausiert: Sie braucht ein Update",
         "database": "Hat die Workspace-App {{app}} pausiert: Ihre Daten haben eine Sicherheitsprüfung nicht bestanden",
+        "files": "Hat die Workspace-App {{app}} pausiert: Im Speicher fehlen Dateien von ihr",
         "owner_left": "Hat die Workspace-App {{app}} pausiert: Die Person, der sie gehörte, hat den Workspace verlassen",
         "owner_away": "Hat die Workspace-App {{app}} pausiert: Die Person, der sie gehört, kann den Workspace nicht nutzen"
       },
@@ -27641,6 +27643,7 @@
       "ownerLeftNobody": "Von agentes.chat pausiert. Die Person, der sie gehörte, hat den Workspace verlassen.",
       "ownerAway": "Von agentes.chat pausiert. Die Person, der sie gehört, kann diesen Workspace gerade nicht nutzen.",
       "database": "Von agentes.chat pausiert. Ihre Daten haben eine Sicherheitsprüfung nicht bestanden. Sie kommt von selbst zurück, sobald sie bestehen.",
+      "files": "Von agentes.chat pausiert. Im Speicher fehlen Dateien von ihr. Sie kommt von selbst zurück, sobald sie wiederhergestellt sind.",
       "archived": "Von {{name}} am {{date}} archiviert. Nichts läuft, und niemand sieht sie. Ihre Daten bleiben erhalten.",
       "archivedGone": "Am {{date}} archiviert. Nichts läuft, und niemand sieht sie. Ihre Daten bleiben erhalten."
     },
@@ -27658,6 +27661,7 @@
       "killed": "{{name}} wurde pausiert, weil ihr Code immer wieder beendet wurde",
       "outdated": "{{name}} ist pausiert, bis sie neu gebaut wird",
       "database": "{{name}} wurde pausiert, weil ihre Daten eine Sicherheitsprüfung nicht bestanden haben",
+      "files": "{{name}} wurde pausiert, weil im Speicher Dateien von ihr fehlen",
       "ownerLeft": "{{name}} wurde pausiert, weil die Person, der sie gehörte, gegangen ist",
       "computing": "Die Apps des Workspace haben das heutige Rechenlimit erreicht und sind bis morgen pausiert",
       "other": "{{name}} wurde pausiert"
@@ -27708,6 +27712,9 @@
       "noPage": {
         "title": "{{name}} hat keine Seite",
         "line": "Die App wird über ihre Tools genutzt."
+      },
+      "filesLost": {
+        "title": "{{name}} lässt sich gerade nicht öffnen"
       },
       "needsUpdate": {
         "title": "{{name}} braucht ein Update",

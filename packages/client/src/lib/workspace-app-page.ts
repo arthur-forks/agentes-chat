@@ -69,7 +69,12 @@ const WITHOUT = {
   nothing_live: "nothingLive",
   no_page: "noPage",
   needs_update: "needsUpdate",
+  files_lost: "filesLost",
 } as const;
+
+/** Whether what stands in for an app's page says already why it is Paused or Archived: that is said once. */
+export const saysItsStanding = ({ page, without, standing }: Pick<WorkspaceAppPage, "page" | "without" | "standing">) =>
+  !page && (without === "archived" || standing.reason === "outdated" || standing.reason === "files");
 
 /** Why an app has no page to show, in the product's words. Null for a failure like any other, which can be tried again. */
 export function appWithoutPage(
@@ -82,6 +87,7 @@ export function appWithoutPage(
     const { opened } = why;
     const state = WITHOUT[opened.without ?? "no_page"];
     const title = t(`workspaceApps.states.${state}.title`, { name: opened.app.name });
+    if (state === "filesLost") return { title, line: t("workspaceApps.standing.files") };
     if (state === "archived") return { title, line: appStandingLine(t, opened, why) ?? "" };
     return { title, line: t(`workspaceApps.states.${state}.line`) };
   }

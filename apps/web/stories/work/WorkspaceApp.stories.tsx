@@ -103,6 +103,12 @@ export const NeedsAnUpdate: StoryObj = screen(at, {
   play: says(/needs an update$/),
 });
 
+/** What its page is made of is gone from the storage, as after a restore without the files. */
+export const FilesMissing: StoryObj = screen(at, {
+  ...app({ app: ORDERS, page: null, without: "files_lost", standing: fakePause(["files"]) }),
+  play: says(/files are missing/),
+});
+
 /** For who may restore it, and for who could see it. */
 export const Archived: StoryObj = screen(at, {
   ...app({ app: ORDERS, manages: true, standing: ARCHIVED }),

@@ -31,6 +31,15 @@ const pauses = () =>
         "database",
       ),
     ],
+    // The storage lost what it runs on (ADR 0404 §13). Until that is back, built again, or not the live Version's any more.
+    [
+      "files",
+      when(
+        sql`exists (select 1 from workspace_app_version_files vf join workspace_app_files file on file.id = vf.file_id
+        where vf.version_id = workspace_apps.live_version_id and vf.role in ('program', 'page') and file.lost_at is not null)`,
+        "files",
+      ),
+    ],
     // Built for a protocol number that isn't kept any more (ADR 0403 §10). Until a Version built since is live.
     [
       "outdated",
@@ -62,6 +71,7 @@ export const APP_PAUSE_REASONS = [
   "deleting",
   "workspace_hold",
   "database",
+  "files",
   "outdated",
   "killed",
   "computing",
@@ -73,7 +83,7 @@ export const APP_PAUSE_REASONS = [
 export type AppPauseReason = (typeof APP_PAUSE_REASONS)[number];
 
 /** The platform's own reasons for one app: each is written down as it begins and ends (`notePauses`). */
-const NOTED = ["database", "outdated", "killed", "computing", "owner_left", "owner_away"] as const;
+const NOTED = ["database", "files", "outdated", "killed", "computing", "owner_left", "owner_away"] as const;
 export type AppPlatformPause = (typeof NOTED)[number];
 
 const listOf = (some: readonly (readonly [string, SQL])[]) =>

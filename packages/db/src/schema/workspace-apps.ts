@@ -84,6 +84,11 @@ export const workspaceAppFiles = pgTable(
     /** Null: platform storage, as on `artifact_versions`. */
     storageConfigId: uuid(),
     blobKey: text().notNull(),
+    /**
+     * When the storage was found without it, or with something else in its place, as after a restore of the database alone
+     * (ADR 0404 §13). Null: as far as anybody knows it is there.
+     */
+    lostAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [unique().on(t.appId, t.sha256), index().on(t.orgId)],
