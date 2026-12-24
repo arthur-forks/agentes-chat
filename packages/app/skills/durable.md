@@ -82,7 +82,7 @@ was recorded. So the body has to go the same way every time, and everything it d
   its first write is taken for the one already made: that row is left out. Let one Step return the ids and another write
   them, or do both in one statement.
 - What it reads is read again. Writes that belong together go in one `ctx.sql.batch`.
-- `ctx.step.key` is the same on every try, for an outside service that ignores a repeat by it.
+- `ctx.step.key` is the same on every try, for an outside service that ignores a repeat by it (`outside.md`).
 - What a Step returns, the input and the result are JSON of at most 1 MiB. Return ids, not whole tables.
 - **An `AppError` is final**: the Step isn't tried again. Any other error is.
 - A Step that failed for good throws in the body, with the code `step_failed`. Catch it to go another way. If you don't,

@@ -30,11 +30,13 @@ The types show the whole product. This server serves a part of it so far:
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql` and `ctx.durable`. What the app has to
   remember goes in tables of its own, which its migrations make (`data.md`). Work that waits, repeats or takes longer
   than a call goes in a Durable function (`durable.md`).
+- With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
+  kept and waits for that (`outside.md`).
 - Anything else on `ctx` (`files`, `needs`, `accounts`, `webhooks`, `listeners`, `workspace`, `notifications`,
-  `openSocket`) passes the type check and throws when it is reached, and a `fetch` to anywhere is refused. So an app
-  reaches nothing outside yet, and nothing starts by the clock: a person or an agent has to call a tool first.
-- A Version that declares a Need, an account, a host, an App webhook or a Listener is kept and does not go live, because
-  a person has to approve those and can't be asked yet.
+  `openSocket`) passes the type check and throws when it is reached. Nothing starts by the clock: a person or an agent has
+  to call a tool first.
+- A Version that declares a Need, an account, an App webhook or a Listener is kept and does not go live, because a person
+  has to approve those and can't be asked yet.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
 
