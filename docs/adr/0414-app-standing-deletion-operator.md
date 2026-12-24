@@ -6,8 +6,8 @@
   block, the operator API and its reveal door), ADR 0088 (deleting a workspace), ADR 0079 (billing holds and Workspace
   limits), ADR 0055 (the workspace's export), ADR 0274 (product analytics), ADR 0321 (backups), ADR 0060 (native mode)
 - Code: the App sandbox's kernel case is in `GET /health` (`appSandbox`, `apps/server/src/operator/orgs.ts`), and beside
-  it why the database keeps no apps (`appDatabase`). The tables download is open on a hold and before a purge (§2, §4:
-  `packages/engine/src/workspace-apps/download.ts`), and a purge drops every app's tables, in its own transaction. Of §12,
+  it why the database keeps no apps (`appDatabase`). The tables download and the files' zip are open on a hold and before a purge (§2, §4:
+  `packages/engine/src/workspace-apps/download.ts`), a deleted file is restored on a hold and not before a purge (ADR 0415), and a purge drops every app's tables, in its own transaction. Of §12,
   each piece of Reach asked, approved, declined and taken back is an entry (`auditReach` in
   `packages/engine/src/workspace-apps/reach.ts`), and so are a Version made live, by whom or by itself, and the owner's
   switch (`publish.ts`). On a hold a piece may be declined and none approved (§2, `decideReachRequest`). Of §1 to §5,
@@ -41,8 +41,8 @@
   when it ended because its person left or the app closed to them. It isn't used while its person's account is blocked or
   being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6), while what it
   used stays counted (table `workspace_app_usage_days`, ADR 0413 §3). None of the rest is written yet: the App hold (§10)
-  and the deletion of one app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, the
-  zip of an app's files and the export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
+  and the deletion of one app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
+  export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract
   `apps/server/test/operator-openapi.json`, the reveal door's closed table (`REVEAL_FIELDS` in
@@ -115,7 +115,7 @@ it, and the operator reads it (§9).
 ### 2. During a hold people take away, and do not add
 
 - **Open:** taking a piece of Reach back, narrowing an audience, pausing, archiving, deleting, the tables download,
-  the download of the app's files as a zip (ADR 0415) and the export of an App package.
+  the download of the app's files as a zip and the restore of one it deleted (ADR 0415), and the export of an App package.
 - **Waiting until the hold lifts:** building, a Version going live, importing an App package, approving Reach,
   connecting an App account, and resuming an app.
 
