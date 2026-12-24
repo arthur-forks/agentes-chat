@@ -7,7 +7,6 @@ import { type DiffFold, type DiffLine, diffLines, foldDiff } from "@agenteschat/
 import type { TFunction } from "i18next";
 import { useEffect, useRef, useState } from "react";
 import { ApiError } from "../api/http";
-import { useMakeVersionLive, useWorkspaceAppVersion } from "../api/queries";
 import type {
   WorkspaceAppFileChange,
   WorkspaceAppFileSide,
@@ -17,6 +16,7 @@ import type {
   WorkspaceAppVersionLine,
   WorkspaceAppWentLive,
 } from "../api/types";
+import { useMakeVersionLive, useWorkspaceAppVersion } from "../api/workspace-app-manage";
 import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";

@@ -218,7 +218,6 @@ import type {
   MachineTool,
   MailAccountUpdate,
   MailImapInput,
-  ManagedWorkspaceApp,
   Me,
   Member,
   Memory,
@@ -305,23 +304,17 @@ import type {
   WikiUpdateInput,
   WorkspaceActionCard,
   WorkspaceActionCardView,
-  WorkspaceAppAccessChange,
   WorkspaceAppAccountConnect,
-  WorkspaceAppCallsDecision,
   WorkspaceAppCount,
-  WorkspaceAppData,
   WorkspaceAppEntry,
   WorkspaceAppList,
-  WorkspaceAppPage,
-  WorkspaceAppReachApproval,
   WorkspaceAppSignInClientGiven,
-  WorkspaceAppStateAct,
-  WorkspaceAppToolDecision,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkView,
 } from "./types";
 import { BRAKES_DEFAULTS, WORKSPACE_ACTION_IDS } from "./types";
+import { reachChanged } from "./workspace-app-manage";
 
 /**
  * React Query hooks over the `ApiClient`. Reads are cached per organization;
@@ -855,86 +848,6 @@ export const useServerWorkspaceApps = () => {
   return useQuery({ queryKey: keys.workspaceApps, queryFn: () => api.system.workspaceApps() });
 };
 
-/** The apps I look after, whatever their state. None where the server runs no apps. */
-export const useManagedApps = (orgId: string) => {
-  const api = useApi();
-  return useQuery({ queryKey: keys.managedApps(orgId), queryFn: () => api.workspaceApps.managed(orgId) });
-};
-
-/** Pauses, resumes, archives or restores an app. Its row says so at once, and its page when it is open. */
-export const useChangeAppState = (orgId: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ app, act }: { app: { id: string }; act: WorkspaceAppStateAct }) =>
-      api.workspaceApps.changeState(orgId, app.id, act),
-    onSuccess: (standing, { app }) => {
-      qc.setQueryData<ManagedWorkspaceApp[]>(keys.managedApps(orgId), (apps) =>
-        apps?.map((one) => (one.id === app.id ? { ...one, standing } : one)),
-      );
-      // A page that is open stays, with what the person was doing in it. One that goes or comes back is asked for.
-      const pages = qc.getQueriesData<WorkspaceAppPage>({ queryKey: keys.workspaceAppPages(orgId) });
-      for (const [queryKey, opened] of pages) {
-        if (opened?.app?.id !== app.id) continue;
-        if (standing.state === "archived" || opened.without === "archived")
-          void qc.resetQueries({ queryKey, exact: true });
-        else qc.setQueryData<WorkspaceAppPage>(queryKey, { ...opened, standing });
-      }
-    },
-    onSettled: () => {
-      for (const queryKey of [keys.managedApps(orgId), keys.workspaceAppList(orgId), keys.agentAccesses(orgId)])
-        void qc.invalidateQueries({ queryKey });
-    },
-  });
-};
-
-export const useWorkspaceAppTools = (orgId: string, app: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.workspaceAppTools(orgId, app),
-    queryFn: () => api.workspaceApps.tools(orgId, app),
-  });
-};
-
-/** What an app keeps: its tables, counted when it is asked for, so again only on a visit. */
-export const useWorkspaceAppTables = (orgId: string, app: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.workspaceAppTables(orgId, app),
-    queryFn: () => api.workspaceApps.tables(orgId, app),
-    retry: false,
-  });
-};
-
-/** Offers one of an app's tools to agents or stops, or says whether it asks. */
-export const useDecideAppTool = (orgId: string, app: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: ({ tool, ...decision }: WorkspaceAppToolDecision & { tool: string }) =>
-      api.workspaceApps.decideTool(orgId, app, tool, decision),
-    onSuccess: (tools) => {
-      void qc.invalidateQueries({ queryKey: keys.managedApps(orgId) });
-      qc.setQueryData(keys.workspaceAppTools(orgId, app), tools);
-      // What an agent can be given, and what one that had it lost.
-      void qc.invalidateQueries({ queryKey: keys.agentAccesses(orgId) });
-    },
-    // It isn't what it was when it was looked at: the row shows what it is now.
-    onError: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppTools(orgId, app) }),
-  });
-};
-
-/** Who may use an app and what it asks, for its owner and whoever manages the workspace's apps. */
-export const useWorkspaceAppAccess = (orgId: string, app: string, enabled = true) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.workspaceAppAccess(orgId, app),
-    queryFn: () => api.workspaceApps.access(orgId, app),
-    enabled,
-    retry: false,
-  });
-};
-
 /** The accounts of outside services an app uses, for whoever it is open to and whoever looks after it. */
 export const useWorkspaceAppAccounts = (orgId: string, app: string, enabled = true) => {
   const api = useApi();
@@ -1057,185 +970,6 @@ export const useDisconnectAppAccount = (orgId: string, app: string) => {
   });
 };
 
-/** One of an app's webhooks, for its owner and whoever manages the workspace's apps. */
-export const useWorkspaceAppWebhook = (orgId: string, app: string, webhook: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.workspaceAppWebhook(orgId, app, webhook),
-    queryFn: () => api.workspaceApps.webhook(orgId, app, webhook),
-    refetchInterval: 15_000,
-    retry: false,
-  });
-};
-
-/** The record of a webhook's calls, the newest first. What comes meanwhile shows, unless I read further back. */
-export const useWorkspaceAppWebhookCalls = (orgId: string, app: string, webhook: string) => {
-  const api = useApi();
-  return useInfiniteQuery({
-    queryKey: [...keys.workspaceAppWebhook(orgId, app, webhook), "calls"],
-    queryFn: ({ pageParam }) => api.workspaceApps.webhookCalls(orgId, app, webhook, pageParam),
-    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : 15_000),
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (page) => page.next ?? undefined,
-    retry: false,
-  });
-};
-
-/**
- * A webhook's address, or a secret made for it: read or made on a press, in no cache, and forgotten once nobody looks.
- * `renew`: another address in place of this one.
- */
-export const useWebhookSecrets = (orgId: string, app: string, webhook: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (what: "address" | "renew" | "secret") => {
-      if (what === "address") return (await api.workspaceApps.webhookAddress(orgId, app, webhook)).address;
-      if (what === "renew") return (await api.workspaceApps.newWebhookAddress(orgId, app, webhook)).address;
-      return (await api.workspaceApps.makeWebhookSecret(orgId, app, webhook)).secret;
-    },
-    gcTime: 0,
-    onSuccess: (_, what) => {
-      if (what === "secret") void qc.invalidateQueries({ queryKey: keys.workspaceAppWebhook(orgId, app, webhook) });
-    },
-  });
-};
-
-/** Has a webhook go on, or decides on its Halted calls. How many that was, of a decision. */
-export const useDecideWebhook = (orgId: string, app: string, webhook: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: async (what: "resume" | WorkspaceAppCallsDecision) => {
-      if (what !== "resume") return (await api.workspaceApps.decideCalls(orgId, app, webhook, what)).count;
-      await api.workspaceApps.resumeWebhook(orgId, app, webhook);
-      return 0;
-    },
-    onSettled: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
-  });
-};
-
-/** What an app asks to reach. It isn't there for whoever neither owns the app nor manages the workspace's apps. */
-export const useWorkspaceAppRequest = (orgId: string, id: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.workspaceAppRequest(orgId, id),
-    queryFn: () => api.workspaceApps.request(orgId, id),
-    retry: false,
-  });
-};
-
-/** What agents read of an App skill that comes with a request's tools. */
-export const useWorkspaceAppRequestSkill = (orgId: string, id: string, name: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: [...keys.workspaceAppRequest(orgId, id), "skill", name],
-    queryFn: () => api.workspaceApps.requestSkill(orgId, id, name),
-  });
-};
-
-/** What agents can be given, which apps I have and which Versions wait may have changed with an app's Reach. */
-const reachChanged = (qc: QueryClient, orgId: string) => {
-  for (const queryKey of [
-    keys.workspaceAppReach(orgId),
-    keys.managedApps(orgId),
-    keys.workspaceAppList(orgId),
-    keys.workspaceAppVersions(orgId),
-    keys.agentAccesses(orgId),
-  ])
-    void qc.invalidateQueries({ queryKey });
-};
-
-/** Changes who may use an app: what narrows at once, what widens in the app's request. */
-export const useChangeAppAccess = (orgId: string, app: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (change: WorkspaceAppAccessChange) => api.workspaceApps.changeAccess(orgId, app, change),
-    onSettled: () => reachChanged(qc, orgId),
-  });
-};
-
-/** Decides a request, sends it to who decides, or takes it back. Refused, the card shows what it is now. */
-export const useAnswerAppRequest = (orgId: string, id: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (answer: "send" | "withdraw" | WorkspaceAppReachApproval[]) => {
-      if (answer === "send") return api.workspaceApps.sendRequest(orgId, id);
-      if (answer === "withdraw") return api.workspaceApps.withdrawRequest(orgId, id);
-      return api.workspaceApps.decideRequest(orgId, id, answer);
-    },
-    onSuccess: (request) => qc.setQueryData(keys.workspaceAppRequest(orgId, id), request),
-    onSettled: () => reachChanged(qc, orgId),
-  });
-};
-
-/** An app's Versions, some at a time. They aren't there for whoever only uses the app. */
-export const useWorkspaceAppVersions = (orgId: string, app: string) => {
-  const api = useApi();
-  return useInfiniteQuery({
-    queryKey: [...keys.workspaceAppVersions(orgId, app), "list"],
-    queryFn: ({ pageParam }) => api.workspaceApps.versions(orgId, app, pageParam),
-    initialPageParam: undefined as number | undefined,
-    getNextPageParam: (page) => page.next ?? undefined,
-    retry: false,
-  });
-};
-
-/** One Version of an app, read against the live one or `against`. */
-export const useWorkspaceAppVersion = (
-  orgId: string,
-  app: string,
-  version: number,
-  { against }: { against?: number } = {},
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: [...keys.workspaceAppVersions(orgId, app), version, against ?? "live"],
-    queryFn: () => api.workspaceApps.version(orgId, app, version, against),
-    retry: false,
-  });
-};
-
-export const useWorkspaceAppVersionFile = (
-  orgId: string,
-  app: string,
-  version: number,
-  file: { path: string; against?: number },
-) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: [...keys.workspaceAppVersions(orgId, app), version, file.against ?? "live", "file", file.path],
-    queryFn: () => api.workspaceApps.versionFile(orgId, app, version, file),
-    retry: false,
-  });
-};
-
-/** Makes a Version live over the one I saw live. However it ends, everything about the app is read again. */
-export const useMakeVersionLive = (orgId: string, app: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (to: { version: number; live: number | null; moving?: Record<string, boolean> }) =>
-      api.workspaceApps.makeLive(orgId, app, to.version, to.live, to.moving),
-    // Whoever clicked is told where they clicked, or once they closed it (`useGoLive`).
-    meta: { silent: true },
-    // Not waited for: who asked is told at once.
-    onSettled: () => reachChanged(qc, orgId),
-  });
-};
-
-/** Whether an app's new Versions go live by themselves. */
-export const useSetGoesLiveAlone = (orgId: string, app: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (alone: boolean) => api.workspaceApps.setAlone(orgId, app, alone),
-    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppVersions(orgId) }),
-  });
-};
-
 /** My Workspace apps with a page, in my order. A server from before them has none. */
 const appPlacesKey = (orgId: string) => ["workspace-app-places", orgId];
 export const useWorkspaceApps = (orgId: string) => {
@@ -1290,28 +1024,6 @@ export function useArrangeWorkspaceApps(orgId: string) {
     save.mutate(apps);
   };
 }
-
-/** The apps whose data I may take out, read again while a file of one is being prepared. */
-export const useWorkspaceAppsData = (orgId: string) => {
-  const api = useApi();
-  return useQuery({
-    queryKey: keys.workspaceAppData(orgId),
-    queryFn: () => api.imports.apps(orgId),
-    refetchInterval: (q) => (q.state.data?.some(({ download }) => download?.state === "making") ? 3000 : false),
-  });
-};
-
-export const usePrepareAppData = (orgId: string) => {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (appId: string) => api.imports.prepareApp(orgId, appId),
-    onSuccess: (download, appId) =>
-      qc.setQueryData<WorkspaceAppData[]>(keys.workspaceAppData(orgId), (apps) =>
-        apps?.map((app) => (app.id === appId ? { ...app, download } : app)),
-      ),
-  });
-};
 
 /** A problem report gathered for the person to read before sending; asked again each time the dialog opens. */
 export const useProblemReportPreview = (input: ProblemReportPreviewInput, enabled: boolean) => {

@@ -2,11 +2,14 @@ import type { ApiClient, MessageCard } from "@agenteschat/client";
 import { pushedNotice } from "@agenteschat/client/lib/app-notices";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isSurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
+import { executionStateOf, haltedOnOf } from "@agenteschat/client/lib/workspace-app-activity";
 import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import { appTabOf } from "@agenteschat/client/lib/workspace-app-manage";
 import { liveActivityTargetOf } from "../live-activity/props";
 import { isSafeId } from "../shared/logic";
 import {
+  appExecutionHref,
+  appExecutionsHref,
   appManageHref,
   appPageHref,
   appVersionHref,
@@ -159,7 +162,16 @@ function workspaceScreen(
     case "app-manage":
       if (!id || id.length > 200) return null;
       if (sub === "webhooks" && last) return last.length > 200 ? null : appWebhookHref(id, last);
+      // Its executions, or one of them, on the Step the address names (ADR 0405 §11).
+      if (sub === "executions") {
+        if (last) return isSafeId(last) ? appExecutionHref(id, last, isSafeId(q.step) ? q.step : undefined) : null;
+        return appExecutionsHref(id, { state: executionStateOf(q.state), on: haltedOnOf(q) ?? undefined });
+      }
       return appManageHref(id, q.tab === undefined ? undefined : appTabOf(q.tab));
+    case "app-executions": {
+      const state = executionStateOf(q.state);
+      return state ? `/app-executions?state=${state}` : "/app-executions";
+    }
     // An app's Versions, one of them, or a file of one, compared as the address says (ADR 0403 §13).
     case "app-versions": {
       if (!id || id.length > 200) return null;

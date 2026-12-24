@@ -800,6 +800,8 @@ async function deliverRow(
   }
   // About one of an app's webhooks (ADR 0406 §8): the page of that one opens.
   if (latest.webhook) data.webhook = latest.webhook;
+  // The one execution that Halted (ADR 0405 §6): its page.
+  if (latest.execution) data.execution = latest.execution;
   const personal = await isPersonalWorkspace(db, row.orgId);
   const workspace = await workspaceOf(db, row.orgId, row.userId);
   const workspaceOn = (d: { elsewhere: boolean }) =>

@@ -45,7 +45,7 @@ describe("a webhook's screen", () => {
   });
 
   test("Halted calls are tried again by group, and all dropped once a person says so", async () => {
-    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", error: null })];
+    const groups = [fakeHaltedCalls(3), fakeHaltedCalls(2, { what: "gone", why: "not_declared", failure: null })];
     const state = await open({ halted: { count: 9, groups } });
     await pressAction(row("The order 3"), "Try again: The order 3 has no customer");
     expect(calls(state, "decideCalls").at(-1)?.at(3)).toEqual({ act: "retry", what: "failed 3" });

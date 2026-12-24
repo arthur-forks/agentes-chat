@@ -47,6 +47,7 @@ const Line = {
   function: z.string().openapi({ description: "Its Durable function" }),
   title: Title,
   state: State,
+  version: z.number().int().openapi({ description: "The Version it is on" }),
   halted: z
     .object({ why: Why, step: z.string().nullable().openapi({ description: "The Step it Halted on" }) })
     .nullable(),
@@ -143,7 +144,6 @@ const Execution = z
       webhook: z.string().nullable(),
       execution: Other.openapi({ description: "The one a Step of which started it" }),
     }),
-    version: z.number().int(),
     movesTo: Version.openapi({ description: "The Version it goes on with from its next pass" }),
     startsAt: z.date(),
     beganAt: z.date().nullable(),

@@ -11,6 +11,7 @@ import type {
   NotificationCounts,
   NotificationFilter,
   NotificationKind,
+  NotificationLatest,
   NotificationPage,
 } from "../api/types";
 import { appGroupOf, isAppNotice } from "./app-notices";
@@ -526,7 +527,13 @@ export type OpenTarget =
       search: { tab: "accounts" | "usage" | "people" } | { person: string };
     }
   | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } }
-  | { to: "/org/$orgId/app-manage/$app"; params: { app: string } }
+  | { to: "/org/$orgId/app-manage/$app"; params: { app: string }; search?: { tab: "activity" } }
+  | { to: "/org/$orgId/app-manage/$app/executions/$execution"; params: { app: string; execution: string } }
+  | {
+      to: "/org/$orgId/app-manage/$app/executions";
+      params: { app: string };
+      search: { function: string; why: string; step?: string };
+    }
   | { to: "/org/$orgId/app-manage/$app/webhooks/$webhook"; params: { app: string; webhook: string } };
 
 type AiAndUsage = Extract<OpenTarget, { params: { section: "usage" } }>;
@@ -568,7 +575,7 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
   // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
-  if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId, n.latest.webhook);
+  if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId, n.latest, n.kind);
   // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
   // and so does one of an app that isn't open to me: its words are all there is.
   if (isAppNotice(n))
@@ -879,13 +886,29 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   return { kind: "question", title: l.text ?? l.title ?? "", expiresAt: null, action: "answer" };
 }
 
-/** That app's manage page, or the page of the webhook it is about. All of them at once: their list, in Settings › Apps. */
-export const appStateTarget = (app: string | undefined, webhook?: string): OpenTarget =>
-  app && webhook
-    ? { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } }
-    : app
-      ? { to: "/org/$orgId/app-manage/$app", params: { app } }
-      : { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
+/**
+ * That app's manage page, or what of it a notice is about: the page of a webhook, of the one execution that Halted, or of
+ * all that Halted together. All of them at once: their list, in Settings › Apps.
+ */
+export function appStateTarget(
+  app: string | undefined,
+  about: Pick<NotificationLatest, "webhook" | "execution" | "function" | "reason" | "step"> = {},
+  kind?: string,
+): OpenTarget {
+  if (!app) return { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
+  const { webhook, execution, function: name, reason, step } = about;
+  if (webhook) return { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } };
+  if (kind !== "workspace_app_halted" && kind !== "workspace_app_halted_over")
+    return { to: "/org/$orgId/app-manage/$app", params: { app } };
+  if (execution) return { to: "/org/$orgId/app-manage/$app/executions/$execution", params: { app, execution } };
+  if (kind === "workspace_app_halted" && name && reason)
+    return {
+      to: "/org/$orgId/app-manage/$app/executions",
+      params: { app },
+      search: { function: name, why: reason, ...(step ? { step } : {}) },
+    };
+  return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
+}
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;

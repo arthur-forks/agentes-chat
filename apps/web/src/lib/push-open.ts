@@ -36,6 +36,8 @@ export interface PushOpenData {
   workspaceAppId?: string;
   /** One of its webhooks (ADR 0406 §8), by its name in the app. */
   webhook?: string;
+  /** The one execution of it that Halted (ADR 0405 §6). */
+  execution?: string;
   /** The one thing that waits in a Workspace app (ADR 0409 §11): the app, open to the person, and its page. */
   appHandle?: string;
   appRoute?: string;
@@ -56,6 +58,7 @@ const PLACE_KEYS = [
   "workspaceAppId",
   "appHandle",
   "webhook",
+  "execution",
 ] as const;
 
 /** An id that can go in a path as it is: what the server makes (UUIDs), never a slash, a dot or a query. */
@@ -183,7 +186,7 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
-  if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data.webhook);
+  if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data, kind);
   // What waited in an app is gone from the inbox: its page still says how that stands.
   if (kind === "workspace_app_notice")
     return data.appHandle

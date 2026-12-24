@@ -483,11 +483,16 @@ import type {
   WorkspaceAppAccountConnect,
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
+  WorkspaceAppActivity,
   WorkspaceAppCallsDecision,
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
+  WorkspaceAppExecution,
+  WorkspaceAppExecutions,
+  WorkspaceAppExecutionsAsked,
+  WorkspaceAppExecutionsDecision,
   WorkspaceAppList,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
@@ -499,6 +504,8 @@ import type {
   WorkspaceAppSignInOutcome,
   WorkspaceAppStanding,
   WorkspaceAppStateAct,
+  WorkspaceAppStep,
+  WorkspaceAppSteps,
   WorkspaceAppTables,
   WorkspaceAppToolDecision,
   WorkspaceAppTools,
@@ -1874,6 +1881,23 @@ export interface ApiClient {
     removeSignInClient(orgId: string, id: string, accounts: number): Promise<WorkspaceAppSignInClients>;
     /** The Vault items I may have an account use. */
     accountItems(orgId: string): Promise<WorkspaceAppAccountItem[]>;
+    /** What it does: what waits for a person, its executions and its webhooks, for whoever looks after it. */
+    activity(orgId: string, app: string): Promise<WorkspaceAppActivity>;
+    /** Lets me, who manage the workspace's apps, use it and read all it does. */
+    joinAudience(orgId: string, app: string): Promise<void>;
+    /** The newest first. `before`: the last answer's `next`. */
+    executions(orgId: string, asked: WorkspaceAppExecutionsAsked, before?: string): Promise<WorkspaceAppExecutions>;
+    execution(orgId: string, app: string, id: string): Promise<WorkspaceAppExecution>;
+    /** Its Steps in the order it came to them. `notDone`: only those that aren't plainly done. */
+    executionSteps(
+      orgId: string,
+      app: string,
+      id: string,
+      asked: { notDone?: boolean; after?: string },
+    ): Promise<WorkspaceAppSteps>;
+    executionStep(orgId: string, app: string, id: string, step: string): Promise<WorkspaceAppStep>;
+    /** Tries Halted ones again, or cancels them. How many. */
+    decideExecutions(orgId: string, app: string, decision: WorkspaceAppExecutionsDecision): Promise<{ count: number }>;
     /** One of its webhooks, for its owner and whoever manages the workspace's apps: never with its address. */
     webhook(orgId: string, app: string, webhook: string): Promise<WorkspaceAppWebhook>;
     /** The record of its calls, the newest first. `before`: the last answer's `next`. */

@@ -3,7 +3,7 @@
  * and the list of them, of one app or of all.
  */
 import { APP_EXECUTIONS_COUNTED, APP_EXECUTIONS_SEARCHED, APP_EXECUTIONS_SHOWN } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, inArray, lt, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, inArray, lt, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { escapeLike } from "../../notifications";
 import { can, requireActiveMembership } from "../../organizations";
@@ -16,6 +16,8 @@ import { appLevelSql } from "../seen";
 import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppNeed, appNeeds } from "./needs";
 import { activityReader, notManager } from "./reader";
+
+const { workspaceAppVersions: versions } = schema;
 
 export interface AppActivityDeps extends SaidDeps {
   db: Database;
@@ -39,24 +41,35 @@ export interface AppExecutionLine {
   /** What the app's code calls it. Null: nothing, or it is for the reader to be let in first. */
   title: string | null;
   state: AppExecutionState;
+  /** The Version it is on. */
+  version: number;
   halted: { why: AppHaltedWhy; step: string | null } | null;
   startedAt: Date;
   endedAt: Date | null;
 }
 const LINE = {
   id: executions.id,
+  appId: executions.appId,
   function: executions.name,
   title: executions.title,
   state: executions.state,
+  version: versions.number,
   halt: executions.halt,
   startedAt: executions.createdAt,
   endedAt: executions.endedAt,
 };
-type LineRow = Pick<Execution, "id" | "title" | "state" | "halt" | "endedAt"> & { function: string; startedAt: Date };
+type LineRow = Pick<Execution, "id" | "title" | "state" | "halt" | "endedAt"> & {
+  function: string;
+  version: number;
+  startedAt: Date;
+};
+/** Executions as their lines have them, each with the number of its Version. */
+const lines = (db: Database) =>
+  db.select(LINE).from(executions).innerJoin(versions, eq(versions.id, executions.versionId));
 export const lineOf = (row: LineRow, readsAll: boolean): AppExecutionLine => {
-  const { id, state, halt, title, startedAt, endedAt } = row;
+  const { id, state, version, halt, title, startedAt, endedAt } = row;
   return {
-    ...{ id, state, startedAt, endedAt, function: row.function },
+    ...{ id, state, version, startedAt, endedAt, function: row.function },
     title: readsAll ? title : null,
     halted: state === "halted" && halt ? { why: halt.why, step: halt.op ?? null } : null,
   };
@@ -103,7 +116,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
       }),
     ),
     appNeeds(db, app),
-    db.select(LINE).from(executions).where(its).orderBy(desc(executions.id)).limit(FIRST),
+    lines(db).where(its).orderBy(desc(executions.id)).limit(FIRST),
     db
       .select({
         webhook: webhooks.name,
@@ -176,11 +189,8 @@ export async function appExecutions(
   const said = title?.trim();
   let rows: (LineRow & { appId: string })[];
   let next: string | null = null;
-  const listed = { ...LINE, appId: executions.appId };
   if (!said)
-    rows = await db
-      .select(listed)
-      .from(executions)
+    rows = await lines(db)
       .where(all)
       .orderBy(desc(executions.id))
       .limit(APP_EXECUTIONS_SHOWN + 1);
@@ -204,9 +214,7 @@ export async function appExecutions(
       rows =
         found.length === 0
           ? []
-          : await db
-              .select(listed)
-              .from(executions)
+          : await lines(db)
               .where(
                 inArray(
                   executions.id,

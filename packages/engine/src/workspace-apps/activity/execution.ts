@@ -65,7 +65,6 @@ export interface AppExecutionPage extends AppExecutionLine {
     /** The execution one of whose Steps started it. */
     execution: { id: string; function: string; title: string | null } | null;
   };
-  version: number;
   /** The Version it goes on with from its next pass. */
   movesTo: number | null;
   /** It begins no sooner. */
@@ -148,7 +147,7 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
   const [cleanInput, cleanResult] = readsAll
     ? await fitWords(deps, app, accountsAsked(version.declaration), [input, result])
     : [];
-  const line = lineOf({ ...ex, function: ex.name, startedAt: ex.createdAt }, readsAll);
+  const line = lineOf({ ...ex, function: ex.name, version: version.number, startedAt: ex.createdAt }, readsAll);
   const { person, agent, via } = ex.startedBy;
   return {
     ...line,
@@ -168,7 +167,6 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
       webhook: webhook?.name ?? null,
       execution: parent ? { ...parent, title: readsAll ? parent.title : null } : null,
     },
-    version: version.number,
     movesTo: movesTo?.number ?? null,
     startsAt: ex.startsAt,
     beganAt: ex.beganAt,
