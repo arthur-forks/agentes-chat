@@ -185,11 +185,16 @@ export function createAppToolSource({
           };
         } catch (error) {
           const { code, message } = refusal(error);
-          if (code !== "workspace_app.drafts_limit") throw error;
-          const more = `${message} They can have one of their Drafts changed into this instead (read_app lists them).`;
+          const { limit, count } = (error as ConflictError).params ?? {};
+          const isFull = code === "workspace_app.apps_limit";
+          if (!isFull && code !== "workspace_app.drafts_limit") throw error;
+          const more = `${message} They can have one of their ${isFull ? "apps" : "Drafts"} changed into this instead (read_app lists them).`;
           return refused(
             { code, message: more },
-            { state: "refused", code, name, appId: null, forUserId: ownerUserId, max: APP_DRAFTS },
+            {
+              ...{ state: "refused", code, name, appId: null, forUserId: ownerUserId },
+              ...(isFull ? { max: Number(limit), count: Number(count) } : { max: APP_DRAFTS }),
+            },
           );
         }
       }),

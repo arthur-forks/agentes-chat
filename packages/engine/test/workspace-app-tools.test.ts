@@ -308,6 +308,15 @@ describe("someone asks for an app", () => {
     expect(codeOf(await call(other, "create_app", { name: "Mine" }))).toBe("done");
   });
 
+  test("an app past the workspace's limit is refused, and its card says both numbers", async () => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "One" });
+    await f.db.update(schema.organizations).set({ limitApps: 1 });
+    const second = await call(ctx, "create_app", { name: "Two" });
+    expect(codeOf(second)).toBe("workspace_app.apps_limit");
+    expect(second.data?.workspaceApp).toMatchObject({ state: "refused", name: "Two", appId: null, count: 1, max: 1 });
+  });
+
   test("five asked for at once and two more leave five", async () => {
     const ctx = await askedBy(f.owner.id);
     const answers = await Promise.all(Array.from({ length: 7 }, () => call(ctx, "create_app", { name: "Same" })));

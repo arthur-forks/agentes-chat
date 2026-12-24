@@ -117,7 +117,7 @@ export function workspaceAppStatesRoutes(deps: AppDeps) {
       security,
       summary: "Pause, resume, archive or restore an app",
       description:
-        "For its owner and whoever manages the workspace's apps, whoever did it before. The answer is how the app is now: a resume lifts what a person lifts (their pause, one for code that kept being ended, one for an owner who left), and the app stays Paused while another reason stands. An Archived app is restored before anything else: 409 `workspace_app.archived`. Restoring a Draft may meet the limit of Drafts: 409 `workspace_app.drafts_limit`. Each is an audit entry.",
+        "For its owner and whoever manages the workspace's apps, whoever did it before. The answer is how the app is now: a resume lifts what a person lifts (their pause, one for code that kept being ended, one for an owner who left), and the app stays Paused while another reason stands. An Archived app is restored before anything else: 409 `workspace_app.archived`. Restoring a Draft may meet the limit of Drafts: 409 `workspace_app.drafts_limit`, and restoring any the workspace's own: 409 `workspace_app.apps_limit`. Each is an audit entry.",
       request: {
         params: OrgParams.extend({ app: z.string().max(64).openapi({ description: "Its handle or its id" }) }),
         body: {

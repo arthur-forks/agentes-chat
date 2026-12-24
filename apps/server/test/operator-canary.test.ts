@@ -948,6 +948,8 @@ beforeAll(async () => {
     partSize: 1,
   });
   await db.insert(schema.workspaceAppStoredTotals).values({ appId, orgId, files: 1, platformBytes: 12 });
+  const use = { orgId, appId, day: new Date().toISOString().slice(0, 10), amount: 1 };
+  await db.insert(schema.workspaceAppUsageDays).values({ ...use, measure: "calls", word: "page" });
   await db
     .insert(schema.workspaceAppStoredHours)
     .values({ appId, orgId, hour: new Date(), bytes: 12, platformBytes: 12 });

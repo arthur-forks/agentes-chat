@@ -16,8 +16,10 @@ export interface AppCardState {
   code?: string;
   /** The limit a build met, by its name in the build's problems. */
   limit?: string;
-  /** The number `code` is about: how many Drafts one person may have, or how many bytes a storage limit is. */
+  /** The number `code` is about: how many Drafts one person may have, how many apps the workspace, or a storage limit's bytes. */
   max?: number;
+  /** `refused` for the workspace's apps: how many it has of those. */
+  count?: number;
   /** `live`: it has a page to open. */
   page?: boolean;
   /** Whom it was made or changed for. */
