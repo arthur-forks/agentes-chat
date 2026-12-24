@@ -32,11 +32,16 @@ const functions = {
     await step.waitFor("go");
     return V;
   }),
+  breaks: durable({ input: any }, async (step) => {
+    await step.do("one", (ctx) => note(ctx, "one on " + V));
+    if (V === "v1") throw new Error("a mistake in the code between the Steps");
+    return V;
+  }),
   slow: durable({ input: any, moves: true }, async (step) => {
     await step.do("slow", async (ctx) => { await new Promise((resolve) => setTimeout(resolve, 1500)); await note(ctx, "slow on " + V); });
     await step.do("next", (ctx) => note(ctx, "next on " + V));
   }),
-  ${v === "v1" ? "gone: durable({ input: any }, (step) => step.waitFor(\"go\"))," : ""}
+  ${v === "v1" ? 'gone: durable({ input: any }, (step) => step.waitFor("go")),' : ""}
 };
 export default app(functions);
 ${last}`;
@@ -186,6 +191,18 @@ describe("retried on the current Version", () => {
     expect(await a.notes()).toEqual(["one on v1", "one on v1", "asked on v2", "asked on v2"]);
   });
 
+  test("one whose code failed between its Steps goes on past them", async () => {
+    const id = await a.start("breaks");
+    await a.settle();
+    expect((await a.row(id)).halt).toMatchObject({ why: "body_failed" });
+    await submit(V2);
+    await goLive();
+    await decideExecutions(a.executions.deps, a.asking, { act: "retry", which: { id }, on: "current" });
+    await a.settle();
+    expect(await a.row(id)).toMatchObject({ state: "done", result: "v2" });
+    expect(await a.notes()).toEqual(["one on v1"]);
+  });
+
   test("on their own Version they are Halted again", async () => {
     const [id = ""] = await haltTwo();
     await decideExecutions(a.executions.deps, a.asking, { act: "retry", which: { id } });
@@ -208,9 +225,9 @@ describe("retried on the current Version", () => {
     for (const { key } of files) await store.delete(key);
     await checkAppFiles({ ...a.deps, haltOn: a.executions.haltOn }, a.app);
     expect((await a.row(id)).halt).toMatchObject({ why: "files_lost" });
-    await expect(
-      decideExecutions(a.executions.deps, a.asking, { act: "retry", which: { id } }),
-    ).rejects.toMatchObject({ code: "workspace_app.version_unfit" });
+    await expect(decideExecutions(a.executions.deps, a.asking, { act: "retry", which: { id } })).rejects.toMatchObject({
+      code: "workspace_app.version_unfit",
+    });
     await decideExecutions(a.executions.deps, a.asking, { act: "retry", which: { id }, on: "current" });
     await go("stays", id);
     expect(await a.row(id)).toMatchObject({ state: "done", result: "v2" });

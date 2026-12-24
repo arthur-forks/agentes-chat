@@ -123,9 +123,51 @@ was recorded. So the body has to go the same way every time, and everything it d
   them. Say in the app's own words what they mean for the person.
 - `ctx.execution.describe({ title, link })` in a Step changes how the execution is called and where it leads.
 
+## When one is Halted
+
+- It stopped where nothing in your code said what to do: a Step failed for good and the body didn't catch it, the body came
+  to other Steps than the ones recorded or failed itself, it had 10,000 Steps or a year, or the app was Archived meanwhile.
+- **A person decides**: try it again, or cancel it. There is no skip. The app's owner finds it in their inbox, one notice for
+  all that Halted on the same Step, with a reminder after a day. After 30 days it is cancelled.
+- Your tools can do the same: `ctx.durable.review.retry(id)` and `.cancel(id)`. So a page can offer both in the app's words:
+  `list({ state: "halted" })` has them. One that is past its Steps or its year can only be cancelled, and `retry` is
+  refused with `not_running`.
+- Trying again runs the Step that failed once more, with its tries from the start. What it wrote is still kept once.
+- With a mistake in the code, a new Version mends it, and the owner can have the Halted ones go on with that one. `retry`
+  goes on with the Version the execution is on, so it mends nothing by itself.
+
+## Cancelling
+
+- `cancel(id)` ends one in any state, and what its Steps started, but for what was started with `alone: true`. No further
+  Step starts. Whoever waits for it gets `{ state: "cancelled" }`.
+- A Step that runs hears it through `ctx.signal` and has 10 seconds. Pass the signal on: `fetch(url, { signal: ctx.signal })`.
+- To put things back, declare a clean-up. It runs once after a cancel, as a Step: tried again as one, with a
+  `ctx.step.key` of its own. It gets the input, so read in the tables how far the work had come:
+
+```ts
+const order = durable(
+  {
+    input: z.object({ order: z.string() }),
+    cleanup: async (ctx, { order }) => {
+      await ctx.sql.exec("update orders set state = 'cancelled' where id = $1 and state <> 'sent'", order);
+    },
+  },
+  async (step, { order }) => { /* … */ },
+);
+```
+
+- It doesn't run for one that is done, nor when the app is deleted.
+
+## When a new Version goes live
+
+- An execution stays on the Version it is on, whose code is kept for as long as it needs it.
+- With `moves: true` it goes on with the new Version at its next Step. Say so only where the Steps that were recorded keep
+  their names and their order: add Steps at the end, and change what is inside them. One that no longer fits is Halted, and
+  a person can put it back on its old Version.
+- Before a person makes a Version live they read how many are in flight, and may choose otherwise for each function.
+- Older code meets the new tables. A Step whose statement no longer fits fails, and its execution is Halted. So add a column
+  first, and take the old one away once nothing in flight uses it (`data.md`).
+
 ## Not there yet
 
-`retry` and `cancel` throw, `cleanup` and `moves` are kept and not used, and no schedule starts anything. An execution
-stays on the Version it started on. When a new Version changes a table that older executions still use, their Steps fail
-on it: keep the old column until they ended. A Halted execution stays as it is until a later server can retry it, so tell
-the person when one is Halted and what it means.
+No schedule starts anything.

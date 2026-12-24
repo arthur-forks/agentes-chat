@@ -1,5 +1,10 @@
 /** A Workspace app with Durable functions on the fakes, for the tests of its executions: made live, called, and worked. */
-import { type AppBuild, createMemoryBlobStore, createMemoryRateLimiter, singleStoreResolver } from "@agenteschat/adapters";
+import {
+  type AppBuild,
+  createMemoryBlobStore,
+  createMemoryRateLimiter,
+  singleStoreResolver,
+} from "@agenteschat/adapters";
 import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema, sql } from "@agenteschat/db";

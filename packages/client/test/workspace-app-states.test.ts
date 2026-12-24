@@ -3,6 +3,7 @@ import { en as strings } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
 import { ApiError } from "../src/api/http";
 import type { AppNotification, AuditRow, ManagedWorkspaceApp, WorkspaceAppStanding } from "../src/index";
+import { appToldTitle } from "../src/lib/app-notices";
 import { auditPhrase } from "../src/lib/audit";
 import { openTarget, targetPath, workspaceHeadline } from "../src/lib/notifications";
 import { appActError, appActs, appStandingLine, managedAppLine } from "../src/lib/workspace-app-states";
@@ -126,6 +127,29 @@ test("a notice says what happened, a reason of a newer server's too, and opens w
   expect(path(notice("workspace_app_paused", "computing"))).toBe("/org/o1/settings/connectors");
 });
 
+test("Halted work of an app says how much waits for me and why, and opens where the app is managed", () => {
+  const halted = (latest: object, kind: AppNotification["kind"] = "workspace_app_halted") => {
+    const n = notice(kind, undefined, "app-1");
+    return { ...n, latest: { function: "renew", ...latest } } as AppNotification;
+  };
+  const says = (n: AppNotification) => appToldTitle(t, n, "u-ana");
+  expect(says(halted({ halted: 40, reason: "step_failed", step: "ask the portal" }))).toBe(
+    "40 halted executions of Orders wait for your decision: the step “ask the portal” failed",
+  );
+  expect(says(halted({ halted: 1, reason: "too_old" }))).toBe(
+    "1 halted execution of Orders waits for your decision: the time limit was reached",
+  );
+  // A newer server's reason, or none.
+  expect(says(halted({ halted: 2, reason: "something_new" }))).toBe(
+    "2 halted executions of Orders wait for your decision",
+  );
+  expect(says(halted({ halted: 2 }, "workspace_app_halted_over"))).toBe(
+    "2 halted executions of Orders were cancelled, for nobody decided on them in 30 days",
+  );
+  const target = openTarget(halted({ halted: 1 }));
+  expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1");
+});
+
 test("the audit log says who stopped an app, and why where agentes.chat did", () => {
   const says = (action: string, reason?: string) =>
     auditPhrase(t, {
@@ -139,5 +163,6 @@ test("the audit log says who stopped an app, and why where agentes.chat did", ()
   expect(says("paused", "files")).toEndWith("some of its files are missing from the storage");
   expect(says("resumed")).toBe("Resumed the Workspace app Orders");
   expect(says("resumed", "database")).toBe("Ended agentes.chat's pause of the Workspace app Orders");
+  expect(says("executions_retried")).toBe("Tried 1 halted execution of the Workspace app Orders again");
   expect(says("computing_reached")).toStartWith("Paused the Workspace apps until tomorrow");
 });

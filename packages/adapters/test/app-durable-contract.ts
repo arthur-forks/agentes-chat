@@ -34,6 +34,11 @@ const SAME: Record<string, () => unknown> = {
 export default defineApp({
   name: "One", description: "Durable", language: "en",
   durable: {
+    tidies: durable({
+      input: any,
+      // Its answer goes nowhere but to this test.
+      cleanup: (ctx, input): any => tried(NEW).then((calls) => ({ key: ctx.step.key, input, calls })),
+    }, async () => { throw new Error("no clean-up runs the body"); }),
     asks: durable({ input: any }, async (step) => {
       const outside = { ...(await tried(NEW)), ...(await tried(SAME)) };
       const inside = await step.do("inside", () => tried(NEW));
@@ -90,6 +95,15 @@ export function durableContract(name: string, sandbox: () => AppSandbox) {
         ...Object.fromEntries(Object.keys(result).map((name) => [name, "outside_step"])),
         ...Object.fromEntries(same.map((name) => [name, "answered"])),
       });
+    }, 120_000);
+
+    test("a clean-up runs as a Step does, and nothing of the body with it", async () => {
+      const step = { op: ["cleanup", "cleanup", 0], key: "k", attempt: 1 };
+      const { value, asked } = await call("step", "tidies", { records: [], input: 7, step });
+      const { result } = value as unknown as { result: { calls: Record<string, string> } };
+      expect(result).toMatchObject({ key: "k", input: 7 });
+      expect(new Set(Object.values(result.calls))).toEqual(new Set(["answered"]));
+      expect(asked.slice(0, 2)).toEqual(["/durable/history", "/durable/begin"]);
     }, 120_000);
 
     test("ten thousand Steps that ended are gone through again well within a pass's time", async () => {

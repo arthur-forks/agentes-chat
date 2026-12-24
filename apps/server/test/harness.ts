@@ -268,6 +268,7 @@ export async function createTestServer(
       appSandbox: options.appSandbox,
       appDatabases: options.appDatabases,
       appWatchers,
+      appExecutions: engine.appExecutions,
       browserLive: engine.browserLive,
       router: engine.router,
       streams: engine.streams,

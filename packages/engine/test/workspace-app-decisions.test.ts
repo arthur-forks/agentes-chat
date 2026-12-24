@@ -2,8 +2,8 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { APP_EXECUTION_MS, APP_STEP_STOP_MS } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { decideExecutions, drainOutbox, EXECUTION_JOB } from "../src/index";
-import { DAY, type ExecutionsApp, executionsApp, executionsSandbox, PRELUDE, TABLES } from "./executions-app";
+import { appChanged, changeAppState, decideExecutions, drainOutbox, EXECUTION_JOB } from "../src/index";
+import { DAY, type ExecutionsApp, executionsApp, executionsSandbox, MINUTE, PRELUDE, TABLES } from "./executions-app";
 import { addMember } from "./fixtures";
 
 const INDEX = `${PRELUDE}
@@ -49,6 +49,14 @@ const functions = {
     if (input.asks) await step.do("asks", once, async (ctx) => { if (!(await isNoted(ctx, "open"))) throw new Error("closed"); });
     await step.waitFor("go");
   }),
+  slow: durable({ input: any }, async (step) => {
+    await step.do("slow", async (ctx) => { await new Promise((resolve) => setTimeout(resolve, 800)); await note(ctx, "slow " + ctx.signal.aborted); });
+    await step.do("after", (ctx) => note(ctx, "after"));
+  }),
+  mends: durable({ input: any }, (step, id) => step.do("mends", { retries: { limit: 1, delay: "10 seconds" } }, async (ctx) => {
+    await of(ctx, "asks").retry(id);
+    if (ctx.step.attempt < 2) throw new Error("the outside didn't answer");
+  })),
 };
 export default app(functions);
 `;
@@ -66,7 +74,11 @@ const children = async (id: string) => {
   const rows = await a.f.db.select().from(all).where(eq(all.parentId, id)).orderBy(all.id);
   return rows.map((row) => row.id);
 };
-const refused = (tool: string, input: object) => a.call(tool, input).then(() => null, ({ failure }) => failure);
+const refused = (tool: string, input: object) =>
+  a.call(tool, input).then(
+    () => null,
+    ({ failure }) => failure,
+  );
 const decide = (act: "retry" | "cancel", which: object, on?: "current" | "before") =>
   decideExecutions(a.executions.deps, a.asking, { act, which: which as { id: string }, on });
 
@@ -97,7 +109,11 @@ describe("trying again", () => {
 
 describe("trying again, where something else is about to happen", () => {
   test("one that shares its function's turns stands in line for one, ahead of what was started after it", async () => {
-    const [first, second, third] = [await a.start("turn", { asks: true }), await a.start("turn"), await a.start("turn")];
+    const [first, second, third] = [
+      await a.start("turn", { asks: true }),
+      await a.start("turn"),
+      await a.start("turn"),
+    ];
     await a.settle();
     // The turn it gave back is the second one's.
     expect(await a.states([first, second, third])).toEqual(["halted", "waiting", "waiting"]);
@@ -122,6 +138,38 @@ describe("trying again, where something else is about to happen", () => {
     await a.settle();
     expect((await a.row(id)).state).toBe("done");
     expect((await a.row(other)).state).toBe("cancelled");
+  });
+
+  test("a Step that tries another one again does so once, however often it runs itself", async () => {
+    const id = await a.start("asks");
+    await a.settle();
+    const mends = await a.start("mends", id);
+    await a.settle();
+    expect(await a.notes()).toEqual(["asked"]);
+    expect((await a.row(id)).state).toBe("halted");
+    a.later(MINUTE);
+    await a.settle();
+    expect(await a.states([mends, id])).toEqual(["done", "halted"]);
+    // Asked once as it started and once as it was tried again.
+    expect((await a.stepRows(id))[0]?.tries).toHaveLength(2);
+  });
+
+  test("what was under way as its app was archived goes on from where it was, once somebody says so", async () => {
+    const id = await a.start("tidy", { n: 1 });
+    await a.settle();
+    for (const act of ["archive", "restore"] as const) {
+      const inbox = { db: a.f.db, pubsub: a.f.pubsub };
+      await changeAppState(inbox, a.asking, act);
+      await appChanged({ ...inbox, appExecutions: a.executions }, a.app, { state: true });
+    }
+    await a.settle();
+    expect(await a.row(id)).toMatchObject({ state: "halted", halt: { why: "restored" } });
+    expect(await decide("retry", { name: "tidy", why: "restored" })).toEqual({ count: 1 });
+    await a.settle();
+    expect((await a.row(id)).state).toBe("waiting");
+    await a.call("send", { name: "tidy", id, event: "go" });
+    await a.settle();
+    expect((await a.row(id)).state).toBe("done");
   });
 
   test("what would be Halted again at once is only cancelled", async () => {
@@ -163,7 +211,11 @@ describe("cancelling", () => {
     await a.call("cancel", { name: "tidy", id });
     await a.settle();
     expect(await a.row(id)).toMatchObject({ state: "cancelled", endedAt: expect.any(Date) });
-    expect((await a.stepRows(id)).at(-1)).toMatchObject({ kind: "cleanup", state: "failed", error: { appCode: "odd" } });
+    expect((await a.stepRows(id)).at(-1)).toMatchObject({
+      kind: "cleanup",
+      state: "failed",
+      error: { appCode: "odd" },
+    });
   });
 
   test("a Step that runs is told, what it does then still counts, and no other Step starts", async () => {
@@ -177,7 +229,10 @@ describe("cancelling", () => {
     expect(await a.notes()).toEqual(["heard cancelled", "tidied"]);
     // What it would have started is refused, for it would be cancelled at once.
     expect(await children(id)).toEqual([]);
-    expect((await a.stepRows(id))[0]).toMatchObject({ state: "left", tries: [{ error: { code: expect.any(String) } }] });
+    expect((await a.stepRows(id))[0]).toMatchObject({
+      state: "left",
+      tries: [{ error: { code: expect.any(String) } }],
+    });
   });
 
   test("a Step that doesn't listen is cut off after its grace, and then the clean-up runs", async () => {
@@ -274,14 +329,31 @@ describe("cancelling", () => {
   });
 });
 
+test("a pause lets the Step that runs end, and nothing after it starts until the app goes on", async () => {
+  const id = await a.start("slow");
+  const working = a.settle();
+  await a.running(id);
+  await changeAppState({ db: a.f.db, pubsub: a.f.pubsub }, a.asking, "pause");
+  await working;
+  await a.settle();
+  expect(await a.notes()).toEqual(["slow false"]);
+  expect((await a.stepRows(id)).map(({ state }) => state)).toEqual(["done"]);
+  await changeAppState({ db: a.f.db, pubsub: a.f.pubsub }, a.asking, "resume");
+  await a.settle();
+  expect((await a.row(id)).state).toBe("done");
+  expect(await a.notes()).toEqual(["slow false", "after"]);
+});
+
 describe("who decides", () => {
   test("its owner and whoever manages the workspace's apps, each written down, and nobody else", async () => {
     const id = await a.start("tidy", { n: 1 });
     await a.settle();
     const stranger = { ...a.asking, userId: (await addMember(a.f.db, a.f.org.id, "member")).id };
-    await expect(decideExecutions(a.executions.deps, stranger, { act: "cancel", which: { id } })).rejects.toMatchObject({
-      code: "workspace_app.not_found",
-    });
+    await expect(decideExecutions(a.executions.deps, stranger, { act: "cancel", which: { id } })).rejects.toMatchObject(
+      {
+        code: "workspace_app.not_found",
+      },
+    );
     await decide("cancel", { id });
     const [entry] = await a.f.db
       .select()

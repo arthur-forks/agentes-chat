@@ -39,6 +39,26 @@ describe("making a Version live, on the phone (ADR 0403 §6)", () => {
     ]);
   });
 
+  test("what is in flight moves or stays as the person chooses, and one press moves all that would stay", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const executions = [
+      { name: "renew", count: 12, halted: 0, moves: true },
+      { name: "remind", count: 1, halted: 2, moves: false },
+    ];
+    const state = withVersions({ versions: [fakeVersion(8, { ...ready, executions }), ...others] });
+    await show(<AppVersionRoute at={at} part="live" />, { state });
+    expect(words()).toContain("2 halted executions stay as they are until someone decides on them.");
+    await press(/^renew: 12 executions/);
+    expect(words()).toContain(
+      "The tables change and 13 executions stay on older code. If a step no longer fits the tables, its execution halts.",
+    );
+    await press("Move them all");
+    expect(controls()).not.toContain("Move them all");
+    await press(/^remind: 1 execution/);
+    await press("Make it live");
+    expect(sent(state, "makeLive")).toEqual([["orders", 8, 7, { renew: true, remind: false }]]);
+  });
+
   test("going back says that the data stays", async () => {
     await show(<AppVersionRoute at={{ app: "orders", number: 6 }} part="live" />, { state: withVersions() });
     expect(words()).toContain("Going back undoes nothing in the data. What people wrote since stays.");

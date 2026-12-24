@@ -300,7 +300,9 @@ export interface DurableHandle<I> {
     cursor?: string;
   }): Promise<{ executions: ListedExecution[]; cursor: string | null }>;
   get(id: string): Promise<Execution | null>;
+  /** Has one that is halted go on. Refused with `not_running` where it ended, or would be halted again at once. */
   retry(id: string): Promise<void>;
+  /** Ends one, and what it started but for those started `alone`. Refused with `not_running` where it is done. */
   cancel(id: string): Promise<void>;
 }
 export interface StepOptions {
@@ -333,10 +335,13 @@ export interface DurableOptions<I extends z.ZodType> {
   input: I;
   /** How many run at once: so many in all, and one for each key that `per` gives. The rest wait in line. */
   atOnce?: { total?: number; per?: (input: z.output<I>) => string };
-  /** True: an execution moves to a new Version at its next Step. By default it stays on the one it started on. */
+  /**
+   * True: as this Version goes live, executions in flight move to it at their next Step. By default they stay on the one
+   * they are on. Whoever makes it live may choose otherwise.
+   */
   moves?: boolean;
-  /** Run after a cancel. */
-  cleanup?: (ctx: Ctx, input: z.output<I>) => Promise<void> | void;
+  /** Runs once after a cancel, as a Step: tried again as one, with a `ctx.step.key` of its own. Not where it is done. */
+  cleanup?: (ctx: StepCtx, input: z.output<I>) => Promise<void> | void;
 }
 export interface Durable {
   durable: true;

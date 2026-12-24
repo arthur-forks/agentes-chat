@@ -2,7 +2,7 @@ import { afterEach, describe, expect, test } from "bun:test";
 import { orgTopic, singleStoreResolver } from "@agenteschat/adapters";
 import type { AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { schema } from "@agenteschat/db";
+import { eq, schema } from "@agenteschat/db";
 import {
   type AppDatabaseStatus,
   type AppDatabases,
@@ -733,6 +733,57 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     for (const more of ["", "/1", "/1/file?path=index.ts"])
       expect(await read(member, more)).toMatchObject({ error: { code: "workspace_app.not_found" } });
     expect((await member(`${path}/2/live`, { json: { live: 1 } })).status).toBe(404);
+    await close();
+  });
+
+  test("says what is in flight before a Version goes live, takes the choice, and has its owner decide on what Halted", async () => {
+    const { t, owner, app, submit, close } = await desk();
+    const of = { orgId: app.orgId, appId: app.id };
+    const lasts = {
+      ...FILES,
+      "index.ts": String(FILES["index.ts"])
+        .replace("defineApp,", "defineApp, durable,")
+        .replace(
+          "tools:",
+          'durable: { renews: durable({ input: z.any(), moves: true }, async (step) => { await step.waitFor("go"); }) }, tools:',
+        ),
+    };
+    expect(await submit(1, lasts, "Renewals")).toMatchObject({ ok: true, live: true });
+    const [row] = await t.db.select().from(schema.workspaceApps);
+    const versionId = row?.liveVersionId as string;
+    const one = { ...of, versionId, name: "renews", startedBy: { via: "page" }, input: "{}", beganAt: new Date() };
+    const halt = { why: "step_failed", op: "asks" } as const;
+    const [waits, halted] = await t.db
+      .insert(schema.workspaceAppExecutions)
+      .values([
+        { ...one, state: "waiting" },
+        { ...one, state: "halted", haltedAt: new Date(), halt },
+      ])
+      .returning();
+    await t.db.insert(schema.workspaceAppAudience).values({ ...of, level: "use" });
+    expect(await submit(2, { ...lasts, "notes.txt": "Why\n" }, "Notes")).toMatchObject({ live: false });
+
+    const at = `/api/app/organizations/${app.orgId}/workspace-apps/front-desk`;
+    const executions = [{ name: "renews", count: 1, halted: 1, moves: true }];
+    expect(await (await owner(`${at}/versions/3`)).json()).toMatchObject({ executions });
+    const live = await owner(`${at}/versions/3/live`, { json: { live: 2, moving: { renews: false } } });
+    expect(await live.json()).toEqual({ state: "live" });
+    const read = async (id = "") => {
+      const { workspaceAppExecutions: all } = schema;
+      return (await t.db.select().from(all).where(eq(all.id, id)))[0];
+    };
+    expect(await read(waits?.id)).toMatchObject({ state: "waiting", versionId, movesToId: null });
+
+    const decide = async (by: Browser, body: object) => by(`${at}/executions/decide`, { method: "POST", json: body });
+    const all = { name: "renews", why: "step_failed", op: "asks" };
+    const member = browser(t);
+    const joined = (await (await signUp(member, "member@example.com")).json()) as { user: { id: string } };
+    await t.db.insert(schema.organizationMembers).values({ orgId: app.orgId, userId: joined.user.id, role: "member" });
+    expect((await decide(member, { act: "cancel", which: all })).status).toBe(404);
+    expect((await read(halted?.id))?.state).toBe("halted");
+    expect(await (await decide(owner, { act: "cancel", which: all })).json()).toEqual({ count: 1 });
+    expect((await read(halted?.id))?.state).toBe("cancelled");
+    expect((await decide(owner, { act: "retry", which: { id: crypto.randomUUID() } })).status).toBe(404);
     await close();
   });
 
