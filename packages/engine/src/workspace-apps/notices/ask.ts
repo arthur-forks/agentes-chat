@@ -13,9 +13,10 @@ import { and, eq, schema, sql, type Transaction } from "@agenteschat/db";
 import { z } from "zod";
 import { cutMarked } from "../../format";
 import { enqueue } from "../../outbox";
+import { isKept, link, nth, word } from "../asked";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
-import { type AskingStep, isKept, link, nth, word, writeOf } from "../executions/ask";
+import { type AskingStep, writeOf } from "../executions/ask";
 import { type AppExecutionDeps, holdApp, keepReceipt, receiptOf } from "../executions/state";
 import { mayNotify } from "./people";
 

@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import {
   APP_EVENT_BYTES,
   APP_EXECUTION_TITLE_CHARS,
-  APP_PAGE_ROUTE_CHARS,
   APP_START_KEY_CHARS,
   APP_STARTS_BYTES,
   APP_STEP_NAME_CHARS,
@@ -12,6 +11,7 @@ import {
 import { eq } from "@agenteschat/db";
 import { z } from "zod";
 import type { AccountsAsking } from "../accounts/service";
+import { isKept, link, nth, word } from "../asked";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import type { HandlerRef } from "../handlers";
@@ -36,20 +36,12 @@ export function writeOf({ step, claim }: Pick<StepWrite, "step" | "claim">, text
   return { step, claim, what };
 }
 
-/** PostgreSQL keeps no NUL, and half of a pair is no letter. */
-export const isKept = (text: string) => !text.includes("\0") && Buffer.from(text).toString() === text;
-export const word = (most: number) => z.string().min(1).max(most).refine(isKept);
 const title = z
   .string()
   .refine(isKept)
   .transform((text) =>
     text.length > APP_EXECUTION_TITLE_CHARS ? `${text.slice(0, APP_EXECUTION_TITLE_CHARS - 1)}…` : text,
   );
-/** A path inside the app: no address a browser would read as another host's, and none that climbs out of it. */
-export const link = word(APP_PAGE_ROUTE_CHARS)
-  .regex(/^\/(?!\/)[^\\\p{Cc}]*$/u)
-  .refine((path) => !/\/(\.|%2e){1,2}(\/|$)/i.test(path.replace(/[?#].*$/, "")));
-export const nth = z.number().int().min(0).optional();
 const name = word(APP_STEP_NAME_CHARS);
 
 export const DURABLE_ASKS = {
