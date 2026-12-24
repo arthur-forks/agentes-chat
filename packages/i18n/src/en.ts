@@ -20319,6 +20319,7 @@ export const en = {
       accountFieldMissing: "Every field needs something in it.",
       accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
       webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
+      scheduleNotLive: "The live Version doesn't have this schedule. Nothing was changed.",
       accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
       accountsFull: "This app keeps {{max}} accounts, the most it can. Someone has to take one back first.",
       /** Signing in at an outside service to connect one. `host`: the service's address. */
@@ -22205,6 +22206,13 @@ export const en = {
         retried_other: "Tried {{count}} halted executions of the Workspace app {{app}} again",
         cancelled_one: "Cancelled {{count}} execution of the Workspace app {{app}}",
         cancelled_other: "Cancelled {{count}} executions of the Workspace app {{app}}",
+      },
+      /** `schedule`: one of an app's schedules (code of it that runs by itself at set times), by the app's name for it. */
+      workspaceAppSchedule: {
+        paused: "Paused the schedule {{schedule}} of the Workspace app {{app}}: it kept failing",
+        resumed: "Resumed the schedule {{schedule}} of the Workspace app {{app}}",
+        off: "Switched off the schedule {{schedule}} of the Workspace app {{app}}",
+        on: "Switched on the schedule {{schedule}} of the Workspace app {{app}}",
       },
       /** Calls of outside services to a webhook of an app, and what a person did to the webhook. */
       workspaceAppWebhook: {
@@ -30668,6 +30676,8 @@ export const en = {
       ownerLeft: "{{name}} was paused because its owner left",
       /** One of its webhooks (addresses that outside services call), not the whole app. */
       webhook: "The webhook {{webhook}} of {{name}} was paused because its calls kept failing",
+      /** One of its schedules (code of it that runs by itself at set times), not the whole app. */
+      schedule: "The schedule {{schedule}} of {{name}} was paused because it kept failing",
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
       other: "{{name}} was paused",
     },
@@ -30699,6 +30709,10 @@ export const en = {
       callsBecause_other: "{{count}} halted calls to {{webhook}} of {{app}} wait for your decision: {{why}}",
       callsOver_one: "{{count}} halted call to {{app}} was discarded, for nobody decided on it in 30 days",
       callsOver_other: "{{count}} halted calls to {{app}} were discarded, for nobody decided on them in 30 days",
+      /** A schedule that failed, then one that failed several times in a row. Nothing waits for a decision. */
+      scheduleOnce: "The schedule {{schedule}} of {{app}} failed",
+      schedule_one: "The schedule {{schedule}} of {{app}} failed {{count}} time in a row",
+      schedule_other: "The schedule {{schedule}} of {{app}} failed {{count}} times in a row",
       over_one: "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
       over_other: "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days",
     },
@@ -31115,6 +31129,71 @@ export const en = {
       replace: "Replace it",
     },
     /**
+     * An app's schedules: when code of its own runs by itself, such as every day at 9:00. The page of one, and its row in a
+     * list. A schedule's name comes from the app and is never translated. For people a schedule "ran".
+     */
+    schedules: {
+      title: "Schedules",
+      hint: "When this app's code runs by itself. Nobody has to approve it, for it reaches nothing more that way.",
+      of: "Schedule of {{app}}",
+      /** In place of words such as "Every day at 9:00", where no words fit. `cron`: five fields, such as 0 9 1 1,7 *. */
+      cron: "By the cron {{cron}}",
+      /** Beside its name, once someone switched it off. */
+      off: "Off",
+      next: "Next {{when}}",
+      last: "Last ran {{when}}",
+      lastFailed: "Failed {{when}}",
+      never: "Not run yet",
+      gone: "The live Version doesn't have it, so it doesn't run.",
+      /** Heads how often it runs and its switch. */
+      times: "Times",
+      often: "How often",
+      nextTime: "Next time",
+      switch: "Runs by itself",
+      switchHint: "Switched off, it skips its times until someone switches it on.",
+      /** Over its page, why it doesn't run. */
+      stands: {
+        appPaused: "{{app}} is paused. Once it goes on, this schedule runs once for all it missed.",
+        appArchived: "{{app}} is archived. This schedule doesn't run.",
+        paused: "Paused by agentes.chat, for it kept failing. Once resumed, it runs once for all it missed.",
+        off: "Switched off {{when}}. It skips its times until someone switches it on.",
+      },
+      /** After one of those: how many times came and went. */
+      missed_one: "It has missed {{count}} time.",
+      missed_other: "It has missed {{count}} times.",
+      goesOn: "{{schedule}} runs again",
+      switchedOff: "{{schedule}} is off",
+      /** The record of the times it ran. */
+      ran: {
+        title: "When it ran",
+        older: "Show older ones",
+        state: {
+          going: "Running",
+          retrying: "Failed, tries again",
+          /** The work it started isn't over. */
+          started: "Under way",
+          done: "Done",
+          failed: "Failed",
+          /** The work it started stopped until a person decides. */
+          halted: "Halted",
+          left: "Given up",
+        },
+        /** `count`: earlier times it made up for by this one run, then times that came as it ran and were passed over. */
+        missed_one: "Also for {{count}} it missed",
+        missed_other: "Also for {{count}} it missed",
+        skipped_one: "{{count}} time skipped as it ran",
+        skipped_other: "{{count}} times skipped as it ran",
+        /** Before the titles of the first few of them. */
+        started_one: "Started {{count}} execution:",
+        started_other: "Started {{count}} executions:",
+        why: {
+          off: "Someone switched it off",
+          not_declared: "The live Version no longer had it",
+          restored: "The app was archived meanwhile",
+        },
+      },
+    },
+    /**
      * An app's webhooks: addresses of its own that outside services call. The page of one, under `reach.groups.webhook`.
      * A webhook's name comes from the app and is never translated. A "call" is what a service sends to the address.
      */
@@ -31269,6 +31348,8 @@ export const en = {
         halted_one: "{{count}} halted",
         halted_other: "{{count}} halted",
         paused: "Paused, for its calls kept failing",
+        /** A schedule (code of the app that runs by itself at set times). */
+        failing: "Paused, for it kept failing",
         more: "The rest shows once these are decided.",
       },
       executions: "Executions",
@@ -31276,6 +31357,8 @@ export const en = {
       all: "See all executions",
       allApps: "See the executions of every app",
       everyApp: "Executions of every app",
+      /** Heads the list of an app's schedules and its webhooks: what starts its code by itself. */
+      startsItself: "Schedules and webhooks",
       noCall: "No call yet",
       lastCall: "Last call {{when}}",
       list: {
@@ -31321,6 +31404,7 @@ export const en = {
           page: "The app's page",
           agent: "An agent",
           webhook: "The webhook {{name}}",
+          schedule: "The schedule {{name}}",
           execution: "Another execution",
           other: "The app",
         },
@@ -31595,6 +31679,8 @@ export const en = {
         tool: "Tool",
         skill: "App skill",
         /** A Durable function: work of the app that lasts days. */
+        /** When code of the app runs by itself. */
+        schedule: "Schedule",
         durable: "Long work",
         page: "Its page",
         name: "Name",
@@ -31620,6 +31706,12 @@ export const en = {
         webhook: "Webhook",
         listener: "Listener",
       },
+      /** Heads the schedules (code of the app that runs by itself at set times) that start with it, or change. */
+      starts: "Runs by itself once live",
+      /** Under a schedule, after its new times. `timing`: such as "Every day at 9:00". */
+      scheduleWas: "Until now: {{timing}}",
+      scheduleOff: "Someone switched it off, and it stays off.",
+      scheduleEnds: "It no longer runs by itself.",
       /** Heads the webhooks that outside services may call once it is live. */
       opens: "Webhooks that go live",
       methodsMore: "It can be called with {{methods}} too.",

@@ -475,7 +475,7 @@ export const isAppRequestNotice = (kind: NotificationKind | string): boolean =>
 
 /** Why agentes.chat paused an app, as its notice says it. */
 const APP_PAUSED: Partial<
-  Record<string, "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing" | "webhook">
+  Record<string, "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing" | "webhook" | "schedule">
 > = {
   killed: "killed",
   outdated: "outdated",
@@ -483,8 +483,9 @@ const APP_PAUSED: Partial<
   files: "files",
   owner_left: "ownerLeft",
   computing: "computing",
-  // One webhook of it, not the app.
+  // One webhook or schedule of it, not the app.
   webhook: "webhook",
+  schedule: "schedule",
 };
 /**
  * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), an account of
@@ -558,7 +559,8 @@ export type OpenTarget =
       params: { app: string };
       search: { function: string; why: string; step?: string };
     }
-  | { to: "/org/$orgId/app-manage/$app/webhooks/$webhook"; params: { app: string; webhook: string } };
+  | { to: "/org/$orgId/app-manage/$app/webhooks/$webhook"; params: { app: string; webhook: string } }
+  | { to: "/org/$orgId/app-manage/$app/schedules/$schedule"; params: { app: string; schedule: string } };
 
 type AiAndUsage = Extract<OpenTarget, { params: { section: "usage" } }>;
 const aiAndUsage = (search: AiAndUsage["search"]): AiAndUsage => ({
@@ -917,17 +919,18 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
 }
 
 /**
- * That app's manage page, or what of it a notice is about: the page of a webhook, of the one execution that Halted, or of
- * all that Halted together. All of them at once: their list, in Settings › Apps.
+ * That app's manage page, or what of it a notice is about: the page of a webhook, of a schedule, of the one execution
+ * that Halted, or of all that Halted together. All of them at once: their list, in Settings › Apps.
  */
 export function appStateTarget(
   app: string | undefined,
-  about: Pick<NotificationLatest, "webhook" | "execution" | "function" | "reason" | "step"> = {},
+  about: Pick<NotificationLatest, "webhook" | "schedule" | "execution" | "function" | "reason" | "step"> = {},
   kind?: string,
 ): OpenTarget {
   if (!app) return { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
-  const { webhook, execution, function: name, reason, step } = about;
+  const { webhook, schedule, execution, function: name, reason, step } = about;
   if (webhook) return { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } };
+  if (schedule) return { to: "/org/$orgId/app-manage/$app/schedules/$schedule", params: { app, schedule } };
   if (kind !== "workspace_app_halted" && kind !== "workspace_app_halted_over")
     return { to: "/org/$orgId/app-manage/$app", params: { app } };
   if (execution) return { to: "/org/$orgId/app-manage/$app/executions/$execution", params: { app, execution } };

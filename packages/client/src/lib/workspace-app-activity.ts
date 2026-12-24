@@ -102,8 +102,12 @@ const onlyCancels = (why: WorkspaceAppHaltedWhy) => why === "too_many_steps" || 
 
 /* What needs a person. */
 
-/** The page a row opens: one webhook's, one execution's, or that of all that Halted together. */
-export type NeedOpens = { webhook: string } | { execution: string } | { on: WorkspaceAppHaltedOn };
+/** The page a row opens: one webhook's, one schedule's, one execution's, or that of all that Halted together. */
+export type NeedOpens =
+  | { webhook: string }
+  | { schedule: string }
+  | { execution: string }
+  | { on: WorkspaceAppHaltedOn };
 export interface NeedRow {
   key: string;
   title: string;
@@ -125,6 +129,14 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       ],
       line: since,
       opens: { webhook: need.webhook },
+    };
+  if (need.kind === "schedule")
+    return {
+      key: `schedule ${need.schedule}`,
+      title: need.schedule,
+      why: [t("workspaceApps.activity.needs.failing")],
+      line: since,
+      opens: { schedule: need.schedule },
     };
   const { function: name, why, step, count, only } = need;
   return {
@@ -284,11 +296,15 @@ export function haltedNotice(
   };
 }
 
-const VIAS = ["page", "agent", "webhook", "execution"] as const;
+const VIAS = ["page", "agent", "webhook", "schedule", "execution"] as const;
 /** What started it: a person's or an agent's name, or the way it came. */
-function starterText(t: TFunction, { via, person, agent, webhook }: WorkspaceAppExecution["startedBy"]): string {
+function starterText(
+  t: TFunction,
+  { via, person, agent, webhook, schedule }: WorkspaceAppExecution["startedBy"],
+): string {
   const known = VIAS.find((one) => one === via) ?? "other";
   if (known === "webhook") return t("workspaceApps.activity.execution.via.webhook", { name: webhook ?? "" }).trim();
+  if (known === "schedule") return t("workspaceApps.activity.execution.via.schedule", { name: schedule ?? "" }).trim();
   if (known === "execution") return t("workspaceApps.activity.execution.via.execution");
   return [agent, person].filter(Boolean).join(" · ") || t(`workspaceApps.activity.execution.via.${known}`);
 }

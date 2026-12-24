@@ -46023,6 +46023,9 @@
   "errors.workspaceApps.webhookNotLive": {
     "value": "The live Version doesn't have this webhook. Nothing was changed."
   },
+  "errors.workspaceApps.scheduleNotLive": {
+    "value": "The live Version doesn't have this schedule. Nothing was changed."
+  },
   "errors.workspaceApps.accountItemUnusable": {
     "value": "This Vault item can't be used here any more. Pick another one."
   },
@@ -50131,6 +50134,18 @@
       "one": "Cancelled {{count}} execution of the Workspace app {{app}}",
       "other": "Cancelled {{count}} executions of the Workspace app {{app}}"
     }
+  },
+  "audit.change.workspaceAppSchedule.paused": {
+    "value": "Paused the schedule {{schedule}} of the Workspace app {{app}}: it kept failing"
+  },
+  "audit.change.workspaceAppSchedule.resumed": {
+    "value": "Resumed the schedule {{schedule}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppSchedule.off": {
+    "value": "Switched off the schedule {{schedule}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppSchedule.on": {
+    "value": "Switched on the schedule {{schedule}} of the Workspace app {{app}}"
   },
   "audit.change.workspaceAppWebhook.retried": {
     "value": {
@@ -68158,6 +68173,9 @@
   "workspaceApps.pausedNotice.webhook": {
     "value": "The webhook {{webhook}} of {{name}} was paused because its calls kept failing"
   },
+  "workspaceApps.pausedNotice.schedule": {
+    "value": "The schedule {{schedule}} of {{name}} was paused because it kept failing"
+  },
   "workspaceApps.pausedNotice.computing": {
     "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
   },
@@ -68222,6 +68240,15 @@
     "value": {
       "one": "{{count}} halted call to {{app}} was discarded, for nobody decided on it in 30 days",
       "other": "{{count}} halted calls to {{app}} were discarded, for nobody decided on them in 30 days"
+    }
+  },
+  "workspaceApps.halted.scheduleOnce": {
+    "value": "The schedule {{schedule}} of {{app}} failed"
+  },
+  "workspaceApps.halted.schedule": {
+    "value": {
+      "one": "The schedule {{schedule}} of {{app}} failed {{count}} time in a row",
+      "other": "The schedule {{schedule}} of {{app}} failed {{count}} times in a row"
     }
   },
   "workspaceApps.halted.over": {
@@ -68713,6 +68740,417 @@
   "workspaceApps.accounts.askingLine": {
     "value": "Its calls end at once and what was filled in is deleted. Using it again takes a new approval."
   },
+  "workspaceApps.accounts.disconnectingSignIn": {
+    "value": "The service keeps the permission it gave until someone removes it at {{host}}."
+  },
+  "workspaceApps.lending.title": {
+    "value": {
+      "one": "Let {{app}} use your account?",
+      "other": "Let {{app}} use your accounts?"
+    }
+  },
+  "workspaceApps.lending.own": {
+    "value": "Your own account. The app never sees the sign-in."
+  },
+  "workspaceApps.lending.ownReads": {
+    "value": "Your own account. The app reads {{fields}} itself, and nothing else of what you fill in."
+  },
+  "workspaceApps.lending.when": {
+    "value": "When {{app}} may use {{account}}"
+  },
+  "workspaceApps.lending.inUse": {
+    "value": "While I use it"
+  },
+  "workspaceApps.lending.away": {
+    "value": "Also when I'm away"
+  },
+  "workspaceApps.lending.inUseLine": {
+    "value": "Only in what you do with the app, on its page or through an agent."
+  },
+  "workspaceApps.lending.awayLine": {
+    "value": "Also in work the app does while you aren't there, such as something that takes days."
+  },
+  "workspaceApps.lending.newHost": {
+    "value": "It asks to use it at a new address too: {{hosts}}."
+  },
+  "workspaceApps.lending.allow": {
+    "value": "Allow"
+  },
+  "workspaceApps.lending.strip.notLent": {
+    "value": "{{app}} doesn't use your account {{account}}. Some of this page stays empty."
+  },
+  "workspaceApps.lending.strip.needsReconnect": {
+    "value": "Your account {{account}} needs reconnecting."
+  },
+  "workspaceApps.lending.strip.newHost": {
+    "value": "{{app}} asks to use your account {{account}} at a new address."
+  },
+  "workspaceApps.lending.notice": {
+    "value": "Your account in {{name}} needs reconnecting"
+  },
+  "workspaceApps.lending.noticeHost": {
+    "value": "{{name}} asks to use your account at a new address"
+  },
+  "workspaceApps.lending.noticeNew": {
+    "value": "{{name}} asks to use another account of yours"
+  },
+  "workspaceApps.lending.open": {
+    "value": "What it holds of yours"
+  },
+  "workspaceApps.lending.holds": {
+    "value": {
+      "one": "Uses your account {{accounts}}",
+      "other": "Uses your accounts {{accounts}}"
+    }
+  },
+  "workspaceApps.lending.holdsNothing": {
+    "value": "Holds nothing of yours"
+  },
+  "workspaceApps.lending.needs": {
+    "value": "An account needs reconnecting"
+  },
+  "workspaceApps.lending.search": {
+    "value": "Search apps"
+  },
+  "workspaceApps.lending.holding": {
+    "value": "Holding something"
+  },
+  "workspaceApps.lending.none": {
+    "value": "No app here. Turn a filter off to see the others."
+  },
+  "workspaceApps.lending.accounts": {
+    "value": "Your accounts"
+  },
+  "workspaceApps.lending.asksNothing": {
+    "value": "This app asks for no account of yours."
+  },
+  "workspaceApps.lending.notLent": {
+    "value": "You don't lend it. The app asks for it on its page."
+  },
+  "workspaceApps.lending.takenBack": {
+    "value": "You took it back {{when}}. The app asks for it again on its page."
+  },
+  "workspaceApps.lending.notices": {
+    "value": "Notifications"
+  },
+  "workspaceApps.lending.muteLine": {
+    "value": "They stay in your inbox and stop reaching your devices."
+  },
+  "workspaceApps.lending.takeBack": {
+    "value": "Take it back"
+  },
+  "workspaceApps.lending.keep": {
+    "value": "Keep it"
+  },
+  "workspaceApps.lending.taking": {
+    "value": "Take {{account}} back from {{app}}?"
+  },
+  "workspaceApps.lending.takingLine": {
+    "value": "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them."
+  },
+  "workspaceApps.signIn.go": {
+    "value": "Sign in at {{host}}"
+  },
+  "workspaceApps.signIn.scopes": {
+    "value": "What it asks for there"
+  },
+  "workspaceApps.signIn.noScopes": {
+    "value": "It asks for nothing in particular."
+  },
+  "workspaceApps.signIn.with": {
+    "value": "Uses the workspace's Sign-in client {{client}}."
+  },
+  "workspaceApps.signIn.withOwn": {
+    "value": "Uses this app's own Sign-in client {{client}}."
+  },
+  "workspaceApps.signIn.withItself": {
+    "value": "Uses the Sign-in client the app got from the service by itself."
+  },
+  "workspaceApps.signIn.itself": {
+    "value": "The app asks {{host}} for a Sign-in client by itself as you sign in."
+  },
+  "workspaceApps.signIn.none": {
+    "value": "This workspace has no Sign-in client for {{host}} yet."
+  },
+  "workspaceApps.signIn.noneAdd": {
+    "value": "Create one at {{host}} and add it here. Everyone who signs in there for this workspace's apps uses it."
+  },
+  "workspaceApps.signIn.noneAsk": {
+    "value": "Someone who manages apps has to add one first."
+  },
+  "workspaceApps.signIn.noneWeb": {
+    "value": "Add one in agentes.chat on the web, in Settings › Apps."
+  },
+  "workspaceApps.signIn.refusedClient": {
+    "value": "{{host}} didn't give the app a Sign-in client."
+  },
+  "workspaceApps.signIn.add": {
+    "value": "Add a Sign-in client"
+  },
+  "workspaceApps.signIn.ended.denied": {
+    "value": "{{host}} says the sign-in was cancelled. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.wrong_service": {
+    "value": "Another service answered in place of {{host}}. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.refused": {
+    "value": "{{host}} didn't accept the sign-in."
+  },
+  "workspaceApps.signIn.ended.client_refused": {
+    "value": "{{host}} didn't accept the Sign-in client. Check its ID and its secret."
+  },
+  "workspaceApps.signIn.ended.unreachable": {
+    "value": "{{host}} didn't answer. Try again in a moment."
+  },
+  "workspaceApps.signIn.ended.changed": {
+    "value": "Someone connected this account meanwhile, or the app changed. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.not_allowed": {
+    "value": "You can't connect this account any more."
+  },
+  "workspaceApps.signIn.over": {
+    "value": "This sign-in is over. Sign in again."
+  },
+  "workspaceApps.clients.title": {
+    "value": "Sign-in clients"
+  },
+  "workspaceApps.clients.hint": {
+    "value": "What an outside service knows this workspace by when someone signs in there to connect an app's account."
+  },
+  "workspaceApps.clients.for": {
+    "value": "Sign-in client for {{host}}"
+  },
+  "workspaceApps.clients.line": {
+    "value": "Create it at {{host}}, where an administrator may have to approve it."
+  },
+  "workspaceApps.clients.returnUrl": {
+    "value": "Return address"
+  },
+  "workspaceApps.clients.returnHint": {
+    "value": "Paste it at {{host}} exactly as it is. People come back to it after they sign in."
+  },
+  "workspaceApps.clients.id": {
+    "value": "Client ID"
+  },
+  "workspaceApps.clients.idMissing": {
+    "value": "Paste the client ID."
+  },
+  "workspaceApps.clients.secret": {
+    "value": "Client secret"
+  },
+  "workspaceApps.clients.secretHint": {
+    "value": "It goes only to {{host}}, and nobody can read it here again. Leave it empty if you got none."
+  },
+  "workspaceApps.clients.secretSaved": {
+    "value": "Saved. Leave it empty to keep it."
+  },
+  "workspaceApps.clients.elsewhere": {
+    "value": "This app sends the secret to {{tokenHost}}, not to {{host}}. Go on only if both are the same service."
+  },
+  "workspaceApps.clients.scopes": {
+    "value": "Scopes"
+  },
+  "workspaceApps.clients.scopesHint": {
+    "value": "What this workspace's apps ask for there. Allow them if the service wants a list."
+  },
+  "workspaceApps.clients.whose": {
+    "value": "Who uses it"
+  },
+  "workspaceApps.clients.all": {
+    "value": "Every app of the workspace"
+  },
+  "workspaceApps.clients.only": {
+    "value": "Only {{app}}"
+  },
+  "workspaceApps.clients.hasSecret": {
+    "value": "Client ID {{client}}, with a secret"
+  },
+  "workspaceApps.clients.noSecret": {
+    "value": "Client ID {{client}}, without a secret"
+  },
+  "workspaceApps.clients.registered": {
+    "value": "{{app}} got it from the service by itself"
+  },
+  "workspaceApps.clients.named": {
+    "value": "Its name there is {{name}}"
+  },
+  "workspaceApps.clients.saved": {
+    "value": "Added by {{name}} {{when}}"
+  },
+  "workspaceApps.clients.accounts": {
+    "value": {
+      "one": "{{count}} account of {{apps}} uses it",
+      "other": "{{count}} accounts of {{apps}} use it"
+    }
+  },
+  "workspaceApps.clients.unused": {
+    "value": "No account uses it"
+  },
+  "workspaceApps.clients.wanted": {
+    "value": "{{app}} signs in there and has no Sign-in client yet"
+  },
+  "workspaceApps.clients.wantedItself": {
+    "value": "{{app}} asks the service for one by itself as someone signs in"
+  },
+  "workspaceApps.clients.add": {
+    "value": "Add"
+  },
+  "workspaceApps.clients.change": {
+    "value": "Change"
+  },
+  "workspaceApps.clients.remove": {
+    "value": "Remove"
+  },
+  "workspaceApps.clients.removing": {
+    "value": "Remove the Sign-in client for {{host}}?"
+  },
+  "workspaceApps.clients.removingLine": {
+    "value": {
+      "one": "{{count}} account of {{apps}} stops working.",
+      "other": "{{count}} accounts of {{apps}} stop working."
+    }
+  },
+  "workspaceApps.clients.removingUnused": {
+    "value": "No account uses it."
+  },
+  "workspaceApps.clients.removingThere": {
+    "value": "Delete the client at {{host}} as well, and remove the grant there."
+  },
+  "workspaceApps.clients.removingItself": {
+    "value": "The client stays at {{host}}, unused."
+  },
+  "workspaceApps.clients.replacing": {
+    "value": {
+      "one": "With another client ID, {{count}} account of {{apps}} stops working until someone signs in again.",
+      "other": "With another client ID, {{count}} accounts of {{apps}} stop working until someone signs in again."
+    }
+  },
+  "workspaceApps.clients.replace": {
+    "value": "Replace it"
+  },
+  "workspaceApps.schedules.title": {
+    "value": "Schedules"
+  },
+  "workspaceApps.schedules.hint": {
+    "value": "When this app's code runs by itself. Nobody has to approve it, for it reaches nothing more that way."
+  },
+  "workspaceApps.schedules.of": {
+    "value": "Schedule of {{app}}"
+  },
+  "workspaceApps.schedules.cron": {
+    "value": "By the cron {{cron}}"
+  },
+  "workspaceApps.schedules.off": {
+    "value": "Off"
+  },
+  "workspaceApps.schedules.next": {
+    "value": "Next {{when}}"
+  },
+  "workspaceApps.schedules.last": {
+    "value": "Last ran {{when}}"
+  },
+  "workspaceApps.schedules.lastFailed": {
+    "value": "Failed {{when}}"
+  },
+  "workspaceApps.schedules.never": {
+    "value": "Not run yet"
+  },
+  "workspaceApps.schedules.gone": {
+    "value": "The live Version doesn't have it, so it doesn't run."
+  },
+  "workspaceApps.schedules.times": {
+    "value": "Times"
+  },
+  "workspaceApps.schedules.often": {
+    "value": "How often"
+  },
+  "workspaceApps.schedules.nextTime": {
+    "value": "Next time"
+  },
+  "workspaceApps.schedules.switch": {
+    "value": "Runs by itself"
+  },
+  "workspaceApps.schedules.switchHint": {
+    "value": "Switched off, it skips its times until someone switches it on."
+  },
+  "workspaceApps.schedules.stands.appPaused": {
+    "value": "{{app}} is paused. Once it goes on, this schedule runs once for all it missed."
+  },
+  "workspaceApps.schedules.stands.appArchived": {
+    "value": "{{app}} is archived. This schedule doesn't run."
+  },
+  "workspaceApps.schedules.stands.paused": {
+    "value": "Paused by agentes.chat, for it kept failing. Once resumed, it runs once for all it missed."
+  },
+  "workspaceApps.schedules.stands.off": {
+    "value": "Switched off {{when}}. It skips its times until someone switches it on."
+  },
+  "workspaceApps.schedules.missed": {
+    "value": {
+      "one": "It has missed {{count}} time.",
+      "other": "It has missed {{count}} times."
+    }
+  },
+  "workspaceApps.schedules.goesOn": {
+    "value": "{{schedule}} runs again"
+  },
+  "workspaceApps.schedules.switchedOff": {
+    "value": "{{schedule}} is off"
+  },
+  "workspaceApps.schedules.ran.title": {
+    "value": "When it ran"
+  },
+  "workspaceApps.schedules.ran.older": {
+    "value": "Show older ones"
+  },
+  "workspaceApps.schedules.ran.state.going": {
+    "value": "Running"
+  },
+  "workspaceApps.schedules.ran.state.retrying": {
+    "value": "Failed, tries again"
+  },
+  "workspaceApps.schedules.ran.state.started": {
+    "value": "Under way"
+  },
+  "workspaceApps.schedules.ran.state.done": {
+    "value": "Done"
+  },
+  "workspaceApps.schedules.ran.state.failed": {
+    "value": "Failed"
+  },
+  "workspaceApps.schedules.ran.state.halted": {
+    "value": "Halted"
+  },
+  "workspaceApps.schedules.ran.state.left": {
+    "value": "Given up"
+  },
+  "workspaceApps.schedules.ran.missed": {
+    "value": {
+      "one": "Also for {{count}} it missed",
+      "other": "Also for {{count}} it missed"
+    }
+  },
+  "workspaceApps.schedules.ran.skipped": {
+    "value": {
+      "one": "{{count}} time skipped as it ran",
+      "other": "{{count}} times skipped as it ran"
+    }
+  },
+  "workspaceApps.schedules.ran.started": {
+    "value": {
+      "one": "Started {{count}} execution:",
+      "other": "Started {{count}} executions:"
+    }
+  },
+  "workspaceApps.schedules.ran.why.off": {
+    "value": "Someone switched it off"
+  },
+  "workspaceApps.schedules.ran.why.not_declared": {
+    "value": "The live Version no longer had it"
+  },
+  "workspaceApps.schedules.ran.why.restored": {
+    "value": "The app was archived meanwhile"
+  },
   "workspaceApps.webhooks.hint": {
     "value": "Addresses of this app that outside services call. Each answers once a person approved it."
   },
@@ -69037,6 +69475,9 @@
   "workspaceApps.activity.needs.paused": {
     "value": "Paused, for its calls kept failing"
   },
+  "workspaceApps.activity.needs.failing": {
+    "value": "Paused, for it kept failing"
+  },
   "workspaceApps.activity.needs.more": {
     "value": "The rest shows once these are decided."
   },
@@ -69051,6 +69492,9 @@
   },
   "workspaceApps.activity.everyApp": {
     "value": "Executions of every app"
+  },
+  "workspaceApps.activity.startsItself": {
+    "value": "Schedules and webhooks"
   },
   "workspaceApps.activity.noCall": {
     "value": "No call yet"
@@ -69162,6 +69606,9 @@
   },
   "workspaceApps.activity.execution.via.webhook": {
     "value": "The webhook {{name}}"
+  },
+  "workspaceApps.activity.execution.via.schedule": {
+    "value": "The schedule {{name}}"
   },
   "workspaceApps.activity.execution.via.execution": {
     "value": "Another execution"
@@ -69354,294 +69801,6 @@
   },
   "workspaceApps.activity.cause.platform": {
     "value": "agentes.chat couldn't run it"
-  },
-  "workspaceApps.accounts.disconnectingSignIn": {
-    "value": "The service keeps the permission it gave until someone removes it at {{host}}."
-  },
-  "workspaceApps.lending.title": {
-    "value": {
-      "one": "Let {{app}} use your account?",
-      "other": "Let {{app}} use your accounts?"
-    }
-  },
-  "workspaceApps.lending.own": {
-    "value": "Your own account. The app never sees the sign-in."
-  },
-  "workspaceApps.lending.ownReads": {
-    "value": "Your own account. The app reads {{fields}} itself, and nothing else of what you fill in."
-  },
-  "workspaceApps.lending.when": {
-    "value": "When {{app}} may use {{account}}"
-  },
-  "workspaceApps.lending.inUse": {
-    "value": "While I use it"
-  },
-  "workspaceApps.lending.away": {
-    "value": "Also when I'm away"
-  },
-  "workspaceApps.lending.inUseLine": {
-    "value": "Only in what you do with the app, on its page or through an agent."
-  },
-  "workspaceApps.lending.awayLine": {
-    "value": "Also in work the app does while you aren't there, such as something that takes days."
-  },
-  "workspaceApps.lending.newHost": {
-    "value": "It asks to use it at a new address too: {{hosts}}."
-  },
-  "workspaceApps.lending.allow": {
-    "value": "Allow"
-  },
-  "workspaceApps.lending.strip.notLent": {
-    "value": "{{app}} doesn't use your account {{account}}. Some of this page stays empty."
-  },
-  "workspaceApps.lending.strip.needsReconnect": {
-    "value": "Your account {{account}} needs reconnecting."
-  },
-  "workspaceApps.lending.strip.newHost": {
-    "value": "{{app}} asks to use your account {{account}} at a new address."
-  },
-  "workspaceApps.lending.notice": {
-    "value": "Your account in {{name}} needs reconnecting"
-  },
-  "workspaceApps.lending.noticeHost": {
-    "value": "{{name}} asks to use your account at a new address"
-  },
-  "workspaceApps.lending.noticeNew": {
-    "value": "{{name}} asks to use another account of yours"
-  },
-  "workspaceApps.lending.open": {
-    "value": "What it holds of yours"
-  },
-  "workspaceApps.lending.holds": {
-    "value": {
-      "one": "Uses your account {{accounts}}",
-      "other": "Uses your accounts {{accounts}}"
-    }
-  },
-  "workspaceApps.lending.holdsNothing": {
-    "value": "Holds nothing of yours"
-  },
-  "workspaceApps.lending.needs": {
-    "value": "An account needs reconnecting"
-  },
-  "workspaceApps.lending.search": {
-    "value": "Search apps"
-  },
-  "workspaceApps.lending.holding": {
-    "value": "Holding something"
-  },
-  "workspaceApps.lending.none": {
-    "value": "No app here. Turn a filter off to see the others."
-  },
-  "workspaceApps.lending.accounts": {
-    "value": "Your accounts"
-  },
-  "workspaceApps.lending.asksNothing": {
-    "value": "This app asks for no account of yours."
-  },
-  "workspaceApps.lending.notLent": {
-    "value": "You don't lend it. The app asks for it on its page."
-  },
-  "workspaceApps.lending.takenBack": {
-    "value": "You took it back {{when}}. The app asks for it again on its page."
-  },
-  "workspaceApps.lending.notices": {
-    "value": "Notifications"
-  },
-  "workspaceApps.lending.muteLine": {
-    "value": "They stay in your inbox and stop reaching your devices."
-  },
-  "workspaceApps.lending.takeBack": {
-    "value": "Take it back"
-  },
-  "workspaceApps.lending.keep": {
-    "value": "Keep it"
-  },
-  "workspaceApps.lending.taking": {
-    "value": "Take {{account}} back from {{app}}?"
-  },
-  "workspaceApps.lending.takingLine": {
-    "value": "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them."
-  },
-  "workspaceApps.signIn.go": {
-    "value": "Sign in at {{host}}"
-  },
-  "workspaceApps.signIn.scopes": {
-    "value": "What it asks for there"
-  },
-  "workspaceApps.signIn.noScopes": {
-    "value": "It asks for nothing in particular."
-  },
-  "workspaceApps.signIn.with": {
-    "value": "Uses the workspace's Sign-in client {{client}}."
-  },
-  "workspaceApps.signIn.withOwn": {
-    "value": "Uses this app's own Sign-in client {{client}}."
-  },
-  "workspaceApps.signIn.withItself": {
-    "value": "Uses the Sign-in client the app got from the service by itself."
-  },
-  "workspaceApps.signIn.itself": {
-    "value": "The app asks {{host}} for a Sign-in client by itself as you sign in."
-  },
-  "workspaceApps.signIn.none": {
-    "value": "This workspace has no Sign-in client for {{host}} yet."
-  },
-  "workspaceApps.signIn.noneAdd": {
-    "value": "Create one at {{host}} and add it here. Everyone who signs in there for this workspace's apps uses it."
-  },
-  "workspaceApps.signIn.noneAsk": {
-    "value": "Someone who manages apps has to add one first."
-  },
-  "workspaceApps.signIn.noneWeb": {
-    "value": "Add one in agentes.chat on the web, in Settings › Apps."
-  },
-  "workspaceApps.signIn.refusedClient": {
-    "value": "{{host}} didn't give the app a Sign-in client."
-  },
-  "workspaceApps.signIn.add": {
-    "value": "Add a Sign-in client"
-  },
-  "workspaceApps.signIn.ended.denied": {
-    "value": "{{host}} says the sign-in was cancelled. Nothing was changed."
-  },
-  "workspaceApps.signIn.ended.wrong_service": {
-    "value": "Another service answered in place of {{host}}. Nothing was changed."
-  },
-  "workspaceApps.signIn.ended.refused": {
-    "value": "{{host}} didn't accept the sign-in."
-  },
-  "workspaceApps.signIn.ended.client_refused": {
-    "value": "{{host}} didn't accept the Sign-in client. Check its ID and its secret."
-  },
-  "workspaceApps.signIn.ended.unreachable": {
-    "value": "{{host}} didn't answer. Try again in a moment."
-  },
-  "workspaceApps.signIn.ended.changed": {
-    "value": "Someone connected this account meanwhile, or the app changed. Nothing was changed."
-  },
-  "workspaceApps.signIn.ended.not_allowed": {
-    "value": "You can't connect this account any more."
-  },
-  "workspaceApps.signIn.over": {
-    "value": "This sign-in is over. Sign in again."
-  },
-  "workspaceApps.clients.title": {
-    "value": "Sign-in clients"
-  },
-  "workspaceApps.clients.hint": {
-    "value": "What an outside service knows this workspace by when someone signs in there to connect an app's account."
-  },
-  "workspaceApps.clients.for": {
-    "value": "Sign-in client for {{host}}"
-  },
-  "workspaceApps.clients.line": {
-    "value": "Create it at {{host}}, where an administrator may have to approve it."
-  },
-  "workspaceApps.clients.returnUrl": {
-    "value": "Return address"
-  },
-  "workspaceApps.clients.returnHint": {
-    "value": "Paste it at {{host}} exactly as it is. People come back to it after they sign in."
-  },
-  "workspaceApps.clients.id": {
-    "value": "Client ID"
-  },
-  "workspaceApps.clients.idMissing": {
-    "value": "Paste the client ID."
-  },
-  "workspaceApps.clients.secret": {
-    "value": "Client secret"
-  },
-  "workspaceApps.clients.secretHint": {
-    "value": "It goes only to {{host}}, and nobody can read it here again. Leave it empty if you got none."
-  },
-  "workspaceApps.clients.secretSaved": {
-    "value": "Saved. Leave it empty to keep it."
-  },
-  "workspaceApps.clients.elsewhere": {
-    "value": "This app sends the secret to {{tokenHost}}, not to {{host}}. Go on only if both are the same service."
-  },
-  "workspaceApps.clients.scopes": {
-    "value": "Scopes"
-  },
-  "workspaceApps.clients.scopesHint": {
-    "value": "What this workspace's apps ask for there. Allow them if the service wants a list."
-  },
-  "workspaceApps.clients.whose": {
-    "value": "Who uses it"
-  },
-  "workspaceApps.clients.all": {
-    "value": "Every app of the workspace"
-  },
-  "workspaceApps.clients.only": {
-    "value": "Only {{app}}"
-  },
-  "workspaceApps.clients.hasSecret": {
-    "value": "Client ID {{client}}, with a secret"
-  },
-  "workspaceApps.clients.noSecret": {
-    "value": "Client ID {{client}}, without a secret"
-  },
-  "workspaceApps.clients.registered": {
-    "value": "{{app}} got it from the service by itself"
-  },
-  "workspaceApps.clients.named": {
-    "value": "Its name there is {{name}}"
-  },
-  "workspaceApps.clients.saved": {
-    "value": "Added by {{name}} {{when}}"
-  },
-  "workspaceApps.clients.accounts": {
-    "value": {
-      "one": "{{count}} account of {{apps}} uses it",
-      "other": "{{count}} accounts of {{apps}} use it"
-    }
-  },
-  "workspaceApps.clients.unused": {
-    "value": "No account uses it"
-  },
-  "workspaceApps.clients.wanted": {
-    "value": "{{app}} signs in there and has no Sign-in client yet"
-  },
-  "workspaceApps.clients.wantedItself": {
-    "value": "{{app}} asks the service for one by itself as someone signs in"
-  },
-  "workspaceApps.clients.add": {
-    "value": "Add"
-  },
-  "workspaceApps.clients.change": {
-    "value": "Change"
-  },
-  "workspaceApps.clients.remove": {
-    "value": "Remove"
-  },
-  "workspaceApps.clients.removing": {
-    "value": "Remove the Sign-in client for {{host}}?"
-  },
-  "workspaceApps.clients.removingLine": {
-    "value": {
-      "one": "{{count}} account of {{apps}} stops working.",
-      "other": "{{count}} accounts of {{apps}} stop working."
-    }
-  },
-  "workspaceApps.clients.removingUnused": {
-    "value": "No account uses it."
-  },
-  "workspaceApps.clients.removingThere": {
-    "value": "Delete the client at {{host}} as well, and remove the grant there."
-  },
-  "workspaceApps.clients.removingItself": {
-    "value": "The client stays at {{host}}, unused."
-  },
-  "workspaceApps.clients.replacing": {
-    "value": {
-      "one": "With another client ID, {{count}} account of {{apps}} stops working until someone signs in again.",
-      "other": "With another client ID, {{count}} accounts of {{apps}} stop working until someone signs in again."
-    }
-  },
-  "workspaceApps.clients.replace": {
-    "value": "Replace it"
   },
   "workspaceApps.manage.open": {
     "value": "Manage"
@@ -70069,6 +70228,9 @@
   "workspaceApps.versions.kind.skill": {
     "value": "App skill"
   },
+  "workspaceApps.versions.kind.schedule": {
+    "value": "Schedule"
+  },
   "workspaceApps.versions.kind.durable": {
     "value": "Long work"
   },
@@ -70125,6 +70287,18 @@
   },
   "workspaceApps.versions.waitsFor.listener": {
     "value": "Listener"
+  },
+  "workspaceApps.versions.starts": {
+    "value": "Runs by itself once live"
+  },
+  "workspaceApps.versions.scheduleWas": {
+    "value": "Until now: {{timing}}"
+  },
+  "workspaceApps.versions.scheduleOff": {
+    "value": "Someone switched it off, and it stays off."
+  },
+  "workspaceApps.versions.scheduleEnds": {
+    "value": "It no longer runs by itself."
   },
   "workspaceApps.versions.opens": {
     "value": "Webhooks that go live"

@@ -361,11 +361,13 @@ import type {
   WorkspaceAppDownload,
   WorkspaceAppExecution,
   WorkspaceAppExecutions,
+  WorkspaceAppFirings,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
+  WorkspaceAppSchedule,
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
   WorkspaceAppStanding,
@@ -397,6 +399,8 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+const schedulePath = (orgId: string, app: string, schedule: string) =>
+  `${org(orgId)}/workspace-apps/${enc(app)}/schedules/${enc(schedule)}`;
 const webhookPath = (orgId: string, app: string, webhook: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
 const executionPath = (orgId: string, app: string, id: string) =>
@@ -2020,6 +2024,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             which: "id" in which ? which : { name: which.function, why: which.why, op: which.step },
           },
         }),
+      schedule: (orgId, app, schedule) => request<WorkspaceAppSchedule>(schedulePath(orgId, app, schedule)),
+      firings: (orgId, app, schedule, before) =>
+        request<WorkspaceAppFirings>(`${schedulePath(orgId, app, schedule)}/firings`, { query: { before } }),
+      changeSchedule: async (orgId, app, schedule, act) => {
+        await request(`${schedulePath(orgId, app, schedule)}/change`, { json: { act } });
+      },
       webhook: (orgId, app, webhook) => request<WorkspaceAppWebhook>(webhookPath(orgId, app, webhook)),
       webhookCalls: (orgId, app, webhook, before) =>
         request<WorkspaceAppWebhookCalls>(`${webhookPath(orgId, app, webhook)}/calls`, { query: { before } }),

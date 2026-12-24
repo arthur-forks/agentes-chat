@@ -1,7 +1,7 @@
 /**
  * An app's Versions as people read them and make one live (ADR 0403 §6, §13): what a Version changes in words, the parts
  * of the dialog it goes live by, its files by folder and one beside what it was. One for the web and the phone. What
- * going live comes to change besides (schedules, Listeners) gets its part in `goLiveParts`.
+ * going live comes to change besides (Listeners) gets its part in `goLiveParts`.
  */
 import { type DiffFold, type DiffLine, diffLines, foldDiff } from "@agenteschat/ui/diff";
 import type { TFunction } from "i18next";
@@ -10,6 +10,7 @@ import { ApiError } from "../api/http";
 import type {
   WorkspaceAppFileChange,
   WorkspaceAppFileSide,
+  WorkspaceAppTiming,
   WorkspaceAppVersion,
   WorkspaceAppVersionChange,
   WorkspaceAppVersionFile,
@@ -21,6 +22,7 @@ import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
 import { fieldsSaid, signInAsks } from "./workspace-app-reach";
+import { timingText } from "./workspace-app-schedules";
 import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
 import { webhookNotes } from "./workspace-app-webhooks";
@@ -43,7 +45,7 @@ export interface VersionPart {
   all?: { names: string[]; label: string };
 }
 
-type Kind = "tool" | "skill" | "durable" | "page" | "name" | "description" | "language";
+type Kind = "tool" | "skill" | "durable" | "schedule" | "page" | "name" | "description" | "language";
 const named = (t: TFunction, kind: Kind, name: string) =>
   t("workspaceApps.versions.item", { kind: t(`workspaceApps.versions.kind.${kind}`), name });
 
@@ -100,6 +102,22 @@ function webhookChange(t: TFunction, change: WebhookChange): VersionPoint {
   ]);
 }
 
+/** Code of the app's that runs by itself: when, and when it did until now. */
+const schedulePoint = (
+  t: TFunction,
+  locale: string,
+  name: string,
+  timing?: WorkspaceAppTiming,
+  was?: WorkspaceAppTiming | null,
+): VersionPoint => ({
+  key: `schedule ${name}`,
+  text: named(t, "schedule", name),
+  notes: [
+    ...(timing ? [timingText(t, locale, timing)] : []),
+    ...(was ? [t("workspaceApps.versions.scheduleWas", { timing: timingText(t, locale, was) })] : []),
+  ],
+});
+
 function pointOf(
   t: TFunction,
   locale: string,
@@ -119,6 +137,11 @@ function pointOf(
     return { ...hostPoint(t, change.name), ...(postReads || became === "changed" ? { notes: [t(note)] } : {}) };
   }
   if (change.what === "webhook") return webhookChange(t, change);
+  if (change.what === "schedule") {
+    if (change.change === "changed") return schedulePoint(t, locale, change.name, change.timing.to, change.timing.from);
+    if (change.change === "added") return schedulePoint(t, locale, change.name, change.timing);
+    return { ...schedulePoint(t, locale, change.name), notes: [t("workspaceApps.versions.scheduleEnds")] };
+  }
   if (change.what === "account") {
     const { name, hosts } = change;
     if (change.change !== "changed")
@@ -222,6 +245,16 @@ function opensPart(t: TFunction, { opens = [] }: WorkspaceAppVersion): VersionPa
     webhookPoint(t, webhook, webhookNotes(t, { methods, unsigned })),
   );
   return [{ key: "opens", title: t("workspaceApps.versions.opens"), points }];
+}
+
+/** When its code runs by itself from then on. As with the webhooks, a first Version is compared with nothing. */
+function startsPart(t: TFunction, locale: string, { starts = [] }: WorkspaceAppVersion): VersionPart[] {
+  if (starts.length === 0) return [];
+  const points = starts.map(({ schedule, timing, was, off }) => {
+    const point = schedulePoint(t, locale, schedule, timing, was);
+    return off ? { ...point, notes: [...(point.notes ?? []), t("workspaceApps.versions.scheduleOff")] } : point;
+  });
+  return [{ key: "starts", title: t("workspaceApps.versions.starts"), points }];
 }
 
 /** What going live does to the app's data, and what going back leaves of it. */
@@ -331,9 +364,13 @@ export const versionsBeside = (
 
 /** What the dialog says before a Version goes live: a sentence over it, and its parts. */
 function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion, chosen: Moving) {
-  const { live, app, built, mayAsk, opens, changes } = version;
-  // A webhook that is new is said once, among those that go live.
-  const said = changes.filter((one) => !(opens && one.what === "webhook" && one.change === "added"));
+  const { live, app, built, mayAsk, opens, starts, changes } = version;
+  // A webhook that is new is said once, among those that go live, and so is a schedule that starts or changes.
+  const said = changes.filter(
+    (one) =>
+      !(opens && one.what === "webhook" && one.change === "added") &&
+      !(starts && one.what === "schedule" && one.change !== "removed"),
+  );
   const declared = changeParts(t, locale, { ...version, changes: said });
   return {
     lead:
@@ -344,6 +381,7 @@ function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion,
       ...waitsPart(t, version),
       ...betweenPart(t, version),
       ...declared,
+      ...startsPart(t, locale, version),
       ...opensPart(t, version),
       ...(changes.length === 0 && live !== null
         ? [
