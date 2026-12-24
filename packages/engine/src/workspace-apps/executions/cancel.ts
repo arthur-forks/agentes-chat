@@ -3,7 +3,7 @@
  * over at once where nothing of it runs and its function declares no clean-up. Else a Step that runs is told and has its
  * grace (`run.ts`), then the clean-up runs, once, and with that it has ended.
  */
-import { and, eq, inArray, isNull, ne, or, rowsOf, sql, type Transaction } from "@agenteschat/db";
+import { and, eq, inArray, isNull, ne, or, sql, type Transaction } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import { versionOf } from "../versions";
 import {
@@ -21,37 +21,45 @@ import {
 /** The name its Step goes by. */
 const CLEANUP = "cleanup";
 
-/** These of the app's and whatever they started that doesn't stand alone, for as long as it hasn't ended. */
+/**
+ * These of the app's and whatever they started that doesn't stand alone, for as long as it hasn't ended. Each is held
+ * before what it started is looked for: one that ends just then is done, and what it started goes on.
+ */
 async function withChildren(tx: Transaction, app: AppRef, ids: string[]): Promise<Execution[]> {
-  const inFlight = sql`e.app_id = ${app.id} and e.ended_at is null and e.state <> 'cancelled'`;
-  const tree = rowsOf<{ id: string }>(
-    await tx.execute(sql`
-      with recursive tree as (
-        select e.id from workspace_app_executions e where ${inArray(sql`e.id`, ids)} and ${inFlight}
-        union select e.id from workspace_app_executions e join tree on tree.id = e.parent_id where ${inFlight} and not e.alone
-      ) select id from tree`),
-  );
-  const found: Execution[] = [];
-  await inBatches(tree, async (some) => {
-    found.push(
-      ...(await tx
+  const found = new Map<string, Execution>();
+  let next = ids;
+  while (next.length > 0) {
+    const held: string[] = [];
+    await inBatches(next, async (some) => {
+      const theirs = await tx
         .select()
         .from(executions)
         .where(
           and(
-            inArray(
-              executions.id,
-              some.map(({ id }) => id),
-            ),
+            eq(executions.appId, app.id),
+            inArray(executions.id, some),
             isNull(executions.endedAt),
             ne(executions.state, "cancelled"),
           ),
         )
         .orderBy(executions.id)
-        .for("no key update")),
-    );
-  });
-  return found;
+        .for("no key update");
+      for (const ex of theirs) {
+        if (found.has(ex.id)) continue;
+        found.set(ex.id, ex);
+        held.push(ex.id);
+      }
+    });
+    next = [];
+    await inBatches(held, async (some) => {
+      const started = await tx
+        .select({ id: executions.id })
+        .from(executions)
+        .where(and(inArray(executions.parentId, some), eq(executions.alone, false), isNull(executions.endedAt)));
+      next.push(...started.map(({ id }) => id));
+    });
+  }
+  return [...found.values()];
 }
 
 /**

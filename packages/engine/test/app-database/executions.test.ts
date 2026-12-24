@@ -304,6 +304,33 @@ describe.if(SERVER !== undefined)("several servers at once", () => {
     expect((await its()).versionId).toBe(second);
   }, 60_000);
 
+  test("cancelled just as it ends, one is done, and what it had started goes on", async () => {
+    const app = await appOf();
+    const [{ id: parent } = { id: "" }] = await start(app, "family");
+    const [{ id: child } = { id: "" }] = await start(app, "writes");
+    const [{ id: grandchild } = { id: "" }] = await start(app, "writes");
+    const started = (id: string, parentId: string) =>
+      handle.db.update(executions).set({ parentId }).where(eq(executions.id, id));
+    await started(child, parent);
+    await started(grandchild, child);
+    let cancel: ReturnType<typeof decideExecutions> | undefined;
+    await handle.db.transaction(async (tx) => {
+      await lockExecution(tx, parent);
+      cancel = decideExecutions(one.executions.deps, asking(app), { act: "cancel", which: { id: parent } });
+      await isWaitedFor(tx);
+      await tx.update(executions).set({ state: "done", endedAt: new Date() }).where(eq(executions.id, parent));
+    });
+    expect(await cancel).toEqual({ count: 0 });
+    const left = await handle.db.select().from(executions).where(eq(executions.appId, app.id));
+    expect(new Map(left.map(({ id, state }) => [id, state]))).toEqual(
+      new Map([
+        [parent, "done"],
+        [child, "running"],
+        [grandchild, "running"],
+      ]),
+    );
+  });
+
   test("a Step that cancels its own execution as somebody else ends that Step waits for them, and they never for it", async () => {
     const app = await appOf();
     const [{ id } = { id: "" }] = await start(app, "small");
