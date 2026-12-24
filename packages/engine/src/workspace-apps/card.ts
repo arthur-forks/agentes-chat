@@ -10,6 +10,8 @@ export interface AppCardState {
    * `held`: built for its agent to try first.
    */
   state: "live" | "waiting" | "ready" | "held" | "failed" | "refused";
+  /** `failed`: the Version that was built all the same and only waits for the reason in its way to pass. */
+  kept?: number;
   /** Why, as a word of the API's errors, where the source is not at fault. */
   code?: string;
   /** The limit a build met, by its name in the build's problems. */

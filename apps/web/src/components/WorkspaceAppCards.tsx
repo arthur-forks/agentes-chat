@@ -5,20 +5,24 @@ import {
   workspaceAppCardsOf,
   workspaceAppCardWords,
   workspaceAppColor,
+  workspaceAppToMakeLive,
   workspaceAppToOpen,
 } from "@agenteschat/client/lib/workspace-app-cards";
 import { AppMark, Button, Chip, type ChipTone, type IconName } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { ReachRequest } from "@/components/workspace-app/ReachRequest";
+import { GoLive } from "@/components/workspace-app/versions/GoLive";
 import { useDirectory } from "@/hooks/useDirectory";
 import "./workspace-app-cards.css";
 
 const LOOK: Record<WorkspaceAppCard["state"], { icon: IconName; tone: ChipTone }> = {
   live: { icon: "check", tone: "done" },
   waiting: { icon: "clock", tone: "neutral" },
+  ready: { icon: "bolt", tone: "neutral" },
+  held: { icon: "clock", tone: "neutral" },
   failed: { icon: "alert", tone: "neutral" },
   refused: { icon: "alert", tone: "neutral" },
 };
@@ -39,9 +43,11 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
   const nameOf = (id: string) => dir.memberById.get(id)?.name ?? t("channel.unknownPerson");
   const mine = useWorkspaceApps(org.id).data?.apps;
   const manages = can(org, "manage_apps");
-  return cards.map((card) => {
+  const [making, setMaking] = useState<{ app: string; version: number } | null>(null);
+  const drawn = cards.map((card) => {
     const { chip, lines } = workspaceAppCardWords(t, card, { meId: me.user.id, locale: i18n.language, nameOf });
     const app = workspaceAppToOpen(card, me.user.id, mine);
+    const toMake = workspaceAppToMakeLive(t, card, { meId: me.user.id, manages });
     const key = card.appId ?? card.name;
     const one = (
       <section key={key} className="wa-card ac-msgcard" aria-label={t("chat.workspaceApp.label", { name: card.name })}>
@@ -70,6 +76,11 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
             </Link>
           </Button>
         )}
+        {toMake && (
+          <Button size="sm" className="wa-card__open" onClick={() => setMaking(toMake)}>
+            {toMake.label}
+          </Button>
+        )}
       </section>
     );
     // What it asks stands under it, for those the server shows it to: its owner and whoever manages the apps.
@@ -81,4 +92,10 @@ function Cards({ cards }: { cards: WorkspaceAppCard[] }) {
       </Fragment>
     );
   });
+  return (
+    <>
+      {drawn}
+      {making && <GoLive {...making} onClose={() => setMaking(null)} />}
+    </>
+  );
 }

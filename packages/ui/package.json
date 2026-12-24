@@ -29,6 +29,7 @@
       "default": "./src/computer/portrait.js"
     },
     "./brand/marks": "./src/brand/marks.ts",
+    "./diff": "./src/diff.ts",
     "./icons/data": "./src/icons/data.ts",
     "./icons/window": "./src/icons/window.ts",
     "./presence/badge": "./src/presence/badge.ts",

@@ -136,6 +136,14 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     const { app, tool } = row.details;
     return t(`audit.change.workspaceAppTool.${appTool}`, { app: auditStr(app) ?? "", tool: auditStr(tool) ?? "" });
   }
+  const appVersion = appVersionChange(row);
+  if (appVersion) {
+    const { app, version } = row.details;
+    return t(`audit.change.workspaceAppVersion.${appVersion}`, {
+      app: auditStr(app) ?? "",
+      version: typeof version === "number" ? version : "",
+    });
+  }
   // AI apps (ADR 0119): the app's or the token's name, as it was shown when it happened.
   if (area === "apps") {
     const what = (
@@ -256,6 +264,13 @@ function appToolChange({ action, details }: AuditRow) {
   if (action === "workspace_app.tool_withdrawn") return details.reason === "version" ? "changed" : "withdrawn";
   if (action !== "workspace_app.tool_approval_set") return null;
   return (["ask", "app", "never"] as const).find((choice) => choice === details.approval) ?? null;
+}
+
+/** A Version of a Workspace app that went live, or an older one again (ADR 0403), and whether new ones do so by themselves. */
+function appVersionChange({ action, details: { before, version, on } }: AuditRow) {
+  if (action === "workspace_app.goes_live_alone_set") return on ? "aloneOn" : "aloneOff";
+  if (action !== "workspace_app.version_live") return null;
+  return typeof before === "number" && typeof version === "number" && version < before ? "back" : "live";
 }
 
 /** The Vault's actions (ADR 0144), each with a sentence of its own. */

@@ -74,6 +74,7 @@ export type ActivityKind =
   | "listingRoutines"
   | "checkingComputer"
   | "buildingApp"
+  | "publishingApp"
   | "sharingApp"
   | "readingApp"
   | "writingWiki"

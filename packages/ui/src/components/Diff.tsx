@@ -1,23 +1,28 @@
 import type { ReactNode } from "react";
-import { type DiffLine, diffBlocks } from "../diff";
+import { type DiffFold, type DiffLine, diffBlocks } from "../diff";
 
-export { type DiffBlock, type DiffKind, type DiffLine, diffBlocks, diffLines } from "../diff";
+export { type DiffBlock, type DiffFold, type DiffKind, type DiffLine, diffBlocks, diffLines, foldDiff } from "../diff";
+
+type DiffLines =
+  | { lines: readonly DiffLine[]; folded?: undefined }
+  | { lines: readonly (DiffLine | DiffFold)[]; folded: (count: number) => string };
 
 /**
  * Before and after, as GitHub shows a change: added lines on green, removed ones on red, struck through (the tint
  * alone says which: no bar on the edge). `prose`: words in Markdown (an agent's instructions, a context), each run of
  * lines rendered as one block by `render`, with no mark column, and long unchanged runs folded to the line beside each
- * change (`folded` says how many). Labels are for screen readers.
+ * change (`folded` says how many). Code folds its own before it comes here (`foldDiff`), said by `folded`. Labels are
+ * for screen readers.
  */
 export function Diff({
   lines,
+  folded,
   addedLabel,
   removedLabel,
   code,
   prose,
   "aria-label": ariaLabel,
-}: {
-  lines: DiffLine[];
+}: DiffLines & {
   addedLabel: string;
   removedLabel: string;
   /** Real code: monospace, whitespace kept. */
@@ -31,7 +36,7 @@ export function Diff({
     return (
       // biome-ignore lint/a11y/useSemanticElements: a figure-like group of blocks
       <div className="ac-diff ac-diff--prose" role="group" aria-label={ariaLabel}>
-        {diffBlocks(lines).map((b, i) =>
+        {diffBlocks(lines.filter((line): line is DiffLine => line.kind !== "fold")).map((b, i) =>
           b.kind === "fold" ? (
             // biome-ignore lint/suspicious/noArrayIndexKey: blocks can repeat; order is the identity
             <div key={i} className="ac-diff__fold">
@@ -51,7 +56,13 @@ export function Diff({
   return (
     // biome-ignore lint/a11y/useSemanticElements: a figure-like group of lines
     <div className={code ? "ac-diff ac-diff--code" : "ac-diff"} role="group" aria-label={ariaLabel}>
-      {lines.map((l, i) => (
+      {lines.map((l, i) =>
+        l.kind === "fold" ? (
+          // biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat; order is the identity
+          <div key={i} className="ac-diff__fold">
+            {folded?.(l.count)}
+          </div>
+        ) : (
         // biome-ignore lint/suspicious/noArrayIndexKey: lines can repeat; order is the identity
         <div key={i} className={`ac-diff__line${l.kind === "same" ? "" : ` ac-diff__line--${l.kind}`}`}>
           <span className="ac-diff__mark" aria-hidden="true">
@@ -62,7 +73,8 @@ export function Diff({
             {l.text}
           </span>
         </div>
-      ))}
+        ),
+      )}
     </div>
   );
 }

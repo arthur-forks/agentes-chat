@@ -18171,6 +18171,7 @@ export const en = {
       read_app: "Read Workspace app",
       change_app: "Change Workspace app",
       share_app: "Ask to share Workspace app",
+      publish_app: "Make Version of Workspace app live",
       update_skill: "Change skill",
       set_status: "Set status",
       react: "React to a message",
@@ -19948,6 +19949,11 @@ export const en = {
       requestClosed: "This request isn't open any more. Look at what became of it.",
       noVersion: "The app has nothing to share yet. Its first Version has to be built.",
       subjectGone: "Someone or a role you picked isn't in the workspace any more.",
+      liveChanged: "Another Version went live meanwhile. Look at what changes now.",
+      needsApproval: "Something in Version {{version}} has to be approved before it can go live.",
+      /** An older Version was to be built again before it goes live. */
+      notRebuilt: "Version {{version}} couldn't be built again, so nothing changed. Try again later.",
+      notOwner: "Only the app's owner or someone who manages apps can do this.",
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
       off: "Workspace apps are off",
     },
@@ -21790,6 +21796,12 @@ export const en = {
         app: "Let the Workspace app {{app}} decide when {{tool}} asks",
         never: "Set {{tool}} of the Workspace app {{app}} to never ask",
       },
+      workspaceAppVersion: {
+        live: "Made Version {{version}} of the Workspace app {{app}} live",
+        back: "Took the Workspace app {{app}} back to Version {{version}}",
+        aloneOn: "Let new Versions of the Workspace app {{app}} go live by themselves",
+        aloneOff: "Stopped letting new Versions of the Workspace app {{app}} go live by themselves",
+      },
       /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
       workspaceAppReach: {
         everyone: "everyone in the workspace",
@@ -23616,6 +23628,7 @@ export const en = {
         readingWiki: "Read the wiki",
         buildingApp: "Built a Workspace app",
         sharingApp: "Asked to share a Workspace app",
+        publishingApp: "Worked on making a Version live",
         readingApp: "Looked at a Workspace app",
         linkingWiki: "Linked a wiki page",
         creatingChannel: "Created a channel",
@@ -23759,6 +23772,7 @@ export const en = {
       readingWiki: "reading the wiki",
       buildingApp: "building a Workspace app",
       sharingApp: "asking to share a Workspace app",
+      publishingApp: "making a Version live",
       readingApp: "looking at a Workspace app",
       linkingWiki: "linking a wiki page",
       creatingChannel: "creating a channel",
@@ -23883,6 +23897,13 @@ export const en = {
       codeErrors: "There are errors in its code.",
       /** A new Version was to change the app's tables, and that failed. */
       dataUnchanged: "The change to its data failed, so nothing was changed.",
+      /** The same, for a reason that passes: a button beside it tries again. */
+      dataLater: "The change to its data didn't get through, so nothing was changed. It can be tried again.",
+      ready: "Version {{version}}, ready",
+      readyMine: "Nothing changes for the others until you make it live.",
+      readyTheirs: "It goes live when its owner or someone who manages apps says so.",
+      /** Built for its agent to try it. */
+      held: "It is kept to be tried first.",
       /** `limit`: one of `limits` below, in the middle of the sentence. */
       stopped: "The build stopped: {{limit}}.",
       stillLive: "Version {{version}} stays live.",
@@ -24451,6 +24472,10 @@ export const en = {
     change_app: {
       label: "Change a Workspace app",
       description: "Changes the code of an app the person who asked owns or may have changed, and builds it.",
+    },
+    publish_app: {
+      label: "Make a Workspace app's Version live",
+      description: "At once where only its owner uses the app. Where others do, its owner makes it live.",
     },
     share_app: {
       label: "Ask to share a Workspace app",
@@ -30273,9 +30298,115 @@ export const en = {
       outOfDate: "Out of date",
       stale: "This request was for Version {{version}}. Version {{next}} asks for something else.",
       staleSame: "The app asks for something else now.",
+      /** On an open request, about the Version it names. */
+      newer: "There is a newer Version, {{version}}. This is about Version {{of}}.",
       next: "See the new request",
       /** Opens the list of it on a request that is over. */
       asked: "What it asked for",
+    },
+    /** An app's Versions ("Versão" in Portuguese, always with a capital): their list, the page of each, and going live. */
+    versions: {
+      title: "Versions",
+      of: "Versions of {{name}}",
+      one: "Version {{version}}",
+      /** Beside its number. Built for its agent to try: `held`. */
+      state: { live: "Live", ready: "Ready", held: "Being tried", waits: "Waits for approval" },
+      by: "By {{name}}",
+      /** An agent made it, for the person who asked. */
+      byFor: "By {{agent}} for {{name}}",
+      older: "Show older Versions",
+      none: "No Version of it is built yet.",
+      alone: "New Versions go live by themselves",
+      aloneHint: "One that asks to reach more still waits for approval. This changes nothing about those already built.",
+      /** Over the app's page, before the button that makes it live or leads to what changes. */
+      ready: "Version {{version}} is ready",
+      see: "See what changes",
+      makeLive: "Make it live",
+      goBack: "Go back to it",
+      confirm: "Make Version {{version}} live?",
+      /** Under that title. `live`: the number of the one that is live. */
+      takes: "It takes the place of Version {{live}} for everyone who uses {{app}}.",
+      back: "Everyone who uses {{app}} goes back to it from Version {{live}}.",
+      first: "It is the first one people can open.",
+      /** Heads what the Versions between the two said of themselves, going forward and going back. */
+      brings: "Comes with it",
+      goesWith: "Leaves with going back",
+      said: "Version {{version}}: {{message}}",
+      moreVersions_one: "{{count}} more Version",
+      moreVersions_other: "{{count}} more Versions",
+      new: "New",
+      changed: "Changed",
+      gone: "Taken away",
+      /** One thing under those headings. `kind`: one of the list below. */
+      item: "{{kind}}: {{name}}",
+      kind: {
+        tool: "Tool",
+        skill: "App skill",
+        /** A Durable function: work of the app that lasts days. */
+        durable: "Long work",
+        page: "Its page",
+        name: "Name",
+        description: "Description",
+        language: "Language",
+      },
+      offered: "Can be offered to agents",
+      notOffered: "Only for its page",
+      toldOf: "What agents are told of it",
+      same: "Only its code. What it is called, offers and tells agents stays the same.",
+      nothing: "Nothing. Its files are the same.",
+      /** Heads what has to be approved before it can go live. */
+      waitsFirst: "To approve first",
+      waitsFor: {
+        account: "Account",
+        host: "Address",
+        need: "Needs",
+        webhook: "Webhook",
+        listener: "Listener",
+      },
+      anyHost: "Any address on the internet",
+      data: "The app's data",
+      dataRuns_one: "{{count}} change to its tables runs first. Going back later doesn't undo it.",
+      dataRuns_other: "{{count}} changes to its tables run first. Going back later doesn't undo them.",
+      dataStays_one: "{{count}} later change to its tables stays as it is.",
+      dataStays_other: "{{count}} later changes to its tables stay as they are.",
+      dataKept: "Going back undoes nothing in the data. What people wrote since stays.",
+      dataBlocked:
+        "It can't go live over the data as it is now: `{{file}}` isn't what was applied before. Ask for a new Version.",
+      rebuild: "It is built again first, which takes a minute or so.",
+      /** In the dialog, when someone else was faster. */
+      changedMeanwhile: "Version {{live}} went live since you opened this. Below is what changes now.",
+      failed: {
+        file: "The change to its data in `{{file}}` failed. Nothing was changed, and what was live still is.",
+        source: "The change to its data failed. Nothing was changed, and what was live still is.",
+        server: "The change to its data didn't get through. Nothing was changed. Try again in a moment.",
+        full: "There is no room left for its data. Nothing was changed. Delete some data, then try again.",
+      },
+      done: "Version {{version}} is live",
+      going: "Version {{version}} is going live. The change to its data takes a while.",
+      alreadyLive: "Version {{version}} is live.",
+      ownerDoes: "Its owner or someone who manages apps makes it live.",
+      compare: "Compared with",
+      against: "Against Version {{version}}",
+      asItIs: "As it is",
+      whatChanged: "What changed",
+      told: "What agents are told",
+      packages: "npm packages",
+      packagesMore_one: "{{count}} more that these bring along",
+      packagesMore_other: "{{count}} more that these bring along",
+      source: "Source",
+      find: "Find a file",
+      all: "All files",
+      changedOnly: "Changed only",
+      noFiles: "No file matches.",
+      noChanged: "No file changed.",
+      showAll: "Show all {{count}}",
+      showMore: "Show more lines",
+      /** Heads the files that lie in no folder. */
+      root: "In no folder",
+      notText: "This file isn't text.",
+      cut: "This file goes on. Only its beginning shows here.",
+      wasNot: "This Version doesn't have the file.",
+      sameFile: "The file is the same in both.",
     },
   },
   /** What the parts of a Workspace app's page say by themselves (ADR 0410), in the viewer's language. */

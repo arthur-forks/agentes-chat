@@ -7,7 +7,7 @@ import { PROJECT_COLORS } from "./issue-projects";
 import { limitRefusalText } from "./limits";
 import { hashOf } from "./wiki-scene";
 
-const STATES = ["live", "waiting", "failed", "refused"] as const;
+const STATES = ["live", "waiting", "ready", "held", "failed", "refused"] as const;
 
 export interface WorkspaceAppCard {
   /** Null: none was made. */
@@ -16,6 +16,8 @@ export interface WorkspaceAppCard {
   /** The Version it is about; where a change failed, the live one it leaves as it was. */
   version?: number;
   state: (typeof STATES)[number];
+  /** `failed`: the Version that was built all the same, and can be made live once what was in the way has passed. */
+  kept?: number;
   /** Why, where the app's source is not at fault. */
   code?: string;
   /** The limit a build met, by its name in the build's answer. */
@@ -47,6 +49,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
       if (!state || !name || !forUserId) return [];
       const requestId = text(card.requestId);
       const [version, code, limit, max] = [whole(card.version), text(card.code), text(card.limit), whole(card.max)];
+      const kept = whole(card.kept);
       return [
         {
           appId: text(card.appId) ?? null,
@@ -54,6 +57,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
           state,
           forUserId,
           ...(version === undefined ? {} : { version }),
+          ...(kept === undefined ? {} : { kept }),
           ...(code ? { code } : {}),
           ...(limit ? { limit } : {}),
           ...(max === undefined ? {} : { max }),
@@ -80,6 +84,21 @@ export const workspaceAppToOpen = (
   mine: readonly { id: string }[] = [],
 ) => (state === "live" && page && (shared ? mine.some(({ id }) => id === appId) : forUserId === meId) ? appId : null);
 
+/**
+ * The Version a card can make live, with what its button says; null where it has none for this person. What stands in its
+ * way by then is said where it opens.
+ */
+export function workspaceAppToMakeLive(
+  t: TFunction,
+  { appId, state, version, kept, forUserId }: WorkspaceAppCard,
+  { meId, manages }: { meId: string | null; manages: boolean },
+): { app: string; version: number; label: string } | null {
+  if (appId === null || !(manages || forUserId === meId)) return null;
+  if (state === "ready" && version) return { app: appId, version, label: t("workspaceApps.versions.makeLive") };
+  if (state === "failed" && kept) return { app: appId, version: kept, label: t("common.retry") };
+  return null;
+}
+
 /** A build's limits as a person reads them. Several are one thing to them: how large its npm packages are. */
 const LIMITS = {
   tools: "tools",
@@ -104,6 +123,8 @@ const limitOf = (limit: string) => (Object.hasOwn(LIMITS, limit) ? LIMITS[limit 
 
 /** It was built, and what it changes of the app's data failed: nothing was changed, and it isn't live. */
 const DATA_UNCHANGED = "workspace_app.data_unchanged";
+/** The same, for a reason that passes. */
+const DATA_LATER = "workspace_app.data_later";
 
 /** Why a build kept nothing, or what it kept isn't live. */
 function notBuilt(t: TFunction, locale: string, { code, limit, max }: WorkspaceAppCard): string {
@@ -111,6 +132,7 @@ function notBuilt(t: TFunction, locale: string, { code, limit, max }: WorkspaceA
   if (storage) return storage;
   if (code === "workspace_app.no_memory") return t("errors.workspaceApps.noMemory");
   if (code === DATA_UNCHANGED) return t("chat.workspaceApp.dataUnchanged");
+  if (code === DATA_LATER) return t("chat.workspaceApp.dataLater");
   if (code) return t("errors.workspaceApps.notBuilding");
   if (limit) return t("chat.workspaceApp.stopped", { limit: t(`chat.workspaceApp.limits.${limitOf(limit)}`) });
   return t("chat.workspaceApp.codeErrors");
@@ -139,6 +161,13 @@ export function workspaceAppCardWords(
       };
     case "waiting":
       return { chip: t("chat.workspaceApp.waiting", { version }), lines: [t("chat.workspaceApp.needsApproval")] };
+    case "ready":
+      return {
+        chip: t("chat.workspaceApp.ready", { version }),
+        lines: [t(`chat.workspaceApp.${mine ? "readyMine" : "readyTheirs"}`)],
+      };
+    case "held":
+      return { chip: t("chat.workspaceApp.waiting", { version }), lines: [t("chat.workspaceApp.held")] };
     case "refused":
       return {
         chip: t("chat.workspaceApp.notMade"),
@@ -146,7 +175,7 @@ export function workspaceAppCardWords(
       };
     case "failed":
       return {
-        chip: t(card.code === DATA_UNCHANGED ? "chat.workspaceApp.notLive" : "chat.workspaceApp.notBuilt"),
+        chip: t(card.code === DATA_UNCHANGED || card.code === DATA_LATER ? "chat.workspaceApp.notLive" : "chat.workspaceApp.notBuilt"),
         lines: [
           notBuilt(t, locale, card),
           ...(version === undefined ? [] : [t("chat.workspaceApp.stillLive", { version })]),

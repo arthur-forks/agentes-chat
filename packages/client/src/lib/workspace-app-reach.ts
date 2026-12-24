@@ -152,6 +152,10 @@ export const staleText = (t: TFunction, { version, next }: WorkspaceAppReachRequ
     ? t("workspaceApps.reach.stale", { version, next: next.version })
     : t("workspaceApps.reach.staleSame");
 
+/** On an open request, that the app has a later Version than the one it names. Null: it hasn't. */
+export const newerText = (t: TFunction, { version, newer }: WorkspaceAppReachRequest) =>
+  newer ? t("workspaceApps.reach.newer", { version: newer, of: version }) : null;
+
 /* Who may use it. */
 
 /** A subject as a list of who has access names it: `everyone`, `r:` a role, `u:` a person. */

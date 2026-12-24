@@ -1,0 +1,99 @@
+/* An app's Versions: their list, the page of each, a file of one, and the dialog it goes live by (ADR 0403). */
+.app-ver__parts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.app-ver__part > h3 {
+  margin: 0 0 var(--space-1);
+  font-size: var(--text-md);
+  line-height: 20px;
+  font-weight: 600;
+}
+.app-ver__part > ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-ver__part li,
+.app-ver__line,
+.app-ver__said,
+.app-ver__message {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 20px;
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.app-ver__note,
+.app-ver__quiet {
+  display: block;
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+/* A Version, a tool or an App skill in a list: its name, what it says of itself, and a quiet line. */
+.app-ver__row {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding-block: var(--row-py);
+}
+.app-ver__name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  min-width: 0;
+  font-size: var(--text-base);
+  line-height: 22px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+/* A file: its name whole, and what became of it at the end, under it where they don't fit on one line. */
+.app-ver__file {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  font-size: var(--text-md);
+  line-height: 20px;
+}
+.app-ver__bar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.app-ver__bar > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+.app-ver__packages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-ver__packages + .app-ver__quiet {
+  margin-top: var(--space-2);
+}
+.app-ver__more {
+  align-self: flex-start;
+  margin-top: var(--space-2);
+}
+@media (max-width: 640px) {
+  .app-ver__bar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

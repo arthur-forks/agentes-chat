@@ -146,6 +146,8 @@ interface AroundAppPage {
   manages: boolean;
   /** Whether it asks to reach something now, where I manage it. */
   asks: boolean;
+  /** A newer Version that could go live, for whoever may read it. Absent on a server from before that. */
+  ready?: number | null;
   /** `deleting`: the workspace's own line says it. */
   standing: { state: "live" | "paused"; reason?: "workspace_hold" | "deleting" };
   /** To hold on the realtime socket, where it says when `GET …/page/now` may answer something else. */
@@ -289,6 +291,8 @@ export interface WorkspaceAppReachRequest {
   app: { id: string; handle: string; name: string };
   /** The number of the Version it is for. */
   version: number;
+  /** The app's newest Version, where that is a later one: this is still about the one it names. */
+  newer?: number | null;
   why: string | null;
   askedBy: { userId: string | null; agentId: string | null };
   createdAt: string;
@@ -330,6 +334,114 @@ export interface WorkspaceAppAccessChange {
   changes: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
   tools?: boolean;
   why?: string;
+}
+
+/** What stands around an app's Versions, on their list and on the page of each. */
+interface WorkspaceAppVersionsHead {
+  app: { id: string; handle: string; name: string; draft: boolean };
+  /** Whether I make them live: its owner, and whoever manages the workspace's apps. Otherwise I read them. */
+  manages: boolean;
+  /** Whether new ones go live by themselves. A Draft's always do. */
+  alone: boolean;
+  standing: AroundAppPage["standing"];
+  /** The number of the live one. */
+  live: number | null;
+}
+export interface WorkspaceAppVersionLine {
+  number: number;
+  /** What changed in it, in its maker's words. */
+  message: string;
+  /** `held`: its builder still tries it. `waits`: something in it has to be approved. `past`: another took its place. */
+  state: "live" | "ready" | "held" | "waits" | "past";
+  by: { user: { id: string; name: string } | null; agent: { id: string; name: string } | null };
+  createdAt: string;
+  liveAt: string | null;
+}
+/** An app's Versions, the newest first (`GET …/workspace-apps/{app}/versions`). */
+export interface WorkspaceAppVersions extends WorkspaceAppVersionsHead {
+  versions: WorkspaceAppVersionLine[];
+  /** Older ones come with `before` this number. */
+  next: number | null;
+}
+interface Turned<T> {
+  from: T;
+  to: T;
+}
+/** One thing a Version changes. Of a tool, `does`, `asks` and `offers` (to agents) say what became another. */
+export type WorkspaceAppVersionChange =
+  | { what: "name" | "description" | "language"; from: string; to: string }
+  | { what: "page"; change: "added" | "removed" }
+  | {
+      what: "tool";
+      change: "added" | "removed";
+      name: string;
+      title: string;
+      does: WorkspaceAppTool["kind"];
+      agents: boolean;
+    }
+  | {
+      what: "tool";
+      change: "changed";
+      name: string;
+      title: string;
+      agents: boolean;
+      does?: Turned<WorkspaceAppTool["kind"]>;
+      asks?: Turned<WorkspaceAppTool["choice"]>;
+      offers?: Turned<boolean>;
+    }
+  | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string };
+export type WorkspaceAppFileChange = "added" | "changed" | "removed";
+/** One Version, read against the live one or another (`GET …/versions/{version}`). */
+export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
+  version: WorkspaceAppVersionLine;
+  against: number | null;
+  changes: WorkspaceAppVersionChange[];
+  /** What the Versions between the two said of themselves, the newest first. */
+  between: { number: number; message: string }[];
+  betweenMore: number;
+  /** App migrations, by their files: which run as it goes live, which later ones stay, and one in the way of it. */
+  tables: { runs: string[]; stays: string[]; problem: string | null };
+  waitsFor: {
+    kind: "account" | "host" | "need" | "webhook" | "listener";
+    /** Null: any address. */
+    name: string | null;
+    need?: { is: string; label: string };
+  }[];
+  /** If not, it is built again as it goes live. */
+  built: boolean;
+  description: string;
+  tools: {
+    name: string;
+    title: string;
+    description: string;
+    does: WorkspaceAppTool["kind"];
+    asks: WorkspaceAppTool["choice"];
+    agents: boolean;
+  }[];
+  skills: { name: string; description: string }[];
+  packages: { name: string; version: string }[];
+  packagesMore: number;
+  files: { path: string; size: number; change: WorkspaceAppFileChange | null }[];
+}
+/** `text` null: it isn't text. `cut`: it goes on. */
+export interface WorkspaceAppFileSide {
+  version: number;
+  size: number;
+  text: string | null;
+  cut: boolean;
+}
+/** One file of a Version's source, beside what it was (`GET …/versions/{version}/file`). */
+export interface WorkspaceAppVersionFile {
+  app: WorkspaceAppVersionsHead["app"];
+  path: string;
+  now: WorkspaceAppFileSide | null;
+  against: number | null;
+  before: WorkspaceAppFileSide | null;
+}
+/** `going`: its changes to the app's data still run. `not_live`: nothing changed, for `problem`. */
+export interface WorkspaceAppWentLive {
+  state: "live" | "going" | "not_live";
+  problem?: { why: "source" | "server" | "full"; text: string; file?: string };
 }
 
 /** An app whose data I may take out (`GET …/workspace-app-data`, ADR 0404): my own, and any for whoever manages the apps. */

@@ -371,7 +371,7 @@ export function createAppToolSource({
             return {
               content: renamed + content,
               isError: true,
-              data: { code, app: made, workspaceApp: await card({ state: "failed", code }) },
+              data: { code, app: made, workspaceApp: await card({ state: "failed", code, ...keptBy(code, version) }) },
             };
           }
           const shared = !(await isDraft(ctx.db, app));
@@ -483,7 +483,7 @@ export function createAppToolSource({
         return {
           content,
           isError: true,
-          data: { code, ...card({ state: "failed", code, version: live ?? version.number }) },
+          data: { code, ...card({ state: "failed", code, version: live ?? version.number, ...keptBy(code, version) }) },
         };
       }),
     },
@@ -660,6 +660,8 @@ const NOT_THE_SOURCE = new Set([
 const DATA_UNCHANGED = "workspace_app.data_unchanged";
 /** The same, for a reason that passes: its card can have it tried again. */
 const DATA_LATER = "workspace_app.data_later";
+
+const keptBy = (code: string, { number }: AppVersion) => (code === DATA_LATER ? { kept: number } : {});
 
 const tooLate = () =>
   new UnavailableError(
