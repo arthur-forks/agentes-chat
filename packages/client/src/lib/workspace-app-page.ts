@@ -43,11 +43,26 @@ export const appPageParts = (page: { script: string }, kit: KitTexts, start: Pag
 export const appPageDocument = (parts: AppPageParts): string =>
   appPageText(JSON.stringify(parts).replace(/</g, "\\u003c"), BLOCK_VIEWPORT);
 
+/**
+ * What a page may know of how its app stands. Its code is an agent's: who paused it stays with the host. No page is
+ * drawn of an Archived app, and one that was open is on its way out.
+ */
+export const standingForPage = ({ state, reason }: WorkspaceAppPage["standing"]): PageStart["standing"] => ({
+  state: state === "live" ? "live" : "paused",
+  reason,
+});
+
 /** What the document starts the page with, out of what the server answered and what the host is. */
 export const appPageStart = (
-  { page, viewer, standing: { state, reason } }: AppWithPage,
+  { page, viewer, standing }: AppWithPage,
   here: Pick<PageStart, "language" | "route" | "look" | "inset"> & { text: KitText },
-): PageStart => ({ viewer, standing: { state, reason }, appLanguage: page.language, reads: page.reads, ...here });
+): PageStart => ({
+  viewer,
+  standing: standingForPage(standing),
+  appLanguage: page.language,
+  reads: page.reads,
+  ...here,
+});
 
 const WITHOUT = {
   archived: "archived",

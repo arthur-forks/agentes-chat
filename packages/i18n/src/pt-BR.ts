@@ -29075,8 +29075,7 @@ export const ptBR = {
     standing: {
       person: "Pausado por {{name}}. Dá para ler. Nada pode ser alterado e ele não faz nada sozinho.",
       personGone: "Pausado. Dá para ler. Nada pode ser alterado e ele não faz nada sozinho.",
-      computing:
-        "Pausado pelo agentes.chat até amanhã. Os apps do workspace usaram o limite de processamento de hoje.",
+      computing: "Pausado pelo agentes.chat até amanhã. Os apps do workspace usaram o limite de processamento de hoje.",
       killed:
         "Pausado pelo agentes.chat. O código dele era encerrado toda vez por usar memória ou processamento demais.",
       outdated:

@@ -72,7 +72,7 @@ export function managedAppLine(t: TFunction, app: ManagedWorkspaceApp): string {
   const who = everyone
     ? t("vault.access.everyone")
     : roles + people === 0
-      ? t("workspaceApps.share.nobody")
+      ? owner && t("workspaceApps.share.nobody")
       : namesText(t, [
           ...(roles > 0 ? [t("devices.who.roles", { count: roles })] : []),
           ...(people > 0 ? [t("devices.who.people", { count: people })] : []),

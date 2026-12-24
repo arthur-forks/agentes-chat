@@ -101,7 +101,7 @@ describe("an app in the list of all of them", () => {
   });
 
   test("nobody's, or with nothing live", () => {
-    expect(managedAppLine(t, app({ owner: null }))).toStartWith("No owner · ");
+    expect(managedAppLine(t, app({ owner: null }))).toBe("No owner");
     expect(managedAppLine(t, app({ owner: { id: "u", name: "" } }))).toStartWith("No owner · ");
     expect(managedAppLine(t, app({ version: null, draft: true }))).toBe("Ana Souza · Nothing live yet");
   });
