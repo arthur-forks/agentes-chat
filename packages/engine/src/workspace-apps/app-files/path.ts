@@ -58,3 +58,21 @@ export function afterPrefix(prefix: string): string | null {
 }
 
 export const nameOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+
+/**
+ * The path with a mark to its name, "plan (2).pdf", whose end is cut where a path may be no longer. Null: its folder leaves
+ * the name no room.
+ */
+export function markedPath(path: string, mark: string | number): string | null {
+  const name = nameOf(path);
+  const dot = name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length;
+  const [folder, end] = [path.slice(0, path.length - name.length), ` (${mark})${name.slice(dot)}`];
+  const letters = [...name.slice(0, dot)];
+  let over = Buffer.byteLength(folder + letters.join("") + end) - APP_FILE_PATH_BYTES;
+  while (over > 0) {
+    const last = letters.pop();
+    if (last === undefined) return null;
+    over -= Buffer.byteLength(last);
+  }
+  return letters.length > 0 ? folder + letters.join("") + end : null;
+}

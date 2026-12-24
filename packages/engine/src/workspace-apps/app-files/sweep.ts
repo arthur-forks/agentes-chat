@@ -1,10 +1,10 @@
 /** What is left of an app's files that nobody finds any more: their bytes, and then their rows. */
-import { APP_FILE_WRITING_MS, APP_PICKED_WRITING_MS } from "@agenteschat/adapters";
-import { and, asc, eq, inArray, isNull, lt, lte, ne, or, schema, sql } from "@agenteschat/db";
+import { APP_FILE_WRITING_MS, APP_FILES_DELETED, APP_PICKED_WRITING_MS } from "@agenteschat/adapters";
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lt, lte, ne, rowsOf, schema, sql } from "@agenteschat/db";
 import { mapInBatches } from "../../batches";
 import type { AppFileDeps, StoredFile } from "./records";
 
-const { workspaceAppStoredFiles: files, workspaceAppStoredHours: hours } = schema;
+const { workspaceAppStoredFiles: files, workspaceAppStoredHours: hours, workspaceAppStoredTotals: totals } = schema;
 
 const AT_ONCE = 16;
 const PAGE = 500;
@@ -20,6 +20,42 @@ export async function dropBytes({ db, blobs }: AppFileDeps, row: StoredFile): Pr
   // Nothing is there where it was put together.
   if (row.storeUploadId) await store.parts.abort({ key: row.blobKey, id: row.storeUploadId, partSize: row.partSize });
   await db.delete(files).where(eq(files.id, row.id));
+}
+
+/** Deleted files let go of in one transaction: the app's own writes wait for it. */
+const LET_GO_AT_ONCE = 10_000;
+
+/** Deleted files whose days are over, and an app's oldest past the number that is kept: nobody restores them any more. */
+async function letGoOfDeleted({ db }: AppFileDeps, now: Date, until: number): Promise<void> {
+  const isDeleted = sql`${files.state} = 'deleted'`;
+  const over = await db
+    .selectDistinct({ appId: files.appId })
+    .from(files)
+    .where(and(isDeleted, lte(files.dropAfter, now), isNotNull(files.appId)));
+  const many = await db.select({ appId: totals.appId }).from(totals).where(gt(totals.deletedFiles, APP_FILES_DELETED));
+  for (const appId of new Set([...over, ...many].map((one) => one.appId as string)))
+    for (let left = true; left && Date.now() < until; )
+      left = await db.transaction(async (tx) => {
+        const [its] = await tx.select().from(totals).where(eq(totals.appId, appId)).for("update");
+        if (!its) return false;
+        const past = Math.max(its.deletedFiles - APP_FILES_DELETED, 0);
+        const ofIt = and(eq(files.appId, appId), isDeleted);
+        const gone = rowsOf<{ id: string }>(
+          await tx.execute(sql`
+            update ${files} set state = 'dropped', drop_after = ${now.toISOString()}::timestamptz where id in (
+              (select ${files.id} from ${files} where ${ofIt} and ${lte(files.dropAfter, now)} limit ${LET_GO_AT_ONCE})
+              union
+              (select ${files.id} from ${files} where ${ofIt} order by ${files.deletedAt}
+                limit ${Math.min(past, LET_GO_AT_ONCE)}))
+            returning id`),
+        ).length;
+        if (gone > 0)
+          await tx
+            .update(totals)
+            .set({ deletedFiles: sql`${totals.deletedFiles} - ${gone}` })
+            .where(eq(totals.appId, appId));
+        return gone >= LET_GO_AT_ONCE;
+      });
 }
 
 /** The workers' minute. */
@@ -43,11 +79,12 @@ export async function sweepStoredFiles(deps: AppFileDeps): Promise<{ dropped: nu
   await db.delete(hours).where(lt(hours.hour, new Date(now.getTime() - 3 * 24 * 60 * 60_000)));
 
   const until = Date.now() + LOOK_MS;
+  await letGoOfDeleted(deps, now, until);
   let [dropped, failed] = [0, 0];
   const due = [
     and(sql`${files.state} = 'dropped'`, lte(files.dropAfter, now)),
     // Its app is gone: whatever it was, it is nobody's.
-    and(isNull(files.appId), ne(files.state, "dropped"), or(isNull(files.dropAfter), lte(files.dropAfter, now))),
+    and(isNull(files.appId), ne(files.state, "dropped")),
   ];
   for (const which of due)
     while (Date.now() < until) {
@@ -57,7 +94,7 @@ export async function sweepStoredFiles(deps: AppFileDeps): Promise<{ dropped: nu
       if (left.length > 0)
         await db
           .update(files)
-          .set({ dropAfter: new Date(now.getTime() + AGAIN_MS) })
+          .set({ state: "dropped", dropAfter: new Date(now.getTime() + AGAIN_MS) })
           .where(inArray(files.id, left));
       dropped += page.length - left.length;
       failed += left.length;

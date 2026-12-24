@@ -24,6 +24,13 @@ export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
 export * from "./activity";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export { type AppFileDeps, type AppFileValue, filesKept, sweepStoredFiles } from "./app-files";
+export {
+  type DeletedAppFile,
+  type DeletedAppFiles,
+  deletedAppFiles,
+  type RestoredAppFiles,
+  restoreAppFiles,
+} from "./app-files/deleted";
 export { type AppFileRefs, createAppFileRefs } from "./app-files/refs";
 export type { AppSpeech } from "./app-files/words";
 export * from "./apps";
