@@ -460,11 +460,17 @@ const APP_PAUSED: Partial<Record<string, "killed" | "outdated" | "database" | "f
   computing: "computing",
 };
 /**
- * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), or it told
- * somebody more than a day takes (ADR 0409 §11).
+ * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), it told
+ * somebody more than a day takes (ADR 0409 §11), or executions of it are Halted (ADR 0405 §6).
  */
 export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
-  kind === "workspace_app_paused" || kind === "workspace_app_passed" || kind === "workspace_app_noisy";
+  [
+    "workspace_app_paused",
+    "workspace_app_passed",
+    "workspace_app_noisy",
+    "workspace_app_halted",
+    "workspace_app_halted_over",
+  ].includes(kind);
 
 /** Where "Abrir" goes (the app's routes). */
 export type OpenTarget =
@@ -849,7 +855,9 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
   if (n.kind === "workspace_app_request")
     return { kind: "question", title: l.text ?? "", expiresAt: null, action: "review" };
   // An app agentes.chat paused until a person resumes or rebuilds it: its page, whose headline says why.
-  if (n.kind === "workspace_app_paused") return { kind: "question", title: "", expiresAt: null, action: "open" };
+  // So do its Halted executions, until a person decides on them.
+  if (n.kind === "workspace_app_paused" || n.kind === "workspace_app_halted")
+    return { kind: "question", title: "", expiresAt: null, action: "open" };
   // An app's own (ADR 0409 §11): its page is where it is dealt with. The headline says the app's words.
   if (isAppNotice(n)) return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   // A person at their limit asks for more (ADR 0141): raised or refused on the card itself.

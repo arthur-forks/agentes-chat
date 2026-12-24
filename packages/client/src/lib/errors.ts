@@ -106,6 +106,9 @@ const KNOWN = {
   "workspace_app.no_file": "errors.said.gone",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   "workspace_app.archived": "errors.workspaceApps.archived",
+  "workspace_app.no_execution": "errors.said.gone",
+  "workspace_app.only_cancel": "errors.workspaceApps.onlyCancel",
+  "workspace_app.version_unfit": "errors.workspaceApps.versionUnfit",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",
   "recording.busy": "errors.call.recording.busy",

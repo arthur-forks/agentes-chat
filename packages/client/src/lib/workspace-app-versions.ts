@@ -1,7 +1,7 @@
 /**
  * An app's Versions as people read them and make one live (ADR 0403 §6, §13): what a Version changes in words, the parts
  * of the dialog it goes live by, its files by folder and one beside what it was. One for the web and the phone. What
- * going live comes to change besides (executions in flight, schedules, webhooks, Listeners) gets its part in `goLiveParts`.
+ * going live comes to change besides (schedules, webhooks, Listeners) gets its part in `goLiveParts`.
  */
 import { type DiffFold, type DiffLine, diffLines, foldDiff } from "@agenteschat/ui/diff";
 import type { TFunction } from "i18next";
@@ -26,13 +26,17 @@ export interface VersionPoint {
   key: string;
   text: string;
   notes?: string[];
+  /** A Durable function whose executions move as whoever makes it live chooses (`useGoLive`'s `choose`). */
+  choice?: { name: string; on: boolean; label: string };
 }
-/** A heading with its points. `alert`: it is in the way of the Version going live. */
+/** A heading with its points. `alert`: it is in the way of the Version going live, or needs a look before that. */
 export interface VersionPart {
   key: string;
   title: string;
   points: VersionPoint[];
   alert?: true;
+  /** Has the executions of all these move. */
+  all?: { names: string[]; label: string };
 }
 
 type Kind = "tool" | "skill" | "durable" | "page" | "name" | "description" | "language";
@@ -157,6 +161,59 @@ function dataPart(t: TFunction, version: WorkspaceAppVersion): VersionPart[] {
   return [{ key: "data", title: t("workspaceApps.versions.data"), points, ...(problem ? { alert: true } : {}) }];
 }
 
+/** By Durable function, whether its executions in flight move. */
+type Moving = Record<string, boolean>;
+
+/**
+ * What becomes of the executions in flight on other Versions (ADR 0405 §8): of each function whether they move, which the
+ * person may choose, and how many stay on older code while the tables change under them.
+ */
+function flightPart(t: TFunction, version: WorkspaceAppVersion, chosen: Moving): VersionPart[] {
+  const { executions = [], tables, mayAsk } = version;
+  const { number } = version.version;
+  const going = executions.filter(({ count }) => count > 0);
+  const moves = ({ name, moves }: (typeof going)[number]) => moves !== null && (chosen[name] ?? moves);
+  const points: VersionPoint[] = going.map((one) => ({
+    key: `flight ${one.name}`,
+    text: t("workspaceApps.versions.flight.count", { name: one.name, count: one.count }),
+    // Asked for first: by the time it goes live it does as it declares.
+    ...(one.moves === null || mayAsk
+      ? {
+          notes: [
+            t(`workspaceApps.versions.flight.${one.moves === null ? "gone" : moves(one) ? "move" : "stay"}`, {
+              version: number,
+            }),
+          ],
+        }
+      : {
+          choice: {
+            name: one.name,
+            on: moves(one),
+            label: t("workspaceApps.versions.flight.move", { version: number }),
+          },
+        }),
+  }));
+  const halted = executions.reduce((sum, one) => sum + one.halted, 0);
+  if (halted > 0) points.push({ key: "halted", text: t("workspaceApps.versions.flight.halted", { count: halted }) });
+  if (points.length === 0) return [];
+  const behind = going.filter((one) => !moves(one));
+  const left = behind.reduce((sum, { count }) => sum + count, 0);
+  const warn = tables.runs.length > 0 && !tables.problem && left > 0;
+  const names = behind.filter((one) => one.moves !== null).map(({ name }) => name);
+  if (warn) points.push({ key: "behind", text: t("workspaceApps.versions.flight.behind", { count: left }) });
+  return [
+    {
+      key: "flight",
+      title: t("workspaceApps.versions.flight.title"),
+      points,
+      ...(warn ? { alert: true } : {}),
+      ...(warn && names.length > 0 && !mayAsk
+        ? { all: { names, label: t("workspaceApps.versions.flight.moveAll") } }
+        : {}),
+    },
+  ];
+}
+
 /** Where a Version declares nothing else than the other: whether its code is another one at least. */
 const sameText = (t: TFunction, { files }: Pick<WorkspaceAppVersion, "files">) =>
   t(`workspaceApps.versions.${files.every(({ change }) => change === null) ? "nothing" : "same"}`);
@@ -190,7 +247,7 @@ export const versionsBeside = (
     .sort((a, b) => Number(b) - Number(a)) as number[];
 
 /** What the dialog says before a Version goes live: a sentence over it, and its parts. */
-function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion) {
+function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion, chosen: Moving) {
   const { live, app, built, mayAsk } = version;
   const declared = changeParts(t, locale, version);
   return {
@@ -212,6 +269,7 @@ function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion)
           ]
         : []),
       ...dataPart(t, version),
+      ...flightPart(t, version, chosen),
     ] as VersionPart[],
     /** Under them: it is only asked for by now, or takes longer than a moment. */
     note: mayAsk ? t("workspaceApps.versions.askNote") : built ? null : t("workspaceApps.versions.rebuild"),
@@ -263,7 +321,9 @@ export function useGoLive(
   const [asked, setAsked] = useState<WorkspaceAppVersion | null>(null);
   const version = asked ?? data;
   const instead = version ? insteadOf(t, version) : null;
-  const says = version && instead === null ? goLiveParts(t, locale, version) : { lead: instead, parts: [], note: null };
+  const [chosen, setChosen] = useState<Moving>({});
+  const says =
+    version && instead === null ? goLiveParts(t, locale, version, chosen) : { lead: instead, parts: [], note: null };
   // Whoever closed it as it went live is told elsewhere how that ended.
   const open = useRef(false);
   useEffect(() => {
@@ -282,6 +342,9 @@ export function useGoLive(
     title: t(`workspaceApps.versions.${instead === null ? "confirm" : "one"}`, { version: number }),
     label: version ? goLiveLabel(t, version) : null,
     busy: asked !== null,
+    /** Has the executions in flight of these functions move to it, or stay on the Version they are on. */
+    choose: (names: readonly string[], on: boolean) =>
+      setChosen((before) => ({ ...before, ...Object.fromEntries(names.map((name) => [name, on])) })),
     /** What it says is being read again, so nothing can be said yes to. */
     reading: isFetching && asked === null,
     /** Why the last click came to nothing. */
@@ -295,7 +358,13 @@ export function useGoLive(
       setAsked(version);
       let [went, failed]: [WorkspaceAppWentLive | null, unknown] = [null, null];
       try {
-        went = await make.mutateAsync({ version: number, live: version.live });
+        // The rest does as the Version declares.
+        const moving = Object.entries(chosen).filter(([name]) => version.executions?.some((one) => one.name === name));
+        went = await make.mutateAsync({
+          version: number,
+          live: version.live,
+          ...(moving.length > 0 ? { moving: Object.fromEntries(moving) } : {}),
+        });
       } catch (thrown) {
         failed = thrown;
       }

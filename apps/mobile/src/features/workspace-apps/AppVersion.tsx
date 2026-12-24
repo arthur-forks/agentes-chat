@@ -188,21 +188,33 @@ function CompareRow({ at, version }: { at: At; version: WorkspaceAppVersion }) {
  * What a Version changes, in words: each part a heading over its points. The same before it goes live. Under what it waits
  * for, the app's request that asks for that.
  */
-function Parts({ parts, request }: { parts: VersionPart[]; request?: string | null }) {
+function Parts({
+  parts,
+  request,
+  onChoose,
+}: {
+  parts: VersionPart[];
+  request?: string | null;
+  onChoose?: (names: string[], on: boolean) => void;
+}) {
   const { t } = useTranslation();
-  return parts.map(({ key, title, points, alert }) => (
+  return parts.map(({ key, title, points, alert, all }) => (
     <View key={key}>
       <GroupedHeader>{title}</GroupedHeader>
       <GroupedList>
-        {points.map((point) => (
+        {points.map(({ key, text, notes = [], choice }) => (
           <GroupedRow
-            key={point.key}
-            label={point.text.replaceAll("`", "")}
+            key={key}
+            label={text.replaceAll("`", "")}
             labelLines={0}
-            {...(alert ? { labelTone: "amber" as const } : {})}
-            {...(point.notes?.length ? { sub: point.notes.join(" · "), subLines: 0 } : {})}
+            {...(alert && !choice ? { labelTone: "amber" as const } : {})}
+            {...(choice || notes.length > 0 ? { sub: choice?.label ?? notes.join(" · "), subLines: 0 } : {})}
+            {...(choice ? { toggle: choice.on, onPress: () => onChoose?.([choice.name], !choice.on) } : {})}
           />
         ))}
+        {all ? (
+          <GroupedRow accent label={all.label} labelLines={0} onPress={() => onChoose?.(all.names, true)} />
+        ) : null}
         {key === "waits" && request ? (
           <GroupedRow
             label={t("workspaceApps.reach.see")}
@@ -261,7 +273,7 @@ function GoLiveScreen({ app, number }: At) {
               </Text>
             </Notice>
           ) : null}
-          <Parts parts={hand.parts} request={hand.version.request} />
+          <Parts parts={hand.parts} request={hand.version.request} onChoose={hand.choose} />
           {note ? <GroupedFooter>{note}</GroupedFooter> : null}
           <Gap />
           <GroupedList>

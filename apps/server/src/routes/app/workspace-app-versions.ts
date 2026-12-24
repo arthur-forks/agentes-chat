@@ -102,6 +102,23 @@ const Version = z
         description:
           "App migrations, by their files: which run as it goes live, which made after it stay, and the one that keeps it from going live. Going back undoes none.",
       }),
+    executions: z
+      .array(
+        z.object({
+          name: z.string(),
+          count: z.number().int().openapi({ description: "Those that go on by themselves" }),
+          halted: z.number().int().openapi({
+            description: "Those that wait for a person's decision. They stay as they are whatever goes live.",
+          }),
+          moves: z.boolean().nullable().openapi({
+            description:
+              "Whether they move to it at their next Step unless `moving` says otherwise. `null`: they can't, it has no such function.",
+          }),
+        }),
+      )
+      .openapi({
+        description: "What the app has in flight on other Versions, by its Durable function. Empty for the live one.",
+      }),
     endsForAgents: z.array(z.string()).openapi({
       description:
         "Its tools, by name, that agents have now and lose as it goes live: they came to do more than was approved.",
@@ -290,6 +307,14 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
                 live: VersionNumber.nullable().openapi({
                   description: "The number of the live Version as you read it",
                 }),
+                moving: z
+                  .record(z.string().min(1).max(64), z.boolean())
+                  .refine((chosen) => Object.keys(chosen).length <= 1000)
+                  .optional()
+                  .openapi({
+                    description:
+                      "By Durable function, whether its executions in flight move to this Version at their next Step or stay on theirs. One left out does as the Version declares.",
+                  }),
               }),
             },
           },
@@ -302,7 +327,7 @@ export function workspaceAppVersionsRoutes(deps: AppDeps, waitMs = WAIT_MS) {
       const { version, ...of } = c.req.valid("param");
       const asking = { ...of, userId: c.get("user").id };
       // It goes on whatever becomes of the connection: half of it is nothing anybody wants.
-      const going = makeVersionLive(withBuilds(), asking, { version, live: c.req.valid("json").live });
+      const going = makeVersionLive(withBuilds(), asking, { version, ...c.req.valid("json") });
       const late = Symbol();
       const answer = await Promise.race([going, Bun.sleep(waitMs).then(() => late)]);
       if (answer === late) {

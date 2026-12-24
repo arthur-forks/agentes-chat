@@ -19915,6 +19915,9 @@ export const en = {
       noVersion: "The app has nothing to share yet. Its first Version has to be built.",
       subjectGone: "Someone or a role you picked isn't in the workspace any more.",
       liveChanged: "Another Version went live meanwhile. Look at what changes now.",
+      /** Of an execution (work of an app that lasts days) that halted at a limit. */
+      onlyCancel: "It reached a limit and would halt again at once. It can only be cancelled.",
+      versionUnfit: "That Version can't go on with it. Try it again on another one.",
       needsApproval: "Something in Version {{version}} has to be approved before it can go live.",
       /** An older Version was to be built again before it goes live. */
       notRebuilt:
@@ -21773,6 +21776,13 @@ export const en = {
         back: "Took the Workspace app {{app}} back to Version {{version}}",
         aloneOn: "Let new Versions of the Workspace app {{app}} go live by themselves",
         aloneOff: "Stopped letting new Versions of the Workspace app {{app}} go live by themselves",
+      },
+      /** A person's decision on executions (work of an app that lasts days). */
+      workspaceAppExecutions: {
+        retried_one: "Tried {{count}} halted execution of the Workspace app {{app}} again",
+        retried_other: "Tried {{count}} halted executions of the Workspace app {{app}} again",
+        cancelled_one: "Cancelled {{count}} execution of the Workspace app {{app}}",
+        cancelled_other: "Cancelled {{count}} executions of the Workspace app {{app}}",
       },
       /** A person's hand on an app's state, and an app that passed on. */
       workspaceAppState: {
@@ -30148,6 +30158,26 @@ export const en = {
     },
     /** Its owner left the workspace, and the app is the reader's now. */
     passedNotice: "{{name}} is now yours to look after",
+    /** Executions (work of an app that lasts days) that stopped until a person tries them again or cancels them. */
+    halted: {
+      waits_one: "{{count}} halted execution of {{app}} waits for your decision",
+      waits_other: "{{count}} halted executions of {{app}} wait for your decision",
+      /** `why`: one of the reasons below. */
+      because_one: "{{count}} halted execution of {{app}} waits for your decision: {{why}}",
+      because_other: "{{count}} halted executions of {{app}} wait for your decision: {{why}}",
+      /** After a colon, and about one execution or many. `step`: the app's own name for one part of the work. */
+      why: {
+        step_failed: "the step “{{step}}” failed",
+        another_path: "the code no longer fits the steps already done",
+        body_failed: "the code failed",
+        too_many_steps: "the limit of steps was reached",
+        too_old: "the time limit was reached",
+        restored: "the app was archived meanwhile",
+        files_lost: "the code is missing from the storage",
+      },
+      over_one: "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
+      over_other: "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days",
+    },
     /**
      * What an app tells people itself, in its own words. `app`: its name. Past a day's limit one line stands for the
      * rest, which are not listed.
@@ -30515,6 +30545,25 @@ export const en = {
       dataStays_one: "{{count}} later change to its tables stays as it is.",
       dataStays_other: "{{count}} later changes to its tables stay as they are.",
       dataKept: "Going back undoes nothing in the data. What people wrote since stays.",
+      /** What becomes of the executions (work of the app that lasts days) that are under way as a Version goes live. */
+      flight: {
+        title: "Executions in progress",
+        /** `name`: the app's own name for that work. */
+        count_one: "{{name}}: {{count}} execution",
+        count_other: "{{name}}: {{count}} executions",
+        /** Beside a checkbox, about all of them. */
+        move: "Move to Version {{version}} at the next step",
+        stay: "Finish on the Version they are on",
+        gone: "They finish on the Version they are on. Version {{version}} no longer does this work.",
+        halted_one: "{{count}} halted execution stays as it is until someone decides on it.",
+        halted_other: "{{count}} halted executions stay as they are until someone decides on them.",
+        /** Where the tables change as it goes live. */
+        behind_one:
+          "The tables change and {{count}} execution stays on older code. If a step no longer fits the tables, it halts.",
+        behind_other:
+          "The tables change and {{count}} executions stay on older code. If a step no longer fits the tables, its execution halts.",
+        moveAll: "Move them all",
+      },
       dataBlocked:
         "It can't go live over the data as it is now: `{{file}}` isn't what was applied before. Ask for a new Version.",
       rebuild: "It is built again first, which takes a minute or so.",

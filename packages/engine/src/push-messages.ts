@@ -70,6 +70,8 @@ export interface PushTextInput {
   routines?: number | null;
   /** `workspace_app_notice`: how many of the app's own wait on the person, this one included. */
   waits?: number | null;
+  /** `workspace_app_halted`: how many executions wait for a decision. */
+  halted?: number | null;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
   computerIn?: ((locale: PushLocale) => string) | null;
 }
@@ -223,6 +225,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
+    case "workspace_app_halted":
+      return out(s.appHaltedTitle(what, input.halted ?? 1), s.appRequestBody);
     case "workspace_app_notice": {
       // The app's name over its own words. One for all past the day's count has none.
       const said = [input.title?.trim(), text].filter(Boolean);

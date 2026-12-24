@@ -149,8 +149,8 @@ export function createFakeAppVersions(
       const other = against ?? found.live;
       return structuredClone({ app: found.app, path, against: other === number ? null : other, ...text });
     },
-    makeLive: async (orgId, app, number, live) => {
-      log("workspaceApps.makeLive", orgId, app, number, live);
+    makeLive: async (orgId, app, number, live, moving) => {
+      log("workspaceApps.makeLive", orgId, app, number, live, ...(moving ? [moving] : []));
       const found = of(app);
       if (found.overtakenBy !== undefined) {
         turn(found, found.overtakenBy);

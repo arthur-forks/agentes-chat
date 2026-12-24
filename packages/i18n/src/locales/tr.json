@@ -18495,6 +18495,8 @@
       "noVersion": "Uygulamanın henüz paylaşacak bir şeyi yok. Önce ilk Sürümünün derlenmesi gerekiyor.",
       "subjectGone": "Seçtiğiniz bir kişi veya rol artık çalışma alanında değil.",
       "liveChanged": "Bu sırada başka bir Sürüm yayına girdi. Şimdi nelerin değiştiğine bakın.",
+      "onlyCancel": "Bir sınıra ulaştı ve hemen yeniden dururdu. Yalnızca iptal edilebilir.",
+      "versionUnfit": "O Sürüm bunu sürdüremez. Başka bir Sürümle yeniden deneyin.",
       "needsApproval": "Sürüm {{version}} yayına girmeden önce içindeki bir şeyin onaylanması gerekiyor.",
       "notRebuilt": "Sürüm {{version}} yeniden derlenemedi, bu yüzden hiçbir şey değişmedi. Ondan yola çıkan yeni bir Sürüm isteyin.",
       "filesLost": "Bu uygulamanın bazı dosyaları depolamada yok. Yedekleri tutan kişi geri yükleyebilir.",
@@ -20116,6 +20118,12 @@
         "back": "{{app}} çalışma alanı uygulamasını {{version}} numaralı Sürüme geri döndürdü",
         "aloneOn": "{{app}} çalışma alanı uygulamasının yeni Sürümlerinin kendiliğinden yayına girmesine izin verdi",
         "aloneOff": "{{app}} çalışma alanı uygulamasının yeni Sürümlerinin kendiliğinden yayına girmesine artık izin vermiyor"
+      },
+      "workspaceAppExecutions": {
+        "retried_one": "{{app}} çalışma alanı uygulamasında duran {{count}} yürütmeyi yeniden denedi",
+        "retried_other": "{{app}} çalışma alanı uygulamasında duran {{count}} yürütmeyi yeniden denedi",
+        "cancelled_one": "{{app}} çalışma alanı uygulamasının {{count}} yürütmesini iptal etti",
+        "cancelled_other": "{{app}} çalışma alanı uygulamasının {{count}} yürütmesini iptal etti"
       },
       "workspaceAppState": {
         "paused": "{{app}} çalışma alanı uygulamasını duraklattı",
@@ -27544,6 +27552,23 @@
       "other": "{{name}} duraklatıldı"
     },
     "passedNotice": "{{name}} artık sizin sorumluluğunuzda",
+    "halted": {
+      "waits_one": "{{app}} uygulamasında duran {{count}} yürütme kararınızı bekliyor",
+      "waits_other": "{{app}} uygulamasında duran {{count}} yürütme kararınızı bekliyor",
+      "because_one": "{{app}} uygulamasında duran {{count}} yürütme kararınızı bekliyor: {{why}}",
+      "because_other": "{{app}} uygulamasında duran {{count}} yürütme kararınızı bekliyor: {{why}}",
+      "why": {
+        "step_failed": "“{{step}}” adımı başarısız oldu",
+        "another_path": "kod, tamamlanan adımlara artık uymuyor",
+        "body_failed": "kod başarısız oldu",
+        "too_many_steps": "adım sınırına ulaşıldı",
+        "too_old": "süre sınırına ulaşıldı",
+        "restored": "uygulama bu arada arşivlendi",
+        "files_lost": "kod depolamada yok"
+      },
+      "over_one": "{{app}} uygulamasında duran {{count}} yürütme, 30 gün boyunca kimse karar vermediği için iptal edildi",
+      "over_other": "{{app}} uygulamasında duran {{count}} yürütme, 30 gün boyunca kimse karar vermediği için iptal edildi"
+    },
     "notices": {
       "more_one": "{{app}} uygulamasından {{count}} tane daha",
       "more_other": "{{app}} uygulamasından {{count}} tane daha",
@@ -27851,6 +27876,19 @@
       "dataStays_one": "Tablolarındaki {{count}} sonraki değişiklik olduğu gibi kalır.",
       "dataStays_other": "Tablolarındaki {{count}} sonraki değişiklik olduğu gibi kalır.",
       "dataKept": "Geri dönmek verilerde hiçbir şeyi geri almaz. O zamandan beri yazılanlar kalır.",
+      "flight": {
+        "title": "Süren yürütmeler",
+        "count_one": "{{name}}: {{count}} yürütme",
+        "count_other": "{{name}}: {{count}} yürütme",
+        "move": "Sonraki adımda {{version}} numaralı Sürüme geç",
+        "stay": "Şu anki Sürümlerinde tamamlanır",
+        "gone": "Şu anki Sürümlerinde tamamlanırlar. {{version}} numaralı Sürüm artık bu işi yapmıyor.",
+        "halted_one": "Duran {{count}} yürütme, biri karar verene kadar olduğu gibi kalır.",
+        "halted_other": "Duran {{count}} yürütme, biri karar verene kadar olduğu gibi kalır.",
+        "behind_one": "Tablolar değişiyor ve {{count}} yürütme eski kodda kalıyor. Bir adım tablolara artık uymazsa yürütmesi durur.",
+        "behind_other": "Tablolar değişiyor ve {{count}} yürütme eski kodda kalıyor. Bir adım tablolara artık uymazsa yürütmesi durur.",
+        "moveAll": "Hepsini geçir"
+      },
       "dataBlocked": "Verilerin şu anki haliyle yayına giremez: `{{file}}`, daha önce uygulananla aynı değil. Yeni bir Sürüm isteyin.",
       "rebuild": "Önce yeniden derlenir, bu yaklaşık bir dakika sürer.",
       "ask": "Onay iste",

@@ -1006,8 +1006,8 @@ export const useMakeVersionLive = (orgId: string, app: string) => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ version, live }: { version: number; live: number | null }) =>
-      api.workspaceApps.makeLive(orgId, app, version, live),
+    mutationFn: (to: { version: number; live: number | null; moving?: Record<string, boolean> }) =>
+      api.workspaceApps.makeLive(orgId, app, to.version, to.live, to.moving),
     // Whoever clicked is told where they clicked, or once they closed it (`useGoLive`).
     meta: { silent: true },
     // Not waited for: who asked is told at once.

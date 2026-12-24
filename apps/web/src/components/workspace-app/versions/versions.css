@@ -39,6 +39,13 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+.app-ver__choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  padding-block: var(--space-1);
+  cursor: pointer;
+}
 /* A Version, a tool or an App skill in a list: its name, what it says of itself, and a quiet line. */
 .app-ver__row {
   display: flex;

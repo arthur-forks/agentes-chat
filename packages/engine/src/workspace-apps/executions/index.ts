@@ -8,8 +8,9 @@ import type { OutboxJob } from "../../outbox";
 import type { AppRef } from "../database";
 import { actsSql } from "../standing";
 import { endCancelled } from "./cancel";
+import { afterwards } from "./decide";
 import { tellEnds, withExecution } from "./events";
-import { tellOfHalted } from "./halted";
+import { cancelForgotten, sweepHalted, tellOfHalted } from "./halted";
 import { appsInLine, feedLine, freePlaces } from "./line";
 import { runWork } from "./run";
 import {
@@ -32,7 +33,7 @@ export {
   decideExecutions,
 } from "./decide";
 export { type AppEvent, sendEvent } from "./events";
-export { APP_HALTED_JOB } from "./halted";
+export { APP_HALTED_JOB, tellOfHaltedNow } from "./halted";
 export type { AppInFlight, AppMoving } from "./moving";
 export { type AppStart, type AppStarted, type AppStarts, startExecutions } from "./start";
 export type { AppExecutionDeps } from "./state";
@@ -51,7 +52,7 @@ export interface AppExecutions {
   haltOn(versionId: string): Promise<void>;
   /** Every second: the sleeps, waits and starts whose time came, and the apps' lines that nothing else brings on. */
   tick(): Promise<void>;
-  /** Every minute: what a server that ended left halfway, and the executions past their longest life. */
+  /** Every minute: what a server that ended left halfway, the executions past their longest life, and the Halted. */
   sweep(): Promise<void>;
 }
 
@@ -113,7 +114,8 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
         if (ex.state === "cancelled") await endCancelled(tx, [ex], clock());
         else if (ex.state !== "halted") await haltExecution(tx, ex, { why }, clock());
       });
-    for (const [id, orgId] of new Map(some.map((one) => [one.appId, one.orgId]))) await tellOfHalted(deps, { id, orgId });
+    for (const [id, orgId] of new Map(some.map((one) => [one.appId, one.orgId])))
+      await tellOfHalted(deps, { id, orgId });
   };
 
   const haltOld = async (now: Date) => {
@@ -152,6 +154,8 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       await freePlaces(deps, now);
       await tellEnds(deps);
       await haltOld(now);
+      for (const { app, cancelled } of await cancelForgotten(deps, now)) await afterwards(deps, app, cancelled);
+      await sweepHalted(deps, now);
       await begin(now, ["sleeping", "waiting"]);
     },
   };

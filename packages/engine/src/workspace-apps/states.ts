@@ -31,6 +31,7 @@ import { requireAppRoom } from "./apps";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
 import type { AppRef } from "./database/records";
 import type { AppExecutions } from "./executions";
+import { tellOfHaltedNow } from "./executions/halted";
 import { haltAll } from "./executions/state";
 import { lockHandles } from "./handles";
 import { settleAppNotices } from "./notices/deliver";
@@ -293,6 +294,7 @@ export async function appChanged(
   await listsChanged(deps, app.orgId);
   await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });
   await tellOfPauses(deps, app, passed === true);
+  await tellOfHaltedNow(deps, app);
   // Refused by itself where it is Paused.
   await deps.appExecutions?.goOn(app);
 }

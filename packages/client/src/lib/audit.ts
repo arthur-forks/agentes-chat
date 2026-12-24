@@ -125,6 +125,13 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   // What an app told people by itself (ADR 0409 §11): how many, never its words.
   if (row.action === "workspace_app.notified")
     return t("audit.change.workspaceAppNotified", { count: Number(row.details.people) || 0 });
+  // A person's word on Durable executions of an app (ADR 0405 §6, §7): how many, never what they were about.
+  const decided = APP_EXECUTION_DECISIONS.find((what) => row.action === `workspace_app.executions_${what}`);
+  if (decided)
+    return t(`audit.change.workspaceAppExecutions.${decided}`, {
+      app: auditStr(row.details.app) ?? "",
+      count: Number(row.details.count) || 1,
+    });
   const appReach = appReachChange(row);
   if (appReach) {
     const { app, tool, name, host } = row.details;
@@ -287,6 +294,8 @@ const NOTIFY_CHANGES = {
   "workspace_app.reach_declined": "notifyDeclined",
   "workspace_app.reach_taken_back": "notifyTakenBack",
 } as const;
+
+const APP_EXECUTION_DECISIONS = ["retried", "cancelled"] as const;
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */
 const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "owner_away"] as const;

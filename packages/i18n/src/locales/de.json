@@ -18572,6 +18572,8 @@
       "noVersion": "Die App hat noch nichts zum Teilen. Zuerst muss ihre erste Version gebaut werden.",
       "subjectGone": "Eine Person oder Rolle, die du gewählt hast, ist nicht mehr im Workspace.",
       "liveChanged": "Inzwischen ist eine andere Version live gegangen. Sieh dir an, was sich jetzt ändert.",
+      "onlyCancel": "Sie hat ein Limit erreicht und würde sofort wieder anhalten. Sie lässt sich nur abbrechen.",
+      "versionUnfit": "Mit dieser Version geht es nicht weiter. Versuche es mit einer anderen noch einmal.",
       "needsApproval": "Etwas in Version {{version}} muss genehmigt werden, bevor sie live gehen kann.",
       "notRebuilt": "Version {{version}} ließ sich nicht neu bauen, daher wurde nichts geändert. Bitte um eine neue Version auf ihrer Grundlage.",
       "filesLost": "Im Speicher fehlen Dateien dieser App. Wer die Backups verwaltet, kann sie wiederherstellen.",
@@ -20193,6 +20195,12 @@
         "back": "Hat die Workspace-App {{app}} auf Version {{version}} zurückgesetzt",
         "aloneOn": "Lässt neue Versionen der Workspace-App {{app}} von selbst live gehen",
         "aloneOff": "Lässt neue Versionen der Workspace-App {{app}} nicht mehr von selbst live gehen"
+      },
+      "workspaceAppExecutions": {
+        "retried_one": "Hat {{count}} angehaltene Ausführung der Workspace-App {{app}} noch einmal versucht",
+        "retried_other": "Hat {{count}} angehaltene Ausführungen der Workspace-App {{app}} noch einmal versucht",
+        "cancelled_one": "Hat {{count}} Ausführung der Workspace-App {{app}} abgebrochen",
+        "cancelled_other": "Hat {{count}} Ausführungen der Workspace-App {{app}} abgebrochen"
       },
       "workspaceAppState": {
         "paused": "Hat die Workspace-App {{app}} pausiert",
@@ -27629,6 +27637,23 @@
       "other": "{{name}} wurde pausiert"
     },
     "passedNotice": "Du kümmerst dich jetzt um {{name}}",
+    "halted": {
+      "waits_one": "{{count}} angehaltene Ausführung von {{app}} wartet auf deine Entscheidung",
+      "waits_other": "{{count}} angehaltene Ausführungen von {{app}} warten auf deine Entscheidung",
+      "because_one": "{{count}} angehaltene Ausführung von {{app}} wartet auf deine Entscheidung: {{why}}",
+      "because_other": "{{count}} angehaltene Ausführungen von {{app}} warten auf deine Entscheidung: {{why}}",
+      "why": {
+        "step_failed": "Der Schritt „{{step}}“ ist fehlgeschlagen",
+        "another_path": "Der Code passt nicht mehr zu den bereits erledigten Schritten",
+        "body_failed": "Der Code ist fehlgeschlagen",
+        "too_many_steps": "Das Limit an Schritten wurde erreicht",
+        "too_old": "Das Zeitlimit wurde erreicht",
+        "restored": "Die App wurde zwischendurch archiviert",
+        "files_lost": "Der Code fehlt im Speicher"
+      },
+      "over_one": "{{count}} angehaltene Ausführung von {{app}} wurde abgebrochen, weil 30 Tage lang niemand entschieden hat",
+      "over_other": "{{count}} angehaltene Ausführungen von {{app}} wurden abgebrochen, weil 30 Tage lang niemand entschieden hat"
+    },
     "notices": {
       "more_one": "{{count}} weitere von {{app}}",
       "more_other": "{{count}} weitere von {{app}}",
@@ -27936,6 +27961,19 @@
       "dataStays_one": "{{count}} spätere Änderung an ihren Tabellen bleibt, wie sie ist.",
       "dataStays_other": "{{count}} spätere Änderungen an ihren Tabellen bleiben, wie sie sind.",
       "dataKept": "Zurückgehen macht an den Daten nichts rückgängig. Was seitdem geschrieben wurde, bleibt.",
+      "flight": {
+        "title": "Laufende Ausführungen",
+        "count_one": "{{name}}: {{count}} Ausführung",
+        "count_other": "{{name}}: {{count}} Ausführungen",
+        "move": "Beim nächsten Schritt zu Version {{version}} wechseln",
+        "stay": "Auf ihrer jetzigen Version zu Ende laufen",
+        "gone": "Sie laufen auf ihrer jetzigen Version zu Ende. Version {{version}} macht diese Arbeit nicht mehr.",
+        "halted_one": "{{count}} angehaltene Ausführung bleibt, wie sie ist, bis jemand entscheidet.",
+        "halted_other": "{{count}} angehaltene Ausführungen bleiben, wie sie sind, bis jemand entscheidet.",
+        "behind_one": "Die Tabellen ändern sich, und {{count}} Ausführung bleibt auf älterem Code. Passt ein Schritt nicht mehr zu den Tabellen, hält sie an.",
+        "behind_other": "Die Tabellen ändern sich, und {{count}} Ausführungen bleiben auf älterem Code. Passt ein Schritt nicht mehr zu den Tabellen, hält seine Ausführung an.",
+        "moveAll": "Alle wechseln"
+      },
       "dataBlocked": "Mit den jetzigen Daten kann sie nicht live gehen: `{{file}}` ist nicht das, was zuvor angewendet wurde. Bitte um eine neue Version.",
       "rebuild": "Sie wird zuerst neu gebaut, das dauert etwa eine Minute.",
       "ask": "Genehmigung anfragen",

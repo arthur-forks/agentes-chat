@@ -45221,6 +45221,12 @@
   "errors.workspaceApps.liveChanged": {
     "value": "Another Version went live meanwhile. Look at what changes now."
   },
+  "errors.workspaceApps.onlyCancel": {
+    "value": "It reached a limit and would halt again at once. It can only be cancelled."
+  },
+  "errors.workspaceApps.versionUnfit": {
+    "value": "That Version can't go on with it. Try it again on another one."
+  },
   "errors.workspaceApps.needsApproval": {
     "value": "Something in Version {{version}} has to be approved before it can go live."
   },
@@ -49278,6 +49284,18 @@
   },
   "audit.change.workspaceAppVersion.aloneOff": {
     "value": "Stopped letting new Versions of the Workspace app {{app}} go live by themselves"
+  },
+  "audit.change.workspaceAppExecutions.retried": {
+    "value": {
+      "one": "Tried {{count}} halted execution of the Workspace app {{app}} again",
+      "other": "Tried {{count}} halted executions of the Workspace app {{app}} again"
+    }
+  },
+  "audit.change.workspaceAppExecutions.cancelled": {
+    "value": {
+      "one": "Cancelled {{count}} execution of the Workspace app {{app}}",
+      "other": "Cancelled {{count}} executions of the Workspace app {{app}}"
+    }
   },
   "audit.change.workspaceAppState.paused": {
     "value": "Paused the Workspace app {{app}}"
@@ -67137,6 +67155,45 @@
   "workspaceApps.passedNotice": {
     "value": "{{name}} is now yours to look after"
   },
+  "workspaceApps.halted.waits": {
+    "value": {
+      "one": "{{count}} halted execution of {{app}} waits for your decision",
+      "other": "{{count}} halted executions of {{app}} wait for your decision"
+    }
+  },
+  "workspaceApps.halted.because": {
+    "value": {
+      "one": "{{count}} halted execution of {{app}} waits for your decision: {{why}}",
+      "other": "{{count}} halted executions of {{app}} wait for your decision: {{why}}"
+    }
+  },
+  "workspaceApps.halted.why.step_failed": {
+    "value": "the step “{{step}}” failed"
+  },
+  "workspaceApps.halted.why.another_path": {
+    "value": "the code no longer fits the steps already done"
+  },
+  "workspaceApps.halted.why.body_failed": {
+    "value": "the code failed"
+  },
+  "workspaceApps.halted.why.too_many_steps": {
+    "value": "the limit of steps was reached"
+  },
+  "workspaceApps.halted.why.too_old": {
+    "value": "the time limit was reached"
+  },
+  "workspaceApps.halted.why.restored": {
+    "value": "the app was archived meanwhile"
+  },
+  "workspaceApps.halted.why.files_lost": {
+    "value": "the code is missing from the storage"
+  },
+  "workspaceApps.halted.over": {
+    "value": {
+      "one": "{{count}} halted execution of {{app}} was cancelled, for nobody decided on it in 30 days",
+      "other": "{{count}} halted executions of {{app}} were cancelled, for nobody decided on them in 30 days"
+    }
+  },
   "workspaceApps.notices.more": {
     "value": {
       "one": "{{count}} more from {{app}}",
@@ -67865,6 +67922,39 @@
   },
   "workspaceApps.versions.dataKept": {
     "value": "Going back undoes nothing in the data. What people wrote since stays."
+  },
+  "workspaceApps.versions.flight.title": {
+    "value": "Executions in progress"
+  },
+  "workspaceApps.versions.flight.count": {
+    "value": {
+      "one": "{{name}}: {{count}} execution",
+      "other": "{{name}}: {{count}} executions"
+    }
+  },
+  "workspaceApps.versions.flight.move": {
+    "value": "Move to Version {{version}} at the next step"
+  },
+  "workspaceApps.versions.flight.stay": {
+    "value": "Finish on the Version they are on"
+  },
+  "workspaceApps.versions.flight.gone": {
+    "value": "They finish on the Version they are on. Version {{version}} no longer does this work."
+  },
+  "workspaceApps.versions.flight.halted": {
+    "value": {
+      "one": "{{count}} halted execution stays as it is until someone decides on it.",
+      "other": "{{count}} halted executions stay as they are until someone decides on them."
+    }
+  },
+  "workspaceApps.versions.flight.behind": {
+    "value": {
+      "one": "The tables change and {{count}} execution stays on older code. If a step no longer fits the tables, it halts.",
+      "other": "The tables change and {{count}} executions stay on older code. If a step no longer fits the tables, its execution halts."
+    }
+  },
+  "workspaceApps.versions.flight.moveAll": {
+    "value": "Move them all"
   },
   "workspaceApps.versions.dataBlocked": {
     "value": "It can't go live over the data as it is now: `{{file}}` isn't what was applied before. Ask for a new Version."

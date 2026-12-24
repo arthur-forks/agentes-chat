@@ -19809,6 +19809,8 @@
       "noVersion": "Aplikacja nie ma jeszcze czego udostępnić. Najpierw trzeba zbudować jej pierwszą Wersję.",
       "subjectGone": "Wybranej osoby lub roli nie ma już w przestrzeni roboczej.",
       "liveChanged": "W międzyczasie aktywowano inną Wersję. Zobacz, co zmieni się teraz.",
+      "onlyCancel": "Osiągnięto limit, więc od razu zatrzymałoby się to ponownie. Można to tylko anulować.",
+      "versionUnfit": "Ta Wersja nie może tego kontynuować. Spróbuj ponownie z inną.",
       "needsApproval": "Coś w Wersji {{version}} trzeba zatwierdzić, zanim będzie można ją aktywować.",
       "notRebuilt": "Nie udało się ponownie zbudować Wersji {{version}}, więc nic się nie zmieniło. Poproś o nową Wersję opartą na niej.",
       "filesLost": "Brakuje części plików tej aplikacji w magazynie. Może je przywrócić osoba, która zajmuje się kopiami zapasowymi.",
@@ -21479,6 +21481,16 @@
         "back": "Przywrócono Wersję {{version}} aplikacji przestrzeni roboczej {{app}}",
         "aloneOn": "Pozwolono nowym Wersjom aplikacji przestrzeni roboczej {{app}} aktywować się samodzielnie",
         "aloneOff": "Nowe Wersje aplikacji przestrzeni roboczej {{app}} nie aktywują się już samodzielnie"
+      },
+      "workspaceAppExecutions": {
+        "retried_one": "Ponowiono {{count}} zatrzymane wykonanie aplikacji przestrzeni roboczej {{app}}",
+        "retried_few": "Ponowiono {{count}} zatrzymane wykonania aplikacji przestrzeni roboczej {{app}}",
+        "retried_many": "Ponowiono {{count}} zatrzymanych wykonań aplikacji przestrzeni roboczej {{app}}",
+        "retried_other": "Ponowiono {{count}} zatrzymanego wykonania aplikacji przestrzeni roboczej {{app}}",
+        "cancelled_one": "Anulowano {{count}} wykonanie aplikacji przestrzeni roboczej {{app}}",
+        "cancelled_few": "Anulowano {{count}} wykonania aplikacji przestrzeni roboczej {{app}}",
+        "cancelled_many": "Anulowano {{count}} wykonań aplikacji przestrzeni roboczej {{app}}",
+        "cancelled_other": "Anulowano {{count}} wykonania aplikacji przestrzeni roboczej {{app}}"
       },
       "workspaceAppState": {
         "paused": "Wstrzymano aplikację przestrzeni roboczej {{app}}",
@@ -29236,6 +29248,29 @@
       "other": "Wstrzymano aplikację {{name}}"
     },
     "passedNotice": "Teraz to ty opiekujesz się aplikacją {{name}}",
+    "halted": {
+      "waits_one": "{{count}} zatrzymane wykonanie aplikacji {{app}} czeka na Twoją decyzję",
+      "waits_few": "{{count}} zatrzymane wykonania aplikacji {{app}} czekają na Twoją decyzję",
+      "waits_many": "{{count}} zatrzymanych wykonań aplikacji {{app}} czeka na Twoją decyzję",
+      "waits_other": "{{count}} zatrzymanego wykonania aplikacji {{app}} czeka na Twoją decyzję",
+      "because_one": "{{count}} zatrzymane wykonanie aplikacji {{app}} czeka na Twoją decyzję: {{why}}",
+      "because_few": "{{count}} zatrzymane wykonania aplikacji {{app}} czekają na Twoją decyzję: {{why}}",
+      "because_many": "{{count}} zatrzymanych wykonań aplikacji {{app}} czeka na Twoją decyzję: {{why}}",
+      "because_other": "{{count}} zatrzymanego wykonania aplikacji {{app}} czeka na Twoją decyzję: {{why}}",
+      "why": {
+        "step_failed": "krok „{{step}}” się nie powiódł",
+        "another_path": "kod nie pasuje już do wykonanych kroków",
+        "body_failed": "kod zawiódł",
+        "too_many_steps": "osiągnięto limit kroków",
+        "too_old": "osiągnięto limit czasu",
+        "restored": "w międzyczasie zarchiwizowano aplikację",
+        "files_lost": "brakuje kodu w magazynie"
+      },
+      "over_one": "Anulowano {{count}} zatrzymane wykonanie aplikacji {{app}}, bo nikt nie zdecydował przez 30 dni",
+      "over_few": "Anulowano {{count}} zatrzymane wykonania aplikacji {{app}}, bo nikt nie zdecydował przez 30 dni",
+      "over_many": "Anulowano {{count}} zatrzymanych wykonań aplikacji {{app}}, bo nikt nie zdecydował przez 30 dni",
+      "over_other": "Anulowano {{count}} zatrzymanego wykonania aplikacji {{app}}, bo nikt nie zdecydował przez 30 dni"
+    },
     "notices": {
       "more_one": "Jeszcze {{count}} od {{app}}",
       "more_few": "Jeszcze {{count}} od {{app}}",
@@ -29565,6 +29600,25 @@
       "dataStays_many": "{{count}} późniejszych zmian jej tabel pozostanie bez zmian.",
       "dataStays_other": "{{count}} późniejszej zmiany jej tabel pozostanie bez zmian.",
       "dataKept": "Powrót niczego nie cofa w danych. To, co od tamtej pory zapisano, zostaje.",
+      "flight": {
+        "title": "Wykonania w toku",
+        "count_one": "{{name}}: {{count}} wykonanie",
+        "count_few": "{{name}}: {{count}} wykonania",
+        "count_many": "{{name}}: {{count}} wykonań",
+        "count_other": "{{name}}: {{count}} wykonania",
+        "move": "Przejdź na Wersję {{version}} przy następnym kroku",
+        "stay": "Zakończą się na obecnej Wersji",
+        "gone": "Zakończą się na obecnej Wersji. Wersja {{version}} nie wykonuje już tej pracy.",
+        "halted_one": "{{count}} zatrzymane wykonanie zostaje bez zmian, aż ktoś zdecyduje.",
+        "halted_few": "{{count}} zatrzymane wykonania zostają bez zmian, aż ktoś zdecyduje.",
+        "halted_many": "{{count}} zatrzymanych wykonań zostaje bez zmian, aż ktoś zdecyduje.",
+        "halted_other": "{{count}} zatrzymanego wykonania zostaje bez zmian, aż ktoś zdecyduje.",
+        "behind_one": "Tabele się zmieniają, a {{count}} wykonanie zostaje na starszym kodzie. Jeśli krok przestanie pasować do tabel, zatrzyma się.",
+        "behind_few": "Tabele się zmieniają, a {{count}} wykonania zostają na starszym kodzie. Jeśli krok przestanie pasować do tabel, jego wykonanie się zatrzyma.",
+        "behind_many": "Tabele się zmieniają, a {{count}} wykonań zostaje na starszym kodzie. Jeśli krok przestanie pasować do tabel, jego wykonanie się zatrzyma.",
+        "behind_other": "Tabele się zmieniają, a {{count}} wykonania zostaje na starszym kodzie. Jeśli krok przestanie pasować do tabel, jego wykonanie się zatrzyma.",
+        "moveAll": "Przenieś wszystkie"
+      },
       "dataBlocked": "Nie można jej aktywować przy obecnych danych: `{{file}}` różni się od tego, co zastosowano wcześniej. Poproś o nową Wersję.",
       "rebuild": "Najpierw zostanie ponownie zbudowana, co potrwa około minuty.",
       "ask": "Poproś o zatwierdzenie",
