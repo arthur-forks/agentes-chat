@@ -1,4 +1,4 @@
-/** A change to one thing of an app, a webhook or a schedule: by whoever looks after the app, or by the platform. */
+/** A change to one thing of an app, a webhook, a schedule or how it hears of messages: by whoever looks after the app, or by the platform. */
 import { type Database, eq, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { ForbiddenError } from "../errors";
@@ -49,12 +49,12 @@ export const auditManaged = (
     details: { app: app.name, handle: app.handle, ...more },
   });
 
-/** The platform paused one that kept failing, and it alone (ADR 0406 §2, §5). */
+/** The platform paused one that kept failing, and it alone (ADR 0406 §2, §5, §6). An app's messages have no name. */
 export async function pausedOne(
   tx: Transaction,
   app: AppRef,
-  what: "schedule" | "webhook",
-  name: string,
+  what: "schedule" | "webhook" | "messages",
+  name?: string,
 ): Promise<void> {
   const [named] = await tx
     .select({ app: workspaceApps.name, handle: workspaceApps.handle })
@@ -65,7 +65,7 @@ export async function pausedOne(
     actor: { type: "system", id: null },
     action: `workspace_app.${what}_paused`,
     target: { type: "workspace_app", id: app.id },
-    details: { ...named, [what]: name },
+    details: { ...named, ...(name === undefined ? {} : { [what]: name }) },
   });
   await enqueueAppChanged(tx, app, { state: true });
 }

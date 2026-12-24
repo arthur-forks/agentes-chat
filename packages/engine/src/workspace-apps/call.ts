@@ -134,6 +134,21 @@ export const callAppSchedule = (
   });
 };
 
+/** Runs the handler of messages for one. What it starts names no message: one that may run twice starts by a key. */
+export const callAppMessage = (
+  deps: AppCallDeps,
+  version: AppVersion,
+  standing: AppStanding,
+  call: { input: unknown; signal: AbortSignal; ask: (own: AppCall["ask"]) => AppCall["ask"] },
+): Promise<AppAnswer> =>
+  run(deps, version, standing, {
+    ...call,
+    kind: "handler",
+    name: "on.message",
+    caller: { via: "event" },
+    readOnly: false,
+  });
+
 async function run(
   deps: AppCallDeps,
   version: AppVersion,

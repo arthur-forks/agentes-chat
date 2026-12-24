@@ -210,9 +210,9 @@ describe("its files", () => {
     const bia = await addMember(f.db, f.org.id, "member", "bia");
     await join(f.db, f, p.results, bia.id);
     const listed = async (userId: string) =>
-      (await withPersonFacts(f.db, userId, f.org.id, await listArtifacts(f.db, { type: "person", userId }, f.org.id))).map(
-        ({ title, createdBy, canDelete }) => ({ title, createdBy, canDelete }),
-      );
+      (
+        await withPersonFacts(f.db, userId, f.org.id, await listArtifacts(f.db, { type: "person", userId }, f.org.id))
+      ).map(({ title, createdBy, canDelete }) => ({ title, createdBy, canDelete }));
     const createdBy = { type: "app" as const, id: app.id, name: "Long work" };
     expect(await listed(bia.id)).toEqual([{ title: "a.txt", createdBy, canDelete: false }]);
     await f.db.update(schema.workspaceApps).set({ ownerUserId: bia.id }).where(eq(schema.workspaceApps.id, app.id));

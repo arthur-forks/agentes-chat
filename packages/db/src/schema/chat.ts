@@ -199,7 +199,15 @@ export const authorTypeEnum = pgEnum("author_type", ["person", "agent", "app"]);
  * `workspace_app`: posted by the code of an app made here (ADR 0409 §10), outside text to whoever reads it. `unknown`:
  * written before origins were recorded, never trusted as anyone's.
  */
-export type MessageOrigin = "app" | "mcp" | "surface" | "agent" | "system" | "integration" | "workspace_app" | "unknown";
+export type MessageOrigin =
+  | "app"
+  | "mcp"
+  | "surface"
+  | "agent"
+  | "system"
+  | "integration"
+  | "workspace_app"
+  | "unknown";
 
 /**
  * Chat messages. Partitioned by month on `created_at` (see migration 0000 and

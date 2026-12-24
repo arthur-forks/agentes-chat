@@ -58,12 +58,14 @@ export const isFileSql = sql`workspace_app_is_file(a.org_id, a.id, a.kind::text,
 /** Over `artifacts` as `a`: one that everyone in the workspace sees. */
 const isOpenSql = sql`workspace_app_open_file(a.share, a.channel_id)`;
 
+/** Over `messages` as `m`: its thread is a confidential one. */
+export const isSealedSql = sql<boolean>`exists (select 1 from ${confidentialThreads} ct
+  where ct.org_id = m.org_id and ct.root_message_id = coalesce(m.thread_id, m.id))`;
 /** Over `messages` as `m`. */
 const messageSql = (app: AppRef, place: BoundPlace) => sql`(m.org_id = ${app.orgId}::uuid
   and m.channel_id = ${place.channelId}::uuid and ${inTime(place, sql`m.created_at`)} and ${standing(place)}
   and workspace_app_reads_message(m.body, m.meta, m.deleted_at)
-  and not exists (select 1 from ${confidentialThreads} ct
-    where ct.org_id = m.org_id and ct.root_message_id = coalesce(m.thread_id, m.id)))`;
+  and not ${isSealedSql})`;
 /** Over `issues` as `t`. */
 const taskSql = (app: AppRef, place: BoundPlace) => sql`(t.org_id = ${app.orgId}::uuid
   and t.channel_id = ${place.channelId}::uuid and not t.restricted and ${inTime(place, sql`t.created_at`)}
@@ -95,7 +97,7 @@ const attachedFileSql = (app: AppRef, place: BoundPlace) => sql`(${attachableSql
   select 1 from ${messages} m where ${messageSql(app, place)}
     and m.meta->'artifacts' @> jsonb_build_array(jsonb_build_object('id', a.id::text))))`;
 /** The same, for the files of messages the app is reading already. */
-export const attachableSql = (app: AppRef, place: BoundPlace) =>
+export const attachableSql = (app: AppRef, place: Pick<BoundPlace, "channelId">) =>
   sql`(a.org_id = ${app.orgId}::uuid and ${isFileSql} and (a.channel_id = ${place.channelId}::uuid or ${isOpenSql}))`;
 
 interface Kind {

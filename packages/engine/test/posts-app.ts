@@ -1,7 +1,18 @@
 /** A Workspace app that posts in a channel and hears the answers, for the tests of its posts (ADR 0409 §10). */
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { and, asc, eq, isNull, schema } from "@agenteschat/db";
-import type { ReachApproval, ReachPieceView } from "../src/index";
+import {
+  APP_HALTED_JOB,
+  type AppMessageDeps,
+  appChanged,
+  createAppMessages,
+  drainOutbox,
+  MESSAGE_JOB,
+  type ReachApproval,
+  type ReachPieceView,
+  tellOfHaltedNow,
+} from "../src/index";
+import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { executionsApp, type executionsSandbox } from "./executions-app";
 import type { Fixture } from "./fixtures";
 import { channel, file, message, placesSource } from "./places-app";
@@ -12,10 +23,15 @@ export const POSTS = `
   desk: need.channel({ label: "The desk", post: true, read: "history" }),`;
 /** What came to its message handler, as it was given it. */
 export const HEARS = `on: { message: async (ctx, message) => {
-    const { fail } = JSON.parse((await ctx.sql.exec("select what from notes where what like '{\\"fail%' order by id desc limit 1")).rows[0]?.what ?? "{}");
+    const { rows } = await ctx.sql.exec<{ what: string }>("select what from notes where what like $1 order by id desc limit 1", '{"fail"%');
+    const { fail } = JSON.parse(rows[0]?.what ?? "{}");
     if (fail) throw new Error(fail);
     await ctx.sql.exec("insert into notes (what) values ($1)", JSON.stringify(message));
   } },`;
+
+/** With no Need that reads: those come with the handler that hears every message. */
+const ONLY_POSTS = `
+  results: need.channel({ label: "Results", post: true }),`;
 
 export type PostsApp = Awaited<ReturnType<typeof postsApp>>;
 
@@ -73,6 +89,54 @@ export async function postsApp(
         .sort(),
   };
 }
+
+export type HearingApp = Awaited<ReturnType<typeof hearingApp>>;
+
+/** The same, that posts in one channel and hears the answers, with its messages worked as the server would. */
+export async function hearingApp(
+  sandbox: ReturnType<typeof executionsSandbox>,
+  { needs = ONLY_POSTS, more = HEARS }: { needs?: string; more?: string } = {},
+) {
+  const p = await postsApp(sandbox, { needs, more });
+  const { a, f } = p;
+  const messages = createAppMessages({ ...a.deps, db: f.db, appSandbox: sandbox, now: a.now } as AppMessageDeps);
+  const inbox = { db: f.db, pubsub: f.pubsub, now: a.now, appMessages: messages };
+  type Job = { payload: Record<string, unknown>; orgId: string | null };
+  const of = ({ payload, orgId }: Job) => ({ id: String(payload.appId), orgId: String(orgId) });
+  const jobs = {
+    [MESSAGE_JOB]: messages.run,
+    [APP_HALTED_JOB]: (job: Job) => tellOfHaltedNow(inbox, of(job), job.payload),
+    [APP_CHANGED_JOB]: (job: Job) => appChanged(inbox, of(job), { state: job.payload.state === true }),
+  };
+  /** What there is to do now, also of what the server's own clock left. */
+  const settle = async () => {
+    for (let i = 0; i < 60; i++) {
+      await messages.tick();
+      const now = new Date(Math.max(Date.now(), a.now().getTime()));
+      if ((await drainOutbox(f.db, jobs, { now })) === 0) return;
+    }
+    throw new Error("it never came to rest");
+  };
+  return {
+    ...{ ...p, messages, settle },
+    async later(ms: number) {
+      a.later(ms);
+      await settle();
+    },
+    /** What its handler was given, each time it took it. */
+    told: async () => (await a.notes()).map((what) => JSON.parse(what)).filter((one) => !("fail" in one)) as Told[],
+    /** From now on it throws on each, or no more. */
+    fails: (message: string | null) => a.call("note", { what: JSON.stringify({ fail: message }) }),
+    /** Whoever says it, under this post. */
+    reply: async (
+      threadId: string,
+      body: string,
+      more: Partial<typeof schema.messages.$inferInsert> = {},
+    ): Promise<string> => (await p.said({ body, threadId, ...more })).id,
+    waiting: () => f.db.select().from(schema.workspaceAppHeard).orderBy(asc(schema.workspaceAppHeard.at)),
+  };
+}
+export type Told = { id: string; text: string; change?: string; gap?: boolean } & Record<string, unknown>;
 
 const bindAs = ({ id }: ReachPieceView, made: Record<string, string>): ReachApproval => {
   const channel = made[id.replace(/^place:/, "")];

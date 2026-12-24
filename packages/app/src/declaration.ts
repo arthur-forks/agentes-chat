@@ -117,7 +117,9 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
     listeners: named(of.listeners, ({ keyed }) => ({ keyed })),
     // The Needs its message handler listens on: every channel the app reads, or posts in and hears the answers of.
     messages: of.on?.message
-      ? Object.entries(of.needs ?? {}).flatMap(([name, one]) => (one.need === "channel" && (one.read || one.post) ? name : []))
+      ? Object.entries(of.needs ?? {}).flatMap(([name, one]) =>
+          one.need === "channel" && (one.read || one.post) ? name : [],
+        )
       : [],
     takenBack: of.on?.takenBack !== undefined,
   };
