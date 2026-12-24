@@ -1031,6 +1031,7 @@ describe("the outbox", () => {
         appWebhooks: { run: async () => {}, goOn: async () => {} },
         appSchedules: { run: async () => {}, goOn: async () => {} },
         appFiles: async () => {},
+        appMessages: { run: async () => {}, goOn: async () => {} },
       }),
     };
     expect(LONG_JOB_KINDS.filter((kind) => !handlers[kind])).toEqual([]);

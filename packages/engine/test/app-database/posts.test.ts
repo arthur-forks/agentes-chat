@@ -94,8 +94,11 @@ async function appOf() {
     .values({ orgId, handle, name: handle, ownerUserId: userId })
     .returning({ id: workspaceApps.id, orgId: workspaceApps.orgId });
   if (!app || !channel) throw new Error("no app");
-  const its = { ...first().deps, rateLimiter: createMemoryRateLimiter() } as Parameters<typeof decideReachRequest>[0];
-  const kept = await submitAppVersion(its as Parameters<typeof submitAppVersion>[0], {
+  const its = { ...first().deps, rateLimiter: createMemoryRateLimiter() } as unknown as Parameters<
+    typeof decideReachRequest
+  >[0] &
+    Parameters<typeof submitAppVersion>[0];
+  const kept = await submitAppVersion(its, {
     ...{ orgId, appId: app.id, base: null, files: source(POSTS), message: "First", by: { userId } },
   });
   if (!kept.ok) throw new Error(JSON.stringify(kept));
