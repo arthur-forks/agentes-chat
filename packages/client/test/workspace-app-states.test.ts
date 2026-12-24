@@ -133,6 +133,11 @@ test("a notice says what happened, a reason of a newer server's too, and opens w
   expect(says(own("refused"))).toBe("Your account in Orders needs reconnecting");
   expect(says(own("new_host"))).toBe("Orders asks to use your account at a new address");
   expect(path(own("new_host"))).toBe("/org/o1/settings/lent/app-1");
+  // One the app was never lent is asked for on the card before its page.
+  const another = notice("workspace_app_account", "new_account", "app-1");
+  another.source.appHandle = "orders";
+  expect(says(another)).toBe("Orders asks to use another account of yours");
+  expect(path(another)).toBe("/org/o1/apps/orders");
   expect(path(notice("workspace_app_account", "refused", "app-1"))).toBe("/org/o1/app-manage/app-1");
 });
 

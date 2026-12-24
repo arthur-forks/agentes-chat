@@ -28682,6 +28682,7 @@
       },
       "notice": "Hay que volver a conectar tu cuenta en {{name}}",
       "noticeHost": "{{name}} pide usar tu cuenta en una dirección nueva",
+      "noticeNew": "{{name}} pide usar otra cuenta tuya",
       "open": "Lo que tiene de ti",
       "holds_one": "Usa tu cuenta {{accounts}}",
       "holds_many": "Usa tus cuentas {{accounts}}",

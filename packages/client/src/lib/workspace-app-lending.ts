@@ -4,13 +4,14 @@
  * account of theirs so far: another kind of thing gets its rows here, in the card and in `holdsLine`.
  */
 import type { TFunction } from "i18next";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAnswerAppLending, useLendAppAccount, useWorkspaceAppsLent } from "../api/lending";
 import { useWorkspaceApps } from "../api/queries";
 import type { WorkspaceAppAccount, WorkspaceAppLending, WorkspaceAppLent, WorkspaceAppPage } from "../api/types";
 import { errorText } from "./errors";
 import { joinNames, joinSentences, relativeTime } from "./format";
 import { accountHosts, accountIs, accountWhy, fieldLabel } from "./workspace-app-accounts";
+import { fieldsSaid } from "./workspace-app-reach";
 import { appsNamed } from "./workspace-apps";
 
 /** An account each person connects for themselves, as its own person reads it. */
@@ -51,7 +52,7 @@ function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
   return [
     ...(why ? [why] : []),
     read.length > 0
-      ? t("workspaceApps.lending.ownReads", { fields: joinNames(read, t) })
+      ? t("workspaceApps.lending.ownReads", { fields: fieldsSaid(t, read) })
       : t("workspaceApps.lending.own"),
     accountHosts(t, account),
     ...(account.state === "connected" && own.newHosts.length > 0
@@ -60,9 +61,6 @@ function lendLines(t: TFunction, account: OwnAccount, away: boolean): string[] {
     t(`workspaceApps.lending.${away ? "awayLine" : "inUseLine"}`),
   ];
 }
-
-/** What `lends` is of an account at a level: to the addresses it is shown to go to, and no other. */
-export const lendsAt = ({ hosts }: Pick<OwnAccount, "hosts">, away: boolean) => ({ away, hosts });
 
 /**
  * A person's hand on what an app asks of theirs. Everything starts ticked, at the level it has or "While I use it".
@@ -125,7 +123,12 @@ export function useLendingHand(
       try {
         for (const { account, away } of asked)
           if (account.state === "connected" && account.form?.over)
-            await lend.mutateAsync({ account: account.account, over: account.form.over, ...lendsAt(account, away) });
+            await lend.mutateAsync({
+              account: account.account,
+              over: account.form.over,
+              away,
+              hosts: account.hosts,
+            });
       } catch (error) {
         setFailed(errorText(t, error));
         return [];
@@ -151,6 +154,15 @@ export function useLendingHand(
   };
 }
 export type LendingHand = ReturnType<typeof useLendingHand>;
+
+/** Runs the latest `then` once `when` comes to hold: the person was asked, and there is nothing left to ask. */
+export function useOnceSo(when: boolean, then: () => void) {
+  const latest = useRef(then);
+  latest.current = then;
+  useEffect(() => {
+    if (when) latest.current();
+  }, [when]);
+}
 
 export const lendingTitle = (t: TFunction, app: string, count: number) =>
   t("workspaceApps.lending.title", { app, count });

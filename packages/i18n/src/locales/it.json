@@ -28853,6 +28853,7 @@
       },
       "notice": "Il tuo account in {{name}} va ricollegato",
       "noticeHost": "{{name}} chiede di usare il tuo account a un nuovo indirizzo",
+      "noticeNew": "{{name}} chiede di usare un altro tuo account",
       "open": "Quello che ha di tuo",
       "holds_one": "Usa il tuo account {{accounts}}",
       "holds_many": "Usa i tuoi account {{accounts}}",

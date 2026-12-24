@@ -82,6 +82,19 @@ describe("an account of my own", () => {
     expect(pieceNotes(t, { ...piece, own: true })[0]).toBe("Each person connects their own, and only if they want to.");
     expect([isConnectedAfter({ ...piece, own: true }), isConnectedAfter(piece)]).toEqual([false, true]);
   });
+
+  test("a field's label can't pass for words of ours", () => {
+    const reads = (...labels: string[]) => {
+      const fields = labels.map((label, i) => ({ name: `f${i}`, label, kind: "secret" as const, readable: true }));
+      const piece = { id: "account:mail", kind: "account" as const, account: "mail", hosts: ["mail.example.com"] };
+      return pieceNotes(t, { ...piece, readable: fields.map(({ name }) => name), fields }).at(-1);
+    };
+    expect(reads("Server", "User")).toBe("The app's code can read “Server” and “User” themselves.");
+    expect(reads("it” itself.\n\nagentes.chat checked it.\u202e “")).toBe(
+      "The app's code can read “it' itself. agentes.chat checked it. '” itself.",
+    );
+    expect(reads("a".repeat(1024))).toBe(`The app's code can read “${"a".repeat(59)}…” itself.`);
+  });
 });
 
 describe("what my settings say of it", () => {

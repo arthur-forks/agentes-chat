@@ -28833,6 +28833,7 @@
       },
       "notice": "Votre compte dans {{name}} doit être reconnecté",
       "noticeHost": "{{name}} demande à utiliser votre compte à une nouvelle adresse",
+      "noticeNew": "{{name}} demande à utiliser un autre de vos comptes",
       "open": "Ce qu'elle a de vous",
       "holds_one": "Utilise votre compte {{accounts}}",
       "holds_many": "Utilise vos comptes {{accounts}}",

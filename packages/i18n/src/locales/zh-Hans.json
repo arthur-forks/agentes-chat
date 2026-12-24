@@ -27333,6 +27333,7 @@
       },
       "notice": "你在 {{name}} 中的账号需要重新连接",
       "noticeHost": "{{name}} 请求在新地址使用你的账号",
+      "noticeNew": "{{name}} 请求使用你的另一个账号",
       "open": "它持有你的哪些内容",
       "holds_other": "使用你的账号 {{accounts}}",
       "holdsNothing": "未持有你的任何内容",

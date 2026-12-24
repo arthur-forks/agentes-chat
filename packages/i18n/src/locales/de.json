@@ -27971,6 +27971,7 @@
       },
       "notice": "Dein Konto in {{name}} muss neu verbunden werden",
       "noticeHost": "{{name}} möchte dein Konto an einer neuen Adresse nutzen",
+      "noticeNew": "{{name}} möchte noch ein Konto von dir nutzen",
       "open": "Was sie von dir hat",
       "holds_one": "Nutzt dein Konto {{accounts}}",
       "holds_other": "Nutzt deine Konten {{accounts}}",

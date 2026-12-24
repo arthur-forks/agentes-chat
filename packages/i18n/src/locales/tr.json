@@ -27886,6 +27886,7 @@
       },
       "notice": "{{name}} uygulamasındaki hesabınızın yeniden bağlanması gerekiyor",
       "noticeHost": "{{name}} hesabınızı yeni bir adreste kullanmak istiyor",
+      "noticeNew": "{{name}} başka bir hesabınızı daha kullanmak istiyor",
       "open": "Sizden tuttukları",
       "holds_one": "Kullandığı hesabınız: {{accounts}}",
       "holds_other": "Kullandığı hesaplarınız: {{accounts}}",

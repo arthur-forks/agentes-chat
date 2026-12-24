@@ -67930,6 +67930,9 @@
   "workspaceApps.lending.noticeHost": {
     "value": "{{name}} asks to use your account at a new address"
   },
+  "workspaceApps.lending.noticeNew": {
+    "value": "{{name}} asks to use another account of yours"
+  },
   "workspaceApps.lending.open": {
     "value": "What it holds of yours"
   },

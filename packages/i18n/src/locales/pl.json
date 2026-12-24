@@ -29606,6 +29606,7 @@
       },
       "notice": "Twoje konto w {{name}} wymaga ponownego połączenia",
       "noticeHost": "{{name}} prosi o używanie Twojego konta pod nowym adresem",
+      "noticeNew": "{{name}} prosi o używanie jeszcze jednego Twojego konta",
       "open": "Co ma od Ciebie",
       "holds_one": "Używa Twojego konta {{accounts}}",
       "holds_few": "Używa Twoich kont: {{accounts}}",

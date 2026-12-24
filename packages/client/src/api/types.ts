@@ -677,8 +677,8 @@ export type WorkspaceAppVersionChange =
   | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string }
   /** An outside address, null for any public site. `postReads`: its tools that only read may send there. */
   | { what: "host"; change: "added" | "removed" | "changed"; name: string | null; postReads: boolean }
-  /** An account of an outside service, with where its secret goes. */
-  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[] }
+  /** An account of an outside service, with where its secret goes. `own`: each person connects theirs. */
+  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[]; own?: true }
   /** `readable`: the fields the app's code comes to read itself. */
   | {
       what: "account";

@@ -29442,6 +29442,7 @@ export const ptBR = {
       },
       notice: "A sua conta em {{name}} precisa reconectar",
       noticeHost: "{{name}} pede para usar a sua conta em um novo endereço",
+      noticeNew: "{{name}} pede para usar outra conta sua",
       open: "O que ele tem de você",
       holds_one: "Usa a sua conta {{accounts}}",
       holds_other: "Usa as suas contas {{accounts}}",

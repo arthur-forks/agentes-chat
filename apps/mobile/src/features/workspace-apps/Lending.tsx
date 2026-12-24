@@ -7,9 +7,10 @@ import {
   lendingTitle,
   type OwnAccount,
   useLendingHand,
+  useOnceSo,
 } from "@agenteschat/client/lib/workspace-app-lending";
 import { useIsFocused } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
@@ -57,7 +58,7 @@ export function Lending({
   const { data, error, refetch } = useWorkspaceAppAccounts(useOrgId(), app.id);
   const asked = askedOwn(data).filter(({ account }) => only === undefined || account === only);
   const nothing = Boolean(data) && asked.length === 0;
-  useWhen(before && nothing, onDone);
+  useOnceSo(before && nothing, onDone);
   if (asked.length > 0) return <Ask app={app} accounts={asked} before={before} actions={actions} onDone={onDone} />;
   return (
     <SettingsPage title={app.name} {...(actions ? { actions } : {})}>
@@ -93,7 +94,7 @@ function Ask({
   const isConnected = (name: string) => accounts.find(({ account }) => account === name)?.state === "connected";
   // Back here with all of them connected, or given meanwhile on another device: there is nothing left to ask.
   const over = (sent.length > 0 && sent.every(isConnected)) || (before && hand.settled);
-  useWhen(onTop && !hand.busy && over, onDone);
+  useOnceSo(onTop && !hand.busy && over, onDone);
   const allow = async () => {
     const lent = await hand.allow();
     const [first, ...then] = lent.map(({ account }) => account);
@@ -185,15 +186,6 @@ export function LendingScreen({ app, only }: { app: string; only?: string | unde
       </SettingsPage>
     );
   return <Lending app={{ id: app, name }} only={only} onDone={goBack} />;
-}
-
-/** Runs the latest `then` once `when` comes to hold. */
-function useWhen(when: boolean, then: () => void) {
-  const latest = useRef(then);
-  latest.current = then;
-  useEffect(() => {
-    if (when) latest.current();
-  }, [when]);
 }
 
 const styles = StyleSheet.create({

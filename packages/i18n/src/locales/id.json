@@ -27252,6 +27252,7 @@
       },
       "notice": "Akunmu di {{name}} perlu dihubungkan ulang",
       "noticeHost": "{{name}} minta memakai akunmu di alamat baru",
+      "noticeNew": "{{name}} minta memakai akunmu yang lain",
       "open": "Yang disimpannya darimu",
       "holds_other": "Memakai akunmu {{accounts}}",
       "holdsNothing": "Tidak menyimpan apa pun darimu",

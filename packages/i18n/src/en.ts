@@ -30600,6 +30600,7 @@ export const en = {
       /** In the inbox and in a push. `name`: the app's. */
       notice: "Your account in {{name}} needs reconnecting",
       noticeHost: "{{name}} asks to use your account at a new address",
+      noticeNew: "{{name}} asks to use another account of yours",
       /** Opens what an app holds of the person's, from its menu and its page. */
       open: "What it holds of yours",
       /** The list of apps in one's own settings: under an app's name. `accounts`: the accounts' names in the app. */

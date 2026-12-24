@@ -270,9 +270,11 @@ export function workspaceHeadline(
   if (n.kind === "workspace_app_account")
     return n.latest.reason === "new_host"
       ? ("workspaceApps.lending.noticeHost" as const)
-      : n.source?.own
-        ? ("workspaceApps.lending.notice" as const)
-        : ("workspaceApps.accounts.notice" as const);
+      : n.latest.reason === "new_account"
+        ? ("workspaceApps.lending.noticeNew" as const)
+        : n.source?.own
+          ? ("workspaceApps.lending.notice" as const)
+          : ("workspaceApps.accounts.notice" as const);
   if (n.kind === "workspace_app_paused")
     return `workspaceApps.pausedNotice.${APP_PAUSED[n.latest.reason ?? ""] ?? "other"}` as const;
   if (n.kind !== "org_standing") return null;
@@ -571,15 +573,16 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (n.kind === "change_request") return null;
   // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
-  // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
-  // An account of the reader's own: they alone lend it, in their settings.
+  // An account of the reader's own: they alone lend it, in their settings. One the app asks for is on the card before its page.
   if (n.kind === "workspace_app_account" && s.own && s.workspaceAppId) return lentTarget(s.workspaceAppId);
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageTarget(s.appHandle);
+  // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
   if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId);
   // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
   // and so does one of an app that isn't open to me: its words are all there is.
   if (isAppNotice(n))
     return s.appHandle && !appGroupOf(n)
-      ? { to: "/org/$orgId/apps/$app/$", params: { app: s.appHandle }, route: appRoute(s.appRoute) ?? "/" }
+      ? appPageTarget(s.appHandle, s.appRoute)
       : // `app`: another of its notifications may stand for them all by then.
         {
           to: "/org/$orgId/notifications",
@@ -890,6 +893,13 @@ export const appStateTarget = (app: string | undefined): OpenTarget =>
   app
     ? { to: "/org/$orgId/app-manage/$app", params: { app } }
     : { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
+
+/** A page of a Workspace app: its first one, where none is named. */
+export const appPageTarget = (app: string, route?: string): OpenTarget => ({
+  to: "/org/$orgId/apps/$app/$",
+  params: { app },
+  route: appRoute(route) ?? "/",
+});
 
 /** What that app holds of the reader's, in their own settings. */
 export const lentTarget = (app: string): OpenTarget => ({ to: "/org/$orgId/settings/lent/$app", params: { app } });

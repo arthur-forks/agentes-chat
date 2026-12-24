@@ -1,5 +1,6 @@
 import type { NotificationKind } from "@agenteschat/client";
 import {
+  appPageTarget,
   appStateTarget,
   INBOX_FILTERS,
   type InboxFilter,
@@ -184,13 +185,11 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
   if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
+  if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle);
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
   if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId);
   // What waited in an app is gone from the inbox: its page still says how that stands.
-  if (kind === "workspace_app_notice")
-    return data.appHandle
-      ? { to: "/org/$orgId/apps/$app/$", params: { app: data.appHandle }, route: data.appRoute ?? "/" }
-      : null;
+  if (kind === "workspace_app_notice") return data.appHandle ? appPageTarget(data.appHandle, data.appRoute) : null;
   // A board's notice (ADR 0135): its board with the widget open when the push names them, else the boards.
   if (kind && WIDGET_NOTICES.has(kind as NotificationKind))
     return data.dashboardId

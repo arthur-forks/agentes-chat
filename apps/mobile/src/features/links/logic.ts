@@ -427,6 +427,8 @@ export function notificationHref(
   }
   // An account of the reader's own (ADR 0409 §8): they alone lend it, in their settings.
   if (n.kind === "workspace_app_account" && s.own && isSafeId(s.workspaceAppId)) return lentAppHref(s.workspaceAppId);
+  // Another one the app asks for: on the card before its page.
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageHref(s.appHandle);
   // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
   if (isAppStateNotice(n.kind)) return isSafeId(s.workspaceAppId) ? appManageHref(s.workspaceAppId) : "/connectors";
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;

@@ -296,4 +296,6 @@ test("a notice about an account of their own opens their settings, from the inbo
     hrefForPush(readPushData({ orgId: "o", kind: "workspace_app_account", workspaceAppId: id, ...data }));
   expect(push({ own: "true" })).toBe(`/lent-app/${id}`);
   expect(push({})).toBe(`/app-manage/${id}`);
+  // Another one the app asks for: its page, whose card asks.
+  expect(push({ appHandle: "orders" })).toBe("/apps/orders");
 });

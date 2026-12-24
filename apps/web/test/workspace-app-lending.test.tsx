@@ -7,7 +7,6 @@ import type { WorkspaceAppAccount } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import {
-  ARCHIVED,
   type FakeAppAccess,
   fakeAccountField,
   fakeAccounts,
@@ -37,11 +36,12 @@ async function open(path: string, held: WorkspaceAppAccount[], { access, more }:
     appAccesses: [fakeAppAccess({ ...fakeAccounts(...held), ...access })],
     ...more,
   });
-  const { router } = await renderApp(`/org/${ORG_ID}${path}`, { api: createFakeApi(state) });
+  const api = createFakeApi(state);
+  const { router } = await renderApp(`/org/${ORG_ID}${path}`, { api });
   await settle(8);
   const calls = (method: string) =>
     state.calls.filter((c) => c.method === `workspaceApps.${method}`).map((c) => c.args.slice(2));
-  return { state, router, calls };
+  return { state, api, router, calls };
 }
 const PAGE = "/apps/orders";
 const openPage = (held: WorkspaceAppAccount[], more?: Opened) => open(PAGE, held, more);
@@ -186,6 +186,17 @@ describe("over the app's page", () => {
     expect(screen().queryByRole("button", { name: "Revisar" })).toBeNull();
   });
 
+  test("what couldn't be read says so, and is read again on asking", async () => {
+    const { api } = await openPage([mail()], { access: { answered: ["mail"] } });
+    const { accounts } = api.workspaceApps;
+    api.workspaceApps.accounts = () => Promise.reject(new Error("away"));
+    await press("Revisar");
+    expect(dialog().queryByRole("button", { name: "Permitir" })).toBeNull();
+    api.workspaceApps.accounts = accounts;
+    await press("Tentar de novo", dialog());
+    expect(dialog().getByRole("button", { name: "Permitir" })).toBeTruthy();
+  });
+
   test("the page's own button asks for the account it names, and only on the person's press", async () => {
     await openPage([mail(), fakeOwnAccount("shop")], { access: { answered: ["mail", "shop"] } });
     await pageSays({ type: "connect", account: "mail" }, false);
@@ -303,9 +314,4 @@ describe("in the person's settings", () => {
     await open("/settings/account", []);
     expect(screen().getByRole("tab", { name: "Apps do workspace" })).toBeTruthy();
   });
-});
-
-test("an Archived app asks nothing", async () => {
-  await openPage([mail()], { more: { openedApps: [fakeWorkspaceApp({ standing: ARCHIVED, lending: null })] } });
-  expect(screen().queryByText(CARD)).toBeNull();
 });

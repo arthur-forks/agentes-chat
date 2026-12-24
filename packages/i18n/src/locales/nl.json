@@ -28149,6 +28149,7 @@
       },
       "notice": "Je account in {{name}} moet opnieuw gekoppeld worden",
       "noticeHost": "{{name}} vraagt je account op een nieuw adres te gebruiken",
+      "noticeNew": "{{name}} vraagt nog een account van je te gebruiken",
       "open": "Wat de app van jou heeft",
       "holds_one": "Gebruikt je account {{accounts}}",
       "holds_other": "Gebruikt je accounts {{accounts}}",

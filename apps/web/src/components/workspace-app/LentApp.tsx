@@ -89,7 +89,7 @@ function Lent({ lent: { app, archived, muted } }: { lent: WorkspaceAppLent }) {
         <Section title={t("workspaceApps.lending.notices")}>
           <Card>
             <SettingRows>
-              <SettingRow title={t("workspaceApps.notices.mute")} status={t("workspaceApps.lending.muteLine")}>
+              <SettingRow title={t("workspaceApps.notices.mute")} hint={t("workspaceApps.lending.muteLine")}>
                 <Switch
                   checked={muted}
                   onCheckedChange={(on) =>

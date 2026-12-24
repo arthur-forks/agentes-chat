@@ -8,6 +8,7 @@ import {
   lendingTitle,
   type OwnAccount,
   useLendingHand,
+  useOnceSo,
 } from "@agenteschat/client/lib/workspace-app-lending";
 import {
   AppMark,
@@ -22,7 +23,7 @@ import {
   Notice,
   Select,
 } from "@agenteschat/ui";
-import { useEffect, useId, useRef, useState } from "react";
+import { type ReactNode, useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
@@ -41,7 +42,7 @@ export function LendingCard({ app, onDone }: { app: App; onDone: () => void }) {
   const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
   const asked = askedOwn(data);
   const nothing = Boolean(data) && asked.length === 0;
-  useWhen(nothing, onDone);
+  useOnceSo(nothing, onDone);
   if (!data)
     return error ? (
       <div className="app-page__state">
@@ -60,7 +61,7 @@ function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onD
   const { org } = useOrg();
   const hand = useLendingHand(t, org.id, app, accounts, onDone);
   // Given meanwhile, as they came back from signing in or on another device: there is nothing left to ask.
-  useWhen(hand.settled && !hand.connecting && !hand.busy, onDone);
+  useOnceSo(hand.settled && !hand.connecting && !hand.busy, onDone);
   return (
     <div className="app-page__card">
       <ApprovalCard
@@ -80,11 +81,17 @@ function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onD
 /** The same over the page, from its strip, from the page itself and from the person's settings. `only`: the one account. */
 export function LendingDialog({ app, only, onClose }: { app: App; only?: string; onClose: () => void }) {
   const { org } = useOrg();
-  const { data, error } = useWorkspaceAppAccounts(org.id, app.id);
+  const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
   const asked = askedOwn(data).filter(({ account }) => only === undefined || account === only);
-  const nothing = asked.length === 0;
-  useWhen(nothing && Boolean(data || error), onClose);
-  return nothing ? null : <Over app={app} accounts={asked} onClose={onClose} />;
+  useOnceSo(Boolean(data) && asked.length === 0, onClose);
+  if (asked.length > 0) return <Over app={app} accounts={asked} onClose={onClose} />;
+  return error && !data ? (
+    <Asking app={app} count={1} onClose={onClose}>
+      <DialogBody>
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      </DialogBody>
+    </Asking>
+  ) : null;
 }
 
 function Over({ app, accounts, onClose }: { app: App; accounts: OwnAccount[]; onClose: () => void }) {
@@ -94,18 +101,28 @@ function Over({ app, accounts, onClose }: { app: App; accounts: OwnAccount[]; on
   // One dialog at a time: an account's own takes its place.
   if (hand.connecting) return <Connecting app={app} hand={hand} />;
   return (
-    <Dialog
-      open
-      onOpenChange={(on) => !on && onClose()}
-      title={softBreaks(lendingTitle(t, app.name, accounts.length), "._")}
-      closeLabel={t("common.close")}
-    >
+    <Asking app={app} count={accounts.length} onClose={onClose}>
       <DialogBody>
         <Rows app={app} hand={hand} />
       </DialogBody>
       <DialogFooter>
         <Buttons hand={hand} last />
       </DialogFooter>
+    </Asking>
+  );
+}
+
+type AskingProps = { app: App; count: number; onClose: () => void; children: ReactNode };
+function Asking({ app, count, onClose, children }: AskingProps) {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open
+      onOpenChange={(on) => !on && onClose()}
+      title={softBreaks(lendingTitle(t, app.name, count), "._")}
+      closeLabel={t("common.close")}
+    >
+      {children}
     </Dialog>
   );
 }
@@ -218,13 +235,4 @@ function Row({ app, row: { account, lines, boxed, on, away }, hand }: { app: App
       </div>
     </li>
   );
-}
-
-/** Runs the latest `then` once `when` comes to hold. */
-function useWhen(when: boolean, then: () => void) {
-  const latest = useRef(then);
-  latest.current = then;
-  useEffect(() => {
-    if (when) latest.current();
-  }, [when]);
 }
