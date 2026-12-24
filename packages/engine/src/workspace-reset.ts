@@ -318,6 +318,10 @@ export const RESET_ERASES = [
   "workspace_app_audience",
   "workspace_app_version_files",
   "workspace_app_versions",
+  "workspace_app_webhook_bodies",
+  "workspace_app_webhook_calls",
+  "workspace_app_webhook_room",
+  "workspace_app_webhooks",
   "workspace_app_files",
   "workspace_kpis",
 ] as const;

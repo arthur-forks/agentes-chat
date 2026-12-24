@@ -150,8 +150,9 @@ export const webhooksOfApp = (db: Executor, appId: string) =>
   db
     .select({
       webhook: webhooks,
+      // By their whole names: in a query of one table a column is written without its table, and would be the call's.
       halted: sql<number>`(select count(*)::int from workspace_app_webhook_calls c
-        where c.app_id = ${webhooks.appId} and c.webhook_id = ${webhooks.id} and c.state = 'halted')`,
+        where c.webhook_id = workspace_app_webhooks.id and c.state = 'halted')`,
     })
     .from(webhooks)
     .where(eq(webhooks.appId, appId))

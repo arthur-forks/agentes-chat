@@ -3,7 +3,7 @@
  * that started executions failed if all of them Halted, which shows only once they came to rest.
  */
 import { APP_FAILED_IN_A_ROW } from "@agenteschat/adapters";
-import { and, desc, eq, gt, inArray, isNull, type SQL, schema, sql, type Transaction } from "@agenteschat/db";
+import { and, desc, eq, gt, inArray, isNull, ne, type SQL, schema, sql, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import type { AppRef } from "../database";
 import { enqueueAppChanged } from "../database/changes";
@@ -63,21 +63,20 @@ export async function judgeStarted(deps: AppWebhookDeps, now: Date): Promise<voi
     .select({
       id: calls.id,
       webhookId: calls.webhookId,
-      fine: sql<boolean>`exists (${its(sql`${executions.state} <> 'halted'`)})`,
+      failed: sql<boolean>`exists (${its(eq(executions.state, "halted"))})
+        and not exists (${its(ne(executions.state, "halted"))})`,
     })
     .from(calls)
-    .where(
-      and(waiting, sql`not exists (${its(and(isNull(executions.endedAt), sql`${executions.state} <> 'halted'`))})`),
-    )
+    .where(and(waiting, sql`not exists (${its(and(isNull(executions.endedAt), ne(executions.state, "halted")))})`))
     .orderBy(calls.id)
     .limit(AT_A_LOOK);
-  for (const { id, webhookId, fine } of found)
+  for (const { id, webhookId, failed } of found)
     await db.transaction(async (tx) => {
       const webhook = await lockWebhook(tx, eq(webhooks.id, webhookId));
       const [still] = await tx
         .select({ id: calls.id })
         .from(calls)
         .where(and(inArray(calls.id, [id]), waiting));
-      if (webhook && still) await judge(tx, webhook, id, !fine, now);
+      if (webhook && still) await judge(tx, webhook, id, failed, now);
     });
 }
