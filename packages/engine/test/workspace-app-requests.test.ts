@@ -717,6 +717,17 @@ describe("the outside hosts", () => {
     await expect(decide(bia, request, ids(request))).rejects.toMatchObject({ code: "workspace_app.request_closed" });
   });
 
+  test("its page says which hosts it adds, changes and drops against another", async () => {
+    await reaching(1, [API, "old.example.com", SEARCH]);
+    await reaching(2, [API, { ...SEARCH, postReads: false }, { publicWeb: true }]);
+    const { changes } = await appVersionPage(deps, by(ana), 3, 2);
+    expect(changes).toEqual([
+      { what: "host", change: "changed", name: SEARCH.host, postReads: false },
+      { what: "host", change: "added", name: null, postReads: false },
+      { what: "host", change: "removed", name: "old.example.com", postReads: false },
+    ]);
+  });
+
   test("going back to one whose host was taken back asks for it, and happens as that is approved", async () => {
     await reaching(1, [API]);
     await decide(bia, await asked(), ["host:api.example.com"]);
