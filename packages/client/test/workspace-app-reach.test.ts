@@ -5,6 +5,8 @@ import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "../src/in
 import {
   accessChange,
   accessOf,
+  choosesHistory,
+  type PlacePiece,
   pieceNotes,
   pieceTitle,
   reachGroups,
@@ -106,6 +108,22 @@ test("a host says what it lets the app do, and any public site warns", () => {
   expect(pieceNotes(t, host("search.example.com", { postReads: true })).join()).toContain("only read");
   expect([...ticksOf([host("api.example.com"), anySite])]).toEqual(["host:api.example.com"]);
   expect(pieceNotes(t, anySite).join()).toContain("any address on the internet");
+});
+
+test("a channel's history is a choice, but not where the app only asks to post in the one it reads", () => {
+  const room = {
+    id: "place:room",
+    kind: "place",
+    is: "channel",
+    need: "room",
+    label: "Orders",
+    history: true,
+  } as const;
+  const chooses = (over: object, picked?: string) => choosesHistory({ ...room, ...over } as PlacePiece, picked);
+  expect(chooses({}, "general")).toBe(true);
+  expect(chooses({ now: "general", adds: ["history"] }, "general")).toBe(false);
+  expect(chooses({ now: "general", adds: ["post"] }, "general")).toBe(false);
+  expect(chooses({ now: "general", adds: ["post"] }, "sales")).toBe(true);
 });
 
 test("an account says where its secrets go and what the app reads of it, and only what is new of one it has", () => {

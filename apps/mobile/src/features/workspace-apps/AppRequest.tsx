@@ -278,7 +278,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
                 ) : (
                   <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
                 ),
-                ...(decides && isPicked(piece) && choosesHistory(piece)
+                ...(decides && isPicked(piece) && choosesHistory(piece, hand.pickOf(piece))
                   ? [<HowFar key={`far ${piece.id}`} piece={piece} hand={hand} />]
                   : []),
               ])}

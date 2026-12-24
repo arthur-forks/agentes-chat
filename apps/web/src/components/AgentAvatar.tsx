@@ -268,7 +268,7 @@ export function ActorAvatar({
     return (
       <AppMark
         name={name}
-        size={{ xs: 18, sm: 24, lg: 56 }[rest.size as string] ?? 36}
+        size={{ xs: 18, sm: 24, lg: 56, xl: 112 }[rest.size as string] ?? 36}
         color={workspaceAppColor(actor.id)}
       />
     );

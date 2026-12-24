@@ -99,6 +99,14 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
     ]);
   });
 
+  test("posting in the channel it reads already asks nothing of its history, until another channel is picked", async () => {
+    await inbox({ pieces: [{ ...room, now: GENERAL_ID, adds: ["post"] } as typeof room] });
+    const history = () => screen().queryByRole("combobox", { name: /^Desde quando/ });
+    expect(history()).toBeNull();
+    await pick(screen().getByRole("combobox", { name: /^Escolha um canal/ }), "eng");
+    expect(history()).toBeTruthy();
+  });
+
   test("the folders that didn't load are asked for again, and nothing is picked meanwhile", async () => {
     const state = seedState({
       appAccesses: [fakeAppAccess({ request: fakeReachRequest({ pieces: [docs] }) })],

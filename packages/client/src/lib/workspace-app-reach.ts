@@ -26,9 +26,14 @@ export type PlacePiece = Extract<WorkspaceAppReachPiece, { kind: "place" }>;
 /** A place a person picks: which channel, or which folder. The wiki is one. */
 export const isPicked = (piece: WorkspaceAppReachPiece): piece is PlacePiece =>
   piece.kind === "place" && piece.is !== "wiki";
-/** Of a channel, whether whoever approves it says how far back it reads: not where that is all it asks for. */
-export const choosesHistory = ({ history, adds }: PlacePiece) =>
-  history === true && !adds?.every((what) => what === "history");
+/**
+ * Of a channel, whether whoever approves it says how far back it reads. Not where that is all it asks for, nor where the
+ * channel picked is the one it reads already and only posting there is new: it goes on reading as it does.
+ */
+export const choosesHistory = ({ history, adds, now }: PlacePiece, picked: string | undefined) => {
+  const isOnly = (more: "history" | "post") => adds?.every((what) => what === more) === true;
+  return history === true && !isOnly("history") && !(isOnly("post") && now !== undefined && picked === now);
+};
 /** Whom it opens to may come to see private channels, which whoever approves it is told of first. */
 const isPrivately = (piece: WorkspaceAppReachPiece) => piece.kind === "audience" && piece.privately !== undefined;
 /** What a person ticks by itself: it reaches anywhere, opens private channels to people, or waits for a place. */
@@ -94,7 +99,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   /** Of a place, which one: picked, or the one it reads already. */
   const pickOf = (piece: PlacePiece) => now.picks[piece.id] ?? piece.now;
   /** Of a channel, whether it reads what was said before. One that asks for that alone does. */
-  const readsHistory = (piece: PlacePiece) => !choosesHistory(piece) || now.history.has(piece.id);
+  const readsHistory = (piece: PlacePiece) => !choosesHistory(piece, pickOf(piece)) || now.history.has(piece.id);
   const approvalOf = (piece: WorkspaceAppReachPiece, isPrivate: ReadonlySet<string>): WorkspaceAppReachApproval => {
     const { id } = piece;
     if (piece.kind === "tool") return { id, approval: choiceOf(piece) };

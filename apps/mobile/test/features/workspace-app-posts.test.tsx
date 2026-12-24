@@ -23,9 +23,10 @@ describe("a Workspace app's post, on the phone", () => {
     await open(post({ link: "/orders?state=late" }));
     expect(words()).toContain("Orders");
     expect(words()).toContain("Three orders wait.");
-    await press("App");
+    await press("Orders");
     await press("Open in Orders");
-    expect(phone.opened).toEqual(["/apps/orders", "/apps/orders?route=%2Forders%3Fstate%3Dlate"]);
+    await press("App");
+    expect(phone.opened).toEqual(["/apps/orders", "/apps/orders?route=%2Forders%3Fstate%3Dlate", "/apps/orders"]);
   });
 
   test("stays under its name with nothing to open once the app is archived or deleted, and for who can't use it", async () => {
@@ -33,7 +34,7 @@ describe("a Workspace app's post, on the phone", () => {
     for (const [app, mine] of ways) {
       await open(post({ link: "/orders", ...app }), mine);
       expect(words()).toContain("Orders");
-      for (const name of ["App", "Open in Orders"]) expect(controls()).not.toContain(name);
+      for (const name of ["Orders", "App", "Open in Orders"]) expect(controls()).not.toContain(name);
     }
   });
 });

@@ -1005,7 +1005,7 @@ function RowBody({
   }
 
   // Only the name gives way on a long byline. The clock stays beside it, and tags can wrap below both.
-  const authorName = (
+  const nameText = (
     <Text
       variant="footnote"
       tone={bubbled ? "muted" : "ink2"}
@@ -1017,6 +1017,7 @@ function RowBody({
       {name}
     </Text>
   );
+  const authorName = app?.workspace ? <PostedAppName app={app}>{nameText}</PostedAppName> : nameText;
   const clock = (inBubble: boolean) => (
     <Text
       variant="footnote"
@@ -1906,6 +1907,23 @@ function Tag({
       style={({ pressed }) => [styles.tagPress, pressed && styles.pressedDim]}
     >
       {chip}
+    </Pressable>
+  );
+}
+
+/** The name over a Workspace app's post: it opens the app too, as on the web. */
+function PostedAppName({ app, children }: { app: AppAuthor; children: ReactNode }) {
+  const at = usePostedAt(app);
+  if (!at) return children;
+  return (
+    <Pressable
+      onPress={() => router.push(appPageHref(at))}
+      accessibilityRole="button"
+      accessibilityLabel={app.name}
+      hitSlop={NAME_LINE_SLOP}
+      style={({ pressed }) => [styles.shrink, pressed && styles.pressedDim]}
+    >
+      {children}
     </Pressable>
   );
 }

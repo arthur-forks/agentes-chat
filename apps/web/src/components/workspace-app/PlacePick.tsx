@@ -33,7 +33,7 @@ function Channel({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
     <>
       <div className="wa-reach__picks">
         <Picker piece={piece} hand={hand} choices={choices} list={channels} />
-        {choosesHistory(piece) && (
+        {choosesHistory(piece, hand.pickOf(piece)) && (
           <Select
             size="sm"
             aria-label={t("workspaceApps.reach.howFar", { label: fieldsSaid(t, [piece.label]) })}
