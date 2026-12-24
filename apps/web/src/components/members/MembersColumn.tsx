@@ -1,5 +1,5 @@
 import type { Agent, Channel, Member } from "@agenteschat/client";
-import { agentStateIn, useChannelName, useRoles } from "@agenteschat/client";
+import { agentStateIn, useAppsHere, useChannelName, useRoles } from "@agenteschat/client";
 import { WORK_TICK_MS, workForConversation, workLine } from "@agenteschat/client/lib/agent-work";
 import { ErrorBoundary } from "@agenteschat/client/lib/error-boundary";
 import { relativeTime } from "@agenteschat/client/lib/format";

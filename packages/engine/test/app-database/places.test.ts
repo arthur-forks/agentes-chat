@@ -60,7 +60,13 @@ function held(inside: (tx: Pick<Database, "insert" | "update" | "delete">) => Pr
     began();
     await ending;
   });
-  return { begun, end: () => (end(), over) };
+  return {
+    begun,
+    end: () => {
+      end();
+      return over;
+    },
+  };
 }
 
 describe.skipIf(!SERVER)("what changed, on a real PostgreSQL", () => {

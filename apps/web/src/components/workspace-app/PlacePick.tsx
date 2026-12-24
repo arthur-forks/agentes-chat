@@ -68,7 +68,7 @@ function Picker({
   hand: Hand;
   choices: PlaceChoiceRow[];
   /** What the choices are read from. */
-  list: Pick<ReturnType<typeof useDriveFolders>, "isPending" | "isLoadingError" | "refetch">;
+  list: { isPending: boolean; isLoadingError: boolean; refetch: () => Promise<unknown> };
 }) {
   const { t } = useTranslation();
   const folder = piece.is === "folder";
