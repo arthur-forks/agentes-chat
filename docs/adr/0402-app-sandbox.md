@@ -26,7 +26,7 @@
   the server pauses the app after `APP_KILLS_IN_A_ROW` of them (`pauseKilledApps` in
   `packages/engine/src/workspace-apps/states.ts`). Not
   built yet: ending an app's processes at a deletion, a hold or a suspension (§7; an old Version's end once another is
-  live, `AppSandbox.retire` and `POST /retire`), the Listeners that kills in a row leave Halted (§8, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
+  live, `AppSandbox.retire` and `POST /retire`, and a cancelled Step's, `AppCall.stop` and `POST /stop`, are there), the Listeners that kills in a row leave Halted (§8, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
   0408), the reports upstream of the gaps nobody had reported (§12), and the WebSocket on the server's side (§6), whose
   bytes the supervisor already copies.
 
@@ -220,6 +220,8 @@ needs (§11). What keeps apps off each other's sockets depends on the kernel:
 - When a new Version goes live, a new process takes the new calls. The old one gets no more, and is ended with its
   last call, after 30 minutes at most. An older Version's process is started again on demand for the Durable
   executions that stay on it.
+- **A Step whose execution is cancelled** gets its signal and has 10 s before the call is cut off (ADR 0405 §7). What it
+  answers by then counts. The app's other calls go on.
 - **A pause or an archive kills nothing** (ADR 0414). Steps and handlers that are running finish within their own
   time limit (ADR 0405), a Listener's copy gets its signal and its 10 s (ADR 0407), and nothing new starts. A Paused
   app's process still serves the reads of the people on its page (ADR 0401).

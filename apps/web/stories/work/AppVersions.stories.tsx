@@ -141,6 +141,26 @@ const outside: FakeVersion["changes"] = [
 const calls = fakeVersion(8, { ...whole, message: "Read the supplier's prices", changes: outside });
 export const GoingLiveWithHosts: StoryObj = at("/8", { versions: [calls, ...others] }, asked);
 
+/** Work that lasts days is in flight: some moves, some stays, some has no place in it, and some is Halted. */
+const inFlight = [
+  { name: "renewContracts", count: 214, halted: 2, moves: true },
+  { name: "remindCustomers", count: 1, halted: 0, moves: false },
+  { name: "importOrders", count: 3, halted: 38, moves: null },
+];
+export const GoingLiveWithExecutions: StoryObj = at(
+  "/8",
+  {
+    versions: [{ ...whole, executions: inFlight, tables: { runs: [], stays: [], problem: null } }, ...others],
+  },
+  asked,
+);
+/** The tables change under what stays behind. */
+export const GoingLiveLeavesExecutions: StoryObj = at(
+  "/8",
+  { versions: [{ ...whole, executions: inFlight }, ...others] },
+  asked,
+);
+
 /** What it calls still waits: the app's request stands on its page, to decide on right there. */
 const request = fakeReachRequest({
   id: "ask-8",
@@ -233,6 +253,11 @@ export const Loading: StoryObj = screen(`/org/${ORG_ID}/app-versions/orders/8`, 
 export const Gone: StoryObj = at("/99", {}, shows(".ac-empty"));
 
 /** Hundreds of files, names with no space in them, long words of its maker, and every kind of change. */
+const far: FakeVersion["executions"] = [
+  { name: "reconciliationOverviewOfEverySupplierWithTheReturnsOfTheQuart", count: 12_408, halted: 0, moves: true },
+  { name: "renew", count: 1, halted: 0, moves: false },
+  { name: "warehouseReconciliationOfEverySupplierAndEveryReturn", count: 980, halted: 1204, moves: null },
+];
 const long = "Quarterly warehouse reconciliation with the returns of every supplier, by month and by warehouse";
 export const WorstCase: StoryObj = at("/1284", {
   app: { id: "app-orders", handle: "orders", name: long, draft: false },
@@ -261,6 +286,7 @@ export const WorstCase: StoryObj = at("/1284", {
       between: Array.from({ length: 5 }, (_, i) => ({ number: 1284 - i, message: i % 2 ? long : "Mend the totals" })),
       betweenMore: 8,
       tables: { runs: ["0002_a.sql", "0003_b.sql"], stays: [], problem: null },
+      executions: far,
       built: false,
       packages: Array.from({ length: 14 }, (_, i) => ({
         name: i % 3 ? `package-${i}` : `@quarterly-warehouse/reconciliation-overview-${i}`,
@@ -280,6 +306,8 @@ export const WorstCase: StoryObj = at("/1284", {
     fakeVersion(1271, { state: "live" }),
   ],
 });
+
+export const WorstCaseGoingLive: StoryObj = { ...WorstCase, play: asked };
 
 /** A file against the live one: what didn't change is folded, and long lines wrap. */
 const lines = Array.from({ length: 60 }, (_, i) => `  { sku: "${1000 + i}", amount: ${i * 3} },`);

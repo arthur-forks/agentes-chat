@@ -3,6 +3,7 @@
  * (`app-sandbox-fake.test.ts`) and the real service in CI's `app-sandbox` job (`apps/server/test/app-sandbox`).
  */
 import { describe, expect, test } from "bun:test";
+import { APP_STEP_STOP_MS } from "../src/app-guards";
 import { type AppCall, AppRefusal, type AppSandbox, AppUnanswered, appProgram } from "../src/app-sandbox";
 
 /** A small app: a tool per thing the tests ask. */
@@ -18,6 +19,7 @@ const tools = {
   says: ({ lines }) => { for (const line of lines) console.log(line, { n: 1 }); console.warn("careful"); },
   large: ({ size }) => "x".repeat(size),
   wait: ({ ms }) => new Promise((done) => setTimeout(() => done("waited"), ms)),
+  hears: ({ deaf }, _, signal) => new Promise((done) => { const busy = setTimeout(done, 60_000); if (!deaf) signal.addEventListener("abort", () => { clearTimeout(busy); done("told: " + signal.reason); }); }),
   get: async ({ url }) => { const r = await fetch(url); return { status: r.status, text: await r.text(), headers: [...r.headers] }; },
   post: async ({ url, body }) => (await fetch(url, { method: "POST", body, headers: { "x-mine": "yes" } })).text(),
   tries: async ({ url }) => { try { await fetch(url); return "went through"; } catch (e) { return { name: e.name, code: e.code, what: e.what, seconds: e.seconds, retryable: e.retryable, message: e.message, cause: e.cause?.code }; } },
@@ -31,7 +33,7 @@ const tools = {
   readsOnce: async ({ url }) => [await tools.reads({ url, times: 1 }), await tools.tries({ url })],
   leaves: ({ url }) => { setTimeout(() => fetch(url).catch(() => {}), 50); return "left"; },
 };
-export default { call: ({ name, input, caller }) => tools[name](input, caller) };
+export default { call: ({ name, input, caller }, { signal }) => tools[name](input, caller, signal) };
 `;
 
 let versions = 0;
@@ -177,6 +179,27 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       await expect(slow).rejects.toThrow("the person left");
       expect(await call("add", { a: 1, b: 2 }, { version })).toMatchObject({ value: 3 });
     });
+
+    test("a call told to stop may still answer, and one that doesn't listen is cut off after its grace", async () => {
+      const version = toolCall("hears").version;
+      const stop = new AbortController();
+      const hears = call("hears", {}, { version, stop: stop.signal });
+      const deaf = call("hears", { deaf: true }, { version, stop: stop.signal });
+      const beside = call("wait", { ms: APP_STEP_STOP_MS + 1500 }, { version });
+      await Bun.sleep(500);
+      const from = performance.now();
+      stop.abort();
+      expect(await hears).toMatchObject({ ok: true, value: "told: cancelled" });
+      expect(performance.now() - from).toBeLessThan(APP_STEP_STOP_MS / 2);
+      expect(await deaf).toMatchObject({
+        ok: false,
+        error: { code: "stopping", reason: "cancelled", retryable: true },
+      });
+      const took = performance.now() - from;
+      expect(took).toBeGreaterThan(APP_STEP_STOP_MS - 100);
+      expect(took).toBeLessThan(APP_STEP_STOP_MS + 1500);
+      expect(await beside).toMatchObject({ value: "waited" });
+    }, 30_000);
 
     test("a call given up while its app starts leaves the start to those who wait for it too", async () => {
       const { version, program } = toolCall("add");

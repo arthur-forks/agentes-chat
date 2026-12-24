@@ -19162,6 +19162,8 @@
       "noVersion": "L'app n'a encore rien à partager. Sa première Version doit d'abord être construite.",
       "subjectGone": "Une personne ou un rôle que vous avez choisi n'est plus dans l'espace de travail.",
       "liveChanged": "Entre-temps, une autre Version a été mise en ligne. Regardez ce qui change maintenant.",
+      "onlyCancel": "Elle a atteint une limite et s'arrêterait aussitôt. Elle ne peut qu'être annulée.",
+      "versionUnfit": "Cette Version ne peut pas la poursuivre. Réessayez avec une autre.",
       "needsApproval": "Quelque chose dans la Version {{version}} doit être approuvé avant sa mise en ligne.",
       "notRebuilt": "La Version {{version}} n'a pas pu être reconstruite, donc rien n'a changé. Demandez une nouvelle Version faite à partir d'elle.",
       "filesLost": "Il manque des fichiers de cette app dans le stockage. La personne qui gère les sauvegardes peut les restaurer.",
@@ -20823,6 +20825,14 @@
         "back": "A ramené l'app de l'espace de travail {{app}} à la Version {{version}}",
         "aloneOn": "A laissé les nouvelles Versions de l'app de l'espace de travail {{app}} se mettre en ligne toutes seules",
         "aloneOff": "Ne laisse plus les nouvelles Versions de l'app de l'espace de travail {{app}} se mettre en ligne toutes seules"
+      },
+      "workspaceAppExecutions": {
+        "retried_one": "A relancé {{count}} exécution arrêtée de l'app de l'espace de travail {{app}}",
+        "retried_many": "A relancé {{count}} exécutions arrêtées de l'app de l'espace de travail {{app}}",
+        "retried_other": "A relancé {{count}} exécutions arrêtées de l'app de l'espace de travail {{app}}",
+        "cancelled_one": "A annulé {{count}} exécution de l'app de l'espace de travail {{app}}",
+        "cancelled_many": "A annulé {{count}} exécutions de l'app de l'espace de travail {{app}}",
+        "cancelled_other": "A annulé {{count}} exécutions de l'app de l'espace de travail {{app}}"
       },
       "workspaceAppState": {
         "paused": "A mis en pause l'app de l'espace de travail {{app}}",
@@ -28506,6 +28516,26 @@
       "other": "{{name}} a été mise en pause"
     },
     "passedNotice": "C'est maintenant vous qui vous occupez de {{name}}",
+    "halted": {
+      "waits_one": "{{count}} exécution arrêtée de {{app}} attend votre décision",
+      "waits_many": "{{count}} exécutions arrêtées de {{app}} attendent votre décision",
+      "waits_other": "{{count}} exécutions arrêtées de {{app}} attendent votre décision",
+      "because_one": "{{count}} exécution arrêtée de {{app}} attend votre décision : {{why}}",
+      "because_many": "{{count}} exécutions arrêtées de {{app}} attendent votre décision : {{why}}",
+      "because_other": "{{count}} exécutions arrêtées de {{app}} attendent votre décision : {{why}}",
+      "why": {
+        "step_failed": "l'étape « {{step}} » a échoué",
+        "another_path": "le code ne correspond plus aux étapes déjà faites",
+        "body_failed": "le code a échoué",
+        "too_many_steps": "la limite d'étapes est atteinte",
+        "too_old": "la limite de temps est atteinte",
+        "restored": "l'app a été archivée entre-temps",
+        "files_lost": "le code manque dans le stockage"
+      },
+      "over_one": "{{count}} exécution arrêtée de {{app}} a été annulée, car personne n'a décidé en 30 jours",
+      "over_many": "{{count}} exécutions arrêtées de {{app}} ont été annulées, car personne n'a décidé en 30 jours",
+      "over_other": "{{count}} exécutions arrêtées de {{app}} ont été annulées, car personne n'a décidé en 30 jours"
+    },
     "notices": {
       "more_one": "{{count}} autre de {{app}}",
       "more_other": "{{count}} autres de {{app}}",
@@ -28895,6 +28925,22 @@
       "dataStays_many": "{{count}} de modifications ultérieures de ses tables restent en l'état.",
       "dataStays_other": "{{count}} modifications ultérieures de ses tables restent en l'état.",
       "dataKept": "Revenir n'annule rien dans les données. Ce qui a été écrit depuis est conservé.",
+      "flight": {
+        "title": "Exécutions en cours",
+        "count_one": "{{name}} : {{count}} exécution",
+        "count_many": "{{name}} : {{count}} exécutions",
+        "count_other": "{{name}} : {{count}} exécutions",
+        "move": "Passer à la Version {{version}} à la prochaine étape",
+        "stay": "Finir sur leur Version actuelle",
+        "gone": "Elles finissent sur leur Version actuelle. La Version {{version}} ne fait plus ce travail.",
+        "halted_one": "{{count}} exécution arrêtée reste telle quelle jusqu'à ce que quelqu'un décide.",
+        "halted_many": "{{count}} exécutions arrêtées restent telles quelles jusqu'à ce que quelqu'un décide.",
+        "halted_other": "{{count}} exécutions arrêtées restent telles quelles jusqu'à ce que quelqu'un décide.",
+        "behind_one": "Les tables changent et {{count}} exécution reste sur un ancien code. Si une étape ne correspond plus aux tables, elle s'arrête.",
+        "behind_many": "Les tables changent et {{count}} exécutions restent sur un ancien code. Si une étape ne correspond plus aux tables, son exécution s'arrête.",
+        "behind_other": "Les tables changent et {{count}} exécutions restent sur un ancien code. Si une étape ne correspond plus aux tables, son exécution s'arrête.",
+        "moveAll": "Toutes les passer"
+      },
       "dataBlocked": "Elle ne peut pas être mise en ligne avec les données actuelles : `{{file}}` n'est pas ce qui a été appliqué auparavant. Demandez une nouvelle Version.",
       "rebuild": "Elle est d'abord reconstruite, ce qui prend environ une minute.",
       "ask": "Demander l'approbation",

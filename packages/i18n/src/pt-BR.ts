@@ -19428,6 +19428,8 @@ export const ptBR = {
       noVersion: "O app ainda não tem o que compartilhar. A primeira Versão dele precisa ser construída.",
       subjectGone: "Uma pessoa ou um cargo que você escolheu não está mais no workspace.",
       liveChanged: "Outra Versão entrou no ar nesse meio-tempo. Veja o que muda agora.",
+      onlyCancel: "Ela chegou a um limite e pararia de novo na mesma hora. Só dá para cancelar.",
+      versionUnfit: "Essa Versão não consegue continuar a execução. Tente de novo em outra.",
       needsApproval: "Algo na Versão {{version}} precisa ser aprovado antes de ela entrar no ar.",
       notRebuilt:
         "Não deu para construir a Versão {{version}} de novo, então nada mudou. Peça uma Versão nova feita a partir dela.",
@@ -21140,6 +21142,12 @@ export const ptBR = {
         back: "Voltou o app do workspace {{app}} para a Versão {{version}}",
         aloneOn: "Deixou novas Versões do app do workspace {{app}} entrarem no ar sozinhas",
         aloneOff: "Deixou de permitir que novas Versões do app do workspace {{app}} entrem no ar sozinhas",
+      },
+      workspaceAppExecutions: {
+        retried_one: "Tentou de novo {{count}} execução parada do app do workspace {{app}}",
+        retried_other: "Tentou de novo {{count}} execuções paradas do app do workspace {{app}}",
+        cancelled_one: "Cancelou {{count}} execução do app do workspace {{app}}",
+        cancelled_other: "Cancelou {{count}} execuções do app do workspace {{app}}",
       },
       workspaceAppState: {
         paused: "Pausou o app do workspace {{app}}",
@@ -29128,6 +29136,24 @@ export const ptBR = {
       other: "{{name}} foi pausado",
     },
     passedNotice: "Agora é você quem cuida de {{name}}",
+    halted: {
+      waits_one: "{{count}} execução parada de {{app}} espera sua decisão",
+      waits_other: "{{count}} execuções paradas de {{app}} esperam sua decisão",
+      because_one: "{{count}} execução parada de {{app}} espera sua decisão: {{why}}",
+      because_other: "{{count}} execuções paradas de {{app}} esperam sua decisão: {{why}}",
+      why: {
+        step_failed: "a etapa “{{step}}” falhou",
+        another_path: "o código não combina mais com as etapas já feitas",
+        body_failed: "o código falhou",
+        too_many_steps: "chegou ao limite de etapas",
+        too_old: "chegou ao limite de tempo",
+        restored: "o app foi arquivado nesse meio-tempo",
+        files_lost: "o código não está no armazenamento",
+      },
+      over_one: "{{count}} execução parada de {{app}} foi cancelada, porque ninguém decidiu sobre ela em 30 dias",
+      over_other:
+        "{{count}} execuções paradas de {{app}} foram canceladas, porque ninguém decidiu sobre elas em 30 dias",
+    },
     notices: {
       more_one: "Mais {{count}} de {{app}}",
       more_other: "Mais {{count}} de {{app}}",
@@ -29492,6 +29518,21 @@ export const ptBR = {
       dataStays_one: "{{count}} mudança posterior nas tabelas continua como está.",
       dataStays_other: "{{count}} mudanças posteriores nas tabelas continuam como estão.",
       dataKept: "Voltar não desfaz nada nos dados. O que as pessoas escreveram desde então continua lá.",
+      flight: {
+        title: "Execuções em andamento",
+        count_one: "{{name}}: {{count}} execução",
+        count_other: "{{name}}: {{count}} execuções",
+        move: "Passar para a Versão {{version}} na próxima etapa",
+        stay: "Terminar na Versão em que estão",
+        gone: "Elas terminam na Versão em que estão. A Versão {{version}} não faz mais este trabalho.",
+        halted_one: "{{count}} execução parada fica como está até alguém decidir sobre ela.",
+        halted_other: "{{count}} execuções paradas ficam como estão até alguém decidir sobre elas.",
+        behind_one:
+          "As tabelas mudam e {{count}} execução fica no código antigo. Se uma etapa não combinar mais com as tabelas, ela para.",
+        behind_other:
+          "As tabelas mudam e {{count}} execuções ficam no código antigo. Se uma etapa não combinar mais com as tabelas, a execução dela para.",
+        moveAll: "Passar todas",
+      },
       dataBlocked:
         "Ela não pode entrar no ar com os dados de agora: `{{file}}` não é o que foi aplicado antes. Peça uma nova Versão.",
       rebuild: "Ela é construída de novo antes, o que leva mais ou menos um minuto.",

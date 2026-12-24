@@ -29,6 +29,7 @@ import { requireAppRoom } from "./apps";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
 import type { AppRef } from "./database/records";
 import type { AppExecutions } from "./executions";
+import { tellOfHaltedNow } from "./executions/halted";
 import { haltAll } from "./executions/state";
 import { lockHandles } from "./handles";
 import { settleAppNotices } from "./notices/deliver";
@@ -82,7 +83,7 @@ export async function changeAppState(
       details: { app: app.name, handle: app.handle },
     });
     if (act === "restore") {
-      await haltAll(tx, app);
+      await haltAll(tx, app, new Date());
       await forgetTold(tx, app);
       await notePauses(tx, eq(workspaceApps.id, app.id));
     }
@@ -292,6 +293,7 @@ export async function appChanged(
   await listsChanged(deps, app.orgId);
   await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });
   await tellOfPauses(deps, app, passed === true);
+  await tellOfHaltedNow(deps, app);
   await tellOfAccounts(deps, app);
   // Refused by itself where it is Paused.
   await deps.appExecutions?.goOn(app);

@@ -17889,6 +17889,8 @@
       "noVersion": "아직 이 앱에는 공유할 것이 없습니다. 먼저 첫 버전을 빌드해야 합니다.",
       "subjectGone": "선택한 사람이나 역할이 더 이상 워크스페이스에 없습니다.",
       "liveChanged": "그사이 다른 버전이 실행됐습니다. 지금 무엇이 바뀌는지 확인하세요.",
+      "onlyCancel": "한도에 도달해서 다시 시도해도 바로 멈춰요. 취소만 할 수 있어요.",
+      "versionUnfit": "그 버전으로는 이어갈 수 없어요. 다른 버전으로 다시 시도하세요.",
       "needsApproval": "버전 {{version}}에는 실행 전에 승인이 필요한 것이 있습니다.",
       "notRebuilt": "버전 {{version}}을(를) 다시 빌드하지 못해 아무것도 바뀌지 않았습니다. 이 버전을 바탕으로 만든 새 버전을 요청하세요.",
       "filesLost": "저장소에 이 앱의 일부 파일이 없습니다. 백업을 관리하는 사람이 복원할 수 있습니다.",
@@ -19498,6 +19500,10 @@
         "back": "워크스페이스 앱 {{app}}을(를) 버전 {{version}}(으)로 되돌렸어요",
         "aloneOn": "워크스페이스 앱 {{app}}의 새 버전이 자동으로 실행되게 했어요",
         "aloneOff": "워크스페이스 앱 {{app}}의 새 버전이 더 이상 자동으로 실행되지 않게 했어요"
+      },
+      "workspaceAppExecutions": {
+        "retried_other": "워크스페이스 앱 {{app}}의 멈춘 실행 {{count}}건을 다시 시도했어요",
+        "cancelled_other": "워크스페이스 앱 {{app}}의 실행 {{count}}건을 취소했어요"
       },
       "workspaceAppState": {
         "paused": "워크스페이스 앱 {{app}}을(를) 일시중지했어요",
@@ -26833,6 +26839,20 @@
       "other": "{{name}} 앱이 일시중지됐어요"
     },
     "passedNotice": "이제 {{name}} 앱은 회원님이 관리해요",
+    "halted": {
+      "waits_other": "{{app}}의 멈춘 실행 {{count}}건이 회원님의 결정을 기다려요",
+      "because_other": "{{app}}의 멈춘 실행 {{count}}건이 회원님의 결정을 기다려요: {{why}}",
+      "why": {
+        "step_failed": "‘{{step}}’ 단계가 실패했어요",
+        "another_path": "코드가 이미 끝난 단계와 더는 맞지 않아요",
+        "body_failed": "코드가 실패했어요",
+        "too_many_steps": "단계 수 한도에 도달했어요",
+        "too_old": "시간 한도에 도달했어요",
+        "restored": "그사이 앱이 보관되었어요",
+        "files_lost": "저장소에 코드가 없어요"
+      },
+      "over_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 실행 {{count}}건이 취소됐어요"
+    },
     "notices": {
       "more_other": "{{app}}에서 {{count}}개 더",
       "moreToday_other": "오늘 {{app}}에서 {{count}}개 더",
@@ -27201,6 +27221,16 @@
       "dataRuns_other": "먼저 테이블 변경 {{count}}개를 실행해요. 나중에 되돌려도 이 변경은 취소되지 않아요.",
       "dataStays_other": "이후의 테이블 변경 {{count}}개는 그대로 남아요.",
       "dataKept": "되돌려도 데이터는 아무것도 취소되지 않아요. 그 뒤로 작성한 내용은 남아 있어요.",
+      "flight": {
+        "title": "진행 중인 실행",
+        "count_other": "{{name}}: 실행 {{count}}건",
+        "move": "다음 단계에서 버전 {{version}}(으)로 옮기기",
+        "stay": "지금 버전에서 끝까지 진행돼요",
+        "gone": "지금 버전에서 끝까지 진행돼요. 버전 {{version}}에는 더 이상 이 작업이 없어요.",
+        "halted_other": "멈춘 실행 {{count}}건은 누군가 결정할 때까지 그대로 있어요.",
+        "behind_other": "테이블이 바뀌고 실행 {{count}}건은 이전 코드에 남아요. 단계가 테이블과 더는 맞지 않으면 그 실행은 멈춰요.",
+        "moveAll": "모두 옮기기"
+      },
       "dataBlocked": "지금 데이터로는 실행할 수 없어요. `{{file}}`이(가) 이전에 적용된 것과 달라요. 새 버전을 요청하세요.",
       "rebuild": "먼저 다시 빌드하며, 1분 정도 걸려요.",
       "ask": "승인 요청",

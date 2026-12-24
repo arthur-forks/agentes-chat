@@ -411,6 +411,11 @@ export const APP_STARTS_AT_ONCE = 1000;
 export const APP_STARTS_BYTES = 8 * MiB;
 /** An app's Steps and passes that run or wait for a slot at once. The rest stand in the app's own line. */
 export const APP_STEPS_AT_ONCE = 10;
+/** What a Step that runs has once its execution is cancelled, from the signal until it is cut off. Chosen, not yet measured. */
+export const APP_STEP_STOP_MS = 10 * SECOND;
+/** A Halted execution nobody decides on: its owner is reminded once, and then it is cancelled. */
+export const APP_HALTED_REMIND_MS = 24 * 60 * MINUTE;
+export const APP_HALTED_MS = 30 * 24 * 60 * MINUTE;
 /** Executions one read lists. */
 export const APP_EXECUTIONS_LISTED = 100;
 /** In characters: a start key, the name of a Step or an event, a title. A link is held to a page's route. Chosen. */

@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:net";
 import { join } from "node:path";
-import { APP_DATA_BYTES, APP_START_MS } from "@agenteschat/adapters/app-guards";
+import { APP_DATA_BYTES, APP_START_MS, APP_STEP_STOP_MS } from "@agenteschat/adapters/app-guards";
 import { causeOf } from "@agenteschat/adapters/app-sandbox/causes";
 import {
   type AppEndReason,
@@ -47,13 +47,15 @@ export interface ProcessCall {
   request: string;
   /** Fires at the call's time limit, or when the server gave it up. */
   over: AbortSignal;
+  /** Fires once the server has it stop (`POST /stop`). */
+  stop?: AbortSignal;
 }
 
 export interface ProcessReply {
   reply: Uint8Array;
   /** What this service itself refused on the call's way out. */
   refused?: AppFailure;
-  /** The copy ended because it was told to. */
+  /** The call was told to stop before it ended. */
   stopped?: AppStopReason;
 }
 
@@ -174,9 +176,12 @@ export class AppProcess implements MemoryHolder, Sharer {
   }
 
   /** Runs one call and gives its reply as the process wrote it. */
-  async call({ ticket, listener, callback, request, over }: ProcessCall): Promise<ProcessReply> {
+  async call({ ticket, listener, callback, request, over, stop }: ProcessCall): Promise<ProcessReply> {
+    // It never began.
+    if (stop?.aborted) throw new CallStopped({ code: "stopping", reason: "cancelled", retryable: true });
     const call: Running = { callback, open: new Set(), listener, cut: new AbortController() };
     this.calls.set(ticket, call);
+    stop?.addEventListener("abort", () => this.tellToStop(ticket, call, "cancelled", APP_STEP_STOP_MS), { once: true });
     try {
       const signal = AbortSignal.any([over, call.cut.signal]);
       const res = await this.send({ method: "POST", body: request, signal }, { [TICKET_HEADER]: ticket });
@@ -214,16 +219,20 @@ export class AppProcess implements MemoryHolder, Sharer {
   async drain(why: AppStopReason, stopMs: number): Promise<void> {
     this.old = true;
     for (const [ticket, call] of this.calls) {
-      if (!call.listener) continue;
-      call.stopped = why;
-      const headers = { [TICKET_HEADER]: ticket, [STOP_HEADER]: why };
-      this.send({ method: "POST", signal: call.cut.signal }, headers).catch(() => {});
-      setTimeout(() => call.cut.abort(), stopMs);
+      if (call.listener) this.tellToStop(ticket, call, why, stopMs);
     }
     const { promise, resolve } = Promise.withResolvers<void>();
     this.emptied = resolve;
     if (this.calls.size === 0) resolve();
     await Promise.race([promise, this.gone.promise]);
+  }
+
+  /** Tells one of its calls why it has to stop, and cuts it off `stopMs` later. */
+  private tellToStop(ticket: string, call: Running, why: AppStopReason, stopMs: number) {
+    call.stopped = why;
+    const headers = { [TICKET_HEADER]: ticket, [STOP_HEADER]: why };
+    this.send({ method: "POST", signal: call.cut.signal }, headers).catch(() => {});
+    setTimeout(() => call.cut.abort(), stopMs);
   }
 
   stop() {

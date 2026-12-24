@@ -184,6 +184,12 @@ const Notification = z
       limit: z.number().int().optional().openapi({
         description: "`workspace_app_noisy`: how many a day the app went past, for the person `names` names.",
       }),
+      halted: z.number().int().optional().openapi({
+        description:
+          "`workspace_app_halted`: how many executions of `function` are Halted for `reason`, on the Step `step` where it is about one.",
+      }),
+      function: z.string().optional(),
+      step: z.string().optional(),
       still: z.number().optional().openapi({
         description:
           "A reminder of what the person left unread in the waiting inbox: how many things still wait, this one included.",

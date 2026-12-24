@@ -37,6 +37,8 @@ more or fewer, make a new request that takes its place and names the newer Versi
   come, change or go, what agents are told, and the changes to the tables. Of what you write they read `message`, one
   for each Version between, so make each one true by itself.
 - They can open the source of every Version, and what changed between two.
+- Where Durable executions are in flight they read how many, and choose for each function whether they stay on the Version
+  they are on or move to this one (`durable.md`).
 
 ## Going back
 

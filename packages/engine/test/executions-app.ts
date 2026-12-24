@@ -1,0 +1,197 @@
+/** A Workspace app with Durable functions on the fakes, for the tests of its executions: made live, called, and worked. */
+import {
+  type AppBuild,
+  createMemoryBlobStore,
+  createMemoryRateLimiter,
+  singleStoreResolver,
+} from "@agenteschat/adapters";
+import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
+import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { and, eq, schema, sql } from "@agenteschat/db";
+import { source } from "../../adapters/test/app-build-contract";
+import {
+  type AppAccountDeps,
+  type AppPageDeps,
+  type AppVersionDeps,
+  appAccess,
+  callFromPage,
+  createAppAccounts,
+  createAppDatabases,
+  createAppExecutions,
+  createAppWatchers,
+  createLocalKeyWrapper,
+  decideReachRequest,
+  drainOutbox,
+  EXECUTION_JOB,
+  setAppsOn,
+  submitAppVersion,
+} from "../src/index";
+import { setup } from "./fixtures";
+
+const { workspaceAppExecutions, workspaceAppExecutionSteps, workspaceAppExecutionWork } = schema;
+
+export const MINUTE = 60_000;
+export const DAY = 24 * 60 * MINUTE;
+
+/** One for a test file: a process of it lasts, and so does what was built. */
+export function executionsSandbox() {
+  const sandbox = createFakeAppSandbox();
+  const built = new Map<string, ReturnType<typeof sandbox.build>>();
+  const build = (asked: AppBuild) => {
+    const key = asked.files.map(({ path, data }) => `${path}\n${Buffer.from(data)}`).join("\n");
+    const known = built.get(key) ?? sandbox.build(asked);
+    built.set(key, known);
+    return known;
+  };
+  return { ...sandbox, build };
+}
+
+export type ExecutionsApp = Awaited<ReturnType<typeof executionsApp>>;
+
+/** `files`: its first Version, live. Its tools `start` and `notes` are what `start` and `notes` here call. */
+export async function executionsApp(sandbox: ReturnType<typeof executionsSandbox>, files: Record<string, string>) {
+  setAppsOn(true);
+  const f = await setup();
+  let now = new Date();
+  const blobs = singleStoreResolver(createMemoryBlobStore());
+  const databases = createAppDatabases({
+    db: f.db,
+    connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),
+    login: null,
+    blobs: () => blobs,
+    pubsub: f.pubsub,
+  });
+  await databases.start();
+  const keyWrapper = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
+  const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper] });
+  const executions = createAppExecutions({
+    db: f.db,
+    blobs,
+    appSandbox: sandbox,
+    appDatabases: databases,
+    accounts,
+    now: () => now,
+  });
+  const watchers = createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" });
+  const deps: AppPageDeps & AppVersionDeps & AppAccountDeps = {
+    db: f.db,
+    blobs,
+    appSandbox: sandbox,
+    appDatabases: databases,
+    executions: executions.deps,
+    accounts,
+    keyWrapper,
+    keyWrappers: [keyWrapper],
+    rateLimiter: createMemoryRateLimiter(),
+    watchers,
+  };
+  const [made] = await f.db
+    .insert(schema.workspaceApps)
+    .values({ orgId: f.org.id, handle: "long-work", name: "Long work", ownerUserId: f.owner.id })
+    .returning();
+  const app = { id: made?.id as string, orgId: f.org.id };
+  const asking = { orgId: f.org.id, userId: f.owner.id, app: "long-work" };
+  const submit = async (files: Record<string, string>, base: number | null) =>
+    submitAppVersion(deps, {
+      orgId: f.org.id,
+      appId: app.id,
+      base,
+      files: source(files),
+      message: "Another",
+      by: { userId: f.owner.id },
+    });
+  const kept = await submit(files, null);
+  if (!kept.ok) throw new Error(JSON.stringify(kept));
+  // What it asks for before it goes live, a person gives.
+  if (!kept.live) {
+    const { request } = await appAccess(f.db, asking);
+    if (!request) throw new Error("it waits for nothing that can be asked");
+    const all = request.pieces.map(({ id }) => ({ id }));
+    await decideReachRequest(deps, { ...asking, request: request.id }, all);
+  }
+
+  // biome-ignore lint/suspicious/noExplicitAny: what an app's own tool answers.
+  const call = async (tool: string, input: unknown = {}): Promise<any> => {
+    const answer = await callFromPage(deps, asking, { tool, input, watch: false });
+    if (!answer.ok) throw Object.assign(new Error(JSON.stringify(answer.error)), { failure: answer.error });
+    return answer.value;
+  };
+  const work = () => drainOutbox(f.db, { [EXECUTION_JOB]: executions.run }, { now });
+  const row = async (id: string) => {
+    const [found] = await f.db.select().from(workspaceAppExecutions).where(eq(workspaceAppExecutions.id, id));
+    if (!found) throw new Error("no such execution");
+    return { ...found, result: found.result && JSON.parse(found.result) };
+  };
+  return {
+    ...{ f, app, asking, deps, executions, databases, call, submit, work, row },
+    now: () => now,
+    later(ms: number) {
+      now = new Date(now.getTime() + ms);
+    },
+    start: async (name: string, input: unknown = {}, options?: object): Promise<string> =>
+      (await call("start", { name, input, options })).id,
+    notes: (): Promise<string[]> => call("notes"),
+    /** Everything there is to do now, as the workers would do it. */
+    async settle() {
+      for (let i = 0; i < 50; i++) {
+        await executions.tick();
+        if ((await work()) === 0) return;
+      }
+      throw new Error("it never came to rest");
+    },
+    states: (ids: string[]) => Promise.all(ids.map(async (id) => (await row(id)).state)),
+    stepRows: (id: string) =>
+      f.db
+        .select()
+        .from(workspaceAppExecutionSteps)
+        .where(eq(workspaceAppExecutionSteps.executionId, id))
+        .orderBy(workspaceAppExecutionSteps.createdAt, workspaceAppExecutionSteps.id),
+    /** A Step of it runs now, in the app's process. */
+    async running(id: string) {
+      for (let i = 0; i < 500; i++) {
+        const taken = and(
+          eq(workspaceAppExecutionWork.executionId, id),
+          sql`${workspaceAppExecutionWork.claim} is not null and ${workspaceAppExecutionWork.stepId} is not null`,
+        );
+        if ((await f.db.$count(workspaceAppExecutionWork, taken)) > 0) return void (await Bun.sleep(100));
+        await Bun.sleep(10);
+      }
+      throw new Error("no Step of it came to run");
+    },
+    async close() {
+      setAppsOn(false);
+      watchers.close();
+      await databases.close();
+      await f.close();
+    },
+  };
+}
+
+/** What every one of these apps is written with. Its functions go after it, and then `app(functions)`. */
+export const PRELUDE = `import { AppError, defineApp, durable, mutation, query, z } from "@agenteschat/app";
+type Any = any;
+const any = z.any();
+const of = (ctx: Any, name: string): Any => ctx.durable[name];
+const note = (ctx: Any, what: string) => ctx.sql.exec("insert into notes (what) values ($1)", what);
+const isNoted = async (ctx: Any, what: string) =>
+  (await ctx.sql.exec("select 1 from notes where what = $1", what)).rows.length > 0;
+const named = z.object({ name: z.string(), id: z.string() });
+const tools = {
+  start: mutation({ description: "Starts one", input: z.object({ name: z.string(), input: any, options: any.optional() }) },
+    (ctx, { name, input, options }) => of(ctx, name).start(input, options ?? {})),
+  send: mutation({ description: "Sends an event", input: named.extend({ event: z.string() }) },
+    (ctx, { name, id, event }) => of(ctx, name).send({ id }, event)),
+  retry: mutation({ description: "Tries one again", input: named }, (ctx, { name, id }) => of(ctx, name).retry(id)),
+  cancel: mutation({ description: "Cancels one", input: named }, (ctx, { name, id }) => of(ctx, name).cancel(id)),
+  peek: query({ description: "One of them", input: named }, (ctx, { name, id }) => of(ctx, name).get(id)),
+  note: mutation({ description: "Writes a note", input: z.object({ what: z.string() }) }, (ctx, { what }) => note(ctx, what)),
+  notes: query({ description: "What was written", input: z.object({}) },
+    async (ctx) => (await ctx.sql.exec("select what from notes order by id")).rows.map(({ what }: Any) => what)),
+};
+const app = (functions: Any) =>
+  defineApp({ name: "Long work", description: "Work that lasts", language: "en", tools, durable: functions });
+`;
+export const TABLES = {
+  "migrations/0001_notes.sql":
+    "create table notes (id bigint generated always as identity primary key, what text not null);",
+};

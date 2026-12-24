@@ -45,7 +45,7 @@ export function GoLive({ app, version, here, onClose }: Going) {
             <Locked when={busy}>
               <div className="app-ver__parts">
                 {refused && <Alert>{codeAndBold(refused)}</Alert>}
-                <VersionParts parts={hand.parts} request={hand.version.request} />
+                <VersionParts parts={hand.parts} request={hand.version.request} onChoose={hand.choose} />
                 {note && <p className="app-ver__quiet">{note}</p>}
                 {!here && (
                   <Link

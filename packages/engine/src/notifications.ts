@@ -269,6 +269,15 @@ export const NOTIFICATION_KINDS = [
   /** A Workspace app came to this person as its owner left (ADR 0401 §9), and goes on: `source.workspaceAppId`, `label`. */
   "workspace_app_passed",
   /**
+   * Durable executions of a Workspace app are Halted until a person decides (ADR 0405 §6), for whoever looks after the
+   * app: one row for all that Halted on the same thing, `latest.halted` how many are left, `function` theirs, `reason`
+   * why (`step_failed`, `another_path`, `body_failed`, `too_many_steps`, `too_old`, `restored`, `files_lost`) and `step` the
+   * Step's name where it is about one. `reminder` once they waited for a day. Waiting, done with the last of them.
+   */
+  "workspace_app_halted",
+  /** So many (`latest.halted`) nobody decided on for 30 days, so the platform cancelled them. Inbox only. */
+  "workspace_app_halted_over",
+  /**
    * An account of a Workspace app needs reconnecting (ADR 0408 §7), for whoever connected it, else the app's owner, else
    * whoever manages the workspace's apps: `source.workspaceAppId` the app, its name in `label`, `latest.title` the
    * account's and `latest.reason` why, a word of `ACCOUNT_BREAKS`. Waiting, done once it is connected again or taken away.
@@ -572,6 +581,10 @@ export interface NotificationLatest {
   day?: string;
   /** `workspace_app_noisy`: the day's count it went past. */
   limit?: number;
+  /** `workspace_app_halted`: how many executions of which function, and the Step they Halted on. */
+  halted?: number;
+  function?: string;
+  step?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
   still?: number;
 }
@@ -658,6 +671,8 @@ const MERGING: ReadonlySet<NotificationKind> = new Set([
   "proposal_applied",
   // One per person, read or not, until nothing waits on them.
   "proposal_waiting",
+  // Told again as more Halt after the last was put away or gone (`workspace-apps/executions/halted.ts`).
+  "workspace_app_halted",
 ]);
 /**
  * Group key prefix of what the right hand wrote in a DM by itself (`notifyMessage`): reading the conversation

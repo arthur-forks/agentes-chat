@@ -17951,6 +17951,8 @@
       "noVersion": "Aplikasi ini belum punya apa pun untuk dibagikan. Versi pertamanya harus dibangun dulu.",
       "subjectGone": "Orang atau peran yang kamu pilih sudah tidak ada di ruang kerja.",
       "liveChanged": "Sementara itu, Versi lain sudah aktif. Lihat apa yang berubah sekarang.",
+      "onlyCancel": "Batasnya sudah tercapai dan akan langsung terhenti lagi. Ini hanya bisa dibatalkan.",
+      "versionUnfit": "Versi itu tidak bisa melanjutkannya. Coba lagi dengan Versi lain.",
       "needsApproval": "Ada sesuatu di Versi {{version}} yang harus disetujui sebelum bisa aktif.",
       "notRebuilt": "Versi {{version}} tidak bisa dibangun ulang, jadi tidak ada yang berubah. Minta Versi baru yang dibuat dari Versi ini.",
       "filesLost": "Sebagian berkas aplikasi ini hilang dari penyimpanan. Orang yang menyimpan cadangannya bisa memulihkannya.",
@@ -19562,6 +19564,10 @@
         "back": "Mengembalikan aplikasi ruang kerja {{app}} ke Versi {{version}}",
         "aloneOn": "Mengizinkan Versi baru aplikasi ruang kerja {{app}} aktif sendiri",
         "aloneOff": "Berhenti mengizinkan Versi baru aplikasi ruang kerja {{app}} aktif sendiri"
+      },
+      "workspaceAppExecutions": {
+        "retried_other": "Mencoba lagi {{count}} eksekusi yang terhenti dari aplikasi ruang kerja {{app}}",
+        "cancelled_other": "Membatalkan {{count}} eksekusi aplikasi ruang kerja {{app}}"
       },
       "workspaceAppState": {
         "paused": "Menjeda aplikasi ruang kerja {{app}}",
@@ -26944,6 +26950,20 @@
       "other": "{{name}} dijeda"
     },
     "passedNotice": "{{name}} sekarang kamu yang mengurus",
+    "halted": {
+      "waits_other": "{{count}} eksekusi {{app}} yang terhenti menunggu keputusanmu",
+      "because_other": "{{count}} eksekusi {{app}} yang terhenti menunggu keputusanmu: {{why}}",
+      "why": {
+        "step_failed": "langkah “{{step}}” gagal",
+        "another_path": "kodenya tidak lagi cocok dengan langkah yang sudah selesai",
+        "body_failed": "kodenya gagal",
+        "too_many_steps": "batas jumlah langkah tercapai",
+        "too_old": "batas waktu tercapai",
+        "restored": "aplikasinya sempat diarsipkan",
+        "files_lost": "kodenya tidak ada di penyimpanan"
+      },
+      "over_other": "{{count}} eksekusi {{app}} yang terhenti dibatalkan karena tidak ada yang memutuskan dalam 30 hari"
+    },
     "notices": {
       "more_other": "{{count}} lagi dari {{app}}",
       "moreToday_other": "{{count}} lagi dari {{app}} hari ini",
@@ -27312,6 +27332,16 @@
       "dataRuns_other": "{{count}} perubahan pada tabelnya dijalankan dulu. Kembali nanti tidak membatalkannya.",
       "dataStays_other": "{{count}} perubahan setelahnya pada tabelnya tetap seperti sekarang.",
       "dataKept": "Kembali tidak membatalkan apa pun di datanya. Yang ditulis orang sejak itu tetap ada.",
+      "flight": {
+        "title": "Eksekusi yang berjalan",
+        "count_other": "{{name}}: {{count}} eksekusi",
+        "move": "Pindah ke Versi {{version}} pada langkah berikutnya",
+        "stay": "Selesai di Versi yang sekarang",
+        "gone": "Semuanya selesai di Versi yang sekarang. Versi {{version}} tidak lagi melakukan pekerjaan ini.",
+        "halted_other": "{{count}} eksekusi yang terhenti tetap seperti sekarang sampai ada yang memutuskan.",
+        "behind_other": "Tabelnya berubah dan {{count}} eksekusi tetap memakai kode lama. Jika suatu langkah tidak lagi cocok dengan tabel, eksekusinya terhenti.",
+        "moveAll": "Pindahkan semua"
+      },
       "dataBlocked": "Versi ini tidak bisa aktif dengan data yang sekarang: `{{file}}` bukan yang diterapkan sebelumnya. Minta Versi baru.",
       "rebuild": "Versi ini dibangun ulang dulu, sekitar satu menit.",
       "ask": "Minta persetujuan",

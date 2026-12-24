@@ -16,7 +16,8 @@
   `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13), why an app is Paused or that it is Archived
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
-  and `audit.change.workspaceAppNotified`, ADR 0409 §11), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
+  and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
+  live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
   checked as it is built (`packages/adapters/src/app-sandbox/build/declaration.ts`). None of the rest is written yet.

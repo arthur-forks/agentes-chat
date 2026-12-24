@@ -830,6 +830,7 @@ async function deliverRow(
     personal,
     routines: stalled?.count ?? null,
     waits: options.waits ?? null,
+    halted: latest.halted ?? null,
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };
 

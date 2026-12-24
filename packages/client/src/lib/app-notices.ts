@@ -8,9 +8,13 @@ import type { AppNotification, WorkspaceAppCount, WorkspaceAppEntry } from "../a
 
 export const isAppNotice = (n: Pick<AppNotification, "kind">): boolean => n.kind === "workspace_app_notice";
 
-/** The app that speaks in a notice, or that spoke too much: its mark is the notice's face. Null for any other. */
+/** Executions of an app are Halted, or were cancelled as nobody decided on them (ADR 0405 §6). */
+export const isHaltedNotice = ({ kind }: Pick<AppNotification, "kind">): boolean =>
+  kind === "workspace_app_halted" || kind === "workspace_app_halted_over";
+
+/** The app that speaks in a notice, spoke too much or has Halted work: its mark is the notice's face. Null for any other. */
 export const appOfNotice = (n: Pick<AppNotification, "kind" | "source">): { id: string; name: string } | null =>
-  (isAppNotice(n) || n.kind === "workspace_app_noisy") && n.source.workspaceAppId
+  (isAppNotice(n) || isHaltedNotice(n) || n.kind === "workspace_app_noisy") && n.source.workspaceAppId
     ? { id: n.source.workspaceAppId, name: n.source.label ?? "" }
     : null;
 
@@ -49,12 +53,35 @@ function noisyAppTitle(
     : t("workspaceApps.notices.noisy", { app, name, limit });
 }
 
-/** What a notice of an app's own, or of one that told too much, says at its head. Null for any other notice. */
+/** Why executions Halted, as their notice says it. A reason of a newer server's is left out. */
+const HALTED = [
+  "step_failed",
+  "another_path",
+  "body_failed",
+  "too_many_steps",
+  "too_old",
+  "restored",
+  "files_lost",
+] as const;
+
+/** Executions that wait for a person's decision, or waited too long for one. Null for any other notice. */
+function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | "source">): string | null {
+  if (!isHaltedNotice(n)) return null;
+  const { halted: count = 1, reason, step } = n.latest;
+  const said = { app: n.source.label ?? "", count };
+  if (n.kind === "workspace_app_halted_over") return t("workspaceApps.halted.over", said);
+  const why = HALTED.find((one) => one === reason);
+  // An older notice, or one whose Step has no name, says less.
+  if (!why || (why === "step_failed" && !step)) return t("workspaceApps.halted.waits", said);
+  return t("workspaceApps.halted.because", { ...said, why: t(`workspaceApps.halted.why.${why}`, { step }) });
+}
+
+/** What a notice of an app's own, of one that told too much or of its Halted work says at its head. Null for any other. */
 export const appToldTitle = (
   t: TFunction,
   n: Pick<AppNotification, "kind" | "latest" | "source" | "count">,
   meId: string | null | undefined,
-): string | null => appNoticeTitle(t, n) ?? noisyAppTitle(t, n, meId);
+): string | null => appNoticeTitle(t, n) ?? haltedTitle(t, n) ?? noisyAppTitle(t, n, meId);
 
 /** Under the title: which app, and how many more of its own the row stands for. */
 export function appNoticeFrom(t: TFunction, n: Pick<AppNotification, "group" | "latest" | "source">): string {

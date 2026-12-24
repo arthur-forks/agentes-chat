@@ -16,6 +16,7 @@ import { ensureBuilt, isBuilt } from "./builds";
 import { appToolName } from "./call";
 import { type AppFileChangeKind, type AppVersionChange, fileChanges, versionChanges } from "./compare";
 import { enqueueAppChanged } from "./database/changes";
+import { type AppInFlight, type AppMoving, executionsElsewhere } from "./executions/moving";
 import { readAppFile } from "./files";
 import { type AppHeldBack, makeLive } from "./live";
 import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
@@ -168,12 +169,12 @@ export interface AppAsked {
 /**
  * A person makes a Version of their app live, or goes back to an older one. `live`: the number of the one they saw live.
  * One that was live before, and waits for something that was taken back since, is asked for instead: approving that is what
- * makes it live.
+ * makes it live. `moving`: what is to become of the executions in flight, where they chose.
  */
 export async function makeVersionLive(
   deps: PublishDeps,
   asking: Asking,
-  { version: number, live }: { version: number; live: number | null },
+  { version: number, live, moving }: { version: number; live: number | null; moving?: AppMoving },
 ): Promise<AppNotLive | AppAsked | null> {
   const { app } = await managed(deps.db, asking);
   const [version, now] = await Promise.all([
@@ -184,7 +185,7 @@ export async function makeVersionLive(
   // Whoever clicked twice has what they asked for.
   if (now?.id === version.id) return null;
   if ((now?.number ?? null) !== live) throw liveChanged(now?.number ?? null);
-  const how = { over: now?.id ?? null, by: { userId: asking.userId } };
+  const how = { over: now?.id ?? null, by: { userId: asking.userId }, moving };
   if (version.liveAt && (await waitsNow(deps.db, version)).length > 0) {
     const asked = await askForWaiting(deps, version, how.by);
     if (asked) return { request: asked.id };
@@ -389,6 +390,8 @@ export interface AppVersionPage extends AppVersionsHead {
    * before them, and what is in the way of both. None of what they did is undone by going back.
    */
   tables: { runs: string[]; stays: string[]; problem: string | null };
+  /** What the app has in flight on other Versions, by its Durable function. Empty for the live one. */
+  executions: AppInFlight[];
   /**
    * Its tools that agents have now and lose as it goes live, for they came to do more than was approved: they have them
    * again once that is.
@@ -433,7 +436,7 @@ export async function appVersionPage(
   if (against !== undefined && !other) throw noVersion(against);
   const base = other?.id === version.id ? null : other;
   const waits = version.id === live?.id ? [] : waitsFor(version.declaration, approved);
-  const [files, before, built, [line], between, ends, asked] = await Promise.all([
+  const [files, before, built, [line], between, ends, asked, inFlight] = await Promise.all([
     sourceHashes(db, version.id),
     base ? sourceHashes(db, base.id) : [],
     isBuilt(db, version),
@@ -441,6 +444,7 @@ export async function appVersionPage(
     base ? messagesBetween(db, app.id, base.number, version.number) : { messages: [], more: 0 },
     live && live.id !== version.id ? endedOffers(db, app, version.declaration) : [],
     found.manages && waits.length > 0 ? requestOf(db, version) : null,
+    version.id === live?.id ? [] : executionsElsewhere(db, app, version),
   ]);
   const changed = base ? fileChanges(before, files) : new Map<string, AppFileChangeKind>();
   const removed = before.filter(({ path }) => changed.get(path) === "removed");
@@ -453,6 +457,7 @@ export async function appVersionPage(
     between: between.messages,
     betweenMore: between.more,
     tables: await tablesOf(db, app, files),
+    executions: inFlight,
     endsForAgents: ends.filter((name) => declaration.tools.some((tool) => tool.agents && appToolName(tool) === name)),
     waitsFor: waits,
     request: asked?.id ?? null,

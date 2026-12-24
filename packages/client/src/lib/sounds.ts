@@ -137,6 +137,9 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   // An account of one waits on you to connect it again.
   workspace_app_account: "attention",
   workspace_app_passed: "done",
+  // Its Halted executions wait on you, and one cancelled after 30 days is over.
+  workspace_app_halted: "attention",
+  workspace_app_halted_over: "done",
 };
 
 /** In the background only what matters plays: something waits on you, someone called you, work ended. */

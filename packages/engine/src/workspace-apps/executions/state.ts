@@ -5,7 +5,18 @@
  * whatever deletes one does (`holdApp`); the app's starts (`lockStarts`); the execution (`lockExecution`); its work.
  */
 import type { AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNull, ne, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  eq,
+  inArray,
+  isNull,
+  notInArray,
+  rowsOf,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import type { AppAccounts } from "../accounts/service";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
@@ -32,7 +43,7 @@ export interface AppExecutionDeps {
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
-  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean"> | null;
+  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
   /** Tells the workers that something new is in the outbox. */
   wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
@@ -54,12 +65,25 @@ export const watchName = (name: string) => `durable ${name}`;
  */
 export async function holdApp(tx: Transaction, { id, orgId }: AppRef) {
   const [found] = await tx
-    .select({ liveVersionId: workspaceApps.liveVersionId, ...stateColumns() })
+    .select(stateColumns())
     .from(workspaceApps)
     .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
     .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
     .for("key share");
-  return found ? { liveVersionId: found.liveVersionId, pause: pauseReason(stateOf(found)) } : null;
+  return found ? { pause: pauseReason(stateOf(found)) } : null;
+}
+
+/**
+ * The app's live Version. Read once its starts are held (`lockStarts`), it is the live one until the transaction ends: one
+ * that goes live meanwhile waits for them.
+ */
+export async function liveVersion(tx: Transaction, { id }: AppRef) {
+  const [row] = await tx
+    .select({ version: workspaceAppVersions })
+    .from(workspaceApps)
+    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
+    .where(eq(workspaceApps.id, id));
+  return row?.version ?? null;
 }
 
 const lock = (tx: Transaction, what: "starts" | "line", appId: string) =>
@@ -103,8 +127,8 @@ export interface EndedOp {
 }
 
 /**
- * Records what ended, after everything that ended before it, and has the body run again. Halted, the execution keeps
- * what ended and stays where it is.
+ * Records what ended, after everything that ended before it, and has the body run again. Halted, or back in line for its
+ * turn, the execution keeps what ended and stays where it is.
  */
 export async function endOps(tx: Transaction, ex: Execution, ended: EndedOp[], now: Date): Promise<void> {
   if (ended.length === 0) return;
@@ -116,10 +140,16 @@ export async function endOps(tx: Transaction, ex: Execution, ended: EndedOp[], n
       .set({ ...how, seq: ex.seq, endedAt: now })
       .where(eq(steps.id, id));
   }
-  if (ex.state !== "halted") ex.state = "running";
+  const isGoing = !isStopped(ex) && ex.beganAt !== null;
+  if (isGoing) ex.state = "running";
   await tx.update(executions).set({ seq: ex.seq, state: ex.state }).where(eq(executions.id, ex.id));
-  if (ex.state === "running") await passDue(tx, ex, now);
+  if (isGoing) await passDue(tx, ex, now);
 }
+
+/** Nothing of it goes on by itself: it waits for a person, or it is cancelled. */
+export const isStopped = ({ state }: Pick<Execution, "state">) => state === "halted" || state === "cancelled";
+/** The same, of the ones a query is over. */
+export const goesOn = and(isNull(executions.endedAt), notInArray(executions.state, ["halted", "cancelled"]));
 
 /** Rows for one statement: PostgreSQL takes 65,535 parameters. */
 const ROWS_AT_ONCE = 1000;
@@ -135,15 +165,30 @@ export const passDue = (tx: Transaction, ex: Pick<Execution, "id" | "orgId" | "a
     .onConflictDoNothing();
 
 /** It goes on no more by itself. A Step of it that runs now is let end, and its result kept. */
-export async function haltExecution(tx: Transaction, ex: Execution, halt: schema.WorkspaceAppExecutionHalt) {
+export async function haltExecution(
+  tx: Transaction,
+  ex: Execution,
+  halt: schema.WorkspaceAppExecutionHalt,
+  now: Date,
+): Promise<void> {
   ex.state = "halted";
   await tx.delete(work).where(eq(work.id, ex.id));
-  await tx.update(executions).set({ state: "halted", halt }).where(eq(executions.id, ex.id));
+  await tx
+    .update(executions)
+    .set({ state: "halted", halt, haltedAt: now, remindedAt: null })
+    .where(eq(executions.id, ex.id));
 }
 
-/** Halts everything the app has in flight, as it is restored (ADR 0405 §9). The caller holds the app against all else. */
-export async function haltAll(tx: Transaction, { id }: AppRef): Promise<void> {
-  const inFlight = and(eq(executions.appId, id), isNull(executions.endedAt), ne(executions.state, "halted"));
+/**
+ * Halts everything the app has in flight, as it is restored (ADR 0405 §9). What was Halted before waits for a person from
+ * now on, for nobody could decide on it meanwhile. The caller holds the app against all else.
+ */
+export async function haltAll(tx: Transaction, { id }: AppRef, now: Date): Promise<void> {
+  await tx
+    .update(executions)
+    .set({ haltedAt: now, remindedAt: null })
+    .where(and(eq(executions.appId, id), isNull(executions.endedAt), eq(executions.state, "halted")));
+  const inFlight = and(eq(executions.appId, id), goesOn);
   await tx
     .delete(work)
     .where(
@@ -155,22 +200,27 @@ export async function haltAll(tx: Transaction, { id }: AppRef): Promise<void> {
     );
   await tx
     .update(executions)
-    .set({ state: "halted", halt: { why: "restored" } })
+    .set({ state: "halted", halt: { why: "restored" }, haltedAt: now })
     .where(inFlight);
 }
 
 /** It is over: what it still waited for is left, and nothing of it is done any more. */
-export async function endExecution(tx: Transaction, ex: Execution, result: string, now: Date) {
-  ex.state = "done";
-  await tx.delete(work).where(eq(work.executionId, ex.id));
-  await tx.delete(events).where(eq(events.executionId, ex.id));
-  const all = tx.select({ id: steps.id }).from(steps).where(eq(steps.executionId, ex.id));
+export async function endExecution(tx: Transaction, ex: Execution, result: string, now: Date): Promise<void> {
+  Object.assign(ex, { state: "done", endedAt: now });
+  await leaveAll(tx, [ex.id], now);
+  await tx.update(executions).set({ state: "done", result, endedAt: now }).where(eq(executions.id, ex.id));
+}
+
+/** Drops what these executions kept for going on. */
+export async function leaveAll(tx: Transaction, ids: string[], now: Date): Promise<void> {
+  await tx.delete(work).where(inArray(work.executionId, ids));
+  await tx.delete(events).where(inArray(events.executionId, ids));
+  const all = tx.select({ id: steps.id }).from(steps).where(inArray(steps.executionId, ids));
   await tx.delete(receipts).where(inArray(receipts.stepId, all));
   await tx
     .update(steps)
     .set({ state: "left", endedAt: now })
-    .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open")));
-  await tx.update(executions).set({ state: "done", result, endedAt: now }).where(eq(executions.id, ex.id));
+    .where(and(inArray(steps.executionId, ids), eq(steps.state, "open")));
 }
 
 /** By what its open Steps, sleeps and waits say: a Step runs or is to be tried again, or else something is to come. */
@@ -178,7 +228,7 @@ export async function standingStill(tx: Transaction, ex: Execution): Promise<Exe
   const kinds = await tx
     .selectDistinct({ kind: steps.kind })
     .from(steps)
-    .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open")));
+    .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open"), eq(steps.aside, false)));
   const has = (kind: schema.WorkspaceAppStepKind) => kinds.some((one) => one.kind === kind);
   return has("do") ? "running" : has("wait") ? "waiting" : has("sleep") ? "sleeping" : "running";
 }
@@ -195,7 +245,8 @@ export async function beginTurns(tx: Transaction, app: AppRef, name: string, now
       select e.per, count(*)::int as n from workspace_app_executions e where ${its} and e.began_at is not null group by 1
     ), line as (
       select e.id, e.per, e.at_once, e.starts_at, row_number() over (partition by e.per order by e.starts_at, e.id) as nth
-      from workspace_app_executions e where ${its} and e.began_at is null and e.starts_at <= ${at}
+      from workspace_app_executions e
+      where ${its} and e.state <> 'cancelled' and e.began_at is null and e.starts_at <= ${at}
     ), free as (
       select l.id, l.at_once, row_number() over (order by l.starts_at, l.id) as place from line l
       where l.per is null or (l.nth = 1 and not exists (select 1 from held h where h.per = l.per))

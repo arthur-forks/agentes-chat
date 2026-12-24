@@ -296,12 +296,19 @@ export async function ensureBuilt(
   );
 }
 
-/** Over a row of `workspace_app_versions`: what was built of it may go. One of its app's newest never is. */
+/**
+ * Over a row of `workspace_app_versions`: what was built of it may go. One of its app's newest never is, nor one that an
+ * execution is on, is to move to, or may be put back on.
+ */
 const disposable = sql`(
   (${workspaceAppVersions.neededUntil} is null or ${workspaceAppVersions.neededUntil} < now())
   and not exists (select 1 from workspace_apps live where live.live_version_id = ${workspaceAppVersions.id})
   and not exists (select 1 from workspace_app_executions going
     where going.version_id = ${workspaceAppVersions.id} and going.ended_at is null)
+  and not exists (select 1 from workspace_app_executions coming
+    where coming.moves_to_id = ${workspaceAppVersions.id} and coming.ended_at is null)
+  and not exists (select 1 from workspace_app_executions moved
+    where moved.moved_from_id = ${workspaceAppVersions.id} and moved.ended_at is null)
   and (select count(*) from workspace_app_versions newer
     where newer.app_id = ${workspaceAppVersions.appId} and newer.number > ${workspaceAppVersions.number}) >= ${APP_BUILDS_KEPT}
   and exists (select 1 from workspace_app_version_files built

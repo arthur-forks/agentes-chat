@@ -33,7 +33,7 @@
   manage page (ADR 0401 §5; web `components/workspace-app/manage/NotifiedBeyond.tsx`, phone
   `features/workspace-apps/AppReach.tsx`), where each is taken back, and with them what the app has open in their inbox. The switch of Mute on a person's page for the app
   comes with that page (§8). Red counts every notification that waits and names an app in `source.workspaceAppId`, so the one of
-  Halted executions, which isn't written, needs no counter of its own. The Building guide's topic is
+  Halted executions (ADR 0405 §6) needs no counter of its own. The Building guide's topic is
   `packages/app/skills/notifications.md`. None of the rest is
   written. Where the decision already names a place: a new value of `messages.origin`
   (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
@@ -369,7 +369,8 @@ directly. The promise has to be made when the Reach is approved.
   - only a notification that waits pushes to devices
   - several open ones from one app show as one row in the inbox, which opens to the list
   - each person can mute any app, which stops its pushes and banners and hides its quiet count, while the inbox
-    keeps everything and the red count stays
+    keeps everything and the red count stays. The platform's own notices about the app, as the one of Halted
+    executions, are not the app's and go on as they are
   - past 20 a day that only inform, for one app and person, the rest merge into one row and the owner is told once
   - those that wait on the person have a count of their own, 200 a day, and do the same past it, so a person on duty
     hears of each conversation that waits

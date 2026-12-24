@@ -177,6 +177,35 @@ export const AppToldTooMuch: StoryObj = {
   tags: ["narrow", "long-text"],
 };
 
+/** Executions of an app that Halted on the same Step wait on one notice, and others were cancelled after 30 days. */
+export const AppHaltedWork: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_halted",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Supplier contracts" },
+          latest: { function: "renew", reason: "step_failed", step: "ask the supplier's portal", halted: 40 },
+        }),
+        told("n-app-2", "", 8, {
+          kind: "workspace_app_halted",
+          waiting: true,
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { function: "renew", reason: "another_path", step: "a", halted: 1 },
+        }),
+        told("n-app-3", "", 60, {
+          kind: "workspace_app_halted_over",
+          source: { workspaceAppId: APP, label: "Supplier contracts" },
+          latest: { function: "renew", halted: 12 },
+        }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
 export const Empty: StoryObj = screen(path, { state: { notifications: [] } });
 
 /** An approval request open beside the list (`?approval=`): decide, refuse, hold to approve. */

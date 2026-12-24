@@ -27,7 +27,7 @@ import {
   standsAgainst,
 } from "./versions";
 
-const { organizations, workspaceApps } = schema;
+const { organizations, workspaceApps, workspaceAppVersions } = schema;
 
 /** Why a Version isn't live though that was begun. */
 export interface AppHeldBack extends Pick<AppBuildProblem, "text" | "file" | "line"> {
@@ -65,6 +65,11 @@ export async function makeLive(
   const app = { id: version.appId, orgId: version.orgId };
   const by = how === "built" ? version.by : how.by;
   const migrations = await versionMigrations(deps, version);
+  // Written down before anything runs: a server that ends once the migrations are kept leaves the rest to another.
+  await db
+    .update(workspaceAppVersions)
+    .set({ moving: how === "built" ? null : (how.moving ?? null) })
+    .where(eq(workspaceAppVersions.id, version.id));
   let failed: AppHeldBack | null = null;
   for (let looks = 0; looks < LOOKS; ) {
     signal?.throwIfAborted();

@@ -18624,6 +18624,8 @@
       "noVersion": "De app heeft nog niets om te delen. Eerst moet de eerste Versie gebouwd worden.",
       "subjectGone": "Een persoon of rol die je koos, zit niet meer in de werkruimte.",
       "liveChanged": "Intussen is een andere Versie live gegaan. Bekijk wat er nu verandert.",
+      "onlyCancel": "Er is een limiet bereikt en de uitvoering zou meteen weer stoppen. Je kunt haar alleen annuleren.",
+      "versionUnfit": "Die Versie kan er niet mee verder. Probeer het opnieuw met een andere.",
       "needsApproval": "Iets in Versie {{version}} moet worden goedgekeurd voordat die live kan gaan.",
       "notRebuilt": "Versie {{version}} kon niet opnieuw worden gebouwd, dus er is niets veranderd. Vraag om een nieuwe Versie die hierop voortbouwt.",
       "filesLost": "Er ontbreken bestanden van deze app in de opslag. Wie de back-ups beheert, kan ze herstellen.",
@@ -20260,6 +20262,12 @@
         "back": "Zette de werkruimte-app {{app}} terug naar Versie {{version}}",
         "aloneOn": "Liet nieuwe Versies van de werkruimte-app {{app}} vanzelf live gaan",
         "aloneOff": "Laat nieuwe Versies van de werkruimte-app {{app}} niet meer vanzelf live gaan"
+      },
+      "workspaceAppExecutions": {
+        "retried_one": "{{count}} gestopte uitvoering van de werkruimte-app {{app}} opnieuw geprobeerd",
+        "retried_other": "{{count}} gestopte uitvoeringen van de werkruimte-app {{app}} opnieuw geprobeerd",
+        "cancelled_one": "{{count}} uitvoering van de werkruimte-app {{app}} geannuleerd",
+        "cancelled_other": "{{count}} uitvoeringen van de werkruimte-app {{app}} geannuleerd"
       },
       "workspaceAppState": {
         "paused": "De werkruimte-app {{app}} gepauzeerd",
@@ -27830,6 +27838,23 @@
       "other": "{{name}} is gepauzeerd"
     },
     "passedNotice": "Jij beheert nu {{name}}",
+    "halted": {
+      "waits_one": "{{count}} gestopte uitvoering van {{app}} wacht op jouw beslissing",
+      "waits_other": "{{count}} gestopte uitvoeringen van {{app}} wachten op jouw beslissing",
+      "because_one": "{{count}} gestopte uitvoering van {{app}} wacht op jouw beslissing: {{why}}",
+      "because_other": "{{count}} gestopte uitvoeringen van {{app}} wachten op jouw beslissing: {{why}}",
+      "why": {
+        "step_failed": "de stap ‘{{step}}’ is mislukt",
+        "another_path": "de code past niet meer bij de stappen die al gedaan zijn",
+        "body_failed": "de code is mislukt",
+        "too_many_steps": "de limiet van stappen is bereikt",
+        "too_old": "de tijdslimiet is bereikt",
+        "restored": "de app is intussen gearchiveerd",
+        "files_lost": "de code ontbreekt in de opslag"
+      },
+      "over_one": "{{count}} gestopte uitvoering van {{app}} is geannuleerd, omdat niemand binnen 30 dagen besliste",
+      "over_other": "{{count}} gestopte uitvoeringen van {{app}} zijn geannuleerd, omdat niemand binnen 30 dagen besliste"
+    },
     "notices": {
       "more_one": "Nog {{count}} van {{app}}",
       "more_other": "Nog {{count}} van {{app}}",
@@ -28210,6 +28235,19 @@
       "dataStays_one": "{{count}} latere wijziging van de tabellen blijft zoals die is.",
       "dataStays_other": "{{count}} latere wijzigingen van de tabellen blijven zoals ze zijn.",
       "dataKept": "Teruggaan maakt niets ongedaan in de gegevens. Wat mensen sindsdien hebben geschreven, blijft.",
+      "flight": {
+        "title": "Lopende uitvoeringen",
+        "count_one": "{{name}}: {{count}} uitvoering",
+        "count_other": "{{name}}: {{count}} uitvoeringen",
+        "move": "Bij de volgende stap overstappen op Versie {{version}}",
+        "stay": "Afronden op hun huidige Versie",
+        "gone": "Ze ronden af op hun huidige Versie. Versie {{version}} doet dit werk niet meer.",
+        "halted_one": "{{count}} gestopte uitvoering blijft zoals ze is tot iemand beslist.",
+        "halted_other": "{{count}} gestopte uitvoeringen blijven zoals ze zijn tot iemand beslist.",
+        "behind_one": "De tabellen veranderen en {{count}} uitvoering blijft op oudere code. Past een stap niet meer bij de tabellen, dan stopt ze.",
+        "behind_other": "De tabellen veranderen en {{count}} uitvoeringen blijven op oudere code. Past een stap niet meer bij de tabellen, dan stopt die uitvoering.",
+        "moveAll": "Allemaal overzetten"
+      },
       "dataBlocked": "Hij kan niet live gaan met de gegevens zoals ze nu zijn: `{{file}}` is niet wat eerder is toegepast. Vraag om een nieuwe Versie.",
       "rebuild": "Hij wordt eerst opnieuw gebouwd, dat duurt ongeveer een minuut.",
       "ask": "Goedkeuring vragen",

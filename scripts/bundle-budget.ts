@@ -27,9 +27,10 @@ export const BUDGET = {
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what every
    * page asks the server with (`packages/client/src/api/queries.ts`; 242: a Workspace app's list, access, Versions,
-   * state, notifications and accounts, ADR 0401, 0403, 0408 and 0409).
+   * state, notifications and accounts, ADR 0401, 0403, 0408 and 0409; 243: the notice of an app's Halted executions, what
+   * is decided on them in the audit, and what a go-live does with those in progress, ADR 0405 §6 to §8).
    */
-  chunk: 242,
+  chunk: 243,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:

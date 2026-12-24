@@ -44,6 +44,15 @@ export default defineApp({
         });
       return n;
     }),
+    /** Its children go on for a while, and each leaves a note when it is cancelled. */
+    family: durable({ input: any, cleanup: (ctx) => note(ctx, "tidied") }, async (step) => {
+      for (const name of ["one", "two"])
+        await step.do(name, async (ctx) => {
+          await (ctx.durable as any).writes.startMany([{ input: 0 }, { input: 1 }]);
+          await note(ctx, name);
+        });
+    }),
+    stuck: durable({ input: any }, (step) => step.do("asks", { retries: { limit: 0 } }, () => { throw new Error("closed"); })),
     small: durable({ input: any }, (step, n) => step.do("small", (ctx) => note(ctx, "small").then(() => n))),
   },
 });

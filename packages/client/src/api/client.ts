@@ -1851,7 +1851,14 @@ export interface ApiClient {
       file: { path: string; against?: number },
     ): Promise<WorkspaceAppVersionFile>;
     /** Makes one live over `live`, the one I saw live. `workspace_app.live_changed`: another went live since. */
-    makeLive(orgId: string, app: string, version: number, live: number | null): Promise<WorkspaceAppWentLive>;
+    makeLive(
+      orgId: string,
+      app: string,
+      version: number,
+      live: number | null,
+      /** By Durable function, whether its executions in flight move to it. Left out: as the Version declares. */
+      moving?: Record<string, boolean>,
+    ): Promise<WorkspaceAppWentLive>;
     /** Whether new ones go live by themselves. */
     setAlone(orgId: string, app: string, alone: boolean): Promise<WorkspaceAppVersions>;
     /** One of the App kit's files, by the address the page's answer gave. */

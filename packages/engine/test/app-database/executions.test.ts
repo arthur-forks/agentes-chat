@@ -13,21 +13,25 @@ import {
   createMemoryRateLimiter,
 } from "@agenteschat/adapters";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
-import { and, createDatabase, type DatabaseHandle, eq, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, createDatabase, type DatabaseHandle, eq, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import { source } from "../../../adapters/test/app-build-contract";
 import {
   createAppExecutions,
   createOutboxPump,
   DEFAULT_LEASE_MS,
+  decideExecutions,
   EXECUTION_JOB,
   enqueue,
   type JobHandlers,
   processOutbox,
+  setAppsOn,
   startExecutions,
   submitAppVersion,
 } from "../../src/index";
 import { appsLogin } from "../../src/workspace-apps/database/open";
 import { namesOf } from "../../src/workspace-apps/database/shape";
+import { decideOwn } from "../../src/workspace-apps/executions/decide";
+import { lockExecution, lockStarts } from "../../src/workspace-apps/executions/state";
 import { carry, LASTING, SECRET } from "./lasting";
 
 const SERVER = process.env.APP_DATABASE_TEST_URL;
@@ -41,6 +45,7 @@ let admin: DatabaseHandle;
 let url: string;
 let one: Carried;
 let orgId: string;
+let userId: string;
 
 /** An app of the workspace's with its Version live, built once for all of them. */
 let built: ReturnType<Carried["sandbox"]["build"]> | undefined;
@@ -52,6 +57,11 @@ async function appOf(org = orgId) {
     .values({ orgId: org, handle: at, name: at })
     .returning({ id: schema.workspaceApps.id, orgId: schema.workspaceApps.orgId });
   if (!row) throw new Error("no app");
+  await publish(row, null);
+  return row;
+}
+/** Another Version of it, of the same code. Answers which one is live from now on. */
+async function publish(app: { id: string; orgId: string }, base: number | null): Promise<string> {
   const deps = {
     db: handle.db,
     blobs: one.blobs,
@@ -66,17 +76,19 @@ async function appOf(org = orgId) {
     },
   };
   const change = {
-    orgId: org,
-    appId: row.id,
-    base: null,
+    orgId: app.orgId,
+    appId: app.id,
+    base,
     files: source(LASTING),
-    message: "First",
+    message: "Mine",
     by: { userId: null },
   };
   const kept = await submitAppVersion(deps, change);
   if (!kept.ok || !kept.live) throw new Error(JSON.stringify(kept));
-  return row;
+  return kept.version.id;
 }
+/** Of the workspace's member who may decide on every app. */
+const asking = (app: App) => ({ orgId, userId, app: app.id });
 type App = Awaited<ReturnType<typeof appOf>>;
 const start = async (app: App, name: string, many = 1) =>
   startExecutions(one.executions.deps, app, {
@@ -105,9 +117,14 @@ beforeAll(async () => {
   await handle.migrate();
   const [org] = await handle.db.insert(schema.organizations).values({ name: "Acme" }).returning();
   orgId = org?.id as string;
+  userId = crypto.randomUUID();
+  await handle.db.insert(schema.users).values({ id: userId, name: "Ana", email: "ana@example.com" });
+  await handle.db.insert(schema.organizationMembers).values({ orgId, userId, role: "owner" });
   one = await carry(handle, url);
+  setAppsOn(true);
 }, 300_000);
 afterAll(async () => {
+  setAppsOn(false);
   await one?.close();
   await handle?.close();
   await admin?.close();
@@ -187,6 +204,127 @@ describe.if(SERVER !== undefined)("several servers at once", () => {
     expect(await handle.db.$count(work, eq(work.appId, app.id))).toBe(0);
     await Promise.all(others.map((other) => other.close()));
   }, 120_000);
+
+  test("cancelled by two people while its Steps run and start others, each is decided once and nothing is left", async () => {
+    const app = await appOf();
+    const others = await Promise.all([1, 2].map(() => carry(handle, url)));
+    const ids = (await start(app, "family", 40)).map(({ id }) => id);
+    const serve = async (mine: Carried, workerId: string) => {
+      const handlers: JobHandlers = { [EXECUTION_JOB]: (job) => mine.executions.run(job) };
+      while ((await openOf(app)) > 0) {
+        await mine.executions.tick();
+        if ((await processOutbox(handle.db, handlers, { workerId, batchSize: 5 })) === 0) await Bun.sleep(5);
+      }
+    };
+    const cancel = async () => {
+      const counts: number[] = [];
+      for (const id of ids) {
+        const twice = [1, 2].map(() =>
+          decideExecutions(one.executions.deps, asking(app), { act: "cancel", which: { id } }),
+        );
+        counts.push(...(await Promise.all(twice)).map(({ count }) => Math.min(count, 1)));
+      }
+      return counts.reduce((sum, count) => sum + count, 0);
+    };
+    const [decided] = await Promise.all([cancel(), ...others.map((mine, i) => serve(mine, `server-${i}`))]);
+    const all = await handle.db.select().from(executions).where(eq(executions.appId, app.id));
+    const parents = all.filter(({ name }) => name === "family");
+    const cancelled = new Set(parents.filter(({ state }) => state === "cancelled").map(({ id }) => id));
+    expect(cancelled.size).toBe(decided);
+    expect(cancelled.size).toBeGreaterThan(0);
+    // Each cleaned up once, and none that it started went on without it.
+    const tidied = (await notesOf(app)).filter(([, what]) => what === "tidied");
+    expect(tidied.map(([id, , times]) => [id, times]).sort()).toEqual([...cancelled].sort().map((id) => [id, "1"]));
+    const children = all.filter(({ parentId, state }) => cancelled.has(parentId ?? "") && state !== "cancelled");
+    expect(children.filter(({ state }) => state !== "done")).toEqual([]);
+    expect(await handle.db.$count(work, eq(work.appId, app.id))).toBe(0);
+    expect(await handle.db.$count(receipts)).toBe(0);
+    await Promise.all(others.map((other) => other.close()));
+  }, 120_000);
+
+  test("retried and cancelled at the same moment, what is Halted has one answer", async () => {
+    const app = await appOf();
+    await start(app, "stuck", 30);
+    const settle = async () => {
+      for (;;) {
+        await one.executions.tick();
+        const done = await processOutbox(handle.db, { [EXECUTION_JOB]: one.executions.run }, { workerId: "one" });
+        if (done === 0 && (await handle.db.$count(work, eq(work.appId, app.id))) === 0) return;
+      }
+    };
+    await settle();
+    const which = { name: "stuck", why: "step_failed" as const, op: "asks" };
+    const decide = (act: "retry" | "cancel") => decideExecutions(one.executions.deps, asking(app), { act, which });
+    for (let i = 0; i < 5; i++) {
+      const counts = (await Promise.all([decide("retry"), decide("retry")])).map(({ count }) => count);
+      expect(counts.sort((a, b) => a - b)).toEqual([0, 30]);
+      await settle();
+    }
+    const [retried, cancelled] = await Promise.all([decide("retry"), decide("cancel")]);
+    expect([retried.count, cancelled.count].sort((a, b) => a - b)).toEqual([0, 30]);
+    await settle();
+    const states = await handle.db
+      .select({ state: executions.state })
+      .from(executions)
+      .where(eq(executions.appId, app.id));
+    expect(new Set(states.map(({ state }) => state))).toEqual(new Set([cancelled.count > 0 ? "cancelled" : "halted"]));
+  }, 120_000);
+
+  /** Waits until somebody waits for a lock that `holder` has. */
+  const isWaitedFor = async (holder: Transaction) => {
+    const [{ pid } = { pid: 0 }] = rowsOf<{ pid: number }>(await holder.execute(sql`select pg_backend_pid() as pid`));
+    const waits = sql`select 1 from pg_stat_activity where ${pid}::int = any(pg_blocking_pids(pid))`;
+    while (rowsOf(await admin.db.execute(waits)).length === 0) await Bun.sleep(5);
+  };
+
+  test("tried again on the live Version as another goes live, one goes on with the one that is live by then", async () => {
+    const app = await appOf();
+    const live = eq(schema.workspaceApps.id, app.id);
+    const [{ first } = { first: null }] = await handle.db
+      .select({ first: schema.workspaceApps.liveVersionId })
+      .from(schema.workspaceApps)
+      .where(live);
+    const second = await publish(app, 1);
+    await handle.db.update(schema.workspaceApps).set({ liveVersionId: first }).where(live);
+    const [{ id } = { id: "" }] = await start(app, "stuck");
+    const its = async () =>
+      (await handle.db.select().from(executions).where(eq(executions.id, id)))[0] ?? { state: "", versionId: "" };
+    while ((await its()).state !== "halted")
+      await processOutbox(handle.db, { [EXECUTION_JOB]: one.executions.run }, { workerId: "one" });
+
+    const { promise: decided, resolve } = Promise.withResolvers<unknown>();
+    await handle.db.transaction(async (tx) => {
+      // As a go-live does: the starts are held first.
+      await lockStarts(tx, app.id);
+      resolve(decideExecutions(one.executions.deps, asking(app), { act: "retry", which: { id }, on: "current" }));
+      await isWaitedFor(tx);
+      await tx.update(schema.workspaceApps).set({ liveVersionId: second }).where(live);
+    });
+    expect(await decided).toEqual({ count: 1 });
+    expect((await its()).versionId).toBe(second);
+  }, 60_000);
+
+  test("a Step that cancels its own execution as somebody else ends that Step waits for them, and they never for it", async () => {
+    const app = await appOf();
+    const [{ id } = { id: "" }] = await start(app, "small");
+    await processOutbox(handle.db, { [EXECUTION_JOB]: one.executions.run }, { workerId: "pass" });
+    const claim = crypto.randomUUID();
+    const [step] = await handle.db.update(work).set({ claim }).where(eq(work.executionId, id)).returning();
+    if (!step?.stepId) throw new Error("no Step");
+    const once = { step: step.id, claim, what: crypto.randomUUID() };
+    const { promise: decided, resolve } = Promise.withResolvers<unknown>();
+    await handle.db.transaction(async (tx) => {
+      // As whatever ends a Step does: its execution is held first, and then its work.
+      await lockExecution(tx, id);
+      resolve(decideOwn(one.executions.deps, app, { act: "cancel", name: "small", id, once }));
+      await isWaitedFor(tx);
+      const mine = tx.select({ id: work.id }).from(work).where(eq(work.id, step.id));
+      expect(await mine.for("update", { noWait: true })).toHaveLength(1);
+    });
+    await decided;
+    const [ex] = await handle.db.select().from(executions).where(eq(executions.id, id));
+    expect(ex?.state).toBe("cancelled");
+  }, 60_000);
 
   test("a try that another took the place of keeps nothing it writes from then on", async () => {
     const app = await appOf();

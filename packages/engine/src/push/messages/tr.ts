@@ -86,6 +86,7 @@ export const strings: Partial<PushStrings> = {
   appsComputingTitle: "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı",
   appsComputingBody: "Yarına kadar duraklatıldılar.",
   appPassedTitle: (app) => `${app} artık sizin sorumluluğunuzda`,
+  appHaltedTitle: (app, n) => `${app} uygulamasında duran ${n} yürütme sizi bekliyor`,
   appAccountTitle: (account, app) => `${app} uygulamasının ${account} hesabının yeniden bağlanması gerekiyor`,
   appNoticesWait: (n) => `${n} şey seni bekliyor`,
   joinRequestTitle: (name, org) => `${name}, ${org} çalışma alanına katılmak istiyor`,

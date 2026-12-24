@@ -8,6 +8,7 @@ export function fakeAppDatabases() {
   /** For `createTestServer`; what it answers is there after `start`. */
   const appDatabases = {
     run: (...asked) => (databases as AppDatabases).run(...asked),
+    changed: (...of) => (databases as AppDatabases).changed(...of),
     written: (id) => (databases as AppDatabases).written(id),
     status: () => ({ state: "on" }),
   } as Partial<AppDatabases> as AppDatabases;

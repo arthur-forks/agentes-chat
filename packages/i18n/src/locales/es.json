@@ -19087,6 +19087,8 @@
       "noVersion": "La app todavía no tiene nada que compartir. Primero hay que compilar su primera Versión.",
       "subjectGone": "Una persona o un rol que elegiste ya no está en el espacio de trabajo.",
       "liveChanged": "Mientras tanto se activó otra Versión. Mira qué cambia ahora.",
+      "onlyCancel": "Llegó a un límite y se detendría otra vez enseguida. Solo se puede cancelar.",
+      "versionUnfit": "Esa Versión no puede continuarla. Vuelve a intentarlo con otra.",
       "needsApproval": "Hay algo en la Versión {{version}} que se debe aprobar antes de activarla.",
       "notRebuilt": "No se pudo volver a compilar la Versión {{version}}, así que no cambió nada. Pide una Versión nueva hecha a partir de ella.",
       "filesLost": "Faltan archivos de esta app en el almacenamiento. Quien guarda las copias de seguridad puede restaurarlos.",
@@ -20748,6 +20750,14 @@
         "back": "Volvió a la Versión {{version}} de la app del espacio de trabajo {{app}}",
         "aloneOn": "Permitió que las Versiones nuevas de la app del espacio de trabajo {{app}} se activen solas",
         "aloneOff": "Dejó de permitir que las Versiones nuevas de la app del espacio de trabajo {{app}} se activen solas"
+      },
+      "workspaceAppExecutions": {
+        "retried_one": "Reintentó {{count}} ejecución detenida de la app del espacio de trabajo {{app}}",
+        "retried_many": "Reintentó {{count}} ejecuciones detenidas de la app del espacio de trabajo {{app}}",
+        "retried_other": "Reintentó {{count}} ejecuciones detenidas de la app del espacio de trabajo {{app}}",
+        "cancelled_one": "Canceló {{count}} ejecución de la app del espacio de trabajo {{app}}",
+        "cancelled_many": "Canceló {{count}} ejecuciones de la app del espacio de trabajo {{app}}",
+        "cancelled_other": "Canceló {{count}} ejecuciones de la app del espacio de trabajo {{app}}"
       },
       "workspaceAppState": {
         "paused": "Pausó la app del espacio de trabajo {{app}}",
@@ -28355,6 +28365,26 @@
       "other": "{{name}} se pausó"
     },
     "passedNotice": "Ahora {{name}} está a tu cargo",
+    "halted": {
+      "waits_one": "{{count}} ejecución detenida de {{app}} espera tu decisión",
+      "waits_many": "{{count}} ejecuciones detenidas de {{app}} esperan tu decisión",
+      "waits_other": "{{count}} ejecuciones detenidas de {{app}} esperan tu decisión",
+      "because_one": "{{count}} ejecución detenida de {{app}} espera tu decisión: {{why}}",
+      "because_many": "{{count}} ejecuciones detenidas de {{app}} esperan tu decisión: {{why}}",
+      "because_other": "{{count}} ejecuciones detenidas de {{app}} esperan tu decisión: {{why}}",
+      "why": {
+        "step_failed": "falló el paso “{{step}}”",
+        "another_path": "el código ya no encaja con los pasos hechos",
+        "body_failed": "falló el código",
+        "too_many_steps": "se llegó al límite de pasos",
+        "too_old": "se llegó al límite de tiempo",
+        "restored": "la app se archivó mientras tanto",
+        "files_lost": "el código no está en el almacenamiento"
+      },
+      "over_one": "Se canceló {{count}} ejecución detenida de {{app}} porque nadie decidió en 30 días",
+      "over_many": "Se cancelaron {{count}} ejecuciones detenidas de {{app}} porque nadie decidió en 30 días",
+      "over_other": "Se cancelaron {{count}} ejecuciones detenidas de {{app}} porque nadie decidió en 30 días"
+    },
     "notices": {
       "more_one": "{{count}} más de {{app}}",
       "more_other": "{{count}} más de {{app}}",
@@ -28744,6 +28774,22 @@
       "dataStays_many": "{{count}} de cambios posteriores en sus tablas quedan como están.",
       "dataStays_other": "{{count}} cambios posteriores en sus tablas quedan como están.",
       "dataKept": "Volver no deshace nada en los datos. Lo que se escribió desde entonces se conserva.",
+      "flight": {
+        "title": "Ejecuciones en curso",
+        "count_one": "{{name}}: {{count}} ejecución",
+        "count_many": "{{name}}: {{count}} ejecuciones",
+        "count_other": "{{name}}: {{count}} ejecuciones",
+        "move": "Pasar a la Versión {{version}} en el próximo paso",
+        "stay": "Terminar en la Versión en la que están",
+        "gone": "Terminan en la Versión en la que están. La Versión {{version}} ya no hace este trabajo.",
+        "halted_one": "{{count}} ejecución detenida se queda como está hasta que alguien decida.",
+        "halted_many": "{{count}} ejecuciones detenidas se quedan como están hasta que alguien decida.",
+        "halted_other": "{{count}} ejecuciones detenidas se quedan como están hasta que alguien decida.",
+        "behind_one": "Las tablas cambian y {{count}} ejecución se queda con código anterior. Si un paso ya no encaja con las tablas, se detiene.",
+        "behind_many": "Las tablas cambian y {{count}} ejecuciones se quedan con código anterior. Si un paso ya no encaja con las tablas, su ejecución se detiene.",
+        "behind_other": "Las tablas cambian y {{count}} ejecuciones se quedan con código anterior. Si un paso ya no encaja con las tablas, su ejecución se detiene.",
+        "moveAll": "Pasar todas"
+      },
       "dataBlocked": "No se puede activar con los datos como están ahora: `{{file}}` no es lo que se aplicó antes. Pide una Versión nueva.",
       "rebuild": "Antes se vuelve a compilar, lo que tarda más o menos un minuto.",
       "ask": "Pedir aprobación",

@@ -15,6 +15,8 @@ export interface DurableRuntime {
 
 /** Something a body came to: its kind, its name, and how many of that name came before it. */
 export type OpRef = [kind: "do" | "sleep" | "wait", name: string, nth: number];
+/** The Step that a function's clean-up runs as, after a cancel (ADR 0405 §7): no body comes to it. */
+export type CleanupRef = [kind: "cleanup", name: string, nth: number];
 export interface ReachedOp {
   op: OpRef;
   /** A Step's own retries and time, in milliseconds. */
@@ -42,7 +44,7 @@ export interface HistoryPage {
   /** What the body came to before and has not ended. */
   open?: OpRef[];
   /** The Step this call runs. Left out: a pass. */
-  step?: { op: OpRef; key: string; attempt: number };
+  step?: { op: OpRef | CleanupRef; key: string; attempt: number };
   execution?: string;
 }
 /** What a pass came to. `off`: it never came to this, though it is recorded. `failed`: the body didn't catch it. */
@@ -93,8 +95,8 @@ export function durableHandle(name: string, durable: Durable, nthOf?: (what: str
     const nth = nthOf?.(JSON.stringify(["start", name, ...list.map(({ key }) => key ?? null)]));
     return ask<{ id: string; started: boolean }[]>("start", { name, starts, nth });
   };
-  const notYet = (what: string) => async () => {
-    throw new Error(`ctx.durable.${name}.${what} is not served by this server yet`);
+  const decide = (what: "retry" | "cancel") => async (id: string) => {
+    await ask(what, { name, id, nth: nthOf?.(JSON.stringify([what, name, id])) });
   };
   return {
     start: async (input: unknown, options: object = {}) => (await startAll([{ ...options, input }]))[0],
@@ -105,8 +107,8 @@ export function durableHandle(name: string, durable: Durable, nthOf?: (what: str
     },
     list: (options: object = {}) => ask("list", { ...options, name }),
     get: (id: string) => ask("get", { name, id }),
-    retry: notYet("retry"),
-    cancel: notYet("cancel"),
+    retry: decide("retry"),
+    cancel: decide("cancel"),
   };
 }
 
@@ -184,6 +186,12 @@ export async function runDurable(
   ctxOf: (step: NonNullable<HistoryPage["step"]>, execution: string) => StepCtx,
 ): Promise<StepAnswer> {
   const { records, open = [], input, step, execution = "" } = await history();
+  if (step?.op[0] === "cleanup") {
+    const given = await durable.input.parseAsync(input);
+    await ask("begin", {});
+    const cleanup = durable.cleanup as ((ctx: StepCtx, input: unknown) => unknown) | undefined;
+    return { result: (await cleanup?.(ctxOf(step, execution), given)) ?? null };
+  }
   const reached = new Map<string, Pending>();
   /** What the body was handed for its failed Steps, to tell one it didn't catch from an error of its own. */
   const failures = new Map<unknown, OpRef>();
@@ -233,8 +241,9 @@ export async function runDurable(
     pending.reject(error);
   }
   if (step) {
-    const mine = await comesTo(step.op);
-    if (!mine) return wentOff(step.op);
+    const op = step.op as OpRef;
+    const mine = await comesTo(op);
+    if (!mine) return wentOff(op);
     // Until now the server answered this call as a body's, with nothing but what was recorded.
     await ask("begin", {});
     return { result: (await mine.run?.(ctxOf(step, execution))) ?? null };

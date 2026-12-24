@@ -117,6 +117,53 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(dialog().queryByRole("link", { name: "Ler o código dela" })).toBeNull();
   });
 
+  test("what is in flight says whether it moves, and goes as the person chooses for each", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const executions = [
+      { name: "renew", count: 12, halted: 0, moves: true },
+      { name: "remind", count: 1, halted: 2, moves: false },
+      { name: "import", count: 3, halted: 0, moves: null },
+    ];
+    const { calls } = await open("/app-versions/orders/8", {
+      versions: [fakeVersion(8, { ...ready, executions, tables: { runs: [], stays: [], problem: null } }), ...others],
+    });
+    await press("Colocar no ar");
+    const said = dialog();
+    const part = within(said.getByRole("heading", { name: "Execuções em andamento" }).parentElement as HTMLElement);
+    const line = (name: RegExp) => within(part.getByText(name).closest("li") as HTMLElement);
+    expect(line(/^import: 3 execuções/).queryByRole("checkbox")).toBeNull();
+    expect(line(/^import/).getByText(/A Versão 8 não faz mais este trabalho/)).toBeTruthy();
+    expect(part.getByText(/^2 execuções paradas ficam como estão/)).toBeTruthy();
+    // The tables stay as they are, so nothing is in danger.
+    expect(part.queryByText(/^As tabelas mudam/)).toBeNull();
+    const box = (name: RegExp) => line(name).getByRole("checkbox");
+    expect(box(/^renew: 12/).getAttribute("aria-checked")).toBe("true");
+    expect(box(/^remind: 1 execução/).getAttribute("aria-checked")).toBe("false");
+    await act(async () => fireEvent.click(box(/^renew/)));
+    await press("Colocar no ar", said);
+    expect(calls("makeLive")).toEqual([["orders", 8, 7, { renew: false }]]);
+  });
+
+  test("where the tables change it warns of what stays behind, and offers to move them all", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const executions = [
+      { name: "renew", count: 12, halted: 0, moves: false },
+      { name: "remind", count: 1, halted: 0, moves: false },
+      { name: "import", count: 3, halted: 0, moves: null },
+    ];
+    const { calls } = await open("/app-versions/orders/8", {
+      versions: [fakeVersion(8, { ...ready, executions }), ...others],
+    });
+    await press("Colocar no ar");
+    expect(dialog().getByText(/^As tabelas mudam e 16 execuções ficam no código antigo/)).toBeTruthy();
+    await press("Passar todas", dialog());
+    // Those the new Version can't take on.
+    expect(dialog().getByText(/^As tabelas mudam e 3 execuções/)).toBeTruthy();
+    expect(dialog().queryByRole("button", { name: "Passar todas" })).toBeNull();
+    await press("Colocar no ar", dialog());
+    expect(calls("makeLive")).toEqual([["orders", 8, 7, { renew: true, remind: true }]]);
+  });
+
   test("what has to be approved first is said first, with no button to make it live", async () => {
     const waits = fakeVersion(8, {
       state: "waits",
@@ -174,7 +221,12 @@ describe("making a Version live (ADR 0403 §6)", () => {
 
   test("going back to one whose address was taken back asks for it, right in the dialog", async () => {
     const [ready, live, old] = fakeAppVersions().versions;
-    const waits = { state: "waits", waitsFor: [{ kind: "host", name: "api.example.com" }], mayAsk: true } as const;
+    const waits = {
+      state: "waits",
+      waitsFor: [{ kind: "host" as const, name: "api.example.com" }],
+      mayAsk: true,
+      executions: [{ name: "renew", count: 12, halted: 0, moves: false }],
+    } as const;
     const request = fakeReachRequest({ id: "ask-6", version: 6, pieces: [API] });
     const { calls } = await open(
       "/app-versions/orders/6",
@@ -190,6 +242,9 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(calls("makeLive")).toEqual([["orders", 6, 7]]);
     expect(dialog().getByText("Ele pode chamar api.example.com")).toBeTruthy();
     expect(dialog().getByRole("button", { name: "Aprovar" })).toBeTruthy();
+    // Approving makes it live as it declares, so nothing is there to choose.
+    expect(dialog().getByText(/^renew: 12 execuções/)).toBeTruthy();
+    expect(dialog().queryByRole("checkbox", { name: /^Passar/ })).toBeNull();
     expect(dialog().queryByRole("button", { name: "Pedir aprovação" })).toBeNull();
   });
 

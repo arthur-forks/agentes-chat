@@ -563,6 +563,11 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   endsForAgents?: string[];
   /** App migrations, by their files: which run as it goes live, which later ones stay, and one in the way of it. */
   tables: { runs: string[]; stays: string[]; problem: string | null };
+  /**
+   * What the app has in flight on other Versions, by its Durable function (ADR 0405 §8). `halted`: those that wait for a
+   * person, whatever goes live. `moves`: whether the others move to it unless I choose. Null: it has no such function.
+   */
+  executions?: { name: string; count: number; halted: number; moves: boolean | null }[];
   waitsFor: {
     kind: "account" | "host" | "need" | "webhook" | "listener";
     /** Null: any public site. */
@@ -9542,6 +9547,8 @@ export type NotificationKind =
   | "workspace_app_account"
   /** ADR 0401 §9: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
   | "workspace_app_passed"
+  | "workspace_app_halted"
+  | "workspace_app_halted_over"
   /**
    * ADR 0409 §11: what a Workspace app tells people itself, in its own words: `latest.title`, `latest.text`. The app in
    * `source.workspaceAppId` and `source.label`; it opens at `source.appRoute` where `source.appHandle` is given. Past a
@@ -9802,6 +9809,10 @@ export interface NotificationLatest {
   /** `workspace_app_notice`: one row for the `count` others of `day` (UTC, `YYYY-MM-DD`). */
   more?: boolean;
   day?: string;
+  /** `workspace_app_halted`: how many executions of which Durable function, and the Step they Halted on. */
+  halted?: number;
+  function?: string;
+  step?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

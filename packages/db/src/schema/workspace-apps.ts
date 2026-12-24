@@ -138,6 +138,11 @@ export const workspaceAppVersions = pgTable(
      * run, or it was built again to go live. Null: nothing asks for that.
      */
     neededUntil: timestamp({ withTimezone: true }),
+    /**
+     * By Durable function, whether its executions in flight move to this Version as it goes live, as whoever is making it
+     * live chose. A function left out does what it declares. Null: nobody chose, or it is live.
+     */
+    moving: jsonb().$type<Record<string, boolean>>(),
     /** Who made it: a person, or an agent and the person it did it for. */
     userId: text().references(() => users.id, { onDelete: "set null" }),
     agentId: uuid().references(() => agents.id, { onDelete: "set null" }),

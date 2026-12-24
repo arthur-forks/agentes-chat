@@ -90,6 +90,24 @@ describe("what a Workspace app tells people, on the phone (ADR 0409 §11)", () =
   });
 });
 
+test("Halted work of an app is one row that says how much and why, and opens where the app is managed", async () => {
+  const halted = notification({
+    id: "h",
+    kind: "workspace_app_halted",
+    waiting: true,
+    actors: [],
+    source: { workspaceAppId: APP, label: "Orders" },
+    latest: { function: "renew", reason: "step_failed", step: "ask the portal", halted: 40 },
+  });
+  await show(<ActivityScreen />, { state: seedState({ notifications: [halted] }) });
+  const said = "40 halted executions of Orders wait for your decision: the step “ask the portal” failed";
+  expect(words()).toContain(said);
+  await press(new RegExp(`^${said}`));
+  expect(phone.opened.at(-1)).toBe(`/app-manage/${APP}`);
+  const push = readPushData({ orgId: "o", kind: "workspace_app_halted", workspaceAppId: APP });
+  expect(hrefForPush(push)).toBe(`/app-manage/${APP}`);
+});
+
 describe("its push", () => {
   const push = (data: object) =>
     hrefForPush(readPushData({ orgId: "o", kind: "workspace_app_notice", workspaceAppId: APP, ...data }));

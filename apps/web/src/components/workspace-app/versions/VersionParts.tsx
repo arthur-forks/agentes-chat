@@ -1,6 +1,7 @@
 import type { WorkspaceAppVersionLine } from "@agenteschat/client";
-import { type VersionPart, versionState } from "@agenteschat/client/lib/workspace-app-versions";
-import { Chip, type ChipTone, codeAndBold, Icon, type IconName } from "@agenteschat/ui";
+import { type VersionPart, type VersionPoint, versionState } from "@agenteschat/client/lib/workspace-app-versions";
+import { Button, Checkbox, Chip, type ChipTone, codeAndBold, Icon, type IconName } from "@agenteschat/ui";
+import { useId } from "react";
 import { useTranslation } from "react-i18next";
 import { ReachRequest } from "@/components/workspace-app/ReachRequest";
 import { softBreaks } from "@/lib/soft-breaks";
@@ -20,17 +21,23 @@ export function VersionChip({ state }: { state: WorkspaceAppVersionLine["state"]
 
 /**
  * What a Version changes, in words: each part a heading with its points. The same in the dialog it goes live by. What it
- * waits for is the app's request itself where one asks for that, so that it is decided or sent right here.
+ * waits for is the app's request itself where one asks for that, so that it is decided or sent right here. `onChoose`: what
+ * the person chooses of a part.
  */
-export const VersionParts = ({ parts, request }: { parts: VersionPart[]; request?: string | null }) => (
+export const VersionParts = ({ parts, request, onChoose }: Choosing & { request?: string | null }) => (
   <>
     {request && <ReachRequest id={request} wide />}
-    <Parts parts={request ? parts.filter(({ key }) => key !== "waits") : parts} />
+    <Parts parts={request ? parts.filter(({ key }) => key !== "waits") : parts} onChoose={onChoose} />
   </>
 );
 
-const Parts = ({ parts }: { parts: VersionPart[] }) =>
-  parts.map(({ key, title, points, alert }) => (
+interface Choosing {
+  parts: VersionPart[];
+  onChoose?: (names: string[], on: boolean) => void;
+}
+
+const Parts = ({ parts, onChoose }: Choosing) =>
+  parts.map(({ key, title, points, alert, all }) => (
     <section key={key} className="app-ver__part">
       <h3 className="ac-iconline">
         {alert && <Icon name="alert" size={16} tone="warn" />}
@@ -45,8 +52,24 @@ const Parts = ({ parts }: { parts: VersionPart[] }) =>
                 {note}
               </span>
             ))}
+            {point.choice && <Choice {...point.choice} onChoose={onChoose} />}
           </li>
         ))}
       </ul>
+      {all && (
+        <Button size="sm" className="app-ver__more" onClick={() => onChoose?.(all.names, true)}>
+          {all.label}
+        </Button>
+      )}
     </section>
   ));
+
+function Choice({ name, on, label, onChoose }: NonNullable<VersionPoint["choice"]> & Pick<Choosing, "onChoose">) {
+  const id = useId();
+  return (
+    <label htmlFor={id} className="app-ver__choice">
+      <Checkbox id={id} checked={on} onCheckedChange={(now) => onChoose?.([name], now)} />
+      <span>{label}</span>
+    </label>
+  );
+}

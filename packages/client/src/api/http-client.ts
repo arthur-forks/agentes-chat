@@ -1946,9 +1946,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppVersionFile>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/file`, {
           query: { ...file },
         }),
-      makeLive: (orgId, app, version, live) =>
+      makeLive: (orgId, app, version, live, moving) =>
         request<WorkspaceAppWentLive>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/live`, {
-          json: { live },
+          json: { live, moving },
         }),
       setAlone: (orgId, app, alone) =>
         request<WorkspaceAppVersions>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/alone`, {

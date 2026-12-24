@@ -39,6 +39,7 @@ import { type Compared, toldCounts, versionChanges } from "./compare";
 import { away } from "./database/answers";
 import { enqueueAppChanged } from "./database/changes";
 import type { AppDatabases } from "./database/service";
+import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
 import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
@@ -316,6 +317,8 @@ export interface GoLive {
   by: ReachActor;
   /** An agent's hand: only while the app is a Draft (ADR 0412 §4). */
   asDraft?: boolean;
+  /** What becomes of the executions in flight, where whoever makes it live chose (ADR 0405 §8). */
+  moving?: AppMoving;
 }
 /**
  * How a Version comes to go live. `built`: by itself, right after its build, where its tier says so. `begun`: its App
@@ -411,10 +414,14 @@ export async function putLive(
         .returning()
     : [];
   const before = replaced ? versionOf(replaced) : null;
+  const [chosen] = await tx
+    .select({ moving: workspaceAppVersions.moving })
+    .from(workspaceAppVersions)
+    .where(eq(workspaceAppVersions.id, id));
   await tx
     .update(workspaceAppVersions)
     // By the database's clock, as an app's requests are: what was asked before this is told from what was asked since.
-    .set({ liveAt: sql`clock_timestamp()`, held: false })
+    .set({ liveAt: sql`clock_timestamp()`, held: false, moving: null })
     .where(eq(workspaceAppVersions.id, id));
   const [live] = await tx
     .update(workspaceApps)
@@ -442,6 +449,7 @@ export async function putLive(
       told: toldCounts(changes),
     },
   });
+  await moveExecutions(tx, version, chosen?.moving ?? null);
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
   await settleAccountFields(tx, live, declaration);
