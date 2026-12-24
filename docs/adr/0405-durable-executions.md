@@ -383,8 +383,9 @@ start and after the App sandbox's answer, on a real PostgreSQL, left every write
 executions whose every job was given to two servers at once. The burst's delay to others is in ADR 0413. The starts were sized by reasoning, from an inbox's history sync that starts about
 5,000 executions at once, and then tried: on 4 CPUs 10,000 starts in a minute used about one CPU of the database, 20,000
 executions in flight added about 50 MB, and another workspace was not slowed. With a line for each app its own workspace
-was not either. Not yet measured: the same with the App sandbox running real code, two apps bursting at once, the first
-minute after a restart, and Steps that fail. The other numbers of this ADR are chosen values that nothing has tried.
+was not either. Not yet measured: the same with the App sandbox running real code, two apps bursting at once, Steps of
+many minutes in several apps, which may fill the background lane until it grows, the first minute after a restart, and
+Steps that fail. The other numbers of this ADR are chosen values that nothing has tried.
 
 ## Alternatives turned down
 

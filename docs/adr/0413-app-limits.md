@@ -363,7 +363,15 @@ Measured: a history sync of an unofficial WhatsApp client delivered 5,658 messag
 receipt. On 4 CPUs 10,000 starts in a minute, with Steps of 50 ms, use about one CPU of the database and 60 MB of WAL
 and are done in about 100 s, and 20,000 in flight add about 50 MB. With 10 Steps at once, 10,000 Steps of a second take
 17 minutes, and of 30 seconds over 8 hours (computed). 30 at once did not give three times the speed and slowed the rest
-of the server's work. The other rows are chosen and not yet measured.
+of the server's work. As built, on a real PostgreSQL held to 2 CPUs with one server process and a stand-in for the App
+sandbox that takes 20 ms, on a busy computer (`packages/engine/test/app-database/executions.test.ts`): 10,000 starts by
+one app took 3 to 5 s. While they were worked off, a person's message and an agent's reply were taken after 63 ms at the
+median and 105 ms at p95, against 29 and 83 ms before. An execution of three jobs of another app of the same workspace
+took 0.8 s at the median and 1.2 s at p95, against 0.2 and 0.3 s, and one of another workspace 0.7 and 1.1 s: it waits
+behind the app's 10 places and never behind its line. The outbox never held more than 10 jobs of the app. A pass over
+10,000 recorded Steps took 0.4 s in the App sandbox. Not measured: two apps that burst at once, and Steps that take
+minutes, which hold background slots for as long until the lane grows (ADR 0163). The other rows are chosen and not yet
+measured.
 
 #### Schedules, App webhooks and messages (ADR 0406)
 
