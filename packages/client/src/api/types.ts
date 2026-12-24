@@ -1386,10 +1386,46 @@ export interface WorkspaceAppData {
   name: string;
   handle: string;
   mine: boolean;
-  /** What its tables take, as last read. */
-  bytes: number;
-  /** The last zip of its tables I asked for, until it goes. */
-  download: WorkspaceAppDownload | null;
+  /** Null: it has none. `bytes`: what they take, as last read. `download`: the last zip of them I asked for, until it goes. */
+  tables: { bytes: number; download: WorkspaceAppDownload | null } | null;
+  files: { count: number; bytes: number; download: WorkspaceAppDownload | null } | null;
+}
+/** What a zip of an app's data is of: its tables, or its files (ADR 0415 §11), of one `folder` or all of them. */
+export type WorkspaceAppZip = { what: "tables" } | { what: "files"; folder?: string };
+/** The folders right inside of another of an app's files, each by its whole path, which ends in a slash. */
+export interface WorkspaceAppFolders {
+  folders: string[];
+  next: string | null;
+}
+/** A file an app deleted, for as long as it can be restored (ADR 0415 §10). */
+export interface WorkspaceAppDeletedFile {
+  id: string;
+  path: string;
+  type: string;
+  size: number;
+  deletedAt: string;
+  /** From then on it is gone. */
+  until: string;
+}
+export interface WorkspaceAppDeletedFiles {
+  app: { id: string; handle: string; name: string };
+  /** When this was read: `before` of a restore of all of them. */
+  asOf: string;
+  /** How many in all, of what was looked for. */
+  count: number;
+  files: WorkspaceAppDeletedFile[];
+  next: string | null;
+}
+/** One of them, or all that a search finds of those deleted until the list was read. */
+export type WorkspaceAppRestore = { id: string } | { find: string; before: string };
+export interface WorkspaceAppRestoredFiles {
+  restored: number;
+  /** Of those, how many got a number to their name: another file has it. */
+  numbered: number;
+  /** Where it is now, of one asked for by its id. */
+  path: string | null;
+  /** Still to restore of what was asked for: asked again. */
+  left: number;
 }
 /** One of an app's tables, never what is in it (`GET …/workspace-apps/{app}/tables`, ADR 0404 §12). */
 export interface WorkspaceAppTable {
@@ -1403,8 +1439,8 @@ export interface WorkspaceAppTables {
   app: { id: string; handle: string; name: string };
   /** Null: its data didn't pass the server's check, and nobody reads it. */
   tables: WorkspaceAppTable[] | null;
-  /** The files it keeps for itself (ADR 0415), and what they take. */
-  files: { count: number; bytes: number };
+  /** The files it keeps for itself (ADR 0415), and what they take. `folders`: some are in one. */
+  files: { count: number; bytes: number; folders: boolean };
 }
 /** What an app used in the last days (ADR 0413 §3), a day being UTC's. Nothing of it is content. */
 export interface WorkspaceAppUsage {
@@ -1430,6 +1466,10 @@ export interface WorkspaceAppsUsage {
 }
 export interface WorkspaceAppDownload {
   state: "making" | "ready" | "failed";
+  /** Of files, the one folder it is of. Null: all there is. */
+  folder: string | null;
+  /** Files the storage had lost, which aren't in it. */
+  leftOut: number;
   /** Bytes of the zip, once ready. */
   size: number | null;
   createdAt: string;

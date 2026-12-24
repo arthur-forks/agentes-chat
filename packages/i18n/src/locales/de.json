@@ -20602,6 +20602,12 @@
         "left": "Hat den Workspace verlassen, als externe Person für {{outsideOf}}"
       },
       "workspaceAppData": "Hat eine Datei mit allen Daten der Workspace-App {{app}} angefordert",
+      "workspaceAppFiles": {
+        "all": "Hat eine Zip-Datei mit allen Dateien der Workspace-App {{app}} angefordert",
+        "folder": "Hat eine Zip-Datei mit einem Ordner der Dateien der Workspace-App {{app}} angefordert",
+        "restored_one": "{{count}} Datei wiederhergestellt, die die Workspace-App {{app}} gelöscht hatte",
+        "restored_other": "{{count}} Dateien wiederhergestellt, die die Workspace-App {{app}} gelöscht hatte"
+      },
       "workspaceAppTool": {
         "offered": "Hat {{tool}} der Workspace-App {{app}} den Agenten angeboten",
         "withdrawn": "Bietet {{tool}} der Workspace-App {{app}} den Agenten nicht mehr an",
@@ -21231,7 +21237,9 @@
       "whatsIn": "Was in der Datei steht",
       "apps": {
         "title": "Daten der Workspace-Apps",
-        "line": "Eine Zip-Datei mit allen Tabellen einer App, die einen Tag hier bleibt.",
+        "line": "Zip-Dateien mit dem, was eine App aufbewahrt, ihre Tabellen und ihre Dateien. Jede bleibt einen Tag hier.",
+        "tables": "{{app}}: Tabellen",
+        "files": "{{app}}: Dateien",
         "prepare": "Datei vorbereiten",
         "preparing": "Datei wird vorbereitet",
         "ready": "Bereit, {{size}}. Sie bleibt hier bis {{date}}.",
@@ -29003,7 +29011,39 @@
       "files": "Dateien",
       "fileCount_one": "{{files}} Datei",
       "fileCount_other": "{{files}} Dateien",
-      "takeOut": "Ihre Daten mitnehmen"
+      "takeOut": "Alle Tabellen in einer Zip-Datei",
+      "takeFiles": {
+        "all": "Alle Dateien herunterladen",
+        "one": "Ordner auswählen",
+        "title": "Einen Ordner herunterladen",
+        "this": "Diesen Ordner herunterladen",
+        "root": "Alle Dateien",
+        "up": "Zurück zu {{folder}}",
+        "none": "In diesem Ordner gibt es keine Ordner.",
+        "leftOut_one": "{{files}} Datei fehlt darin, weil der Speicher sie verloren hat.",
+        "leftOut_other": "{{files}} Dateien fehlen darin, weil der Speicher sie verloren hat."
+      },
+      "deleted": {
+        "title": "Gelöschte Dateien",
+        "about": "Was die App löscht, bleibt 7 Tage hier. Eine Datei, die sie durch eine andere ersetzt hat, bleibt nicht.",
+        "none": "Sie hat in den letzten 7 Tagen keine Datei gelöscht.",
+        "find": "Nach Name oder Ordner suchen",
+        "notFound": "Keine gelöschte Datei hat das im Namen.",
+        "restore": "Wiederherstellen",
+        "all": "Alle wiederherstellen",
+        "found": "Gefundene wiederherstellen",
+        "days_one": "In {{count}} Tag weg",
+        "days_other": "In {{count}} Tagen weg",
+        "today": "Heute weg",
+        "ask_one": "{{files}} Datei wiederherstellen?",
+        "ask_other": "{{files}} Dateien wiederherstellen?",
+        "askLine": "Jede kommt in ihren Ordner zurück. Hat inzwischen eine andere Datei ihren Namen, bekommt sie eine Nummer.",
+        "done_one": "{{files}} Datei wiederhergestellt.",
+        "done_other": "{{files}} Dateien wiederhergestellt.",
+        "as": "Wiederhergestellt als {{path}}.",
+        "numbered_one": "{{files}} hat eine Nummer bekommen, weil eine andere Datei ihren Namen hat.",
+        "numbered_other": "{{files}} haben eine Nummer bekommen, weil andere Dateien ihre Namen haben."
+      }
     },
     "usage": {
       "computing": "Rechenzeit",

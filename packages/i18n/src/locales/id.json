@@ -19961,6 +19961,11 @@
         "left": "Keluar dari ruang kerja, kolaborator eksternal untuk {{outsideOf}}"
       },
       "workspaceAppData": "Meminta file berisi semua data aplikasi ruang kerja {{app}}",
+      "workspaceAppFiles": {
+        "all": "Meminta zip berisi semua file aplikasi ruang kerja {{app}}",
+        "folder": "Meminta zip berisi satu folder file aplikasi ruang kerja {{app}}",
+        "restored_other": "Memulihkan {{count}} file yang dihapus aplikasi ruang kerja {{app}}"
+      },
       "workspaceAppTool": {
         "offered": "Menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
         "withdrawn": "Berhenti menawarkan {{tool}} dari aplikasi ruang kerja {{app}} ke agen",
@@ -20579,7 +20584,9 @@
       "whatsIn": "Isi file ini",
       "apps": {
         "title": "Data aplikasi ruang kerja",
-        "line": "Satu zip berisi semua tabel sebuah aplikasi, tersimpan di sini selama sehari.",
+        "line": "File zip berisi yang disimpan sebuah aplikasi, tabel dan filenya, masing-masing di sini selama sehari.",
+        "tables": "{{app}}: tabel",
+        "files": "{{app}}: file",
         "prepare": "Siapkan file",
         "preparing": "Menyiapkan file",
         "ready": "Siap, {{size}}. Tersimpan di sini sampai {{date}}.",
@@ -28235,7 +28242,34 @@
       "moreRows": "Lebih dari {{rows}} baris",
       "files": "File",
       "fileCount_other": "{{files}} file",
-      "takeOut": "Ambil datanya"
+      "takeOut": "Semua tabel dalam satu zip",
+      "takeFiles": {
+        "all": "Unduh semua file",
+        "one": "Pilih folder",
+        "title": "Unduh satu folder",
+        "this": "Unduh folder ini",
+        "root": "Semua file",
+        "up": "Kembali ke {{folder}}",
+        "none": "Tidak ada folder di dalam folder ini.",
+        "leftOut_other": "{{files}} file tidak ada di dalamnya karena hilang dari penyimpanan."
+      },
+      "deleted": {
+        "title": "File yang dihapus",
+        "about": "Yang dihapus aplikasi tetap di sini selama 7 hari. File yang digantinya dengan file lain tidak.",
+        "none": "Aplikasi ini tidak menghapus file dalam 7 hari terakhir.",
+        "find": "Cari menurut nama atau folder",
+        "notFound": "Tidak ada file terhapus dengan nama seperti itu.",
+        "restore": "Pulihkan",
+        "all": "Pulihkan semua",
+        "found": "Pulihkan yang ditemukan",
+        "days_other": "Hilang dalam {{count}} hari",
+        "today": "Hilang hari ini",
+        "ask_other": "Pulihkan {{files}} file?",
+        "askLine": "Masing-masing kembali ke foldernya. Jika namanya sudah dipakai file lain, file itu diberi nomor.",
+        "done_other": "{{files}} file dipulihkan.",
+        "as": "Dipulihkan sebagai {{path}}.",
+        "numbered_other": "{{files}} diberi nomor karena namanya dipakai file lain."
+      }
     },
     "usage": {
       "computing": "Komputasi",

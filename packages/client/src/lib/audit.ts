@@ -128,6 +128,16 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   // An app's data taken out (ADR 0404): the app's name as it was then.
   if (row.action === "workspace_app.data_downloaded")
     return t("audit.change.workspaceAppData", { app: auditStr(row.details.app) ?? "" });
+  // Its files, taken out and restored (ADR 0415 §10, §11): never a path or a folder, which are the app's own data.
+  if (row.action === "workspace_app.files_downloaded")
+    return t(`audit.change.workspaceAppFiles.${row.details.oneFolder ? "folder" : "all"}`, {
+      app: auditStr(row.details.app) ?? "",
+    });
+  if (row.action === "workspace_app.files_restored")
+    return t("audit.change.workspaceAppFiles.restored", {
+      app: auditStr(row.details.app) ?? "",
+      count: Number(row.details.count) || 1,
+    });
   // What an app told people by itself (ADR 0409 §11): how many, never its words.
   if (row.action === "workspace_app.notified")
     return t("audit.change.workspaceAppNotified", { count: Number(row.details.people) || 0 });

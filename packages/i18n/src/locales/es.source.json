@@ -50276,6 +50276,18 @@
   "audit.change.workspaceAppData": {
     "value": "Asked for a file with all the data of the Workspace app {{app}}"
   },
+  "audit.change.workspaceAppFiles.all": {
+    "value": "Asked for a zip of all the files of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFiles.folder": {
+    "value": "Asked for a zip of one folder of the files of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFiles.restored": {
+    "value": {
+      "one": "Restored {{count}} file that the Workspace app {{app}} had deleted",
+      "other": "Restored {{count}} files that the Workspace app {{app}} had deleted"
+    }
+  },
   "audit.change.workspaceAppTool.offered": {
     "value": "Offered {{tool}} of the Workspace app {{app}} to agents"
   },
@@ -51846,7 +51858,13 @@
     "value": "Workspace apps' data"
   },
   "settings.import.apps.line": {
-    "value": "A zip of all of an app's tables, kept here for a day."
+    "value": "Zip files of what an app keeps, its tables and its files, each here for a day."
+  },
+  "settings.import.apps.tables": {
+    "value": "{{app}}: tables"
+  },
+  "settings.import.apps.files": {
+    "value": "{{app}}: files"
   },
   "settings.import.apps.prepare": {
     "value": "Prepare the file"
@@ -70516,7 +70534,91 @@
     }
   },
   "workspaceApps.manage.takeOut": {
-    "value": "Take its data out"
+    "value": "All tables in a zip file"
+  },
+  "workspaceApps.manage.takeFiles.all": {
+    "value": "Download all files"
+  },
+  "workspaceApps.manage.takeFiles.one": {
+    "value": "Choose a folder"
+  },
+  "workspaceApps.manage.takeFiles.title": {
+    "value": "Download a folder"
+  },
+  "workspaceApps.manage.takeFiles.this": {
+    "value": "Download this folder"
+  },
+  "workspaceApps.manage.takeFiles.root": {
+    "value": "All files"
+  },
+  "workspaceApps.manage.takeFiles.up": {
+    "value": "Back to {{folder}}"
+  },
+  "workspaceApps.manage.takeFiles.none": {
+    "value": "There are no folders in this one."
+  },
+  "workspaceApps.manage.takeFiles.leftOut": {
+    "value": {
+      "one": "{{files}} file isn't in it, because the storage lost it.",
+      "other": "{{files}} files aren't in it, because the storage lost them."
+    }
+  },
+  "workspaceApps.manage.deleted.title": {
+    "value": "Deleted files"
+  },
+  "workspaceApps.manage.deleted.about": {
+    "value": "What the app deletes stays here for 7 days. A file it replaced with another one doesn't."
+  },
+  "workspaceApps.manage.deleted.none": {
+    "value": "It deleted no file in the last 7 days."
+  },
+  "workspaceApps.manage.deleted.find": {
+    "value": "Search by name or folder"
+  },
+  "workspaceApps.manage.deleted.notFound": {
+    "value": "No deleted file has that in its name."
+  },
+  "workspaceApps.manage.deleted.restore": {
+    "value": "Restore"
+  },
+  "workspaceApps.manage.deleted.all": {
+    "value": "Restore all"
+  },
+  "workspaceApps.manage.deleted.found": {
+    "value": "Restore what was found"
+  },
+  "workspaceApps.manage.deleted.days": {
+    "value": {
+      "one": "Gone in {{count}} day",
+      "other": "Gone in {{count}} days"
+    }
+  },
+  "workspaceApps.manage.deleted.today": {
+    "value": "Gone today"
+  },
+  "workspaceApps.manage.deleted.ask": {
+    "value": {
+      "one": "Restore {{files}} file?",
+      "other": "Restore {{files}} files?"
+    }
+  },
+  "workspaceApps.manage.deleted.askLine": {
+    "value": "Each one goes back to its folder. Where another file has its name by now, it gets a number."
+  },
+  "workspaceApps.manage.deleted.done": {
+    "value": {
+      "one": "{{files}} file restored.",
+      "other": "{{files}} files restored."
+    }
+  },
+  "workspaceApps.manage.deleted.as": {
+    "value": "Restored as {{path}}."
+  },
+  "workspaceApps.manage.deleted.numbered": {
+    "value": {
+      "one": "{{files}} got a number, because another file has its name.",
+      "other": "{{files}} got a number, because other files have their names."
+    }
   },
   "workspaceApps.usage.computing": {
     "value": "Computing"

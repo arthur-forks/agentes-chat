@@ -21909,6 +21909,14 @@
         "left": "Opuszczono przestrzeń roboczą, współpracownik zewnętrzny dla {{outsideOf}}"
       },
       "workspaceAppData": "Poproszono o plik ze wszystkimi danymi aplikacji przestrzeni roboczej {{app}}",
+      "workspaceAppFiles": {
+        "all": "Poproszono o plik zip ze wszystkimi plikami aplikacji przestrzeni roboczej {{app}}",
+        "folder": "Poproszono o plik zip z jednym folderem plików aplikacji przestrzeni roboczej {{app}}",
+        "restored_one": "Przywrócono {{count}} plik usunięty przez aplikację przestrzeni roboczej {{app}}",
+        "restored_few": "Przywrócono {{count}} pliki usunięte przez aplikację przestrzeni roboczej {{app}}",
+        "restored_many": "Przywrócono {{count}} plików usuniętych przez aplikację przestrzeni roboczej {{app}}",
+        "restored_other": "Przywrócono {{count}} pliku usuniętego przez aplikację przestrzeni roboczej {{app}}"
+      },
       "workspaceAppTool": {
         "offered": "Udostępniono agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
         "withdrawn": "Zakończono udostępnianie agentom {{tool}} z aplikacji przestrzeni roboczej {{app}}",
@@ -22560,7 +22568,9 @@
       "whatsIn": "Co jest w pliku",
       "apps": {
         "title": "Dane aplikacji przestrzeni roboczej",
-        "line": "Plik zip ze wszystkimi tabelami aplikacji, dostępny tu przez dzień.",
+        "line": "Pliki zip z tym, co aplikacja przechowuje: jej tabelami i plikami. Każdy jest tu dostępny przez dzień.",
+        "tables": "{{app}}: tabele",
+        "files": "{{app}}: pliki",
         "prepare": "Przygotuj plik",
         "preparing": "Przygotowywanie pliku",
         "ready": "Gotowe, {{size}}. Zostaje tu do {{date}}.",
@@ -30739,7 +30749,49 @@
       "fileCount_few": "{{files}} pliki",
       "fileCount_many": "{{files}} plików",
       "fileCount_other": "{{files}} pliku",
-      "takeOut": "Pobierz jej dane"
+      "takeOut": "Wszystkie tabele w pliku zip",
+      "takeFiles": {
+        "all": "Pobierz wszystkie pliki",
+        "one": "Wybierz folder",
+        "title": "Pobierz folder",
+        "this": "Pobierz ten folder",
+        "root": "Wszystkie pliki",
+        "up": "Wróć do: {{folder}}",
+        "none": "W tym folderze nie ma folderów.",
+        "leftOut_one": "Nie ma w nim {{files}} pliku, bo magazyn go utracił.",
+        "leftOut_few": "Nie ma w nim {{files}} plików, bo magazyn je utracił.",
+        "leftOut_many": "Nie ma w nim {{files}} plików, bo magazyn je utracił.",
+        "leftOut_other": "Nie ma w nim {{files}} pliku, bo magazyn go utracił."
+      },
+      "deleted": {
+        "title": "Usunięte pliki",
+        "about": "To, co aplikacja usuwa, zostaje tu przez 7 dni. Plik, który zastąpiła innym, nie zostaje.",
+        "none": "W ciągu ostatnich 7 dni nie usunęła żadnego pliku.",
+        "find": "Szukaj po nazwie lub folderze",
+        "notFound": "Żaden usunięty plik nie ma tego w nazwie.",
+        "restore": "Przywróć",
+        "all": "Przywróć wszystkie",
+        "found": "Przywróć znalezione",
+        "days_one": "Zniknie za {{count}} dzień",
+        "days_few": "Zniknie za {{count}} dni",
+        "days_many": "Zniknie za {{count}} dni",
+        "days_other": "Zniknie za {{count}} dnia",
+        "today": "Zniknie dzisiaj",
+        "ask_one": "Przywrócić {{files}} plik?",
+        "ask_few": "Przywrócić {{files}} pliki?",
+        "ask_many": "Przywrócić {{files}} plików?",
+        "ask_other": "Przywrócić {{files}} pliku?",
+        "askLine": "Każdy wraca do swojego folderu. Jeśli inny plik ma już jego nazwę, dostaje numer.",
+        "done_one": "Przywrócono {{files}} plik.",
+        "done_few": "Przywrócono {{files}} pliki.",
+        "done_many": "Przywrócono {{files}} plików.",
+        "done_other": "Przywrócono {{files}} pliku.",
+        "as": "Przywrócono jako {{path}}.",
+        "numbered_one": "{{files}} dostał numer, bo inny plik ma jego nazwę.",
+        "numbered_few": "{{files}} dostały numer, bo inne pliki mają ich nazwy.",
+        "numbered_many": "{{files}} dostało numer, bo inne pliki mają ich nazwy.",
+        "numbered_other": "{{files}} dostało numer, bo inne pliki mają ich nazwy."
+      }
     },
     "usage": {
       "computing": "Obliczenia",

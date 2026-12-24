@@ -207,6 +207,8 @@ export const keys = {
   workspaceAppUsage: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "usage"] as const,
   workspaceAppsUsage: (orgId: string) => ["org", orgId, "managed-apps", "usage"] as const,
   workspaceAppTables: (orgId: string, app: string) => ["org", orgId, "workspace-app-tables", app] as const,
+  /** Its folders, and the files it deleted: a restore changes what each says. */
+  workspaceAppFiles: (orgId: string, app: string) => ["org", orgId, "workspace-app-files", app] as const,
   /** Who may use each app, and every request: what `workspace_apps.changed` may have changed. */
   workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,
   workspaceAppAccess: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "access", app] as const,
