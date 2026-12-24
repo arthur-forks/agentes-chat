@@ -10,7 +10,8 @@
   stands in its place, with a refused call's sentences (§8) and the line that says it has a new Version (ADR 0410 §4),
   the sidebar's section and the page that lists a person's apps, and what is offered of its tools to agents
   (`workspaceApps.tools`, ADR 0409), `audit.change.workspaceAppTool`, who may use an app and what it asks
-  (`workspaceApps.share`, `workspaceApps.reach` and `audit.change.workspaceAppReach`, ADR 0401),
+  (`workspaceApps.share`, `workspaceApps.reach` and `audit.change.workspaceAppReach`, ADR 0401), an app's Versions, going
+  live and going back (`workspaceApps.versions` and `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13),
   and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is

@@ -16,14 +16,22 @@
   `appVersionFiles`, `appVersionProgram`, `secrets.ts`, `skills.ts` and `makeLive` (`live.ts`); tables `workspace_app_versions`,
   `workspace_app_version_files` and `workspace_app_files`, in the blob store under `workspace-apps/<app>/`. Config
   `APPS_NPM_REGISTRY`. Tests: `packages/adapters/test/app-build-*`, `packages/engine/test/workspace-app-versions.test.ts`,
-  and on the real service `scripts/app-sandbox-test.sh build 2g`.
-- Built: §1 to §5, §7 to §9 and §14, but for what follows. Not built yet: what `ctx` reaches but for `ctx.sql` (ADR
+  and on the real service `scripts/app-sandbox-test.sh build 2g`. Going live and back (§6) is `publish.ts`
+  (`makeVersionLive`: the click names the Version and the one that was live as the person looked), what changes between
+  two Versions `compare.ts`, what is kept of a build and building one again `builds.ts` (§9: `pruneBuilds`,
+  `ensureBuilt`), behind `apps/server/src/routes/app/workspace-app-versions.ts`. The Versions of an app and the page of
+  one (§13) are `/org/<org>/app-versions/<app>` and `…/<number>`: what both apps say `packages/client/src/lib/workspace-app-versions.ts`,
+  web `apps/web/src/components/workspace-app/versions/`, phone
+  `apps/mobile/src/features/workspace-apps/AppVersions.tsx` and `AppVersion.tsx`. Tests:
+  `packages/engine/test/workspace-app-go-live.test.ts`, and two people at once on a real PostgreSQL in
+  `packages/engine/test/app-database/`.
+- Built: §1 to §9, §13 and §14, but for what follows. Not built yet: what `ctx` reaches but for `ctx.sql` (ADR
   0404), which each ADR that owns a part of it adds with a protocol of its own (a call to one is refused by name);
-  making a Version live by a person's hand (§6; a Draft's goes live as it is built, `submitAppVersion`), and letting go
-  of the output of all but the live one and the 5 newest (§14); the build's report of deprecated names (§7); the
+  of the go-live's dialog (§6), what it says of Durable executions in flight, schedules, App webhook addresses and
+  Listeners, each of which comes with what it is about, and of a Version's page (§13), "Choose" beside a Need; the build's report of deprecated names (§7); the
   caller's language on `ctx` (§2); taking an app's stored files along when a workspace changes its
   storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
-  package (§11), which has `packages/engine/src/zip.ts` to read and write with; a Version's page (§13).
+  package (§11), which has `packages/engine/src/zip.ts` to read and write with.
 
 ## Context
 

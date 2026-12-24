@@ -9,7 +9,8 @@
   it why the database keeps no apps (`appDatabase`). The tables download is open on a hold and before a purge (§2, §4:
   `packages/engine/src/workspace-apps/download.ts`), and a purge drops every app's tables, in its own transaction. Of §12,
   each piece of Reach asked, approved, declined and taken back is an entry (`auditReach` in
-  `packages/engine/src/workspace-apps/reach.ts`). None of the rest is written yet. Where the decision already names a place: the standing's one predicate in
+  `packages/engine/src/workspace-apps/reach.ts`), and so are a Version made live, by whom or by itself, and the owner's
+  switch (`publish.ts`). None of the rest is written yet. Where the decision already names a place: the standing's one predicate in
   `packages/engine/src/standing.ts`, the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract

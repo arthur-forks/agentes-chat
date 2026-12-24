@@ -5,7 +5,7 @@
 - Builds on: ADR 0401 (Workspace apps), ADR 0005 (PostgreSQL as the only required dependency), ADR 0002 (optional
   services behind adapters), ADR 0060 (native mode), ADR 0066 (the desktop app's own server)
 - Code: the service is `apps/server/app-sandbox/`: `main.ts` starts it, `supervisor.ts` answers the server (`POST /call`,
-  `POST /held`, `POST /build`, `GET /status`), `apps.ts` starts, stops, replaces and kills the processes by the rules of `memory.ts`
+  `POST /held`, `POST /build`, `POST /retire`, `GET /status`), `apps.ts` starts, stops, replaces and kills the processes by the rules of `memory.ts`
   (§9), `computing.ts` and `sharing.ts` (§10) on the kernel's counts (`kernel.ts`), `process.ts` holds one Version's
   process, `workerd-config.ts` its config with the key's two workers, `outbound.ts` its way out, `confine.ts` its
   command line and `launcher.c` the launcher, built in a stage of the `Dockerfile`; `builds.ts` runs a build's stages
@@ -23,8 +23,8 @@
   held to Node itself by `node.test.ts` there, in the suite `build`; `libraries.ts` runs real packages, by hand
   (`scripts/app-sandbox-test.sh libraries 2g`). What an author is told: `packages/app/skills/what-code-runs-on.md`.
 - Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`). Not
-  built yet: ending an old Version's process once a new one is live and an app's at a deletion, a hold or a suspension
-  (§7), what follows from kills in a row (§8, ADR 0401, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
+  built yet: ending an app's processes at a deletion, a hold or a suspension (§7; an old Version's end once another is
+  live, `AppSandbox.retire` and `POST /retire`), what follows from kills in a row (§8, ADR 0401, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
   0408), the reports upstream of the gaps nobody had reported (§12), and the WebSocket on the server's side (§6), whose
   bytes the supervisor already copies.
 

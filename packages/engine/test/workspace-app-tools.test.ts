@@ -172,7 +172,7 @@ describe("an app whose tables change", () => {
     });
     expect(later.data).toMatchObject({
       code: "workspace_app.data_later",
-      workspaceApp: { state: "failed", code: "workspace_app.data_later", version: 3 },
+      workspaceApp: { state: "failed", code: "workspace_app.data_later", version: 3, kept: 4 },
     });
     expect(later.content).toContain("call publish_app with version 4. It needs no new build");
     expect(codeOf(await call(ctx, "publish_app", { app: "orders", version: 4 }))).toBe("workspace_app.data_later");

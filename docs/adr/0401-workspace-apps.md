@@ -9,8 +9,10 @@
   Who may ask and who may build is written: the key `build_apps` in `packages/engine/src/permissions.ts`, the scope
   `apps:build` in `packages/engine/src/tools/scopes.ts` (in `NOT_IN_ALL`, and listed nowhere while apps are off), and
   the Draft itself, table `workspace_apps`, in `packages/engine/src/workspace-apps/apps.ts` (`createWorkspaceApp`: its
-  owner, its handle, the 5 Drafts). A Draft is its owner's alone. An app's new Version goes live as it is built, a shared one's too until §6
-  is written, but one that asks for a kind of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
+  owner, its handle, the 5 Drafts). A Draft is its owner's alone. How a new Version goes live (§6) is `submitAppVersion`
+  (`versions.ts`), which makes a Draft's live and leaves a shared app's ready unless its owner's switch is on
+  (`setGoesLiveAlone`), and `makeVersionLive` (`publish.ts`), the owner's click (ADR 0403 §6). One that asks for a kind
+  of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
   0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
   `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
   two kinds that exist, the audience and the tools offered to agents (§3 to §5): each kind is an entry of `KINDS` in
@@ -25,7 +27,8 @@
   every app in `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an
   app's name. On the phone it is one row of the home, `apps/mobile/src/features/chats/HomeApps.tsx`, over the list in
   `features/workspace-apps/AppsScreen.tsx` (`/apps`), with search by an app's name too. Its counts have their place in the row, and nothing counts yet. The key `manage_apps` is written beside
-  `build_apps`. None of the rest is written: every other kind of Reach, the second and third tiers (§6), the list of
+  `build_apps`. None of the rest is written: every other kind of Reach (so nobody can approve what the third tier of §6 waits for
+  yet), the Version the platform builds by itself (§6), the list of
   every app and an app's own manage page (§5), the builder's calls with no grant (§2), what happens when an owner leaves
   (§9), pausing, archiving and deleting. ADRs 0402 to 0416 name the rest.
 
