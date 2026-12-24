@@ -391,7 +391,7 @@ export const APP_AUDIENCE = 200;
 /** What a request for Reach says it is for. Chosen, not yet measured. */
 export const APP_REACH_WHY_CHARS = 500;
 
-/** How long the zip of an app's tables is kept, from when it was asked for. Chosen, not measured. */
+/** How long the zip of an app's tables, or of its files, is kept, from when it was asked for. Chosen, not measured. */
 export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
 /** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
 export const APP_DOWNLOAD_WRITING_MS = 120 * MINUTE;
@@ -627,6 +627,14 @@ export const APP_FILE_PATH_BYTES = 512;
 export const APP_FILE_PARTS_AT_ONCE = 4;
 /** For how long the bytes of a file that was replaced stay, for who had begun to read them. Chosen, not yet measured. */
 export const APP_FILE_OLD_BYTES_MS = 60 * MINUTE;
+/** For how long a deleted file can be restored, outside every count. Chosen, not yet measured. */
+export const APP_FILE_DELETED_MS = 7 * 24 * 60 * MINUTE;
+/** Deleted files kept of one app: past that the oldest go first, so that a loop that writes and deletes has an end. Chosen. */
+export const APP_FILES_DELETED = 1_000_000;
+/** Deleted files that one restore brings back, in one transaction: the app's writes wait for it. */
+export const APP_FILES_RESTORED = 10_000;
+/** Deleted files a page of their list holds. Chosen. */
+export const APP_FILES_DELETED_LISTED = 50;
 /** A write that got nothing for this long was left by a server that ended: longer than any call but a Listener's. Chosen. */
 export const APP_FILE_WRITING_MS = 60 * MINUTE;
 
