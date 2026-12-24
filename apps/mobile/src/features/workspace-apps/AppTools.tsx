@@ -7,9 +7,8 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { managedAppLine } from "@agenteschat/client/lib/workspace-app-states";
+import { managedAppLine, managedAppList } from "@agenteschat/client/lib/workspace-app-states";
 import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
-import { appsNamed } from "@agenteschat/client/lib/workspace-apps";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -37,24 +36,15 @@ import { Running } from "./AppState";
 
 const MARK = 30;
 
-/** More than these are found by their name, or listed on a press. */
-const INLINE = 10;
-
 /**
- * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §9): every one for whoever manages them, else my
+ * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5): every one for whoever manages them, else my
  * own, each opening its page. The Archived ones are apart, under the rest.
  */
 export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const long = apps.length > INLINE;
-  const asked = query.trim();
-  const found = long && asked ? appsNamed(apps, asked) : apps;
-  const shown = long && !asked && !all ? found.slice(0, INLINE) : found;
-  const archived = shown.filter(({ standing }) => standing.state === "archived");
-  const acting = shown.filter((app) => !archived.includes(app));
-  const more = long && !asked && !all;
+  const { asked, long, folds, acting, archived } = managedAppList(apps, { query, all });
   return (
     <>
       <GroupedHeader>{t("workspaceApps.made")}</GroupedHeader>
@@ -68,7 +58,9 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
           />
         </View>
       ) : null}
-      {found.length === 0 ? <EmptyState size="inline" title={t("connectors.empty", { q: asked })} /> : null}
+      {acting.length + archived.length === 0 ? (
+        <EmptyState size="inline" title={t("connectors.empty", { q: asked })} />
+      ) : null}
       {acting.length > 0 ? (
         <GroupedList>
           {acting.map((app) => (
@@ -86,7 +78,7 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
           </GroupedList>
         </>
       ) : null}
-      {more ? (
+      {folds && !all ? (
         <View style={styles.more}>
           <Button
             variant="text"

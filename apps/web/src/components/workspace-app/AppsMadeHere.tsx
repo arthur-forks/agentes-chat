@@ -1,13 +1,19 @@
 import { type ManagedWorkspaceApp, useWorkspaceAppAccess } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { accessText } from "@agenteschat/client/lib/workspace-app-reach";
-import { appActs, appService, appStandingLine, managedAppLine } from "@agenteschat/client/lib/workspace-app-states";
-import { appsNamed } from "@agenteschat/client/lib/workspace-apps";
+import {
+  appActs,
+  appRunsLine,
+  appService,
+  managedAppLine,
+  managedAppList,
+} from "@agenteschat/client/lib/workspace-app-states";
 import {
   AppMark,
   Button,
   Card,
   Chip,
+  EmptyState,
   GroupHeading,
   Icon,
   SearchField,
@@ -28,23 +34,15 @@ import { ReachRequest, useReachNames } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
 import "./app-tools.css";
 
-/** More than these are found by their name, or listed on a press. */
-const INLINE = 10;
-
 /**
- * The workspace's own apps, in Settings › Apps (ADR 0401 §9): every one for whoever manages them, else my own, each
+ * The workspace's own apps, in Settings › Apps (ADR 0401 §5): every one for whoever manages them, else my own, each
  * opening its page. The Archived ones are apart, under the rest.
  */
 export function AppsMadeHere({ apps, onOpen }: { apps: ManagedWorkspaceApp[]; onOpen: (service: string) => void }) {
   const { t } = useTranslation();
   const [query, setQuery] = useState("");
   const [all, setAll] = useState(false);
-  const long = apps.length > INLINE;
-  const asked = query.trim();
-  const found = long && asked ? appsNamed(apps, asked) : apps;
-  const cut = long && !asked && !all;
-  const shown = cut ? found.slice(0, INLINE) : found;
-  const archived = shown.filter(({ standing }) => standing.state === "archived");
+  const { asked, long, folds, acting, archived } = managedAppList(apps, { query, all });
   const rows = (list: ManagedWorkspaceApp[]) => (
     <ul className="store-list">
       {list.map((app) => (
@@ -54,11 +52,15 @@ export function AppsMadeHere({ apps, onOpen }: { apps: ManagedWorkspaceApp[]; on
             <span className="store-item__text">
               <span className="ac-captop store-namerow app-made__name">
                 <b>{app.name}</b>
-                <AppChips app={{ draft: app.draft, state: app.standing.state }} />
-                {app.asks && (
-                  <Chip tone="neutral" icon="waiting">
-                    {t("workspaceApps.share.waiting")}
-                  </Chip>
+                {(app.draft || app.asks || app.standing.state === "paused") && (
+                  <span className="app-made__chips">
+                    <AppChips app={{ draft: app.draft, state: app.standing.state === "paused" ? "paused" : "live" }} />
+                    {app.asks && (
+                      <Chip tone="neutral" icon="waiting">
+                        {t("workspaceApps.share.waiting")}
+                      </Chip>
+                    )}
+                  </span>
                 )}
               </span>
               <small>{managedAppLine(t, app)}</small>
@@ -84,15 +86,17 @@ export function AppsMadeHere({ apps, onOpen }: { apps: ManagedWorkspaceApp[]; on
           clearLabel={t("filters.clearSearch")}
         />
       )}
-      {found.length === 0 && <p className="small muted">{t("connectors.empty", { q: asked })}</p>}
-      {rows(shown.filter((app) => !archived.includes(app)))}
+      {acting.length + archived.length === 0 && (
+        <EmptyState size="inline" title={t("connectors.empty", { q: asked })} />
+      )}
+      {acting.length > 0 && rows(acting)}
       {archived.length > 0 && (
         <>
           <GroupHeading level={4} title={t("workspaceApps.archived")} />
           {rows(archived)}
         </>
       )}
-      {long && !asked && (
+      {folds && (
         <Button variant="link" className="app-made__all" aria-expanded={all} onClick={() => setAll(!all)}>
           {all ? t("folded.less") : t("connectors.personal.seeAll", { count: apps.length })}
         </Button>
@@ -126,25 +130,16 @@ export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: Manage
   );
 }
 
-/** Where nothing more is said of how it stands. A workspace being deleted says it across the window. */
-const NO_REASON = {
-  live: "workspaceApps.live",
-  none: "workspaceApps.nothingLive",
-  paused: "workspaceApps.paused",
-  archived: "workspaceApps.archived",
-} as const;
-
 /** Whether it acts and why not, with what may be done about it. */
 function Running({ app }: { app: ManagedWorkspaceApp }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
   const { standing } = app;
-  const said = appStandingLine(t, app, { workspace: org.name, locale: i18n.language });
   return (
     <Section title={t("workspaceApps.running")}>
       <Card className="app-running">
-        <p>{said ?? t(NO_REASON[standing.state === "live" && app.version === null ? "none" : standing.state])}</p>
+        <p>{appRunsLine(t, app, { workspace: org.name, locale: i18n.language })}</p>
         <div className="ac-acts">
           {app.hasPage && app.level && standing.state !== "archived" && (
             <Button

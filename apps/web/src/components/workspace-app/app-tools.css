@@ -21,6 +21,33 @@
   white-space: normal;
   overflow-wrap: anywhere;
 }
+.app-made__chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+/* On a phone the name alone is beside the mark, as a connection's is (connectors.css): on its middle while it is one
+   line, from its top once it wraps. */
+@media (max-width: 640px) {
+  .store-item__text > .app-made__name {
+    display: contents;
+  }
+  .app-made__chips {
+    grid-column: 1 / -1;
+  }
+  @supports (top: 1lh) {
+    .store-item__open:has(> .store-item__text > .app-made__name) {
+      align-items: start;
+    }
+    .store-item__text > .app-made__name > b {
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      min-height: calc(var(--store-mark) / 2 + 1lh - var(--cap-top));
+      margin-block-start: calc(var(--cap-top) - 0.5lh);
+    }
+  }
+}
 .app-made__all {
   align-self: flex-start;
 }

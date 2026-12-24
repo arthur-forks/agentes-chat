@@ -365,7 +365,7 @@ export function notificationHref(
   if (n.kind === "join_request") return "/join-requests";
   // What a Workspace app asks to reach (ADR 0401), and how it was answered.
   if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
-  // An app that was paused or passed on (ADR 0401 §7): its page among the workspace's. All of them at once: their list.
+  // An app that was paused or passed on (ADR 0401 §7, §9): its page among the workspace's. All of them at once: their list.
   if (isAppStateNotice(n.kind))
     return isSafeId(s.workspaceAppId) ? `/connectors/made/${s.workspaceAppId}` : "/connectors";
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;

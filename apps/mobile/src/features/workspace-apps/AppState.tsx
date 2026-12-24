@@ -1,5 +1,5 @@
 import { type ManagedWorkspaceApp, useChangeAppState, type WorkspaceAppStateAct } from "@agenteschat/client";
-import { appActError, appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
+import { appActError, appActs, appRunsLine } from "@agenteschat/client/lib/workspace-app-states";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/providers/org";
 import { GroupedFooter, GroupedHeader, GroupedList, GroupedRow, useToast } from "@/ui";
@@ -36,9 +36,7 @@ export function Running({ app }: { app: ManagedWorkspaceApp }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const { act, isPending } = useAppActs();
-  const { standing, version, hasPage, level, handle } = app;
-  const said = appStandingLine(t, app, { workspace: org?.name ?? "", locale: i18n.language });
-  const live = standing.state === "live" && t(version === null ? "workspaceApps.nothingLive" : "workspaceApps.live");
+  const { standing, hasPage, level, handle } = app;
   return (
     <>
       <GroupedHeader>{t("workspaceApps.running")}</GroupedHeader>
@@ -61,7 +59,7 @@ export function Running({ app }: { app: ManagedWorkspaceApp }) {
           />
         ))}
       </GroupedList>
-      {said || live ? <GroupedFooter>{said || live}</GroupedFooter> : null}
+      <GroupedFooter>{appRunsLine(t, app, { workspace: org?.name ?? "", locale: i18n.language })}</GroupedFooter>
     </>
   );
 }
