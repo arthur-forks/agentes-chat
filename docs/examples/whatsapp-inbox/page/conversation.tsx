@@ -16,7 +16,7 @@ import {
   useWatch,
   WatchView,
 } from "@agenteschat/app-kit";
-import { Fragment, useEffect, useLayoutEffect, useState } from "react";
+import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TEXT_CHARS } from "../lib/limits";
 import { nameOf } from "./names";
 
@@ -27,14 +27,14 @@ type Message = Read["messages"][number];
 const STYLES = `
 .wa-messages { display: flex; flex-direction: column; gap: var(--space-3); list-style: none; padding: 0; }
 .wa-day { align-self: center; color: var(--muted); font-size: var(--text-sm); }
-.wa-message { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-start; max-width: min(85%, 560px); }
+.wa-message { display: flex; flex-direction: column; gap: var(--space-1); align-items: flex-start; max-width: min(85%, 64ch); }
 .wa-message[data-mine] { align-self: flex-end; align-items: flex-end; }
 .wa-text { padding: var(--space-2) var(--space-3); border-radius: var(--radius-lg); background: var(--plate); white-space: pre-wrap; overflow-wrap: anywhere; }
 .wa-message[data-mine] .wa-text { background: var(--agent-soft); }
 .wa-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); }
 .wa-message[data-mine] .wa-about { justify-content: flex-end; text-align: end; }
 .wa-stands { display: inline-flex; align-items: center; gap: var(--space-1); }
-.wa-answer { position: sticky; bottom: 0; padding-block: var(--space-3) calc(var(--space-3) + var(--app-inset, 0px)); background: var(--bg); border-block-start: 1px solid var(--line); }
+.wa-until { color: var(--muted); font-size: var(--text-sm); }
 `;
 
 /** Now, again every half a minute: the 24 hours end while the page is open. */
@@ -52,8 +52,8 @@ export function Conversation(props: { id: string; before?: string; draft: string
   const read = useWatch("inbox.read", { conversation: id, before });
   const done = useCall("inbox.done");
   const title = read.data ? nameOf(read.data.conversation) : "Conversation";
-  const newest = read.data?.messages.at(-1)?.id;
-  const canEnd = read.data?.conversation.waiting && !before && newest;
+  const seen = read.data?.seen;
+  const canEnd = read.data?.conversation.waiting && !before && seen;
   const { number, name } = read.data?.conversation ?? {};
   return (
     <Page
@@ -61,7 +61,7 @@ export function Conversation(props: { id: string; before?: string; draft: string
       meta={name && number ? `+${number}` : undefined}
       actions={
         canEnd ? (
-          <Button call={done} onPress={() => void done.run({ conversation: id, seen: newest }).catch(() => {})}>
+          <Button call={done} onPress={() => void done.run({ conversation: id, seen }).catch(() => {})}>
             No answer needed
           </Button>
         ) : undefined
@@ -77,7 +77,7 @@ export function Conversation(props: { id: string; before?: string; draft: string
 }
 
 function Thread({
-  data: { conversation, messages, earlier },
+  data: { conversation, messages, earlier, seen },
   id,
   before,
   draft,
@@ -85,11 +85,10 @@ function Thread({
 }: { data: Read } & Parameters<typeof Conversation>[0]) {
   const { go, back } = useRoute();
   const { date } = useLocale();
-  const newest = messages.at(-1)?.id ?? "";
   // A conversation is read from its end, and what comes while it is open shows there.
   useLayoutEffect(() => {
     if (!before) document.scrollingElement?.scrollTo(0, document.scrollingElement.scrollHeight);
-  }, [newest, before]);
+  }, [seen, before]);
   let day = "";
   return (
     <Stack>
@@ -104,7 +103,7 @@ function Thread({
           return (
             <Fragment key={message.id}>
               {isNewDay && <li className="wa-day">{its}</li>}
-              <OneMessage message={message} seen={newest} />
+              <OneMessage message={message} seen={seen} />
             </Fragment>
           );
         })}
@@ -112,7 +111,7 @@ function Thread({
       {before ? (
         <Button onPress={() => back(`/inbox/${id}`)}>Newer messages</Button>
       ) : (
-        <Answer conversation={conversation} seen={newest} draft={draft} onDraft={onDraft} />
+        <Answer conversation={conversation} seen={seen} draft={draft} onDraft={onDraft} />
       )}
     </Stack>
   );
@@ -192,6 +191,8 @@ function SendAgain({ message: { id, state }, seen }: { message: Message; seen: s
   );
 }
 
+const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16)).join("-");
+
 function Answer({
   conversation,
   seen,
@@ -204,6 +205,8 @@ function Answer({
   const { date, time } = useLocale();
   const now = useNow();
   const answer = useCall("inbox.answer");
+  // Pressed again after an error, the same text is the same attempt: the first may have been kept, with its reply lost.
+  const attempts = useRef({ text: "", is: "" });
   const { until } = conversation;
   if (!until || Date.parse(until) <= now)
     return (
@@ -213,20 +216,25 @@ function Answer({
       </Alert>
     );
   const send = async () => {
-    await answer.run({ conversation: conversation.id, text: draft, seen });
+    const attempt = attempts.current.text === draft ? attempts.current.is : random();
+    attempts.current = { text: draft, is: attempt };
+    await answer.run({ conversation: conversation.id, text: draft, seen, attempt });
+    attempts.current = { text: "", is: "" };
     onDraft("");
   };
   return (
-    <div className="wa-answer">
+    <Stack gap={2}>
       <Form submit="Send" call={answer} disabled={draft.trim() === ""} onSubmit={() => void send().catch(() => {})}>
         <Field
           label="Your answer"
-          hint="Only text goes out from here. This inbox sends no pictures, files, voice messages or templates. WhatsApp lets a business write freely for 24 hours after the person last wrote."
-          example={`You can write until ${date(until)}, ${time(until)}`}
+          hint="Only text goes out from here: no pictures, files, voice messages or templates."
         >
           <LongText rows={2} maxLength={TEXT_CHARS} value={draft} onChange={onDraft} />
         </Field>
       </Form>
-    </div>
+      <span className="wa-until">
+        {`WhatsApp takes answers until ${date(until)}, ${time(until)}: 24 hours after they last wrote.`}
+      </span>
+    </Stack>
   );
 }

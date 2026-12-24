@@ -15,11 +15,12 @@ const page = await Bun.build({
   plugins: [
     {
       name: "what an app's page is given",
-      setup: (build) =>
+      setup(build) {
         build.onResolve({ filter: /^(react(\/.+)?|@agenteschat\/app-kit)$/ }, ({ path }) => ({
           path: Bun.resolveSync(path === "@agenteschat/app-kit" ? "../src" : path, import.meta.dir),
           external: true,
-        })),
+        }));
+      },
     },
   ],
 });
@@ -35,31 +36,40 @@ const asked = {
   ...{ by: null, sentAgain: false },
 };
 const answered = { ...asked, id: "8", incoming: false, text: "Yes", by: "Ana Souza" };
-const setup = { account: "connected", number: "+1 555-010-0000", name: "Example Shop", on: true, heard: true };
+const accounts = { meta_app: "connected", number: "connected" };
+const setup = { accounts, number: "+1 555-010-0000", name: "Example Shop", on: true, heard: true };
 const tools = (messages: object[], until = inHours(23)) => ({
   "inbox.list": { waiting: 0, conversations: [], more: false },
   "inbox.read": {
     conversation: { id: "1", name: "Ada Example", number: "15550100001", waiting: true, until },
-    ...{ messages, earlier: false },
+    ...{ messages, earlier: false, seen: "9" },
   },
   "setup.state": setup,
 });
 const button = (name: string) => body().queryByRole("button", { name });
 
-test("an answer goes with what its writer had read, and is still in the field when it is refused", async () => {
+test("an answer goes with what its writer had read, stays in the field when it fails, and is then the same one again", async () => {
   const { host } = await show(Inbox, { route: "/inbox/1", tools: tools([asked]) });
   host.set("inbox.answer", refuse("app_error", "Too late"));
   const field = () => body().getByRole("textbox", { name: "Your answer" }) as HTMLTextAreaElement;
   await type(field(), "It is");
   await press(button("Send") as Element);
   await settle();
-  expect(askedFor(host, "call")).toEqual([["inbox.answer", { conversation: "1", text: "It is", seen: "7" }]]);
+  const said = { conversation: "1", text: "It is", seen: "9", attempt: expect.any(String) };
+  expect(askedFor(host, "call")).toEqual([["inbox.answer", said]]);
   expect(field().value).toBe("It is");
   expect(body().getByText("Too late")).toBeTruthy();
   host.set("inbox.answer", { id: "8" });
   await press(button("Send") as Element);
   await settle();
   expect(field().value).toBe("");
+  // The next one is another, though it says the same.
+  await type(field(), "It is");
+  await press(button("Send") as Element);
+  await settle();
+  const [one, same, other] = askedFor(host, "call").map(([, input]) => (input as { attempt: string }).attempt);
+  expect(same).toBe(one as string);
+  expect(other).not.toBe(one as string);
 });
 
 test("24 hours after the person last wrote there is nothing to answer with, and it says why", async () => {
@@ -87,16 +97,14 @@ test("whoever only uses the app reads how the number is set up, and is offered n
     ...{ route: "/setup", tools: tools([]), viewer: { id: "u_ana", name: "Ana Souza", level } },
   });
   await show(Inbox, of("use"));
-  expect([button("Connect again"), button("Turn on again")]).toEqual([null, null]);
+  expect([button("Connect the number again"), button("Turn on again")]).toEqual([null, null]);
   cleanup();
   await show(Inbox, of("edit"));
-  expect([button("Connect again"), button("Turn on again")]).not.toContain(null);
+  expect([button("Connect the number again"), button("Turn on again")]).not.toContain(null);
 });
 
 test("a token Meta no longer takes is said where the team answers, and not only on the setup page", async () => {
-  const broken = { ...setup, account: "broken", number: null, name: null, on: false };
+  const broken = { ...setup, accounts: { ...accounts, number: "broken" } };
   await show(Inbox, { route: "/", tools: { ...tools([]), "setup.state": broken } });
   expect(body().getByText(/No answer goes out/)).toBeTruthy();
-  // It has a number: nobody is sent through all of the setup again.
-  expect(body().queryByText("No number yet")).toBeNull();
 });

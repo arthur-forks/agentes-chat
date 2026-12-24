@@ -1,22 +1,24 @@
 /** Turning the number on, and how far that came. For whoever may change the app: agents are never offered these. */
-import { AppError, type Ctx, mutation, PlatformError, query, z } from "@agenteschat/app";
+import { AppError, mutation, PlatformError, query, z } from "@agenteschat/app";
 import { askMeta, forPerson, readNumber } from "./meta";
 
+const Account = z.enum(["connected", "missing", "broken"]);
 const Setup = z.object({
-  account: z.enum(["connected", "missing", "broken"]),
+  accounts: z.object({ meta_app: Account, number: Account }),
   number: z.string().nullable(),
   name: z.string().nullable(),
   on: z.boolean(),
   heard: z.boolean(),
 });
 
-async function phoneOf(ctx: Ctx): Promise<{ account: "connected" | "missing" | "broken"; phone: string | null }> {
+/** What `get` gives of an account, or why it gives nothing. */
+async function lookAt<T>(get: () => Promise<T>): Promise<{ is: z.infer<typeof Account>; its?: T }> {
   try {
-    return { account: "connected", phone: (await ctx.accounts.meta.get()).phone_number_id };
+    return { is: "connected", its: await get() };
   } catch (error) {
     if (!(error instanceof PlatformError)) throw error;
-    if (error.code === "not_bound") return { account: "missing", phone: null };
-    if (error.code === "needs_reconnect") return { account: "broken", phone: null };
+    if (error.code === "not_bound") return { is: "missing" };
+    if (error.code === "needs_reconnect") return { is: "broken" };
     throw error;
   }
 }
@@ -25,14 +27,18 @@ export const setup = {
   state: query(
     { description: "How far the WhatsApp number is set up", input: z.object({}), output: Setup, agents: false },
     async (ctx) => {
-      const { account, phone } = await phoneOf(ctx);
+      const app = await lookAt(() => ctx.accounts.meta_app.get());
+      const number = await lookAt(() => ctx.accounts.number.get());
       const [on, heard] = await ctx.sql.batch([
-        ["select number, name from setup where phone_number_id = $1", phone],
+        ["select phone_number_id as id, number, name from setup order by on_since desc limit 1"],
         ["select exists (select 1 from messages where incoming) as heard"],
       ]);
-      const its = on?.rows[0] as { number: string; name: string } | undefined;
+      const last = on?.rows[0] as { id: string; number: string; name: string } | undefined;
+      // With another number connected since, that one is still to be turned on. One whose token is over stays on.
+      const its = number.is === "broken" || last?.id === number.its?.phone_number_id ? last : undefined;
       return {
-        ...{ account, number: its?.number ?? null, name: its?.name ?? null },
+        accounts: { meta_app: app.is, number: number.is },
+        ...{ number: its?.number ?? null, name: its?.name ?? null },
         ...{ on: its !== undefined, heard: heard?.rows[0]?.heard === true },
       };
     },
@@ -50,7 +56,7 @@ export const setup = {
         throw new AppError("not_yours_to_change", "Ask someone who may change this app to turn the number on.");
       let doing = "Reading the number";
       try {
-        const { phone_number_id, account_id, pin } = await ctx.accounts.meta.get();
+        const { phone_number_id, account_id, pin } = await ctx.accounts.number.get();
         const { status } = await readNumber(ctx);
         // A second time would only use up Meta's ten tries in three days.
         if (status !== "CONNECTED") {

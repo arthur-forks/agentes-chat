@@ -39,13 +39,16 @@ The token that **API Setup** shows ends within a day. This one lasts:
 3. Press **Generate token**. Choose the app, let it never expire, and tick \`business_management\`, \`whatsapp_business_management\` and \`whatsapp_business_messaging\`.
 4. Copy the token and keep this tab open until step 4 is done: Meta shows it once.
 `;
-const ACCOUNT = `
-Press **Connect** and fill in:
+const ACCOUNTS = `
+**Connect Meta's app** and fill in:
+
+- **App secret**: in Meta's app, **App settings › Basic**, beside **App secret**, press **Show**.
+- **Verify token**: make up a long word. You type the same one at Meta in step 5.
+
+**Connect the number** and fill in:
 
 - **Phone number ID** and **WhatsApp Business Account ID**: both are on **API Setup**, under the number. Neither is the phone number itself.
 - **Access token**: the one of step 3.
-- **App secret**: in Meta's app, **App settings › Basic**, beside **App secret**, press **Show**.
-- **Verify token**: make up a long word. You type the same one at Meta in step 5.
 - **Six-digit PIN**: the number's PIN for two-step verification. If it has none, choose six digits. Keep them: Meta asks for them when the number moves.
 `;
 const WEBHOOK = `
@@ -55,7 +58,7 @@ const WEBHOOK = `
 4. Publish the app, in the menu on Meta's left. Until then Meta may send this app nothing but its own tests.
 `;
 const ON = `
-This registers the number with Meta where it isn't registered yet, and has the messages of your WhatsApp account sent here. Nothing is sent to anyone.
+This registers the number with Meta where it isn't registered yet, and has the messages of your WhatsApp account sent here. Nothing is sent to anyone. Do it again whenever you connect another number.
 `;
 const HELLO = `
 From a phone, write something to the number on WhatsApp. It shows in the inbox within a few seconds. Answer it there and watch it become **Delivered** and **Read**.
@@ -63,7 +66,7 @@ From a phone, write something to the number on WhatsApp. It shows in the inbox w
 If nothing comes, open **Manage › Reach › whatsapp** again and look at its calls:
 
 - **No calls at all**: go through step 5 again, **Subscribe** and publishing above all.
-- **The signature is missing or wrong**: the app secret of step 4 is another app's, or was typed wrong. Connect the account again.
+- **The signature is missing or wrong**: the app secret of step 4 is another app's, or was typed wrong. Connect Meta's app again.
 - **Halted**: the call came and this app couldn't handle it. The page says why.
 
 The **Test** button on Meta's page writes of a number that isn't yours. This app leaves those out.
@@ -95,7 +98,7 @@ export function SetupPlace() {
 function Steps({ setup }: { setup: Setup }) {
   const { level } = useViewer();
   const mayChange = level === "edit";
-  const isConnected = setup.account === "connected";
+  const { meta_app: app, number } = setup.accounts;
   return (
     <Stack>
       {!mayChange && <Alert>Only someone who may change this app can set up its number.</Alert>}
@@ -104,17 +107,22 @@ function Steps({ setup }: { setup: Setup }) {
       <Step n={3} title="Make a token that lasts" text={TOKEN} />
       <Step
         n={4}
-        title="Connect the account here"
-        text={ACCOUNT}
-        stands={{ connected: "Connected", missing: null, broken: null }[setup.account]}
+        title="Connect both here"
+        text={ACCOUNTS}
+        stands={app === "connected" && number === "connected" ? "Both are connected" : null}
       >
-        {setup.account === "broken" && (
-          <Alert tone="warn">Meta no longer takes the token. Make another one as in step 3 and connect again.</Alert>
+        {number === "broken" && (
+          <Alert tone="warn">
+            Meta no longer takes the token. Make another one as in step 3 and connect the number again.
+          </Alert>
         )}
         {mayChange && (
           <Row>
-            <Button variant={isConnected ? "quiet" : "main"} icon="plug" onPress={() => connect("meta")}>
-              {setup.account === "missing" ? "Connect" : "Connect again"}
+            <Button variant={app === "connected" ? "quiet" : "main"} icon="plug" onPress={() => connect("meta_app")}>
+              {app === "missing" ? "Connect Meta's app" : "Connect Meta's app again"}
+            </Button>
+            <Button variant={number === "connected" ? "quiet" : "main"} icon="plug" onPress={() => connect("number")}>
+              {number === "missing" ? "Connect the number" : "Connect the number again"}
             </Button>
           </Row>
         )}
@@ -159,7 +167,7 @@ function TurnOn({ setup }: { setup: Setup }) {
           variant={setup.on ? "quiet" : "main"}
           icon="power"
           call={turnOn}
-          disabled={setup.account !== "connected"}
+          disabled={setup.accounts.number !== "connected"}
           onPress={() => void turnOn.run().catch(() => {})}
         >
           {setup.on ? "Turn on again" : "Turn on"}

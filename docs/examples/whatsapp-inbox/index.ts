@@ -11,15 +11,23 @@ export default defineApp({
   language: "en",
   mark: { color: "green" },
   accounts: {
-    meta: account({
+    // Apart from the number: when its token is over, what people write still comes in. Nothing of Meta's can say whether
+    // these two are right, so it has no check.
+    meta_app: account({
+      scope: "app",
+      hosts: ["graph.facebook.com"],
+      auth: secrets({
+        app_secret: secret({ label: "App secret" }),
+        verify_token: secret({ label: "Verify token (make one up)", readable: true }),
+      }),
+    }),
+    number: account({
       scope: "app",
       hosts: ["graph.facebook.com"],
       auth: secrets({
         phone_number_id: plain({ label: "Phone number ID" }),
         account_id: plain({ label: "WhatsApp Business Account ID" }),
         token: secret({ label: "Access token of the system user" }),
-        app_secret: secret({ label: "App secret" }),
-        verify_token: secret({ label: "Verify token (make one up)", readable: true }),
         pin: secret({ label: "Six-digit PIN of the number (choose one if it has none)" }),
       }),
       check: async (ctx) => {
@@ -35,12 +43,12 @@ export default defineApp({
   webhooks: {
     whatsapp: webhook({
       methods: ["GET", "POST"],
-      signature: hmac({ header: "x-hub-signature-256", prefix: "sha256=", secret: "meta.app_secret" }),
+      signature: hmac({ header: "x-hub-signature-256", prefix: "sha256=", secret: "meta_app.app_secret" }),
       // Meta gathers up to 3 MB in a call.
       maxBody: "4 MiB",
       respond: {
         GET: async (ctx, { query }) => {
-          const { verify_token } = await ctx.accounts.meta.get();
+          const { verify_token } = await ctx.accounts.meta_app.get();
           const isMeta = query["hub.mode"] === "subscribe" && query["hub.verify_token"] === verify_token;
           return isMeta ? { status: 200, body: query["hub.challenge"] ?? "" } : { status: 403 };
         },

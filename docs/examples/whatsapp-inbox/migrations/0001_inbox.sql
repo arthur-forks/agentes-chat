@@ -12,10 +12,12 @@ create table conversations (
   -- When they last wrote, by Meta's clock: a business may write freely for 24 hours from then.
   wrote_at timestamptz,
   last_at timestamptz not null,
-  waiting boolean not null default false
+  -- The newest message that asks for an answer, and the newest somebody answered or let be. Ids and no times: a message may
+  -- come long after it was written.
+  asked bigint not null default 0,
+  answered bigint not null default 0
 );
 create index on conversations (last_at desc, id desc);
-create index on conversations (last_at desc, id desc) where waiting;
 
 create table messages (
   -- In the order they came to the app. `at` is when they were written.
@@ -34,9 +36,14 @@ create table messages (
   tries int not null default 0,
   by_person text,
   by_name text,
-  sent_again boolean not null default false
+  sent_again boolean not null default false,
+  -- Somebody saw that it didn't arrive, and left it at that or wrote another.
+  let_be boolean not null default false,
+  -- What its writer was notified of last.
+  told standing
 );
 create index on messages (conversation, at desc, id desc);
+create index on messages (conversation) where state in ('unsure', 'failed') and not sent_again and not let_be;
 create index on messages (came_at) where state = 'sending';
 
 -- What Meta said of the number, the last time somebody turned it on.

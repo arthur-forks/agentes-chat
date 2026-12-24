@@ -156,7 +156,7 @@ if (answer.status === 401) {
 
 Whoever connected it is told, with what you wrote, and every `get()` is refused until they connect it again. So never call
 it for a service that is down, a limit reached (429) or a page this user may not open (403): it stops the whole app's use
-of the account. Never put a value of the account in the text. Of a person's own account, `needsReconnect` is about the
+of the account, its plain fields and a webhook's secret among them. Never put a value of the account in the text. Of a person's own account, `needsReconnect` is about the
 account of whoever is behind the call, and in a Step about the one you name: `needsReconnect(reason, { person })`.
 
 ## What a person does

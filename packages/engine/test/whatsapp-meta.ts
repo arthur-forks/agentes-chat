@@ -14,14 +14,15 @@ export const ACCOUNT_ID = "200000000000002";
 export const APP_SECRET = "a-made-up-app-secret";
 export const VERIFY_TOKEN = "a-made-up-verify-token";
 export const TOKEN = "a-made-up-token";
-/** What a person types as they connect the account, field by field. */
-export const FIELDS = {
-  token: { value: TOKEN },
-  app_secret: { value: APP_SECRET },
-  verify_token: { value: VERIFY_TOKEN },
-  pin: { value: "482913" },
-  phone_number_id: { value: NUMBER_ID },
-  account_id: { value: ACCOUNT_ID },
+/** What a person types as they connect the app's two accounts, field by field. */
+export const ACCOUNTS = {
+  meta_app: { app_secret: { value: APP_SECRET }, verify_token: { value: VERIFY_TOKEN } },
+  number: {
+    token: { value: TOKEN },
+    pin: { value: "482913" },
+    phone_number_id: { value: NUMBER_ID },
+    account_id: { value: ACCOUNT_ID },
+  },
 };
 
 /** An answer the app asked it to deliver. */

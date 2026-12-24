@@ -38,7 +38,7 @@ export class MetaError extends Error {
 
 /** One call. `post`: what it sends, without which it only reads. */
 export async function askMeta(ctx: Ctx, path: string, post?: object): Promise<unknown> {
-  const { token } = await ctx.accounts.meta.get();
+  const { token } = await ctx.accounts.number.get();
   const answer = await fetch(`${API}/${path}`, {
     method: post ? "POST" : "GET",
     headers: { authorization: `Bearer ${token}`, ...(post && { "content-type": "application/json" }) },
@@ -55,7 +55,7 @@ const PhoneNumber = z.object({
   status: z.string().default(""),
 });
 export const readNumber = async (ctx: Ctx) => {
-  const { phone_number_id } = await ctx.accounts.meta.get();
+  const { phone_number_id } = await ctx.accounts.number.get();
   const fields = "display_phone_number,verified_name,status";
   return PhoneNumber.parse(await askMeta(ctx, `${encodeURIComponent(phone_number_id)}?fields=${fields}`));
 };
@@ -68,4 +68,6 @@ export async function forPerson(ctx: Ctx, doing: string, error: unknown): Promis
   return new AppError("meta_refused", `${doing}: ${error.message}`);
 }
 export const tokenIsOver = (ctx: Ctx) =>
-  ctx.accounts.meta.needsReconnect("Meta no longer takes this token. Make another one and connect the account again.");
+  ctx.accounts.number.needsReconnect(
+    "Meta no longer takes this token. Make another one and connect the account again.",
+  );

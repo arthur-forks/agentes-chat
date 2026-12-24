@@ -19,13 +19,12 @@ import {
   WatchView,
 } from "@agenteschat/app-kit";
 import { useState } from "react";
+import { MOST } from "../lib/limits";
 import { Conversation } from "./conversation";
 import { nameOf } from "./names";
 
 type Found = ToolOutput<"inbox.list">;
 type Line = Found["conversations"][number];
-
-const MOST = 400;
 
 export function InboxPlace() {
   const { route, go } = useRoute();
@@ -37,8 +36,8 @@ export function InboxPlace() {
   const found = useWatch("inbox.list", { show, search, limit });
   const setup = useWatch("setup.state", {});
   const [, id, before] = /^\/inbox\/(\d+)(?:\/before\/(\d+))?/.exec(route) ?? [];
-  const isBroken = setup.data?.account === "broken";
-  const isNew = setup.data?.on === false && !isBroken;
+  const isBroken = setup.data?.accounts.number === "broken";
+  const isNew = setup.data?.on === false;
 
   const list = (
     <Page
@@ -52,7 +51,7 @@ export function InboxPlace() {
           title="The number needs reconnecting"
           actions={<Button onPress={() => go("/setup")}>See how</Button>}
         >
-          Meta no longer takes its token. No answer goes out until it has a new one.
+          Meta no longer takes its token. No answer goes out until it has a new one. What people write still comes in.
         </Alert>
       )}
       <Stack gap={3}>

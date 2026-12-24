@@ -89,6 +89,8 @@ answered `401`.
 - `secret` is `"account.field"` where the service has a secret of its own (`accounts.md`). It needs no `readable`: the
   server is who uses it. Where the service asks you for one, it is `generated()`: the server makes it, and a person
   sees it once, on the webhook's page, and gives it to the service. Until there is a secret every signed call is refused.
+- An account that needs reconnecting has no secret either. So keep the one that calls are signed with apart from a token that
+  may end, in an account of its own as above: then what the service sends still comes in while nothing can go out.
 - `none()` checks nothing, and the person reads that on the request. Use it only where the service signs in a way of its
   own. Then check each call yourself, in the first lines of `handle`, with a readable field of an account.
 - **A `GET` is never checked**, for it has no body to sign. So one under `respond` runs your code for anyone who has
@@ -112,6 +114,8 @@ gathers several things in a call says how much it sends at most: Meta says 3 MB.
 - A small write does with a unique id and `on conflict do nothing`, as above. For anything longer have `handle` only start an
   execution, with the id of the thing as its `key`, and do the work there: `await ctx.durable.answer.start({ id }, { key: id })`.
   Starting again with the same key does nothing (`durable.md`).
+- Two calls at once each see the tables without the other. So don't read, decide and write what both may change: write a
+  fact that can't go back, such as the newest id with `greatest`, and work out the rest where it is read.
 - Calls are handled 10 at once and in no order. Where order matters, compare the time or the number the service sends.
   So the word on a thing may come before the thing, and an older word after a newer one: keep the furthest.
 - One call often carries several things. Go through all of them. Where one can't be read, keep the others first and throw

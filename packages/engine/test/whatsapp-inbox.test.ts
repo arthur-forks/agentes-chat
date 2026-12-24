@@ -3,18 +3,18 @@
  * what the team reads as Meta repeats itself, comes in another order, or never answers.
  */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
+import { isNull, schema } from "@agenteschat/db";
 import { Glob } from "bun";
-import { connectAppAccount, createAppSchedules, drainOutbox, FIRING_JOB } from "../src/index";
+import { connectAppAccount, createAppSchedules, decideExecutions, drainOutbox, FIRING_JOB } from "../src/index";
 import { executionsSandbox } from "./executions-app";
 import { type WebhooksApp, webhooksApp } from "./webhooks-app";
-import { FIELDS, standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
+import { ACCOUNTS, standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
 
 const HERE = new URL("../../../docs/examples/whatsapp-inbox/", import.meta.url).pathname;
 const SOURCE: Record<string, string> = {};
 for (const path of new Glob("**/*").scanSync(HERE)) SOURCE[path] = await Bun.file(HERE + path).text();
 // Nobody waits 20 seconds for a stand-in that never answers.
-SOURCE["lib/limits.ts"] = (SOURCE["lib/limits.ts"] as string).replace("META_MS = 20_000", "META_MS = 300");
+SOURCE["lib/limits.ts"] = (SOURCE["lib/limits.ts"] as string).replace(/META_MS = [\d_]+/, "META_MS = 300");
 
 const sandbox = executionsSandbox();
 afterAll(() => sandbox.close());
@@ -23,7 +23,8 @@ let meta: ReturnType<typeof standInForMeta>;
 beforeEach(async () => {
   meta = standInForMeta();
   a = await webhooksApp(sandbox, SOURCE, { outside: meta.outside });
-  await connectAppAccount(a.deps as never, a.asking, "meta", { over: null, fields: FIELDS });
+  for (const [account, fields] of Object.entries(ACCOUNTS))
+    await connectAppAccount(a.deps as never, a.asking, account, { over: null, fields });
 });
 afterEach(async () => {
   await a.close();
@@ -41,8 +42,8 @@ const read = async (at = 0) => a.call("inbox.read", { conversation: (await list(
 /** The app's own word for why it won't. */
 const refusal = (tool: string, input: object) => a.call(tool, input).catch(({ failure }) => failure.appCode);
 const answer = async (text: string) => {
-  const { conversation, messages } = await read();
-  const made = await a.call("inbox.answer", { conversation: conversation.id, text, seen: messages.at(-1).id });
+  const { conversation, seen } = await read();
+  const made = await a.call("inbox.answer", { conversation: conversation.id, text, seen });
   await a.settle();
   return made;
 };
@@ -75,8 +76,8 @@ describe("what Meta's calls may do", () => {
   test("the same call twice is one message, and doesn't bring back a conversation somebody finished", async () => {
     const said = meta.message("Hello?");
     await hears(said);
-    const { conversation, messages } = await read();
-    await a.call("inbox.done", { conversation: conversation.id, seen: messages[0].id });
+    const { conversation, seen } = await read();
+    await a.call("inbox.done", { conversation: conversation.id, seen });
     await hears(said);
     expect(await texts()).toEqual(["Hello?"]);
     expect(await list()).toMatchObject({ waiting: 0 });
@@ -86,7 +87,7 @@ describe("what Meta's calls may do", () => {
     await hears(meta.message("And the invoice?", { at: ago(10) }));
     await answer("Which order is it?");
     await hears(meta.message("Hi, about order 42", { at: ago(12) }));
-    const { messages } = await read();
+    const { conversation, messages, seen } = await read();
     expect(messages).toMatchObject([
       { text: "Hi, about order 42", late: expect.any(String) },
       { text: "And the invoice?" },
@@ -94,6 +95,9 @@ describe("what Meta's calls may do", () => {
     ]);
     // Nobody had it on screen as they answered.
     expect(await list()).toMatchObject({ waiting: 1, conversations: [{ waiting: true, last: "Which order is it?" }] });
+    // Somebody has by now, though it isn't the last one there.
+    await a.call("inbox.done", { conversation: conversation.id, seen });
+    expect(await list()).toMatchObject({ waiting: 0 });
   });
 
   test("two at once from one person are two messages of one conversation, whichever call comes first", async () => {
@@ -126,8 +130,8 @@ describe("what Meta's calls may do", () => {
   });
 
   test("a call the app fails on is tried again, and what was good in it is there once", async () => {
-    const odd = { contacts: [], messages: [{ id: "wamid.odd", type: "text" }] };
-    await hears(meta.message("I can be read"), odd);
+    const odd = { contacts: "none", messages: [{ id: "wamid.odd", type: "text" }] };
+    await hears({ messages: "none" }, odd, meta.message("I can be read"));
     expect(await texts()).toEqual(["I can be read"]);
     expect((await a.rows("whatsapp")).at(-1)).toMatchObject({ state: "kept", attempts: 1 });
     for (let i = 0; i < 6; i++) {
@@ -147,7 +151,7 @@ describe("what Meta's calls may do", () => {
     let isDown = true;
     a.deps.appDatabases = {
       ...a.databases,
-      run: (...asked) => (isDown ? Promise.reject(new Error("down")) : run(...asked)),
+      run: (...asked: Parameters<typeof run>) => (isDown ? Promise.reject(new Error("down")) : run(...asked)),
     } as never;
     await a.send("whatsapp", meta.call(meta.message("Are you there?")));
     await a.settle();
@@ -166,7 +170,8 @@ describe("an answer", () => {
     // Its jobs are due by the database's own clock, which the test's stands behind.
     a.later(MINUTE);
     await a.settle();
-    return (await a.f.db.select().from(schema.notifications)).map(({ userId, latest }) => ({
+    const inbox = await a.f.db.select().from(schema.notifications).where(isNull(schema.notifications.doneAt));
+    return inbox.map(({ userId, latest }) => ({
       userId,
       title: latest.title,
     }));
@@ -182,10 +187,46 @@ describe("an answer", () => {
     expect(await last()).toMatchObject({ state: "unsure", sentAgain: false });
     expect(await list()).toMatchObject({ waiting: 1 });
     expect(meta.taken).toHaveLength(1);
+    expect(await told()).toEqual([{ userId: a.f.owner.id, title: "Your answer to Ada Example may not have arrived" }]);
     await hears(meta.status(meta.taken[0] as never, "delivered"));
     expect(await last()).toMatchObject({ state: "delivered" });
+    // There is nothing left to do about it.
+    expect(await list()).toMatchObject({ waiting: 0 });
+    expect(await told()).toEqual([]);
     const { id } = await last();
     expect(await refusal("inbox.again", { message: id, seen: id })).toBe("not_to_send_again");
+  });
+
+  test("that was sent again and arrived is not missed when the first one turns out to have failed", async () => {
+    meta.next.push("takes it and says nothing");
+    await answer("Hello Ada");
+    a.later(2 * MINUTE);
+    await a.settle();
+    await a.call("inbox.again", { message: (await last()).id, seen: (await read()).seen });
+    await a.settle();
+    await hears(meta.status(meta.taken[1] as never, "delivered"));
+    await hears(meta.status(meta.taken[0] as never, "failed", { code: 131026, details: "Message undeliverable" }));
+    expect(await list()).toMatchObject({ waiting: 0 });
+    expect(await told()).toEqual([]);
+  });
+
+  test("given twice because the first time nobody heard back goes out once", async () => {
+    const { conversation, seen } = await read();
+    const said = { conversation: conversation.id, text: "Hello Ada", seen, attempt: "one-press-of-the-button" };
+    const [one, two] = [await a.call("inbox.answer", said), await a.call("inbox.answer", said)];
+    await a.settle();
+    expect(two).toEqual(one);
+    expect(meta.taken).toHaveLength(1);
+  });
+
+  test("whose work somebody cancels says that it never went out", async () => {
+    meta.next.push({ status: 429, code: 130429 });
+    await answer("Hello Ada");
+    const [work] = await a.f.db.select().from(schema.workspaceAppExecutions);
+    await decideExecutions(a.executions.deps, a.asking, { act: "cancel", which: { id: work?.id as string } });
+    await a.settle();
+    expect(await last()).toMatchObject({ state: "failed" });
+    expect(await list()).toMatchObject({ waiting: 1 });
   });
 
   test("whose Step is cut off after Meta took it is not sent a second time", async () => {
@@ -217,8 +258,9 @@ describe("an answer", () => {
     expect(await list()).toMatchObject({ waiting: 1 });
     expect(await told()).toEqual([{ userId: a.f.owner.id, title: "Your answer to Ada Example was not sent" }]);
     const { id } = await last();
-    const twice = await Promise.allSettled([1, 2].map(() => a.call("inbox.again", { message: id, seen: id })));
-    expect(twice.map(({ status }) => status).sort()).toEqual(["fulfilled", "rejected"]);
+    const { seen } = await read();
+    const twice = await Promise.all([1, 2].map(() => refusal("inbox.again", { message: id, seen })));
+    expect(twice.filter((one) => typeof one === "string")).toEqual(["not_to_send_again"]);
     await a.settle();
     expect(await last()).toMatchObject({ text: "Hello Ada", state: "sent" });
     expect(meta.taken).toHaveLength(1);
@@ -258,8 +300,8 @@ describe("an answer", () => {
   test("written down as the server stopped is set off by the next look at them", async () => {
     const { db } = a.executions.deps;
     Object.assign(a.executions.deps, { db: null });
-    const { conversation, messages } = await read();
-    await a.call("inbox.answer", { conversation: conversation.id, text: "Hello Ada", seen: messages[0].id });
+    const { conversation, seen } = await read();
+    await a.call("inbox.answer", { conversation: conversation.id, text: "Hello Ada", seen });
     Object.assign(a.executions.deps, { db });
     await a.settle();
     expect(meta.taken).toEqual([]);
@@ -281,27 +323,30 @@ describe("an answer", () => {
     expect(meta.taken).toMatchObject([{ text: "Hello Ada" }]);
   });
 
-  test("with a token that is over asks for the account to be connected again", async () => {
+  test("with a token that is over asks for a new one, and what people write still comes in", async () => {
+    await a.call("setup.turnOn");
     meta.next.push({ status: 401, code: 190 });
     await answer("Hello Ada");
     expect(await last()).toMatchObject({ state: "failed", problem: "The WhatsApp number needs reconnecting" });
-    expect(await a.call("setup.state")).toMatchObject({ account: "broken" });
+    expect(await a.call("setup.state")).toMatchObject({ number: "+1 555-010-0000", accounts: { number: "broken" } });
+    await hears(meta.message("Hello?"));
+    expect(await texts()).toContain("Hello?");
   });
 
   test("is refused once the person last wrote more than 24 hours ago", async () => {
     await hears(meta.message("Yesterday", { from: bruno, at: ago(25 * 60) }));
     const [, old] = (await list()).conversations;
-    const { conversation, messages } = await read(1);
+    const { conversation, seen } = await read(1);
     expect(Date.parse(conversation.until)).toBeLessThan(Date.now());
-    const said = { conversation: old.id, text: "Too late", seen: messages.at(-1).id };
+    const said = { conversation: old.id, text: "Too late", seen };
     expect(await refusal("inbox.answer", said)).toBe("window_closed");
     expect(meta.taken).toEqual([]);
   });
 
   test("leaves the conversation waiting where the person wrote again meanwhile", async () => {
-    const { conversation, messages } = await read();
+    const { conversation, seen } = await read();
     await hears(meta.message("Are you there?"));
-    await a.call("inbox.answer", { conversation: conversation.id, text: "Hello", seen: messages.at(-1).id });
+    await a.call("inbox.answer", { conversation: conversation.id, text: "Hello", seen });
     expect(await list()).toMatchObject({ waiting: 1 });
   });
 });
@@ -325,13 +370,13 @@ describe("setting the number up", () => {
 
   test("turning it on registers the number once, and a Watch reads it from then on", async () => {
     expect(await a.call("setup.state")).toEqual({
-      ...{ account: "connected", number: null, name: null },
+      ...{ accounts: { meta_app: "connected", number: "connected" }, number: null, name: null },
       on: false,
       heard: false,
     });
     for (let i = 0; i < 2; i++) await a.call("setup.turnOn");
     expect(meta.asked.filter((one) => one.endsWith("/register"))).toHaveLength(1);
-    expect(meta.number).toMatchObject({ status: "CONNECTED", subscribed: true, pin: FIELDS.pin.value });
+    expect(meta.number).toMatchObject({ status: "CONNECTED", subscribed: true, pin: ACCOUNTS.number.pin.value });
     await hears(meta.message("Hello"));
     expect(await a.call("setup.state")).toMatchObject({ number: "+1 555-010-0000", on: true, heard: true });
   });

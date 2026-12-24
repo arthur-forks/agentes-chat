@@ -1,11 +1,12 @@
 /** What the team does with the conversations: the tools behind the page, which agents may be given too. */
 import { AppError, type Ctx, mutation, query, z } from "@agenteschat/app";
-import { TEXT_CHARS, WINDOW } from "./limits";
-import { start } from "./outgoing";
+import { MOST, TEXT_CHARS, WINDOW } from "./limits";
+import { start, tellWriters } from "./outgoing";
+import { IS_LOST, WAITS } from "./waiting";
 
 const Id = z.string().regex(/^\d{1,18}$/);
 const State = z.enum(["sending", "unsure", "sent", "failed", "delivered", "read"]);
-const Seen = Id.describe("The id of the newest message you have read. One that came after it still waits.");
+const Seen = Id.describe("The `seen` you got with the conversation. A message that came after it still waits.");
 
 const Line = z.object({
   id: Id,
@@ -46,44 +47,61 @@ const authorOf = ({ caller: { agent, person } }: Ctx) => ({
   name: agent ? (person ? `${agent.name}, for ${person.name}` : agent.name) : (person?.name ?? "The app"),
 });
 
-/** Writes an answer down and sets it off. `again`: the one that didn't arrive, whose place this one takes. */
-async function put(
-  ctx: Ctx,
-  { conversation, text, seen, again }: { conversation: string; text: string; seen: string; again?: string },
-): Promise<{ id: string } | null> {
+/** The newest message there is, for whoever says they saw a later one: it would hide what is still to come. */
+const upTo = (seen: string, conversation: string) =>
+  `least(${seen}::bigint, (select max(id) from messages where conversation = ${conversation}))`;
+
+interface Answer {
+  conversation: string;
+  text: string;
+  seen: string;
+  attempt?: string;
+  /** The one that didn't arrive, whose place this one takes. */
+  again?: string;
+}
+/** Writes an answer down and sets it off. */
+async function put(ctx: Ctx, { conversation, text, seen, attempt, again }: Answer): Promise<{ id: string } | null> {
   const by = authorOf(ctx);
   const { rows } = await ctx.sql.exec<{ id: string; to: string }>(
     `with open as (
       select id, coalesce(name, number, 'someone') as to_name from conversations
-      where id = $1 and wrote_at > now() - $7::interval for update
+      where id = $1 and wrote_at > now() - $7::interval
     ), old as (
       update messages set sent_again = true
       where id = $6 and conversation = (select id from open) and state in ('unsure', 'failed') and not sent_again
       returning id
     ), made as (
-      insert into messages (conversation, incoming, body, at, state, by_person, by_name)
-      select id, false, $2, now(), 'sending', $4, $5 from open where $6::bigint is null or exists (select 1 from old)
-      returning id, conversation, at
+      insert into messages (conversation, incoming, body, at, state, by_person, by_name, tag)
+      select id, false, $2, now(), 'sending', $4, $5, coalesce($8, gen_random_uuid()::text) from open
+      where $6::bigint is null or exists (select 1 from old)
+      on conflict (tag) do nothing returning id, conversation, at
     ), turn as (
-      update conversations c set last_at = greatest(c.last_at, made.at),
-        waiting = exists (select 1 from messages m where m.conversation = c.id and m.incoming and m.id > $3::bigint)
-      from made where c.id = made.conversation returning c.id
+      update conversations c set last_at = greatest(c.last_at, made.at), answered = greatest(c.answered, ${upTo("$3", "$1")})
+      from made where c.id = made.conversation
+    ), past as (
+      update messages m set let_be = true from made
+      where m.conversation = made.conversation and m.id <= $3 and m.id is distinct from $6 and ${IS_LOST}
     )
     select made.id, open.to_name as to from made join open on open.id = made.conversation`,
-    ...[conversation, text, seen, by.person, by.name, again ?? null, WINDOW],
+    ...[conversation, text, seen, by.person, by.name, again ?? null, WINDOW, attempt ?? null],
   );
   const [made] = rows;
   if (!made) return null;
-  // Kept already: should this fail, `leftBehind` sets it off, and nobody is told to write it again.
-  await start(ctx, made.id, conversation, made.to).catch((error) =>
-    console.warn("an answer waits to be set off", error),
-  );
+  // Kept already: should one of these fail, nobody is told to write it again. `leftBehind` sets off what wasn't.
+  const left = (error: unknown) => console.warn("an answer was kept, and something after it wasn't done", error);
+  await start(ctx, made.id, conversation, made.to).catch(left);
+  await tellWriters(ctx, "m.conversation = $1", conversation).catch(left);
   return { id: made.id };
 }
 
-async function whyNot(ctx: Ctx, conversation: string): Promise<AppError> {
-  const { rows } = await ctx.sql.exec("select 1 as one from conversations where id = $1", conversation);
-  return rows.length === 0 ? nobody() : closed();
+/** Why nothing was written down for a conversation, where the conversation is why. */
+async function whyNot(ctx: Ctx, conversation: string): Promise<AppError | null> {
+  const { rows } = await ctx.sql.exec<{ open: boolean }>(
+    "select coalesce(wrote_at > now() - $2::interval, false) as open from conversations where id = $1",
+    ...[conversation, WINDOW],
+  );
+  if (rows.length === 0) return nobody();
+  return rows[0]?.open ? null : closed();
 }
 
 export const inbox = {
@@ -94,7 +112,7 @@ export const inbox = {
       input: z.object({
         show: z.enum(["waiting", "all"]).default("all").describe("waiting: only those that wait for an answer"),
         search: z.string().max(200).default("").describe("Part of a name or of a number"),
-        limit: z.number().int().min(1).max(400).default(50),
+        limit: z.number().int().min(1).max(MOST).default(50),
       }),
       output: z.object({
         waiting: z.number().int().describe("How many wait in all"),
@@ -105,14 +123,14 @@ export const inbox = {
     async (ctx, { show, search, limit }) => {
       const digits = search.replace(/[\s()+.-]/g, "");
       const [count, found] = await ctx.sql.batch([
-        ["select count(*)::int as waiting from conversations where waiting"],
+        [`select count(*)::int as waiting from conversations c where ${WAITS}`],
         [
-          `select c.id, left(c.name, 120) as name, c.number, c.waiting, c.last_at as at,
-            left(m.body, 160) as last, not m.incoming as mine, m.state
+          `select c.id, case when length(c.name) > 60 then left(c.name, 59) || '…' else c.name end as name, c.number, ${WAITS} as waiting, c.last_at as at,
+            left(m.body, 100) as last, not m.incoming as mine, m.state
           from conversations c cross join lateral (
             select body, incoming, state from messages where conversation = c.id order by at desc, id desc limit 1
           ) m
-          where (c.waiting or not $1) and ($2 = '' or strpos(lower(c.name), lower($2)) > 0
+          where (not $1 or ${WAITS}) and ($2 = '' or strpos(lower(c.name), lower($2)) > 0
             or ($3 <> '' and strpos(c.number, $3) > 0))
           order by c.last_at desc, c.id desc limit $4 + 1`,
           ...[show === "waiting", search.trim(), /^\d+$/.test(digits) ? digits : "", limit],
@@ -145,12 +163,15 @@ export const inbox = {
         }),
         messages: z.array(Message),
         earlier: z.boolean(),
+        seen: Id.describe("What to give when you answer it or let it be: how far you have read"),
       }),
     },
     async (ctx, { conversation, before }) => {
-      const [its, found] = await ctx.sql.batch([
+      const [head, found] = await ctx.sql.batch([
         [
-          "select id, name, number, waiting, wrote_at + $2::interval as until from conversations where id = $1",
+          `select id, name, number, ${WAITS} as waiting, wrote_at + $2::interval as until,
+            (select max(id) from messages where conversation = c.id) as seen
+          from conversations c where id = $1`,
           conversation,
           WINDOW,
         ],
@@ -168,20 +189,23 @@ export const inbox = {
           ...[conversation, before ?? null],
         ],
       ]);
-      const [one] = (its?.rows ?? []) as {
+      const [one] = (head?.rows ?? []) as {
         id: string;
-        name: string;
-        number: string;
+        name: string | null;
+        number: string | null;
         waiting: boolean;
-        until: string;
+        until: string | null;
+        seen: string;
       }[];
       if (!one) throw nobody();
+      const { seen, ...its } = one;
       const rows = (found?.rows ?? []) as (z.infer<typeof Message> & { weight: string })[];
       const kept = rows.slice(0, PAGE).filter(({ weight }, at) => at === 0 || Number(weight) < PAGE_BYTES);
       return {
-        conversation: one,
+        conversation: its,
         messages: kept.map(({ weight: _, ...message }) => message).reverse(),
         earlier: rows.length > kept.length,
+        seen,
       };
     },
   ),
@@ -194,14 +218,28 @@ export const inbox = {
         conversation: Id,
         text: z.string().trim().min(1).max(TEXT_CHARS),
         seen: Seen,
+        attempt: z
+          .string()
+          .min(16)
+          .max(64)
+          .optional()
+          .describe(
+            "A random text of yours. Give the same one when you ask again because no reply came: it goes out once.",
+          ),
       }),
       output: z.object({ id: Id }),
       approval: "ask",
     },
     async (ctx, input) => {
       const made = await put(ctx, input);
-      if (!made) throw await whyNot(ctx, input.conversation);
-      return made;
+      if (made) return made;
+      const { rows } = await ctx.sql.exec<{ id: string }>(
+        "select id from messages where tag = $1 and conversation = $2 and not incoming",
+        ...[input.attempt ?? null, input.conversation],
+      );
+      const [before] = rows;
+      if (before) return before;
+      throw (await whyNot(ctx, input.conversation)) ?? nobody();
     },
   ),
   again: mutation(
@@ -221,8 +259,8 @@ export const inbox = {
       const [old] = rows;
       const made = old && (await put(ctx, { ...old, seen, again: message }));
       if (made) return made;
-      if (old) throw await whyNot(ctx, old.conversation);
-      throw new AppError("not_to_send_again", "This answer has arrived since, or was sent again already");
+      const why = old && (await whyNot(ctx, old.conversation));
+      throw why ?? new AppError("not_to_send_again", "This answer has arrived since, or was sent again already");
     },
   ),
   done: mutation(
@@ -233,14 +271,17 @@ export const inbox = {
       output: z.object({ waiting: z.boolean() }),
     },
     async (ctx, { conversation, seen }) => {
-      const { rows } = await ctx.sql.exec<{ waiting: boolean }>(
-        `update conversations c set waiting =
-          exists (select 1 from messages m where m.conversation = c.id and m.incoming and m.id > $2)
-        where id = $1 returning waiting`,
-        ...[conversation, seen],
-      );
-      const [one] = rows;
+      const [, , now] = await ctx.sql.batch([
+        [
+          `update conversations c set answered = greatest(c.answered, ${upTo("$2", "$1")}) where id = $1`,
+          ...[conversation, seen],
+        ],
+        [`update messages set let_be = true where conversation = $1 and id <= $2 and ${IS_LOST}`, conversation, seen],
+        [`select ${WAITS} as waiting from conversations c where id = $1`, conversation],
+      ]);
+      const [one] = (now?.rows ?? []) as { waiting: boolean }[];
       if (!one) throw nobody();
+      await tellWriters(ctx, "m.conversation = $1", conversation);
       return one;
     },
   ),

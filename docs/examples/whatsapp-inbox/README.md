@@ -20,11 +20,12 @@ You can go through all of them with the test number Meta gives each app.
 
 | File | What it does |
 | --- | --- |
-| `index.ts` | What the app declares: the account, the webhook, the tools |
+| `index.ts` | What the app declares: the accounts, the webhook, the tools |
 | `lib/incoming.ts` | What Meta's calls bring: messages, and how the answers stand |
 | `lib/outgoing.ts` | An answer on its way, sent once though Meta can't be asked whether it has it |
 | `lib/meta.ts` | Every request to Meta, and the version of its API: v27.0 |
 | `lib/inbox.ts`, `lib/setup.ts` | The tools the page and agents call |
+| `lib/waiting.ts` | What waits for the team |
 | `lib/limits.ts` | The numbers: 24 hours, a text's length, the tries |
 | `migrations/` | Its tables |
 | `page.tsx`, `page/` | What people see |
