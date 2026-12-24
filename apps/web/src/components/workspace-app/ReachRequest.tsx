@@ -320,6 +320,7 @@ const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = {
   host: "globe",
   web: "globe",
   webhook: "link",
+  listener: "repeat",
   place: "channel",
   audience: "audiencePeople",
   notify: "bell",

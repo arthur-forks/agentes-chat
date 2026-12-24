@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
+import { fakeListenerPiece } from "../../test/fakes/workspace-app-listeners";
 import { fakePlacePiece } from "../../test/fakes/workspace-app-places";
 import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
 import {
@@ -156,6 +157,17 @@ export const ItsAccounts: StoryObj = inbox(
 );
 
 /** Addresses outside services may call it at: one checked, one a `GET` runs its code by, and one nobody checks. */
+export const WhatKeepsRunning: StoryObj = inbox(
+  {
+    pieces: [
+      fakeListenerPiece("prices"),
+      fakeListenerPiece("receive_messages_of_every_shop_of_the_whole_south_region_v2", {
+        hosts: ["*", "*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com"],
+      }),
+    ],
+  },
+  shows(".wa-reach__piece"),
+);
 export const ItsWebhooks: StoryObj = inbox(
   {
     pieces: [

@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { WorkspaceAppVersionChange, WorkspaceAppWentLive } from "@agenteschat/client";
+import type { WorkspaceAppVersion, WorkspaceAppVersionChange, WorkspaceAppWentLive } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
@@ -257,6 +257,25 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(of("shelves")).toHaveLength(1);
     expect(of("shelves")[0]).toMatch(/A cada 2 horas.*Todos os dias, às 08:00.*desligad/i);
     expect(of("old")[0]).toContain("Agendamento: old");
+  });
+
+  test("it says what stops for a moment, what starts and what ends for good", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const listeners: WorkspaceAppVersion["listeners"] = [
+      { listener: "whatsapp", keys: 3, does: "restarts" },
+      { listener: "prices", keys: 0, does: "starts" },
+      { listener: "stock", keys: 1, does: "stops" },
+    ];
+    await open("/app-versions/orders/8", {
+      versions: [fakeVersion(8, { ...ready, listeners }), ...others],
+    });
+    await press("Colocar no ar");
+    const said = dialog()
+      .getAllByRole("listitem")
+      .map((one) => one.textContent ?? "");
+    expect(said.find((one) => one.includes("whatsapp"))).toContain("3 dele param por um instante e ligam de novo");
+    expect(said.find((one) => one.includes("prices"))).toContain("fica rodando o tempo todo");
+    expect(said.find((one) => one.includes("stock"))).toContain("Ele desliga de vez");
   });
 
   test("what it waits for is decided on its page, where the app asks for that", async () => {

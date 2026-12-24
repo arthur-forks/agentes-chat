@@ -210,6 +210,26 @@ export const GoingLiveWithSchedules: StoryObj = at(
   asked,
 );
 
+/** What keeps running: one that starts, many that start again with the new code, and one that ends for good. */
+export const GoingLiveWithListeners: StoryObj = at(
+  "/8",
+  {
+    versions: [
+      fakeVersion(8, {
+        ...whole,
+        message: "Answer the messages of every shop",
+        listeners: [
+          { listener: "receive_messages_of_every_shop_of_the_whole_south_region_v2", keys: 50, does: "restarts" },
+          { listener: "prices", keys: 0, does: "starts" },
+          { listener: "stock", keys: 1, does: "stops" },
+        ],
+      }),
+      ...others,
+    ],
+  },
+  asked,
+);
+
 /** Work that lasts days is in flight: some moves, some stays, some has no place in it, and some is Halted. */
 const inFlight = [
   { name: "renewContracts", count: 214, halted: 2, moves: true },

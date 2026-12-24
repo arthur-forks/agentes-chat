@@ -5,6 +5,7 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { AppAccounts } from "../AppAccounts";
+import { AppListeners } from "../listeners/AppListeners";
 import { OutsideHosts } from "../OutsideHosts";
 import { ReachRequest } from "../ReachRequest";
 import { ReadPlaces } from "../ReadPlaces";
@@ -31,6 +32,7 @@ export function ReachTab({ app, onTab }: { app: ManagedWorkspaceApp; onTab: (tab
       <AppAccounts access={access} archived={archived} />
       <OutsideHosts access={access} archived={archived} />
       <AppWebhooks access={access} />
+      <AppListeners access={access} archived={archived} />
       <AppSchedules access={access} />
       <WhoCanUse access={access} archived={archived} />
       <NotifiedBeyond access={access} />

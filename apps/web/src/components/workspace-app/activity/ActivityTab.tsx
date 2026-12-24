@@ -1,21 +1,25 @@
 import { useWorkspaceAppActivity, type WorkspaceAppActivity } from "@agenteschat/client";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { type NeedRow, needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
+import { listenerRow } from "@agenteschat/client/lib/workspace-app-listeners";
+import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
 import { Button, Chip, CountChip, EmptyState, List, Section, SettingNote } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { ListenerChip } from "../listeners/ListenerChip";
+import { SeeAll } from "../manage/SeeAll";
 import { ScheduleChip } from "../schedules/ScheduleChip";
 import { ExecutionRow, named, Outsider } from "./ActivityParts";
 import "../app-tools.css";
 
 /**
- * What an app does and did (ADR 0405 §11, ADR 0406 §10): how many executions are in each state, what waits for a person,
- * the newest executions, and what starts its code by itself: its schedules and its webhooks. What each kind of work that is written later has to say gets its section here,
- * and what of it waits for a person its row in "Needs a person" (`activity/needs.ts` in the engine).
+ * What an app does and did (ADR 0405 §11, ADR 0406 §10, ADR 0407 §10): how many executions are in each state, what waits
+ * for a person, the newest executions, what keeps running, and what starts its code by itself: its schedules and its
+ * webhooks. What each kind of work that is written later has to say gets its section here, and what of it waits for a person its row in "Needs a person" (`activity/needs.ts` in the engine).
  */
 export function ActivityTab({ app }: { app: string }) {
   const { org } = useOrg();
@@ -32,9 +36,10 @@ export function ActivityTab({ app }: { app: string }) {
 function Activity({ activity }: { activity: WorkspaceAppActivity }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const { app, counts, needs, newest, schedules = [], webhooks } = activity;
+  const { app, counts, needs, newest, listeners = [], schedules = [], webhooks } = activity;
   const states = stateCounts(t, i18n.language, counts).filter(({ count }) => count > 0);
-  if (states.length === 0 && needs.count === 0 && schedules.length === 0 && webhooks.length === 0)
+  const quiet = [listeners, schedules, webhooks].every((some) => some.length === 0);
+  if (states.length === 0 && needs.count === 0 && quiet)
     return <EmptyState size="page" title={t("workspaceApps.activity.none")} />;
   const title = t("workspaceApps.activity.needs.title");
   const list = { to: "/org/$orgId/app-manage/$app/executions", params: { orgId: org.id, app: app.handle } } as const;
@@ -86,6 +91,7 @@ function Activity({ activity }: { activity: WorkspaceAppActivity }) {
           </Button>
         </Section>
       )}
+      <Listeners app={app.handle} listeners={listeners} />
       {(schedules.length > 0 || webhooks.length > 0) && (
         <Section title={t("workspaceApps.activity.startsItself")}>
           <List role="list">
@@ -137,6 +143,43 @@ function Activity({ activity }: { activity: WorkspaceAppActivity }) {
   );
 }
 
+/** What it keeps running, what needs a look first. */
+function Listeners({ app, listeners }: { app: string; listeners: NonNullable<WorkspaceAppActivity["listeners"]> }) {
+  const { t, i18n } = useTranslation();
+  const { org } = useOrg();
+  const [all, setAll] = useState(false);
+  if (listeners.length === 0) return null;
+  const { shown, folds } = folded(listeners, all);
+  const label = t("workspaceApps.listeners.title");
+  return (
+    <Section title={label} info={{ name: t("common.about", { label }), text: t("workspaceApps.listeners.hint") }}>
+      <List role="list">
+        {shown.map((one) => {
+          const { id, title, state, why, facts } = listenerRow(t, i18n.language, one);
+          return (
+            <Row
+              key={id}
+              name={
+                <Link
+                  to="/org/$orgId/app-manage/$app/listeners/$listener"
+                  params={{ orgId: org.id, app, listener: id }}
+                  className="app-listed__name"
+                >
+                  {named(title)}
+                </Link>
+              }
+              chip={<ListenerChip state={state} />}
+              why={why ?? undefined}
+              quiet={facts}
+            />
+          );
+        })}
+      </List>
+      {folds && <SeeAll count={listeners.length} all={all} onChange={setAll} />}
+    </Section>
+  );
+}
+
 function Need({ app, row: { title, why, line, opens } }: { app: string; row: NeedRow }) {
   const { org } = useOrg();
   const at = { orgId: org.id, app };
@@ -154,6 +197,12 @@ function Need({ app, row: { title, why, line, opens } }: { app: string; row: Nee
           <Link
             to="/org/$orgId/app-manage/$app/schedules/$schedule"
             params={{ ...at, schedule: opens.schedule }}
+            {...link}
+          />
+        ) : "listener" in opens ? (
+          <Link
+            to="/org/$orgId/app-manage/$app/listeners/$listener"
+            params={{ ...at, listener: opens.listener }}
             {...link}
           />
         ) : "execution" in opens ? (

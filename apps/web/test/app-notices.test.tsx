@@ -127,6 +127,19 @@ describe("in the inbox", () => {
     expect(row("p")?.textContent).toContain("O agendamento morning de Pedidos foi pausado porque falhava toda vez");
   });
 
+  test("a Halted Listener is named, and opens where a person starts it", async () => {
+    const halted = told("p", "", {
+      kind: "workspace_app_halted",
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { reason: "endings", listener: "whatsapp", halted: 1 },
+    });
+    const { router } = await inbox([halted]);
+    expect(row("p")?.textContent).toContain("whatsapp de Pedidos está parado: encerrou 5 vezes seguidas");
+    await press("Abrir", await open("p"));
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-manage/${APP}`);
+    expect(router.state.location.search).toEqual({ tab: "activity" });
+  });
+
   test("an app's words are text, whatever they look like", async () => {
     await inbox([told("a", '<img src=x onerror="alert(1)"> **oi** https://example.com')]);
     const read = await open("a");
