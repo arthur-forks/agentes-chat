@@ -11232,6 +11232,7 @@
       }
     },
     "list": {
+      "noItems": "Aún no hay elementos",
       "waitingYouCount_one": "{{count}} te espera",
       "waitingYouCount_many": "{{count}} te esperan",
       "waitingYouCount_other": "{{count}} te esperan",
@@ -11246,8 +11247,7 @@
       "running_many": "{{count}} tareas en curso",
       "running_other": "{{count}} tareas en curso",
       "pausedSince": "En pausa {{when}}",
-      "openThread": "Abrir hilo",
-      "noItems": "Aún no hay elementos"
+      "openThread": "Abrir hilo"
     },
     "empty": {
       "title": "Define un objetivo y sigue al agente",
@@ -19102,6 +19102,7 @@
       "accountChanged": "Alguien conectó o desconectó esta cuenta mientras tanto. No se cambió nada.",
       "accountFieldMissing": "Todos los campos necesitan algo.",
       "accountFieldTooLarge": "Lo que pusiste en {{field}} es demasiado grande. Un campo admite 16 KB.",
+      "webhookNotLive": "La Versión activa no tiene este webhook. No se cambió nada.",
       "accountItemUnusable": "Este elemento del Vault ya no se puede usar aquí. Elige otro."
     }
   },
@@ -20759,6 +20760,19 @@
         "cancelled_many": "Canceló {{count}} ejecuciones de la app del espacio de trabajo {{app}}",
         "cancelled_other": "Canceló {{count}} ejecuciones de la app del espacio de trabajo {{app}}"
       },
+      "workspaceAppWebhook": {
+        "retried_one": "Reintentó {{count}} llamada detenida al webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "retried_many": "Reintentó {{count}} llamadas detenidas al webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "retried_other": "Reintentó {{count}} llamadas detenidas al webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "discarded_one": "Descartó {{count}} llamada detenida al webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "discarded_many": "Descartó {{count}} llamadas detenidas al webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "discarded_other": "Descartó {{count}} llamadas detenidas al webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "paused": "Pausó el webhook {{webhook}} de la app del espacio de trabajo {{app}}: sus llamadas fallaban una y otra vez",
+        "resumed": "Reanudó el webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "address": "Creó una dirección nueva para el webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "secretMade": "Creó el secreto del webhook {{webhook}} de la app del espacio de trabajo {{app}}",
+        "secretReplaced": "Reemplazó el secreto del webhook {{webhook}} de la app del espacio de trabajo {{app}}"
+      },
       "workspaceAppState": {
         "paused": "Pausó la app del espacio de trabajo {{app}}",
         "resumed": "Reanudó la app del espacio de trabajo {{app}}",
@@ -20798,6 +20812,10 @@
         "accountApproved": "Permitió que la app del espacio de trabajo {{app}} use la cuenta {{account}}",
         "accountDeclined": "No permitió que la app del espacio de trabajo {{app}} use la cuenta {{account}}",
         "accountTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} use la cuenta {{account}}",
+        "webhookRequested": "Pidió permitir que servicios externos llamen a la app del espacio de trabajo {{app}} en {{webhook}}",
+        "webhookApproved": "Permitió que servicios externos llamen a la app del espacio de trabajo {{app}} en {{webhook}}",
+        "webhookDeclined": "No permitió que servicios externos llamen a la app del espacio de trabajo {{app}} en {{webhook}}",
+        "webhookTakenBack": "Dejó de permitir que servicios externos llamen a la app del espacio de trabajo {{app}} en {{webhook}}",
         "notifyRequested": "Pidió permitir que la app del espacio de trabajo {{app}} notifique a {{who}}",
         "notifyApproved": "Permitió que la app del espacio de trabajo {{app}} notifique a {{who}}",
         "notifyDeclined": "No permitió que la app del espacio de trabajo {{app}} notifique a {{who}}",
@@ -28361,6 +28379,7 @@
       "database": "{{name}} se pausó porque sus datos no pasaron un control de seguridad",
       "files": "{{name}} se pausó porque faltan archivos suyos en el almacenamiento",
       "ownerLeft": "{{name}} se pausó porque quien la tenía a su nombre se fue",
+      "webhook": "El webhook {{webhook}} de {{name}} se pausó porque sus llamadas fallaban una y otra vez",
       "computing": "Las apps del espacio de trabajo llegaron al límite de procesamiento de hoy y están en pausa hasta mañana",
       "other": "{{name}} se pausó"
     },
@@ -28379,8 +28398,19 @@
         "too_many_steps": "se llegó al límite de pasos",
         "too_old": "se llegó al límite de tiempo",
         "restored": "la app se archivó mientras tanto",
+        "not_declared": "la Versión activa no tiene ese webhook",
+        "taken_back": "se retiró el webhook",
         "files_lost": "el código no está en el almacenamiento"
       },
+      "calls_one": "{{count}} llamada detenida a {{webhook}} de {{app}} espera tu decisión",
+      "calls_many": "{{count}} llamadas detenidas a {{webhook}} de {{app}} esperan tu decisión",
+      "calls_other": "{{count}} llamadas detenidas a {{webhook}} de {{app}} esperan tu decisión",
+      "callsBecause_one": "{{count}} llamada detenida a {{webhook}} de {{app}} espera tu decisión: {{why}}",
+      "callsBecause_many": "{{count}} llamadas detenidas a {{webhook}} de {{app}} esperan tu decisión: {{why}}",
+      "callsBecause_other": "{{count}} llamadas detenidas a {{webhook}} de {{app}} esperan tu decisión: {{why}}",
+      "callsOver_one": "Se descartó {{count}} llamada detenida a {{app}} porque nadie decidió en 30 días",
+      "callsOver_many": "Se descartaron {{count}} llamadas detenidas a {{app}} porque nadie decidió en 30 días",
+      "callsOver_other": "Se descartaron {{count}} llamadas detenidas a {{app}} porque nadie decidió en 30 días",
       "over_one": "Se canceló {{count}} ejecución detenida de {{app}} porque nadie decidió en 30 días",
       "over_many": "Se cancelaron {{count}} ejecuciones detenidas de {{app}} porque nadie decidió en 30 días",
       "over_other": "Se cancelaron {{count}} ejecuciones detenidas de {{app}} porque nadie decidió en 30 días"
@@ -28594,6 +28624,128 @@
       "asking": "¿Impedir que {{app}} use {{account}}?",
       "askingLine": "Sus llamadas terminan al instante y lo que se rellenó se elimina. Para volver a usarla hace falta una nueva aprobación."
     },
+    "webhooks": {
+      "hint": "Direcciones de esta app a las que llaman servicios externos. Cada una responde cuando una persona la aprueba.",
+      "none": "Ningún servicio externo puede llamarla.",
+      "of": "Webhook de {{app}}",
+      "paused": "En pausa",
+      "methods": "Se llama con {{methods}}.",
+      "unused": "La Versión activa no lo tiene, así que no responde a nadie.",
+      "missing": "Retirado. La Versión activa todavía lo tiene, pero no responde a nadie.",
+      "gone": "Retirado. No responde a nadie.",
+      "halted_one": "{{count}} llamada detenida espera una decisión.",
+      "halted_many": "{{count}} llamadas detenidas esperan una decisión.",
+      "halted_other": "{{count}} llamadas detenidas esperan una decisión.",
+      "asking": "¿Impedir que servicios externos llamen a {{name}} en {{webhook}}?",
+      "askingLine": "Su dirección deja de responder desde ese momento y las llamadas sin procesar se detienen. Para volver a abrirlo hace falta otra aprobación.",
+      "stands": {
+        "appPaused": "{{app}} está en pausa. Las llamadas se guardan y se procesan cuando vuelva a funcionar, primero las más antiguas.",
+        "appArchived": "{{app}} está archivada. Este webhook no responde a nadie.",
+        "paused": "Lo pausó agentes.chat porque sus llamadas fallaban una y otra vez. Las nuevas se guardan hasta que alguien lo reanude."
+      },
+      "waiting_one": "{{count}} llamada está guardada y sin procesar",
+      "waiting_many": "{{count}} llamadas están guardadas y sin procesar",
+      "waiting_other": "{{count}} llamadas están guardadas y sin procesar",
+      "resumed": "{{webhook}} vuelve a recibir llamadas",
+      "address": {
+        "title": "Su dirección",
+        "hint": "Dásela al servicio que llama. Es la misma para cada Versión de la app. Quien la tenga puede llamarla, así que muéstrala solo a quien la necesite.",
+        "hidden": "Oculta",
+        "show": "Mostrar la dirección",
+        "copied": "Dirección copiada",
+        "renew": "Crear una dirección nueva",
+        "asking": "¿Crear una dirección nueva para {{webhook}}?",
+        "askingLine": "La que tiene ahora deja de funcionar enseguida. No entra ninguna llamada hasta que el servicio tenga la nueva.",
+        "renewed": "La dirección nueva está lista. La anterior no responde a nadie."
+      },
+      "check": {
+        "title": "Dirección y comprobaciones",
+        "takes": "Se llama con",
+        "size": "Hasta",
+        "signed": "Quién llama",
+        "hmac": "Por una firma en {{header}}",
+        "standard": "Por una firma, según Standard Webhooks",
+        "none": "Nadie comprueba quién llama. Quien tenga la dirección puede enviar cualquier cosa.",
+        "get": "Un GET no lleva firma, así que ejecuta el código de la app para quien tenga la dirección.",
+        "secret": "Su secreto",
+        "account": "{{field}} de la cuenta {{account}}",
+        "made": "Creado {{when}}",
+        "notMade": "Todavía no hay. Hasta que lo haya, las llamadas firmadas se rechazan.",
+        "make": "Crear el secreto",
+        "replace": "Reemplazar el secreto",
+        "asking": "¿Reemplazar el secreto de {{webhook}}?",
+        "askingLine": "Las llamadas firmadas con el actual se rechazan enseguida, hasta que el servicio tenga el nuevo.",
+        "once": "Cópialo ahora y dáselo al servicio. No se vuelve a mostrar.",
+        "copied": "Secreto copiado",
+        "repeats": "Repeticiones",
+        "repeatsBy": "Se reconocen por {{header}}, durante un día",
+        "repeatsNone": "La app las distingue por su cuenta"
+      },
+      "waits": {
+        "title": "Esperan una decisión",
+        "hint": "Llamadas que no se pudieron procesar. El servicio sabe que llegaron, así que no las volverá a enviar.",
+        "count_one": "{{count}} llamada",
+        "count_many": "{{count}} llamadas",
+        "count_other": "{{count}} llamadas",
+        "between": "De {{first}} a {{last}}",
+        "why": {
+          "failed": "Falló el código de la app",
+          "not_declared": "La Versión activa no tiene ese webhook",
+          "restored": "La app se archivó mientras tanto",
+          "taken_back": "Se retiró el webhook"
+        },
+        "retry": "Reintentar",
+        "retryAll": "Reintentar todas",
+        "discard": "Descartar",
+        "discardAll": "Descartar todas",
+        "retried_one": "{{count}} llamada se procesa de nuevo",
+        "retried_many": "{{count}} llamadas se procesan de nuevo",
+        "retried_other": "{{count}} llamadas se procesan de nuevo",
+        "discarded_one": "Se descartó {{count}} llamada",
+        "discarded_many": "Se descartaron {{count}} llamadas",
+        "discarded_other": "Se descartaron {{count}} llamadas",
+        "asking_one": "¿Descartar {{count}} llamada?",
+        "asking_many": "¿Descartar {{count}} llamadas?",
+        "asking_other": "¿Descartar {{count}} llamadas?",
+        "askingLine": "Lo que envió el servicio se borra y la app nunca lo procesa.",
+        "more": "Las demás se incluyen al reintentar o descartar todas."
+      },
+      "calls": {
+        "title": "Llamadas",
+        "none": "Todavía no hay llamadas",
+        "older": "Mostrar llamadas anteriores",
+        "state": {
+          "kept": "Guardada",
+          "answering": "Respondiendo",
+          "handled": "Procesada",
+          "answered": "Respondida",
+          "unanswered": "Sin respuesta",
+          "halted": "Detenida",
+          "discarded": "Descartada",
+          "refused": "Rechazada",
+          "repeat": "Repetición"
+        },
+        "said": "Respondida con {{status}}",
+        "times_one": "{{count}} en un minuto",
+        "times_many": "{{count}} en un minuto",
+        "times_other": "{{count}} en un minuto",
+        "attempts_one": "{{count}} intento falló",
+        "attempts_many": "{{count}} intentos fallaron",
+        "attempts_other": "{{count}} intentos fallaron",
+        "next": "Próximo intento {{when}}",
+        "why": {
+          "method": "No se llama de esta forma",
+          "too_large": "Más grande de lo que acepta",
+          "rate": "Más por minuto de las que acepta",
+          "signature": "La firma falta o es incorrecta",
+          "no_secret": "No hay un secreto para comprobarla",
+          "full": "No queda espacio para guardar más llamadas",
+          "busy": "Demasiadas a la vez",
+          "paused": "Estaba en pausa",
+          "away": "Las apps no podían ejecutarse"
+        }
+      }
+    },
     "manage": {
       "open": "Gestionar",
       "tabs": {
@@ -28668,6 +28820,11 @@
       "accountNow": "Conectar ahora",
       "accountLater": "Después",
       "postReads": "Lo que envía allí solo pide datos, así que sus herramientas que solo leen también pueden enviar.",
+      "webhook": "Servicios externos pueden llamarla en el webhook {{webhook}}",
+      "webhookMore": "Servicios externos pueden hacer más en su webhook {{webhook}}",
+      "webhookMethods": "Lo llaman con {{methods}}.",
+      "webhookMoreMethods": "También lo llaman con {{methods}}.",
+      "webhookSigned": "Las llamadas se comprueban con una firma y las demás se rechazan.",
       "notify": "Puede notificar a {{who}}",
       "notifyLine": "Lee lo que escribe la app y no puede abrirla.",
       "webLine": "Puede enviar sus datos a cualquier dirección de internet. Márcalo solo si le confías todo lo que guarda.",
@@ -28677,6 +28834,7 @@
       "groups": {
         "account": "Cuentas",
         "outside": "Direcciones externas",
+        "webhook": "Webhooks",
         "audience": "En el espacio de trabajo",
         "tool": "Para los agentes"
       },
@@ -28766,6 +28924,11 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
+      "opens": "Webhooks que se activan",
+      "methodsMore": "También se puede llamar con {{methods}}.",
+      "methodsLess": "Ya no se puede llamar con {{methods}}.",
+      "nowSigned": "Desde ahora las llamadas se comprueban con una firma.",
+      "webhookEnds": "Su dirección ya no responderá a nadie y las llamadas sin procesar se detendrán.",
       "data": "Los datos de la app",
       "dataRuns_one": "Antes se hace {{count}} cambio en sus tablas. Volver más tarde no lo deshace.",
       "dataRuns_many": "Antes se hacen {{count}} de cambios en sus tablas. Volver más tarde no los deshace.",

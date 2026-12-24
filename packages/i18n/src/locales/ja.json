@@ -10466,6 +10466,7 @@
       }
     },
     "list": {
+      "noItems": "まだ項目がありません",
       "waitingYouCount_other": "あなたの対応待ち{{count}}件",
       "active": "進行中",
       "ended": "終了",
@@ -10476,8 +10477,7 @@
       "waiting": "あなたの対応待ち: {{what}}",
       "running_other": "{{count}}件のタスクが実行中",
       "pausedSince": "{{when}}から一時停止中",
-      "openThread": "スレッドを開く",
-      "noItems": "まだ項目がありません"
+      "openThread": "スレッドを開く"
     },
     "empty": {
       "title": "目標を決めて、エージェントの作業を見守れます",
@@ -17910,6 +17910,7 @@
       "accountChanged": "その間に誰かがこのアカウントを接続または切断しました。何も変更されていません。",
       "accountFieldMissing": "すべての欄に入力が必要です。",
       "accountFieldTooLarge": "{{field}}の内容が大きすぎます。1つの欄に入るのは16 KBまでです。",
+      "webhookNotLive": "稼働中のバージョンにはこのWebhookがありません。何も変更されていません。",
       "accountItemUnusable": "このVaultの項目はここではもう使えません。別の項目を選んでください。"
     }
   },
@@ -19513,6 +19514,15 @@
         "retried_other": "ワークスペースのアプリ「{{app}}」の停止した実行{{count}}件を再試行",
         "cancelled_other": "ワークスペースのアプリ「{{app}}」の実行{{count}}件をキャンセル"
       },
+      "workspaceAppWebhook": {
+        "retried_other": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」の停止した呼び出し{{count}}件を再試行",
+        "discarded_other": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」の停止した呼び出し{{count}}件を破棄",
+        "paused": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」を一時停止：呼び出しの失敗が続いたため",
+        "resumed": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」を再開",
+        "address": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」の新しいアドレスを作成",
+        "secretMade": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」のシークレットを作成",
+        "secretReplaced": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」のシークレットを置き換え"
+      },
       "workspaceAppState": {
         "paused": "ワークスペースのアプリ「{{app}}」を一時停止",
         "resumed": "ワークスペースのアプリ「{{app}}」を再開",
@@ -19551,6 +19561,10 @@
         "accountApproved": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用を許可",
         "accountDeclined": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用を許可せず",
         "accountTakenBack": "ワークスペースのアプリ「{{app}}」によるアカウント{{account}}の使用の許可を取り消し",
+        "webhookRequested": "外部サービスが{{webhook}}でワークスペースのアプリ「{{app}}」を呼び出す許可を依頼",
+        "webhookApproved": "外部サービスが{{webhook}}でワークスペースのアプリ「{{app}}」を呼び出すことを許可",
+        "webhookDeclined": "外部サービスが{{webhook}}でワークスペースのアプリ「{{app}}」を呼び出すことを許可せず",
+        "webhookTakenBack": "外部サービスが{{webhook}}でワークスペースのアプリ「{{app}}」を呼び出す許可を取り消し",
         "notifyRequested": "ワークスペースのアプリ「{{app}}」から{{who}}への通知の許可を依頼",
         "notifyApproved": "ワークスペースのアプリ「{{app}}」から{{who}}への通知を許可",
         "notifyDeclined": "ワークスペースのアプリ「{{app}}」から{{who}}への通知を許可せず",
@@ -26843,6 +26857,7 @@
       "database": "{{name}}はデータが安全性チェックに通らなかったため、一時停止しました",
       "files": "{{name}}はファイルの一部がストレージにないため、一時停止しました",
       "ownerLeft": "{{name}}は所有者が退出したため、一時停止しました",
+      "webhook": "{{name}}のWebhook「{{webhook}}」は呼び出しの失敗が続いたため、一時停止しました",
       "computing": "ワークスペースのアプリが今日の処理量の上限に達し、明日まで一時停止しています",
       "other": "{{name}}を一時停止しました"
     },
@@ -26857,8 +26872,13 @@
         "too_many_steps": "ステップ数の上限に達しました",
         "too_old": "時間の上限に達しました",
         "restored": "途中でアプリがアーカイブされました",
+        "not_declared": "稼働中のバージョンにこのWebhookがありません",
+        "taken_back": "Webhookの許可が取り消されました",
         "files_lost": "コードがストレージにありません"
       },
+      "calls_other": "{{app}}の{{webhook}}の停止した呼び出し{{count}}件があなたの判断を待っています",
+      "callsBecause_other": "{{app}}の{{webhook}}の停止した呼び出し{{count}}件があなたの判断を待っています：{{why}}",
+      "callsOver_other": "{{app}}の停止した呼び出し{{count}}件は、30日間だれも判断しなかったため破棄されました",
       "over_other": "{{app}}の停止した実行{{count}}件は、30日間だれも判断しなかったためキャンセルされました"
     },
     "notices": {
@@ -27063,6 +27083,112 @@
       "asking": "{{app}}による{{account}}の使用を止めますか？",
       "askingLine": "呼び出しはすぐに終わり、入力された内容は削除されます。もう一度使うには、新しい承認が必要です。"
     },
+    "webhooks": {
+      "hint": "外部サービスが呼び出す、このアプリのアドレスです。どれも人が承認してから応答します。",
+      "none": "外部サービスからは呼び出せません。",
+      "of": "{{app}}のWebhook",
+      "paused": "一時停止中",
+      "methods": "{{methods}}で呼び出されます。",
+      "unused": "稼働中のバージョンにないため、だれにも応答しません。",
+      "missing": "許可が取り消されました。稼働中のバージョンにはまだありますが、だれにも応答しません。",
+      "gone": "許可が取り消されました。だれにも応答しません。",
+      "halted_other": "停止した呼び出し{{count}}件が判断を待っています。",
+      "asking": "外部サービスが{{webhook}}で{{name}}を呼び出せないようにしますか？",
+      "askingLine": "それ以降、アドレスはだれにも応答せず、未処理の呼び出しは停止します。もう一度開くには新しい承認が必要です。",
+      "stands": {
+        "appPaused": "{{app}}は一時停止中です。呼び出しは保管され、再開すると古い順に処理されます。",
+        "appArchived": "{{app}}はアーカイブされています。このWebhookはだれにも応答しません。",
+        "paused": "呼び出しの失敗が続いたため、agentes.chatが一時停止しました。新しい呼び出しは、だれかが再開するまで保管されます。"
+      },
+      "waiting_other": "{{count}}件の呼び出しが保管され、まだ処理されていません",
+      "resumed": "{{webhook}}が呼び出しの受け付けを再開しました",
+      "address": {
+        "title": "アドレス",
+        "hint": "呼び出すサービスに渡してください。アプリのどのバージョンでも同じです。知っている人はだれでも呼び出せるため、必要な人にだけ見せてください。",
+        "hidden": "非表示",
+        "show": "アドレスを表示",
+        "copied": "アドレスをコピーしました",
+        "renew": "新しいアドレスを作成",
+        "asking": "{{webhook}}の新しいアドレスを作成しますか？",
+        "askingLine": "今のアドレスはすぐに使えなくなります。サービスに新しいアドレスを渡すまで、呼び出しは届きません。",
+        "renewed": "新しいアドレスができました。前のアドレスはだれにも応答しません。"
+      },
+      "check": {
+        "title": "アドレスと確認方法",
+        "takes": "呼び出し方法",
+        "size": "上限",
+        "signed": "呼び出し元",
+        "hmac": "{{header}}の署名で確認",
+        "standard": "Standard Webhooksの署名で確認",
+        "none": "呼び出し元は確認されません。アドレスを知っている人は何でも送れます。",
+        "get": "GETには署名がないため、アドレスを知っている人ならだれでもアプリのコードを実行できます。",
+        "secret": "シークレット",
+        "account": "アカウント「{{account}}」の{{field}}",
+        "made": "{{when}}に作成",
+        "notMade": "まだありません。作成するまで、署名付きの呼び出しは拒否されます。",
+        "make": "シークレットを作成",
+        "replace": "シークレットを置き換える",
+        "asking": "{{webhook}}のシークレットを置き換えますか？",
+        "askingLine": "今のシークレットで署名された呼び出しは、サービスに新しいものを渡すまで、すぐに拒否されます。",
+        "once": "今コピーしてサービスに渡してください。もう一度表示されることはありません。",
+        "copied": "シークレットをコピーしました",
+        "repeats": "重複",
+        "repeatsBy": "{{header}}で1日間見分けます",
+        "repeatsNone": "アプリが自分で見分けます"
+      },
+      "waits": {
+        "title": "判断待ち",
+        "hint": "処理できなかった呼び出しです。サービスには届いたと伝えてあるため、もう一度送られることはありません。",
+        "count_other": "呼び出し{{count}}件",
+        "between": "{{first}}から{{last}}まで",
+        "why": {
+          "failed": "アプリのコードが失敗しました",
+          "not_declared": "稼働中のバージョンにこのWebhookがありません",
+          "restored": "途中でアプリがアーカイブされました",
+          "taken_back": "Webhookの許可が取り消されました"
+        },
+        "retry": "再試行",
+        "retryAll": "すべて再試行",
+        "discard": "破棄",
+        "discardAll": "すべて破棄",
+        "retried_other": "{{count}}件の呼び出しをもう一度処理します",
+        "discarded_other": "{{count}}件の呼び出しを破棄しました",
+        "asking_other": "{{count}}件の呼び出しを破棄しますか？",
+        "askingLine": "サービスが送った内容は削除され、アプリが処理することはありません。",
+        "more": "残りは、すべて再試行または破棄すると含まれます。"
+      },
+      "calls": {
+        "title": "呼び出し",
+        "none": "まだ呼び出しはありません",
+        "older": "以前の呼び出しを表示",
+        "state": {
+          "kept": "保管中",
+          "answering": "応答中",
+          "handled": "処理済み",
+          "answered": "応答済み",
+          "unanswered": "応答なし",
+          "halted": "停止",
+          "discarded": "破棄済み",
+          "refused": "拒否",
+          "repeat": "重複"
+        },
+        "said": "{{status}}で応答",
+        "times_other": "1分間に{{count}}件",
+        "attempts_other": "{{count}}回失敗",
+        "next": "次の試行：{{when}}",
+        "why": {
+          "method": "この方法では呼び出せません",
+          "too_large": "受け付ける大きさを超えています",
+          "rate": "1分間に受け付ける数を超えています",
+          "signature": "署名がないか、正しくありません",
+          "no_secret": "確認するためのシークレットがありません",
+          "full": "呼び出しをこれ以上保管できません",
+          "busy": "同時に多すぎます",
+          "paused": "一時停止中でした",
+          "away": "アプリを実行できませんでした"
+        }
+      }
+    },
     "manage": {
       "open": "管理",
       "tabs": {
@@ -27129,6 +27255,11 @@
       "accountNow": "今すぐ接続",
       "accountLater": "あとで",
       "postReads": "そこへ送る内容はデータの問い合わせだけなので、読み取り専用のツールも送信できます。",
+      "webhook": "外部サービスがWebhook「{{webhook}}」で呼び出せます",
+      "webhookMore": "外部サービスがWebhook「{{webhook}}」でできることが増えます",
+      "webhookMethods": "{{methods}}で呼び出します。",
+      "webhookMoreMethods": "{{methods}}でも呼び出します。",
+      "webhookSigned": "呼び出しは署名で確認され、それ以外は拒否されます。",
       "notify": "{{who}}に通知できます",
       "notifyLine": "相手はアプリの文章を読めますが、アプリは開けません。",
       "webLine": "アプリのデータをインターネット上のどのアドレスにも送れます。アプリが持つすべてを任せられる場合だけ選んでください。",
@@ -27138,6 +27269,7 @@
       "groups": {
         "account": "アカウント",
         "outside": "外部アドレス",
+        "webhook": "Webhook",
         "audience": "ワークスペース内",
         "tool": "エージェント向け"
       },
@@ -27225,6 +27357,11 @@
         "webhook": "Webhook",
         "listener": "リスナー"
       },
+      "opens": "稼働するWebhook",
+      "methodsMore": "{{methods}}でも呼び出せます。",
+      "methodsLess": "{{methods}}では呼び出せなくなります。",
+      "nowSigned": "これからは呼び出しが署名で確認されます。",
+      "webhookEnds": "その後アドレスはだれにも応答せず、未処理の呼び出しは停止します。",
       "data": "アプリのデータ",
       "dataRuns_other": "先にテーブルの変更が{{count}}件実行されます。後で戻しても、この変更は取り消されません。",
       "dataStays_other": "その後のテーブルの変更{{count}}件は、そのまま残ります。",

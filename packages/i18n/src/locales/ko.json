@@ -10462,6 +10462,7 @@
       }
     },
     "list": {
+      "noItems": "아직 항목이 없어요",
       "waitingYouCount_other": "{{count}}개 내 확인 대기",
       "active": "진행 중",
       "ended": "종료됨",
@@ -10472,8 +10473,7 @@
       "waiting": "내 확인 대기: {{what}}",
       "running_other": "작업 {{count}}개 실행 중",
       "pausedSince": "{{when}} 일시 중지됨",
-      "openThread": "스레드 열기",
-      "noItems": "아직 항목이 없어요"
+      "openThread": "스레드 열기"
     },
     "empty": {
       "title": "목표를 정하고 에이전트의 작업을 지켜보세요",
@@ -17904,6 +17904,7 @@
       "accountChanged": "그사이 누군가 이 계정을 연결하거나 연결 해제했어요. 바뀐 것은 없어요.",
       "accountFieldMissing": "모든 칸을 채워야 해요.",
       "accountFieldTooLarge": "{{field}} 내용이 너무 커요. 한 칸에는 16 KB까지 들어가요.",
+      "webhookNotLive": "실행 중인 버전에 이 웹훅이 없어요. 바뀐 것은 없어요.",
       "accountItemUnusable": "이 Vault 항목은 여기서 더 이상 사용할 수 없어요. 다른 항목을 고르세요."
     }
   },
@@ -19505,6 +19506,15 @@
         "retried_other": "워크스페이스 앱 {{app}}의 멈춘 실행 {{count}}건을 다시 시도했어요",
         "cancelled_other": "워크스페이스 앱 {{app}}의 실행 {{count}}건을 취소했어요"
       },
+      "workspaceAppWebhook": {
+        "retried_other": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}에서 멈춘 호출 {{count}}건을 다시 시도했어요",
+        "discarded_other": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}에서 멈춘 호출 {{count}}건을 삭제했어요",
+        "paused": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}을(를) 일시중지했어요: 호출이 계속 실패했어요",
+        "resumed": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}을(를) 다시 시작했어요",
+        "address": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}에 새 주소를 만들었어요",
+        "secretMade": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}의 비밀 값을 만들었어요",
+        "secretReplaced": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}의 비밀 값을 교체했어요"
+      },
       "workspaceAppState": {
         "paused": "워크스페이스 앱 {{app}}을(를) 일시중지했어요",
         "resumed": "워크스페이스 앱 {{app}}을(를) 다시 시작했어요",
@@ -19543,6 +19553,10 @@
         "accountApproved": "워크스페이스 앱 {{app}}의 계정 사용을 허용했어요. 계정: {{account}}",
         "accountDeclined": "워크스페이스 앱 {{app}}의 계정 사용을 허용하지 않았어요. 계정: {{account}}",
         "accountTakenBack": "워크스페이스 앱 {{app}}의 계정 사용 허용을 취소했어요. 계정: {{account}}",
+        "webhookRequested": "외부 서비스가 {{webhook}}에서 워크스페이스 앱 {{app}}을(를) 호출하도록 허용을 요청했어요",
+        "webhookApproved": "외부 서비스가 {{webhook}}에서 워크스페이스 앱 {{app}}을(를) 호출하도록 허용했어요",
+        "webhookDeclined": "외부 서비스가 {{webhook}}에서 워크스페이스 앱 {{app}}을(를) 호출하도록 허용하지 않았어요",
+        "webhookTakenBack": "외부 서비스가 {{webhook}}에서 워크스페이스 앱 {{app}}을(를) 호출하는 허용을 취소했어요",
         "notifyRequested": "워크스페이스 앱 {{app}}의 알림 허용을 요청했어요. 대상: {{who}}",
         "notifyApproved": "워크스페이스 앱 {{app}}의 알림을 허용했어요. 대상: {{who}}",
         "notifyDeclined": "워크스페이스 앱 {{app}}의 알림을 허용하지 않았어요. 대상: {{who}}",
@@ -26835,6 +26849,7 @@
       "database": "{{name}} 앱은 데이터가 안전 검사를 통과하지 못해 일시중지됐어요",
       "files": "{{name}} 앱은 저장소에 일부 파일이 없어 일시중지됐어요",
       "ownerLeft": "{{name}} 앱은 소유자가 나가서 일시중지됐어요",
+      "webhook": "{{name}}의 웹훅 {{webhook}}은(는) 호출이 계속 실패해 일시중지됐어요",
       "computing": "워크스페이스의 앱들이 오늘의 처리 한도에 도달해 내일까지 일시중지돼요",
       "other": "{{name}} 앱이 일시중지됐어요"
     },
@@ -26849,8 +26864,13 @@
         "too_many_steps": "단계 수 한도에 도달했어요",
         "too_old": "시간 한도에 도달했어요",
         "restored": "그사이 앱이 보관되었어요",
+        "not_declared": "실행 중인 버전에 그런 웹훅이 없어요",
+        "taken_back": "웹훅 허용이 취소됐어요",
         "files_lost": "저장소에 코드가 없어요"
       },
+      "calls_other": "{{app}}의 {{webhook}}에서 멈춘 호출 {{count}}건이 회원님의 결정을 기다려요",
+      "callsBecause_other": "{{app}}의 {{webhook}}에서 멈춘 호출 {{count}}건이 회원님의 결정을 기다려요: {{why}}",
+      "callsOver_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 호출 {{count}}건이 삭제됐어요",
       "over_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 실행 {{count}}건이 취소됐어요"
     },
     "notices": {
@@ -27055,6 +27075,112 @@
       "asking": "{{app}} 앱이 {{account}} 계정을 사용하지 못하게 할까요?",
       "askingLine": "호출이 바로 끝나고 입력한 내용이 삭제돼요. 다시 사용하려면 새로 승인받아야 해요."
     },
+    "webhooks": {
+      "hint": "외부 서비스가 호출하는 이 앱의 주소예요. 사람이 승인한 뒤에만 응답해요.",
+      "none": "어떤 외부 서비스도 호출할 수 없어요.",
+      "of": "{{app}}의 웹훅",
+      "paused": "일시중지됨",
+      "methods": "{{methods}}(으)로 호출해요.",
+      "unused": "실행 중인 버전에 없어서 누구에게도 응답하지 않아요.",
+      "missing": "허용이 취소됐어요. 실행 중인 버전에는 아직 있지만 누구에게도 응답하지 않아요.",
+      "gone": "허용이 취소됐어요. 누구에게도 응답하지 않아요.",
+      "halted_other": "멈춘 호출 {{count}}건이 결정을 기다려요.",
+      "asking": "외부 서비스가 {{webhook}}에서 {{name}}을(를) 호출하지 못하게 할까요?",
+      "askingLine": "그때부터 주소는 누구에게도 응답하지 않고 아직 처리되지 않은 호출은 멈춰요. 다시 열려면 새 승인이 필요해요.",
+      "stands": {
+        "appPaused": "{{app}} 앱이 일시중지됐어요. 호출은 보관했다가 다시 실행되면 오래된 것부터 처리해요.",
+        "appArchived": "{{app}} 앱이 보관되었어요. 이 웹훅은 누구에게도 응답하지 않아요.",
+        "paused": "호출이 계속 실패해 agentes.chat이 일시중지했어요. 새 호출은 누군가 다시 시작할 때까지 보관해요."
+      },
+      "waiting_other": "호출 {{count}}건이 보관되어 있고 아직 처리되지 않았어요",
+      "resumed": "{{webhook}}이(가) 다시 호출을 받아요",
+      "address": {
+        "title": "주소",
+        "hint": "호출하는 서비스에 알려 주세요. 앱의 모든 버전에서 같아요. 주소를 아는 사람은 누구나 호출할 수 있으니 필요한 사람에게만 보여 주세요.",
+        "hidden": "숨김",
+        "show": "주소 보기",
+        "copied": "주소를 복사했어요",
+        "renew": "새 주소 만들기",
+        "asking": "{{webhook}}의 새 주소를 만들까요?",
+        "askingLine": "지금 주소는 바로 멈춰요. 서비스에 새 주소를 넣을 때까지 호출이 들어오지 않아요.",
+        "renewed": "새 주소가 준비됐어요. 이전 주소는 누구에게도 응답하지 않아요."
+      },
+      "check": {
+        "title": "주소와 확인 방법",
+        "takes": "호출 방식",
+        "size": "최대",
+        "signed": "누가 호출하는지",
+        "hmac": "{{header}}의 서명으로 확인",
+        "standard": "Standard Webhooks 방식의 서명으로 확인",
+        "none": "누가 호출하는지 아무도 확인하지 않아요. 주소를 아는 사람은 무엇이든 보낼 수 있어요.",
+        "get": "GET에는 서명이 없어서 주소를 아는 누구든 앱의 코드를 실행할 수 있어요.",
+        "secret": "비밀 값",
+        "account": "계정 {{account}}의 {{field}}",
+        "made": "{{when}}에 만듦",
+        "notMade": "아직 없어요. 만들 때까지 서명된 호출은 거절돼요.",
+        "make": "비밀 값 만들기",
+        "replace": "비밀 값 교체",
+        "asking": "{{webhook}}의 비밀 값을 교체할까요?",
+        "askingLine": "지금 값으로 서명된 호출은 서비스에 새 값을 넣을 때까지 바로 거절돼요.",
+        "once": "지금 복사해서 서비스에 알려 주세요. 다시 보여 주지 않아요.",
+        "copied": "비밀 값을 복사했어요",
+        "repeats": "반복",
+        "repeatsBy": "{{header}}(으)로 하루 동안 구별해요",
+        "repeatsNone": "앱이 직접 구별해요"
+      },
+      "waits": {
+        "title": "결정 대기 중",
+        "hint": "처리하지 못한 호출이에요. 서비스에는 도착했다고 알렸으니 다시 보내지 않아요.",
+        "count_other": "호출 {{count}}건",
+        "between": "{{first}}부터 {{last}}까지",
+        "why": {
+          "failed": "앱의 코드가 실패했어요",
+          "not_declared": "실행 중인 버전에 그런 웹훅이 없어요",
+          "restored": "그사이 앱이 보관되었어요",
+          "taken_back": "웹훅 허용이 취소됐어요"
+        },
+        "retry": "다시 시도",
+        "retryAll": "모두 다시 시도",
+        "discard": "삭제",
+        "discardAll": "모두 삭제",
+        "retried_other": "호출 {{count}}건을 다시 처리해요",
+        "discarded_other": "호출 {{count}}건을 삭제했어요",
+        "asking_other": "호출 {{count}}건을 삭제할까요?",
+        "askingLine": "서비스가 보낸 내용은 삭제되고 앱은 처리하지 않아요.",
+        "more": "나머지는 모두 다시 시도하거나 삭제할 때 포함돼요."
+      },
+      "calls": {
+        "title": "호출",
+        "none": "아직 호출이 없어요",
+        "older": "이전 호출 보기",
+        "state": {
+          "kept": "보관됨",
+          "answering": "응답하는 중",
+          "handled": "처리됨",
+          "answered": "응답함",
+          "unanswered": "응답하지 않음",
+          "halted": "멈춤",
+          "discarded": "삭제됨",
+          "refused": "거절됨",
+          "repeat": "반복"
+        },
+        "said": "{{status}}(으)로 응답",
+        "times_other": "1분 동안 {{count}}건",
+        "attempts_other": "{{count}}번 실패",
+        "next": "다음 시도 {{when}}",
+        "why": {
+          "method": "이 방식으로는 호출하지 않아요",
+          "too_large": "받을 수 있는 크기보다 커요",
+          "rate": "1분에 받을 수 있는 것보다 많아요",
+          "signature": "서명이 없거나 잘못됐어요",
+          "no_secret": "확인할 비밀 값이 없어요",
+          "full": "호출을 더 보관할 자리가 없어요",
+          "busy": "한꺼번에 너무 많아요",
+          "paused": "일시중지된 상태였어요",
+          "away": "앱을 실행할 수 없었어요"
+        }
+      }
+    },
     "manage": {
       "open": "관리",
       "tabs": {
@@ -27121,6 +27247,11 @@
       "accountNow": "지금 연결",
       "accountLater": "나중에",
       "postReads": "그곳에 보내는 내용은 데이터를 요청하기만 해서, 읽기만 하는 도구도 보낼 수 있어요.",
+      "webhook": "외부 서비스가 웹훅 {{webhook}}에서 호출할 수 있어요",
+      "webhookMore": "외부 서비스가 웹훅 {{webhook}}에서 더 많은 것을 할 수 있어요",
+      "webhookMethods": "{{methods}}(으)로 호출해요.",
+      "webhookMoreMethods": "{{methods}}(으)로도 호출해요.",
+      "webhookSigned": "호출은 서명으로 확인하고 나머지는 거절해요.",
       "notify": "{{who}}에게 알림 가능",
       "notifyLine": "앱이 쓴 글은 읽지만 앱은 열 수 없어요.",
       "webLine": "앱의 데이터를 인터넷의 어떤 주소로든 보낼 수 있어요. 앱에 담긴 모든 것을 맡길 수 있을 때만 선택하세요.",
@@ -27130,6 +27261,7 @@
       "groups": {
         "account": "계정",
         "outside": "외부 주소",
+        "webhook": "웹훅",
         "audience": "워크스페이스 안",
         "tool": "에이전트용"
       },
@@ -27217,6 +27349,11 @@
         "webhook": "웹훅",
         "listener": "리스너"
       },
+      "opens": "실행되는 웹훅",
+      "methodsMore": "{{methods}}(으)로도 호출할 수 있어요.",
+      "methodsLess": "더 이상 {{methods}}(으)로 호출할 수 없어요.",
+      "nowSigned": "이제부터 호출을 서명으로 확인해요.",
+      "webhookEnds": "그러면 주소는 누구에게도 응답하지 않고 아직 처리되지 않은 호출은 멈춰요.",
       "data": "앱의 데이터",
       "dataRuns_other": "먼저 테이블 변경 {{count}}개를 실행해요. 나중에 되돌려도 이 변경은 취소되지 않아요.",
       "dataStays_other": "이후의 테이블 변경 {{count}}개는 그대로 남아요.",

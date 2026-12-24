@@ -10936,6 +10936,7 @@
       }
     },
     "list": {
+      "noItems": "Nog geen items",
       "waitingYouCount_one": "{{count}} wacht op jou",
       "waitingYouCount_other": "{{count}} wachten op jou",
       "active": "Actief",
@@ -10948,8 +10949,7 @@
       "running_one": "{{count}} taak bezig",
       "running_other": "{{count}} taken bezig",
       "pausedSince": "Gepauzeerd {{when}}",
-      "openThread": "Thread openen",
-      "noItems": "Nog geen items"
+      "openThread": "Thread openen"
     },
     "empty": {
       "title": "Stel een doel en volg de agent",
@@ -18639,6 +18639,7 @@
       "accountChanged": "Iemand heeft dit account intussen gekoppeld of ontkoppeld. Er is niets gewijzigd.",
       "accountFieldMissing": "In elk veld moet iets staan.",
       "accountFieldTooLarge": "Wat je in {{field}} hebt gezet, is te groot. In een veld past 16 KB.",
+      "webhookNotLive": "De Versie die live is, heeft deze webhook niet. Er is niets veranderd.",
       "accountItemUnusable": "Dit Vault-item kan hier niet meer worden gebruikt. Kies een ander."
     }
   },
@@ -20269,6 +20270,17 @@
         "cancelled_one": "{{count}} uitvoering van de werkruimte-app {{app}} geannuleerd",
         "cancelled_other": "{{count}} uitvoeringen van de werkruimte-app {{app}} geannuleerd"
       },
+      "workspaceAppWebhook": {
+        "retried_one": "{{count}} gestopte aanroep van de webhook {{webhook}} van de werkruimte-app {{app}} opnieuw geprobeerd",
+        "retried_other": "{{count}} gestopte aanroepen van de webhook {{webhook}} van de werkruimte-app {{app}} opnieuw geprobeerd",
+        "discarded_one": "{{count}} gestopte aanroep van de webhook {{webhook}} van de werkruimte-app {{app}} weggegooid",
+        "discarded_other": "{{count}} gestopte aanroepen van de webhook {{webhook}} van de werkruimte-app {{app}} weggegooid",
+        "paused": "De webhook {{webhook}} van de werkruimte-app {{app}} gepauzeerd: de aanroepen bleven mislukken",
+        "resumed": "De webhook {{webhook}} van de werkruimte-app {{app}} hervat",
+        "address": "Een nieuw adres gemaakt voor de webhook {{webhook}} van de werkruimte-app {{app}}",
+        "secretMade": "Het geheim van de webhook {{webhook}} van de werkruimte-app {{app}} gemaakt",
+        "secretReplaced": "Het geheim van de webhook {{webhook}} van de werkruimte-app {{app}} vervangen"
+      },
       "workspaceAppState": {
         "paused": "De werkruimte-app {{app}} gepauzeerd",
         "resumed": "De werkruimte-app {{app}} hervat",
@@ -20308,6 +20320,10 @@
         "accountApproved": "De werkruimte-app {{app}} mag het account {{account}} gebruiken",
         "accountDeclined": "Niet toegestaan dat de werkruimte-app {{app}} het account {{account}} gebruikt",
         "accountTakenBack": "De werkruimte-app {{app}} mag het account {{account}} niet meer gebruiken",
+        "webhookRequested": "Gevraagd of externe diensten de werkruimte-app {{app}} mogen aanroepen via {{webhook}}",
+        "webhookApproved": "Externe diensten mogen de werkruimte-app {{app}} aanroepen via {{webhook}}",
+        "webhookDeclined": "Niet toegestaan dat externe diensten de werkruimte-app {{app}} aanroepen via {{webhook}}",
+        "webhookTakenBack": "Externe diensten mogen de werkruimte-app {{app}} niet meer aanroepen via {{webhook}}",
         "notifyRequested": "Gevraagd of de werkruimte-app {{app}} meldingen mag sturen aan {{who}}",
         "notifyApproved": "De werkruimte-app {{app}} mag meldingen sturen aan {{who}}",
         "notifyDeclined": "Niet toegestaan dat de werkruimte-app {{app}} meldingen stuurt aan {{who}}",
@@ -27834,6 +27850,7 @@
       "database": "{{name}} is gepauzeerd omdat de gegevens niet door een veiligheidscontrole kwamen",
       "files": "{{name}} is gepauzeerd omdat er bestanden in de opslag ontbreken",
       "ownerLeft": "{{name}} is gepauzeerd omdat de eigenaar is vertrokken",
+      "webhook": "De webhook {{webhook}} van {{name}} is gepauzeerd omdat de aanroepen bleven mislukken",
       "computing": "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt en zijn gepauzeerd tot morgen",
       "other": "{{name}} is gepauzeerd"
     },
@@ -27850,8 +27867,16 @@
         "too_many_steps": "de limiet van stappen is bereikt",
         "too_old": "de tijdslimiet is bereikt",
         "restored": "de app is intussen gearchiveerd",
+        "not_declared": "de Versie die live is, heeft die webhook niet",
+        "taken_back": "de webhook is ingetrokken",
         "files_lost": "de code ontbreekt in de opslag"
       },
+      "calls_one": "{{count}} gestopte aanroep van {{webhook}} van {{app}} wacht op jouw beslissing",
+      "calls_other": "{{count}} gestopte aanroepen van {{webhook}} van {{app}} wachten op jouw beslissing",
+      "callsBecause_one": "{{count}} gestopte aanroep van {{webhook}} van {{app}} wacht op jouw beslissing: {{why}}",
+      "callsBecause_other": "{{count}} gestopte aanroepen van {{webhook}} van {{app}} wachten op jouw beslissing: {{why}}",
+      "callsOver_one": "{{count}} gestopte aanroep van {{app}} is weggegooid, omdat niemand binnen 30 dagen besliste",
+      "callsOver_other": "{{count}} gestopte aanroepen van {{app}} zijn weggegooid, omdat niemand binnen 30 dagen besliste",
       "over_one": "{{count}} gestopte uitvoering van {{app}} is geannuleerd, omdat niemand binnen 30 dagen besliste",
       "over_other": "{{count}} gestopte uitvoeringen van {{app}} zijn geannuleerd, omdat niemand binnen 30 dagen besliste"
     },
@@ -28062,6 +28087,120 @@
       "asking": "{{app}} {{account}} niet meer laten gebruiken?",
       "askingLine": "De aanroepen stoppen meteen en wat is ingevuld, wordt verwijderd. Om het weer te gebruiken is een nieuwe goedkeuring nodig."
     },
+    "webhooks": {
+      "hint": "Adressen van deze app die externe diensten aanroepen. Elk adres antwoordt pas als iemand het heeft goedgekeurd.",
+      "none": "Geen enkele externe dienst kan hem aanroepen.",
+      "of": "Webhook van {{app}}",
+      "paused": "Gepauzeerd",
+      "methods": "Aangeroepen met {{methods}}.",
+      "unused": "De Versie die live is, heeft hem niet, dus hij antwoordt niemand.",
+      "missing": "Ingetrokken. De Versie die live is, heeft hem nog, maar hij antwoordt niemand.",
+      "gone": "Ingetrokken. Hij antwoordt niemand.",
+      "halted_one": "{{count}} gestopte aanroep wacht op een beslissing.",
+      "halted_other": "{{count}} gestopte aanroepen wachten op een beslissing.",
+      "asking": "Externe diensten {{name}} niet meer laten aanroepen via {{webhook}}?",
+      "askingLine": "Het adres antwoordt vanaf dan niemand en aanroepen die nog niet verwerkt zijn, stoppen. Om hem weer te openen is een nieuwe goedkeuring nodig.",
+      "stands": {
+        "appPaused": "{{app}} is gepauzeerd. Aanroepen worden bewaard en verwerkt zodra de app weer draait, de oudste eerst.",
+        "appArchived": "{{app}} is gearchiveerd. Deze webhook antwoordt niemand.",
+        "paused": "Gepauzeerd door agentes.chat, omdat de aanroepen bleven mislukken. Nieuwe worden bewaard tot iemand hem hervat."
+      },
+      "waiting_one": "{{count}} aanroep is bewaard en nog niet verwerkt",
+      "waiting_other": "{{count}} aanroepen zijn bewaard en nog niet verwerkt",
+      "resumed": "{{webhook}} neemt weer aanroepen aan",
+      "address": {
+        "title": "Het adres",
+        "hint": "Geef het aan de dienst die aanroept. Het blijft hetzelfde voor elke Versie van de app. Wie het heeft, kan het aanroepen, dus toon het alleen aan wie het nodig heeft.",
+        "hidden": "Verborgen",
+        "show": "Adres tonen",
+        "copied": "Adres gekopieerd",
+        "renew": "Nieuw adres maken",
+        "asking": "Een nieuw adres maken voor {{webhook}}?",
+        "askingLine": "Het huidige stopt meteen. Er komt geen aanroep binnen tot de dienst het nieuwe heeft.",
+        "renewed": "Het nieuwe adres is klaar. Het vorige antwoordt niemand."
+      },
+      "check": {
+        "title": "Adres en controles",
+        "takes": "Aangeroepen met",
+        "size": "Tot",
+        "signed": "Wie aanroept",
+        "hmac": "Met een handtekening in {{header}}",
+        "standard": "Met een handtekening, volgens Standard Webhooks",
+        "none": "Niemand controleert wie aanroept. Wie het adres heeft, kan van alles sturen.",
+        "get": "Een GET heeft geen handtekening, dus het voert de code van de app uit voor iedereen met het adres.",
+        "secret": "Het geheim",
+        "account": "{{field}} van het account {{account}}",
+        "made": "{{when}} gemaakt",
+        "notMade": "Nog geen. Tot het er is, worden ondertekende aanroepen geweigerd.",
+        "make": "Geheim maken",
+        "replace": "Geheim vervangen",
+        "asking": "Het geheim van {{webhook}} vervangen?",
+        "askingLine": "Aanroepen die met het huidige zijn ondertekend, worden meteen geweigerd tot de dienst het nieuwe heeft.",
+        "once": "Kopieer het nu en geef het aan de dienst. Het wordt niet opnieuw getoond.",
+        "copied": "Geheim gekopieerd",
+        "repeats": "Herhalingen",
+        "repeatsBy": "Herkend aan {{header}}, een dag lang",
+        "repeatsNone": "De app houdt ze zelf uit elkaar"
+      },
+      "waits": {
+        "title": "Wacht op een beslissing",
+        "hint": "Aanroepen die niet verwerkt konden worden. De dienst weet dat ze zijn aangekomen en stuurt ze dus niet opnieuw.",
+        "count_one": "{{count}} aanroep",
+        "count_other": "{{count}} aanroepen",
+        "between": "{{first}} tot {{last}}",
+        "why": {
+          "failed": "De code van de app is mislukt",
+          "not_declared": "De Versie die live is, heeft die webhook niet",
+          "restored": "De app is intussen gearchiveerd",
+          "taken_back": "De webhook is ingetrokken"
+        },
+        "retry": "Opnieuw proberen",
+        "retryAll": "Alles opnieuw proberen",
+        "discard": "Weggooien",
+        "discardAll": "Alles weggooien",
+        "retried_one": "{{count}} aanroep wordt opnieuw verwerkt",
+        "retried_other": "{{count}} aanroepen worden opnieuw verwerkt",
+        "discarded_one": "{{count}} aanroep is weggegooid",
+        "discarded_other": "{{count}} aanroepen zijn weggegooid",
+        "asking_one": "{{count}} aanroep weggooien?",
+        "asking_other": "{{count}} aanroepen weggooien?",
+        "askingLine": "Wat de dienst stuurde, wordt verwijderd en de app verwerkt het nooit.",
+        "more": "De rest valt onder alles opnieuw proberen of alles weggooien."
+      },
+      "calls": {
+        "title": "Aanroepen",
+        "none": "Nog geen aanroep",
+        "older": "Oudere aanroepen tonen",
+        "state": {
+          "kept": "Bewaard",
+          "answering": "Wordt beantwoord",
+          "handled": "Verwerkt",
+          "answered": "Beantwoord",
+          "unanswered": "Niet beantwoord",
+          "halted": "Gestopt",
+          "discarded": "Weggegooid",
+          "refused": "Geweigerd",
+          "repeat": "Herhaling"
+        },
+        "said": "Beantwoord met {{status}}",
+        "times_one": "{{count}} binnen een minuut",
+        "times_other": "{{count}} binnen een minuut",
+        "attempts_one": "{{count}} poging mislukt",
+        "attempts_other": "{{count}} pogingen mislukt",
+        "next": "Volgende poging {{when}}",
+        "why": {
+          "method": "Zo wordt hij niet aangeroepen",
+          "too_large": "Groter dan hij aanneemt",
+          "rate": "Meer per minuut dan hij aanneemt",
+          "signature": "De handtekening ontbreekt of klopt niet",
+          "no_secret": "Er is geen geheim om hem mee te controleren",
+          "full": "Er is geen ruimte om meer aanroepen te bewaren",
+          "busy": "Te veel tegelijk",
+          "paused": "Hij was gepauzeerd",
+          "away": "Apps konden niet draaien"
+        }
+      }
+    },
     "manage": {
       "open": "Beheren",
       "tabs": {
@@ -28132,6 +28271,11 @@
       "accountNow": "Nu koppelen",
       "accountLater": "Later",
       "postReads": "Wat hij daarheen stuurt vraagt alleen gegevens op, dus zijn tools die alleen lezen mogen ook sturen.",
+      "webhook": "Externe diensten kunnen hem aanroepen via de webhook {{webhook}}",
+      "webhookMore": "Externe diensten kunnen meer via de webhook {{webhook}}",
+      "webhookMethods": "Ze roepen hem aan met {{methods}}.",
+      "webhookMoreMethods": "Ze roepen hem ook aan met {{methods}}.",
+      "webhookSigned": "Aanroepen worden gecontroleerd met een handtekening en de rest wordt geweigerd.",
       "notify": "Hij kan {{who}} een melding sturen",
       "notifyLine": "Die persoon leest de tekst en kan de app niet openen.",
       "webLine": "Hij kan zijn gegevens naar elk adres op internet sturen. Vink dit alleen aan als je hem alles toevertrouwt wat hij bewaart.",
@@ -28141,6 +28285,7 @@
       "groups": {
         "account": "Accounts",
         "outside": "Externe adressen",
+        "webhook": "Webhooks",
         "audience": "In de werkruimte",
         "tool": "Voor agents"
       },
@@ -28229,6 +28374,11 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
+      "opens": "Webhooks die live gaan",
+      "methodsMore": "Hij kan ook worden aangeroepen met {{methods}}.",
+      "methodsLess": "Hij kan niet meer worden aangeroepen met {{methods}}.",
+      "nowSigned": "Aanroepen worden vanaf nu gecontroleerd met een handtekening.",
+      "webhookEnds": "Het adres antwoordt dan niemand en aanroepen die nog niet verwerkt zijn, stoppen.",
       "data": "De gegevens van de app",
       "dataRuns_one": "Eerst wordt {{count}} wijziging van de tabellen uitgevoerd. Later teruggaan maakt die niet ongedaan.",
       "dataRuns_other": "Eerst worden {{count}} wijzigingen van de tabellen uitgevoerd. Later teruggaan maakt die niet ongedaan.",
