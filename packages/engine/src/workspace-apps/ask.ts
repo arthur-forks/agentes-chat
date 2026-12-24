@@ -1,10 +1,19 @@
 /** What an app's code asks for while a call of it runs (`AppCall.ask`): of the platform here, and outside by `outbound.ts`. */
-import { type AnswerWhole, APP_NAME_CHARS, APP_SQL_BATCH_BYTES, type AppCall, AppRefusal } from "@agenteschat/adapters";
+import {
+  type AnswerWhole,
+  APP_NAME_CHARS,
+  APP_SQL_BATCH_BYTES,
+  type AppCall,
+  AppRefusal,
+  type BlobStoreResolver,
+} from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
+import type { Database } from "@agenteschat/db";
 import { z } from "zod";
 import { answerAccounts } from "./accounts/ask";
 import type { AccountsAsking, AppAccounts } from "./accounts/service";
+import { answerFiles } from "./app-files/ask";
 import type { AppDatabases, AppRef } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
@@ -14,8 +23,11 @@ import type { AppOutbound } from "./outbound";
 import { addressForCode, type WebhookAddresses } from "./webhooks/address";
 
 export interface AppAskDeps {
+  /** Where the app's files are (ADR 0415). Left out: it keeps none. */
+  db?: Database;
+  blobs?: BlobStoreResolver;
   /** Null, or left out: this server's database keeps no apps' data. */
-  appDatabases?: Pick<AppDatabases, "run"> | null;
+  appDatabases?: (Pick<AppDatabases, "run"> & Partial<Pick<AppDatabases, "changed">>) | null;
   /** For `ctx.durable` and `ctx.notifications`. Null, or left out: this server runs no Durable executions and keeps neither. */
   executions?: AppExecutionDeps | null;
   /** Null, or left out: nothing of an app's goes outside. */
@@ -44,19 +56,28 @@ export interface AppAsking extends AccountsAsking {
   webhookCall?: string;
   /** Why the app is Paused as somebody reads it: it reads its own data then, and nothing outside. */
   pause?: string | null;
-  /** Hears the tables and views its statements read, and the executions. */
+  /** Hears the tables and views its statements read, the executions, and its files. */
   reads?: (tables: string[]) => void;
+  /** Fires once the call is over, however it ended. */
+  over?: AbortSignal;
 }
 
 export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): AppCall["ask"] {
   const accounts = answerAccounts(deps.accounts, app, asking);
+  const outside = async (request: Request): Promise<Response> => {
+    if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
+    if (deps.outbound) return deps.outbound.answer(app, asking, request);
+    throw new AppRefusal({ code: "host_not_approved", what: new URL(request.url).hostname, retryable: false });
+  };
+  const { db, blobs, appDatabases } = deps;
+  const files = db && blobs ? answerFiles({ db, blobs, appDatabases }, app, { ...asking, outside }) : null;
   return async (request, whole) => {
-    const { origin, hostname, pathname } = new URL(request.url);
-    if (origin !== PLATFORM_URL && asking.pause)
-      throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
-    if (origin !== PLATFORM_URL) {
-      if (deps.outbound) return deps.outbound.answer(app, asking, request);
-      throw new AppRefusal({ code: "host_not_approved", what: hostname, retryable: false });
+    const { origin, pathname } = new URL(request.url);
+    if (origin !== PLATFORM_URL) return outside(request);
+    const [, file = ""] = /^\/files\/([\w-]+)$/.exec(pathname) ?? [];
+    if (file) {
+      if (!files) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+      return (await files(file, request, whole)) ?? new Response(null, { status: 404 });
     }
     if (request.method === "POST" && pathname === "/sql") return answerSql(deps, app, asking, request, whole);
     const [, durable = ""] = /^\/durable\/(\w+)$/.exec(pathname) ?? [];

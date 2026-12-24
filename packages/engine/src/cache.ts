@@ -168,6 +168,8 @@ export const caches = {
   standing: new TtlCache<unknown>(STANDING_CACHE_MS),
   /** Whether an org spent its platform AI for the month (`limits.ts`), read before every Jev call and route. */
   platformSpend: new TtlCache<unknown>(60_000),
+  /** What a workspace's files take, its apps' own left out (`limits.ts`): read before every write of an app's file. */
+  storageUsage: new TtlCache<{ usedBytes: number; uploadBytes24h: number }>(10_000),
   /**
    * What a message's chain roots in (`messageRoot`). Its links never change, so it is kept a day: a wake after a wait
    * (a follow-up, CI, an approval) walks only its newest links, never the whole chain again (2 queries a link).

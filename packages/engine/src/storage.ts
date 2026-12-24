@@ -48,6 +48,8 @@ const {
   liveDocs,
   workspaceAppFiles,
   workspaceAppDatabases,
+  workspaceAppStoredFiles,
+  workspaceAppStoredTotals,
 } = schema;
 
 type StorageConfigRow = typeof storageConfigs.$inferSelect;
@@ -541,14 +543,22 @@ export const storedBytesQueries = (db: Executor, orgId: string) =>
       })
       .from(workspaceAppFiles)
       .where(eq(workspaceAppFiles.orgId, orgId)),
+    // The files its apps keep (ADR 0415), by the totals each app has of them.
+    db
+      .select({
+        platform: sql<string>`coalesce(sum(${workspaceAppStoredTotals.platformBytes}), 0)`,
+        own: sql<string>`coalesce(sum(${workspaceAppStoredTotals.ownBytes}), 0)`,
+      })
+      .from(workspaceAppStoredTotals)
+      .where(eq(workspaceAppStoredTotals.orgId, orgId)),
   ] as const;
 
 /**
  * What a workspace's files take, summed from the size each one recorded when it was written: no bucket is listed and
  * no folder walked. It counts every version kept of the Drive's files (uploads, what agents make or bring from their
  * computers, files attached to messages, issues and wiki pages) and every stored file of its skills, deleted skills'
- * included, as their files stay, the voice recordings still kept, live files' pictures and documents (ADR 0196), and
- * what the Versions of its apps are made of (ADR 0403).
+ * included, as their files stay, the voice recordings still kept, live files' pictures and documents (ADR 0196), what
+ * the Versions of its apps are made of (ADR 0403) and the files its apps keep (ADR 0415).
  * Left out: the Drive's trash, which goes for good after 30 days; the workspace's
  * logo, connectors' icons and people's photos, small and with no size on record; the old copies a copy between
  * storages (`runMigration`) leaves where the files were.
@@ -578,7 +588,7 @@ export interface InstanceStoredBytes {
  * `storedBytes`' platform bytes for the whole instance: the rows `storedBytesQueries` sums for one workspace, summed
  * for all of them at once, so a change to what one counts is a change to the other. A workspace with a bucket of its
  * own is left out with whatever it still keeps here (files written before the bucket and not copied to it, live
- * files' documents, apps' tables). No index holds a file's size, so every row of the seven tables is read: it runs as a `heavyRead`.
+ * files' documents, apps' tables). No index holds a file's size, so every row of the eight tables is read: it runs as a `heavyRead`.
  */
 export async function instanceStoredBytes(db: Database): Promise<InstanceStoredBytes> {
   // Out of the Drive's trash, the workspace matched on both sides as for one workspace.
@@ -613,6 +623,8 @@ export async function instanceStoredBytes(db: Database): Promise<InstanceStoredB
           where ${workspaceAppFiles.storageConfigId} is null
         union all
         select ${workspaceAppDatabases.orgId}, ${workspaceAppDatabases.bytes} from ${workspaceAppDatabases}
+        union all
+        select ${workspaceAppStoredTotals.orgId}, ${workspaceAppStoredTotals.platformBytes} from ${workspaceAppStoredTotals}
       ), per_org as (
         select org_id, sum(bytes) as bytes from files
         where org_id not in (select org_id from own)

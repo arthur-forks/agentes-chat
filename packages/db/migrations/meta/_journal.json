@@ -3466,6 +3466,13 @@
       "when": 1798113807960,
       "tag": "0535_workspace_app_put_away_index",
       "breakpoints": true
+    },
+    {
+      "idx": 536,
+      "version": "7",
+      "when": 1798115845911,
+      "tag": "0536_workspace_app_stored_files",
+      "breakpoints": true
     }
   ]
 }

@@ -517,3 +517,32 @@ export const APP_WEBHOOK_CALL_DAYS = 30;
 export const APP_WEBHOOK_CALLS_SHOWN = 50;
 /** What a service is told to wait before it calls again, where the app takes no more. Chosen, not yet measured. */
 export const APP_WEBHOOK_RETRY_AFTER_S = 60;
+
+/*
+ * App files (ADR 0415 §13).
+ */
+
+/** One file, as a file of the Drive, and one on a server that keeps files in PostgreSQL, where 8 MiB took 166 ms. */
+export const APP_FILE_BYTES = 256 * MiB;
+export const APP_FILE_DATABASE_BYTES = 8 * MiB;
+/** A zip that `pack` makes. 30 files of 30 MB took 2 to 8 s. Chosen, not yet measured in full. */
+export const APP_PACK_BYTES = 1024 * MiB;
+/** What a zip holds without its large form. */
+export const APP_PACK_FILES = 65_535;
+/** The paths of a pack, as they are asked for: 250 bytes each for the most files it holds. Chosen, not yet measured. */
+export const APP_PACK_ASK_BYTES = 16 * MiB;
+/** What `bytes()` and `text()` give at once: it counts against the process's memory. */
+export const APP_FILE_WHOLE_BYTES = 50 * MiB;
+/** What one app writes in a day of UTC, copies and zips included. It stops a runaway loop. Chosen, not yet measured. */
+export const APP_FILES_WRITTEN_A_DAY_BYTES = 20 * 1024 * MiB;
+/** Files of one app. A million are 290 MiB of rows. */
+export const APP_FILES = 1_000_000;
+/** Files a page of `list` holds. */
+export const APP_FILES_LISTED = 1000;
+export const APP_FILE_PATH_BYTES = 512;
+/** Parts of an app's files the server holds at once while it stores them, 8 MiB each. The rest wait in line. Chosen. */
+export const APP_FILE_PARTS_AT_ONCE = 4;
+/** For how long the bytes of a file that was replaced stay, for who had begun to read them. Chosen, not yet measured. */
+export const APP_FILE_OLD_BYTES_MS = 60 * MINUTE;
+/** A write that got nothing for this long was left by a server that ended: longer than any call but a Listener's. Chosen. */
+export const APP_FILE_WRITING_MS = 60 * MINUTE;

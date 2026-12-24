@@ -133,7 +133,8 @@ async function run(
   const app = { id: appId, orgId };
   const accounts = accountsAsked(version.declaration, caller, trying);
   const hosts = declaredHosts(version.declaration);
-  const own = answerApp(deps, app, { ...accounts, readOnly, hosts, reads, webhookCall, pause });
+  const over = new AbortController();
+  const own = answerApp(deps, app, { ...accounts, readOnly, hosts, reads, webhookCall, pause, over: over.signal });
   const answer = deps.appSandbox
     .call({
       version: { id, appId, orgId },
@@ -145,6 +146,7 @@ async function run(
       signal,
       ask: call.ask?.(own) ?? own,
     })
+    .finally(() => over.abort())
     .then(async (answer) => (await deps.accounts?.clean(app, accounts, answer)) ?? answer);
   // Paused for it from now on, if it wasn't yet: also a read has nothing to run.
   return answer.catch((error) => {

@@ -20,7 +20,7 @@ import {
 import { ConflictError, ForbiddenError, NotFoundError, TooManyError, ValidationError } from "./errors";
 import { sniffFont } from "./fonts/sfnt";
 import { imageSize, videoSizeIn } from "./image-size";
-import { assertStorageRoom } from "./limits";
+import { assertStorageRoom, lockStorageRoom } from "./limits";
 import { can, getMembership } from "./organizations";
 import { enqueue } from "./outbox";
 
@@ -104,7 +104,7 @@ export async function startFileUpload(
   try {
     const row = await db.transaction(async (tx) => {
       // One start at a time per workspace, so two can't both take the last of its room.
-      await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`file-uploads:${orgId}`}))`);
+      await lockStorageRoom(tx, orgId);
       if (location.storageConfigId === null) await assertStorageRoom(tx, orgId, input.size);
       if ("userId" in owner) {
         const [open] = await tx
