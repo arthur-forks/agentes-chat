@@ -1,4 +1,5 @@
 import { lookup } from "node:dns/promises";
+import type { ClientRequest } from "node:http";
 import type { request as httpsRequest } from "node:https";
 import { BlockList, isIP } from "node:net";
 import { OutboundAddressError } from "@agenteschat/adapters";
@@ -159,9 +160,9 @@ const loopbackName = (host: string) => host === "localhost" || host.endsWith(".l
  */
 function internalNameRefused(host: string, localMcp = false): boolean {
   if (loopbackName(host)) return !(localMcp && host === "localhost" && allowedHosts.includes("localhost"));
-  if (!(host.endsWith(".local") || host.endsWith(".internal"))) return false;
-  return !hostOnAllowList(host);
+  return internalName(host) && !hostOnAllowList(host);
 }
+const internalName = (host: string) => loopbackName(host) || host.endsWith(".local") || host.endsWith(".internal");
 
 /**
  * The refusal of an address on a private network, with its host (logged by the server, named by the apps along with
@@ -278,9 +279,7 @@ export async function publicHostAddress(
     .toLowerCase()
     .replace(/^\[|\]$/g, "");
   const refused = (address: string) => (options.internet ? isBlockedAddress(address) : refusedAddress(address, h));
-  const nameRefused = options.internet
-    ? loopbackName(h) || h.endsWith(".local") || h.endsWith(".internal")
-    : internalNameRefused(h);
+  const nameRefused = options.internet ? internalName(h) : internalNameRefused(h);
   if (nameRefused) return { ok: false, reason: "blocked" };
   if (isIP(h)) return refused(h) ? { ok: false, reason: "blocked" } : { ok: true, address: h };
   if (!HOST_NAME.test(h)) return { ok: false, reason: "blocked" };
@@ -395,14 +394,38 @@ export type ResolveAddresses = (host: string) => Promise<{ address: string; fami
 
 const resolveAddresses: ResolveAddresses = (host) => lookup(host, { all: true, verbatim: true });
 
-/** A request's body as bytes: what the guarded fetch sends (strings, bytes and form parameters). */
-function bodyBytes(body: RequestInit["body"]): Uint8Array | null {
+/**
+ * A request's body as the guarded fetch sends it: bytes, or a stream as it comes, which it never holds whole. A stream's
+ * length is its caller's to say (`content-length`); one that isn't said goes in chunks.
+ */
+function bodyBytes(body: RequestInit["body"]): Uint8Array | ReadableStream<Uint8Array> | null {
   if (body === undefined || body === null) return null;
   if (typeof body === "string") return new TextEncoder().encode(body);
   if (body instanceof URLSearchParams) return new TextEncoder().encode(body.toString());
   if (body instanceof Uint8Array) return body;
   if (body instanceof ArrayBuffer) return new Uint8Array(body);
+  if (body instanceof ReadableStream) return body as ReadableStream<Uint8Array>;
   throw new TypeError("This request body isn't supported here");
+}
+
+/** Passes a body on as the service takes it, one piece at a time. */
+async function sendStream(body: ReadableStream<Uint8Array>, req: ClientRequest): Promise<void> {
+  const reader = body.getReader();
+  const closed = new Promise<false>((done) => req.once("close", () => done(false)));
+  try {
+    for (;;) {
+      // A service may answer, or be gone, with the rest of it unread.
+      const read = await Promise.race([reader.read(), closed]);
+      if (!read) break;
+      if (read.done) return void req.end();
+      if (req.write(read.value)) continue;
+      const drained = new Promise<true>((done) => req.once("drain", () => done(true)));
+      if (!(await Promise.race([drained, closed]))) break;
+    }
+  } catch (error) {
+    req.destroy(error instanceof Error ? error : new Error(String(error)));
+  }
+  reader.cancel().catch(() => {});
 }
 
 /**
@@ -412,11 +435,12 @@ function bodyBytes(body: RequestInit["body"]): Uint8Array | null {
  * socket connects to one of those addresses (IPv4 first, `pinnedLookup`), never to the name resolved again, so a
  * name that changes after the check (DNS rebinding) can't move it. A redirect is never followed: it fails as with
  * `redirect: "error"`, or comes back as the 3xx answer itself with `redirect: "manual"`. A refused address throws
- * `OutboundAddressError`, which callers tell from a network failure (a `TypeError`, as `fetch` throws); `signal`
- * aborts the request. Bodies: strings, bytes and form parameters.
+ * `OutboundAddressError`, which callers tell from a network failure (a `TypeError`, as `fetch` throws, with the
+ * system's error in `cause`); `signal` aborts the request. Bodies: strings, bytes, form parameters and streams.
+ * `internet`: only what is on the internet, so that the operator's allow-lists (`allowOutbound`) open nothing.
  */
 export function publicHttpsFetch(
-  options: { resolve?: ResolveAddresses; request?: typeof httpsRequest } & OutboundReach = {},
+  options: { resolve?: ResolveAddresses; request?: typeof httpsRequest; internet?: boolean } & OutboundReach = {},
 ): typeof fetch {
   const resolve = options.resolve ?? resolveAddresses;
   const local = options.localMcp === true;
@@ -427,8 +451,11 @@ export function publicHttpsFetch(
       throw new OutboundAddressError("Only https:// addresses without a user or password");
     }
     const host = url.hostname.toLowerCase().replace(/^\[|\]$/g, "");
-    if (internalNameRefused(host, local)) throw new OutboundAddressError();
-    const refused = (address: string) => refusedAddress(address, host, local) || (http && !isBlockedAddress(address));
+    if (options.internet ? internalName(host) : internalNameRefused(host, local)) throw new OutboundAddressError();
+    const refused = (address: string) =>
+      options.internet
+        ? isBlockedAddress(address)
+        : refusedAddress(address, host, local) || (http && !isBlockedAddress(address));
     let pinned: { address: string; family: number };
     const family = isIP(host);
     if (family) {
@@ -438,8 +465,8 @@ export function publicHttpsFetch(
       let addresses: { address: string; family: number }[];
       try {
         addresses = await resolve(host);
-      } catch {
-        throw new TypeError(`Couldn't find ${host}`);
+      } catch (cause) {
+        throw new TypeError(`Couldn't find ${host}`, { cause });
       }
       if (addresses.length === 0) throw new TypeError(`Couldn't find ${host}`);
       if (addresses.some((a) => refused(a.address))) throw new OutboundAddressError();
@@ -452,7 +479,7 @@ export function publicHttpsFetch(
     new Headers(init.headers).forEach((value, name) => {
       headers[name] = value;
     });
-    if (body) headers["content-length"] = String(body.byteLength);
+    if (body instanceof Uint8Array) headers["content-length"] = String(body.byteLength);
     const signal = init.signal ?? undefined;
     if (signal?.aborted) throw signal.reason ?? new DOMException("The operation was aborted.", "AbortError");
     const send =
@@ -487,6 +514,7 @@ export function publicHttpsFetch(
           // Pulled as the reader reads: a caller that stops reading (a capped body) stops the socket too.
           // What was already on its way still arrives after that, when the closed stream takes nothing more.
           let stopped = false;
+          let ended = false;
           const stream = new ReadableStream<Uint8Array>({
             start(controller) {
               res.on("data", (chunk: Buffer) => {
@@ -495,9 +523,15 @@ export function publicHttpsFetch(
                 if ((controller.desiredSize ?? 0) <= 0) res.pause();
               });
               res.on("end", () => {
-                if (!stopped) controller.close();
+                if (!stopped && !ended) controller.close();
+                ended = true;
               });
-              res.on("error", (error) => controller.error(error));
+              const broken = (error: Error) => {
+                if (!stopped && !ended) controller.error(error);
+                ended = true;
+              };
+              res.on("error", broken);
+              res.on("close", () => broken(new TypeError("The answer broke off")));
             },
             pull() {
               res.resume();
@@ -508,16 +542,27 @@ export function publicHttpsFetch(
             },
           });
           const empty = status === 204 || status === 205 || status === 304;
-          resolveResponse(new Response(empty ? null : stream, { status, headers: out }));
+          try {
+            resolveResponse(new Response(empty ? null : stream, { status, headers: out }));
+          } catch (cause) {
+            // A status that no answer has (999).
+            req.destroy();
+            reject(new TypeError("The answer can't be read", { cause }));
+          }
         },
       );
       const onAbort = () => req.destroy(signal?.reason ?? new DOMException("The operation was aborted.", "AbortError"));
       signal?.addEventListener("abort", onAbort, { once: true });
       req.on("close", () => signal?.removeEventListener("abort", onAbort));
       req.on("error", (error) =>
-        reject(error instanceof DOMException || error?.name === "AbortError" ? error : new TypeError(error.message)),
+        reject(
+          error instanceof DOMException || error?.name === "AbortError"
+            ? error
+            : new TypeError(error.message, { cause: error }),
+        ),
       );
-      req.end(body ?? undefined);
+      if (body instanceof ReadableStream) void sendStream(body, req);
+      else req.end(body ?? undefined);
     });
   };
   return guarded as typeof fetch;

@@ -31,6 +31,7 @@ import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
 import { answerApp } from "../ask";
 import { refusal } from "../database/answers";
+import { declaredHosts } from "../hosts";
 import { isUpdating } from "../migrations";
 import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
@@ -154,6 +155,7 @@ async function call(deps: AppExecutionDeps, taken: Taken): Promise<{ answer: App
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     caller,
+    hosts: declaredHosts(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
   });
   const ask: AppCall["ask"] = async (request, whole) => {

@@ -1,4 +1,4 @@
-/** What an app's code asks of the platform while a call of it runs (`AppCall.ask`), beside what goes outside. */
+/** What an app's code asks for while a call of it runs (`AppCall.ask`): of the platform here, and outside by `outbound.ts`. */
 import { type AnswerWhole, APP_SQL_BATCH_BYTES, type AppCall, type AppCaller, AppRefusal } from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
@@ -6,12 +6,16 @@ import { z } from "zod";
 import type { AppDatabases, AppRef } from "./database";
 import { type AskingStep, answerDurable, askBytes, type DurableAsk, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
+import type { AppHost } from "./hosts";
+import type { AppOutbound } from "./outbound";
 
 export interface AppAskDeps {
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: Pick<AppDatabases, "run"> | null;
   /** Null, or left out: this server runs no Durable executions. */
   executions?: AppExecutionDeps | null;
+  /** Null, or left out: nothing of an app's goes outside. */
+  outbound?: Pick<AppOutbound, "answer"> | null;
 }
 
 const sqlRequest = z.object({
@@ -25,6 +29,8 @@ export interface AppAsking {
   /** What was called is declared a read, so nothing it asks for may change anything. */
   readOnly: boolean;
   caller: AppCaller;
+  /** The outside hosts that the Version whose code asks declares. */
+  hosts: readonly AppHost[];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
   /** Why the app is Paused as somebody reads it: it reads its own data then, and nothing outside. */
@@ -38,8 +44,10 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     const { origin, hostname, pathname } = new URL(request.url);
     if (origin !== PLATFORM_URL && asking.pause)
       throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
-    // No outside address can be approved yet.
-    if (origin !== PLATFORM_URL) throw new AppRefusal({ code: "host_not_approved", what: hostname, retryable: false });
+    if (origin !== PLATFORM_URL) {
+      if (deps.outbound) return deps.outbound.answer(app, asking, request);
+      throw new AppRefusal({ code: "host_not_approved", what: hostname, retryable: false });
+    }
     if (request.method === "POST" && pathname === "/sql") return answerSql(deps, app, asking, request, whole);
     const [, durable = ""] = /^\/durable\/(\w+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && isDurableAsk(durable))

@@ -1,17 +1,18 @@
 /**
  * The pieces of an app's Reach (ADR 0401 §3): what each kind of widening is, what a person reads of it and what approving
- * it does. A new kind of piece is a new member of `ReachPiece` and a new entry of `KINDS`; where a Version asks for it as
- * it goes live, `askForNewTools` in `requests.ts` is where it joins the app's request.
+ * it does. A new kind of piece is a new member of `ReachPiece` and a new entry of `KINDS`. One that a Version can't go live
+ * without joins the app's request in `askToGoLive` (`requests.ts`), and one it can, in `askForNewTools`.
  */
-import { and, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
+import { ANY_SITE, type AppHost, notApproved } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
 import type { AppLevel } from "./seen";
 import type { AppVersion } from "./versions";
 
-const { organizationMembers, orgRoles, users, workspaceAppAudience } = schema;
+const { organizationMembers, orgRoles, users, workspaceAppAudience, workspaceAppHosts } = schema;
 
 /** Whom an app may be open to beside its owner. */
 export type ReachSubject = { type: "everyone" } | { type: "role"; id: string } | { type: "person"; id: string };
@@ -31,11 +32,24 @@ export interface ToolPiece {
   tool: string;
   does: AppToolKind;
 }
+/** The app may call an outside host. `postReads`: a tool that only reads may `POST` to it too. */
+export interface HostPiece {
+  id: string;
+  kind: "host";
+  host: string;
+  postReads?: true;
+}
+/** The app may read any public site. */
+export interface WebPiece {
+  id: string;
+  kind: "web";
+  anywhere: true;
+}
 /**
  * One widening, as a request keeps it. `anywhere`: it lets the app reach any address, not one that is named, so a person
- * ticks it by itself. No kind asks for that yet.
+ * ticks it by itself.
  */
-export type ReachPiece = (AudiencePiece | ToolPiece) & { anywhere?: true };
+export type ReachPiece = (AudiencePiece | ToolPiece | HostPiece | WebPiece) & { anywhere?: true };
 type PieceOf<K extends ReachPiece["kind"]> = Extract<ReachPiece, { kind: K }>;
 
 /** What of a tool its row on a request shows, beside what the piece keeps. */
@@ -46,7 +60,7 @@ export interface ToolPieceView extends ToolPiece {
   choice: AppToolApproval;
   decides: boolean;
 }
-export type ReachPieceView = (AudiencePiece | ToolPieceView) & { anywhere?: true };
+export type ReachPieceView = (AudiencePiece | ToolPieceView | HostPiece | WebPiece) & { anywhere?: true };
 
 /** What a person chose of a piece as they approved it. */
 export interface ReachChoice {
@@ -96,6 +110,20 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
     },
     async approve(tx, { tool, does }, { app, declaration, by, choice }) {
       await offerTool(tx, app, declaration, { tool, kind: does, approval: choice.approval }, by);
+      return true;
+    },
+  },
+  host: {
+    view: (piece) => piece,
+    async approve(tx, { host, postReads }, { app, by }) {
+      await approveHost(tx, app, { host, postReads: postReads ?? false }, by);
+      return true;
+    },
+  },
+  web: {
+    view: (piece) => piece,
+    async approve(tx, _, { app, by }) {
+      await approveHost(tx, app, { host: ANY_SITE, postReads: false }, by);
       return true;
     },
   },
@@ -164,6 +192,30 @@ export const toolPieces = (declaration: Declaration, wanted: (tool: string) => b
     if (!tool.agents || !wanted(name)) return [];
     return [{ id: toolPieceId(name), kind: "tool" as const, tool: name, does: appToolKind(tool, declaration) }];
   });
+
+/* The outside hosts. */
+
+export const hostPiece = ({ host, postReads }: AppHost): HostPiece | WebPiece =>
+  host === ANY_SITE
+    ? { id: "web", kind: "web", anywhere: true }
+    : { id: `host:${host}`, kind: "host", host, ...(postReads ? { postReads } : {}) };
+/** The pieces that would let a Version call what it declares and nobody approved. */
+export const hostPieces = (declared: readonly AppHost[], approved: readonly AppHost[]) =>
+  notApproved(declared, approved).map(hostPiece);
+
+/** One that is approved already is asked for again only as its `POST` comes to read. */
+const approveHost = (tx: Executor, app: ReachApp, { host, postReads }: AppHost, by: string) =>
+  tx
+    .insert(workspaceAppHosts)
+    .values({ orgId: app.orgId, appId: app.id, host, postReads, approvedByUserId: by })
+    .onConflictDoUpdate({
+      target: [workspaceAppHosts.appId, workspaceAppHosts.host],
+      set: {
+        postReads: sql`${workspaceAppHosts.postReads} or excluded.post_reads`,
+        approvedByUserId: by,
+        approvedAt: new Date(),
+      },
+    });
 
 /* The audit log. */
 

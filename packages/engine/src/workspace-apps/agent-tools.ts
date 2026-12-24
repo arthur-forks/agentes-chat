@@ -51,6 +51,8 @@ const REFUSED: Record<string, string> = {
   limit_reached: "The app has reached one of its limits.",
   unreachable: "The app can't be reached now.",
   read_only: "This tool only reads, and its code tried to change something. The app's builder has to fix it.",
+  host_not_approved:
+    "The app called an outside address that nobody approved for it, or that no app may call. Its owner has the app changed to ask for that address, and someone who manages apps approves it.",
   store_full: "The app has no room left for its data.",
 };
 

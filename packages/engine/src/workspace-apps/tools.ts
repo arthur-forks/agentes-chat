@@ -50,6 +50,7 @@ import {
   type WorkspaceApp,
 } from "./apps";
 import type { AppCardState } from "./card";
+import { ANY_SITE, approvedHosts, declaredHosts } from "./hosts";
 import type { AppHeldBack } from "./live";
 import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
@@ -364,9 +365,10 @@ export function createAppToolSource(deps: Omit<AppVersionDeps, "db">): ToolSourc
               },
             };
           const shared = !(await isDraft(ctx.db, app));
-          const request = await requestOf(ctx.db, version);
+          const request = await requestOf(ctx.db, version, live);
+          const waits = waitsFor(version.declaration, await approvedHosts(ctx.db, app.id));
           return {
-            content: renamed + buildReport(app, answer, { shared, asks: request }),
+            content: renamed + buildReport(app, answer, { shared, asks: request, waits }),
             data: {
               app: made,
               workspaceApp: await card({
@@ -614,6 +616,12 @@ function declared({ declaration: of, pieces }: AppVersion): string[] {
       "Tools",
       of.tools.map(({ path, kind }) => `${path.join(".")} (${kind})`),
     ),
+    ...names(
+      "Outside hosts",
+      declaredHosts(of).map(({ host, postReads }) =>
+        host === ANY_SITE ? "any public site" : `${host}${postReads ? " (POST reads)" : ""}`,
+      ),
+    ),
     ...names("Needs", Object.keys(of.needs)),
     ...names("Accounts", Object.keys(of.accounts)),
     ...names("Schedules", Object.keys(of.schedules)),
@@ -692,18 +700,21 @@ function heldBackReport(
 function buildReport(
   app: WorkspaceApp,
   answer: Extract<AppSubmissionAnswer, { ok: true }>,
-  { shared, asks }: { shared: boolean; asks: { sent: boolean } | null },
+  { shared, asks, waits }: { shared: boolean; asks: { sent: boolean } | null; waits: ReturnType<typeof waitsFor> },
 ): string {
   const { version, live, sizes } = answer;
-  const waits = waitsFor(version.declaration);
   const size = (what: string, bytes: number, most: number) => `${what} ${formatBytes(bytes)} of ${formatBytes(most)}`;
   return [
     live
       ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and live. ${shared ? "Everyone the app is open to has it now." : "Only its owner can use the app."}`
-      : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: a person has to approve ${waits.join(", ")} first, and this server can't ask for that yet. An app that declares none of it is live at once.`,
+      : `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is built and kept, and it is not live: a person has to approve ${[...waits.notYet, ...waits.hosts].join(", ")} first${
+          waits.notYet.length > 0
+            ? `, and this server can't ask for ${waits.notYet.join(", ")} yet. An app that declares none of that goes live.`
+            : `. It goes live by itself once all of that is approved.`
+        }`,
     ...(asks
       ? [
-          `It has a tool that agents aren't offered yet: ${asks.sent ? "that is in the inbox of whoever manages apps, who decides it" : "that is asked on the card, for whoever manages apps to decide"}.`,
+          `${live ? "It has a tool that agents aren't offered yet" : "What it waits for"}: ${asks.sent ? "that is in the inbox of whoever manages apps, who decides it" : "that is asked on the card, for whoever manages apps to decide"}.`,
         ]
       : []),
     ...declared(version),

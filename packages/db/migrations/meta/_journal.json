@@ -3452,6 +3452,13 @@
       "when": 1798079339803,
       "tag": "0533_workspace_app_hosts",
       "breakpoints": true
+    },
+    {
+      "idx": 534,
+      "version": "7",
+      "when": 1798079803865,
+      "tag": "0534_workspace_app_outside_calls",
+      "breakpoints": true
     }
   ]
 }

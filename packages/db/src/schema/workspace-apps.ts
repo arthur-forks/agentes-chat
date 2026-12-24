@@ -439,6 +439,40 @@ export const workspaceAppHosts = pgTable(
 );
 
 /**
+ * What an app's code asked of outside services (ADR 0405 §10, ADR 0408 §4), a row for each request: the facts of it, and
+ * never its path, a header or a body.
+ */
+export const workspaceAppOutsideCalls = pgTable(
+  "workspace_app_outside_calls",
+  {
+    /** In the order they ended. */
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** The Step it was made in (`workspace_app_execution_steps`), which may be gone before it. Null: an ordinary call. */
+    stepId: uuid(),
+    host: text().notNull(),
+    /** A word of a list (`outbound.ts`): an app may ask for any. */
+    method: text().notNull(),
+    /** What the service answered. Null: nothing. */
+    status: integer(),
+    /** Why there was no answer, or no whole one: the platform's code for its refusal, or the system's. */
+    error: text(),
+    sentBytes: bigint({ mode: "number" }).notNull(),
+    receivedBytes: bigint({ mode: "number" }).notNull(),
+    ms: integer().notNull(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index().on(t.appId, t.id), index().on(t.orgId), index().on(t.at)],
+);
+
+/**
  * `superseded`: another request took its place (`supersededBy`), as a later Version or its asker asks for something
  * else. `withdrawn`: nothing is asked any more.
  */

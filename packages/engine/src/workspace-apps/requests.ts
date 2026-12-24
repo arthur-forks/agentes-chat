@@ -3,7 +3,7 @@
  * names one Version, and one stands open for an app at a time: what asks for something else takes its place. Whoever holds
  * `manage_apps` decides it, piece by piece. Narrowing is never asked.
  */
-import { APP_AUDIENCE, APP_REACH_WHY_CHARS, type PubSub } from "@agenteschat/adapters";
+import { APP_AUDIENCE, APP_REACH_WHY_CHARS, hostTakesIn, type PubSub } from "@agenteschat/adapters";
 import {
   and,
   type Database,
@@ -11,6 +11,7 @@ import {
   type Executor,
   eq,
   gte,
+  inArray,
   isNotNull,
   isNull,
   like,
@@ -27,13 +28,16 @@ import { can, getMembership, type Membership, requireActiveMembership } from "..
 import { parseSkillMarkdown } from "../skills";
 import { areAppsOn } from "../tools/scopes";
 import { enqueueAppChanged } from "./database/changes";
+import { ANY_SITE, approvedHosts, declaredHosts } from "./hosts";
 import { makeLive } from "./live";
-import { type AppToolApproval, forgetAppGrants, offeredTools } from "./offers";
+import { type AppToolApproval, forgetAppGrants, offeredIn, offeredTools } from "./offers";
 import {
   approvePiece,
   audiencePiece,
   audienceRow,
   auditReach,
+  hostPiece,
+  hostPieces,
   isThere,
   type ReachActor,
   type ReachPiece,
@@ -45,10 +49,17 @@ import {
   viewPiece,
 } from "./reach";
 import { type AppLevel, appNamed, managesApp } from "./seen";
-import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsFor } from "./versions";
+import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsToGoLive } from "./versions";
 
-const { notifications, users, workspaceAppAudience, workspaceAppRequests, workspaceApps, workspaceAppVersions } =
-  schema;
+const {
+  notifications,
+  users,
+  workspaceAppAudience,
+  workspaceAppHosts,
+  workspaceAppRequests,
+  workspaceApps,
+  workspaceAppVersions,
+} = schema;
 
 export type ReachRequestStatus = schema.WorkspaceAppRequestStatus;
 type RequestRow = typeof workspaceAppRequests.$inferSelect;
@@ -88,6 +99,21 @@ export async function managedApp(db: Executor, { orgId, userId, app }: Asking, m
   const [found] = areAppsOn() ? await (lock ? query.for("update") : query) : [];
   if (!found || !managesApp(membership, userId, found.ownerUserId)) throw noApp();
   return found;
+}
+
+/** The Version an open request is for, where that one waits for what it asks: it was made after the live one. */
+async function waitingVersion(db: Executor, app: App, open: RequestRow | undefined): Promise<AppVersion | null> {
+  if (!open || open.versionId === app.liveVersionId) return null;
+  const [row] = await db
+    .select()
+    .from(workspaceAppVersions)
+    .where(
+      and(
+        eq(workspaceAppVersions.id, open.versionId),
+        sql`${workspaceAppVersions.number} > coalesce((select v.number from ${workspaceAppVersions} v where v.id = ${app.liveVersionId}), 0)`,
+      ),
+    );
+  return row ? versionOf(row) : null;
 }
 
 /** The Version a request made now is for: the live one, or the newest while none is. */
@@ -240,11 +266,11 @@ export async function changeAppAccess(
         "workspace_app.audience_full",
         { max: APP_AUDIENCE },
       );
-    const version = await versionToAsk(tx, app);
+    const version = (await waitingVersion(tx, app, open)) ?? (await versionToAsk(tx, app));
     if (change.tools !== undefined) {
       for (const [id, { kind }] of pieces) if (kind === "tool") pieces.delete(id);
       if (change.tools && version) {
-        const offered = await offeredTools(tx, app.id);
+        const offered = await offeredIn(tx, app, version.declaration);
         for (const piece of toolPieces(version.declaration, (tool) => !offered.has(tool))) pieces.set(piece.id, piece);
       }
     }
@@ -260,37 +286,93 @@ export async function changeAppAccess(
   return appAccess(deps.db, asking);
 }
 
+interface Asker {
+  id: string;
+  number: number;
+  declaration: AppVersion["declaration"];
+  by: ReachActor;
+}
+/** What an app was as a Version of it came: the live Version's Declaration, and what was offered then. */
+interface AppBefore {
+  declaration: AppVersion["declaration"] | null;
+  offered: ReadonlySet<string>;
+}
+
 /**
- * A Version went live: its app's open request asks for what of its tools that Version has, and one is made where the app
- * offers agents tools and this Version brings one more, or one that came to do more (ADR 0409 §2). In the transaction that
- * made it live, after `settleAppOffers`. `before`: the Version that was live, and what was offered then. Its builder's
- * card asks for it, unless whoever had it built may neither decide nor send it: then it goes to those who decide.
+ * The tools a Version asks to offer agents: the ones the app asks for already, and, where it offers any, each that is
+ * new or came to do more (ADR 0409 §2). None that was declined for this very Version.
  */
-export async function askForNewTools(
-  tx: Executor,
-  app: App,
-  version: { id: string; declaration: AppVersion["declaration"]; by: ReachActor },
-  before: { declaration: AppVersion["declaration"] | null; offered: ReadonlySet<string> },
-): Promise<void> {
-  const open = await openRequest(tx, app.id);
-  if (!open && (before.offered.size === 0 || !before.declaration)) return;
+async function newTools(tx: Executor, app: App, version: Asker, open: RequestRow | undefined, before: AppBefore) {
   const had = new Set(before.declaration ? toolPieces(before.declaration, () => true).map(({ tool }) => tool) : []);
-  const offered = await offeredTools(tx, app.id);
+  const offered = await offeredIn(tx, app, version.declaration);
   const wasAsked = new Set(piecesOf(open).map(({ id }) => id));
   const asksForTools = piecesOf(open).some(({ kind }) => kind === "tool");
+  const declined = await declinedOf(tx, version.id);
   const isNew = (tool: string) =>
     before.declaration !== null &&
     (before.offered.has(tool) || ((before.offered.size > 0 || asksForTools) && !had.has(tool)));
-  const tools = toolPieces(version.declaration, (tool) => !offered.has(tool)).filter(
-    ({ id, tool }) => wasAsked.has(id) || isNew(tool),
+  return toolPieces(version.declaration, (tool) => !offered.has(tool)).filter(
+    ({ id, tool }) => wasAsked.has(id) || (isNew(tool) && !declined.has(id)),
   );
-  const rest = piecesOf(open).filter(({ kind }) => kind !== "tool");
-  const builder = version.by.userId && (await getMembership(tx, version.by.userId, app.orgId));
-  const onCard = Boolean(builder) && managesApp(builder as Membership, version.by.userId as string, app.ownerUserId);
-  await askFor(tx, app, version.id, open, [...rest, ...tools], {
+}
+
+/** What a person left out as they decided a request for this Version. */
+async function declinedOf(tx: Executor, versionId: string): Promise<Set<string>> {
+  const decided = await tx
+    .select()
+    .from(workspaceAppRequests)
+    .where(
+      and(
+        eq(workspaceAppRequests.versionId, versionId),
+        inArray(workspaceAppRequests.status, ["approved", "declined"]),
+      ),
+    );
+  return new Set(decided.flatMap((row) => piecesOf(row).flatMap(({ id }) => (row.approved?.includes(id) ? [] : [id]))));
+}
+
+/**
+ * Asks for a Version's own pieces beside whom the app's open request opens it to. Its builder's card asks for them,
+ * unless whoever had it built may neither decide nor send it: then what is new goes to those who decide.
+ */
+async function askForVersion(
+  tx: Executor,
+  app: App,
+  version: Asker,
+  open: RequestRow | undefined,
+  pieces: readonly ReachPiece[],
+): Promise<void> {
+  const { userId } = version.by;
+  const builder = userId && (await getMembership(tx, userId, app.orgId));
+  const onCard = builder && managesApp(builder, userId, app.ownerUserId);
+  const wasAsked = new Set(piecesOf(open).map(({ id }) => id));
+  const audience = piecesOf(open).filter(({ kind }) => kind === "audience");
+  await askFor(tx, app, version.id, open, [...audience, ...pieces], {
     by: open ? { userId: open.userId, agentId: open.agentId } : version.by,
-    send: !onCard && tools.some(({ id }) => !wasAsked.has(id)),
+    send: !onCard && pieces.some(({ id }) => !wasAsked.has(id)),
   });
+}
+
+/**
+ * A Version went live: its app's open request asks for what of its tools that Version has, and one is made where the app
+ * offers agents tools and this Version brings one more, or one that came to do more. In the transaction that made it live,
+ * after `settleAppOffers`.
+ */
+export async function askForNewTools(tx: Executor, app: App, version: Asker, before: AppBefore): Promise<void> {
+  const open = await openRequest(tx, app.id);
+  if (!open && (before.offered.size === 0 || !before.declaration)) return;
+  // A Version made after this one asks already.
+  if (((await waitingVersion(tx, app, open))?.number ?? 0) > version.number) return;
+  await askForVersion(tx, app, version, open, await newTools(tx, app, version, open, before));
+}
+
+/**
+ * A Version waits for a person: the app's request is for it, with every outside host nobody approved yet and what else it
+ * would ask as it goes live, so that one decision is enough. In the transaction that keeps the Version.
+ */
+export async function askToGoLive(tx: Executor, app: App, version: Asker, before: AppBefore): Promise<void> {
+  const open = await openRequest(tx, app.id);
+  const hosts = hostPieces(declaredHosts(version.declaration), await approvedHosts(tx, app.id));
+  await askForVersion(tx, app, version, open, [...hosts, ...(await newTools(tx, app, version, open, before))]);
 }
 
 /** A piece was approved by another way than the app's open request: it asks for the rest. */
@@ -302,6 +384,26 @@ export async function dropAsked(tx: Executor, appId: string, piece: string): Pro
     .update(workspaceAppRequests)
     .set(rest.length > 0 ? { pieces: rest } : { status: "withdrawn", decidedAt: new Date() })
     .where(eq(workspaceAppRequests.id, open.id));
+}
+
+/**
+ * Takes an outside host back from an app, for its owner and whoever manages the workspace's apps: its next call there is
+ * refused, and one in flight is cut (`outbound.ts`). `host`: as it was approved, or `*` for any public site.
+ */
+export async function takeBackHost(deps: ReachDeps, asking: Asking, host: string): Promise<WorkspaceAppAccess> {
+  const { orgId, userId } = asking;
+  await deps.db.transaction(async (tx) => {
+    const app = await managedApp(tx, asking, await requireActiveMembership(tx, userId, orgId), true);
+    const [gone] = await tx
+      .delete(workspaceAppHosts)
+      .where(and(eq(workspaceAppHosts.appId, app.id), eq(workspaceAppHosts.host, host)))
+      .returning();
+    if (!gone) return;
+    await auditReach(tx, app, "taken_back", hostPiece(gone), { userId });
+    await enqueueAppChanged(tx, app);
+  });
+  await reachChanged(deps, orgId, asking.app);
+  return appAccess(deps.db, asking);
 }
 
 /* What a person reads of it. */
@@ -433,6 +535,8 @@ export interface WorkspaceAppAccess {
   decides: boolean;
   decider: ReachRequest["decider"];
   audience: { who: ReachSubject; level: AppLevel; approvedAt: Date }[];
+  /** The outside hosts it may call, each approved by a person. `*`: any public site. `used`: its live Version calls it. */
+  hosts: { host: string; postReads: boolean; approvedAt: Date; used: boolean }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   request: ReachRequest | null;
@@ -441,21 +545,33 @@ export interface WorkspaceAppAccess {
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, offered, open, holders] = await Promise.all([
+  const [owner, audience, version, hosts, offered, open, holders] = await Promise.all([
     app.ownerUserId ? personOf(db, app.ownerUserId) : null,
     audienceOf(db, app.id),
     versionToAsk(db, app),
+    db
+      .select()
+      .from(workspaceAppHosts)
+      .where(eq(workspaceAppHosts.appId, app.id))
+      .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
     offeredTools(db, app.id),
     openRequest(db, app.id),
     adminsOf({ db }, app.orgId, "manage_apps"),
   ]);
   const tools = version ? toolPieces(version.declaration, () => true) : [];
+  const declared = version ? declaredHosts(version.declaration) : [];
   return {
     app: { id: app.id, handle: app.handle, name: app.name, draft: audience.length === 0 },
     owner,
     decides: can(viewer.membership, "manage_apps"),
     decider: holders.length === 1 ? await personOf(db, holders[0] as string) : null,
     audience: audience.map((row) => ({ who: subjectOf(row), level: row.level, approvedAt: row.approvedAt })),
+    hosts: hosts.map((one) => ({
+      host: one.host,
+      postReads: one.postReads,
+      approvedAt: one.approvedAt,
+      used: declared.some(({ host }) => hostTakesIn(one.host, host)),
+    })),
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },
     request: open ? await requestView(db, open, app, viewer) : null,
   };
@@ -566,7 +682,7 @@ export async function decideReachRequest(
       .where(eq(workspaceAppRequests.id, row.id));
     if (approved.length === 0) return;
     await enqueueAppChanged(tx, app);
-    if (!app.liveVersionId) waited = version;
+    if (app.liveVersionId !== version.id) waited = version;
   });
   await notify(deps, {
     orgId: asking.orgId,
@@ -577,10 +693,10 @@ export async function decideReachRequest(
     source: { requestId: answer.id, label: answer.app.name },
     latest: { title: answer.app.name, reason: answer.status },
   }).catch(() => []);
-  // Nothing was live: the Version it names goes live now, with its App migrations, unless it waits for more. Where those
-  // fail again, what was approved stands, and the app's next Version goes live as any does.
+  // The Version it names goes live now, with its App migrations, unless it waits for more or a later one is live. Where
+  // those fail again, what was approved stands, and the app's next Version goes live as any does.
   const version = waited as AppVersion | null;
-  if (version && waitsFor(version.declaration).length === 0) {
+  if (version && !(await waitsToGoLive(deps.db, version))) {
     await makeLive(deps, version);
     await publishListChanged(deps.pubsub, asking.orgId, "workspace_apps");
   }
@@ -675,10 +791,14 @@ export async function tellWhoDecides(deps: ReachDeps, orgId: string): Promise<vo
   for (const { appId } of open) await tellOfRequests(deps, { orgId, appId });
 }
 
-/** The open request a Version came to ask as it went live, for its builder's card. One that stood before is none. */
+/**
+ * The open request a Version came to ask, for its builder's card: one that stood before is none, unless the Version waits
+ * for it to go live.
+ */
 export async function requestOf(
   db: Executor,
   version: Pick<AppVersion, "id">,
+  live: boolean,
 ): Promise<{ id: string; sent: boolean } | null> {
   const [found] = await db
     .select({ id: workspaceAppRequests.id, sent: sql<boolean>`${workspaceAppRequests.sentAt} is not null` })
@@ -688,7 +808,7 @@ export async function requestOf(
       and(
         eq(workspaceAppRequests.versionId, version.id),
         eq(workspaceAppRequests.status, "pending"),
-        gte(workspaceAppRequests.createdAt, workspaceAppVersions.createdAt),
+        live ? gte(workspaceAppRequests.createdAt, workspaceAppVersions.createdAt) : undefined,
       ),
     );
   return found ?? null;

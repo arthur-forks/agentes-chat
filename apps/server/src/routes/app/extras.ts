@@ -3,6 +3,7 @@ import type { AppSandbox } from "@agenteschat/adapters/app-sandbox";
 import type {
   AppDatabases,
   AppExecutions,
+  AppOutbound,
   AppWatchers,
   ArtifactDeps,
   BrowserLive,
@@ -60,6 +61,8 @@ export interface AppExtras {
   appWatchers?: AppWatchers | null;
   /** Their Durable executions (ADR 0405); null/absent with no App sandbox. */
   appExecutions?: Pick<AppExecutions, "deps"> | null;
+  /** Their way out to outside services (ADR 0408 §4); null/absent: they reach none. */
+  appOutbound?: Pick<AppOutbound, "answer"> | null;
   /** The git proxy for agents' computers (ADR 0024); absent = off. */
   gitProxy?: GitProxyDeps;
   /** Outbound HTTP to GitHub for the desktop app's releases (ADR 0036; tests inject a fake GitHub). */
