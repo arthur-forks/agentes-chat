@@ -2,11 +2,13 @@
  * What one Version of an app has that another hasn't (ADR 0403 §6, §13), for a person to read before it goes live, for its
  * page and for the audit log. Codes and names alone: the apps say it in the reader's language.
  */
+import type { AppTiming } from "@agenteschat/adapters";
 import { canonicalJson } from "../tools/json-schema";
 import { type DeclaredAccount, isOwn, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
+import { scheduleOf } from "./schedules/state";
 import { hostsOf } from "./sign-in/service";
 import type { AppVersion } from "./versions";
 import type { DeclaredWebhook } from "./webhooks/approved";
@@ -24,7 +26,8 @@ export interface Turned<T> {
  * is one in the texts or the shapes an agent reads. `skill`: an App skill. `durable`: a Durable function. `host`: an
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
- * webhook, with the methods it is called with and whether the platform checks who calls.
+ * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
+ * runs by itself.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -79,7 +82,9 @@ export type AppVersionChange =
       methods: { added: string[]; removed: string[] };
       /** Whether its calls are checked, where that is another now. */
       signed?: Turned<boolean>;
-    };
+    }
+  | { what: "schedule"; change: "added" | "removed"; name: string; timing: AppTiming }
+  | { what: "schedule"; change: "changed"; name: string; timing: Turned<AppTiming> };
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
 export interface Compared {
@@ -207,6 +212,21 @@ function webhookChanges(from: Declaration, to: Declaration): AppVersionChange[] 
   ];
 }
 
+function scheduleChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  return [
+    ...Object.entries(to.schedules).flatMap(([name, timing]): AppVersionChange[] => {
+      const was = scheduleOf(from, name);
+      if (!was) return [{ what: "schedule", change: "added", name, timing }];
+      return canonicalJson(was) === canonicalJson(timing)
+        ? []
+        : [{ what: "schedule", change: "changed", name, timing: { from: was, to: timing } }];
+    }),
+    ...Object.entries(from.schedules).flatMap(([name, timing]): AppVersionChange[] =>
+      scheduleOf(to, name) ? [] : [{ what: "schedule", change: "removed", name, timing }],
+    ),
+  ];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -246,6 +266,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...accountChanges(before, now),
     ...hostChanges(before, now),
     ...webhookChanges(before, now),
+    ...scheduleChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {
       const folder = `skills/${name}/`;

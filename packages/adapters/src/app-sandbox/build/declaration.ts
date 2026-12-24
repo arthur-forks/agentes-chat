@@ -3,6 +3,7 @@
  * own, so nothing of it is taken as it comes. The shape is the record kept with a Version. What a key means, and what
  * more it may hold, is the ADR's that owns it.
  */
+import { milliseconds } from "@agenteschat/app/durable";
 import { z } from "zod";
 import {
   APP_ACCOUNT_FIELDS,
@@ -10,6 +11,9 @@ import {
   APP_DESCRIPTION_CHARS,
   APP_HOSTS,
   APP_NAME_CHARS,
+  APP_SCHEDULE_LEAST_MS,
+  APP_SCHEDULE_MOST_MS,
+  APP_SCHEDULES,
   APP_SIGN_IN_SCOPE_CHARS,
   APP_SIGN_IN_SCOPES,
   APP_SIGN_IN_URL_CHARS,
@@ -18,6 +22,7 @@ import {
   APP_WEBHOOK_BODY_MAX_BYTES,
   APP_WEBHOOKS,
 } from "../../app-guards";
+import { nextCronTime, parseCron } from "../../cron";
 import { readAppHost } from "../hosts";
 import type { AppBuildProblem } from "../protocol";
 
@@ -28,7 +33,6 @@ const words = (most: number) =>
   z.string().refine((text) => text.trim() !== "" && text.length <= most, `it is text of 1 to ${most} characters`);
 const label = words(APP_DESCRIPTION_CHARS);
 const schema = z.record(z.string(), z.unknown());
-const duration = z.union([z.number(), z.string()]);
 const secretOf = z.union([z.string(), z.strictObject({ generated: z.literal(true) })]);
 const method = z.enum(["GET", "POST", "PUT", "PATCH", "DELETE"]);
 /** A header a service sends, in the one form it is looked up in. */
@@ -45,6 +49,47 @@ function bytesOf(text: string): number | null {
 /** The most bytes a call to a webhook may carry (ADR 0406 §4). */
 export const webhookBodyBytes = ({ maxBody }: { maxBody?: string }): number =>
   maxBody === undefined ? APP_WEBHOOK_BODY_BYTES : (bytesOf(maxBody) ?? APP_WEBHOOK_BODY_BYTES);
+
+/** An interval as it is written, in milliseconds. */
+const interval = z.union([z.number(), z.string()]).transform((given, ctx) => {
+  let ms = Number.NaN;
+  try {
+    ms = milliseconds(given as `${number} minutes`);
+  } catch {}
+  // Whole minutes, so that it can be said to people as it is.
+  if (ms % 60_000 === 0 && ms >= APP_SCHEDULE_LEAST_MS && ms <= APP_SCHEDULE_MOST_MS) return ms;
+  ctx.addIssue({
+    code: "custom",
+    message: `${JSON.stringify(given)} is no interval: write whole minutes, hours or days, from "1 minute" to "365 days"`,
+  });
+  return z.NEVER;
+});
+/** Read as it is built, so that a schedule that is live always has a next time (ADR 0406 §2). */
+const cronTiming = z.strictObject({ cron: z.string(), timezone: z.string() }).transform(({ cron, timezone }, ctx) => {
+  const refuse = (key: "cron" | "timezone", message: string) => {
+    ctx.addIssue({ code: "custom", path: [key], message });
+    return z.NEVER;
+  };
+  try {
+    parseCron(cron);
+  } catch (error) {
+    const why = error instanceof Error ? error.message : String(error);
+    return refuse("cron", `${why}. It is five fields of numbers, such as "0 9 * * 1-5" for weekdays at 9:00`);
+  }
+  let zone: string;
+  try {
+    // An offset such as "+03:00" is a zone too for `Intl`, one that knows no summer.
+    if (!/^[A-Za-z]/.test(timezone)) throw new RangeError();
+    zone = new Intl.DateTimeFormat("en", { timeZone: timezone }).resolvedOptions().timeZone;
+  } catch {
+    return refuse("timezone", `"${timezone}" is no time zone: write its IANA name, such as "America/Sao_Paulo"`);
+  }
+  if (!nextCronTime(cron, zone, new Date())) return refuse("cron", `"${cron}" never comes`);
+  return { cron: cron.trim().replace(/\s+/g, " "), timezone: zone };
+});
+/** When a schedule fires: every so many milliseconds, or by a cron in a zone. */
+export type AppTiming = z.infer<typeof cronTiming> | { every: number };
+
 const labelled = <K extends string, T extends z.ZodRawShape>(need: K, more: T) =>
   z.strictObject({ need: z.literal(need), label, ...more });
 const field = <K extends string, T extends z.ZodRawShape>(kind: K, more: T) =>
@@ -207,7 +252,12 @@ export const appDeclaration = z.strictObject({
     }),
   ),
   schedules: named(
-    z.union([z.strictObject({ every: duration }), z.strictObject({ cron: z.string(), timezone: z.string() })]),
+    z.any().transform((given, ctx): AppTiming => {
+      const read = ("cron" in (given ?? {}) ? cronTiming : z.strictObject({ every: interval })).safeParse(given);
+      if (read.success) return read.data;
+      for (const { path, message } of read.error.issues) ctx.addIssue({ code: "custom", path, message });
+      return z.NEVER;
+    }),
   ),
   webhooks: named(
     z
@@ -262,14 +312,15 @@ function placeOf(path: readonly PropertyKey[], given: unknown): string {
 
 export function checkDeclaration(given: unknown): { declaration: AppDeclaration } | { problems: AppBuildProblem[] } {
   const problem = (text: string): AppBuildProblem => ({ kind: "declaration", text });
-  const { tools, hosts, accounts, webhooks } = given as Partial<
-    Record<"tools" | "hosts" | "accounts" | "webhooks", unknown>
+  const { tools, hosts, accounts, schedules, webhooks } = given as Partial<
+    Record<"tools" | "hosts" | "accounts" | "schedules" | "webhooks", unknown>
   >;
   const count = (what: unknown) => Object.keys(what ?? {}).length;
   const limits: [limit: string, declared: number, most: number, what: string, whose: string][] = [
     ["tools", count(tools), APP_TOOLS, "tools", "An app"],
     ["hosts", count(hosts), APP_HOSTS, "outside hosts", "An app"],
     ["accounts", count(accounts), APP_ACCOUNTS, "accounts", "An app"],
+    ["schedules", count(schedules), APP_SCHEDULES, "schedules", "An app"],
     ["webhooks", count(webhooks), APP_WEBHOOKS, "App webhooks", "An app"],
   ];
   for (const [name, one] of Object.entries((accounts ?? {}) as Record<string, { fields?: unknown; hosts?: unknown }>))

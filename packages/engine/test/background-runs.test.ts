@@ -1029,6 +1029,7 @@ describe("the outbox", () => {
         ...f.jobDeps,
         appExecutions: { run: async () => {}, goOn: async () => {} },
         appWebhooks: { run: async () => {}, goOn: async () => {} },
+        appSchedules: { run: async () => {}, goOn: async () => {} },
         appFiles: async () => {},
       }),
     };

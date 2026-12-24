@@ -8,8 +8,9 @@ import { enqueueBatch, WEBHOOK_CALL_JOB } from "../../outbox";
 import type { AppRef } from "../database";
 import { shared } from "../executions/line";
 import { holdApp, lockCalls } from "../executions/state";
+import { hasNoJob, NO_PLACE } from "../handlers";
 import { actsSql } from "../standing";
-import { type AppWebhookDeps, calls, NO_PLACE, webhooks, workspaceApps } from "./state";
+import { type AppWebhookDeps, calls, webhooks, workspaceApps } from "./state";
 
 const LINES = [
   { live: true, atOnce: APP_WEBHOOK_LIVE_AT_ONCE },
@@ -94,10 +95,6 @@ export async function freeCallPlaces(deps: AppWebhookDeps, now: Date): Promise<v
     .update(calls)
     .set(NO_PLACE)
     .where(
-      and(
-        sql`${calls.queuedAt} < ${before}::timestamptz`,
-        sql`not exists (select 1 from outbox o where o.kind = ${WEBHOOK_CALL_JOB} and o.status in ('pending', 'processing')
-          and o.payload->>'callId' = ${calls.id}::text)`,
-      ),
+      and(sql`${calls.queuedAt} < ${before}::timestamptz`, hasNoJob(WEBHOOK_CALL_JOB, "callId", sql`${calls.id}`)),
     );
 }

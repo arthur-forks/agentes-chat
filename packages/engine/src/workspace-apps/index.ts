@@ -43,6 +43,7 @@ export { type AppOutbound, createAppOutbound } from "./outbound";
 export * from "./page";
 export * from "./publish";
 export * from "./requests";
+export * from "./schedules";
 export {
   listSignInClients,
   removeSignInClient,

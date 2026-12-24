@@ -14,6 +14,7 @@ import {
   fakeStep,
   fakeTry,
 } from "./fakes/workspace-app-executions";
+import { fakeSchedule } from "./fakes/workspace-app-schedules";
 import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
@@ -81,6 +82,25 @@ describe("the Activity tab", () => {
     const again = await open(TAB, { executions: [failing("1")] }, { access: hooks });
     await press("paid", "link", region("Precisa de alguém"));
     expect(again.at()).toBe(`${APP}/webhooks/paid`);
+  });
+
+  test("a paused schedule needs a person, and every one says when it runs next and did last", async () => {
+    const timed = [
+      fakeSchedule("morning"),
+      fakeSchedule("shelves", { pausedAt: "2026-12-23T12:00:00.000Z", last: null }),
+      fakeSchedule("night", { offAt: "2026-12-23T12:00:00.000Z", nextAt: null }),
+    ];
+    const { at } = await open(TAB, {}, { access: { timed } });
+    const needs = region("Precisa de alguém").getAllByRole("listitem");
+    expect(needs.map((one) => one.textContent)).toEqual([expect.stringMatching(/^shelvesPausado, porque falhava/)]);
+    const rows = region("Agendamentos e webhooks").getAllByRole("listitem");
+    expect(rows.map((one) => one.textContent)).toEqual([
+      expect.stringMatching(/^morningTodos os dias.*Próxima vez.*Rodou/),
+      expect.stringMatching(/^shelvesPausado.*Ainda não rodou$/),
+      expect.stringMatching(/^nightDesligado(?!.*Próxima)/),
+    ]);
+    await press("shelves", "link", region("Precisa de alguém"));
+    expect(at()).toBe(`${APP}/schedules/shelves`);
   });
 
   test("an app that never did anything says what shows here", async () => {

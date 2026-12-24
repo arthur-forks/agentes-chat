@@ -122,6 +122,7 @@ export const declares = (webhooks: string, more = "", functions = "{}") =>
 /** Does as the call's path says. */
 async function work(ctx: Any, { path, body }: Any) {
   if (path === "fail" && !(await isNoted(ctx, "open"))) throw new AppError("closed", "It is closed");
+  if (path === "sleep") return void (await of(ctx, "sleeps").start({}));
   if (path === "start") return void (await of(ctx, "asks").start({}));
   await note(ctx, path || new TextDecoder().decode(body));
 }

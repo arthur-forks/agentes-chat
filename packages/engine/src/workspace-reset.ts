@@ -317,6 +317,8 @@ export const RESET_ERASES = [
   "workspace_apps",
   "workspace_app_page_errors",
   "workspace_app_revisions",
+  "workspace_app_schedule_firings",
+  "workspace_app_schedules",
   "workspace_app_tools",
   "workspace_app_hosts",
   "workspace_app_outside_calls",

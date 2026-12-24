@@ -445,6 +445,8 @@ export interface WorkspaceAppAccess {
   }[];
   /** What its live Version has and nobody approves any more. */
   webhooksMissing?: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
+  /** When its code runs by itself, which nobody approves. Absent from a server of before it could. */
+  schedules?: WorkspaceAppScheduleLine[];
   /** The people it isn't open to that it may notify. Absent from a server of before it could. */
   notifies?: { id: string; name: string; approvedAt: string }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -578,6 +580,72 @@ export interface WorkspaceAppWebhookCalls {
   calls: WorkspaceAppWebhookCall[];
   next: string | null;
 }
+/* When an app's code runs by itself (ADR 0406 §2). */
+
+/** `every`: milliseconds, counted from the epoch. `cron`: five fields, in that time zone. */
+export type WorkspaceAppTiming = { every: number } | { cron: string; timezone: string };
+/** What became of a firing. `started`: work it started goes on. `halted`: all of that Halted. `left`: given up. */
+export type WorkspaceAppFiringOutcome =
+  | "going"
+  | "retrying"
+  | "started"
+  | "done"
+  | "failed"
+  | "halted"
+  | "left"
+  | (string & {});
+/** How a schedule stands. */
+export interface WorkspaceAppScheduleLine {
+  /** Its name in the app, never translated. */
+  schedule: string;
+  /** Null: the live Version has none of the name. */
+  timing: WorkspaceAppTiming | null;
+  /** Its next time. Null: it is off, or not in the live Version. */
+  nextAt: string | null;
+  /** Times nothing fired for yet. It fires once for them all when it goes on. */
+  missed: number;
+  /** Since when somebody switched it off. */
+  offAt: string | null;
+  /** Since when it is paused: it kept failing. */
+  pausedAt: string | null;
+  last: { slot: string; outcome: WorkspaceAppFiringOutcome } | null;
+}
+/** One of an app's schedules (`GET …/workspace-apps/{app}/schedules/{schedule}`, ADR 0406 §10). */
+export interface WorkspaceAppSchedule extends WorkspaceAppScheduleLine {
+  app: { id: string; handle: string; name: string };
+  /** False: I manage the workspace's apps and am not in this one's audience, so what its code said is left out. */
+  readsAll: boolean;
+  standing: WorkspaceAppStanding;
+}
+/** One time a schedule fired. `slot`: the moment it stands for, whenever it ran. */
+export interface WorkspaceAppFiring {
+  id: string;
+  slot: string;
+  outcome: WorkspaceAppFiringOutcome;
+  /** Times before it that nothing fired for, and those that came as it ran and were passed over. */
+  missed: number;
+  skipped: number;
+  /** Why it was given up. */
+  why: "off" | "not_declared" | "restored" | (string & {}) | null;
+  startedAt: string;
+  endedAt: string | null;
+  ms: number | null;
+  /** Tries of its handler that failed. */
+  attempts: number;
+  /** When it is tried next. */
+  dueAt: string | null;
+  failure: WorkspaceAppFailure | null;
+  /** The executions it started: how many, and the first few. */
+  executions: { count: number; first: { id: string; function: string; title: string | null }[] };
+}
+export interface WorkspaceAppFirings {
+  /** The newest first. */
+  firings: WorkspaceAppFiring[];
+  next: string | null;
+}
+/** Switched off, it passes over its times. Resumed, it fires once for those it missed. */
+export type WorkspaceAppScheduleAct = "switch_off" | "switch_on" | "resume";
+
 /* What an app does and did (ADR 0405 §11): its executions, their Steps, and what waits for a person. */
 
 export type WorkspaceAppExecutionState = "running" | "sleeping" | "waiting" | "halted" | "done" | "cancelled";
@@ -618,7 +686,8 @@ export type WorkspaceAppNeed =
       /** The one execution it is, where it is one. */
       only: string | null;
     })
-  | { kind: "webhook"; webhook: string; halted: number; pausedAt: string | null; since: string };
+  | { kind: "webhook"; webhook: string; halted: number; pausedAt: string | null; since: string }
+  | { kind: "schedule"; schedule: string; since: string };
 /** An app's Activity tab (`GET …/workspace-apps/{app}/activity`). */
 export interface WorkspaceAppActivity {
   app: { id: string; handle: string; name: string };
@@ -629,6 +698,8 @@ export interface WorkspaceAppActivity {
   needs: { rows: WorkspaceAppNeed[]; count: number };
   newest: WorkspaceAppExecutionLine[];
   webhooks: { webhook: string; approvedAt: string | null; pausedAt: string | null; lastCallAt: string | null }[];
+  /** Absent from a server of before it could. */
+  schedules?: WorkspaceAppScheduleLine[];
 }
 /** Which executions (`GET …/workspace-app-executions`). `app` left out: every app's. `on`: with an app, what Halted together. */
 export interface WorkspaceAppExecutionsAsked {
@@ -681,6 +752,7 @@ export interface WorkspaceAppExecution extends Omit<WorkspaceAppExecutionLine, "
     person: string | null;
     agent: string | null;
     webhook: string | null;
+    schedule?: string | null;
     execution: OtherExecution;
   };
   /** The Version it goes on with from its next pass. */
@@ -1020,7 +1092,10 @@ export type WorkspaceAppVersionChange =
       name: string;
       methods: { added: string[]; removed: string[] };
       signed?: Turned<boolean>;
-    };
+    }
+  /** When code of its own runs by itself. */
+  | { what: "schedule"; change: "added" | "removed"; name: string; timing: WorkspaceAppTiming }
+  | { what: "schedule"; change: "changed"; name: string; timing: Turned<WorkspaceAppTiming> };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
@@ -1039,6 +1114,8 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
    * person, whatever goes live. `moves`: whether the others move to it unless I choose. Null: it has no such function.
    */
   executions?: { name: string; count: number; halted: number; moves: boolean | null }[];
+  /** The schedules that start once it goes live, or run at other times. `was` null: it is new. `off`: it stays so. */
+  starts?: { schedule: string; timing: WorkspaceAppTiming; was: WorkspaceAppTiming | null; off: boolean }[];
   /** The webhooks outside services may call once it goes live, and can't on the live one. */
   opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
   waitsFor: {
@@ -10376,6 +10453,8 @@ export interface NotificationLatest {
   step?: string;
   /** Of an app: which of its webhooks is paused, or whose calls are Halted. Empty: several of them. */
   webhook?: string;
+  /** Of an app: which of its schedules is paused, or failed `halted` times in a row. */
+  schedule?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */
   limit?: number;
   /** A reminder of what was left unread: how many things still wait on the person, this one included. */

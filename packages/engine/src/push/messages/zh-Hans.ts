@@ -89,6 +89,9 @@ export const strings: Partial<PushStrings> = {
   appHaltedTitle: (app, n) => `${app} 有 ${n} 个已停止的执行在等你决定`,
   appHaltedCallsTitle: (app, webhook, n) => `${app} 的 ${webhook} 有 ${n} 个已停止的调用在等你决定`,
   appWebhookPausedTitle: (webhook, app) => `${app} 的 Webhook ${webhook} 已暂停`,
+  appSchedulePausedTitle: (schedule, app) => `${app} 的定时计划 ${schedule} 已暂停`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1 ? `${app} 的定时计划 ${schedule} 失败了` : `${app} 的定时计划 ${schedule} 连续失败了 ${n} 次`,
   appAccountTitle: (account, app) => `${app} 的账号 ${account} 需要重新连接`,
   appAccountHostTitle: (account, app) => `${app} 请求在新地址使用你的账号 ${account}`,
   appAccountNewTitle: (account, app) => `${app} 请求同时使用你的账号 ${account}`,

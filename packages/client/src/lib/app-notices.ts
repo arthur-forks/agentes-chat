@@ -82,6 +82,12 @@ function haltedCallsTitle(t: TFunction, { kind, latest, source }: Pick<AppNotifi
 function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | "source">): string | null {
   if (!isHaltedNotice(n)) return null;
   if (n.latest.webhook !== undefined) return haltedCallsTitle(t, n);
+  // One that failed waits for nobody: it is told, and paused after a few more.
+  if (n.latest.schedule) {
+    const { schedule, halted: count = 1 } = n.latest;
+    const said = { app: n.source.label ?? "", schedule, count };
+    return count === 1 ? t("workspaceApps.halted.scheduleOnce", said) : t("workspaceApps.halted.schedule", said);
+  }
   const { halted: count = 1, reason, step } = n.latest;
   const said = { app: n.source.label ?? "", count };
   if (n.kind === "workspace_app_halted_over") return t("workspaceApps.halted.over", said);

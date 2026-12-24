@@ -21,7 +21,8 @@
   and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
   live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),
   what it does and did, with the platform's words for why something failed (`workspaceApps.activity`, ADR 0405 §10 and
-  §11), its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), a person's own
+  §11), its App webhooks and its schedules (`workspaceApps.webhooks`, `workspaceApps.schedules`,
+  `audit.change.workspaceAppWebhook` and `audit.change.workspaceAppSchedule`, ADR 0406), a person's own
   account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
   `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), and `skills.guide`, the
   Building guide on Skills. The kit's own words are `appKit`, handed to the page in the

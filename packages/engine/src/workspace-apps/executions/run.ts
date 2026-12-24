@@ -286,7 +286,7 @@ const IN_FLIGHT: AppLimitInFlight[] = ["calls_in_flight", "bytes_in_flight"];
  * no App sandbox, or no room in it. Null: the app's code failed, a refusal of the platform's it let through included.
  */
 export async function faultOf(
-  { appSandbox }: Pick<AppExecutionDeps, "appSandbox">,
+  { appSandbox }: { appSandbox: Pick<AppExecutionDeps["appSandbox"], "status"> },
   { code, reason, what }: AppFailure,
   begun: Begun,
 ): Promise<"ended" | "away" | null> {

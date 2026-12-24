@@ -120,6 +120,8 @@ const KNOWN = {
   "workspace_app.account_changed": "errors.workspaceApps.accountChanged",
   "workspace_app.account_field_missing": "errors.workspaceApps.accountFieldMissing",
   "workspace_app.account_field_too_large": "errors.workspaceApps.accountFieldTooLarge",
+  "workspace_app.no_schedule": "errors.said.gone",
+  "workspace_app.schedule_not_live": "errors.workspaceApps.scheduleNotLive",
   "workspace_app.no_webhook": "errors.said.gone",
   "workspace_app.webhook_not_live": "errors.workspaceApps.webhookNotLive",
   "workspace_app.no_made_secret": "errors.said.changed",

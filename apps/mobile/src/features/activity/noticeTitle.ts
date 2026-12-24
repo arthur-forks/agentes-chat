@@ -112,6 +112,7 @@ export function useNoticeTitle(n: AppNotification) {
               ? t(workspaceHeadline(n) ?? "skills.notice.updated", {
                   name: headlineName(n) ?? "",
                   webhook: n.latest.webhook ?? "",
+                  schedule: n.latest.schedule ?? "",
                 })
               : t(`mobile.activity.kind.${kind}`, {
                   names: NAMES,

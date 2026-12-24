@@ -1,9 +1,10 @@
 /** What of an app needs a person, across kinds (ADR 0405 §11): each kind says its own, and a row opens a page of its own. */
 import { APP_NEEDS_SHOWN } from "@agenteschat/adapters";
-import { and, type Database, eq, isNull, sql } from "@agenteschat/db";
+import { and, type Database, eq, isNotNull, isNull, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import type { AppHaltedWhy } from "../executions/halted";
 import { executions } from "../executions/state";
+import { schedules } from "../schedules/state";
 import { calls, webhooks } from "../webhooks/state";
 
 /** Executions of one function that Halted on one Step, or for one reason. `only`: the one it is, where it is one. */
@@ -24,7 +25,13 @@ export interface AppWebhookNeed {
   pausedAt: Date | null;
   since: Date;
 }
-export type AppNeed = AppHaltedNeed | AppWebhookNeed;
+/** A schedule the platform paused, for its firings kept failing. */
+export interface AppScheduleNeed {
+  kind: "schedule";
+  schedule: string;
+  since: Date;
+}
+export type AppNeed = AppHaltedNeed | AppWebhookNeed | AppScheduleNeed;
 
 /** All there are are counted, however many are listed: the names of an app's Steps are its own, and may be many. */
 interface Found {
@@ -80,8 +87,18 @@ async function stoppedWebhooks(db: Database, app: AppRef): Promise<Found> {
   return { rows: rows.map((row) => ({ kind: "webhook", ...row })), count: rows.length };
 }
 
+async function pausedSchedules(db: Database, app: AppRef): Promise<Found> {
+  const since = sql<Date>`${schedules.pausedAt}`.mapWith(schedules.pausedAt);
+  const rows = await db
+    .select({ schedule: schedules.name, since })
+    .from(schedules)
+    .where(and(eq(schedules.appId, app.id), isNotNull(schedules.pausedAt), isNotNull(schedules.timing)))
+    .orderBy(since, schedules.name);
+  return { rows: rows.map((row) => ({ kind: "schedule", ...row })), count: rows.length };
+}
+
 /** Every kind there is. A new one adds its row to `AppNeed`, and its words and its page to `packages/client`. */
-const KINDS: ((db: Database, app: AppRef) => Promise<Found>)[] = [haltedExecutions, stoppedWebhooks];
+const KINDS: ((db: Database, app: AppRef) => Promise<Found>)[] = [haltedExecutions, stoppedWebhooks, pausedSchedules];
 
 /** What has waited longest comes first. Of an Archived app nothing waits for anybody. */
 export async function appNeeds(db: Database, app: AppRef & { archivedAt: Date | null }): Promise<Found> {

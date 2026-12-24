@@ -1,6 +1,6 @@
 /**
  * What the screens where Workspace apps are looked after ask the server with (ADR 0401 §5): an app's Reach, tools,
- * Versions, webhooks, data, state, and what it does. Only those screens load it, so what every page needs of apps, such as
+ * Versions, schedules, webhooks, data, state, and what it does. Only those screens load it, so what every page needs of apps, such as
  * my own list, stays in `queries.ts`.
  */
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -14,6 +14,7 @@ import type {
   WorkspaceAppExecutionsAsked,
   WorkspaceAppExecutionsDecision,
   WorkspaceAppPage,
+  WorkspaceAppScheduleAct,
   WorkspaceAppStateAct,
   WorkspaceAppToolDecision,
 } from "./types";
@@ -96,6 +97,40 @@ export const useWorkspaceAppAccess = (orgId: string, app: string, enabled = true
     queryFn: () => api.workspaceApps.access(orgId, app),
     enabled,
     retry: false,
+  });
+};
+
+/** One of an app's schedules, for its owner and whoever manages the workspace's apps. */
+export const useWorkspaceAppSchedule = (orgId: string, app: string, schedule: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppSchedule(orgId, app, schedule),
+    queryFn: () => api.workspaceApps.schedule(orgId, app, schedule),
+    refetchInterval: 15_000,
+    retry: false,
+  });
+};
+
+/** The record of a schedule's firings, the newest first. What fires meanwhile shows, unless I read further back. */
+export const useWorkspaceAppFirings = (orgId: string, app: string, schedule: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppSchedule(orgId, app, schedule), "firings"],
+    queryFn: ({ pageParam }) => api.workspaceApps.firings(orgId, app, schedule, pageParam),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? false : 15_000),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** Switches a schedule off or on, or lets one go on that its failing firings paused. */
+export const useChangeSchedule = (orgId: string, app: string, schedule: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (act: WorkspaceAppScheduleAct) => api.workspaceApps.changeSchedule(orgId, app, schedule, act),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
   });
 };
 

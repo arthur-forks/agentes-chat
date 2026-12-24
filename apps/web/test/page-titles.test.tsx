@@ -22,6 +22,7 @@ import {
   seedState,
 } from "./fake-api";
 import { fakeExecution } from "./fakes/workspace-app-executions";
+import { fakeSchedule } from "./fakes/workspace-app-schedules";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
 import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
 import { fakeAppAccess, fakeAppTools, fakeWorkspaceApp } from "./fakes/workspace-apps";
@@ -121,6 +122,11 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
     path: at("app-manage/orders/executions/1"),
     state: executions,
     title: "Order 1 · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/schedules/$schedule": {
+    path: at("app-manage/orders/schedules/morning"),
+    state: () => seedState({ appAccesses: [fakeAppAccess({ timed: [fakeSchedule("morning")] })] }),
+    title: "morning · Orders · Acme",
   },
   "/org/$orgId/app-manage/$app_/webhooks/$webhook": {
     path: at("app-manage/orders/webhooks/orders"),

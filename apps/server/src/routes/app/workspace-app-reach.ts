@@ -19,6 +19,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppScheduleLine } from "./workspace-app-activity";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 import { AppWebhookCheck } from "./workspace-app-webhooks";
 
@@ -179,6 +180,7 @@ const Access = z
     webhooksMissing: z
       .array(z.object({ webhook: z.string(), methods: z.array(z.string()), unsigned: z.boolean(), asked: z.boolean() }))
       .openapi({ description: "What its live Version has and nobody approves any more, as with `hostsMissing`" }),
+    schedules: z.array(AppScheduleLine).openapi({ description: "When its code runs by itself, which nobody approves" }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
       .openapi({ description: "The people it isn't open to that it may notify" }),

@@ -494,6 +494,7 @@ import type {
   WorkspaceAppExecutions,
   WorkspaceAppExecutionsAsked,
   WorkspaceAppExecutionsDecision,
+  WorkspaceAppFirings,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppPage,
@@ -501,6 +502,8 @@ import type {
   WorkspaceAppPlace,
   WorkspaceAppReachApproval,
   WorkspaceAppReachRequest,
+  WorkspaceAppSchedule,
+  WorkspaceAppScheduleAct,
   WorkspaceAppSignInClientGiven,
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
@@ -1912,6 +1915,12 @@ export interface ApiClient {
     executionStep(orgId: string, app: string, id: string, step: string): Promise<WorkspaceAppStep>;
     /** Tries Halted ones again, or cancels them. How many. */
     decideExecutions(orgId: string, app: string, decision: WorkspaceAppExecutionsDecision): Promise<{ count: number }>;
+    /** One of its schedules, for its owner and whoever manages the workspace's apps. */
+    schedule(orgId: string, app: string, schedule: string): Promise<WorkspaceAppSchedule>;
+    /** The record of its firings, the newest first. `before`: the last answer's `next`. */
+    firings(orgId: string, app: string, schedule: string, before?: string): Promise<WorkspaceAppFirings>;
+    /** Switches it off or on, or lets one go on that its failing firings paused. */
+    changeSchedule(orgId: string, app: string, schedule: string, act: WorkspaceAppScheduleAct): Promise<void>;
     /** One of its webhooks, for its owner and whoever manages the workspace's apps: never with its address. */
     webhook(orgId: string, app: string, webhook: string): Promise<WorkspaceAppWebhook>;
     /** The record of its calls, the newest first. `before`: the last answer's `next`. */

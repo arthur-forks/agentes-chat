@@ -20,9 +20,8 @@ import {
   webhookStands,
 } from "@agenteschat/client/lib/workspace-app-webhooks";
 import { useTranslation } from "react-i18next";
-import { StyleSheet, View } from "react-native";
+import { StyleSheet } from "react-native";
 import {
-  Button,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -41,6 +40,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { Outsider } from "./ActivityParts";
 import { useChange } from "./AppReach";
+import { AppRecord } from "./AppRecord";
 
 /**
  * One address outside services call an app at (ADR 0406 §10), as the web's page: what waits for a person, its address
@@ -284,54 +284,21 @@ function MadeSecret({ hook }: Hooked) {
   );
 }
 
-const TONES = { success: "ok", danger: "danger", warning: "amber", neutral: "ink" } as const;
-
 /** The record of its calls, the newest first: when, what became of each, and why. Never what one brought. */
 function Calls({ hook }: Hooked) {
   const { t, i18n } = useTranslation();
   const list = useWorkspaceAppWebhookCalls(useOrgId(), hook.app.handle, hook.webhook);
-  const calls = list.data?.pages.flatMap((page) => page.calls);
   return (
     <>
-      <GroupedHeader>{t("workspaceApps.webhooks.calls.title")}</GroupedHeader>
-      {!calls ? (
-        list.error ? (
-          <LoadFailed onRetry={() => void list.refetch()} />
-        ) : (
-          <SkeletonList rows={4} />
-        )
-      ) : calls.length === 0 ? (
-        <EmptyState size="inline" title={t("workspaceApps.webhooks.calls.none")} />
-      ) : (
-        <GroupedList>
-          {calls.map((call) => {
-            const { id, when, state, tone, facts, why } = callRow(t, i18n.language, call);
-            return (
-              <GroupedRow
-                key={id}
-                label={when}
-                labelLines={0}
-                {...(state ? { value: state, valueTone: TONES[tone], wholeValue: true } : {})}
-                sub={why ? `${facts}\n${why}` : facts}
-                subLines={0}
-              />
-            );
-          })}
-        </GroupedList>
-      )}
+      <AppRecord
+        title={t("workspaceApps.webhooks.calls.title")}
+        rows={list.data?.pages.flatMap((page) => page.calls).map((call) => callRow(t, i18n.language, call))}
+        list={list}
+        none={t("workspaceApps.webhooks.calls.none")}
+        older={t("workspaceApps.webhooks.calls.older")}
+      />
       {hook.waiting > 0 ? (
         <GroupedFooter>{t("workspaceApps.webhooks.waiting", { count: hook.waiting })}</GroupedFooter>
-      ) : null}
-      {list.hasNextPage ? (
-        <View style={styles.more}>
-          <Button
-            variant="secondary"
-            wide
-            label={t("workspaceApps.webhooks.calls.older")}
-            loading={list.isFetchingNextPage}
-            onPress={() => void list.fetchNextPage()}
-          />
-        </View>
       ) : null}
     </>
   );
@@ -383,6 +350,5 @@ function Allowed({ hook: { app, webhook, approvedAt, standing } }: Hooked) {
 }
 
 const styles = StyleSheet.create({
-  more: { marginTop: SPACE[3] },
   notice: { marginTop: SPACE[3] },
 });

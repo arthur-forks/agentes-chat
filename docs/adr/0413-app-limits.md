@@ -34,6 +34,8 @@
   `packages/engine/src/workspace-apps/sign-in/`, the tries at registering counted in the database for each app and service. Those of
   App webhooks (`APP_WEBHOOK*`, `APP_HANDLER_WAITS_MS`, `APP_FAILED_IN_A_ROW`) are held by
   `packages/engine/src/workspace-apps/webhooks/`, the count of webhooks and what a body may be by the build. Those of
+  schedules (`APP_SCHEDULE*`, `APP_SLOT_LATE_MS`, `APP_FIRING*`) are held by
+  `packages/engine/src/workspace-apps/schedules/`, their count and what an interval may be by the build. Those of
   notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
   and the minute in the database for each person and app. Those of App files (`APP_FILE_*`, `APP_FILES*`, `APP_PACK_*`) are
   held by `packages/engine/src/workspace-apps/app-files/`. None
@@ -401,7 +403,12 @@ measured.
 
 | Limit | Starting value |
 | --- | --- |
-| Shortest schedule interval | 1 minute |
+| Shortest and longest schedule interval | 1 minute, 365 days |
+| How long after its slot a schedule fires | up to 1 minute, always as long after |
+| A slot counts as missed, and not as skipped, while a firing is open | once it is over 1 minute late |
+| Firings of one app at work at once | 10 |
+| Firings kept of each schedule, and for how long | 1,000, 30 days |
+| Firings one page of a schedule's record lists, and executions it names of each | 50, 3 |
 | Schedules, App webhooks per app | 50, 20 |
 | An App webhook's body | what it declares up to 8 MiB, 1 MiB if it declares none |
 | The answer of `respond` | a status, 10 headers of 8 KiB together, a 64 KB body |

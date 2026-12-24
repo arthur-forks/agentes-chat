@@ -2,6 +2,7 @@ import type { ManagedWorkspaceApp, WorkspaceAppAccess } from "@agenteschat/clien
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
+import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
 import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
 import { fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
 import {
@@ -35,6 +36,7 @@ const meta = {
         "components/workspace-app/manage/TakeBack.tsx",
         "components/workspace-app/OutsideHosts.tsx",
         "components/workspace-app/webhooks/AppWebhooks.tsx",
+        "components/workspace-app/schedules/AppSchedules.tsx",
         "components/workspace-app/AppTools.tsx",
         "components/workspace-app/AppState.tsx",
       ],
@@ -176,6 +178,15 @@ export const WorstCase = at({
       fakeWebhook("taken_back", { approvedAt: null, halted: { count: 1, groups: [] } }),
       ...Array.from({ length: 18 }, (_, n) => fakeWebhook(`region_${n + 1}`)),
     ),
+    timed: [
+      fakeSchedule("reconcile_invoices_of_every_shop_of_the_whole_south_region_v2", {
+        pausedAt: approvedAt,
+        missed: 1200,
+        timing: { cron: "7,11,29 6-21/5 1,15 1-6 1-5", timezone: "America/Argentina/ComodRivadavia" },
+        last: { slot: approvedAt, outcome: "failed" },
+      }),
+      ...Array.from({ length: 49 }, (_, n) => fakeSchedule(`shelves_${n + 1}`, { timing: { every: 900_000 } })),
+    ],
     notifies: PEOPLE.map((name, n) => ({ id: `told-${n}`, name, approvedAt })),
     tools: { count: 128, offered: 41 },
     request: fakeReachRequest({
@@ -208,7 +219,7 @@ const told: Partial<FakeAppAccess> = {
   notifies: [0, 1].map((n) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt })),
 };
 export const NotifiesOthers = at({ access: told });
-/** Every kind of piece at once: its accounts, its outside hosts, its webhooks, whom it is open to, whom it notifies and its tools. */
+/** Every kind of piece at once: its accounts, its outside hosts, its webhooks, its schedules, whom it is open to, whom it notifies and its tools. */
 export const EveryKind = at({
   access: {
     ...told,
@@ -216,6 +227,10 @@ export const EveryKind = at({
       fakeWebhook("orders"),
       fakeWebhook("shop", { pausedAt: approvedAt, halted: { count: 5, groups: [] } }),
     ),
+    timed: [
+      fakeSchedule("morning"),
+      fakeSchedule("shelves", { timing: { every: 900_000 }, offAt: approvedAt, nextAt: null }),
+    ],
     ...fakeAccounts(
       fakeAppAccount("bank"),
       fakeAppAccount("shop", {

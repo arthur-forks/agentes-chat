@@ -125,6 +125,21 @@ test("a webhook paused by itself is named, apart from the app it is of", async (
   expect(phone.opened.at(-1)).toBe(`/app-manage/${APP}/webhooks/payments`);
 });
 
+test("so is a schedule of one", async () => {
+  const paused = notification({
+    id: "p",
+    kind: "workspace_app_paused",
+    actors: [],
+    source: { workspaceAppId: APP, label: "Orders" },
+    latest: { reason: "schedule", schedule: "morning" },
+  });
+  await show(<ActivityScreen />, { state: seedState({ notifications: [paused] }) });
+  const said = "The schedule morning of Orders was paused because it kept failing";
+  expect(words()).toContain(said);
+  await press(new RegExp(`^${said}`));
+  expect(phone.opened.at(-1)).toBe(`/app-manage/${APP}/schedules/morning`);
+});
+
 describe("its push", () => {
   const push = (data: object) =>
     hrefForPush(readPushData({ orgId: "o", kind: "workspace_app_notice", workspaceAppId: APP, ...data }));

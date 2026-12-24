@@ -117,7 +117,7 @@ const HOOKS = declares(
   "",
   `{ asks: durable({ input: any }, (step) => step.do("asks", { retries: { limit: 0 } }, async (ctx) => {
     if (!(await isNoted(ctx, "open"))) throw new AppError("closed", "It is closed");
-  })) }`,
+  })), sleeps: durable({ input: any }, (step) => step.sleep("long", "60 days")) }`,
 );
 const open = async (more?: Parameters<typeof webhooksApp>[2]) => {
   a = await webhooksApp(sandbox, HOOKS, more);
@@ -568,6 +568,15 @@ describe("a call whose handler fails", () => {
     expect(await page()).toMatchObject({ pausedAt: null });
     await a.hooks.sweep();
     expect(await page()).toMatchObject({ pausedAt: expect.any(Date), halted: { count: 0 } });
+  });
+
+  test("whose executions were cut by an archive and a restore doesn't count", async () => {
+    for (let i = 0; i < 5; i++) await a.send("plain", { path: "sleep" });
+    await a.settle();
+    await changeAppState(a.deps as never, a.asking, "archive");
+    await changeAppState(a.deps as never, a.asking, "restore");
+    await a.hooks.sweep();
+    expect(await appWebhookPage(a.f.db, { ...a.asking, webhook: "plain" })).toMatchObject({ pausedAt: null });
   });
 });
 

@@ -11,6 +11,7 @@ import {
 import { and, eq, inArray, sql, type Transaction } from "@agenteschat/db";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
+import type { HandlerRef } from "../handlers";
 import { versionOf } from "../versions";
 import { feedLine } from "./line";
 import {
@@ -49,8 +50,8 @@ export interface AppStarts {
   starts: AppStart[];
   /** Who or what is behind the call that starts them. */
   by: AppCaller;
-  /** The call to an App webhook whose handler starts them. */
-  webhookCall?: string;
+  /** What the handler that starts them was given. */
+  handling?: HandlerRef;
   /** A Step starts them: which one's, and how the same start is known when the Step runs again. */
   from?: { execution: string; once: StepWrite };
 }
@@ -64,7 +65,7 @@ export interface AppStarted {
 export async function startExecutions(
   deps: AppExecutionDeps,
   app: AppRef,
-  { name, starts, by, webhookCall, from }: AppStarts,
+  { name, starts, by, handling, from }: AppStarts,
 ): Promise<AppStarted[]> {
   if (starts.length === 0) return [];
   if (starts.length > APP_STARTS_AT_ONCE) throw refusal("limit_reached", { what: "starts_at_once" });
@@ -103,7 +104,7 @@ export async function startExecutions(
     });
     if (fresh.length > 0) {
       await requireRoom(tx, app, fresh.length, now);
-      await make(tx, app, { name, by, webhookCall, from }, fresh, now);
+      await make(tx, app, { name, by, handling, from }, fresh, now);
     }
     if (from) await keepReceipt(tx, app.orgId, from.once, JSON.stringify(answers));
     return { answers, made: fresh.length };
@@ -128,7 +129,7 @@ async function requireGoing(tx: Transaction, from: NonNullable<AppStarts["from"]
 async function make(
   tx: Transaction,
   app: AppRef,
-  { name, by, webhookCall, from }: Omit<AppStarts, "starts">,
+  { name, by, handling, from }: Omit<AppStarts, "starts">,
   fresh: (AppStart & { id: string })[],
   now: Date,
 ) {
@@ -159,7 +160,7 @@ async function make(
       input,
       startedBy,
       parentId: from?.execution,
-      webhookCallId: webhookCall,
+      ...handling,
       alone: alone ?? false,
       atOnce,
       per: declared.atOnce?.per ? per : undefined,

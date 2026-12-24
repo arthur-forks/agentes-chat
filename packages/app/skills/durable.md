@@ -184,7 +184,3 @@ const order = durable(
 - Before a person makes a Version live they read how many are in flight, and may choose otherwise for each function.
 - Older code meets the new tables. A Step whose statement no longer fits fails, and its execution is Halted. So add a column
   first, and take the old one away once nothing in flight uses it (`data.md`).
-
-## Not there yet
-
-No schedule starts anything.

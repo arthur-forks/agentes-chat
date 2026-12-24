@@ -38,6 +38,8 @@ export interface PushOpenData {
   workspaceAppId?: string;
   /** One of its webhooks (ADR 0406 §8), by its name in the app. */
   webhook?: string;
+  /** One of its schedules, by its name in the app. */
+  schedule?: string;
   /** What it says is of an account of the reader's own in that app (ADR 0409 §8). */
   own?: boolean;
   /** The one execution of it that Halted (ADR 0405 §6). */
@@ -62,6 +64,7 @@ const PLACE_KEYS = [
   "workspaceAppId",
   "appHandle",
   "webhook",
+  "schedule",
   "execution",
 ] as const;
 

@@ -91,6 +91,8 @@ export const workspaceAppExecutions = pgTable(
      * the executions of a call end says how the call did.
      */
     webhookCallId: uuid(),
+    /** The same of the firing of a schedule whose handler started it (`workspace_app_schedule_firings`). */
+    firingId: uuid(),
     /** It goes on when the one that started it is cancelled. */
     alone: boolean().notNull().default(false),
     /** How many of its function run at once, as declared when it was started. Null: any number. */
@@ -159,6 +161,7 @@ export const workspaceAppExecutions = pgTable(
       .where(sql`${t.state} = 'halted' and ${t.endedAt} is null`),
     index("workspace_app_executions_parent").on(t.parentId),
     index("workspace_app_executions_webhook_call").on(t.webhookCallId).where(sql`${t.webhookCallId} is not null`),
+    index("workspace_app_executions_firing").on(t.firingId, t.id).where(sql`${t.firingId} is not null`),
     index("workspace_app_executions_org").on(t.orgId, t.id),
   ],
 );

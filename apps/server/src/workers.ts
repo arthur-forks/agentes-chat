@@ -3,6 +3,7 @@ import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type AppExecutions,
   type AppOutbound,
+  type AppSchedules,
   type AppWebhooks,
   type ArtifactDeps,
   analyzeDatabase,
@@ -183,6 +184,8 @@ export interface WorkerDeps {
   appExecutions?: Pick<AppExecutions, "tick" | "sweep" | "forget"> | null;
   /** The calls outside services make to them; null or absent where apps are off. */
   appWebhooks?: Pick<AppWebhooks, "tick" | "sweep" | "prune"> | null;
+  /** Their schedules; null or absent as above. */
+  appSchedules?: Pick<AppSchedules, "tick" | "sweep" | "prune"> | null;
   /** What was written down of their outside calls goes after its days. */
   appOutbound?: Pick<AppOutbound, "sweep"> | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
@@ -377,6 +380,9 @@ export const WORKER_INTERVALS_MS = {
   appWebhooks: 1_000,
   appWebhooksSweep: 60_000,
   appWebhookCalls: 60 * 60_000,
+  appSchedules: 1_000,
+  appSchedulesSweep: 60_000,
+  appFirings: 60 * 60_000,
   appOutsideCalls: 60 * 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
@@ -675,12 +681,17 @@ export function startWorkers(deps: WorkerDeps) {
       if (dropped + failed > 0) log.info("dropped apps' old files", { dropped, failed });
     });
   const channelSenders = deps.liveActivityChannels;
-  const { appExecutions, appOutbound, appWebhooks } = deps;
+  const { appExecutions, appOutbound, appSchedules, appWebhooks } = deps;
   if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
   if (appWebhooks) {
     every("appWebhooks", WORKER_INTERVALS_MS.appWebhooks, () => appWebhooks.tick());
     every("appWebhooksSweep", WORKER_INTERVALS_MS.appWebhooksSweep, () => appWebhooks.sweep());
     every("appWebhookCalls", WORKER_INTERVALS_MS.appWebhookCalls, () => appWebhooks.prune());
+  }
+  if (appSchedules) {
+    every("appSchedules", WORKER_INTERVALS_MS.appSchedules, () => appSchedules.tick());
+    every("appSchedulesSweep", WORKER_INTERVALS_MS.appSchedulesSweep, () => appSchedules.sweep());
+    every("appFirings", WORKER_INTERVALS_MS.appFirings, () => appSchedules.prune());
   }
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());

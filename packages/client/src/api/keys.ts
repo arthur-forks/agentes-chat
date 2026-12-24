@@ -213,6 +213,9 @@ export const keys = {
   /** One of its webhooks, and under it the record of its calls. */
   workspaceAppWebhook: (orgId: string, app: string, webhook: string) =>
     ["org", orgId, "workspace-app-reach", "webhook", app, webhook] as const,
+  /** One of its schedules, and under it the record of its firings. */
+  workspaceAppSchedule: (orgId: string, app: string, schedule: string) =>
+    ["org", orgId, "workspace-app-reach", "schedule", app, schedule] as const,
   /** What apps do: one's Activity tab, its executions and theirs across every app. */
   workspaceAppActivity: (orgId: string) => ["org", orgId, "workspace-app-reach", "activity"] as const,
   workspaceAppAccountItems: (orgId: string) => ["org", orgId, "vault", "account-items"] as const,

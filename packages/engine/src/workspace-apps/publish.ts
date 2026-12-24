@@ -22,6 +22,7 @@ import { type AppHeldBack, makeLive } from "./live";
 import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind, endedOffers } from "./offers";
 import { appArchived, askForWaiting, requestOf } from "./requests";
+import { type AppScheduleStart, schedulesToStart } from "./schedules/state";
 import { type AppLevel, appLevelSql, appNamed, isDraftSql, managesApp } from "./seen";
 import { type AppState, stateColumns, stateOf } from "./standing";
 import {
@@ -400,6 +401,8 @@ export interface AppVersionPage extends AppVersionsHead {
   endsForAgents: string[];
   /** The webhooks outside services may call once it goes live, and can't on the live one. Empty for the live one. */
   opens: WebhookReach[];
+  /** The schedules that start once it goes live, or fire at other times. Empty for the live one. */
+  starts: AppScheduleStart[];
   /** What in it a person has to approve before it can go live. Its live Version waits for nothing. */
   waitsFor: WaitsForPiece[];
   /** The app's open request that asks for all of that, for whoever makes Versions live. It may name another Version. */
@@ -439,7 +442,7 @@ export async function appVersionPage(
   if (against !== undefined && !other) throw noVersion(against);
   const base = other?.id === version.id ? null : other;
   const waits = version.id === live?.id ? [] : waitsFor(version.declaration, approved);
-  const [files, before, built, [line], between, ends, asked, inFlight] = await Promise.all([
+  const [files, before, built, [line], between, ends, asked, inFlight, starts] = await Promise.all([
     sourceHashes(db, version.id),
     base ? sourceHashes(db, base.id) : [],
     isBuilt(db, version),
@@ -448,6 +451,7 @@ export async function appVersionPage(
     live && live.id !== version.id ? endedOffers(db, app, version.declaration) : [],
     found.manages && waits.length > 0 ? requestOf(db, version) : null,
     version.id === live?.id ? [] : executionsElsewhere(db, app, version),
+    version.id === live?.id ? [] : schedulesToStart(db, version),
   ]);
   const changed = base ? fileChanges(before, files) : new Map<string, AppFileChangeKind>();
   const removed = before.filter(({ path }) => changed.get(path) === "removed");
@@ -465,6 +469,7 @@ export async function appVersionPage(
     opens: declaredWebhooks(declaration).filter(
       ({ webhook }) => version.id !== live?.id && !(live && webhookOf(live.declaration, webhook)),
     ),
+    starts,
     waitsFor: waits,
     request: asked?.id ?? null,
     mayAsk: found.manages && !asked && version.liveAt !== null && waits.length > 0 && notAskable(waits).length === 0,

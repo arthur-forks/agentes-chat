@@ -117,6 +117,16 @@ describe("in the inbox", () => {
     );
   });
 
+  test("so is a schedule of one", async () => {
+    const paused = told("p", "", {
+      kind: "workspace_app_paused",
+      source: { workspaceAppId: APP, label: "Pedidos" },
+      latest: { reason: "schedule", schedule: "morning" },
+    });
+    await inbox([paused]);
+    expect(row("p")?.textContent).toContain("O agendamento morning de Pedidos foi pausado porque falhava toda vez");
+  });
+
   test("an app's words are text, whatever they look like", async () => {
     await inbox([told("a", '<img src=x onerror="alert(1)"> **oi** https://example.com')]);
     const read = await open("a");

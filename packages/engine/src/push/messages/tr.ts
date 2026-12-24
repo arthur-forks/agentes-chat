@@ -90,6 +90,11 @@ export const strings: Partial<PushStrings> = {
   appHaltedCallsTitle: (app, webhook, n) =>
     `${app} uygulamasının ${webhook} webhookunda duran ${n} çağrı sizi bekliyor`,
   appWebhookPausedTitle: (webhook, app) => `${app} uygulamasının ${webhook} webhooku duraklatıldı`,
+  appSchedulePausedTitle: (schedule, app) => `${app} uygulamasının ${schedule} zamanlaması duraklatıldı`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `${app} uygulamasının ${schedule} zamanlaması başarısız oldu`
+      : `${app} uygulamasının ${schedule} zamanlaması art arda ${n} kez başarısız oldu`,
   appAccountTitle: (account, app) => `${app} uygulamasının ${account} hesabının yeniden bağlanması gerekiyor`,
   appAccountHostTitle: (account, app) => `${app} ${account} hesabını yeni bir adreste kullanmak istiyor`,
   appAccountNewTitle: (account, app) => `${app} ${account} hesabını da kullanmak istiyor`,

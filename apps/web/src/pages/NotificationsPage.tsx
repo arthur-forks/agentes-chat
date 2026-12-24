@@ -732,7 +732,7 @@ function InboxRow({
   const label = fromApp
     ? fromApp
     : own
-      ? t(own, { name: headlineName(n), webhook: n.latest.webhook })
+      ? t(own, { name: headlineName(n), webhook: n.latest.webhook, schedule: n.latest.schedule })
       : n.kind === "app_created"
         ? appCreatedLine(t, n)
         : asked

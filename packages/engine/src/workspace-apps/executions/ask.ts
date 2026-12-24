@@ -14,6 +14,7 @@ import { z } from "zod";
 import type { AccountsAsking } from "../accounts/service";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
+import type { HandlerRef } from "../handlers";
 import { fitWords } from "../said";
 import { decideOwn } from "./decide";
 import { sendEvent, withExecution } from "./events";
@@ -95,7 +96,7 @@ export interface DurableAsking extends AccountsAsking {
   readOnly: boolean;
   caller: AppCaller;
   step?: AskingStep;
-  webhookCall?: string;
+  handling?: HandlerRef;
   reads?: (names: string[]) => void;
 }
 
@@ -109,7 +110,7 @@ export async function answerDurable(
   what: DurableAsk,
   body: unknown,
 ): Promise<string | null> {
-  const { readOnly, caller, step, webhookCall, reads } = asking;
+  const { readOnly, caller, step, handling, reads } = asking;
   /** Null: a Step asks without saying which time it is, so it couldn't be told from the same one on a later try. */
   const onceFor = (texts: unknown[], nth: number | undefined) =>
     step ? (nth === undefined ? null : writeOf(step, texts, nth)) : undefined;
@@ -180,7 +181,7 @@ export async function answerDurable(
         at: at === undefined ? undefined : new Date(at),
       })),
       by: caller,
-      webhookCall,
+      handling,
       from: step && once ? { execution: step.execution, once } : undefined,
     }),
   );

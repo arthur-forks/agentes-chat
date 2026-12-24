@@ -39,6 +39,8 @@ const FIELDS = [
   "appRoute",
   // One of its webhooks (ADR 0406 §8): the one whose calls wait.
   "webhook",
+  // One of its schedules (ADR 0406 §7): the one that failed or was paused.
+  "schedule",
   // The one execution of it that Halted (ADR 0405 §6).
   "execution",
   // A call that rings or was missed (ADR 0297): the ring opens its screen.

@@ -140,6 +140,13 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       webhook: auditStr(row.details.webhook) ?? "",
       count: Number(row.details.count) || 1,
     });
+  // One of its schedules (ADR 0406 §10).
+  const scheduled = SCHEDULE_CHANGES[row.action];
+  if (scheduled)
+    return t(`audit.change.workspaceAppSchedule.${scheduled}`, {
+      app: auditStr(row.details.app) ?? "",
+      schedule: auditStr(row.details.schedule) ?? "",
+    });
   const appReach = appReachChange(row);
   if (appReach) {
     const { app, tool, name, host, account, webhook } = row.details;
@@ -334,6 +341,12 @@ const WEBHOOK_CHANGES: Partial<
   "workspace_app.webhook_address_made": "address",
   "workspace_app.webhook_secret_made": "secretMade",
   "workspace_app.webhook_secret_replaced": "secretReplaced",
+};
+const SCHEDULE_CHANGES: Partial<Record<string, "paused" | "resumed" | "off" | "on">> = {
+  "workspace_app.schedule_paused": "paused",
+  "workspace_app.schedule_resumed": "resumed",
+  "workspace_app.schedule_switched_off": "off",
+  "workspace_app.schedule_switched_on": "on",
 };
 /** Someone it isn't open to, whom it may notify (ADR 0409 §11). */
 const NOTIFY_CHANGES = {

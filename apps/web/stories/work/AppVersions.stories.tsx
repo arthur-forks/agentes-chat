@@ -165,6 +165,39 @@ export const GoingLiveWithWebhooks: StoryObj = at(
   asked,
 );
 
+/** When its code runs by itself from then on: a new time, one that moves, one a person switched off, and one that ends. */
+export const GoingLiveWithSchedules: StoryObj = at(
+  "/8",
+  {
+    versions: [
+      fakeVersion(8, {
+        ...whole,
+        message: "Count the shelves during the day",
+        changes: [
+          { what: "schedule", change: "removed", name: "night", timing: { cron: "0 2 * * *", timezone: "Etc/UTC" } },
+        ],
+        starts: [
+          {
+            schedule: "morning",
+            timing: { cron: "0 9 * * 1-5", timezone: "America/Sao_Paulo" },
+            was: { cron: "0 8 * * *", timezone: "America/Sao_Paulo" },
+            off: false,
+          },
+          { schedule: "shelves", timing: { every: 900_000 }, was: null, off: false },
+          {
+            schedule: "reconcile_invoices_of_every_shop_of_the_whole_south_region_v2",
+            timing: { cron: "7,11,29 6-21/5 1,15 1-6 1-5", timezone: "America/Argentina/ComodRivadavia" },
+            was: { every: 86_400_000 },
+            off: true,
+          },
+        ],
+      }),
+      ...others,
+    ],
+  },
+  asked,
+);
+
 /** Work that lasts days is in flight: some moves, some stays, some has no place in it, and some is Halted. */
 const inFlight = [
   { name: "renewContracts", count: 214, halted: 2, moves: true },

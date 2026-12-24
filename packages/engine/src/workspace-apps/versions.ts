@@ -54,6 +54,7 @@ import {
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
 import { auditedAs, type ReachActor } from "./reach";
 import { appArchived, askForNewTools, askForWaiting, askToGoLive, tellOfRequests } from "./requests";
+import { settleSchedules } from "./schedules/state";
 import { secretProblems } from "./secrets";
 import { isDraftSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
@@ -461,12 +462,13 @@ export async function putLive(
   });
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const halts = await haltUndeclared(tx, version, now);
+  const settled = await settleSchedules(tx, version, now);
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
   await settleAccountFields(tx, live, declaration);
   await askForNewTools(tx, live, { id, appId, declaration, by }, { declaration: before?.declaration ?? null, offered });
   await notePauses(tx, eq(workspaceApps.id, appId));
-  await enqueueAppChanged(tx, live, halts ? { state: true } : {});
+  await enqueueAppChanged(tx, live, halts || settled ? { state: true } : {});
   return null;
 }
 

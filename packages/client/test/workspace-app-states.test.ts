@@ -194,6 +194,37 @@ test("a webhook's notices name it, say how many calls wait for me and why, and o
   }
 });
 
+test("a schedule's notices name it, count its failures only once there are more, and open its own page", () => {
+  const told = (kind: AppNotification["kind"], latest: object) =>
+    ({ ...notice(kind, undefined, "app-1"), latest: { schedule: "morning", ...latest } }) as AppNotification;
+  const failed = told("workspace_app_halted", { halted: 1, reason: "failed" });
+  expect(appToldTitle(t, failed, "u-ana")).toBe("The schedule morning of Orders failed");
+  expect(appToldTitle(t, told("workspace_app_halted", { halted: 4, reason: "failed" }), "u-ana")).toBe(
+    "The schedule morning of Orders failed 4 times in a row",
+  );
+  const paused = told("workspace_app_paused", { reason: "schedule" });
+  expect(t(workspaceHeadline(paused) as never, { name: "Orders", schedule: "morning" }) as string).toBe(
+    "The schedule morning of Orders was paused because it kept failing",
+  );
+  for (const n of [failed, paused]) {
+    const target = openTarget(n);
+    expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1/schedules/morning");
+  }
+});
+
+test("the audit log tells a schedule agentes.chat paused from one somebody switched off", () => {
+  const said = ["paused", "resumed", "switched_off", "switched_on"].map((done) =>
+    auditPhrase(t, {
+      action: `workspace_app.schedule_${done}`,
+      details: { app: "Orders", schedule: "morning" },
+      target: { type: "workspace_app", id: "app-1" },
+      actor: { type: "person", id: null, name: null },
+    } as unknown as AuditRow),
+  );
+  for (const one of said) expect(one).toMatch(/morning.*Orders/);
+  expect(new Set(said).size).toBe(said.length);
+});
+
 test("the audit log says what was done to a webhook, never its address", () => {
   const says = (action: string, details: object = {}) =>
     auditPhrase(t, {
