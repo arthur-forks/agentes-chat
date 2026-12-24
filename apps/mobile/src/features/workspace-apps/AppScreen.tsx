@@ -133,7 +133,12 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
           subtitle={why.line}
           action={
             does === "restore" ? (
-              <Button loading={isPending} label={t("workspaceApps.act.restore")} onPress={() => run("restore")} />
+              <Button
+                variant="secondary"
+                loading={isPending}
+                label={t("workspaceApps.act.restore")}
+                onPress={() => run("restore")}
+              />
             ) : undefined
           }
         />
