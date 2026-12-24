@@ -21595,8 +21595,9 @@ export const ptBR = {
         on: "Ligou o agendamento {{schedule}} do app do workspace {{app}}",
       },
       workspaceAppListener: {
-        started_one: "Ligou o Listener {{listener}} do app do workspace {{app}}",
-        started_other: "Ligou {{count}} Listeners parados do app do workspace {{app}}",
+        started: "Ligou o Listener {{listener}} do app do workspace {{app}}",
+        startedTogether_one: "Ligou {{count}} Listener parado do app do workspace {{app}}",
+        startedTogether_other: "Ligou {{count}} Listeners parados do app do workspace {{app}}",
         stopped: "Desligou o Listener {{listener}} do app do workspace {{app}}",
         restarted: "Reiniciou o Listener {{listener}} do app do workspace {{app}}",
       },

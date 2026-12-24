@@ -18274,6 +18274,9 @@
       "notShareable": "このファイルはアプリに渡せません。",
       "fileRefOver": "ページに表示されてから時間が経ちすぎています。アプリを開き直してください。",
       "scheduleNotLive": "稼働中のバージョンにはこのスケジュールがありません。何も変更されていません。",
+      "listenerNotLive": "稼働中のバージョンにこのListenerはありません。何も変更されていません。",
+      "listenerKeys": "1つのアプリが動かし続けられるListenerは{{max}}個までです。先にどれかをオフにしてください。",
+      "listenerKeysWorkspace": "ワークスペースのアプリが動かし続けられるListenerは合計{{max}}個までです。先にどれかをオフにしてください。",
       "accountItemUnusable": "このVaultの項目はここではもう使えません。別の項目を選んでください。",
       "accountsFull": "このアプリには上限の{{max}}件のアカウントが保存されています。先に誰かが1件を取り消す必要があります。",
       "noSignInClient": "このワークスペースには{{host}}用のサインインクライアントがまだありません。",
@@ -19897,6 +19900,12 @@
         "off": "ワークスペースのアプリ「{{app}}」のスケジュール「{{schedule}}」をオフに変更",
         "on": "ワークスペースのアプリ「{{app}}」のスケジュール「{{schedule}}」をオンに変更"
       },
+      "workspaceAppListener": {
+        "started": "ワークスペースのアプリ「{{app}}」のListener「{{listener}}」をオンに変更",
+        "startedTogether_other": "ワークスペースのアプリ「{{app}}」の停止したListener {{count}}個をオンに変更",
+        "stopped": "ワークスペースのアプリ「{{app}}」のListener「{{listener}}」をオフに変更",
+        "restarted": "ワークスペースのアプリ「{{app}}」のListener「{{listener}}」を再起動"
+      },
       "workspaceAppWebhook": {
         "retried_other": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」の停止した呼び出し{{count}}件を再試行",
         "discarded_other": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」の停止した呼び出し{{count}}件を破棄",
@@ -19948,6 +19957,10 @@
         "webhookApproved": "外部サービスが{{webhook}}でワークスペースのアプリ「{{app}}」を呼び出すことを許可",
         "webhookDeclined": "外部サービスが{{webhook}}でワークスペースのアプリ「{{app}}」を呼び出すことを許可せず",
         "webhookTakenBack": "外部サービスが{{webhook}}でワークスペースのアプリ「{{app}}」を呼び出す許可を取り消し",
+        "listenerRequested": "ワークスペースのアプリ「{{app}}」がListener「{{listener}}」を動かし続ける許可を依頼",
+        "listenerApproved": "ワークスペースのアプリ「{{app}}」がListener「{{listener}}」を動かし続けることを許可",
+        "listenerDeclined": "ワークスペースのアプリ「{{app}}」がListener「{{listener}}」を動かし続けることを許可せず",
+        "listenerTakenBack": "ワークスペースのアプリ「{{app}}」がListener「{{listener}}」を動かし続ける許可を取り消し",
         "placeRequested": "ワークスペースのアプリ「{{app}}」による{{place}}の読み取りの許可を依頼",
         "placeApproved": "ワークスペースのアプリ「{{app}}」による{{place}}の読み取りを許可",
         "placeHistory": "ワークスペースのアプリ「{{app}}」による{{place}}の履歴を含む読み取りを許可",
@@ -27298,6 +27311,9 @@
       "callsOver_other": "{{app}}の停止した呼び出し{{count}}件は、30日間だれも判断しなかったため破棄されました",
       "scheduleOnce": "{{app}}のスケジュール「{{schedule}}」が失敗しました",
       "schedule_other": "{{app}}のスケジュール「{{schedule}}」が{{count}}回続けて失敗しました",
+      "listener_other": "{{app}}のListener {{count}}個が停止しています：{{listener}}が{{times}}回続けて終了しました",
+      "listenersMemory": "{{app}}のListenerが停止しています。コードがメモリを使いすぎることが{{times}}回続きました。",
+      "listenersComputing": "{{app}}のListenerが停止しています。コードの処理が長すぎることが{{times}}回続きました。",
       "over_other": "{{app}}の停止した実行{{count}}件は、30日間だれも判断しなかったためキャンセルされました"
     },
     "notices": {
@@ -27410,6 +27426,7 @@
       "requests": "外部アドレスへの同時の呼び出しが多すぎます",
       "uploads": "1日に保存できる量",
       "reads": "1日にワークスペースを読み取れる回数",
+      "listeners": "動かせるListenerの数",
       "other": "1つのアプリが使える量"
     },
     "oneOf": "ワークスペースのアプリ",
@@ -27665,6 +27682,90 @@
         }
       }
     },
+    "listeners": {
+      "title": "Listener",
+      "hint": "だれもアプリを使っていないときも、ずっと動き続けるこのアプリのコードです。",
+      "of": "{{app}}のListener",
+      "oneOf": "{{app}}のListener「{{listener}}」",
+      "keys_other": "アプリが{{count}}個をオンにしました",
+      "noKeys": "アプリはまだオンにしていません",
+      "unused": "稼働中のバージョンにないため、動きません。",
+      "missing": "許可が取り消されました。稼働中のバージョンにはまだありますが、動きません。",
+      "takeBackName": "{{listener}}の許可を取り消す",
+      "asking": "{{name}}が{{listener}}を動かし続けられないようにしますか？",
+      "askingLine": "すぐに終了するよう伝えられ、オフのままになります。もう一度動かすには新しい承認が必要です。",
+      "state": {
+        "starting": "起動中",
+        "running": "稼働中",
+        "waiting": "再起動を待っています",
+        "stopped": "オフ",
+        "halted": "停止",
+        "paused": "アプリと一緒に一時停止中"
+      },
+      "since": "{{when}}から",
+      "next": "次の起動：{{when}}",
+      "restarts_other": "24時間で{{count, number}}回終了",
+      "lastEnded": "前回の終了：{{when}}、{{why}}",
+      "ended": {
+        "returned": "コードが最後まで進みました",
+        "threw": "コードが失敗しました",
+        "memory": "アプリがメモリを使いすぎました",
+        "computing": "アプリの処理が長すぎました",
+        "crashed": "アプリのコードが動かなくなりました",
+        "person": "だれかがオフにしました",
+        "app": "アプリがオフにしました",
+        "new_version": "別のバージョンが稼働を始めました",
+        "new_process": "agentes.chatが再起動しました",
+        "paused": "アプリが一時停止されました",
+        "workspace_hold": "ワークスペースが保留になりました",
+        "platform": "アプリを動かせませんでした",
+        "other": "終了しました"
+      },
+      "halted": {
+        "endings_other": "{{count}}回続けて終了しました",
+        "memory_other": "メモリの使いすぎで、アプリのコードが{{count}}回続けて終了させられました",
+        "computing_other": "処理が長すぎて、アプリのコードが{{count}}回続けて終了させられました"
+      },
+      "stoppedBy": {
+        "person": "だれかがオフにしました",
+        "app": "アプリがオフにしました",
+        "approval": "動かし続ける許可がなくなりました"
+      },
+      "stands": {
+        "appPaused": "{{app}}は一時停止中です。アプリが再開すると、このListenerも起動します。",
+        "appArchived": "{{app}}はアーカイブされています。このListenerは動きません。",
+        "halted": "停止した時刻：{{when}}。だれかがオンにすると、また動きます。",
+        "person": "だれかがオフにした時刻：{{when}}。アプリはオンにできません。人だけがオンにできます。",
+        "app": "アプリがオフにした時刻：{{when}}。アプリか人がオンにすると、また動きます。",
+        "approval": "動かし続ける許可がなくなりました。アプリを管理する人が承認すると、また動きます。"
+      },
+      "together_other": "オンにすると、同時に停止したほかの{{count}}個もオンになります。",
+      "fact": {
+        "status": "今していること",
+        "since": "開始",
+        "next": "次の起動",
+        "restarts": "終了",
+        "last": "前回の終了"
+      },
+      "inADay_other": "24時間で{{count, number}}回",
+      "act": {
+        "start": "オンにする",
+        "stop": "オフにする",
+        "restart": "再起動"
+      },
+      "done": {
+        "start": "{{listener}}を起動しています",
+        "stop": "{{listener}}をオフにします。人がオンにするまでオフのままです",
+        "restart": "{{listener}}を再起動しています"
+      },
+      "endings": "終了の記録",
+      "never": "まだ終了していません",
+      "older": "以前の記録を表示",
+      "ran": "{{time}}動きました",
+      "noLog": "過去30日間はありません",
+      "olderLog": "以前の行を表示",
+      "all": "このアプリのすべてのListener"
+    },
     "webhooks": {
       "hint": "外部サービスが呼び出す、このアプリのアドレスです。どれも人が承認してから応答します。",
       "none": "外部サービスからは呼び出せません。",
@@ -27831,6 +27932,7 @@
           "agent": "エージェント",
           "webhook": "Webhook {{name}}",
           "schedule": "スケジュール {{name}}",
+          "listener": "アプリのListener",
           "execution": "別の実行",
           "other": "アプリ"
         },
@@ -28002,6 +28104,9 @@
       "webhookMethods": "{{methods}}で呼び出します。",
       "webhookMoreMethods": "{{methods}}でも呼び出します。",
       "webhookSigned": "呼び出しは署名で確認され、それ以外は拒否されます。",
+      "listener": "Listener「{{listener}}」をずっと動かし続けられます",
+      "listenerLine": "だれもアプリを使っていないときも動きます。",
+      "listenerHosts": "{{hosts}}との接続を開いたままにできます。",
       "channel": "チャンネルを読み取れます。用途: {{label}}",
       "channelMore": "以前の発言も読み取れます。用途: {{label}}",
       "folder": "Driveのファイルを読み取れます。用途: {{label}}",
@@ -28029,6 +28134,7 @@
       "groups": {
         "account": "アカウント",
         "outside": "外部アドレス",
+        "listener": "動き続けるもの",
         "webhook": "Webhook",
         "place": "読み取る場所",
         "audience": "ワークスペース内",
@@ -28097,6 +28203,7 @@
         "tool": "ツール",
         "skill": "アプリスキル",
         "schedule": "スケジュール",
+        "listener": "Listener",
         "durable": "長い作業",
         "page": "アプリのページ",
         "channel": "チャンネル",
@@ -28120,9 +28227,15 @@
         "host": "アドレス",
         "need": "必要なもの",
         "webhook": "Webhook",
-        "listener": "リスナー"
+        "listener": "Listener"
       },
       "notServed": "これはまだアプリに許可できません。",
+      "listens": "稼働後に動き続けるもの",
+      "listenerRestarts_other": "{{count}}個が一瞬止まり、また起動します。",
+      "listenerStarts": "起動し、ずっと動き続けます。",
+      "listenerStops": "完全に止まります。",
+      "listenerKeyed": "アプリはこれを複数動かせるようになります。",
+      "listenerOne": "アプリが動かすのは1つだけになります。",
       "starts": "稼働後に自動で動くもの",
       "scheduleWas": "これまで：{{timing}}",
       "scheduleOff": "だれかがオフにしたので、オフのままです。",

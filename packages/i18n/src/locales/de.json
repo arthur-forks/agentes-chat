@@ -18942,6 +18942,9 @@
       "notShareable": "Diese Datei kann Apps nicht gegeben werden.",
       "fileRefOver": "Die Seite hat das vor zu langer Zeit gezeigt. Öffne die App noch einmal.",
       "scheduleNotLive": "Die Version, die live ist, hat diesen Zeitplan nicht. Es wurde nichts geändert.",
+      "listenerNotLive": "Die Version, die live ist, hat diesen Listener nicht. Es wurde nichts geändert.",
+      "listenerKeys": "Eine App lässt höchstens {{max}} Listener laufen. Schalte zuerst einen aus.",
+      "listenerKeysWorkspace": "Die Apps des Workspace lassen höchstens {{max}} Listener laufen. Schalte zuerst einen aus.",
       "accountItemUnusable": "Dieser Vault-Eintrag kann hier nicht mehr verwendet werden. Wähle einen anderen.",
       "accountsFull": "Diese App bewahrt {{max}} Konten auf, mehr geht nicht. Jemand muss zuerst eines zurücknehmen.",
       "noSignInClient": "Dieser Workspace hat noch keinen Anmelde-Client für {{host}}.",
@@ -20592,6 +20595,13 @@
         "off": "Hat den Zeitplan {{schedule}} der Workspace-App {{app}} ausgeschaltet",
         "on": "Hat den Zeitplan {{schedule}} der Workspace-App {{app}} eingeschaltet"
       },
+      "workspaceAppListener": {
+        "started": "Hat den Listener {{listener}} der Workspace-App {{app}} gestartet",
+        "startedTogether_one": "Hat {{count}} angehaltenen Listener der Workspace-App {{app}} gestartet",
+        "startedTogether_other": "Hat {{count}} angehaltene Listener der Workspace-App {{app}} gestartet",
+        "stopped": "Hat den Listener {{listener}} der Workspace-App {{app}} ausgeschaltet",
+        "restarted": "Hat den Listener {{listener}} der Workspace-App {{app}} neu gestartet"
+      },
       "workspaceAppWebhook": {
         "retried_one": "Hat {{count}} angehaltenen Aufruf des Webhooks {{webhook}} der Workspace-App {{app}} noch einmal versucht",
         "retried_other": "Hat {{count}} angehaltene Aufrufe des Webhooks {{webhook}} der Workspace-App {{app}} noch einmal versucht",
@@ -20646,6 +20656,10 @@
         "webhookApproved": "Hat externen Diensten erlaubt, die Workspace-App {{app}} über {{webhook}} aufzurufen",
         "webhookDeclined": "Hat externen Diensten nicht erlaubt, die Workspace-App {{app}} über {{webhook}} aufzurufen",
         "webhookTakenBack": "Erlaubt externen Diensten nicht mehr, die Workspace-App {{app}} über {{webhook}} aufzurufen",
+        "listenerRequested": "Hat angefragt, dass die Workspace-App {{app}} den Listener {{listener}} dauerhaft laufen lassen darf",
+        "listenerApproved": "Hat der Workspace-App {{app}} erlaubt, den Listener {{listener}} dauerhaft laufen zu lassen",
+        "listenerDeclined": "Hat der Workspace-App {{app}} nicht erlaubt, den Listener {{listener}} dauerhaft laufen zu lassen",
+        "listenerTakenBack": "Erlaubt der Workspace-App {{app}} nicht mehr, den Listener {{listener}} dauerhaft laufen zu lassen",
         "placeRequested": "Hat angefragt, dass die Workspace-App {{app}} lesen darf: {{place}}",
         "placeApproved": "Hat der Workspace-App {{app}} erlaubt zu lesen: {{place}}",
         "placeHistory": "Hat der Workspace-App {{app}} erlaubt, mit Verlauf zu lesen: {{place}}",
@@ -28121,6 +28135,10 @@
       "scheduleOnce": "Der Zeitplan {{schedule}} von {{app}} ist fehlgeschlagen",
       "schedule_one": "Der Zeitplan {{schedule}} von {{app}} ist {{count}} Mal in Folge fehlgeschlagen",
       "schedule_other": "Der Zeitplan {{schedule}} von {{app}} ist {{count}} Mal in Folge fehlgeschlagen",
+      "listener_one": "{{listener}} von {{app}} ist angehalten: Er endete {{times}} Mal in Folge",
+      "listener_other": "{{count}} Listener von {{app}} sind angehalten: {{listener}} endete {{times}} Mal in Folge",
+      "listenersMemory": "Die Listener von {{app}} sind angehalten. Der Code hat {{times}} Mal in Folge zu viel Speicher verbraucht.",
+      "listenersComputing": "Die Listener von {{app}} sind angehalten. Der Code hat {{times}} Mal in Folge zu lange gerechnet.",
       "over_one": "{{count}} angehaltene Ausführung von {{app}} wurde abgebrochen, weil 30 Tage lang niemand entschieden hat",
       "over_other": "{{count}} angehaltene Ausführungen von {{app}} wurden abgebrochen, weil 30 Tage lang niemand entschieden hat"
     },
@@ -28238,6 +28256,7 @@
       "requests": "zu viele Aufrufe externer Adressen gleichzeitig",
       "uploads": "wie viel an einem Tag gespeichert werden darf",
       "reads": "wie oft sie den Workspace an einem Tag lesen kann",
+      "listeners": "wie viele Listener laufen dürfen",
       "other": "was eine App nutzen darf"
     },
     "oneOf": "Workspace-App",
@@ -28504,6 +28523,97 @@
         }
       }
     },
+    "listeners": {
+      "title": "Listener",
+      "hint": "Code dieser App, der die ganze Zeit läuft, auch wenn niemand die App benutzt.",
+      "of": "Listener von {{app}}",
+      "oneOf": "Listener {{listener}} von {{app}}",
+      "keys_one": "Die App hat {{count}} gestartet",
+      "keys_other": "Die App hat {{count}} gestartet",
+      "noKeys": "Die App hat ihn noch nicht gestartet",
+      "unused": "Die Version, die live ist, hat ihn nicht, daher läuft er nicht.",
+      "missing": "Zurückgenommen. Die Version, die live ist, hat ihn noch, er läuft aber nicht.",
+      "takeBackName": "{{listener}} entziehen",
+      "asking": "Soll {{name}} den Listener {{listener}} nicht mehr laufen lassen?",
+      "askingLine": "Er wird sofort zum Beenden aufgefordert und bleibt ausgeschaltet. Damit er wieder läuft, ist eine neue Freigabe nötig.",
+      "state": {
+        "starting": "Startet",
+        "running": "Läuft",
+        "waiting": "Wartet auf den Neustart",
+        "stopped": "Ausgeschaltet",
+        "halted": "Angehalten",
+        "paused": "Mit der App pausiert"
+      },
+      "since": "Seit: {{when}}",
+      "next": "Startet wieder: {{when}}",
+      "restarts_one": "{{count, number}} Mal in 24 Stunden beendet",
+      "restarts_other": "{{count, number}} Mal in 24 Stunden beendet",
+      "lastEnded": "Zuletzt beendet: {{when}}, {{why}}",
+      "ended": {
+        "returned": "sein Code kam zum Ende",
+        "threw": "sein Code ist fehlgeschlagen",
+        "memory": "die App hat zu viel Speicher verbraucht",
+        "computing": "die App hat zu lange gerechnet",
+        "crashed": "der Code der App lief nicht mehr",
+        "person": "eine Person hat ihn ausgeschaltet",
+        "app": "die App hat ihn ausgeschaltet",
+        "new_version": "eine andere Version ging live",
+        "new_process": "agentes.chat wurde neu gestartet",
+        "paused": "die App wurde pausiert",
+        "workspace_hold": "der Workspace wurde angehalten",
+        "platform": "Apps konnten nicht laufen",
+        "other": "er wurde beendet"
+      },
+      "halted": {
+        "endings_one": "{{count}} Mal in Folge beendet",
+        "endings_other": "{{count}} Mal in Folge beendet",
+        "memory_one": "Der Code der App wurde {{count}} Mal in Folge beendet, weil er zu viel Speicher verbrauchte",
+        "memory_other": "Der Code der App wurde {{count}} Mal in Folge beendet, weil er zu viel Speicher verbrauchte",
+        "computing_one": "Der Code der App wurde {{count}} Mal in Folge beendet, weil er zu lange rechnete",
+        "computing_other": "Der Code der App wurde {{count}} Mal in Folge beendet, weil er zu lange rechnete"
+      },
+      "stoppedBy": {
+        "person": "Eine Person hat ihn ausgeschaltet",
+        "app": "Die App hat ihn ausgeschaltet",
+        "approval": "Niemand erlaubt mehr, dass er läuft"
+      },
+      "stands": {
+        "appPaused": "{{app}} ist pausiert. Dieser Listener startet wieder, sobald es mit der App weitergeht.",
+        "appArchived": "{{app}} ist archiviert. Dieser Listener läuft nicht.",
+        "halted": "Angehalten: {{when}}. Er läuft wieder, sobald ihn jemand startet.",
+        "person": "Von einer Person ausgeschaltet: {{when}}. Die App kann ihn nicht starten, nur eine Person kann das.",
+        "app": "Von der App ausgeschaltet: {{when}}. Er läuft wieder, sobald ihn die App oder eine Person startet.",
+        "approval": "Niemand erlaubt mehr, dass er läuft. Er läuft wieder, sobald es jemand freigibt, der Apps verwaltet."
+      },
+      "together_one": "Mit ihm startet {{count}} weiterer, der zugleich angehalten wurde.",
+      "together_other": "Mit ihm starten {{count}} weitere, die zugleich angehalten wurden.",
+      "fact": {
+        "status": "Tut gerade",
+        "since": "Seit",
+        "next": "Startet wieder",
+        "restarts": "Beendet",
+        "last": "Zuletzt beendet"
+      },
+      "inADay_one": "{{count, number}} Mal in 24 Stunden",
+      "inADay_other": "{{count, number}} Mal in 24 Stunden",
+      "act": {
+        "start": "Starten",
+        "stop": "Ausschalten",
+        "restart": "Neu starten"
+      },
+      "done": {
+        "start": "{{listener}} startet",
+        "stop": "{{listener}} wird ausgeschaltet und bleibt es, bis ihn eine Person startet",
+        "restart": "{{listener}} startet neu"
+      },
+      "endings": "Wie er endete",
+      "never": "Er hat noch nicht geendet",
+      "older": "Ältere anzeigen",
+      "ran": "Lief {{time}}",
+      "noLog": "Nichts in den letzten 30 Tagen",
+      "olderLog": "Ältere Zeilen anzeigen",
+      "all": "Alle ihre Listener"
+    },
     "webhooks": {
       "hint": "Adressen dieser App, die externe Dienste aufrufen. Jede antwortet erst, wenn eine Person sie freigegeben hat.",
       "none": "Kein externer Dienst kann sie aufrufen.",
@@ -28682,6 +28792,7 @@
           "agent": "Ein Agent",
           "webhook": "Der Webhook {{name}}",
           "schedule": "Der Zeitplan {{name}}",
+          "listener": "Ein Listener der App",
           "execution": "Eine andere Ausführung",
           "other": "Die App"
         },
@@ -28861,6 +28972,9 @@
       "webhookMethods": "Sie rufen ihn mit {{methods}} auf.",
       "webhookMoreMethods": "Sie rufen ihn auch mit {{methods}} auf.",
       "webhookSigned": "Aufrufe werden anhand einer Signatur geprüft, alle anderen werden abgewiesen.",
+      "listener": "Sie kann den Listener {{listener}} die ganze Zeit laufen lassen",
+      "listenerLine": "Er läuft auch, wenn niemand die App benutzt.",
+      "listenerHosts": "Er kann eine Verbindung zu {{hosts}} offen halten.",
       "channel": "Sie kann einen Kanal lesen für {{label}}",
       "channelMore": "Sie kann auch lesen, was vorher gesagt wurde, für {{label}}",
       "folder": "Sie kann Dateien im Drive lesen für {{label}}",
@@ -28889,6 +29003,7 @@
       "groups": {
         "account": "Konten",
         "outside": "Externe Adressen",
+        "listener": "Läuft dauerhaft",
         "webhook": "Webhooks",
         "place": "Orte, die sie liest",
         "audience": "Im Workspace",
@@ -28958,6 +29073,7 @@
         "tool": "Tool",
         "skill": "App-Skill",
         "schedule": "Zeitplan",
+        "listener": "Listener",
         "durable": "Lange Arbeit",
         "page": "Ihre Seite",
         "channel": "Kanal",
@@ -28984,6 +29100,13 @@
         "listener": "Listener"
       },
       "notServed": "Apps können das noch nicht bekommen.",
+      "listens": "Läuft dauerhaft, sobald sie live ist",
+      "listenerRestarts_one": "Er hält kurz an und startet wieder.",
+      "listenerRestarts_other": "{{count}} davon halten kurz an und starten wieder.",
+      "listenerStarts": "Er startet und läuft die ganze Zeit.",
+      "listenerStops": "Er endet für immer.",
+      "listenerKeyed": "Die App kann jetzt mehrere davon laufen lassen.",
+      "listenerOne": "Die App lässt jetzt nur noch einen davon laufen.",
       "starts": "Läuft von selbst, sobald sie live ist",
       "scheduleWas": "Bisher: {{timing}}",
       "scheduleOff": "Jemand hat ihn ausgeschaltet, und das bleibt so.",

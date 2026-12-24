@@ -19005,6 +19005,9 @@
       "notShareable": "Dit bestand kan niet aan apps worden gegeven.",
       "fileRefOver": "De pagina liet dit te lang geleden zien. Open de app opnieuw.",
       "scheduleNotLive": "De Versie die live is, heeft deze planning niet. Er is niets veranderd.",
+      "listenerNotLive": "De Versie die live is, heeft deze Listener niet. Er is niets veranderd.",
+      "listenerKeys": "Een app houdt hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
+      "listenerKeysWorkspace": "De apps van de werkruimte houden hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
       "accountItemUnusable": "Dit Vault-item kan hier niet meer worden gebruikt. Kies een ander.",
       "accountsFull": "Deze app bewaart {{max}} accounts, het maximum. Iemand moet er eerst een intrekken.",
       "noSignInClient": "Deze workspace heeft nog geen Inlogclient voor {{host}}.",
@@ -20655,6 +20658,13 @@
         "off": "De planning {{schedule}} van de werkruimte-app {{app}} uitgezet",
         "on": "De planning {{schedule}} van de werkruimte-app {{app}} aangezet"
       },
+      "workspaceAppListener": {
+        "started": "De Listener {{listener}} van de werkruimte-app {{app}} aangezet",
+        "startedTogether_one": "{{count}} gestopte Listener van de werkruimte-app {{app}} aangezet",
+        "startedTogether_other": "{{count}} gestopte Listeners van de werkruimte-app {{app}} aangezet",
+        "stopped": "De Listener {{listener}} van de werkruimte-app {{app}} uitgezet",
+        "restarted": "De Listener {{listener}} van de werkruimte-app {{app}} opnieuw gestart"
+      },
       "workspaceAppWebhook": {
         "retried_one": "{{count}} gestopte aanroep van de webhook {{webhook}} van de werkruimte-app {{app}} opnieuw geprobeerd",
         "retried_other": "{{count}} gestopte aanroepen van de webhook {{webhook}} van de werkruimte-app {{app}} opnieuw geprobeerd",
@@ -20709,6 +20719,10 @@
         "webhookApproved": "Externe diensten mogen de werkruimte-app {{app}} aanroepen via {{webhook}}",
         "webhookDeclined": "Niet toegestaan dat externe diensten de werkruimte-app {{app}} aanroepen via {{webhook}}",
         "webhookTakenBack": "Externe diensten mogen de werkruimte-app {{app}} niet meer aanroepen via {{webhook}}",
+        "listenerRequested": "Gevraagd of de werkruimte-app {{app}} de Listener {{listener}} draaiend mag houden",
+        "listenerApproved": "De werkruimte-app {{app}} mag de Listener {{listener}} draaiend houden",
+        "listenerDeclined": "Niet toegestaan dat de werkruimte-app {{app}} de Listener {{listener}} draaiend houdt",
+        "listenerTakenBack": "De werkruimte-app {{app}} mag de Listener {{listener}} niet meer draaiend houden",
         "placeRequested": "Gevraagd of de werkruimte-app {{app}} {{place}} mag lezen",
         "placeApproved": "De werkruimte-app {{app}} mag {{place}} lezen",
         "placeHistory": "De werkruimte-app {{app}} mag {{place}} lezen, met de geschiedenis",
@@ -28299,6 +28313,10 @@
       "scheduleOnce": "De planning {{schedule}} van {{app}} is mislukt",
       "schedule_one": "De planning {{schedule}} van {{app}} is {{count}} keer op rij mislukt",
       "schedule_other": "De planning {{schedule}} van {{app}} is {{count}} keer op rij mislukt",
+      "listener_one": "{{listener}} van {{app}} is gestopt: hij eindigde {{times}} keer op rij",
+      "listener_other": "{{count}} Listeners van {{app}} zijn gestopt: {{listener}} eindigde {{times}} keer op rij",
+      "listenersMemory": "De Listeners van {{app}} zijn gestopt. De code gebruikte {{times}} keer op rij te veel geheugen.",
+      "listenersComputing": "De Listeners van {{app}} zijn gestopt. De code rekende {{times}} keer op rij te lang.",
       "over_one": "{{count}} gestopte uitvoering van {{app}} is geannuleerd, omdat niemand binnen 30 dagen besliste",
       "over_other": "{{count}} gestopte uitvoeringen van {{app}} zijn geannuleerd, omdat niemand binnen 30 dagen besliste"
     },
@@ -28416,6 +28434,7 @@
       "requests": "te veel aanroepen naar externe adressen tegelijk",
       "uploads": "hoeveel er per dag kan worden opgeslagen",
       "reads": "hoe vaak hij de werkruimte op een dag kan lezen",
+      "listeners": "hoeveel Listeners mogen draaien",
       "other": "wat één app mag gebruiken"
     },
     "oneOf": "Werkruimte-app",
@@ -28682,6 +28701,97 @@
         }
       }
     },
+    "listeners": {
+      "title": "Listeners",
+      "hint": "Code van deze app die de hele tijd blijft draaien, ook als niemand de app gebruikt.",
+      "of": "Listener van {{app}}",
+      "oneOf": "Listener {{listener}} van {{app}}",
+      "keys_one": "De app heeft er {{count}} aangezet",
+      "keys_other": "De app heeft er {{count}} aangezet",
+      "noKeys": "De app heeft hem nog niet aangezet",
+      "unused": "De Versie die live is, heeft hem niet, dus hij draait niet.",
+      "missing": "Ingetrokken. De Versie die live is, heeft hem nog, maar hij draait niet.",
+      "takeBackName": "{{listener}} intrekken",
+      "asking": "{{name}} de Listener {{listener}} niet meer draaiend laten houden?",
+      "askingLine": "Hij krijgt meteen te horen dat hij moet stoppen en blijft uit. Om hem weer te laten draaien is een nieuwe goedkeuring nodig.",
+      "state": {
+        "starting": "Start",
+        "running": "Draait",
+        "waiting": "Wacht om weer te starten",
+        "stopped": "Uitgezet",
+        "halted": "Gestopt",
+        "paused": "Gepauzeerd met de app"
+      },
+      "since": "Sinds {{when}}",
+      "next": "Start weer: {{when}}",
+      "restarts_one": "{{count, number}} keer geëindigd in 24 uur",
+      "restarts_other": "{{count, number}} keer geëindigd in 24 uur",
+      "lastEnded": "Laatst geëindigd: {{when}}, {{why}}",
+      "ended": {
+        "returned": "de code was klaar",
+        "threw": "de code is mislukt",
+        "memory": "de app gebruikte te veel geheugen",
+        "computing": "de app rekende te lang",
+        "crashed": "de code van de app draaide niet meer",
+        "person": "iemand heeft hem uitgezet",
+        "app": "de app heeft hem uitgezet",
+        "new_version": "een andere Versie ging live",
+        "new_process": "agentes.chat is opnieuw gestart",
+        "paused": "de app is gepauzeerd",
+        "workspace_hold": "de werkruimte is in de wacht gezet",
+        "platform": "apps konden niet draaien",
+        "other": "hij is geëindigd"
+      },
+      "halted": {
+        "endings_one": "{{count}} keer op rij geëindigd",
+        "endings_other": "{{count}} keer op rij geëindigd",
+        "memory_one": "De code van de app is {{count}} keer op rij afgebroken, omdat hij te veel geheugen gebruikte",
+        "memory_other": "De code van de app is {{count}} keer op rij afgebroken, omdat hij te veel geheugen gebruikte",
+        "computing_one": "De code van de app is {{count}} keer op rij afgebroken, omdat hij te lang rekende",
+        "computing_other": "De code van de app is {{count}} keer op rij afgebroken, omdat hij te lang rekende"
+      },
+      "stoppedBy": {
+        "person": "Iemand heeft hem uitgezet",
+        "app": "De app heeft hem uitgezet",
+        "approval": "Niemand staat meer toe dat hij blijft draaien"
+      },
+      "stands": {
+        "appPaused": "{{app}} is gepauzeerd. Deze Listener start weer als de app verdergaat.",
+        "appArchived": "{{app}} is gearchiveerd. Deze Listener draait niet.",
+        "halted": "Gestopt: {{when}}. Hij draait weer zodra iemand hem aanzet.",
+        "person": "Door iemand uitgezet: {{when}}. De app kan hem niet aanzetten, alleen een persoon kan dat.",
+        "app": "Door de app uitgezet: {{when}}. Hij draait weer zodra de app of een persoon hem aanzet.",
+        "approval": "Niemand staat meer toe dat hij blijft draaien. Hij draait weer zodra iemand die apps beheert het goedkeurt."
+      },
+      "together_one": "Als je hem aanzet, start er nog {{count}} die tegelijk stopte.",
+      "together_other": "Als je hem aanzet, starten er nog {{count}} die tegelijk stopten.",
+      "fact": {
+        "status": "Doet nu",
+        "since": "Sinds",
+        "next": "Start weer",
+        "restarts": "Geëindigd",
+        "last": "Laatst geëindigd"
+      },
+      "inADay_one": "{{count, number}} keer in 24 uur",
+      "inADay_other": "{{count, number}} keer in 24 uur",
+      "act": {
+        "start": "Aanzetten",
+        "stop": "Uitzetten",
+        "restart": "Opnieuw starten"
+      },
+      "done": {
+        "start": "{{listener}} start",
+        "stop": "{{listener}} gaat uit en blijft uit tot een persoon hem aanzet",
+        "restart": "{{listener}} start opnieuw"
+      },
+      "endings": "Hoe hij eindigde",
+      "never": "Hij is nog niet geëindigd",
+      "older": "Oudere tonen",
+      "ran": "Draaide {{time}}",
+      "noLog": "Niets in de afgelopen 30 dagen",
+      "olderLog": "Oudere regels tonen",
+      "all": "Al zijn Listeners"
+    },
     "webhooks": {
       "hint": "Adressen van deze app die externe diensten aanroepen. Elk adres antwoordt pas als iemand het heeft goedgekeurd.",
       "none": "Geen enkele externe dienst kan hem aanroepen.",
@@ -28860,6 +28970,7 @@
           "agent": "Een agent",
           "webhook": "De webhook {{name}}",
           "schedule": "De planning {{name}}",
+          "listener": "Een Listener van de app",
           "execution": "Een andere uitvoering",
           "other": "De app"
         },
@@ -29039,6 +29150,9 @@
       "webhookMethods": "Ze roepen hem aan met {{methods}}.",
       "webhookMoreMethods": "Ze roepen hem ook aan met {{methods}}.",
       "webhookSigned": "Aanroepen worden gecontroleerd met een handtekening en de rest wordt geweigerd.",
+      "listener": "Hij kan de Listener {{listener}} de hele tijd draaiend houden",
+      "listenerLine": "Hij draait ook als niemand de app gebruikt.",
+      "listenerHosts": "Hij kan een verbinding met {{hosts}} open houden.",
       "channel": "Hij kan een kanaal lezen voor {{label}}",
       "channelMore": "Hij kan ook lezen wat eerder is gezegd, voor {{label}}",
       "folder": "Hij kan bestanden in de Drive lezen voor {{label}}",
@@ -29067,6 +29181,7 @@
       "groups": {
         "account": "Accounts",
         "outside": "Externe adressen",
+        "listener": "Blijft draaien",
         "webhook": "Webhooks",
         "place": "Plekken die hij leest",
         "audience": "In de werkruimte",
@@ -29136,6 +29251,7 @@
         "tool": "Tool",
         "skill": "App-skill",
         "schedule": "Planning",
+        "listener": "Listener",
         "durable": "Lang werk",
         "page": "De pagina",
         "channel": "Kanaal",
@@ -29162,6 +29278,13 @@
         "listener": "Listener"
       },
       "notServed": "Apps kunnen dit nog niet krijgen.",
+      "listens": "Blijft draaien zodra de Versie live is",
+      "listenerRestarts_one": "Hij stopt even en start weer.",
+      "listenerRestarts_other": "{{count}} ervan stoppen even en starten weer.",
+      "listenerStarts": "Hij start en blijft de hele tijd draaien.",
+      "listenerStops": "Hij stopt voorgoed.",
+      "listenerKeyed": "De app kan er nu meerdere laten draaien.",
+      "listenerOne": "De app laat er nu nog maar één draaien.",
       "starts": "Draait vanzelf zodra de Versie live is",
       "scheduleWas": "Tot nu toe: {{timing}}",
       "scheduleOff": "Iemand heeft hem uitgezet, en dat blijft zo.",

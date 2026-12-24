@@ -12,7 +12,7 @@ export interface CopyRef {
   generation: number;
 }
 
-/** What `holds_copy` raises for a copy that isn't its key's any more. */
+/** What `agentes_apps_run.holds` raises for a copy that isn't its key's any more. */
 export const RETIRED_STATE = "APRET";
 
 const isCopy = (id: string, generation: string) =>

@@ -22252,8 +22252,9 @@ export const en = {
       },
       /** `listener`: code of an app that runs all the time, by the app's name for it. `count`: several started at once. */
       workspaceAppListener: {
-        started_one: "Started the Listener {{listener}} of the Workspace app {{app}}",
-        started_other: "Started {{count}} halted Listeners of the Workspace app {{app}}",
+        started: "Started the Listener {{listener}} of the Workspace app {{app}}",
+        startedTogether_one: "Started {{count}} halted Listener of the Workspace app {{app}}",
+        startedTogether_other: "Started {{count}} halted Listeners of the Workspace app {{app}}",
         stopped: "Stopped the Listener {{listener}} of the Workspace app {{app}}",
         restarted: "Restarted the Listener {{listener}} of the Workspace app {{app}}",
       },

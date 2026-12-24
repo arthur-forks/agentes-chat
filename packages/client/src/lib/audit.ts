@@ -155,12 +155,15 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     });
   // One of its Listeners (ADR 0407 §10). Which key of it is the app's own data, which no entry has.
   const listening = LISTENER_CHANGES[row.action];
-  if (listening)
-    return t(`audit.change.workspaceAppListener.${listening}`, {
+  if (listening) {
+    const count = Number(row.details.count) || 1;
+    const what = listening === "started" && count > 1 ? "startedTogether" : listening;
+    return t(`audit.change.workspaceAppListener.${what}`, {
       app: auditStr(row.details.app) ?? "",
       listener: auditStr(row.details.listener) ?? "",
-      count: Number(row.details.count) || 1,
+      count,
     });
+  }
   const appReach = appReachChange(row);
   if (appReach) {
     const { app, tool, name, host, account, webhook, listener, place } = row.details;

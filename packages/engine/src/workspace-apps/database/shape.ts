@@ -197,9 +197,9 @@ end
 `,
 } as const;
 
-/** `holds_copy(copy, generation)`: raises for a copy of a Listener that isn't its key's any more (ADR 0407 §3). */
+/** `holds(copy, generation)`: raises for a copy of a Listener that isn't its key's any more (ADR 0407 §3). */
 const HOLDS_COPY = {
-  name: "holds_copy",
+  name: "holds",
   does: "for Listeners",
   params: "a_copy uuid, a_generation bigint",
   args: "uuid, bigint",
