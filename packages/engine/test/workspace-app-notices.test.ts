@@ -283,11 +283,14 @@ describe("whom it is for", () => {
       "/a/.",
     ])
       expect(await call("raise", { all: [informs("x", { link })] })).toMatchObject({ ok: false });
-    await raise(informs("x", { title: `a\u202eb\u0007\n${"c".repeat(100)}`, line: "d".repeat(300) }));
+    await raise(informs("x", { title: `a\u202e\u200eb\u200f\u061c\u0007\n${"c".repeat(100)}`, line: "d".repeat(300) }));
     const { latest } = await only(ada);
     expect(latest.title).toHaveLength(80);
     expect(latest.title).toStartWith("ab ccc");
     expect(latest.text).toHaveLength(200);
+    // What joins letters, in Persian and in an emoji, is part of the words.
+    await raise(informs("x", { title: "می\u200cخواهم 👩\u200d💻" }));
+    expect((await only(ada)).latest.title).toBe("می\u200cخواهم 👩\u200d💻");
   });
 });
 

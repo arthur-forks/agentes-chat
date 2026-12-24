@@ -17,7 +17,7 @@ import {
   inArray,
   isNull,
   like,
-  not,
+  ne,
   notInArray,
   or,
   type SQL,
@@ -62,25 +62,41 @@ const noticeGroup = (appId: string, of = "") => `app-notice:${appId}:${of}`;
 const moreGroup = (appId: string, of = "") => `app-more:${appId}:${of}`;
 const ofGroup = (prefix: string) => like(notifications.groupKey, `${escapeLike(prefix)}%`);
 
-/** Every notification of the app's own, whichever key it stands for. */
-const ofApp = ({ id, orgId }: AppRef) =>
-  and(eq(notifications.orgId, orgId), or(ofGroup(noticeGroup(id)), ofGroup(moreGroup(id))));
-
-/** What stands for one key: its own rows, and the merged ones it is in. */
-const ofKey = (db: Database, app: AppRef, key: string) =>
+/**
+ * What an app still has in the inboxes under these groups: what is open and, beside it, what the person put away, which
+ * the app may yet end or update. The rest is over and only grows. Each of the two is an index's own condition, with the
+ * kind (`notifications_open_kind_idx`, `notifications_app_put_away_idx`): said otherwise, every notification is read.
+ */
+const kept = ({ orgId }: AppRef, prefixes: string[], ids: string[] = []) =>
   and(
-    eq(notifications.orgId, app.orgId),
+    eq(notifications.orgId, orgId),
+    eq(notifications.kind, APP_NOTICE_KIND),
     or(
-      ofGroup(noticeGroup(app.id, `${key}:`)),
-      inArray(
-        notifications.id,
-        db
-          .select({ id: mergedKeys.notificationId })
-          .from(mergedKeys)
-          .where(and(eq(mergedKeys.appId, app.id), eq(mergedKeys.key, key))),
+      ...[isNull(notifications.doneAt), sql`${notifications.doneByUser}`].flatMap((stays) =>
+        prefixes.map((prefix) => and(ofGroup(prefix), stays)),
       ),
+      ids.length > 0 ? inArray(notifications.id, ids) : undefined,
     ),
   );
+
+const stillKept = or(isNull(notifications.doneAt), notifications.doneByUser);
+
+/** Every one of the app's own, whichever key it stands for. */
+const ofApp = (app: AppRef) => kept(app, [noticeGroup(app.id), moreGroup(app.id)]);
+
+/** What stands for one key: its own rows, and the merged ones it is in. */
+async function ofKey(db: Database, app: AppRef, key: string) {
+  const merged = await db
+    .select({ id: notifications.id })
+    .from(mergedKeys)
+    .innerJoin(notifications, eq(notifications.id, mergedKeys.notificationId))
+    .where(and(eq(mergedKeys.appId, app.id), eq(mergedKeys.key, key), stillKept));
+  return kept(
+    app,
+    [noticeGroup(app.id, `${key}:`)],
+    merged.map(({ id }) => id),
+  );
+}
 
 /** The two counts of a day, each with its limit. */
 const LIMITS = { informs: APP_NOTICES_INFORM_A_DAY, waits: APP_NOTICES_WAIT_A_DAY };
@@ -186,11 +202,20 @@ async function tellOne(
     const now = mine.pushedAt && mine.pushedAt >= clock ? new Date(mine.pushedAt.getTime() + 1) : clock;
     const said = saying(app, notice, reader);
     const theirs = and(eq(notifications.orgId, orgId), eq(notifications.userId, userId));
+    const ofThisAsking = noticeGroup(app.id, `${asked.key}:${asked.asked}`);
 
     const [last] = await tx
       .select()
       .from(notifications)
-      .where(and(theirs, ofGroup(noticeGroup(app.id, asked.key))))
+      .where(
+        and(
+          eq(notifications.userId, userId),
+          or(
+            kept(app, [noticeGroup(app.id, `${asked.key}:`)]),
+            and(eq(notifications.orgId, orgId), eq(notifications.groupKey, ofThisAsking)),
+          ),
+        ),
+      )
       .orderBy(desc(notifications.createdAt), desc(notifications.id))
       .limit(1);
     const same = last !== undefined && last.waiting === notice.waits && saysSame(last, said);
@@ -205,7 +230,7 @@ async function tellOne(
       return "same";
     }
     // This very asking was told and put away already, or the person put away what says the same.
-    if (last?.doneAt && (last.groupKey.endsWith(`:${asked.asked}`) || (last.doneByUser && same))) return "same";
+    if (last?.doneAt && (last.groupKey === ofThisAsking || (last.doneByUser && same))) return "same";
     // It waited and now informs, or the other way round: another one, counted as such.
     if (last && !last.doneAt) {
       await tx.update(notifications).set({ doneAt: now }).where(eq(notifications.id, last.id));
@@ -237,7 +262,7 @@ async function tellOne(
               userId,
               kind: APP_NOTICE_KIND,
               waiting: notice.waits,
-              groupKey: noticeGroup(app.id, `${asked.key}:${asked.asked}`),
+              groupKey: ofThisAsking,
               ...said,
               createdAt: now,
               updatedAt: now,
@@ -397,16 +422,12 @@ export async function clearKey(deps: AppNoticeDeps, app: AppRef, asked: Asked, s
   const { key, notice } = asked;
   const now = deps.now?.() ?? new Date();
   const others = stays.length > 0 ? notInArray(notifications.userId, stays) : sql`true`;
-  const ofThisAsking = ofGroup(noticeGroup(app.id, `${key}:${asked.asked}`));
+  const ofAnother = ne(notifications.groupKey, noticeGroup(app.id, `${key}:${asked.asked}`));
   const own = await db.transaction(async (tx) =>
     (await isAskedLast(tx, asked))
       ? clearRows(
           tx,
-          and(
-            eq(notifications.orgId, app.orgId),
-            ofGroup(noticeGroup(app.id, `${key}:`)),
-            notice?.anew ? or(others, not(ofThisAsking)) : others,
-          ),
+          and(kept(app, [noticeGroup(app.id, `${key}:`)]), notice?.anew ? or(others, ofAnother) : others),
           now,
         )
       : null,
@@ -417,14 +438,7 @@ export async function clearKey(deps: AppNoticeDeps, app: AppRef, asked: Asked, s
     .select({ id: notifications.id, userId: notifications.userId })
     .from(mergedKeys)
     .innerJoin(notifications, eq(notifications.id, mergedKeys.notificationId))
-    .where(
-      and(
-        eq(mergedKeys.appId, app.id),
-        eq(mergedKeys.key, key),
-        or(isNull(notifications.doneAt), eq(notifications.doneByUser, true)),
-        notice?.anew ? undefined : others,
-      ),
-    );
+    .where(and(eq(mergedKeys.appId, app.id), eq(mergedKeys.key, key), stillKept, notice?.anew ? undefined : others));
   for (const { id, userId } of merged) {
     const left = await db.transaction(async (tx) => {
       if (!(await isAskedLast(tx, asked))) return "stale";
@@ -481,37 +495,30 @@ async function tellOwner(deps: AppNoticeDeps, app: App): Promise<void> {
  */
 export async function settleAppNotices(deps: AppNoticeDeps, app: AppRef, key?: string): Promise<void> {
   const { db } = deps;
-  const which = key === undefined ? ofApp(app) : ofKey(db, app, key);
   const [found] = await db.select().from(workspaceApps).where(eq(workspaceApps.id, app.id));
   const stands = found && !found.archivedAt;
   // First: whoever is being told of one is done by then, and nobody else will be.
   if (!stands) await db.delete(workspaceAppNotices).where(eq(workspaceAppNotices.appId, app.id));
-  const kept = await db
+  const which = key === undefined ? ofApp(app) : await ofKey(db, app, key);
+  const have = await db
     .select({ userId: notifications.userId })
     .from(notifications)
-    .where(and(which, or(isNull(notifications.doneAt), eq(notifications.doneByUser, true))))
+    .where(which)
     .groupBy(notifications.userId);
-  if (kept.length === 0) return;
+  if (have.length === 0) return;
   const readers = new Map(stands ? (await appReaders(db, app)).map(({ userId, level }) => [userId, level]) : []);
-  const gone = kept.flatMap(({ userId }) => (readers.has(userId) ? [] : [userId]));
+  const gone = have.flatMap(({ userId }) => (readers.has(userId) ? [] : [userId]));
   if (gone.length > 0) {
     const theirs = and(which, inArray(notifications.userId, gone));
     const cleared = await db.transaction((tx) => clearRows(tx, theirs, deps.now?.() ?? new Date()));
     await tellCleared(deps, app.orgId, cleared);
   }
-  const outside = kept.flatMap(({ userId }) => (readers.get(userId) === null ? [userId] : []));
+  const outside = have.flatMap(({ userId }) => (readers.get(userId) === null ? [userId] : []));
   if (outside.length === 0) return;
   const rows = await db
     .update(notifications)
     .set({ source: sql`${notifications.source} - 'appHandle' - 'appRoute'` })
-    .where(
-      and(
-        which,
-        inArray(notifications.userId, outside),
-        sql`${notifications.source}->'appHandle' is not null`,
-        or(isNull(notifications.doneAt), eq(notifications.doneByUser, true)),
-      ),
-    )
+    .where(and(which, inArray(notifications.userId, outside), sql`${notifications.source}->'appHandle' is not null`))
     .returning();
   for (const row of rows.filter(({ doneAt }) => !doneAt))
     await publishUserEvent(deps.pubsub, app.orgId, row.userId, {
