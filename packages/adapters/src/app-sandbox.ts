@@ -17,7 +17,6 @@ import {
   APP_NAME_CHARS,
   APP_PAGE_ANSWER_BYTES,
   APP_STEP_MAX_MS,
-  APP_STEP_STOP_MS,
 } from "./app-guards";
 import {
   type AppBuild,
@@ -32,11 +31,13 @@ import type { AppSourceFile } from "./app-sandbox/build/source";
 import { Incoming, written } from "./app-sandbox/build/wire";
 import { causeOf, type SayCause, tellCauses } from "./app-sandbox/causes";
 import {
+  APP_COPY_STOPS,
   APP_KILL_REASONS,
   type AppAnswer,
   type AppBuildProblem,
   type AppCaller,
   type AppCallKind,
+  type AppCopyStop,
   type AppEndReason,
   type AppFailure,
   type AppKillReason,
@@ -62,6 +63,7 @@ import {
   type SandboxFacts,
   STOP_HEADER,
   type StopMessage,
+  stopMs,
   TICKET_HEADER,
   UNANSWERED_HEADER,
 } from "./app-sandbox/protocol";
@@ -79,6 +81,7 @@ export type {
   AppBuildProblem,
   AppCaller,
   AppCallKind,
+  AppCopyStop,
   AppEndReason,
   AppFailure,
   AppKillReason,
@@ -95,7 +98,7 @@ export type {
   ReplacedPackage,
   SandboxFacts,
 };
-export { APP_KILL_REASONS };
+export { APP_COPY_STOPS, APP_KILL_REASONS };
 
 /**
  * Runs something whose answer the code gets whole, such as a database statement, and gives that answer for it. Refused
@@ -115,8 +118,9 @@ export interface AppCall extends Omit<AppRequest, "input"> {
   /** Gives the call up: it stops as at its time limit, and `call` throws the signal's reason. */
   signal?: AbortSignal;
   /**
-   * Has the call stop as a cancelled Step does: its code's `ctx.signal` is told, and it is cut off `APP_STEP_STOP_MS`
-   * later. What it answers until then is its answer. Else that is `stopping`, with the reason `cancelled`.
+   * Has the call stop: its code's `ctx.signal` is told, and it is cut off ten seconds later. The reason of the signal is
+   * the word it is told (`AppStopReason`), `cancelled` where it is none. What a cancelled Step answers until then is its
+   * answer. Any other's is `stopping`, with the word as its reason.
    */
   stop?: AbortSignal;
   /**
@@ -185,19 +189,26 @@ export const appFailed = (code: string, retryable: boolean, more: Partial<AppFai
   logs: [],
 });
 
-/** What a call that was cancelled answers where its code didn't. */
-export const stoppedCall = () => appFailed("stopping", true, { reason: "cancelled" satisfies AppStopReason });
+/** What a call that was told to stop answers where its code didn't. */
+export const stoppedCall = (reason: AppStopReason) => appFailed("stopping", true, { reason });
+
+const isCopyStop = (reason: unknown): reason is AppCopyStop => (APP_COPY_STOPS as readonly unknown[]).includes(reason);
 
 /** Does `tell` once `stop` fires, which gives the timer of the call's grace, until `end`. */
-export function onStop(stop: AbortSignal | undefined, tell: () => Timer): { heard(): boolean; end(): void } {
+export function onStop(
+  stop: AbortSignal | undefined,
+  tell: (reason: AppStopReason) => Timer,
+): { heard(): AppStopReason | null; end(): void } {
   let grace: Timer | undefined;
+  let heard: AppStopReason | null = null;
   const start = () => {
-    grace = tell();
+    heard = isCopyStop(stop?.reason) ? stop.reason : "cancelled";
+    grace = tell(heard);
   };
   if (stop?.aborted) start();
   else stop?.addEventListener("abort", start, { once: true });
   return {
-    heard: () => grace !== undefined,
+    heard: () => heard,
     end() {
       stop?.removeEventListener("abort", start);
       clearTimeout(grace);
@@ -473,10 +484,10 @@ export function createAppSandbox({
   };
 
   /** Where the App sandbox can't be told, the call is over with the grace all the same. */
-  const tellToStop = (ticket: string) =>
+  const tellToStop = (ticket: string, reason: AppStopReason) =>
     void fetch(new URL("/stop", url).href, {
       method: "POST",
-      body: JSON.stringify({ ticket } satisfies StopMessage),
+      body: JSON.stringify({ ticket, reason } satisfies StopMessage),
       signal: AbortSignal.timeout(HELD_MS),
     }).then(
       ({ status }) => status !== 204 && failed(`stop_${status}`),
@@ -623,16 +634,17 @@ export function createAppSandbox({
         ];
         const { version, kind } = call;
         const cut = new AbortController();
-        const { heard, end } = onStop(call.stop, () => {
-          tellToStop(ticket);
-          return setTimeout(() => cut.abort(), APP_STEP_STOP_MS + GRACE_MS);
+        const { heard, end } = onStop(call.stop, (reason) => {
+          tellToStop(ticket, reason);
+          return setTimeout(() => cut.abort(), stopMs(reason) + GRACE_MS);
         });
         try {
           const message = { version, kind, ticket, callback, timeoutMs, request };
           const reply = await post(message, refusals, [...signals, cut.signal]);
           call.signal?.throwIfAborted();
           if (unread && !reply?.ok) throw unread.error;
-          return reply ?? (heard() ? stoppedCall() : appFailed("unreachable", true));
+          const stopped = heard();
+          return reply ?? (stopped ? stoppedCall(stopped) : appFailed("unreachable", true));
         } finally {
           end();
           calls.delete(ticket);

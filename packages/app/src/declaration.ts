@@ -3,7 +3,7 @@
  * is asked of the code again later.
  */
 import { z } from "zod";
-import type { Account, App, Definition, Durable, Need, Schedule, Tool, ToolTree, Webhook } from "./types";
+import type { Account, App, Definition, Durable, Listener, Need, Schedule, Tool, ToolTree, Webhook } from "./types";
 
 /** What Zod can write no JSON Schema for, by its own name for it, and what to write in its place. */
 const NO_SCHEMA: Record<string, string> = {
@@ -114,7 +114,10 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
         if (typeof code !== "function") problems.push(`webhook ${name}, respond.${method} is no function`);
       return { methods, signature, deliveryId, maxBody, respond: answers.map(([method]) => method) };
     }),
-    listeners: named(of.listeners, ({ keyed }) => ({ keyed })),
+    listeners: named(of.listeners, ({ keyed, run }: Listener, name) => {
+      if (typeof run !== "function") problems.push(`listener ${name} has no code: it is the second argument`);
+      return { keyed };
+    }),
     // The Needs its message handler listens on: every channel the app reads.
     messages: of.on?.message
       ? Object.entries(of.needs ?? {}).flatMap(([name, one]) => (one.need === "channel" && one.read ? name : []))

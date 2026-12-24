@@ -6,7 +6,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { APP_KILLS_IN_A_ROW, APP_STEP_STOP_MS } from "./app-guards";
+import { APP_KILLS_IN_A_ROW } from "./app-guards";
 import {
   type AppAnswer,
   type AppCall,
@@ -30,7 +30,7 @@ import type { NpmMirror } from "./app-sandbox/build/npm";
 import { type BuildPlace, BuildRefused, buildApp, openFiles } from "./app-sandbox/build/pipeline";
 import type { AskMessage, FromWorker, ToWorker } from "./app-sandbox/fake-worker";
 import { type CallInFlight, InFlight } from "./app-sandbox/in-flight";
-import type { AppProgram, BuildReply } from "./app-sandbox/protocol";
+import { type AppProgram, type BuildReply, stopMs } from "./app-sandbox/protocol";
 
 export interface FakeAppSandbox extends AppSandbox {
   /** Stops answering and ends every process, as a service that went down; `up` brings it back. */
@@ -49,6 +49,8 @@ interface RunningCall {
   over: AbortController;
   refusals: Refusals;
   done: (answer: AppAnswer) => void;
+  /** Tells it to stop, and ends it 10 s later. */
+  stop: (why: AppStopReason) => void;
 }
 
 /** `npmRegistry`: a stand-in's address (`packages/adapters/test/npm-registry.ts`). Left out, apps bring no packages. */
@@ -117,8 +119,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     retire(why: AppStopReason) {
       processes.delete(this.version.id);
       this.old = true;
-      for (const call of this.inFlight.values())
-        if (call.listener) call.done(appFailed("stopping", true, { reason: why }));
+      for (const call of this.inFlight.values()) if (call.listener) call.stop(why);
       this.left();
     }
 
@@ -169,6 +170,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     const timer = timeoutMs === null ? undefined : setTimeout(() => resolve(appFailed("timed_out", true)), timeoutMs);
     const givenUp = () => resolve(appFailed("timed_out", true));
     call.signal?.addEventListener("abort", givenUp, { once: true });
+    const retired = new AbortController();
     process.inFlight.set(id, {
       ask: call.ask,
       listener: call.kind === "listener",
@@ -176,16 +178,20 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       over,
       refusals: new Map(),
       done: resolve,
+      stop: (why) => retired.abort(why),
     });
     process.post({ call: id, request });
-    const { heard, end } = onStop(call.stop, () => {
-      process.post({ call: id, stop: "cancelled" });
-      return setTimeout(() => resolve(stoppedCall()), APP_STEP_STOP_MS);
+    const stop = call.stop ? AbortSignal.any([call.stop, retired.signal]) : retired.signal;
+    const { heard, end } = onStop(stop, (reason) => {
+      process.post({ call: id, stop: reason });
+      return setTimeout(() => resolve(stoppedCall(reason)), stopMs(reason));
     });
     try {
       const answer = await promise;
       call.signal?.throwIfAborted();
-      return heard() && !answer.ok ? { ...stoppedCall(), logs: answer.logs } : answer;
+      const stopped = heard();
+      if (!stopped || (stopped === "cancelled" && answer.ok)) return answer;
+      return { ...stoppedCall(stopped), logs: answer.logs };
     } finally {
       end();
       clearTimeout(timer);

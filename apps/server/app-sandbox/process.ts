@@ -1,7 +1,7 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import type { Server } from "node:net";
 import { join } from "node:path";
-import { APP_DATA_BYTES, APP_START_MS, APP_STEP_STOP_MS } from "@agenteschat/adapters/app-guards";
+import { APP_DATA_BYTES, APP_START_MS } from "@agenteschat/adapters/app-guards";
 import { causeOf } from "@agenteschat/adapters/app-sandbox/causes";
 import {
   type AppEndReason,
@@ -12,6 +12,7 @@ import {
   KEY_HEADER,
   REPLY_BYTES,
   STOP_HEADER,
+  stopMs,
   TICKET_HEADER,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import { readCapped } from "@agenteschat/adapters/read-capped";
@@ -47,7 +48,7 @@ export interface ProcessCall {
   request: string;
   /** Fires at the call's time limit, or when the server gave it up. */
   over: AbortSignal;
-  /** Fires once the server has it stop (`POST /stop`). */
+  /** Fires once the server has it stop (`POST /stop`): its reason is the `AppStopReason`. */
   stop?: AbortSignal;
 }
 
@@ -178,10 +179,10 @@ export class AppProcess implements MemoryHolder, Sharer {
   /** Runs one call and gives its reply as the process wrote it. */
   async call({ ticket, listener, callback, request, over, stop }: ProcessCall): Promise<ProcessReply> {
     // It never began.
-    if (stop?.aborted) throw new CallStopped({ code: "stopping", reason: "cancelled", retryable: true });
+    if (stop?.aborted) throw new CallStopped({ code: "stopping", reason: stop.reason, retryable: true });
     const call: Running = { callback, open: new Set(), listener, cut: new AbortController() };
     this.calls.set(ticket, call);
-    stop?.addEventListener("abort", () => this.tellToStop(ticket, call, "cancelled", APP_STEP_STOP_MS), { once: true });
+    stop?.addEventListener("abort", () => this.tellToStop(ticket, call, stop.reason), { once: true });
     try {
       const signal = AbortSignal.any([over, call.cut.signal]);
       const res = await this.send({ method: "POST", body: request, signal }, { [TICKET_HEADER]: ticket });
@@ -213,13 +214,13 @@ export class AppProcess implements MemoryHolder, Sharer {
   }
 
   /**
-   * Its Listeners' copies are told to stop and cut off `stopMs` later; every other call finishes. Back once it has none,
-   * or is gone.
+   * Its Listeners' copies are told to stop and cut off 10 s later; every other call finishes. Back once it has none, or is
+   * gone.
    */
-  async drain(why: AppStopReason, stopMs: number): Promise<void> {
+  async drain(why: AppStopReason): Promise<void> {
     this.old = true;
     for (const [ticket, call] of this.calls) {
-      if (call.listener) this.tellToStop(ticket, call, why, stopMs);
+      if (call.listener) this.tellToStop(ticket, call, why);
     }
     const { promise, resolve } = Promise.withResolvers<void>();
     this.emptied = resolve;
@@ -227,12 +228,13 @@ export class AppProcess implements MemoryHolder, Sharer {
     await Promise.race([promise, this.gone.promise]);
   }
 
-  /** Tells one of its calls why it has to stop, and cuts it off `stopMs` later. */
-  private tellToStop(ticket: string, call: Running, why: AppStopReason, stopMs: number) {
+  /** Tells one of its calls why it has to stop, and cuts it off `stopMs` later. What it was told first stands. */
+  private tellToStop(ticket: string, call: Running, why: AppStopReason) {
+    if (call.stopped) return;
     call.stopped = why;
     const headers = { [TICKET_HEADER]: ticket, [STOP_HEADER]: why };
     this.send({ method: "POST", signal: call.cut.signal }, headers).catch(() => {});
-    setTimeout(() => call.cut.abort(), stopMs);
+    setTimeout(() => call.cut.abort(), stopMs(why));
   }
 
   stop() {

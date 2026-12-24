@@ -517,15 +517,28 @@ export interface WebhookHandle {
   /** Its public address, with `path` behind it. */
   url(path?: string): Promise<string>;
 }
+/**
+ * Why a copy started. `started`: it was started by code or a person, or its app went live with it. `ended`: the one before
+ * did by itself. `killed`: with its process, at a limit. `new_version`. `new_process`: its app moved to another, or the
+ * server did. `resumed`: its app goes on after a pause.
+ */
+export type ListenerReason = "started" | "ended" | "killed" | "new_version" | "new_process" | "resumed";
+/** Why one has to stop. `app`: the app's own code stopped it. */
+export type ListenerStop = "new_version" | "new_process" | "paused" | "workspace_hold" | "person" | "app";
 export interface ListenerRun {
+  /** The key it runs for. Empty where the Listener has none. */
   key: string;
-  /** Why this copy started. */
-  reason: string;
+  reason: ListenerReason;
+  /** 1 for the first, and one more for each that ended by itself within five minutes. */
   attempt: number;
-  /** Fires when the copy has to stop, its reason a word of a closed list. */
+  /** Fires ten seconds before the copy is cut off. `signal.reason` is a `ListenerStop`. */
   signal: AbortSignal;
+  /** A short line people read beside the key, in place of the last one. */
   status(text: string): void;
-  /** Ends it on purpose: it is not started again by itself. */
+  /**
+   * Ends it on purpose: `signal` fires, and the copy has ten seconds to return. It is not started again until somebody
+   * starts it.
+   */
   stop(reason: string): void;
   /** What another call sent with `ctx.listeners.<name>.send`: `unknown` until the code checks it. */
   onMessage(handler: (message: unknown) => unknown): void;

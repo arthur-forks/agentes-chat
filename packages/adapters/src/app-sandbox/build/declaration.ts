@@ -10,6 +10,7 @@ import {
   APP_ACCOUNTS,
   APP_DESCRIPTION_CHARS,
   APP_HOSTS,
+  APP_LISTENERS,
   APP_NAME_CHARS,
   APP_SCHEDULE_LEAST_MS,
   APP_SCHEDULE_MOST_MS,
@@ -312,8 +313,8 @@ function placeOf(path: readonly PropertyKey[], given: unknown): string {
 
 export function checkDeclaration(given: unknown): { declaration: AppDeclaration } | { problems: AppBuildProblem[] } {
   const problem = (text: string): AppBuildProblem => ({ kind: "declaration", text });
-  const { tools, hosts, accounts, schedules, webhooks } = given as Partial<
-    Record<"tools" | "hosts" | "accounts" | "schedules" | "webhooks", unknown>
+  const { tools, hosts, accounts, schedules, webhooks, listeners } = given as Partial<
+    Record<"tools" | "hosts" | "accounts" | "schedules" | "webhooks" | "listeners", unknown>
   >;
   const count = (what: unknown) => Object.keys(what ?? {}).length;
   const limits: [limit: string, declared: number, most: number, what: string, whose: string][] = [
@@ -322,6 +323,7 @@ export function checkDeclaration(given: unknown): { declaration: AppDeclaration 
     ["accounts", count(accounts), APP_ACCOUNTS, "accounts", "An app"],
     ["schedules", count(schedules), APP_SCHEDULES, "schedules", "An app"],
     ["webhooks", count(webhooks), APP_WEBHOOKS, "App webhooks", "An app"],
+    ["listeners", count(listeners), APP_LISTENERS, "Listeners", "An app"],
   ];
   for (const [name, one] of Object.entries((accounts ?? {}) as Record<string, { fields?: unknown; hosts?: unknown }>))
     limits.push(

@@ -159,6 +159,44 @@ function logLines(limit, lineBytes) {
   };
 }
 
+/** How often a Listener's copy sends its log lines on, and how long it waits after it couldn't. */
+const LINES_EVERY_MS = 1000;
+/**
+ * The log of a call that never ends (ADR 0407 §1): its lines go to the platform as they come. What waits is held to a
+ * call's limit, and the last of them leave with its answer.
+ */
+function liveLines(call, { logBytes, lineBytes, platform }) {
+  let waiting = logLines(logBytes, lineBytes);
+  let timer;
+  const flush = async () => {
+    const { lines } = waiting;
+    waiting = logLines(logBytes, lineBytes);
+    try {
+      const body = JSON.stringify({ lines });
+      const init = { method: "POST", headers: { [TICKET]: call.ticket }, body };
+      await runtimeFetch(new Request(`${platform}/listeners/log`, init));
+    } catch {
+      // The copy is no worse for a line that is missing.
+    }
+    timer = undefined;
+    if (waiting.lines.length > 0) later();
+  };
+  const later = () => {
+    timer ??= runtimeTimeout(flush, LINES_EVERY_MS);
+  };
+  return {
+    log(level, text) {
+      waiting.log(level, text);
+      later();
+    },
+    /** What is still here as the call ends. */
+    end() {
+      clearTimeout(timer);
+      return waiting.lines;
+    },
+  };
+}
+
 /** What a Durable function's body and its Steps need of the runtime (`durable.ts`), which an app's code never holds. */
 const durableOf = (call) => ({
   PlatformError,
@@ -172,7 +210,7 @@ const durableOf = (call) => ({
 const tells = new Map();
 
 /** The worker of an app whose module's default export is `app`: `{ call({ kind, name, input, caller }, { signal }) }`. */
-export function serve(app, { logBytes, lineBytes }) {
+export function serve(app, { logBytes, lineBytes, platform }) {
   return {
     async fetch(request) {
       if (request.method !== "POST") return new Response(null, { status: 204 });
@@ -183,8 +221,11 @@ export function serve(app, { logBytes, lineBytes }) {
         return new Response(null, { status: 204 });
       }
       tidy();
-      const { lines, log } = logLines(logBytes, lineBytes);
-      const call = { ticket, log };
+      const asked = await request.json();
+      const call = { ticket };
+      const { lines, log, end } =
+        asked.kind === "listener" ? liveLines(call, { logBytes, lineBytes, platform }) : logLines(logBytes, lineBytes);
+      call.log = log;
       const answer = await calls.run(call, async () => {
         // Told through a promise of this call's own: the runtime refuses what another request does to this one's things.
         const { promise: told, resolve: tell } = Promise.withResolvers();
@@ -192,7 +233,7 @@ export function serve(app, { logBytes, lineBytes }) {
         tells.set(ticket, tell);
         told.then((reason) => stopping.abort(reason));
         try {
-          const value = await app.call(await request.json(), { signal: stopping.signal, durable: durableOf(call) });
+          const value = await app.call(asked, { signal: stopping.signal, durable: durableOf(call), AppError });
           // Turned into text here, so that what has no JSON fails as the app's code and not as the platform's.
           return `{"ok":true,"value":${JSON.stringify(value) ?? "null"}`;
         } catch (error) {
@@ -214,7 +255,7 @@ export function serve(app, { logBytes, lineBytes }) {
           tells.delete(ticket);
         }
       });
-      return new Response(`${answer},"logs":${JSON.stringify(lines)}}`, {
+      return new Response(`${answer},"logs":${JSON.stringify(end?.() ?? lines)}}`, {
         headers: { "content-type": "application/json" },
       });
     },
