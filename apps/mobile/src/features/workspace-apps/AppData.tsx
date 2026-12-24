@@ -1,15 +1,19 @@
 import { useWorkspaceAppsData, useWorkspaceAppTables } from "@agenteschat/client";
-import { formatBytes } from "@agenteschat/client/lib/files";
-import { fileCount, folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
+import { folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
+import { Gap } from "../settings/parts";
 import { AppDataRow } from "../settings/WorkspaceAppsData";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { DeletedFiles, FilesKept } from "./AppFiles";
 import { SeeAll } from "./AppReach";
 
-/** What an app keeps (ADR 0404 §12), as the web's tab: its tables with their rows and size, its files, and the one file of all its rows. */
+/**
+ * What an app keeps, as the web's tab: its tables with their rows and size (ADR 0404 §12) and its files (ADR 0415 §11),
+ * each with the way to take it out, and the files it deleted in the last days.
+ */
 export function AppData({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
@@ -19,7 +23,7 @@ export function AppData({ app }: { app: string }) {
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={4} />;
   const { tables, files } = data;
   const { shown, folds } = folded(tables ?? [], all);
-  const mine = tables && taken.data?.find(({ id }) => id === app);
+  const mine = taken.data?.find(({ id }) => id === app);
   return (
     <>
       <GroupedHeader>{t("workspaceApps.manage.tables")}</GroupedHeader>
@@ -39,28 +43,18 @@ export function AppData({ app }: { app: string }) {
         </GroupedList>
       )}
       {folds && !all ? <SeeAll count={tables?.length ?? 0} onPress={() => setAll(true)} /> : null}
-      {files.count > 0 ? (
+      {tables && mine?.tables ? (
         <>
-          <GroupedHeader>{t("workspaceApps.manage.files")}</GroupedHeader>
+          <Gap />
           <GroupedList>
-            <GroupedRow
-              label={fileCount(t, i18n.language, files.count)}
-              sub={formatBytes(i18n.language, files.bytes)}
-            />
-          </GroupedList>
-        </>
-      ) : null}
-      {mine ? (
-        <>
-          <GroupedHeader>{t("workspaceApps.manage.takeOut")}</GroupedHeader>
-          <GroupedList>
-            <AppDataRow orgId={orgId} app={mine} />
+            <AppDataRow orgId={orgId} app={mine} what="tables" title={t("workspaceApps.manage.takeOut")} />
           </GroupedList>
           <GroupedFooter>{t("settings.import.apps.line")}</GroupedFooter>
         </>
-      ) : tables && taken.isError ? (
-        <LoadFailed onRetry={() => void taken.refetch()} />
       ) : null}
+      <FilesKept app={app} files={files} zip={mine} />
+      {!taken.data && taken.isError ? <LoadFailed onRetry={() => void taken.refetch()} /> : null}
+      <DeletedFiles app={app} keeps={files.count > 0} />
     </>
   );
 }

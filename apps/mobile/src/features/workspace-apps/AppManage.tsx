@@ -130,6 +130,7 @@ function Looked({
           keys.workspaceAppAccess(orgId, made.id),
           keys.workspaceAppTools(orgId, made.id),
           keys.workspaceAppTables(orgId, made.id),
+          keys.workspaceAppFiles(orgId, made.id),
           keys.workspaceAppUsage(orgId, made.id),
           keys.workspaceAppActivity(orgId),
         ]
