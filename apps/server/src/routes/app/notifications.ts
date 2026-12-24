@@ -76,7 +76,8 @@ export const NotificationSource = z.object({
       "`device.access_request`, `device.join_request`: the request; `talk_request`: the talk ask to decide; `workspace_app_request`, `workspace_app_decided`: what a Workspace app asks to reach (`GET …/workspace-app-requests/{id}`).",
   }),
   workspaceAppId: z.string().optional().openapi({
-    description: "`workspace_app_paused`, `workspace_app_passed`: the app, named in `label`. Left out: all of them.",
+    description:
+      "`workspace_app_paused`, `workspace_app_passed`, `workspace_app_account`: the app, named in `label`. Left out: all of them.",
   }),
   label: z.string().optional(),
 });

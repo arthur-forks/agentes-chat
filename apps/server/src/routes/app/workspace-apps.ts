@@ -142,12 +142,13 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
 
   const pages = (): AppPageDeps => {
     const { appSandbox, appDatabases, appExecutions, appOutbound: outbound, appWatchers: watchers } = deps.extras ?? {};
+    const accounts = deps.extras?.appAccounts;
     const blobs = deps.extras?.artifacts?.blobs;
     if (!appSandbox || !blobs || !watchers)
       throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
     const { rateLimiter } = deps.adapters;
     const executions = appExecutions?.deps;
-    return { db: deps.db, blobs, appSandbox, appDatabases, executions, outbound, watchers, rateLimiter };
+    return { db: deps.db, blobs, appSandbox, appDatabases, executions, outbound, accounts, watchers, rateLimiter };
   };
   const params = z.object({
     orgId: z.uuid(),

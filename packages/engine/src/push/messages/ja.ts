@@ -86,6 +86,7 @@ export const strings: Partial<PushStrings> = {
   appsComputingTitle: "ワークスペースのアプリが今日の処理量の上限に達しました",
   appsComputingBody: "明日まで一時停止します。",
   appPassedTitle: (app) => `${app} はあなたが管理することになりました`,
+  appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
   joinRequestTitle: (name, org) => `${name} が ${org} への参加をリクエストしています`,
   joinSuggestionTitle: (by, name, org) => `${by} が ${name} を ${org} に推薦しました`,
   joinRequestBody: "タップして承認または却下",

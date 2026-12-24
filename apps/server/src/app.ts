@@ -106,6 +106,7 @@ import { speechKeyRoutes, voiceRoutes } from "./routes/app/voice";
 import { waitingRoutes } from "./routes/app/waiting";
 import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
+import { workspaceAppAccountsRoutes } from "./routes/app/workspace-app-accounts";
 import { workspaceAppDataRoutes } from "./routes/app/workspace-app-data";
 import { workspaceAppReachRoutes } from "./routes/app/workspace-app-reach";
 import { workspaceAppStatesRoutes } from "./routes/app/workspace-app-states";
@@ -335,6 +336,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", workspaceAppDataRoutes(deps));
     api.route("/app", workspaceAppToolsRoutes(deps));
     api.route("/app", workspaceAppStatesRoutes(deps));
+    api.route("/app", workspaceAppAccountsRoutes(deps));
     api.route("/app", workspaceAppReachRoutes(deps));
     api.route("/app", workspaceAppVersionsRoutes(deps));
     api.route("/app", trackerRoutes(deps));

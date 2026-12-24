@@ -35,6 +35,7 @@ import { REFUSALS } from "../tools/run-policy";
 import { APPS_BUILD_SCOPE, areAppsOn } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
+import { unconnected } from "./accounts/state";
 import {
   APP_HANDLE_CHARS,
   type AppFileChange,
@@ -242,7 +243,8 @@ export function createAppToolSource({
           const errors = await appPageErrors(ctx.db, app, ERRORS_READ);
           const applied = await appliedMigrations(ctx.db, app.orgId, (await settleShape(ctx.db, app)).versionId);
           const last = applied?.files.at(-1)?.file;
-          return say(`${summary(app, version, files, last)}${pageErrors(errors)}`);
+          const toConnect = await unconnected(ctx.db, app.id, version.declaration.accounts);
+          return say(`${summary(app, version, files, last)}${pageErrors(errors)}${whoConnects(toConnect)}`);
         }
         const file = files.find((one) => one.path === path);
         if (!file) throw new NotFoundError(`Version ${version.number} has no file ${path}`, "workspace_app.no_file");
@@ -388,12 +390,14 @@ export function createAppToolSource({
           const shared = !(await isDraft(ctx.db, app));
           const request = await requestOf(ctx.db, version);
           const pieces = live ? [] : await waitsNow(ctx.db, version);
+          const toConnect = await unconnected(ctx.db, app.id, version.declaration.accounts);
           const held = { approval: "waiting", owner: "ready", held: "held" } as const;
           return {
             content:
               renamed +
               buildReport(app, answer, { shared, asks: request, pieces, owns: app.ownerUserId === userId }) +
-              (live ? "" : await versionLink(ctx, app, version)),
+              (live ? "" : await versionLink(ctx, app, version)) +
+              whoConnects(toConnect),
             data: {
               app: made,
               workspaceApp: await card({
@@ -403,6 +407,7 @@ export function createAppToolSource({
                 ...(live && answer.sizes.pageBytes !== null ? { page: true } : {}),
                 ...(shared ? { shared } : {}),
                 ...(request ? { requestId: request.id } : {}),
+                ...(toConnect.length > 0 ? { accounts: toConnect } : {}),
               }),
             },
           };
@@ -455,6 +460,7 @@ export function createAppToolSource({
         const named = `Version ${version.number} of "${version.declaration.name}" (${app.handle})`;
         if (version.id === app.liveVersionId) return say(`${named} is live already.`);
         const made = { id: app.id, handle: app.handle, version: version.number };
+        const toConnect = await unconnected(ctx.db, app.id, version.declaration.accounts);
         const card = (state: Pick<AppCardState, "state"> & Partial<AppCardState>) => ({
           app: made,
           workspaceApp: {
@@ -464,6 +470,7 @@ export function createAppToolSource({
             ...ownerOf(app, userId),
             version: version.number,
             ...(state.state === "live" && version.madeWith.kit !== null ? { page: true } : {}),
+            ...(toConnect.length > 0 ? { accounts: toConnect } : {}),
             ...state,
           } satisfies AppCardState,
         });
@@ -477,7 +484,7 @@ export function createAppToolSource({
             ? askForWaiting(at(ctx), version, { userId, agentId: ctx.agentId })
             : requestOf(ctx.db, version));
           return {
-            content: `${named} can't go live yet: a person has to approve ${waitsInWords(waits).join(", ")} first${whatAsks(version, waits, asks)}`,
+            content: `${named} can't go live yet: a person has to approve ${waitsInWords(waits).join(", ")} first${whatAsks(version, waits, asks)}${whoConnects(toConnect)}`,
             isError: !asks,
             data: {
               ...(asks ? {} : { code: "workspace_app.needs_approval" }),
@@ -489,7 +496,7 @@ export function createAppToolSource({
           await offerVersion(at(ctx), version);
           const who = app.ownerUserId === userId ? "They make it live themselves" : "Its owner makes it live";
           return {
-            content: `${named} is not live yet, for others use the app. ${who}, or someone who manages apps does.${await versionLink(ctx, app, version)}`,
+            content: `${named} is not live yet, for others use the app. ${who}, or someone who manages apps does.${await versionLink(ctx, app, version)}${whoConnects(toConnect)}`,
             data: card({ state: "ready", shared: true }),
           };
         }
@@ -505,7 +512,7 @@ export function createAppToolSource({
         });
         if (!heldBack)
           return {
-            content: `${named} is live. Only its owner can use the app. The next change is still made on the newest Version.`,
+            content: `${named} is live. Only its owner can use the app. The next change is still made on the newest Version.${whoConnects(toConnect)}`,
             data: card({ state: "live" }),
           };
         const live = await liveNow(ctx, app);
@@ -843,6 +850,14 @@ function whatAsks({ number }: AppVersion, waits: readonly WaitsForPiece[], asks:
       ? "It goes live by itself once all of that is approved. What is declined is asked again only by the next Version that declares it."
       : `The request is Version ${asks.version}'s, which goes live once that is approved. After it, Version ${number} waits for nothing, and publish_app makes it live.`;
   return `. That is asked ${where}. ${then}`;
+}
+
+/** Who connects the accounts nobody has connected yet: never the agent, and never with a secret said in the chat. */
+function whoConnects(accounts: readonly string[]): string {
+  if (accounts.length === 0) return "";
+  const them = accounts.map((name) => `"${name}"`).join(", ");
+  const [what, is] = accounts.length === 1 ? ["account", "is"] : ["accounts", "are"];
+  return `\nThe ${what} ${them} ${is} not connected yet, and until then a call that uses ${accounts.length === 1 ? "it" : "one"} fails with not_bound or needs_reconnect. Once approved, the app's owner or whoever manages apps connects ${accounts.length === 1 ? "it" : "them"} from the card or the app's page. Never ask for a password or a key in the chat.`;
 }
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */

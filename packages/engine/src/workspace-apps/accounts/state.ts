@@ -96,3 +96,14 @@ export async function settlePointers(tx: Executor, which?: SQL): Promise<void> {
 }
 /** The same for a workspace, after something of its Vault or of who is in it changed, in the transaction that changed it. */
 export const settleOrgPointers = (tx: Executor, orgId: string) => settlePointers(tx, eq(fields.orgId, orgId));
+
+/** Which of the accounts an app declares, by name, aren't connected or need it anew. */
+export async function unconnected(db: Executor, appId: string, declared: object): Promise<string[]> {
+  const names = Object.keys(declared);
+  if (names.length === 0) return [];
+  const working = await db
+    .select({ account: accounts.account })
+    .from(accounts)
+    .where(and(eq(accounts.appId, appId), isNull(accounts.broken)));
+  return names.filter((name) => !working.some(({ account }) => account === name));
+}

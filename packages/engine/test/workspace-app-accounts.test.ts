@@ -11,10 +11,11 @@ import {
   type AppAnswer,
   createMemoryBlobStore,
   createMemoryRateLimiter,
+  type PubSub,
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import { eq, schema } from "@agenteschat/db";
+import { and, eq, isNull, schema } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
   type AccountGiven,
@@ -45,10 +46,12 @@ import {
   listAccountItems,
   listAppAccounts,
   removeMember,
+  removeVaultItemApp,
   setAppsOn,
   submitAppVersion,
   sweepAppAccounts,
   updateVaultItem,
+  type VaultDeps,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -80,7 +83,7 @@ afterAll(() => {
 });
 
 const request = ((options: Record<string, unknown>, onAnswer: (res: unknown) => void) => {
-  const { method, path, headers, hostname } = options as { [name: string]: never };
+  const { method, path, headers, hostname } = options;
   const to = {
     hostname: "127.0.0.1",
     port: service.port,
@@ -89,7 +92,7 @@ const request = ((options: Record<string, unknown>, onAnswer: (res: unknown) => 
     headers: { host: hostname, ...(headers as object) },
     agent: false,
   };
-  return httpRequest(to, onAnswer as never);
+  return httpRequest(to as never, onAnswer);
 }) as unknown as typeof httpsRequest;
 
 const INDEX = `
@@ -145,7 +148,7 @@ export default defineApp({
 
 let f: Fixture;
 let app: { id: string; orgId: string };
-let deps: AppPageDeps & AppVersionDeps & AppAccountDeps;
+let deps: AppPageDeps & AppVersionDeps & AppAccountDeps & { pubsub: PubSub };
 let accounts: AppAccounts;
 let outbound: AppOutbound;
 /** The one build all of them share. */
@@ -449,7 +452,7 @@ describe("connected", () => {
     const { form } = await shop();
     const over = form?.over ?? null;
     await connect({ ...typed, token: { value: "the-first-one" } }, { over });
-    expect(connect({ ...typed, token: { value: "the-second-one" } }, { over })).rejects.toMatchObject({
+    await expect(connect({ ...typed, token: { value: "the-second-one" } }, { over })).rejects.toMatchObject({
       code: "workspace_app.account_changed",
     });
     await send(API, { headers: { "x-key": "TOKEN" } });
@@ -537,7 +540,7 @@ describe("the check", () => {
     while (seen.length === 0) await Bun.sleep(5);
     await connect({ ...typed, user: { value: "grace" } });
     held.resolve(new Response("Shop 7"));
-    expect(mine).rejects.toMatchObject({ code: "workspace_app.account_changed" });
+    await expect(mine).rejects.toMatchObject({ code: "workspace_app.account_changed" });
     await mine.catch(() => {});
     expect((await call("fields")).user).toBe("grace");
   });
@@ -552,24 +555,150 @@ describe("who may", () => {
   const open = () => f.db.insert(schema.workspaceAppAudience).values({ orgId: app.orgId, appId: app.id, level: "use" });
 
   test("someone the app is open to reads whom to ask, and connects nothing", async () => {
-    expect(shop(other)).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    await expect(shop(other)).rejects.toMatchObject({ code: "workspace_app.not_found" });
     await open();
     expect(await shop(other)).toMatchObject({ mayConnect: false, form: null, ask: { id: f.owner.id } });
-    expect(connect(typed, {}, other)).rejects.toMatchObject({ code: "workspace_app.account_not_yours" });
+    await expect(connect(typed, {}, other)).rejects.toMatchObject({ code: "workspace_app.account_not_yours" });
     await connect();
-    expect(disconnectAppAccount(deps, asking(other), "shop")).rejects.toMatchObject({
+    await expect(disconnectAppAccount(deps, asking(other), "shop")).rejects.toMatchObject({
       code: "workspace_app.account_not_yours",
     });
   });
 
   test("not before its use is approved, nor while a field is empty", async () => {
-    expect(connect({ ...typed, token: { value: " " } })).rejects.toMatchObject({
+    await expect(connect({ ...typed, token: { value: " " } })).rejects.toMatchObject({
       code: "workspace_app.account_field_missing",
       params: { field: "token" },
     });
     await changeAppAccess(deps, asking(), { changes: [], accountsOut: ["shop"] });
-    expect(connect()).rejects.toMatchObject({ code: "workspace_app.account_not_approved" });
+    await expect(connect()).rejects.toMatchObject({ code: "workspace_app.account_not_approved" });
     const again = await changeAppAccess(deps, asking(), { changes: [], accountsAgain: ["shop"] });
     expect(again.accountsMissing).toMatchObject([{ account: "shop", asked: true }]);
+  });
+});
+
+describe("a field that points at a Vault item", () => {
+  let ada: string;
+  let vault: VaultDeps;
+  beforeEach(async () => {
+    ada = (await addMember(f.db, f.org.id, "admin", "Ada")).id;
+    vault = { db: f.db, keyWrapper: WRAPPER, keyWrappers: [WRAPPER], sources: {}, pubsub: f.pubsub };
+    await goLive();
+  });
+  const login = (scope: "personal" | "team", by = ada, secret: string | undefined = TOKEN) =>
+    createVaultItem(vault, by, f.org.id, {
+      kind: "login",
+      scope,
+      title: "Shop",
+      website: "https://shop.example.com",
+      username: "ada",
+      secret,
+      access:
+        scope === "team" ? { everyone: false, roleIds: [], userIds: [ada], allAgents: false, agentIds: [] } : undefined,
+    });
+  const pointAt = (item: string, by = ada, over: string | null = null) =>
+    connect({ ...typed, user: { item }, token: { item } }, { over }, by);
+  const use = async () => {
+    const answered = await send(API, { headers: { "x-key": "TOKEN" } });
+    return answered.code ?? Buffer.from(seen.at(-1)?.headers.get("x-key") ?? "", "latin1").toString();
+  };
+  const told = async () => {
+    await drain();
+    return f.db
+      .select()
+      .from(schema.notifications)
+      .where(and(eq(schema.notifications.kind, "workspace_app_account"), isNull(schema.notifications.doneAt)));
+  };
+
+  test("uses the item as it is at each use, and the item says which app it was", async () => {
+    const item = await login("team");
+    expect(await listAccountItems(f.db, f.org.id, ada)).toMatchObject([{ id: item.id, title: "Shop" }]);
+    expect(await listAccountItems(f.db, f.org.id, f.owner.id)).toEqual([]);
+    expect(await pointAt(item.id)).toBeNull();
+    expect(await use()).toBe(TOKEN);
+    await updateVaultItem(vault, ada, f.org.id, item.id, { secret: "changed-in-the-vault" });
+    expect(await use()).toBe("changed-in-the-vault");
+    await outbound.settled();
+    const { apps, uses } = await getVaultItem(vault, ada, f.org.id, item.id);
+    expect(apps).toMatchObject([
+      {
+        id: app.id,
+        name: "Orders",
+        lastUsedAt: expect.any(String),
+        fields: [
+          { account: "shop", field: "token", pointedByUserId: ada },
+          { account: "shop", field: "user", pointedByUserId: ada },
+        ],
+      },
+    ]);
+    expect(uses.filter(({ action }) => action === "app")).toContainEqual(
+      expect.objectContaining({ appName: "Orders", origin: "https://api.example.com" }),
+    );
+    expect(JSON.stringify(await f.db.select().from(schema.workspaceAppAccountFields))).not.toContain("changed-in");
+  });
+
+  test("points at no item its person may not use, and at none for a value the code reads", async () => {
+    const theirs = await login("personal");
+    const unusable = { code: "workspace_app.account_item_unusable" };
+    await expect(pointAt(theirs.id, f.owner.id)).rejects.toMatchObject(unusable);
+    await expect(connect({ ...typed, signing: { item: theirs.id } }, {}, ada)).rejects.toMatchObject(unusable);
+    expect(await pointAt(theirs.id)).toBeNull();
+  });
+
+  const team = () => login("team");
+  const mine = () => login("personal");
+  for (const [what, make, end, why] of [
+    ["is deleted", team, (id: string) => deleteVaultItem(vault, ada, f.org.id, id), "vault_gone"],
+    [
+      "is no longer shared",
+      team,
+      (id: string) =>
+        updateVaultItem(vault, ada, f.org.id, id, {
+          access: { everyone: false, roleIds: [], userIds: [f.owner.id], allAgents: false, agentIds: [] },
+        }),
+      "vault_unshared",
+    ],
+    [
+      "has the app taken off its list",
+      team,
+      (id: string) => removeVaultItemApp(vault, ada, f.org.id, id, app.id),
+      "vault_removed",
+    ],
+    ["leaves with its person", mine, () => removeMember(f.db, f.owner.id, f.org.id, ada), "vault_gone"],
+  ] as const)
+    test(`that ${what}: needs reconnecting at once, and it is said once`, async () => {
+      const item = await make();
+      await pointAt(item.id);
+      expect(await use()).toBe(TOKEN);
+      seen = [];
+      await end(item.id);
+      expect(await use()).toBe("needs_reconnect");
+      expect(seen).toEqual([]);
+      expect(await shop()).toMatchObject({ state: "needs_reconnect", why });
+      // Whoever connected it hears of it, or the app's owner once that person is gone.
+      const notices = await told();
+      expect(notices).toMatchObject([{ userId: what === "leaves with its person" ? f.owner.id : ada }]);
+      await sweepAppAccounts({ db: f.db });
+      expect(await told()).toHaveLength(1);
+      expect(JSON.stringify(notices)).not.toContain(TOKEN.slice(0, 8));
+    });
+
+  test("a request that is out with it is cut as the item goes", async () => {
+    const item = await team();
+    await pointAt(item.id);
+    const held = Promise.withResolvers<Response>();
+    answer = () => held.promise;
+    const waiting = send(API, { headers: { "x-key": "TOKEN" } });
+    while (seen.length === 0) await Bun.sleep(5);
+    await deleteVaultItem(vault, ada, f.org.id, item.id);
+    expect(await waiting).toMatchObject({ code: "needs_reconnect" });
+    held.resolve(new Response("late"));
+  });
+
+  test("a person who leaves takes nothing the team keeps", async () => {
+    const item = await team();
+    await pointAt(item.id);
+    await removeMember(f.db, f.owner.id, f.org.id, ada);
+    expect(await use()).toBe(TOKEN);
   });
 });

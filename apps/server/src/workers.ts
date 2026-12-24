@@ -87,6 +87,7 @@ import {
   releaseJobs,
   runDueWikiGitSyncs,
   type SiteIcons,
+  sweepAppAccounts,
   sweepAppPauses,
   sweepBrowserDevices,
   sweepEndedInboxes,
@@ -343,6 +344,8 @@ export const WORKER_INTERVALS_MS = {
   appOutsideCalls: 60 * 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
+  /** Apps' accounts whose Vault item was lost in a way that says nothing to them (ADR 0408 §7), as when a role goes. */
+  appAccounts: 60_000,
   /** Whether what the storage lost of apps is back (ADR 0404 §13), as after a restore of the database alone. */
   appFiles: 3600_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
@@ -566,6 +569,7 @@ export function startWorkers(deps: WorkerDeps) {
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
     every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());
+    every("appAccounts", WORKER_INTERVALS_MS.appAccounts, () => sweepAppAccounts({ db }));
     every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
     every("appFiles", WORKER_INTERVALS_MS.appFiles, async () => {
       if (await sweepsHere(db, deps.role)) await sweepLostAppFiles(db);

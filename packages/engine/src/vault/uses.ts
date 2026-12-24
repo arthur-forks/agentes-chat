@@ -17,7 +17,7 @@ import {
   vaultNow,
 } from "./service";
 
-const { routines, vaultItems, vaultUses } = schema;
+const { routines, vaultItems, vaultUses, workspaceApps } = schema;
 
 /** The routine's id when it is still there (a deleted one leaves the use without it, as its row would). */
 function routineRef(orgId: string, routineId: string | null): SQL | null {
@@ -173,11 +173,13 @@ export async function listUses(db: Executor, orgId: string, itemId: string, limi
       userId: vaultUses.userId,
       onBehalfOfUserId: vaultUses.onBehalfOfUserId,
       routineName: routines.name,
+      appName: workspaceApps.name,
       origin: vaultUses.origin,
       at: vaultUses.createdAt,
     })
     .from(vaultUses)
     .leftJoin(routines, eq(routines.id, vaultUses.routineId))
+    .leftJoin(workspaceApps, eq(workspaceApps.id, vaultUses.workspaceAppId))
     // Only the actions this version records: a row of any other kind isn't listed.
     .where(
       and(eq(vaultUses.orgId, orgId), eq(vaultUses.itemId, itemId), inArray(vaultUses.action, [...VAULT_USE_ACTIONS])),
@@ -191,6 +193,7 @@ export async function listUses(db: Executor, orgId: string, itemId: string, limi
     userId: r.userId,
     onBehalfOfUserId: r.onBehalfOfUserId,
     routineName: r.routineName ?? null,
+    appName: r.appName ?? null,
     origin: r.origin,
     at: r.at.toISOString(),
   }));

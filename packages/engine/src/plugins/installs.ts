@@ -10,6 +10,7 @@
  * replica, after any restart. A sign-in waiting for a person runs on the computer in the background and is read by
  * short checks that wait there for a change (`loginStatusScript`).
  */
+
 import {
   type ExecVault,
   type PubSub,
@@ -37,6 +38,7 @@ import { createRoutine, deleteRoutine, type RoutineDeps } from "../routines";
 import { CONNECTOR_ALL } from "../tools/scopes";
 import { createVaultItem, type VaultDeps } from "../vault";
 import { openItemValue } from "../vault/seal";
+import { settleOrgPointers } from "../workspace-apps/accounts/state";
 import {
   fileLooks,
   isPluginId,
@@ -531,6 +533,7 @@ async function dropVaultItems(
         target: { type: "vault", id: null },
         details: { count: rows.length, ids: rows.slice(0, 20).map((r) => r.id) },
       });
+    await settleOrgPointers(tx, orgId);
     return rows.length;
   });
   if (gone > 0) await publishVaultChanged(deps.pubsub, orgId);

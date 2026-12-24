@@ -10,7 +10,7 @@ import {
   type AppLogLine,
   type KeyWrapper,
 } from "@agenteschat/adapters";
-import { and, asc, type Database, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../../crypto";
 import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
@@ -165,13 +165,13 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
     for (const itemId of new Set(itemIds)) {
       const origin = host && `https://${host}`;
       const isNew = sql`not exists (select 1 from ${vaultUses} u where u.item_id = ${itemId}
-        and u.workspace_app_id = ${app.id} and u.origin is not distinct from ${origin}
+        and u.workspace_app_id = ${app.id} and u.origin is not distinct from ${origin}::text
         and u.created_at > now() - ${APP_VAULT_USE_MS} * interval '1 millisecond')`;
       const noted =
         await db.execute(sql`insert into ${vaultUses} (id, org_id, item_id, action, workspace_app_id, origin)
         select ${Bun.randomUUIDv7()}::uuid, ${app.orgId}::uuid, i.id, 'app', ${app.id}::uuid, ${origin}::text
         from ${vaultItems} i where i.id = ${itemId} and i.org_id = ${app.orgId} and ${isNew} returning 1`);
-      if ([...(noted as Iterable<unknown>)].length > 0)
+      if (rowsOf(noted).length > 0)
         await db.update(vaultItems).set({ lastUsedAt: new Date() }).where(eq(vaultItems.id, itemId));
     }
   }

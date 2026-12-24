@@ -1,4 +1,4 @@
-import { APP_AUDIENCE, APP_HOSTS, APP_REACH_WHY_CHARS } from "@agenteschat/adapters/app-guards";
+import { APP_ACCOUNTS, APP_AUDIENCE, APP_HOSTS, APP_REACH_WHY_CHARS } from "@agenteschat/adapters/app-guards";
 import {
   appAccess,
   changeAppAccess,
@@ -58,6 +58,25 @@ const Piece = z
       choice: AppToolApproval,
       decides: z.boolean().openapi({ description: "Its code decides at each call, so that `app` can be chosen." }),
     }),
+    z.object({
+      ...Common,
+      kind: z.literal("account"),
+      account: z.string().openapi({ description: "Its name in the app" }),
+      hosts: z.array(z.string()).openapi({ description: "The addresses its secret goes to, and no other" }),
+      readable: z.array(z.string()).openapi({ description: "The fields the app's code reads itself" }),
+      adds: z
+        .object({ hosts: z.array(z.string()), readable: z.array(z.string()) })
+        .optional()
+        .openapi({ description: "What of that is new, where less was approved before" }),
+      fields: z.array(
+        z.object({
+          name: z.string(),
+          label: z.string().nullable(),
+          kind: z.enum(["secret", "plain"]),
+          readable: z.boolean(),
+        }),
+      ),
+    }),
     z.object({ ...Common, kind: z.literal("host"), host: Host, postReads: PostReads.optional() }),
     z.object({ ...Common, kind: z.literal("web") }).openapi({ description: "Any public site" }),
   ])
@@ -109,6 +128,12 @@ const Access = z
       description:
         "What its live Version calls and nobody approves any more, so that such a call is refused. `asked`: its open request asks for it.",
     }),
+    accounts: z
+      .array(z.object({ account: z.string(), hosts: z.array(z.string()), approvedAt: z.string(), used: z.boolean() }))
+      .openapi({ description: "The accounts of outside services it may use. `used`: its live Version uses it." }),
+    accountsMissing: z
+      .array(z.object({ account: z.string(), hosts: z.array(z.string()), asked: z.boolean() }))
+      .openapi({ description: "What its live Version uses and nobody approves any more, as with `hostsMissing`" }),
     tools: z
       .object({ count: z.number().int(), offered: z.number().int() })
       .openapi({ description: "How many of its tools agents could be given, and how many are offered to them" }),
@@ -129,10 +154,11 @@ const requestJson = ({
   decidedAt: decidedAt?.toISOString() ?? null,
   approved,
 });
-const accessJson = ({ audience, hosts, request, ...access }: WorkspaceAppAccess): z.infer<typeof Access> => ({
+const accessJson = ({ audience, hosts, accounts, request, ...access }: WorkspaceAppAccess): z.infer<typeof Access> => ({
   ...access,
   audience: audience.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   hosts: hosts.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  accounts: accounts.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   request: request && requestJson(request),
 });
 
@@ -174,7 +200,7 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
       path: "/organizations/{orgId}/workspace-apps/{app}/access",
       tags,
       security,
-      summary: "Change who may use an app, or take an outside host back",
+      summary: "Change who may use an app, or take an outside host or an account back",
       description:
         "What narrows is done at once. What widens is asked, piece by piece, in the app's request (`request`), beside what it asks already: it goes to the inbox of whoever manages the workspace's apps, unless you do. Anyone not named stays as they are. Each change is an audit entry.",
       request: {
@@ -200,6 +226,13 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                     }),
                   hostsAgain: z.array(z.string().max(300)).max(APP_HOSTS).optional().openapi({
                     description: "Outside hosts to ask for again, each as `hostsMissing` has it",
+                  }),
+                  accountsOut: z.array(z.string().max(200)).max(APP_ACCOUNTS).optional().openapi({
+                    description:
+                      "Accounts it may use no more, by name: what is connected is disconnected, and a call in flight is cut",
+                  }),
+                  accountsAgain: z.array(z.string().max(200)).max(APP_ACCOUNTS).optional().openapi({
+                    description: "Accounts to ask for again, each as `accountsMissing` has it",
                   }),
                   why: z.string().max(APP_REACH_WHY_CHARS).optional(),
                 })
