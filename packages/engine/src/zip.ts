@@ -210,6 +210,12 @@ export interface ZipStored {
   at: Date;
 }
 const nameBytes = (path: string) => Buffer.byteLength(path);
+/** When a file was last changed, as the format has it: in two numbers, to the other second. */
+function setTime(view: DataView, from: number, at: Date) {
+  view.setUint16(from, (at.getUTCHours() << 11) | (at.getUTCMinutes() << 5) | (at.getUTCSeconds() >> 1), true);
+  const year = Math.max(at.getUTCFullYear() - 1980, 0);
+  view.setUint16(from + 2, (year << 9) | ((at.getUTCMonth() + 1) << 5) | at.getUTCDate(), true);
+}
 /** How large `storedZip` comes to be. */
 export const storedZipBytes = (files: readonly Pick<ZipStored, "path" | "size">[]) =>
   files.reduce((sum, { path, size }) => sum + 30 + 46 + 2 * nameBytes(path) + size, 22);
@@ -226,9 +232,7 @@ export async function* storedZip<T extends ZipStored>(
   const facts = (view: DataView, from: number, { path, size, crc, at }: T) => {
     view.setUint16(from, 20, true);
     view.setUint16(from + 2, 0x0800, true); // UTF-8 names
-    view.setUint16(from + 6, (at.getUTCHours() << 11) | (at.getUTCMinutes() << 5) | (at.getUTCSeconds() >> 1), true);
-    const year = Math.max(at.getUTCFullYear() - 1980, 0);
-    view.setUint16(from + 8, (year << 9) | ((at.getUTCMonth() + 1) << 5) | at.getUTCDate(), true);
+    setTime(view, from + 6, at);
     view.setUint32(from + 10, crc, true);
     view.setUint32(from + 14, size, true);
     view.setUint32(from + 18, size, true);
@@ -270,15 +274,19 @@ export async function* storedZip<T extends ZipStored>(
 
 /** The largest number a field of the classic format holds; past it the entry says so, and zip64 holds it. */
 const MAX32 = 0xffffffff;
+const MAX16 = 0xffff;
+/** The list of an archive's files is packed as it grows: of a million files it would be a hundred megabytes. */
+const LIST_BYTES = 256 * 1024;
 
 /**
- * A zip written as it goes, none of it held: `write` gets each piece in order, and is waited for. A file's size is not
- * known before it ends, so it follows the file's bytes, and one past 4 GiB (or an archive past it) is written as zip64.
- * `max32`: for tests, a size to call past the classic format.
+ * A zip written as it goes, none of its files held: `write` gets each piece in order, and is waited for. A file past 4 GiB,
+ * an archive past it and one of more than 65,534 files are written as zip64. `max32`: for tests, a size to call past the
+ * classic format.
  */
 export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 = MAX32 } = {}) {
-  const centrals: Uint8Array[] = [];
-  let offset = 0;
+  const packed: Uint8Array[] = [];
+  let list: Uint8Array[] = [];
+  let [held, listed, count, offset] = [0, 0, 0, 0];
   const put = async (piece: Uint8Array) => {
     offset += piece.length;
     await write(piece);
@@ -289,12 +297,60 @@ export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 =
     return bytes;
   };
   const long = (view: DataView, at: number, value: number) => view.setBigUint64(at, BigInt(value), true);
+  const pack = () => {
+    packed.push(new Uint8Array(deflateRawSync(Buffer.concat(list))));
+    [list, held] = [[], 0];
+  };
+
+  interface Entry {
+    name: Uint8Array;
+    flags: number;
+    method: number;
+    crc: number;
+    compressed: number;
+    size: number;
+    /** Where it begins in the archive. */
+    from: number;
+    at?: Date;
+  }
+  /** Keeps what the list at the end says of a file. */
+  const listEntry = ({ name, flags, method, crc, compressed, size, from, at }: Entry) => {
+    const zip64 = size >= max32 || compressed >= max32 || from >= max32;
+    const central = record(46 + name.length + (zip64 ? 28 : 0), (v) => {
+      v.setUint32(0, 0x02014b50, true);
+      v.setUint16(4, zip64 ? 45 : 20, true);
+      v.setUint16(6, zip64 ? 45 : 20, true);
+      v.setUint16(8, flags, true);
+      v.setUint16(10, method, true);
+      if (at) setTime(v, 12, at);
+      v.setUint32(16, crc, true);
+      v.setUint32(20, zip64 ? MAX32 : compressed, true);
+      v.setUint32(24, zip64 ? MAX32 : size, true);
+      v.setUint16(28, name.length, true);
+      v.setUint16(30, zip64 ? 28 : 0, true);
+      v.setUint32(42, zip64 ? MAX32 : from, true);
+      if (zip64) {
+        const extra = 46 + name.length;
+        v.setUint16(extra, 1, true);
+        v.setUint16(extra + 2, 24, true);
+        long(v, extra + 4, size);
+        long(v, extra + 12, compressed);
+        long(v, extra + 20, from);
+      }
+    });
+    central.set(name, 46);
+    list.push(central);
+    count++;
+    held += central.length;
+    listed += central.length;
+    if (held >= LIST_BYTES) pack();
+  };
 
   return {
-    /** One file, deflated as its pieces come. */
+    /** One file, deflated as its pieces come. Its size is known only as it ends, so that follows its bytes. */
     async file(path: string, pieces: AsyncIterable<Uint8Array>) {
       const name = new TextEncoder().encode(path);
-      const at = offset;
+      const from = offset;
       const flags = 0x0808; // UTF-8 names; the sizes come after the bytes.
       await put(
         record(30, (v) => {
@@ -308,7 +364,7 @@ export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 =
       await put(name);
       let crc = 0;
       let size = 0;
-      const from = offset;
+      const start = offset;
       const deflate = createDeflateRaw();
       const feed = async () => {
         for await (const bytes of pieces) {
@@ -321,7 +377,7 @@ export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 =
       const fed = feed().catch((error) => void deflate.destroy(error));
       for await (const piece of deflate) await put(piece);
       await fed;
-      const compressed = offset - from;
+      const compressed = offset - start;
       const big = size >= max32 || compressed >= max32;
       await put(
         record(big ? 24 : 16, (v) => {
@@ -336,39 +392,51 @@ export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 =
           }
         }),
       );
-      const zip64 = big || at >= max32;
-      const central = record(46 + name.length + (zip64 ? 28 : 0), (v) => {
-        v.setUint32(0, 0x02014b50, true);
-        v.setUint16(4, zip64 ? 45 : 20, true);
-        v.setUint16(6, zip64 ? 45 : 20, true);
-        v.setUint16(8, flags, true);
-        v.setUint16(10, 8, true);
-        v.setUint32(16, crc, true);
-        v.setUint32(20, zip64 ? MAX32 : compressed, true);
-        v.setUint32(24, zip64 ? MAX32 : size, true);
-        v.setUint16(28, name.length, true);
-        v.setUint16(30, zip64 ? 28 : 0, true);
-        v.setUint32(42, zip64 ? MAX32 : at, true);
-        if (zip64) {
-          const extra = 46 + name.length;
-          v.setUint16(extra, 1, true);
-          v.setUint16(extra + 2, 24, true);
-          long(v, extra + 4, size);
-          long(v, extra + 12, compressed);
-          long(v, extra + 20, at);
-        }
-      });
-      central.set(name, 46);
-      centrals.push(central);
+      listEntry({ name, flags, method: 8, crc, compressed, size, from });
+    },
+
+    /** One file as it is, whose size and CRC-32 are known. */
+    async stored({ path, size, crc, at }: ZipStored, pieces: AsyncIterable<Uint8Array>) {
+      const name = new TextEncoder().encode(path);
+      const from = offset;
+      const flags = 0x0800; // UTF-8 names
+      const big = size >= max32;
+      await put(
+        record(30, (v) => {
+          v.setUint32(0, 0x04034b50, true);
+          v.setUint16(4, big ? 45 : 20, true);
+          v.setUint16(6, flags, true);
+          setTime(v, 10, at);
+          v.setUint32(14, crc, true);
+          v.setUint32(18, big ? MAX32 : size, true);
+          v.setUint32(22, big ? MAX32 : size, true);
+          v.setUint16(26, name.length, true);
+          v.setUint16(28, big ? 20 : 0, true);
+        }),
+      );
+      await put(name);
+      if (big)
+        await put(
+          record(20, (v) => {
+            v.setUint16(0, 1, true);
+            v.setUint16(2, 16, true);
+            long(v, 4, size);
+            long(v, 12, size);
+          }),
+        );
+      const start = offset;
+      for await (const piece of pieces) await put(piece);
+      if (offset - start !== size) throw new Error("a file of a zip came to another size than it was said to have");
+      listEntry({ name, flags, method: 0, crc, compressed: size, size, from, at });
     },
 
     /** The list of its files, which ends it. Answers the whole archive's size. */
     async end(): Promise<number> {
       const at = offset;
-      const size = centrals.reduce((sum, { length }) => sum + length, 0);
-      const count = centrals.length;
-      for (const central of centrals) await put(central);
-      const zip64 = at >= max32 || size >= max32;
+      for (const piece of packed) await put(new Uint8Array(inflateRawSync(piece)));
+      for (const central of list) await put(central);
+      // `0xffff` is no number of files but the word for "zip64 has it".
+      const zip64 = at >= max32 || listed >= max32 || count >= MAX16;
       if (zip64) {
         const where = offset;
         await put(
@@ -379,7 +447,7 @@ export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 =
             v.setUint16(14, 45, true);
             long(v, 24, count);
             long(v, 32, count);
-            long(v, 40, size);
+            long(v, 40, listed);
             long(v, 48, at);
             v.setUint32(56, 0x07064b50, true);
             long(v, 64, where);
@@ -390,9 +458,9 @@ export function zipStream(write: (piece: Uint8Array) => Promise<void>, { max32 =
       await put(
         record(22, (v) => {
           v.setUint32(0, 0x06054b50, true);
-          v.setUint16(8, count, true);
-          v.setUint16(10, count, true);
-          v.setUint32(12, zip64 ? MAX32 : size, true);
+          v.setUint16(8, Math.min(count, MAX16), true);
+          v.setUint16(10, Math.min(count, MAX16), true);
+          v.setUint32(12, zip64 ? MAX32 : listed, true);
           v.setUint32(16, zip64 ? MAX32 : at, true);
         }),
       );
