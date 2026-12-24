@@ -5,6 +5,7 @@ import {
   type RosterMember,
   useAiStatus,
   useApi,
+  useAppsHere,
   useChannels,
   useLeaveChannel,
   useMuteChannel,
@@ -53,7 +54,7 @@ import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnsAgent, usePu
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { goBack, Loaded, successHaptic, tapHaptic, useLatest } from "../shared/parts";
 import { usePresenceOf } from "../status/hooks";
-import { AppsHere, useAppsHere } from "../workspace-apps/AppsHere";
+import { AppsHere } from "../workspace-apps/AppsHere";
 import { addTargets, channelMembersHrefs } from "./members";
 
 /** Above this many members the list gets a search field (as the web's channel details). */
@@ -163,7 +164,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
   const channelsById = useMemo(() => new Map((channels ?? []).map((ch) => [ch.id, ch])), [channels]);
   const channel = channelsById.get(channelId);
   const channelName = channel?.name ?? "";
-  const apps = useAppsHere(channelId, channel?.isMember === true);
+  const apps = useAppsHere(orgId, channelId, channel?.isMember === true);
   const removal = useRemoveMember(channelId, channelName);
   // An agent's work first, as the web's members column says it ("aqui" for this channel), then how it replies.
   const presence = usePresenceOf();

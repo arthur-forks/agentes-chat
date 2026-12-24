@@ -59,7 +59,7 @@ export async function bindPlace(
   app: AppRef,
   piece: PlaceNeed,
   choice: PlaceChoice | undefined,
-  by: string,
+  { by, knowsPrivate }: { by: string; knowsPrivate: boolean },
 ): Promise<{ name: string | null; history: boolean }> {
   const its = and(eq(places.appId, app.id), eq(places.need, piece.need));
   const others = await tx.$count(places, and(eq(places.appId, app.id), sql`${places.need} <> ${piece.need}`));
@@ -76,6 +76,12 @@ export async function bindPlace(
     if (choice.history && !piece.history)
       throw new ValidationError("The app doesn't ask for the channel's history", "workspace_app.no_such_piece");
     const channel = await channelToGive(tx, app.orgId, choice.channel, by);
+    // It may have turned private since they picked it, and nothing told them who may come to see it.
+    if (channel.visibility === "private" && !knowsPrivate)
+      throw new ForbiddenError(
+        "The channel is private, and everyone who uses the app may come to see what it shows from there: say that you know",
+        "workspace_app.private_channel",
+      );
     name = channel.name;
     more = {
       channelId: channel.id,
@@ -116,7 +122,8 @@ export const takePlacesBack = async (tx: Executor, app: AppRef, needs: readonly 
 
 /**
  * Lets an app read a channel again that turned private (ADR 0409 §6), as it was given: with the history it had, or from the
- * moment it was given on. What was said while it was stopped is among it, and the app starts its copy over.
+ * moment it was given on. What was said while it was stopped is among it, as the dialog says, and the app starts its copy
+ * over.
  */
 export async function letReadAgain(tx: Executor, app: AppRef, need: string, by: string): Promise<BoundPlaceRow> {
   const its = and(eq(places.appId, app.id), eq(places.need, need));

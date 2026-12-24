@@ -1,7 +1,12 @@
 import { useChannels, useDriveFolders } from "@agenteschat/client";
-import { channelChoices, folderChoices, type PlaceChoiceRow } from "@agenteschat/client/lib/workspace-app-places";
+import {
+  channelChoices,
+  EVERYONE_FILES,
+  folderChoices,
+  type PlaceChoiceRow,
+} from "@agenteschat/client/lib/workspace-app-places";
 import { fieldsSaid, type PlacePiece, type useReachTicks } from "@agenteschat/client/lib/workspace-app-reach";
-import { Icon, SearchSelect, Select } from "@agenteschat/ui";
+import { Button, Icon, SearchSelect, Select } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { softBreaks } from "@/lib/soft-breaks";
@@ -16,12 +21,13 @@ export function PlacePick({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
 function Channel({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const choices = channelChoices(useChannels(org.id).data ?? []);
+  const channels = useChannels(org.id);
+  const choices = channelChoices(channels.data ?? []);
   const picked = choices.find(({ id }) => id === hand.pickOf(piece));
   return (
     <>
       <div className="wa-reach__picks">
-        <Picker piece={piece} hand={hand} choices={choices} />
+        <Picker piece={piece} hand={hand} choices={choices} list={channels} />
         {piece.history && !piece.adds && (
           <Select
             size="sm"
@@ -44,21 +50,39 @@ function Channel({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
 function Folder({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const choices = folderChoices(t, useDriveFolders(org.id).data ?? []);
+  const folders = useDriveFolders(org.id);
   return (
     <div className="wa-reach__picks">
-      <Picker piece={piece} hand={hand} choices={choices} />
+      <Picker piece={piece} hand={hand} choices={folderChoices(t, folders.data ?? [])} list={folders} />
     </div>
   );
 }
 
-function Picker({ piece, hand, choices }: { piece: PlacePiece; hand: Hand; choices: PlaceChoiceRow[] }) {
+function Picker({
+  piece,
+  hand,
+  choices,
+  list,
+}: {
+  piece: PlacePiece;
+  hand: Hand;
+  choices: PlaceChoiceRow[];
+  /** What the choices are read from. */
+  list: Pick<ReturnType<typeof useDriveFolders>, "isPending" | "isLoadingError" | "refetch">;
+}) {
   const { t } = useTranslation();
   const folder = piece.is === "folder";
   const pick = t(`workspaceApps.reach.${folder ? "pickFolder" : "pickChannel"}`);
   const search = t(folder ? "drive.moveSearch" : "rolesPage.channels.search");
+  if (list.isLoadingError)
+    return (
+      <Button size="sm" onClick={() => void list.refetch()}>
+        {t("common.retry")}
+      </Button>
+    );
   return (
     <SearchSelect
+      disabled={list.isPending}
       size="sm"
       className="wa-reach__place"
       aria-label={`${pick}: ${piece.label}`}
@@ -70,15 +94,7 @@ function Picker({ piece, hand, choices }: { piece: PlacePiece; hand: Hand; choic
         label: name,
         leading: (
           <Icon
-            name={
-              folder
-                ? within === undefined && id === "everyone"
-                  ? "audienceEveryone"
-                  : "drive"
-                : isPrivate
-                  ? "lock"
-                  : "channel"
-            }
+            name={folder ? (id === EVERYONE_FILES ? "audienceEveryone" : "drive") : isPrivate ? "lock" : "channel"}
             size={16}
           />
         ),

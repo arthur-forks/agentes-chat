@@ -12,7 +12,12 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { channelChoices, EVERYONE_FILES, folderChoices } from "@agenteschat/client/lib/workspace-app-places";
+import {
+  channelChoices,
+  EVERYONE_FILES,
+  folderChoices,
+  privateChannels,
+} from "@agenteschat/client/lib/workspace-app-places";
 import {
   askWhom,
   fieldsSaid,
@@ -175,6 +180,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
   const toast = useToast();
   const names = useReachNames();
   const hand = useReachTicks(request);
+  const channels = useChannels(orgId).data ?? [];
   const answer = useAnswerAppRequest(orgId, request.id);
   const { decides, sent } = request;
   const alone = asksNobodyLine(t, hand.toolChoices(), useWorkspaceApprovalsLevel(orgId));
@@ -185,7 +191,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
   const say = (what: "send" | "withdraw" | WorkspaceAppReachApproval[]) => answer.mutate(what, { onError: failed });
   const approve = () => {
     const [account, ...then] = hand.toConnect();
-    answer.mutate(hand.approvals(), {
+    answer.mutate(hand.approvals(privateChannels(channels)), {
       onError: failed,
       // This screen, which then says what was decided, is under it.
       onSuccess: () => account !== undefined && router.push(appAccountHref(request.app.id, account, then)),
@@ -388,12 +394,15 @@ function PlacePieceRow({ piece, names, hand }: { piece: PlacePiece; names: Reach
   const { t } = useTranslation();
   const orgId = useOrgId();
   const isFolder = piece.is === "folder";
-  const channels = useChannels(orgId).data ?? [];
-  const folders = useDriveFolders(orgId, isFolder).data ?? [];
-  const choices = isFolder ? folderChoices(t, folders) : channelChoices(channels);
+  const channels = useChannels(orgId);
+  const folders = useDriveFolders(orgId, isFolder);
+  const list = isFolder ? folders : channels;
+  const choices = isFolder ? folderChoices(t, folders.data ?? []) : channelChoices(channels.data ?? []);
   const picked = choices.find(({ id }) => id === hand.pickOf(piece));
   const title = t(`workspaceApps.reach.${isFolder ? "pickFolder" : "pickChannel"}`);
+  // What didn't load is asked for again by the same tap.
   const pick = async () => {
+    if (!list.data && !(await list.refetch()).data) return;
     const id = await pickOne({
       title,
       value: picked?.id,

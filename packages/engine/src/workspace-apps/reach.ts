@@ -160,7 +160,7 @@ export interface ReachChoice {
   approval?: AppToolApproval;
   /** Of a place: which one. */
   place?: PlaceChoice;
-  /** Of whom it opens to: they were told of the private channels the app reads. */
+  /** Of whom it opens to: they were told of the private channels the app reads. Of a place: that the channel is private. */
   knowsPrivate?: boolean;
 }
 
@@ -287,7 +287,10 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return now ? { ...piece, now } : piece;
     },
     async approve(tx, piece, { app, by, choice }) {
-      const { name, history } = await bindPlace(tx, app, piece, choice.place, by);
+      const { name, history } = await bindPlace(tx, app, piece, choice.place, {
+        by,
+        knowsPrivate: choice.knowsPrivate === true,
+      });
       return { ...(name ? { place: name } : {}), ...(piece.is === "channel" ? { history } : {}) };
     },
   },

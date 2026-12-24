@@ -493,6 +493,7 @@ than 500 sockets. The 8 an hour stay under the one number a service publishes, G
 | Pushes per app and person | one a minute, the next one saying how many wait |
 | Reads of the workspace per app | 600 a minute, 50,000 a day |
 | One read of a channel's history | 100 messages, as far back as was lent |
+| What one search finds | 30, the best first |
 | What changed in a place, kept to be told | 30 days, then the app reads the whole list again |
 | Named places, Lent views per app | 50, 200 |
 

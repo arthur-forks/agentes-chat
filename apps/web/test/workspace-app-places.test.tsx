@@ -95,8 +95,25 @@ describe("a place an app asks to read, in the inbox of who decides (ADR 0409 §6
     await pick(screen().getByRole("combobox", { name: /^Desde quando/ }), /histórico/);
     await press("Aprovar");
     expect(calls("decideRequest")).toEqual([
-      ["ask-1", [{ id: "place:room", place: { channel: ENG_ID, history: true } }]],
+      ["ask-1", [{ id: "place:room", place: { channel: ENG_ID, history: true }, knowsPrivate: true }]],
     ]);
+  });
+
+  test("the folders that didn't load are asked for again, and nothing is picked meanwhile", async () => {
+    const state = seedState({
+      appAccesses: [fakeAppAccess({ request: fakeReachRequest({ pieces: [docs] }) })],
+      notifications: [ask],
+    });
+    const api = createFakeApi(state);
+    const { folders } = api.artifacts;
+    api.artifacts.folders = () => Promise.reject(new Error("no answer"));
+    await renderApp(`/org/${ORG_ID}/notifications?item=${ask.id}`, { api });
+    await settle(8);
+    const picker = () => screen().queryByRole("combobox", { name: "Escolha uma pasta: Notas" });
+    expect(picker()).toBeNull();
+    api.artifacts.folders = folders;
+    await press("Tentar de novo");
+    expect(picker()).toBeTruthy();
   });
 
   test("opening it to more people names the private channels, and takes a yes of a member of them", async () => {
@@ -142,7 +159,7 @@ describe("the places an app reads, on its manage page (ADR 0409 §14)", () => {
     expect(section().getAllByRole("button", { name: /^Deixar ler de novo/ })).toHaveLength(1);
     await press(/^Deixar ler de novo/, section());
     const dialog = within(screen().getByRole("dialog"));
-    expect(dialog.getByText(/Quem gerencia apps pode baixar/)).toBeTruthy();
+    expect(dialog.getByText(/Quem gerencia apps pode baixar/).textContent).toContain("enquanto não podia ler");
     await press("Deixar ler de novo", dialog);
     expect(calls("changeAccess")).toEqual([["app-orders", { placesOn: ["mine"] }]]);
   });

@@ -3,12 +3,11 @@ import {
   codingAppLabel,
   codingIndicator,
   openConversationThreads,
-  useChannelApps,
+  useAppsHere,
   useChannelThreads,
   useConversationCoding,
   usePins,
   useThreadInfo,
-  useWorkspaceApps,
 } from "@agenteschat/client";
 import { threadWorkWord } from "@agenteschat/client/lib/agent-work";
 import { relativeTime } from "@agenteschat/client/lib/format";
@@ -74,7 +73,7 @@ export function useChannelSideRead(channelId: string, member: boolean): ChannelS
   const { org } = useOrg();
   const read = useThreadSideRead(channelId, "channel", member);
   const pins = usePins(org.id, channelId, member);
-  const apps = useAppsHere(channelId, member);
+  const apps = useAppsHere(org.id, channelId, member);
   return {
     ...read,
     apps: apps.shown,
@@ -82,14 +81,6 @@ export function useChannelSideRead(channelId: string, member: boolean): ChannelS
     // Loading, not pending: a read that never runs (not a member, no pins here) waits on nothing.
     pending: read.pending || pins.isLoading || apps.pending,
   };
-}
-
-/** The Workspace apps that read a channel. Asked for only where this server runs apps. */
-export function useAppsHere(channelId: string, member: boolean): { shown: ChannelWorkspaceApp[]; pending: boolean } {
-  const { org } = useOrg();
-  const on = useWorkspaceApps(org.id).data?.on === true;
-  const { data, isLoading } = useChannelApps(org.id, channelId, member && on);
-  return { shown: data ?? [], pending: isLoading };
 }
 
 /**

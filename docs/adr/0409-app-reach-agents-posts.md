@@ -48,11 +48,15 @@
   workspace for an app. `readable.ts` says what an app may read there and refuses the rest, in SQL, on every way to read;
   `read.ts`, `changes.ts`, `search.ts` and `people.ts` ask it, `ask.ts` answers the code (`packages/app/src/places.ts`), and
   `counts.ts` counts. A place is the kind `place` of `reach.ts`: `approved.ts` what a person gave, `bind.ts` which channel
-  or folder it is and who may give it, `held.ts` the private places an opened audience would reach, `shown.ts` what the
-  Reach tab, a channel's "Apps here" and a file's access dialog show. Migration 0536 notes what changed with the
+  or folder it is and who may give it, `held.ts` what the Reach tab shows of them and the private places an
+  opened audience would reach, `shown.ts` what a channel's "Apps here" and a file's access dialog show. Migration 0536 notes what changed with the
   transaction that changed it, so what is told never depends on a clock and is kept 30 days: an app away for longer, or
   given the place anew, is told to start over. "From now on" holds on every way to read: an older message is in no list
   and no search, and its edit or deletion is told to nobody. A confidential message is left out, not shown as a stub.
+  So is every file that is, or ever was, on a message of a confidential thread, wherever it went since: what a person
+  attaches names its thread nowhere, so the migration's triggers mark each one for good (table `workspace_app_sealed_files`),
+  on every server. A channel that turned private between the pick and the approval is refused
+  (`workspace_app.private_channel`), for nobody had said who may come to see it.
   An administrator reads a private channel without being in it, and still can't give it to an app. The cards of
   approvals, of secrets and the like are left out too. Web
   `components/workspace-app/{PlacePick,ReadPlaces,AppsHere}.tsx`, phone `features/workspace-apps/{AppRequest,ReadPlaces,AppsHere}.tsx`,
@@ -263,7 +267,8 @@ directly. The promise has to be made when the Reach is approved.
   channel's details, each app with what it does there. For a view lent "also when I'm away" it names the app and the
   person who lent it. A view lent "while I use it" shows nothing there.
 - **A channel that turns private** stops that piece of Reach until a holder of `manage_apps` who is a member lets it
-  read again or takes the piece back. The approver leaving a private channel changes nothing. A channel archived or
+  read again or takes the piece back. Read again, it is as it was given, so what was said meanwhile is read too, which
+  the dialog says. The approver leaving a private channel changes nothing. A channel archived or
   deleted ends that piece of Reach.
 - Reading marks nothing as read and shows no presence.
 

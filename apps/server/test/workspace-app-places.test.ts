@@ -30,9 +30,9 @@ test("each place is chosen as it is approved, shown where people are, and taken 
   });
   const owner = browser(t);
   await signUp(owner, "owner@example.com");
-  const { organization: org } = (await (
-    await owner("/api/app/organizations", { json: { name: "Acme" } })
-  ).json()) as { organization: { id: string } };
+  const { organization: org } = (await (await owner("/api/app/organizations", { json: { name: "Acme" } })).json()) as {
+    organization: { id: string };
+  };
   const [user] = await t.db.select().from(schema.users);
   const [app] = await t.db
     .insert(schema.workspaceApps)
@@ -62,7 +62,7 @@ test("each place is chosen as it is approved, shown where people are, and taken 
   });
   expect(
     await decide(request.id, [
-      { id: "place:room", place: { channel: channel.id, history: true } },
+      { id: "place:room", place: { channel: channel.id, history: true }, knowsPrivate: true },
       { id: "place:papers", place: { folder: "everyone" } },
     ]),
   ).toMatchObject({ status: "approved" });
@@ -77,7 +77,15 @@ test("each place is chosen as it is approved, shown where people are, and taken 
   const here = `${path}/channels/${channel.id}/workspace-apps`;
   expect(await (await owner(here)).json()).toEqual({
     apps: [
-      { id: app?.id, handle: "front-desk", name: "Front desk", owner: user?.name, opens: true, history: true, paused: false },
+      {
+        id: app?.id,
+        handle: "front-desk",
+        name: "Front desk",
+        owner: user?.name,
+        opens: true,
+        history: true,
+        paused: false,
+      },
     ],
   });
 

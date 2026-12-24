@@ -42,7 +42,9 @@ const Host = z.string().openapi({
 });
 const PostReads = z.boolean().openapi({ description: "A tool that only reads may `POST` to it too" });
 
-const Reads = z.array(z.number().int()).openapi({ description: "How often, each of the last fourteen days, today last" });
+const Reads = z
+  .array(z.number().int())
+  .openapi({ description: "How often, each of the last fourteen days, today last" });
 
 const Common = {
   id: z.string().openapi({ description: "Of this piece, for `decide`" }),
@@ -123,7 +125,10 @@ const Piece = z
       need: z.string().openapi({ description: "Its name in the app" }),
       is: AppPlaceKind,
       label: z.string().openapi({ description: "What the app says it is for" }),
-      history: z.literal(true).optional().openapi({ description: "Of a channel: it asks for what was said before too" }),
+      history: z
+        .literal(true)
+        .optional()
+        .openapi({ description: "Of a channel: it asks for what was said before too" }),
       adds: z.literal("history").optional().openapi({ description: "It reads the place already, but not its history" }),
       now: z.string().optional().openapi({ description: "The channel it reads for this already" }),
     }),
@@ -225,7 +230,9 @@ const Access = z
     otherReads: Reads.openapi({ description: "Searches, and whether someone sees something: of no one place" }),
     placesMissing: z
       .array(z.object({ need: z.string(), is: AppPlaceKind, label: z.string(), asked: z.boolean() }))
-      .openapi({ description: "What its live Version reads and nobody gave it, or not all of, as with `hostsMissing`" }),
+      .openapi({
+        description: "What its live Version reads and nobody gave it, or not all of, as with `hostsMissing`",
+      }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
       .openapi({ description: "The people it isn't open to that it may notify" }),
@@ -472,9 +479,12 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                         place: z
                           .object({
                             channel: z.uuid().optional(),
-                            folder: z.union([z.uuid(), z.literal("everyone")]).optional().openapi({
-                              description: "A folder of the Drive, or every file shared with everyone",
-                            }),
+                            folder: z
+                              .union([z.uuid(), z.literal("everyone")])
+                              .optional()
+                              .openapi({
+                                description: "A folder of the Drive, or every file shared with everyone",
+                              }),
                             history: z.boolean().optional().openapi({
                               description: "Of a channel: what was said before too. Left out: from now on.",
                             }),
@@ -483,7 +493,7 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                           .openapi({ description: "Of a place that is a channel or a folder: which one" }),
                         knowsPrivate: z.boolean().optional().openapi({
                           description:
-                            "Of whom it opens to, where `privately` is there: you know that they may come to see those channels",
+                            "Of whom it opens to, where `privately` is there: you know that they may come to see those channels. Of a place that is a private channel: you know that it is, and that whoever uses the app may come to see what it shows from there",
                         }),
                       }),
                     )

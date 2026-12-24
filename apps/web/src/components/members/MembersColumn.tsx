@@ -29,12 +29,7 @@ import { InCallLine, useInCallLine } from "@/calls/presence";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
 import { ChannelPinsButton } from "@/components/ChannelPins";
-import {
-  ChannelPinsSection,
-  ChannelThreadsSection,
-  useAppsHere,
-  useChannelSideRead,
-} from "@/components/ChannelSideSections";
+import { ChannelPinsSection, ChannelThreadsSection, useChannelSideRead } from "@/components/ChannelSideSections";
 import { arrivalProps } from "@/components/lodi-cursor/arrivals";
 import { useRowsDrawIn } from "@/components/lodi-cursor/runner";
 import { useNow } from "@/components/missions/MissionBits";
@@ -129,7 +124,8 @@ export function MembersSheet({
 }: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const [find, setFind] = useState("");
-  const apps = useAppsHere(channel.id, isMember);
+  const { org } = useOrg();
+  const apps = useAppsHere(org.id, channel.id, isMember);
   const touch = useRef<number | null>(null);
   const sheet = useRef<HTMLElement>(null);
   useModalSheet(sheet, ".members-sheet__scrim");

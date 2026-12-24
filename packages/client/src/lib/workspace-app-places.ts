@@ -20,6 +20,10 @@ export interface PlaceChoiceRow {
   private?: true;
 }
 
+/** The private ones among them: whoever gives one of these to an app was shown who may come to see it. */
+export const privateChannels = (channels: readonly Channel[]): ReadonlySet<string> =>
+  new Set(channels.filter(({ visibility }) => visibility === "private").map(({ id }) => id));
+
 /** The channels I may give an app: a private one only as a member of it. */
 export const channelChoices = (channels: readonly Channel[]): PlaceChoiceRow[] =>
   channels
@@ -56,6 +60,12 @@ function placeTitle(t: TFunction, { is, place, everywhere, stopped }: WorkspaceA
 export function readsLine(t: TFunction, locale: string, days: readonly number[]): string {
   const week = days.slice(-7).reduce((sum, one) => sum + one, 0);
   return t("workspaceApps.reads.counts", { today: formatInt(locale, days.at(-1) ?? 0), week: formatInt(locale, week) });
+}
+
+/** Those days as heights, in percent: a day with a single read is seen beside one of thousands. Null: it read nothing. */
+export function dayBars(days: readonly number[]): number[] | null {
+  const most = Math.max(0, ...days);
+  return most === 0 ? null : days.map((count) => (count > 0 ? Math.max(8, (count / most) * 100) : 0));
 }
 
 export type PlaceRow = ReturnType<typeof placeRows>[number];

@@ -4770,7 +4770,7 @@ html:not([data-pointer]) .ac-dialog__navitem:focus-visible {
 .ac-usage-days--sm {
   --part: var(--accent);
   inline-size: min(100%, 168px);
-  height: var(--control-h-sm);
+  height: var(--space-8);
 }
 .ac-usage-days__day {
   display: flex;

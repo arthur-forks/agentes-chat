@@ -5,9 +5,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "./context";
 import { keys } from "./keys";
+import { useWorkspaceApps } from "./queries";
 
 /** The apps that read a channel I am in. */
-export const useChannelApps = (orgId: string, channelId: string, enabled = true) => {
+const useChannelApps = (orgId: string, channelId: string, enabled = true) => {
   const api = useApi();
   return useQuery({
     queryKey: keys.channelApps(orgId, channelId),
@@ -16,6 +17,13 @@ export const useChannelApps = (orgId: string, channelId: string, enabled = true)
     retry: false,
   });
 };
+
+/** The apps that read a channel, for its details. Asked for only where this server runs apps, and of one I am in. */
+export function useAppsHere(orgId: string, channelId: string, member: boolean) {
+  const on = useWorkspaceApps(orgId).data?.on === true;
+  const { data, isLoading } = useChannelApps(orgId, channelId, member && on);
+  return { shown: data ?? [], pending: isLoading };
+}
 
 /** The apps a file is shared with, and those I could share it with. */
 export const useFileApps = (orgId: string, artifactId: string, enabled = true) => {

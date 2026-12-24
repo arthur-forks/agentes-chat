@@ -92,13 +92,15 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   const pickOf = (piece: PlacePiece) => now.picks[piece.id] ?? piece.now;
   /** Of a channel, whether it reads what was said before. One that asks for that alone does. */
   const readsHistory = (piece: PlacePiece) => piece.adds === "history" || now.history.has(piece.id);
-  const approvalOf = (piece: WorkspaceAppReachPiece): WorkspaceAppReachApproval => {
+  const approvalOf = (piece: WorkspaceAppReachPiece, isPrivate: ReadonlySet<string>): WorkspaceAppReachApproval => {
     const { id } = piece;
     if (piece.kind === "tool") return { id, approval: choiceOf(piece) };
     if (isPrivately(piece)) return { id, knowsPrivate: true };
     if (!isPicked(piece)) return { id };
     if (piece.is === "folder") return { id, place: { folder: pickOf(piece) } };
-    return { id, place: { channel: pickOf(piece), history: readsHistory(piece) } };
+    const channel = pickOf(piece);
+    const place = { channel, history: readsHistory(piece) };
+    return { id, place, ...(channel && isPrivate.has(channel) ? { knowsPrivate: true as const } : {}) };
   };
   return {
     boxed,
@@ -143,7 +145,9 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
       pieces.flatMap((piece) =>
         isConnectedAfter(piece) && now.ticks.has(piece.id) && !now.later.has(piece.id) ? [piece.account] : [],
       ),
-    approvals: (): WorkspaceAppReachApproval[] => pieces.filter((piece) => now.ticks.has(piece.id)).map(approvalOf),
+    /** `isPrivate`: the channels that were shown to them as private. */
+    approvals: (isPrivate: ReadonlySet<string>): WorkspaceAppReachApproval[] =>
+      pieces.filter((piece) => now.ticks.has(piece.id)).map((piece) => approvalOf(piece, isPrivate)),
   };
 }
 type Choice = WorkspaceAppTool["choice"];

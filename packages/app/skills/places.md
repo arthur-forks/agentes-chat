@@ -91,7 +91,8 @@ create table read_until (one boolean primary key, since text not null);
   what was said before. The person may still give it from now on alone, and then `history()` starts at that moment.
 - Ask for the fewest. A person approves each place, and an app holds at most 50. A new one makes the Version wait.
 - **A private channel takes a yes of one of its members**, who reads that everyone the app is open to may come to see
-  what it shows. When a channel turns private, the app reads nothing there until a member says so again.
+  what it shows. When a channel turns private, the app reads nothing there until a member says so again. Then it reads also
+  what was said there meanwhile.
 - A file limited to some people can be shared with the app from the web: in the file's "Share", as "Can view". It comes in the
   folder's list with `shared: true`.
 
@@ -119,7 +120,8 @@ The app reads as itself, so **whatever it shows is seen by everyone who uses the
 `ctx.workspace.canSee(ctx.caller.person.id, …)` first, with `{ need }`, `{ file }`, `{ page }` or `{ task }`. It says
 whether that person may see it in the workspace themselves. `ctx.workspace.people()` lists whom the app is open to.
 
-`ctx.workspace.search(words)` looks in the app's places and nowhere else, and says in `need` where it found each.
+`ctx.workspace.search(words)` looks in the app's places and nowhere else, and says in `need` where it found each. It
+finds 30 at most, the best first.
 
 ## When it refuses
 

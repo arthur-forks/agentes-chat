@@ -324,6 +324,7 @@ export const RESET_ERASES = [
   "workspace_app_outside_calls",
   "workspace_app_places",
   "workspace_app_read_days",
+  "workspace_app_sealed_files",
   "workspace_app_shared_files",
   "workspace_app_touched",
   "workspace_app_requests",

@@ -431,7 +431,8 @@ export interface WorkspaceAppReachRequest {
 }
 /**
  * A piece to approve. `approval`: of a tool, whether an agent's call asks. `place`: of one that is picked, which it is.
- * `knowsPrivate`: of whom it opens to, that I know of the private channels they may come to see (`privately`).
+ * `knowsPrivate`: of whom it opens to, that I know of the private channels they may come to see (`privately`), and of a
+ * channel, that I know it is private.
  */
 export interface WorkspaceAppReachApproval {
   id: string;

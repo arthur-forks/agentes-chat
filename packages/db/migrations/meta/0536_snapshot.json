@@ -1,5 +1,5 @@
 {
-  "id": "49f520b4-7087-4720-8275-8bc4e4bf4977",
+  "id": "a74ef218-c568-4b3d-a1af-bfb3243cf27a",
   "prevId": "4fbc9602-468d-405c-a184-469e17e23017",
   "version": "7",
   "dialect": "postgresql",
@@ -42165,6 +42165,74 @@
           ]
         }
       },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.workspace_app_sealed_files": {
+      "name": "workspace_app_sealed_files",
+      "schema": "",
+      "columns": {
+        "artifact_id": {
+          "name": "artifact_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "workspace_app_sealed_files_org_id_index": {
+          "name": "workspace_app_sealed_files_org_id_index",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "workspace_app_sealed_files_artifact_id_artifacts_id_fk": {
+          "name": "workspace_app_sealed_files_artifact_id_artifacts_id_fk",
+          "tableFrom": "workspace_app_sealed_files",
+          "tableTo": "artifacts",
+          "columnsFrom": [
+            "artifact_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_app_sealed_files_org_id_organizations_id_fk": {
+          "name": "workspace_app_sealed_files_org_id_organizations_id_fk",
+          "tableFrom": "workspace_app_sealed_files",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

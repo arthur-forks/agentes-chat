@@ -1,12 +1,12 @@
 /** The people an app is open to, and what one of them may see in the workspace themselves (ADR 0409 §6). */
 import { and, type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
-import { fileSeenSql, taskSeenSql } from "../../task-access";
+import { channelReaderSql, fileSeenSql, taskSeenSql } from "../../task-access";
 import type { AppRef } from "../database";
 import { appLevelSql } from "../seen";
 import { readsItem } from "./read";
 import { type BoundPlace, HOLDS, type ItemKind } from "./readable";
 
-const { artifacts, channelMembers, channels, issues, organizationMembers, users, workspaceApps } = schema;
+const { artifacts, channels, issues, organizationMembers, users, workspaceApps } = schema;
 
 export interface PersonInAudience {
   id: string;
@@ -67,7 +67,7 @@ export async function canSee(
 async function seesChannel(db: Database, { channelId }: BoundPlace, person: string): Promise<boolean> {
   const [row] = rowsOf(
     await db.execute(sql`select 1 from ${channels} c where c.id = ${channelId}::uuid and (c.visibility = 'public'
-      or exists (select 1 from ${channelMembers} cm where cm.channel_id = c.id and cm.user_id = ${person}))`),
+      or ${channelReaderSql(sql`c.id`, sql`${person}::text`)})`),
   );
   return row !== undefined;
 }

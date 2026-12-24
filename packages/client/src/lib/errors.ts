@@ -123,6 +123,7 @@ const KNOWN = {
   // A place of the workspace it reads, and a file shared with it (ADR 0409).
   "workspace_app.not_in_channel": "errors.workspaceApps.notInChannel",
   "workspace_app.private_places": "errors.workspaceApps.privatePlaces",
+  "workspace_app.private_channel": "errors.workspaceApps.privateChannel",
   "workspace_app.places_full": "errors.workspaceApps.placesFull",
   "workspace_app.no_such_place": "errors.workspaceApps.placeGone",
   "workspace_app.not_in_drive": "errors.workspaceApps.notInDrive",

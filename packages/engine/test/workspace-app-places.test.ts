@@ -3,10 +3,13 @@
  * Needs. What never reaches an app comes first, on every way to read.
  */
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { type BlobStore, type BlobStoreResolver, CARD_META_KEYS } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
 import { createArtifact, indexSource, markThreadConfidential, openDm, openPersonAgentDm } from "../src/index";
 import { executionsApp, executionsSandbox } from "./executions-app";
+import { addMember } from "./fixtures";
 import { message, type PlacesApp, page, placesApp } from "./places-app";
 
 const sandbox = executionsSandbox();
@@ -111,6 +114,30 @@ describe("what never reaches an app, whatever is approved", () => {
         });
       }
       return made;
+    },
+    // What a person attaches says nothing of the thread: only the message holds it.
+    "a file somebody attached in a confidential thread, before its mark or after": async () => {
+      const made = [];
+      for (const channelId of [p.room, p.archive]) {
+        const upload = () => p.file({ channelId, title: `${WORD}.txt`, folderId: p.papers });
+        const [first, second, third] = [await upload(), await upload(), await upload()];
+        const on = (file: { id: string }) => ({ meta: { artifacts: [{ id: file.id }] } });
+        const root = await p.said({ channelId, body: "Look", ...on(first) });
+        await p.said({ channelId, body: "And this", threadId: root.id, ...on(second) });
+        await p.f.db.transaction((tx) => markThreadConfidential(tx, { orgId: p.f.org.id, channelId, rootId: root.id }));
+        await p.said({ channelId, body: "This too", threadId: root.id, ...on(third) });
+        // On another message, shared with everyone or with the app by name, it is still that thread's.
+        await p.said({ channelId, body: "Again", ...on(first) });
+        await p.f.db
+          .insert(schema.workspaceAppSharedFiles)
+          .values({ orgId: p.f.org.id, appId: p.a.app.id, artifactId: second.id });
+        await p.f.db
+          .update(schema.artifacts)
+          .set({ share: "everyone", channelId: null, threadId: null })
+          .where(eq(schema.artifacts.id, third.id));
+        made.push(first, second, third);
+      }
+      return made.map(({ id }) => ({ id, kind: "file" }));
     },
     "a deleted message": async () => {
       const { id } = await p.said({ channelId: p.room, body: about });
@@ -261,6 +288,48 @@ describe("what never reaches an app, whatever is approved", () => {
     // By its id, nothing of it is there, on any method, nor whether somebody sees it.
     for (const one of heard.got) expect([{ refused: "ENOENT" }, null, false]).toContainEqual(one);
     expect(heard.got.length).toBe(made.length * 12);
+  });
+
+  test("a file of a thread that was confidential before a server knew of apps, and of what a run reported outside it", async () => {
+    p.freshMinute();
+    const { db, org, agent } = p.f;
+    const attached = async (more: Partial<typeof schema.messages.$inferInsert>) => {
+      const file = await p.file({ title: `${WORD}.txt`, folderId: p.papers });
+      const message = await p.said({ ...more, body: "Look", meta: { ...more.meta, artifacts: [{ id: file.id }] } });
+      return { file, message };
+    };
+    const { file, message: root } = await attached({ channelId: p.room });
+    await db.transaction((tx) => markThreadConfidential(tx, { orgId: org.id, channelId: p.room, rootId: root.id }));
+    const run = await insert(
+      db
+        .insert(schema.agentRuns)
+        .values({
+          orgId: org.id,
+          agentId: agent.id,
+          channelId: p.room,
+          threadRootId: root.id,
+          triggerMessageId: root.id,
+          trigger: "mention",
+          hop: 0,
+        } as never)
+        .returning(),
+    );
+    const report = await attached({
+      ...{ channelId: p.archive, authorType: "agent", authorUserId: null, authorAgentId: agent.id, agentRunId: run.id },
+      meta: { confidential: true },
+    });
+    await db.delete(schema.workspaceAppSealedFiles);
+    const names = () => p.look("return (await ctx.needs.papers.list()).files.map(({ id }) => id)");
+    expect(await names()).toEqual(expect.arrayContaining([file.id, report.file.id]));
+    // What the migration does with the threads it finds.
+    const folder = join(import.meta.dir, "../../db/migrations");
+    const files = readdirSync(folder).filter((name) => name.endsWith("workspace_app_reads_places.sql"));
+    const fill = readFileSync(join(folder, files[0] as string), "utf8")
+      .split("--> statement-breakpoint")
+      .filter((one) => /^(\s*--.*\n)*\s*select workspace_app_seal_/i.test(one));
+    expect(fill).toHaveLength(2);
+    for (const one of fill) await db.execute(sql.raw(one));
+    expect(JSON.stringify(await names())).not.toMatch(`${file.id}|${report.file.id}`);
   });
 
   test("another app's files and tables", async () => {
@@ -460,6 +529,16 @@ describe("what it reads of what it was given", () => {
     expect(await sees(outside.id, { need: "room" })).toBe(true);
     expect(await sees(outside.id, { file: file.id })).toBe(true);
     expect(await sees("nobody", { need: "room" })).toBe(false);
+    // A private one is seen by its members and by administrators, as in the workspace itself.
+    const admin = await addMember(p.f.db, p.f.org.id, "admin");
+    const its = { visibility: "private" as const };
+    await p.f.db.update(schema.channels).set(its).where(eq(schema.channels.id, p.archive));
+    await p.f.db
+      .update(schema.workspaceAppBoundPlaces)
+      .set({ asPrivate: true, stopped: null })
+      .where(eq(schema.workspaceAppBoundPlaces.channelId, p.archive));
+    expect(await sees(outside.id, { need: "archive" })).toBe(false);
+    expect(await sees(admin.id, { need: "archive" })).toBe(true);
   });
 
   test("a Need the app doesn't have, and one that was taken back", async () => {
@@ -524,6 +603,28 @@ describe("what changed since a moment", () => {
     );
     const { changed, gone } = await changes("room", since);
     expect({ changed, gone: gone.sort() }).toEqual({ changed: [], gone: [root.id, reply.id].sort() });
+  });
+
+  test("so do the files on its messages, and another message that holds one is told of again", async () => {
+    const file = await p.file({ channelId: p.room, folderId: p.papers });
+    const on = { meta: { artifacts: [{ id: file.id }] } };
+    const root = await p.said({ channelId: p.room, body: "a figure", ...on });
+    const other = await p.said({ channelId: p.room, body: "as I said", ...on });
+    const [room, papers] = [await now("room.history"), await now("papers.list")];
+    await p.f.db.transaction((tx) =>
+      markThreadConfidential(tx, { orgId: p.f.org.id, channelId: p.room, rootId: root.id }),
+    );
+    expect(await changes("papers", papers)).toMatchObject({ changed: [], gone: [file.id] });
+    expect(await changes("room", room)).toMatchObject({ changed: [{ id: other.id, files: [] }], gone: [root.id] });
+  });
+
+  test("a message is told of again once the channel its file lives in turns private", async () => {
+    const lives = await p.channel({});
+    const file = await p.file({ channelId: lives.id, share: "conversation" });
+    const message = await p.said({ channelId: p.room, body: "see", meta: { artifacts: [{ id: file.id }] } });
+    const since = await now("room.history");
+    await p.f.db.update(channels).set({ visibility: "private" }).where(eq(channels.id, lives.id));
+    expect((await changes("room", since)).changed).toMatchObject([{ id: message.id, files: [] }]);
   });
 
   test("a message is told of again once a file of it is another, or gone", async () => {

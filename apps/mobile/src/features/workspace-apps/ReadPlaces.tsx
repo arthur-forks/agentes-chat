@@ -1,6 +1,12 @@
 import type { WorkspaceAppAccess } from "@agenteschat/client";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
-import { missingPlaces, type PlaceRow, placeRows, searchesRow } from "@agenteschat/client/lib/workspace-app-places";
+import {
+  dayBars,
+  missingPlaces,
+  type PlaceRow,
+  placeRows,
+  searchesRow,
+} from "@agenteschat/client/lib/workspace-app-places";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -41,7 +47,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
     onPress: () =>
       confirmAction({
         title: t("workspaceApps.reads.againAsk", { name, place: title }),
-        text: t("workspaceApps.reach.privateLine"),
+        text: `${t("workspaceApps.reach.privateLine")} ${t("workspaceApps.reads.againLine")}`,
         action: again,
         cancel: t("common.cancel"),
         onConfirm: () => change({ placesOn: [need] }),
@@ -117,8 +123,8 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
 function ReadDays({ days, name }: { days: readonly number[]; name: string }) {
   const { t } = useTranslation();
   const c = useColors();
-  const most = Math.max(...days);
-  if (most <= 0) return null;
+  const bars = dayBars(days);
+  if (!bars) return null;
   return (
     <View
       accessible
@@ -126,15 +132,11 @@ function ReadDays({ days, name }: { days: readonly number[]; name: string }) {
       accessibilityLabel={`${t("workspaceApps.reads.days")}: ${name}`}
       style={[styles.days, { borderBottomColor: c.separator }]}
     >
-      {days.map((count, day) => (
+      {bars.map((height, day) => (
         <View
           // biome-ignore lint/suspicious/noArrayIndexKey: a day is its place in the row
           key={day}
-          style={[
-            styles.day,
-            // A day with a single read is seen beside one of thousands.
-            { height: `${count > 0 ? Math.max(8, (count / most) * 100) : 0}%`, backgroundColor: c.ink2 },
-          ]}
+          style={[styles.day, { height: `${height}%`, backgroundColor: c.ink2 }]}
         />
       ))}
     </View>

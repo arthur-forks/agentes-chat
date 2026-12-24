@@ -2,7 +2,7 @@ import type { Message } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { fakeAppHere } from "../../test/fakes/workspace-app-places";
-import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, ORG_ID, screen, storyI18n } from "../app";
 import { onPage } from "../plays";
 import { said } from "./said";
 import { listStill } from "./still";
@@ -281,12 +281,14 @@ export const AppsThatReadIt: StoryObj = screen(ENG, {
       },
     },
   }),
-  play: async () => {
+  play: async (context) => {
+    const { t } = storyI18n(context);
     if (matchMedia("(max-width: 760px)").matches) {
-      const [details] = await page().findAllByRole("button", { name: "Details" }, { timeout: 5000 });
+      const [details] = await page().findAllByRole("button", { name: t("sideColumn.title") }, { timeout: 5000 });
       await userEvent.click(details as HTMLElement);
     }
-    await expect((await page().findAllByText("Apps here", {}, { timeout: 5000 }))[0]).toBeVisible();
+    const [here] = await page().findAllByText(t("workspaceApps.reads.here"), {}, { timeout: 5000 });
+    await expect(here).toBeVisible();
   },
 });
 

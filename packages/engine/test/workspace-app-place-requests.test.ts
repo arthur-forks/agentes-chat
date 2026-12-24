@@ -45,6 +45,9 @@ const decide = async (userId: string, approve: ReachApproval[]) => {
 };
 const give = (userId: string, place: ReachApproval["place"], need = "room") =>
   decide(userId, [{ id: `place:${need}`, place }]);
+/** As the card sends it where it said that the channel is private. */
+const givePrivate = (userId: string, id: string) =>
+  decide(userId, [{ id: "place:room", place: { channel: id }, knowsPrivate: true }]);
 const secret = async (...members: string[]) => {
   const { id } = await channel(f, { name: `board-${crypto.randomUUID().slice(0, 8)}`, visibility: "private" });
   for (const one of members) await join(f.db, f, id, one);
@@ -64,7 +67,9 @@ describe("a place is given", () => {
 
   test("by whoever manages apps, who chooses it, and the Version goes live with it", async () => {
     const { request } = await access();
-    expect(request?.pieces).toEqual([{ id: "place:room", kind: "place", need: "room", is: "channel", label: "Requests" }]);
+    expect(request?.pieces).toEqual([
+      { id: "place:room", kind: "place", need: "room", is: "channel", label: "Requests" },
+    ]);
     await expect(decide(bia, [{ id: "place:room" }])).rejects.toMatchObject({ code: "workspace_app.no_such_place" });
     // What it never may: a direct conversation, a routine's room, one that is archived, another workspace's.
     for (const over of [
@@ -92,20 +97,26 @@ describe("a place is given", () => {
       .select()
       .from(schema.auditLog)
       .where(eq(schema.auditLog.action, "workspace_app.reach_approved"));
-    expect(entry).toMatchObject({ actorId: bia, details: { kind: "place", need: "room", place: f.general.name, history: false } });
+    expect(entry).toMatchObject({
+      actorId: bia,
+      details: { kind: "place", need: "room", place: f.general.name, history: false },
+    });
   });
 
   test("a private channel by a member of it alone, administrator or not", async () => {
     const id = await secret(bia);
-    await expect(give(max, { channel: id })).rejects.toMatchObject({ code: "workspace_app.not_in_channel" });
-    await give(bia, { channel: id });
+    await expect(givePrivate(max, id)).rejects.toMatchObject({ code: "workspace_app.not_in_channel" });
+    // Public as they picked it, it turned private before they approved: nothing had told them who may come to see it.
+    await expect(give(bia, { channel: id })).rejects.toMatchObject({ code: "workspace_app.private_channel" });
+    await givePrivate(bia, id);
     await message(f, { channelId: id, body: "between us" });
     expect(await texts()).toEqual(["between us"]);
     // Whoever approved it may leave: that changes nothing.
     await f.db.delete(schema.channelMembers).where(eq(schema.channelMembers.userId, bia));
     expect(await texts()).toEqual(["between us"]);
     // Its name is for who may know of it.
-    const names = async (userId: string) => (await access(userId)).places.map(({ place, private: isPrivate }) => [place !== null, isPrivate]);
+    const names = async (userId: string) =>
+      (await access(userId)).places.map(({ place, private: isPrivate }) => [place !== null, isPrivate]);
     expect(await names(bia)).toEqual([[false, true]]);
     expect(await names(max)).toEqual([[true, true]]);
   });
@@ -151,7 +162,9 @@ describe("a channel that turns private", () => {
     // It isn't asked for again as if nobody had approved it.
     expect((await access()).placesMissing).toEqual([]);
     for (const userId of [ana, max])
-      await expect(change(userId, { placesOn: ["room"] })).rejects.toMatchObject({ code: "workspace_app.not_in_channel" });
+      await expect(change(userId, { placesOn: ["room"] })).rejects.toMatchObject({
+        code: "workspace_app.not_in_channel",
+      });
     await change(bia, { placesOn: ["room"] });
     expect(await texts()).toEqual(["one"]);
     expect(await look(`return ctx.needs.room.changes(${JSON.stringify(since)})`)).toEqual({ startOver: true });
@@ -162,7 +175,10 @@ describe("a channel that turns private", () => {
     const { id } = await channel(f, {});
     await give(bia, { channel: id });
     await f.db.update(schema.channels).set({ archivedAt: new Date() }).where(eq(schema.channels.id, id));
-    expect(await access()).toMatchObject({ places: [{ stopped: "gone" }], placesMissing: [{ need: "room", asked: false }] });
+    expect(await access()).toMatchObject({
+      places: [{ stopped: "gone" }],
+      placesMissing: [{ need: "room", asked: false }],
+    });
     const { request } = await change(ana, { placesAgain: ["room"] });
     expect(request?.pieces).toMatchObject([{ id: "place:room" }]);
     await give(bia, { channel: f.general.id });
@@ -177,7 +193,7 @@ describe("opening it to more people, once it reads a private channel", () => {
   beforeEach(async () => {
     await open(ROOM);
     id = await secret(bia);
-    await give(bia, { channel: id });
+    await givePrivate(bia, id);
   });
 
   test("says which and how many more people, and takes a member's word", async () => {
@@ -213,7 +229,10 @@ describe("opening it to more people, once it reads a private channel", () => {
     await open(ROOM);
     const other = await secret(bia);
     await change(ana, { changes: [everyone] });
-    await decide(bia, [{ id: "place:room", place: { channel: other } }, { id: "audience:everyone" }]);
+    await decide(bia, [
+      { id: "place:room", place: { channel: other }, knowsPrivate: true },
+      { id: "audience:everyone" },
+    ]);
     expect(await access()).toMatchObject({ audience: [{ level: "use" }], places: [{ private: true }] });
   });
 });
@@ -249,7 +268,10 @@ describe("a place is taken back", () => {
     await give(bia, { folder: id }, "papers");
     await f.db.delete(schema.driveFolders).where(eq(schema.driveFolders.id, id));
     expect(await refusal(look("return ctx.needs.papers.list()"))).toContain("not_bound");
-    expect(await access()).toMatchObject({ places: [{ stopped: "gone", place: null }], placesMissing: [{ need: "papers" }] });
+    expect(await access()).toMatchObject({
+      places: [{ stopped: "gone", place: null }],
+      placesMissing: [{ need: "papers" }],
+    });
   });
 });
 

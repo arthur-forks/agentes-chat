@@ -20322,6 +20322,7 @@ export const en = {
       /** Places of the workspace an app reads: a channel, a folder of the Drive, the wiki. */
       notInChannel: "Only a member of that channel who manages apps can do this.",
       privatePlaces: "The app reads private channels. Look at the request again before you open it to more people.",
+      privateChannel: "This channel is private now. Read the request again before you approve it.",
       placesFull: "This app reads {{max}} places, the most it can. Someone has to take one back first.",
       placeGone: "The app can't be given that place. Pick another one.",
       notInDrive: "The app reads nothing of the Drive any more, so it can't be given a file.",
@@ -31424,7 +31425,6 @@ export const en = {
         platform: "agentes.chat couldn't run it",
       },
     },
-    /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     /**
      * The places of the workspace a person let an app read, under `reach.groups.place`. A place is a channel, a folder of
      * the Drive or the wiki.
@@ -31451,6 +31451,8 @@ export const en = {
       again: "Let it read again",
       /** The dialog before that. `name`: the app's. */
       againAsk: "Let {{name}} read {{place}} again?",
+      /** In that dialog, after `reach.privateLine`. */
+      againLine: "It also reads what was said there while it couldn't read.",
       /** The dialog before a place is taken back, and what it says. */
       asking: "Stop {{name}} reading {{place}}?",
       askingLine: "It stops reading at once. Copies it already made may remain in its data.",
@@ -31461,6 +31463,7 @@ export const en = {
       hereNow: "Reads new messages",
       hereHistory: "Reads the whole history",
     },
+    /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     manage: {
       /** A button on the app's own page. */
       open: "Manage",

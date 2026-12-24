@@ -46029,6 +46029,9 @@
   "errors.workspaceApps.privatePlaces": {
     "value": "The app reads private channels. Look at the request again before you open it to more people."
   },
+  "errors.workspaceApps.privateChannel": {
+    "value": "This channel is private now. Read the request again before you approve it."
+  },
   "errors.workspaceApps.placesFull": {
     "value": "This app reads {{max}} places, the most it can. Someone has to take one back first."
   },
@@ -69459,6 +69462,9 @@
   },
   "workspaceApps.reads.againAsk": {
     "value": "Let {{name}} read {{place}} again?"
+  },
+  "workspaceApps.reads.againLine": {
+    "value": "It also reads what was said there while it couldn't read."
   },
   "workspaceApps.reads.asking": {
     "value": "Stop {{name}} reading {{place}}?"

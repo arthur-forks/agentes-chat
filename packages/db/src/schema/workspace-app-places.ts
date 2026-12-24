@@ -120,6 +120,23 @@ export const workspaceAppSharedFiles = pgTable(
   (t) => [primaryKey({ columns: [t.appId, t.artifactId] }), index().on(t.artifactId), index().on(t.orgId)],
 );
 
+/**
+ * A file that is, or ever was, on a message of a confidential thread (ADR 0190), or was made in one: no app reads it,
+ * wherever it goes since. Written by the triggers of migration 0536 on every server, whether an app reads there or not.
+ */
+export const workspaceAppSealedFiles = pgTable(
+  "workspace_app_sealed_files",
+  {
+    artifactId: uuid()
+      .primaryKey()
+      .references(() => artifacts.id, { onDelete: "cascade" }),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+  },
+  (t) => [index().on(t.orgId)],
+);
+
 /** How many times an app read each of its places in a day (UTC), never what (ADR 0409 §14). */
 export const workspaceAppReadDays = pgTable(
   "workspace_app_read_days",

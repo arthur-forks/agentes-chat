@@ -1,7 +1,13 @@
 import { useChangeAppAccess, type WorkspaceAppAccess, type WorkspaceAppAccessChange } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
-import { missingPlaces, type PlaceRow, placeRows, searchesRow } from "@agenteschat/client/lib/workspace-app-places";
+import {
+  dayBars,
+  missingPlaces,
+  type PlaceRow,
+  placeRows,
+  searchesRow,
+} from "@agenteschat/client/lib/workspace-app-places";
 import { sentTo } from "@agenteschat/client/lib/workspace-app-reach";
 import { Button, Card, EmptyState, Section, SettingRow, SettingRows, UsageDays } from "@agenteschat/ui";
 import { Fragment, useState } from "react";
@@ -113,7 +119,11 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
       {asking && (
         <TakeBack
           title={t(`workspaceApps.reads.${asking.again ? "againAsk" : "asking"}`, { name, place: asking.row.title })}
-          line={t(asking.again ? "workspaceApps.reach.privateLine" : "workspaceApps.reads.askingLine")}
+          line={
+            asking.again
+              ? `${t("workspaceApps.reach.privateLine")} ${t("workspaceApps.reads.againLine")}`
+              : t("workspaceApps.reads.askingLine")
+          }
           action={t(asking.again ? "workspaceApps.reads.again" : "workspaceApps.outside.takeBack")}
           lets={asking.again}
           pending={isPending}
@@ -133,17 +143,13 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
 /** Fourteen days as small columns, today last. None while it read nothing: the words beside them say so. */
 function ReadDays({ days, name }: { days: readonly number[]; name: string }) {
   const { t } = useTranslation();
-  const most = Math.max(...days);
-  if (most <= 0) return null;
+  const bars = dayBars(days);
+  if (!bars) return null;
   return (
     <UsageDays
       size="sm"
       label={`${t("workspaceApps.reads.days")}: ${name}`}
-      days={days.map((count, i) => ({
-        key: String(i),
-        // A day with a single read is seen beside one of thousands.
-        parts: [{ key: "reads", value: count > 0 ? Math.max(8, (count / most) * 100) : 0 }],
-      }))}
+      days={bars.map((value, i) => ({ key: String(i), parts: [{ key: "reads", value }] }))}
     />
   );
 }

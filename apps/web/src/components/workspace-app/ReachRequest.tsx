@@ -1,5 +1,6 @@
 import {
   useAnswerAppRequest,
+  useChannels,
   useWorkspaceAppRequest,
   useWorkspaceAppRequestSkill,
   useWorkspaceApprovalsLevel,
@@ -9,6 +10,7 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { privateChannels } from "@agenteschat/client/lib/workspace-app-places";
 import {
   askWhom,
   isPicked,
@@ -202,6 +204,7 @@ function Open({
   const toast = useToast();
   const names = useReachNames();
   const hand = useReachTicks(request);
+  const channels = useChannels(org.id).data ?? [];
   const answer = useAnswerAppRequest(org.id, request.id);
   const { pieces, decides, why, sent } = request;
   const newer = newerText(t, request);
@@ -213,7 +216,7 @@ function Open({
   const approve = () => {
     const accounts = hand.toConnect();
     answer
-      .mutateAsync(hand.approvals())
+      .mutateAsync(hand.approvals(privateChannels(channels)))
       .then(() => onConnect(accounts))
       .catch((error: unknown) => toast.show(errorText(t, error), "error"));
   };

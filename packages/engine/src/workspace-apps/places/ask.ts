@@ -48,27 +48,27 @@ const LISTS = { messages: "message", tasks: "task", files: "file", pages: "page"
   string,
   ItemKind
 >;
-const need = z.string().max(100);
-const what = z.enum(["messages", "tasks", "files", "pages"]);
+const needName = z.string().max(100);
+const listName = z.enum(["messages", "tasks", "files", "pages"]);
 const cursor = z.string().max(1000);
 const ASKS = {
   list: z.object({
-    need,
-    what,
+    need: needName,
+    what: listName,
     after: cursor.optional(),
     limit: z.number().int().min(1).max(APP_READ_ITEMS).optional(),
   }),
-  changes: z.object({ need, what, since: cursor }),
-  read: z.object({ need, file: z.string() }),
-  whole: z.object({ need, file: z.string() }),
-  copy: z.object({ need, file: z.string(), to: z.string(), nth: z.number().int().min(0).optional() }),
-  page: z.object({ need, page: z.string() }),
+  changes: z.object({ need: needName, what: listName, since: cursor }),
+  read: z.object({ need: needName, file: z.string() }),
+  whole: z.object({ need: needName, file: z.string() }),
+  copy: z.object({ need: needName, file: z.string(), to: z.string(), nth: z.number().int().min(0).optional() }),
+  page: z.object({ need: needName, page: z.string() }),
   search: z.object({ text: z.string().max(1000), limit: z.number().int().min(1).max(APP_SEARCH_FOUND).optional() }),
   people: z.object({}),
   "can-see": z.object({
     person: z.string().max(200),
     thing: z.union([
-      z.strictObject({ need }),
+      z.strictObject({ need: needName }),
       z.strictObject({ file: z.string() }),
       z.strictObject({ page: z.string() }),
       z.strictObject({ task: z.string() }),

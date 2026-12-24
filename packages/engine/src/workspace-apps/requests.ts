@@ -361,21 +361,22 @@ export async function changeAppAccess(
     }
     const webhooksOut = await takeWebhooksBack(tx, app, change.webhooksOut ?? [], by);
     const known = new Map((await heldPlaces(tx, app, userId)).map((one) => [one.need, one.place?.name]));
-    const saysWhich = (need: string) => (known.get(need) ? { place: known.get(need) } : {});
+    const auditPlace = (what: "approved" | "taken_back", need: string, is: HeldPlace["is"], more: object = {}) => {
+      const place = known.get(need);
+      // What the app calls it is in its source, which may be another by now.
+      const said = { label: undefined, ...(place ? { place } : {}), ...more };
+      return auditReach(tx, app, what, placePiece({ need, is, label: "" }), by, said);
+    };
     const placesOut = await takePlacesBack(tx, app, change.placesOut ?? []);
-    for (const { need, kind, withHistory } of placesOut) {
-      const piece = placePiece({ need, is: kind, label: "" });
-      const which = kind === "channel" ? { ...saysWhich(need), history: withHistory } : saysWhich(need);
-      await auditReach(tx, app, "taken_back", piece, by, { ...which, label: undefined });
-    }
+    for (const { need, kind, withHistory } of placesOut)
+      await auditPlace("taken_back", need, kind, kind === "channel" ? { history: withHistory } : {});
     if (change.placesOn?.length) {
       if (!can(membership, "manage_apps")) throw notManager();
       await assertCanWork(tx, orgId);
     }
     for (const need of change.placesOn ?? []) {
       const { kind } = await letReadAgain(tx, app, need, userId);
-      const piece = placePiece({ need, is: kind, label: "" });
-      await auditReach(tx, app, "approved", piece, by, { ...saysWhich(need), again: true, label: undefined });
+      await auditPlace("approved", need, kind, { again: true });
     }
     for (const { person, on } of change.notify ?? []) {
       const piece = notifyPiece(person);

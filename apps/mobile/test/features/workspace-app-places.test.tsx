@@ -60,7 +60,7 @@ describe("a place an app asks to read, on the phone (ADR 0409 §6)", () => {
     await press("With its history");
     await press("Approve");
     expect(sent(state, "decideRequest")).toEqual([
-      ["ask-1", [{ id: "place:room", place: { channel: ENG_ID, history: true } }]],
+      ["ask-1", [{ id: "place:room", place: { channel: ENG_ID, history: true }, knowsPrivate: true }]],
     ]);
   });
 
