@@ -53,7 +53,7 @@ export function WhoCanUse({ access, archived }: { access: WorkspaceAppAccess; ar
             >
               <Button
                 size="sm"
-                aria-label={t("workspaceApps.outside.takeBackName", { host: row.name })}
+                aria-label={t("workspaceApps.manage.removeName", { who: row.name })}
                 onClick={() => setRemoving(row)}
               >
                 {t("workspaceApps.outside.takeBack")}

@@ -75,9 +75,9 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
         meta={managedAppLine(t, app)}
         actions={
           <>
-            <AppActs app={app} acts={appActs(standing)} />
+            <AppActs app={app} acts={appActs(standing)} size="md" />
             {hasPage && level && !archived && (
-              <Button size="sm" asChild>
+              <Button asChild>
                 <Link to="/org/$orgId/apps/$app/$" params={{ orgId: org.id, app: app.handle, _splat: "" }}>
                   {t("workspaceApps.openApp")}
                 </Link>
@@ -88,7 +88,7 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
       />
       {stands && <Notice icon={archived ? "archiveBox" : "pause"}>{stands}</Notice>}
       <Tabs
-        label={t("common.about", { label: app.name })}
+        label={app.name}
         value={tab}
         onValueChange={go}
         items={APP_TABS.map((value) => ({ value, label: appTabLabel(t, value) }))}

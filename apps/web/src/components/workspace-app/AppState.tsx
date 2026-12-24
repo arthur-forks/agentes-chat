@@ -18,11 +18,14 @@ export function AppActs({
   app,
   acts,
   link,
+  size = "sm",
 }: {
   app: Pick<ManagedWorkspaceApp, "id" | "name" | "owner">;
   acts: WorkspaceAppStateAct[];
   /** At the end of a line of words. */
   link?: boolean;
+  /** `md` in a page's header. */
+  size?: "sm" | "md";
 }) {
   const { t } = useTranslation();
   const { org, me } = useOrg();
@@ -40,7 +43,7 @@ export function AppActs({
         <Button
           key={act}
           variant={link ? "link" : undefined}
-          size={link ? undefined : "sm"}
+          size={link ? undefined : size}
           icon={link ? undefined : ICONS[act]}
           loading={isPending && variables.act === act && !archiving}
           disabled={isPending}

@@ -67528,7 +67528,13 @@
     "value": "Data"
   },
   "workspaceApps.manage.removing": {
-    "value": "Remove access to {{app}}?"
+    "value": "Take back access to {{app}}?"
+  },
+  "workspaceApps.manage.removeName": {
+    "value": "Take back access: {{who}}"
+  },
+  "workspaceApps.manage.seeAll": {
+    "value": "See all {{count}}"
   },
   "workspaceApps.manage.removingLine": {
     "value": "{{who}}: what this gives ends at once, also in a page that is open."

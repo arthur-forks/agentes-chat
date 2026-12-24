@@ -13,7 +13,6 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import {
   AppMark,
-  Button,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
@@ -30,6 +29,7 @@ import { appManageHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
+import { SeeAll } from "./AppReach";
 
 /**
  * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5): every one for whoever manages them, else my
@@ -73,15 +73,7 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
           </GroupedList>
         </>
       ) : null}
-      {folds && !all ? (
-        <View style={styles.more}>
-          <Button
-            variant="text"
-            label={t("connectors.personal.seeAll", { count: apps.length })}
-            onPress={() => setAll(true)}
-          />
-        </View>
-      ) : null}
+      {folds && !all ? <SeeAll count={apps.length} onPress={() => setAll(true)} /> : null}
     </>
   );
 }
@@ -204,6 +196,5 @@ function ToolRow({
 }
 
 const styles = StyleSheet.create({
-  more: { alignItems: "flex-start", paddingTop: SPACE[2] },
   search: { paddingBottom: SPACE[2] },
 });

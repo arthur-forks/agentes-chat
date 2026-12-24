@@ -28657,6 +28657,8 @@
         "data": "Données"
       },
       "removing": "Retirer l'accès à {{app}} ?",
+      "removeName": "Retirer l'accès : {{who}}",
+      "seeAll": "Tout voir ({{count}})",
       "removingLine": "{{who}} : ce que cela donne prend fin aussitôt, aussi dans une page ouverte.",
       "missing": "Retirée. La Version en ligne l'appelle encore, et c'est refusé.",
       "noHosts": "Elle n'appelle aucune adresse hors de l'espace de travail.",

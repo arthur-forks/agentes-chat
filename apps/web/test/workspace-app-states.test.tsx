@@ -59,7 +59,7 @@ describe("every app in one list, for whoever looks after them (ADR 0401 §7)", (
     expect(names()).toEqual([]);
     expect(section().textContent).toContain("nada disso");
     await act(async () => fireEvent.change(search, { target: { value: "" } }));
-    await press("Ver todas as 200", within(section()));
+    await press("Ver tudo (200)", within(section()));
     expect(names()).toHaveLength(200);
   });
 });

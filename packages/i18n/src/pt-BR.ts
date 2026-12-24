@@ -29254,6 +29254,8 @@ export const ptBR = {
       open: "Gerenciar",
       tabs: { reach: "Alcance", tools: "Ferramentas", data: "Dados" },
       removing: "Retirar o acesso a {{app}}?",
+      removeName: "Retirar o acesso: {{who}}",
+      seeAll: "Ver tudo ({{count}})",
       removingLine: "{{who}}: o que isto dá acaba na hora, também em uma página que esteja aberta.",
       missing: "Retirado. A Versão no ar ainda chama este endereço, e a chamada é recusada.",
       noHosts: "Ele não chama nenhum endereço fora do workspace.",

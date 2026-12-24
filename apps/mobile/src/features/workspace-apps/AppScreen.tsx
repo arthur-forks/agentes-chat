@@ -103,7 +103,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
             ? [
                 opened.manages
                   ? {
-                      icon: "sliders",
+                      icon: "filter",
                       sf: "slider.horizontal.3",
                       label: t("workspaceApps.manage.open"),
                       disabled: tinted,

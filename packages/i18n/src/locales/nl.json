@@ -27981,7 +27981,9 @@
         "tools": "Tools",
         "data": "Gegevens"
       },
-      "removing": "Toegang tot {{app}} verwijderen?",
+      "removing": "Toegang tot {{app}} intrekken?",
+      "removeName": "Toegang intrekken: {{who}}",
+      "seeAll": "Alle {{count}} bekijken",
       "removingLine": "{{who}}: wat dit geeft, stopt meteen, ook op een pagina die open is.",
       "missing": "Ingetrokken. De Versie die live is, roept dit nog aan en wordt geweigerd.",
       "noHosts": "Hij roept geen adres buiten de werkruimte aan.",

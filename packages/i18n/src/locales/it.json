@@ -28676,7 +28676,9 @@
         "tools": "Strumenti",
         "data": "Dati"
       },
-      "removing": "Rimuovere l'accesso a {{app}}?",
+      "removing": "Revocare l'accesso a {{app}}?",
+      "removeName": "Revoca l'accesso: {{who}}",
+      "seeAll": "Vedi tutto ({{count}})",
       "removingLine": "{{who}}: ciò che questo consente finisce subito, anche in una pagina aperta.",
       "missing": "Revocato. La Versione attiva lo chiama ancora e viene rifiutata.",
       "noHosts": "Non chiama nessun indirizzo fuori dallo spazio di lavoro.",

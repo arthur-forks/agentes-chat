@@ -30340,7 +30340,9 @@ export const en = {
       /** "Reach": who can use the app, and what it may call outside. "Data": the tables it keeps. */
       tabs: { reach: "Reach", tools: "Tools", data: "Data" },
       /** The dialog before one of those who can use it is taken away. `app`: the app's name. */
-      removing: "Remove access to {{app}}?",
+      removing: "Take back access to {{app}}?",
+      removeName: "Take back access: {{who}}",
+      seeAll: "See all {{count}}",
       /** `who`: a person's name, "Everyone in the workspace" or "Everyone in the role …". */
       removingLine: "{{who}}: what this gives ends at once, also in a page that is open.",
       /** Under an address on the internet that a person took back while the app still needs it. */

@@ -5,7 +5,7 @@
 import type { TFunction } from "i18next";
 import type { ManagedWorkspaceApp, WorkspaceAppAccess, WorkspaceAppTable } from "../api/types";
 import { formatBytes } from "./files";
-import { type ReachNames, subjectKey, subjectName } from "./workspace-app-reach";
+import { hostTitle, type ReachNames, subjectKey, subjectName } from "./workspace-app-reach";
 
 /** In their order. What an app did ("Activity", ADR 0405, 0412) goes before its data. */
 export const APP_TABS = ["reach", "tools", "versions", "data"] as const;
@@ -36,7 +36,7 @@ export type AudienceRow = ReturnType<typeof audienceRows>[number];
 
 /** The outside hosts its live Version calls and nobody approves any more, as rows. */
 export const missingHosts = (t: TFunction, { hostsMissing }: Pick<WorkspaceAppAccess, "hostsMissing">) =>
-  hostsMissing.map(({ host, asked }) => ({ host, asked, title: host === "*" ? t("workspaceApps.outside.web") : host }));
+  hostsMissing.map(({ host, asked }) => ({ host, asked, title: hostTitle(t, host) }));
 
 /** What one of its tables holds: how many rows, unless they couldn't be counted, and its size. */
 export function tableLine(t: TFunction, locale: string, { rows, more, bytes }: WorkspaceAppTable): string {

@@ -27098,6 +27098,8 @@
         "data": "Data"
       },
       "removing": "Cabut akses ke {{app}}?",
+      "removeName": "Cabut akses: {{who}}",
+      "seeAll": "Lihat semua {{count}}",
       "removingLine": "{{who}}: yang diberikan akses ini langsung berakhir, juga di halaman yang sedang terbuka.",
       "missing": "Dicabut. Versi yang aktif masih memanggilnya dan ditolak.",
       "noHosts": "Aplikasi ini tidak memanggil alamat di luar ruang kerja.",

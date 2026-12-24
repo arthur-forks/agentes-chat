@@ -28505,7 +28505,9 @@
         "tools": "Herramientas",
         "data": "Datos"
       },
-      "removing": "¿Quitar el acceso a {{app}}?",
+      "removing": "¿Retirar el acceso a {{app}}?",
+      "removeName": "Retirar el acceso: {{who}}",
+      "seeAll": "Ver todo ({{count}})",
       "removingLine": "{{who}}: lo que esto da termina al instante, también en una página abierta.",
       "missing": "Retirada. La Versión activa todavía la llama y se le rechaza.",
       "noHosts": "No llama a ninguna dirección fuera del espacio de trabajo.",

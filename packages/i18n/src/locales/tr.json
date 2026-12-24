@@ -27718,7 +27718,9 @@
         "tools": "Araçlar",
         "data": "Veriler"
       },
-      "removing": "{{app}} erişimi kaldırılsın mı?",
+      "removing": "{{app}} erişimi geri alınsın mı?",
+      "removeName": "Erişimi geri al: {{who}}",
+      "seeAll": "{{count}} tanesini gör",
       "removingLine": "{{who}}: Bunun sağladığı her şey, açık olan bir sayfada bile hemen sona erer.",
       "missing": "Geri alındı. Yayındaki Sürüm bunu hâlâ çağırıyor ve reddediliyor.",
       "noHosts": "Çalışma alanı dışında hiçbir adresi çağırmıyor.",

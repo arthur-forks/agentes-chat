@@ -46,7 +46,7 @@ describe("an app's manage page, on the phone (ADR 0401 §5)", () => {
 
   test("whoever has access is taken off the app once a person says so", async () => {
     const state = await open("reach", { access: { audience: [JOAO] } });
-    await pressAction(row("João"), "Take back João");
+    await pressAction(row("João"), "Take back access: João");
     expect(changes(state)).toEqual([]);
     await press("Take back");
     expect(changes(state)).toEqual([{ changes: [{ who: JOAO.who, level: null }] }]);
@@ -71,7 +71,16 @@ describe("an app's manage page, on the phone (ADR 0401 §5)", () => {
     expect(words()).toContain("maps.example.com");
     expect(words()).not.toContain("Ask for approval");
     expect(controls()).not.toContain("Share");
-    await pressAction(row("João"), "Take back João");
+    await pressAction(row("João"), "Take back access: João");
+  });
+
+  test("six pieces are all in sight, each under its kind, with nothing to open", async () => {
+    await open("reach", {
+      access: { audience: [JOAO], hosts: Array.from({ length: 5 }, (_, n) => fakeAppHost(`api-${n}.example.com`)) },
+    });
+    expect(controls().filter((name) => name.startsWith("api-")).length).toBe(5);
+    expect(row("João")).not.toBe("");
+    expect(controls().some((name) => name.startsWith("See all"))).toBe(false);
   });
 
   test("a long list shows its first ones and opens whole on a press", async () => {

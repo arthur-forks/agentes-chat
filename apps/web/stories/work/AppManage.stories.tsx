@@ -1,4 +1,4 @@
-import type { WorkspaceAppAccess } from "@agenteschat/client";
+import type { ManagedWorkspaceApp, WorkspaceAppAccess } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
@@ -28,6 +28,7 @@ const meta = {
         "components/workspace-app/manage/ReachTab.tsx",
         "components/workspace-app/manage/WhoCanUse.tsx",
         "components/workspace-app/manage/DataTab.tsx",
+        "components/workspace-app/manage/TakeBack.tsx",
         "components/workspace-app/OutsideHosts.tsx",
         "components/workspace-app/AppTools.tsx",
         "components/workspace-app/AppState.tsx",
@@ -87,19 +88,20 @@ interface Managed {
   more?: Partial<FakeState>;
   play?: () => Promise<void>;
 }
-/** How the list of the apps counts those an app is open to. */
-const counted = (audience: Who[]) => ({
-  everyone: audience.some(({ who }) => who.type === "everyone"),
-  roles: audience.filter(({ who }) => who.type === "role").length,
-  people: audience.filter(({ who }) => who.type === "person").length,
+/** How the list of the apps counts those an app is open to, and its tools. */
+const counted = ({ audience = [], tools }: Partial<FakeAppAccess> = {}): Partial<ManagedWorkspaceApp> => ({
+  audience: {
+    everyone: audience.some(({ who }) => who.type === "everyone"),
+    roles: audience.filter(({ who }) => who.type === "role").length,
+    people: audience.filter(({ who }) => who.type === "person").length,
+  },
+  ...(tools && { tools: tools.count, offered: tools.offered }),
 });
 const at = ({ app, access, tab, more, play = shows('[role="tabpanel"] .ac-setrow, .ac-empty') }: Managed): StoryObj =>
   screen(`/org/${ORG_ID}/app-manage/orders${tab ? `?tab=${tab}` : ""}`, {
     state: (s: FakeState): FakeState => ({
       ...withPeople(s),
-      appTools: [
-        fakeAppTools({ app: ORDERS, ...app, listed: { audience: counted(access?.audience ?? []), ...app?.listed } }),
-      ],
+      appTools: [fakeAppTools({ app: ORDERS, ...app, listed: { ...counted(access), ...app?.listed } })],
       appAccesses: [fakeAppAccess({ app: { ...ORDERS, draft: false }, ...access })],
       appVersions: [fakeAppVersions()],
       ...more,

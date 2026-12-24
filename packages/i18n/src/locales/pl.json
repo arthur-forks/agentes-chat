@@ -29412,7 +29412,9 @@
         "tools": "Narzędzia",
         "data": "Dane"
       },
-      "removing": "Odebrać dostęp do {{app}}?",
+      "removing": "Cofnąć dostęp do {{app}}?",
+      "removeName": "Cofnij dostęp: {{who}}",
+      "seeAll": "Zobacz wszystko ({{count}})",
       "removingLine": "{{who}}: to, co daje ten dostęp, kończy się od razu, także na otwartej stronie.",
       "missing": "Odebrano. Aktywna Wersja nadal się z tym łączy i spotyka się z odmową.",
       "noHosts": "Nie łączy się z żadnym adresem poza przestrzenią roboczą.",

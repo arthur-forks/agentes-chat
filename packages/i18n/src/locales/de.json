@@ -27803,7 +27803,9 @@
         "tools": "Tools",
         "data": "Daten"
       },
-      "removing": "Zugriff auf {{app}} entfernen?",
+      "removing": "Zugriff auf {{app}} entziehen?",
+      "removeName": "Zugriff entziehen: {{who}}",
+      "seeAll": "Alle {{count}} ansehen",
       "removingLine": "{{who}}: Was das erlaubt, endet sofort, auch auf einer geöffneten Seite.",
       "missing": "Entzogen. Die Version, die live ist, ruft sie noch auf und wird abgelehnt.",
       "noHosts": "Sie ruft keine Adresse außerhalb des Workspace auf.",

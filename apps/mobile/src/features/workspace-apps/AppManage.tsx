@@ -1,6 +1,7 @@
-import { type ManagedWorkspaceApp, useManagedApps, useWorkspaceAppAccess } from "@agenteschat/client";
+import { keys, type ManagedWorkspaceApp, useManagedApps, useWorkspaceAppAccess } from "@agenteschat/client";
 import { APP_TABS, type AppTab, appTabLabel, managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
+import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedList, GroupedRow, SkeletonList } from "@/ui";
@@ -104,10 +105,23 @@ function Looked({
   children: (made: ManagedWorkspaceApp) => ReactNode;
 }) {
   const { t } = useTranslation();
-  const { data, isError, refetch } = useManagedApps(useOrgId());
+  const orgId = useOrgId();
+  const qc = useQueryClient();
+  const { data, isError, refetch } = useManagedApps(orgId);
   const made = data && managedAppNamed(data, app);
+  /** What the screen shows of the app is read again too: its Reach, its tools and what it keeps. */
+  const refresh = () => {
+    const shown = made
+      ? [
+          keys.workspaceAppAccess(orgId, made.id),
+          keys.workspaceAppTools(orgId, made.id),
+          keys.workspaceAppTables(orgId, made.id),
+        ]
+      : [];
+    return Promise.all([refetch(), ...shown.map((queryKey) => qc.refetchQueries({ queryKey, type: "active" }))]);
+  };
   return (
-    <SettingsPage title={title(made)} subtitle={named ? made?.name : undefined} onRefresh={refetch}>
+    <SettingsPage title={title(made)} subtitle={named ? made?.name : undefined} onRefresh={refresh}>
       {made ? (
         children(made)
       ) : data ? (

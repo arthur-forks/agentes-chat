@@ -60,13 +60,13 @@ describe("an app's manage page (ADR 0401 §5)", () => {
     const { changes } = await open(AT, {
       access: { audience: [person("u-joao"), { who: { type: "everyone" }, level: "use", approvedAt: when }] },
     });
-    await press(/^Retirar João/);
+    await press(/^Retirar o acesso: João/);
     expect(changes()).toEqual([]);
     await press("Retirar", dialog());
     expect(changes()).toEqual([{ changes: [{ who: { type: "person", id: "u-joao" }, level: null }] }]);
     expect(screen().queryByRole("dialog")).toBeNull();
-    expect(screen().queryByRole("button", { name: /^Retirar João/ })).toBeNull();
-    expect(screen().getByRole("button", { name: /^Retirar Todos/ })).toBeTruthy();
+    expect(screen().queryByRole("button", { name: /^Retirar o acesso: João/ })).toBeNull();
+    expect(screen().getByRole("button", { name: /^Retirar o acesso: Todos/ })).toBeTruthy();
   });
 
   test("an outside host taken back stays in sight while the live Version calls it, and is asked for again", async () => {
@@ -108,7 +108,7 @@ describe("an app's manage page (ADR 0401 §5)", () => {
       },
     });
     expect(screen().getByRole("button", { name: "Retirar api.example.com" })).toBeTruthy();
-    expect(screen().getByRole("button", { name: /^Retirar João/ })).toBeTruthy();
+    expect(screen().getByRole("button", { name: /^Retirar o acesso: João/ })).toBeTruthy();
     expect(screen().queryByRole("button", { name: /: maps\.example\.com$/ })).toBeNull();
     expect(screen().queryByRole("button", { name: "Compartilhar" })).toBeNull();
   });
@@ -118,7 +118,7 @@ describe("an app's manage page (ADR 0401 §5)", () => {
     await open(AT, { access: { hosts } });
     const rows = () => screen().getAllByRole("button", { name: /^Retirar api-/ });
     expect(rows()).toHaveLength(10);
-    await press("Ver todas as 20");
+    await press("Ver tudo (20)");
     expect(rows()).toHaveLength(20);
   });
 

@@ -1,5 +1,6 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
+import { AppMark } from "../src/components/AppMark";
 import { Button } from "../src/components/Button";
 import { PageHeader } from "../src/components/PageHeader";
 import { Segmented } from "../src/components/Segmented";
@@ -63,6 +64,15 @@ export const WithLead: Story = {
       </Button>
     ),
     count: "12 messages",
+  },
+};
+/** On a phone's width the name takes more than its line, and the mark stands over it. */
+export const AppsMark: Story = {
+  name: "An app's mark",
+  args: {
+    title: "Orders, deliveries and returns of every shop in the south",
+    lead: <AppMark color="amber" name="Orders" />,
+    actions: <Button>Open</Button>,
   },
 };
 export const MetaActions: Story = {

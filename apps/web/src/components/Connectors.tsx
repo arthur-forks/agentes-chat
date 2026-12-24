@@ -142,8 +142,8 @@ interface Linked {
  * `useAppStore`), then what is connected, one line per connection whatever its kind (a service, an MCP server, a
  * mailbox, a database, this server's GitHub app). Only what needs a person shows a state, with the button that settles
  * it. A service's line opens its dialog over the list (`?service=on:…`: who uses it, what they can do, its routine,
- * its ⋯); a mailbox's or a database's opens its page. Then the workspace's own apps, each opening its tools for agents
- * (`?service=app:…`, ADR 0409).
+ * its ⋯); a mailbox's or a database's opens its page. Then the workspace's own apps, each opening its manage page (ADR
+ * 0401 §5).
  *
  * Back from OAuth (`?connected=github` or `custom:{id}`, `?outcome`): `useConnectorReturn`, as the store does. Back
  * from Gmail/Outlook: `?mail=connected&account={id}` opens "O que faz" for that mailbox (older returns without

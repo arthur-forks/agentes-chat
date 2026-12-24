@@ -6,7 +6,7 @@ export function SeeAll({ count, all, onChange }: { count: number; all: boolean; 
   const { t } = useTranslation();
   return (
     <Button variant="link" className="app-made__all" aria-expanded={all} onClick={() => onChange(!all)}>
-      {all ? t("folded.less") : t("connectors.personal.seeAll", { count })}
+      {all ? t("folded.less") : t("workspaceApps.manage.seeAll", { count })}
     </Button>
   );
 }

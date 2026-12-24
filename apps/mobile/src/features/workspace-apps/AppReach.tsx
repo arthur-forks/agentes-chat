@@ -67,7 +67,7 @@ export function SeeAll({ count, onPress }: { count: number; onPress: () => void 
   const { t } = useTranslation();
   return (
     <View style={styles.more}>
-      <Button variant="text" label={t("connectors.personal.seeAll", { count })} onPress={onPress} />
+      <Button variant="text" label={t("workspaceApps.manage.seeAll", { count })} onPress={onPress} />
     </View>
   );
 }
@@ -188,7 +188,7 @@ function WhoCanUse({ access, archived }: Section) {
             sub={t(`workspaceApps.share.level.${row.level}`)}
             action={{
               label: t("workspaceApps.outside.takeBack"),
-              said: t("workspaceApps.outside.takeBackName", { host: row.name }),
+              said: t("workspaceApps.manage.removeName", { who: row.name }),
               disabled: isPending,
               onPress: () =>
                 takeBack(
@@ -223,7 +223,7 @@ function Lead({ who }: Pick<AudienceRow, "who">) {
   return role ? (
     <RoleMark color={role.color} icon={role.icon} size={FACE} />
   ) : (
-    <Icon name={who.type === "everyone" ? "audienceEveryone" : "audiencePeople"} size={FACE} />
+    <Icon name={who.type === "everyone" ? "audienceEveryone" : "members"} size={FACE} />
   );
 }
 

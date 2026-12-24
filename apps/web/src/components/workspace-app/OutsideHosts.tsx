@@ -52,6 +52,7 @@ export function OutsideHosts({ access, archived }: { access: WorkspaceAppAccess;
             {missing.map((row) => (
               <SettingRow
                 key={`missing ${row.host}`}
+                fit
                 title={softBreaks(row.title, ".")}
                 status={t("workspaceApps.manage.missing")}
                 value={row.asked ? t("workspaceApps.share.waiting") : undefined}
@@ -72,6 +73,7 @@ export function OutsideHosts({ access, archived }: { access: WorkspaceAppAccess;
             {shown.map((row) => (
               <SettingRow
                 key={row.host}
+                fit
                 title={softBreaks(row.title, ".")}
                 status={
                   row.lines.length > 0
