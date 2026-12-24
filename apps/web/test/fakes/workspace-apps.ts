@@ -10,13 +10,16 @@ import {
   type AppPageAsk,
   type AppPageNews,
   type ManagedWorkspaceApp,
+  type PartUploadOptions,
   type WorkspaceAppAccess,
   type WorkspaceAppAccount,
   type WorkspaceAppAccountConnect,
   type WorkspaceAppAccountConnected,
   type WorkspaceAppAccountField,
   type WorkspaceAppAccountItem,
+  type WorkspaceAppAddedFile,
   type WorkspaceAppEntry,
+  type WorkspaceAppFileAbout,
   type WorkspaceAppLending,
   type WorkspaceAppList,
   type WorkspaceAppPage,
@@ -61,6 +64,10 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   answer?: (ask: AppPageAsk) => Answer | Promise<Answer>;
   /** The Version that went live after the page was opened. */
   newer?: number;
+  /** Its files, by what stands for each on its page. Any other reference is over. */
+  files?: Record<string, WorkspaceAppFileAbout & { url?: string }>;
+  /** What becomes of a file a person adds. Unset: it is added at once. */
+  takes?: (file: File, options: PartUploadOptions) => Promise<WorkspaceAppAddedFile>;
 }
 
 /** An app as my sidebar lists it, its handle the `id` given and its id made from it. */
@@ -85,6 +92,13 @@ const listOf = (opened: FakeWorkspaceApp[]): WorkspaceAppList => ({
       : [],
   ),
 });
+
+/** Every byte of it goes, waits for the other files', and it is the app's. */
+const takesAtOnce = async (file: File, { onProgress, onceSent }: PartUploadOptions) => {
+  onProgress?.(1);
+  await onceSent?.();
+  return { path: `in/${file.name}`, name: file.name, type: file.type, size: file.size };
+};
 
 export const READY = '{"agentes":1,"type":"ready","wire":1}';
 const KIT = `globalThis.agentesKit = { open: () => parent.postMessage(${JSON.stringify(READY)}, "*") };`;
@@ -577,6 +591,11 @@ export function createFakeWorkspaceApps(
       holds: holds ?? access?.held?.some(({ own }) => own) ?? false,
     };
   };
+  const fileOf = (app: string, ref: string) => {
+    const file = find(app).files?.[ref];
+    if (!file) throw new ApiError(409, "workspace_app.file_ref_over", "What stands for the file is over");
+    return file;
+  };
   const list = () => structuredClone(kept.get() ?? listOf(refusal() ? [] : apps()));
   return {
     ...createFakeAppPlaces(log, places),
@@ -638,7 +657,7 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.page", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { answer: _, newer: __, ...opened } = find(app);
+      const { answer: _, newer: __, files: ___, takes: ____, ...opened } = find(app);
       const page = { ...opened, ...lent(opened) };
       const archived = page.standing.state === "archived";
       return structuredClone(archived ? { ...page, page: null, without: "archived" as const } : page);
@@ -647,12 +666,33 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.now", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { answer: _, page, without: __, newer, ...around } = find(app);
+      const { answer: _, page, without: __, newer, files: ___, takes: ____, ...around } = find(app);
       return structuredClone({ ...around, ...lent(find(app)), version: newer ?? page?.version ?? null });
     },
     call: async (orgId, app, ask) => {
       log("workspaceApps.call", orgId, app, ask);
       return (await find(app).answer?.(ask)) ?? { ok: true };
+    },
+    aboutFile: async (orgId, app, ref) => {
+      log("workspaceApps.aboutFile", orgId, app, ref);
+      const { name, type, size } = fileOf(app, ref);
+      return { name, type, size };
+    },
+    fileUrl: (_orgId, app, ref) => fileOf(app, ref).url ?? `/api/app/files/${app}/${ref}`,
+    fileBlob: async (_orgId, app, ref) => {
+      const { url, type } = fileOf(app, ref);
+      return url ? (await fetch(url)).blob() : new Blob(["bytes"], { type });
+    },
+    picture: async (orgId, app, ref, width) => {
+      log("workspaceApps.picture", orgId, app, ref, width);
+      return null;
+    },
+    addFile: async (orgId, app, to, file, options = {}) => {
+      log("workspaceApps.addFile", orgId, app, to, file.name);
+      const takes = find(app).takes ?? takesAtOnce;
+      const saved = await takes(file, options);
+      log("workspaceApps.added", saved.path);
+      return saved;
     },
     reportError: async (orgId, app, error) => log("workspaceApps.reportError", orgId, app, error),
     managed: async (orgId) => {

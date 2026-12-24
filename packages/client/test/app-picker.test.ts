@@ -7,7 +7,13 @@ const file = (name: string, size = 3) => new File([new Uint8Array(size)], name);
 const settle = () => new Promise((done) => setTimeout(done));
 
 /** An app that takes files: `log` says what happened to each, in order. */
-function world({ most = 10, fail }: { most?: number; fail?: (name: string, when: "sending" | "adding") => boolean } = {}) {
+function world({
+  most = 10,
+  fail,
+}: {
+  most?: number;
+  fail?: (name: string, when: "sending" | "adding") => boolean;
+} = {}) {
   const log: string[] = [];
   const ended: (string[] | null)[] = [];
   const stopped: string[] = [];
@@ -21,7 +27,7 @@ function world({ most = 10, fail }: { most?: number; fail?: (name: string, when:
     log.push(`add ${name}`);
     return { path: `in/${name}`, name, type: "text/plain", size };
   };
-  const picks = new AppPicks(send, most, 100, (files) => ended.push(files && files.map(({ path }) => path)));
+  const picks = new AppPicks(send, most, 100, (files) => ended.push(files?.map(({ path }) => path) ?? null));
   return { picks, log, ended, stopped, states: () => picks.read().items.map(({ status }) => status) };
 }
 

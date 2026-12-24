@@ -6,7 +6,7 @@ setupDom();
 import type { ShownFile } from "@agenteschat/app-kit/files";
 import { act, cleanup, createEvent, fireEvent } from "@testing-library/react";
 import { useState } from "react";
-import { File as FileRow, FilePicker, Image } from "../src/pieces/files";
+import { FilePicker, File as FileRow, Image } from "../src/pieces/files";
 import type { FileAsk } from "../src/wire";
 import { askedFor, body, press, settle, show } from "./around";
 
@@ -23,7 +23,14 @@ afterEach(() => {
   cleanup();
 });
 
-const PHOTO: ShownFile = { ref: "r1", name: "stall.jpg", type: "image/jpeg", size: 2_400_000, width: 1600, height: 1200 };
+const PHOTO: ShownFile = {
+  ref: "r1",
+  name: "stall.jpg",
+  type: "image/jpeg",
+  size: 2_400_000,
+  width: 1600,
+  height: 1200,
+};
 const PDF: ShownFile = { ref: "r2", name: "contract.pdf", type: "application/pdf", size: 81_920 };
 const drawn = () => document.querySelector("img")?.getAttribute("src") ?? null;
 
@@ -94,7 +101,11 @@ describe("Image", () => {
     // The viewer draws no SVG, so it only downloads.
     await press(body().getByRole("button", { name: "logo.svg" }));
     expect(askedFor(host, "file")).toEqual([["r2", "download"]]);
-    expect(body().getByRole("button", { name: /isn't here/ }).hasAttribute("disabled")).toBe(true);
+    expect(
+      body()
+        .getByRole("button", { name: /isn't here/ })
+        .hasAttribute("disabled"),
+    ).toBe(true);
   });
 });
 
@@ -169,7 +180,10 @@ describe("FilePicker", () => {
     const { host } = await show(() => <FilePicker to="f1" onAdd={() => {}} />, { standing: { state: "paused" } });
     expect(body().getByRole("button", { name: "Choose files" }).hasAttribute("disabled")).toBe(true);
     expect(body().getByText(/This app is paused/)).toBeTruthy();
-    await act(async () => void fireEvent.drop(document.querySelector(".app-picker") as Element, { dataTransfer: data([shot()]) }));
+    await act(
+      async () =>
+        void fireEvent.drop(document.querySelector(".app-picker") as Element, { dataTransfer: data([shot()]) }),
+    );
     expect(askedFor(host, "pick")).toEqual([]);
   });
 });

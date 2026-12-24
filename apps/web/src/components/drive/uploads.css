@@ -30,7 +30,8 @@
 .drive-uploads__head > button {
   margin-inline-end: calc(-1 * var(--ghost-plate));
 }
-.drive-uploads ul {
+.drive-uploads ul,
+.drive-uploads__list {
   margin: 0;
   padding: 0;
   list-style: none;
@@ -78,6 +79,7 @@
   transition: width 0.3s var(--out);
 }
 .drive-uploads__row > button {
+  grid-row: 1;
   grid-column: 4;
   margin-block: calc((var(--line) - var(--control-h-sm)) / 2);
   margin-inline-end: calc(-1 * var(--ghost-plate));
@@ -94,6 +96,9 @@
 }
 .drive-uploads__row[data-status="failed"] .drive-uploads__name {
   grid-column: 2 / -1;
+}
+.drive-uploads__row[data-status="failed"]:has(> button) .drive-uploads__name {
+  grid-column: 2 / 4;
 }
 .drive-uploads__why {
   grid-column: 2 / -1;

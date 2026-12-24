@@ -168,7 +168,12 @@ test("what the server refuses is thrown as it came, with no other try", async ()
 test("Cancel stops the parts and gives the upload up on the server", async () => {
   const w = world({});
   const stop = new AbortController();
-  const sent = w.send(`${org}/uploads`, video(), {}, { signal: stop.signal, onProgress: (s) => s > 0.3 && stop.abort() });
+  const sent = w.send(
+    `${org}/uploads`,
+    video(),
+    {},
+    { signal: stop.signal, onProgress: (s) => s > 0.3 && stop.abort() },
+  );
   expect(await sent.catch((e: Error) => e.name)).toBe("AbortError");
   await new Promise((r) => setTimeout(r, 5));
   expect(w.calls.at(-1)).toBe("DELETE /u1");

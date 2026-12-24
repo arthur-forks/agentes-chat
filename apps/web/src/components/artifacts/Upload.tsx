@@ -127,13 +127,24 @@ export function useFilePicker({
   onFiles,
   multiple,
   accept,
+  onCancel,
 }: {
   label: string;
   onFiles: (files: File[]) => void;
   multiple?: boolean | undefined;
   accept?: string | undefined;
+  /** The system's picker was closed with nothing chosen. Not every browser says so. */
+  onCancel?: (() => void) | undefined;
 }) {
   const ref = useRef<HTMLInputElement>(null);
+  const canceled = useRef(onCancel);
+  canceled.current = onCancel;
+  useEffect(() => {
+    const at = ref.current;
+    const hear = () => canceled.current?.();
+    at?.addEventListener("cancel", hear);
+    return () => at?.removeEventListener("cancel", hear);
+  }, []);
   const input = (
     <input
       ref={ref}

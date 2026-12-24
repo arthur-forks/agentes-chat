@@ -1,0 +1,23 @@
+/* The files a person gives an app (AddFiles.tsx). */
+.add-files {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  border-radius: var(--radius-md);
+}
+.add-files[data-over] {
+  outline: 2px solid var(--line-strong);
+  outline-offset: var(--space-2);
+}
+.add-files__more {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  font-size: var(--text-sm);
+  color: var(--ink-muted);
+}
+.add-files__refused span {
+  display: block;
+  overflow-wrap: anywhere;
+}

@@ -603,7 +603,14 @@ describe("the app's files", () => {
     await settle();
     // What was dropped on the page comes as it is, and nothing else that isn't text is heard.
     const shot = new File(["x"], "shot.png", { type: "image/png" });
-    bridge.hear({ agentes: 1, type: "pick", id: 3, to: REF, most: 2, files: [shot, "no file", ...Array(40).fill(shot)] });
+    bridge.hear({
+      agentes: 1,
+      type: "pick",
+      id: 3,
+      to: REF,
+      most: 2,
+      files: [shot, "no file", ...Array(40).fill(shot)],
+    });
     bridge.hear({ agentes: 1, type: "call", id: 4, tool: "add", input: {} });
     await settle();
     expect(asks[1]).toMatchObject({ most: 2 });

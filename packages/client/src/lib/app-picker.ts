@@ -83,8 +83,7 @@ export class AppPicks {
       larger: files.filter(({ size }) => size > this.maxBytes).map(({ name }) => name),
       more: fit.length > room,
     };
-    for (const file of fit.slice(0, room))
-      this.items.push({ id: ++this.last, file, status: "chosen", progress: 0 });
+    for (const file of fit.slice(0, room)) this.items.push({ id: ++this.last, file, status: "chosen", progress: 0 });
     this.tell();
   }
 
@@ -102,7 +101,8 @@ export class AppPicks {
     if (this.items.length === 0 || this.over) return;
     this.started = true;
     this.refused = NONE;
-    for (const one of this.items) if (one.status === "failed") Object.assign(one, { status: "chosen", error: undefined });
+    for (const one of this.items)
+      if (one.status === "failed") Object.assign(one, { status: "chosen", error: undefined });
     this.tell();
     this.next();
   }
@@ -113,9 +113,9 @@ export class AppPicks {
     const one = this.items.find(({ status }) => status === "chosen");
     if (one) return void this.upload(one);
     if (this.items.some(({ status }) => status === "failed")) return;
-    if (this.items.every(({ status }) => status === "added")) return this.end();
     // Every byte is there: from here on they are the app's.
-    for (const { release } of this.items) release?.();
+    if (this.items.every(({ status }) => status === "added")) this.end();
+    else for (const { release } of this.items) release?.();
   }
 
   private async upload(one: Going): Promise<void> {

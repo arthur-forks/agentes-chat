@@ -32,7 +32,7 @@ export * from "./api/phone-setup";
 export * from "./api/queries";
 export * from "./api/snapshot";
 export * from "./api/types";
-export type { DiskFile } from "./api/upload";
+export type { DiskFile, PartUploadOptions } from "./api/upload";
 export * from "./api/who-uses";
 export * from "./api/workspace-app-accounts";
 export * from "./api/workspace-app-connectors";

@@ -290,10 +290,7 @@ export function FileView({
   );
 }
 
-/**
- * A file with nothing to draw (a .zip, one too big to preview): its own card in the viewer's middle, the kind's mark
- * large, its name, type and size, why there is no preview, and Baixar.
- */
+/** A file with nothing to draw (a .zip, one too big to preview), as its own card. */
 function NoPreview({
   content,
   artifactId,
@@ -305,23 +302,43 @@ function NoPreview({
   version: number;
   why: string;
 }) {
-  const { t, i18n } = useTranslation();
   const download = useArtifactDownload();
-  const icon = fileIcon(content.name, content.contentType);
-  const ext = extensionOf(content.name).toUpperCase();
+  return (
+    <FileCard
+      {...content}
+      why={why}
+      onDownload={() => void download.save({ id: artifactId, kind: "file", title: content.name }, undefined, version)}
+    />
+  );
+}
+
+/**
+ * A file in the viewer's middle: the kind's mark large, its name, type and size, why there is no preview, and Baixar.
+ */
+export function FileCard({
+  name,
+  contentType,
+  size,
+  why,
+  onDownload,
+}: {
+  name: string;
+  contentType: string;
+  size: number;
+  why: string;
+  onDownload: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const icon = fileIcon(name, contentType);
+  const ext = extensionOf(name).toUpperCase();
   return (
     <div className="file-none">
       <div className="ac-card file-none__card">
         <KindMark className="file-none__mark" color={markColor(icon)} icon={icon} size={56} />
-        <p className="file-none__name">{content.name}</p>
-        <p className="file-none__meta tabular">
-          {[ext, formatBytes(i18n.language, content.size)].filter(Boolean).join(" · ")}
-        </p>
+        <p className="file-none__name">{name}</p>
+        <p className="file-none__meta tabular">{[ext, formatBytes(i18n.language, size)].filter(Boolean).join(" · ")}</p>
         <p className="file-none__why">{why}</p>
-        <Button
-          icon="download"
-          onClick={() => void download.save({ id: artifactId, kind: "file", title: content.name }, undefined, version)}
-        >
+        <Button icon="download" onClick={onDownload}>
           {t("artifacts.download")}
         </Button>
       </div>

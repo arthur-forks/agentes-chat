@@ -250,9 +250,9 @@ export class AppBridge {
         if (typeof m.id !== "number") return;
         const width = WIDTHS.find((one) => one === m.width);
         if (typeof m.ref !== "string" || !REF.test(m.ref) || !width)
-          return this.send({ type: "reply", id: m.id, ok: true, value: null });
+          return void this.send({ type: "reply", id: m.id, ok: true, value: null });
         if (this.pictures.length >= APP_FILES_SHOWN)
-          return this.answer("reply", m.id, { code: "rate_limited", seconds: 1, retryable: true });
+          return void this.answer("reply", m.id, { code: "rate_limited", seconds: 1, retryable: true });
         this.pictures.push({ id: m.id, ref: m.ref, width, tries: 0 });
         this.draw();
         break;
@@ -317,8 +317,10 @@ export class AppBridge {
     const { id, to } = m;
     if (typeof id !== "number") return;
     const done = (value: WorkspaceAppAddedFile[] | null) => this.send({ type: "reply", id, ok: true, value });
-    if (typeof to !== "string" || !REF.test(to) || this.picking) return done(null);
-    const most = Number.isInteger(m.most) ? Math.min(APP_PICKED_FILES, Math.max(1, m.most as number)) : APP_PICKED_FILES;
+    if (typeof to !== "string" || !REF.test(to) || this.picking) return void done(null);
+    const most = Number.isInteger(m.most)
+      ? Math.min(APP_PICKED_FILES, Math.max(1, m.most as number))
+      : APP_PICKED_FILES;
     this.picking = true;
     void this.host
       .pick({ to, most, files })

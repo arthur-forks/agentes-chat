@@ -57,7 +57,6 @@ import type {
   VaultScope,
 } from "../vault/types";
 import type { UploadOptions } from "./http";
-import type { PartUploadOptions } from "./upload";
 import type {
   AccessInput,
   AccountDeletionPlan,
@@ -118,6 +117,7 @@ import type {
   AppPageAnswer,
   AppPageAsk,
   AppPageNews,
+  AppPictureWidth,
   Approval,
   ApprovalCoverInput,
   ApprovalCovers,
@@ -487,10 +487,8 @@ import type {
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
   WorkspaceAppAccountLends,
-  AppPictureWidth,
-  WorkspaceAppAddedFile,
-  WorkspaceAppFileAbout,
   WorkspaceAppActivity,
+  WorkspaceAppAddedFile,
   WorkspaceAppCallsDecision,
   WorkspaceAppConnector,
   WorkspaceAppCount,
@@ -500,6 +498,7 @@ import type {
   WorkspaceAppExecutions,
   WorkspaceAppExecutionsAsked,
   WorkspaceAppExecutionsDecision,
+  WorkspaceAppFileAbout,
   WorkspaceAppFirings,
   WorkspaceAppLent,
   WorkspaceAppList,
@@ -535,6 +534,7 @@ import type {
   WorkThreadResult,
   XcodeFixView,
 } from "./types";
+import type { PartUploadOptions } from "./upload";
 
 /**
  * Everything the web app asks the backend. `createApiClient` (./index.ts)
