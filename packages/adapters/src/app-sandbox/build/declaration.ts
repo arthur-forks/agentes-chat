@@ -95,13 +95,11 @@ export const appDeclaration = z.strictObject({
       onChange: z.boolean(),
     }),
   ),
-  hosts: z
-    .array(outsideHost)
-    .superRefine((hosts, ctx) => {
-      const names = hosts.map(nameOf);
-      for (const twice of new Set(names.filter((one, at) => names.indexOf(one) !== at)))
-        ctx.addIssue({ code: "custom", message: `${twice} is there twice` });
-    }),
+  hosts: z.array(outsideHost).superRefine((hosts, ctx) => {
+    const names = hosts.map(nameOf);
+    for (const twice of new Set(names.filter((one, at) => names.indexOf(one) !== at)))
+      ctx.addIssue({ code: "custom", message: `${twice} is there twice` });
+  }),
   tools: z
     .array(
       z.strictObject({

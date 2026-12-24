@@ -60,6 +60,7 @@ import {
   type SandboxFacts,
   STOP_HEADER,
   TICKET_HEADER,
+  UNANSWERED_HEADER,
 } from "./app-sandbox/protocol";
 import { readCapped } from "./read-capped";
 
@@ -113,7 +114,7 @@ export interface AppCall extends Omit<AppRequest, "input"> {
   /**
    * Answers what the call's code asks for: every `fetch` it makes, whole, as it made it. The request's signal fires when
    * the call is over, and whatever is still open then is cut. Throw an `AppRefusal` to refuse: the code meets a
-   * `PlatformError` with that code. What isn't a stream goes through `whole`.
+   * `PlatformError` with that code, or an `AppUnanswered`. What isn't a stream goes through `whole`.
    */
   ask: (request: Request, whole: AnswerWhole) => Response | Promise<Response>;
 }
@@ -123,6 +124,17 @@ export class AppRefusal extends Error {
   constructor(readonly failure: AppFailure) {
     super(failure.code);
     this.name = "AppRefusal";
+  }
+}
+
+/**
+ * Thrown by `AppCall.ask` where the outside service gave no answer: the code's `fetch` fails as it does in Node, with
+ * the system's `code` in `cause`, which is what libraries look for.
+ */
+export class AppUnanswered extends Error {
+  constructor(readonly code: string) {
+    super(code);
+    this.name = "AppUnanswered";
   }
 }
 
@@ -221,6 +233,8 @@ export async function answerAsk(
     const { status, statusText, headers, body } = await ask(request, whole);
     return new Response(body, { status, statusText, headers: withoutInternal(headers) });
   } catch (error) {
+    if (error instanceof AppUnanswered)
+      return new Response(null, { status: 502, headers: { [UNANSWERED_HEADER]: error.code } });
     // Anything but a refusal is the server's own fault, not the app's.
     const failure: AppFailure =
       error instanceof AppRefusal ? error.failure : { code: "unreachable", reason: "server", retryable: true };

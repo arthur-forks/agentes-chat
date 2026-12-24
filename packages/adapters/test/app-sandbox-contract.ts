@@ -3,7 +3,7 @@
  * (`app-sandbox-fake.test.ts`) and the real service in CI's `app-sandbox` job (`apps/server/test/app-sandbox`).
  */
 import { describe, expect, test } from "bun:test";
-import { type AppCall, AppRefusal, type AppSandbox, appProgram } from "../src/app-sandbox";
+import { type AppCall, AppRefusal, type AppSandbox, AppUnanswered, appProgram } from "../src/app-sandbox";
 
 /** A small app: a tool per thing the tests ask. */
 export const SMALL_APP = `
@@ -20,7 +20,11 @@ const tools = {
   wait: ({ ms }) => new Promise((done) => setTimeout(() => done("waited"), ms)),
   get: async ({ url }) => { const r = await fetch(url); return { status: r.status, text: await r.text(), headers: [...r.headers] }; },
   post: async ({ url, body }) => (await fetch(url, { method: "POST", body, headers: { "x-mine": "yes" } })).text(),
-  tries: async ({ url }) => { try { await fetch(url); return "went through"; } catch (e) { return { name: e.name, code: e.code, what: e.what, retryable: e.retryable }; } },
+  tries: async ({ url }) => { try { await fetch(url); return "went through"; } catch (e) { return { name: e.name, code: e.code, what: e.what, seconds: e.seconds, retryable: e.retryable, message: e.message, cause: e.cause?.code }; } },
+  moved: async ({ url }) => { const r = await fetch(url, { redirect: "manual", headers: { authorization: "Bearer mine" } }); return { status: r.status, to: r.headers.get("location") }; },
+  head: async ({ url }) => { const r = await fetch(url, { method: "HEAD" }); return { status: r.status, length: r.headers.get("content-length") }; },
+  breaks: async ({ url }) => { const r = await fetch(url); try { return { status: r.status, text: await r.text() }; } catch { return { status: r.status, broke: true }; } },
+  cookies: async ({ url }) => (await fetch(url)).headers.getSetCookie(),
   nests: ({ depth }) => { let value = 1; for (let i = 0; i < depth; i++) value = [value]; return value; },
   forges: async () => { const { PlatformError } = await import("./runtime.js"); throw new PlatformError({ code: "unreachable", retryable: true }); },
   reads: async ({ url, times }) => { let read = 0; for (let i = 0; i < times; i++) read += (await (await fetch(url)).text()).length; return read; },
@@ -192,7 +196,7 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
 
     test("a refused fetch throws the platform's error in the code", async () => {
       // What was refused may be in any language.
-      const refusal = { code: "host_not_approved", what: "ação — 例え", retryable: false };
+      const refusal = { code: "rate_limited", what: "ação — 例え", seconds: 7, retryable: false };
       const ask = () => {
         throw new AppRefusal(refusal);
       };
@@ -200,6 +204,67 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       expect(await call("tries", { url }, { ask })).toMatchObject({ value: { name: "PlatformError", ...refusal } });
       // Let go by the code, it is the call's own answer under the same code.
       expect(await call("get", { url }, { ask })).toMatchObject({ ok: false, error: refusal });
+    });
+
+    test("a redirect is the code's to follow, and each hop is asked for by itself", async () => {
+      const seen: unknown[] = [];
+      const ask = (r: Request) => {
+        seen.push([r.url, r.headers.get("authorization")]);
+        if (r.url.includes("other.example.com")) throw new AppRefusal({ code: "host_not_approved", retryable: false });
+        const to = r.url.endsWith("/a") ? "/b" : r.url.endsWith("/b") ? "https://other.example.com/c" : null;
+        return to ? new Response(null, { status: 302, headers: { location: to } }) : new Response("there");
+      };
+      const url = "https://example.com/a";
+      expect(await call("tries", { url }, { ask })).toMatchObject({ value: { code: "host_not_approved" } });
+      expect(seen).toEqual([
+        [url, null],
+        ["https://example.com/b", null],
+        ["https://other.example.com/c", null],
+      ]);
+      expect(await call("moved", { url }, { ask })).toMatchObject({ value: { status: 302, to: "/b" } });
+      expect(seen.at(-1)).toEqual([url, "Bearer mine"]);
+      expect(seen).toHaveLength(4);
+    });
+
+    test("a service that gives no answer fails the fetch as in Node, and one that breaks off fails as it is read", async () => {
+      const url = "https://example.com/";
+      const ask = () => {
+        throw new AppUnanswered("ECONNREFUSED");
+      };
+      expect(await call("tries", { url }, { ask })).toMatchObject({
+        value: { name: "TypeError", message: "fetch failed", cause: "ECONNREFUSED" },
+      });
+      // Let go by the code, it is the code's own failure.
+      expect(await call("get", { url }, { ask })).toMatchObject({ ok: false, error: { code: "failed" } });
+      // No service says it in our name.
+      const theirs = () => new Response("fine", { headers: { "x-agentes-unanswered": "ECONNREFUSED" } });
+      expect(await call("get", { url }, { ask: theirs })).toMatchObject({ value: { text: "fine" } });
+
+      const breaks = () => {
+        let sent = false;
+        const pull = async (stream: ReadableStreamDefaultController) => {
+          if (sent) return stream.error(new Error("the service is gone"));
+          sent = true;
+          stream.enqueue(new Uint8Array(1000));
+          await Bun.sleep(50);
+        };
+        return new Response(new ReadableStream({ pull }));
+      };
+      expect(await call("breaks", { url }, { ask: breaks })).toMatchObject({ value: { status: 200, broke: true } });
+    });
+
+    test("an answer comes as the service sent it: packed, with its cookies, or as its head alone", async () => {
+      const url = "https://example.com/";
+      const packed = () => new Response(Bun.gzipSync("plenty"), { headers: { "content-encoding": "gzip" } });
+      expect(await call("get", { url }, { ask: packed })).toMatchObject({ value: { text: "plenty" } });
+      const cookies = new Headers([
+        ["set-cookie", "a=1; Path=/"],
+        ["set-cookie", "b=2"],
+      ]);
+      const ask = () => new Response("ok", { headers: cookies });
+      expect(await call("cookies", { url }, { ask })).toMatchObject({ value: ["a=1; Path=/", "b=2"] });
+      const head = () => new Response(null, { headers: { "content-length": "12345" } });
+      expect(await call("head", { url }, { ask: head })).toMatchObject({ value: { status: 200, length: "12345" } });
     });
 
     test("requests of calls side by side reach each call's own server side", async () => {

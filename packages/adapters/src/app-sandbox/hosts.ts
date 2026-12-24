@@ -26,8 +26,7 @@ export function readAppHost(given: string): AppHostRead {
     return refused('is no host: write a name such as "api.example.com", or "api.example.com:8443" for another port');
   }
   const name = url.hostname.replace(/\.$/, "");
-  if (isIP(name.replace(/^\[|\]$/g, "")))
-    return refused("is an IP address: name the host as its certificate does");
+  if (isIP(name.replace(/^\[|\]$/g, ""))) return refused("is an IP address: name the host as its certificate does");
   if (name.length > 253 || !NAME.test(name)) return refused('is no host: write a name such as "api.example.com"');
   if (under && !isOnesOwn(name))
     return refused("is a host for anyone's sites: name each one, or declare publicWeb() for any public site");

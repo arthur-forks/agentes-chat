@@ -6,6 +6,8 @@ export class PlatformError extends Error {
   /** What it is about, where the code takes one. */
   readonly what?: string;
   readonly reason?: string;
+  /** With `rate_limited`: how many seconds to wait before the next try. */
+  readonly seconds?: number;
   /** The same call may work if made again. */
   readonly retryable: boolean;
 }

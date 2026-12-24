@@ -206,7 +206,9 @@ test("what names no host, or anybody's, is refused with what to write", () => {
     ["*.github.io", "publicWeb()"],
   ] as const)
     expect([given, hostsOf(given)]).toEqual([given, [expect.stringContaining(words)]]);
-  expect(hostsOf("example.com", { host: "example.com:443" })).toEqual([expect.stringContaining("example.com is there twice")]);
+  expect(hostsOf("example.com", { host: "example.com:443" })).toEqual([
+    expect.stringContaining("example.com is there twice"),
+  ]);
   expect(hostsOf(...Array.from({ length: 101 }, (_, i) => `h${i}.example.com`))).toEqual([
     "The app declares 101 outside hosts. An app may have 100.",
   ]);

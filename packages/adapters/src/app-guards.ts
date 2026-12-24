@@ -211,6 +211,11 @@ export const APP_REQUESTS_A_MINUTE = 1200;
 export const APP_REQUESTS_OPEN = 100;
 /** What one sends: WhatsApp's largest document of 100 MB with what a form adds. It is passed on as it comes, never held. */
 export const APP_REQUEST_BYTES = 101 * MiB;
+/** How soon one that is open is cut once a person took its host back. */
+export const APP_REACH_LOOK_MS = SECOND;
+/** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */
+export const APP_OUTSIDE_CALLS = 10_000;
+export const APP_OUTSIDE_CALL_DAYS = 30;
 
 /*
  * An app's page (ADR 0410). What is held here is held by the host around the frame, never by the page.
