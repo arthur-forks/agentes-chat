@@ -5,7 +5,7 @@ import { type DurableRuntime, describe, durableHandle, runDurable } from "./dura
 import { filesWith } from "./files";
 import { notificationsWith } from "./notifications";
 import { sqlWith } from "./sql";
-import type { App, ApprovalAnswer, Caller, Ctx, StepCtx, Tool } from "./types";
+import type { App, ApprovalAnswer, Caller, Ctx, Firing, StepCtx, Tool } from "./types";
 import { runWebhook, type SentCall, webhooksOf } from "./webhooks";
 
 interface Request {
@@ -129,9 +129,16 @@ export function serve(app: App | undefined) {
         return { as: String(answer?.as ?? "") };
       }
       if (kind === "handler" || kind === "respond") {
-        // `webhooks.<name>`: other things that start code unattended are handlers too.
-        const [, its = ""] = /^webhooks\.(\w+)$/.exec(name) ?? [];
-        const webhook = Object.hasOwn(app?.app?.webhooks ?? {}, its) ? app?.app?.webhooks?.[its] : undefined;
+        // `webhooks.<name>` or `schedules.<name>`: what starts code unattended.
+        const [, of, its = ""] = /^(webhooks|schedules)\.(\w+)$/.exec(name) ?? [];
+        if (of === "schedules" && kind === "handler") {
+          const schedule = Object.hasOwn(app?.app?.schedules ?? {}, its) ? app?.app?.schedules?.[its] : undefined;
+          if (!schedule) throw new Error(`the app has no schedule ${its}`);
+          await schedule.handler(ctxOf(caller, signal), input as Firing);
+          return null;
+        }
+        const webhook =
+          of === "webhooks" && Object.hasOwn(app?.app?.webhooks ?? {}, its) ? app?.app?.webhooks?.[its] : undefined;
         if (!webhook) throw new Error(`the app has no handler ${name}`);
         return runWebhook(webhook, kind, ctxOf(caller, signal), input as SentCall);
       }

@@ -231,3 +231,51 @@ test("a host takes in the one it names, and one label under a name with a star",
   ] as const)
     expect([host, address, hostTakesIn(host, hostOf(new URL(address)))]).toEqual([host, address, takesIn]);
 });
+
+/** What a Declaration's schedules come to, or what the build says of them. */
+const schedulesOf = (schedules: Record<string, unknown>) => {
+  const none = { needs: {}, accounts: {}, tools: [], hosts: [], durable: {}, webhooks: {}, listeners: {} };
+  const app = { name: "One", description: "Runs", language: "en", mark: null, messages: [], takenBack: false };
+  const checked = checkDeclaration({ ...app, ...none, schedules });
+  return "problems" in checked ? checked.problems.map(({ text }) => text) : checked.declaration.schedules;
+};
+
+test("a schedule's timing is kept in one form, and reading it again changes nothing", () => {
+  const kept = {
+    often: { every: 900_000 },
+    daily: { every: 86_400_000 },
+    nightly: { cron: "0 3 * * *", timezone: "America/Sao_Paulo" },
+  };
+  const written = {
+    often: { every: "15 minutes" },
+    daily: { every: "1 day" },
+    nightly: { cron: " 0  3 * * * ", timezone: "america/sao_paulo" },
+  };
+  expect(schedulesOf(written)).toEqual(kept);
+  expect(schedulesOf(kept)).toEqual(kept);
+});
+
+test("a schedule that would never fire, or too often, is refused with what to write", () => {
+  const utc = "UTC";
+  for (const [given, words] of [
+    [{ every: "30 seconds" }, 'from "1 minute" to "365 days"'],
+    [{ every: "400 days" }, 'from "1 minute" to "365 days"'],
+    [{ every: "90.5 seconds" }, "whole seconds"],
+    [{ every: "a while" }, "is no interval"],
+    [{ every: 0 }, "is no interval"],
+    [{ cron: "0 9 * * MON", timezone: utc }, "five fields of numbers"],
+    [{ cron: "* * * * * *", timezone: utc }, "five fields of numbers"],
+    [{ cron: "0 24 * * *", timezone: utc }, "out of range"],
+    [{ cron: "0 0 31 2 *", timezone: utc }, "never comes"],
+    [{ cron: "0 9 * * *", timezone: "Brasilia" }, "is no time zone"],
+    [{ cron: "0 9 * * *", timezone: "+03:00" }, "is no time zone"],
+  ] as const) {
+    const [said, ...more] = schedulesOf({ nightly: given }) as string[];
+    expect(more).toEqual([]);
+    expect(said).toStartWith("schedules.nightly");
+    expect(said).toContain(words);
+  }
+  const many = (n: number) => Object.fromEntries(Array.from({ length: n }, (_, i) => [`s${i}`, { every: "1 hour" }]));
+  expect(Object.keys(schedulesOf(many(50)))).toHaveLength(50);
+  expect(schedulesOf(many(51))).toEqual(["The app declares 51 schedules. An app may have 50."]);
+});

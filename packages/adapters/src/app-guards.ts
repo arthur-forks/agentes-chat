@@ -538,6 +538,30 @@ export const APP_WEBHOOK_CALLS_SHOWN = 50;
 export const APP_WEBHOOK_RETRY_AFTER_S = 60;
 
 /*
+ * Schedules (ADR 0406 §2). A firing's attempts, their waits and how many failed in a row pause it are an App webhook's.
+ */
+
+/** Schedules an app declares. Chosen, not yet measured. */
+export const APP_SCHEDULES = 50;
+/** The shortest and the longest time between two slots of an interval. The shortest is a cron's own. */
+export const APP_SCHEDULE_LEAST_MS = MINUTE;
+export const APP_SCHEDULE_MOST_MS = 365 * 24 * 60 * MINUTE;
+/** A schedule fires within so long after its slot, each always as long after, so that they don't all start at once. */
+export const APP_SCHEDULE_SPREAD_MS = MINUTE;
+/** A slot nobody looked at for so long was missed, though a firing is still going: it isn't one that this one was slow for. */
+export const APP_SLOT_LATE_MS = MINUTE;
+/** How often a slot is looked at again that came while its app did nothing. A resumed app's are at once. Chosen. */
+export const APP_SLOT_LOOK_MS = MINUTE;
+/** Firings of one app at work at once, as its executions. Chosen, not yet measured. */
+export const APP_FIRINGS_AT_ONCE = 10;
+/** What is written down of the firings that are over: the newest of each schedule, and for how long. Chosen. */
+export const APP_FIRINGS = 1000;
+export const APP_FIRING_DAYS = 30;
+/** Firings one page of the record lists, and executions it names of each. */
+export const APP_FIRINGS_SHOWN = 50;
+export const APP_FIRING_EXECUTIONS_SHOWN = 3;
+
+/*
  * App files (ADR 0415 §13).
  */
 

@@ -357,10 +357,16 @@ export interface Durable {
 
 // What starts code with nobody there: schedules, App webhooks, messages, Listeners.
 
+/**
+ * When a schedule fires. `cron`: five fields of numbers (`"0 9 * * 1-5"` is weekdays at 9:00) in a named time zone, UTC
+ * unless named. `every`: an interval of a minute or more, counted from midnight UTC of 1 January 1970, so `"15 minutes"`
+ * is at 0, 15, 30 and 45 past each hour.
+ */
 export type Timing = { cron: string; timezone?: string } | { every: Duration };
 export interface Firing {
-  /** The slot it stands for: use it as a start key. */
+  /** The moment it stands for, as an ISO date: use it as a start key. The code runs up to a minute after it. */
   slot: string;
+  /** How many moments before that one nothing ran for, while the app, the schedule or the server was stopped. */
   missed: number;
 }
 export type Schedule = Timing & {

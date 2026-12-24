@@ -102,9 +102,11 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
       moves: one.moves ?? false,
       cleanup: one.cleanup !== undefined,
     })),
-    schedules: named(of.schedules, (one: Schedule) =>
-      "every" in one ? { every: one.every } : { cron: one.cron, timezone: one.timezone ?? "UTC" },
-    ),
+    schedules: named(of.schedules, (one: Schedule, name) => {
+      if (typeof one.handler !== "function")
+        problems.push(`schedule ${name} has no handler: it is the second argument`);
+      return "every" in one ? { every: one.every } : { cron: one.cron, timezone: one.timezone ?? "UTC" };
+    }),
     webhooks: named(of.webhooks, ({ methods, signature, deliveryId, maxBody, respond, handle }: Webhook, name) => {
       if (typeof handle !== "function") problems.push(`webhook ${name} has no handle`);
       const answers = Object.entries(respond ?? {}).filter(([, code]) => code !== undefined);
