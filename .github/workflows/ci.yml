@@ -218,6 +218,7 @@ jobs:
               - "packages/adapters/src/read-capped.ts"
               - "packages/adapters/test/app-sandbox-contract.ts"
               - "packages/adapters/test/app-build-contract.ts"
+              - "packages/adapters/test/app-durable-contract.ts"
               - "packages/adapters/test/npm-registry.ts"
               # What a build puts into every app.
               - "packages/app/**"
@@ -231,6 +232,8 @@ jobs:
             app_database:
               - "packages/engine/src/workspace-apps/database/**"
               - "packages/engine/src/workspace-apps/download.ts"
+              - "packages/engine/src/workspace-apps/executions/**"
+              - "packages/engine/src/outbox.ts"
               - "packages/engine/src/databases/guard.ts"
               - "packages/engine/src/zip.ts"
               - "packages/engine/test/app-database/**"
@@ -239,6 +242,7 @@ jobs:
               - "packages/app/src/sql.ts"
               - "packages/db/src/client.ts"
               - "packages/db/src/schema/workspace-apps.ts"
+              - "packages/db/src/schema/workspace-app-executions.ts"
               - "scripts/app-database-test.sh"
               - "docker-compose.yml"
               - "bun.lock"

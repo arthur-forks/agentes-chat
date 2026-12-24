@@ -17,7 +17,8 @@
   `packages/client/src/lib/workspace-app-bridge.ts` and `workspace-app-host.ts`, and those on what reaches the server
   also by `packages/engine/src/workspace-apps/page.ts`. Those of a Watch and of telling it (`APP_WATCH*`, `APP_CHANGE*`)
   are held by `packages/engine/src/workspace-apps/watchers.ts`, `database/changes.ts` and
-  `apps/server/src/realtime/app-pages.ts`. What an agent is told of an app is cut at
+  `apps/server/src/realtime/app-pages.ts`. Those of Durable executions (`APP_STEP*`, `APP_EXECUTION*`, `APP_START*`)
+  are held by `packages/engine/src/workspace-apps/executions/`. What an agent is told of an app is cut at
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
   (`APP_INPUT_DEPTH`). None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
@@ -346,7 +347,12 @@ the 5 GiB and 1 GiB, the 5 s a call waits for an app that is updating, and the 1
 | Steps running at once per app | 10 |
 | Starts per app | 10,000 a minute |
 | The list of one `startMany` | 1,000 |
+| The inputs of one `startMany` together | 8 MiB |
 | A page of a list call | 100 |
+| A start key; a Step's or an event's name; a title | 500, 200, 200 characters |
+| Results handed to a body at once | 4 MiB, the rest in further pages |
+| Tries of a Step kept, and the words of each failure | the last 30, 2,000 characters |
+| Work that met no App sandbox asks again | after 10 s |
 | A Halted Durable execution | reminded after a day, cancelled after 30 days |
 | The log | detail 30 days, the bare row one year |
 

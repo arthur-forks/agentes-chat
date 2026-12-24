@@ -19,6 +19,7 @@ import {
   type AppPageAnswer,
   type AppPageDeps,
   type AppVersionDeps,
+  type AppWatchers,
   callFromPage,
   createAppDatabases,
   createAppExecutions,
@@ -157,6 +158,7 @@ let f: Fixture;
 let deps: AppPageDeps & AppVersionDeps;
 let executions: AppExecutions;
 let databases: AppDatabases;
+let watchers: AppWatchers;
 let appId: string;
 let now: Date;
 const later = (ms: number) => {
@@ -173,6 +175,7 @@ beforeEach(async () => {
     connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),
     login: null,
     blobs: () => deps.blobs,
+    pubsub: f.pubsub,
   });
   await databases.start();
   const blobs = singleStoreResolver(createMemoryBlobStore());
@@ -192,6 +195,7 @@ beforeEach(async () => {
     rateLimiter: createMemoryRateLimiter(),
     watchers: createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" }),
   };
+  watchers = deps.watchers as AppWatchers;
   const [row] = await f.db
     .insert(schema.workspaceApps)
     .values({ orgId: f.org.id, handle: "long-work", name: "Long work", ownerUserId: f.owner.id })
@@ -209,6 +213,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   sandbox.up();
+  watchers.close();
   await databases.close();
   await f.close();
 });
@@ -515,6 +520,37 @@ describe("starting", () => {
     expect((await row(portals[1] as string)).beganAt).not.toBeNull();
   });
 
+  test("a page that shows them is told when one changes state, and when a Step wrote", async () => {
+    const reader = { orgId: f.org.id, userId: f.owner.id, appId };
+    const asking = { orgId: f.org.id, userId: f.owner.id, app: "long-work" };
+    const told = new Set<number>();
+    const page = watchers.follow(reader, (ids) => ids.forEach((id) => void told.add(id)));
+    const watched: [string, unknown][] = [
+      ["list", { name: "steps" }],
+      ["list", { name: "gives" }],
+      ["notes", {}],
+    ];
+    const hold = async () => {
+      told.clear();
+      const answers = [];
+      for (const [tool, input] of watched) answers.push(await callFromPage(deps, asking, { tool, input, watch: true }));
+      page.hold(answers.map(({ seen }, id) => ({ id, seen: seen as string })));
+    };
+    /** Long enough for what would have been told to have come. */
+    const heard = async () => {
+      await Bun.sleep(400);
+      return [...told].sort();
+    };
+    await hold();
+    const id = await start("steps", { n: 1 });
+    expect(await heard()).toEqual([0]);
+    await hold();
+    await settle();
+    expect((await row(id)).state).toBe("done");
+    expect(await heard()).toEqual([0, 2]);
+    page.close();
+  });
+
   test("a read starts nothing", async () => {
     expect(await ask("startInRead")).toMatchObject({ error: { code: "read_only" } });
     expect(await f.db.$count(workspaceAppExecutions)).toBe(0);
@@ -647,4 +683,38 @@ describe("what goes wrong around it", () => {
     expect(await f.db.$count(workspaceAppExecutions)).toBe(0);
     expect(await f.db.$count(workspaceAppExecutionSteps)).toBe(0);
   });
+});
+
+test("the Building guide's own example does what it says", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/durable.md", import.meta.url)).text();
+  const [, index = ""] = /```ts index\.ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, file = "", text = ""] = /```sql\n-- migrations\/(\S+)\n([\s\S]*?)```/.exec(guide) ?? [];
+  await f.db
+    .insert(schema.workspaceApps)
+    .values({ orgId: f.org.id, handle: "expenses", name: "E", ownerUserId: f.owner.id });
+  const [app] = await f.db.select().from(schema.workspaceApps).where(eq(schema.workspaceApps.handle, "expenses"));
+  const change = { base: null, files: source({ "index.ts": index, [`migrations/${file}`]: text }), message: "First" };
+  const kept = await submitAppVersion(
+    { ...deps, appSandbox: sandbox },
+    { orgId: f.org.id, appId: app?.id as string, by: { userId: f.owner.id }, ...change },
+  );
+  expect(kept).toMatchObject({ ok: true, live: true });
+  const expenses = (tool: string, input: unknown = {}) =>
+    callFromPage(deps, { orgId: f.org.id, userId: f.owner.id, app: "expenses" }, { tool, input, watch: false });
+  await expenses("ask", { what: "A chair" });
+  await expenses("ask", { what: "A desk" });
+  await settle();
+  expect(await expenses("waiting")).toMatchObject({ value: [{ title: "A desk" }, { title: "A chair" }] });
+  expect(await expenses("decide", { expense: "1", approved: true })).toMatchObject({ ok: true });
+  await settle();
+  expect(await expenses("decide", { expense: "1", approved: false })).toMatchObject({
+    error: { appCode: "decided_already" },
+  });
+  later(3 * DAY);
+  await settle();
+  const ended = await f.db.select().from(workspaceAppExecutions).orderBy(workspaceAppExecutions.id);
+  expect(ended.map(({ state, result }) => [state, result])).toEqual([
+    ["done", '"approved"'],
+    ["done", '"late"'],
+  ]);
 });

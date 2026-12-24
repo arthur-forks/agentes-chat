@@ -1,0 +1,124 @@
+# Work that lasts: Durable functions
+
+Read this before you write work that has to wait, repeat, or go on when nobody is looking: a reminder in three days, an
+answer someone gives tomorrow, a thousand rows to go through one by one.
+
+A tool's call ends within a minute, and what it left running is lost. A **Durable function** is made of **Steps** whose
+results the server records. It goes on after a wait, a restart of the server or a new Version, from the first Step that
+hasn't ended.
+
+```ts index.ts
+import { AppError, defineApp, durable, mutation, query, z } from "@agenteschat/app";
+
+const Decision = z.object({ approved: z.boolean() });
+
+const review = durable({ input: z.object({ expense: z.string() }) }, async (step, { expense }) => {
+  const answer = await step.waitFor("decided", { timeout: "3 days" });
+  const state = answer === null ? "late" : Decision.parse(answer).approved ? "approved" : "refused";
+  await step.do("close", (ctx) => ctx.sql.exec("update expenses set state = $1 where id = $2", state, expense));
+  return state;
+});
+
+export default defineApp({
+  name: "Expenses",
+  description: "Asks for an expense and waits three days for its approval.",
+  language: "en",
+  durable: { review },
+  tools: {
+    ask: mutation({ description: "Asks for an expense", input: z.object({ what: z.string() }) }, async (ctx, { what }) => {
+      const { rows } = await ctx.sql.exec<{ id: string }>("insert into expenses (what) values ($1) returning id", what);
+      const expense = rows[0]?.id ?? "";
+      await ctx.durable.review.start({ expense }, { key: expense, title: what });
+      return { expense };
+    }),
+    decide: mutation(
+      { description: "Approves an expense or refuses it", input: Decision.extend({ expense: z.string() }) },
+      async (ctx, { expense, approved }) => {
+        const { rows } = await ctx.sql.exec("select 1 as one from expenses where id = $1 and state = 'open'", expense);
+        if (rows.length === 0) throw new AppError("decided_already", "This expense was decided already");
+        await ctx.durable.review.send({ key: expense }, "decided", { approved });
+      },
+    ),
+    waiting: query({ description: "The expenses still open", input: z.object({}) }, async (ctx) => {
+      const { executions } = await ctx.durable.review.list({ state: "waiting" });
+      return executions.map(({ title, startedAt }) => ({ title, startedAt }));
+    }),
+  },
+});
+```
+
+```sql
+-- migrations/0001_expenses.sql
+create table expenses (id bigint generated always as identity primary key, what text not null, state text not null default 'open');
+```
+
+## The body only decides
+
+The function's body runs again from the top after every Step, sleep and wait. What ended before answers at once with what
+was recorded. So the body has to go the same way every time, and everything it does goes in a Step.
+
+- In the body: its input, what its Steps answered, and plain code over them.
+- In a Step: `ctx.sql`, `ctx.tools`, `ctx.durable`, the clock, a random number, a new id. What the body needs of them,
+  the Step returns: `const today = await step.do("today", () => new Date().toISOString())`.
+- `Date.now()`, `new Date()` with nothing in it, `performance.now()`, `Math.random()`, `crypto.randomUUID()`,
+  `crypto.getRandomValues()`, timers, `fetch` and all of `ctx` are refused in the body, with `outside_step`.
+- The same through one of Node's modules (`node:crypto`, `node:timers`), `process.hrtime()`, `Intl` formatting the
+  present moment, and a variable outside the function are not caught, and lead the body astray all the same.
+- A body that comes to other Steps than the ones recorded is Halted: it stops, and a person has to decide.
+- Name Steps by what they do. In a loop the same name may repeat: the server counts them, in the order you call them.
+  Several at once with `Promise.all` are fine, in an order that is always the same.
+- One pass of the body has 30 seconds, and an execution 10,000 Steps. For more, start another execution.
+
+## What a Step promises
+
+- **It may run more than once.** By default it is tried again 3 times, after 10, 20 and 40 seconds, and it has 5 minutes.
+  `step.do("name", { retries: { limit: 5, delay: "1 minute" }, timeout: "10 minutes" }, …)` says otherwise, up to 20
+  tries, an hour apart, and 30 minutes.
+- **What it writes with `ctx.sql` is kept once.** On another try, a write that was kept isn't made again and answers what
+  it answered the first time, and so is what the Step started or sent. For that the Step has to ask for the same: the
+  same statement text, in the same order among its equals. Its values may differ, and the first ones stay.
+- What it reads is read again. Writes that belong together go in one `ctx.sql.batch`.
+- `ctx.step.key` is the same on every try, for an outside service that ignores a repeat by it.
+- What a Step returns, the input and the result are JSON of at most 1 MiB. Return ids, not whole tables.
+- **An `AppError` is final**: the Step isn't tried again. Any other error is.
+- A Step that failed for good throws in the body, with the code `step_failed`. Catch it to go another way. If you don't,
+  the execution is Halted. Nothing of it is lost, and nothing of it goes on by itself.
+
+## Waiting
+
+- `step.sleep("until tomorrow", "1 day")` and `step.sleepUntil("due", date)` take nothing of the server meanwhile.
+- `step.waitFor("decided", { timeout: "3 days" })` answers what the event carried, or `null` once the time is up. Always
+  give a time, and decide what no answer means.
+- A tool sends the event: `ctx.durable.review.send({ key }, "decided", payload)`. One that comes before the wait is kept
+  for it. Sent to an execution that ended, or never was, it is refused with `not_running`.
+- The app asks the person: the server shows nobody a question. Put what waits on the app's page.
+- For an execution that a Step started: return what `start` answered from the Step, then
+  `await step.waitFor(started)` in the body gives `{ state: "done", result }`, or `{ state: "cancelled" }`.
+
+## Starting
+
+- `start(input, { key, title, link, at })`. With a `key`, starting again does nothing, also after the first one ended, and
+  answers its `id` with `started: false`. Use the id of the thing it is about. To do a thing again, use another key.
+- `startMany([{ input, key }, …])` takes up to 1,000, all or none. For work on many things, start one execution each:
+  one that fails then stops alone.
+- `at` starts it later: that is how work is put off. There is no other queue.
+- `atOnce: { total: 5, per: (input) => input.customer }` runs 5 at once at most, and one at a time for each customer.
+  The rest wait in line in the order they were started.
+- Work that lasts gives way to people. Ten Steps of an app run at once, and a long line takes its time.
+- An app has at most 20,000 executions that haven't ended, and starts 10,000 a minute. More is refused with
+  `limit_reached`, or `rate_limited` with the seconds to wait.
+
+## Showing it
+
+- A `query` reads `ctx.durable.review.list({ state, limit, cursor })` and `.get(id)`, whose `result` is what the body
+  returned. A page that watches the query is told when an execution changes.
+- The states are `running`, `sleeping`, `waiting`, `halted`, `done` and `cancelled`. `ExecutionChip` of the App kit draws
+  them. Say in the app's own words what they mean for the person.
+- `ctx.execution.describe({ title, link })` in a Step changes how the execution is called and where it leads.
+
+## Not there yet
+
+`retry` and `cancel` throw, `cleanup` and `moves` are kept and not used, and no schedule starts anything. An execution
+stays on the Version it started on. When a new Version changes a table that older executions still use, their Steps fail
+on it: keep the old column until they ended. A Halted execution stays as it is until a later server can retry it, so tell
+the person when one is Halted and what it means.

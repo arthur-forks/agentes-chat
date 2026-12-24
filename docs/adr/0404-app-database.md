@@ -166,7 +166,9 @@ which reaches nothing. On the apps' own connections with `public` closed (ยง5, ย
   retried Step skips the writes already applied and gets the same answers back, and the later ones run. Each write
   happens exactly once, and a Step that failed halfway keeps its first writes. `batch` is how code gets all or
   nothing. The receipt is a row of the server's, which the app's SQL cannot write, and it holds the write's answer.
-  It added 0.4 ms to a write and takes 190 bytes (ADR 0405).
+  It added 0.4 ms to a write and takes 190 bytes. The function that writes it, `agentes_apps_run.receipt`, is the
+  login role's alone, and takes the mark of the try that holds the Step, which no app is told. The standing check looks
+  at it with the others (ADR 0405).
 
 ### 5. How an app's database is made and kept right
 

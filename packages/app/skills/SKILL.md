@@ -25,11 +25,12 @@ The types show the whole product. This server serves a part of it so far:
   and the page calls the app's tools as them. Nobody else can open it.
 - An agent calls the app's tools once a person who manages the workspace's apps offered them and the agent was given
   them. You can't do either, and building an app doesn't give you its tools (`tools.md`).
-- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools` and `ctx.sql`. What the app has to remember goes in
-  tables of its own, which its migrations make (`data.md`).
-- Anything else on `ctx` (`files`, `needs`, `accounts`, `durable`, `webhooks`, `listeners`, `workspace`,
-  `notifications`, `openSocket`) passes the type check and throws when it is reached, and a `fetch` to anywhere is
-  refused. So an app reaches nothing outside yet.
+- An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql` and `ctx.durable`. What the app has to
+  remember goes in tables of its own, which its migrations make (`data.md`). Work that waits, repeats or takes longer
+  than a call goes in a Durable function (`durable.md`).
+- Anything else on `ctx` (`files`, `needs`, `accounts`, `webhooks`, `listeners`, `workspace`, `notifications`,
+  `openSocket`) passes the type check and throws when it is reached, and a `fetch` to anywhere is refused. So an app
+  reaches nothing outside yet, and nothing starts by the clock: a person or an agent has to call a tool first.
 - A Version that declares a Need, an account, a host, an App webhook or a Listener is kept and does not go live, because
   a person has to approve those and can't be asked yet.
 

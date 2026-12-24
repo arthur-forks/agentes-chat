@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { createFakeAppSandbox } from "../src/app-sandbox-fake";
 import { APP, appBuildContract, PACKAGES, refused, running, source } from "./app-build-contract";
+import { durableContract } from "./app-durable-contract";
 import { npmRegistry } from "./npm-registry";
 
 const registry = await npmRegistry(PACKAGES);
@@ -11,6 +12,7 @@ afterAll(async () => {
 });
 
 appBuildContract("the fake App sandbox's builds", () => fake);
+durableContract("a Durable function in the fake App sandbox", () => fake);
 
 test("with no registry, an app that brings packages is told so, and any other is built", async () => {
   const without = createFakeAppSandbox();

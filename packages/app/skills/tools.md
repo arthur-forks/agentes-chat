@@ -108,5 +108,6 @@ when it needs it. It only reads: nothing in a skill's folder runs. Write one onl
 - A page's read has 10 seconds, a page's change 30, an agent's call 60. Pass `ctx.signal` to what can be stopped.
 - Never compute for more than 4 seconds without a pause: past 5, the app is stopped and the call is lost.
 - An answer to a page is at most 256 KB, so page through long lists.
+- What takes longer, or has to wait, goes in a Durable function (`durable.md`). A tool starts it and answers at once.
 - Nothing lasts between two calls. A variable outside a handler may be gone at the next one, and a connection a call
   opened is closed when the call is over.

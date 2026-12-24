@@ -137,7 +137,7 @@ describe.if(SERVER !== undefined)("a server that ends in the middle", () => {
         await processOutbox(handle.db, { [EXECUTION_JOB]: one.executions.run }, { workerId: "next", now: now() });
       }
       const notes = await notesOf(app);
-      expect(notes.map(([, what]) => what).toSorted()).toEqual(["child", "first", "last", "second", "third"]);
+      expect(notes.map(([, what]) => what).sort()).toEqual(["child", "first", "last", "second", "third"]);
       expect(notes.every(([, , times]) => times === "1")).toBe(true);
       const [row] = await handle.db
         .select()
@@ -276,7 +276,7 @@ describe.if(SERVER !== undefined)("a burst of 10,000 starts by one app", () => {
       return answered({ result: null });
     },
   };
-  const percentile = (all: number[], p: number) => all.toSorted((a, b) => a - b)[Math.floor(all.length * p)] ?? 0;
+  const percentile = (all: number[], p: number) => all.sort((a, b) => a - b)[Math.floor(all.length * p)] ?? 0;
 
   test("delays neither a person's message, nor an agent's reply, nor another app's Step", async () => {
     const others = await handle.db
