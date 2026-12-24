@@ -22,6 +22,7 @@ import type { AppAccounts } from "../accounts/service";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
 import type { AppOutbound } from "../outbound";
+import type { AppPlacesDeps } from "../places/ask";
 import { pauseReason, stateColumns, stateOf } from "../standing";
 import type { WebhookAddresses } from "../webhooks/address";
 
@@ -46,6 +47,8 @@ export interface AppExecutionDeps {
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
   accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
+  /** Null, or left out: an app reads nothing of the workspace here. */
+  places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */
   webhooks?: WebhookAddresses | null;
   /** Tells the workers that something new is in the outbox. */

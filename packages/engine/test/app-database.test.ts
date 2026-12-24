@@ -299,6 +299,7 @@ export default defineApp({ name: "Types", description: "Every type there and bac
       ask: answerApp({ appDatabases: databases }, app, {
         readOnly,
         hosts: [],
+        places: [],
         ...accountsAsked({ accounts: {} }, { via: "agent" }),
       }),
     });

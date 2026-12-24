@@ -11,6 +11,7 @@ export function TakeBack({
   line,
   action,
   leave,
+  lets,
   pending,
   onConfirm,
   onClose,
@@ -19,6 +20,8 @@ export function TakeBack({
   line: string;
   action: string;
   leave?: string;
+  /** It lets something happen again, and ends nothing. */
+  lets?: boolean;
   pending: boolean;
   onConfirm: () => void;
   onClose: () => void;
@@ -35,7 +38,7 @@ export function TakeBack({
     >
       <DialogFooter>
         <Button onClick={onClose}>{leave ?? t("common.cancel")}</Button>
-        <Button variant="danger" loading={pending} onClick={onConfirm}>
+        <Button variant={lets ? "primary" : "danger"} loading={pending} onClick={onConfirm}>
           {action}
         </Button>
       </DialogFooter>

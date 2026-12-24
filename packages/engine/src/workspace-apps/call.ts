@@ -6,6 +6,7 @@ import { type AppAskDeps, answerApp } from "./ask";
 import { AppFilesLostError } from "./files";
 import type { HandlerRef } from "./handlers";
 import { declaredHosts } from "./hosts";
+import { declaredPlaces } from "./places/approved";
 import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
 
@@ -158,8 +159,18 @@ async function run(
   const app = { id: appId, orgId };
   const accounts = accountsAsked(version.declaration, caller, trying);
   const hosts = declaredHosts(version.declaration);
+  const places = declaredPlaces(version.declaration);
   const over = new AbortController();
-  const own = answerApp(deps, app, { ...accounts, readOnly, hosts, reads, handling, pause, over: over.signal });
+  const own = answerApp(deps, app, {
+    ...accounts,
+    readOnly,
+    hosts,
+    places,
+    reads,
+    handling,
+    pause,
+    over: over.signal,
+  });
   const answer = deps.appSandbox
     .call({
       version: { id, appId, orgId },

@@ -51,9 +51,11 @@ export interface BrowserNeed extends Label {
   need: "browser";
   sites: string[];
 }
+/** The files of a folder of the Drive, or the ones shared with everyone, as whoever approves it chooses. */
 export interface FolderNeed extends Label {
   need: "folder";
 }
+/** The wiki's pages that every member of the workspace reads. */
 export interface WikiNeed extends Label {
   need: "wiki";
 }
@@ -88,19 +90,118 @@ export interface Post {
   /** Paths of the app's own files. */
   files?: string[];
 }
+/**
+ * What changed in a place since the `since` of a list or of the answer before. `gone` holds the ids of what was deleted or
+ * is no longer in the place. `more`: ask again at once, with the `since` given here. `startOver`: it can't be told any
+ * more, so read the whole list again and let go of what isn't in it.
+ */
+export type Changes<T> =
+  | { startOver: false; changed: T[]; gone: string[]; since: string; more: boolean }
+  | { startOver: true };
+/** A page of a list, 100 at most. `next`: what `after` takes for the one that follows. Null: this was the last. */
+export interface Page {
+  next: string | null;
+  /** For `changes`: from before the first page was read, so nothing is missed. The same on every page. */
+  since: string;
+}
+export interface PageAsked {
+  after?: string | null;
+  limit?: number;
+}
+export interface Author {
+  type: "person" | "agent" | "app";
+  /** Null: the account is gone. */
+  id: string | null;
+  name: string;
+}
+/** A file of the workspace. The app reads it and never changes it. */
+export interface PlaceFile {
+  id: string;
+  name: string;
+  type: string;
+  /** In bytes. Null: it is written as it is read. */
+  size: number | null;
+  /** Counts up as the file is replaced or edited. */
+  version: number;
+  at: string;
+}
+export interface FolderFile extends PlaceFile {
+  /** Where it is, from the folder that was approved down: `"2026/Invoices"`. Empty: right in it. */
+  folder: string;
+  /** A person shared this one with the app: it needn't be in the folder. */
+  shared: boolean;
+}
+export interface ChannelMessage {
+  id: string;
+  /** The id of the message it answers in a thread. Null: it is in the channel itself. */
+  thread: string | null;
+  /** As it was written. A voice message is its words. */
+  text: string;
+  at: string;
+  editedAt: string | null;
+  author: Author;
+  files: PlaceFile[];
+}
+export interface ChannelTask {
+  id: string;
+  number: number;
+  title: string;
+  description: string;
+  status: "todo" | "in_progress" | "in_review" | "done" | "canceled";
+  priority: "low" | "normal" | "high";
+  /** `"2026-12-24"`. */
+  due: string | null;
+  labels: string[];
+  criteria: { text: string; done: boolean }[];
+  assignees: Author[];
+  at: string;
+}
+export interface WikiEntry {
+  id: string;
+  title: string;
+  /** `"Engineering/Backend"`. Empty: at the top. */
+  folder: string;
+  tags: string[];
+  version: number;
+  at: string;
+}
+
 export interface ChannelHandle {
   post(post: Post): Promise<{ id: string }>;
   reply(postId: string, post: Post): Promise<{ id: string }>;
   edit(postId: string, post: Post): Promise<void>;
   delete(postId: string): Promise<void>;
-  history(options?: { before?: string; limit?: number }): Promise<{ id: string; text: string; at: string }[]>;
+  /** What was said, thread replies among it, the newest first. `next` leads to what is older. */
+  history(asked?: PageAsked): Promise<Page & { messages: ChannelMessage[] }>;
+  /** A message comes again when it was edited, and when one of its files was changed or deleted. */
+  changes(since: string): Promise<Changes<ChannelMessage>>;
+  /** A file attached to one of its messages. One that isn't there, or no more, throws an `Error` with `code` `"ENOENT"`. */
+  read(fileId: string): Promise<FileStream>;
+  /** Copies one into the app's own files, without its bytes passing through the app. */
+  copy(fileId: string, to: string): Promise<FileRef>;
+  /** The tasks tied to the channel that aren't limited to some people. */
+  readonly tasks: {
+    list(asked?: PageAsked): Promise<Page & { tasks: ChannelTask[] }>;
+    changes(since: string): Promise<Changes<ChannelTask>>;
+  };
 }
 export interface PersonHandle {
   readonly id: string;
 }
 export interface FolderHandle {
-  list(): Promise<{ id: string; name: string }[]>;
-  read(id: string): Promise<string>;
+  /** The files that everyone in the workspace sees, in its folders too, and the ones a person shared with the app. */
+  list(asked?: PageAsked): Promise<Page & { files: FolderFile[] }>;
+  changes(since: string): Promise<Changes<FolderFile>>;
+  /** What isn't there, or no more, throws an `Error` whose `code` is `"ENOENT"`. */
+  read(fileId: string): Promise<FileStream>;
+  /** Copies one into the app's own files, without its bytes passing through the app. */
+  copy(fileId: string, to: string): Promise<FileRef>;
+}
+export interface WikiHandle {
+  list(asked?: PageAsked): Promise<Page & { pages: WikiEntry[] }>;
+  changes(since: string): Promise<Changes<WikiEntry>>;
+  /** A page with its text, in Markdown. Null: there is none that the app reads. */
+  read(pageId: string): Promise<(WikiEntry & { text: string }) | null>;
 }
 export interface DirectoryHandle {
   list(): Promise<{ id: string; name: string }[]>;
@@ -476,10 +577,32 @@ export interface AppSocket {
   onmessage: ((event: { data: string | ArrayBuffer }) => void) | null;
   onclose: ((event: { code: number; reason: string }) => void) | null;
 }
+/** Something a search found in one of the app's places. */
+export interface Found {
+  /** The Need it was found through. */
+  need: string;
+  kind: "message" | "file" | "page" | "task";
+  id: string;
+  title: string;
+  /** The part of it that fits best. */
+  text: string;
+  at: string;
+}
+export interface PersonInAudience {
+  id: string;
+  name: string;
+  handle: string | null;
+  picture: string | null;
+}
+/** A place by its Need, or something the app read in one, by its id. */
+export type ThingToSee = { need: string } | { file: string } | { page: string } | { task: string };
 export interface Workspace {
-  search(text: string): Promise<{ kind: string; id: string; title: string }[]>;
-  people(): Promise<{ id: string; name: string }[]>;
-  canSee(personId: string, thing: { kind: string; id: string }): Promise<boolean>;
+  /** Searches the places the app was given, and nothing else of the workspace. */
+  search(text: string, options?: { limit?: number }): Promise<Found[]>;
+  /** The people the app is open to. */
+  people(): Promise<PersonInAudience[]>;
+  /** Whether a person may see it in the workspace themselves. False for what the app doesn't read either. */
+  canSee(personId: string, thing: ThingToSee): Promise<boolean>;
   lent(personId: string): Promise<boolean>;
   /** What that person sees, if they lent it to the app. */
   as(personId: string): Pick<Workspace, "search" | "people">;

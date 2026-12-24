@@ -2530,6 +2530,36 @@ export async function storedFileById(
 }
 
 /**
+ * A file as an app reads it, by its id alone: only for what weighed who reads it before (`workspace-apps/places`). Where
+ * its bytes are, or, for a live file, the bytes made of it now: a document's as Markdown. Null when it is gone.
+ */
+export async function fileForApp(
+  deps: ArtifactDeps,
+  orgId: string,
+  artifactId: string,
+): Promise<({ type: string } & ({ stored: StoredObject } | { body: Uint8Array })) | null> {
+  const [a] = await deps.db
+    .select()
+    .from(artifacts)
+    .where(and(eq(artifacts.orgId, orgId), eq(artifacts.id, artifactId), isNull(artifacts.deletedAt)));
+  if (!a) return null;
+  const v = await versionRow(deps.db, a);
+  if (isLiveArtifactKind(a.kind)) {
+    const { body, contentType } = await liveFile(deps, a, a.kind, v, a.kind === "document" ? { format: "md" } : {});
+    return { type: contentType, body };
+  }
+  const { storageConfigId, blobKey, size, contentType } = v;
+  return { type: contentType, stored: { orgId, storageConfigId, blobKey, size } };
+}
+/** Where an object of a workspace's is kept. */
+export interface StoredObject {
+  orgId: string;
+  storageConfigId: string | null;
+  blobKey: string;
+  size: number;
+}
+
+/**
  * A picture, a video or a PDF the actor reads (ADR 0208), with what it is: not in the trash, its current version's
  * type one the apps show (`mediaOfType`). Null for anything else, a refusal included (it reads as not found).
  */
@@ -3800,6 +3830,21 @@ async function workspaceAgents(db: Database, orgId: string, ids: string[]) {
   return new Set(rows.map((r) => r.id));
 }
 
+/** A file of the Drive whose access this person may change (`setFileAccess`): refused to anyone else. */
+export async function sharableFile(deps: ArtifactDeps, userId: string, orgId: string, artifactId: string) {
+  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
+  if (!a.inDrive) throw new ValidationError(`a ${a.kind} lives in its conversation`, "artifact.not_in_drive");
+  if (!(await changesSharing(deps.db, userId, orgId, a))) {
+    throw new ForbiddenError(
+      a.channelId
+        ? "Only who edits the file in its conversation changes who sees and edits it"
+        : "Only who made the file and administrators change who sees and edits it",
+      "artifact.sharing_forbidden",
+    );
+  }
+  return a;
+}
+
 /**
  * Compartilhar with levels (ADR 0202): who sees a file and who edits it, people, roles and agents. Whoever may change
  * who sees it (`setFileSharing`) and edits it may change this. Stored as its sharing (who sees), its editors (who
@@ -3814,16 +3859,7 @@ export async function setFileAccess(
   input: FileAccessInput,
 ) {
   const { db } = deps;
-  const a = await readable(deps, { type: "person", userId }, orgId, artifactId);
-  if (!a.inDrive) throw new ValidationError(`a ${a.kind} lives in its conversation`, "artifact.not_in_drive");
-  if (!(await changesSharing(db, userId, orgId, a))) {
-    throw new ForbiddenError(
-      a.channelId
-        ? "Only who edits the file in its conversation changes who sees and edits it"
-        : "Only who made the file and administrators change who sees and edits it",
-      "artifact.sharing_forbidden",
-    );
-  }
+  const a = await sharableFile(deps, userId, orgId, artifactId);
   const level = (v: unknown, allowed: readonly AccessLevel[], what: string): AccessLevel => {
     if (typeof v === "string" && allowed.includes(v as AccessLevel)) return v as AccessLevel;
     throw new ValidationError(`${what}: one of ${allowed.join(", ")}`, "artifact.access_invalid");

@@ -34,6 +34,7 @@ import { addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
 import { isUpdating } from "../migrations";
+import { declaredPlaces } from "../places/approved";
 import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
 import { withoutAddresses } from "../webhooks/address";
@@ -221,6 +222,7 @@ async function call(
     readOnly: false,
     ...accounts,
     hosts: declaredHosts(version.declaration),
+    places: declaredPlaces(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
     wrote: (more) => addChanges(changes, more),
     over: over.signal,

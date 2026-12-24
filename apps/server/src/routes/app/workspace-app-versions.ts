@@ -11,6 +11,7 @@ import {
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 import { AppTiming } from "./workspace-app-activity";
+import { AppPlaceKind } from "./workspace-app-places";
 import { AppStanding } from "./workspace-app-states";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 
@@ -121,6 +122,13 @@ const Change = z
       name: z.string(),
       timing: turned(AppTiming),
     }),
+    z.object({
+      what: z.literal("place"),
+      change: z.enum(["added", "removed", "changed"]),
+      name: z.string(),
+      is: AppPlaceKind,
+      history: z.literal(true).optional().openapi({ description: "Of a channel: what was said before too" }),
+    }),
   ])
   .openapi("WorkspaceAppVersionChange");
 
@@ -188,7 +196,8 @@ const Version = z
             description: "Of a webhook: the platform checks nobody who calls it.",
           }),
           unserved: z.literal(true).optional().openapi({
-            description: "Of an account: this server connects none of its kind yet, so nobody can be asked for it.",
+            description:
+              "Of an account or a need: this server gives none of its kind yet, so nobody can be asked for it.",
           }),
         }),
       )

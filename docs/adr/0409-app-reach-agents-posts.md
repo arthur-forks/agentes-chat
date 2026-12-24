@@ -43,10 +43,29 @@
   web's `components/workspace-app/Lending.tsx` and `WorkspaceAppPage.tsx`, the tab and an app's own page there, with the
   mute switch of §11, by `LentApps.tsx` and `LentApp.tsx`; the phone's by `features/workspace-apps/{Lending,LentApps,AppScreen}.tsx`.
   No frame is in the page while the card is, so nothing of the app runs yet (`bun run check:app-page` holds it to that).
-  "What it read in your name", the Lent view (§7) and "Apps here" come with that view. None of the rest is
-  written. Where the decision already names a place: a new value of `messages.origin`
+  "What it read in your name" and the Lent view (§7) are not written yet.
+- Code of the places an app reads (§6): `packages/engine/src/workspace-apps/places/`, the one thing that reads the
+  workspace for an app. `readable.ts` says what an app may read there and refuses the rest, in SQL, on every way to read;
+  `read.ts`, `changes.ts`, `search.ts` and `people.ts` ask it, `ask.ts` answers the code (`packages/app/src/places.ts`), and
+  `counts.ts` counts. A place is the kind `place` of `reach.ts`: `approved.ts` what a person gave, `bind.ts` which channel
+  or folder it is and who may give it, `held.ts` what the Reach tab shows of them and the private places an
+  opened audience would reach, `shown.ts` what a channel's "Apps here" and a file's access dialog show. Migration 0536 notes what changed with the
+  transaction that changed it, so what is told never depends on a clock and is kept 30 days: an app away for longer, or
+  given the place anew, is told to start over. "From now on" holds on every way to read: an older message is in no list
+  and no search, and its edit or deletion is told to nobody. A confidential message is left out, not shown as a stub.
+  So is every file that is, or ever was, on a message of a confidential thread, wherever it went since: what a person
+  attaches names its thread nowhere, so the migration's triggers mark each one for good (table `workspace_app_sealed_files`),
+  on every server. A channel that turned private between the pick and the approval is refused
+  (`workspace_app.private_channel`), for nobody had said who may come to see it.
+  An administrator reads a private channel without being in it, and still can't give it to an app. The cards of
+  approvals, of secrets and the like are left out too. Web
+  `components/workspace-app/{PlacePick,ReadPlaces,AppsHere}.tsx`, phone `features/workspace-apps/{AppRequest,ReadPlaces,AppsHere}.tsx`,
+  shared rules `packages/client/src/lib/workspace-app-places.ts`. The Building guide's topic is
+  `packages/app/skills/places.md`. Not written of §6: the directory, the agents an app may give work to and the handler of
+  a new message (ADR 0406).
+- None of the rest is written. Where the decision already names a place: a new value of `messages.origin`
   (`packages/db/src/schema/chat.ts`) that `ownTyped` never accepts (`packages/engine/src/message-origin.ts`); a new
-  kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; a row for an app in the kit's `AccessDialog`; and the names on `ctx` that an app's code is written against (ADR 0403).
+  kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
 
 ## Context
 
@@ -212,7 +231,7 @@ directly. The promise has to be made when the Reach is approved.
 - **What exists for an app**, each a piece of Reach: a channel's messages, the Drive's files, the wiki's pages,
   tasks, people and agents by name, and search over what it may read.
 - **What never does**, whatever is approved: direct conversations of any kind, a person's own with an agent
-  included; confidential threads, which read as their stub; agents' memory and anything an agent learned about a
+  included; confidential threads, whose messages are left out; agents' memory and anything an agent learned about a
   person; the Vault, the audit log, approvals, routines, agents' instructions and other apps' data.
 - Anything that is on neither list, the calendar for one, is not offered in the first version.
 
@@ -248,7 +267,8 @@ directly. The promise has to be made when the Reach is approved.
   channel's details, each app with what it does there. For a view lent "also when I'm away" it names the app and the
   person who lent it. A view lent "while I use it" shows nothing there.
 - **A channel that turns private** stops that piece of Reach until a holder of `manage_apps` who is a member lets it
-  read again or takes the piece back. The approver leaving a private channel changes nothing. A channel archived or
+  read again or takes the piece back. Read again, it is as it was given, so what was said meanwhile is read too, which
+  the dialog says. The approver leaving a private channel changes nothing. A channel archived or
   deleted ends that piece of Reach.
 - Reading marks nothing as read and shows no presence.
 

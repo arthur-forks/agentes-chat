@@ -24,7 +24,9 @@
   §11), its App webhooks and its schedules (`workspaceApps.webhooks`, `workspaceApps.schedules`,
   `audit.change.workspaceAppWebhook` and `audit.change.workspaceAppSchedule`, ADR 0406), a person's own
   account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
-  `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), and `skills.guide`, the
+  `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), the places of the
+  workspace it reads and "Apps here" (`workspaceApps.reads`, `share.app` and `audit.change.workspaceAppFile`, ADR 0409 §6),
+  and `skills.guide`, the
   Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
@@ -297,9 +299,8 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 
 - **The sidebar and an app's page** (ADR 0401): the strip over a Draft's page, and what the screens say
   where apps are off, with the reason where the server's database is why (ADR 0404).
-- **A request for Reach** (ADR 0401, with ADR 0408, 0409 and 0411): the piece for a host whose `POST` only reads, for
-  who may see a private place, for a certificate's key on the computer of a Visit, and for the Sign-in client an account
-  will use, with the line for when none is saved yet. Also how the card shows a Need's label, the count of App skills on
+- **A request for Reach** (ADR 0401, with ADR 0408, 0409 and 0411): the piece for a host whose `POST` only reads, for a certificate's key on the computer of a Visit, and for the Sign-in client an account
+  will use, with the line for when none is saved yet. Also the count of App skills on
   the piece that offers tools, and the list of npm packages.
 - **What a person lends** (ADR 0408, ADR 0409, ADR 0411): what shows after a
   view is taken back, and the three statements of a computer's "Apps" switch.

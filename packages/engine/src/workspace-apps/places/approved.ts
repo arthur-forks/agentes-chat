@@ -1,0 +1,61 @@
+/**
+ * The places of the workspace an app declares, and what a person bound each to (ADR 0409 §6, ADR 0403 §2): a Need of the
+ * source is a name, and the row says which channel or folder it stands for here.
+ */
+import { asc, type Executor, eq, schema } from "@agenteschat/db";
+import type { AppVersion } from "../versions";
+
+const { workspaceAppBoundPlaces: places } = schema;
+type Declaration = AppVersion["declaration"];
+
+export type AppPlaceKind = schema.WorkspaceAppPlaceKind;
+/** A place as the app's source asks for it. `history`: of a channel, what was said before too. */
+export interface PlaceNeed {
+  need: string;
+  is: AppPlaceKind;
+  label: string;
+  history?: true;
+}
+export interface ApprovedPlace {
+  need: string;
+  kind: AppPlaceKind;
+  askedHistory: boolean;
+  stopped: schema.WorkspaceAppPlaceStop | null;
+}
+
+/**
+ * The Needs of a Declaration that are places to read. Null for one this server can't serve yet, which keeps its Version
+ * from going live: an agent, a person, a browser, the directory, a channel the app posts in or hears of each message in.
+ */
+export function placeOf({ needs, messages, takenBack }: Declaration, name: string): PlaceNeed | null {
+  const one = Object.hasOwn(needs, name) ? needs[name] : undefined;
+  if (!one || takenBack) return null;
+  const { need: is, label } = one;
+  if (is === "folder" || is === "wiki") return { need: name, is, label };
+  if (is !== "channel" || !one.read || one.post || messages.includes(name)) return null;
+  return { need: name, is, label, ...(one.read === "history" ? { history: true } : {}) };
+}
+export const declaredPlaces = (declaration: Declaration): PlaceNeed[] =>
+  Object.keys(declaration.needs).flatMap((name) => placeOf(declaration, name) ?? []);
+
+export const approvedPlaces = (db: Executor, appId: string): Promise<ApprovedPlace[]> =>
+  db
+    .select({ need: places.need, kind: places.kind, askedHistory: places.askedHistory, stopped: places.stopped })
+    .from(places)
+    .where(eq(places.appId, appId))
+    .orderBy(asc(places.need));
+
+/** A place nobody approved as it is declared. `adds`: it was approved, and the app asks for its history since. */
+export interface PlaceToApprove extends PlaceNeed {
+  adds?: "history";
+}
+/**
+ * One whose channel turned private is approved still: a person lets it read again (ADR 0409 §6). One whose channel or folder
+ * is gone is bound to nothing. Whoever gave less than the history that was asked for is not asked for it again.
+ */
+export const placesToApprove = (declared: readonly PlaceNeed[], approved: readonly ApprovedPlace[]): PlaceToApprove[] =>
+  declared.flatMap((one) => {
+    const has = approved.find(({ need, kind, stopped }) => need === one.need && kind === one.is && stopped !== "gone");
+    if (!has) return [one];
+    return one.history && !has.askedHistory ? [{ ...one, adds: "history" as const }] : [];
+  });

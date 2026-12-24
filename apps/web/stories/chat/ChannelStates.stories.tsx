@@ -1,7 +1,8 @@
 import type { Message } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
-import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, ORG_ID, screen } from "../app";
+import { fakeAppHere } from "../../test/fakes/workspace-app-places";
+import { ADA_ID, ATLAS_ID, ENG_ID, GENERAL_ID, ORG_ID, screen, storyI18n } from "../app";
 import { onPage } from "../plays";
 import { said } from "./said";
 import { listStill } from "./still";
@@ -15,6 +16,7 @@ const meta = {
       files: [
         "pages/ChannelPage.tsx",
         "components/ChannelHeader.tsx",
+        "components/workspace-app/AppsHere.tsx",
         "components/ChatCards.tsx",
         "components/MessageMore.tsx",
         "components/ConversationMenu.tsx",
@@ -256,6 +258,38 @@ export const MemberWaitingForPlan: StoryObj = screen(ENG, {
       await userEvent.click(details as HTMLElement);
     }
     await expect(await onPage(".members-side__line .status-line__icon")).toBeVisible();
+  },
+});
+
+/** The Workspace apps that read the channel, over its people: a phone has them in the members' sheet. */
+export const AppsThatReadIt: StoryObj = screen(ENG, {
+  state: (s) => ({
+    ...s,
+    workspaceAppList: { on: true, ask: null, apps: [] },
+    appPlaces: {
+      channels: {
+        [ENG_ID]: [
+          fakeAppHere({ paused: true }),
+          fakeAppHere({
+            id: "app-far",
+            handle: "far",
+            name: "Orders and invoices of the shops of the whole south region",
+            opens: false,
+            history: true,
+            paused: true,
+          }),
+        ],
+      },
+    },
+  }),
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    if (matchMedia("(max-width: 760px)").matches) {
+      const [details] = await page().findAllByRole("button", { name: t("sideColumn.title") }, { timeout: 5000 });
+      await userEvent.click(details as HTMLElement);
+    }
+    const [here] = await page().findAllByText(t("workspaceApps.reads.here"), {}, { timeout: 5000 });
+    await expect(here).toBeVisible();
   },
 });
 

@@ -110,7 +110,7 @@ const NEEDS = {
   person: "PersonHandle",
   browser: "BrowserHandle",
   folder: "FolderHandle",
-  wiki: "FolderHandle",
+  wiki: "WikiHandle",
   directory: "DirectoryHandle",
 } as const;
 

@@ -334,6 +334,11 @@ export type WorkspaceAppReachPiece = {
       level: WorkspaceAppLevel;
       /** What they may do already. */
       from?: WorkspaceAppLevel;
+      /**
+       * The private channels the app reads, null for one whose name I may not know: `more` people may come to see them.
+       * `member`: I am in each of them, as whoever approves it must be.
+       */
+      privately?: { places: (string | null)[]; more: number; member: boolean };
     }
   /** Someone it isn't open to, whom it may notify: they read its words and get no way in. */
   | { kind: "notify"; person: string }
@@ -377,7 +382,22 @@ export type WorkspaceAppReachPiece = {
       /** The methods its own code answers. */
       respond: string[];
     }
+  /** A place of the workspace it reads (ADR 0409 §6), which whoever approves it picks: a channel, or a folder. */
+  | {
+      kind: "place";
+      need: string;
+      is: WorkspaceAppPlaceKind;
+      /** What the app says it is for, in its own words. */
+      label: string;
+      /** Of a channel: it asks for what was said before too. */
+      history?: true;
+      /** It reads the place already, `now` where I may know of it, and asks for its history since. */
+      adds?: "history";
+      now?: string;
+    }
 );
+/** `channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the pages open to everyone. */
+export type WorkspaceAppPlaceKind = "channel" | "folder" | "wiki";
 
 /** What an app asks to reach, for its owner and whoever manages the workspace's apps (`GET …/workspace-app-requests/{id}`). */
 export interface WorkspaceAppReachRequest {
@@ -409,10 +429,16 @@ export interface WorkspaceAppReachRequest {
   approved: string[];
   next: { id: string; version: number } | null;
 }
-/** A piece to approve. `approval`: of a tool, whether an agent's call asks. */
+/**
+ * A piece to approve. `approval`: of a tool, whether an agent's call asks. `place`: of one that is picked, which it is.
+ * `knowsPrivate`: of whom it opens to, that I know of the private channels they may come to see (`privately`), and of a
+ * channel, that I know it is private.
+ */
 export interface WorkspaceAppReachApproval {
   id: string;
   approval?: WorkspaceAppTool["choice"];
+  place?: { channel?: string; folder?: string; history?: boolean };
+  knowsPrivate?: true;
 }
 
 /** Who may use an app, and what it asks (`GET …/workspace-apps/{app}/access`). */
@@ -449,15 +475,67 @@ export interface WorkspaceAppAccess {
   schedules?: WorkspaceAppScheduleLine[];
   /** The people it isn't open to that it may notify. Absent from a server of before it could. */
   notifies?: { id: string; name: string; approvedAt: string }[];
+  /** The places of the workspace it was given to read. Absent from a server of before it could. */
+  places?: WorkspaceAppReadPlace[];
+  /** How often it searched them all at once, each of the last fourteen days, today last. */
+  otherReads?: number[];
+  /** What its live Version reads and nobody gave it, or not all of. */
+  placesMissing?: { need: string; is: WorkspaceAppPlaceKind; label: string; asked: boolean }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   /** What it asks now. */
   request: WorkspaceAppReachRequest | null;
 }
+/** A place of the workspace an app reads. */
+export interface WorkspaceAppReadPlace {
+  /** Its name in the app. */
+  need: string;
+  is: WorkspaceAppPlaceKind;
+  /** What the app says it is for. Null: its live Version doesn't have it. */
+  label: string | null;
+  /** The channel or the folder. Null: gone, or a private channel I may not know of. */
+  place: { id: string; name: string } | null;
+  /** Of the Drive: the files shared with everyone, wherever they are. */
+  everywhere: boolean;
+  /** Of a channel: what was said before it was approved too. */
+  history: boolean;
+  private: boolean;
+  member: boolean;
+  /** Why it reads nothing there: the channel turned private since, or the place is gone. */
+  stopped: "private" | "gone" | null;
+  approvedAt: string;
+  used: boolean;
+  /** I may let it read there again. */
+  again: boolean;
+  /** How often it read there, each of the last fourteen days, today last. */
+  reads: number[];
+}
+/** An app that reads a channel (`GET …/channels/{channel}/workspace-apps`). */
+export interface ChannelWorkspaceApp {
+  id: string;
+  handle: string;
+  name: string;
+  /** Who answers for it. */
+  owner: string | null;
+  /** Whether I may use it. */
+  opens: boolean;
+  /** It reads what was said before it was approved too. */
+  history: boolean;
+  paused: boolean;
+}
+/** An app a file is shared with, or one I could share it with (`GET …/artifacts/{file}/workspace-apps`). */
+export interface FileWorkspaceApp {
+  id: string;
+  handle: string;
+  name: string;
+  owner: string | null;
+  shared: boolean;
+}
 /**
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
- * `webhooksAgain` of its webhooks. `notify`: people it isn't open to that it may notify, or no more.
+ * `webhooksAgain` of its webhooks, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
+ * private, to read again. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -468,6 +546,9 @@ export interface WorkspaceAppAccessChange {
   accountsAgain?: string[];
   webhooksOut?: string[];
   webhooksAgain?: string[];
+  placesOut?: string[];
+  placesAgain?: string[];
+  placesOn?: string[];
   notify?: { person: string; on: boolean }[];
   why?: string;
 }
@@ -1095,7 +1176,15 @@ export type WorkspaceAppVersionChange =
     }
   /** When code of its own runs by itself. */
   | { what: "schedule"; change: "added" | "removed"; name: string; timing: WorkspaceAppTiming }
-  | { what: "schedule"; change: "changed"; name: string; timing: Turned<WorkspaceAppTiming> };
+  | { what: "schedule"; change: "changed"; name: string; timing: Turned<WorkspaceAppTiming> }
+  /** A place of the workspace it reads, by its name in the app. `history`: what was said in the channel before too. */
+  | {
+      what: "place";
+      change: "added" | "removed" | "changed";
+      name: string;
+      is: WorkspaceAppPlaceKind;
+      history?: true;
+    };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
@@ -1126,7 +1215,7 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
     postReads?: true;
     /** A webhook of which nobody checks who calls. */
     unsigned?: true;
-    /** An account of a kind this server can't connect yet: no approval brings it live. */
+    /** An account or a need of a kind this server can't give yet: no approval brings it live. */
     unserved?: true;
   }[];
   /** The app's open request that asks for all of that, for whoever makes its Versions live. It may name another Version. */

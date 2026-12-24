@@ -8,7 +8,7 @@ import type { AppFiles, FileBody, FileRef, FileStream } from "./types";
 /** Says on an answer that it is the platform's word on what was asked, and no service's. */
 const WRONG = "x-file-error";
 
-async function answered(response: Response): Promise<Response> {
+export async function answered(response: Response): Promise<Response> {
   if (!response.headers.has(WRONG)) return response;
   const { missing, why } = (await response.json()) as { missing?: string; why?: string };
   if (missing === undefined) throw new TypeError(why);
@@ -22,7 +22,7 @@ const ask = async <T>(what: string, body: unknown): Promise<T> => (await post(wh
 const nothing = () => new ReadableStream<Uint8Array>({ start: (stream) => stream.close() });
 
 /** `isWhole`: it may be read at once. Else the server is asked to, and says no in its own words. */
-function fileStream(body: ReadableStream<Uint8Array> | null, isWhole: () => Promise<unknown>): FileStream {
+export function fileStream(body: ReadableStream<Uint8Array> | null, isWhole: () => Promise<unknown>): FileStream {
   const stream = body ?? nothing();
   const whole = async () => {
     await isWhole().catch((error) => {

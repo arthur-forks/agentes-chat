@@ -173,7 +173,7 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
   const { code, what, message, seconds } = failure;
   if (code === "app_error" && message) return message;
   // Both end with the day, which no count of seconds says to a person.
-  if (code === "limit_reached" || what === "files_a_day")
+  if (code === "limit_reached" || what === "files_a_day" || what === "reads_a_day")
     return t("workspaceApps.refusals.limitReached", { what: limitText(t, what) });
   if (code === "store_full" && what === "workspace") return t("workspaceApps.refusals.workspaceFull");
   const known = Object.hasOwn(REFUSAL_SENTENCES, code);
@@ -188,6 +188,7 @@ const LIMIT_WORDS = {
   // The workspace's day, and the app's own.
   uploads_a_day: "uploads",
   files_a_day: "uploads",
+  reads_a_day: "reads",
 } as const;
 const limitText = (t: TFunction, what = "") =>
   t(

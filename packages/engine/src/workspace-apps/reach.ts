@@ -10,6 +10,9 @@ import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
+import type { PlaceToApprove } from "./places/approved";
+import { bindPlace, type PlaceChoice } from "./places/bind";
+import { answersForPrivate } from "./places/held";
 import type { AppLevel } from "./seen";
 import { type SignInClient, type SignInView, signInView } from "./sign-in/clients";
 import { withSignIn } from "./sign-in/service";
@@ -70,6 +73,14 @@ export interface WebhookPiece extends Omit<WebhookToApprove, "unsigned"> {
   kind: "webhook";
   unsigned?: true;
 }
+/**
+ * The app may read a channel, a folder or the wiki of the workspace, as itself (ADR 0409 §6): which one, whoever approves
+ * it chooses. `adds`: it reads one already, and asks for its history since.
+ */
+export interface PlacePiece extends PlaceToApprove {
+  id: string;
+  kind: "place";
+}
 /** The app may notify someone it isn't open to: they get its words and no way in (ADR 0409 §11). */
 export interface NotifyPiece {
   id: string;
@@ -94,6 +105,7 @@ export type ReachPiece = (
   | HostPiece
   | WebPiece
   | WebhookPiece
+  | PlacePiece
 ) & {
   anywhere?: true;
 };
@@ -118,8 +130,21 @@ export interface WebhookPieceView extends WebhookPiece {
   check: AppWebhookCheck;
   respond: string[];
 }
+/** What of whom it opens to its row shows. */
+export interface AudiencePieceView extends AudiencePiece {
+  /**
+   * The private channels the app reads, which whoever it opens to may come to see through it, and how many people more they
+   * are. Null for one whose name the reader may not know. Only a member of them all approves it.
+   */
+  privately?: { places: (string | null)[]; more: number; member: boolean };
+}
+/** What of a place its row shows. `now`: the one it reads already, which a person may know of. */
+export interface PlacePieceView extends PlacePiece {
+  now?: string;
+}
 export type ReachPieceView = (
-  | AudiencePiece
+  | AudiencePieceView
+  | PlacePieceView
   | NotifyPiece
   | ToolPieceView
   | AccountPieceView
@@ -133,6 +158,10 @@ export type ReachPieceView = (
 /** What a person chose of a piece as they approved it. */
 export interface ReachChoice {
   approval?: AppToolApproval;
+  /** Of a place: which one. */
+  place?: PlaceChoice;
+  /** Of whom it opens to: they were told of the private channels the app reads. Of a place: that the channel is private. */
+  knowsPrivate?: boolean;
 }
 
 export type ReachApp = Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name">;
@@ -150,22 +179,38 @@ interface Approving {
 export interface ReachViewedFrom {
   appId: string;
   clients: readonly SignInClient[];
+  /** What it says of each one it would open to, by the piece's id. */
+  privately: ReadonlyMap<string, AudiencePieceView["privately"]>;
+  /** The channel each of its Needs is bound to, of those the reader may know. */
+  places: ReadonlyMap<string, string>;
 }
 
 interface ReachKind<P extends ReachPiece> {
   /** Null: the Version the request names has no such thing. */
   view(piece: P, declaration: Declaration, from: ReachViewedFrom): ReachPieceView | null;
-  /** Widens the app's Reach by it, with its audit entry, in a transaction that holds the app's row. False: it is gone. */
-  approve(tx: Executor, piece: P, approving: Approving): Promise<boolean>;
+  /**
+   * Widens the app's Reach by it, in a transaction that holds the app's row. False: it is gone. A record: what its audit
+   * entry says beside the piece.
+   */
+  approve(tx: Executor, piece: P, approving: Approving): Promise<boolean | Record<string, unknown>>;
 }
 
 /** Every kind of piece there is. */
 const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
   audience: {
-    view: (piece) => piece,
-    async approve(tx, { who, level }, { app, by }) {
+    view(piece, _, { privately }) {
+      const its = privately.get(piece.id);
+      return its ? { ...piece, privately: its } : piece;
+    },
+    async approve(tx, { who, level }, { app, by, choice }) {
       // Whoever left the workspace since, and a role that was deleted, are nobody to open it to.
       if (!(await isThere(tx, app.orgId, who))) return false;
+      // Whoever may use it already sees no more of what it reads.
+      const [has] = await tx
+        .select({ id: workspaceAppAudience.id })
+        .from(workspaceAppAudience)
+        .where(audienceRow(app.id, who));
+      if (!has) await answersForPrivate(tx, app, by, choice.knowsPrivate === true);
       await openTo(tx, app, who, level, by);
       return true;
     },
@@ -234,6 +279,19 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
     async approve(tx, _, { app, by }) {
       await approveHost(tx, app, { host: ANY_SITE, postReads: false }, by);
       return true;
+    },
+  },
+  place: {
+    view(piece, _, { places }) {
+      const now = places.get(piece.need);
+      return now ? { ...piece, now } : piece;
+    },
+    async approve(tx, piece, { app, by, choice }) {
+      const { name, history } = await bindPlace(tx, app, piece, choice.place, {
+        by,
+        knowsPrivate: choice.knowsPrivate === true,
+      });
+      return { ...(name ? { place: name } : {}), ...(piece.is === "channel" ? { history } : {}) };
     },
   },
   webhook: {
@@ -360,6 +418,10 @@ export const webhookPiece = ({ unsigned, adds, ...one }: WebhookToApprove): Webh
   ...(unsigned ? { unsigned } : {}),
   ...(adds ? { adds } : {}),
 });
+
+/* The places of the workspace. */
+
+export const placePiece = (one: PlaceToApprove): PlacePiece => ({ id: `place:${one.need}`, kind: "place", ...one });
 
 /* The outside hosts. */
 

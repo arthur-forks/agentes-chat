@@ -30,7 +30,7 @@ The types show the whole product. This server serves a part of it so far:
 - An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
   an app doesn't give you its tools (`tools.md`).
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts`,
-  `ctx.notifications`, `ctx.webhooks` and `ctx.files`. What the app has to remember goes in tables of its own, which its
+  `ctx.notifications`, `ctx.webhooks`, `ctx.files`, `ctx.needs` and `ctx.workspace`. What the app has to remember goes in tables of its own, which its
   migrations make (`data.md`). Work that waits, repeats or takes longer than a call goes in a Durable function (`durable.md`).
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
@@ -46,9 +46,11 @@ The types show the whole product. This server serves a part of it so far:
 - The app's code runs by itself at the times its source says, with nobody there (`schedules.md`).
 - `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
   them on. A page can't show or take one yet (`files.md`).
-- Anything else on `ctx` (`needs`, `listeners`, `workspace`, `openSocket`) passes the type check and throws when
+- With `ctx.needs` and `ctx.workspace` it reads the channels, folders, wiki and tasks a person gave it, and searches only
+  those. It can't write there yet (`places.md`).
+- Anything else on `ctx` (`listeners`, `openSocket`) passes the type check and throws when
   it is reached.
-- A Version that declares a Need, a Listener or an account of another kind is kept and does not go live, because a person
+- A Version that declares another Need, a Listener or an account of another kind is kept and does not go live, because a person
   has to approve those and can't be asked yet.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.

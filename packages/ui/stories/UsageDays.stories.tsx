@@ -44,6 +44,9 @@ export const OverTheTop: Story = {
   name: "Over 100%",
   args: { days: days(14).map((d) => ({ ...d, parts: [{ key: "ada", value: 240, style: style(ada) }] })) },
 };
+export const Small: Story = {
+  args: { size: "sm", days: days(14).map((d, i) => ({ ...d, parts: [{ key: "reads", value: (i * 17) % 100 }] })) },
+};
 export const SingleDay: Story = { name: "Single day", args: { days: days(1) } };
 export const WithLegend: Story = {
   name: "With legend",

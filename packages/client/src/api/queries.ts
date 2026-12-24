@@ -6595,9 +6595,9 @@ export function useArtifacts(orgId: string, filters: ArtifactFilters) {
 }
 
 /** Every Drive folder of the workspace (the apps build the tree from `parentId`). */
-export const useDriveFolders = (orgId: string) => {
+export const useDriveFolders = (orgId: string, enabled = true) => {
   const api = useApi();
-  return useQuery({ queryKey: keys.driveFolders(orgId), queryFn: () => api.artifacts.folders(orgId) });
+  return useQuery({ queryKey: keys.driveFolders(orgId), queryFn: () => api.artifacts.folders(orgId), enabled });
 };
 
 /**

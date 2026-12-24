@@ -290,3 +290,10 @@ html:not([data-pointer]) .members-side__row.profile-trigger:focus-visible {
 .members-sheet__list .members-side__groups {
   margin: 0;
 }
+/* The apps that read the channel (AppsHere.tsx), a section of the right column: on the sheet's own sides and color. */
+.members-sheet__list .side-sec {
+  margin-inline: calc(-1 * var(--space-2));
+}
+.members-sheet__list .side-sec__head {
+  background: var(--side);
+}

@@ -119,4 +119,5 @@ people read a sentence for each in their language. Files count in the workspace'
   depends on it. A small picture can go to a page as text in an answer (`data:image/webp;base64,…`, from a `thumbnail`), as
   long as the answer stays small.
 - `ctx.files.words`, what is said in a recording, passes the type check and throws.
-- An app can't read the workspace's files or a message's attachments, nor put a file of its own in the Drive or a message.
+- An app can't put a file of its own in the Drive or in a message. It reads the workspace's files, and copies them, only
+  from a place it was given (`places.md`).

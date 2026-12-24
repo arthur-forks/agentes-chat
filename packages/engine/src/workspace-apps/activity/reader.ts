@@ -9,6 +9,7 @@ import { can, requireActiveMembership } from "../../organizations";
 import { assertCanWork } from "../../standing";
 import { enqueueAppChanged } from "../database/changes";
 import { workspaceApps } from "../executions/state";
+import { answersForPrivate } from "../places/held";
 import { audiencePiece, auditReach, openTo } from "../reach";
 import { type Asking, appArchived, managedApp, type ReachDeps, reachChanged } from "../requests";
 import { appLevelSql } from "../seen";
@@ -110,6 +111,8 @@ export async function joinAppAudience(deps: ReachDeps, asking: Asking): Promise<
       .from(workspaceApps)
       .where(eq(workspaceApps.id, app.id));
     if (found?.level) return;
+    // Whoever lets themselves in where private channels are read is a member of them: they see nothing new there.
+    await answersForPrivate(tx, app, userId, true);
     await openTo(tx, app, who, "use", userId);
     await auditReach(tx, app, "approved", audiencePiece(who, "use"), { userId });
     await enqueueAppChanged(tx, app);

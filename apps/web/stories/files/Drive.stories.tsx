@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor, within } from "storybook/test";
 import { STORAGE_KEYS, storage } from "@/lib/storage";
 import { ATLAS_ID, ENG_ID, type FakeState, NOW, ORG_ID } from "../../test/fake-api";
+import { fakeFileApp } from "../../test/fakes/workspace-app-places";
 import { dialogOpen, openMenu, press } from "../plays";
 import { filesScreen as screen } from "./page";
 
@@ -316,6 +317,21 @@ export const ShareFile: StoryObj = screen(drive, {
   play: async () => {
     const sheet = await showSharing();
     await sheet.findByRole("button", { name: "Create link for 24 hours" });
+  },
+});
+
+/** The same with the Workspace apps that read the Drive, one given it to view. */
+export const ShareFileWithApps: StoryObj = screen(drive, {
+  state: (s) => ({ ...s, workspaceAppList: { on: true, ask: null, apps: [] } }),
+  prepare: (api) => {
+    api.workspaceApps.ofFile = async () => [
+      fakeFileApp({ shared: true, name: "Orders and invoices of the shops of the whole south region" }),
+      fakeFileApp({ id: "app-stock", handle: "stock", name: "Stock" }),
+    ];
+  },
+  play: async () => {
+    const sheet = await showSharing();
+    await sheet.findByText(/^Orders and invoices/);
   },
 });
 

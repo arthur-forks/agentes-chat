@@ -8,6 +8,7 @@ import { type DeclaredAccount, isOwn, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
+import { type AppPlaceKind, declaredPlaces, type PlaceNeed } from "./places/approved";
 import { scheduleOf } from "./schedules/state";
 import { hostsOf } from "./sign-in/service";
 import type { AppVersion } from "./versions";
@@ -27,7 +28,7 @@ export interface Turned<T> {
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
  * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
- * runs by itself.
+ * runs by itself. `place`: one of the workspace that it reads, by the name its code has for it.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -84,7 +85,9 @@ export type AppVersionChange =
       signed?: Turned<boolean>;
     }
   | { what: "schedule"; change: "added" | "removed"; name: string; timing: AppTiming }
-  | { what: "schedule"; change: "changed"; name: string; timing: Turned<AppTiming> };
+  | { what: "schedule"; change: "changed"; name: string; timing: Turned<AppTiming> }
+  /** Of a place it reads, `history`: what was said in the channel before too. */
+  | { what: "place"; change: "added" | "removed" | "changed"; name: string; is: AppPlaceKind; history?: true };
 
 /** A Version as far as it is compared: `files` are its sources', each with its content's hash. */
 export interface Compared {
@@ -227,6 +230,23 @@ function scheduleChanges(from: Declaration, to: Declaration): AppVersionChange[]
   ];
 }
 
+/** One bound to another kind of thing by the same name is another place. */
+function placeChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const [before, now] = [declaredPlaces(from), declaredPlaces(to)];
+  const one = ({ need: name, is, history }: PlaceNeed) => ({
+    ...{ what: "place" as const, name, is, ...(history ? { history } : {}) },
+  });
+  const same = (list: PlaceNeed[], { need, is }: PlaceNeed) => list.find((it) => it.need === need && it.is === is);
+  return [
+    ...now.flatMap((place): AppVersionChange[] => {
+      const was = same(before, place);
+      if (!was) return [{ ...one(place), change: "added" }];
+      return was.history === place.history ? [] : [{ ...one(place), change: "changed" }];
+    }),
+    ...before.flatMap((place): AppVersionChange[] => (same(now, place) ? [] : [{ ...one(place), change: "removed" }])),
+  ];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -267,6 +287,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...hostChanges(before, now),
     ...webhookChanges(before, now),
     ...scheduleChanges(before, now),
+    ...placeChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {
       const folder = `skills/${name}/`;

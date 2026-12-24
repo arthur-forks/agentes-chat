@@ -208,6 +208,10 @@ export const keys = {
   workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,
   workspaceAppAccess: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "access", app] as const,
   workspaceAppRequest: (orgId: string, id: string) => ["org", orgId, "workspace-app-reach", "request", id] as const,
+  /** The apps that read a channel, and those a file is shared with. */
+  channelApps: (orgId: string, channelId: string) =>
+    ["org", orgId, "workspace-app-reach", "channel", channelId] as const,
+  fileApps: (orgId: string, artifactId: string) => ["org", orgId, "workspace-app-reach", "file", artifactId] as const,
   workspaceAppAccounts: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "accounts", app] as const,
   /** What each app holds of mine. */
   workspaceAppsLent: (orgId: string) => ["org", orgId, "workspace-app-reach", "lent"] as const,

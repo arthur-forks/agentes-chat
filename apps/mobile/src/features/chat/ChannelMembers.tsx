@@ -5,6 +5,7 @@ import {
   type RosterMember,
   useAiStatus,
   useApi,
+  useAppsHere,
   useChannels,
   useLeaveChannel,
   useMuteChannel,
@@ -53,6 +54,7 @@ import { useColors, useDirectory, useMeId, useNow, useOrgId, useOwnsAgent, usePu
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { goBack, Loaded, successHaptic, tapHaptic, useLatest } from "../shared/parts";
 import { usePresenceOf } from "../status/hooks";
+import { AppsHere } from "../workspace-apps/AppsHere";
 import { addTargets, channelMembersHrefs } from "./members";
 
 /** Above this many members the list gets a search field (as the web's channel details). */
@@ -143,7 +145,7 @@ function useRemoveMember(channelId: string, channelName: string) {
 /**
  * Who is in a channel (the web's channel details on the phone), a list screen pushed over the conversation (managing
  * is a screen, never a sheet), under the system's large title as the app's other pushed lists: the search first when
- * the list is long, agents and people in groups, off ones under Offline, each agent with what it does and how it
+ * the list is long, the Workspace apps that read it, agents and people in groups, off ones under Offline, each agent with what it does and how it
  * answers here; a pull reads who is in again. Whoever may manage the channel adds people and agents and takes them
  * out; an agent's owner sets how it answers; everyone reads the list. Muting and leaving the channel close it.
  */
@@ -162,6 +164,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
   const channelsById = useMemo(() => new Map((channels ?? []).map((ch) => [ch.id, ch])), [channels]);
   const channel = channelsById.get(channelId);
   const channelName = channel?.name ?? "";
+  const apps = useAppsHere(orgId, channelId, channel?.isMember === true);
   const removal = useRemoveMember(channelId, channelName);
   // An agent's work first, as the web's members column says it ("aqui" for this channel), then how it replies.
   const presence = usePresenceOf();
@@ -302,7 +305,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
               />
             </GroupedList>
           ) : null}
-          {roster.isPending ? (
+          {roster.isPending || apps.pending ? (
             <SkeletonList rows={4} />
           ) : roster.isError ? (
             <LoadFailed onRetry={() => void roster.refetch()} />
@@ -316,6 +319,7 @@ export function ChannelMembersScreen({ channelId }: { channelId: string }) {
             />
           ) : (
             <Loaded>
+              {needle ? null : <AppsHere apps={apps.shown} />}
               {groups.map((g) =>
                 g.rows.length > 0 ? (
                   <Fragment key={g.key}>

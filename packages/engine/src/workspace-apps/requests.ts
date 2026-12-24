@@ -34,7 +34,11 @@ import { dropOwn } from "./accounts/own";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { mayNotify } from "./notices/people";
-import { type AppToolApproval, forgetAppGrants, offeredIn, offeredTools } from "./offers";
+import { forgetAppGrants, offeredIn, offeredTools } from "./offers";
+import { declaredPlaces, placesToApprove } from "./places/approved";
+import { letReadAgain, takePlacesBack } from "./places/bind";
+import { READS_SHOWN_DAYS, type ReadsOfPlace, readsOf } from "./places/counts";
+import { type HeldPlace, heldPlaces, moreWith, privateOnes } from "./places/held";
 import { publishVersion } from "./publish";
 import {
   type AccountPiece,
@@ -48,10 +52,14 @@ import {
   hostPieces,
   isThere,
   notifyPiece,
+  type PlacePiece,
+  placePiece,
   type ReachActor,
+  type ReachChoice,
   type ReachPiece,
   type ReachPieceView,
   type ReachSubject,
+  type ReachViewedFrom,
   subjectId,
   subjectOf,
   toolPieces,
@@ -264,6 +272,12 @@ export async function changeAppAccess(
     webhooksOut?: readonly string[];
     /** App webhooks its live Version still has and that were taken back, to ask for again. */
     webhooksAgain?: readonly string[];
+    /** Places of the workspace it may read no more, each by its Need. */
+    placesOut?: readonly string[];
+    /** Places its live Version still reads and that were taken back, or are gone, to ask for again. */
+    placesAgain?: readonly string[];
+    /** Places whose channel turned private: a member of it who manages the workspace's apps lets the app read there again. */
+    placesOn?: readonly string[];
     /** People beyond the audience whom it may notify, or no more (ADR 0409 §11). One it is open to needs none of it. */
     notify?: readonly { person: string; on: boolean }[];
     why?: string;
@@ -288,6 +302,8 @@ export async function changeAppAccess(
         change.hostsAgain?.length ||
         change.accountsAgain?.length ||
         change.webhooksAgain?.length ||
+        change.placesAgain?.length ||
+        change.placesOn?.length ||
         change.notify?.some(({ on }) => on) ||
         change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
     )
@@ -345,6 +361,24 @@ export async function changeAppAccess(
       await dropOwn(tx, its, userId, "reach");
     }
     const webhooksOut = await takeWebhooksBack(tx, app, change.webhooksOut ?? [], by);
+    const known = new Map((await heldPlaces(tx, app, userId)).map((one) => [one.need, one.place?.name]));
+    const auditPlace = (what: "approved" | "taken_back", need: string, is: HeldPlace["is"], more: object = {}) => {
+      const place = known.get(need);
+      // What the app calls it is in its source, which may be another by now.
+      const said = { label: undefined, ...(place ? { place } : {}), ...more };
+      return auditReach(tx, app, what, placePiece({ need, is, label: "" }), by, said);
+    };
+    const placesOut = await takePlacesBack(tx, app, change.placesOut ?? []);
+    for (const { need, kind, withHistory } of placesOut)
+      await auditPlace("taken_back", need, kind, kind === "channel" ? { history: withHistory } : {});
+    if (change.placesOn?.length) {
+      if (!can(membership, "manage_apps")) throw notManager();
+      await assertCanWork(tx, orgId);
+    }
+    for (const need of change.placesOn ?? []) {
+      const { kind } = await letReadAgain(tx, app, need, userId);
+      await auditPlace("approved", need, kind, { again: true });
+    }
     for (const { person, on } of change.notify ?? []) {
       const piece = notifyPiece(person);
       pieces.delete(piece.id);
@@ -363,7 +397,7 @@ export async function changeAppAccess(
       await auditReach(tx, app, "taken_back", piece, by);
     }
     if (narrowed || hostsOut.length > 0) await enqueueAppChanged(tx, app);
-    if (accountsOut.length + webhooksOut > 0) await enqueueAppChanged(tx, app, { state: true });
+    if (accountsOut.length + webhooksOut + placesOut.length > 0) await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
     if (audience.size > APP_AUDIENCE)
@@ -387,9 +421,16 @@ export async function changeAppAccess(
     // Whoever it opens to needs what it calls, and a Version that waits needs the one taken back just now too.
     const asks = asked.some(({ id }) => !wasAsked.has(id));
     const waits =
-      open !== undefined && hostsOut.length + accountsOut.length + webhooksOut > 0 && version.id !== app.liveVersionId;
+      open !== undefined &&
+      hostsOut.length + accountsOut.length + webhooksOut + placesOut.length > 0 &&
+      version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
-    if (change.hostsAgain?.length || change.accountsAgain?.length || change.webhooksAgain?.length)
+    if (
+      change.hostsAgain?.length ||
+      change.accountsAgain?.length ||
+      change.webhooksAgain?.length ||
+      change.placesAgain?.length
+    )
       for (const piece of await lostPieces(tx, app)) if (isAskedAgain(piece, change)) pieces.set(piece.id, piece);
     const send = change.send ?? !can(membership, "manage_apps");
     const why = change.why?.replace(/\s+/g, " ").trim().slice(0, APP_REACH_WHY_CHARS);
@@ -415,34 +456,36 @@ async function takeWebhooksBack(tx: Transaction, app: App, names: readonly strin
 }
 
 const isAskedAgain = (
-  piece: OutsidePiece,
-  again: Pick<Parameters<typeof changeAppAccess>[2], "hostsAgain" | "accountsAgain" | "webhooksAgain">,
+  piece: DeclaredPiece,
+  again: Pick<Parameters<typeof changeAppAccess>[2], "hostsAgain" | "accountsAgain" | "webhooksAgain" | "placesAgain">,
 ): boolean | undefined => {
   if (piece.kind === "account") return again.accountsAgain?.includes(piece.account);
   if (piece.kind === "webhook") return again.webhooksAgain?.includes(piece.webhook);
+  if (piece.kind === "place") return again.placesAgain?.includes(piece.need);
   return again.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
 };
 
 /** A Version that is kept or goes live, for what it asks. */
 type VersionAsking = Pick<AppVersion, "id" | "appId" | "declaration"> & { by: ReachActor };
-/** What of a Declaration a person approves before it is used: its accounts, its outside hosts, its webhooks, each a piece. */
-type OutsidePiece = AccountPiece | HostPiece | WebPiece | WebhookPiece;
+/** What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks and places, each a piece. */
+type DeclaredPiece = AccountPiece | HostPiece | WebPiece | WebhookPiece | PlacePiece;
 async function unapproved(
   db: Executor,
   { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
-): Promise<OutsidePiece[]> {
+): Promise<DeclaredPiece[]> {
   const approved = await approvedReach(db, appId);
   return [
     ...accountsToApprove(declaredAccounts(declaration), approved.accounts).map(accountPiece),
     ...hostPieces(declaredHosts(declaration), approved.hosts),
     ...webhooksToApprove(declaredWebhooks(declaration), approved.webhooks).map(webhookPiece),
+    ...placesToApprove(declaredPlaces(declaration), approved.places).map(placePiece),
   ];
 }
-/** The accounts, outside hosts and webhooks a Version waits for. None where it waits for more, for they alone wouldn't do. */
+/** The accounts, outside hosts, webhooks and places a Version waits for. None where it waits for more, for they alone wouldn't do. */
 async function missingPieces(
   db: Executor,
   version: Pick<AppVersion, "appId" | "declaration">,
-): Promise<OutsidePiece[]> {
+): Promise<DeclaredPiece[]> {
   const waits = waitsFor(version.declaration, await approvedReach(db, version.appId));
   return notAskable(waits).length > 0 ? [] : unapproved(db, version);
 }
@@ -450,7 +493,7 @@ async function missingPieces(
  * What the app's live Version uses and nobody approves any more: such a call is refused, and the Version stays live. A
  * piece that was taken back is asked for again by a person, or by a later Version that waits for it.
  */
-async function lostPieces(db: Executor, app: App): Promise<OutsidePiece[]> {
+async function lostPieces(db: Executor, app: App): Promise<DeclaredPiece[]> {
   const live = app.liveVersionId ? await versionToAsk(db, app) : null;
   return live ? unapproved(db, live) : [];
 }
@@ -534,7 +577,7 @@ export async function askForNewTools(tx: Executor, app: App, version: VersionAsk
 }
 
 /**
- * A Version waits for a person: the app's request asks for every account, outside host and webhook of it nobody approved yet,
+ * A Version waits for a person: the app's request asks for every account, outside host, webhook and place of it nobody approved yet,
  * with what else it would ask as it goes live, so that one decision is enough. One that asks for them already stays, with the Version
  * it names (ADR 0403 §6): approving it is what both wait for. In a transaction that holds the app's row.
  */
@@ -619,7 +662,7 @@ export interface ReachRequest {
 async function requestView(db: Database, row: RequestRow, app: App, viewer: Viewer): Promise<ReachRequest> {
   const { named, opens } = await versionsOf(db, row, app);
   const [{ number }, { declaration }] = [named, opens];
-  const from = { appId: app.id, clients: await clientsOf(db, app.orgId) };
+  const from = { appId: app.id, clients: await clientsOf(db, app.orgId), ...(await placesTold(db, row, app, viewer)) };
   const pieces = piecesOf(row).flatMap((piece) => viewPiece(piece, declaration, from) ?? []);
   const holders = row.status === "pending" ? await adminsOf({ db }, app.orgId, "manage_apps") : [];
   const [decider, decidedBy, newest] = await Promise.all([
@@ -654,6 +697,29 @@ async function requestView(db: Database, row: RequestRow, app: App, viewer: View
     approved: row.approved ?? [],
     next: row.status === "superseded" ? await lastOf(db, row) : null,
   };
+}
+
+/** What of the app's places the pieces of a request tell: where it reads now, and who more would come to see that. */
+async function placesTold(
+  db: Database,
+  row: RequestRow,
+  app: App,
+  { userId }: Viewer,
+): Promise<Pick<ReachViewedFrom, "places" | "privately">> {
+  const held = await heldPlaces(db, app, userId);
+  const its = privateOnes(held);
+  const places = new Map(held.flatMap(({ need, place, stopped }) => (place && !stopped ? [[need, place.id]] : [])));
+  const privately: Map<string, { places: (string | null)[]; more: number; member: boolean }> = new Map();
+  if (row.status === "pending" && its.length > 0)
+    for (const piece of piecesOf(row)) {
+      if (piece.kind !== "audience" || piece.from) continue;
+      privately.set(piece.id, {
+        places: its.map(({ place }) => place?.name ?? null),
+        more: await moreWith(db, app, piece.who),
+        member: its.every(({ member }) => member),
+      });
+    }
+  return { places, privately };
 }
 
 async function personOf(db: Executor, id: string) {
@@ -740,6 +806,15 @@ export interface WorkspaceAppAccess {
   webhooks: AppWebhookReach[];
   /** What its live Version has of webhooks and nobody approves any more, or not all of. */
   webhooksMissing: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
+  /**
+   * The places of the workspace it was given to read, and how often it read each of the last fourteen days (UTC), today
+   * last. `used`: its live Version has it. `again`: the reader may let it read there again, now that its channel is private.
+   */
+  places: (HeldPlace & { label: string | null; used: boolean; again: boolean; reads: number[] })[];
+  /** How often it searched, or asked who sees something: reads of no one place. */
+  otherReads: number[];
+  /** What its live Version reads and nobody gave it, or that is gone, or not all of. */
+  placesMissing: { need: string; is: HeldPlace["is"]; label: string; asked: boolean }[];
   /** When its code runs by itself. Nobody approves a schedule: these are facts beside what somebody did. */
   schedules: AppScheduleLine[];
   /** The people beyond its audience it may notify, each approved by a person. */
@@ -764,40 +839,57 @@ export interface AppWebhookReach {
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, hosts, accounts, missing, itsWebhooks, schedules, notifies, offered, open, holders] =
-    await Promise.all([
-      app.ownerUserId ? personOf(db, app.ownerUserId) : null,
-      audienceOf(db, app.id),
-      versionToAsk(db, app),
-      db
-        .select()
-        .from(workspaceAppHosts)
-        .where(eq(workspaceAppHosts.appId, app.id))
-        .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
-      db
-        .select()
-        .from(workspaceAppAccountReach)
-        .where(eq(workspaceAppAccountReach.appId, app.id))
-        .orderBy(workspaceAppAccountReach.account),
-      lostPieces(db, app),
-      webhooksOfApp(db, app.id),
-      schedulesOfApp(db, app.id, new Date()),
-      db
-        .select({
-          id: users.id,
-          name: users.name,
-          approvedAt: workspaceAppNoticeOutsiders.approvedAt,
-        })
-        .from(workspaceAppNoticeOutsiders)
-        .innerJoin(users, eq(users.id, workspaceAppNoticeOutsiders.userId))
-        .where(eq(workspaceAppNoticeOutsiders.appId, app.id))
-        .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
-      offeredTools(db, app.id),
-      openRequest(db, app.id),
-      adminsOf({ db }, app.orgId, "manage_apps"),
-    ]);
+  const [
+    owner,
+    audience,
+    version,
+    hosts,
+    accounts,
+    missing,
+    itsWebhooks,
+    schedules,
+    places,
+    reads,
+    notifies,
+    offered,
+    open,
+    holders,
+  ] = await Promise.all([
+    app.ownerUserId ? personOf(db, app.ownerUserId) : null,
+    audienceOf(db, app.id),
+    versionToAsk(db, app),
+    db
+      .select()
+      .from(workspaceAppHosts)
+      .where(eq(workspaceAppHosts.appId, app.id))
+      .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
+    db
+      .select()
+      .from(workspaceAppAccountReach)
+      .where(eq(workspaceAppAccountReach.appId, app.id))
+      .orderBy(workspaceAppAccountReach.account),
+    lostPieces(db, app),
+    webhooksOfApp(db, app.id),
+    schedulesOfApp(db, app.id, new Date()),
+    heldPlaces(db, app, asking.userId),
+    readsOf(db, app),
+    db
+      .select({
+        id: users.id,
+        name: users.name,
+        approvedAt: workspaceAppNoticeOutsiders.approvedAt,
+      })
+      .from(workspaceAppNoticeOutsiders)
+      .innerJoin(users, eq(users.id, workspaceAppNoticeOutsiders.userId))
+      .where(eq(workspaceAppNoticeOutsiders.appId, app.id))
+      .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
+    offeredTools(db, app.id),
+    openRequest(db, app.id),
+    adminsOf({ db }, app.orgId, "manage_apps"),
+  ]);
   const tools = version ? toolPieces(version.declaration, () => true) : [];
   const declared = version ? declaredHosts(version.declaration) : [];
+  const declaredHere = version ? declaredPlaces(version.declaration) : [];
   const isAsked = (piece: string) => piecesOf(open).some(({ id }) => id === piece);
   return {
     app: { id: app.id, handle: app.handle, name: app.name, draft: audience.length === 0 },
@@ -812,7 +904,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       used: declared.some(({ host }) => hostTakesIn(one.host, host)),
     })),
     hostsMissing: missing.flatMap((one) =>
-      one.kind === "account" || one.kind === "webhook"
+      one.kind !== "web" && one.kind !== "host"
         ? []
         : [
             {
@@ -846,6 +938,17 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
         ? [{ webhook: one.webhook, methods: one.methods, unsigned: one.unsigned === true, asked: isAsked(one.id) }]
         : [],
     ),
+    places: places.map((one) => ({
+      ...one,
+      label: declaredHere.find(({ need, is }) => need === one.need && is === one.is)?.label ?? null,
+      used: declaredHere.some(({ need, is }) => need === one.need && is === one.is),
+      again: one.stopped === "private" && one.member && can(viewer.membership, "manage_apps"),
+      reads: readsIn(reads, one.need),
+    })),
+    otherReads: readsIn(reads, ""),
+    placesMissing: missing.flatMap((one) =>
+      one.kind === "place" ? [{ need: one.need, is: one.is, label: one.label, asked: isAsked(one.id) }] : [],
+    ),
     schedules,
     notifies,
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },
@@ -853,7 +956,13 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
   };
 }
 
+const readsIn = (reads: readonly ReadsOfPlace[], need: string) =>
+  reads.find((one) => one.need === need)?.days ?? new Array<number>(READS_SHOWN_DAYS).fill(0);
+
 /* Deciding. */
+
+const notManager = () =>
+  new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
 
 /** The request as it is now, for whoever's hand came too late. */
 const closed = (status: ReachRequestStatus) =>
@@ -908,9 +1017,8 @@ export const withdrawReachRequest = (deps: ReachDeps, asking: AskingRequest): Pr
   });
 
 /** A piece a person approves, by its id, with what they chose of it. */
-export interface ReachApproval {
+export interface ReachApproval extends ReachChoice {
   id: string;
-  approval?: AppToolApproval;
 }
 
 /**
@@ -926,8 +1034,7 @@ export async function decideReachRequest(
   const chosen = new Map(approve.map((one) => [one.id, one]));
   const toGoLive: { version: AppVersion; over: string | null }[] = [];
   const answer = await onOpen(deps, asking, async (tx, row, app, membership) => {
-    if (!can(membership, "manage_apps"))
-      throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
+    if (!can(membership, "manage_apps")) throw notManager();
     // During a hold people take away and don't add (ADR 0414 §2): it can be declined, and its approval waits.
     if (approve.length > 0) await assertCanWork(tx, asking.orgId);
     const pieces = piecesOf(row);
@@ -936,16 +1043,19 @@ export async function decideReachRequest(
     const { named, waits, opens } = await versionsOf(tx, row, app);
     const { declaration } = opens;
     const approved: string[] = [];
-    for (const piece of pieces) {
+    // Whom it opens to first: of the private channels it reads already they are told, and a place of this very request says
+    // itself that whoever the app is open to may come to see it.
+    for (const piece of [...pieces.filter(ofPeople), ...pieces.filter((one) => !ofPeople(one))]) {
       const choice = chosen.get(piece.id);
       if (!choice) {
         await auditReach(tx, app, "declined", piece, { userId });
         continue;
       }
-      if (!(await approvePiece(tx, piece, { app, declaration, by: userId, choice }))) continue;
+      const done = await approvePiece(tx, piece, { app, declaration, by: userId, choice });
+      if (!done) continue;
       approved.push(piece.id);
       // A tool's own entry says what was chosen of it (`offerTool`).
-      if (piece.kind !== "tool") await auditReach(tx, app, "approved", piece, { userId });
+      if (piece.kind !== "tool") await auditReach(tx, app, "approved", piece, { userId }, done === true ? {} : done);
     }
     await tx
       .update(workspaceAppRequests)

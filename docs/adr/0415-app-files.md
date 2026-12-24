@@ -11,7 +11,7 @@
   moves them between stores (called by `runMigration` in `packages/engine/src/storage.ts`). `ctx.files` itself is
   `packages/app/src/files.ts`, the tables are `packages/db/src/schema/workspace-app-stored-files.ts`, and the limits are
   beside every other Guard (ADR 0413). Not written yet: what a page shows and takes (§5, §6), a post's, an Assignment's,
-  a Visit's and the workspace's files, as the body of a `write` too (§3, §7, §8), the 7 days of a deleted one (§10), the
+  and a Visit's files (§7, §8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
   download (§11) and a Test run's own store (§12).
 
 ## Context

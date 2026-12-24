@@ -288,7 +288,7 @@ describe("found by name", () => {
         .getByRole("link", { name: /Férias/ })
         .getAttribute("href"),
     ).toContain("/apps/vacations");
-    await act(async () => fireEvent.mouseDown(main.getByRole("tab", { name: "Mensagens" })));
+    await act(async () => fireEvent.click(main.getByRole("radio", { name: "Mensagens" })));
     await settle(6);
     expect(main.queryAllByRole("region", { name: "Apps do workspace" })).toHaveLength(0);
   });

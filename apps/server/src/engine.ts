@@ -581,6 +581,17 @@ export function buildEngine(o: EngineOptions) {
   const appOutbound = o.appSandbox
     ? createAppOutbound({ db, rateLimiter: adapters.rateLimiter, accounts: appAccounts, log: o.log })
     : null;
+  // What of the workspace they read (ADR 0409 §6).
+  const appPlaces = o.appSandbox
+    ? {
+        db,
+        search: context.search,
+        gateway,
+        blobs: artifacts.blobs,
+        pubsub: adapters.pubsub,
+        rateLimiter: adapters.rateLimiter,
+      }
+    : null;
   const appHooks = { db, publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET };
   // Work of theirs that lasts days (ADR 0405).
   const appExecutions = o.appSandbox
@@ -591,6 +602,7 @@ export function buildEngine(o: EngineOptions) {
         appDatabases: o.appDatabases,
         outbound: appOutbound,
         accounts: appAccounts,
+        places: appPlaces,
         webhooks: appHooks,
         wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
         log: o.log,
@@ -602,6 +614,7 @@ export function buildEngine(o: EngineOptions) {
       ? createAppWebhooks({
           ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
           ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, keyWrappers },
+          places: appPlaces,
           webhooks: appHooks,
           rateLimiter: adapters.rateLimiter,
           wake: appExecutions.deps.wake,
@@ -614,7 +627,7 @@ export function buildEngine(o: EngineOptions) {
       ? createAppSchedules({
           ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
           ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
-          ...{ wake: appExecutions.deps.wake, log: o.log },
+          ...{ places: appPlaces, wake: appExecutions.deps.wake, log: o.log },
         })
       : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
@@ -802,6 +815,7 @@ export function buildEngine(o: EngineOptions) {
               executions: appExecutions?.deps,
               outbound: appOutbound,
               accounts: appAccounts,
+              places: appPlaces,
               webhooks: appHooks,
             }),
           ]

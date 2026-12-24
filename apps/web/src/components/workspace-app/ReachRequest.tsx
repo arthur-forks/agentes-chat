@@ -1,5 +1,6 @@
 import {
   useAnswerAppRequest,
+  useChannels,
   useWorkspaceAppRequest,
   useWorkspaceAppRequestSkill,
   useWorkspaceApprovalsLevel,
@@ -9,8 +10,10 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { privateChannels } from "@agenteschat/client/lib/workspace-app-places";
 import {
   askWhom,
+  isPicked,
   newerText,
   pieceNotes,
   pieceTitle,
@@ -48,6 +51,7 @@ import { Markdown } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { ConnectAccount } from "./dialogs";
+import { PlacePick } from "./PlacePick";
 import "./reach-request.css";
 
 /** Who is who in what an app asks. */
@@ -200,6 +204,7 @@ function Open({
   const toast = useToast();
   const names = useReachNames();
   const hand = useReachTicks(request);
+  const channels = useChannels(org.id).data ?? [];
   const answer = useAnswerAppRequest(org.id, request.id);
   const { pieces, decides, why, sent } = request;
   const newer = newerText(t, request);
@@ -211,7 +216,7 @@ function Open({
   const approve = () => {
     const accounts = hand.toConnect();
     answer
-      .mutateAsync(hand.approvals())
+      .mutateAsync(hand.approvals(privateChannels(channels)))
       .then(() => onConnect(accounts))
       .catch((error: unknown) => toast.show(errorText(t, error), "error"));
   };
@@ -315,12 +320,16 @@ const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = {
   host: "globe",
   web: "globe",
   webhook: "link",
+  place: "channel",
   audience: "audiencePeople",
   notify: "bell",
   tool: "agent",
 };
-const iconOf = (piece: WorkspaceAppReachPiece): IconName =>
-  piece.kind === "audience" && piece.who.type === "everyone" ? "audienceEveryone" : ICONS[piece.kind];
+const PLACES = { channel: "channel", folder: "drive", wiki: "book" } as const satisfies Record<string, IconName>;
+function iconOf(piece: WorkspaceAppReachPiece): IconName {
+  if (piece.kind === "place") return PLACES[piece.is];
+  return piece.kind === "audience" && piece.who.type === "everyone" ? "audienceEveryone" : ICONS[piece.kind];
+}
 
 /** One thing it asks. `hand`: of whoever decides, who ticks it and chooses how a tool asks. */
 function Piece({
@@ -349,7 +358,12 @@ function Piece({
     >
       <span className="wa-reach__box">
         {boxed ? (
-          <Checkbox id={id} checked={on} onCheckedChange={(tick) => hand?.tick(piece.id, tick)} />
+          <Checkbox
+            id={id}
+            checked={on}
+            disabled={hand?.held(piece)}
+            onCheckedChange={(tick) => hand?.tick(piece.id, tick)}
+          />
         ) : (
           <Icon name={iconOf(piece)} size={16} tone="muted" />
         )}
@@ -399,6 +413,7 @@ function Piece({
             {softBreaks(note, "._")}
           </p>
         ))}
+        {hand && isPicked(piece) && <PlacePick piece={piece} hand={hand} />}
         {tool && (
           <p className="wa-reach__note">
             <b>{appToolKindWords(t, tool.does)}</b> {tool.description}

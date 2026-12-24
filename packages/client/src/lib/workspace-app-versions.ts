@@ -10,6 +10,7 @@ import { ApiError } from "../api/http";
 import type {
   WorkspaceAppFileChange,
   WorkspaceAppFileSide,
+  WorkspaceAppPlaceKind,
   WorkspaceAppTiming,
   WorkspaceAppVersion,
   WorkspaceAppVersionChange,
@@ -45,7 +46,10 @@ export interface VersionPart {
   all?: { names: string[]; label: string };
 }
 
-type Kind = "tool" | "skill" | "durable" | "schedule" | "page" | "name" | "description" | "language";
+type Kind =
+  | ("tool" | "skill" | "durable" | "schedule" | "page" | "name" | "description" | "language")
+  /** The places of the workspace it reads. */
+  | WorkspaceAppPlaceKind;
 const named = (t: TFunction, kind: Kind, name: string) =>
   t("workspaceApps.versions.item", { kind: t(`workspaceApps.versions.kind.${kind}`), name });
 
@@ -142,6 +146,19 @@ function pointOf(
     if (change.change === "added") return schedulePoint(t, locale, change.name, change.timing);
     return { ...schedulePoint(t, locale, change.name), notes: [t("workspaceApps.versions.scheduleEnds")] };
   }
+  if (change.what === "place") {
+    const { is, name, history } = change;
+    const said = history
+      ? [t("workspaceApps.reach.history")]
+      : is === "channel"
+        ? [t("workspaceApps.reach.fromNow")]
+        : [];
+    return {
+      key: `place ${name}`,
+      text: named(t, is, name),
+      ...(change.change === "removed" || said.length === 0 ? {} : { notes: said }),
+    };
+  }
   if (change.what === "account") {
     const { name, hosts } = change;
     if (change.change !== "changed")
@@ -207,7 +224,11 @@ function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsF
     if (kind === "host")
       return { ...hostPoint(t, name), ...(postReads ? { notes: [t("workspaceApps.reach.postReads")] } : {}) };
     const what = { kind: t(`workspaceApps.versions.waitsFor.${kind}`), name: need?.label ?? name };
-    return { key: `${kind} ${name}`, text: t("workspaceApps.versions.item", what) };
+    return {
+      key: `${kind} ${name}`,
+      text: t("workspaceApps.versions.item", what),
+      ...(unserved ? { notes: [t("workspaceApps.versions.notServed")] } : {}),
+    };
   });
   return [{ key: "waits", title: t("workspaceApps.versions.waitsFirst"), points, alert: true }];
 }

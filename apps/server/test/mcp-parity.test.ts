@@ -465,6 +465,8 @@ const APP_ONLY: Record<string, string> = {
     "a person switches an app's schedule off and on, and lets one its failing firings paused go on (ADR 0406 §2)",
   "PUT /workspace-apps/:app/versions/alone":
     "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
+  "PUT /artifacts/:artifactId/workspace-apps":
+    "which apps a file is given to is the choice of the person who may share it (ADR 0409 §6)",
   "POST /workspace-apps/:app/access":
     "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
   "PUT /workspace-apps/:app/accounts/:account":

@@ -162,6 +162,7 @@ import type {
   ChannelInput,
   ChannelMember,
   ChannelOverride,
+  ChannelWorkspaceApp,
   Choices,
   ClientVitalsReport,
   CliFetch,
@@ -214,6 +215,7 @@ import type {
   FeedbackOffer,
   FileConversationRef,
   FileWave,
+  FileWorkspaceApp,
   FirstAgentAdoptInput,
   FirstAgentPicked,
   FirstAgentRest,
@@ -1948,6 +1950,12 @@ export interface ApiClient {
     /** To the inbox of whoever decides. */
     sendRequest(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
     withdrawRequest(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;
+    /** The apps that read a channel I am in. None where the server runs no apps. */
+    inChannel(orgId: string, channelId: string): Promise<ChannelWorkspaceApp[]>;
+    /** The apps a file is shared with, and those I could share it with. */
+    ofFile(orgId: string, artifactId: string): Promise<FileWorkspaceApp[]>;
+    /** Shares a file with these apps, to view, and with no other. For whoever may share it. */
+    shareFile(orgId: string, artifactId: string, apps: string[]): Promise<FileWorkspaceApp[]>;
     /** Each piece named is approved, every other declined. `workspace_app.request_closed`: someone was first. */
     decideRequest(
       orgId: string,

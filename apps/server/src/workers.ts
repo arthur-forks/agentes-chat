@@ -47,6 +47,8 @@ import {
   type FeedbackFileDeps,
   finishSends,
   fireDueRoutines,
+  forgetReads,
+  forgetTouched,
   type GitHubPollDeps,
   heldByMemory,
   isHandback,
@@ -390,6 +392,8 @@ export const WORKER_INTERVALS_MS = {
   appAccounts: 60_000,
   /** Whether what the storage lost of apps is back (ADR 0404 §13), as after a restore of the database alone. */
   appFiles: 3600_000,
+  /** What changed in the places apps read, and how often they did, once it is too old to be asked for (ADR 0409 §6). */
+  appPlaces: 3600_000,
   /** Bytes of the files that apps replaced, deleted or never finished (ADR 0415 §3), an hour after. */
   appStoredFiles: 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
@@ -701,6 +705,11 @@ export function startWorkers(deps: WorkerDeps) {
     });
     every("appAccounts", WORKER_INTERVALS_MS.appAccounts, () => sweepAppAccounts({ db }));
     every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
+    every("appPlaces", WORKER_INTERVALS_MS.appPlaces, async () => {
+      if (!(await sweepsHere(db, deps.role))) return;
+      await forgetTouched(db);
+      await forgetReads(db);
+    });
     every("appFiles", WORKER_INTERVALS_MS.appFiles, async () => {
       if (await sweepsHere(db, deps.role)) await sweepLostAppFiles(db);
     });

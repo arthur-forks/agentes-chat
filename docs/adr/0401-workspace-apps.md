@@ -15,7 +15,7 @@
   of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
   0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
   `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
-  kinds that exist, the audience, people to notify beyond it (ADR 0409 §11), the tools offered to agents, the accounts, the workspace's and each person's own, the outside hosts and any public site (ADR 0408) (§3 to §5): each kind is an entry of `KINDS` in
+  kinds that exist, the audience, people to notify beyond it (ADR 0409 §11), the tools offered to agents, the accounts, the workspace's and each person's own, the outside hosts and any public site (ADR 0408), and the places of the workspace it reads (ADR 0409 §6) (§3 to §5): each kind is an entry of `KINDS` in
   `reach.ts`, and what a request does with them is `requests.ts` (tables `workspace_app_audience` and
   `workspace_app_requests`; `changeAppAccess`, `decideReachRequest`), behind
   `apps/server/src/routes/app/workspace-app-reach.ts`. An agent prepares one with `share_app` (ADR 0412). What a person
@@ -47,8 +47,10 @@
   ends at once what runs on it, a page's call and an agent's (`while-allowed.ts`), as an outside call is cut, while an
   archive or a later Version ends no call that runs (ADR 0402 §7; `offerWhileRunning` in `offers.ts`). A host taken
   back that the live Version still declares is `hostsMissing` of `workspaceAppAccess` (`requests.ts`), and is asked for
-  again with `hostsAgain` of `changeAppAccess`, and an account the same way with `accountsAgain`. The places an app reads (ADR 0409 §14) and what
-  keeps running have their place in the Reach tab and nothing in it yet. None of the rest is written: every
+  again with `hostsAgain` of `changeAppAccess`, and an account the same way with `accountsAgain`. So are the places an app
+  reads, with `placesAgain`, whose section says how often it read each (ADR 0409 §6 and §14). A private one takes a yes of a
+  member of the channel, as does opening the app to more people while it reads one. What
+  keeps running has its place in the Reach tab and nothing in it yet. None of the rest is written: every
   other kind of Reach (so nobody can approve what the third tier of §6 waits for yet), the Version the platform builds by
   itself (§6), the builder's calls
   with no grant (§2), lent accounts that leave with their owner (§9), the limit on how many apps a workspace has, and

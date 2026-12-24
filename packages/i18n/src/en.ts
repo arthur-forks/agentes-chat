@@ -20346,6 +20346,14 @@ export const en = {
       accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
       webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
       scheduleNotLive: "The live Version doesn't have this schedule. Nothing was changed.",
+      /** Places of the workspace an app reads: a channel, a folder of the Drive, the wiki. */
+      notInChannel: "Only a member of that channel who manages apps can do this.",
+      privatePlaces: "The app reads private channels. Look at the request again before you open it to more people.",
+      privateChannel: "This channel is private now. Read the request again before you approve it.",
+      placesFull: "This app reads {{max}} places, the most it can. Someone has to take one back first.",
+      placeGone: "The app can't be given that place. Pick another one.",
+      notInDrive: "The app reads nothing of the Drive any more, so it can't be given a file.",
+      notShareable: "Apps can't be given this file.",
       accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
       accountsFull: "This app keeps {{max}} accounts, the most it can. Someone has to take one back first.",
       /** Signing in at an outside service to connect one. `host`: the service's address. */
@@ -22299,10 +22307,23 @@ export const en = {
         webhookApproved: "Let outside services call the Workspace app {{app}} at {{webhook}}",
         webhookDeclined: "Did not let outside services call the Workspace app {{app}} at {{webhook}}",
         webhookTakenBack: "Stopped letting outside services call the Workspace app {{app}} at {{webhook}}",
+        /** A place of the workspace it reads. `place`: a channel's or a folder's name, or `places` below. */
+        placeRequested: "Asked to let the Workspace app {{app}} read {{place}}",
+        placeApproved: "Let the Workspace app {{app}} read {{place}}",
+        placeHistory: "Let the Workspace app {{app}} read {{place}} with its history",
+        placeAgain: "Let the Workspace app {{app}} read {{place}} again, now that it is private",
+        placeDeclined: "Did not let the Workspace app {{app}} read {{place}}",
+        placeTakenBack: "Stopped letting the Workspace app {{app}} read {{place}}",
+        places: { channel: "a channel", folder: "files of the Drive", wiki: "the wiki" },
         notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
         notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
         notifyTakenBack: "Stopped letting the Workspace app {{app}} notify {{who}}",
+      },
+      /** One file of the Drive that a person shared with an app. */
+      workspaceAppFile: {
+        shared: "Shared {{file}} with the Workspace app {{app}}",
+        taken: "Stopped sharing {{file}} with the Workspace app {{app}}",
       },
       workspaceAppAccount: {
         connected: "Connected the account {{account}} of the Workspace app {{app}}",
@@ -27564,6 +27585,10 @@ export const en = {
     addAllSearch: "Search people, roles and agents",
     addAllSearchPersonal: "Search people and agents",
     groupAgents: "Agents",
+    /** The Workspace apps a file can be shared with, and the line under one: whose it is. */
+    groupApps: "Apps",
+    app: "App",
+    appOf: "App, by {{name}}",
     /** On the phone, beside a row while everyone edits: a tap adds them (and limits it). */
     addRow: "Add",
     saved: "Access saved.",
@@ -30838,6 +30863,8 @@ export const en = {
       requests: "too many calls to outside addresses at the same time",
       /** The bytes of all the files that were written since the day began. */
       uploads: "how much can be stored in a day",
+      /** The channels, files, pages and tasks it was given to read. */
+      reads: "how often it can read the workspace in a day",
       other: "what one app may use",
     },
     /** One of the apps people and agents make here, where others are near. */
@@ -31479,6 +31506,44 @@ export const en = {
         platform: "agentes.chat couldn't run it",
       },
     },
+    /**
+     * The places of the workspace a person let an app read, under `reach.groups.place`. A place is a channel, a folder of
+     * the Drive or the wiki.
+     */
+    reads: {
+      hint: "Places of the workspace that a person let this app read. It never reads direct conversations.",
+      none: "It reads no place of the workspace.",
+      wiki: "The wiki",
+      /** In place of the name of a private channel the reader isn't in, and of a channel or folder that was deleted. */
+      hidden: "A private channel you aren't in",
+      gone: "A place that is gone",
+      /** `label`: what the app reads it for, in its own words and in quotation marks. */
+      for: "For {{label}}",
+      unused: "The live Version doesn't read it",
+      /** Both are numbers written for the language: how often the app read there. */
+      counts: "Reads today: {{today}}. Last 7 days: {{week}}.",
+      /** The small bars beside that, for a screen reader: one a day. */
+      days: "Reads a day in the last 14 days",
+      /** Heads the count of its searches, which cover all of its places at once. */
+      searches: "Searches of these places",
+      private:
+        "The channel turned private, so the app reads nothing there. A member who manages apps can let it read again.",
+      goneLine: "The app reads nothing there any more.",
+      again: "Let it read again",
+      /** The dialog before that. `name`: the app's. */
+      againAsk: "Let {{name}} read {{place}} again?",
+      /** In that dialog, after `reach.privateLine`. */
+      againLine: "It also reads what was said there while it couldn't read.",
+      /** The dialog before a place is taken back, and what it says. */
+      asking: "Stop {{name}} reading {{place}}?",
+      askingLine: "It stops reading at once. Copies it already made may remain in its data.",
+      /** Under a place the app still needs, that nobody gave it or that was taken back. */
+      missing: "The live Version reads it and nobody lets it.",
+      /** In a channel's details, above its members: the apps that read the channel, and how much of it. */
+      here: "Apps here",
+      hereNow: "Reads new messages",
+      hereHistory: "Reads the whole history",
+    },
     /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     manage: {
       /** A button on the app's own page. */
@@ -31589,6 +31654,36 @@ export const en = {
       webhookMoreMethods: "They call it with {{methods}} too.",
       /** agentes.chat checks who calls by a signature. */
       webhookSigned: "Calls are checked by a signature, and the rest are turned away.",
+      /** A place of the workspace it asks to read. `label`: what it is for, in the app's own words and in quotation marks. */
+      channel: "It can read a channel for {{label}}",
+      /** It reads the channel already, from when that was approved. */
+      channelMore: "It can read what was said before too, for {{label}}",
+      folder: "It can read files of the Drive for {{label}}",
+      wiki: "It can read the wiki for {{label}}",
+      channelLine: "Its messages, their files and its tasks.",
+      folderLine: "The files everyone in the workspace can open, in its subfolders too.",
+      wikiLine: "The pages everyone in the workspace can open.",
+      pickChannel: "Pick a channel",
+      pickFolder: "Pick a folder",
+      everyoneFiles: "Files shared with everyone",
+      /** How much of a channel it reads, a choice for a screen reader, and its two answers. */
+      howFar: "How far back it reads for {{label}}",
+      fromNow: "From now on",
+      history: "With its history",
+      /** Under a private channel that a person picked for it. */
+      privateLine:
+        "Everyone who uses the app may see what it shows from there. Whoever manages apps can download its data. Copies may remain after you take it back.",
+      /** Under those the app would open to. `places`: names of channels, or `aPrivate`. */
+      privately_one:
+        "The app reads private channels ({{places}}). {{count}} more person may come to see what it shows from there.",
+      privately_other:
+        "The app reads private channels ({{places}}). {{count}} more people may come to see what it shows from there.",
+      /** Nobody holds that role yet. */
+      privatelyAny:
+        "The app reads private channels ({{places}}). Whoever this opens it to may come to see what it shows from there.",
+      /** One of them, whose name the reader may not know. */
+      aPrivate: "one you aren't in",
+      privateMember: "Only a member of those channels who manages apps can approve this.",
       /** `who`: a person the app isn't open to. */
       notify: "It can notify {{who}}",
       notifyLine: "They read its words and can't open the app.",
@@ -31604,6 +31699,7 @@ export const en = {
         account: "Accounts",
         outside: "Outside addresses",
         webhook: "Webhooks",
+        place: "Places it reads",
         audience: "In the workspace",
         tool: "For agents",
       },
@@ -31680,6 +31776,10 @@ export const en = {
         /** A Durable function: work of the app that lasts days. */
         durable: "Long work",
         page: "Its page",
+        /** Places of the workspace it reads. */
+        channel: "Channel",
+        folder: "Folder",
+        wiki: "Wiki",
         name: "Name",
         description: "Description",
         language: "Language",
@@ -31709,6 +31809,8 @@ export const en = {
       scheduleWas: "Until now: {{timing}}",
       scheduleOff: "Someone switched it off, and it stays off.",
       scheduleEnds: "It no longer runs by itself.",
+      /** Under a thing the app needs that no approval can give it on this server yet. */
+      notServed: "Apps can't be given this yet.",
       /** Heads the webhooks that outside services may call once it is live. */
       opens: "Webhooks that go live",
       methodsMore: "It can be called with {{methods}} too.",

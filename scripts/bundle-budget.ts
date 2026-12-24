@@ -75,9 +75,10 @@ export const BUDGET = {
    * and §11;
    * 421: what an app's connection, a long read and a file say when they stop; 422: a coding
    * session in the chat, its card, steps, files, review and merge, and naming one with #, ADR 0320, beside an app's
-   * schedules, their page and what becomes of a time they missed, ADR 0406 §10.
+   * schedules, their page and what becomes of a time they missed, ADR 0406 §10; 423: the places of the workspace an app
+   * reads, who may come to see a private one, "Apps here" and a file shared with an app, ADR 0409 §6.
    */
-  locale: 422,
+  locale: 423,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

@@ -189,6 +189,7 @@ import { createFakeThreads } from "./fakes/threads";
 import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
 import type { FakeAppActivity } from "./fakes/workspace-app-executions";
+import type { FakeAppPlaces } from "./fakes/workspace-app-places";
 import type { FakeAppVersions } from "./fakes/workspace-app-versions";
 import {
   appOffers,
@@ -606,6 +607,8 @@ export interface FakeState {
   appVersions?: FakeAppVersions[];
   /** What the Workspace apps I manage do and did (default nothing). */
   appActivity?: FakeAppActivity;
+  /** The Workspace apps that read a channel or that a file is shared with (default none). */
+  appPlaces?: FakeAppPlaces;
   /** The Vault items I may have an app's account use. */
   accountItems?: WorkspaceAppAccountItem[];
   /** Signing in at the services of their accounts (ADR 0408 §6): the workspace's clients there, and how each ended. */
@@ -5839,6 +5842,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         state.appActivity ??= {};
         return state.appActivity;
       },
+      () => state.appPlaces ?? {},
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

@@ -174,9 +174,9 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
     const { rateLimiter } = deps.adapters;
     const executions = appExecutions?.deps;
-    const webhooks = executions?.webhooks;
+    const { webhooks, places } = executions ?? {};
     return {
-      ...{ db: deps.db, blobs, appSandbox, appDatabases, executions, outbound, accounts, webhooks, watchers },
+      ...{ db: deps.db, blobs, appSandbox, appDatabases, executions, outbound, accounts, places, webhooks, watchers },
       rateLimiter,
     };
   };

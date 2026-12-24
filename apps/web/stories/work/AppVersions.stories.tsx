@@ -141,6 +141,18 @@ const outside: FakeVersion["changes"] = [
 const calls = fakeVersion(8, { ...whole, message: "Read the supplier's prices", changes: outside });
 export const GoingLiveWithHosts: StoryObj = at("/8", { versions: [calls, ...others] }, asked);
 
+/** The places of the workspace it reads by now. */
+const places: FakeVersion["changes"] = [
+  { what: "place", change: "added", name: "The orders people write there", is: "channel", history: true },
+  { what: "place", change: "added", name: "Delivery notes", is: "folder" },
+  { what: "place", change: "removed", name: "The shop's rules", is: "wiki" },
+];
+export const GoingLiveWithPlaces: StoryObj = at(
+  "/8",
+  { versions: [fakeVersion(8, { ...whole, message: "Read what the shops write", changes: places }), ...others] },
+  asked,
+);
+
 /** What outside services may call from then on, and one that ends. */
 export const GoingLiveWithWebhooks: StoryObj = at(
   "/8",

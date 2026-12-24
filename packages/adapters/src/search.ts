@@ -48,6 +48,11 @@ export interface SearchQuery {
   visibleChannelIds: string[];
   /** Scopes the reader sees on tasks' documents only: a DM's id here reaches its tasks, never its messages. */
   visibleIssueScopes?: string[];
+  /**
+   * A condition over `search_documents` that alone says which documents the reader sees, in the place of the three above:
+   * where it is a rule of its own, as for a Workspace app (ADR 0409 §6). Only the Postgres index knows it.
+   */
+  only?: SQL;
   /** Files' documents the reader sees by their own id (`sourceId`), past their channels: shared with them (ADR 0157). */
   visibleFileScopes?: string[];
   kinds?: SearchKind[];
@@ -121,7 +126,7 @@ export interface SearchIndexResolver {
 }
 
 /** `meta` keys of the messages that carry a card (approvals, questions, proposals, mission and browser cards). */
-const CARD_META_KEYS = [
+export const CARD_META_KEYS = [
   "approvalId",
   "questionId",
   "secretRequest",
@@ -356,7 +361,9 @@ export function createPostgresSearchResolver(
           const files = q.visibleFileScopes?.length
             ? [sql`(${t.kind} = 'file' and ${t.sourceId} = any(${uuids(q.visibleFileScopes)}))`]
             : [];
-          const visible = sql`(${sql.join([sql`${t.channelIds} <@ ${uuids(q.visibleChannelIds)}`, ...issues, ...files], sql` or `)})`;
+          const visible =
+            q.only ??
+            sql`(${sql.join([sql`${t.channelIds} <@ ${uuids(q.visibleChannelIds)}`, ...issues, ...files], sql` or `)})`;
           const kinds = q.messages
             ? eq(t.kind, "message")
             : q.kinds && q.kinds.length > 0
