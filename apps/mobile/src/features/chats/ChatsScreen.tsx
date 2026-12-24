@@ -538,7 +538,7 @@ function Home() {
         <HomeWidgets collapsed={collapsed.includes("widgets")} onToggle={toggleWidgets} hold={widgetsHold} />
       </LandRow>
     ),
-    apps: myApps.any ? (
+    apps: myApps.onHome ? (
       <LandRow key="apps" land={load.landing} moves>
         <HomeApps mine={myApps} hold={holdFor("apps", t("settings.workspaceApps.title"))} />
       </LandRow>

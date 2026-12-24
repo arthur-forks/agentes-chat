@@ -11,6 +11,8 @@ import {
   GroupedList,
   GroupedRow,
   RefreshControl,
+  ROW_TILE,
+  type RowMenuItem,
   SCREEN_X,
   SkeletonList,
 } from "@/ui";
@@ -19,10 +21,7 @@ import { SPACE } from "@/ui/rhythm";
 import { LoadFailed, useEmptyLook } from "../shared/FirstUse";
 import { usePullRefresh } from "../shared/hooks";
 import { PushedLargeTitle } from "../shared/PushedLargeTitle";
-import { useAppStatus, useMyApps } from "./apps";
-
-/** The grouped row's own tile. */
-const MARK = 30;
+import { type MyApps, useAppStatus, useMyApps } from "./apps";
 
 /**
  * Every Workspace app I can use, pushed from the home's row (ADR 0260, addendum of 2026-12-21): the ones in sight, then
@@ -31,13 +30,13 @@ const MARK = 30;
 export function AppsScreen() {
   const { t } = useTranslation();
   const mine = useMyApps();
-  const { apps, builders, ask } = mine;
+  const { apps, builderCount, ask } = mine;
   const pull = usePullRefresh(mine.refetch);
   return (
     <PushedLargeTitle
       title={t("settings.workspaceApps.title")}
       grouped
-      {...(apps.length > 0 && builders > 0
+      {...(apps.length > 0 && builderCount > 0
         ? { actions: [{ icon: "plus", sf: "plus", label: t("workspaceApps.ask"), onPress: () => void ask() }] }
         : {})}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} />}
@@ -74,7 +73,7 @@ export function AppsScreen() {
   );
 }
 
-function AppRow({ app, menu }: { app: WorkspaceAppEntry; menu: ReturnType<ReturnType<typeof useMyApps>["menu"]> }) {
+function AppRow({ app, menu }: { app: WorkspaceAppEntry; menu: RowMenuItem[] }) {
   const { t } = useTranslation();
   const status = useAppStatus()(app);
   const paused = app.state === "paused";
@@ -82,7 +81,7 @@ function AppRow({ app, menu }: { app: WorkspaceAppEntry; menu: ReturnType<Return
     <GroupedRow
       leading={
         <View style={paused && styles.paused}>
-          <AppMark color={workspaceAppColor(app.id)} name={app.name} size={MARK} />
+          <AppMark color={workspaceAppColor(app.id)} name={app.name} size={ROW_TILE} />
         </View>
       }
       label={app.name}
@@ -96,7 +95,7 @@ function AppRow({ app, menu }: { app: WorkspaceAppEntry; menu: ReturnType<Return
 }
 
 /** Nothing to list: apps are off here, or there is none, and who may ask for the first. */
-function NoApps({ mine: { on, mayAsk, builders, ask } }: { mine: ReturnType<typeof useMyApps> }) {
+function NoApps({ mine: { on, mayAsk, builderCount, ask } }: { mine: MyApps }) {
   const { t } = useTranslation();
   const look = useEmptyLook();
   if (!on)
@@ -110,7 +109,7 @@ function NoApps({ mine: { on, mayAsk, builders, ask } }: { mine: ReturnType<type
     );
   const line = !mayAsk
     ? t("workspaceApps.none.line")
-    : builders
+    : builderCount
       ? t("workspaceApps.none.ask")
       : t("workspaceApps.none.noBuilder", { area: t("access.area.apps") });
   return (
@@ -119,7 +118,7 @@ function NoApps({ mine: { on, mayAsk, builders, ask } }: { mine: ReturnType<type
       agent={look}
       title={t("workspaceApps.none.title")}
       subtitle={line}
-      {...(builders
+      {...(builderCount
         ? { action: <Button variant="primary" label={t("workspaceApps.ask")} onPress={() => void ask()} /> }
         : {})}
     />

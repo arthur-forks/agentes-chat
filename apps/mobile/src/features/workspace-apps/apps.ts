@@ -76,16 +76,18 @@ export function useMyApps() {
     shown: appsAt(apps, "shown"),
     /** I may ask an agent for an app. */
     mayAsk: Boolean(data?.ask),
-    builders: builders.length,
+    builderCount: builders.length,
     ask,
     menu,
-    /** With no app, only whoever may ask for one has anything here. */
-    any: apps.length > 0 || Boolean(data?.ask),
+    /** With no app, only whoever may ask for one has anything on the home. */
+    onHome: apps.length > 0 || Boolean(data?.ask),
     isLoading,
     isError,
     refetch,
   };
 }
+
+export type MyApps = ReturnType<typeof useMyApps>;
 
 /** What an app says beside its name. */
 export function useAppStatus() {

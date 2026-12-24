@@ -17,7 +17,7 @@ import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { I18nManager, Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { Platform, Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { GestureDetector, usePanGesture } from "react-native-gesture-handler";
 import { useKeyboardHandler } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -28,7 +28,7 @@ import { useScreenReaderOn } from "@/lib/screen-reader";
 import { serverUrl } from "@/lib/server";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, Icon, Notice, SCREEN_X, Text, useTheme, useToast } from "@/ui";
+import { Button, EmptyState, Icon, Notice, SCREEN_X, Text, TO_END, useTheme, useToast } from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { barTitleStyle, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
@@ -44,9 +44,6 @@ import { keptKitFile } from "./kit-files";
 import { moveTo, shownRoute, startRoutes, stepBack, stripGoesBack } from "./routes";
 
 const IOS = Platform.OS === "ios";
-/** Away from the edge the strip is on, whichever side the phone's language starts from. */
-const TO_END = I18nManager.isRTL ? -1 : 1;
-
 /** How wide the strip along the iPhone's edge is (ADR 0410 §11). */
 const STRIP = 24;
 
@@ -88,6 +85,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
       <PushedHeader
         title={opened?.app.name ?? ""}
         subtitle={opened?.app.draft ? t("workspaceApps.draft") : undefined}
+        {...(tinted ? { titleColor: under(c.scrim, c.ink), subtitleColor: under(c.scrim, c.muted) } : {})}
         actions={
           opened?.manages && !opened.app.draft
             ? [
@@ -95,6 +93,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
                   icon: "share",
                   sf: "square.and.arrow.up",
                   label: t("workspaceApps.share.open"),
+                  disabled: tinted,
                   onPress: () => router.push(appAccessHref(opened.app.id)),
                 },
               ]
@@ -288,50 +287,53 @@ function AppFrame({
       />
     );
   return (
-    <View
-      style={[styles.fill, { paddingBottom: keyboard }]}
-      onTouchStart={() => {
-        touchedAt.current = performance.now();
-        frame.pressed();
-        setRoutes((now) => (now.touched ? now : { ...now, touched: true }));
-      }}
-    >
-      {document === null ? null : (
-        <WebView
-          key={document.opening}
-          ref={web}
-          source={{ html: html ?? "" }}
-          {...ISOLATED_WEB_VIEW}
-          // Its document is there once it is open: anything that loads after it is the page going somewhere else.
-          onShouldStartLoadWithRequest={(to) =>
-            ISOLATED_WEB_VIEW.onShouldStartLoadWithRequest(to) && (stage !== "open" || to.isTopFrame === false)
-          }
-          onLoadStart={() => stage === "open" && left()}
-          // With its own handling of the keyboard on top of ours the iPhone's web view goes blank.
-          removeIosKeyboardObserver
-          bounces={false}
-          overScrollMode="never"
-          style={[styles.fill, { backgroundColor: c.bg }]}
-          accessibilityLabel={t("workspaceApps.page", { name: opened.app.name })}
-          onMessage={(event) => hear(event.nativeEvent.data)}
-          // The phone took the page's memory: it starts again where it was.
-          onContentProcessDidTerminate={retry}
-          onRenderProcessGone={retry}
-        />
-      )}
-      {stage === "opening" ? (
-        <View style={StyleSheet.absoluteFill} pointerEvents="none">
-          <PageBones cover />
-        </View>
-      ) : null}
+    <View style={styles.fill}>
+      <View
+        style={[styles.fill, { paddingBottom: keyboard }]}
+        onTouchStart={() => {
+          touchedAt.current = performance.now();
+          frame.pressed();
+          setRoutes((now) => (now.touched ? now : { ...now, touched: true }));
+        }}
+      >
+        {document === null ? null : (
+          <WebView
+            key={document.opening}
+            ref={web}
+            source={{ html: html ?? "" }}
+            {...ISOLATED_WEB_VIEW}
+            // Its document is there once it is open: anything that loads after it is the page going somewhere else.
+            onShouldStartLoadWithRequest={(to) =>
+              ISOLATED_WEB_VIEW.onShouldStartLoadWithRequest(to) && (stage !== "open" || to.isTopFrame === false)
+            }
+            onLoadStart={() => stage === "open" && left()}
+            // With its own handling of the keyboard on top of ours the iPhone's web view goes blank.
+            removeIosKeyboardObserver
+            bounces={false}
+            overScrollMode="never"
+            style={[styles.fill, { backgroundColor: c.bg }]}
+            accessibilityLabel={t("workspaceApps.page", { name: opened.app.name })}
+            onMessage={(event) => hear(event.nativeEvent.data)}
+            // The phone took the page's memory: it starts again where it was.
+            onContentProcessDidTerminate={retry}
+            onRenderProcessGone={retry}
+          />
+        )}
+        {stage === "opening" ? (
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <PageBones cover />
+          </View>
+        ) : null}
+      </View>
+      {/* Beside the page: a finger on it is no press in the page. */}
       {held && IOS ? <EdgeStrip onBack={stepOut} /> : null}
     </View>
   );
 }
 
 /**
- * How much of the screen the keyboard takes, 0 while it is down or belongs to a screen over this one. Set once, as it
- * starts to move: the page is laid out for where it is going, and not again on its way.
+ * How much of the screen the keyboard takes, 0 while it is down or belongs to a screen over this one. Read as it starts
+ * to move, when the phone says where it is going, and again where it stopped: the page isn't laid out on its way.
  */
 function useKeyboardOver(onTop: boolean) {
   const [height, setHeight] = useState(0);
@@ -395,7 +397,8 @@ function Scrim({ onPress, label, style }: { onPress: () => void; label?: string;
 function BarScrim({ onPress, label }: { onPress: () => void; label: string }) {
   const height = useContext(HeaderHeightContext) ?? 0;
   return (
-    <FullWindowOverlay>
+    // A screen reader still reaches the dialog in the page, which the overlay would keep it from.
+    <FullWindowOverlay unstable_accessibilityContainerViewIsModal={false}>
       <Scrim onPress={onPress} label={label} style={[styles.overBar, { height }]} />
     </FullWindowOverlay>
   );

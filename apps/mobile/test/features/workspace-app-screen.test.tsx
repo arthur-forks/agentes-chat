@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, spyOn, test } from "bun:test";
+import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
 import { ApiError } from "@agenteschat/client";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
 import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "../../../web/test/fakes/workspace-apps";
@@ -168,6 +169,22 @@ describe("a Workspace app on the phone", () => {
     expect(heard()).toMatchObject({ type: "undim" });
     await swipeStrip(120);
     expect(heard()).toMatchObject({ type: "route", path: "/" });
+  });
+
+  test("a finger on the edge is not a press in the page, which copies nothing after it", async () => {
+    await open(fakeWorkspaceApp());
+    await touch();
+    await say({ type: "go", path: "/orders/1" });
+    // Long after the press in the page.
+    const later = performance.now() + APP_PAGE_PRESS_MS;
+    const clock = spyOn(performance, "now").mockReturnValue(later);
+    try {
+      await act(async () => void fireEvent.touchStart(strip() as Element));
+      await say({ type: "copy", text: "Order 3" });
+    } finally {
+      clock.mockRestore();
+    }
+    expect(phone.copied).toEqual([]);
   });
 
   test("a page that is gone holds nobody: the next step back leaves", async () => {

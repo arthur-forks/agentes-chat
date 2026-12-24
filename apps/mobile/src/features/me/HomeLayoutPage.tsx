@@ -56,7 +56,7 @@ export function HomeLayoutPage() {
         hasSectors,
       );
   // The row of apps only where Conversas has one.
-  const { any: hasApps } = useMyApps();
+  const { onHome: hasApps } = useMyApps();
   const parts = layout.order.filter((part) => part !== "apps" || hasApps);
   const items: Item[] = others ? [...parts, LAST_PART] : parts;
   const labelOf = (item: Item): string => {
