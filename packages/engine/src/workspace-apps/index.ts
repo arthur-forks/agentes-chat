@@ -3,6 +3,7 @@ export {
   type AccountFieldGiven,
   type AccountGiven,
   type AccountItem,
+  type AccountSignIn,
   type AppAccountDeps,
   type AppAccountField,
   type AppAccountView,
@@ -34,6 +35,30 @@ export { type AppOutbound, createAppOutbound } from "./outbound";
 export * from "./page";
 export * from "./publish";
 export * from "./requests";
+export {
+  listSignInClients,
+  removeSignInClient,
+  type SignInClientGiven,
+  type SignInClientNamed,
+  type SignInClientView,
+  type SignInPaste,
+  type SignInView,
+  type SignInWanted,
+  saveSignInClient,
+} from "./sign-in/clients";
+export {
+  type AppSignInDeps,
+  appSignInOutcome,
+  arriveAppSignIn,
+  finishAppSignIn,
+  SIGN_IN_ENDS,
+  type SignInArrived,
+  type SignInEnd,
+  type SignInOutcome,
+  startAppSignIn,
+} from "./sign-in/flow";
+export { SIGN_IN_RETURN_PATH } from "./sign-in/service";
+export { createSignInWire, type SignInWire, type SignInWireDeps } from "./sign-in/wire";
 export type { AppSkill } from "./skills";
 export {
   APP_PAUSE_REASONS,

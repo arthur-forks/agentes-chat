@@ -11,6 +11,7 @@ import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
 import type { AppLevel } from "./seen";
+import { withSignIn } from "./sign-in/service";
 import type { AppVersion } from "./versions";
 
 const {
@@ -167,12 +168,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       }));
       return { ...piece, fields };
     },
-    async approve(tx, { account, hosts, readable }, { app, by }) {
+    async approve(tx, { account, hosts, readable, signIn }, { app, by }) {
       // What was approved before goes on: a Version from then may still be gone back to.
       const has = (await approvedAccounts(tx, app.id)).find((one) => one.account === account);
       const set = {
         hosts: [...new Set([...(has?.hosts ?? []), ...hosts])],
         readable: [...new Set([...(has?.readable ?? []), ...readable])],
+        signIns: signIn ? withSignIn(has?.signIns ?? [], signIn) : (has?.signIns ?? []),
         approvedByUserId: by,
         approvedAt: new Date(),
       };

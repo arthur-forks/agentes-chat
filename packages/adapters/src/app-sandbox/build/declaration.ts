@@ -10,6 +10,9 @@ import {
   APP_DESCRIPTION_CHARS,
   APP_HOSTS,
   APP_NAME_CHARS,
+  APP_SIGN_IN_SCOPE_CHARS,
+  APP_SIGN_IN_SCOPES,
+  APP_SIGN_IN_URL_CHARS,
   APP_TOOLS,
 } from "../../app-guards";
 import { readAppHost } from "../hosts";
@@ -49,6 +52,29 @@ const outsideHost = z
 const nameOf = (one: z.infer<typeof outsideHost>) =>
   typeof one === "string" ? one : "host" in one ? one.host : "publicWeb()";
 
+/** An address of a service where people sign in. It is kept as it is written: a client's secret goes to no other. */
+const signInAddress = z
+  .string()
+  .max(APP_SIGN_IN_URL_CHARS)
+  .refine((given) => {
+    const url = URL.parse(given);
+    return url?.protocol === "https:" && !url.username && !url.password && !given.includes("#");
+  }, "it is an https:// address, with no user, password or #");
+/** What the platform adds to an authorization address, or what would change what it adds. */
+const OURS_TO_ASK = new Set([
+  "client_id",
+  "client_secret",
+  "code_challenge",
+  "code_challenge_method",
+  "redirect_uri",
+  "request",
+  "request_uri",
+  "response_mode",
+  "response_type",
+  "scope",
+  "state",
+]);
+
 /** Any language can be named, not only those the product speaks (ADR 0416 §2). */
 const language = z
   .string({ error: 'the app names no language: add language: "en", the one its words are written in' })
@@ -85,10 +111,21 @@ export const appDeclaration = z.strictObject({
         auth: z.enum(["secrets", "oauth2", "held"]),
         signIn: z
           .strictObject({
-            authorizationUrl: z.url(),
-            tokenUrl: z.url(),
-            scopes: z.array(z.string()),
-            discoveryUrl: z.url().optional(),
+            authorizationUrl: signInAddress.refine(
+              (url) => ![...new URL(url).searchParams.keys()].some((name) => OURS_TO_ASK.has(name)),
+              "client_id, redirect_uri, scope, state and what goes with them are the platform's to add",
+            ),
+            tokenUrl: signInAddress,
+            scopes: z
+              .array(
+                z
+                  .string()
+                  .max(APP_SIGN_IN_SCOPE_CHARS)
+                  // What a scope may be made of (RFC 6749 §3.3).
+                  .regex(/^[\x21\x23-\x5b\x5d-\x7e]+$/, "a scope is one word: each goes in a string of its own"),
+              )
+              .max(APP_SIGN_IN_SCOPES),
+            discoveryUrl: signInAddress.optional(),
           })
           .optional(),
         fields: named(
@@ -104,6 +141,13 @@ export const appDeclaration = z.strictObject({
         // What was read once is read again on its way to the server.
         order: z.array(name).optional(),
       })
+      .refine(({ auth, signIn, fields }) => {
+        if (auth !== "oauth2") return signIn === undefined;
+        // Its one field is what the service gives, which no code reads.
+        const { token, ...more } = fields;
+        const isKept = token?.field === "secret" && !token.readable && Object.keys(more).length === 0;
+        return signIn !== undefined && isKept;
+      }, "a sign-in at a service is written as oauth2({ … }), which has no fields of its own")
       // Kept as `jsonb`, an object loses the order it was written in, and a person fills the fields in in that order.
       .transform((one) => ({ ...one, order: Object.keys(one.fields) })),
   ),

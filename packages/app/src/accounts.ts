@@ -7,12 +7,12 @@ const ask = async (what: string, body: unknown): Promise<unknown> => {
   return response.json();
 };
 
-/** Whether the server keeps an account of this kind yet: one the workspace shares, whose fields a person types. */
+/** Whether the server keeps an account of this kind yet: one the workspace shares, typed in or signed in at its service. */
 const isServed = ({ scope, many, auth, onChange }: Account) =>
   scope === "app" &&
   !many &&
   !onChange &&
-  auth.auth === "secrets" &&
+  auth.auth !== "held" &&
   Object.values(auth.fields).every(({ field }) => field !== "certificate");
 const notYet = (what: string) => async () => {
   throw new Error(`${what} is not served by this server yet`);

@@ -86,7 +86,43 @@ async function cimdClientId(deps: McpOAuthDeps, meta: AuthServerMetadata) {
   );
 }
 
-const AUTH_METHODS: readonly string[] = ["none", "client_secret_post", "client_secret_basic"];
+/** How a client shows itself at a token endpoint (RFC 7591 §2). */
+export const AUTH_METHODS: readonly string[] = ["none", "client_secret_post", "client_secret_basic"];
+
+/** The method a client registers with: a public one with PKCE where the server takes it (or doesn't say), else with a secret. */
+export const registeredMethod = (supported: unknown) =>
+  !Array.isArray(supported) || supported.length === 0 || supported.includes("none")
+    ? "none"
+    : supported.includes("client_secret_post")
+      ? "client_secret_post"
+      : "client_secret_basic";
+/**
+ * The method a registered client has: its server may register another than the one asked for (RFC 7591 §3.2.1). A secret
+ * it gives for `none` without naming a method still goes, in the form, as for a client with no method stored.
+ */
+export const answeredMethod = (
+  asked: string,
+  answer: { token_endpoint_auth_method?: unknown; client_secret?: unknown },
+) =>
+  AUTH_METHODS.find((m) => m === answer.token_endpoint_auth_method) ??
+  (asked === "none" && answer.client_secret ? "client_secret_post" : asked);
+/** What a client says of itself as it registers (RFC 7591 §2). */
+export const registrationOf = (client: {
+  name: string;
+  redirectUris: string[];
+  method: string;
+  scope: string | null;
+}) => ({
+  client_name: client.name,
+  redirect_uris: client.redirectUris,
+  grant_types: ["authorization_code", "refresh_token"],
+  response_types: ["code"],
+  token_endpoint_auth_method: client.method,
+  ...(client.scope ? { scope: client.scope } : {}),
+});
+/** A registration refused for the client's name: Calendly takes only letters, digits, hyphens and spaces in one. */
+export const refusesName = (status: number | undefined, refusal: string) =>
+  status === 400 && /\b(client_)?name\b/i.test(refusal);
 
 /** A custom MCP server and the sign-in it names may be on the operator's listed network, over http:// there. */
 const LOCAL_MCP = { localMcp: true } as const;
@@ -229,20 +265,24 @@ export const discoveryFailed = (url: string) =>
   });
 
 /**
- * Authorization server metadata, in the MCP authorization spec's order: RFC 8414 and OpenID discovery with the
+ * Where an issuer's metadata may be, in the MCP authorization spec's order: RFC 8414 and OpenID discovery with the
  * issuer's path inserted after `/.well-known/…`, OpenID discovery appended to the issuer, then the origin's own.
  */
-export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Promise<AuthServerMetadata | null> {
+export function metadataAddresses(issuer: string): Set<string> {
   const u = new URL(issuer);
   const path = u.pathname.replace(/\/$/, "");
-  const candidates = new Set([
+  return new Set([
     `${u.origin}/.well-known/oauth-authorization-server${path}`,
     `${u.origin}/.well-known/openid-configuration${path}`,
     `${u.origin}${path}/.well-known/openid-configuration`,
     `${u.origin}/.well-known/oauth-authorization-server`,
     `${u.origin}/.well-known/openid-configuration`,
   ]);
-  for (const url of candidates) {
+}
+
+/** Authorization server metadata, from the first of those places that has it. */
+export async function authServerMetadata(deps: McpOAuthDeps, issuer: string): Promise<AuthServerMetadata | null> {
+  for (const url of metadataAddresses(issuer)) {
     const meta = await getJson(deps, url).catch(() => null);
     if (meta && typeof meta.authorization_endpoint === "string" && typeof meta.token_endpoint === "string") {
       await assertPublicHttpsUrl(meta.authorization_endpoint, deps.resolveHost, LOCAL_MCP);
@@ -269,7 +309,7 @@ export interface NotApproved {
  * A refused registration's own words for the admin (RFC 7591 §3.2.2): its `error` and `error_description`, on one
  * line and short. Only those two fields: anything else it sends back stays out.
  */
-function refusalDetail(text: string): Pick<NotApproved, "detail"> {
+export function refusalDetail(text: string): Pick<NotApproved, "detail"> {
   let body: { error?: unknown; error_description?: unknown } | null;
   try {
     body = JSON.parse(text);
@@ -462,14 +502,7 @@ async function registerClient(
   const endpoint = meta.registration_endpoint;
   if (!endpoint) return (await cimd()) ?? { notApproved: true };
   await assertPublicHttpsUrl(endpoint, deps.resolveHost, LOCAL_MCP);
-  // A public client with PKCE where it takes one (or doesn't say), else one with the secret it gives us.
-  const supported = meta.token_endpoint_auth_methods_supported;
-  const method =
-    !Array.isArray(supported) || supported.length === 0 || supported.includes("none")
-      ? "none"
-      : supported.includes("client_secret_post")
-        ? "client_secret_post"
-        : "client_secret_basic";
+  const method = registeredMethod(meta.token_endpoint_auth_methods_supported);
   let redirectUris = input.redirectUris;
   const register = async (clientName: string) => {
     const res = await http(deps)(endpoint, {
@@ -477,22 +510,14 @@ async function registerClient(
       redirect: "error",
       signal: waitMs(),
       headers: { "content-type": "application/json", accept: "application/json" },
-      body: JSON.stringify({
-        client_name: clientName,
-        redirect_uris: redirectUris,
-        grant_types: ["authorization_code", "refresh_token"],
-        response_types: ["code"],
-        token_endpoint_auth_method: method,
-        ...(scope ? { scope } : {}),
-      }),
+      body: JSON.stringify(registrationOf({ name: clientName, redirectUris, method, scope })),
     }).catch(() => null);
     return { res, refusal: res && !res.ok ? await res.text().catch(() => "") : "" };
   };
   let name = "agentes.chat";
   let { res, refusal } = await register(name);
-  // Calendly takes only letters, digits, hyphens and spaces in a client's name. The others keep the brand's,
-  // the name people see on the consent screen.
-  if (res?.status === 400 && /\b(client_)?name\b/i.test(refusal)) {
+  // The others keep the brand's, the name people see on the consent screen.
+  if (refusesName(res?.status, refusal)) {
     name = "agentes chat";
     ({ res, refusal } = await register(name));
   }
@@ -524,10 +549,7 @@ async function registerClient(
     token_endpoint_auth_method?: string;
   };
   if (!body.client_id) return null;
-  // It may register another method than the one asked for (RFC 7591 §3.2.1): its answer is the one it checks. A
-  // secret it gives for `none` without naming a method still goes, in the form, as for a client with no method stored.
-  const answered = AUTH_METHODS.find((m) => m === body.token_endpoint_auth_method);
-  const tokenAuthMethod = answered ?? (method === "none" && body.client_secret ? "client_secret_post" : method);
+  const tokenAuthMethod = answeredMethod(method, body);
   return store({ clientId: body.client_id, secret: body.client_secret, tokenAuthMethod, redirectUris });
 }
 
@@ -549,12 +571,20 @@ export async function clientAuth(
           clientAad(c.orgId, c.id),
         )
       : null;
-  if (secret && c.tokenAuthMethod === "client_secret_basic") {
+  return presentClient({ clientId: c.clientId, secret, method: c.tokenAuthMethod });
+}
+
+/** The same of a client whose secret is open. */
+export function presentClient(c: { clientId: string; secret: string | null; method: string | null }): {
+  form: Record<string, string>;
+  headers: Record<string, string>;
+} {
+  if (c.secret && c.method === "client_secret_basic") {
     // Each part form-encoded first (RFC 6749 §2.3.1): a server that decodes them would refuse a raw `+`, `%` or `:`.
-    const [id, pass] = [c.clientId, secret].map((v) => encodeURIComponent(v).replace(/%20/g, "+"));
+    const [id, pass] = [c.clientId, c.secret].map((v) => encodeURIComponent(v).replace(/%20/g, "+"));
     return { form: {}, headers: { authorization: `Basic ${Buffer.from(`${id}:${pass}`).toString("base64")}` } };
   }
-  return { form: { client_id: c.clientId, ...(secret ? { client_secret: secret } : {}) }, headers: {} };
+  return { form: { client_id: c.clientId, ...(c.secret ? { client_secret: c.secret } : {}) }, headers: {} };
 }
 
 export async function getOAuthClient(db: Database, id: string) {

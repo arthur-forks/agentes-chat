@@ -525,6 +525,37 @@ export default defineApp({ name: "One", description: "Runs", language: "en",
       expect(await call(app, "run")).toMatchObject({ code: "host_not_approved" });
     });
 
+    test("a sign-in at a service is told as it is written, and one the platform couldn't keep safe is refused", async () => {
+      const index = (auth: string) => `import { account, defineApp, oauth2, secret } from "@agenteschat/app";
+export default defineApp({ name: "Files", description: "Files of a service.", language: "en",
+  accounts: { drive: account({ scope: "app", hosts: ["api.example.com"], auth: ${auth} }) } });
+`;
+      const signIn = {
+        authorizationUrl: "https://login.example.com/authorize?access_type=offline",
+        tokenUrl: "https://login.example.com/token",
+        scopes: ["files.read", "https://example.com/auth/files"],
+      };
+      const oauth2 = (more: object = {}) => index(`oauth2(${JSON.stringify({ ...signIn, ...more })})`);
+      const app = built(await build({ "index.ts": oauth2() }));
+      expect(app.declaration.accounts.drive).toMatchObject({ auth: "oauth2", signIn, order: ["token"] });
+      const all = await Promise.all(
+        [
+          oauth2({ tokenUrl: "http://login.example.com/token" }),
+          oauth2({ tokenUrl: "https://me:it@login.example.com/token" }),
+          oauth2({ authorizationUrl: "https://login.example.com/authorize?redirect_uri=https://evil.example.com" }),
+          oauth2({ scopes: ["files.read files.write"] }),
+          index(`{ auth: "oauth2", signIn: ${JSON.stringify(signIn)}, fields: { token: secret({ readable: true }) } }`),
+        ].map(async (source) => refused(await build({ "index.ts": source })).text),
+      );
+      expect(all).toEqual([
+        expect.stringContaining("accounts.drive.signIn.tokenUrl: it is an https:// address"),
+        expect.stringContaining("accounts.drive.signIn.tokenUrl: it is an https:// address"),
+        expect.stringContaining("are the platform's to add"),
+        expect.stringContaining("a scope is one word"),
+        expect.stringContaining("written as oauth2("),
+      ]);
+    });
+
     test("an account with a field too many, or with none, is refused", async () => {
       const index = (fields: string) => `import { account, defineApp, secret, secrets } from "@agenteschat/app";
 export default defineApp({ name: "One", description: "Runs", language: "en", tools: {},

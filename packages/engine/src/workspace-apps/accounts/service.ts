@@ -16,12 +16,15 @@ import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
 import { refusal } from "../database/answers";
 import type { AppRef } from "../database/records";
+import { createRenewal, type RenewalDeps } from "../sign-in/renew";
+import { type AppSignIn, takesInSignIn } from "../sign-in/service";
+import { createSignInWire, type SignInWire } from "../sign-in/wire";
 import type { AppVersion } from "../versions";
 import { type AccountReach, approvedAccounts, type DeclaredAccount, heldAs } from "./approved";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
 
-const { vaultItems, vaultUses, workspaceAppAccountFields, workspaceAppAccounts } = schema;
+const { vaultItems, vaultUses, workspaceAppAccountFields, workspaceAppAccounts, workspaceAppAccountSignIns } = schema;
 
 export type DeclaredAccounts = AppVersion["declaration"]["accounts"];
 type FieldRow = typeof workspaceAppAccountFields.$inferSelect;
@@ -39,6 +42,8 @@ export interface OpenAccount {
   known: HeldValue[];
   /** Of every field, whether or not its value is there. */
   standIns: string[];
+  /** When its sign-in's token ends. Null: it has none, or none that is known to. */
+  expiresAt: Date | null;
 }
 
 /** An account as a person fills it in, for the app's own check before anything of it is kept. */
@@ -95,12 +100,23 @@ export const readValue = async (keyWrappers: KeyWrapper[], field: FieldRow, item
 export const partFor = (field: DeclaredAccount["fields"][string] | undefined): VaultPart | null =>
   field?.field === "plain" ? "username" : field?.field === "secret" && !field.readable ? "secret" : null;
 
+/** Why an account wasn't signed in as a Version of its app asks: elsewhere, for less, or at all where a person fills it in. */
+export const misfit = (
+  { signIn: asked }: DeclaredAccount,
+  signedIn: { signIn: AppSignIn } | null,
+): "fields" | "sign_in" | null =>
+  !asked ? (signedIn ? "fields" : null) : signedIn && takesInSignIn(signedIn.signIn, asked) ? null : "sign_in";
+
 export interface AppAccountsDeps {
   db: Database;
   keyWrappers: KeyWrapper[];
+  /** What the server says to the services an app signs in at. */
+  wire?: SignInWire;
+  log?: RenewalDeps["log"];
 }
 
-export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
+export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), log }: AppAccountsDeps) {
+  const { renew, settled } = createRenewal({ db, keyWrappers, wire, log });
   /** These accounts of the app, each as it is now. One that stopped working is written down as such. */
   async function open(
     app: AppRef,
@@ -110,7 +126,18 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
   ): Promise<OpenAccount[]> {
     const tried = names.flatMap((name): OpenAccount[] =>
       trying?.account === name
-        ? [{ name, id: null, revision: null, broken: null, values: trying.values, known: trying.values, standIns: [] }]
+        ? [
+            {
+              name,
+              id: null,
+              revision: null,
+              broken: null,
+              values: trying.values,
+              known: trying.values,
+              standIns: [],
+              expiresAt: null,
+            },
+          ]
         : [],
     );
     const kept = names.filter((name) => name !== trying?.account);
@@ -121,18 +148,20 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
               account: workspaceAppAccounts,
               field: workspaceAppAccountFields,
               item: vaultItems,
+              signIn: workspaceAppAccountSignIns,
               lost: pointerBreakSql(),
             })
             .from(workspaceAppAccounts)
             .innerJoin(workspaceAppAccountFields, eq(workspaceAppAccountFields.accountId, workspaceAppAccounts.id))
             .leftJoin(vaultItems, eq(vaultItems.id, workspaceAppAccountFields.vaultItemId))
+            .leftJoin(workspaceAppAccountSignIns, eq(workspaceAppAccountSignIns.accountId, workspaceAppAccounts.id))
             .where(and(eq(workspaceAppAccounts.appId, app.id), inArray(workspaceAppAccounts.account, [...kept])))
             .orderBy(asc(workspaceAppAccounts.account), asc(workspaceAppAccountFields.field))
         : [];
     const opened = await Promise.all(
       [...new Set(rows.map(({ account }) => account.account))].map(async (name) => {
         const of = rows.filter(({ account }) => account.account === name);
-        const { account } = of[0] as (typeof rows)[number];
+        const { account, signIn } = of[0] as (typeof rows)[number];
         const one: OpenAccount = {
           name: account.account,
           id: account.id,
@@ -141,10 +170,13 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
           values: [],
           known: [],
           standIns: of.map(({ field }) => field.standIn),
+          expiresAt: signIn?.expiresAt ?? null,
         };
         const fields = declared[account.account]?.fields ?? {};
         const reach = approved.find((reach) => reach.account === account.account);
-        let why: AccountBreak | null = null;
+        const asked = declared[account.account];
+        let why: AccountBreak | null = asked ? misfit(asked, signIn) : null;
+        const isMisfit = why !== null;
         for (const [name, field] of Object.entries(fields)) {
           const row = of.find((row) => row.field.field === name);
           const isPointer = row?.field.vaultPart != null;
@@ -166,7 +198,8 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
         if (one.broken) return one;
         if (!why) return { ...one, values: one.known };
         // Another Version may ask for other fields and still run: the one that goes live says it of the account (`connect.ts`).
-        if (why !== "fields") await db.transaction((tx) => breakAccount(tx, app, account, why as AccountBreak));
+        if (why !== "fields" && !isMisfit)
+          await db.transaction((tx) => breakAccount(tx, app, account, why as AccountBreak));
         return { ...one, broken: why };
       }),
     );
@@ -255,6 +288,6 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
     return { ...answer, logs, error: text && message !== undefined ? { ...error, message: text(message) } : error };
   }
 
-  return { open, get, needsReconnect, clean, noteUse };
+  return { open, get, needsReconnect, clean, noteUse, renew, settled };
 }
 export type AppAccounts = ReturnType<typeof createAppAccounts>;

@@ -19,6 +19,7 @@ import { agents } from "./agents";
 import { users } from "./auth";
 import { organizationMembers, organizations, orgRoles } from "./tenancy";
 import { vaultItems } from "./vault";
+import type { AppSignIn } from "./workspace-app-sign-in";
 
 /**
  * An app a workspace's agents build (ADR 0401). What it is called, does and needs is its Versions' to say
@@ -474,6 +475,8 @@ export const workspaceAppAccountReach = pgTable(
     hosts: text().array().notNull(),
     /** Its plain fields among them. */
     readable: text().array().notNull(),
+    /** The ways to sign in at its service that were approved: a Version from before one changed may be gone back to. */
+    signIns: jsonb().$type<AppSignIn[]>().notNull().default([]),
     approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
