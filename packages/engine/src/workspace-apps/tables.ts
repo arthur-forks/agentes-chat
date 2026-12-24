@@ -5,6 +5,7 @@
 import { APP_TABLE_ROWS_COUNTED, APP_TABLES_LOOK_MS } from "@agenteschat/adapters/app-guards";
 import { type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { requireActiveMembership } from "../organizations";
+import { readingApp } from "./database/read";
 import { namesOf, quoted } from "./database/shape";
 import { type Asking, managedApp } from "./requests";
 
@@ -16,7 +17,7 @@ export interface AppTable {
   rows: number | null;
   /** It has more than `rows`: counting stops there. */
   more: boolean;
-  /** With its indexes. */
+  /** With its indexes: as they are, or as they last were known while the table is locked. */
   bytes: number;
 }
 export interface AppTables {
@@ -38,47 +39,54 @@ export async function appTables(db: Database, asking: Asking): Promise<AppTables
   };
 }
 
-/** Read as the app's own role, which can name nothing but its tables. */
+/** What one table may keep another waiting for: an App migration can hold its lock for minutes. */
+const LOCK_WAIT = "200ms";
+
 function look(db: Database, name: string): Promise<AppTable[]> {
-  return db.transaction(
-    async (tx) => {
-      await tx.execute(sql`select set_config('search_path', 'pg_catalog', true)`);
-      await tx.execute(sql`set local role ${sql.raw(quoted(name))}`);
-      const found = rowsOf<{ name: string; bytes: number | string }>(
+  return readingApp(db, name, { lock_timeout: LOCK_WAIT }, async (tx, names) => {
+    // What the catalog says of their size waits for no lock, and is as old as the last time each was tended.
+    const known = new Map(
+      rowsOf<{ name: string; bytes: number | string }>(
         await tx.execute(sql`
-          select c.relname as name, pg_total_relation_size(c.oid) as bytes
-          from pg_class c join pg_namespace n on n.oid = c.relnamespace
-          where n.nspname = ${name} and c.relkind = 'r' order by c.relname`),
-      );
-      const until = Date.now() + APP_TABLES_LOOK_MS;
-      const tables: AppTable[] = [];
-      for (const table of found) {
-        const left = until - Date.now();
-        // A table that is locked, or slow to read, costs only its own number.
-        const counted =
-          left > 0
-            ? await tx
-                .transaction(async (one) => {
-                  await one.execute(sql`select set_config('statement_timeout', ${String(left)}, true)`);
-                  const from = sql.raw(`${quoted(name)}.${quoted(table.name)}`);
-                  const [row] = rowsOf<{ rows: number }>(
-                    await one.execute(
-                      sql`select count(*)::int as rows from (select from ${from} limit ${APP_TABLE_ROWS_COUNTED + 1}) r`,
-                    ),
-                  );
-                  return row?.rows ?? null;
-                })
-                .catch(() => null)
-            : null;
-        tables.push({
-          name: table.name,
-          rows: counted === null ? null : Math.min(counted, APP_TABLE_ROWS_COUNTED),
-          more: counted !== null && counted > APP_TABLE_ROWS_COUNTED,
-          bytes: Number(table.bytes),
-        });
-      }
-      return tables;
-    },
-    { isolationLevel: "repeatable read", accessMode: "read only" },
-  );
+          select c.relname as name, sum(part.relpages::bigint) * current_setting('block_size')::int as bytes
+          from pg_class c
+          join pg_namespace n on n.oid = c.relnamespace
+          join pg_class part on part.oid in (c.oid, c.reltoastrelid)
+            or part.oid in (select indexrelid from pg_index where indrelid in (c.oid, c.reltoastrelid))
+          where n.nspname = ${name} and c.relkind = 'r' group by c.relname`),
+      ).map(({ name, bytes }) => [name, Number(bytes)]),
+    );
+    const until = Date.now() + APP_TABLES_LOOK_MS;
+    /** A number of one table, by itself: one that is locked, or slow to read, costs only that. */
+    const ask = async (query: ReturnType<typeof sql>): Promise<number | null> => {
+      const left = until - Date.now();
+      if (left <= 0) return null;
+      return tx
+        .transaction(async (one) => {
+          await one.execute(sql`select set_config('statement_timeout', ${String(left)}, true)`);
+          const [row] = rowsOf<{ number: number | string }>(await one.execute(query));
+          return row ? Number(row.number) : null;
+        })
+        .catch(() => null);
+    };
+    const tables: AppTable[] = [];
+    for (const table of names) {
+      const from = `${quoted(name)}.${quoted(table)}`;
+      const bytes = await ask(sql`select pg_total_relation_size(${from}::regclass) as number`);
+      // One whose size waited in vain is locked: its rows would wait too.
+      const rows =
+        bytes === null
+          ? null
+          : await ask(
+              sql`select count(*)::int as number from (select from ${sql.raw(from)} limit ${APP_TABLE_ROWS_COUNTED + 1}) r`,
+            );
+      tables.push({
+        name: table,
+        rows: rows === null ? null : Math.min(rows, APP_TABLE_ROWS_COUNTED),
+        more: rows !== null && rows > APP_TABLE_ROWS_COUNTED,
+        bytes: bytes ?? known.get(table) ?? 0,
+      });
+    }
+    return tables;
+  });
 }

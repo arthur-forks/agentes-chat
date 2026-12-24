@@ -28,6 +28,7 @@ import {
   choiceOf,
   heldConnections,
   type OfferedAppTool,
+  offerWhileRunning,
   outgrew,
   WORKSPACE_APP,
 } from "./offers";
@@ -118,7 +119,7 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     const caller = await callerOf(ctx);
     try {
       const answer = await whileAllowed(
-        async () => ((await stillHas(ctx, app, listed)) ? null : new TakenBack()),
+        async () => ((await mayGoOn(ctx, app, listed, version)) ? null : new TakenBack()),
         ctx.signal,
         (signal) => callAppTool({ ...deps, db: ctx.db }, version, now.tool, standing, { kind, input, caller, signal }),
       );
@@ -129,14 +130,17 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     }
   }
 
-  /** Whether agents may be given the tool now, and this one has it. */
-  async function stillHas(ctx: ToolContext, app: AppOffering["app"], listed: OfferedAppTool): Promise<boolean> {
-    const [granted, { offering }] = await Promise.all([
-      freshGrantedKeys(ctx.db, ctx.orgId, ctx.agentId),
-      appOfferingNow(ctx.db, app),
-    ]);
-    const now = offering?.tools.find(({ tool }) => appToolName(tool) === appToolName(listed.tool));
-    if (!now) return false;
+  /** Whether no person took the tool back meanwhile, from every agent or from this one. */
+  async function mayGoOn(
+    ctx: ToolContext,
+    app: AppOffering["app"],
+    listed: OfferedAppTool,
+    runs: AppOffering["version"],
+  ): Promise<boolean> {
+    // The grants first: a Version that goes live between the two takes them along with the offer, and the offer says so.
+    const granted = await freshGrantedKeys(ctx.db, ctx.orgId, ctx.agentId);
+    const now = await offerWhileRunning(ctx.db, app, listed, runs);
+    if (now.stands !== "offered") return now.stands === "until_it_ends";
     return isAllowed(toolAccess(granted, { name: now.name, scope: appToolScope(now.kind), connectionId: app.id }));
   }
 

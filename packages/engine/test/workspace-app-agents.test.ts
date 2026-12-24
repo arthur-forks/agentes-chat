@@ -354,6 +354,28 @@ describe("a tool taken back in the middle of a run", () => {
     expect(await code(again)).toBe("workspace_app.taken_back");
   });
 
+  test("a call that runs ends by itself where nobody took the tool: its app Archived, a Version without it", async () => {
+    // Long enough to be looked at twice.
+    const brief = tool("query", 'new Promise((done) => setTimeout(() => done("whole"), 2500))');
+    await submit({ tools: { list: TOOLS.list, brief } });
+    await offer("brief");
+    await offer("list");
+    await grant();
+    const kept = call("orders_orders_brief");
+    await Bun.sleep(100);
+    await submit({ tools: { list: TOOLS.list } });
+    expect((await kept).content).toContain("whole");
+
+    await submit({ tools: { list: TOOLS.list, brief } });
+    await offer("brief");
+    await f.db.delete(schema.agentScopes).where(eq(schema.agentScopes.connectionId, app.id));
+    await grant();
+    const archived = call("orders_orders_brief");
+    await Bun.sleep(100);
+    await f.db.update(schema.workspaceApps).set({ archivedAt: new Date() }).where(eq(schema.workspaceApps.id, app.id));
+    expect((await archived).content).toContain("whole");
+  }, 15_000);
+
   test("what its model asks for after that is refused, and the run goes on to its answer", async () => {
     await given(["list"]);
     meanwhile = () => withdraw("list");

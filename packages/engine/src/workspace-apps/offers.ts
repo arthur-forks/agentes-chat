@@ -131,6 +131,35 @@ export async function appOfferingNow(
   return { offering: offeringsOf(rows)[0] ?? null, updating: rows.some(({ updating }) => updating) };
 }
 
+/**
+ * Whether a person took a tool back from every agent while a call of it runs in `runs`: what the running call asks. Its
+ * app Archived, or a later Version that has the tool no more or lets it do more, ends no call that runs (ADR 0402 §7):
+ * the offer went with the Version there, and nobody took it. `name`: what the tool is called now.
+ */
+export async function offerWhileRunning(
+  db: Executor,
+  { id }: Pick<WorkspaceApp, "id">,
+  { tool, kind }: Pick<OfferedAppTool, "tool" | "kind">,
+  runs: Pick<AppVersion, "id">,
+): Promise<{ stands: "taken_back" | "until_it_ends" } | { stands: "offered"; name: string; kind: AppToolKind }> {
+  const path = appToolName(tool);
+  const [found] = await db
+    .select({ app: workspaceApps, version: workspaceAppVersions, offer: workspaceAppTools.tool })
+    .from(workspaceApps)
+    .leftJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
+    .leftJoin(workspaceAppTools, and(eq(workspaceAppTools.appId, workspaceApps.id), eq(workspaceAppTools.tool, path)))
+    .where(eq(workspaceApps.id, id));
+  if (!found) return { stands: "taken_back" };
+  const { app, version, offer } = found;
+  const declaration = version && versionOf(version).declaration;
+  const now = declaration?.tools.find((one) => one.agents && appToolName(one) === path);
+  const does = now && declaration ? appToolKind(now, declaration) : null;
+  if (version?.id !== runs.id && (does === null || WIDTH[does] > WIDTH[kind])) return { stands: "until_it_ends" };
+  if (offer === null || does === null) return { stands: "taken_back" };
+  if (app.archivedAt) return { stands: "until_it_ends" };
+  return { stands: "offered", name: agentToolName(app.handle, tool), kind: does };
+}
+
 const offersIn = <T extends { updating?: typeof isUpdating }>(
   db: Executor,
   orgId: string,
