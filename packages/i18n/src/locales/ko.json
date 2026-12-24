@@ -12,6 +12,7 @@
     "details": "세부 정보",
     "joinSentences": "{{a}} {{b}}",
     "cantUndo": "되돌릴 수 없어요.",
+    "noMatch": "“{{q}}”에 대한 결과가 없어요.",
     "removeName": "{{name}} 삭제",
     "about": "{{label}} 정보",
     "askAgent": "{{name}}에게 요청",
@@ -198,7 +199,6 @@
     "aboveYou": "내 역할보다 위",
     "search": "역할 검색",
     "noneYet": "아직 역할이 없어요. 일부 사람에게 더 많은 권한을 주려면 역할을 만드세요.",
-    "noMatch": "“{{q}}”와 일치하는 역할이 없어요.",
     "full": "이 워크스페이스에는 이미 역할이 {{max}}개 있어요. 새로 만들려면 하나를 삭제하세요.",
     "loadError": "역할을 불러오지 못했어요. {{cause}}",
     "move": "{{name}} 이동",
@@ -228,7 +228,6 @@
     "gone": "누군가 이 역할을 삭제했어요.",
     "backToList": "역할로 돌아가기",
     "searchPermission": "권한 검색",
-    "noPermissionMatch": "“{{q}}”와 일치하는 권한이 없어요.",
     "everyoneTip": "모든 사람이 할 수 있어요. 클릭해서 할 수 있는 사람을 고르세요.",
     "only": "{{names}}만",
     "notHeld": "이 권한이 없어요.",
@@ -269,8 +268,7 @@
       "openAllTitle": "#{{channel}}을(를) 모든 사람에게 열까요?",
       "openAllText": "모든 기록이 워크스페이스에 공개돼요.",
       "admin": "관리자 권한으로 {{name}}이(가) 있는 사람은 모든 채널을 봐요.",
-      "onlyGeneral": "지금은 #general만 있어요.",
-      "noMatch": "“{{q}}”와 일치하는 채널이 없어요."
+      "onlyGeneral": "지금은 #general만 있어요."
     },
     "sees": {
       "title": "#{{channel}}을(를) 보는 사람",
@@ -287,11 +285,9 @@
       "search": "에이전트 검색",
       "notYours": "{{name}}의 담당자인 {{owner}}님이나 에이전트를 편집하는 사람만 바꿀 수 있어요.",
       "notYoursNoOwner": "에이전트를 편집하는 사람만 바꿀 수 있어요.",
-      "none": "아직 에이전트가 없어요.",
-      "noMatch": "“{{q}}”와 일치하는 에이전트가 없어요."
+      "none": "아직 에이전트가 없어요."
     },
     "talks": {
-      "title": "{{name}}와(과) 대화하는 사람",
       "some": "일부 역할과 사람만",
       "ownerDesc": "{{name}}의 담당자",
       "losing": "더 이상 {{agent}}와(과) 대화하지 않는 사람:"
@@ -302,8 +298,7 @@
       "removed": "{{person}}에게서 {{name}}을(를) 뺐어요",
       "undo": "실행 취소",
       "selfTitle": "나를 {{name}}에서 뺄까요?",
-      "selfText": "{{name}}만 주는 권한을 잃어요. 내 위에 있는 사람만 되돌려 줄 수 있어요.",
-      "noMatch": "“{{q}}”와 일치하는 사람이 없어요."
+      "selfText": "{{name}}만 주는 권한을 잃어요. 내 위에 있는 사람만 되돌려 줄 수 있어요."
     },
     "mail": {
       "title": "{{agent}}이(가) {{owner}}의 메일함을 잃어요",
@@ -943,10 +938,10 @@
       },
       "account": "내 계정",
       "usage": {
-        "ask": "앱을 개선하기 위해 사용 방식을 이메일과 함께 기록해도 될까요? 작성한 내용은 기록하지 않아요.",
+        "ask": "앱을 개선하기 위해 사용 방식을 이메일과 함께 기록해도 될까요?",
         "allow": "허용",
         "deny": "허용 안 함",
-        "on": "앱을 개선하기 위해 사용 방식을 이메일과 함께 기록해요. 작성한 내용은 기록하지 않아요.",
+        "on": "앱을 개선하기 위해 사용 방식을 이메일과 함께 기록해요.",
         "off": "사용 데이터 전송이 꺼져 있어요.",
         "turnOff": "끄기",
         "turnOn": "켜기"
@@ -1810,7 +1805,6 @@
       "planLaterAny": "요금제 구독하기",
       "aiDone": "{{label}} 연결됨",
       "aiDoneAny": "AI 연결됨",
-      "connect": "AI 연결하기",
       "working": "{{name}}이(가) 첫 결과물을 만들고 있어요",
       "workingLine": "첫 결과물은 몇 분 안에 도착해요.",
       "waiting": "{{name}}의 첫 결과물",
@@ -2387,7 +2381,6 @@
   },
   "sidebarAgents": {
     "more_other": "팀에 에이전트 {{count}}개 더",
-    "newAgent": "새 에이전트",
     "count_other": "에이전트 {{count}}개",
     "workingIn": "#{{channel}}에서 작업 중",
     "ofOwner": "{{owner}}님의"
@@ -2722,7 +2715,6 @@
         "caresFor": "담당"
       },
       "noChannel": "어느 채널에도 없음",
-      "none": "일치하는 에이전트가 없어요.",
       "bulk": {
         "label": "선택한 에이전트",
         "select": "선택",
@@ -2854,7 +2846,6 @@
       "targets": "예외가 있는 역할과 사람",
       "add": "역할 또는 사람 추가",
       "addSearch": "역할이나 사람 검색",
-      "addNone": "찾은 역할이나 사람이 없어요",
       "groupRoles": "역할",
       "groupPeople": "사람",
       "clear": "예외 없애기",
@@ -2971,7 +2962,6 @@
     "detailsTitle": "#{{channel}}",
     "detailsTitlePersonal": "{{channel}}",
     "detailsSearch": "사람 또는 에이전트 검색",
-    "detailsEmpty": "“{{q}}”에 해당하는 사람이 없어요.",
     "topicLabel": "채널 설명",
     "topicPlaceholder": "어떤 채널인가요?",
     "noTopic": "설명 없음",
@@ -3233,7 +3223,6 @@
       "mine": "내 AI",
       "mineTitle": "내 대화에서 {{name}}의 생각하는 AI",
       "mineHelp": "{{name}}과(와)의 내 대화는 내 플랜이나 나에게 공유된 플랜으로 생각해요. 내 대화만 그래요.",
-      "connectMine": "내 플랜 연결",
       "mineYours": "내 플랜",
       "mineOf": "{{owner}}의 플랜",
       "mineKey": "워크스페이스 키",
@@ -3697,8 +3686,7 @@
   "noAi": {
     "banner": {
       "org": "에이전트에 아직 AI가 없어요.",
-      "orgHint": "채팅에서 “내 Claude 요금제 써 줘”처럼 요청할 수도 있어요.",
-      "orgAction": "AI 연결"
+      "orgHint": "채팅에서 “내 Claude 요금제 써 줘”처럼 요청할 수도 있어요."
     },
     "agent": "{{name}}은(는) 연결된 AI가 없어서 답하지 않아요.",
     "cliMissing": "{{name}}은(는) 답하지 않아요: AI 프로그램이 컴퓨터에 설치되어 있지 않아요.",
@@ -3734,7 +3722,6 @@
       "answering": "{{name}}이(가) 답하는 중…",
       "stillMissing": "{{name}}에게 아직 연결된 AI가 없어요."
     },
-    "action": "연결",
     "locked": "{{name}}의 AI를 연결할 수 있는 사람: API 키로는 관리자, 자기 요금제로는 {{owner}} 님.",
     "lockedAdmins": "관리자만 AI를 연결할 수 있어요.",
     "useOwn": "{{computer}}의 {{plan}} 사용",
@@ -3839,7 +3826,6 @@
       "seeAll": "계정 {{count}}개 모두 보기",
       "allTitle": "모든 계정",
       "search": "계정이나 사람 검색",
-      "none": "그 이름의 계정이 없어요.",
       "other": "다른 AI 연결",
       "told": "{{name}}에게 이 내용이 이메일로 전달돼요."
     },
@@ -3898,7 +3884,6 @@
       "placeholder": "요금제 선택",
       "search": "제공업체 검색",
       "searchPlaceholder": "제공업체 이름",
-      "noResults": "제공업체를 찾지 못했어요",
       "list": "제공업체"
     },
     "plan": {
@@ -4145,7 +4130,7 @@
     "changeModel": "모델 변경",
     "changeAccount": "다른 계정 선택",
     "chooseTools": "도구 선택",
-    "addAccount": "다른 계정 추가",
+    "addAccount": "AI 추가",
     "chooseBrain": "생각할 대상 선택",
     "raiseBudget": "예산 늘리기",
     "lineUnknown": "요금제가 초기화되면 바로 이어서 해요. 간단한 답변은 계속돼요.",
@@ -4687,7 +4672,6 @@
     "members": "처음 멤버",
     "membersPersonal": "참여하는 사람",
     "membersSearch": "사람 또는 에이전트 검색",
-    "membersEmpty": "“{{q}}”에 해당하는 사람이 없어요.",
     "selected_other": "{{count}}명 선택됨",
     "create": "#{{name}} 만들기",
     "createPersonal": "대화 만들기"
@@ -5041,6 +5025,7 @@
     "by": "{{person}} · {{time}}",
     "remove": "삭제",
     "removeLabel": "{{name}} 삭제",
+    "removeTitle": "{{name}}을(를) 제거할까요?",
     "removeFailed": "삭제하지 못했어요. 컴퓨터가 켜져 있나요?"
   },
   "vault": {
@@ -5224,7 +5209,6 @@
       "peopleGroup": "사람",
       "add": "역할이나 사람 추가",
       "addSearch": "역할과 사람 검색",
-      "noMatch": "찾은 결과가 없어요",
       "levelOf": "{{name}}이(가) 할 수 있는 일",
       "follows": "{{source}}의 기본 접근 권한을 따라요.",
       "own": "{{source}}의 기본값이 아닌 자체 접근 권한이 있어요.",
@@ -6360,7 +6344,6 @@
     "viewMemory": "메모리 보기",
     "runsSearch": "실행 검색",
     "runsPlaceholder": "채널, PR 또는 주제로 검색",
-    "runsEmpty": "“{{q}}”와 일치하는 실행이 없어요.",
     "runsNone": "아직 실행이 없어요.",
     "runNoText": "텍스트 없음",
     "runPrivate": "참여하지 않은 대화",
@@ -6669,7 +6652,7 @@
             "failed": "지금은 바꿀 수 없어요"
           },
           "search": "에이전트 찾기",
-          "noMatch": "“{{q}}”라는 에이전트가 없어요",
+          "noMatch": "“{{q}}”에 대한 결과가 없어요.",
           "pick": "에이전트 선택",
           "use_other": "에이전트 {{count}}개에 사용",
           "done_other": "이제 에이전트 {{count}}개가 {{setup}}(으)로 생각해요.",
@@ -6990,7 +6973,6 @@
       "setAll": "모두 변경",
       "connectorsPersonal": "내 앱",
       "builtin": "agentes 기본 제공",
-      "noMatch": "“{{q}}”와 일치하는 항목이 없어요",
       "noneHere": "이 필터에 해당하는 항목이 없어요",
       "fineTune": "도구별 세부 설정은 설정 › 앱에서 해요. 여기서는 앱마다 한 가지 수준이에요.",
       "always": {
@@ -7128,6 +7110,7 @@
         "provider_timeout": "{{provider}}에서 제때 응답이 없었어요. 잠시 후 다시 요청해 주세요.",
         "provider_unreachable": "저희 서버와 {{provider}}의 연결이 실패했어요. 잠시 후 다시 요청해 주세요.",
         "provider_said": "{{provider}}의 응답: {{detail}}",
+        "provider_said_small_context": "{{provider}}의 모델 서버가 이 모델에 준 컨텍스트가 에이전트에게는 너무 작아요. 그 서버에서 컨텍스트 크기를 늘리거나(32,000토큰 이상을 권장해요) 다른 모델을 고르세요.",
         "provider_too_many_tools": "{{provider}}이(가) 도구가 너무 많다며 요청을 거부했어요. 나머지를 검색으로 넘긴 뒤에도 마찬가지였어요. 이 에이전트에 필요 없는 도구를 꺼 주세요.",
         "canceled": "누군가 작업을 중지했어요.",
         "interrupted": "서버 재시작으로 중단됐어요.",
@@ -7376,7 +7359,6 @@
       "lesson": "이 교훈에 대한 작업",
       "rule": "이 규칙에 대한 작업"
     },
-    "emptySearch": "“{{q}}”에 대한 결과가 없어요.",
     "emptyTab": "지금은 아무것도 없어요.",
     "emptyTitle": "{{name}}의 메모리는 여기서 시작돼요",
     "emptyText": "대화할 때마다 팀이 일하는 방식을 새로 배워요.",
@@ -7546,8 +7528,7 @@
       "ok_other": "앱 {{count}}개 허용",
       "okNone": "앱 없이 계속",
       "empty": "{{org}}에 아직 연결된 앱이 없어요.",
-      "emptyPersonal": "아직 연결된 앱이 없어요.",
-      "connectOther": "다른 앱 연결"
+      "emptyPersonal": "아직 연결된 앱이 없어요."
     },
     "where": {
       "todo": "{{channel}}에 참여",
@@ -7573,8 +7554,6 @@
       "doneYou": "당신하고만 대화해요",
       "doneOwner": "{{name}}님하고만 대화해요",
       "donePeople": "선택한 사람들과 대화해요",
-      "title": "{{name}}와(과) 대화할 수 있는 사람",
-      "title_female": "{{name}}와(과) 대화할 수 있는 사람",
       "people": "사람과 역할",
       "add": "사람 선택",
       "addMore": "다른 사람 추가",
@@ -7936,7 +7915,6 @@
     "connectedCount_other": "워크스페이스에서 {{count}}개 연결됨",
     "all": "전체:",
     "connectorsLabel": "앱과 수준",
-    "connectOther": "다른 앱 연결",
     "skillsTitle": "워크스페이스 스킬",
     "skillsHelp": "{{name}}이(가) 필요할 때 여는 설명서예요.",
     "importCard": "다른 앱에서",
@@ -8545,9 +8523,7 @@
     "addChannel": "채널 추가",
     "addChannelPersonal": "대화 추가",
     "addAgent": "에이전트 추가",
-    "noChannel": "“{{query}}”와(과) 맞는 채널이 없어요.",
     "noChannels": "아직 다른 채널이 없어요.",
-    "noAgent": "“{{query}}”와(과) 맞는 에이전트가 없어요.",
     "noAgents": "아직 다른 에이전트가 없어요.",
     "general": "모두 #{{channel}}에 들어가요.",
     "rightHand": "모두에게 {{name}}이(가) 있어요.",
@@ -8615,7 +8591,6 @@
       "emails": "이메일"
     },
     "typesCount_other": "{{count}}가지",
-    "noMatch": "“{{query}}”와(과) 맞는 초대가 없어요.",
     "links": "링크",
     "emails": "이메일 초대",
     "viaLinkOf": "{{when}} {{name}}님의 링크로 요청함",
@@ -9222,7 +9197,6 @@
       "value": "#{{number}} 다음",
       "placeholder": "다른 작업 다음에",
       "search": "작업 검색",
-      "noResults": "이 단어가 들어간 열린 작업이 없어요",
       "clear": "순서 빼기",
       "waits": "#{{number}}이(가) 완료되면 {{name}}이(가) 시작해요",
       "startNow": "지금 시작"
@@ -9622,7 +9596,6 @@
       "placeholder": "템플릿 선택",
       "search": "템플릿 검색",
       "searchPlaceholder": "이름, 분야 또는 앱",
-      "noResults": "템플릿을 찾지 못했어요",
       "list": "템플릿",
       "needsApp": "이 앱이 필요해요: {{app}}",
       "needsApps": "다음 앱 중 하나가 필요해요: {{apps}}",
@@ -9971,6 +9944,7 @@
       "declined": "이번에는 실행하지 않았어요: 플랜 소유자가 거절했어요",
       "declinedBy": "이번에는 실행하지 않았어요: {{name}}이(가) 거절했어요",
       "stalled": "놓아줌: 20분 동안 아무것도 진행되지 않았어요",
+      "ahead_lapsed": "이 시간에 승인된 작업이 실행되지 않았어요",
       "no_report": "결과를 알리지 않고 끝났어요",
       "handoff_blocked": "알리지 못했어요: 루틴이 일시 중지됐거나 만든 사람이 더 이상 그곳에 글을 올릴 수 없어요",
       "deleted": "중지됨: 루틴이 삭제됐어요",
@@ -10664,7 +10638,6 @@
       "comment": "댓글 가능",
       "add": "추가",
       "added": "{{name}} 님이 미션에 참여했어요",
-      "noMatch": "그 이름의 사람이 없어요.",
       "who": "참여자",
       "owner": "소유자",
       "you": "나",
@@ -10887,7 +10860,6 @@
   "models": {
     "search": "모델 검색",
     "searchPlaceholder": "이름 또는 제조사",
-    "noResults": "모델을 찾지 못했어요",
     "list": "모델",
     "picks": "{{provider}} · 추천 모델"
   },
@@ -10909,7 +10881,6 @@
     "listFailed": "서버가 모델 목록을 주지 않았습니다 ({{error}}). 아래에 각 모델의 ID를 입력하세요.",
     "choose": "에이전트가 사용할 수 있는 모델을 고르세요",
     "search": "모델 검색",
-    "noMatch": "“{{query}}”이(가) 포함된 모델이 없습니다.",
     "addModel": "모델 추가",
     "add": "추가",
     "modelPlaceholder": "모델 ID, 예: llama-4",
@@ -10942,7 +10913,6 @@
   "timezone": {
     "search": "시간대 검색",
     "searchPlaceholder": "도시, 국가, UTC−3…",
-    "noResults": "그런 이름의 시간대가 없어요.",
     "list": "시간대",
     "group": {
       "suggested": "추천",
@@ -11208,7 +11178,6 @@
     "emptyTitle": "한 번 가르치면 모든 에이전트가 알아요",
     "emptyText": "스킬은 일이 필요로 할 때 에이전트가 따르는 방식이에요.",
     "search": "스킬 검색",
-    "noResults": "“{{q}}”와 일치하는 스킬이 없어요.",
     "version": "v{{version}}",
     "usedBy_other": "에이전트 {{count}}명이 사용 중",
     "agents": {
@@ -11634,7 +11603,7 @@
     "spare": "예비로 두기",
     "spareSaved": "{{name}}을(를) 예비로 두었어요.",
     "connected": "{{name}}이(가) 연결됐어요.",
-    "choose": "AI 선택",
+    "choose": "AI 연결",
     "use": "사용",
     "useIt": "{{name}} 사용",
     "more": "더 많은 에이전트에 사용",
@@ -11666,8 +11635,6 @@
       "workspace": "워크스페이스의 것",
       "none": "계정 선택",
       "search": "이름, AI, 플랜, 소유자로 검색",
-      "noMatch": "일치하는 계정이 없습니다.",
-      "noModel": "일치하는 모델이 없습니다.",
       "empty": "아직 계정이 없어요.",
       "addLine": "Claude, ChatGPT, Gemini 등 또는 API 키",
       "manage": "계정 관리",
@@ -11969,8 +11936,6 @@
     "onlyOwnerRoleForNow": "지금은 {{role}} 역할이 있는 사람만",
     "search": "역할과 사람 검색",
     "searchPeople": "사람 검색",
-    "noMatch": "그 이름의 역할이나 사람이 없어요.",
-    "noMatchPeople": "그 이름의 사람이 없어요.",
     "pickSomeone": "사람이나 역할을 하나 이상 고르세요.",
     "summary": {
       "everyone": "워크스페이스의 모든 사람",
@@ -12060,7 +12025,6 @@
   "emoji": {
     "dialog": "이모지",
     "search": "이모지 검색",
-    "noResults": "이모지를 찾지 못했어요.",
     "recent": "최근 사용",
     "results": "검색 결과",
     "categories": {
@@ -12360,8 +12324,7 @@
     "accountKeywords": "테마 모양 라이트 다크 야간 모드 언어 theme language",
     "newChannel": "새 채널",
     "createKeywords": "만들기 새로 추가 create new",
-    "appsKeywords": "앱 스토어 앱스토어 연결 커넥터 연동 통합 mcp 서비스 app",
-    "empty": "“{{q}}”에 대한 결과가 없어요."
+    "appsKeywords": "앱 스토어 앱스토어 연결 커넥터 연동 통합 mcp 서비스 app"
   },
   "recents": {
     "title": "마지막으로 보던 곳에서 계속",
@@ -12655,7 +12618,6 @@
       "refresh": "다시 읽기",
       "reading": "컴퓨터에서 파일을 읽는 중…",
       "empty": "아직 파일이 없어요.",
-      "noMatch": "“{{query}}”에 해당하는 파일이 없어요.",
       "truncated_other": "처음 {{formatted}}개 파일을 표시하고 있어요.",
       "hasChanges": "변경 사항 있음",
       "opening": "파일을 여는 중…",
@@ -13140,7 +13102,6 @@
     },
     "allPages": "전체",
     "search": "페이지 검색",
-    "noMatch": "그런 이름의 페이지가 없어요.",
     "tags": "태그",
     "recent": "최근 편집",
     "emptyTitle": "팀이 알아야 할 것을 남겨 두세요",
@@ -13323,7 +13284,6 @@
       "none": "휴지통이 비어 있어요.",
       "restore": "복원",
       "restoreMany_other": "{{count}}개 복원",
-      "purge": "영구 삭제",
       "empty": "휴지통 비우기",
       "emptyTitle_other": "{{count}}페이지를 영구 삭제할까요?",
       "emptyText": "기록과 함께 사라지며 되돌릴 수 없어요.",
@@ -13345,7 +13305,6 @@
     "audienceRoleDetail": "역할",
     "audienceAgentDetail": "에이전트",
     "audiencePeople": "사람",
-    "audienceNoMatch": "그런 이름이 없어요.",
     "audienceSaved": "접근 권한을 업데이트했어요.",
     "audienceOpened": "이제 모두가 보고 편집할 수 있어요.",
     "noAccessTitle": "이 페이지에 접근할 권한이 없어요",
@@ -13614,9 +13573,7 @@
       "search": "모델 검색",
       "account": "계정",
       "accountOf": "계정: {{account}}",
-      "connectAccount": "다른 계정 연결",
       "ais": "AI",
-      "connect": "AI 연결",
       "applies": "다음 답변부터 적용돼요.",
       "more": "옵션 더 보기",
       "undo": "되돌리기",
@@ -14252,7 +14209,6 @@
     "moveTitle_other": "항목 {{count}}개 이동",
     "moveTo": "폴더",
     "moveSearch": "폴더 검색",
-    "moveEmpty": "‘{{q}}’ 폴더가 없어요.",
     "moveHere": "현재 위치",
     "moveToName": "{{name}}(으)로 이동",
     "moved_other": "항목 {{count}}개를 {{name}}(으)로 옮겼어요.",
@@ -14661,7 +14617,6 @@
     "dialogTitle": "{{name}}의 저장소",
     "dialogTitle_female": "{{name}}의 저장소",
     "search": "저장소 검색",
-    "noMatch": "“{{q}}” 저장소가 없어요",
     "noMatchHelp": "GitHub에 연결된 계정의 저장소만 표시돼요. 다른 계정에 있다면 그 계정에 GitHub 앱을 설치하세요.",
     "installOther": "다른 계정에 설치",
     "dialogDesc": "{{name}}이(가) 코드를 가져오고, 푸시하고, PR을 열 수 있는 곳이에요.",
@@ -14783,7 +14738,6 @@
     "addAccountName": "다른 {{name}} 계정 추가",
     "search": "앱 검색",
     "searchPlaceholder": "이름이나 기능으로 검색",
-    "empty": "“{{q}}”와(과) 일치하는 앱이 없어요",
     "emptyText": "주소만 있으면 어떤 서비스든 연결할 수 있어요.",
     "noneTitle": "팀의 앱을 연결해 보세요",
     "noneTitlePersonal": "내 앱을 연결해 보세요",
@@ -16404,7 +16358,6 @@
     "all_other": "도구 {{count}}개 전체, 주제별",
     "search": "도구 검색",
     "clearSearch": "검색어 지우기",
-    "noMatch": "“{{q}}”에 대한 결과가 없어요.",
     "noTools": "서버가 제공한 도구가 없어요.",
     "unreadable": "앱의 도구를 읽을 수 없습니다: {{reason}}",
     "refresh": "새 도구 찾기",
@@ -17155,7 +17108,6 @@
       "context_item": "컨텍스트",
       "action": "팀 작업"
     },
-    "empty": "“{{q}}”에 대한 결과가 없어요.",
     "hint": "내가 참여한 채널에서 검색해요.",
     "inChannel": "#{{channel}}",
     "count_other": "결과 {{count}}개",
@@ -17213,8 +17165,6 @@
     "clearRecent": "지우기",
     "pickDate": "날짜",
     "dateHint": "날짜 입력(2026-10-05, 2026-10 또는 2026)",
-    "noMatch": "이 이름을 가진 사람이 없어요.",
-    "noPlace": "이 이름의 채널이나 DM이 없어요.",
     "sort": {
       "label": "정렬",
       "newest": "최신순",
@@ -17474,6 +17424,7 @@
       "tooManyUploads": "한꺼번에 업로드 중인 파일이 너무 많아요. 몇 개가 끝난 뒤 다시 시도해 주세요.",
       "serverKey": "이 키는 서버 설정에 있어요.",
       "input": "잘 되지 않았어요. 입력한 내용을 확인하고 다시 시도해 주세요.",
+      "card": "이 카드는 지금 상태로는 적용할 수 없어요. 에이전트에게 새 카드를 요청하세요.",
       "conflict": "지금은 할 수 없어요. 새로고침하고 다시 시도해 주세요.",
       "computer": "컴퓨터가 지금은 이 일을 하지 못했어요. 켜져 있는지 확인하고 다시 시도해 주세요."
     },
@@ -17994,6 +17945,7 @@
       "desktop_unavailable": "이 컴퓨터에서는 에이전트 화면을 실행할 수 없어요.",
       "desktop_linux": "에이전트 화면은 Linux 컴퓨터에서만 실행돼요.",
       "desktop_install": "이 컴퓨터에 에이전트 화면을 설치해 주세요:",
+      "desktop_installing": "agentes.chat이 이 컴퓨터에 에이전트 화면을 설치하고 있어요. 몇 분 걸려요.",
       "not_as_root": "에이전트의 화면과 터미널은 root로 실행되지 않아요. agentes.chat을 일반 사용자로 실행하세요.",
       "runner_bun_old": "Bun 1.3.5 이상에서 실행되는 agentes.chat이 필요해요. 이 컴퓨터의 agentes.chat을 업데이트하세요.",
       "terminal_unsupported": "터미널은 Linux와 Mac 컴퓨터에서만 실행돼요."
@@ -18502,7 +18454,8 @@
       "lost": "제어가 끝났어요. 다시 {{name}}을(를) 보고 있어요.",
       "controlLate": "제시간에 제어를 시작하지 못했어요. {{host}}에서 아직 {{name}}을(를) 준비하고 있어요. 1분 후에 다시 시도하세요.",
       "controlFailed": "{{name}}을(를) 제어하지 못했어요. 다시 시도하거나 {{host}}에서 agentes.chat 앱을 다시 시작하세요.",
-      "typeLabel": "{{name}}에 입력"
+      "typeLabel": "{{name}}에 입력",
+      "plainOnly": "여기서는 {{name}}에 A~Z 영문자, 숫자, 일반 기호만 입력할 수 있어요. 나머지는 휴대폰에서 직접 입력하세요."
     },
     "status": {
       "ready": "준비됨",
@@ -18661,7 +18614,6 @@
       "text": "에이전트가 사용할 컴퓨터, 휴대폰 또는 브라우저를 연결하세요.",
       "phonesTitle": "아직 휴대폰이 없어요",
       "phonesText": "연결된 컴퓨터에 Android 휴대폰을, Mac에 iPhone을 연결하세요.",
-      "searchTitle": "일치하는 기기가 없어요",
       "searchText": "다른 이름으로 찾아보세요."
     },
     "choose": {
@@ -19852,7 +19804,7 @@
       "activityHelp": "사용한 도구와 걸린 시간이에요. 작업 중에는 지금 하는 일이 계속 보여요.",
       "activityFailed": "저장하지 못했어요. 다시 시도해 주세요.",
       "usage": "사용 데이터 보내기",
-      "usageHelp": "앱 개선에 도움이 돼요. 사용 방식을 이메일과 함께 보내고, 작성한 내용은 보내지 않아요. 모든 기기에 적용돼요.",
+      "usageHelp": "앱 개선에 도움이 돼요. 사용 방식을 이메일과 함께 보내요. 모든 기기에 적용돼요.",
       "chat": {
         "title": "대화",
         "density": "대화 밀도",
@@ -20263,7 +20215,7 @@
       "date": "{{date}}"
     },
     "daysHours": "{{days}} {{hours}}",
-    "connect": "다른 계정 추가",
+    "connect": "AI 추가",
     "chart": {
       "label": "{{name}}: 지금까지와 오늘 속도로 본 예상",
       "apiLabel": "이번 달 API 지출: 지금까지와 오늘 속도로 본 예상",
@@ -22972,6 +22924,7 @@
       "ready": "준비됨",
       "off": "꺼짐",
       "unavailable": "준비 필요",
+      "installing": "설치 중",
       "offHelp": "이 컴퓨터에서 화면과 명령을 켜세요:",
       "offOne": "이 컴퓨터는 화면과 명령이 모두 켜져 있어야 합니다.",
       "agent": "{{name}}은(는) 아직 {{computer}}에서 자기 화면의 앱을 사용할 수 없어요.",
@@ -23329,7 +23282,6 @@
       "next": "에이전트 더 보기"
     },
     "table": "작업",
-    "noResults": "이 검색과 일치하는 작업이 없어요.",
     "toggleAgent": "{{name}}의 작업 표시 또는 숨기기",
     "using": "{{names}} 사용 중",
     "panel": {
@@ -23640,7 +23592,6 @@
   "agentPicker": {
     "search": "에이전트 검색",
     "list": "에이전트",
-    "empty": "“{{q}}”와(과) 일치하는 에이전트가 없어요",
     "more": "+{{count}}"
   },
   "dashboards": {
@@ -23986,7 +23937,6 @@
     "adminsPersonal": "여기를 관리하는 사람도 볼 수 있어요.",
     "tied": "바꾸기 전까지 대화에 있는 사람을 따라가요.",
     "search": "사람 검색",
-    "noMatch": "그 이름을 가진 사람이 없어요",
     "moreOptions": "옵션 더 보기",
     "limited": "제한된 접근",
     "rolesToo": "이 페이지에 이미 있는 역할은 계속 볼 수 있습니다."
@@ -24048,6 +23998,8 @@
     "renew": "24시간 갱신",
     "changed": "링크 유효 기간을 변경했습니다",
     "revoke": "링크 취소",
+    "revokeTitle": "공개 링크를 취소할까요?",
+    "revokeText": "링크를 가진 사람도 더 이상 파일을 열 수 없어요. 새 링크는 다른 주소로 만들어져요.",
     "revoked": "링크가 취소되었습니다",
     "created": "공개 링크를 만들었습니다",
     "expiry": "{{when}} 만료",
@@ -24075,7 +24027,6 @@
     "whereDmGone": "다이렉트 메시지",
     "whereDmBetween": "{{names}} 사이의 다이렉트 메시지",
     "whereChannel": "#{{name}} 멤버",
-    "noResults": "그 이름을 가진 사람이 없어요",
     "groupPeople": "사람",
     "groupRoles": "역할",
     "you": "{{name}} (나)",
@@ -24665,7 +24616,6 @@
     "type": {
       "font": "글꼴",
       "search": "글꼴 검색",
-      "noResults": "이 이름의 글꼴이 없습니다",
       "list": "글꼴",
       "groups": {
         "slides": "이 프레젠테이션",
@@ -26472,7 +26422,7 @@
     "inviteTitle": "통화에 초대",
     "inviteNone": "전화할 수 있는 모두가 이미 여기 있어요.",
     "inviteSearch": "사람과 에이전트 검색",
-    "inviteEmpty": "“{{q}}”에 맞는 사람이 없어요",
+    "inviteEmpty": "“{{q}}”에 대한 결과가 없어요.",
     "invitePeople": "사람",
     "inviteAgents": "에이전트",
     "inviteJoins": "아직 이 채널에 없음",

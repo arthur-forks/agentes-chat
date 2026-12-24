@@ -52,6 +52,7 @@ function KitText({ children }: { children: ReactNode }) {
         picked: (count: number) => t("common.tableWords.picked", { count }),
         clear: t("common.tableWords.clear"),
       },
+      noMatch: (q: string) => t("common.noMatch", { q }),
     }),
     [t],
   );

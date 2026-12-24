@@ -294,7 +294,6 @@ export const SearchSelect: typeof Kit.SearchSelect = ({
       labels={{
         search: say("search"),
         searchPlaceholder: say("search"),
-        noResults: say("noMatch"),
         list: label ?? placeholder ?? say("choose"),
       }}
       aria-label={label}
@@ -471,7 +470,7 @@ export const ChipsInput: typeof Kit.ChipsInput = ({
         ? {
             options: choices(options).map((o) => ({ ...o, picked: value.includes(o.value) })),
             onPick: (o: { value: string }) => (value.includes(o.value) ? remove(o.value) : add([o.value])),
-            empty: () => say("noMatch"),
+            empty: (q: string) => say("noMatch", { q }),
           }
         : { onCommit: (text: string) => add(valuesIn(text)) })}
     />

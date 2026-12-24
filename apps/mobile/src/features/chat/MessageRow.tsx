@@ -1785,7 +1785,12 @@ function StoppedLine({
           />
         ) : null}
         {m.author.id ? (
-          <FailureActions failedAgent={m.author.id} code={workContinuable(m.meta)?.code} runId={runId} />
+          <FailureActions
+            failedAgent={m.author.id}
+            code={workContinuable(m.meta)?.code}
+            params={workContinuable(m.meta)?.params}
+            runId={runId}
+          />
         ) : null}
       </View>
     );

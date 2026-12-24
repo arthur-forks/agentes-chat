@@ -146,6 +146,8 @@ import {
   type ToolResult,
 } from "./brains/types";
 import { splitLastQuestion } from "./brakes";
+import { hasPersonalBrowser } from "./browser/devices";
+import { browserElsewhere } from "./browser/handoff";
 import { takeBrowserRun } from "./browser/pictures";
 import { agentBrowserProfiles } from "./browser/profiles";
 import { browserPlacePrompt, browsersPrompt, forgetMovedBrowser } from "./browser/tools";
@@ -173,6 +175,7 @@ import {
   COMPUTER_SECTIONS_LINE,
   describeCapabilities,
   forComputerBrain,
+  PERSONAL_BROWSER_ELSEWHERE,
   PERSONAL_BROWSER_HINT,
   withComputerLimit,
 } from "./capabilities";
@@ -3355,6 +3358,16 @@ async function executeRunInner(
         )
       : undefined;
     const queryEmbedding = embedQuery ? () => embedQuery.then((embed) => embed()) : undefined;
+    /** The person whose own message this run answers, when the agent has a browser. */
+    const browsesFor =
+      triggerMessage?.authorType === "person" && granted.some((t) => t.name === "browser_open")
+        ? triggerMessage.authorUserId
+        : null;
+    const inTheirDm = channelRow?.kind === "dm" && channelRow.dmKey === personAgentDmKey(browsesFor ?? "", agent.id);
+    const theirBrowserElsewhere =
+      browsesFor && !inTheirDm && !run.background
+        ? hasPersonalBrowser(db, run.orgId, agent.id, browsesFor).catch(() => false)
+        : false;
     // Only the prompt's text needs these: the context, memory, the wiki and the rules are read beside them.
     const facts = Promise.all([
       deps.tools
@@ -3388,16 +3401,12 @@ async function executeRunInner(
           ? agentBrowserProfiles(db, run.orgId, agent.id).then((p) => browsersPrompt(p, agent.browserProfileId))
           : "",
         granted.some((t) => t.name === "browser_open")
-          ? browserPlacePrompt(db, agent.browserMachineId ?? agent.machineId).catch(() => "")
+          ? browserElsewhere(db, agent)
+              .then((at) => browserPlacePrompt(db, at ?? agent.machineId))
+              .catch(() => "")
           : "",
         // A person's own message in their DM with it, and none of their browsers is its to use.
-        granted.some((t) => t.name === "browser_open") &&
-        !granted.some((t) => t.name === PERSONAL_BROWSER) &&
-        triggerMessage?.authorType === "person" &&
-        channelRow?.kind === "dm" &&
-        channelRow.dmKey === personAgentDmKey(triggerMessage.authorUserId ?? "", agent.id)
-          ? PERSONAL_BROWSER_HINT
-          : "",
+        browsesFor && inTheirDm && !granted.some((t) => t.name === PERSONAL_BROWSER) ? PERSONAL_BROWSER_HINT : "",
       ]).then((parts) => parts.filter(Boolean).join(" ")),
       // Listed in every run of the agent (`EVERY_TOOL`): the prompt speaks of them only where they apply.
       every ? workMayStart(ctx, run) : true,
@@ -3648,6 +3657,8 @@ async function executeRunInner(
       personal: context.personal,
     });
     if (places) system.push({ turn: true, found: true, text: places });
+    // Per turn: who writes in a channel changes from one message to the next, and its cached prompt doesn't.
+    if (await theirBrowserElsewhere) system.push({ turn: true, found: true, text: PERSONAL_BROWSER_ELSEWHERE });
     const stats = {
       ...context.stats,
       model: agent.model,

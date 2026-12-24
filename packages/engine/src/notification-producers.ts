@@ -422,6 +422,45 @@ export async function notifyReaction(
 
 // ── Agent questions ───────────────────────────────────────────────────────────
 
+/**
+ * An agent posted a card its person decides (a workspace change, a new agent): it waits in their inbox as well, quietly,
+ * since the agent's reply already tells them. It is a `change_request`, which draws the card itself, under the group
+ * the card's own flow resolves when it is decided, sent on, replaced or expires.
+ */
+export async function notifyCardWaits(
+  deps: NotificationDeps,
+  card: {
+    orgId: string;
+    messageId: string;
+    channelId: string;
+    threadId: string | null;
+    agentId: string;
+    forUserId: string | null;
+    groupKey: string;
+    why: string;
+    /** What it opens: a catalog action's id, or the new agent's name. */
+    of: { action: string } | { label: string };
+  },
+) {
+  await notify(deps, {
+    orgId: card.orgId,
+    userIds: await inChannel(deps, card.channelId, card.forUserId ? [card.forUserId] : []),
+    kind: "change_request",
+    groupKey: card.groupKey,
+    waiting: true,
+    quiet: true,
+    actor: agent(card.agentId),
+    source: {
+      channelId: card.channelId,
+      ...(card.threadId ? { threadId: card.threadId } : {}),
+      messageId: card.messageId,
+      agentId: card.agentId,
+      ...card.of,
+    },
+    latest: { text: notificationSnippet(card.why) },
+  });
+}
+
 /** An agent asked (`ask_user`) and waits: the person it is for, else the person behind the run, else the agent's owner. */
 export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   const asked = q.requestedForUserId ?? (await requesterOfRun(deps, q.orgId, q.runId));
@@ -941,7 +980,8 @@ async function routineAudience(deps: Pick<NotificationDeps, "db">, orgId: string
 /**
  * A routine's run failed after a good one (§6.6): its creator (else the agent's owner) hears it
  * once per failure streak (`streakKey`: the streak's first failed run), with the run's coded reason
- * (`latest.reason`: the app says it in the person's language). Resolved by the next good run.
+ * (`latest.reason`: the app says it in the person's language). Resolved by the next good run. An action approved
+ * ahead that its time passed by is told the same way (`ahead_lapsed`, `expireApprovals`).
  */
 export async function notifyRoutineFailed(
   deps: NotificationDeps,

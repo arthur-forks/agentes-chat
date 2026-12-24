@@ -69,9 +69,7 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
           clearLabel={t("filters.clearSearch")}
         />
       )}
-      {acting.length + archived.length === 0 && (
-        <EmptyState size="inline" title={t("connectors.empty", { q: asked })} />
-      )}
+      {acting.length + archived.length === 0 && <EmptyState size="inline" title={t("common.noMatch", { q: asked })} />}
       {acting.length > 0 && rows(acting)}
       {archived.length > 0 && (
         <>

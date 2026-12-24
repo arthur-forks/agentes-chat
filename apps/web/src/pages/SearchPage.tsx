@@ -60,7 +60,7 @@ export function SearchPage({ scope }: { scope?: string }) {
       )}
       {active && search.isSuccess && hits.length + apps.length === 0 && (
         <EmptyState size="panel" actions={<Button onClick={ws.clear}>{t("filters.clearSearch")}</Button>}>
-          {t("searchPage.empty", { q: formatSearch(chips, q) })}
+          {t("common.noMatch", { q: formatSearch(chips, q) })}
         </EmptyState>
       )}
       {active && !search.isLoading && hits.length + apps.length > 0 && (

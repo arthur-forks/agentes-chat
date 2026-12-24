@@ -54,7 +54,7 @@ export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
         </View>
       ) : null}
       {acting.length + archived.length === 0 ? (
-        <EmptyState size="inline" title={t("connectors.empty", { q: asked })} />
+        <EmptyState size="inline" title={t("common.noMatch", { q: asked })} />
       ) : null}
       {acting.length > 0 ? (
         <GroupedList>

@@ -29,6 +29,9 @@
   "common.cantUndo": {
     "value": "This can't be undone."
   },
+  "common.noMatch": {
+    "value": "Nothing found for “{{q}}”."
+  },
   "common.removeName": {
     "value": "Remove {{name}}"
   },
@@ -536,9 +539,6 @@
   "rolesPage.noneYet": {
     "value": "No roles yet. Create one to give some people more."
   },
-  "rolesPage.noMatch": {
-    "value": "No role matches “{{q}}”."
-  },
   "rolesPage.full": {
     "value": "This workspace already has {{max}} roles. Delete one to create another."
   },
@@ -634,9 +634,6 @@
   },
   "rolesPage.searchPermission": {
     "value": "Search permissions"
-  },
-  "rolesPage.noPermissionMatch": {
-    "value": "No permission matches “{{q}}”."
   },
   "rolesPage.everyoneTip": {
     "value": "Everyone can. Click to choose who can."
@@ -749,9 +746,6 @@
   "rolesPage.channels.onlyGeneral": {
     "value": "There's only #general for now."
   },
-  "rolesPage.channels.noMatch": {
-    "value": "No channel matches “{{q}}”."
-  },
   "rolesPage.sees.title": {
     "value": "Who sees #{{channel}}"
   },
@@ -791,12 +785,6 @@
   "rolesPage.agents.none": {
     "value": "There are no agents yet."
   },
-  "rolesPage.agents.noMatch": {
-    "value": "No agent matches “{{q}}”."
-  },
-  "rolesPage.talks.title": {
-    "value": "Who talks to {{name}}"
-  },
   "rolesPage.talks.some": {
     "value": "Only some roles and people"
   },
@@ -823,9 +811,6 @@
   },
   "rolesPage.holders.selfText": {
     "value": "You lose what only {{name}} gives. Only someone above you can give it back."
-  },
-  "rolesPage.holders.noMatch": {
-    "value": "Nobody matches “{{q}}”."
   },
   "rolesPage.mail.title": {
     "value": "{{agent}} loses {{owner}}'s mailbox"
@@ -2349,7 +2334,7 @@
     "value": "Your account"
   },
   "onboarding.flow.usage.ask": {
-    "value": "To improve the app, can we record how you use it, along with your email? Never what you write."
+    "value": "To improve the app, can we record how you use it, along with your email?"
   },
   "onboarding.flow.usage.allow": {
     "value": "Allow"
@@ -2358,7 +2343,7 @@
     "value": "Don't allow"
   },
   "onboarding.flow.usage.on": {
-    "value": "To improve the app, we record how you use it, along with your email. Never what you write."
+    "value": "To improve the app, we record how you use it, along with your email."
   },
   "onboarding.flow.usage.off": {
     "value": "Usage data is off."
@@ -4572,9 +4557,6 @@
   "onboarding.celebrate.aiDoneAny": {
     "value": "AI connected"
   },
-  "onboarding.celebrate.connect": {
-    "value": "Connect the AI"
-  },
   "onboarding.celebrate.working": {
     "value": "{{name}} is making the first delivery"
   },
@@ -6087,9 +6069,6 @@
       "other": "{{count}} more agents in Team"
     }
   },
-  "sidebarAgents.newAgent": {
-    "value": "New agent"
-  },
   "sidebarAgents.count": {
     "value": {
       "one": "{{count}} agent",
@@ -6876,9 +6855,6 @@
   "team.list.noChannel": {
     "value": "In no channel"
   },
-  "team.list.none": {
-    "value": "No agent matches."
-  },
   "team.list.bulk.label": {
     "value": "Selected agents"
   },
@@ -7260,9 +7236,6 @@
   "channel.perms.addSearch": {
     "value": "Search roles or people"
   },
-  "channel.perms.addNone": {
-    "value": "No role or person found"
-  },
   "channel.perms.groupRoles": {
     "value": "Roles"
   },
@@ -7556,9 +7529,6 @@
   },
   "channel.detailsSearch": {
     "value": "Search people or agents"
-  },
-  "channel.detailsEmpty": {
-    "value": "Nobody found for “{{q}}”."
   },
   "channel.topicLabel": {
     "value": "Channel description"
@@ -8279,9 +8249,6 @@
   },
   "rightHand.settings.mineHelp": {
     "value": "Your conversation with {{name}} thinks with your plan or one shared with you, and only yours does."
-  },
-  "rightHand.settings.connectMine": {
-    "value": "Connect my plan"
   },
   "rightHand.settings.mineYours": {
     "value": "your plan"
@@ -9525,9 +9492,6 @@
   "noAi.banner.orgHint": {
     "value": "You can also ask in the chat, like “use my Claude plan”."
   },
-  "noAi.banner.orgAction": {
-    "value": "Connect an AI"
-  },
   "noAi.agent": {
     "value": "{{name}} won't reply because he has no AI connected.",
     "female": "{{name}} won't reply because she has no AI connected."
@@ -9613,9 +9577,6 @@
   },
   "noAi.card.stillMissing": {
     "value": "{{name}} still has no AI connected."
-  },
-  "noAi.action": {
-    "value": "Connect"
   },
   "noAi.locked": {
     "value": "Who connects {{name}}'s AI: an admin, with an API key, or {{owner}}, with their own plan."
@@ -9872,9 +9833,6 @@
   "connectAi.chat.search": {
     "value": "Search an account or a person"
   },
-  "connectAi.chat.none": {
-    "value": "No account by that name."
-  },
   "connectAi.chat.other": {
     "value": "Connect another AI"
   },
@@ -10030,9 +9988,6 @@
   },
   "connectAi.pick.searchPlaceholder": {
     "value": "Provider name"
-  },
-  "connectAi.pick.noResults": {
-    "value": "No provider found"
   },
   "connectAi.pick.list": {
     "value": "Providers"
@@ -10561,7 +10516,7 @@
     "value": "Choose tools"
   },
   "usageCard.addAccount": {
-    "value": "Add another account"
+    "value": "Add AI"
   },
   "usageCard.chooseBrain": {
     "value": "Choose who thinks"
@@ -11934,9 +11889,6 @@
   "newChannel.membersSearch": {
     "value": "Search people or agents"
   },
-  "newChannel.membersEmpty": {
-    "value": "Nobody found for “{{q}}”."
-  },
   "newChannel.selected": {
     "value": {
       "one": "{{count}} selected",
@@ -12842,6 +12794,9 @@
   "agentSecrets.removeLabel": {
     "value": "Remove {{name}}"
   },
+  "agentSecrets.removeTitle": {
+    "value": "Remove {{name}}?"
+  },
   "agentSecrets.removeFailed": {
     "value": "Couldn't remove it. Is the computer on?"
   },
@@ -13324,9 +13279,6 @@
   },
   "vault.access.addSearch": {
     "value": "Search roles and people"
-  },
-  "vault.access.noMatch": {
-    "value": "No one found"
   },
   "vault.access.levelOf": {
     "value": "What {{name}} can do"
@@ -16329,9 +16281,6 @@
   "agent.runsPlaceholder": {
     "value": "Search by channel, PR or topic"
   },
-  "agent.runsEmpty": {
-    "value": "No runs matching “{{q}}”."
-  },
   "agent.runsNone": {
     "value": "No runs yet."
   },
@@ -17127,7 +17076,7 @@
     "value": "Find an agent"
   },
   "agentPage.work.brain.copy.noMatch": {
-    "value": "No agent named “{{q}}”"
+    "value": "Nothing found for “{{q}}”."
   },
   "agentPage.work.brain.copy.pick": {
     "value": "Pick the agents"
@@ -17972,9 +17921,6 @@
   "agentPage.access.builtin": {
     "value": "Built into agentes"
   },
-  "agentPage.access.noMatch": {
-    "value": "Nothing matching “{{q}}”"
-  },
   "agentPage.access.noneHere": {
     "value": "Nothing in this filter"
   },
@@ -18355,6 +18301,9 @@
   },
   "agentPage.activity.errors.provider_said": {
     "value": "The answer from {{provider}}: {{detail}}"
+  },
+  "agentPage.activity.errors.provider_said_small_context": {
+    "value": "The model server at {{provider}} gives this model too little context for an agent. Raise the context size there (we recommend at least 32,000 tokens) or choose another model."
   },
   "agentPage.activity.errors.provider_too_many_tools": {
     "value": "{{provider}} refused the request for listing too many tools, even after the extra ones were left for search. Turn off tools this agent doesn't need."
@@ -18971,9 +18920,6 @@
   "memory.actions.rule": {
     "value": "Actions for this rule"
   },
-  "memory.emptySearch": {
-    "value": "Nothing found for “{{q}}”."
-  },
   "memory.emptyTab": {
     "value": "Nothing here for now."
   },
@@ -19394,9 +19340,6 @@
   "agentSetup.apps.emptyPersonal": {
     "value": "You have no apps connected yet."
   },
-  "agentSetup.apps.connectOther": {
-    "value": "Connect another app"
-  },
   "agentSetup.where.todo": {
     "value": "Join {{channel}}"
   },
@@ -19459,9 +19402,6 @@
   },
   "agentSetup.who.donePeople": {
     "value": "I talk to the people you picked"
-  },
-  "agentSetup.who.title": {
-    "value": "Who talks to {{name}}"
   },
   "agentSetup.who.people": {
     "value": "People and roles"
@@ -20215,9 +20155,6 @@
   },
   "newAgent.connectorsLabel": {
     "value": "Apps and levels"
-  },
-  "newAgent.connectOther": {
-    "value": "Connect another app"
   },
   "newAgent.skillsTitle": {
     "value": "Workspace skills"
@@ -21748,14 +21685,8 @@
   "invites.addAgent": {
     "value": "Add an agent"
   },
-  "invites.noChannel": {
-    "value": "No channel matches “{{query}}”."
-  },
   "invites.noChannels": {
     "value": "No other channels yet."
-  },
-  "invites.noAgent": {
-    "value": "No agent matches “{{query}}”."
   },
   "invites.noAgents": {
     "value": "No other agents yet."
@@ -21948,9 +21879,6 @@
       "one": "{{count}} type",
       "other": "{{count}} types"
     }
-  },
-  "invites.noMatch": {
-    "value": "No invitation matches “{{query}}”."
   },
   "invites.links": {
     "value": "Links"
@@ -23244,9 +23172,6 @@
   "issues.after.search": {
     "value": "Find a task"
   },
-  "issues.after.noResults": {
-    "value": "No open task with these words"
-  },
   "issues.after.clear": {
     "value": "Remove the order"
   },
@@ -24276,9 +24201,6 @@
   "routines.presets.searchPlaceholder": {
     "value": "Name, area or app"
   },
-  "routines.presets.noResults": {
-    "value": "No template found"
-  },
   "routines.presets.list": {
     "value": "Templates"
   },
@@ -25038,6 +24960,9 @@
   },
   "routines.code.stalled": {
     "value": "Let go: nothing moved in it for 20 minutes"
+  },
+  "routines.code.ahead_lapsed": {
+    "value": "An action approved for this time didn't run"
   },
   "routines.code.no_report": {
     "value": "Finished without telling the result"
@@ -26926,9 +26851,6 @@
   "missions.share.added": {
     "value": "{{name}} joined the mission"
   },
-  "missions.share.noMatch": {
-    "value": "Nobody by that name."
-  },
   "missions.share.who": {
     "value": "Taking part"
   },
@@ -27568,9 +27490,6 @@
   "models.searchPlaceholder": {
     "value": "Name or maker"
   },
-  "models.noResults": {
-    "value": "No model found"
-  },
   "models.list": {
     "value": "Models"
   },
@@ -27621,9 +27540,6 @@
   },
   "endpoint.search": {
     "value": "Search models"
-  },
-  "endpoint.noMatch": {
-    "value": "No model has “{{query}}”."
   },
   "endpoint.addModel": {
     "value": "Add a model"
@@ -27708,9 +27624,6 @@
   },
   "timezone.searchPlaceholder": {
     "value": "City, country, UTC−3…"
-  },
-  "timezone.noResults": {
-    "value": "No time zone by that name."
   },
   "timezone.list": {
     "value": "Time zones"
@@ -28377,9 +28290,6 @@
   },
   "skills.search": {
     "value": "Search skills"
-  },
-  "skills.noResults": {
-    "value": "No skill matches “{{q}}”."
   },
   "skills.version": {
     "value": "v{{version}}"
@@ -29487,7 +29397,7 @@
     "value": "{{name}} is connected."
   },
   "aiFlow.choose": {
-    "value": "Choose AI"
+    "value": "Connect an AI"
   },
   "aiFlow.use": {
     "value": "Use"
@@ -29560,12 +29470,6 @@
   },
   "aiHub.choice.search": {
     "value": "Search by name, AI, plan or owner"
-  },
-  "aiHub.choice.noMatch": {
-    "value": "No account matches."
-  },
-  "aiHub.choice.noModel": {
-    "value": "No model matches."
   },
   "aiHub.choice.empty": {
     "value": "No account yet."
@@ -30302,12 +30206,6 @@
   "audience.searchPeople": {
     "value": "Search people"
   },
-  "audience.noMatch": {
-    "value": "No role or person with that name."
-  },
-  "audience.noMatchPeople": {
-    "value": "Nobody with that name."
-  },
   "audience.pickSomeone": {
     "value": "Pick at least one person or role."
   },
@@ -30508,9 +30406,6 @@
   },
   "emoji.search": {
     "value": "Search emoji"
-  },
-  "emoji.noResults": {
-    "value": "No emoji found."
   },
   "emoji.recent": {
     "value": "Recently used"
@@ -31283,9 +31178,6 @@
   "palette.appsKeywords": {
     "value": "app apps application store marketplace connect connector connectors integration integrations mcp service"
   },
-  "palette.empty": {
-    "value": "Nothing for “{{q}}”."
-  },
   "recents.title": {
     "value": "Pick up where you left off"
   },
@@ -32038,9 +31930,6 @@
   },
   "codeSessions.files.empty": {
     "value": "No files yet."
-  },
-  "codeSessions.files.noMatch": {
-    "value": "No file matches “{{query}}”."
   },
   "codeSessions.files.truncated": {
     "value": {
@@ -33106,9 +32995,6 @@
   "wiki.search": {
     "value": "Search pages"
   },
-  "wiki.noMatch": {
-    "value": "No page with that name."
-  },
   "wiki.tags": {
     "value": "Tags"
   },
@@ -33591,8 +33477,8 @@
   },
   "wiki.bulk.deleteGo": {
     "value": {
-      "one": "Move {{count}} page to the trash",
-      "other": "Move {{count}} pages to the trash"
+      "one": "Move {{count}} page to trash",
+      "other": "Move {{count}} pages to trash"
     }
   },
   "wiki.bulk.deleted": {
@@ -33646,16 +33532,13 @@
       "other": "Restore {{count}}"
     }
   },
-  "wiki.trash.purge": {
-    "value": "Delete for good"
-  },
   "wiki.trash.empty": {
     "value": "Empty trash"
   },
   "wiki.trash.emptyTitle": {
     "value": {
-      "one": "Delete {{count}} page for good?",
-      "other": "Delete {{count}} pages for good?"
+      "one": "Delete {{count}} page forever?",
+      "other": "Delete {{count}} pages forever?"
     }
   },
   "wiki.trash.emptyText": {
@@ -33672,8 +33555,8 @@
   },
   "wiki.trash.purged": {
     "value": {
-      "one": "{{count}} page deleted for good.",
-      "other": "{{count}} pages deleted for good."
+      "one": "{{count}} page deleted forever.",
+      "other": "{{count}} pages deleted forever."
     }
   },
   "wiki.audienceLevel": {
@@ -33717,9 +33600,6 @@
   },
   "wiki.audiencePeople": {
     "value": "People"
-  },
-  "wiki.audienceNoMatch": {
-    "value": "Nobody by that name."
   },
   "wiki.audienceSaved": {
     "value": "Access updated."
@@ -34462,14 +34342,8 @@
   "brain.picker.accountOf": {
     "value": "Account: {{account}}"
   },
-  "brain.picker.connectAccount": {
-    "value": "Connect another account"
-  },
   "brain.picker.ais": {
     "value": "AI"
-  },
-  "brain.picker.connect": {
-    "value": "Connect an AI"
   },
   "brain.picker.applies": {
     "value": "Applies from the next reply."
@@ -36151,9 +36025,6 @@
   "drive.moveSearch": {
     "value": "Search folders"
   },
-  "drive.moveEmpty": {
-    "value": "No folder named “{{q}}”."
-  },
   "drive.moveHere": {
     "value": "Here now"
   },
@@ -37183,9 +37054,6 @@
   "repos.search": {
     "value": "Search repositories"
   },
-  "repos.noMatch": {
-    "value": "No repository with “{{q}}”"
-  },
   "repos.noMatchHelp": {
     "value": "Only repositories of accounts connected to GitHub show up. If it's in another account, install the GitHub app there."
   },
@@ -37528,9 +37396,6 @@
   },
   "connectors.searchPlaceholder": {
     "value": "Search by name or what it does"
-  },
-  "connectors.empty": {
-    "value": "No app matches “{{q}}”"
   },
   "connectors.emptyText": {
     "value": "You can connect any service by its address."
@@ -40011,7 +39876,7 @@
     "value": "Label email"
   },
   "toolNames.label.move_to_trash": {
-    "value": "Move to the trash"
+    "value": "Move to trash"
   },
   "toolNames.label.get_profile": {
     "value": "See the signed-in account"
@@ -41557,9 +41422,6 @@
   },
   "toolReview.clearSearch": {
     "value": "Clear search"
-  },
-  "toolReview.noMatch": {
-    "value": "Nothing found for “{{q}}”."
   },
   "toolReview.noTools": {
     "value": "The server didn't offer any tools."
@@ -43388,9 +43250,6 @@
   "searchPage.kinds.action": {
     "value": "Team actions"
   },
-  "searchPage.empty": {
-    "value": "Nothing found for “{{q}}”."
-  },
   "searchPage.hint": {
     "value": "Searches the channels you're in."
   },
@@ -43525,12 +43384,6 @@
   },
   "searchPage.dateHint": {
     "value": "Type a date: 2026-10-05, 2026-10 or 2026"
-  },
-  "searchPage.noMatch": {
-    "value": "No one by that name here."
-  },
-  "searchPage.noPlace": {
-    "value": "No channel or DM by that name."
   },
   "searchPage.sort.label": {
     "value": "Sort"
@@ -44194,6 +44047,9 @@
   },
   "errors.said.input": {
     "value": "That didn't go through. Check what you filled in and try again."
+  },
+  "errors.said.card": {
+    "value": "This card can't be applied as it is. Ask the agent for a new one."
   },
   "errors.said.conflict": {
     "value": "That can't be done right now. Refresh and try again."
@@ -45469,6 +45325,9 @@
   },
   "machines.reasons.desktop_install": {
     "value": "Install the agents' desktops on this computer:"
+  },
+  "machines.reasons.desktop_installing": {
+    "value": "agentes.chat is installing the agents' desktops on this computer. It takes a few minutes."
   },
   "machines.reasons.not_as_root": {
     "value": "The agents' desktops and terminals never run as root. Run agentes.chat as a normal user."
@@ -46801,6 +46660,9 @@
   "devices.screen.typeLabel": {
     "value": "Type on {{name}}"
   },
+  "devices.screen.plainOnly": {
+    "value": "From here, only A–Z letters, numbers and common symbols reach {{name}}. Type anything else on the phone itself."
+  },
   "devices.status.ready": {
     "value": "Ready"
   },
@@ -47211,9 +47073,6 @@
   },
   "devices.empty.phonesText": {
     "value": "Plug an Android phone into a connected computer, or an iPhone into a Mac."
-  },
-  "devices.empty.searchTitle": {
-    "value": "No device matches"
   },
   "devices.empty.searchText": {
     "value": "Try another name."
@@ -50198,7 +50057,7 @@
     "value": "Send usage data"
   },
   "settings.account.usageHelp": {
-    "value": "Helps improve the app: how you use it, along with your email, never what you write. Applies on all your devices."
+    "value": "Helps improve the app: how you use it, along with your email. Applies on all your devices."
   },
   "settings.account.chat.title": {
     "value": "Conversations"
@@ -51236,7 +51095,7 @@
     "value": "{{days}} and {{hours}}"
   },
   "usageOverview.connect": {
-    "value": "Add another account"
+    "value": "Add AI"
   },
   "usageOverview.chart.label": {
     "value": "{{name}} so far and at today's pace"
@@ -57637,6 +57496,9 @@
   "desktop.use.unavailable": {
     "value": "Needs setup"
   },
+  "desktop.use.installing": {
+    "value": "Installing"
+  },
   "desktop.use.offHelp": {
     "value": "Turn on the screens and commands on this computer:"
   },
@@ -58568,9 +58430,6 @@
   "taskManager.table": {
     "value": "Tasks"
   },
-  "taskManager.noResults": {
-    "value": "No task matches this search."
-  },
   "taskManager.toggleAgent": {
     "value": "Show or hide the tasks of {{name}}"
   },
@@ -59293,9 +59152,6 @@
   },
   "agentPicker.list": {
     "value": "Agents"
-  },
-  "agentPicker.empty": {
-    "value": "No agent matches “{{q}}”"
   },
   "agentPicker.more": {
     "value": "+{{count}}"
@@ -60194,9 +60050,6 @@
   "whoSees.search": {
     "value": "Search people"
   },
-  "whoSees.noMatch": {
-    "value": "Nobody with that name"
-  },
   "whoSees.moreOptions": {
     "value": "More options"
   },
@@ -60368,6 +60221,12 @@
   "publicLink.revoke": {
     "value": "Revoke link"
   },
+  "publicLink.revokeTitle": {
+    "value": "Revoke the public link?"
+  },
+  "publicLink.revokeText": {
+    "value": "Whoever has it can't open the file anymore. A new link gets another address."
+  },
   "publicLink.revoked": {
     "value": "Link revoked"
   },
@@ -60442,9 +60301,6 @@
   },
   "share.whereChannel": {
     "value": "Members of #{{name}}"
-  },
-  "share.noResults": {
-    "value": "Nobody with that name"
   },
   "share.groupPeople": {
     "value": "People"
@@ -61695,9 +61551,6 @@
   "live.type.search": {
     "value": "Search fonts"
   },
-  "live.type.noResults": {
-    "value": "No font by that name"
-  },
   "live.type.list": {
     "value": "Fonts"
   },
@@ -62803,7 +62656,7 @@
     "value": "Copy link"
   },
   "live.shell.menu.trash": {
-    "value": "Move to the trash"
+    "value": "Move to trash"
   },
   "live.shell.menu.shortcuts": {
     "value": "Keyboard shortcuts"
@@ -66316,7 +66169,7 @@
     "value": "Search people and agents"
   },
   "call.inviteEmpty": {
-    "value": "No one matches “{{q}}”"
+    "value": "Nothing found for “{{q}}”."
   },
   "call.invitePeople": {
     "value": "People"

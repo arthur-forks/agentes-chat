@@ -343,8 +343,9 @@ export const agents = pgTable(
     /** Sites its browser may open (ADR 0040, `*.example.com` matches the domain too); null = any site. */
     browserAllowedDomains: text().array(),
     /**
-     * The connected computer its browser last ran on (ADR 0040): a mission's
-     * or its own. The live view, take over and Stop follow it.
+     * The connected computer its browser last ran on (ADR 0040): a mission's,
+     * one a run moved it to, or its own. The live view, take over and Stop
+     * follow it while it still holds (`browserElsewhere`).
      */
     browserMachineId: uuid(),
     /** Its default browser (ADR 0110): a profile it is granted; null = its own browser. */
@@ -530,6 +531,13 @@ export const organizationSettings = pgTable("organization_settings", {
    * (`machines.spill_own`, ADR 0233). An admin turns it off for everyone; on without a row.
    */
   devicesHelp: boolean().notNull().default(true),
+  /**
+   * The workspace's part of its agents' email addresses (ADR 0333), chosen with the first one. Renaming the workspace
+   * leaves it as it is.
+   */
+  mailSlug: text().unique(),
+  /** New agents get an email address, where the server gives them (ADR 0333). On without a row. */
+  mailNewAgents: boolean().notNull().default(true),
   updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
 });
 

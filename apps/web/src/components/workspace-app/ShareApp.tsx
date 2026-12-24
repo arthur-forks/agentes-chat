@@ -151,7 +151,6 @@ function Access({
         add: t("vault.access.add"),
         addList: t("vault.access.add"),
         addSearch: t("vault.access.addSearch"),
-        noResults: t("vault.access.noMatch"),
         removeOf: (name) => t("common.removeName", { name }),
         levelOf: (name) => t("vault.access.levelOf", { name }),
         close: t("common.close"),
