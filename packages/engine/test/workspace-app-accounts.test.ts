@@ -135,7 +135,7 @@ export default defineApp({
     }),
     says: mutation({ description: "Says it", input: z.object({}) }, async (ctx) => {
       const { token, signing } = await ctx.accounts.shop.get();
-      await fetch("https://api.example.com/said?key=" + token);
+      await fetch("https://api.example.com/said?key=" + token).catch(() => null);
       console.log("the key is " + signing);
       throw new Error("no luck with " + signing);
     }),
@@ -157,17 +157,27 @@ let outbound: AppOutbound;
 let built: ReturnType<typeof sandbox.build> | undefined;
 /** Every answer the App sandbox gave, before the server cleaned it. */
 let raw: AppAnswer[] = [];
+/** The same once cleaned: what is kept, shown or told of them. */
+let cleaned: AppAnswer[] = [];
 
 const WRAPPER = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
 beforeEach(async () => {
   setAppsOn(true);
   f = await setup();
-  [seen, raw] = [[], []];
+  [seen, raw, cleaned] = [[], [], []];
   answer = () => new Response("ok");
   const values = { orgId: f.org.id, handle: "orders", name: "Orders", ownerUserId: f.owner.id };
   const [made] = await f.db.insert(schema.workspaceApps).values(values).returning();
   app = { id: made?.id as string, orgId: f.org.id };
-  accounts = createAppAccounts({ db: f.db, keyWrappers: [WRAPPER] });
+  const own = createAppAccounts({ db: f.db, keyWrappers: [WRAPPER] });
+  accounts = {
+    ...own,
+    clean: async (...asked) => {
+      const answered = await own.clean(...asked);
+      cleaned.push(answered);
+      return answered;
+    },
+  };
   outbound = createAppOutbound({
     db: f.db,
     rateLimiter: createMemoryRateLimiter(),
@@ -411,8 +421,9 @@ describe("connected", () => {
 
   test("what the app writes down or throws holds none of its secrets", async () => {
     const error = await call("says");
-    expect(raw.at(-1)?.logs[0]?.text).toContain("sign-with-this");
-    expect(JSON.stringify(error)).not.toContain("sign-with-this");
+    expect(JSON.stringify(raw.at(-1))).toContain("the key is sign-with-this");
+    expect(JSON.stringify(cleaned.at(-1))).toContain("the key is •••");
+    expect(JSON.stringify([error, cleaned])).not.toContain("sign-with-this");
     await outbound.settled();
     expect(seen.map(({ path }) => path)).toEqual([`/said?key=${encodeURIComponent(TOKEN)}`]);
     const written = await f.db.select().from(schema.workspaceAppOutsideCalls);
@@ -436,9 +447,8 @@ describe("connected", () => {
       await end();
       held.resolve(new Response("ok"));
       const error = await waiting;
-      const says = raw.find(({ logs }) => logs.length > 0);
-      if (what !== "disconnected") expect(says?.logs[0]?.text).toContain("sign-with-this");
-      expect(JSON.stringify(error)).not.toContain("sign-with-this");
+      expect(JSON.stringify(cleaned)).toContain("the key is •••");
+      expect(JSON.stringify([error, cleaned])).not.toContain("sign-with-this");
     });
 
   test("the server keeps it sealed, and tells nobody", async () => {
@@ -518,14 +528,18 @@ describe("connected", () => {
       const { accounts } = version.declaration as unknown as AppVersion["declaration"];
       const rest = Promise.withResolvers<void>();
       const begun = Promise.withResolvers<void>();
-      const body = new ReadableStream<Uint8Array>({
-        async pull(stream) {
-          begun.resolve();
-          await rest.promise;
-          stream.enqueue(new TextEncoder().encode(token));
-          stream.close();
+      const body = new ReadableStream<Uint8Array>(
+        {
+          async pull(stream) {
+            begun.resolve();
+            await rest.promise;
+            stream.enqueue(new TextEncoder().encode(token));
+            stream.close();
+          },
         },
-      });
+        // Nothing is asked of it before the request is being answered.
+        { highWaterMark: 0 },
+      );
       const headers = { "content-type": "text/plain", "x-key": token };
       const sending = outbound
         .answer(
