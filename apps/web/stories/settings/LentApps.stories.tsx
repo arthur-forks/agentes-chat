@@ -18,7 +18,7 @@ const meta = {
   tags: ["long-text"],
   parameters: {
     covers: {
-      route: "/org/$orgId/settings_/lent/$app",
+      route: "/org/$orgId/settings/lent/$app",
       files: ["components/workspace-app/LentApps.tsx", "components/workspace-app/LentApp.tsx"],
     },
   },

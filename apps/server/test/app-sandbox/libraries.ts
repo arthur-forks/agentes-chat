@@ -234,7 +234,11 @@ const outbound = createAppOutbound({
       onAnswer,
     )) as unknown as typeof httpsRequest,
 });
-const asking = { hosts: [{ host: HOST, postReads: false }], ...accountsAsked({ accounts: {} }, { via: "agent" }), readOnly: false };
+const asking = {
+  hosts: [{ host: HOST, postReads: false }],
+  ...accountsAsked({ accounts: {} }, { via: "agent" }),
+  readOnly: false,
+};
 const outside = (request: Request) => outbound.answer({ id: app.id, orgId: org.id }, asking, request);
 const MiB = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 const seen = async () => (await (await fetch(`http://app-sandbox:${SEEN_PORT}/seen`)).json()) as Seen;

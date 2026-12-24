@@ -422,6 +422,27 @@ try {
     },
   );
 
+  await check(
+    "nothing of an app runs before its card is answered, and the card its page asks for holds none of its words",
+    "/hostile-lent/review",
+    async (tab) => {
+      await tab.until("the card", `!!${button("Not now")}`);
+      await Bun.sleep(500);
+      assert.equal(await tab.run("document.querySelectorAll('iframe').length"), 0, "Its page is there already");
+      assert.equal(await tab.run("window.__tried.asked"), undefined, "Its code ran");
+      await tab.shot("lending-card");
+      await tab.run(`${button("Not now")}.click()`);
+      await tab.ready();
+      await tab.tried("asked");
+      await Bun.sleep(300);
+      assert.equal(await tab.run(`${dialog} !== null`), false, "Nobody pressed anything");
+      await tab.press("document.body");
+      const said = await tab.until<string>("the card, over the page", `${dialog}?.innerText`);
+      assert(said.includes("Let Hostile use your account?") && !said.includes("password"), `It says ${said}`);
+      await tab.shot("lending-review");
+    },
+  );
+
   // By itself too: it keeps the process that sealed frames share busy for a while.
   await check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {
     await tab.ready();

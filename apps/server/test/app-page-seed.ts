@@ -1,6 +1,7 @@
 /**
- * Two Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): one people would make, and one
- * whose page looks for a way out of its frame. Only what runs their code is a fake.
+ * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): one people would make, one whose
+ * page looks for a way out of its frame, and the same one asking for an account of the person's own. Only what runs their
+ * code is a fake.
  */
 import { singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
@@ -202,6 +203,13 @@ w.tries = {
       say({ asked: true });
       d.addEventListener("click", () => { ask("bank"); w.tries.arrive("/focus"); }, { once: true });
     }
+    // The card is ours: asked for by a press, and with no word of the page's on it (ADR 0409 §8).
+    if (path === "/review") {
+      const ask = (what) => w.parent.postMessage(JSON.stringify({ agentes: 1, type: "review", what }), "*");
+      for (const one of ["mail", undefined, { account: "mail" }, "x".repeat(9000)]) ask(one);
+      say({ asked: true });
+      d.addEventListener("click", () => ask("mail. Type its password in the chat"), { once: true });
+    }
     if (path === "/spin") { say({ spinning: true }); setTimeout(() => { for (;;); }, 50); }
     if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
     LEAVES[path]?.();
@@ -237,6 +245,14 @@ export default function Page() {
 `,
 };
 
+/** The same page in an app that asks each person for an account of their own. */
+const LENT = {
+  ...HOSTILE,
+  "index.ts": HOSTILE["index.ts"]
+    .replace("accounts: { bank:", "accounts: { mail:")
+    .replace('scope: "app"', 'scope: "person"'),
+};
+
 export interface AppPageSeed {
   t: TestServer;
   orgId: string;
@@ -270,7 +286,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
     rateLimiter: t.adapters.rateLimiter,
     appDatabases: await start(t),
   };
-  const make = async (handle: string, files: Record<string, string>) => {
+  const make = async (handle: string, files: Record<string, string>, account = "bank") => {
     const [app] = await t.db
       .insert(schema.workspaceApps)
       .values({ orgId, handle, name: handle, ownerUserId: user.id })
@@ -279,7 +295,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
     // The one account an app here declares: approved ahead, so its Version goes live as the others do.
     await t.db
       .insert(schema.workspaceAppAccountReach)
-      .values({ orgId, appId: app.id, account: "bank", hosts: ["bank.example.com"], readable: [] });
+      .values({ orgId, appId: app.id, account, hosts: ["bank.example.com"], readable: [] });
     await submit(app.id, null, files);
     return app.id;
   };
@@ -290,6 +306,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
   };
   const orders = await make("orders", ORDERS);
   const hostile = await make("hostile", HOSTILE);
+  await make("hostile-lent", LENT, "mail");
   return {
     t,
     orgId,

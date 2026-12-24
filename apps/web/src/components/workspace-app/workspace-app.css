@@ -101,12 +101,11 @@
 .app-page__card {
   display: flex;
   flex: 1 1 auto;
+  align-items: safe center;
+  justify-content: safe center;
   min-height: 0;
   padding: var(--space-4) var(--page-x);
   overflow-y: auto;
-}
-.app-page__card > .ac-approval {
-  margin: auto;
 }
 .app-page__scrim {
   position: fixed;
