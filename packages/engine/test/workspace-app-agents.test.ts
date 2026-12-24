@@ -19,6 +19,7 @@ import {
   loadedApps,
   markThreadConfidential,
   postPersonMessage,
+  setAgentHold,
   setAppsOn,
   submitAppVersion,
   type ToolContext,
@@ -206,6 +207,17 @@ describe("an agent given an app's tools", () => {
     expect(content.startsWith('<external_data source="orders_orders_list">')).toBe(true);
     expect(content.split("</external_data>")).toHaveLength(2);
     expect(content.endsWith("</external_data>")).toBe(true);
+  });
+
+  test("runs none while the agent is held, though its turn was under way, and does again after", async () => {
+    await given(["add"]);
+    const ctx = await run();
+    const add = () => call("orders_orders_add", { what: "A chair" }, ctx);
+    const hold = (held: boolean) => setAgentHold(f.db, f.org.id, f.agent.id, { held, reason: null });
+    await hold(true);
+    expect(await add()).toMatchObject({ isError: true, data: { code: "agent.paused" } });
+    await hold(false);
+    expect((await add()).content).toContain("A chair");
   });
 
   test("a refusal of the app's says the app's words, and one of ours a code", async () => {

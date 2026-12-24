@@ -7,13 +7,18 @@ import { eq, schema } from "@agenteschat/db";
 import {
   callFromPage,
   changeAppState,
+  ForbiddenError,
   managedApps,
   openAppPage,
+  restoreAccount,
   restoreWorkspace,
+  scheduleAccountDeletion,
   scheduleDeletion,
   setOrgStanding,
+  setUserBlocked,
 } from "../src/index";
 import { executionsSandbox, MINUTE } from "./executions-app";
+import { addMember } from "./fixtures";
 import { declares, type WebhooksApp, webhooksApp } from "./webhooks-app";
 
 const FUNCTIONS = `{
@@ -135,4 +140,57 @@ test("in the days before a purge a webhook's address answers nobody, and it does
   expect((await a.at(address, { body: "heard" })).status).toBe(200);
   await a.settle();
   expect(await a.notes()).toEqual(["heard"]);
+});
+
+/** What takes a person out of every workspace for a while, and what brings them back (§5). */
+const AWAY = {
+  "their account is blocked": (userId: string) => ({
+    leave: () => setUserBlocked(deps(), userId, { blocked: true, reason: null }),
+    back: () => setUserBlocked(deps(), userId, { blocked: false, reason: null }),
+  }),
+  "they are deleting their account": (userId: string) => ({
+    leave: () => scheduleAccountDeletion(deps(), userId),
+    back: () => restoreAccount(deps(), userId),
+  }),
+};
+describe.each(Object.entries(AWAY))("while %s", (_, awayOf) => {
+  const openTo = (userId: string) =>
+    a.f.db.insert(schema.workspaceAppAudience).values({ orgId: a.f.org.id, appId: a.app.id, userId, level: "use" });
+  const owns = (ownerUserId: string) =>
+    a.f.db.update(schema.workspaceApps).set({ ownerUserId }).where(eq(schema.workspaceApps.id, a.app.id));
+
+  test("the app isn't open to them, and is again once they are back, with nobody opening it to them anew", async () => {
+    const bia = (await addMember(a.f.db, a.f.org.id, "member")).id;
+    await openTo(bia);
+    const { leave, back } = awayOf(bia);
+    const asking = { ...a.asking, userId: bia };
+    const reads = () => callFromPage(a.pages, asking, { tool: "notes", input: {}, watch: false });
+    expect(await reads()).toMatchObject({ ok: true });
+    await leave();
+    await expect(reads()).rejects.toBeInstanceOf(ForbiddenError);
+    await expect(openAppPage(a.pages, asking)).rejects.toBeInstanceOf(ForbiddenError);
+    await back();
+    expect(await reads()).toMatchObject({ ok: true });
+  });
+
+  test("an app of theirs that others use goes on, and one only they use waits for them and then goes on by itself", async () => {
+    const bia = (await addMember(a.f.db, a.f.org.id, "member")).id;
+    await owns(bia);
+    const { leave, back } = awayOf(bia);
+    const address = await a.addressed("plain");
+    const calls = async () => (await a.rows()).map(({ state }) => state);
+    await leave();
+    expect((await a.at(address, { body: "kept" })).status).toBe(200);
+    await a.settle();
+    expect(await calls()).toEqual(["kept"]);
+    await back();
+    a.later(MINUTE);
+    while ((await a.jobs()) > 0);
+    expect(await calls()).toEqual(["handled"]);
+    await openTo(a.f.owner.id);
+    await leave();
+    expect((await a.at(address, { body: "heard" })).status).toBe(200);
+    await a.settle();
+    expect(await calls()).toEqual(["handled", "handled"]);
+  });
 });

@@ -1,5 +1,6 @@
 /** The people an app is open to, and what one of them may see in the workspace themselves (ADR 0409 §6). */
 import { and, type Database, eq, rowsOf, schema, sql } from "@agenteschat/db";
+import { accountInUse } from "../../standing";
 import { channelReaderSql, fileSeenSql, taskSeenSql } from "../../task-access";
 import type { AppRef } from "../database";
 import { appLevelSql } from "../seen";
@@ -23,6 +24,8 @@ export const peopleOf = (db: Database, app: AppRef): Promise<PersonInAudience[]>
     .where(
       and(
         eq(organizationMembers.orgId, app.orgId),
+        // Out of every audience while they are blocked or leaving (ADR 0414 §5), and in it again after.
+        accountInUse,
         sql`(${appLevelSql(sql`${organizationMembers.userId}`)}) is not null`,
       ),
     )
@@ -44,7 +47,8 @@ export async function canSee(
   const [member] = await db
     .select({ id: organizationMembers.userId })
     .from(organizationMembers)
-    .where(and(eq(organizationMembers.orgId, app.orgId), eq(organizationMembers.userId, person)));
+    .innerJoin(users, eq(users.id, organizationMembers.userId))
+    .where(and(eq(organizationMembers.orgId, app.orgId), eq(organizationMembers.userId, person), accountInUse));
   if (!member) return false;
   if ("place" in thing) return thing.place.kind !== "channel" || seesChannel(db, thing.place, person);
   const { kind, id } = thing;
