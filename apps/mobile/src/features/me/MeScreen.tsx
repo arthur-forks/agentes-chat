@@ -6,6 +6,7 @@ import {
   useLinksShown,
   useMe,
   useOverview,
+  useWorkspaceApps,
 } from "@agenteschat/client";
 import { showsAbout } from "@agenteschat/client/lib/about";
 import { can } from "@agenteschat/client/lib/permissions";
@@ -54,6 +55,7 @@ import { PageSplitScreen, type SplitPages, useLitPage, useOpenPage } from "../sh
 import { useMyPerson, usePresenceOf } from "../status/hooks";
 import { personLine } from "../status/logic";
 import { StatusScreen } from "../status/StatusScreen";
+import { LentAppsScreen } from "../workspace-apps/LentApps";
 import { YouSkyCover } from "../you-sky/YouSkyCover";
 import { AboutPage } from "./AboutPage";
 import { AccountPage } from "./AccountPage";
@@ -96,6 +98,7 @@ const ME_PAGE_VIEWS = {
   "/me/status": () => <StatusScreen />,
   "/me/notifications": () => <NotificationsPage />,
   "/me/linked-accounts": () => <LinkedAccountsPage />,
+  "/me/lent-apps": () => <LentAppsScreen />,
   "/me/start": () => <StartPage />,
   "/me/appearance": () => <AppearancePage />,
   "/me/activity": () => <ActivityPage />,
@@ -196,6 +199,7 @@ function MePage() {
   const archived = useArchivedChannels(org.orgId).data?.length ?? 0;
   const push = usePushSwitch().on;
   const links = useLinksShown();
+  const apps = useWorkspaceApps(org.orgId).data;
   const server = useAuthConfig().data;
   const about = showsAbout(server);
   const toast = useToast();
@@ -554,6 +558,17 @@ function MePage() {
                 {...lit("/me/linked-accounts")}
                 chevron
                 onPress={() => open("/me/linked-accounts")}
+              />
+            ) : null}
+            {/* What Workspace apps hold of mine (ADR 0409 §8), where this server runs them. */}
+            {apps?.on ? (
+              <GroupedRow
+                key="lent"
+                icon="key"
+                label={t("settings.section.lent")}
+                {...lit("/me/lent-apps")}
+                chevron
+                onPress={() => open("/me/lent-apps")}
               />
             ) : null}
             {org.org ? (

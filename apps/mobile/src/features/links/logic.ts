@@ -26,6 +26,8 @@ export type AppHref =
   | `/app-request/${string}`
   | `/app-access/${string}`
   | `/app-account/${string}`
+  | `/app-lend/${string}`
+  | `/lent-app/${string}`
   | `/app-versions/${string}`
   | `/app-notices/${string}`
   | `/apps/${string}`
@@ -169,6 +171,7 @@ export interface PushPayload {
   workspaceAppId?: unknown;
   /** One of its webhooks (ADR 0406 §8), by its name in the app. */
   webhook?: unknown;
+  own?: unknown;
   topicId?: unknown;
   issueNumber?: unknown;
   dashboardId?: unknown;
@@ -212,6 +215,7 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
   // Where in the app: a path inside it and nothing else (ADR 0410 §1).
   const route = appRoute(p.appRoute);
   if (route) source.appRoute = route;
+  if (p.own === "true") source.own = true;
   const issue = Number(p.issueNumber);
   if (Number.isSafeInteger(issue) && issue > 0) source.issueNumber = issue;
   return {
@@ -252,9 +256,18 @@ export const appWebhookHref = (app: string, webhook: string): AppHref =>
   `${appManageHref(app)}/webhooks/${encodeURIComponent(webhook)}` as AppHref;
 /** Who may use a Workspace app, by its id. */
 export const appAccessHref = (app: string): AppHref => `/app-access/${encodeURIComponent(app)}`;
-/** One of an app's accounts, by the app's id and the account's name; `then`, the ones to connect after it. */
-export const appAccountHref = (app: string, account: string, then: string[] = []): AppHref =>
-  `/app-account/${encodeURIComponent(app)}?account=${encodeURIComponent(account)}${then.length > 0 ? `&then=${then.map(encodeURIComponent).join(",")}` : ""}`;
+const namesOf = (names: string[]) => names.map(encodeURIComponent).join(",");
+/**
+ * One of an app's accounts, by the app's id and the account's name; `then`, the ones to connect after it. `away`: once a
+ * person chose how their own are lent, which of these also when they are away.
+ */
+export const appAccountHref = (app: string, account: string, then: string[] = [], away?: string[]): AppHref =>
+  `/app-account/${encodeURIComponent(app)}?account=${encodeURIComponent(account)}${then.length > 0 ? `&then=${namesOf(then)}` : ""}${away ? `&away=${namesOf(away)}` : ""}`;
+/** What an app asks of the person's own (ADR 0409 §8), over its page: all of it, or one account. */
+export const appLendHref = (app: string, account?: string): AppHref =>
+  `/app-lend/${encodeURIComponent(app)}${account === undefined ? "" : `?account=${encodeURIComponent(account)}`}`;
+/** What an app holds of the person's, in their own settings: by its handle or its id. */
+export const lentAppHref = (app: string): AppHref => `/lent-app/${encodeURIComponent(app)}`;
 /** The same, with the sign-in at its service that came back to the app after it was closed. */
 export const appAccountBackHref = (app: string, account: string, signedIn: string): AppHref =>
   `${appAccountHref(app, account)}&signedIn=${encodeURIComponent(signedIn)}` as AppHref;
@@ -422,6 +435,10 @@ export function notificationHref(
     if (s.appHandle && !appGroupOf(n)) return appPageHref(s.appHandle, s.appRoute);
     return isSafeId(s.workspaceAppId) ? appNoticesHref(s.workspaceAppId) : null;
   }
+  // An account of the reader's own (ADR 0409 §8): they alone lend it, in their settings.
+  if (n.kind === "workspace_app_account" && s.own && isSafeId(s.workspaceAppId)) return lentAppHref(s.workspaceAppId);
+  // Another one the app asks for: on the card before its page.
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageHref(s.appHandle);
   // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
   // About one of its webhooks: that one.
   if (isAppStateNotice(n.kind)) {

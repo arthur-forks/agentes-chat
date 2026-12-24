@@ -476,6 +476,8 @@ export const workspaceAppAccountReach = pgTable(
       .references(() => workspaceApps.id, { onDelete: "cascade" }),
     /** As the app's code calls it. */
     account: text().notNull(),
+    /** Each person's own, not one the workspace shares: approving one of the two approves nothing of the other. */
+    own: boolean().notNull().default(false),
     /** Each as `workspace_app_hosts.host`. */
     hosts: text().array().notNull(),
     /** Its plain fields among them. */
@@ -485,7 +487,7 @@ export const workspaceAppAccountReach = pgTable(
     approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [primaryKey({ columns: [t.appId, t.account] }), index().on(t.orgId)],
+  (t) => [primaryKey({ columns: [t.appId, t.account, t.own] }), index().on(t.orgId)],
 );
 
 /** An App account somebody connected (ADR 0408 §1). No row: it isn't connected. */
@@ -502,6 +504,12 @@ export const workspaceAppAccounts = pgTable(
       .notNull()
       .references(() => workspaceApps.id, { onDelete: "cascade" }),
     account: text().notNull(),
+    /** Whose own it is (ADR 0408 §7): used for them alone, and gone as they leave. Null: the workspace shares it. */
+    personUserId: text(),
+    /** Of a person's own: they lent it "also when I'm away", not only while they are behind the call. */
+    away: boolean().notNull().default(false),
+    /** Of a person's own: the hosts they agreed to, each as `workspace_app_hosts.host`. It goes to no other. */
+    agreedHosts: text().array().notNull().default(sql`'{}'::text[]`),
     /** Another each time it is connected or replaced: whoever acts on what they saw names it. */
     revision: uuid().notNull(),
     /** Who it is connected as, in the words of the app's check. Null: it has none, or it was left out. */
@@ -514,7 +522,44 @@ export const workspaceAppAccounts = pgTable(
     /** With `broken` the app's own doing: what its code said, masked. */
     brokenSaid: text(),
   },
-  (t) => [unique().on(t.appId, t.account), index().on(t.orgId)],
+  (t) => [
+    unique("workspace_app_accounts_same").on(t.appId, t.account, t.personUserId).nullsNotDistinct(),
+    foreignKey({
+      name: "workspace_app_accounts_member_fk",
+      columns: [t.orgId, t.personUserId],
+      foreignColumns: [organizationMembers.orgId, organizationMembers.userId],
+    }).onDelete("cascade"),
+    index().on(t.orgId, t.personUserId),
+  ],
+);
+
+/**
+ * What an app asked one person to lend it and they answered (ADR 0409 §8): asked once, the card never comes back by itself.
+ * Whether they lend it now is the account's own row.
+ */
+export const workspaceAppLending = pgTable(
+  "workspace_app_lending",
+  {
+    orgId: uuid().notNull(),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    userId: text().notNull(),
+    /** `account:<name>`, as a piece of the app's request names it. */
+    what: text().notNull(),
+    answeredAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** When they last took it back. Null: they didn't, or lent it again since. */
+    takenBackAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    primaryKey({ columns: [t.appId, t.userId, t.what] }),
+    foreignKey({
+      name: "workspace_app_lending_member_fk",
+      columns: [t.orgId, t.userId],
+      foreignColumns: [organizationMembers.orgId, organizationMembers.userId],
+    }).onDelete("cascade"),
+    index().on(t.orgId, t.userId),
+  ],
 );
 
 /**

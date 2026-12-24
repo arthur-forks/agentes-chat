@@ -35,6 +35,7 @@ import { REFUSALS } from "../tools/run-policy";
 import { APPS_BUILD_SCOPE, areAppsOn } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
+import { ownNames } from "./accounts/own";
 import { unconnected } from "./accounts/state";
 import {
   APP_HANDLE_CHARS,
@@ -867,12 +868,15 @@ function whatAsks({ number }: AppVersion, waits: readonly WaitsForPiece[], asks:
 
 interface ToConnect {
   names: string[];
+  /** The ones each person connects for themselves, before the app's page. Who did is nothing its builder is told. */
+  own: string[];
   /** Of them, the ones a person signs in to at a service this workspace has no Sign-in client for, with its host. */
   clientless: { account: string; host: string; registers: boolean }[];
 }
 async function toConnectOf(ctx: ToolContext, app: WorkspaceApp, { declaration }: AppVersion): Promise<ToConnect> {
   const names = await unconnected(ctx.db, app.id, declaration.accounts);
-  const signIns = names.flatMap((account) => {
+  const own = ownNames(declaration.accounts);
+  const signIns = [...names, ...own].flatMap((account) => {
     const signIn = declaration.accounts[account]?.signIn;
     return signIn ? [{ account, signIn }] : [];
   });
@@ -880,20 +884,34 @@ async function toConnectOf(ctx: ToolContext, app: WorkspaceApp, { declaration }:
   const views = signIns.map(({ account, signIn }) => ({ account, ...signInView(clients, app.id, signIn) }));
   return {
     names,
+    own,
     clientless: views.flatMap(({ account, host, registers, client }) => (client ? [] : [{ account, host, registers }])),
   };
 }
 /** Who connects the accounts nobody has connected yet: never the agent, and never with a secret said in the chat. */
-function whoConnects({ names, clientless }: ToConnect): string {
-  if (names.length === 0) return "";
-  const them = names.map((name) => `"${name}"`).join(", ");
+function whoConnects({ names, own, clientless }: ToConnect): string {
+  const quoted = (some: readonly string[]) => some.map((name) => `"${name}"`).join(", ");
+  const them = quoted(names);
   const [what, is] = names.length === 1 ? ["account", "is"] : ["accounts", "are"];
   const clients = clientless.map(({ account, host, registers }) =>
     registers
       ? ` This workspace has no Sign-in client for ${host}, where a person signs in for "${account}": the app asks the service for one as they do, and if it is refused someone who manages apps saves one.`
       : ` This workspace has no Sign-in client for ${host}, where a person signs in for "${account}": someone who manages apps saves one first, from the same place, and until then nobody can test what uses it.`,
   );
-  return `\nThe ${what} ${them} ${is} not connected yet, and until then a call that uses ${names.length === 1 ? "it" : "one"} fails with not_bound or needs_reconnect. Once approved, the app's owner or whoever manages apps connects ${names.length === 1 ? "it" : "them"} from the card or the app's page.${clients.join("")} Never ask for a password, a key or a client's secret in the chat.`;
+  const said = [
+    ...(names.length > 0
+      ? [
+          `The ${what} ${them} ${is} not connected yet, and until then a call that uses ${names.length === 1 ? "it" : "one"} fails with not_bound or needs_reconnect. Once approved, the app's owner or whoever manages apps connects ${names.length === 1 ? "it" : "them"} from the card or the app's page.`,
+        ]
+      : []),
+    ...(own.length > 0
+      ? [
+          `Each person connects their own ${quoted(own)}, once approved, on a card before the app's page. Until they do, a call for them fails with not_lent.`,
+        ]
+      : []),
+  ];
+  if (said.length === 0) return "";
+  return `\n${said.join(" ")}${clients.join("")} Never ask for a password, a key or a client's secret in the chat.`;
 }
 
 /** What the builder reads of a build that was kept (ADR 0412 §3). A line about the build itself goes here. */

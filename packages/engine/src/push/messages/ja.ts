@@ -91,6 +91,9 @@ export const strings: Partial<PushStrings> = {
     `${app} の ${webhook} で停止中の呼び出し ${n} 件があなたの判断を待っています`,
   appWebhookPausedTitle: (webhook, app) => `${app} の Webhook ${webhook} が一時停止されました`,
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
+  appAccountHostTitle: (account, app) =>
+    `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,
+  appAccountNewTitle: (account, app) => `${app} があなたのアカウント ${account} も使うことを求めています`,
   appNoticesWait: (n) => `${n}件があなたを待っています`,
   joinRequestTitle: (name, org) => `${name} が ${org} への参加をリクエストしています`,
   joinSuggestionTitle: (by, name, org) => `${by} が ${name} を ${org} に推薦しました`,

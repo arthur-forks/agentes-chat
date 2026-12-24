@@ -57,6 +57,8 @@ export interface SettingsReach {
   feedback?: boolean;
   /** They have anything in Você's Linked accounts (`useLinksShown`). */
   links?: boolean;
+  /** The server runs Workspace apps, which may hold something of the person's (ADR 0409 §8). */
+  lent?: boolean;
 }
 
 const ME = "mobile.me.title";
@@ -125,6 +127,14 @@ function mine(reach: SettingsReach): SettingEntry[] {
       path: pref,
       href: "/me/linked-accounts",
       words: "meetingGoogle.none",
+    },
+    reach.lent === true && {
+      id: "lent",
+      scope: "me",
+      icon: "key",
+      label: "settings.section.lent",
+      path: pref,
+      href: "/me/lent-apps",
     },
     !!org && {
       id: "start",

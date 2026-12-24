@@ -119,6 +119,8 @@ export const workspaceAppSignInStates = pgTable(
       .references(() => workspaceAppSignInClients.id, { onDelete: "cascade" }),
     /** The connection the person saw as they started. */
     over: uuid(),
+    /** Of their own account: how they lend it. Null: the workspace shares it. */
+    lends: jsonb().$type<{ away: boolean; hosts: string[] }>(),
     signIn: jsonb().$type<AppSignIn>().notNull(),
     /** The hash of `state`, which only the service and the person's browser hold. */
     stateHash: text().notNull().unique(),

@@ -93,6 +93,8 @@ export const ptBR: PushStrings = {
       : `${n} chamadas paradas a ${webhook} de ${app} esperam você`,
   appWebhookPausedTitle: (webhook, app) => `O webhook ${webhook} de ${app} foi pausado`,
   appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
+  appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
+  appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,
   appNoticesWait: (n) => `${n} coisas esperam você`,
   joinRequestTitle: (name, org) => `${name} pede para entrar na ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} sugeriu ${name} para a ${org}`,

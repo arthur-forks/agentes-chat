@@ -483,11 +483,13 @@ import type {
   WorkspaceAppAccountConnect,
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
+  WorkspaceAppAccountLends,
   WorkspaceAppCallsDecision,
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
+  WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
@@ -1858,8 +1860,20 @@ export interface ApiClient {
       orgId: string,
       app: string,
       account: string,
-      input: { over: string | null; returnTo?: string },
+      input: { over: string | null; returnTo?: string; lends?: WorkspaceAppAccountLends },
     ): Promise<{ url: string }>;
+    /** Lends it an account of mine otherwise, over the connection I saw. */
+    lendAccount(
+      orgId: string,
+      app: string,
+      account: string,
+      lends: WorkspaceAppAccountLends & { over: string },
+    ): Promise<WorkspaceAppAccount[]>;
+    takeBackAccount(orgId: string, app: string, account: string): Promise<WorkspaceAppAccount[]>;
+    /** I answered what it asks of me before its page, whatever I lent. */
+    answerLending(orgId: string, app: string, accounts: string[]): Promise<void>;
+    /** What each app that is open to me holds of mine. */
+    lent(orgId: string): Promise<WorkspaceAppLent[]>;
     /** Finishes one that came back to the phone's or the desktop app. */
     completeSignIn(orgId: string, back: { state: string; code: string }): Promise<WorkspaceAppSignInOutcome>;
     signInOutcome(orgId: string, id: string): Promise<WorkspaceAppSignInOutcome>;

@@ -131,9 +131,9 @@ async function run(
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
   const app = { id: appId, orgId };
-  const accounts = accountsAsked(version.declaration, trying);
+  const accounts = accountsAsked(version.declaration, caller, trying);
   const hosts = declaredHosts(version.declaration);
-  const own = answerApp(deps, app, { ...accounts, readOnly, caller, hosts, reads, webhookCall, pause });
+  const own = answerApp(deps, app, { ...accounts, readOnly, hosts, reads, webhookCall, pause });
   const answer = deps.appSandbox
     .call({
       version: { id, appId, orgId },

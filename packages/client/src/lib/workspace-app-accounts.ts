@@ -104,7 +104,8 @@ export const checkText = (t: TFunction, { why, said }: NonNullable<WorkspaceAppA
 
 /** The accounts a card in the chat names, as they stand now: one that waits for its approval stands in the request. */
 export const cardAccounts = (now: readonly WorkspaceAppAccount[] | undefined, names: readonly string[]) =>
-  (now ?? []).filter(({ account, approved, used }) => names.includes(account) && approved && used);
+  // One each person connects for themselves is asked for before the app's page.
+  (now ?? []).filter(({ account, approved, used, own }) => names.includes(account) && approved && used && !own);
 
 /** An account as a row of the app's manage page: what it says of itself, and what the reader may do. */
 export interface AccountRow {
@@ -141,6 +142,22 @@ export function accountRows(
     .map((one) => ({ ...one, its: now?.find(({ account }) => account === one.account) }))
     .sort((a, b) => (a.its && b.its ? ORDER[a.its.state] - ORDER[b.its.state] : 0))
     .map(({ account, hosts, used, its }): AccountRow => {
+      // Each person's own is theirs alone to connect and to take back, and whose it is is said to nobody.
+      if (its?.own)
+        return {
+          account,
+          lines: [
+            t("workspaceApps.reach.accountOwn"),
+            accountHosts(t, { hosts }),
+            ...(its.signIn ? [signInClientLine(t, its.signIn)] : []),
+            ...(used ? [] : [t("workspaceApps.accounts.unused")]),
+          ],
+          missing: false,
+          waits: false,
+          act: null,
+          ask: null,
+          mayDisconnect: false,
+        };
       const why = its && accountWhy(t, its);
       return {
         account,
@@ -176,6 +193,10 @@ export function accountEnding(
 
 /* The dialog. */
 
+/** How a person lends an account of their own as they connect it: to the addresses its dialog names. Nothing of another. */
+export const lendsOf = ({ own, hosts }: WorkspaceAppAccount, away = own?.away ?? false) =>
+  own ? { lends: { away, hosts } } : {};
+
 /** What a field takes of a Vault item: whether this one has it. */
 const holds = (item: WorkspaceAppAccountItem, takes: WorkspaceAppAccountField["takes"]) =>
   takes === "secret" ? item.hasSecret : takes === "username" && !!item.username;
@@ -203,9 +224,10 @@ export function useAppAccount(orgId: string, app: string, account: string) {
 /**
  * A person's hand on an account they connect or fill in anew: each field typed or pointed at a Vault item, how many are
  * set, and the click. It is over the connection it was opened on: someone else's meanwhile is refused, says so, and is what
- * the next click is over. `done` is the account once the click connected it.
+ * the next click is over. `done` is the account once the click connected it. `away`: of their own account, that they lend
+ * it also when they are away; as it is lent now where nobody says.
  */
-export function useAccountForm(t: TFunction, orgId: string, app: string, account: WorkspaceAppAccount) {
+export function useAccountForm(t: TFunction, orgId: string, app: string, account: WorkspaceAppAccount, away?: boolean) {
   const [form, setForm] = useState(account.form);
   const [given, setGiven] = useState<Record<string, Given>>({});
   // One that holds nothing yet waits for the person: it is open from the start.
@@ -258,6 +280,7 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
             item ? { item: item.id } : isChanged ? { value } : { keep: true as const },
           ]),
         ),
+        ...lendsOf(account, away),
         ...(unchecked && { unchecked }),
       });
       if (answer.check) {

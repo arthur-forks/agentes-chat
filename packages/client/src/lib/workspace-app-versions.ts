@@ -20,7 +20,7 @@ import type {
 import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
-import { signInAsks } from "./workspace-app-reach";
+import { fieldsSaid, signInAsks } from "./workspace-app-reach";
 import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
 import { webhookNotes } from "./workspace-app-webhooks";
@@ -122,7 +122,13 @@ function pointOf(
   if (change.what === "account") {
     const { name, hosts } = change;
     if (change.change !== "changed")
-      return accountPoint(t, name, change.change === "added" ? [accountHosts(t, { hosts: change.hosts })] : []);
+      return accountPoint(
+        t,
+        name,
+        change.change === "added"
+          ? [...(change.own ? [t("workspaceApps.reach.accountOwn")] : []), accountHosts(t, { hosts: change.hosts })]
+          : [],
+      );
     const { added, removed } = hosts as { added: string[]; removed: string[] };
     return accountPoint(t, name, [
       ...(added.length > 0 ? [t("workspaceApps.reach.accountMoreHosts", { hosts: joinNames(added, t) })] : []),
@@ -130,7 +136,7 @@ function pointOf(
       ...(change.readable.length > 0
         ? [
             t("workspaceApps.reach.accountReads", {
-              fields: joinNames(change.readable, t),
+              fields: fieldsSaid(t, change.readable),
               count: change.readable.length,
             }),
           ]

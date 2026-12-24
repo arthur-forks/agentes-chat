@@ -20,6 +20,7 @@ export type SettingsSection =
   | "appearance"
   | "notifications"
   | "links"
+  | "lent"
   | "download"
   | "approvals"
   | "apps"
@@ -62,6 +63,8 @@ export const SETTINGS_SECTIONS: {
   // The outside apps linked to my account (ADR 0187, ADR 0322) and the Google account Lodi knows me by in meetings. What
   // lists it asks `useLinksShown` too: neither is known from the server's settings alone.
   { id: "links", icon: "link", allowed: () => true },
+  // What each Workspace app holds of mine (ADR 0409 §8). The page also hides it while this server runs none.
+  { id: "lent", icon: "key", allowed: () => true },
   // The desktop app for this computer and the phone apps, for everyone: a tab of Your account.
   { id: "download", icon: "download", allowed: () => true },
   // Who approves for me, and whom I approve for (ADR 0139): set once and rarely, so no tab of Your account. Its place

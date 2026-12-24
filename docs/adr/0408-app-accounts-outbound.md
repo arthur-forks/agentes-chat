@@ -8,8 +8,8 @@
   ADR 0237 (the lent-internet relay, whose two marks the socket relay starts from), ADR 0194 (registered hosts),
   ADR 0060 (native mode)
 - Code: §4 and §6 are written, with the first two rows and the last two of §12, and of §1 to §3 and §7 the account the
-  workspace shares (`scope: "app"`), whose fields a person types (`secrets(...)`) or that they sign in to (`oauth2(...)`),
-  below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
+  workspace shares (`scope: "app"`) and each person's own (`scope: "person"`), whose fields a person types
+  (`secrets(...)`) or that they sign in to (`oauth2(...)`), below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
   `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
   of `hosts.ts` beside it (table `workspace_app_hosts`; `letOut`: declared by the Version that runs and approved, both)
   and `publicHttpsFetch`. What was called is kept in `workspace_app_outside_calls`: the host, the method, the status, the
@@ -55,6 +55,28 @@
   where it may build apps, else who may.
   The Building guide's topic is `packages/app/skills/connector.md`. Tests: engine `workspace-app-connector.test.ts`, the whole
   way over the fakes, web and phone in the tests of the tools, the Reach request and a new agent.
+- Code of a person's own account (§1, §7): the same rows of `workspace_app_accounts`, with whose it is
+  (`person_user_id`), the level (`away`) and the hosts they agreed to (`agreed_hosts`). Whose a call may use is
+  `packages/engine/src/workspace-apps/accounts/own.ts`: `presentIn` says who is behind a call, `whoseOwn` whose account
+  `get` means, `isLentNowSql` whether the app may be lent it now, asked again as each secret goes out and every second of a
+  call that runs. Lending it otherwise and taking it back are `lendOwnAccount` and `takeBackOwnAccount` in `connect.ts`,
+  what was asked of a person and answered table `workspace_app_lending`, and what ends it `dropOwn` (a member who leaves,
+  from `organizations.ts`; an app that closed to them, `settleOwn`; an approval taken back). The card, the strip and the
+  person's own settings are ADR 0409 §8's. Tests: engine `workspace-app-own-accounts.test.ts`.
+- As built, of a person's own account: "while I use it" is a call from a page they look at or through an agent that works
+  for them, and nothing else, so a Step isn't one, also when they started its execution. A call with a person behind it
+  gets that person's account and no other, and one that names somebody else is refused. An account not lent, not for this,
+  or not any more is refused with `not_lent`, whose `reason` is `account`, and no refusal says which of the three it was. Whoever looks
+  after the app isn't shown who lent what, and is told only that each person connects their own: the audit log alone says it
+  (ADR 0414 §12). An account whose own
+  Vault item is lost asks its person alone to reconnect. An account that stopped being open to its person is removed, not
+  kept for when it opens again: the app then asks anew. An Archived app keeps what it was lent, and uses none of it.
+  One the workspace shares and one of each person's own, by one name, are two: approving the first approves nothing of the
+  second (`workspace_app_account_reach.own`), a Version that turns one into the other shows one gone and one new, and
+  both stay approved, so that going back asks for nothing. An account that is taken back or lent for less while a call
+  holds its Stand-in goes nowhere in that call: the next request with it is refused, not sent with the Stand-in in it.
+  Under a hold (ADR 0414 §2) a person may lend it for less or take it back, and nothing more. A field's label is the app's
+  own words, so a sentence of ours quotes it, on one line and cut (`fieldsSaid`).
 - As built, of §6: the authorization address is compared without its query and the token address letter by letter, and a
   source that names a discovery address finds no client saved with none. A pasted client's id is worked out from the
   workspace, the app where it is one app's alone, and the service. So the form shows its return address before anything
@@ -79,7 +101,7 @@
   show in the order the app declares them, kept beside them as `order`: nothing in source names a group yet. An item of
   the team's that somebody pointed at before they left stays in use, also when it is shared with fewer people later:
   whoever manages it reads the app on its list, and who picked it there, and takes it off.
-- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: a person's own, `many`,
+- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many`,
   `held`, a certificate, `onChange`) is kept and can't go live; sockets; and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the Vault's

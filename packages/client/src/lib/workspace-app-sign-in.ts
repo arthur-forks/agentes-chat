@@ -9,7 +9,7 @@ import { type AppSignInBack, useConnectAppAccount, useStartAppSignIn, useWorkspa
 import type { WorkspaceAppAccount, WorkspaceAppSignInClient, WorkspaceAppSignInOutcome } from "../api/types";
 import { errorText } from "./errors";
 import { joinNames, joinSentences, relativeTime } from "./format";
-import { checkText } from "./workspace-app-accounts";
+import { checkText, lendsOf } from "./workspace-app-accounts";
 
 /** What a link to the phone's or the desktop app says of itself in `state` (packages/engine connectors/oauth-return.ts). */
 const LINK_STATE = "app_sign_in";
@@ -64,7 +64,14 @@ export function useSignInHand(
     outcome,
     returnTo,
     leave,
-  }: { outcome?: WorkspaceAppSignInOutcome; returnTo: string; leave: (url: string) => void | Promise<void> },
+    away: whenAway,
+  }: {
+    outcome?: WorkspaceAppSignInOutcome;
+    returnTo: string;
+    leave: (url: string) => void | Promise<void>;
+    /** Of their own account: they lend it also when they are away. As it is lent now where nobody says. */
+    away?: boolean;
+  },
 ) {
   const { host, client, registers } = account.signIn;
   const over = account.form?.over ?? null;
@@ -83,7 +90,7 @@ export function useSignInHand(
     setFailed(null);
     setRefused(null);
     try {
-      const { url } = await start.mutateAsync({ over, returnTo });
+      const { url } = await start.mutateAsync({ over, returnTo, ...lendsOf(account, whenAway) });
       setAway(true);
       await leave(url);
     } catch (error) {

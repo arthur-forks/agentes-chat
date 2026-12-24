@@ -20010,6 +20010,7 @@ export const en = {
       accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
       webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
       accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
+      accountsFull: "This app keeps {{max}} accounts, the most it can. Someone has to take one back first.",
       /** Signing in at an outside service to connect one. `host`: the service's address. */
       noSignInClient: "This workspace has no Sign-in client for {{host}} yet.",
       signInUnreachable: "{{host}} didn't answer. Try again in a moment.",
@@ -21967,6 +21968,22 @@ export const en = {
         replaced: "Connected the account {{account}} of the Workspace app {{app}} again",
         disconnected: "Disconnected the account {{account}} of the Workspace app {{app}}",
       },
+      /** An account of the person's own that a Workspace app uses. "Away": also while they aren't there. */
+      workspaceAppOwnAccount: {
+        lent: "Let the Workspace app {{app}} use their own account {{account}} while they use it",
+        lentAway: "Let the Workspace app {{app}} use their own account {{account}}, also when they're away",
+        renewed: "Connected their own account {{account}} of the Workspace app {{app}} again",
+        inUse: "Let the Workspace app {{app}} use their own account {{account}} only while they use it",
+        away: "Let the Workspace app {{app}} use their own account {{account}} also when they're away",
+        hostAgreed: "Let the Workspace app {{app}} use their own account {{account}} at a new address",
+        takenBack: "Took their own account {{account}} back from the Workspace app {{app}}",
+        /** Someone else's, by what ended it. */
+        left: "Removed a person's own account {{account}} from the Workspace app {{app}} as they left the workspace",
+        closed:
+          "Removed a person's own account {{account}} from the Workspace app {{app}}, which isn't open to them any more",
+        reach:
+          "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more",
+      },
       /** What an outside service knows the workspace by ("Cliente de login" in Portuguese). `host`: that service. */
       workspaceAppSignInClient: {
         saved: "Saved the Sign-in client for {{host}}",
@@ -22159,6 +22176,8 @@ export const en = {
       /** Your account's tab with the outside apps linked to the account (a chat app, a social network). */
       links: "Linked accounts",
       download: "agentes.chat apps",
+      /** Your account's tab with what each Workspace app holds of the person's. */
+      lent: "Workspace apps",
       general: "General",
       right_hand: "Right hand",
       members: "Members",
@@ -22204,6 +22223,7 @@ export const en = {
       notifications: "What reaches you as an alert here. The inbox keeps everything.",
       links: "Your accounts on other apps that reach your assistant.",
       download: "The same workspace on your computer and your phone, with your account.",
+      lent: "What each app made in this workspace holds of yours, and taking it back.",
       general: "Name, time zone and what every agent knows about the workspace.",
       right_hand: "Each person's own assistant.",
       members: "Who is in the workspace.",
@@ -30455,6 +30475,8 @@ export const en = {
       /** Nobody has connected it, or picked what it stands for. `what`: an account's name in the app. */
       notBound: "{{what}} is not bound to anything yet.",
       needsReconnect: "The account {{what}} needs reconnecting.",
+      /** `what`: the name in the app of an account of the person's own. */
+      notLentAccount: "You have not let this app use your account {{what}}.",
       /** `what`: a person's name, or the name of what a person has to approve first. */
       needsApproval: "{{what}} is not approved yet.",
       stopping: "The app is stopping and takes nothing new.",
@@ -30616,6 +30638,64 @@ export const en = {
       askingLine: "Its calls end at once and what was filled in is deleted. Using it again takes a new approval.",
       /** Of an account someone signs in to at the service. `host`: the service's address, such as login.example.com. */
       disconnectingSignIn: "The service keeps the permission it gave until someone removes it at {{host}}.",
+    },
+    /**
+     * What a person lends an app of their own: an account of an outside service (such as their mailbox) that they connect
+     * for themselves, on a card before the app's page, and take back in their settings.
+     */
+    lending: {
+      /** Over the card, one line an account. */
+      title_one: "Let {{app}} use your account?",
+      title_other: "Let {{app}} use your accounts?",
+      own: "Your own account. The app never sees the sign-in.",
+      /** `fields`: the names of what a person fills in, such as "Server". */
+      ownReads: "Your own account. The app reads {{fields}} itself, and nothing else of what you fill in.",
+      /** When the app may use it, chosen beside it. `when`: that choice's name for a screen reader. */
+      when: "When {{app}} may use {{account}}",
+      inUse: "While I use it",
+      away: "Also when I'm away",
+      /** Under the account, what that choice means. */
+      inUseLine: "Only in what you do with the app, on its page or through an agent.",
+      awayLine: "Also in work the app does while you aren't there, such as something that takes days.",
+      /** `hosts`: addresses on the internet the app would send the account to, which the person hasn't agreed to. */
+      newHost: "It asks to use it at a new address too: {{hosts}}.",
+      allow: "Allow",
+      /** Over the app's page, before a button "Review". */
+      strip: {
+        notLent: "{{app}} doesn't use your account {{account}}. Some of this page stays empty.",
+        needsReconnect: "Your account {{account}} needs reconnecting.",
+        newHost: "{{app}} asks to use your account {{account}} at a new address.",
+      },
+      /** In the inbox and in a push. `name`: the app's. */
+      notice: "Your account in {{name}} needs reconnecting",
+      noticeHost: "{{name}} asks to use your account at a new address",
+      noticeNew: "{{name}} asks to use another account of yours",
+      /** Opens what an app holds of the person's, from its menu and its page. */
+      open: "What it holds of yours",
+      /** The list of apps in one's own settings: under an app's name. `accounts`: the accounts' names in the app. */
+      holds_one: "Uses your account {{accounts}}",
+      holds_other: "Uses your accounts {{accounts}}",
+      holdsNothing: "Holds nothing of yours",
+      needs: "An account needs reconnecting",
+      search: "Search apps",
+      /** A filter of that list, beside "Muted". */
+      holding: "Holding something",
+      /** No app is left by the filters. */
+      none: "No app here. Turn a filter off to see the others.",
+      /** On the page of one app. */
+      accounts: "Your accounts",
+      asksNothing: "This app asks for no account of yours.",
+      notLent: "You don't lend it. The app asks for it on its page.",
+      /** `when`: "2 hours ago". */
+      takenBack: "You took it back {{when}}. The app asks for it again on its page.",
+      notices: "Notifications",
+      muteLine: "They stay in your inbox and stop reaching your devices.",
+      takeBack: "Take it back",
+      keep: "Keep it",
+      /** Before it is taken back. */
+      taking: "Take {{account}} back from {{app}}?",
+      takingLine:
+        "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them.",
     },
     /**
      * An account a person connects by signing in at its service, as with "Sign in with …". A "Sign-in client" ("Cliente
@@ -30927,6 +31007,8 @@ export const en = {
       accountMoreScopes: "It asks {{host}} for more: {{scopes}}.",
       accountReads_one: "The app's code can read {{fields}} itself.",
       accountReads_other: "The app's code can read {{fields}} themselves.",
+      /** Of an account that isn't the workspace's: each person has their own, such as their mailbox. */
+      accountOwn: "Each person connects their own, and only if they want to.",
       /** When the account is connected, chosen before the approval. `accountWhen`: that choice's name for a screen reader. */
       accountWhen: "When to connect {{account}}",
       accountNow: "Connect now",

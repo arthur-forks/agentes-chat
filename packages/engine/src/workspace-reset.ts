@@ -308,6 +308,7 @@ export const RESET_ERASES = [
   "workspace_app_account_reach",
   "workspace_app_account_sign_ins",
   "workspace_app_accounts",
+  "workspace_app_lending",
   "workspace_app_notice_more",
   "workspace_app_notice_outsiders",
   "workspace_app_notice_people",

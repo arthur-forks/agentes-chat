@@ -30,6 +30,7 @@ import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { accountsToApprove, approvedReach, declaredAccounts } from "./accounts/approved";
 import { dropAccount } from "./accounts/connect";
+import { dropOwn } from "./accounts/own";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { mayNotify } from "./notices/people";
@@ -331,13 +332,16 @@ export async function changeAppAccess(
           .returning()
       : [];
     for (const one of accountsOut) {
-      const { account, hosts, readable } = one;
-      await auditReach(tx, app, "taken_back", accountPiece({ account, hosts, readable }), by);
-      const [connected] = await tx
+      const { account, own, hosts, readable } = one;
+      const piece = { account, ...(own ? { own } : {}), hosts, readable };
+      await auditReach(tx, app, "taken_back", accountPiece(piece), by);
+      const its = and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account));
+      const [shared] = await tx
         .select()
         .from(workspaceAppAccounts)
-        .where(and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account)));
-      if (connected) await dropAccount(tx, app, connected, userId);
+        .where(and(its, isNull(workspaceAppAccounts.personUserId)));
+      if (shared) await dropAccount(tx, app, shared, userId);
+      await dropOwn(tx, its, userId, "reach");
     }
     const webhooksOut = await takeWebhooksBack(tx, app, change.webhooksOut ?? [], by);
     for (const { person, on } of change.notify ?? []) {
@@ -814,12 +818,16 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
             },
           ],
     ),
-    accounts: accounts.map(({ account, hosts, approvedAt }) => ({
-      account,
-      hosts,
-      approvedAt,
-      used: version !== null && Object.hasOwn(version.declaration.accounts, account),
-    })),
+    // Approved both as one the workspace shares and as each person's own, it is one that is taken back whole.
+    accounts: [...new Set(accounts.map(({ account }) => account))].map((account) => {
+      const its = accounts.filter((one) => one.account === account);
+      return {
+        account,
+        hosts: [...new Set(its.flatMap(({ hosts }) => hosts))],
+        approvedAt: new Date(Math.max(...its.map(({ approvedAt }) => approvedAt.getTime()))),
+        used: version !== null && Object.hasOwn(version.declaration.accounts, account),
+      };
+    }),
     accountsMissing: missing.flatMap((one) =>
       one.kind === "account" ? [{ account: one.account, hosts: one.hosts, asked: isAsked(one.id) }] : [],
     ),

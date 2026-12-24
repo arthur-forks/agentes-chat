@@ -47,8 +47,34 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.
 - An app has at most 50 accounts and an account 30 fields of 16 KB.
 
-`scope: "person"`, `many`, `onChange`, `held()` and `certificate()` pass the type check and this server doesn't serve them
-yet: a Version that declares one is kept and never goes live.
+`many`, `onChange`, `held()` and `certificate()` pass the type check and this server doesn't serve them yet: a Version that
+declares one is kept and never goes live.
+
+## Whose account it is
+
+`scope: "app"` is one account the workspace shares, whoever uses the app. `scope: "person"` is each person's own, such as
+their mailbox: they connect it for themselves, and nobody else's call ever uses it. Take the second whenever what is behind
+the account is one person's.
+
+```ts
+mail: account({ scope: "person", hosts: ["api.mail.example.com"], auth: oauth2({ /* … */ }) }),
+```
+
+- `await ctx.accounts.mail.get()` gives the account of whoever is behind the call: the person on the page, or the one an
+  agent works for. You can't pick another's there: a call that names somebody else is refused.
+- Each person chooses as they lend it. "While I use it" holds only in those calls. "Also when I'm away" also in a Step of a
+  Durable function. There nobody is behind the work: `get()` means whoever's call started the execution, and
+  `get({ person })` the one you name, by the `ctx.caller.person.id` you kept when they asked for it.
+- Until they lend it, or not for this, `get` is refused with `not_lent`. So is the next use of what `get` gave, once they
+  take it back, also in a call that runs. In a Step, catch it and end the work or wait: trying again changes nothing.
+- The product asks for it, on a card before the app's page opens the first time. Never ask on a page of your own, and never
+  tell the person to choose "Also when I'm away" unless the app really works while they are away.
+- They may say "Not now" and use the app all the same. So don't let one missing account take the page down: show the rest,
+  and offer `connect("mail")` where it is missed. It opens the same card.
+- A person without the account is no reason to stop the work of the others. Give each one an execution of their own.
+- What you read with it and keep in a table, everyone your tools show that table to can see. Keep whose it is beside it, and
+  answer each person with their own, unless what they asked the app for is to share it.
+- `check` runs as that person connects it, as with any other.
 
 ## An account a person signs in to
 
@@ -111,9 +137,10 @@ long made-up word. Use it as you would use the secret.
 | `code` | Why |
 | --- | --- |
 | `not_bound` | `what` is the account. Nobody connected it yet, or a person disconnected it or took it back |
+| `not_lent` | `what` is an account of the person's own, and they haven't lent it, not for this, or took it back |
 | `needs_reconnect` | it was connected and doesn't work any more |
 
-Let both through as they are where a person called: they read a sentence for it in their language. On the page, offer the
+Let them through as they are where a person called: they read a sentence for it in their language. On the page, offer the
 way out with the kit's `connect("shop")`, on a button. It opens the product's dialog over the page. The page hears nothing
 of what is typed and gets no answer: read again what you show, or let its Watch do it.
 
@@ -129,13 +156,17 @@ if (answer.status === 401) {
 
 Whoever connected it is told, with what you wrote, and every `get()` is refused until they connect it again. So never call
 it for a service that is down, a limit reached (429) or a page this user may not open (403): it stops the whole app's use
-of the account. Never put a value of the account in the text.
+of the account. Never put a value of the account in the text. Of a person's own account, `needsReconnect` is about the
+account of whoever is behind the call, and in a Step about the one you name: `needsReconnect(reason, { person })`.
 
 ## What a person does
 
 - A Version that declares an account, a host more for one or a field the code may read is kept and waits, as with a new
-  host (`outside.md`). So does another address or one more scope of a sign-in. Changing a label or the check asks for nothing. A new field makes the account need
+  host (`outside.md`). So does another address or one more scope of a sign-in, and `scope` going from one to the other, which makes it another account: nobody has connected it yet. Changing a label or the check asks for nothing. A new field makes the account need
   reconnecting once that Version is live, so add one only when you need it and tell the person.
-- The app's owner connects it, or someone who manages the workspace's apps. Your answer names the accounts that wait. Tell
-  the person which it is and what they need at hand.
+- The app's owner connects the one the workspace shares, or someone who manages the workspace's apps. Your answer names the
+  accounts that wait. Tell the person which it is and what they need at hand.
+- Each person connects their own, once its Reach is approved, and takes it back in Settings › Workspace apps. A new host for
+  it waits for each of them too: until they agree, their account goes only to the hosts they agreed to. You never learn who
+  lent what: only the code does, of the person it asks about.
 - They can type each field or point it at an item of the workspace's Vault. You never hear which, nor any value.

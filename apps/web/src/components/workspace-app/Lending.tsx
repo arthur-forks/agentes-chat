@@ -1,0 +1,238 @@
+import { useWorkspaceAppAccounts } from "@agenteschat/client";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import {
+  askedOwn,
+  isOwnAccount,
+  type LendingHand,
+  type LendRow,
+  lendingTitle,
+  type OwnAccount,
+  useLendingHand,
+  useOnceSo,
+} from "@agenteschat/client/lib/workspace-app-lending";
+import {
+  AppMark,
+  ApprovalCard,
+  Button,
+  Checkbox,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  Icon,
+  Locked,
+  Notice,
+  Select,
+} from "@agenteschat/ui";
+import { type ReactNode, useId, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { ErrorState, LoadingPage } from "@/components/Loading";
+import { useOrg } from "@/components/org-context";
+import { softBreaks } from "@/lib/soft-breaks";
+import { ConnectAccount } from "./ConnectAccount";
+import "./reach-request.css";
+
+type App = { id: string; name: string };
+
+/**
+ * Before an app's page opens: what it asks of the person's own (ADR 0409 §8). It is ours, not the app's: no code of the
+ * app runs yet, and what it says of the app is text. `onDone`: they answered, and the page may open.
+ */
+export function LendingCard({ app, onDone }: { app: App; onDone: () => void }) {
+  const { org } = useOrg();
+  const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
+  const asked = askedOwn(data);
+  const nothing = Boolean(data) && asked.length === 0;
+  useOnceSo(nothing, onDone);
+  if (!data)
+    return error ? (
+      <div className="app-page__state">
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      </div>
+    ) : (
+      <div className="app-page__wait">
+        <LoadingPage />
+      </div>
+    );
+  return nothing ? null : <Card app={app} accounts={asked} onDone={onDone} />;
+}
+
+function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onDone: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const hand = useLendingHand(t, org.id, app, accounts, onDone);
+  // Given meanwhile, as they came back from signing in or on another device: there is nothing left to ask.
+  useOnceSo(hand.settled && !hand.connecting && !hand.busy, onDone);
+  return (
+    <div className="app-page__card">
+      <ApprovalCard
+        wide
+        status="waiting"
+        avatar={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />}
+        who={t("workspaceApps.oneOf")}
+        title={softBreaks(lendingTitle(t, app.name, accounts.length), "._")}
+        action={<Rows app={app} hand={hand} />}
+        actions={<Buttons hand={hand} size="sm" />}
+      />
+      <Connecting app={app} hand={hand} />
+    </div>
+  );
+}
+
+/** The same over the page, from its strip, from the page itself and from the person's settings. `only`: the one account. */
+export function LendingDialog({ app, only, onClose }: { app: App; only?: string; onClose: () => void }) {
+  const { org } = useOrg();
+  const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
+  const asked = askedOwn(data).filter(({ account }) => only === undefined || account === only);
+  useOnceSo(Boolean(data) && asked.length === 0, onClose);
+  if (asked.length > 0) return <Over app={app} accounts={asked} onClose={onClose} />;
+  return error && !data ? (
+    <Asking app={app} count={1} onClose={onClose}>
+      <DialogBody>
+        <ErrorState error={error} onRetry={() => void refetch()} />
+      </DialogBody>
+    </Asking>
+  ) : null;
+}
+
+function Over({ app, accounts, onClose }: { app: App; accounts: OwnAccount[]; onClose: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const hand = useLendingHand(t, org.id, app, accounts, onClose);
+  // One dialog at a time: an account's own takes its place.
+  if (hand.connecting) return <Connecting app={app} hand={hand} />;
+  return (
+    <Asking app={app} count={accounts.length} onClose={onClose}>
+      <DialogBody>
+        <Rows app={app} hand={hand} />
+      </DialogBody>
+      <DialogFooter>
+        <Buttons hand={hand} last />
+      </DialogFooter>
+    </Asking>
+  );
+}
+
+type AskingProps = { app: App; count: number; onClose: () => void; children: ReactNode };
+function Asking({ app, count, onClose, children }: AskingProps) {
+  const { t } = useTranslation();
+  return (
+    <Dialog
+      open
+      onOpenChange={(on) => !on && onClose()}
+      title={softBreaks(lendingTitle(t, app.name, count), "._")}
+      closeLabel={t("common.close")}
+    >
+      {children}
+    </Dialog>
+  );
+}
+
+/** What a page's own button opens for an account it names: the question, of one's own not lent yet, or its dialog. */
+export function ConnectOrLend({ app, account, onClose }: { app: App; account: string; onClose: () => void }) {
+  const { org } = useOrg();
+  const { data, error } = useWorkspaceAppAccounts(org.id, app.id);
+  const [asks, setAsks] = useState<boolean | null>(null);
+  const its = data?.find((one) => one.account === account);
+  // As it was when it was opened: the answer changes how it stands.
+  if (asks === null && (data || error)) setAsks(Boolean(its && isOwnAccount(its) && its.state === "not_connected"));
+  if (asks === null) return null;
+  return asks ? (
+    <LendingDialog app={app} only={account} onClose={onClose} />
+  ) : (
+    <ConnectAccount app={app} account={account} onClose={onClose} />
+  );
+}
+
+const Connecting = ({ app, hand }: { app: App; hand: LendingHand }) =>
+  hand.connecting && (
+    <ConnectAccount
+      key={hand.connecting.account}
+      app={app}
+      account={hand.connecting.account}
+      away={hand.connecting.away}
+      onClose={hand.left}
+      onDone={hand.connected}
+    />
+  );
+
+/** `last`: at the end of a dialog, where the one that goes on closes the row. */
+function Buttons({ hand, size, last }: { hand: LendingHand; size?: "sm"; last?: boolean }) {
+  const { t } = useTranslation();
+  const allow = (
+    <Button
+      key="allow"
+      size={size}
+      variant="primary"
+      disabled={hand.count === 0 || hand.busy}
+      loading={hand.busy}
+      onClick={() => void hand.allow()}
+    >
+      {t("workspaceApps.lending.allow")}
+    </Button>
+  );
+  const no = (
+    <Button key="no" size={size} disabled={hand.busy} onClick={hand.notNow}>
+      {t("talkAsk.notNow")}
+    </Button>
+  );
+  return last ? [no, allow] : [allow, no];
+}
+
+function Rows({ app, hand }: { app: App; hand: LendingHand }) {
+  return (
+    <Locked when={hand.busy}>
+      <div className="wa-reach">
+        <ul className="wa-reach__list">
+          {hand.rows.map((row) => (
+            <Row key={row.account.account} app={app} row={row} hand={hand} />
+          ))}
+        </ul>
+        {hand.failed && (
+          <Notice tone="danger" icon="alert">
+            {hand.failed}
+          </Notice>
+        )}
+      </div>
+    </Locked>
+  );
+}
+
+function Row({ app, row: { account, lines, boxed, on, away }, hand }: { app: App; row: LendRow; hand: LendingHand }) {
+  const { t } = useTranslation();
+  const id = useId();
+  const name = account.account;
+  return (
+    <li className="wa-reach__piece" data-off={!on || undefined} data-choice="">
+      <span className="wa-reach__box">
+        {boxed ? (
+          <Checkbox id={id} checked={on} onCheckedChange={(tick) => hand.tick(name, tick)} />
+        ) : (
+          <Icon name="key" size={16} tone="muted" />
+        )}
+      </span>
+      <div className="wa-reach__text">
+        <div className="wa-reach__line ac-actline">
+          <span className="wa-reach__title">
+            {boxed ? <label htmlFor={id}>{softBreaks(name, "._")}</label> : softBreaks(name, "._")}
+          </span>
+          <Select
+            size="sm"
+            aria-label={t("workspaceApps.lending.when", { app: app.name, account: name })}
+            value={away ? "away" : "inUse"}
+            disabled={!on}
+            options={(["inUse", "away"] as const).map((value) => ({
+              value,
+              label: t(`workspaceApps.lending.${value}`),
+            }))}
+            onValueChange={(value) => hand.choose(name, value === "away")}
+          />
+        </div>
+        {lines.map((line) => (
+          <p key={line} className="wa-reach__note">
+            {softBreaks(line, "._")}
+          </p>
+        ))}
+      </div>
+    </li>
+  );
+}

@@ -30,7 +30,9 @@ export async function secretOf(
     }
     const [account = "", field = ""] = scheme.secret.split(".");
     const app = { id: webhook.appId, orgId: webhook.orgId };
-    const [open] = await accounts.open(app, accountsAsked(declaration), await approvedAccounts(db, app.id), [account]);
+    // One the workspace shares, as the build has it: nobody is behind an outside call.
+    const asking = accountsAsked(declaration, { via: "webhook" });
+    const [open] = await accounts.open(app, asking, await approvedAccounts(db, app.id), [account]);
     return open?.values.find((one) => one.field === field)?.value ?? null;
   })();
   return secret !== null && isUsable(scheme, secret) ? secret : null;

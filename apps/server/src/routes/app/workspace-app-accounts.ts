@@ -1,13 +1,19 @@
+import { APP_ACCOUNTS, APP_HOSTS } from "@agenteschat/adapters/app-guards";
 import {
   ACCOUNT_BREAKS,
   type AppAccountDeps,
   type AppAccountView,
+  answerLending,
   connectAppAccount,
   disconnectAppAccount,
+  type LentApp,
+  lendOwnAccount,
   listAccountItems,
   listAppAccounts,
+  listLentApps,
   NotFoundError,
   TooManyError,
+  takeBackOwnAccount,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { errorResponse } from "../../http/errors";
@@ -44,9 +50,37 @@ export const SignIn = z
   })
   .openapi("WorkspaceAppSignIn");
 
+/** How a person lends their own account (ADR 0408 §7). */
+export const Lends = z
+  .strictObject({
+    away: z.boolean().openapi({
+      description: "`false`: while I use the app. `true`: also when I'm away, in work of the app nobody is behind",
+    }),
+    hosts: z.array(z.string().max(300)).max(APP_HOSTS).openapi({
+      description: "The addresses I saw it goes to (`hosts`). It goes to no other until I agree to it",
+    }),
+  })
+  .openapi("WorkspaceAppAccountLends");
+
 const Account = z
   .object({
     account: z.string().openapi({ description: "Its name in the app" }),
+    own: z
+      .object({
+        away: z.boolean().openapi({ description: "I lend it also when I'm away" }),
+        newHosts: z.array(z.string()).openapi({
+          description: "Addresses the app would send it to that I haven't agreed to: until then it goes to the others",
+        }),
+        takenBackAt: z
+          .string()
+          .nullable()
+          .openapi({ description: "When I last took it back, and didn't lend it since" }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "Each person connects their own, and all of this is mine: whose the others are is said to nobody. `null`: the workspace shares it",
+      }),
     state: z.enum(["connected", "not_connected", "needs_reconnect"]),
     approved: z.boolean().openapi({
       description: "Whether a person approved the app's use of it. Until then nobody connects it.",
@@ -105,10 +139,23 @@ const Account = z
   .openapi("WorkspaceAppAccount");
 const Accounts = z.object({ accounts: z.array(Account) });
 
-const accountJson = ({ connectedAt, ...one }: AppAccountView): z.infer<typeof Account> => ({
+const accountJson = ({ connectedAt, own, ...one }: AppAccountView): z.infer<typeof Account> => ({
   ...one,
+  own: own && { ...own, takenBackAt: own.takenBackAt?.toISOString() ?? null },
   connectedAt: connectedAt?.toISOString() ?? null,
 });
+
+const Lent = z
+  .object({
+    app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
+    archived: z.boolean(),
+    muted: z.boolean(),
+    accounts: z
+      .array(z.object({ account: z.string(), away: z.boolean(), needsReconnect: z.boolean() }))
+      .openapi({ description: "My own accounts I lend it" }),
+  })
+  .openapi("WorkspaceAppLent");
+const lentJson = (one: LentApp): z.infer<typeof Lent> => one;
 
 /** Connecting runs the app's own check, which calls the account's service. */
 export const CONNECTS = { limit: 20, windowMs: 60_000 };
@@ -164,7 +211,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       security,
       summary: "Connect an app's account, or fill it in anew",
       description:
-        "For the app's owner and whoever manages the workspace's apps; one that is connected, for who connected it and the latter. The app's own check runs first with what was filled in: where it doesn't pass, `check` says why and nothing changes. 409 `workspace_app.account_changed` when someone else connected or disconnected it since it was read. An audit entry, without a value. 20 a minute per person.",
+        "For the app's owner and whoever manages the workspace's apps; one that is connected, for who connected it and the latter; my own (`own`), for me alone. The app's own check runs first with what was filled in: where it doesn't pass, `check` says why and nothing changes. 409 `workspace_app.account_changed` when someone else connected or disconnected it since it was read. An audit entry, without a value. 20 a minute per person.",
       request: {
         params: AccountParams,
         body: {
@@ -189,6 +236,10 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
                     }),
                   signedIn: z.uuid().optional().openapi({
                     description: "In place of `fields`: a sign-in at the service that waits (`waits`), once more",
+                  }),
+                  lends: Lends.optional().openapi({
+                    description:
+                      "Of my own account (`own`), and of it alone: how I lend it. With `signedIn` it is as I said when I left for the service",
                   }),
                   unchecked: z.boolean().optional().openapi({ description: "Connect without the app's check" }),
                 })
@@ -242,6 +293,108 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       const asking = { ...at, userId: c.get("user").id };
       await disconnectAppAccount({ db: deps.db, pubsub }, asking, account);
       return c.json({ accounts: await list(asking) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "put",
+      path: "/organizations/{orgId}/workspace-apps/{app}/accounts/{account}/own",
+      tags,
+      security,
+      summary: "Lend an app my own account otherwise",
+      description:
+        "At another level, or to the addresses it goes to by now. Nothing is filled in anew. 409 `workspace_app.account_changed` when it was connected again or taken back since it was read. An audit entry.",
+      request: {
+        params: AccountParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: Lends.extend({
+                over: z.uuid().openapi({ description: "`form.over`, as it was read" }),
+              }).openapi("WorkspaceAppAccountLend"),
+            },
+          },
+          required: true,
+        },
+      },
+      responses: { 200: json(Accounts), ...errors },
+    }),
+    async (c) => {
+      const { account, ...at } = c.req.valid("param");
+      const asking = { ...at, userId: c.get("user").id };
+      await lendOwnAccount({ db: deps.db, pubsub }, asking, account, c.req.valid("json"));
+      return c.json({ accounts: await list(asking) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/workspace-apps/{app}/accounts/{account}/own",
+      tags,
+      security,
+      summary: "Take my own account back from an app",
+      description:
+        "What it held is deleted at once, and a call that runs on it is cut. What the app copied elsewhere stays there. An audit entry.",
+      request: { params: AccountParams },
+      responses: { 200: json(Accounts), ...errors },
+    }),
+    async (c) => {
+      const { account, ...at } = c.req.valid("param");
+      const asking = { ...at, userId: c.get("user").id };
+      await takeBackOwnAccount({ db: deps.db, pubsub }, asking, account);
+      return c.json({ accounts: await list(asking) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-apps/{app}/lending/answered",
+      tags,
+      security,
+      summary: "Say that I answered what an app asks of me before its page",
+      description:
+        "Whatever I lent it or didn't: its card doesn't come back by itself, and a strip over the page leads to it.",
+      request: {
+        params: AppParams,
+        body: {
+          content: {
+            "application/json": {
+              schema: z.object({ accounts: z.array(z.string().max(200)).max(APP_ACCOUNTS) }),
+            },
+          },
+          required: true,
+        },
+      },
+      responses: { 204: { description: "Noted" }, ...errors },
+    }),
+    async (c) => {
+      await answerLending(
+        { db: deps.db, pubsub },
+        { ...c.req.valid("param"), userId: c.get("user").id },
+        c.req.valid("json").accounts,
+      );
+      return c.body(null, 204);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/me/workspace-apps",
+      tags,
+      security,
+      summary: "What each Workspace app holds of mine",
+      description:
+        "Every app that is open to me, with my own accounts I lend it and whether I muted it. An Archived one is here while it holds something of mine.",
+      request: { params: OrgParams },
+      responses: { 200: json(z.object({ apps: z.array(Lent) })), ...errors },
+    }),
+    async (c) => {
+      const asking = { orgId: c.req.valid("param").orgId, userId: c.get("user").id };
+      return c.json({ apps: (await listLentApps(deps.db, asking)).map(lentJson) }, 200);
     },
   );
 

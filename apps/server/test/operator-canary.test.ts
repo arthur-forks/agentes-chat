@@ -978,6 +978,20 @@ beforeAll(async () => {
     brokenAt: new Date(),
     brokenSaid: "tripwire account words",
   });
+  // A person's own (ADR 0408 §7), and what they answered as the app asked for it.
+  await db.insert(schema.workspaceAppAccounts).values({
+    id: crypto.randomUUID(),
+    orgId,
+    appId,
+    account: "tripwire own account",
+    personUserId: ownerId,
+    away: true,
+    agreedHosts: ["tripwire-agreed.example.com"],
+    revision: crypto.randomUUID(),
+  });
+  await db
+    .insert(schema.workspaceAppLending)
+    .values({ orgId, appId, userId: ownerId, what: "account:tripwire own account", takenBackAt: new Date() });
   await db.insert(schema.workspaceAppAccountFields).values({
     ...sealed,
     orgId,

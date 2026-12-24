@@ -155,6 +155,7 @@ const REFUSAL_SENTENCES = {
   host_not_approved: "hostNotApproved",
   not_bound: "notBound",
   needs_reconnect: "needsReconnect",
+  not_lent: "notLentAccount",
   read_only: "readOnly",
   sql_refused: "sqlRefused",
   sql_error: "sqlError",

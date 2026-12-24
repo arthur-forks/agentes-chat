@@ -21,6 +21,8 @@ export const fieldsOf = ({ fields, order }: DeclaredAccount) =>
 
 export interface AccountReach {
   account: string;
+  /** Each person connects their own. Absent: the workspace shares one. */
+  own?: true;
   hosts: string[];
   /** The fields the app's code gets as they are, its plain ones among them. */
   readable: string[];
@@ -28,9 +30,16 @@ export interface AccountReach {
   signIn?: AppSignIn;
 }
 /** What a person approved of one. `signIns`: every way to sign in there, for a Version may be gone back to. */
-export interface ApprovedAccount extends Omit<AccountReach, "signIn"> {
+export interface ApprovedAccount extends Omit<AccountReach, "signIn" | "own"> {
+  own: boolean;
   signIns: AppSignIn[];
 }
+export const isOwn = ({ scope }: Pick<DeclaredAccount, "scope">) => scope === "person";
+/** What was approved of this very account: one that comes to be each person's own, or ceases to, is another (ADR 0401 §3). */
+export const approvedOf = (
+  approved: readonly ApprovedAccount[],
+  { account, own = false }: { account: string; own?: boolean },
+) => approved.find((one) => one.account === account && one.own === own);
 
 export const readsField = (field: DeclaredField) =>
   field.field === "plain" || (field.field === "secret" && field.readable);
@@ -42,20 +51,20 @@ export function heldAs(field: DeclaredField, name: string, approved: Pick<Accoun
 }
 
 export const declaredAccounts = ({ accounts }: Pick<Declaration, "accounts">): AccountReach[] =>
-  Object.entries(accounts).map(([account, { hosts, fields, signIn }]) => ({
+  Object.entries(accounts).map(([account, one]) => ({
     account,
-    hosts,
-    readable: Object.entries(fields).flatMap(([name, field]) => (readsField(field) ? [name] : [])),
-    ...(signIn ? { signIn } : {}),
+    ...(isOwn(one) ? { own: true as const } : {}),
+    hosts: one.hosts,
+    readable: Object.entries(one.fields).flatMap(([name, field]) => (readsField(field) ? [name] : [])),
+    ...(one.signIn ? { signIn: one.signIn } : {}),
   }));
 
 /**
- * Whether this server connects an account of this kind: one the workspace shares, whose fields a person types or which
- * signs in at its service. No other is asked for yet, and so no Version that declares one goes live: one the app holds
- * itself, a certificate, a collection, a person's own, and a handler that hears what becomes of it.
+ * Whether this server connects an account of this kind: one the workspace shares or each person's own, whose fields a
+ * person types or which signs in at its service. No other is asked for yet, and so no Version that declares one goes live:
+ * one the app holds itself, a certificate, a collection, and a handler that hears what becomes of it.
  */
-export const isServed = ({ scope, many, auth, signIn, fields, onChange }: DeclaredAccount) =>
-  scope === "app" &&
+export const isServed = ({ many, auth, signIn, fields, onChange }: DeclaredAccount) =>
   !many &&
   (auth === "secrets" || (auth === "oauth2" && signIn !== undefined)) &&
   !onChange &&
@@ -65,13 +74,14 @@ export const approvedAccounts = (db: Executor, appId: string): Promise<ApprovedA
   db
     .select({
       account: workspaceAppAccountReach.account,
+      own: workspaceAppAccountReach.own,
       hosts: workspaceAppAccountReach.hosts,
       readable: workspaceAppAccountReach.readable,
       signIns: workspaceAppAccountReach.signIns,
     })
     .from(workspaceAppAccountReach)
     .where(eq(workspaceAppAccountReach.appId, appId))
-    .orderBy(asc(workspaceAppAccountReach.account));
+    .orderBy(asc(workspaceAppAccountReach.account), asc(workspaceAppAccountReach.own));
 
 /** What an app was approved to reach outside, and to be reached by. */
 export interface ApprovedReach {
@@ -103,7 +113,7 @@ export const accountsToApprove = (
   approved: readonly ApprovedAccount[],
 ): AccountToApprove[] =>
   declared.flatMap((one) => {
-    const has = approved.find(({ account }) => account === one.account);
+    const has = approvedOf(approved, one);
     if (!has) return [one];
     const hosts = one.hosts.filter((host) => !has.hosts.some((mine) => hostTakesIn(mine, host)));
     const readable = one.readable.filter((field) => !has.readable.includes(field));
@@ -121,10 +131,13 @@ export const everyHost = ({
   accounts: readonly Pick<AccountReach, "hosts">[];
 }) => [...hosts, ...accounts.flatMap((one) => one.hosts.map((host): AppHost => ({ host, postReads: false })))];
 
-/** The accounts whose credential may go to an address: declared for it, and approved for it. */
-export function accountsToward(url: URL, declared: readonly AccountReach[], approved: readonly ApprovedAccount[]) {
+const goesTo = (url: URL, one: Pick<AccountReach, "hosts"> | undefined) => {
   const host = hostOf(url);
-  const takes = (one: Pick<AccountReach, "hosts"> | undefined) =>
-    !host.includes("*") && one?.hosts.some((mine) => hostTakesIn(mine, host));
-  return declared.filter((one) => takes(one) && takes(approved.find(({ account }) => account === one.account)));
-}
+  return !host.includes("*") && one !== undefined && one.hosts.some((mine) => hostTakesIn(mine, host));
+};
+/** The accounts an app would send to an address, whether or not it may by now. */
+export const declaredToward = (url: URL, declared: readonly AccountReach[]) =>
+  declared.filter((one) => goesTo(url, one));
+/** The accounts whose credential may go to an address: declared for it, and approved for it. */
+export const accountsToward = (url: URL, declared: readonly AccountReach[], approved: readonly ApprovedAccount[]) =>
+  declaredToward(url, declared).filter((one) => goesTo(url, approvedOf(approved, one)));

@@ -281,6 +281,8 @@ export const NOTIFICATION_KINDS = [
    * An account of a Workspace app needs reconnecting (ADR 0408 §7), for whoever connected it, else the app's owner, else
    * whoever manages the workspace's apps: `source.workspaceAppId` the app, its name in `label`, `latest.title` the
    * account's and `latest.reason` why, a word of `ACCOUNT_BREAKS`. Waiting, done once it is connected again or taken away.
+   * Of a person's own (`source.own`) also `new_host`, an address they haven't agreed to; and, for whoever lends the app one
+   * while they are away, `new_account` with `source.appHandle`: it asks for another one, on the card before its page.
    */
   "workspace_app_account",
   /**
@@ -499,6 +501,8 @@ export interface NotificationSource {
   callId?: string;
   /** The Workspace app (ADR 0401) it is about, or from. What of it waits is what the app counts in red in the sidebar. */
   workspaceAppId?: string;
+  /** `workspace_app_account`: the reader's own account, which only they lend and take back (ADR 0408 §7). */
+  own?: true;
   /** `workspace_app_notice`, for whoever may open the app: its address, and the path inside it that it links to. */
   appHandle?: string;
   appRoute?: string;

@@ -27,7 +27,8 @@
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by
   `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of accounts (`APP_ACCOUNT*`,
   `APP_SWAPPED_BYTES`, `APP_MASKED_CHARS`, `APP_VAULT_USE_MS`) are held by the build and by
-  `packages/engine/src/workspace-apps/accounts/`. Those of a sign-in at a service and of the clients it is made with
+  `packages/engine/src/workspace-apps/accounts/`, the 5,000 connected for one app (`APP_ACCOUNTS_KEPT`), everybody's own among them,
+  with the app's row held. Those of a sign-in at a service and of the clients it is made with
   (`APP_SIGN_IN_*`, `APP_REGISTRATIONS_*`, `APP_REGISTERED_MS`, `APP_RENEW_AHEAD_MS`) are held by the build and by
   `packages/engine/src/workspace-apps/sign-in/`, the tries at registering counted in the database for each app and service. Those of
   App webhooks (`APP_WEBHOOK*`, `APP_HANDLER_WAITS_MS`, `APP_FAILED_IN_A_ROW`) are held by

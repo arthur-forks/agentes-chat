@@ -20,7 +20,10 @@
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
   and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
   live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),
-  its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
+  its App webhooks (`workspaceApps.webhooks` and `audit.change.workspaceAppWebhook`, ADR 0406), a person's own account
+  for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
+  `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), and `skills.guide`, the
+  Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is
   checked as it is built (`packages/adapters/src/app-sandbox/build/declaration.ts`). None of the rest is written yet.
@@ -149,12 +152,14 @@ the platform pauses an app for (ADR 0401).
 
 This is what a person reads when a call is refused. The list of codes is closed and has 38: the App kit's (ADR
 0410), the Authoring package's (ADR 0403), a Visit's (ADR 0411), the socket relay's (ADR 0408) and the limits' (ADR
-0413). 37 have a sentence here, one of them a second for a special case, and `app_error` shows the app's own words.
+0413). 37 have a sentence here, two of them a second for a special case, and `app_error` shows the app's own words.
 `{…}` is filled in.
 
 The codes that a page can meet today have their sentences in all fourteen languages, and
-`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. 12 belong to parts that aren't built,
-and get theirs with the part: `not_lent`, `redirected`,
+`packages/client/test/workspace-app-page.test.ts` holds the closed list to them. `not_lent` has a second one, for a
+person's own App account (`reason` `account`): "You have not let this app use your account {what}." / "Você não deixou este
+app usar a sua conta {what}." Its first one comes with the Lent view, and 11 more belong to parts that aren't built,
+and get theirs with the part: `redirected`,
 `scheme_refused`, `handshake_failed`, `step_failed`, `too_many_sockets`, `navigation_stalled`,
 `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
 read as `failed`.
@@ -294,7 +299,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
   who may see a private place, for a certificate's key on the computer of a Visit, and for the Sign-in client an account
   will use, with the line for when none is saved yet. Also how the card shows a Need's label, the count of App skills on
   the piece that offers tools, and the list of npm packages.
-- **What a person lends** (ADR 0408, ADR 0409, ADR 0411): the row for a person's own account, what shows after a
+- **What a person lends** (ADR 0408, ADR 0409, ADR 0411): what shows after a
   view is taken back, and the three statements of a computer's "Apps" switch.
 - **Building and testing** (ADR 0412): the build report's words for the three tiers, the test's line that says
   outside calls in a Test run are real, and what a refused Test run names as needing approval.
@@ -302,8 +307,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
   to be dropped, the panel that says an app needs an update, the Building guide's row on the Skills screen, and a
   Version refused for text that looks like a secret.
 - **Accounts and Sign-in clients** (ADR 0408): a certificate's refusals and its labels, "Add several" with the reasons a
-  row fails, the Sign-in client's form, list and confirmation, the phone's "add it on the web", and how a check ends for
-  a person's own account.
+  row fails, the Sign-in client's form, list and confirmation, and the phone's "add it on the web".
 - **Files** (ADR 0415): the labels of the Sound and the Recorder, and why a recording's words are unavailable.
 - **Activity** (ADR 0405, 0406, 0407, 0408): the full list of words for why a Step failed, a Listener's start and
   stop reasons, a socket's closings and who closed it, and the pause of an app's message deliveries.

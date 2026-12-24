@@ -17,6 +17,7 @@ import {
   type WorkspaceAppAccountField,
   type WorkspaceAppAccountItem,
   type WorkspaceAppEntry,
+  type WorkspaceAppLending,
   type WorkspaceAppList,
   type WorkspaceAppPage,
   type WorkspaceAppReachPiece,
@@ -186,6 +187,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   hooks?: FakeWebhook[];
   /** What its own check of an account says against what was filled in. */
   check?: (given: WorkspaceAppAccountConnect) => WorkspaceAppAccountConnected["check"];
+  /** The accounts of my own I said "Not now" to. */
+  answered?: string[];
 }
 const EVERYONE: WorkspaceAppReachPiece = {
   id: "audience:everyone",
@@ -227,6 +230,24 @@ export const fakeAppAccount = (account: string, over: Partial<WorkspaceAppAccoun
   },
   ...over,
 });
+/** One each person connects for themselves, which I haven't yet. */
+export const fakeOwnAccount = (
+  account: string,
+  { own, ...over }: Omit<Partial<WorkspaceAppAccount>, "own"> & { own?: Partial<WorkspaceAppAccount["own"]> } = {},
+): WorkspaceAppAccount =>
+  fakeAppAccount(account, { ...over, own: { away: false, newHosts: [], takenBackAt: null, ...own } });
+/** What the server says of mine as I open the app: a card while something was never answered, else a strip. */
+function lendingOf({ held = [], answered = [] }: FakeAppAccess): WorkspaceAppLending | null {
+  type Lack = Pick<WorkspaceAppLending, "account" | "why">;
+  const lacks = held.flatMap(({ account, own, state, approved, used }): Lack[] => {
+    if (!own || !approved || !used) return [];
+    if (state === "connected") return own.newHosts.length > 0 ? [{ account, why: "new_host" }] : [];
+    return [{ account, why: state === "not_connected" ? "not_lent" : "needs_reconnect" }];
+  });
+  const [first] = lacks;
+  const card = lacks.some(({ account, why }) => why === "not_lent" && !answered.includes(account));
+  return first ? { shows: card ? "card" : "strip", ...first } : null;
+}
 export const fakeAccountField = (
   name: string,
   over: Partial<WorkspaceAppAccountField> = {},
@@ -320,7 +341,8 @@ function connectedNow(one: WorkspaceAppAccount, given: WorkspaceAppAccountConnec
     connectedAt: new Date().toISOString(),
     why: null,
     said: null,
-    mayDisconnect: true,
+    mayDisconnect: !one.own,
+    own: one.own && { ...one.own, away: given.lends?.away ?? one.own.away, newHosts: [], takenBackAt: null },
     form: one.form && {
       ...one.form,
       over: crypto.randomUUID(),
@@ -342,6 +364,9 @@ function createFakeReach(
   | "accounts"
   | "connectAccount"
   | "disconnectAccount"
+  | "lendAccount"
+  | "takeBackAccount"
+  | "answerLending"
   | "accountItems"
   | "request"
   | "requestSkill"
@@ -351,7 +376,7 @@ function createFakeReach(
   | keyof ReturnType<typeof createFakeWebhooks>
 > {
   /** What the server says of it: how an account's check goes is the fake's own. */
-  const said = ({ check: _, hooks: __, ...access }: FakeAppAccess) => structuredClone(access);
+  const said = ({ check: _, hooks: __, answered: ___, ...access }: FakeAppAccess) => structuredClone(access);
   const accessOf = (id: string) => {
     const found = accesses().find(({ app }) => app.id === id || app.handle === id);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
@@ -449,6 +474,30 @@ function createFakeReach(
       access.held = access.held?.map((one) => (one.account === account ? fakeAppAccount(account) : one));
       return structuredClone(access.held ?? []);
     },
+    lendAccount: async (orgId, app, account, { away, over }) => {
+      log("workspaceApps.lendAccount", orgId, app, account, { away, over });
+      const refused = refusal();
+      if (refused) throw refused;
+      const access = accessOf(app);
+      access.held = access.held?.map((one) =>
+        one.account === account && one.own ? { ...one, own: { ...one.own, away, newHosts: [] } } : one,
+      );
+      return structuredClone(access.held ?? []);
+    },
+    takeBackAccount: async (orgId, app, account) => {
+      log("workspaceApps.takeBackAccount", orgId, app, account);
+      const access = accessOf(app);
+      access.held = access.held?.map((one) =>
+        one.account === account ? fakeOwnAccount(account, { own: { takenBackAt: new Date().toISOString() } }) : one,
+      );
+      access.answered = [...(access.answered ?? []), account];
+      return structuredClone(access.held ?? []);
+    },
+    answerLending: async (orgId, app, accounts) => {
+      log("workspaceApps.answerLending", orgId, app, accounts);
+      const access = accessOf(app);
+      access.answered = [...(access.answered ?? []), ...accounts];
+    },
     accountItems: async () => structuredClone(items()),
     request: async (orgId, id) => {
       log("workspaceApps.request", orgId, id);
@@ -503,6 +552,14 @@ export function createFakeWorkspaceApps(
     [...managed(), ...apps()]
       .filter(({ app }) => !accesses().some((one) => one.app.id === app.id))
       .map(({ app, manages }) => fakeAppAccess({ app: { ...app, draft: true }, decides: manages }));
+  /** What an app asks of mine and holds of it, unless the test says so itself. */
+  const lent = ({ app, lending, holds }: FakeWorkspaceApp) => {
+    const access = accesses().find((one) => one.app.id === app.id);
+    return {
+      lending: lending === undefined && access ? lendingOf(access) : lending,
+      holds: holds ?? access?.held?.some(({ own }) => own) ?? false,
+    };
+  };
   const list = () => structuredClone(kept.get() ?? listOf(refusal() ? [] : apps()));
   return {
     ...createFakeReach(log, () => [...accesses(), ...untold()], refusal, items),
@@ -518,6 +575,23 @@ export function createFakeWorkspaceApps(
       });
       kept.set({ ...now, apps: [...named, ...now.apps.filter(({ id }) => !places.some((one) => one.id === id))] });
       return list();
+    },
+    lent: async (orgId) => {
+      log("workspaceApps.lent", orgId);
+      const refused = refusal();
+      if (refused) throw refused;
+      return structuredClone(
+        list().apps.map(({ id, handle, name, muted = false }) => ({
+          app: { id, handle, name },
+          archived: false,
+          muted,
+          accounts: (accesses().find(({ app }) => app.id === id)?.held ?? []).flatMap(({ account, own, state }) =>
+            own && state !== "not_connected"
+              ? [{ account, away: own.away, needsReconnect: state === "needs_reconnect" }]
+              : [],
+          ),
+        })),
+      );
     },
     mute: async (orgId, app, muted) => {
       log("workspaceApps.mute", orgId, app, muted);
@@ -536,7 +610,8 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.page", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { answer: _, newer: __, ...page } = find(app);
+      const { answer: _, newer: __, ...opened } = find(app);
+      const page = { ...opened, ...lent(opened) };
       const archived = page.standing.state === "archived";
       return structuredClone(archived ? { ...page, page: null, without: "archived" as const } : page);
     },
@@ -545,7 +620,7 @@ export function createFakeWorkspaceApps(
       const refused = refusal();
       if (refused) throw refused;
       const { answer: _, page, without: __, newer, ...around } = find(app);
-      return structuredClone({ ...around, version: newer ?? page?.version ?? null });
+      return structuredClone({ ...around, ...lent(find(app)), version: newer ?? page?.version ?? null });
     },
     call: async (orgId, app, ask) => {
       log("workspaceApps.call", orgId, app, ask);

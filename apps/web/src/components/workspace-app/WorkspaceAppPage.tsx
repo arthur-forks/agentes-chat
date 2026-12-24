@@ -2,6 +2,7 @@ import { useApi, useAppPageSeen, useWorkspaceAppAccess } from "@agenteschat/clie
 import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
+import { lendingStrip, useLendingCard } from "@agenteschat/client/lib/workspace-app-lending";
 import {
   type AppWithPage,
   appOpenPath,
@@ -20,10 +21,11 @@ import { useOrg } from "@/components/org-context";
 import { useAppRoute } from "@/hooks/useAppRoute";
 import { usePageVisible } from "@/hooks/useWindowActive";
 import { usePageTitle } from "@/lib/page-title";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
 import { AppActs } from "./AppState";
-import { ConnectAccount } from "./ConnectAccount";
+import { ConnectOrLend, LendingCard, LendingDialog } from "./Lending";
 import { RequestDialog } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
 import { GoLive } from "./versions/GoLive";
@@ -38,16 +40,27 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const { org } = useOrg();
   const { history } = useRouter();
   const pages = useRealtimeConnection()?.appPages;
-  const { data: opened, error, refetch, hasNew, refused, isFetching } = useWorkspaceAppPage(org.id, app, pages);
+  const {
+    data: opened,
+    error,
+    refetch,
+    hasNew,
+    refused,
+    changed,
+    isFetching,
+  } = useWorkspaceAppPage(org.id, app, pages);
+  const card = useLendingCard(opened);
   const { route, go, back } = useAppRoute(org.id, app);
   const api = useApi();
   const [sharing, setSharing] = useState(false);
   const [connecting, setConnecting] = useState<string | null>(null);
+  /** What the app asks of the person's own, over its page: all of it, or the one thing named. */
+  const [reviewing, setReviewing] = useState<{ only?: string } | null>(null);
   const { handle, name } = opened?.app ?? {};
   usePageTitle([name]);
 
   const visible = usePageVisible();
-  useAppPageSeen(org.id, app, visible && opened?.page ? route : null);
+  useAppPageSeen(org.id, app, visible && opened?.page && !card.shows ? route : null);
 
   // The address people share names the app by its handle.
   useEffect(() => {
@@ -86,6 +99,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const archived = without === "archived";
   const paused = saysItsStanding(opened) ? null : appStandingLine(t, opened, here);
   const [act] = appActs(standing);
+  const lends = page && !card.shows ? lendingStrip(t, called, opened.lending) : null;
   return (
     <Shell
       head={
@@ -98,17 +112,26 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
-            {reads && !archived && (
+            {(reads || opened.holds) && !archived && (
               <span className="app-page__acts ac-acts">
-                <Button size="sm" asChild>
-                  {manages ? (
-                    <ManageLink app={opened.app.handle} />
-                  ) : (
-                    <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
-                      {t("workspaceApps.versions.title")}
+                {opened.holds && (
+                  <Button size="sm" asChild>
+                    <Link to="/org/$orgId/settings/lent/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                      {t("workspaceApps.lending.open")}
                     </Link>
-                  )}
-                </Button>
+                  </Button>
+                )}
+                {reads && (
+                  <Button size="sm" asChild>
+                    {manages ? (
+                      <ManageLink app={opened.app.handle} />
+                    ) : (
+                      <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                        {t("workspaceApps.versions.title")}
+                      </Link>
+                    )}
+                  </Button>
+                )}
                 {manages && !opened.app.draft && (
                   <Button size="sm" onClick={() => setSharing(true)}>
                     {t("workspaceApps.share.open")}
@@ -129,6 +152,18 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           {manages && act === "resume" && <AppActs link app={{ id, name: called, owner }} acts={[act]} />}
         </div>
       )}
+      {/* It is the person's own to settle, so it stands whatever the app says to whoever manages it. */}
+      {lends && (
+        <div className="app-page__strip ac-actline" role="status">
+          <span className="ac-iconline">
+            <Icon name="key" size={16} />
+            <span>{softBreaks(lends, "._")}</span>
+          </span>
+          <Button variant="link" onClick={() => setReviewing({})}>
+            {t("appKit.review")}
+          </Button>
+        </div>
+      )}
       {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
       {!hasNew && ready && takesVersions(standing) ? (
         <Ready orgId={org.id} app={opened.app.handle} version={ready} manages={manages} />
@@ -136,7 +171,24 @@ export function WorkspaceAppPage({ app }: { app: string }) {
         !hasNew && manages && !archived && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
       )}
       {connecting && (
-        <ConnectAccount app={{ id, name: called }} account={connecting} onClose={() => setConnecting(null)} />
+        <ConnectOrLend
+          app={{ id, name: called }}
+          account={connecting}
+          onClose={() => {
+            setConnecting(null);
+            changed();
+          }}
+        />
+      )}
+      {reviewing && (
+        <LendingDialog
+          app={{ id, name: called }}
+          only={reviewing.only}
+          onClose={() => {
+            setReviewing(null);
+            changed();
+          }}
+        />
       )}
       {sharing && <ShareApp app={id} name={called} onClose={() => setSharing(false)} />}
       {hasNew && (
@@ -152,7 +204,16 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           {t("workspaceApps.newVersion.line")}
         </Notice>
       )}
-      {page ? (
+      {card.shows ? (
+        <LendingCard
+          key={id}
+          app={{ id, name: called }}
+          onDone={() => {
+            card.settle();
+            changed();
+          }}
+        />
+      ) : page ? (
         <AppFrame
           key={opened.app.id}
           opened={{ ...opened, page }}
@@ -163,6 +224,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           back={back}
           onOpen={(kind, id) => void appOpenPath(api, org.id, kind, id).then((path) => path && history.push(path))}
           onConnect={setConnecting}
+          onReview={(only) => setReviewing({ only })}
         />
       ) : (
         why && (

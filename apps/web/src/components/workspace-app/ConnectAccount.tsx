@@ -44,18 +44,20 @@ import "./connect-account.css";
  * The product's one dialog for an account a Workspace app uses (ADR 0408 §7), opened from the app's manage page, its card
  * in the chat and its own page: whoever may connect it fills it in, anyone else reads how it stands and whom to ask. What
  * is typed goes from here to the server, and through no frame. A name the app has no account of shows nothing. `outcome`:
- * they are back from signing in at its service.
+ * they are back from signing in at its service. `away`: their own account, lent also when they are away.
  */
 export function ConnectAccount({
   app,
   account: name,
   outcome,
+  away,
   onClose,
   onDone,
 }: {
   app: { id: string; name: string };
   account: string;
   outcome?: WorkspaceAppSignInOutcome;
+  away?: boolean;
   onClose: () => void;
   /** Closed once it is connected. */
   onDone?: () => void;
@@ -75,13 +77,14 @@ export function ConnectAccount({
     close.current();
   }, [gone, error, t, toast]);
   if (waits || !account) return null;
-  return <Opened app={app} account={account} outcome={outcome} onClose={onClose} onDone={onDone ?? onClose} />;
+  return <Opened {...{ app, account, outcome, away, onClose }} onDone={onDone ?? onClose} />;
 }
 
 type Shown = {
   app: { id: string; name: string };
   account: WorkspaceAppAccount;
   outcome?: WorkspaceAppSignInOutcome;
+  away?: boolean;
   onClose: () => void;
 };
 
@@ -126,11 +129,11 @@ function Look({ app, account, outcome, onClose }: Shown) {
   );
 }
 
-function Fill({ app, account, onClose, onDone }: Shown & { onDone: () => void }) {
+function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const id = useId();
-  const hand = useAccountForm(t, org.id, app.id, account);
+  const hand = useAccountForm(t, org.id, app.id, account, away);
   const { form, done, failed, busy, count, total, asRows } = hand;
   // What it was opened for: it is connected by the time that worked.
   const [act] = useState(() => accountAct(account));

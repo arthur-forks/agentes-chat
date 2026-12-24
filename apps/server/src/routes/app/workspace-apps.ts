@@ -81,6 +81,19 @@ const around = {
   viewer: z.object({ id: z.string(), name: z.string(), level: z.enum(["use", "edit"]) }),
   manages: z.boolean().openapi({ description: "Whether I share it and take that back (`…/access`)" }),
   asks: z.boolean().openapi({ description: "Whether it asks to reach something now, where I manage it" }),
+  lending: z
+    .object({
+      shows: z.enum(["card", "strip"]).openapi({
+        description: "`card`: before the page, for I was never asked for some of it. `strip`: over the page",
+      }),
+      why: z.enum(["needs_reconnect", "new_host", "not_lent"]),
+      account: z.string().openapi({ description: "The one `why` is about, by its name in the app" }),
+    })
+    .nullable()
+    .openapi({ description: "What it asks of my own accounts and wasn't given. `null`: nothing" }),
+  holds: z.boolean().openapi({
+    description: "Whether it asks people for something of theirs, or holds something of mine: I may look at what",
+  }),
   ready: z.number().int().nullable().openapi({
     description: "The number of a newer Version that could go live, where I may read it",
   }),

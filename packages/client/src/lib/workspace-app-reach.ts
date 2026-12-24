@@ -97,9 +97,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     /** The accounts to connect once it is approved, by their names. */
     toConnect: () =>
       pieces.flatMap((piece) =>
-        piece.kind === "account" && !piece.adds && now.ticks.has(piece.id) && !now.later.has(piece.id)
-          ? [piece.account]
-          : [],
+        isConnectedAfter(piece) && now.ticks.has(piece.id) && !now.later.has(piece.id) ? [piece.account] : [],
       ),
     approvals: (): WorkspaceAppReachApproval[] =>
       pieces
@@ -111,6 +109,9 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   };
 }
 type Choice = WorkspaceAppTool["choice"];
+/** An account whoever approves it may connect at once: one it uses already is connected, and one of each person's isn't theirs. */
+export const isConnectedAfter = (piece: WorkspaceAppReachPiece): piece is AccountPiece =>
+  piece.kind === "account" && !piece.adds && !piece.own;
 export type ToolPiece = Extract<WorkspaceAppReachPiece, { kind: "tool" }>;
 
 /* Its words. */
@@ -153,15 +154,35 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];
 }
 
+const LABEL_SAID = 60;
+/**
+ * Fields by the labels the app gives them, inside a sentence of ours: each on one line, cut where it is long and in
+ * quotation marks no label can close, so that none reads as something we say.
+ */
+export const fieldsSaid = (t: TFunction, labels: readonly string[]) =>
+  joinNames(
+    labels.map((label) => {
+      const [...said] = label
+        .replace(/[\p{C}\p{Z}\s]+/gu, " ")
+        .replace(/[\p{Pi}\p{Pf}"„‟＂「」『』〝〞〟]/gu, "'")
+        .trim();
+      return t("skills.one.quoted", {
+        words: said.length > LABEL_SAID ? `${said.slice(0, LABEL_SAID - 1).join("")}…` : said.join(""),
+      });
+    }),
+    t,
+  );
+
 /** Where an account's secret goes, and what of it the app's code reads itself. Of one it has already, what is new. */
-function accountNotes(t: TFunction, { adds, hosts, readable, fields, signsIn }: AccountPiece): string[] {
+function accountNotes(t: TFunction, { adds, hosts, readable, fields, signsIn, own }: AccountPiece): string[] {
   const labelOf = (name: string) => fields.find((field) => field.name === name)?.label ?? name;
   const read = (adds?.readable ?? readable).map(labelOf);
   return [
+    ...(own ? [t("workspaceApps.reach.accountOwn")] : []),
     ...(!adds ? [t("workspaceApps.reach.accountHosts", { hosts: joinNames(hosts, t) })] : []),
     ...(adds?.hosts.length ? [t("workspaceApps.reach.accountMoreHosts", { hosts: joinNames(adds.hosts, t) })] : []),
     ...(read.length > 0
-      ? [t("workspaceApps.reach.accountReads", { fields: joinNames(read, t), count: read.length })]
+      ? [t("workspaceApps.reach.accountReads", { fields: fieldsSaid(t, read), count: read.length })]
       : []),
     ...(signsIn ? signInNotes(t, signsIn, adds) : []),
   ];

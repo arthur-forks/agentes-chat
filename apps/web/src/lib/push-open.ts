@@ -1,9 +1,11 @@
 import type { NotificationKind } from "@agenteschat/client";
 import {
+  appPageTarget,
   appStateTarget,
   INBOX_FILTERS,
   type InboxFilter,
   isAppStateNotice,
+  lentTarget,
   type OpenTarget,
   ROUTINE_TROUBLE,
   WIDGET_NOTICES,
@@ -36,6 +38,8 @@ export interface PushOpenData {
   workspaceAppId?: string;
   /** One of its webhooks (ADR 0406 §8), by its name in the app. */
   webhook?: string;
+  /** What it says is of an account of the reader's own in that app (ADR 0409 §8). */
+  own?: boolean;
   /** The one thing that waits in a Workspace app (ADR 0409 §11): the app, open to the person, and its page. */
   appHandle?: string;
   appRoute?: string;
@@ -74,6 +78,7 @@ export function pushOpenDataOf(raw: unknown): PushOpenData | null {
   };
   for (const key of PLACE_KEYS) if (isId(data[key])) out[key] = data[key];
   if (isId(data.user)) out.user = data.user;
+  if (data.own === "true") out.own = true;
   const route = appRoute(data.appRoute);
   if (route) out.appRoute = route;
   return out;
@@ -182,13 +187,12 @@ export function fallbackTarget(data: PushOpenData): OpenTarget | null {
   if (kind === "device.folder_request")
     return { to: "/org/$orgId/settings/$section", params: { section: "computers" } };
   if (kind && ROUTINE_TROUBLE.has(kind as NotificationKind)) return { to: "/org/$orgId/routines" };
+  if (kind === "workspace_app_account" && data.own && data.workspaceAppId) return lentTarget(data.workspaceAppId);
+  if (kind === "workspace_app_account" && data.appHandle) return appPageTarget(data.appHandle);
   // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's, or their list.
   if (kind && isAppStateNotice(kind)) return appStateTarget(data.workspaceAppId, data.webhook);
   // What waited in an app is gone from the inbox: its page still says how that stands.
-  if (kind === "workspace_app_notice")
-    return data.appHandle
-      ? { to: "/org/$orgId/apps/$app/$", params: { app: data.appHandle }, route: data.appRoute ?? "/" }
-      : null;
+  if (kind === "workspace_app_notice") return data.appHandle ? appPageTarget(data.appHandle, data.appRoute) : null;
   // A board's notice (ADR 0135): its board with the widget open when the push names them, else the boards.
   if (kind && WIDGET_NOTICES.has(kind as NotificationKind))
     return data.dashboardId

@@ -211,7 +211,7 @@ export async function listSignInClients(
       .from(accountReach)
       .innerJoin(workspaceApps, eq(workspaceApps.id, accountReach.appId))
       .where(and(eq(accountReach.orgId, orgId), isNull(workspaceApps.archivedAt)))
-      .orderBy(asc(workspaceApps.name), asc(workspaceApps.id), asc(accountReach.account)),
+      .orderBy(asc(workspaceApps.name), asc(workspaceApps.id), asc(accountReach.approvedAt)),
     db
       .select({
         clientId: accountSignIns.clientId,
@@ -230,7 +230,8 @@ export async function listSignInClients(
       .where(eq(clients.orgId, orgId)),
   ]);
   /** Each way an app may sign in, with the client it uses: the last approved of an account is the one it asks for. */
-  const uses = reaches.flatMap(({ account, signIns, app }) => {
+  const last = new Map(reaches.map((one) => [`${one.app.id} ${one.account}`, one]));
+  const uses = [...last.values()].flatMap(({ account, signIns, app }) => {
     const signIn = signIns.at(-1);
     return signIn ? [{ account, app, signIn, client: clientFor(all, app.id, serviceOf(signIn)) }] : [];
   });
@@ -430,10 +431,12 @@ async function pastedFor(db: Database, orgId: string, id: string, of: { app: str
     version && Object.hasOwn(version.declaration.accounts, of.account)
       ? version.declaration.accounts[of.account]
       : null;
-  const approved = app && (await approvedAccounts(db, app.id)).find(({ account }) => account === of.account);
+  const approved = app
+    ? (await approvedAccounts(db, app.id)).flatMap(({ account, signIns }) => (account === of.account ? signIns : []))
+    : [];
   // The one it asks for now, or the last one that was approved.
-  const signIn = [declared?.signIn, approved?.signIns.at(-1)].find(
-    (one) => one && approved?.signIns.some((has) => takesInSignIn(has, one)),
+  const signIn = [declared?.signIn, approved.at(-1)].find(
+    (one) => one && approved.some((has) => takesInSignIn(has, one)),
   );
   if (!app || !signIn) throw noClient();
   const service = serviceOf(signIn);

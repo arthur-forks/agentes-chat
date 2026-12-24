@@ -5,7 +5,7 @@
  */
 import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { type AccountToApprove, approvedAccounts, fieldsOf, readsField } from "./accounts/approved";
+import { type AccountToApprove, approvedAccounts, approvedOf, fieldsOf, readsField } from "./accounts/approved";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
@@ -211,9 +211,9 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       const { signIn } = piece;
       return { ...piece, fields, ...(signIn ? { signsIn: signInView(clients, appId, signIn) } : {}) };
     },
-    async approve(tx, { account, hosts, readable, signIn }, { app, by }) {
+    async approve(tx, { account, own = false, hosts, readable, signIn }, { app, by }) {
       // What was approved before goes on: a Version from then may still be gone back to.
-      const has = (await approvedAccounts(tx, app.id)).find((one) => one.account === account);
+      const has = approvedOf(await approvedAccounts(tx, app.id), { account, own });
       const set = {
         hosts: [...new Set([...(has?.hosts ?? []), ...hosts])],
         readable: [...new Set([...(has?.readable ?? []), ...readable])],
@@ -221,10 +221,11 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
         approvedByUserId: by,
         approvedAt: new Date(),
       };
+      const { appId: itsApp, account: itsName, own: itsOwn } = workspaceAppAccountReach;
       await tx
         .insert(workspaceAppAccountReach)
-        .values({ orgId: app.orgId, appId: app.id, account, ...set })
-        .onConflictDoUpdate({ target: [workspaceAppAccountReach.appId, workspaceAppAccountReach.account], set });
+        .values({ orgId: app.orgId, appId: app.id, account, own, ...set })
+        .onConflictDoUpdate({ target: [itsApp, itsName, itsOwn], set });
       return true;
     },
   },

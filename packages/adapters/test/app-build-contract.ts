@@ -525,6 +525,38 @@ export default defineApp({ name: "One", description: "Runs", language: "en",
       expect(await call(app, "run")).toMatchObject({ code: "host_not_approved" });
     });
 
+    test("a person's own account is asked for with whoever the code names, and never with a name that isn't one", async () => {
+      const index = `import { account, defineApp, mutation, secret, secrets, z } from "@agenteschat/app";
+export default defineApp({ name: "Mail", description: "Reads mail.", language: "en",
+  accounts: { mail: account({ scope: "person", hosts: ["api.example.com"], auth: secrets({ token: secret() }) }) },
+  tools: { run: mutation({ description: "Runs", input: z.object({ who: z.unknown().optional() }) }, async (ctx, { who }) => {
+    const { token } = await ctx.accounts.mail.get(who as { person: string } | undefined);
+    await ctx.accounts.mail.needsReconnect("It ended", who as { person: string } | undefined);
+    return token;
+  }) },
+});
+`;
+      const app = built(await build({ "index.ts": index }));
+      expect(app.declaration.accounts.mail).toMatchObject({ scope: "person", hosts: ["api.example.com"] });
+      const asked: unknown[] = [];
+      const server = async (request: Request) => {
+        asked.push(await request.json());
+        return Response.json({ token: "a-stand-in" });
+      };
+      expect(await call(app, "run", {}, server)).toBe("a-stand-in");
+      expect(await call(app, "run", { who: { person: "u7" } }, server)).toBe("a-stand-in");
+      expect(asked).toEqual([
+        { account: "mail" },
+        { account: "mail", reason: "It ended" },
+        { account: "mail", person: "u7" },
+        { account: "mail", reason: "It ended", person: "u7" },
+      ]);
+      // Taken for nobody named, it would read whoever's is at hand.
+      for (const who of ["u7", {}, { person: null }, { person: "" }])
+        expect(await call(app, "run", { who }, server)).toMatchObject({ code: "failed" });
+      expect(asked.length).toBe(4);
+    });
+
     test("a sign-in at a service is told as it is written, and one the platform couldn't keep safe is refused", async () => {
       const index = (auth: string) => `import { account, defineApp, oauth2, secret } from "@agenteschat/app";
 export default defineApp({ name: "Files", description: "Files of a service.", language: "en",

@@ -19,7 +19,6 @@ import {
   APP_STEP_TRIES_KEPT,
   type AppAnswer,
   type AppCall,
-  type AppCaller,
   type AppFailure,
   type AppLimitInFlight,
   AppRefusal,
@@ -146,7 +145,9 @@ async function take(deps: AppExecutionDeps, workId: string, jobId: string): Prom
     .where(eq(executions.id, mine.executionId));
   if (!row) return null;
   const version = versionOf(row.version);
-  const accounts = accountsAsked(version.declaration);
+  const { person, agent } = row.ex.startedBy;
+  // Nobody is behind it, whoever started it: of a person's own accounts it uses the ones lent for when they are away.
+  const accounts = accountsAsked(version.declaration, { via: "execution", person, agent });
   return { ex: row.ex, step: row.step, jobId, version, accounts, work: { ...mine, claim: mine.claim } };
 }
 
@@ -208,10 +209,9 @@ async function call(
   const { ex, step, version, work, accounts } = taken;
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
-  const caller: AppCaller = { via: "execution", person: ex.startedBy.person, agent: ex.startedBy.agent };
+  const { caller } = accounts;
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
-    caller,
     ...accounts,
     hosts: declaredHosts(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,

@@ -203,6 +203,8 @@ export const APP_HOSTS = 100;
 export const APP_ACCOUNTS = 50;
 export const APP_ACCOUNT_FIELDS = 30;
 export const APP_ACCOUNT_FIELD_BYTES = 16 * KiB;
+/** Accounts connected for one app, everybody's own among them. Chosen, not yet measured. */
+export const APP_ACCOUNTS_KEPT = 5000;
 /** The skills an app carries, and one's body. */
 export const APP_SKILLS = 20;
 export const APP_SKILL_CHARS = 50_000;

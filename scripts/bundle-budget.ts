@@ -29,9 +29,10 @@ export const BUDGET = {
    * page asks the server with (`packages/client/src/api/queries.ts`; 242: a Workspace app's list, access, Versions,
    * state, notifications and accounts, ADR 0401, 0403, 0408 and 0409; 243: the notice of an app's Halted executions, what
    * is decided on them in the audit, and what a go-live does with those in progress, ADR 0405 §6 to §8;
-   * 244: signing in at a service and the workspace's Sign-in clients, ADR 0408 §6).
+   * 244: signing in at a service and the workspace's Sign-in clients, ADR 0408 §6; 245: how a person's
+   * own account for an app is lent as they sign in to it, ADR 0408 §7).
    */
-  chunk: 244,
+  chunk: 245,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -68,9 +69,10 @@ export const BUDGET = {
    * connects one and why one needs reconnecting, ADR 0408 §7; 410: signing in at an account's service, how it ended, and
    * the workspace's Sign-in clients, ADR 0408 §6; 413: a Workspace app's webhooks, their
    * page, what waits there for a decision and why a call was turned away, ADR 0406 §10, beside the Google account a
-   * person is known by in meetings, ADR 0298.
+   * person is known by in meetings, ADR 0298; 414: a person's own
+   * account for an app, on the card before its page, its strip, their settings and the audit, ADR 0408 §7 and 0409 §8.
    */
-  locale: 413,
+  locale: 414,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

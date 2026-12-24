@@ -42,6 +42,7 @@ function wired(call: AppBridgeHost["call"], page: () => ReactNode) {
       copy: () => {},
       open: () => {},
       connect: () => {},
+      review: () => {},
       report: (error) => void reports.push(error),
     },
     { ...told, level: "edit" },

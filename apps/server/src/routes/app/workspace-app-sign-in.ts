@@ -32,7 +32,7 @@ import {
   security,
   signInPage,
 } from "./context";
-import { appConnecting, CONNECTS, SignInPaste } from "./workspace-app-accounts";
+import { appConnecting, CONNECTS, Lends, SignInPaste } from "./workspace-app-accounts";
 
 const Named = z.object({ id: z.string(), name: z.string() });
 const NamedApp = z.object({ id: z.uuid(), handle: z.string(), name: z.string() });
@@ -133,6 +133,7 @@ export function workspaceAppSignInRoutes(deps: AppDeps) {
                   returnTo: z.string().max(2000).optional().openapi({
                     description: "A path on our site, or an app's own marker (`app:connectors`, `desktop:` and a path)",
                   }),
+                  lends: Lends.optional().openapi({ description: "Of my own account (`own`): how I lend it" }),
                 })
                 .openapi("WorkspaceAppSignInStart"),
             },

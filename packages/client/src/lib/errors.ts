@@ -123,6 +123,7 @@ const KNOWN = {
   "workspace_app.webhook_not_live": "errors.workspaceApps.webhookNotLive",
   "workspace_app.no_made_secret": "errors.said.changed",
   "workspace_app.account_item_unusable": "errors.workspaceApps.accountItemUnusable",
+  "workspace_app.accounts_full": "errors.workspaceApps.accountsFull",
   "workspace_app.no_sign_in_client": "errors.workspaceApps.noSignInClient",
   "workspace_app.no_sign_in_client_there": "errors.said.gone",
   "workspace_app.sign_in_unreachable": "errors.workspaceApps.signInUnreachable",

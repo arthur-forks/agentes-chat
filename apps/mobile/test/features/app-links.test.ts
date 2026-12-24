@@ -117,6 +117,9 @@ describe("web addresses → the app's screens", () => {
     expect(to("/settings/links?link=asked")).toBe("/me/linked-accounts?link=asked");
     expect(to("/settings/links?surface=social&result=denied")).toBe("/me/linked-accounts?surface=social&result=denied");
     expect(to("/settings/links?surface=social&result=bogus")).toBe("/me/linked-accounts?surface=social");
+    // What each Workspace app holds of the person's, and one app's.
+    expect(to("/settings/lent")).toBe("/me/lent-apps");
+    expect(to("/settings/lent/orders")).toBe("/lent-app/orders");
     expect(to("/settings/approvals")).toBe("/me/approvals");
     expect(to("/settings/right_hand")).toBe("/settings/right-hand");
     expect(to("/settings/roles")).toBe("/settings/roles");

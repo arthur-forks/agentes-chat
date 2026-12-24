@@ -49,6 +49,8 @@ export const APP_LINK_PATHS = [
   "/org/*/settings/account",
   "/org/*/settings/notifications",
   "/org/*/settings/links",
+  "/org/*/settings/lent",
+  "/org/*/settings/lent/*",
   "/org/*/settings/apps",
   "/org/*/settings/general",
   "/org/*/settings/members",

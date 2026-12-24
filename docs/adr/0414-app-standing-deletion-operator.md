@@ -24,8 +24,10 @@
   pause of the platform's with its reason. An app is an actor of the
   log (`app` in `packages/engine/src/audit.ts`), so far for what it notified: how many people, never the words. A Sign-in
   client saved, replaced and removed is an entry with its host and its client ID, the operator reads how many a workspace has
-  (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). Its open
-  notifications are cleared as it is Archived and go with its row (§6). None of the rest is written yet, the App hold (§10) and the deletion of one
+  (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). A person's
+  own account lent, lent otherwise and taken back is an entry with the app, the account, the level and the hosts, also
+  when it ended because its person left or the app closed to them. It isn't used while its person's account is blocked or
+  being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6). None of the rest is written yet, the App hold (§10) and the deletion of one
   app (§6) among it. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract

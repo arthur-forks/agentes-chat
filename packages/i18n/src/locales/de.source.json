@@ -45363,6 +45363,9 @@
   "errors.workspaceApps.accountItemUnusable": {
     "value": "This Vault item can't be used here any more. Pick another one."
   },
+  "errors.workspaceApps.accountsFull": {
+    "value": "This app keeps {{max}} accounts, the most it can. Someone has to take one back first."
+  },
   "errors.workspaceApps.noSignInClient": {
     "value": "This workspace has no Sign-in client for {{host}} yet."
   },
@@ -49628,6 +49631,36 @@
   "audit.change.workspaceAppAccount.disconnected": {
     "value": "Disconnected the account {{account}} of the Workspace app {{app}}"
   },
+  "audit.change.workspaceAppOwnAccount.lent": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} while they use it"
+  },
+  "audit.change.workspaceAppOwnAccount.lentAway": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}}, also when they're away"
+  },
+  "audit.change.workspaceAppOwnAccount.renewed": {
+    "value": "Connected their own account {{account}} of the Workspace app {{app}} again"
+  },
+  "audit.change.workspaceAppOwnAccount.inUse": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} only while they use it"
+  },
+  "audit.change.workspaceAppOwnAccount.away": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} also when they're away"
+  },
+  "audit.change.workspaceAppOwnAccount.hostAgreed": {
+    "value": "Let the Workspace app {{app}} use their own account {{account}} at a new address"
+  },
+  "audit.change.workspaceAppOwnAccount.takenBack": {
+    "value": "Took their own account {{account}} back from the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppOwnAccount.left": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}} as they left the workspace"
+  },
+  "audit.change.workspaceAppOwnAccount.closed": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, which isn't open to them any more"
+  },
+  "audit.change.workspaceAppOwnAccount.reach": {
+    "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more"
+  },
   "audit.change.workspaceAppSignInClient.saved": {
     "value": "Saved the Sign-in client for {{host}}"
   },
@@ -50090,6 +50123,9 @@
   "settings.section.download": {
     "value": "agentes.chat apps"
   },
+  "settings.section.lent": {
+    "value": "Workspace apps"
+  },
   "settings.section.general": {
     "value": "General"
   },
@@ -50182,6 +50218,9 @@
   },
   "settings.sectionText.download": {
     "value": "The same workspace on your computer and your phone, with your account."
+  },
+  "settings.sectionText.lent": {
+    "value": "What each app made in this workspace holds of yours, and taking it back."
   },
   "settings.sectionText.general": {
     "value": "Name, time zone and what every agent knows about the workspace."
@@ -67678,6 +67717,9 @@
   "workspaceApps.refusals.needsReconnect": {
     "value": "The account {{what}} needs reconnecting."
   },
+  "workspaceApps.refusals.notLentAccount": {
+    "value": "You have not let this app use your account {{what}}."
+  },
   "workspaceApps.refusals.needsApproval": {
     "value": "{{what}} is not approved yet."
   },
@@ -68269,6 +68311,111 @@
   "workspaceApps.accounts.disconnectingSignIn": {
     "value": "The service keeps the permission it gave until someone removes it at {{host}}."
   },
+  "workspaceApps.lending.title": {
+    "value": {
+      "one": "Let {{app}} use your account?",
+      "other": "Let {{app}} use your accounts?"
+    }
+  },
+  "workspaceApps.lending.own": {
+    "value": "Your own account. The app never sees the sign-in."
+  },
+  "workspaceApps.lending.ownReads": {
+    "value": "Your own account. The app reads {{fields}} itself, and nothing else of what you fill in."
+  },
+  "workspaceApps.lending.when": {
+    "value": "When {{app}} may use {{account}}"
+  },
+  "workspaceApps.lending.inUse": {
+    "value": "While I use it"
+  },
+  "workspaceApps.lending.away": {
+    "value": "Also when I'm away"
+  },
+  "workspaceApps.lending.inUseLine": {
+    "value": "Only in what you do with the app, on its page or through an agent."
+  },
+  "workspaceApps.lending.awayLine": {
+    "value": "Also in work the app does while you aren't there, such as something that takes days."
+  },
+  "workspaceApps.lending.newHost": {
+    "value": "It asks to use it at a new address too: {{hosts}}."
+  },
+  "workspaceApps.lending.allow": {
+    "value": "Allow"
+  },
+  "workspaceApps.lending.strip.notLent": {
+    "value": "{{app}} doesn't use your account {{account}}. Some of this page stays empty."
+  },
+  "workspaceApps.lending.strip.needsReconnect": {
+    "value": "Your account {{account}} needs reconnecting."
+  },
+  "workspaceApps.lending.strip.newHost": {
+    "value": "{{app}} asks to use your account {{account}} at a new address."
+  },
+  "workspaceApps.lending.notice": {
+    "value": "Your account in {{name}} needs reconnecting"
+  },
+  "workspaceApps.lending.noticeHost": {
+    "value": "{{name}} asks to use your account at a new address"
+  },
+  "workspaceApps.lending.noticeNew": {
+    "value": "{{name}} asks to use another account of yours"
+  },
+  "workspaceApps.lending.open": {
+    "value": "What it holds of yours"
+  },
+  "workspaceApps.lending.holds": {
+    "value": {
+      "one": "Uses your account {{accounts}}",
+      "other": "Uses your accounts {{accounts}}"
+    }
+  },
+  "workspaceApps.lending.holdsNothing": {
+    "value": "Holds nothing of yours"
+  },
+  "workspaceApps.lending.needs": {
+    "value": "An account needs reconnecting"
+  },
+  "workspaceApps.lending.search": {
+    "value": "Search apps"
+  },
+  "workspaceApps.lending.holding": {
+    "value": "Holding something"
+  },
+  "workspaceApps.lending.none": {
+    "value": "No app here. Turn a filter off to see the others."
+  },
+  "workspaceApps.lending.accounts": {
+    "value": "Your accounts"
+  },
+  "workspaceApps.lending.asksNothing": {
+    "value": "This app asks for no account of yours."
+  },
+  "workspaceApps.lending.notLent": {
+    "value": "You don't lend it. The app asks for it on its page."
+  },
+  "workspaceApps.lending.takenBack": {
+    "value": "You took it back {{when}}. The app asks for it again on its page."
+  },
+  "workspaceApps.lending.notices": {
+    "value": "Notifications"
+  },
+  "workspaceApps.lending.muteLine": {
+    "value": "They stay in your inbox and stop reaching your devices."
+  },
+  "workspaceApps.lending.takeBack": {
+    "value": "Take it back"
+  },
+  "workspaceApps.lending.keep": {
+    "value": "Keep it"
+  },
+  "workspaceApps.lending.taking": {
+    "value": "Take {{account}} back from {{app}}?"
+  },
+  "workspaceApps.lending.takingLine": {
+    "value": "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them."
+  },
   "workspaceApps.signIn.go": {
     "value": "Sign in at {{host}}"
   },
@@ -68625,6 +68772,9 @@
       "one": "The app's code can read {{fields}} itself.",
       "other": "The app's code can read {{fields}} themselves."
     }
+  },
+  "workspaceApps.reach.accountOwn": {
+    "value": "Each person connects their own, and only if they want to."
   },
   "workspaceApps.reach.accountWhen": {
     "value": "When to connect {{account}}"

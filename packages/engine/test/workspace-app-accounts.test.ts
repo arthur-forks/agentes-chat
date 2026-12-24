@@ -341,7 +341,7 @@ describe("connected", () => {
       const headers = { "content-type": "text/plain" };
       const answered = await outbound.answer(
         app,
-        { ...accountsAsked({ accounts }), hosts: [], readOnly: false },
+        { ...accountsAsked({ accounts }, { via: "agent" }), hosts: [], readOnly: false },
         new Request(API, { method: "POST", headers, body }),
       );
       await answered.text();
@@ -548,7 +548,7 @@ describe("connected", () => {
       const sending = outbound
         .answer(
           app,
-          { ...accountsAsked({ accounts }), hosts: [], readOnly: false },
+          { ...accountsAsked({ accounts }, { via: "agent" }), hosts: [], readOnly: false },
           new Request(API, { method: "POST", headers, body }),
         )
         .then(

@@ -7,7 +7,7 @@ import { submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
 import type { AppExtras } from "../src/routes/app/extras";
 import { fakeAppDatabases } from "./fake-app-databases";
-import { type Browser, browser, createTestServer, signUp, type TestServer } from "./harness";
+import { type Browser, browser, createTestServer, joinByInvitation, signUp, type TestServer } from "./harness";
 
 const INDEX = `
 import { account, defineApp, oauth2, query, z } from "@agenteschat/app";
@@ -32,7 +32,7 @@ afterEach(async () => {
 });
 
 /** A workspace whose one app signs in at a service, with the client its owner pasted. */
-async function desk() {
+async function desk(index = INDEX) {
   const codes: string[] = [];
   const appSignInWire = {
     tokens: async (_url: string, _client: unknown, params: Record<string, string>) => {
@@ -66,7 +66,7 @@ async function desk() {
       orgId,
       appId: app?.id ?? "",
       base: null,
-      files: source({ "index.ts": INDEX }),
+      files: source({ "index.ts": index }),
       message: "First",
       by: { userId: user?.id ?? null },
     },
@@ -107,6 +107,7 @@ async function desk() {
 }
 interface Drive {
   state: string;
+  form: { over: string | null } | null;
   signIn: {
     host: string;
     client: { clientId: string } | null;
@@ -214,6 +215,47 @@ describe("signing in at a service for an app's account", () => {
       ended: "denied",
       returnTo: "/org/x",
     });
+  });
+
+  test("a person's own account: the app asks for it, they lend it as they sign in, change how, and take it back", async () => {
+    const { db, owner, org, orgId, json, drive, paste } = await desk(INDEX.replace('scope: "app"', 'scope: "person"'));
+    await paste();
+    const [app] = await db.select({ id: schema.workspaceApps.id }).from(schema.workspaceApps);
+    await db.insert(schema.workspaceAppAudience).values({ orgId, appId: app?.id ?? "", level: "use" });
+    const member = await joinByInvitation(t as TestServer, owner, orgId, "member@example.com");
+    const files = `${org}/workspace-apps/files`;
+    const lending = async (by: Browser) => (await json(by(`${files}/page/now`))).lending;
+    expect(await lending(member)).toEqual({ shows: "card", why: "not_lent", account: "drive" });
+    expect((await member(`${files}/lending/answered`, { json: { accounts: ["drive"] } })).status).toBe(204);
+    expect(await lending(member)).toMatchObject({ shows: "strip" });
+
+    const lends = { away: true, hosts: ["api.example.com"] };
+    const start = (json: object) => member(`${files}/accounts/drive/sign-in`, { json: { over: null, ...json } });
+    expect((await start({})).status).toBe(409);
+    const asked = new URL((await json(start({ lends }))).url as string).searchParams;
+    const back = new URL(asked.get("redirect_uri") as string).pathname;
+    await member(`${back}?state=${asked.get("state")}&code=c1`);
+    expect(await lending(member)).toBeNull();
+    const mine = await drive(member);
+    expect(mine).toMatchObject({ state: "connected", own: { away: true, newHosts: [], takenBackAt: null } });
+    // Whoever looks after the app reads that each person connects their own, and nothing of who did.
+    expect(await drive()).toMatchObject({ state: "not_connected", own: { away: false } });
+
+    const own = `${files}/accounts/drive/own`;
+    const change = { over: mine.form?.over, hosts: lends.hosts, away: false };
+    expect(await json(member(own, { method: "PUT", json: change }))).toMatchObject({
+      accounts: [{ own: { away: false } }],
+    });
+    const list = async (by: Browser) => (await json(by(`${org}/me/workspace-apps`))).apps;
+    expect(await list(member)).toMatchObject([
+      { app: { handle: "files" }, muted: false, accounts: [{ account: "drive", away: false, needsReconnect: false }] },
+    ]);
+    expect(await list(owner)).toMatchObject([{ accounts: [] }]);
+    expect((await owner(own, { method: "DELETE" })).status).toBe(404);
+    expect(await json(member(own, { method: "DELETE" }))).toMatchObject({
+      accounts: [{ state: "not_connected", own: { takenBackAt: expect.any(String) } }],
+    });
+    expect(await lending(member)).toMatchObject({ shows: "strip" });
   });
 
   test("a client that is removed says how many accounts stop, and stops them", async () => {

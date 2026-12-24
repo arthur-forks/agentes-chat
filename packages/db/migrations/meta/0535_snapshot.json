@@ -1,6 +1,6 @@
 {
-  "id": "ea8b2022-987f-4ed8-a209-4d1d33e27378",
-  "prevId": "2cd72b07-2d7b-4071-8944-c4be71e58de7",
+  "id": "ef8668ac-c69c-4607-b7c2-e50d7acd1266",
+  "prevId": "7cdcd7ad-2432-4727-9e23-f8765dfd8c5a",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -41906,6 +41906,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "lends": {
+          "name": "lends",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
         "sign_in": {
           "name": "sign_in",
           "type": "jsonb",
@@ -43144,6 +43150,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "own": {
+          "name": "own",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "hosts": {
           "name": "hosts",
           "type": "text[]",
@@ -43236,11 +43249,12 @@
         }
       },
       "compositePrimaryKeys": {
-        "workspace_app_account_reach_app_id_account_pk": {
-          "name": "workspace_app_account_reach_app_id_account_pk",
+        "workspace_app_account_reach_app_id_account_own_pk": {
+          "name": "workspace_app_account_reach_app_id_account_own_pk",
           "columns": [
             "app_id",
-            "account"
+            "account",
+            "own"
           ]
         }
       },
@@ -43276,6 +43290,26 @@
           "type": "text",
           "primaryKey": false,
           "notNull": true
+        },
+        "person_user_id": {
+          "name": "person_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "away": {
+          "name": "away",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "agreed_hosts": {
+          "name": "agreed_hosts",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::text[]"
         },
         "revision": {
           "name": "revision",
@@ -43322,11 +43356,17 @@
         }
       },
       "indexes": {
-        "workspace_app_accounts_org_id_index": {
-          "name": "workspace_app_accounts_org_id_index",
+        "workspace_app_accounts_org_id_person_user_id_index": {
+          "name": "workspace_app_accounts_org_id_person_user_id_index",
           "columns": [
             {
               "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "person_user_id",
               "isExpression": false,
               "asc": true,
               "nulls": "last"
@@ -43377,16 +43417,32 @@
           ],
           "onDelete": "set null",
           "onUpdate": "no action"
+        },
+        "workspace_app_accounts_member_fk": {
+          "name": "workspace_app_accounts_member_fk",
+          "tableFrom": "workspace_app_accounts",
+          "tableTo": "organization_members",
+          "columnsFrom": [
+            "org_id",
+            "person_user_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "workspace_app_accounts_appId_account_unique": {
-          "name": "workspace_app_accounts_appId_account_unique",
-          "nullsNotDistinct": false,
+        "workspace_app_accounts_same": {
+          "name": "workspace_app_accounts_same",
+          "nullsNotDistinct": true,
           "columns": [
             "app_id",
-            "account"
+            "account",
+            "person_user_id"
           ]
         }
       },
@@ -44105,6 +44161,116 @@
           "columns": [
             "app_id",
             "host"
+          ]
+        }
+      },
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.workspace_app_lending": {
+      "name": "workspace_app_lending",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "what": {
+          "name": "what",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "answered_at": {
+          "name": "answered_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "taken_back_at": {
+          "name": "taken_back_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "workspace_app_lending_org_id_user_id_index": {
+          "name": "workspace_app_lending_org_id_user_id_index",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "workspace_app_lending_app_id_workspace_apps_id_fk": {
+          "name": "workspace_app_lending_app_id_workspace_apps_id_fk",
+          "tableFrom": "workspace_app_lending",
+          "tableTo": "workspace_apps",
+          "columnsFrom": [
+            "app_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_app_lending_member_fk": {
+          "name": "workspace_app_lending_member_fk",
+          "tableFrom": "workspace_app_lending",
+          "tableTo": "organization_members",
+          "columnsFrom": [
+            "org_id",
+            "user_id"
+          ],
+          "columnsTo": [
+            "org_id",
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "workspace_app_lending_app_id_user_id_what_pk": {
+          "name": "workspace_app_lending_app_id_user_id_what_pk",
+          "columns": [
+            "app_id",
+            "user_id",
+            "what"
           ]
         }
       },

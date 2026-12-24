@@ -237,7 +237,9 @@ export const askersOf = (n: Pick<AppNotification, "count" | "latest">) => ({
  * What the workspace itself tells, with nobody behind it (its computer is ready, its standing changed, one of its
  * agents was held): its headline's key, the held agent's name as `name` (`source.label`); null for what someone did.
  */
-export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
+export function workspaceHeadline(
+  n: Pick<AppNotification, "kind" | "latest"> & Partial<Pick<AppNotification, "source">>,
+) {
   if (n.kind === "computer_ready") return "computerSetup.notification.ready" as const;
   if (n.kind === "composio_limit") return "connectors.composio.limitNotice" as const;
   if (n.kind === "platform_ai_refused") return "billing.platformAiRefused" as const;
@@ -265,7 +267,14 @@ export function workspaceHeadline(n: Pick<AppNotification, "kind" | "latest">) {
   if (n.kind === "workspace_app_request") return "workspaceApps.reach.notice" as const;
   if (n.kind === "workspace_app_decided") return "workspaceApps.reach.noticeDecided" as const;
   if (n.kind === "workspace_app_passed") return "workspaceApps.passedNotice" as const;
-  if (n.kind === "workspace_app_account") return "workspaceApps.accounts.notice" as const;
+  if (n.kind === "workspace_app_account")
+    return n.latest.reason === "new_host"
+      ? ("workspaceApps.lending.noticeHost" as const)
+      : n.latest.reason === "new_account"
+        ? ("workspaceApps.lending.noticeNew" as const)
+        : n.source?.own
+          ? ("workspaceApps.lending.notice" as const)
+          : ("workspaceApps.accounts.notice" as const);
   if (n.kind === "workspace_app_paused")
     return `workspaceApps.pausedNotice.${APP_PAUSED[n.latest.reason ?? ""] ?? "other"}` as const;
   if (n.kind !== "org_standing") return null;
@@ -514,6 +523,8 @@ export type OpenTarget =
           | "voice";
       };
     }
+  /** What a Workspace app holds of the reader's (ADR 0409 §8). */
+  | { to: "/org/$orgId/settings/lent/$app"; params: { app: string } }
   /** A page of a Workspace app, at the route as it was written: a router would write its query in another way. */
   | { to: "/org/$orgId/apps/$app/$"; params: { app: string }; route: string }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
@@ -567,13 +578,16 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (n.kind === "change_request") return null;
   // What a Workspace app asks to reach (ADR 0401), and how it was answered: its card is in the inbox, under the row.
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
+  // An account of the reader's own: they alone lend it, in their settings. One the app asks for is on the card before its page.
+  if (n.kind === "workspace_app_account" && s.own && s.workspaceAppId) return lentTarget(s.workspaceAppId);
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageTarget(s.appHandle);
   // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
   if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId, n.latest.webhook);
   // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
   // and so does one of an app that isn't open to me: its words are all there is.
   if (isAppNotice(n))
     return s.appHandle && !appGroupOf(n)
-      ? { to: "/org/$orgId/apps/$app/$", params: { app: s.appHandle }, route: appRoute(s.appRoute) ?? "/" }
+      ? appPageTarget(s.appHandle, s.appRoute)
       : // `app`: another of its notifications may stand for them all by then.
         {
           to: "/org/$orgId/notifications",
@@ -886,6 +900,16 @@ export const appStateTarget = (app: string | undefined, webhook?: string): OpenT
     : app
       ? { to: "/org/$orgId/app-manage/$app", params: { app } }
       : { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
+
+/** A page of a Workspace app: its first one, where none is named. */
+export const appPageTarget = (app: string, route?: string): OpenTarget => ({
+  to: "/org/$orgId/apps/$app/$",
+  params: { app },
+  route: appRoute(route) ?? "/",
+});
+
+/** What that app holds of the reader's, in their own settings. */
+export const lentTarget = (app: string): OpenTarget => ({ to: "/org/$orgId/settings/lent/$app", params: { app } });
 
 /** `@handle` tokens in a snippet (the page highlights mine). */
 export const MENTION_RE = /(@[\p{L}\p{N}_.-]*[\p{L}\p{N}_])/u;

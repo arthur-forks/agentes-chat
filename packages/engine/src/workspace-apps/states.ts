@@ -24,6 +24,7 @@ import { adminsOf } from "../notification-producers";
 import { notify, resolveNotifications } from "../notifications";
 import { getMembership, requireActiveMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { settleOwn } from "./accounts/own";
 import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
@@ -296,12 +297,13 @@ export async function appChanged(
 ): Promise<void> {
   await allOfAppChanged(deps.db, deps.pubsub, app);
   await settleAppNotices(deps, app);
+  await settleOwn(deps.db, app);
+  await tellOfAccounts(deps, app);
   if (!state) return;
   await listsChanged(deps, app.orgId);
   await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });
   await tellOfPauses(deps, app, passed === true);
   await tellOfHaltedNow(deps, app);
-  await tellOfAccounts(deps, app);
   // Refused by itself where it is Paused.
   await deps.appExecutions?.goOn(app);
   await deps.appWebhooks?.goOn(app);

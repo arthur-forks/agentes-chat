@@ -17,6 +17,7 @@ import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { type Database, eq, schema } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
+  type AccountLends,
   type AppAccounts,
   type AppOutbound,
   type AppPageDeps,
@@ -27,6 +28,7 @@ import {
   appVersionPage,
   arriveAppSignIn,
   callFromPage,
+  changeAppAccess,
   changeAppState,
   connectAppAccount,
   createAppAccounts,
@@ -251,15 +253,16 @@ async function paste(more: Partial<typeof CLIENT> = {}, alone = false) {
   return id;
 }
 /** Sends a person to the service, who comes back with a code: at the address the service was given. */
-async function leave(userId?: string) {
+async function leave(userId?: string, lends?: AccountLends) {
   const { form } = await drive(userId);
-  const { url } = await startAppSignIn(deps, asking(userId), "drive", { over: form?.over ?? null, returnTo: "/here" });
+  const over = form?.over ?? null;
+  const { url } = await startAppSignIn(deps, asking(userId), "drive", { over, returnTo: "/here", lends });
   const asked = new URL(url);
   const back = asked.searchParams.get("redirect_uri") as string;
   return { asked, clientId: back.split("/").at(-1) as string, state: asked.searchParams.get("state") as string };
 }
-async function signIn(userId = f.owner.id) {
-  const { clientId, state } = await leave(userId);
+async function signIn(userId = f.owner.id, lends?: AccountLends) {
+  const { clientId, state } = await leave(userId, lends);
   const arrived = await arriveAppSignIn(deps, clientId, { state, code: "a-code" });
   expect(arrived).toMatchObject({ returnTo: "/here", brings: true });
   return finishAppSignIn(deps, { userId }, { state, code: "a-code" });
@@ -1055,4 +1058,33 @@ describe("with none pasted", () => {
     const [row] = await f.db.select().from(schema.workspaceAppSignInStates);
     expect(row?.ended).toBe("wrong_service");
   });
+});
+
+test("a person's own: each signs in to theirs and lends it as they said before they left, and each one's token is renewed", async () => {
+  const other = (await addMember(f.db, f.org.id, "admin", "Ada")).id;
+  await goLive(index().replace('scope: "app"', 'scope: "person"'));
+  const who = { type: "person" as const, id: other };
+  const { request } = await changeAppAccess(deps, asking(), { changes: [{ who, level: "use" }] });
+  if (request) await decideReachRequest(deps, { ...asking(), request: request.id }, request.pieces);
+  await paste();
+  given.lasts = 1;
+  const hosts = ["api.example.com"];
+  await expect(leave()).rejects.toMatchObject({ code: "workspace_app.account_not_served" });
+  expect(await signIn(f.owner.id, { away: false, hosts })).toMatchObject({ ended: "connected" });
+  expect(await signIn(other, { away: true, hosts })).toMatchObject({ ended: "connected" });
+  expect((await drive()).own).toMatchObject({ away: false });
+  expect((await drive(other)).own).toMatchObject({ away: true });
+  const files = (userId: string) =>
+    callFromPage(deps, asking(userId), { tool: "files", input: {}, watch: false }).then((one) => one.ok && one.value);
+  await Bun.sleep(1100);
+  // Both had ended: each goes out with a new one of its own, renewed with what its own sign-in gave.
+  const [mine, theirs] = await Promise.all([files(f.owner.id), files(other)]);
+  expect(mine).toMatchObject({ status: 200 });
+  expect(theirs).toMatchObject({ status: 200 });
+  const tokens = at("/files").map(({ headers }) => headers.get("authorization"));
+  expect([...tokens].sort()).toEqual(["Bearer access-3", "Bearer access-4"]);
+  const renewed = at("/token")
+    .slice(2)
+    .map(({ body }) => new URLSearchParams(body).get("refresh_token"));
+  expect([...renewed].sort()).toEqual(["refresh-1", "refresh-2"]);
 });

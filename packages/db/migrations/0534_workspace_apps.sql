@@ -167,6 +167,7 @@ CREATE TABLE "workspace_app_sign_in_states" (
 	"user_id" text NOT NULL,
 	"client_id" uuid NOT NULL,
 	"over" uuid,
+	"lends" jsonb,
 	"sign_in" jsonb NOT NULL,
 	"state_hash" text NOT NULL,
 	"verifier_ciphertext" text NOT NULL,
@@ -271,12 +272,13 @@ CREATE TABLE "workspace_app_account_reach" (
 	"org_id" uuid NOT NULL,
 	"app_id" uuid NOT NULL,
 	"account" text NOT NULL,
+	"own" boolean DEFAULT false NOT NULL,
 	"hosts" text[] NOT NULL,
 	"readable" text[] NOT NULL,
 	"sign_ins" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"approved_by_user_id" text,
 	"approved_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "workspace_app_account_reach_app_id_account_pk" PRIMARY KEY("app_id","account")
+	CONSTRAINT "workspace_app_account_reach_app_id_account_own_pk" PRIMARY KEY("app_id","account","own")
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_accounts" (
@@ -284,6 +286,9 @@ CREATE TABLE "workspace_app_accounts" (
 	"org_id" uuid NOT NULL,
 	"app_id" uuid NOT NULL,
 	"account" text NOT NULL,
+	"person_user_id" text,
+	"away" boolean DEFAULT false NOT NULL,
+	"agreed_hosts" text[] DEFAULT '{}'::text[] NOT NULL,
 	"revision" uuid NOT NULL,
 	"connected_as" text,
 	"connected_by_user_id" text,
@@ -291,7 +296,7 @@ CREATE TABLE "workspace_app_accounts" (
 	"broken" text,
 	"broken_at" timestamp with time zone,
 	"broken_said" text,
-	CONSTRAINT "workspace_app_accounts_appId_account_unique" UNIQUE("app_id","account")
+	CONSTRAINT "workspace_app_accounts_same" UNIQUE NULLS NOT DISTINCT("app_id","account","person_user_id")
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_audience" (
@@ -356,6 +361,16 @@ CREATE TABLE "workspace_app_hosts" (
 	"approved_by_user_id" text,
 	"approved_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "workspace_app_hosts_app_id_host_pk" PRIMARY KEY("app_id","host")
+);
+--> statement-breakpoint
+CREATE TABLE "workspace_app_lending" (
+	"org_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
+	"what" text NOT NULL,
+	"answered_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"taken_back_at" timestamp with time zone,
+	CONSTRAINT "workspace_app_lending_app_id_user_id_what_pk" PRIMARY KEY("app_id","user_id","what")
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_outside_calls" (
@@ -550,6 +565,7 @@ ALTER TABLE "workspace_app_account_reach" ADD CONSTRAINT "workspace_app_account_
 ALTER TABLE "workspace_app_accounts" ADD CONSTRAINT "workspace_app_accounts_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_accounts" ADD CONSTRAINT "workspace_app_accounts_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_accounts" ADD CONSTRAINT "workspace_app_accounts_connected_by_user_id_users_id_fk" FOREIGN KEY ("connected_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_accounts" ADD CONSTRAINT "workspace_app_accounts_member_fk" FOREIGN KEY ("org_id","person_user_id") REFERENCES "public"."organization_members"("org_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_audience" ADD CONSTRAINT "workspace_app_audience_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_audience" ADD CONSTRAINT "workspace_app_audience_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_audience" ADD CONSTRAINT "workspace_app_audience_approved_by_user_id_users_id_fk" FOREIGN KEY ("approved_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
@@ -566,6 +582,8 @@ ALTER TABLE "workspace_app_files" ADD CONSTRAINT "workspace_app_files_app_id_wor
 ALTER TABLE "workspace_app_hosts" ADD CONSTRAINT "workspace_app_hosts_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_hosts" ADD CONSTRAINT "workspace_app_hosts_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_hosts" ADD CONSTRAINT "workspace_app_hosts_approved_by_user_id_users_id_fk" FOREIGN KEY ("approved_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_lending" ADD CONSTRAINT "workspace_app_lending_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_lending" ADD CONSTRAINT "workspace_app_lending_member_fk" FOREIGN KEY ("org_id","user_id") REFERENCES "public"."organization_members"("org_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_outside_calls" ADD CONSTRAINT "workspace_app_outside_calls_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_outside_calls" ADD CONSTRAINT "workspace_app_outside_calls_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_page_errors" ADD CONSTRAINT "workspace_app_page_errors_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -658,7 +676,7 @@ CREATE INDEX "workspace_app_webhooks_org" ON "workspace_app_webhooks" USING btre
 CREATE INDEX "workspace_app_account_fields_org_id_index" ON "workspace_app_account_fields" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_account_fields_vault_item_id_index" ON "workspace_app_account_fields" USING btree ("vault_item_id") WHERE "workspace_app_account_fields"."vault_item_id" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_account_reach_org_id_index" ON "workspace_app_account_reach" USING btree ("org_id");--> statement-breakpoint
-CREATE INDEX "workspace_app_accounts_org_id_index" ON "workspace_app_accounts" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_accounts_org_id_person_user_id_index" ON "workspace_app_accounts" USING btree ("org_id","person_user_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_audience_org_id_user_id_index" ON "workspace_app_audience" USING btree ("org_id","user_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_audience_org_id_role_id_index" ON "workspace_app_audience" USING btree ("org_id","role_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_databases_org_id_index" ON "workspace_app_databases" USING btree ("org_id");--> statement-breakpoint
@@ -666,6 +684,7 @@ CREATE INDEX "workspace_app_downloads_org_id_index" ON "workspace_app_downloads"
 CREATE INDEX "workspace_app_downloads_user_id_index" ON "workspace_app_downloads" USING btree ("user_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_files_org_id_index" ON "workspace_app_files" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_hosts_org_id_index" ON "workspace_app_hosts" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_lending_org_id_user_id_index" ON "workspace_app_lending" USING btree ("org_id","user_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_app_id_id_index" ON "workspace_app_outside_calls" USING btree ("app_id","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_org_id_index" ON "workspace_app_outside_calls" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_at_index" ON "workspace_app_outside_calls" USING btree ("at");--> statement-breakpoint

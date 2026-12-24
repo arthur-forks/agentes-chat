@@ -98,6 +98,9 @@ export function useMyApps(orgId: string) {
         muted ? "sound" : "mute",
         setMuted,
       ),
+      item("holds", t("workspaceApps.lending.open"), "key", () => {
+        void navigate({ to: "/org/$orgId/settings/lent/$app", params: { orgId, app: app.handle } });
+      }),
       { kind: "separator" },
       ...APP_PLACES.filter((place) => place !== app.place).map((place) => placed[place]),
       { kind: "separator" },

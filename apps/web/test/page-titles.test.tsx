@@ -105,6 +105,11 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
     state: () => seedState({ appAccesses: [fakeAppAccess(fakeWebhooks(fakeWebhook("orders")))] }),
     title: "orders · Orders · Acme",
   },
+  "/org/$orgId/settings_/lent/$app": {
+    path: at("settings/lent/orders"),
+    state: () => seedState({ openedApps: [fakeWorkspaceApp()] }),
+    title: "O que ele tem de você · Orders · Acme",
+  },
   "/org/$orgId/app-versions/$app/": {
     path: at("app-versions/orders"),
     state: () => seedState({ appVersions: [fakeAppVersions()] }),

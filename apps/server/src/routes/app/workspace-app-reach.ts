@@ -78,6 +78,9 @@ const Piece = z
         .object({ hosts: z.array(z.string()), readable: z.array(z.string()) })
         .optional()
         .openapi({ description: "What of that is new, where less was approved before" }),
+      own: z.literal(true).optional().openapi({
+        description: "Each person connects their own and lends it, or doesn't. Absent: the workspace shares one",
+      }),
       fields: z.array(
         z.object({
           name: z.string(),

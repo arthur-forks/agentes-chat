@@ -276,7 +276,7 @@ describe("the other places it opens from", () => {
       ...fakeAccounts(fakeAppAccount("bank"), fakeAppAccount("shop"), fakeAppAccount("mail")),
       request: fakeReachRequest({ pieces: [...TWO, fakeAccountPiece("mail")] }),
     });
-    expect(screen().getAllByText("O código do app pode ler User.")).toHaveLength(3);
+    expect(screen().getAllByText("O código do app pode ler “User”.")).toHaveLength(3);
     await pick(screen().getByRole("combobox", { name: "Quando conectar shop" }), "Depois");
     await press("Aprovar 3");
     expect(calls("decideRequest")).toHaveLength(1);

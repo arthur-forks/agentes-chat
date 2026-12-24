@@ -123,13 +123,13 @@ test("an account says where its secrets go and what the app reads of it, and onl
   expect(pieceTitle(t, account, names)).toBe("It can use the account shop");
   expect(pieceNotes(t, account)).toEqual([
     "Its secrets go only to api.example.com and login.example.com.",
-    "The app's code can read User name itself.",
+    "The app's code can read “User name” itself.",
   ]);
   const more = { ...account, adds: { hosts: ["login.example.com"], readable: ["password"] } };
   expect(pieceTitle(t, more, names)).toBe("It can do more with the account shop");
   expect(pieceNotes(t, more)).toEqual([
     "Its secrets go to login.example.com too.",
-    "The app's code can read password itself.",
+    "The app's code can read “password” itself.",
   ]);
 });
 

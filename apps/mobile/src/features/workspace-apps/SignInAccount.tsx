@@ -24,6 +24,8 @@ interface Shown {
   app: { id: string; name: string };
   account: Account;
   then: string[];
+  /** Which of the person's own they lend also when they are away; undefined where nobody says. */
+  away: string[] | undefined;
   outcome: WorkspaceAppSignInOutcome | undefined;
 }
 
@@ -43,6 +45,7 @@ function SignIn({
   app,
   account,
   then,
+  away,
   act,
   outcome,
   onBack,
@@ -69,10 +72,15 @@ function SignIn({
       for (const state of states) doneFinishing(state);
     }
   };
-  const hand = useSignInHand(t, orgId, app.id, account, { outcome, returnTo: APP_OAUTH_RETURN, leave });
+  const hand = useSignInHand(t, orgId, app.id, account, {
+    outcome,
+    returnTo: APP_OAUTH_RETURN,
+    leave,
+    away: away?.includes(account.account),
+  });
   const { host, done, failed, refused, ready, waits, busy } = hand;
   const title = t(`workspaceApps.accounts.title.${act}`, { account: account.account });
-  if (done) return <Settled app={app.id} title={title} account={done} then={then} isDone />;
+  if (done) return <Settled app={app.id} title={title} account={done} then={then} away={away} isDone />;
   const why = accountWhy(t, account);
   const go = (
     <Button
