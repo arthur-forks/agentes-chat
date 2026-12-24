@@ -120,7 +120,6 @@ const six: Partial<FakeAppAccess> = {
   hosts: [fakeAppHost("api.example.com"), fakeAppHost("search.example.com:8443", { postReads: true })],
   tools: { count: 1, offered: 1 },
 };
-const notified = (n: number) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt });
 /** What it reaches, in six pieces. */
 export const SixPieces = at({ access: six });
 
@@ -150,7 +149,7 @@ export const WorstCase = at({
     ...twenty,
     app: { ...ORDERS, name: LONG, draft: false },
     audience: [
-      ...(twenty.audience ?? []),
+      ...(twenty.audience ?? []).filter(({ who }) => who.type !== "everyone"),
       ...Array.from({ length: 34 }, (_, n) => person(`gone-${n}`, n % 2 ? "edit" : "use")),
     ],
     hosts: [
@@ -165,7 +164,7 @@ export const WorstCase = at({
       { host: "receipts-and-invoices-of-every-supplier.accounting.example.com", postReads: false, asked: false },
       { host: "maps.example.com", postReads: false, asked: true },
     ],
-    notifies: PEOPLE.map((_, n) => notified(n)),
+    notifies: PEOPLE.map((name, n) => ({ id: `told-${n}`, name, approvedAt })),
     tools: { count: 128, offered: 41 },
     request: fakeReachRequest({
       app: { ...ORDERS, name: LONG },
@@ -191,9 +190,14 @@ export const TakingAnAddressBack = at({
 });
 
 /** People it may notify who can't open it, and what is asked before one is taken back. */
-export const NotifiesOthers = at({ access: { ...six, notifies: [notified(0), notified(1)] } });
+const told: Partial<FakeAppAccess> = {
+  ...six,
+  audience: [role, person("u-joao", "edit")],
+  notifies: [0, 1].map((n) => ({ id: `u-${n}`, name: PEOPLE[n] ?? "", approvedAt })),
+};
+export const NotifiesOthers = at({ access: told });
 export const TakingANotifiedBack = at({
-  access: { ...six, app: { ...ORDERS, name: LONG, draft: false }, notifies: [notified(0), notified(1)] },
+  access: { ...told, app: { ...ORDERS, name: LONG, draft: false } },
   play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1),
 });
 
