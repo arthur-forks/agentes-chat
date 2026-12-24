@@ -11,6 +11,12 @@ const { workspaceAppAccountReach } = schema;
 type Declaration = AppVersion["declaration"];
 export type DeclaredAccount = Declaration["accounts"][string];
 
+type DeclaredField = DeclaredAccount["fields"][string];
+
+/** Its fields by name, in the order the app declares them. */
+export const fieldsOf = ({ fields, order }: DeclaredAccount) =>
+  order.map((name) => [name, fields[name] as DeclaredField] as const);
+
 export interface AccountReach {
   account: string;
   hosts: string[];
@@ -18,11 +24,11 @@ export interface AccountReach {
   readable: string[];
 }
 
-export const readsField = (field: DeclaredAccount["fields"][string]) =>
+export const readsField = (field: DeclaredField) =>
   field.field === "plain" || (field.field === "secret" && field.readable);
 
 /** What of a field's value the app's code gets: itself, or a Stand-in (`hidden`), also where it became readable unapproved. */
-export function heldAs(field: DeclaredAccount["fields"][string], name: string, approved: AccountReach | undefined) {
+export function heldAs(field: DeclaredField, name: string, approved: AccountReach | undefined) {
   if (!readsField(field) || !approved?.readable.includes(name)) return "hidden";
   return field.field === "plain" ? "plain" : "secret";
 }

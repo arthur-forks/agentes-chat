@@ -29,6 +29,7 @@ import { and, eq, gt, inArray, isNotNull, or, type schema, sql, type Transaction
 import { z } from "zod";
 import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
+import { accountsAsked } from "../accounts/service";
 import { answerApp } from "../ask";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
@@ -152,7 +153,7 @@ async function call(deps: AppExecutionDeps, taken: Taken): Promise<{ answer: App
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
   const caller: AppCaller = { via: "execution", person: ex.startedBy.person, agent: ex.startedBy.agent };
-  const accounts = { accounts: version.declaration.accounts };
+  const accounts = accountsAsked(version.declaration);
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     caller,

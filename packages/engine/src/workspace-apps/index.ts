@@ -12,7 +12,7 @@ export {
   listAppAccounts,
 } from "./accounts/connect";
 export { checkAppAccounts, sweepAppAccounts } from "./accounts/keep";
-export { type AppAccounts, createAppAccounts } from "./accounts/service";
+export { type AppAccounts, accountsAsked, createAppAccounts } from "./accounts/service";
 export { ACCOUNT_BREAKS, type AccountBreak } from "./accounts/state";
 export { type AppAgentDeps, createAppAgentToolSource } from "./agent-tools";
 export * from "./apps";

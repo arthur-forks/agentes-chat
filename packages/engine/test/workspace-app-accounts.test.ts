@@ -25,6 +25,7 @@ import {
   type AppPageDeps,
   type AppVersion,
   type AppVersionDeps,
+  accountsAsked,
   appAccess,
   appChanged,
   callFromPage,
@@ -108,8 +109,8 @@ export default defineApp({
       scope: "app",
       hosts: ["api.example.com"],
       auth: secrets({
-        user: plain({ label: "User name" }),
         token: secret({ label: "Token" }),
+        user: plain({ label: "User name" }),
         signing: secret({ label: "Signing key", readable: true }),
       }),
       check: async (ctx) => {
@@ -133,7 +134,8 @@ export default defineApp({
       return { status: answer.status, headers: Object.fromEntries(answer.headers), text, isStandIn: text.includes(token) };
     }),
     says: mutation({ description: "Says it", input: z.object({}) }, async (ctx) => {
-      const { signing } = await ctx.accounts.shop.get();
+      const { token, signing } = await ctx.accounts.shop.get();
+      await fetch("https://api.example.com/said?key=" + token);
       console.log("the key is " + signing);
       throw new Error("no luck with " + signing);
     }),
@@ -253,8 +255,9 @@ test("what waits, what is asked and what is approved", async () => {
       hosts: ["api.example.com"],
       readable: ["user", "signing"],
       fields: [
-        { name: "user", label: "User name", kind: "plain", readable: true },
+        // As the app declares them: it is the order they are filled in.
         { name: "token", kind: "secret", readable: false },
+        { name: "user", label: "User name", kind: "plain", readable: true },
         { name: "signing", kind: "secret", readable: true },
       ],
     },
@@ -327,7 +330,7 @@ describe("connected", () => {
       const headers = { "content-type": "text/plain" };
       const answered = await outbound.answer(
         app,
-        { accounts, hosts: [], readOnly: false },
+        { ...accountsAsked({ accounts }), hosts: [], readOnly: false },
         new Request(API, { method: "POST", headers, body }),
       );
       await answered.text();
@@ -411,8 +414,32 @@ describe("connected", () => {
     expect(raw.at(-1)?.logs[0]?.text).toContain("sign-with-this");
     expect(JSON.stringify(error)).not.toContain("sign-with-this");
     await outbound.settled();
-    expect(JSON.stringify(await f.db.select().from(schema.workspaceAppOutsideCalls))).not.toContain("tok");
+    expect(seen.map(({ path }) => path)).toEqual([`/said?key=${encodeURIComponent(TOKEN)}`]);
+    const written = await f.db.select().from(schema.workspaceAppOutsideCalls);
+    expect(written).toHaveLength(1);
+    expect(JSON.stringify(written)).not.toContain("tok");
   });
+
+  for (const [what, end] of [
+    ["disconnected", () => disconnectAppAccount(deps, asking(), "shop")],
+    ["called dead", () => call("dead", { why: "It is over" })],
+    [
+      "replaced",
+      async () => connect({ ...typed, signing: { value: "a-newer-key" } }, { over: (await shop()).form?.over ?? null }),
+    ],
+  ] as const)
+    test(`nor does it once the account was ${what} while it ran`, async () => {
+      const held = Promise.withResolvers<Response>();
+      answer = () => held.promise;
+      const waiting = call("says");
+      while (seen.length === 0) await Bun.sleep(5);
+      await end();
+      held.resolve(new Response("ok"));
+      const error = await waiting;
+      const says = raw.find(({ logs }) => logs.length > 0);
+      if (what !== "disconnected") expect(says?.logs[0]?.text).toContain("sign-with-this");
+      expect(JSON.stringify(error)).not.toContain("sign-with-this");
+    });
 
   test("the server keeps it sealed, and tells nobody", async () => {
     const kept = JSON.stringify([
@@ -478,6 +505,44 @@ describe("connected", () => {
       expect((await shop()).state).toBe("not_connected");
       expect(await f.db.$count(schema.workspaceAppAccountFields)).toBe(0);
       expect(await call("fields")).toMatchObject({ code: "not_bound" });
+    });
+
+  for (const [what, end, code] of [
+    ["disconnected", () => disconnectAppAccount(deps, asking(), "shop"), "not_bound"],
+    ["taken back", () => changeAppAccess(deps, asking(), { changes: [], accountsOut: ["shop"] }), "host_not_approved"],
+  ] as const)
+    test(`${what} while a request is still being written, its secret goes nowhere`, async () => {
+      const { token } = await call("fields");
+      const [version] = await f.db.select().from(schema.workspaceAppVersions);
+      if (!version) throw new Error("there is no Version");
+      const { accounts } = version.declaration as unknown as AppVersion["declaration"];
+      const rest = Promise.withResolvers<void>();
+      const begun = Promise.withResolvers<void>();
+      const body = new ReadableStream<Uint8Array>({
+        async pull(stream) {
+          begun.resolve();
+          await rest.promise;
+          stream.enqueue(new TextEncoder().encode(token));
+          stream.close();
+        },
+      });
+      const headers = { "content-type": "text/plain", "x-key": token };
+      const sending = outbound
+        .answer(
+          app,
+          { ...accountsAsked({ accounts }), hosts: [], readOnly: false },
+          new Request(API, { method: "POST", headers, body }),
+        )
+        .then(
+          () => null,
+          (error) => error.failure?.code,
+        );
+      await begun.promise;
+      await end();
+      rest.resolve();
+      const refused = await sending;
+      expect(JSON.stringify(seen.map(({ headers, body }) => [[...headers], body]))).not.toContain("tok/en");
+      if (what === "taken back") expect(refused).toBe(code);
     });
 
   test("replaced while a call is out with it, that call goes on, and what it echoes is still taken out", async () => {
@@ -651,6 +716,57 @@ describe("a field that points at a Vault item", () => {
     await expect(pointAt(theirs.id, f.owner.id)).rejects.toMatchObject(unusable);
     await expect(connect({ ...typed, signing: { item: theirs.id } }, {}, ada)).rejects.toMatchObject(unusable);
     expect(await pointAt(theirs.id)).toBeNull();
+  });
+
+  test("one whose every secret is an item's says it as well when the server came back without its own", async () => {
+    const item = await login("team");
+    await connect({ user: { item: item.id }, token: { item: item.id }, signing: { value: "sign-with-this" } }, {}, ada);
+    await f.db.delete(schema.workspaceAppAccountFields).where(eq(schema.workspaceAppAccountFields.field, "signing"));
+    await checkAppAccounts({
+      db: f.db,
+      keyWrappers: [createLocalKeyWrapper("another server's secret, thirty-two or more")],
+    });
+    expect(await shop()).toMatchObject({ state: "needs_reconnect", why: "unreadable" });
+  });
+
+  const kept = { user: { keep: true }, token: { keep: true }, signing: { value: "another-one" } } as const;
+  const unshare = (id: string) =>
+    updateVaultItem(vault, ada, f.org.id, id, {
+      access: { everyone: false, roleIds: [], userIds: [f.owner.id], allAgents: false, agentIds: [] },
+    });
+
+  test("an item its person may not use any more is not kept by whoever connects the account anew", async () => {
+    const item = await login("team");
+    await pointAt(item.id);
+    const over = (await shop()).form?.over ?? null;
+    // While it is theirs to use, somebody else may leave it as it is.
+    await connect(kept, { over });
+    expect(await use()).toBe(TOKEN);
+    await unshare(item.id);
+    const { form } = await shop();
+    expect(form?.fields.map(({ name, kept }) => [name, kept !== null])).toEqual([
+      ["token", false],
+      ["user", false],
+      ["signing", true],
+    ]);
+    await expect(connect(kept, { over: form?.over ?? null })).rejects.toMatchObject({
+      code: "workspace_app.account_changed",
+    });
+    expect(await shop()).toMatchObject({ state: "needs_reconnect", why: "vault_unshared" });
+  });
+
+  test("nor one the app was taken off while its check ran", async () => {
+    const item = await login("team");
+    await pointAt(item.id);
+    const held = Promise.withResolvers<Response>();
+    answer = () => held.promise;
+    const over = (await shop()).form?.over ?? null;
+    const connecting = connect(kept, { over, unchecked: false }).catch(({ code }) => code);
+    while (seen.length === 0) await Bun.sleep(5);
+    await removeVaultItemApp(vault, ada, f.org.id, item.id, app.id);
+    held.resolve(new Response("Ada's shop"));
+    expect(await connecting).toBe("workspace_app.account_changed");
+    expect(await shop()).toMatchObject({ state: "needs_reconnect", why: "vault_removed" });
   });
 
   const team = () => login("team");

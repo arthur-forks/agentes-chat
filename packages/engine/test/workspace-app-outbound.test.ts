@@ -23,6 +23,7 @@ import {
   type AppOutbound,
   type AppPageDeps,
   type AppVersionDeps,
+  accountsAsked,
   allowOutbound,
   callFromPage,
   changeAppState,
@@ -161,7 +162,7 @@ const approve = (...hosts: ReturnType<typeof host>[]) =>
 const takeBack = (name: string) => f.db.delete(schema.workspaceAppHosts).where(eq(schema.workspaceAppHosts.host, name));
 const asking = (hosts: ReturnType<typeof host>[], readOnly = false): OutsideAsking => ({
   hosts,
-  accounts: {},
+  ...accountsAsked({ accounts: {} }),
   readOnly,
 });
 const API = [host("api.example.com")];

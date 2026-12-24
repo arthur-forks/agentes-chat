@@ -1,7 +1,7 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
 import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
-import type { Trying } from "./accounts/service";
+import { accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
 import { AppFilesLostError } from "./files";
 import { declaredHosts } from "./hosts";
@@ -101,7 +101,7 @@ async function run(
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
   const app = { id: appId, orgId };
-  const accounts = { accounts: version.declaration.accounts, trying };
+  const accounts = accountsAsked(version.declaration, trying);
   const asking = { ...accounts, readOnly, caller, hosts: declaredHosts(version.declaration), reads, pause };
   const answer = deps.appSandbox
     .call({

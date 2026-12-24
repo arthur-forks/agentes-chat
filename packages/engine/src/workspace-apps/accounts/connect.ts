@@ -31,7 +31,6 @@ import { assertCanWork } from "../../standing";
 import { redactCredentials } from "../../tool-detail";
 import { areAppsOn } from "../../tools/scopes";
 import { type ItemRow, inAudience } from "../../vault/access";
-import { openItemValue } from "../../vault/seal";
 import { type AppCallDeps, checkAppAccount } from "../call";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
@@ -44,13 +43,14 @@ import {
   approvedAccounts,
   type DeclaredAccount,
   declaredAccounts,
+  fieldsOf,
   heldAs,
   isServed,
   readsField,
 } from "./approved";
-import { openField, partFor, sealField } from "./service";
+import { itemsValue, partFor, readValue, sealField } from "./service";
 import { type HeldValue, makeStandIn, maskedOf, maskText } from "./stand-ins";
-import { type AccountBreak, breakAccount, mendAccount, type VaultPart } from "./state";
+import { type AccountBreak, breakAccount, mendAccount, pointerBreakSql, type VaultPart } from "./state";
 
 const { users, vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts, workspaceApps } = schema;
 type AccountRow = typeof accounts.$inferSelect;
@@ -167,7 +167,7 @@ export async function listAppAccounts(db: Database, asking: Asking): Promise<App
       .leftJoin(users, eq(users.id, accounts.connectedByUserId))
       .where(eq(accounts.appId, app.id)),
     db
-      .select({ field: fields, item: vaultItems, by: { id: users.id, name: users.name } })
+      .select({ field: fields, item: vaultItems, lost: pointerBreakSql(), by: { id: users.id, name: users.name } })
       .from(fields)
       .innerJoin(accounts, eq(accounts.id, fields.accountId))
       .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
@@ -209,7 +209,7 @@ export async function listAppAccounts(db: Database, asking: Asking): Promise<App
           ? {
               over: row?.revision ?? null,
               checks: one.check,
-              fields: Object.entries(one.fields).map(([name, field]) => {
+              fields: fieldsOf(one).map(([name, field]) => {
                 const kept = its.find((one) => one.field.field === name);
                 return {
                   name,
@@ -217,7 +217,7 @@ export async function listAppAccounts(db: Database, asking: Asking): Promise<App
                   kind: field.field === "plain" ? "plain" : "secret",
                   readable: readsField(field),
                   takes: partFor(field),
-                  kept: kept && isStillFit(kept.field, kept.item, field) ? keptOf(kept, viewer) : null,
+                  kept: kept && !kept.lost && isStillFit(kept.field, kept.item, field) ? keptOf(kept, viewer) : null,
                 };
               }),
             }
@@ -317,7 +317,8 @@ interface Filled {
   standIn: string;
   value: string;
   kind: HeldValue["kind"];
-  item: { id: string; part: VaultPart; pointedBy: string | null } | null;
+  /** `kept`: it pointed there before, and stays as it was. */
+  item: { id: string; part: VaultPart; pointedBy: string | null; kept: boolean } | null;
 }
 
 /**
@@ -361,12 +362,18 @@ export async function connectAppAccount(
     // The check took its time: whoever connected it meanwhile, or took it back, was first.
     const now = await toConnect(tx, asking, account, given.over);
     const id = now.row?.id ?? Bun.randomUUIDv7();
-    const pointers = filled.flatMap(({ item }) => (item?.pointedBy === userId ? [item.id] : []));
+    const pointers = filled.flatMap(({ field, item }) => (item ? [{ field, ...item }] : []));
     if (pointers.length > 0) {
+      const ids = pointers.map(({ id }) => id);
       // Locked, so that none is taken away between this look and what is kept of it.
-      await tx.select({ id: vaultItems.id }).from(vaultItems).where(inArray(vaultItems.id, pointers)).for("share");
+      await tx.select({ id: vaultItems.id }).from(vaultItems).where(inArray(vaultItems.id, ids)).for("share");
+      await tx.select({ field: fields.field }).from(fields).where(eq(fields.accountId, id)).for("update");
       const usable = await usableItems(tx, orgId, userId, now.reader.membership);
-      if (pointers.some((one) => !usable.some(({ id }) => id === one))) throw noItem();
+      if (pointers.some((one) => !one.kept && !usable.some(({ id }) => id === one.id))) throw noItem();
+      const still = await heldBy(tx, id);
+      const isKept = (one: (typeof pointers)[number]) =>
+        still.some(({ field, lost }) => field.field === one.field && field.vaultItemId === one.id && !lost);
+      if (pointers.some((one) => one.kept && !isKept(one))) throw changedMeanwhile();
     }
     const set = {
       revision: crypto.randomUUID(),
@@ -425,16 +432,25 @@ async function toConnect(db: Executor, asking: Asking, account: string, over: st
       "The app's use of this account waits for whoever manages the workspace's apps",
       "workspace_app.account_not_approved",
     );
-  if ((row?.revision ?? null) !== over)
-    throw new ConflictError(
-      "Someone else connected or disconnected this account meanwhile. Nothing was changed.",
-      "workspace_app.account_changed",
-    );
+  if ((row?.revision ?? null) !== over) throw changedMeanwhile();
   return { reader, version, declared, row };
 }
 
+const changedMeanwhile = () =>
+  new ConflictError(
+    "Someone else connected or disconnected this account, or a Vault item it uses, meanwhile. Nothing was changed.",
+    "workspace_app.account_changed",
+  );
 const noItem = () =>
   new ValidationError("This Vault item isn't one you may use here", "workspace_app.account_item_unusable");
+
+/** What an account holds, and why a field's item is no value of its any more. */
+const heldBy = (db: Executor, accountId: string) =>
+  db
+    .select({ field: fields, item: vaultItems, lost: pointerBreakSql() })
+    .from(fields)
+    .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
+    .where(eq(fields.accountId, accountId));
 
 /** Each field with its value: what was typed, what an item holds, or what the account held already. */
 async function fillIn(
@@ -451,21 +467,13 @@ async function fillIn(
 ): Promise<Filled[]> {
   const { db, keyWrappers } = deps;
   const approved = (await approvedAccounts(db, app.id)).find((one) => one.account === account);
-  const before = row
-    ? await db
-        .select({ field: fields, item: vaultItems })
-        .from(fields)
-        .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
-        .where(eq(fields.accountId, row.id))
-    : [];
+  const before = row ? await heldBy(db, row.id) : [];
   const usable = await usableItems(db, orgId, userId, membership);
   const missing = (field: string) =>
     new ValidationError("Every field needs a value", "workspace_app.account_field_missing", { field });
-  const itemsValue = async (item: ItemRow, part: VaultPart) =>
-    part === "username" ? item.username : openItemValue({ keyWrappers }, item).catch(() => null);
 
   return Promise.all(
-    Object.entries(declared.fields).map(async ([field, one]): Promise<Filled> => {
+    fieldsOf(declared).map(async ([field, one]): Promise<Filled> => {
       const what = Object.hasOwn(given.fields, field) ? given.fields[field] : undefined;
       const had = before.find((row) => row.field.field === field);
       const kind: HeldValue["kind"] = heldAs(one, field, approved);
@@ -484,23 +492,17 @@ async function fillIn(
       const part = partFor(one);
       if (what && "item" in what) {
         const item = UUID.test(what.item) ? usable.find(({ id }) => id === what.item) : undefined;
-        const value = item && part ? await itemsValue(item, part) : null;
+        const value = item && part ? await itemsValue(keyWrappers, item, part) : null;
         if (!item || !part || value === null) throw noItem();
-        return { ...base, value, item: { id: item.id, part, pointedBy: userId } };
+        return { ...base, value, item: { id: item.id, part, pointedBy: userId, kept: false } };
       }
       if (!what || !had) throw missing(field);
-      if (!had.field.vaultPart) {
-        const value = await openField(keyWrappers, had.field);
-        if (value === null) throw missing(field);
-        return { ...base, value, item: null };
-      }
-      const value = had.item && had.field.vaultPart === part ? await itemsValue(had.item, part) : null;
-      if (!had.item || value === null) throw missing(field);
-      return {
-        ...base,
-        value,
-        item: { id: had.item.id, part: part as VaultPart, pointedBy: had.field.pointedByUserId },
-      };
+      // Whoever pointed it there may not use the item by now, or the app was taken off it: nobody else brings it back.
+      if (had.lost) throw changedMeanwhile();
+      const value = isStillFit(had.field, had.item, one) ? await readValue(keyWrappers, had.field, had.item) : null;
+      if (value === null) throw missing(field);
+      if (!had.item || !part) return { ...base, value, item: null };
+      return { ...base, value, item: { id: had.item.id, part, pointedBy: had.field.pointedByUserId, kept: true } };
     }),
   );
 }
@@ -595,7 +597,7 @@ export async function settleAccountFields(tx: Executor, app: AppRef, declaration
     const its = held.filter(({ account }) => account.account === name);
     const [first] = its;
     if (!first) continue;
-    const isWhole = Object.entries(one.fields).every(([field, of]) => {
+    const isWhole = fieldsOf(one).every(([field, of]) => {
       const row = its.find((one) => one.field?.field === field)?.field;
       return row && (row.vaultPart === null || row.vaultPart === partFor(of));
     });

@@ -77,30 +77,35 @@ export const appDeclaration = z.strictObject({
     ]),
   ),
   accounts: named(
-    z.strictObject({
-      scope: z.enum(["app", "person"]),
-      many: z.boolean(),
-      hosts: z.array(z.string().transform(hostAsRead)).min(1),
-      auth: z.enum(["secrets", "oauth2", "held"]),
-      signIn: z
-        .strictObject({
-          authorizationUrl: z.url(),
-          tokenUrl: z.url(),
-          scopes: z.array(z.string()),
-          discoveryUrl: z.url().optional(),
-        })
-        .optional(),
-      fields: named(
-        z.discriminatedUnion("field", [
-          field("secret", { readable: z.boolean() }),
-          field("plain", {}),
-          field("certificate", {}),
-        ]),
-      ),
-      reconnectAt: z.string().optional(),
-      check: z.boolean(),
-      onChange: z.boolean(),
-    }),
+    z
+      .strictObject({
+        scope: z.enum(["app", "person"]),
+        many: z.boolean(),
+        hosts: z.array(z.string().transform(hostAsRead)).min(1),
+        auth: z.enum(["secrets", "oauth2", "held"]),
+        signIn: z
+          .strictObject({
+            authorizationUrl: z.url(),
+            tokenUrl: z.url(),
+            scopes: z.array(z.string()),
+            discoveryUrl: z.url().optional(),
+          })
+          .optional(),
+        fields: named(
+          z.discriminatedUnion("field", [
+            field("secret", { readable: z.boolean() }),
+            field("plain", {}),
+            field("certificate", {}),
+          ]),
+        ),
+        reconnectAt: z.string().optional(),
+        check: z.boolean(),
+        onChange: z.boolean(),
+        // What was read once is read again on its way to the server.
+        order: z.array(name).optional(),
+      })
+      // Kept as `jsonb`, an object loses the order it was written in, and a person fills the fields in in that order.
+      .transform((one) => ({ ...one, order: Object.keys(one.fields) })),
   ),
   hosts: z.array(outsideHost).superRefine((hosts, ctx) => {
     const names = hosts.map(nameOf);

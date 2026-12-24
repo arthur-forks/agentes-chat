@@ -5,7 +5,7 @@
  */
 import { and, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { type AccountToApprove, approvedAccounts, readsField } from "./accounts/approved";
+import { type AccountToApprove, approvedAccounts, fieldsOf, readsField } from "./accounts/approved";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
@@ -133,7 +133,7 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
     view(piece, { accounts }) {
       const declared = Object.hasOwn(accounts, piece.account) ? accounts[piece.account] : undefined;
       if (!declared) return null;
-      const fields = Object.entries(declared.fields).map(([name, field]) => ({
+      const fields = fieldsOf(declared).map(([name, field]) => ({
         name,
         label: field.label ?? null,
         kind: field.field === "plain" ? ("plain" as const) : ("secret" as const),

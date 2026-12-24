@@ -230,25 +230,31 @@ function withoutSecrets(answered: Response, body: ReadableStream<Uint8Array> | n
   };
 }
 
-/** A request with the accounts' secrets in it, and what to take out of its answer. `broken`: it holds a dead one's Stand-in. */
-async function withSecrets(
-  asked: URL,
-  request: Request,
-  accounts: readonly OpenAccount[],
-  carried: Set<OpenAccount>,
-): Promise<
-  | { broken: OpenAccount }
-  | {
-      url: URL;
-      headers: Headers;
-      body: ReadableStream<Uint8Array> | Uint8Array | null;
-      masked: Masked[];
-      used: ReadonlySet<HeldValue>;
-    }
-> {
+interface Outgoing {
+  url: URL;
+  headers: Headers;
+  body: ReadableStream<Uint8Array> | Uint8Array | null;
+}
+
+/** A request toward an account's hosts: a body that Stand-ins may be in is read whole, however long its app writes it. */
+async function readOut(url: URL, request: Request): Promise<Outgoing> {
   const headers = withoutConnection(request.headers);
-  const given = request.body as ReadableStream<Uint8Array> | null;
-  if (accounts.length === 0) return { url: asked, headers, body: given, masked: [], used: new Set() };
+  const body = request.body as ReadableStream<Uint8Array> | null;
+  const isShort = Number(headers.get("content-length") ?? 0) <= APP_SWAPPED_BYTES;
+  if (!body || !isReadAsText(headers) || !isShort) return { url, headers, body };
+  const { whole, rest } = await begin(body, APP_SWAPPED_BYTES);
+  if (whole) headers.delete("content-length");
+  return { url, headers, body: whole ?? rest };
+}
+
+/**
+ * A request with the accounts' secrets in it, and what to take out of its answer. `broken`: it holds a dead one's Stand-in.
+ * Nothing is waited for between the look at the accounts and what goes out of them.
+ */
+function withSecrets(
+  { url: asked, headers, body: given }: Outgoing,
+  accounts: readonly OpenAccount[],
+): { broken: OpenAccount } | (Outgoing & { masked: Masked[]; used: ReadonlySet<HeldValue>; carried: OpenAccount[] }) {
   const held = accounts.flatMap(({ values }) => values.filter(({ kind }) => kind === "hidden"));
   const swap = createSwap(held);
   const url = swap.url(asked);
@@ -259,24 +265,16 @@ async function withSecrets(
   } catch {
     throw Object.assign(new Error("a header can't hold the account's value"), { code: "ERR_INVALID_CHAR" });
   }
-  let body: ReadableStream<Uint8Array> | Uint8Array | null = given;
-  const looks = held.length > 0 || accounts.some(({ broken }) => broken);
-  if (given && looks && isReadAsText(headers) && Number(headers.get("content-length") ?? 0) <= APP_SWAPPED_BYTES) {
-    const { whole, rest } = await begin(given, APP_SWAPPED_BYTES);
-    if (whole) {
-      texts.push(whole.toString("latin1"));
-      headers.delete("content-length");
-    }
-    body = whole ? swap.body(whole, headers) : rest;
-  }
-  for (const one of accounts) {
-    if (one.broken && one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))))
-      return { broken: one };
-    if (one.values.some((value) => swap.used.has(value))) carried.add(one);
-  }
+  const body = given instanceof Uint8Array ? swap.body(given, headers) : given;
+  if (given instanceof Uint8Array) texts.push(Buffer.from(given).toString("latin1"));
+  const broken = accounts.find(
+    (one) => one.broken && one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))),
+  );
+  if (broken) return { broken };
+  const carried = accounts.filter(({ values }) => values.some((value) => swap.used.has(value)));
   // What comes back is opened to look for them, in a coding that opens here.
   if (held.length > 0 && headers.get("accept-encoding") !== "identity") headers.set("accept-encoding", ACCEPTED);
-  return { url, headers, body, masked: [...made, ...maskedOf(held)], used: swap.used };
+  return { url, headers, body, masked: [...made, ...maskedOf(held)], used: swap.used, carried };
 }
 
 export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
@@ -369,7 +367,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     const mayGo = (reach: ApprovedReach) =>
       letOut(url, everyHost({ hosts: asking.hosts, accounts: declared }), everyHost(reach));
     const reach = await approvedReach(db, app.id);
-    const may = mayGo(reach);
+    let may = mayGo(reach);
     if (!may) throw hostRefused();
     if (asking.readOnly && !READS.has(request.method) && !(request.method === "POST" && may.postReads))
       throw refused("read_only", { what: host });
@@ -378,17 +376,17 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     const tooLarge = () => refused("message_too_large", { what: host });
     if (Number(request.headers.get("content-length") ?? 0) > APP_REQUEST_BYTES) throw tooLarge();
 
-    const toward = accountsToward(url, declared, reach.accounts).map(({ account }) => account);
-    const accounts = toward.length > 0 ? ((await deps.accounts?.open(app, asking, reach.accounts, toward)) ?? []) : [];
-    /** The ones whose secret went out with it. */
-    const carried = new Set<OpenAccount>();
+    const toward = ({ accounts }: ApprovedReach) =>
+      accountsToward(url, declared, accounts).map(({ account }) => account);
+    /** The accounts whose secret goes out with it. */
+    let carried: OpenAccount[] = [];
     const cut = new AbortController();
     let wasCut: AppFailure | null = null;
     let [isTooLarge, isOver] = [false, false];
     const away = comeOut(app.id, {
       refused: (now) => {
         if (!mayGo(now)) return { code: "host_not_approved", what: host, retryable: false };
-        const allowed = accountsToward(url, declared, now.accounts).map(({ account }) => account);
+        const allowed = toward(now);
         for (const { name, id } of carried) {
           const still = now.connected.find((one) => one.id === id);
           if (!allowed.includes(name) || (id && !still)) return { code: "not_bound", what: name, retryable: false };
@@ -414,23 +412,33 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     let masked: Masked[] = [];
     let answered: Response;
     try {
-      const out = await withSecrets(url, request, accounts, carried);
-      if ("broken" in out) {
-        over();
-        throw refused("needs_reconnect", { what: out.broken.name, reason: out.broken.broken ?? undefined });
-      }
-      masked = out.masked;
-      if (deps.accounts) {
-        const items = [...out.used].flatMap(({ itemId }) => itemId ?? []);
+      let going: Outgoing = {
+        url,
+        headers: withoutConnection(request.headers),
+        body: request.body as Outgoing["body"],
+      };
+      if (deps.accounts && toward(reach).length > 0) {
+        going = await readOut(url, request);
+        // As they are now: writing it may have taken a while, in which a person took one back.
+        const now = await approvedReach(db, app.id);
+        may = mayGo(now);
+        if (!may) throw hostRefused();
+        const out = withSecrets(going, await deps.accounts.open(app, asking, now.accounts, toward(now)));
+        if ("broken" in out)
+          throw refused("needs_reconnect", { what: out.broken.name, reason: out.broken.broken ?? undefined });
+        const { used } = out;
+        ({ masked, carried } = out);
+        going = out;
+        const items = [...used].flatMap(({ itemId }) => itemId ?? []);
         await deps.accounts.noteUse(app, items, host);
       }
-      const isWhole = out.body instanceof Uint8Array;
-      if (isWhole) [sent, isSent] = [(out.body as Uint8Array).byteLength, true];
+      const isWhole = going.body instanceof Uint8Array;
+      if (isWhole) [sent, isSent] = [(going.body as Uint8Array).byteLength, true];
       const body = isWhole
-        ? out.body
-        : out.body &&
+        ? going.body
+        : going.body &&
           passing(
-            out.body as ReadableStream<Uint8Array>,
+            going.body as ReadableStream<Uint8Array>,
             (bytes) => {
               if (sent + bytes > APP_REQUEST_BYTES) {
                 isTooLarge = true;
@@ -442,9 +450,9 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
               isSent = true;
             },
           );
-      answered = await (may.anySite ? guards.anySite : guards.approved)(out.url, {
+      answered = await (may.anySite ? guards.anySite : guards.approved)(going.url, {
         method: request.method,
-        headers: out.headers,
+        headers: going.headers,
         body: body as RequestInit["body"],
         redirect: "manual",
         signal,

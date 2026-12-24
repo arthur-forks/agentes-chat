@@ -35,6 +35,8 @@ export interface OpenAccount {
   broken: AccountBreak | null;
   /** None of a broken one. */
   values: HeldValue[];
+  /** Every value there is, a broken one's too: what the app was given before is kept out of what it says now. */
+  known: HeldValue[];
   /** Of every field, whether or not its value is there. */
   standIns: string[];
 }
@@ -49,7 +51,14 @@ export interface Trying {
 export interface AccountsAsking {
   accounts: DeclaredAccounts;
   trying?: Trying;
+  /** Every secret opened for the call, by value: kept out of what the call says, whatever became of its account meanwhile. */
+  given: Map<string, HeldValue>;
 }
+/** One for each call, and the same for all it asks and for what it says in the end. */
+export const accountsAsked = (
+  { accounts }: Pick<AppVersion["declaration"], "accounts">,
+  trying?: Trying,
+): AccountsAsking => ({ accounts, trying, given: new Map() });
 
 const fieldAad = (orgId: string, accountId: string, field: string) =>
   `workspace-app-account|${orgId}|${accountId}|${field}`;
@@ -72,6 +81,16 @@ export async function openField(
   );
 }
 
+type ItemRow = typeof vaultItems.$inferSelect;
+export const itemsValue = async (keyWrappers: KeyWrapper[], item: ItemRow, part: VaultPart): Promise<string | null> =>
+  part === "username" ? item.username : openItemValue({ keyWrappers }, item).catch(() => null);
+
+/** A field's value, typed or of the item it points at. Null: there is none, or it doesn't open here. */
+export const readValue = async (keyWrappers: KeyWrapper[], field: FieldRow, item: ItemRow | null) =>
+  !field.vaultPart
+    ? openField(keyWrappers, field)
+    : item && itemsValue(keyWrappers, item, field.vaultPart as VaultPart);
+
 /** What of an item a field may point at (ADR 0144): a name in the clear, or a secret its code never sees. Null: at none. */
 export const partFor = (field: DeclaredAccount["fields"][string] | undefined): VaultPart | null =>
   field?.field === "plain" ? "username" : field?.field === "secret" && !field.readable ? "secret" : null;
@@ -85,13 +104,13 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
   /** These accounts of the app, each as it is now. One that stopped working is written down as such. */
   async function open(
     app: AppRef,
-    { accounts: declared, trying }: AccountsAsking,
+    { accounts: declared, trying, given }: AccountsAsking,
     approved: readonly AccountReach[],
     names: readonly string[],
   ): Promise<OpenAccount[]> {
     const tried = names.flatMap((name): OpenAccount[] =>
       trying?.account === name
-        ? [{ name, id: null, revision: null, broken: null, values: trying.values, standIns: [] }]
+        ? [{ name, id: null, revision: null, broken: null, values: trying.values, known: trying.values, standIns: [] }]
         : [],
     );
     const kept = names.filter((name) => name !== trying?.account);
@@ -120,22 +139,22 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
           revision: account.revision,
           broken: account.broken as AccountBreak | null,
           values: [],
+          known: [],
           standIns: of.map(({ field }) => field.standIn),
         };
         const fields = declared[account.account]?.fields ?? {};
         const reach = approved.find((reach) => reach.account === account.account);
-        const values: HeldValue[] = [];
         let why: AccountBreak | null = null;
         for (const [name, field] of Object.entries(fields)) {
           const row = of.find((row) => row.field.field === name);
           const isPointer = row?.field.vaultPart != null;
           if (!row || (isPointer && row.field.vaultPart !== partFor(field))) why ??= "fields";
-          else if (row.lost) why ??= row.lost;
           else {
-            const value = await readValue(row.field, row.item);
-            if (value === null) why ??= "unreadable";
-            else
-              values.push({
+            const value = await readValue(keyWrappers, row.field, row.item);
+            if (row.lost) why ??= row.lost;
+            else if (value === null) why ??= "unreadable";
+            if (value !== null)
+              one.known.push({
                 field: name,
                 standIn: row.field.standIn,
                 value,
@@ -145,19 +164,15 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
           }
         }
         if (one.broken) return one;
-        if (!why) return { ...one, values };
+        if (!why) return { ...one, values: one.known };
         // Another Version may ask for other fields and still run: the one that goes live says it of the account (`connect.ts`).
         if (why !== "fields") await db.transaction((tx) => breakAccount(tx, app, account, why as AccountBreak));
         return { ...one, broken: why };
       }),
     );
-    return [...tried, ...opened];
-  }
-
-  async function readValue(field: FieldRow, item: typeof vaultItems.$inferSelect | null): Promise<string | null> {
-    if (!field.vaultPart) return openField(keyWrappers, field);
-    if (!item) return null;
-    return field.vaultPart === "username" ? item.username : openItemValue({ keyWrappers }, item).catch(() => null);
+    const all = [...tried, ...opened];
+    for (const { known } of all) for (const one of known) if (one.kind !== "plain") given.set(one.value, one);
+    return all;
   }
 
   /** An app used these items' values: a line in each one's uses, no more often than anybody would read it. */
@@ -221,9 +236,8 @@ export function createAppAccounts({ db, keyWrappers }: AppAccountsDeps) {
   /** What takes an app's secrets, and whatever else looks like one, out of a text its code wrote. */
   async function cleaner(app: AppRef, asking: AccountsAsking) {
     const names = Object.keys(asking.accounts);
-    const accounts = names.length > 0 ? await open(app, asking, await approvedAccounts(db, app.id), names) : [];
-    const secrets = accounts.flatMap(({ values }) => values.filter(({ kind }) => kind !== "plain"));
-    const masked = maskedOf(secrets, "•••");
+    if (names.length > 0) await open(app, asking, await approvedAccounts(db, app.id), names);
+    const masked = maskedOf([...asking.given.values()], "•••");
     return { text: (text: string) => redactCredentials(maskText(text, masked)) };
   }
 
