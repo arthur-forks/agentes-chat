@@ -144,7 +144,8 @@ function stepOf(reached: Map<string, Pending>) {
   const inMs = (duration: Duration | undefined) => (duration === undefined ? undefined : milliseconds(duration));
   return {
     do(name: string, ...rest: [StepOptions, Pending["run"]] | [Pending["run"]]) {
-      const [options, run] = rest.length > 1 ? (rest as [StepOptions, Pending["run"]]) : [{}, rest[0] as Pending["run"]];
+      const [options, run] =
+        rest.length > 1 ? (rest as [StepOptions, Pending["run"]]) : [{}, rest[0] as Pending["run"]];
       if (typeof run !== "function") throw new TypeError(`the Step ${name} has nothing to run`);
       const { retries, timeout } = options ?? {};
       return reach("do", name, {

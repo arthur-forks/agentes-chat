@@ -3,7 +3,16 @@
  * read of the catalog, over every app at once.
  */
 import { type Executor, rowsOf, sql } from "@agenteschat/db";
-import { FUNCTIONS, FUNCTIONS_SCHEMA, namesOf, pinsOf, RECEIPT, receiptFault, SCHEMA_PATTERN, schemaNameOf } from "./shape";
+import {
+  FUNCTIONS,
+  FUNCTIONS_SCHEMA,
+  namesOf,
+  pinsOf,
+  RECEIPT,
+  receiptFault,
+  SCHEMA_PATTERN,
+  schemaNameOf,
+} from "./shape";
 
 export interface Finding {
   /** The id of the database it was found in. Null: it is no one app's, and lets none run. */
