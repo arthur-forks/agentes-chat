@@ -12,6 +12,7 @@
 #                                            an app's code gets of Node, beside Node itself
 #   scripts/app-sandbox-test.sh files 2g     files of 256 MiB that apps keep, on a folder and on a bucket, and who holds
 #                                            how much of them
+#   scripts/app-sandbox-test.sh standing 2g  a hold and a suspension that land on an app's work in flight (ADR 0414)
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
@@ -32,7 +33,7 @@ beside=()
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | files | inbox | libraries)
+  limits | together | lasting | build | files | standing | inbox | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
@@ -42,6 +43,9 @@ case ${1:-} in
       run+=("./$tests/node.test.ts")
     elif [ "$suite" = libraries ]; then
       run=("./$tests/libraries.ts")
+    elif [ "$suite" = standing ]; then
+      run=(test --timeout 60000 ./packages/engine/test/workspace-app-suspended.test.ts
+        ./packages/engine/test/workspace-app-standing.test.ts)
     elif [ "$suite" = inbox ]; then
       run=(test --timeout 60000 ./packages/engine/test/whatsapp-inbox.test.ts)
     fi
