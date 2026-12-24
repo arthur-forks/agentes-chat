@@ -21,7 +21,6 @@ import type { AppExecutionDeps } from "./executions/state";
 import type { HandlerRef } from "./handlers";
 import type { AppHost } from "./hosts";
 import { answerListeners } from "./listeners/ask";
-import type { AppListenerDoor } from "./listeners/door";
 import { requireCopy } from "./listeners/holds";
 import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
@@ -37,7 +36,7 @@ export interface AppAskDeps {
   fileRefs?: AppFileRefs | null;
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: (Pick<AppDatabases, "run"> & Partial<Pick<AppDatabases, "changed">>) | null;
-  /** For `ctx.durable` and `ctx.notifications`. Null, or left out: this server runs no Durable executions and keeps neither. */
+  /** For `ctx.durable`, `ctx.listeners` and `ctx.notifications`. Null, or left out: this server keeps none of them. */
   executions?: AppExecutionDeps | null;
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
@@ -47,8 +46,6 @@ export interface AppAskDeps {
   places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */
   webhooks?: WebhookAddresses | null;
-  /** Null, or left out: this server keeps no Listeners. */
-  listeners?: AppListenerDoor | null;
 }
 
 const sqlRequest = z.object({
@@ -139,8 +136,9 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     if (request.method === "POST" && pathname === "/webhooks/url") return answerWebhookUrl(deps, app, request);
     const [, listener = ""] = /^\/listeners\/(\w+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && listener) {
-      if (!db || !deps.listeners) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
-      const said = { door: deps.listeners, db, accounts: deps.accounts };
+      const door = deps.executions?.listeners;
+      if (!db || !door) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+      const said = { door, db, accounts: deps.accounts };
       return (
         (await answerListeners(said, app, asking, listener, request, whole)) ?? new Response(null, { status: 400 })
       );

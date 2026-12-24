@@ -5,6 +5,7 @@ import {
   type AppListenerAct,
   appListenerLog,
   appListenerPage,
+  appVersionPage,
   changeAppAccess,
   changeAppState,
   decideReachRequest,
@@ -44,15 +45,6 @@ const inbox = async (kind: "workspace_app_halted" | "workspace_app_paused" = "wo
     .select()
     .from(notifications)
     .where(and(eq(notifications.kind, kind), isNull(notifications.doneAt)));
-};
-/** Goes on until what is due has started, however many that is. */
-const again = async (key: string, after: number) => {
-  const { generation } = await l.row(key);
-  await l.after(after);
-  await l.until(async () => {
-    await l.tick();
-    return (await l.row(key)).generation > generation;
-  }, `another copy of ${key}`);
 };
 
 describe("a key", () => {
@@ -642,6 +634,23 @@ describe("another Version live", () => {
     await l.version(listens("{ line: listener({ keyed: true }, line), mail: listener({}, line) }", "// 3"));
     await l.after(SECOND);
     await l.up("", "mail");
+  });
+
+  test("is read before: which Listeners start again, which end and which start", async () => {
+    l = await listenersApp(sandbox, listens("{ line: listener({ keyed: true }, line), mail: listener({}, line) }"));
+    for (const key of ["ana", "bia", "caio"]) await l.call("up", { key });
+    await l.call("down", { key: "caio" });
+    await l.version(listens("{ line: listener({ keyed: true }, line), news: listener({}, line) }"));
+    const { changes, listeners: moves } = await appVersionPage(l.deps, l.asking, 2);
+    expect(changes.filter(({ what }) => what === "listener")).toEqual([
+      { what: "listener", change: "added", name: "news", keyed: false },
+      { what: "listener", change: "removed", name: "mail", keyed: false },
+    ]);
+    expect(moves).toEqual([
+      { listener: "line", keys: 2, does: "restarts" },
+      { listener: "mail", keys: 1, does: "stops" },
+      { listener: "news", keys: 1, does: "starts" },
+    ]);
   });
 
   test("that fails to be leaves the old copy running", async () => {

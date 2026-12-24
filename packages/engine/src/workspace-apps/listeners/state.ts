@@ -5,7 +5,19 @@
  * Whatever takes several rows takes them in one order: the app (`holdApp`), its keys by their ids.
  */
 import type { AppCopyStop, AppKillReason, AppSandbox } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  rowsOf,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import { cutText, pgSafeText } from "../../format";
 import type { AppCallDeps } from "../call";
 import type { AppDatabases, AppRef } from "../database";
@@ -23,7 +35,7 @@ export const {
   organizations,
 } = schema;
 
-export interface AppListenerDeps extends Omit<AppCallDeps, "db" | "appSandbox" | "appDatabases" | "listeners"> {
+export interface AppListenerDeps extends Omit<AppCallDeps, "db" | "appSandbox" | "appDatabases"> {
   db: Database;
   appSandbox: Pick<AppSandbox, "call" | "status">;
   /** Null, or left out: this server's database keeps no apps' data. */
@@ -116,6 +128,42 @@ export async function settleListeners(
   );
   if (fresh.length > 0)
     await tx.insert(listeners).values(fresh.map(([name]) => ({ orgId, appId, name, key: "", dueAt: now })));
+}
+
+/** What becomes of a Listener as a Version goes live. */
+export interface AppListenerMove {
+  listener: string;
+  /** Its keys that are to run and do so again on that Version, or no more. One that has none counts as one. */
+  keys: number;
+  does: "restarts" | "stops" | "starts";
+}
+/** What `settleListeners` would do now, for the person who makes it live. */
+export async function listenersToMove(
+  db: Executor,
+  { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
+): Promise<AppListenerMove[]> {
+  const known = await db
+    .select()
+    .from(listeners)
+    .where(and(eq(listeners.appId, appId), isNull(listeners.stoppedAt)))
+    .orderBy(listeners.name);
+  const stopped = await db
+    .select({ name: listeners.name })
+    .from(listeners)
+    .where(and(eq(listeners.appId, appId), eq(listeners.key, ""), isNotNull(listeners.stoppedAt)));
+  const moves = new Map<string, AppListenerMove>();
+  for (const one of known) {
+    const declared = declares(declaration, one);
+    if (!declared && !one.declared) continue;
+    const does = !declared ? "stops" : one.declared ? "restarts" : "starts";
+    const move = moves.get(`${does} ${one.name}`) ?? { listener: one.name, keys: 0, does };
+    moves.set(`${does} ${one.name}`, { ...move, keys: move.keys + 1 });
+  }
+  for (const [listener, { keyed }] of Object.entries(declaration.listeners)) {
+    const isKnown = [...known, ...stopped].some(({ name }) => name === listener);
+    if (!keyed && !isKnown) moves.set(`starts ${listener}`, { listener, keys: 1, does: "starts" });
+  }
+  return [...moves.values()];
 }
 
 /**

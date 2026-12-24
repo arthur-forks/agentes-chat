@@ -123,6 +123,18 @@ const Change = z
       timing: turned(AppTiming),
     }),
     z.object({
+      what: z.literal("listener"),
+      change: z.enum(["added", "removed"]),
+      name: z.string(),
+      keyed: z.boolean().openapi({ description: "Whether it runs once for each key its code starts" }),
+    }),
+    z.object({
+      what: z.literal("listener"),
+      change: z.literal("changed"),
+      name: z.string(),
+      keyed: turned(z.boolean()),
+    }),
+    z.object({
       what: z.literal("place"),
       change: z.enum(["added", "removed", "changed"]),
       name: z.string(),
@@ -185,6 +197,15 @@ const Version = z
         }),
       )
       .openapi({ description: "The schedules that start once it goes live, or fire at other times" }),
+    listeners: z
+      .array(
+        z.object({
+          listener: z.string(),
+          keys: z.number().int().openapi({ description: "How many of its keys that is" }),
+          does: z.enum(["restarts", "stops", "starts"]),
+        }),
+      )
+      .openapi({ description: "Its Listeners that start again once it goes live, end for good, or start" }),
     waitsFor: z
       .array(
         z.object({

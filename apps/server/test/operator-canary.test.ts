@@ -184,6 +184,13 @@ const PLACES: [what: string, table: string, value: string, where?: string][] = [
   ["what an app's webhook was called with", "workspace_app_webhook_bodies", "told"],
   ["what an app's webhook failed with", "workspace_app_webhook_calls", "error::text"],
   ["what an app's schedule failed with", "workspace_app_schedule_firings", "error::text"],
+  ["the key of an app's Listener", "workspace_app_listeners", "key"],
+  ["what a copy of it says it does", "workspace_app_listeners", "status"],
+  ["why an app's code stopped it", "workspace_app_listeners", "stop_reason"],
+  ["what a copy ended with", "workspace_app_listener_endings", "error::text"],
+  ["why a copy's code ended it", "workspace_app_listener_endings", "said"],
+  ["what a copy logged", "workspace_app_listener_logs", "lines::text"],
+  ["a message to a copy", "workspace_app_listener_sends", "message"],
   ["a push token", "push_devices", "token"],
   ["a notification's words", "notifications", "latest::text"],
   ["what a member wrote to ask for help", "support_requests", "text"],
@@ -1141,6 +1148,27 @@ beforeAll(async () => {
   await db.insert(schema.workspaceAppScheduleFirings).values({
     ...{ orgId, appId, scheduleId: appSchedule?.id as string, slot: new Date(), missed: 0, startedAt: new Date() },
     ...{ state: "failed", failed: true, error: { code: "failed", message: "tripwire schedule failure" } },
+  });
+  // A key of a Listener of it: how a copy ended, what it logged, and a message on its way.
+  await db.insert(schema.workspaceAppListenerReach).values({ orgId, appId, name: "tripwireListener" });
+  const [appListener] = await db
+    .insert(schema.workspaceAppListeners)
+    .values({
+      ...{ orgId, appId, name: "tripwireListener", key: "tripwire-key", status: "tripwire status" },
+      ...{ stoppedAt: new Date(), stoppedBy: "app", stopReason: "tripwire stop" },
+    })
+    .returning();
+  const ofListener = { orgId, listenerId: appListener?.id as string };
+  await db.insert(schema.workspaceAppListenerEndings).values({
+    ...{ ...ofListener, appId, startedAt: new Date(), endedAt: new Date(), reason: "threw", said: "tripwire said" },
+    error: { code: "failed", message: "tripwire listener failure" },
+  });
+  await db.insert(schema.workspaceAppListenerLogs).values({
+    ...{ ...ofListener, appId, at: new Date(), bytes: 13 },
+    lines: [{ level: "info", text: "tripwire line", at: new Date().toISOString() }],
+  });
+  await db.insert(schema.workspaceAppListenerSends).values({
+    ...{ ...ofListener, holder: crypto.randomUUID(), message: '"tripwire message"' },
   });
   await db.insert(schema.workspaceAppWebhookRoom).values({ orgId, appId, calls: 1, bytes: 30 });
   await db.insert(schema.storageConfigs).values({

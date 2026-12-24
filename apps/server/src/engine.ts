@@ -56,6 +56,8 @@ import {
   createAppAccounts,
   createAppAgentToolSource,
   createAppExecutions,
+  createAppListenerDoor,
+  createAppListeners,
   createAppOutbound,
   createApprovalRequestToolSource,
   createAppSchedules,
@@ -593,6 +595,8 @@ export function buildEngine(o: EngineOptions) {
       }
     : null;
   const appHooks = { db, publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET };
+  // What their code starts, stops and sends messages to Listeners by, wherever it runs (ADR 0407).
+  const appListenerDoor = createAppListenerDoor({ db, pubsub: adapters.pubsub, log: o.log });
   // Work of theirs that lasts days (ADR 0405).
   const appExecutions = o.appSandbox
     ? createAppExecutions({
@@ -604,6 +608,7 @@ export function buildEngine(o: EngineOptions) {
         accounts: appAccounts,
         places: appPlaces,
         webhooks: appHooks,
+        listeners: appListenerDoor,
         wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
         log: o.log,
       })
@@ -628,6 +633,15 @@ export function buildEngine(o: EngineOptions) {
           ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
           ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
           ...{ places: appPlaces, wake: appExecutions.deps.wake, log: o.log },
+        })
+      : null;
+  // What the server keeps running of them (ADR 0407).
+  const appListeners =
+    o.appSandbox && appExecutions
+      ? createAppListeners({
+          ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
+          ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
+          ...{ places: appPlaces, listeners: appListenerDoor, log: o.log },
         })
       : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
@@ -1444,6 +1458,8 @@ export function buildEngine(o: EngineOptions) {
     /** What outside services call them at; null where apps are off. */
     appWebhooks,
     appSchedules,
+    /** What the server keeps running of them; null where apps are off. */
+    appListeners,
     appOutbound,
     appAccounts,
     /** What asks a service for the sign-ins of those accounts (ADR 0408 §6). */

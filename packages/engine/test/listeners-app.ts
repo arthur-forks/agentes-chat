@@ -70,7 +70,6 @@ export async function listenersApp(
     return one;
   };
   const first = server();
-  a.deps.listeners = first.door;
   a.executions.deps.listeners = first.door;
   const inbox = { db, pubsub, now: a.now };
   const of = (payload: Record<string, unknown>, orgId: string | null) => ({

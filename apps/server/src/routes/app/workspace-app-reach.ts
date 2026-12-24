@@ -2,6 +2,7 @@ import {
   APP_ACCOUNTS,
   APP_AUDIENCE,
   APP_HOSTS,
+  APP_LISTENERS,
   APP_PLACES,
   APP_REACH_WHY_CHARS,
   APP_WEBHOOKS,
@@ -122,6 +123,15 @@ const Piece = z
     }),
     z.object({
       ...Common,
+      kind: z.literal("listener"),
+      listener: z.string().openapi({ description: "Its name in the app" }),
+      hosts: z.array(z.string()).openapi({
+        description:
+          "Outside hosts that the app declares, to which it may hold a connection open. `*`: any public site.",
+      }),
+    }),
+    z.object({
+      ...Common,
       kind: z.literal("place"),
       need: z.string().openapi({ description: "Its name in the app" }),
       is: AppPlaceKind,
@@ -207,6 +217,19 @@ const Access = z
     webhooksMissing: z
       .array(z.object({ webhook: z.string(), methods: z.array(z.string()), unsigned: z.boolean(), asked: z.boolean() }))
       .openapi({ description: "What its live Version has and nobody approves any more, as with `hostsMissing`" }),
+    listeners: z
+      .array(
+        z.object({
+          listener: z.string(),
+          approvedAt: z.string(),
+          used: z.boolean(),
+          keys: z.number().int().openapi({ description: "How many of its keys the app has started" }),
+        }),
+      )
+      .openapi({ description: "What it may keep running all the time. `used`: its live Version has it." }),
+    listenersMissing: z
+      .array(z.object({ listener: z.string(), asked: z.boolean() }))
+      .openapi({ description: "What its live Version has and nobody approves any more, as with `hostsMissing`" }),
     places: z
       .array(
         z.object({
@@ -272,6 +295,7 @@ const accessJson = ({
   hosts,
   accounts,
   webhooks,
+  listeners,
   places,
   notifies,
   request,
@@ -286,6 +310,7 @@ const accessJson = ({
     approvedAt: one.approvedAt?.toISOString() ?? null,
     pausedAt: one.pausedAt?.toISOString() ?? null,
   })),
+  listeners: listeners.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   places: places.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   request: request && requestJson(request),
@@ -369,6 +394,12 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   }),
                   webhooksAgain: z.array(z.string().max(64)).max(APP_WEBHOOKS).optional().openapi({
                     description: "Webhooks to ask for again, each as `webhooksMissing` has it",
+                  }),
+                  listenersOut: z.array(z.string().max(64)).max(APP_LISTENERS).optional().openapi({
+                    description: "Listeners it may keep running no more, by name: every key of theirs is stopped",
+                  }),
+                  listenersAgain: z.array(z.string().max(64)).max(APP_LISTENERS).optional().openapi({
+                    description: "Listeners to ask for again, each as `listenersMissing` has it",
                   }),
                   placesOut: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description: "Places it may read no more, by their names in the app: a read in flight is cut",
