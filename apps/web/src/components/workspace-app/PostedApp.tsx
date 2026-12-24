@@ -57,7 +57,7 @@ export function PostedAppPage({ app }: { app: Posted }) {
   const route = appRoute(app.workspace.link);
   if (!at || !route) return null;
   return (
-    <Button size="sm" className="wa-card__open" asChild>
+    <Button size="sm" className="wa-card__open" wrap asChild>
       <AppLink path={at(route)}>{t("workspaceApps.posts.openPage", { name: app.name })}</AppLink>
     </Button>
   );

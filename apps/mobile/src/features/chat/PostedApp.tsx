@@ -23,6 +23,7 @@ export function PostedAppPage({ app }: { app: AppAuthor }) {
     <Button
       variant="secondary"
       size="card"
+      wrap
       label={t("workspaceApps.posts.openPage", { name: app.name })}
       onPress={() => router.push(appPageHref(at, route))}
     />
