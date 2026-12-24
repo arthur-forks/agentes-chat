@@ -190,6 +190,34 @@ describe.if(SERVER !== undefined)("schedules on two servers", () => {
     }
   }, 120_000);
 
+  test("given up as the line is filled, a firing keeps no place in it", async () => {
+    const app = await appOf();
+    const slot = new Date(await due(app));
+    const its = await db().select({ id: schedules.id }).from(schedules).where(eq(schedules.appId, app.id));
+    await db()
+      .insert(firings)
+      .values(
+        its.map(({ id }) => ({
+          orgId,
+          appId: app.id,
+          scheduleId: id,
+          slot,
+          missed: 0,
+          state: "going" as const,
+          startedAt: slot,
+          dueAt: slot,
+        })),
+      );
+    let filled: Promise<void> | undefined;
+    await db().transaction(async (tx) => {
+      await tx.update(firings).set({ state: "left", dueAt: null }).where(eq(firings.appId, app.id));
+      filled = (servers[1] as Server).its.tick();
+      await Bun.sleep(300);
+    });
+    await filled;
+    expect(await db().$count(firings, and(eq(firings.appId, app.id), sql`${firings.queuedAt} is not null`))).toBe(0);
+  }, 60_000);
+
   test("with a thousand apps of fifty each a look with nothing due is an index's, and one with a tenth due is short", async () => {
     await db().execute(sql`with made as (
         insert into workspace_apps (id, org_id, handle, name, owner_user_id)

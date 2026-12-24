@@ -45,7 +45,8 @@ async function fill(deps: AppWebhookDeps, app: AppRef): Promise<number> {
     for (const { live, atOnce } of LINES) {
       const free = atOnce - (inside.find((one) => one.live === live)?.count ?? 0);
       if (free <= 0) continue;
-      // The first few of each webhook and then of them all: the calls of a paused one are never read past.
+      // The first few of each webhook and then of them all: the calls of a paused one are never read past. Locked as they are
+      // read: one that is given up at that very moment would keep a place for nothing.
       const next = rowsOf<{ id: string }>(
         await tx.execute(sql`
           select next.id from (values ${sql.join(
@@ -55,7 +56,7 @@ async function fill(deps: AppWebhookDeps, app: AppRef): Promise<number> {
             select c.id from workspace_app_webhook_calls c
             where c.webhook_id = goes.id and c.live = ${live} and c.state = 'kept' and c.queued_at is null
               and c.due_at <= ${now.toISOString()}::timestamptz
-            order by c.id limit ${free}) next
+            order by c.id limit ${free} for update of c skip locked) next
           order by next.id limit ${free}`),
       );
       ids.push(...next.map(({ id }) => id));

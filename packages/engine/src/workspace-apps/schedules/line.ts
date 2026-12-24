@@ -40,7 +40,9 @@ async function fill(deps: AppScheduleDeps, app: AppRef): Promise<number> {
       .from(firings)
       .where(and(its, isDue(now)))
       .orderBy(firings.id)
-      .limit(free);
+      .limit(free)
+      // One that is given up at this very moment would keep a place for nothing.
+      .for("update", { skipLocked: true });
     if (next.length === 0) return 0;
     const ids = next.map(({ id }) => id);
     await tx.update(firings).set({ queuedAt: now }).where(inArray(firings.id, ids));
