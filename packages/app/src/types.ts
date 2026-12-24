@@ -83,11 +83,13 @@ export interface AgentHandle {
     answer: S;
   }): Promise<Assignment<z.output<S>>>;
 }
+/** What a post holds. An edit says all of it again: a link or a file it leaves out goes. */
 export interface Post {
+  /** Markdown, 100,000 characters at most. A mention in it is plain text: a post calls nobody. */
   text: string;
-  /** A path inside the app. */
+  /** A path inside the app, for a button under the text that opens that page. */
   link?: string;
-  /** Paths of the app's own files. */
+  /** Paths of the app's own files, 10 at most. Each is copied into the channel, and the copy stays when the app goes. */
   files?: string[];
 }
 /**
@@ -167,9 +169,13 @@ export interface WikiEntry {
 }
 
 export interface ChannelHandle {
+  /** Posts there as the app, once: with all of its files, or not at all. */
   post(post: Post): Promise<{ id: string }>;
+  /** Answers in the thread under a post of the app's own. */
   reply(postId: string, post: Post): Promise<{ id: string }>;
+  /** Changes a post of the app's own to this. */
   edit(postId: string, post: Post): Promise<void>;
+  /** Takes a post of the app's own back. One with answers under it leaves its place in the channel, empty. */
   delete(postId: string): Promise<void>;
   /** What was said, thread replies among it, the newest first. `next` leads to what is older. */
   history(asked?: PageAsked): Promise<Page & { messages: ChannelMessage[] }>;
@@ -538,23 +544,30 @@ export type ListenerHandle<K extends boolean> = K extends true
       send(key: string, message: unknown): Promise<unknown>;
     }
   : { start(): Promise<void>; stop(): Promise<void>; send(message: unknown): Promise<unknown> };
-/** A message in a channel the app reads. */
+/** What the message handler is given: a message a person or an agent wrote under one of the app's own posts. */
 export interface Message {
+  /** The same one may come again, after a failure or an edit: this tells it. */
   id: string;
-  /** The Need its channel is bound to. */
-  need: string;
-  channel: string;
+  /** Every way it reached the app: each Need whose channel it was said in. */
+  ways: { need: string }[];
+  /** The post of the app that its thread is under. */
   thread: string | null;
-  author: { kind: "person" | "agent" | "app"; id: string; name: string };
+  /** Null: the message was deleted for good. */
+  author: Author | null;
+  /** Empty for one that was deleted. */
   text: string;
+  /** The message it quotes. */
   replyTo: string | null;
   at: string;
-  attachments: FileRef[];
+  /** What is attached to it, by name. Its bytes are read through a Need that reads the channel. */
+  files: PlaceFile[];
+  /** It was told before, and is no more as it was. */
   change?: "edited" | "deleted";
-  /** Some before it could not be delivered. */
+  /** Messages before it were never told, for the app was stopped for more than 7 days. */
   gap?: boolean;
 }
 export interface Handlers {
+  /** Runs for each answer under the app's own posts. It may run more than once for one, and in any order. */
   message?(ctx: Ctx, message: Message): Promise<void> | void;
   takenBack?(ctx: Ctx, what: { need: string } | { person: string }): Promise<void> | void;
 }

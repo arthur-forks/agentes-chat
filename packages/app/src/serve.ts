@@ -6,7 +6,7 @@ import { filesWith } from "./files";
 import { notificationsWith } from "./notifications";
 import { needsOf, workspace } from "./places";
 import { sqlWith } from "./sql";
-import type { App, ApprovalAnswer, Caller, Ctx, Firing, StepCtx, Tool } from "./types";
+import type { App, ApprovalAnswer, Caller, Ctx, Firing, Message, StepCtx, Tool } from "./types";
 import { runWebhook, type SentCall, webhooksOf } from "./webhooks";
 
 interface Request {
@@ -132,7 +132,12 @@ export function serve(app: App | undefined) {
         return { as: String(answer?.as ?? "") };
       }
       if (kind === "handler" || kind === "respond") {
-        // `webhooks.<name>` or `schedules.<name>`: what starts code unattended.
+        // `on.message`, `webhooks.<name>` or `schedules.<name>`: what starts code unattended.
+        if (kind === "handler" && name === "on.message") {
+          if (!app?.app?.on?.message) throw new Error("the app has no message handler");
+          await app.app.on.message(ctxOf(caller, signal), input as Message);
+          return null;
+        }
         const [, of, its = ""] = /^(webhooks|schedules)\.(\w+)$/.exec(name) ?? [];
         if (of === "schedules" && kind === "handler") {
           const schedule = Object.hasOwn(app?.app?.schedules ?? {}, its) ? app?.app?.schedules?.[its] : undefined;

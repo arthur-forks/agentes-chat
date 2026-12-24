@@ -749,6 +749,8 @@ export type ChannelEvent =
       threadId: string | null;
       resolved: { by: { type: "person" | "agent"; id: string }; at: string } | null;
     }
+  /** A Workspace app took a post of its own back, which nobody had answered (ADR 0409 §10). */
+  | { type: "message.deleted"; channelId: string; messageId: string; threadId: string | null }
   /** A person read this DM up to `lastReadAt` (DMs between people only: "Visto"). */
   | { type: "channel.read"; channelId: string; userId: string; lastReadAt: string }
   /** An agent saved something to memory from this person's message: its current memory marks. */

@@ -12,6 +12,7 @@ import { NotTaken, nameOf } from "./path";
 import {
   type AppFileDeps,
   type AppFileValue,
+  DATABASE_PART_BYTES,
   givenUp,
   giveUp,
   grow,
@@ -272,6 +273,43 @@ export async function writeWhole(
     throw error;
   }
   return write.end(file.size, once);
+}
+
+/**
+ * Copies one of an app's files to a place that is no longer the app's (ADR 0415 §7), a part at a time. `parted`: the copy's
+ * upload in parts began, so that whoever sweeps what was left half done finds them.
+ */
+export async function copyOut(
+  deps: Pick<AppFileDeps, "blobs">,
+  row: StoredFile,
+  to: { store: BlobStore; key: string },
+  { parted, over }: { parted: (storeUploadId: string) => Promise<unknown>; over?: AbortSignal },
+): Promise<void> {
+  const { store, key } = to;
+  const { contentType, size } = row;
+  await withPlace(row.appId ?? row.id, async () => {
+    const partSize = store.kind === "postgres" ? DATABASE_PART_BYTES : UPLOAD_PART_BYTES;
+    let upload: PartedUpload | null = null;
+    if (size > partSize) {
+      upload = { key, id: await store.parts.start(key, { contentType }), partSize };
+      await parted(upload.id);
+    }
+    const part = new Part(Math.min(partSize, size), true);
+    let parts = 0;
+    for await (const piece of bytesOf(deps, row)) {
+      over?.throwIfAborted();
+      for (let at = 0; at < piece.byteLength; ) {
+        at += part.take(piece.subarray(at));
+        if (!upload || !part.isFull) continue;
+        await store.parts.put(upload, ++parts, part.whole);
+        part.empty();
+      }
+    }
+    over?.throwIfAborted();
+    if (!upload) return void (await store.put(key, part.whole, { contentType }));
+    if (part.length > 0) await store.parts.put(upload, ++parts, part.whole);
+    await store.parts.complete(upload, await store.parts.list(upload));
+  });
 }
 
 /** Its bytes aren't where the database says, as after a restore of the one without the other. */

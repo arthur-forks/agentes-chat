@@ -8,7 +8,7 @@
 import { and, type Executor, eq, type SQL, schema, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
-import type { AppPlaceKind, PlaceNeed } from "./approved";
+import { type AppPlaceKind, type PlaceNeed, postsThereSql, readsThereSql } from "./approved";
 
 const { artifacts, channels, confidentialThreads, driveFolders, issues, messages, wikiPages } = schema;
 const { workspaceAppBoundPlaces: places, workspaceAppSharedFiles: sharedFiles } = schema;
@@ -17,7 +17,7 @@ const { workspaceAppBoundPlaces: places, workspaceAppSharedFiles: sharedFiles } 
 export type AsWhom = { type: "app" };
 export const AS_ITSELF: AsWhom = { type: "app" };
 
-/** One place an app reads, as it is bound now. */
+/** One place of an app's, as it is bound now. */
 export interface BoundPlace {
   id: string;
   need: string;
@@ -25,6 +25,10 @@ export interface BoundPlace {
   channelId: string | null;
   folderId: string | null;
   everywhere: boolean;
+  /** False for a channel it only posts in: every rule below says no there, for it is read from `infinity` on. */
+  reads: boolean;
+  /** Of a channel: the app posts there (ADR 0409 §10). */
+  posts: boolean;
   /** Whose view of it is read: every rule below is handed the place, and narrows by this. */
   as: AsWhom;
 }
@@ -128,6 +132,8 @@ const boundRows = (db: Executor, app: AppRef, more?: SQL) =>
       channelId: places.channelId,
       folderId: places.folderId,
       everywhere: places.everywhere,
+      reads: readsThereSql,
+      posts: postsThereSql,
       stopped: places.stopped,
       stands: sql<boolean>`exists (select 1 from ${places} p where p.id = ${places}.id and ${standsSql})`,
     })
@@ -153,6 +159,6 @@ export async function placesNow(
 ): Promise<BoundPlace[]> {
   const rows = await boundRows(db, app);
   return rows.flatMap(({ stopped: _, stands, ...place }) =>
-    stands && declared.some(({ need, is }) => need === place.need && is === place.kind) ? [{ ...place, as }] : [],
+    stands && place.reads && declared.some(({ need, is }) => need === place.need && is === place.kind) ? [{ ...place, as }] : [],
   );
 }

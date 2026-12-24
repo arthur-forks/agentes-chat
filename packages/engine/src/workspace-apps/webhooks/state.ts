@@ -43,7 +43,7 @@ export interface AppWebhookDeps
   appSandbox: Pick<AppSandbox, "call" | "status">;
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: Pick<AppDatabases, "run" | "status"> | null;
-  accounts: Pick<AppAccounts, "open" | "get" | "needsReconnect" | "clean">;
+  accounts: Pick<AppAccounts, "open" | "get" | "needsReconnect" | "clean" | "said">;
   webhooks: WebhookAddresses;
   /** The first seals a secret the platform makes; any of them opens one. */
   keyWrappers: KeyWrapper[];

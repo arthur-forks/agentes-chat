@@ -115,9 +115,9 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
       return { methods, signature, deliveryId, maxBody, respond: answers.map(([method]) => method) };
     }),
     listeners: named(of.listeners, ({ keyed }) => ({ keyed })),
-    // The Needs its message handler listens on: every channel the app reads.
+    // The Needs its message handler listens on: every channel the app reads, or posts in and hears the answers of.
     messages: of.on?.message
-      ? Object.entries(of.needs ?? {}).flatMap(([name, one]) => (one.need === "channel" && one.read ? name : []))
+      ? Object.entries(of.needs ?? {}).flatMap(([name, one]) => (one.need === "channel" && (one.read || one.post) ? name : []))
       : [],
     takenBack: of.on?.takenBack !== undefined,
   };

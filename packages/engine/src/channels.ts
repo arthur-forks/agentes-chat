@@ -503,9 +503,11 @@ export async function listChannels(db: Database, userId: string, orgId: string):
         select
           (select count(*)::int from (select 1 from ${schema.messages} u where ${unread} limit ${MAX_CHANNEL_UNREAD}) x) as n,
           -- What is for me (the red count) apart, capped on its own: a busy channel's first 100 unread may not hold
-          -- it. A mention of me, or a reply the unread let in (only from a thread I follow or one that names me).
+          -- it. A mention of me, or a reply the unread let in (only from a thread I follow or one that names me), but not
+          -- a Workspace app's: what one posts calls nobody (ADR 0409 §10).
           (select count(*)::int from (select 1 from ${schema.messages} u
-            where ${unread} and (${userId} = any(u.mentioned_user_ids) or u.thread_id is not null)
+            where ${unread} and (${userId} = any(u.mentioned_user_ids)
+              or (u.thread_id is not null and u.origin is distinct from 'workspace_app'))
             limit ${MAX_CHANNEL_UNREAD}) y) as m
       ) un on true
       left join lateral (

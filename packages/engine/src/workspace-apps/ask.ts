@@ -23,6 +23,7 @@ import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
 import type { PlaceNeed } from "./places/approved";
 import { type AppPlacesDeps, answerPlaces } from "./places/ask";
+import { answerPosts } from "./posts/ask";
 import { addressForCode, type WebhookAddresses } from "./webhooks/address";
 
 export interface AppAskDeps {
@@ -36,7 +37,7 @@ export interface AppAskDeps {
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
-  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean"> | null;
+  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
   /** Null, or left out: an app reads nothing of the workspace here. */
   places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */
@@ -85,14 +86,17 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
       : null;
   const places =
     db && blobs && deps.places ? answerPlaces(deps.places, { db, blobs, appDatabases }, app, asking) : null;
+  const posts =
+    db && blobs && deps.places ? answerPosts({ ...deps.places, accounts: deps.accounts }, app, asking) : null;
   return async (request, whole) => {
     const { origin, pathname } = new URL(request.url);
     if (origin !== PLATFORM_URL) return outside(request);
-    const [, place = ""] = /^\/places\/([\w-]+)$/.exec(pathname) ?? [];
+    const [, of, place = ""] = /^\/(places|posts)\/([\w-]+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && place) {
       if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
-      if (!places) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
-      return (await places(place, request, whole)) ?? new Response(null, { status: 404 });
+      const answers = of === "posts" ? posts : places;
+      if (!answers) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+      return (await answers(place, request, whole)) ?? new Response(null, { status: 404 });
     }
     const [, file = ""] = /^\/files\/([\w-]+)$/.exec(pathname) ?? [];
     if (file) {

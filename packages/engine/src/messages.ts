@@ -110,6 +110,7 @@ import {
 import { WEB_USAGE_PROVIDER } from "./web-tools";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
 import { type WorkView, workViews } from "./works";
+import { postedBy } from "./workspace-apps/posts/author";
 
 export { stopChecksSettled } from "./steering";
 
@@ -2854,7 +2855,7 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
     const id = (m.meta.longWork as { id?: unknown } | undefined)?.id;
     return typeof id === "string" ? [id] : [];
   });
-  const [receipts, usage, reactions, memories, pinned, actions, works, handed, wikiLinked, deletedArts, aliveQuotes] =
+  const [receipts, usage, reactions, memories, pinned, actions, works, handed, wikiLinked, deletedArts, aliveQuotes, apps] =
     await Promise.all([
       // A person's message, and an agent's that mentions agents (whom it handed work to, ADR 0089).
       receiptsFor(
@@ -2876,16 +2877,18 @@ async function withReceipts(db: Database, orgId: string, list: Message[], root?:
       withWikiLinks(db, orgId, list),
       withDeletedArtifacts(db, orgId, list),
       aliveQuotedIds(db, orgId, list),
+      postedBy(db, orgId, list),
     ]);
   return list.map((m, i) => {
     const view = messageView(m);
     const wikiItem = wikiLinked[i];
     const artItem = deletedArts[i];
     const quote = view.meta.replyTo as ReplyRef | undefined;
+    const app = apps.get(m.id);
     const goneQuote = quote && aliveQuotes !== null && !aliveQuotes.has(quote.messageId);
     let meta = view.meta;
-    if ((wikiItem && wikiItem !== m) || (artItem && artItem !== m) || goneQuote) {
-      meta = { ...meta };
+    if ((wikiItem && wikiItem !== m) || (artItem && artItem !== m) || goneQuote || app) {
+      meta = { ...meta, ...(app ? { app } : {}) };
       if (wikiItem && wikiItem !== m) meta.wikiLinks = wikiItem.meta.wikiLinks;
       if (artItem && artItem !== m) meta.artifacts = artItem.meta.artifacts;
       if (goneQuote && quote) {
