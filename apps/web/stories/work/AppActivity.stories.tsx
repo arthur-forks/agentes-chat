@@ -10,6 +10,7 @@ import {
   fakeStep,
   fakeTry,
 } from "../../test/fakes/workspace-app-executions";
+import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
 import { fakeHaltedCalls, fakeWebhook, fakeWebhooks } from "../../test/fakes/workspace-app-webhooks";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools, fakePause } from "../../test/fakes/workspace-apps";
 import { NOW, ORG_ID, screen } from "../app";
@@ -157,21 +158,35 @@ const MIXED: FakeExecution[] = [
   fakeExecution("48206", { title: "Order 48206 of Carla Dias", startedAt: ago(30), endedAt: ago(29.9) }),
   fakeExecution("48205", { state: "cancelled", startedAt: ago(50), endedAt: ago(49) }),
 ];
-const HOOKS = fakeWebhooks(
-  fakeWebhook("payments", { pausedAt: ago(2), lastCallAt: ago(1) }),
-  fakeWebhook("orders", { halted: { count: 4, groups: [fakeHaltedCalls(4, { first: ago(9), last: ago(8) })] } }),
-  fakeWebhook("new-customers-of-the-shops", { lastCallAt: null }),
-);
+const STARTS: Partial<FakeAppAccess> = {
+  ...fakeWebhooks(
+    fakeWebhook("payments", { pausedAt: ago(2), lastCallAt: ago(1) }),
+    fakeWebhook("orders", { halted: { count: 4, groups: [fakeHaltedCalls(4, { first: ago(9), last: ago(8) })] } }),
+    fakeWebhook("new-customers-of-the-shops", { lastCallAt: null }),
+  ),
+  timed: [
+    fakeSchedule("morning", { nextAt: ago(-21), last: { slot: ago(3), outcome: "done" } }),
+    fakeSchedule("shelves", {
+      timing: { cron: "*/15 9-17 * * 1-5", timezone: "Europe/Lisbon" },
+      pausedAt: ago(5),
+      missed: 20,
+      last: { slot: ago(5), outcome: "failed" },
+    }),
+    fakeSchedule("night-count-of-every-shop", { timing: { every: HOUR }, offAt: ago(50), nextAt: null, last: null }),
+  ],
+};
 
 const TAB = `${APP}?tab=activity`;
-/** What needs a person first, under how many are in each state, then the newest executions and the webhooks. */
-export const Tab = at(TAB, { executions: MIXED }, { access: HOOKS });
+/** What needs a person first, under how many are in each state, then the newest executions, the schedules and the webhooks. */
+export const Tab = at(TAB, { executions: MIXED }, { access: STARTS });
 /** Nothing waits for anybody. */
 export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
+/** One that only runs at its times, and never did yet. */
+export const OnlySchedules = at(TAB, {}, { access: { timed: [fakeSchedule("morning", { last: null })] } });
 /** It never did anything by itself. */
 export const Empty = at(TAB, {}, { play: shows(".ac-empty") });
 /** For whoever manages the workspace's apps and isn't in this one's audience: facts, and the way in. */
-export const TabFromOutside = at(TAB, { executions: MIXED, outside: ["orders"] }, { access: HOOKS });
+export const TabFromOutside = at(TAB, { executions: MIXED, outside: ["orders"] }, { access: STARTS });
 /** Long names, thousands of executions. */
 export const TabWorstCase = at(
   TAB,
@@ -185,7 +200,7 @@ export const TabWorstCase = at(
       ...Array.from({ length: 10_001 }, (_, i) => fakeExecution(`d${i}`, { startedAt: ago(100) })),
     ],
   },
-  { app: { app: LONG_APP }, access: HOOKS },
+  { app: { app: LONG_APP }, access: STARTS },
 );
 
 const LIST = `${APP}/executions`;

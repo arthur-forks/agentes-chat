@@ -30117,7 +30117,7 @@ export const ptBR = {
         halted_one: "{{count}} parada",
         halted_other: "{{count}} paradas",
         paused: "Pausado, porque as chamadas falhavam toda vez",
-        failing: "Em pausa, porque falhava toda vez",
+        failing: "Pausado, porque falhava toda vez",
         more: "O resto aparece quando estas forem decididas.",
       },
       executions: "Execuções",

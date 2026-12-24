@@ -1,0 +1,34 @@
+/* What an app was called for, one row for each time (ADR 0406 §10). */
+.app-record__row {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  padding-block: var(--row-py);
+}
+.app-record__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 var(--space-3);
+  font-size: var(--text-md);
+  line-height: 20px;
+}
+.app-record__quiet {
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink-muted);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.app-record__why {
+  font-size: var(--text-md);
+  line-height: 20px;
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.app-record__older {
+  align-self: flex-start;
+}

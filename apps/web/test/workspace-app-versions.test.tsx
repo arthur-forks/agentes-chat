@@ -230,6 +230,35 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(said.find((one) => one.includes("old"))).toBeTruthy();
   });
 
+  test("it says when its code runs by itself from then on, in the zone of each, and what it did until now", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const nine = { cron: "0 9 * * 1-5", timezone: "America/Sao_Paulo" };
+    const eight = { cron: "0 8 * * *", timezone: "Europe/Lisbon" };
+    const changes: WorkspaceAppVersionChange[] = [
+      { what: "schedule", change: "added", name: "morning", timing: nine },
+      { what: "schedule", change: "changed", name: "shelves", timing: { from: eight, to: { every: 7_200_000 } } },
+      { what: "schedule", change: "removed", name: "old", timing: eight },
+    ];
+    const starts = [
+      { schedule: "morning", timing: nine, was: null, off: false },
+      { schedule: "shelves", timing: { every: 7_200_000 }, was: eight, off: true },
+    ];
+    await open("/app-versions/orders/8", {
+      versions: [fakeVersion(8, { ...ready, starts, changes }), ...others],
+    });
+    await press("Colocar no ar");
+    const said = dialog()
+      .getAllByRole("listitem")
+      .map((one) => (one.textContent ?? "").replaceAll("\u00a0", " "));
+    const of = (name: string) => said.filter((one) => one.includes(name));
+    // Each is said once, whether it is new or changed.
+    expect(of("morning")).toHaveLength(1);
+    expect(of("morning")[0]).toContain("De segunda a sexta, às 09:00 (horário de Brasília)");
+    expect(of("shelves")).toHaveLength(1);
+    expect(of("shelves")[0]).toMatch(/A cada 2 horas.*Todos os dias, às 08:00.*desligad/i);
+    expect(of("old")[0]).toContain("Agendamento: old");
+  });
+
   test("what it waits for is decided on its page, where the app asks for that", async () => {
     const request = fakeReachRequest({ id: "ask-8", version: 8, pieces: [API] });
     const waits = fakeVersion(8, {

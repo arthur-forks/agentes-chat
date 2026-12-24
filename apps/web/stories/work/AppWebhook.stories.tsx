@@ -32,6 +32,7 @@ const meta = {
         "components/workspace-app/webhooks/WebhookAddress.tsx",
         "components/workspace-app/webhooks/WebhookCheck.tsx",
         "components/workspace-app/webhooks/WebhookCalls.tsx",
+        "components/workspace-app/Record.tsx",
       ],
     },
   },
@@ -65,7 +66,7 @@ const at = (
   hook: FakeWebhook,
   {
     access,
-    play = shows(".app-hook__call, .app-tools .ac-empty"),
+    play = shows(".app-record__row, .app-tools .ac-empty"),
   }: { access?: Partial<FakeAppAccess>; play?: () => Promise<void> } = {},
 ): StoryObj =>
   screen(`/org/${ORG_ID}/app-manage/orders/webhooks/${encodeURIComponent(hook.webhook)}`, {

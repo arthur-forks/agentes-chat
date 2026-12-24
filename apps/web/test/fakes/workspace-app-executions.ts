@@ -11,6 +11,7 @@ import {
   type WorkspaceAppStepLine,
   type WorkspaceAppStepTry,
 } from "@agenteschat/client";
+import { type FakeSchedule, scheduleLine } from "./workspace-app-schedules";
 import type { FakeWebhook } from "./workspace-app-webhooks";
 
 type App = WorkspaceAppExecution["app"];
@@ -167,7 +168,7 @@ const facts = ({ execution: one, steps }: FakeExecution): FakeExecution => ({
   })),
 });
 
-function needsOf(executions: FakeExecution[], hooks: FakeWebhook[]): WorkspaceAppNeed[] {
+function needsOf(executions: FakeExecution[], timed: FakeSchedule[], hooks: FakeWebhook[]): WorkspaceAppNeed[] {
   const groups = new Map<string, Extract<WorkspaceAppNeed, { kind: "executions" }>>();
   for (const { execution: one } of executions) {
     if (one.state !== "halted" || !one.halted) continue;
@@ -188,6 +189,9 @@ function needsOf(executions: FakeExecution[], hooks: FakeWebhook[]): WorkspaceAp
   }
   return [
     ...groups.values(),
+    ...timed.flatMap(({ schedule, pausedAt }) =>
+      pausedAt ? [{ kind: "schedule" as const, schedule, pausedAt, since: pausedAt }] : [],
+    ),
     ...hooks
       .filter((hook) => hook.pausedAt || hook.halted.count > 0)
       .map((hook) => ({
@@ -205,7 +209,8 @@ export function createFakeExecutions(
   activity: () => FakeAppActivity,
   /** An app I look after, by its handle or its id. */
   appOf: (app: string) => App,
-  hooksOf: (app: string) => FakeWebhook[],
+  /** What starts its code by itself. */
+  startsOf: (app: string) => { timed?: FakeSchedule[]; hooks?: FakeWebhook[] },
   refusal: () => ApiError | undefined,
 ): Pick<
   ApiClient["workspaceApps"],
@@ -228,9 +233,9 @@ export function createFakeExecutions(
     activity: async (orgId, which) => {
       log("workspaceApps.activity", orgId, which);
       const app = appOf(which);
-      const hooks = hooksOf(which);
+      const { timed = [], hooks = [] } = startsOf(which);
       const all = of(app);
-      const needs = needsOf(all, hooks);
+      const needs = needsOf(all, timed, hooks);
       const count = (state: WorkspaceAppExecutionState) => all.filter((one) => one.execution.state === state).length;
       return structuredClone({
         app,
@@ -245,6 +250,7 @@ export function createFakeExecutions(
         },
         needs: { rows: needs.slice(0, 50), count: needs.length },
         newest: all.slice(0, 5).map(lineOf),
+        schedules: timed.map(scheduleLine),
         webhooks: hooks.map(({ webhook, approvedAt, pausedAt, lastCallAt }) => ({
           webhook,
           approvedAt,
