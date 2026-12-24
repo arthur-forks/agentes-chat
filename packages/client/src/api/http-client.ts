@@ -216,6 +216,7 @@ import type {
   MailProviders,
   ManagedWorkspaceApp,
   Me,
+  MeetingGoogle,
   Member,
   Memory,
   Message,
@@ -920,6 +921,13 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       approval: (session) => request<ViewApproval>("/api/app/view/approval", viewSession(session)),
       decide: (session, input) =>
         request<{ status: string }>("/api/app/view/approval/decide", { json: input, ...viewSession(session) }),
+    },
+    meetingGoogle: {
+      get: () => request<MeetingGoogle>("/api/app/me/meeting-google"),
+      start: (orgId, returnTo) =>
+        request<{ authorizeUrl: string }>("/api/app/me/meeting-google", { json: { orgId, returnTo } }),
+      unlink: () => request<void>("/api/app/me/meeting-google", { method: "DELETE" }),
+      skip: () => request<void>("/api/app/me/meeting-google/skip", { method: "POST" }),
     },
     surfaces: {
       list: () => request<SurfaceLinks>("/api/app/me/surface-links"),

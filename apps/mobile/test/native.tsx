@@ -99,6 +99,8 @@ export const phone = {
   links: [] as string[],
   /** What the browser brings back to the app from a page opened in it; null: it was closed. */
   broughtBack: null as string | null,
+  /** What a provider's sign-in page does with the person: the link it comes back by, or null for one they close. */
+  signInPage: (async () => null) as (url: string) => Promise<string | null>,
   /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
   copied: [] as (string | { secret: string })[],
   /** The scripts run in a web page inside the app. */
@@ -206,6 +208,7 @@ export function resetPhone() {
     opened: [],
     links: [],
     broughtBack: null,
+    signInPage: async () => null,
     copied: [],
     ran: [],
     shared: [],
@@ -1317,8 +1320,9 @@ const openBrowserAsync = async (url: string) => {
 standIn("expo-web-browser", () => ({
   openBrowserAsync,
   openAuthSessionAsync: async (url: string) => {
-    phone.links.push(url);
-    return phone.broughtBack ? { type: "success", url: phone.broughtBack } : { type: "cancel" };
+    const closed = await openBrowserAsync(url);
+    const back = phone.broughtBack ?? (await phone.signInPage(url));
+    return back ? { type: "success", url: back } : closed;
   },
   dismissBrowser: noop,
   WebBrowserPresentationStyle: {},

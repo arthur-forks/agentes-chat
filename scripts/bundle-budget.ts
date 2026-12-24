@@ -52,7 +52,8 @@ export const BUDGET = {
    * browser named for the computer it runs on, the list's "Other browsers" and each browser's count of agents; 392:
    * the line under a reply that went ahead without asking, its Undo and the way back to cards, ADR 0173 (391.5); 395:
    * an outside meeting's card with every way it can end, the page its guest films and the refusals to join one, ADR
-   * 0298; 396: a GIF that is gone, stickers with no agents yet, and an account sign-in's refusal that says why; 398:
+   * 0298; 396: a GIF that is gone, stickers with no agents yet, an account sign-in's refusal that says why, and
+   * what an agent does in that meeting and who was there, ADR 0298; 398:
    * people brought into a direct call as its guests, what marks them and what they are refused, and how fast an agent
    * speaks in calls, ADR 0298, and a computer where agents can't run anything, its line, its page's notice and what to
    * do, ADR 0096; 399: a Workspace app's card in the chat with every way its build can end, and why a server has no
@@ -65,10 +66,11 @@ export const BUDGET = {
    * and 0401 §7; 408: an app's own manage page, and what an app notifies people of: its row in the inbox, its mute and
    * whom it may notify beyond its audience, ADR 0401 §5 and 0409 §11; 409: the accounts an app uses, the dialog that
    * connects one and why one needs reconnecting, ADR 0408 §7; 410: signing in at an account's service, how it ended, and
-   * the workspace's Sign-in clients, ADR 0408 §6; 411: a Workspace app's webhooks, their page,
-   * what waits there for a decision and why a call was turned away, ADR 0406 §10.
+   * the workspace's Sign-in clients, ADR 0408 §6; 413: a Workspace app's webhooks, their
+   * page, what waits there for a decision and why a call was turned away, ADR 0406 §10, beside the Google account a
+   * person is known by in meetings, ADR 0298.
    */
-  locale: 411,
+  locale: 413,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

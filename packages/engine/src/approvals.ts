@@ -74,7 +74,7 @@ import { shownInput } from "./tool-detail";
 import { AHEAD_GRACE_MS, type Approval, isSensitive, readsSqlOnly, routineCall, unaskedAtNever } from "./tools/gateway";
 import { canonicalJson } from "./tools/json-schema";
 import { REQUEST_PERMISSION_TOOL } from "./tools/permission";
-import { type ApprovalOrigin, type ApprovalsLevel, isOwnMail, outsideWrite } from "./tools/run-policy";
+import { type ApprovalOrigin, type ApprovalsLevel, isOwnMail } from "./tools/run-policy";
 import { WORKSPACE_APP } from "./workspace-apps/offers";
 
 const {

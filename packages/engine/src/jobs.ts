@@ -11,6 +11,7 @@ import type {
   WebPushSender,
 } from "@agenteschat/adapters";
 import { and, count, eq, inArray, isNull, ne, queryTrace, schema, sql } from "@agenteschat/db";
+import { HANDLE_END } from "@agenteschat/tokens/handle-end";
 import { ACCOUNT_CONTACT_JOB, saveAccountContact } from "./account-contacts";
 import { agentMailJobHandlers } from "./agent-mail/jobs";
 import { AGENT_MEDIA_JOB, enqueueAgentMedia, maybeSendAgentMedia } from "./agent-media";
@@ -41,8 +42,10 @@ import {
   ringTimedOut,
   sweepCalls,
 } from "./calls/calls";
+import { watchAccounts } from "./calls/meeting-google";
 import { MEETING_INVITES_JOB, runMeetingInvites } from "./calls/meeting-invites";
-import { sweepMeetings } from "./calls/meetings";
+import { MEETING_UNPROVEN_JOB } from "./calls/meeting-proof";
+import { endProven, sweepMeetings } from "./calls/meetings";
 import { failCallRecap, postCallRecap } from "./calls/recap";
 import {
   CALL_RECORDING_LIMIT_JOB,
@@ -1170,6 +1173,12 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       const { inviteId } = job.payload;
       if (deps.calls) await runMeetingInvites(deps.calls, typeof inviteId === "string" ? inviteId : undefined);
     },
+    [MEETING_UNPROVEN_JOB]: async (job) => {
+      if (!deps.calls || !job.orgId) return;
+      const [id, userId] = [String(job.payload.meetingId), String(job.payload.userId)];
+      await endProven(deps.calls, id, userId);
+      void watchAccounts(deps.calls, { id, orgId: job.orgId });
+    },
     [CALENDAR_JOINS_JOB]: async (job) => {
       const { callId } = job.payload;
       if (deps.calls) await runCalendarJoins(deps.calls, typeof callId === "string" ? callId : undefined);
@@ -1700,8 +1709,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
   return handlers;
 }
 
+const OPENING_MENTIONS = new RegExp(`^\\s*((?:@[\\w.-]+${HANDLE_END}[\\s,]*)+)`);
+
 /** The message opens by addressing `handle` ("@ada …", after any other leading mentions). */
 export function opensWith(body: string, handle: string): boolean {
-  const lead = /^\s*((?:@[\w.-]+[\s,]*)+)/.exec(body)?.[1] ?? "";
+  const lead = OPENING_MENTIONS.exec(body)?.[1] ?? "";
   return (lead.match(/@([\w.-]+)/g) ?? []).some((m) => m.slice(1).toLowerCase() === handle.toLowerCase());
 }
