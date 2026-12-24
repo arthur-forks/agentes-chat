@@ -184,7 +184,7 @@ export const Tab = at(TAB, { executions: MIXED }, { access: STARTS });
 const answers = { since: ago(3), skipped: 1284, failure: fakeFailure(REFUSED) };
 export const AnswersStopped = at(TAB, { messages: answers });
 export const AnswersStoppedWorstCase = at(TAB, {
-  messages: { ...answers, failure: fakeFailure(LONG_ERROR, { cut: true }) },
+  messages: { ...answers, failure: fakeFailure(LONG_ERROR) },
   outside: ["orders"],
 });
 export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
