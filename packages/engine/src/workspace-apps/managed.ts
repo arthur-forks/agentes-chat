@@ -109,7 +109,9 @@ async function made(
 }
 
 const looksAfter = async (db: Database, { orgId, userId }: Asking): Promise<SQL | undefined> =>
-  can(await requireActiveMembership(db, userId, orgId), "manage_apps") ? undefined : eq(workspaceApps.ownerUserId, userId);
+  can(await requireActiveMembership(db, userId, orgId), "manage_apps")
+    ? undefined
+    : eq(workspaceApps.ownerUserId, userId);
 
 /** Those the person looks after. `app`: only that one, by its id. */
 export async function managedApps(db: Database, asking: Asking, app?: string): Promise<ManagedApp[]> {

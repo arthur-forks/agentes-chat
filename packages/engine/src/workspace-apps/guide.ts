@@ -55,7 +55,12 @@ const mayBuild = async (db: Executor, orgId: string, agentId: string): Promise<b
 export async function agentsThatBuild(db: Executor, orgId: string, tool: BuildingTool, only?: SQL) {
   const { agents, agentScopes } = schema;
   const rows = await db
-    .select({ id: agents.id, name: agents.name, handle: agents.handle, scopes: sql<string[]>`array_agg(${agentScopes.scope})` })
+    .select({
+      id: agents.id,
+      name: agents.name,
+      handle: agents.handle,
+      scopes: sql<string[]>`array_agg(${agentScopes.scope})`,
+    })
     .from(agents)
     .innerJoin(agentScopes, and(eq(agentScopes.orgId, agents.orgId), eq(agentScopes.agentId, agents.id)))
     .where(
