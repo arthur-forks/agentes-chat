@@ -256,7 +256,10 @@ w.tries = {
       const small = new File(["x"], "note.txt");
       const forged = (n) => btoa("made up " + n).replace(/=/g, "") + ".c2lnbmF0dXJl";
       (async () => {
+        // Past its first second, or the page's own flood drowns the word that it is ready.
+        await new Promise((ok) => setTimeout(ok, 1500));
         const pictures = await Promise.all(Array.from({ length: 3000 }, (_, i) => ask({ type: "picture", ref: forged(i), width: 960 })));
+        await new Promise((ok) => setTimeout(ok, 1500));
         const { value: to } = await ask({ type: "call", tool: "folder", input: {} });
         for (const ref of [to, forged(1), "../../me", 7]) for (const how of ["open", "download"])
           w.parent.postMessage(JSON.stringify({ agentes: 1, type: "file", ref, to: how }), "*");

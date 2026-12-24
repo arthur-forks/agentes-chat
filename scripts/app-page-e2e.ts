@@ -217,8 +217,8 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
 /** The host took the page down. */
 const DOWN = `document.body.innerText.includes("didn't open")`;
 type Tab = Awaited<ReturnType<typeof open>>;
-const button = (words: string) =>
-  `[...document.querySelectorAll("button, a")].find((el) => el.innerText === ${JSON.stringify(words)})`;
+const button = (words: string, among = "button, a") =>
+  `[...document.querySelectorAll(${JSON.stringify(among)})].find((el) => el.innerText === ${JSON.stringify(words)})`;
 
 const wrong: string[] = [];
 async function check(name: string, path: string, look: (tab: Tab) => Promise<void>) {
@@ -457,7 +457,8 @@ try {
         addEventListener("message", ({ data }) => { window.heard += typeof data === "string" ? data.length : 1e9; });
       })()`);
       const add = `${dialog} && [...${dialog}.querySelectorAll("button")].find((el) => el.innerText === "Add files" && !el.disabled)`;
-      await tab.press(button("Choose files"));
+      // It waits for its folder, which the app's code says.
+      await tab.press(button("Choose files", "button:not(:disabled)"));
       await tab.until("the picker's dialog", `!!${dialog}?.innerText.includes("Photos")`);
       const size = await tab.run<number>(`(async () => {
         const canvas = Object.assign(document.createElement("canvas"), { width: 1600, height: 1200 });
@@ -510,6 +511,9 @@ try {
         await tab.shows(new RegExp(`shop/${name}`));
       }
 
+      // The one just added pushes it down.
+      await tab.shows(/door\.png[\s\S]*door\.png[\s\S]*shop\/door/);
+      await Bun.sleep(300);
       await tab.press(drawn);
       await tab.until(
         "the picture whole",
