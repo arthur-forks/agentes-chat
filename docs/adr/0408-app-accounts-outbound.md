@@ -52,7 +52,10 @@
   at once can still lose a renewed token: the save is tried again for as long as the lease lasts, a server that stops waits
   for it, and the token before is tried once more afterwards. Opening the return address twice shows the person who
   started it how it ended, and trades nothing again. A registration isn't in the audit log: the sign-in's account is. A
-  registered client can be removed as a pasted one can, and never changed. A sign-in begun on a registered host
+  registered client can be removed as a pasted one can, and never changed. What an operator opened of their own network
+  (`OUTBOUND_ALLOW_*`) is reached at the hosts of the authorization and the token address, which a person approved: a
+  discovery or a registration address elsewhere has to be on the internet. A renewal refused for a client whose secret was
+  saved anew meanwhile breaks nothing, and is tried with the new one. A sign-in begun on a registered host
   comes back to `PUBLIC_URL`, as a Connector's does (ADR 0194).
 - As built: a mask has no limit of size in an answer, which is read as it passes, and a value of under 6 characters isn't
   masked, being in too much that isn't it. A Stand-in in a body of over 1 MiB goes out as it is. A readable secret can't
