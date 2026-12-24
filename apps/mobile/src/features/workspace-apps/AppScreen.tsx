@@ -66,6 +66,7 @@ import { useAppActs } from "./AppState";
 import { keptKitFile } from "./kit-files";
 import { Lending } from "./Lending";
 import { usePageFiles } from "./page-files";
+import { usePageSound } from "./page-sound";
 import { moveTo, shownRoute, startRoutes, stepBack, stripGoesBack } from "./routes";
 
 const IOS = Platform.OS === "ios";
@@ -371,7 +372,8 @@ function AppFrame({
   // A screen reader presses inside the web view, where no touch is seen from here.
   const asked = () => onTop && (reader || performance.now() - touchedAt.current < APP_PAGE_PRESS_MS);
 
-  const { file, pick } = usePageFiles(opened.app, asked);
+  const { file, pick, record } = usePageFiles(opened.app, asked);
+  const player = usePageSound(opened.app, asked, (sound) => frame.sound(sound));
   const files = useKitTexts(
     opened.page.kit,
     useCallback((path: string) => keptKitFile(api, path), [api]),
@@ -416,9 +418,14 @@ function AppFrame({
     },
     file,
     pick,
+    record,
+    sound: player.sound,
   });
   const { document, stage, hear, left, undim, retry } = frame;
   const showing = !files.failed && stage !== "failed";
+  // What an earlier document of the page played ends with it: the new one shows none of it.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: `document` and `showing` are why it runs
+  useEffect(() => player.stop, [document, showing, player.stop]);
   // Another screen over this one has a bar of its own.
   const dimmed = showing && frame.dimmed && onTop;
   const held = dimmed || (showing && routes.stack.length > 1);

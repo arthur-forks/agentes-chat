@@ -1,6 +1,6 @@
 import { APP_RECORDING_MS } from "@agenteschat/adapters/app-guards";
 import { useAppPicks } from "@agenteschat/client/lib/app-picker";
-import { asRecorded, recordingAsk, recordingName } from "@agenteschat/client/lib/app-recorder";
+import { asRecorded, type Recorded, recordingAsk, recordingName } from "@agenteschat/client/lib/app-recorder";
 import type { AppRecorded } from "@agenteschat/client/lib/workspace-app-bridge";
 import {
   Button,
@@ -44,8 +44,8 @@ export function RecordSound({
   const { t } = useTranslation();
   const { org } = useOrg();
   const [ask] = useState(() => recordingAsk(to));
-  const durationMs = useRef(0);
-  const picks = useAppPicks(org.id, app.id, ask, (files) => onDone(asRecorded(files, [durationMs.current])));
+  const takes = useRef<Recorded[]>([]);
+  const picks = useAppPicks(org.id, app.id, ask, (files) => onDone(asRecorded(files, takes.current)));
   const [item] = picks.items;
   const hasFailed = item?.status === "failed";
   const isGoing = item !== undefined && !hasFailed;
@@ -58,8 +58,8 @@ export function RecordSound({
       // Enter, Space and Esc are the dialog's and its buttons'.
       onKey: () => true,
       onNotice: setNotice,
-      onTake: ({ blob, contentType, durationMs: ms }) => {
-        durationMs.current = ms;
+      onTake: ({ blob, contentType, durationMs }) => {
+        takes.current = [{ size: blob.size, durationMs }];
         picks.choose([new File([blob], recordingName(contentType), { type: contentType })]);
         picks.start();
       },

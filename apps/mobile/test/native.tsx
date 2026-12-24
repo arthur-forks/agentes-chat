@@ -230,6 +230,7 @@ export function resetPhone() {
     log: [],
     asks: 0,
     allowed: false,
+    grants: false,
     broken: false,
     joins: true,
     silent: false,
@@ -1571,7 +1572,8 @@ standIn("expo-router/native-tabs", () => ({ NativeTabs: ({ children }: Props) =>
 const unasked = async () => ({ status: "undetermined", granted: false, canAskAgain: true });
 /**
  * The microphone and the speaker. `log`, in order: each way the app set its audio session up, and what the recorder and
- * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may. `broken`: the recorder won't
+ * the speaker did. `asks`: how often it asked whether it may record; `allowed`: it may; `grants`: the person says yes
+ * once asked. `broken`: the recorder won't
  * start. `on`: it records now. A take has recorded `ms` as soon as it runs, in a file that can be made one with the
  * rest (`joins`) once both are read (`reads`). `at`: how far into its file the speaker is (s). `silent`: the speaker
  * won't play. `opens`: the microphone's session waits for it.
@@ -1580,6 +1582,7 @@ export const audio = {
   log: [] as unknown[],
   asks: 0,
   allowed: false,
+  grants: false,
   broken: false,
   joins: true,
   silent: false,
@@ -1631,7 +1634,10 @@ class AudioRecorder {
 standIn("expo-audio", () => ({
   RecordingPresets: { HIGH_QUALITY: {} },
   getRecordingPermissionsAsync: micAsked,
-  requestRecordingPermissionsAsync: micAsked,
+  requestRecordingPermissionsAsync: () => {
+    audio.allowed ||= audio.grants;
+    return micAsked();
+  },
   setAudioModeAsync: async (mode: Props) => {
     audio.log.push(mode);
     if (mode.allowsRecording) await audio.opens;

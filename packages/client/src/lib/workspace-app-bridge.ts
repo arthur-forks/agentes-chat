@@ -81,6 +81,8 @@ export interface AppBridgeHost {
    */
   record(to: string): Promise<AppRecorded[] | null>;
 }
+/** Where the page's sound stands, as its host says it. */
+export type { SoundNow };
 /** A recording as the page hears of it. */
 export interface AppRecorded extends WorkspaceAppAddedFile {
   /** As counted while it was recorded. */

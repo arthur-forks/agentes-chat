@@ -39,6 +39,7 @@ export type AppHref =
   | `/app-lend/${string}`
   | `/app-file/${string}`
   | `/app-files/${string}`
+  | `/app-record/${string}`
   | `/lent-app/${string}`
   | `/app-versions/${string}`
   | `/app-notices/${string}`
