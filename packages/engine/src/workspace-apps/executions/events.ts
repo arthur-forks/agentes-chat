@@ -36,8 +36,10 @@ export async function sendEvent(deps: AppExecutionDeps, app: AppRef, sent: AppEv
   if (Buffer.byteLength(payload) > APP_EVENT_BYTES) throw refusal("message_too_large");
   const now = deps.now?.() ?? new Date();
   const woke = await deps.db.transaction(async (tx) => {
-    // A paused app's events are kept, and what they wake waits for it to go on.
-    if (!(await holdApp(tx, app))) throw refusal("not_running");
+    // A Paused app's events are kept, and what they wake waits for it to go on. An Archived one's are dropped (§9).
+    const held = await holdApp(tx, app);
+    if (!held) throw refusal("not_running");
+    if (held.pause === "archived") return false;
     const [found] = await tx
       .select({ id: executions.id })
       .from(executions)

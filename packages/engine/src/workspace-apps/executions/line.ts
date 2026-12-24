@@ -5,9 +5,9 @@
 import { APP_STEPS_AT_ONCE } from "@agenteschat/adapters";
 import { and, eq, inArray, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import { EXECUTION_JOB, enqueueBatch } from "../../outbox";
-import { openOrg } from "../../standing";
 import type { AppRef } from "../database";
-import { type AppExecutionDeps, holdApp, lockLine, organizations, work, workspaceApps } from "./state";
+import { actsSql } from "../standing";
+import { type AppExecutionDeps, holdApp, lockLine, work, workspaceApps } from "./state";
 
 const { outbox } = schema;
 
@@ -98,10 +98,9 @@ export async function appsInLine(deps: AppExecutionDeps, now: Date): Promise<App
   return deps.db
     .select({ id: workspaceApps.id, orgId: workspaceApps.orgId })
     .from(workspaceApps)
-    .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
     .where(
       and(
-        openOrg,
+        actsSql(),
         sql`exists (select 1 from workspace_app_execution_work w
           where w.app_id = ${workspaceApps.id} and ${due(now)})`,
         sql`${inside} < ${APP_STEPS_AT_ONCE}`,

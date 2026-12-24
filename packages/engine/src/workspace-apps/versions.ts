@@ -55,6 +55,7 @@ import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
 import { askForNewTools, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
 import { type AppSkill, appSkills } from "./skills";
+import { notePauses } from "./standing";
 
 const { workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
 type Role = schema.WorkspaceAppFileRole;
@@ -290,6 +291,7 @@ export async function putLive(
     { id, declaration: of, by },
     { declaration: (before?.declaration ?? null) as AppVersion["declaration"] | null, offered },
   );
+  await notePauses(tx, eq(workspaceApps.id, appId));
   await enqueueAppChanged(tx, live);
   return true;
 }

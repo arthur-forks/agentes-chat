@@ -59,7 +59,7 @@ export interface ReachDeps {
   pubsub?: PubSub;
 }
 
-interface Asking {
+export interface Asking {
   orgId: string;
   userId: string;
   /** Its handle or its id. */
@@ -68,6 +68,13 @@ interface Asking {
 
 const noApp = () => new NotFoundError("This workspace has no such app", "workspace_app.not_found");
 const LEVELS: Record<AppLevel, number> = { use: 0, edit: 1 };
+const widens = (to: AppLevel | null, has: AppLevel | undefined) => to !== null && (!has || LEVELS[to] > LEVELS[has]);
+/** Something is asked of an app that was put away (ADR 0401 §7). */
+export const appArchived = () =>
+  new ConflictError(
+    "The app is archived: its owner, or someone who manages the workspace's apps, restores it first.",
+    "workspace_app.archived",
+  );
 
 /** Who reads or changes a request. */
 interface Viewer {
@@ -76,7 +83,7 @@ interface Viewer {
 }
 
 /** An app for its owner or whoever manages the workspace's apps. Anyone else gets the answer of one that isn't there. */
-async function managedApp(db: Executor, { orgId, userId, app }: Asking, membership: Membership, lock = false) {
+export async function managedApp(db: Executor, { orgId, userId, app }: Asking, membership: Membership, lock = false) {
   const query = db.select().from(workspaceApps).where(appNamed(orgId, app));
   const [found] = areAppsOn() ? await (lock ? query.for("update") : query) : [];
   if (!found || !managesApp(membership, userId, found.ownerUserId)) throw noApp();
@@ -196,6 +203,12 @@ export async function changeAppAccess(
     const open = await openRequest(tx, app.id);
     const pieces = new Map(piecesOf(open).map((piece) => [piece.id, piece]));
     const now = new Map((await audienceOf(tx, app.id)).map((row) => [subjectId(subjectOf(row)), row.level]));
+    // Archived, nobody uses it: what narrows is still done, and nothing more is asked until it is restored.
+    if (
+      app.archivedAt &&
+      (change.tools || change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
+    )
+      throw appArchived();
     let narrowed = false;
     for (const { who, level } of change.changes) {
       // The owner is never in it: the app is theirs.
@@ -203,7 +216,7 @@ export async function changeAppAccess(
       const id = subjectId(who);
       const has = now.get(id);
       pieces.delete(id);
-      if (level && (!has || LEVELS[level] > LEVELS[has])) {
+      if (level && widens(level, has)) {
         if (!(await isThere(tx, orgId, who)))
           throw new ValidationError("The workspace has no such person or role", "workspace_app.no_such_subject");
         pieces.set(id, audiencePiece(who, level, has));
@@ -477,6 +490,7 @@ async function onOpen(
     const membership = await requireActiveMembership(tx, userId, orgId);
     const found = await requestFor(tx, orgId, request, { membership, userId });
     if (found.row.status !== "pending") throw closed(found.row.status);
+    if (found.app.archivedAt) throw appArchived();
     await change(tx, found.row, found.app, membership);
   });
   await reachChanged(deps, orgId, app.id);
@@ -602,7 +616,9 @@ export async function tellOfRequests(
   deps: ReachDeps,
   { orgId, appId }: { orgId: string; appId: string },
 ): Promise<void> {
-  const open = await openRequest(deps.db, appId);
+  const [app] = await deps.db.select().from(workspaceApps).where(eq(workspaceApps.id, appId));
+  // An Archived app asks for nothing until it is restored.
+  const open = app && !app.archivedAt ? await openRequest(deps.db, appId) : undefined;
   const group = open && requestGroup(appId, open.id);
   const over = await deps.db
     .select({ id: notifications.id })
@@ -616,7 +632,7 @@ export async function tellOfRequests(
       ),
     );
   await resolveNotifications(deps, orgId, { ids: over.map(({ id }) => id) });
-  if (!open?.sentAt || !group) return;
+  if (!app || !open?.sentAt || !group) return;
   const holders = await adminsOf(deps, orgId, "manage_apps");
   const told = await deps.db
     .select({ id: notifications.id, userId: notifications.userId, doneAt: notifications.doneAt })
@@ -625,8 +641,6 @@ export async function tellOfRequests(
   const lost = told.filter(({ userId, doneAt }) => doneAt === null && !holders.includes(userId));
   await resolveNotifications(deps, orgId, { ids: lost.map(({ id }) => id) });
   const untold = holders.filter((id) => !told.some(({ userId }) => userId === id));
-  const [app] = untold.length > 0 ? await deps.db.select().from(workspaceApps).where(eq(workspaceApps.id, appId)) : [];
-  if (!app) return;
   await notify(deps, {
     orgId,
     userIds: untold,
@@ -638,6 +652,12 @@ export async function tellOfRequests(
     latest: { title: app.name, ...(open.why ? { text: notificationSnippet(open.why) } : {}) },
   });
 }
+
+/** The app is restored: those who decide are told anew of what it asks, for the notice went as it was archived. */
+export const forgetTold = (tx: Executor, { id, orgId }: Pick<App, "id" | "orgId">) =>
+  tx
+    .delete(notifications)
+    .where(and(eq(notifications.orgId, orgId), like(notifications.groupKey, `${requestGroup(id)}%`)));
 
 /** Who manages the workspace's apps changed: those who do now have in their inbox what waits, and nobody else has. */
 export async function tellWhoDecides(deps: ReachDeps, orgId: string): Promise<void> {

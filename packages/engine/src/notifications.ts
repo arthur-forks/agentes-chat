@@ -244,6 +244,15 @@ export const NOTIFICATION_KINDS = [
   /** How that ended (`latest.reason`: `approved` or `declined`), for who asked and the app's owner. */
   "workspace_app_decided",
   /**
+   * The platform paused a Workspace app (ADR 0401 §7), for whoever looks after it: `latest.reason` says why (`killed`,
+   * `outdated`, `database`, `owner_left`), `source.workspaceAppId` which, its name in `label`. Waiting where a person
+   * ends it, once each time, and done as it is over. `computing`: all of the workspace's apps until tomorrow, for whoever
+   * manages them, with no app in `source`. Inbox only.
+   */
+  "workspace_app_paused",
+  /** A Workspace app came to this person as its owner left (ADR 0401 §9), and goes on: `source.workspaceAppId`, `label`. */
+  "workspace_app_passed",
+  /**
    * An update of a skill from its link (`skill-updates.ts`), `source.skillId` and its name in `source.label`;
    * `latest.statusTo`: `updated` (who turned "Atualizar sozinha" on), `waiting` (it changes what runs: who manages
    * skills, waiting, the files in `latest.title`, resolved once applied or refused) or `failed` (once per reason, its
@@ -444,6 +453,8 @@ export interface NotificationSource {
   codeSessionId?: string;
   /** A call (ADR 0298): `call_incoming`, `call_missed`. */
   callId?: string;
+  /** A Workspace app (ADR 0401): `workspace_app_paused`, `workspace_app_passed`. */
+  workspaceAppId?: string;
   /** Channel name, thread title, issue title, topic title, mission or routine name, widget or board title. */
   label?: string;
 }

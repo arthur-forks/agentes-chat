@@ -237,20 +237,18 @@ export function workRefusal(standing: WorkspaceStanding | undefined): OrgPausedE
   return new OrgPausedError(standing);
 }
 
-/**
- * Why the workspace's own apps are Paused (ADR 0414), or null: its people may still read their pages, and nothing changes
- * in one. Being deleted comes first, for the workspace says that itself. A suspended one never gets here (`readRefusal`).
- */
-export function appsPause(standing: WorkspaceStanding): "workspace_hold" | "deleting" | null {
-  if (standing.deletionDueAt) return "deleting";
-  return standing.state === "active" ? null : "workspace_hold";
-}
-
 /** `closedRefusal` in SQL, for queries over `organizations`: suspended, or being deleted. */
 export const closedOrg = sql<boolean>`(${organizations.standing} = 'suspended'
   or ${organizations.deletionDueAt} is not null)`;
 /** `workRefusal` in SQL, for queries over `organizations`: active, and not being deleted. */
 export const openOrg = sql<boolean>`(${organizations.standing} = 'active' and ${organizations.deletionDueAt} is null)`;
+/**
+ * Why the workspace's own apps are all Paused (ADR 0414), over a row of `organizations`, or null: its people may still
+ * read their pages, and nothing changes in one. Being deleted comes first, for the workspace says that itself. In a
+ * suspended one nobody gets that far (`readRefusal`).
+ */
+export const appsPauseSql = sql`case when organizations.deletion_due_at is not null then 'deleting'
+  when organizations.standing <> 'active' then 'workspace_hold' end`;
 
 /** An org broadcast that closes the workspace to its people (a suspension): their sockets close. */
 export const closesWorkspace = (event: { type: string; state?: unknown }) =>
@@ -642,6 +640,9 @@ export async function setUserBlocked(
       .returning({ blockedAt: users.blockedAt, reason: users.blockedReason });
     if (!row) return null;
     await enqueueAccountContact(tx, userId);
+    // Loaded here: the apps' own standing builds on this one.
+    const { noteOwnersPauses } = await import("./workspace-apps/states");
+    await noteOwnersPauses(tx, userId);
     if (!change.blocked) return { ...row, sessionsRevoked: 0, orgIds: [] };
     const revoked = await tx.delete(sessions).where(eq(sessions.userId, userId)).returning({ id: sessions.id });
     await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));

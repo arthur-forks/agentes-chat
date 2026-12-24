@@ -1,8 +1,8 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
 import type { AppAnswer, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import type { Executor } from "@agenteschat/db";
-import { appsPause, orgStanding } from "../standing";
 import { type AppAskDeps, answerApp } from "./ask";
+import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
 
 export interface AppCallDeps extends AppAskDeps {
@@ -14,18 +14,6 @@ export interface AppCallDeps extends AppAskDeps {
 type AppTool = AppVersion["declaration"]["tools"][number];
 export const appToolName = (tool: AppTool) => tool.path.join(".");
 
-/** Why an app is Paused: one of ADR 0414's reasons. `deleting`: the notice is the workspace's own line. */
-export type AppPauseReason = NonNullable<ReturnType<typeof appsPause>>;
-export interface AppStanding {
-  state: "live" | "paused";
-  reason?: AppPauseReason;
-}
-
-export async function appStanding(db: Executor, orgId: string): Promise<AppStanding> {
-  const reason = appsPause(await orgStanding(db, orgId));
-  return reason ? { state: "paused", reason } : { state: "live" };
-}
-
 /** Whether a value nests lists and objects past `most`, without going down into it by calls of its own. */
 export function valueNestsPast(value: unknown, most: number): boolean {
   let level: unknown[] = [value];
@@ -36,11 +24,21 @@ export function valueNestsPast(value: unknown, most: number): boolean {
   return false;
 }
 
-/** `version` was read from the database, and `tool` is one of its own: whoever calls has checked that the caller may. */
-export function callAppTool(
+/**
+ * What a Paused app answers (ADR 0401 §7): a read, called from a page with a person behind it. Everything else is refused,
+ * whatever calls: a page, an agent, and later a schedule, an App webhook or a Listener.
+ */
+const answersPaused = (kind: AppCallKind, { via, person }: AppCaller) => kind === "read" && via === "page" && !!person;
+
+/**
+ * `version` was read from the database, and `tool` is one of its own: whoever calls has checked that the caller may. With
+ * the app's standing as it is now, which this holds the call to.
+ */
+export async function callAppTool(
   deps: AppCallDeps,
   version: AppVersion,
   tool: AppTool,
+  standing: AppStanding,
   call: {
     kind: AppCallKind;
     input: unknown;
@@ -51,6 +49,9 @@ export function callAppTool(
   },
 ): Promise<AppAnswer> {
   const { kind, input, caller, signal, reads } = call;
+  const pause = pauseReason(standing);
+  if (pause && !answersPaused(kind, caller))
+    return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
   return deps.appSandbox.call({
     version: { id, appId, orgId },
@@ -69,6 +70,7 @@ export function callAppTool(
         readOnly: tool.kind === "read" || kind === "approval",
         caller,
         reads,
+        pause,
       },
     ),
   });

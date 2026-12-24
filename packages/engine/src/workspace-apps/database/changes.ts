@@ -94,8 +94,19 @@ const tell = (pubsub: PubSub, appId: string) => pubsub.publish(appChangesTopic(a
  * no longer may, or at another level, something it asked was approved, or it is gone (ADR 0410 §4).
  */
 export const APP_CHANGED_JOB = "workspace_app.changed";
-const changedJob = ({ id, orgId }: AppRef) => ({ orgId, kind: APP_CHANGED_JOB, payload: { appId: id } });
-export const enqueueAppChanged = (tx: Executor, app: AppRef) => enqueue(tx, changedJob(app));
+const changedJob = ({ id, orgId }: AppRef, more: AppNews = {}) => ({
+  orgId,
+  kind: APP_CHANGED_JOB,
+  payload: { appId: id, ...more },
+});
+export interface AppNews {
+  /** Its state or its owner is another: the lists, the inbox and its executions follow (`states.ts`). */
+  state?: boolean;
+  /** It came to its owner as the one before left. */
+  passed?: boolean;
+}
+export const enqueueAppChanged = (tx: Executor, { id, orgId }: AppRef, news?: AppNews) =>
+  enqueue(tx, changedJob({ id, orgId }, news));
 /** Somebody got or lost one of these roles, or a role goes: the apps that are open to it changed. Before it goes. */
 export async function enqueueRoleAppsChanged(tx: Executor, orgId: string, roleIds: readonly string[]): Promise<void> {
   if (roleIds.length === 0) return;

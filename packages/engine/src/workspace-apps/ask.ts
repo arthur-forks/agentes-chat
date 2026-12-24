@@ -27,6 +27,8 @@ export interface AppAsking {
   caller: AppCaller;
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
+  /** Why the app is Paused as somebody reads it: it reads its own data then, and nothing outside. */
+  pause?: string | null;
   /** Hears the tables and views its statements read, and the executions. */
   reads?: (tables: string[]) => void;
 }
@@ -34,6 +36,8 @@ export interface AppAsking {
 export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): AppCall["ask"] {
   return async (request, whole) => {
     const { origin, hostname, pathname } = new URL(request.url);
+    if (origin !== PLATFORM_URL && asking.pause)
+      throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
     // No outside address can be approved yet.
     if (origin !== PLATFORM_URL) throw new AppRefusal({ code: "host_not_approved", what: hostname, retryable: false });
     if (request.method === "POST" && pathname === "/sql") return answerSql(deps, app, asking, request, whole);

@@ -64,6 +64,7 @@ import {
   waitsForPlan,
 } from "./standing";
 import { dropAppDatabases } from "./workspace-apps/database/records";
+import { noteOwnersPauses } from "./workspace-apps/states";
 
 const {
   agentRuns,
@@ -1122,6 +1123,7 @@ export async function scheduleAccountDeletion(deps: DeletionDeps, userId: string
     await tx.delete(pushDevices).where(eq(pushDevices.userId, userId));
     await tx.delete(liveActivityDevices).where(eq(liveActivityDevices.userId, userId));
     for (const m of mine) await followOwner(tx, m.orgId);
+    await noteOwnersPauses(tx, userId);
     await recordOperatorEvent(tx, { type: "user.deletion_requested", userId, data: { dueAt: dueAt.toISOString() } });
     await enqueueAccountContact(tx, userId);
     if (deps.emails) {
@@ -1205,6 +1207,7 @@ export async function restoreAccount(deps: DeletionDeps, userId: string) {
       .from(organizations)
       .where(and(eq(organizations.deletionRequestedBy, userId), eq(organizations.deletionDueAt, account.dueAt)));
     await tx.update(users).set({ deletionDueAt: null, deletionRequestedAt: null }).where(eq(users.id, userId));
+    await noteOwnersPauses(tx, userId);
     await recordOperatorEvent(tx, { type: "user.deletion_canceled", userId });
     await enqueueAccountContact(tx, userId);
     const mine = await tx
