@@ -221,7 +221,7 @@ function Face({ row, size = "sm" }: { row: AuditRow; size?: "xs" | "sm" }) {
     );
   }
   if (row.actor.type === "app")
-    return <AppMark color={workspaceAppColor(row.actor.id)} name={name} size={size === "xs" ? 16 : 24} />;
+    return <AppMark color={workspaceAppColor(row.actor.id)} name={name} size={size === "xs" ? 20 : 28} />;
   return <ActorAvatar actor={{ type: row.actor.type, id: row.actor.id }} name={name} size={size} />;
 }
 
