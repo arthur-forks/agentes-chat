@@ -23,6 +23,40 @@ afterAll(() => made?.close());
 
 if (url) appSandboxContract("the App sandbox's service", sandbox);
 
+describe.skipIf(!url)("a workspace is suspended", () => {
+  const theirs = (orgId: string) => ({ ...toolCall("").version, orgId });
+  const SUSPENDED = { ok: false, error: { code: "stopping", reason: "suspended", retryable: true } };
+  const processes = async () => {
+    const status = await sandbox().status();
+    return status.state === "unreachable" ? -1 : status.processes;
+  };
+
+  test("what another server runs of it ends too: a call, a loop that lets go of nothing, work left after its call", async () => {
+    const other = createAppSandbox({ url: url as string });
+    const orgId = `org-${crypto.randomUUID()}`;
+    const code = `let beats = 0;
+      const does = {
+        waits: () => new Promise((done) => setTimeout(done, 25_000)),
+        loops: () => { const until = Date.now() + 25_000; while (Date.now() < until) beats++; },
+        leaves: () => { setInterval(() => beats++, 10); return "left"; },
+      };
+      export default { call: ({ name }) => does[name]() };`;
+    const before = await processes();
+    const run = (name: string) => other.call(toolCall(name, {}, { code, version: theirs(orgId) }));
+    expect(await run("leaves")).toMatchObject({ value: "left" });
+    const cut = [run("waits"), run("loops")];
+    while ((await processes()) < before + 3) await Bun.sleep(20);
+    await Bun.sleep(300);
+    const from = performance.now();
+    expect(await sandbox().suspend([orgId])).toBe(true);
+    // Gone as it answers, not on their way out.
+    expect(await processes()).toBeLessThanOrEqual(before);
+    for (const answer of await Promise.all(cut)) expect(answer).toMatchObject(SUSPENDED);
+    expect(performance.now() - from).toBeLessThan(3000);
+    await other.close();
+  }, 40_000);
+});
+
 describe.skipIf(!url)("hostile JavaScript in an app", () => {
   /** What an app's `call` gives for `code`, a function's body. */
   const run = async (code: string, more: Partial<AppCall> = {}) => {

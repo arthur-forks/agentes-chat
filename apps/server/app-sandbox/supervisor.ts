@@ -15,6 +15,7 @@ import {
   type SandboxFacts,
   STOP_HEADER,
   type StopMessage,
+  type SuspendMessage,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import { Apps } from "./apps";
 import { Builds } from "./builds";
@@ -110,6 +111,10 @@ export function startSupervisor(confinement: Confinement, say: Say, port = APP_S
       }
       if (req.method === "POST" && pathname === "/retire") {
         apps.retire((await req.json()) as RetireMessage);
+        return new Response(null, { status: 204 });
+      }
+      if (req.method === "POST" && pathname === "/suspend") {
+        await apps.suspend((await req.json()) as SuspendMessage);
         return new Response(null, { status: 204 });
       }
       if (req.method !== "POST" || !["/call", "/build"].includes(pathname)) return new Response(null, { status: 404 });

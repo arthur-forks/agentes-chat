@@ -129,6 +129,7 @@ import {
   setWorkspaceComputers,
   shareCacheInvalidations,
   shareCallAgents,
+  standingSandbox,
   surfaceRoomFiles,
   surfacesFromConfig,
   vapidKeys,
@@ -566,12 +567,15 @@ async function boot(
   await loadManagedCaptchaPolicy(database.db, config.CAPTCHA_BLOCKED_DOMAINS);
   // Where Workspace apps' code runs (ADR 0402): in a worker too, whose jobs call apps.
   const appSandbox = config.APP_SANDBOX_URL
-    ? createAppSandbox({
-        url: config.APP_SANDBOX_URL,
-        callbackUrl: config.APP_SANDBOX_CALLBACK_URL,
-        onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
-        npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
-      })
+    ? standingSandbox(
+        database.db,
+        createAppSandbox({
+          url: config.APP_SANDBOX_URL,
+          callbackUrl: config.APP_SANDBOX_CALLBACK_URL,
+          onFailure: (cause, times) => log.warn("calls of apps got no answer from the App sandbox", { cause, times }),
+          npmRegistry: config.APPS_NPM_REGISTRY === "off" ? null : config.APPS_NPM_REGISTRY,
+        }),
+      )
     : null;
   // Where they keep their data (ADR 0404), on connections of their own.
   const appDatabases = appSandbox
@@ -792,6 +796,7 @@ async function boot(
     feedbackFiles: { db: database.db, blobs: adapters.platformBlobs },
     voice: engine.voice,
     calls: engine.calls,
+    appSandbox,
     appExecutions: engine.appExecutions,
     appWebhooks: engine.appWebhooks,
     appSchedules: engine.appSchedules,
@@ -1034,6 +1039,7 @@ async function boot(
         humanCheck: adapters.humanCheck,
         eventLoopLag,
         appSandbox: appSandboxWatch,
+        standingSandbox: appSandbox,
         appDatabases,
         rateLimiter: adapters.rateLimiter,
         sessions: engine.sessions,

@@ -232,6 +232,8 @@ export const APP_REQUESTS_OPEN = 100;
 export const APP_REQUEST_BYTES = 101 * MiB;
 /** How soon what runs is cut once a person took back what lets it: an open request, a page's call and an agent's. */
 export const APP_REACH_LOOK_MS = SECOND;
+/** How often the App sandbox is told again which workspaces are suspended. Chosen, not yet measured. */
+export const APP_SUSPENDED_TOLD_EVERY_MS = 10 * SECOND;
 /** A body in which Stand-ins are swapped, the one kind that is held whole. In a larger one they go out as they are. */
 export const APP_SWAPPED_BYTES = MiB;
 /** The shortest secret that is masked where a service echoes it: a shorter one is in too much that isn't it. Chosen. */

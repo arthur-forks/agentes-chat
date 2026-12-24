@@ -7,6 +7,7 @@ import {
   type JevKey,
   type MachineHub,
   type SessionScreening,
+  type StandingSandbox,
   SURFACE_PREFIX,
   safeEqual,
   surfacesFromConfig,
@@ -67,6 +68,8 @@ export interface OperatorDeps {
   eventLoopLag?: () => EventLoopLag | null;
   /** This process's last reading of the App sandbox, reported by `/health`; absent: Workspace apps are off. */
   appSandbox?: Pick<AppSandboxWatch, "latest">;
+  /** Ends the code of a suspended workspace's apps; null or absent: apps are off. */
+  standingSandbox?: Pick<StandingSandbox, "suspend"> | null;
   /** Where apps keep their data, reported by `/health`; null or absent with no App sandbox. */
   appDatabases?: Pick<AppDatabases, "status"> | null;
   /** Counts the reveal door's calls a minute; absent: this process counts its own. */

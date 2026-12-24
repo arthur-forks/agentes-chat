@@ -15,6 +15,7 @@
 #   scripts/app-sandbox-test.sh listeners 2g Listeners: what one hears and says, a busy one, a loop in one, and many beside
 #                                            all the calls an app may have in flight; and two servers, each with an App
 #                                            sandbox of its own, that want the same keys
+#   scripts/app-sandbox-test.sh standing 2g  a hold and a suspension that land on an app's work in flight (ADR 0414)
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
@@ -30,12 +31,13 @@ builder="agentes-app-launcher:test-$$"
 
 files=(-f docker-compose.yml -f "$tests/compose.yml")
 suite=""
+AGENTES_MEMORY=1g
 beside=()
 # Set, it holds the tests of the limits to that version too.
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | files | listeners | inbox | libraries)
+  limits | together | lasting | build | files | listeners | standing | inbox | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
@@ -45,6 +47,14 @@ case ${1:-} in
       run+=("./$tests/node.test.ts")
     elif [ "$suite" = libraries ]; then
       run=("./$tests/libraries.ts")
+    elif [ "$suite" = listeners ]; then
+      # Its tests of the engine each have a database in memory.
+      AGENTES_MEMORY=3g
+    elif [ "$suite" = standing ]; then
+      # The tests' own container holds a PGlite for each of them.
+      AGENTES_MEMORY=2g
+      run=(test --timeout 60000 ./packages/engine/test/workspace-app-suspended.test.ts
+        ./packages/engine/test/workspace-app-standing.test.ts)
     elif [ "$suite" = inbox ]; then
       run=(test --timeout 60000 ./packages/engine/test/whatsapp-inbox.test.ts)
     fi
@@ -65,9 +75,7 @@ case ${1:-} in
 esac
 # docker-compose.yml asks for these; the canary is what the App sandbox must not get from the server's .env.
 printf 'POSTGRES_PASSWORD=stand-in\nCANARY=of-the-server\n' > "$built/.env"
-export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base FETCHES=$fetches COMPOSE_PROFILES=apps AGENTES_MEMORY=1g
-# Its tests of the engine each have a database in memory.
-if [ "$suite" = listeners ]; then export AGENTES_MEMORY=3g; fi
+export CHECKOUT=$PWD BUILT=$built AGENTES_IMAGE=$base FETCHES=$fetches COMPOSE_PROFILES=apps AGENTES_MEMORY
 project=${APP_SANDBOX_TEST_PROJECT:-agentes-app-sandbox-$$}
 compose() { docker compose --project-directory "$built" -p "$project" "${files[@]}" "$@"; }
 

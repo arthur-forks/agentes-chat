@@ -82,6 +82,7 @@ export {
   type AppState,
   notePauses,
 } from "./standing";
+export { type StandingSandbox, standingSandbox } from "./standing-sandbox";
 export * from "./states";
 export { type AppTable, type AppTables, appTables } from "./tables";
 export { createAppToolSource } from "./tools";

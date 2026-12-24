@@ -4,12 +4,12 @@
  * sees every other's, and told to them as no more than "this app changed".
  */
 import { APP_CHANGE_RETRY_MS, APP_CHANGES_TOLD_EVERY_MS, appChangesTopic, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
 import { enqueue, enqueueBatch } from "../../outbox";
 import type { AppRef } from "./records";
 import type { TableWrite } from "./statement";
 
-const { workspaceAppAudience, workspaceAppRevisions } = schema;
+const { workspaceAppAudience, workspaceAppRevisions, workspaceApps } = schema;
 
 /** Rows changed in each table. Null: some, and nothing counted them. */
 export type TableChanges = Record<string, number | null>;
@@ -126,6 +126,20 @@ export async function enqueueRoleAppsChanged(tx: Executor, orgId: string, roleId
   await enqueueBatch(
     tx,
     apps.map(({ id }) => changedJob({ id, orgId })),
+  );
+}
+/**
+ * The workspace's standing moved, or its deletion began or was undone: whether its apps act changed for all of them at once
+ * (ADR 0414 §1). What waited in them goes on by itself.
+ */
+export async function enqueueOrgAppsChanged(tx: Executor, orgId: string): Promise<void> {
+  const apps = await tx
+    .select({ id: workspaceApps.id, orgId: workspaceApps.orgId })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.orgId, orgId), isNull(workspaceApps.archivedAt)));
+  await enqueueBatch(
+    tx,
+    apps.map((app) => changedJob(app, { state: true })),
   );
 }
 export async function allOfAppChanged(db: Database, pubsub: PubSub, app: AppRef) {

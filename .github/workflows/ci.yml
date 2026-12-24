@@ -226,6 +226,9 @@ jobs:
               - "packages/adapters/test/app-durable-contract.ts"
               - "packages/adapters/test/npm-registry.ts"
               - "packages/engine/src/workspace-apps/app-files/**"
+              - "packages/engine/src/workspace-apps/standing-sandbox.ts"
+              - "packages/engine/src/workspace-apps/while-allowed.ts"
+              - "packages/engine/test/workspace-app-{standing,suspended}.test.ts"
               # What a build puts into every app.
               - "packages/app/**"
               - "packages/app-kit/**"
@@ -239,6 +242,8 @@ jobs:
               - "packages/engine/src/workspace-apps/database/**"
               - "packages/engine/src/workspace-apps/download.ts"
               - "packages/engine/src/workspace-apps/executions/**"
+              - "packages/engine/src/workspace-apps/standing*.ts"
+              - "packages/engine/src/standing.ts"
               - "packages/engine/src/outbox.ts"
               - "packages/engine/src/databases/guard.ts"
               - "packages/engine/src/zip.ts"
@@ -1206,6 +1211,7 @@ jobs:
           - { leg: "builds, 2 GB", runner: ubuntu-latest, suite: build 2g }
           - { leg: "apps' files, 2 GB", runner: ubuntu-latest, suite: files 2g }
           - { leg: "Listeners, 2 GB", runner: ubuntu-latest, suite: listeners 2g }
+          - { leg: "a workspace stopped, 2 GB", runner: ubuntu-latest, suite: standing 2g }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun

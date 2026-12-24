@@ -102,6 +102,7 @@ import {
   refreshPlanModels,
   runDueWikiGitSyncs,
   type SiteIcons,
+  type StandingSandbox,
   sweepAppAccounts,
   sweepAppPauses,
   sweepBrowserDevices,
@@ -185,6 +186,8 @@ export interface WorkerDeps {
   voice?: VoiceDeps;
   /** Calls with agents (ADR 0298): their idle end's sweep is queued every minute. */
   calls?: CallsEngine;
+  /** Told again which workspaces are suspended (ADR 0414 §3); null or absent where apps are off. */
+  appSandbox?: Pick<StandingSandbox, "tick"> | null;
   /** Workspace apps' Durable executions; null or absent where apps are off. */
   appExecutions?: Pick<AppExecutions, "tick" | "sweep" | "forget"> | null;
   /** The calls outside services make to them; null or absent where apps are off. */
@@ -382,6 +385,8 @@ export const WORKER_INTERVALS_MS = {
   agentMailCatchUp: 5 * 60_000,
   /** Live Activities' broadcast channels whose time came are closed at Apple (ADR 0210 addendum of 2026-12-01). */
   liveActivityChannels: 5 * 60_000,
+  /** The App sandbox hears again of suspended workspaces (`standingSandbox`). */
+  appSandbox: 1_000,
   /** Apps' Durable executions (ADR 0405): what came due, and what a server that ended left halfway. */
   appExecutions: 1_000,
   appExecutionsSweep: 60_000,
@@ -698,7 +703,8 @@ export function startWorkers(deps: WorkerDeps) {
       if (dropped + failed > 0) log.info("dropped apps' old files", { dropped, failed });
     });
   const channelSenders = deps.liveActivityChannels;
-  const { appExecutions, appListeners, appMessages, appOutbound, appSchedules, appWebhooks } = deps;
+  const { appExecutions, appListeners, appMessages, appOutbound, appSandbox, appSchedules, appWebhooks } = deps;
+  if (appSandbox) every("appSandbox", WORKER_INTERVALS_MS.appSandbox, () => appSandbox.tick());
   if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
   if (appWebhooks) {
     every("appWebhooks", WORKER_INTERVALS_MS.appWebhooks, () => appWebhooks.tick());

@@ -1,5 +1,4 @@
 import type { PushSender } from "@agenteschat/adapters";
-import type { AppSandbox } from "@agenteschat/adapters/app-sandbox";
 import type {
   AppAccounts,
   AppDatabases,
@@ -31,6 +30,7 @@ import type {
   SignInWire,
   SiteIcons,
   SpeechSettings,
+  StandingSandbox,
   StorageDeps,
   StreamBroker,
   Talker,
@@ -60,8 +60,8 @@ export interface AppExtras {
   artifacts?: ArtifactDeps;
   /** Agents' computers (ADR 0025): the machine hub, Run code settings and git; null/absent = none on this server. */
   sandbox?: SandboxDeps | null;
-  /** Where Workspace apps' code runs (ADR 0402); null/absent: apps are off on this server. */
-  appSandbox?: Pick<AppSandbox, "status" | "build" | "call" | "retire"> | null;
+  /** Where Workspace apps' code runs (ADR 0402), the engine's own; null/absent: apps are off on this server. */
+  appSandbox?: StandingSandbox | null;
   /** Where apps keep their data (ADR 0404); null/absent with no App sandbox. */
   appDatabases?: AppDatabases | null;
   /** Tells apps' open pages what of theirs is out of date (ADR 0410 §4); null/absent with no App sandbox. */

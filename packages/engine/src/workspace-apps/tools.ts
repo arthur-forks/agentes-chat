@@ -30,6 +30,7 @@ import {
 } from "../errors";
 import { formatBytes } from "../format";
 import { personBehindCall } from "../requester";
+import { assertCanWork } from "../standing";
 import { cardsUnseen } from "../surfaces/turn";
 import { REFUSALS } from "../tools/run-policy";
 import { APPS_BUILD_SCOPE, areAppsOn } from "../tools/scopes";
@@ -132,7 +133,10 @@ export function createAppToolSource({
   const guarded =
     (run: (input: Record<string, unknown>, ctx: ToolContext) => Promise<ToolOutput>): ToolDefinition["execute"] =>
     async (input, ctx) => {
-      const output = await run(input, ctx).catch((error) => refused(refusal(error)));
+      // A turn that was under way as its agent, or the workspace, was held still comes to its next tool (ADR 0414 §5).
+      const output = await assertCanWork(ctx.db, ctx.orgId, ctx.agentId)
+        .then(() => run(input, ctx))
+        .catch((error) => refused(refusal(error)));
       if (!output.data?.workspaceApp) return output;
       return { ...output, content: `${output.content}\n${(await cardsUnseen(ctx)) ? NO_CARD : CARD}` };
     };

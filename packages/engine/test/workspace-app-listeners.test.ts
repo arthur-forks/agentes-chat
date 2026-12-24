@@ -12,6 +12,7 @@ import {
   changeAppState,
   decideReachRequest,
   type ReachPieceView,
+  type StandingSandbox,
   setOrgStanding,
 } from "../src/index";
 import { executionsSandbox, MINUTE, type Outside } from "./executions-app";
@@ -603,7 +604,9 @@ describe("a stop", () => {
 
 describe("an app that does nothing", () => {
   const standing = (state: "active" | "hold" | "suspended") =>
-    setOrgStanding({ db: l.f.db, pubsub: l.f.pubsub }, l.f.org.id, { state, reason: null, notice: "shown" });
+    setOrgStanding({ db: l.f.db, pubsub: l.f.pubsub, appSandbox: l.deps.appSandbox as StandingSandbox }, l.f.org.id, {
+      ...{ state, reason: null, notice: "shown" },
+    });
 
   for (const [what, off, on, told] of [
     [
@@ -648,6 +651,7 @@ describe("an app that does nothing", () => {
     await standing("suspended");
     await l.after(SECOND);
     await l.down("ana");
+    expect(await l.ends("ana")).toEqual(["workspace_hold"]);
     await l.after(60 * SECOND);
     await standing("active");
     expect((await l.notes()).filter((what) => what.startsWith("told"))).toEqual([]);

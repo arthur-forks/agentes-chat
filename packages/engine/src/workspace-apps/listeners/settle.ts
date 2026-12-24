@@ -37,6 +37,7 @@ export function endOf(answer: AppAnswer, refused: readonly AppFailure[], isOn: b
   const threw = (): CopyEnd => ({ reason: "threw", error: errorOf(answer.error, answer.logs) });
   // A refusal of something it asked, which it let end it.
   if (refused.some((one) => one.code === code && one.reason === reason)) return threw();
+  if (code === "stopping" && reason === "suspended") return { reason: "workspace_hold" };
   if (code === "stopping") return { reason: isOneOf(APP_COPY_STOPS, reason) ? reason : "new_process" };
   if (code === "rate_limited") return { reason: "platform", noRoom: true };
   if (code === "paused") return { reason: "paused" };

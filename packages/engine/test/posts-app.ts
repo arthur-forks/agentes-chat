@@ -99,7 +99,7 @@ export async function hearingApp(
 ) {
   const p = await postsApp(sandbox, { needs, more });
   const { a, f } = p;
-  const { messages, settle } = hearing(sandbox, a);
+  const { messages, settle } = hearing(a);
   return {
     ...{ ...p, messages, settle },
     async later(ms: number) {
@@ -121,9 +121,9 @@ export async function hearingApp(
 }
 
 /** What is said under this app's posts, taken to its code as the server would. */
-export function hearing(sandbox: ReturnType<typeof executionsSandbox>, a: Awaited<ReturnType<typeof executionsApp>>) {
+export function hearing(a: Awaited<ReturnType<typeof executionsApp>>) {
   const { f } = a;
-  const messages = createAppMessages({ ...a.deps, db: f.db, appSandbox: sandbox, now: a.now } as AppMessageDeps);
+  const messages = createAppMessages({ ...a.deps, db: f.db, appSandbox: a.appSandbox, now: a.now } as AppMessageDeps);
   const inbox = { db: f.db, pubsub: f.pubsub, now: a.now, appMessages: messages };
   type Job = { payload: Record<string, unknown>; orgId: string | null };
   const of = ({ payload, orgId }: Job) => ({ id: String(payload.appId), orgId: String(orgId) });

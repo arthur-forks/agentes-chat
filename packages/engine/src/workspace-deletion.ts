@@ -65,6 +65,7 @@ import {
   STANDING_COLUMNS,
   waitsForPlan,
 } from "./standing";
+import { enqueueOrgAppsChanged } from "./workspace-apps/database/changes";
 import { dropAppDatabases } from "./workspace-apps/database/records";
 import { noteOwnersPauses } from "./workspace-apps/states";
 
@@ -313,6 +314,7 @@ export async function closeForDeletion(
     if (!org?.dueAt) throw new NotFoundError("This workspace no longer exists");
     return { dueAt: org.dueAt, closed: null };
   }
+  await enqueueOrgAppsChanged(tx, orgId);
   await tx
     .delete(machineProvisioning)
     .where(and(eq(machineProvisioning.orgId, orgId), ne(machineProvisioning.state, "ready")));
@@ -443,6 +445,7 @@ export async function restoreWorkspace(
       .update(organizations)
       .set({ deletionDueAt: null, deletionRequestedAt: null, deletionRequestedBy: null })
       .where(eq(organizations.id, orgId));
+    await enqueueOrgAppsChanged(tx, orgId);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: actorId },

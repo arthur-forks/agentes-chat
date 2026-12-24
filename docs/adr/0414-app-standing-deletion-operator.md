@@ -14,8 +14,17 @@
   what pauses an app is one rule,
   `packages/engine/src/workspace-apps/standing.ts` (`APP_PAUSE_REASONS`), over the workspace's own predicate in
   `packages/engine/src/standing.ts` (`appsPauseSql`): the hold, the days before a purge, the platform's reasons and a
-  person's pause stand side by side, and each ends with its own cause. Under a hold an app is paused and archived, and
-  neither resumed nor restored. A person's retry or cancel of Durable executions is one entry for
+  person's pause stand side by side, and each ends with its own cause. Whenever a workspace's standing moves, its apps'
+  pages, lists and work hear of it in the same transaction (`enqueueOrgAppsChanged`), so what a hold stopped goes on by
+  itself. What §2 and §4 leave open is one table, `apps/server/test/workspace-app-standing.test.ts`, which tries each
+  route under a hold, a suspension and a deletion and fails for a route that isn't in it; the agents' building tools have
+  theirs in `packages/engine/test/workspace-app-tools.test.ts`. Under a hold an app is paused and archived, a tool may be
+  offered with more asking and never with less, and an app is neither resumed nor restored. §3: every server runs and
+  builds apps' code through `packages/engine/src/workspace-apps/standing-sandbox.ts`, which starts none of a suspended
+  workspace, cuts what runs on that server within a second whichever server was asked, and has the App sandbox end the
+  workspace's processes (`AppSandbox.suspend`), telling it again until it was reached. Of §5, a held agent's calls and its
+  building are refused by the apps' own tools (`agent-tools.ts` and `tools.ts` there), and a blocked account, or one being
+  deleted, is in no audience, also as the app's code reads it (`places/people.ts`). A person's retry or cancel of Durable executions is one entry for
   each decision, with how many it was for (`decideExecutions`), and so is one on the Halted calls of a webhook
   (`decideCalls`). A person's Start, Stop and Restart of a Listener's key are entries (`changeListener`), and its copies
   get their signal and grace on a pause, an archive and a hold, and none on a suspension (§1 to §5, ADR 0407). A webhook paused, by the platform, and resumed, its address and its secret made anew are entries too, and
@@ -30,8 +39,9 @@
   (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). A person's
   own account lent, lent otherwise and taken back is an entry with the app, the account, the level and the hosts, also
   when it ended because its person left or the app closed to them. It isn't used while its person's account is blocked or
-  being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6). None of the rest is written yet, the App hold (§10) and the deletion of one
-  app (§6) among it. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
+  being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6). None of the rest is written yet: the App hold (§10) and the deletion of one
+  app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, the
+  zip of an app's files and the export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract
   `apps/server/test/operator-openapi.json`, the reveal door's closed table (`REVEAL_FIELDS` in
@@ -128,7 +138,7 @@ it, and the operator reads it (§9).
 
 ### 5. A held agent and a blocked account
 
-- **A held agent** (ADR 0056 §9). Its calls to an app's tools are already refused by the Tool Gateway. An
+- **A held agent** (ADR 0056 §9). Its calls to an app's tools are refused. An
   Assignment to it that is in flight stops and answers `unavailable`, and a new one gets the same answer. It is the
   one word for an agent taken back, held, switched off or deleted (ADR 0409). A held agent cannot build.
 - **A blocked account** (ADR 0056 §9). The person is out of every audience. What they lent, a Lent view or an

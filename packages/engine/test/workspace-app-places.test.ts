@@ -7,7 +7,14 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { type BlobStore, type BlobStoreResolver, CARD_META_KEYS } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
-import { createArtifact, indexSource, markThreadConfidential, openDm, openPersonAgentDm } from "../src/index";
+import {
+  createArtifact,
+  indexSource,
+  markThreadConfidential,
+  openDm,
+  openPersonAgentDm,
+  setUserBlocked,
+} from "../src/index";
 import { executionsApp, executionsSandbox } from "./executions-app";
 import { addMember } from "./fixtures";
 import { message, type PlacesApp, page, placesApp } from "./places-app";
@@ -539,6 +546,13 @@ describe("what it reads of what it was given", () => {
       .where(eq(schema.workspaceAppBoundPlaces.channelId, p.archive));
     expect(await sees(outside.id, { need: "archive" })).toBe(false);
     expect(await sees(admin.id, { need: "archive" })).toBe(true);
+    // Whoever is blocked is in no audience, and nobody who sees anything, until they are let back (ADR 0414 §5).
+    const block = (blocked: boolean) => setUserBlocked({ db: p.f.db }, inside.id, { blocked, reason: null });
+    await block(true);
+    expect((await p.look("return ctx.workspace.people()")).map(({ id }: { id: string }) => id)).toEqual([p.f.owner.id]);
+    expect(await sees(inside.id, { need: "room" })).toBe(false);
+    await block(false);
+    expect(await sees(inside.id, { need: "room" })).toBe(true);
   });
 
   test("a Need the app doesn't have, and one that was taken back", async () => {

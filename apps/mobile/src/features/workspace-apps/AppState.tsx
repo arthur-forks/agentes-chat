@@ -37,28 +37,32 @@ export function Running({ app }: { app: ManagedWorkspaceApp }) {
   const { org } = useOrg();
   const { act, isPending } = useAppActs();
   const { standing, hasPage, level, handle } = app;
+  const acts = appActs(standing);
+  const opens = hasPage && level && standing.state !== "archived";
   return (
     <>
       <GroupedHeader>{t("workspaceApps.running")}</GroupedHeader>
-      <GroupedList>
-        {hasPage && level && standing.state !== "archived" ? (
-          <GroupedRow
-            label={t("workspaceApps.openApp")}
-            chevron
-            onPress={() => router.push(`/apps/${handle}` as never)}
-          />
-        ) : null}
-        {appActs(standing).map((what) => (
-          <GroupedRow
-            key={what}
-            label={t(`workspaceApps.act.${what}`)}
-            accent={what !== "archive"}
-            danger={what === "archive"}
-            disabled={isPending}
-            onPress={() => act(app, what)}
-          />
-        ))}
-      </GroupedList>
+      {opens || acts.length > 0 ? (
+        <GroupedList>
+          {opens ? (
+            <GroupedRow
+              label={t("workspaceApps.openApp")}
+              chevron
+              onPress={() => router.push(`/apps/${handle}` as never)}
+            />
+          ) : null}
+          {acts.map((what) => (
+            <GroupedRow
+              key={what}
+              label={t(`workspaceApps.act.${what}`)}
+              accent={what !== "archive"}
+              danger={what === "archive"}
+              disabled={isPending}
+              onPress={() => act(app, what)}
+            />
+          ))}
+        </GroupedList>
+      ) : null}
       <GroupedFooter>{appRunsLine(t, app, { workspace: org?.name ?? "", locale: i18n.language })}</GroupedFooter>
     </>
   );

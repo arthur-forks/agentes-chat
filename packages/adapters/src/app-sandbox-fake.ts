@@ -62,6 +62,8 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
   const processes = new Map<string, FakeProcess>();
   const apps = new Map<string, InFlight>();
   const killed = new Map<string, AppKills>();
+  /** How often each workspace was suspended: a start that began before one comes to nothing. */
+  const suspended = new Map<string, number>();
   const inFlightOf = (appId: string) => {
     const known = apps.get(appId) ?? new InFlight();
     apps.set(appId, known);
@@ -153,7 +155,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
   }
 
   const start = async (call: AppCall) => {
+    const { orgId } = call.version;
+    const before = suspended.get(orgId);
     const program = await call.program();
+    if (suspended.get(orgId) !== before) return null;
     const started = processes.get(call.version.id);
     if (started) return started;
     const process = new FakeProcess(call.version);
@@ -182,6 +187,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     held: CallInFlight,
   ): Promise<AppAnswer> => {
     const process = processes.get(call.version.id) ?? (await start(call));
+    if (!process) return stoppedCall("suspended");
     const id = ++next;
     const over = new AbortController();
     const { promise, resolve } = Promise.withResolvers<AppAnswer>();
@@ -302,6 +308,13 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     async retire(appId, keep) {
       for (const process of [...processes.values()])
         if (process.version.appId === appId && !keep.includes(process.version.id)) process.retire("new_version");
+    },
+    async suspend(orgIds) {
+      if (!running) return false;
+      for (const orgId of orgIds) suspended.set(orgId, (suspended.get(orgId) ?? 0) + 1);
+      for (const process of [...processes.values()])
+        if (orgIds.includes(process.version.orgId)) process.end(stoppedCall("suspended"));
+      return true;
     },
     status: async (): Promise<AppSandboxStatus> =>
       running

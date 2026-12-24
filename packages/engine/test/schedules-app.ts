@@ -27,7 +27,6 @@ export async function schedulesApp(
   const a: ExecutionsApp = await executionsApp(sandbox, { "index.ts": index, ...TABLES, ...more.files });
   const deps = {
     ...a.deps,
-    appSandbox: sandbox,
     appDatabases: a.databases,
     now: a.now,
     ...more.deps,

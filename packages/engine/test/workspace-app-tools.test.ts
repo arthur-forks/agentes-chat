@@ -21,7 +21,9 @@ import {
   reachRequest,
   removeWorkspaceApp,
   reportPageError,
+  setAgentHold,
   setAppsOn,
+  setOrgStanding,
   setSurface,
   type ToolContext,
   takeBridgeResult,
@@ -846,4 +848,39 @@ test("an account a person signs in to at a service: the agent hears that the wor
     base_version: 1,
   });
   expect(itself.content).toContain("the app asks the service for one");
+});
+
+describe("an agent that may not work now", () => {
+  const workspace = async (state: "active" | "hold" | "suspended") =>
+    setOrgStanding({ db: f.db, pubsub: f.pubsub }, f.org.id, { state, reason: null, notice: "silent" });
+  const STOPS = {
+    "agent.paused": () => setAgentHold(f.db, f.org.id, f.agent.id, { held: true, reason: null }),
+    "org.paused": () => workspace("hold"),
+    "org.suspended": () => workspace("suspended"),
+    "org.deleting": async () => {
+      await f.db.update(schema.organizations).set({ deletionDueAt: new Date(Date.now() + 86_400_000) });
+      await workspace("active");
+    },
+  };
+  /** Each of the tools as it goes through while the agent works, so that a new one fails here until it is among them. */
+  const TRIES: Record<string, Record<string, unknown>> = {
+    create_app: { name: "Stock" },
+    read_app: { app: "orders" },
+    change_app: { app: "orders", handle: "sales" },
+    publish_app: { app: "orders" },
+    share_app: { app: "orders", why: "For the shop", open_to: [{ who: "everyone", level: "use" }] },
+  };
+
+  test.each(Object.entries(STOPS))("builds, changes and asks for nothing: %s", async (code, stop) => {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    await call(ctx, "change_app", first("orders"));
+    expect((await source().tools(ctx)).map(({ name }) => name).sort()).toEqual(Object.keys(TRIES).sort());
+    await stop();
+    const answers = [];
+    for (const [name, input] of Object.entries(TRIES)) answers.push([name, codeOf(await call(ctx, name, input))]);
+    expect(answers).toEqual(Object.keys(TRIES).map((name) => [name, code]));
+    expect(await f.db.select().from(schema.workspaceApps)).toMatchObject([{ handle: "orders" }]);
+    expect(await f.db.select().from(schema.workspaceAppRequests)).toEqual([]);
+  });
 });

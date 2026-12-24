@@ -15,6 +15,7 @@ import { eq, schema } from "@agenteschat/db";
 import { getAgentCached } from "../agents";
 import { cutText } from "../format";
 import { personBehindCall } from "../requester";
+import { AgentHeldError, standingRefusal } from "../standing";
 import type { JsonSchema } from "../tools/json-schema";
 import { areAppsOn, freshGrantedKeys, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
@@ -107,6 +108,11 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     input: Record<string, unknown>,
     decidedBy?: string,
   ): Promise<(Extract<AppAnswer, { ok: true }> & { versionId: string }) | ToolOutput> {
+    // A turn that was under way as its agent was held still comes to its next tool (ADR 0414 §5).
+    // A workspace's hold is the app's own to say.
+    const stopped = await standingRefusal(ctx.db, ctx.orgId, ctx.agentId);
+    if (stopped instanceof AgentHeldError)
+      return { content: stopped.message, isError: true, data: { code: stopped.code } };
     // Looked at before anything goes down into it: writing what nests too deep can hold the server.
     if (valueNestsPast(input, APP_INPUT_DEPTH))
       return platformRefuses(app.name, "message_too_large", { reason: "depth" });

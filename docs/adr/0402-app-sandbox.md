@@ -5,7 +5,7 @@
 - Builds on: ADR 0401 (Workspace apps), ADR 0005 (PostgreSQL as the only required dependency), ADR 0002 (optional
   services behind adapters), ADR 0060 (native mode), ADR 0066 (the desktop app's own server)
 - Code: the service is `apps/server/app-sandbox/`: `main.ts` starts it, `supervisor.ts` answers the server (`POST /call`,
-  `POST /held`, `POST /build`, `POST /retire`, `GET /status`), `apps.ts` starts, stops, replaces and kills the processes by the rules of `memory.ts`
+  `POST /held`, `POST /build`, `POST /retire`, `POST /suspend`, `GET /status`), `apps.ts` starts, stops, replaces and kills the processes by the rules of `memory.ts`
   (§9), `computing.ts` and `sharing.ts` (§10) on the kernel's counts (`kernel.ts`), `process.ts` holds one Version's
   process, `workerd-config.ts` its config with the key's two workers, `outbound.ts` its way out, `confine.ts` its
   command line and `launcher.c` the launcher, built in a stage of the `Dockerfile`; `builds.ts` runs a build's stages
@@ -25,8 +25,9 @@
 - Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`), and
   after `APP_KILLS_IN_A_ROW` of them the server halts the app's Listeners, or pauses an app that runs none, and one whose
   kills go on after that (`pauseKilledApps` in `packages/engine/src/workspace-apps/states.ts`). Not
-  built yet: ending an app's processes at a deletion, a hold or a suspension (§7; an old Version's end once another is
-  live, `AppSandbox.retire` and `POST /retire`, and a cancelled Step's, `AppCall.stop` and `POST /stop`, are there), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
+  built yet: ending an app's processes at a deletion or an App hold (§7; a suspension's, `AppSandbox.suspend` and
+  `POST /suspend`, an old Version's end once another is live, `AppSandbox.retire` and `POST /retire`, and a cancelled
+  Step's, `AppCall.stop` and `POST /stop`, are there), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
   0408), the reports upstream of the gaps nobody had reported (§12), and the WebSocket on the server's side (§6), whose
   bytes the supervisor already copies.
 

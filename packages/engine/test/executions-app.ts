@@ -30,6 +30,7 @@ import {
   type ReachApproval,
   type ReachPieceView,
   setAppsOn,
+  standingSandbox,
   submitAppVersion,
 } from "../src/index";
 import { type Fixture, setup } from "./fixtures";
@@ -74,6 +75,8 @@ export async function executionsApp(
 ) {
   setAppsOn(true);
   const f = await setup();
+  // As a server hands it on.
+  const appSandbox = standingSandbox(f.db, sandbox);
   let now = new Date();
   const blobs = blobsOf(f);
   const databases = createAppDatabases({
@@ -93,7 +96,7 @@ export async function executionsApp(
     db: f.db,
     blobs,
     webhooks,
-    appSandbox: sandbox,
+    appSandbox,
     appDatabases: databases,
     outbound,
     accounts,
@@ -105,7 +108,7 @@ export async function executionsApp(
   const deps: AppPageDeps & AppVersionDeps & AppAccountDeps = {
     db: f.db,
     blobs,
-    appSandbox: sandbox,
+    appSandbox,
     appDatabases: databases,
     executions: executions.deps,
     places: executions.deps.places,
@@ -155,7 +158,7 @@ export async function executionsApp(
     return { ...found, result: found.result && JSON.parse(found.result) };
   };
   return {
-    ...{ f, app, asking, deps, executions, databases, call, submit, work, row },
+    ...{ f, app, asking, deps, appSandbox, executions, databases, call, submit, work, row },
     now: () => now,
     later(ms: number) {
       now = new Date(now.getTime() + ms);
