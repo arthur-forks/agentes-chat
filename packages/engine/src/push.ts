@@ -592,6 +592,9 @@ export const PUSH_PLACE_KEYS = [
   "callId",
 ] as const;
 
+/** Apple and Google refuse a push over 4 KiB, and a browser one hardly less. */
+const PUSH_ROUTE_BYTES = 1024;
+
 /** The in-app page a browser notification opens: the inbox, which opens the notification itself. */
 export function pushPagePath(orgId: string): string {
   return `/org/${orgId}/notifications`;
@@ -789,9 +792,10 @@ async function deliverRow(
   if (deps.server) data.server = deps.server;
   // Whose it is: a phone or browser signed in to this server with several accounts opens it as theirs (ADR 0183).
   data.user = row.userId;
+  // Several of a Workspace app's wait, or a route that alone would fill what a push may weigh: the inbox says which.
+  const inApp = (options.waits ?? 0) <= 1 && Buffer.byteLength(source.appRoute ?? "") <= PUSH_ROUTE_BYTES;
   for (const key of PUSH_PLACE_KEYS) {
-    // Several wait: the app itself says which.
-    if (key.startsWith("app") && (options.waits ?? 0) > 1) continue;
+    if (key.startsWith("app") && !inApp) continue;
     if (source[key] != null && source[key] !== "") data[key] = String(source[key]);
   }
   const personal = await isPersonalWorkspace(db, row.orgId);

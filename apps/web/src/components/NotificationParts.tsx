@@ -1,4 +1,5 @@
 import { type AppNotification, type NotificationActor, useApprovals } from "@agenteschat/client";
+import { appNoticeTitle, appOfNotice, noisyAppTitle } from "@agenteschat/client/lib/app-notices";
 import { approvalDoing } from "@agenteschat/client/lib/approval-words";
 import { appCreatedLine } from "@agenteschat/client/lib/apps";
 import { WORKSPACE_COMPUTER_KIND } from "@agenteschat/client/lib/computer";
@@ -15,8 +16,9 @@ import {
 } from "@agenteschat/client/lib/notifications";
 import type { Words } from "@agenteschat/client/lib/routine-view";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { Avatar, ComputerIcon, cx, Icon } from "@agenteschat/ui";
+import { AppMark, Avatar, ComputerIcon, cx, Icon } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
@@ -103,6 +105,17 @@ export function SystemFace({ n, className = "nt-av24" }: { n: AppNotification; c
   const widget = widgetNoticeOf(n);
   if (widget?.agentId) return <AgentAvatar agentId={widget.agentId} name="" size="md" className={className} />;
   if (deviceNoticeOf(n)) return <DeviceFace n={n} className={className} />;
+  // What an app tells itself (ADR 0409 §11), and that it told too much: the app's own mark.
+  const app = appOfNotice(n);
+  if (app)
+    return (
+      <AppMark
+        color={workspaceAppColor(app.id)}
+        name={app.name}
+        size={Number(/nt-av(\d+)/.exec(className)?.[1] ?? 24)}
+        className={className}
+      />
+    );
   if (n.kind === "join_request") return <Avatar name={askersOf(n).names[0] ?? ""} size="sm" className={className} />;
   if (n.kind === "computer_ready")
     return (
@@ -273,7 +286,7 @@ export function Headline({
 }) {
   const { t, i18n } = useTranslation();
   // A personal workspace (ADR 0159): its computer is its person's agents', and its name ("Personal") says no place.
-  const { org } = useOrg();
+  const { org, me } = useOrg();
   const personal = isPersonal(org);
   // An approval says what it will do (ADR 0273), once its request is known here.
   const approvals = useApprovals(org.id).data;
@@ -291,6 +304,9 @@ export function Headline({
   const k = (key: WhatKey, values: Record<string, unknown>) => (
     <Trans i18nKey={`notifications.what.${key}`} values={values} components={{ b: <b /> }} {...TYPED_VALUES} />
   );
+  // A Workspace app's own words (ADR 0409 §11): text, never markup.
+  const fromApp = appNoticeTitle(t, n) ?? noisyAppTitle(t, n, me.user.id);
+  if (fromApp) return <bdi>{fromApp}</bdi>;
   const own = workspaceHeadline(n);
   if (own === "computerSetup.notification.ready" && personal) return t("computerSetup.notification.readyPersonal");
   if (own) return t(own, { name: n.source.label });

@@ -20183,6 +20183,8 @@
         "owner_left": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanından ayrıldı",
         "owner_away": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanını kullanamıyor"
       },
+      "workspaceAppNotified_one": "{{count}} kişiye bildirim gönderdi",
+      "workspaceAppNotified_other": "{{count}} kişiye bildirim gönderdi",
       "workspaceAppReach": {
         "everyone": "çalışma alanındaki herkes",
         "requested": "{{app}} çalışma alanı uygulamasının açılmasını istedi: {{who}}",
@@ -20197,7 +20199,11 @@
         "hostRequested": "{{app}} çalışma alanı uygulamasının şu adresi çağırması için izin istedi: {{host}}",
         "hostApproved": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin verdi: {{host}}",
         "hostDeclined": "{{app}} çalışma alanı uygulamasının şu adresi çağırmasına izin vermedi: {{host}}",
-        "hostTakenBack": "{{app}} çalışma alanı uygulamasının şu adresi çağırma iznini geri aldı: {{host}}"
+        "hostTakenBack": "{{app}} çalışma alanı uygulamasının şu adresi çağırma iznini geri aldı: {{host}}",
+        "notifyRequested": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesi için izin istedi: {{who}}",
+        "notifyApproved": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin verdi: {{who}}",
+        "notifyDeclined": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin vermedi: {{who}}",
+        "notifyTakenBack": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim gönderme iznini geri aldı: {{who}}"
       },
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
@@ -27588,6 +27594,20 @@
       "other": "{{name}} duraklatıldı"
     },
     "passedNotice": "{{name}} artık sizin sorumluluğunuzda",
+    "notices": {
+      "more_one": "{{app}} uygulamasından {{count}} tane daha",
+      "more_other": "{{app}} uygulamasından {{count}} tane daha",
+      "moreToday_one": "Bugün {{app}} uygulamasından {{count}} tane daha",
+      "moreToday_other": "Bugün {{app}} uygulamasından {{count}} tane daha",
+      "others_one": "ve {{count}} tane daha",
+      "others_other": "ve {{count}} tane daha",
+      "noisy": "{{app}} bugün {{name}} adlı kişiye {{limit}} sayısını aşan bildirim gönderdi. Kalanlar tek bildirim oldu.",
+      "noisyYou": "{{app}} bugün size {{limit}} sayısını aşan bildirim gönderdi. Kalanlar tek bildirim oldu.",
+      "mute": "Sessize al",
+      "unmute": "Sesini aç",
+      "muted": "Sessizde",
+      "mutedLine": "{{app}} sessize alındı. Gönderdikleri gelen kutunuzda kalır."
+    },
     "one": "Çalışma alanı uygulaması",
     "more": "Diğer uygulamalar",
     "all": "Tüm uygulamalar",
@@ -27660,6 +27680,7 @@
       "timedOut": "Bu çok uzun sürdü ve durduruldu.",
       "failed": "Uygulamanın kodu başarısız oldu.",
       "hostNotApproved": "Uygulamanın {{host}} adresini çağırma onayı yok.",
+      "needsApproval": "{{what}} henüz onaylanmadı.",
       "stopping": "Uygulama duruyor ve yeni bir şey kabul etmiyor.",
       "notRunning": "Bunu alması gereken iş çalışmıyor.",
       "readOnly": "Bu çağrı yalnızca okuyabilir.",
@@ -27735,6 +27756,10 @@
       "who": "Kimler kullanabilir",
       "nobody": "Yalnızca sahibi",
       "nobodyYou": "Yalnızca siz",
+      "notifies": "Uygulamayı açmadan bildirim alanlar",
+      "stopNotifying": "{{who}} için bildirimleri durdur",
+      "stopNotifyingAsk": "{{name}} artık {{who}} adlı kişiye bildirim göndermesin mi?",
+      "stopNotifyingLine": "Kişinin gelen kutusunda açık kalanlar kaybolur. Yeniden göndermek için yeni bir onay gerekir.",
       "what": "Nelere erişebilir"
     },
     "reach": {
@@ -27753,6 +27778,8 @@
       "host": "{{host}} adresini çağırabilir",
       "web": "Herkese açık her siteyi çağırabilir",
       "postReads": "Oraya gönderdikleri yalnızca veri ister, bu yüzden yalnızca okuyan araçları da gönderebilir.",
+      "notify": "{{who}} adlı kişiye bildirim gönderebilir",
+      "notifyLine": "Kişi yazılanları okur, uygulamayı açamaz.",
       "webLine": "Verilerini internetteki herhangi bir adrese gönderebilir. Yalnızca içindeki her şeyi ona emanet ediyorsanız işaretleyin.",
       "skills": "Ajanların okuduğu açıklama:",
       "anywhere": "Her yere erişir",

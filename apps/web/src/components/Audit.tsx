@@ -27,7 +27,9 @@ import {
 } from "@agenteschat/client/lib/audit";
 import { humanize } from "@agenteschat/client/lib/custom-tools";
 import { dayLabel, formatTime, whenAt } from "@agenteschat/client/lib/format";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
+  AppMark,
   Button,
   Chip,
   type ChipProps,
@@ -218,6 +220,8 @@ function Face({ row, size = "sm" }: { row: AuditRow; size?: "xs" | "sm" }) {
       </span>
     );
   }
+  if (row.actor.type === "app")
+    return <AppMark color={workspaceAppColor(row.actor.id)} name={name} size={size === "xs" ? 16 : 24} />;
   return <ActorAvatar actor={{ type: row.actor.type, id: row.actor.id }} name={name} size={size} />;
 }
 

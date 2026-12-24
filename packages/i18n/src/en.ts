@@ -21838,6 +21838,9 @@ export const en = {
         owner_away: "Paused the Workspace app {{app}}: its owner cannot use the workspace",
       },
       /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
+      /** What a Workspace app did by itself, after its name. */
+      workspaceAppNotified_one: "Notified {{count}} person",
+      workspaceAppNotified_other: "Notified {{count}} people",
       workspaceAppReach: {
         everyone: "everyone in the workspace",
         requested: "Asked to open the Workspace app {{app}} to {{who}}",
@@ -21854,6 +21857,10 @@ export const en = {
         hostApproved: "Let the Workspace app {{app}} call {{host}}",
         hostDeclined: "Did not let the Workspace app {{app}} call {{host}}",
         hostTakenBack: "Stopped letting the Workspace app {{app}} call {{host}}",
+        notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
+        notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
+        notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
+        notifyTakenBack: "Stopped letting the Workspace app {{app}} notify {{who}}",
       },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
@@ -30185,6 +30192,29 @@ export const en = {
     },
     /** Its owner left the workspace, and the app is the reader's now. */
     passedNotice: "{{name}} is now yours to look after",
+    /**
+     * What an app tells people itself, in its own words. `app`: its name. Past a day's limit one line stands for the
+     * rest, which are not listed.
+     */
+    notices: {
+      more_one: "{{count}} more from {{app}}",
+      more_other: "{{count}} more from {{app}}",
+      moreToday_one: "{{count}} more from {{app}} today",
+      moreToday_other: "{{count}} more from {{app}} today",
+      /** After the app's name, under the newest of several: "Orders · and 3 more". */
+      others_one: "and {{count}} more",
+      others_other: "and {{count}} more",
+      /** For whoever looks after the app. `name`: a person's. */
+      noisy: "{{app}} sent {{name}} more than {{limit}} notifications today. The rest became one.",
+      noisyYou: "{{app}} sent you more than {{limit}} notifications today. The rest became one.",
+      /** In an app's menu: its notifications stop reaching the person's devices, or reach them again. */
+      mute: "Mute",
+      unmute: "Unmute",
+      /** Beside its name in the list of all apps. */
+      muted: "Muted",
+      /** After it was muted. */
+      mutedLine: "{{app}} is muted. What it sends stays in your inbox.",
+    },
     /** What a result of Go to… is. */
     one: "Workspace app",
     /** Under the apps in sight in the sidebar: the rest of them. */
@@ -30258,6 +30288,8 @@ export const en = {
       failed: "The app's code failed.",
       /** `host`: an address on the internet, such as api.example.com. */
       hostNotApproved: "The app is not approved to call {{host}}.",
+      /** `what`: a person's name, or the name of what a person has to approve first. */
+      needsApproval: "{{what}} is not approved yet.",
       stopping: "The app is stopping and takes nothing new.",
       /** An app sent something to work of its own that has ended, or to a connection it holds that is down. */
       notRunning: "What this was sent to isn't running.",
@@ -30358,6 +30390,13 @@ export const en = {
       who: "Who can use it",
       nobody: "Only its owner",
       nobodyYou: "Only you",
+      /** Heads the people the app isn't open to that it may notify all the same. */
+      notifies: "Notified without opening it",
+      /** The "Take back" beside one of them, for a screen reader. */
+      stopNotifying: "Stop notifying {{who}}",
+      /** The dialog before that. `name`: the app's. */
+      stopNotifyingAsk: "Stop {{name}} notifying {{who}}?",
+      stopNotifyingLine: "What it has open in their inbox goes away. Doing it again takes a new approval.",
       /** Heads the dialog with what the app asks. */
       what: "What it may reach",
     },
@@ -30383,6 +30422,9 @@ export const en = {
       web: "It can call any public site",
       /** Under an address: a tool of the app that only reads may still send a request with content (a search) there. */
       postReads: "What it sends there only asks for data, so its tools that only read may send too.",
+      /** `who`: a person the app isn't open to. */
+      notify: "It can notify {{who}}",
+      notifyLine: "They read its words and can't open the app.",
       webLine:
         "It can send its data to any address on the internet. Tick it only if you trust it with everything it holds.",
       /** Before the names of the App skills, each a button that opens it. */

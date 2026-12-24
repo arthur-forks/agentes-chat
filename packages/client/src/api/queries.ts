@@ -30,6 +30,7 @@ import {
   sameSetups,
   setupsOutcome,
 } from "../lib/agents-bulk";
+import { appGroupOf, isAppNotice, withAppCounts } from "../lib/app-notices";
 import { approvalCardItems } from "../lib/approval-card";
 import { alwaysOffAtLevel, PLAN_ANSWER_TOOL } from "../lib/approval-kind";
 import { type LevelsBefore, levelsBefore } from "../lib/approvals-level";
@@ -303,6 +304,7 @@ import type {
   WorkspaceActionCard,
   WorkspaceActionCardView,
   WorkspaceAppAccessChange,
+  WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppEntry,
   WorkspaceAppList,
@@ -9379,6 +9381,19 @@ export function useNotifications(orgId: string, filter: NotificationFilter) {
   });
 }
 
+/** All one Workspace app has open for me, each by itself: what its row in the inbox stands for. */
+export function useAppNotices(orgId: string, app: string) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: keys.appNotices(orgId, app),
+    queryFn: ({ pageParam }) =>
+      api.notifications.list(orgId, { app, limit: 50, ...(pageParam ? { cursor: pageParam } : {}) }),
+    initialPageParam: "",
+    getNextPageParam: (page) => page.nextCursor ?? undefined,
+    staleTime: 30_000,
+  });
+}
+
 /** The badge on the bell: unread (and how many wait on me). Live via `notification.counts`. */
 export const useNotificationCount = (orgId: string) => {
   const api = useApi();
@@ -9707,6 +9722,17 @@ export function useSetSidebarToolOrder(orgId: string, personal = false) {
 
 const listCaches = (qc: QC, orgId: string) =>
   qc.getQueriesData<NotificationPages>({ queryKey: [...keys.notifications(orgId), "list"] });
+/** The open lists of one Workspace app each. */
+const appNoticeCaches = (qc: QC, orgId: string) =>
+  qc.getQueriesData<NotificationPages>({ queryKey: [...keys.notifications(orgId), "app"] });
+
+/** An app's rows in the inbox say how many it has, which only the server counts: read again, once for a burst. */
+function readAppRows(qc: QC, orgId: string) {
+  readOncePerBurst(`${orgId}:app-notices`, () => {
+    for (const list of ["list", "app"])
+      void qc.invalidateQueries({ queryKey: [...keys.notifications(orgId), list] }, { cancelRefetch: false });
+  });
+}
 
 const knownNotification = (qc: QC, orgId: string, id: string) => {
   for (const [, data] of listCaches(qc, orgId)) {
@@ -9728,6 +9754,13 @@ function moveCount(qc: QC, orgId: string, before: AppNotification | undefined, a
 /** A fresh notification (event, server answer or my optimistic change) in every loaded list and the badge. */
 export function cacheNotification(qc: QC, orgId: string, item: AppNotification) {
   const before = knownNotification(qc, orgId, item.id);
+  if (isAppNotice(item)) {
+    for (const [key, data] of appNoticeCaches(qc, orgId))
+      if (data && key[4] === item.source.workspaceAppId)
+        qc.setQueryData<NotificationPages>(key, upsertInPages(data, "all", item));
+    // One of the several a row stands for: what is left of the row is the server's to say.
+    if (!item.group && (!before || appGroupOf(before))) return readAppRows(qc, orgId);
+  }
   for (const [key, data] of listCaches(qc, orgId)) {
     if (!data) continue;
     const filter = key[4] as NotificationFilter;
@@ -9743,6 +9776,12 @@ export function cacheNotification(qc: QC, orgId: string, item: AppNotification) 
  */
 export function dropNotification(qc: QC, orgId: string, id: string, keepDone = false) {
   const before = knownNotification(qc, orgId, id);
+  const ofApps = appNoticeCaches(qc, orgId);
+  for (const [key, data] of ofApps) if (data) qc.setQueryData<NotificationPages>(key, removeFromPages(data, id));
+  // It may be one of the several an app's row stands for, which the id alone doesn't tell.
+  if (ofApps.length > 0 || listCaches(qc, orgId).some(([, data]) => allItems(data).some(isAppNotice)))
+    readAppRows(qc, orgId);
+  if (before && appGroupOf(before)) return;
   for (const [key, data] of listCaches(qc, orgId)) {
     if (data && !(keepDone && key[4] === "done"))
       qc.setQueryData<NotificationPages>(key, removeFromPages(data, id, before));
@@ -9782,7 +9821,55 @@ export function applyNotificationEvent(qc: QC, orgId: string, event: Notificatio
     qc.setQueryData<NotificationCount>(keys.notificationCount(orgId), count);
     for (const [key, data] of listCaches(qc, orgId))
       if (data) qc.setQueryData<NotificationPages>(key, withServerCounts(data, count.unread, count.waiting));
+    if (event.apps && patchAppCounts(qc, orgId, event.apps)) readAppRows(qc, orgId);
   }
+}
+
+/** What each app has for me, in the list the sidebar is drawn from. False: nothing changed. */
+function patchAppCounts(qc: QC, orgId: string, counts: Record<string, WorkspaceAppCount>): boolean {
+  const list = qc.getQueryData<WorkspaceAppList>(keys.workspaceAppList(orgId));
+  if (!list) return false;
+  const apps = withAppCounts(list.apps, counts);
+  if (apps.every((app, i) => app === list.apps[i])) return false;
+  qc.setQueryData<WorkspaceAppList>(keys.workspaceAppList(orgId), { ...list, apps });
+  return true;
+}
+
+/** Quiets an app on every device of mine, or not any more: on screen at once. */
+export function useMuteApp(orgId: string) {
+  const api = useApi();
+  const qc = useQueryClient();
+  const key = keys.workspaceAppList(orgId);
+  const patch = (id: string, change: Partial<WorkspaceAppCount>) =>
+    qc.setQueryData<WorkspaceAppList>(
+      key,
+      (list) => list && { ...list, apps: list.apps.map((app) => (app.id === id ? { ...app, ...change } : app)) },
+    );
+  return useMutation({
+    scope: { id: `workspace-app-mute:${orgId}` },
+    mutationFn: ({ id, muted }: { id: string; muted: boolean }) => api.workspaceApps.mute(orgId, id, muted),
+    onMutate: async ({ id, muted }) => {
+      await qc.cancelQueries({ queryKey: key });
+      patch(id, muted ? { muted, unread: 0 } : { muted });
+    },
+    onSuccess: (count, { id }) => patch(id, count),
+    onError: () => void qc.invalidateQueries({ queryKey: key }),
+  });
+}
+
+/**
+ * Tells the server which page of an app is on my screen (`route`; null: none), so that what only informed of there is
+ * read (ADR 0409 §11). It says nothing while the app has nothing unread for me: a muted one shows no count of it.
+ */
+export function useAppPageSeen(orgId: string, app: string, route: string | null) {
+  const api = useApi();
+  const entry = useWorkspaceApps(orgId).data?.apps.find(({ id, handle }) => id === app || handle === app);
+  const unread = entry?.muted ? null : (entry?.unread ?? 0);
+  useEffect(() => {
+    if (route === null || unread === 0) return;
+    // Nothing on screen waits for it: what stays unread is read with the next page, or in the inbox.
+    api.workspaceApps.opened(orgId, app, route).catch(() => {});
+  }, [api, orgId, app, route, unread]);
 }
 
 export const isNotificationEvent = (e: { type: string }): e is NotificationEvent =>
@@ -9799,7 +9886,9 @@ export type NotificationAction =
   /** "Concluir todas" in a filter: what waits on me stays. */
   | { type: "doneAll"; filter: NotificationFilter }
   /** Undo of "Concluir todas": the ids it changed, back in the inbox. */
-  | { type: "undoneMany"; ids: string[] };
+  | { type: "undoneMany"; ids: string[] }
+  /** A Workspace app's row in the inbox, with all it stands for: read, or done. */
+  | { type: "appRead" | "appDone"; item: AppNotification; app: string };
 
 /** The changed items as the server sent them, and the ids "Marcar tudo como lido" touched. */
 export interface NotificationActionResult {
@@ -9834,12 +9923,23 @@ function notificationsAfter(qc: QC, orgId: string, action: NotificationAction, n
         const known = knownNotification(qc, orgId, id);
         return known ? [{ ...known, doneAt: null }] : [];
       });
+    case "appRead":
+      return [
+        {
+          ...action.item,
+          readAt: action.item.readAt ?? now,
+          ...(action.item.group ? { group: { ...action.item.group, unread: 0 } } : {}),
+        },
+      ];
+    case "appDone":
+      return [{ ...action.item, doneAt: now }];
   }
 }
 
 const notificationActionKey = (orgId: string) => ["notificationAction", orgId] as const;
 
-const isBulk = (action: NotificationAction | undefined) => action?.type === "doneAll" || action?.type === "undoneMany";
+const isBulk = (action: NotificationAction | undefined) =>
+  action?.type === "doneAll" || action?.type === "undoneMany" || action?.type === "appDone";
 
 /**
  * "Concluir todas" or its undo under way, from any screen or row: the inbox's own actions wait for it (each row runs
@@ -9882,6 +9982,10 @@ export function useNotificationAction(orgId: string) {
           };
         case "doneAll":
           return { items: [], ids: (await api.notifications.doneAll(orgId, action.filter)).ids };
+        case "appRead":
+          return { items: [], ids: (await api.notifications.readAll(orgId, undefined, action.app)).ids };
+        case "appDone":
+          return { items: [], ids: (await api.notifications.doneAll(orgId, undefined, action.app)).ids };
         case "undoneMany": {
           // One failure doesn't undo the rest: a row deleted meanwhile (its task or channel gone) is just gone, and
           // only when nothing came back does the undo fail.
@@ -9895,7 +9999,7 @@ export function useNotificationAction(orgId: string) {
     },
     onMutate: async (action) => {
       await qc.cancelQueries({ queryKey: keys.notifications(orgId) });
-      const lists = listCaches(qc, orgId);
+      const lists = [...listCaches(qc, orgId), ...appNoticeCaches(qc, orgId)];
       const count = qc.getQueryData<NotificationCount>(keys.notificationCount(orgId));
       for (const item of notificationsAfter(qc, orgId, action, new Date().toISOString()))
         cacheNotification(qc, orgId, item);
@@ -9912,8 +10016,11 @@ export function useNotificationAction(orgId: string) {
     onSettled: (_r, _e, action) => {
       void qc.invalidateQueries({ queryKey: keys.notificationCount(orgId) });
       // A bulk action touches items beyond the loaded pages (and "Concluídas").
-      if (action.type === "readAll" || action.type === "unreadMany" || isBulk(action))
-        void qc.invalidateQueries({ queryKey: [...keys.notifications(orgId), "list"] });
+      // So does one about an app's row, and one of what such a row stands for.
+      const ofApp = "item" in action && isAppNotice(action.item);
+      if (action.type === "readAll" || action.type === "unreadMany" || isBulk(action) || ofApp)
+        for (const list of ["list", "app"])
+          void qc.invalidateQueries({ queryKey: [...keys.notifications(orgId), list] });
     },
   });
 }

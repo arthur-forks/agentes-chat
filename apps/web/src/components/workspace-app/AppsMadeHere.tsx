@@ -30,7 +30,7 @@ import { useOrg } from "@/components/org-context";
 import { AppChips } from "./AppChips";
 import { AppActs } from "./AppState";
 import { AppTools } from "./AppTools";
-import { OutsideHosts } from "./OutsideHosts";
+import { NotifiedBeyond, OutsideHosts } from "./OutsideHosts";
 import { ReachRequest, useReachNames } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
 import "./app-tools.css";
@@ -126,6 +126,7 @@ export function AppMadeHere({ orgId, app, onBack }: { orgId: string; app: Manage
         <Running app={app} />
         {!archived && <WhoCanUse orgId={orgId} app={app} />}
         {!archived && <OutsideHosts orgId={orgId} app={app} />}
+        {!archived && <NotifiedBeyond orgId={orgId} app={app} />}
         {!archived && <AppTools orgId={orgId} app={app.id} />}
       </div>
     </div>

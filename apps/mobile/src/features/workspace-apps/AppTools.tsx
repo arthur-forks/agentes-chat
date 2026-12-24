@@ -32,7 +32,7 @@ import { SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
-import { OutsideHosts, WhoCanUse } from "./AppAccess";
+import { NotifiedBeyond, OutsideHosts, WhoCanUse } from "./AppAccess";
 import { Running } from "./AppState";
 
 /**
@@ -127,6 +127,7 @@ export function AppToolsScreen({ app }: { app: string }) {
             <>
               <WhoCanUse app={app} />
               <OutsideHosts app={app} name={made.name} />
+              <NotifiedBeyond app={app} name={made.name} />
               <GroupedHeader>{t("workspaceApps.tools.title")}</GroupedHeader>
               <AppTools orgId={orgId} app={app} />
             </>

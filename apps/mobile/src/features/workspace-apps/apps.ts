@@ -1,13 +1,15 @@
 import {
   useArrangeWorkspaceApps,
+  useMuteApp,
   useWorkspaceApps,
   type WorkspaceAppEntry,
   type WorkspaceAppPlace,
 } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { APP_PLACES, appBeside, appsAt, moveApp, placeApp } from "@agenteschat/client/lib/workspace-apps";
 import { useCallback } from "react";
 import { useTranslation } from "react-i18next";
-import type { IconName, RowMenuItem } from "@/ui";
+import { type IconName, type RowMenuItem, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { useOpenDm } from "../new/useOpenDm";
 import { useDirectory, useOrgId } from "../shared/hooks";
@@ -25,13 +27,29 @@ export function useMyApps() {
   const orgId = useOrgId();
   const { data, isLoading, isError, refetch } = useWorkspaceApps(orgId);
   const change = useArrangeWorkspaceApps(orgId);
+  const { mutate: mute } = useMuteApp(orgId);
+  const toast = useToast();
   const dir = useDirectory();
   const openDm = useOpenDm();
   const apps = data?.apps ?? [];
   const builders = (data?.ask?.agentIds ?? []).flatMap((id) => dir.agentById.get(id) ?? []);
 
-  /** Where else an app may stand, then one up or down among those beside it. */
+  const setMuted = ({ id, name }: WorkspaceAppEntry, muted: boolean) =>
+    mute(
+      { id, muted },
+      {
+        onSuccess: () => muted && toast({ title: t("workspaceApps.notices.mutedLine", { app: name }) }),
+        onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
+      },
+    );
+  /** Its notifications quiet or not, where else it may stand, then one up or down among those beside it. */
   const menu = (app: WorkspaceAppEntry): RowMenuItem[] => [
+    {
+      label: t(app.muted ? "workspaceApps.notices.unmute" : "workspaceApps.notices.mute"),
+      icon: app.muted ? "sound" : "mute",
+      section: "notices",
+      onPress: () => setMuted(app, !app.muted),
+    },
     ...APP_PLACES.filter((place) => place !== app.place).map((place) => ({
       label: t(PLACE_ACTIONS[place].label),
       icon: PLACE_ACTIONS[place].icon,
@@ -93,10 +111,11 @@ export type MyApps = ReturnType<typeof useMyApps>;
 export function useAppStatus() {
   const { t } = useTranslation();
   return useCallback(
-    ({ draft, state, waiting = 0, unread = 0 }: WorkspaceAppEntry) =>
+    ({ draft, state, waiting = 0, unread = 0, muted }: WorkspaceAppEntry) =>
       [
         waiting > 0 && t("notifications.summaryWaiting", { count: waiting }),
         waiting === 0 && unread > 0 && t("shell.unread", { count: unread }),
+        muted && t("workspaceApps.notices.muted"),
         draft && t("workspaceApps.draft"),
         state === "paused" && t("workspaceApps.paused"),
       ]

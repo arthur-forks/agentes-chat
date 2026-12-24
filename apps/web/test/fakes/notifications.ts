@@ -12,6 +12,7 @@ import type {
   NotificationFilter,
   TalkAsk,
 } from "@agenteschat/client";
+import { isAppNotice } from "@agenteschat/client/lib/app-notices";
 import { compareNotifications, matchesFilter, NOTIFICATION_FILTERS } from "@agenteschat/client/lib/notifications";
 import { MockNotFoundError } from "./context";
 
@@ -40,6 +41,24 @@ const DEFAULT_PREFS: NoticePrefs = {
     { id: "reactions", on: false },
   ],
   phones: 0,
+};
+
+/** What an app has open is one row, the first of them, with how many it stands for (ADR 0409 §11). */
+const grouped = (items: AppNotification[], now: number): AppNotification[] => {
+  const seen = new Set<string>();
+  return items.flatMap((n) => {
+    const app = isAppNotice(n) && matchesFilter(n, "all", now) ? n.source.workspaceAppId : undefined;
+    if (!app) return [n];
+    if (seen.has(app)) return [];
+    seen.add(app);
+    const open = items.filter((one) => one.source.workspaceAppId === app && matchesFilter(one, "all", now));
+    const group = {
+      open: open.length,
+      waiting: open.filter(({ waiting }) => waiting).length,
+      unread: open.filter(({ readAt }) => readAt === null).length,
+    };
+    return [{ ...n, group }];
+  });
 };
 
 const counts = (items: AppNotification[], now: number): NotificationCounts =>
@@ -79,7 +98,10 @@ export function createFakeNotifications(
       log("notifications.list", orgId, query);
       const now = Date.now();
       const filter: NotificationFilter = query.filter ?? "all";
-      const shown = inbox.items.filter((n) => matchesFilter(n, filter, now)).sort(compareNotifications);
+      const sorted = inbox.items
+        .filter((n) => !query.app || (isAppNotice(n) && n.source.workspaceAppId === query.app))
+        .sort(compareNotifications);
+      const shown = (query.app ? sorted : grouped(sorted, now)).filter((n) => matchesFilter(n, filter, now));
       const start = query.cursor ? Number(query.cursor) : 0;
       const limit = query.limit ?? 50;
       const page = shown.slice(start, start + limit);
@@ -129,24 +151,28 @@ export function createFakeNotifications(
       n.snoozedUntil = until;
       return structuredClone(n);
     },
-    readAll: async (orgId, filter) => {
-      log("notifications.readAll", orgId, filter);
+    readAll: async (orgId, filter, app) => {
+      log("notifications.readAll", orgId, filter, ...(app ? [app] : []));
       const now = Date.now();
       const ids: string[] = [];
       for (const n of inbox.items)
-        if (n.readAt === null && matchesFilter(n, filter ?? "all", now)) {
+        if (n.readAt === null && matchesFilter(n, filter ?? "all", now) && (!app || n.source.workspaceAppId === app)) {
           n.readAt = new Date().toISOString();
           ids.push(n.id);
         }
       return { ids };
     },
-    doneAll: async (orgId, filter) => {
-      log("notifications.doneAll", orgId, filter);
+    doneAll: async (orgId, filter, app) => {
+      log("notifications.doneAll", orgId, filter, ...(app ? [app] : []));
       const now = Date.now();
       const ids: string[] = [];
       if (filter === "waiting" || filter === "done") return { ids };
       for (const n of inbox.items)
-        if (n.doneAt === null && !n.waiting && matchesFilter(n, filter ?? "all", now)) {
+        if (
+          n.doneAt === null &&
+          (app ? n.source.workspaceAppId === app : !n.waiting) &&
+          matchesFilter(n, filter ?? "all", now)
+        ) {
           n.doneAt = new Date().toISOString();
           ids.push(n.id);
         }

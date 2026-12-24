@@ -20260,6 +20260,8 @@
         "owner_left": "Hat die Workspace-App {{app}} pausiert: Die Person, der sie gehörte, hat den Workspace verlassen",
         "owner_away": "Hat die Workspace-App {{app}} pausiert: Die Person, der sie gehört, kann den Workspace nicht nutzen"
       },
+      "workspaceAppNotified_one": "Hat {{count}} Person benachrichtigt",
+      "workspaceAppNotified_other": "Hat {{count}} Personen benachrichtigt",
       "workspaceAppReach": {
         "everyone": "alle im Workspace",
         "requested": "Hat darum gebeten, die Workspace-App {{app}} zu öffnen für: {{who}}",
@@ -20274,7 +20276,11 @@
         "hostRequested": "Hat angefragt, dass die Workspace-App {{app}} {{host}} aufrufen darf",
         "hostApproved": "Hat der Workspace-App {{app}} erlaubt, {{host}} aufzurufen",
         "hostDeclined": "Hat der Workspace-App {{app}} nicht erlaubt, {{host}} aufzurufen",
-        "hostTakenBack": "Erlaubt der Workspace-App {{app}} nicht mehr, {{host}} aufzurufen"
+        "hostTakenBack": "Erlaubt der Workspace-App {{app}} nicht mehr, {{host}} aufzurufen",
+        "notifyRequested": "Hat angefragt, dass die Workspace-App {{app}} {{who}} benachrichtigen darf",
+        "notifyApproved": "Hat der Workspace-App {{app}} erlaubt, {{who}} zu benachrichtigen",
+        "notifyDeclined": "Hat der Workspace-App {{app}} nicht erlaubt, {{who}} zu benachrichtigen",
+        "notifyTakenBack": "Erlaubt der Workspace-App {{app}} nicht mehr, {{who}} zu benachrichtigen"
       },
       "role": {
         "permission_set": "Hat geändert, wer {{short}} darf",
@@ -27673,6 +27679,20 @@
       "other": "{{name}} wurde pausiert"
     },
     "passedNotice": "Du kümmerst dich jetzt um {{name}}",
+    "notices": {
+      "more_one": "{{count}} weitere von {{app}}",
+      "more_other": "{{count}} weitere von {{app}}",
+      "moreToday_one": "Heute {{count}} weitere von {{app}}",
+      "moreToday_other": "Heute {{count}} weitere von {{app}}",
+      "others_one": "und {{count}} weitere",
+      "others_other": "und {{count}} weitere",
+      "noisy": "{{app}} hat {{name}} heute mehr als {{limit}} Benachrichtigungen geschickt. Der Rest wurde zu einer.",
+      "noisyYou": "{{app}} hat dir heute mehr als {{limit}} Benachrichtigungen geschickt. Der Rest wurde zu einer.",
+      "mute": "Stummschalten",
+      "unmute": "Stummschaltung aufheben",
+      "muted": "Stumm",
+      "mutedLine": "{{app}} ist stummgeschaltet. Was die App schickt, bleibt in deinem Posteingang."
+    },
     "one": "Workspace-App",
     "more": "Weitere Apps",
     "all": "Alle Apps",
@@ -27745,6 +27765,7 @@
       "timedOut": "Das hat zu lange gedauert und wurde gestoppt.",
       "failed": "Der Code der App ist fehlgeschlagen.",
       "hostNotApproved": "Die App darf {{host}} nicht aufrufen, weil das nicht genehmigt ist.",
+      "needsApproval": "{{what}} ist noch nicht genehmigt.",
       "stopping": "Die App wird gerade beendet und nimmt nichts Neues an.",
       "notRunning": "Wofür das bestimmt war, läuft gerade nicht.",
       "readOnly": "Dieser Aufruf darf nur lesen.",
@@ -27820,6 +27841,10 @@
       "who": "Wer sie nutzen kann",
       "nobody": "Nur wem sie gehört",
       "nobodyYou": "Nur du",
+      "notifies": "Benachrichtigt ohne Zugang zur App",
+      "stopNotifying": "{{who}} nicht mehr benachrichtigen",
+      "stopNotifyingAsk": "Soll {{name}} {{who}} nicht mehr benachrichtigen?",
+      "stopNotifyingLine": "Was dort im Posteingang noch offen ist, verschwindet. Danach braucht es eine neue Genehmigung.",
       "what": "Was sie erreichen darf"
     },
     "reach": {
@@ -27838,6 +27863,8 @@
       "host": "Sie kann {{host}} aufrufen",
       "web": "Sie kann jede öffentliche Website aufrufen",
       "postReads": "Was sie dorthin sendet, fragt nur Daten ab. Deshalb dürfen auch ihre Tools senden, die nur lesen.",
+      "notify": "Sie kann {{who}} benachrichtigen",
+      "notifyLine": "Die Person liest den Text und kann die App nicht öffnen.",
       "webLine": "Sie kann ihre Daten an jede Adresse im Internet senden. Wähle das nur, wenn du ihr alles anvertraust, was sie enthält.",
       "skills": "Was Agenten darüber lesen:",
       "anywhere": "Erreicht jede Adresse",

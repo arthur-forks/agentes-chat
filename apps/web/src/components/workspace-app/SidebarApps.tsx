@@ -1,6 +1,7 @@
 import type { Agent, WorkspaceAppEntry, WorkspaceAppPlace } from "@agenteschat/client";
-import { useArrangeWorkspaceApps, useWorkspaceApps } from "@agenteschat/client";
+import { useArrangeWorkspaceApps, useMuteApp, useWorkspaceApps } from "@agenteschat/client";
 import { setDraftFor } from "@agenteschat/client/lib/drafts";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { badgeCount } from "@agenteschat/client/lib/unread";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
@@ -36,6 +37,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import type { MenuEntry } from "@/lib/context-menu";
 import { entityMenu } from "@/lib/entity-menu";
 import { keysInTurn } from "@/lib/keys";
+import { useToast } from "@/lib/toast";
 
 export type MyApps = ReturnType<typeof useMyApps>;
 
@@ -47,6 +49,8 @@ export function useMyApps(orgId: string) {
   const { t } = useTranslation();
   const { data, isLoading, error, refetch } = useWorkspaceApps(orgId);
   const change = useArrangeWorkspaceApps(orgId);
+  const { mutate: mute } = useMuteApp(orgId);
+  const toast = useToast();
   const dir = useDirectory(orgId);
   const navigate = useNavigate();
   const apps = data?.apps ?? [];
@@ -75,8 +79,26 @@ export function useMyApps(orgId: string) {
       more: item("to-more", t("workspaceApps.places.toMore"), "more", to("more")),
       hidden: item("hide", t("workspaceApps.places.hide"), "eyeOff", to("hidden")),
     };
+    const muted = app.muted ?? false;
+    const setMuted = () => {
+      mute(
+        { id: app.id, muted: !muted },
+        {
+          onSuccess: () => !muted && toast.show(t("workspaceApps.notices.mutedLine", { app: app.name })),
+          onError: (error) => toast.show(errorText(t, error), "error"),
+        },
+      );
+      done();
+    };
     return [
       { kind: "header", label: app.name },
+      item(
+        "mute",
+        t(muted ? "workspaceApps.notices.unmute" : "workspaceApps.notices.mute"),
+        muted ? "sound" : "mute",
+        setMuted,
+      ),
+      { kind: "separator" },
       ...APP_PLACES.filter((place) => place !== app.place).map((place) => placed[place]),
       { kind: "separator" },
       item("move-up", t("contextMenu.moveUp"), "chevronUp", move(-1), !appBeside(apps, app.id, -1)),

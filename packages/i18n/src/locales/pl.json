@@ -21546,6 +21546,10 @@
         "owner_left": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel opuścił przestrzeń roboczą",
         "owner_away": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel nie może korzystać z przestrzeni roboczej"
       },
+      "workspaceAppNotified_one": "Wysłano powiadomienie do {{count}} osoby",
+      "workspaceAppNotified_few": "Wysłano powiadomienie do {{count}} osób",
+      "workspaceAppNotified_many": "Wysłano powiadomienie do {{count}} osób",
+      "workspaceAppNotified_other": "Wysłano powiadomienie do {{count}} osoby",
       "workspaceAppReach": {
         "everyone": "wszyscy w przestrzeni roboczej",
         "requested": "Poproszono o otwarcie aplikacji przestrzeni roboczej {{app}} dla: {{who}}",
@@ -21560,7 +21564,11 @@
         "hostRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} łączyła się z: {{host}}",
         "hostApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
         "hostDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} łączyć się z: {{host}}",
-        "hostTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na łączenie się z: {{host}}"
+        "hostTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na łączenie się z: {{host}}",
+        "notifyRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} powiadamiała: {{who}}",
+        "notifyApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} powiadamiać: {{who}}",
+        "notifyDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} powiadamiać: {{who}}",
+        "notifyTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na powiadamianie: {{who}}"
       },
       "role": {
         "permission_set": "Zmieniono, kto ma uprawnienie: {{short}}",
@@ -29278,6 +29286,26 @@
       "other": "Wstrzymano aplikację {{name}}"
     },
     "passedNotice": "Teraz to ty opiekujesz się aplikacją {{name}}",
+    "notices": {
+      "more_one": "Jeszcze {{count}} od {{app}}",
+      "more_few": "Jeszcze {{count}} od {{app}}",
+      "more_many": "Jeszcze {{count}} od {{app}}",
+      "more_other": "Jeszcze {{count}} od {{app}}",
+      "moreToday_one": "Dziś jeszcze {{count}} od {{app}}",
+      "moreToday_few": "Dziś jeszcze {{count}} od {{app}}",
+      "moreToday_many": "Dziś jeszcze {{count}} od {{app}}",
+      "moreToday_other": "Dziś jeszcze {{count}} od {{app}}",
+      "others_one": "i jeszcze {{count}}",
+      "others_few": "i jeszcze {{count}}",
+      "others_many": "i jeszcze {{count}}",
+      "others_other": "i jeszcze {{count}}",
+      "noisy": "{{app}}: ponad {{limit}} powiadomień dziś dla {{name}}. Reszta trafiła do jednego.",
+      "noisyYou": "{{app}}: ponad {{limit}} powiadomień dziś dla Ciebie. Reszta trafiła do jednego.",
+      "mute": "Wycisz",
+      "unmute": "Wyłącz wyciszenie",
+      "muted": "Wyciszona",
+      "mutedLine": "Aplikacja {{app}} jest wyciszona. To, co wysyła, zostaje w Twojej skrzynce."
+    },
     "one": "Aplikacja przestrzeni roboczej",
     "more": "Więcej aplikacji",
     "all": "Wszystkie aplikacje",
@@ -29350,6 +29378,7 @@
       "timedOut": "Trwało to za długo i zostało zatrzymane.",
       "failed": "Kod aplikacji zawiódł.",
       "hostNotApproved": "Aplikacja nie ma zgody na łączenie się z {{host}}.",
+      "needsApproval": "{{what}}: jeszcze bez zgody.",
       "stopping": "Aplikacja się zatrzymuje i nie przyjmuje niczego nowego.",
       "notRunning": "To, co miało to odebrać, nie działa.",
       "readOnly": "To wywołanie może tylko czytać.",
@@ -29431,6 +29460,10 @@
       "who": "Kto może jej używać",
       "nobody": "Tylko jej właściciel",
       "nobodyYou": "Tylko Ty",
+      "notifies": "Powiadamiani bez dostępu do aplikacji",
+      "stopNotifying": "Przestań powiadamiać: {{who}}",
+      "stopNotifyingAsk": "Czy {{name}} ma przestać powiadamiać: {{who}}?",
+      "stopNotifyingLine": "To, co jest jeszcze otwarte w skrzynce tej osoby, zniknie. Aby to przywrócić, trzeba nowej zgody.",
       "what": "Do czego może sięgać"
     },
     "reach": {
@@ -29451,6 +29484,8 @@
       "host": "Może łączyć się z {{host}}",
       "web": "Może łączyć się z dowolną stroną publiczną",
       "postReads": "To, co tam wysyła, tylko prosi o dane, więc jej narzędzia, które tylko czytają, też mogą wysyłać.",
+      "notify": "Może powiadamiać: {{who}}",
+      "notifyLine": "Ta osoba czyta treść i nie może otworzyć aplikacji.",
       "webLine": "Może wysłać swoje dane pod dowolny adres w internecie. Zaznacz to tylko wtedy, gdy powierzasz jej wszystko, co przechowuje.",
       "skills": "Co czytają o niej agenci:",
       "anywhere": "Sięga wszędzie",

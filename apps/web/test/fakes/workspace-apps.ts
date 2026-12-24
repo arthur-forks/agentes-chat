@@ -340,6 +340,19 @@ export function createFakeWorkspaceApps(
       kept.set({ ...now, apps: [...named, ...now.apps.filter(({ id }) => !places.some((one) => one.id === id))] });
       return list();
     },
+    mute: async (orgId, app, muted) => {
+      log("workspaceApps.mute", orgId, app, muted);
+      const refused = refusal();
+      if (refused) throw refused;
+      const now = list();
+      kept.set({ ...now, apps: now.apps.map((one) => (one.id === app ? { ...one, muted } : one)) });
+      const { waiting = 0, unread = 0 } = now.apps.find(({ id }) => id === app) ?? {};
+      return { waiting, unread: muted ? 0 : unread, muted };
+    },
+    opened: async (orgId, app, route) => {
+      log("workspaceApps.opened", orgId, app, route);
+      return { read: 0 };
+    },
     page: async (orgId, app) => {
       log("workspaceApps.page", orgId, app);
       const refused = refusal();

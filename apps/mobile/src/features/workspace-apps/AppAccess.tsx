@@ -4,6 +4,7 @@ import {
   useRoles,
   useWorkspaceAppAccess,
   type WorkspaceAppAccess,
+  type WorkspaceAppAccessChange,
   type WorkspaceAppLevel,
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
@@ -72,43 +73,106 @@ export function WhoCanUse({ app }: { app: string }) {
   );
 }
 
-/** The outside hosts a person let an app call (ADR 0408 §4), as on the web: a tap takes one back, asked first. */
+/** The outside hosts a person let an app call (ADR 0408 §4), as on the web. */
 export function OutsideHosts({ app, name }: { app: string; name: string }) {
   const { t } = useTranslation();
-  const orgId = useOrgId();
+  const { data } = useWorkspaceAppAccess(useOrgId(), app);
+  return (
+    <TakeBack
+      app={app}
+      title={t("workspaceApps.reach.groups.outside")}
+      hint={t("workspaceApps.outside.hint")}
+      rows={outsideRows(t, data?.hosts ?? []).map(({ host, title, lines }) => ({
+        id: host,
+        title,
+        lines,
+        action: t("workspaceApps.outside.takeBackName", { host: title }),
+        asking: t("workspaceApps.outside.asking", { name, host: title }),
+        change: { hostsOut: [host] },
+      }))}
+      askingLine={t("workspaceApps.outside.askingLine")}
+    />
+  );
+}
+
+/** The people an app isn't open to whom it may notify all the same (ADR 0409 §11), as on the web. */
+export function NotifiedBeyond({ app, name }: { app: string; name: string }) {
+  const { t } = useTranslation();
+  const { data } = useWorkspaceAppAccess(useOrgId(), app);
+  return (
+    <TakeBack
+      app={app}
+      title={t("workspaceApps.share.notifies")}
+      hint={t("workspaceApps.reach.notifyLine")}
+      rows={(data?.notifies ?? []).map((person) => ({
+        id: person.id,
+        title: person.name,
+        lines: [],
+        action: t("workspaceApps.share.stopNotifying", { who: person.name }),
+        asking: t("workspaceApps.share.stopNotifyingAsk", { name, who: person.name }),
+        change: { notify: [{ person: person.id, on: false }] },
+      }))}
+      askingLine={t("workspaceApps.share.stopNotifyingLine")}
+    />
+  );
+}
+
+interface Approved {
+  id: string;
+  title: string;
+  lines: string[];
+  /** The button's name for VoiceOver, and what is asked before it is taken back. */
+  action: string;
+  asking: string;
+  change: WorkspaceAppAccessChange;
+}
+
+/** What a person approved of an app: a tap takes one back, asked first. */
+function TakeBack({
+  app,
+  title,
+  hint,
+  rows,
+  askingLine,
+}: {
+  app: string;
+  title: string;
+  hint: string;
+  rows: Approved[];
+  askingLine: string;
+}) {
+  const { t } = useTranslation();
   const toast = useToast();
-  const { data } = useWorkspaceAppAccess(orgId, app);
-  const { mutate, isPending } = useChangeAppAccess(orgId, app);
-  if (!data || data.hosts.length === 0) return null;
-  const takeBack = (host: string, title: string) =>
+  const { mutate, isPending } = useChangeAppAccess(useOrgId(), app);
+  if (rows.length === 0) return null;
+  const takeBack = ({ asking, change }: Approved) =>
     confirmAction({
-      title: t("workspaceApps.outside.asking", { name, host: title }),
-      text: t("workspaceApps.outside.askingLine"),
+      title: asking,
+      text: askingLine,
       action: t("workspaceApps.outside.takeBack"),
       cancel: t("common.cancel"),
-      onConfirm: () =>
-        mutate({ hostsOut: [host] }, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
+      onConfirm: () => mutate(change, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
     });
   return (
     <>
-      <GroupedHeader>{t("workspaceApps.reach.groups.outside")}</GroupedHeader>
+      <GroupedHeader>{title}</GroupedHeader>
       <GroupedList>
-        {outsideRows(t, data.hosts).map(({ host, title, lines }) => (
+        {rows.map((row) => (
           <GroupedRow
-            key={host}
-            label={title}
+            key={row.id}
+            label={row.title}
             labelLines={0}
-            {...(lines.length > 0 ? { sub: lines.join("\n"), subLines: 0 } : {})}
+            {...(row.lines.length > 0 ? { sub: row.lines.join("\n"), subLines: 0 } : {})}
             action={{
               label: t("workspaceApps.outside.takeBack"),
-              said: t("workspaceApps.outside.takeBackName", { host: title }),
+              said: row.action,
               disabled: isPending,
-              onPress: () => takeBack(host, title),
+              onPress: () => takeBack(row),
             }}
           />
         ))}
       </GroupedList>
-      <GroupedFooter>{t("workspaceApps.outside.hint")}</GroupedFooter>
+      <GroupedFooter>{hint}</GroupedFooter>
     </>
   );
 }

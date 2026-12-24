@@ -1,8 +1,10 @@
 import type { AppNotification } from "@agenteschat/client";
 import { useChannels, useNotificationAction, useNotificationReply } from "@agenteschat/client";
+import { appOfNotice } from "@agenteschat/client/lib/app-notices";
 import { type IslandItem, islandChannel, islandLead, noticeLine } from "@agenteschat/client/lib/island";
 import { mediaWord } from "@agenteschat/client/lib/media";
 import { quickReply, waitingCardOf } from "@agenteschat/client/lib/notifications";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { actionTone, bodyTones } from "@agenteschat/ui/agent/engine";
 import { LinearGradient } from "expo-linear-gradient";
 import { usePathname } from "expo-router";
@@ -34,6 +36,7 @@ import { useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
 import { useRealtime } from "@/providers/realtime";
 import {
+  AppMark,
   Button,
   CHROME_MAX_SCALE,
   Glass,
@@ -703,12 +706,14 @@ const faceOf = (n: AppNotification) => {
   return a ? { type: a.type === "agent" ? "agent" : "person", id: a.id } : null;
 };
 
-/** A workspace notice without an actor uses a bell. Only the small reminder needs a round face. */
+/** A Workspace app has its mark, any other notice without an actor a bell. Only the small reminder needs a round face. */
 function IslandFace({ n, size, round = false }: { n: AppNotification; size: number; round?: boolean }) {
   const { colors } = useTheme();
   const who = faceOf(n);
   const radius = round ? size / 2 : undefined;
   if (who) return <Face who={who} size={size} radius={radius} framed={round} />;
+  const app = appOfNotice(n);
+  if (app) return <AppMark color={workspaceAppColor(app.id)} name={app.name} size={size} />;
   return (
     <View
       style={[

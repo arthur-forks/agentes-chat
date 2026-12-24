@@ -20323,6 +20323,8 @@
         "owner_left": "De werkruimte-app {{app}} gepauzeerd: de eigenaar heeft de werkruimte verlaten",
         "owner_away": "De werkruimte-app {{app}} gepauzeerd: de eigenaar kan de werkruimte niet gebruiken"
       },
+      "workspaceAppNotified_one": "Stuurde {{count}} persoon een melding",
+      "workspaceAppNotified_other": "Stuurde {{count}} mensen een melding",
       "workspaceAppReach": {
         "everyone": "iedereen in de werkruimte",
         "requested": "Gevraagd om de werkruimte-app {{app}} te openen voor {{who}}",
@@ -20337,7 +20339,11 @@
         "hostRequested": "Gevraagd of de werkruimte-app {{app}} {{host}} mag aanroepen",
         "hostApproved": "De werkruimte-app {{app}} mag {{host}} aanroepen",
         "hostDeclined": "Niet toegestaan dat de werkruimte-app {{app}} {{host}} aanroept",
-        "hostTakenBack": "De werkruimte-app {{app}} mag {{host}} niet meer aanroepen"
+        "hostTakenBack": "De werkruimte-app {{app}} mag {{host}} niet meer aanroepen",
+        "notifyRequested": "Gevraagd of de werkruimte-app {{app}} meldingen mag sturen aan {{who}}",
+        "notifyApproved": "De werkruimte-app {{app}} mag meldingen sturen aan {{who}}",
+        "notifyDeclined": "Niet toegestaan dat de werkruimte-app {{app}} meldingen stuurt aan {{who}}",
+        "notifyTakenBack": "De werkruimte-app {{app}} mag geen meldingen meer sturen aan {{who}}"
       },
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
@@ -27851,6 +27857,20 @@
       "other": "{{name}} is gepauzeerd"
     },
     "passedNotice": "Jij beheert nu {{name}}",
+    "notices": {
+      "more_one": "Nog {{count}} van {{app}}",
+      "more_other": "Nog {{count}} van {{app}}",
+      "moreToday_one": "Vandaag nog {{count}} van {{app}}",
+      "moreToday_other": "Vandaag nog {{count}} van {{app}}",
+      "others_one": "en nog {{count}}",
+      "others_other": "en nog {{count}}",
+      "noisy": "{{app}} stuurde {{name}} vandaag meer dan {{limit}} meldingen. De rest werd er één.",
+      "noisyYou": "{{app}} stuurde je vandaag meer dan {{limit}} meldingen. De rest werd er één.",
+      "mute": "Dempen",
+      "unmute": "Niet meer dempen",
+      "muted": "Gedempt",
+      "mutedLine": "{{app}} is gedempt. Wat de app stuurt, blijft in je Postvak IN."
+    },
     "one": "Werkruimte-app",
     "more": "Meer apps",
     "all": "Alle apps",
@@ -27923,6 +27943,7 @@
       "timedOut": "Dit duurde te lang en is gestopt.",
       "failed": "De code van de app is mislukt.",
       "hostNotApproved": "De app is niet goedgekeurd om {{host}} aan te roepen.",
+      "needsApproval": "{{what}} is nog niet goedgekeurd.",
       "stopping": "De app stopt en neemt niets nieuws meer aan.",
       "notRunning": "Waarvoor dit bedoeld was, is niet actief.",
       "readOnly": "Deze aanroep mag alleen lezen.",
@@ -27998,6 +28019,10 @@
       "who": "Wie hem kan gebruiken",
       "nobody": "Alleen de eigenaar",
       "nobodyYou": "Alleen jij",
+      "notifies": "Krijgt meldingen zonder de app",
+      "stopNotifying": "{{who}} geen meldingen meer sturen",
+      "stopNotifyingAsk": "{{name}} geen meldingen meer laten sturen aan {{who}}?",
+      "stopNotifyingLine": "Wat er nog openstaat in het Postvak IN, verdwijnt. Daarna is een nieuwe goedkeuring nodig.",
       "what": "Wat hij mag bereiken"
     },
     "reach": {
@@ -28016,6 +28041,8 @@
       "host": "Hij kan {{host}} aanroepen",
       "web": "Hij kan elke openbare site aanroepen",
       "postReads": "Wat hij daarheen stuurt vraagt alleen gegevens op, dus zijn tools die alleen lezen mogen ook sturen.",
+      "notify": "Hij kan {{who}} een melding sturen",
+      "notifyLine": "Die persoon leest de tekst en kan de app niet openen.",
       "webLine": "Hij kan zijn gegevens naar elk adres op internet sturen. Vink dit alleen aan als je hem alles toevertrouwt wat hij bewaart.",
       "skills": "Wat agents erover lezen:",
       "anywhere": "Bereikt elk adres",

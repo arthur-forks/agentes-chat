@@ -127,3 +127,40 @@ html:not([data-pointer]) .app-listed__name:focus-visible::after {
   position: relative;
   z-index: var(--z-raised);
 }
+/* What an app told me, in the inbox (AppNotices.tsx): a press on the row opens its page of the app. */
+.app-notices {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+.app-notices > .ac-list {
+  width: 100%;
+}
+.app-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.app-notice__words {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-notice__title {
+  text-align: start;
+}
+.app-notice__line {
+  color: var(--text-secondary);
+  font: var(--text-body-sm);
+}
+.app-notice__end {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: var(--space-2);
+}

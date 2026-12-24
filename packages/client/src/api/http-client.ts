@@ -346,6 +346,7 @@ import type {
   WorkspaceActionCard,
   WorkspaceActionCardView,
   WorkspaceAppAccess,
+  WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDownload,
   WorkspaceAppList,
@@ -1856,6 +1857,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       list: (orgId) => request<WorkspaceAppList>(`${org(orgId)}/workspace-apps`),
       arrange: (orgId, apps) =>
         request<WorkspaceAppList>(`${org(orgId)}/me/sidebar/workspace-apps`, { method: "PUT", json: { apps } }),
+      mute: (orgId, app, muted) =>
+        request<WorkspaceAppCount>(`${org(orgId)}/workspace-apps/${enc(app)}/mute`, { method: "PUT", json: { muted } }),
+      opened: (orgId, app, route) =>
+        request<{ read: number }>(`${org(orgId)}/workspace-apps/${enc(app)}/page/opened`, { json: { route } }),
       page: (orgId, app) => request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/page`),
       call: (orgId, app, ask) =>
         request<AppPageAnswer & AppPageNews>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),
@@ -2446,7 +2451,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
     notifications: {
       list: (orgId, query = {}) =>
         request<NotificationPage>(`${org(orgId)}/notifications`, {
-          query: { filter: query.filter, cursor: query.cursor, limit: query.limit },
+          query: { filter: query.filter, app: query.app, cursor: query.cursor, limit: query.limit },
         }),
       count: (orgId) => request<NotificationCount>(`${org(orgId)}/notifications/count`),
       waiting: (orgId, channelId) => request<WaitingList>(`${org(orgId)}/waiting`, { query: { channelId } }),
@@ -2456,10 +2461,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/done`, { json: { done } }),
       snooze: (orgId, id, until) =>
         request<AppNotification>(`${org(orgId)}/notifications/${enc(id)}/snooze`, { json: { until } }),
-      readAll: (orgId, filter) =>
-        request<{ ids: string[] }>(`${org(orgId)}/notifications/read-all`, { json: filter ? { filter } : {} }),
-      doneAll: (orgId, filter) =>
-        request<{ ids: string[] }>(`${org(orgId)}/notifications/done-all`, { json: filter ? { filter } : {} }),
+      readAll: (orgId, filter, app) =>
+        request<{ ids: string[] }>(`${org(orgId)}/notifications/read-all`, { json: { filter, app } }),
+      doneAll: (orgId, filter, app) =>
+        request<{ ids: string[] }>(`${org(orgId)}/notifications/done-all`, { json: { filter, app } }),
       prefs: (orgId) => request<NoticePrefs>(`${org(orgId)}/notification-prefs`),
       setPref: (orgId, category, on) =>
         request<NoticePrefs>(`${org(orgId)}/notification-prefs`, { method: "PUT", json: { category, on } }),

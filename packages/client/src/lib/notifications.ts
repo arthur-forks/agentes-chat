@@ -13,9 +13,11 @@ import type {
   NotificationKind,
   NotificationPage,
 } from "../api/types";
+import { appGroupOf, isAppNotice } from "./app-notices";
 import { billingHoldOf } from "./billing";
 import type { Words } from "./routine-view";
 import { secretNoticeLine } from "./secret-requests";
+import { appPath } from "./workspace-app-address";
 import { appService } from "./workspace-app-states";
 
 /** The inbox's filters, each counted ("Concluídas" is apart: `done`). */
@@ -39,7 +41,8 @@ const MENTION_KINDS: NotificationKind[] = ["mention", "dm", "agent_question"];
 
 /**
  * Waiting ones in this order: an agent's secret request (it expires in minutes), an agent's question, an
- * approval, someone asking to join (nobody's work waits on it), then what the right hand found to fix.
+ * approval, someone asking to join (nobody's work waits on it), then what the right hand found to fix, and last
+ * what a Workspace app put there.
  */
 const WAITING_ORDER: NotificationKind[] = [
   "secret_request",
@@ -48,6 +51,7 @@ const WAITING_ORDER: NotificationKind[] = [
   "join_request",
   "team_watch",
   "budget_paused",
+  "workspace_app_notice",
 ];
 
 export const isSnoozed = (n: Pick<AppNotification, "snoozedUntil">, now = Date.now()) =>
@@ -475,7 +479,7 @@ export type OpenTarget =
   | { to: "/org/$orgId/drive/$fileId"; params: { fileId: string }; search?: { m: string } }
   | { to: "/org/$orgId/code/$sessionId"; params: { sessionId: string } }
   | { to: "/org/$orgId/approvals"; search?: { open: string } }
-  | { to: "/org/$orgId/notifications"; search: { filter: "proposals" } | { item: string } }
+  | { to: "/org/$orgId/notifications"; search: { filter: "proposals" } | { item: string; app?: string } }
   | { to: "/org/$orgId/routines"; search?: { open: string } }
   | { to: "/org/$orgId/threads"; search: { tab: "missions" } }
   | { to: "/org/$orgId/settings/computers/$machineId"; params: { machineId: string } }
@@ -495,6 +499,8 @@ export type OpenTarget =
           | "voice";
       };
     }
+  /** A page of a Workspace app, at the route as it was written: a router would write its query in another way. */
+  | { to: "/org/$orgId/apps/$app/$"; params: { app: string }; route: string }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
   | { to: "/org/$orgId/dashboards" }
   | { to: "/org/$orgId/dashboards/$dashboardId"; params: { dashboardId: string }; search?: { widget: string } }
@@ -547,6 +553,17 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
   // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
   if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId);
+  // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
+  // and so does one of an app that isn't open to me: its words are all there is.
+  if (isAppNotice(n))
+    return s.appHandle && !appGroupOf(n)
+      ? { to: "/org/$orgId/apps/$app/$", params: { app: s.appHandle }, route: s.appRoute ?? "/" }
+      : // `app`: another of its notifications may stand for them all by then.
+        {
+          to: "/org/$orgId/notifications",
+          search: { item: n.id, ...(s.workspaceAppId ? { app: s.workspaceAppId } : {}) },
+        };
+  if (n.kind === "workspace_app_noisy") return appStateTarget(s.workspaceAppId);
   // What agents applied themselves (ADR 0219) is in their history, with Undo.
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied")
     return { to: "/org/$orgId/notifications", search: { filter: "proposals" } };
@@ -749,6 +766,7 @@ export function widgetNoticeOf(n: Pick<AppNotification, "kind" | "source" | "lat
  * phone, for a page it has no screen of its own for).
  */
 export function targetPath(orgId: string, target: OpenTarget): string {
+  if (target.to === "/org/$orgId/apps/$app/$") return appPath(orgId, target.params.app, target.route);
   const params: Record<string, string> = { orgId, ...("params" in target ? target.params : {}) };
   const path = target.to.replace(/\$(\w+)/g, (_, key: string) => encodeURIComponent(params[key] ?? ""));
   const search = "search" in target && target.search ? Object.entries(target.search) : [];
@@ -831,6 +849,8 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
     return { kind: "question", title: l.text ?? "", expiresAt: null, action: "review" };
   // An app agentes.chat paused until a person resumes or rebuilds it: its page, whose headline says why.
   if (n.kind === "workspace_app_paused") return { kind: "question", title: "", expiresAt: null, action: "open" };
+  // An app's own (ADR 0409 §11): its page is where it is dealt with. The headline says the app's words.
+  if (isAppNotice(n)) return { kind: "question", title: l.text ?? "", expiresAt: null, action: "open" };
   // A person at their limit asks for more (ADR 0141): raised or refused on the card itself.
   if (n.kind === "usage_limit") return { kind: "limit", title: "", expiresAt: null, action: "review" };
   // What the right hand found has nobody to answer: it opens where it is fixed.

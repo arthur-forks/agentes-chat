@@ -29,12 +29,14 @@ import {
 import { humanize } from "@agenteschat/client/lib/custom-tools";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { can } from "@agenteschat/client/lib/permissions";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import type { TFunction } from "i18next";
 import { Fragment, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
 import {
+  AppMark,
   EmptyState,
   Filters,
   GroupedHeader,
@@ -242,7 +244,10 @@ function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
 
 /** Who did it: the agent's or the person's face; a gear for the system. */
 function AuditFace({ row }: { row: AuditRow }) {
-  if (row.actor.type === "system" || !row.actor.id) return <Tile icon="server" size={FACE} />;
+  if (row.actor.type === "app" && row.actor.id)
+    return <AppMark color={workspaceAppColor(row.actor.id)} name={row.actor.name ?? ""} size={FACE} />;
+  if (row.actor.type === "app" || row.actor.type === "system" || !row.actor.id)
+    return <Tile icon="server" size={FACE} />;
   return <Face who={{ type: row.actor.type, id: row.actor.id }} size={FACE} live={false} />;
 }
 

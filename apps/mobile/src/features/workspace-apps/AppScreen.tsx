@@ -1,5 +1,5 @@
 import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
-import { useApi, useWorkspaceAppAccess } from "@agenteschat/client";
+import { useApi, useAppPageSeen, useWorkspaceAppAccess } from "@agenteschat/client";
 import {
   type AppPages,
   useAppFrame,
@@ -282,6 +282,7 @@ function AppFrame({
   const onTop = useIsFocused();
   // What a glance away doesn't stop: the connection stays through it too.
   const inFront = useAppActive(INACTIVE_GRACE_MS);
+  useAppPageSeen(orgId, opened.app.id, onTop && inFront ? shownRoute(routes) : null);
   const keyboard = useKeyboardOver(onTop);
   const reader = useScreenReaderOn();
   const touchedAt = useRef(Number.NEGATIVE_INFINITY);
