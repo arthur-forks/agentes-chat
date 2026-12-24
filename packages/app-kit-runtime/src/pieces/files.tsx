@@ -110,7 +110,7 @@ export const File: typeof Kit.File = ({ file, meta, actions, className }) => {
           </span>
         )}
         <span className="app-file__text">
-          <span>{file?.name ?? say("gone")}</span>
+          <span className={file ? "ac-captop" : undefined}>{file?.name ?? say("gone")}</span>
           {(meta ?? about) && <span className="app-file__meta">{meta ?? about}</span>}
         </span>
       </span>

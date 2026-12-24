@@ -28376,6 +28376,8 @@
     },
     "files": {
       "title": "Bestanden toevoegen aan {{name}}",
+      "tooLarge": "{{name}} is groter dan {{max}}.",
+      "thisTooLarge": "Dit bestand is groter dan {{max}}.",
       "atMost_one": "Kies maar één bestand.",
       "atMost_other": "Kies hoogstens {{count}} bestanden."
     },

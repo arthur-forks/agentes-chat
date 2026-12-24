@@ -27554,6 +27554,8 @@
     },
     "files": {
       "title": "向 {{name}} 添加文件",
+      "tooLarge": "{{name}} 超过 {{max}}。",
+      "thisTooLarge": "这个文件超过 {{max}}。",
       "atMost_other": "最多选择 {{count}} 个文件。"
     },
     "refusals": {

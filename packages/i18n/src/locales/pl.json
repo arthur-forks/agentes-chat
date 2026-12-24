@@ -29848,6 +29848,8 @@
     },
     "files": {
       "title": "Dodaj pliki do {{name}}",
+      "tooLarge": "{{name}} przekracza {{max}}.",
+      "thisTooLarge": "Ten plik przekracza {{max}}.",
       "atMost_one": "Wybierz tylko jeden plik.",
       "atMost_few": "Wybierz najwyżej {{count}} pliki.",
       "atMost_many": "Wybierz najwyżej {{count}} plików.",

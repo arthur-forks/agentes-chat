@@ -68463,6 +68463,12 @@
   "workspaceApps.files.title": {
     "value": "Add files to {{name}}"
   },
+  "workspaceApps.files.tooLarge": {
+    "value": "{{name}} is larger than {{max}}."
+  },
+  "workspaceApps.files.thisTooLarge": {
+    "value": "This file is larger than {{max}}."
+  },
   "workspaceApps.files.atMost": {
     "value": {
       "one": "Choose only one file.",

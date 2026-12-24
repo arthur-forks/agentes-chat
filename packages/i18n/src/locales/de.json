@@ -28198,6 +28198,8 @@
     },
     "files": {
       "title": "Dateien zu {{name}} hinzufügen",
+      "tooLarge": "{{name}} ist größer als {{max}}.",
+      "thisTooLarge": "Diese Datei ist größer als {{max}}.",
       "atMost_one": "Wähle nur eine Datei.",
       "atMost_other": "Wähle höchstens {{count}} Dateien."
     },

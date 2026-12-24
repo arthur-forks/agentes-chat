@@ -58,6 +58,7 @@ const scene = (w: Words, name = (short: string) => short) => (
       <Image file={photo("cake", name("cake.png"))} label={w.people[0]?.meta} />
     </Section>
     <Section title={w.notes}>
+      <FilePicker to="folder" onAdd={fn()} />
       <List>
         <File file={photo("cake", name("cake.png"))} meta={w.people[0]?.meta} />
         <File file={other("invoice", name("invoice.pdf"), "application/pdf", 84_000)} />
@@ -68,7 +69,6 @@ const scene = (w: Words, name = (short: string) => short) => (
         <File file={other("sheet", name("prices.csv"), "text/csv", 900)} />
         <File file={null} />
       </List>
-      <FilePicker to="folder" onAdd={fn()} />
     </Section>
   </Page>
 );

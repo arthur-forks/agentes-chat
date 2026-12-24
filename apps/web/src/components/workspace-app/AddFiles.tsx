@@ -112,7 +112,9 @@ export function AddFiles({
           {(refused.larger.length > 0 || refused.more) && (
             <Notice tone="warn" className="add-files__refused">
               {refused.larger.map((name) => (
-                <span key={name}>{t("files.tooLarge", { name, max: formatBytes(i18n.language, picks.maxBytes) })}</span>
+                <span key={name}>
+                  {t("workspaceApps.files.tooLarge", { name, max: formatBytes(i18n.language, picks.maxBytes) })}
+                </span>
               ))}
               {refused.more && <span>{t("workspaceApps.files.atMost", { count: ask.most })}</span>}
             </Notice>

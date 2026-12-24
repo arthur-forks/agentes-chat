@@ -27363,6 +27363,8 @@
     },
     "files": {
       "title": "{{name}}에 파일 추가",
+      "tooLarge": "{{name}} 파일이 {{max}}보다 커요.",
+      "thisTooLarge": "이 파일은 {{max}}보다 커요.",
       "atMost_other": "파일은 최대 {{count}}개까지 고를 수 있어요."
     },
     "refusals": {

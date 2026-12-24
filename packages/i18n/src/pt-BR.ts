@@ -29722,6 +29722,8 @@ export const ptBR = {
     },
     files: {
       title: "Adicionar arquivos a {{name}}",
+      tooLarge: "{{name}} é maior que {{max}}.",
+      thisTooLarge: "Este arquivo é maior que {{max}}.",
       atMost_one: "Escolha só um arquivo.",
       atMost_other: "Escolha no máximo {{count}} arquivos.",
     },

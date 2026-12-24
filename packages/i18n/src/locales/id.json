@@ -27473,6 +27473,8 @@
     },
     "files": {
       "title": "Tambahkan file ke {{name}}",
+      "tooLarge": "{{name}} lebih besar dari {{max}}.",
+      "thisTooLarge": "File ini lebih besar dari {{max}}.",
       "atMost_other": "Pilih paling banyak {{count}} file."
     },
     "refusals": {

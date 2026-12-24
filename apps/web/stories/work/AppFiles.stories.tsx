@@ -103,7 +103,14 @@ export const LongNames: StoryObj = screen(at, {
       Array.from({ length: 12 }, (_, i): [string, number] => [`${i + 1}-${LONG}`, 10_000 * (i + 1)]),
       10,
     ),
-    { app: { id: "app-orders", handle: "orders", name: `Donaudampfschifffahrtsgesellschaft ${LONG}`, draft: false } },
+    {
+      app: {
+        id: "app-orders",
+        handle: "orders",
+        name: "Donaudampfschifffahrtsgesellschaft, orders for every conference",
+        draft: false,
+      },
+    },
   ),
   play: chosen,
 });

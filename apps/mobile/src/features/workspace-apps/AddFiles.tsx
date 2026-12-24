@@ -96,7 +96,9 @@ function Picking({ id, held: { app, ask, done } }: { id: string; held: HeldPick 
     return status === "sending" ? percent.format(Math.floor(progress * 100) / 100) : t("drive.uploadDone");
   };
   const limits = [
-    ...refused.larger.map((name) => t("files.tooLarge", { name, max: formatBytes(i18n.language, picks.maxBytes) })),
+    ...refused.larger.map((name) =>
+      t("workspaceApps.files.tooLarge", { name, max: formatBytes(i18n.language, picks.maxBytes) }),
+    ),
     ...(refused.more ? [t("workspaceApps.files.atMost", { count: ask.most })] : []),
   ];
   return (

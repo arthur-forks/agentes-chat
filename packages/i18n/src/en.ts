@@ -30822,6 +30822,8 @@ export const en = {
     /** The dialog in which a person adds files to an app, once its page asked for some. */
     files: {
       title: "Add files to {{name}}",
+      tooLarge: "{{name}} is larger than {{max}}.",
+      thisTooLarge: "This file is larger than {{max}}.",
       /** More were chosen than the app takes at a time. */
       atMost_one: "Choose only one file.",
       atMost_other: "Choose at most {{count}} files.",

@@ -29087,6 +29087,8 @@
     },
     "files": {
       "title": "Aggiungi file a {{name}}",
+      "tooLarge": "{{name}} supera {{max}}.",
+      "thisTooLarge": "Questo file supera {{max}}.",
       "atMost_one": "Scegli un solo file.",
       "atMost_many": "Scegli al massimo {{count}} file.",
       "atMost_other": "Scegli al massimo {{count}} file."

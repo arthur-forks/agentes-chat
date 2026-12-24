@@ -132,6 +132,10 @@ const KNOWN = {
   "workspace_app.not_shareable": "errors.workspaceApps.notShareable",
   // Its page's files (ADR 0415 §5).
   "workspace_app.file_gone": "errors.said.gone",
+  // Said with the server's limit, below.
+  "workspace_app.file_too_large": "workspaceApps.files.thisTooLarge",
+  // Said with what it is a limit of, below.
+  "workspace_app.files_a_day": "workspaceApps.refusals.limitReached",
   "workspace_app.file_ref_over": "errors.workspaceApps.fileRefOver",
   "workspace_app.paused": "appKit.paused",
   "workspace_app.no_folder": "errors.said.gone",
@@ -1351,7 +1355,7 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
   }
   if (error.code === "workspace_app.file_too_large") {
     const most = error.params?.limitBytes;
-    return t("errors.artifact.fileTooLarge", {
+    return t("workspaceApps.files.thisTooLarge", {
       max: formatBytes(locale, typeof most === "number" ? most : MAX_UPLOAD_BYTES),
     });
   }

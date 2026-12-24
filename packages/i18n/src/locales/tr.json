@@ -28115,6 +28115,8 @@
     },
     "files": {
       "title": "{{name}} uygulamasına dosya ekle",
+      "tooLarge": "{{name}}, {{max}} sınırından büyük.",
+      "thisTooLarge": "Bu dosya {{max}} sınırından büyük.",
       "atMost_one": "Yalnızca bir dosya seçin.",
       "atMost_other": "En fazla {{count}} dosya seçin."
     },

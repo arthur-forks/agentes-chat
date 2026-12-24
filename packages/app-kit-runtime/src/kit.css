@@ -636,12 +636,17 @@ html:not([data-pointer]) .app-image:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
+/* Its words stand beside its picture while they fit there on a line each, and go under it whole where they don't. */
 .app-file__main {
   display: flex;
-  flex: 1 1 180px;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-3);
+  gap: var(--space-2) var(--space-3);
   min-width: 0;
+}
+.app-file__main:has(.app-file__meta) {
+  align-items: flex-start;
 }
 .app-file__kind {
   display: grid;
@@ -655,7 +660,7 @@ html:not([data-pointer]) .app-image:focus-visible {
 }
 .app-file__text {
   display: flex;
-  flex: 1 1 0%;
+  flex: 1 1 auto;
   flex-direction: column;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -667,6 +672,10 @@ html:not([data-pointer]) .app-image:focus-visible {
   font-variant-numeric: tabular-nums;
 }
 .app-file__acts {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  row-gap: var(--space-2);
+  max-width: 100%;
   margin-inline-start: auto;
 }
 .app-picker {

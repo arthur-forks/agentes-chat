@@ -27371,6 +27371,8 @@
     },
     "files": {
       "title": "{{name}}にファイルを追加",
+      "tooLarge": "{{name}}は{{max}}を超えています。",
+      "thisTooLarge": "このファイルは{{max}}を超えています。",
       "atMost_other": "選べるファイルは{{count}}件までです。"
     },
     "refusals": {

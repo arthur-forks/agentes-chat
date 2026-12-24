@@ -28918,6 +28918,8 @@
     },
     "files": {
       "title": "Añadir archivos a {{name}}",
+      "tooLarge": "{{name}} supera los {{max}}.",
+      "thisTooLarge": "Este archivo supera los {{max}}.",
       "atMost_one": "Elige solo un archivo.",
       "atMost_many": "Elige como máximo {{count}} archivos.",
       "atMost_other": "Elige como máximo {{count}} archivos."
