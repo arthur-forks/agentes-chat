@@ -209,9 +209,10 @@ import { videoJobHandlers } from "./videos";
 import { transcribeVoiceClip, VOICE_JOB, type VoiceDeps } from "./voice";
 import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
-import { APP_CHANGED_JOB, allOfAppChanged } from "./workspace-apps/database/changes";
+import { APP_CHANGED_JOB } from "./workspace-apps/database/changes";
 import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
 import type { AppExecutions } from "./workspace-apps/executions";
+import { appChanged } from "./workspace-apps/states";
 import {
   ACCOUNT_DELETE_JOB,
   type DeletionDeps,
@@ -243,7 +244,7 @@ async function maybeEnqueueReflection(deps: JobDeps, orgId: string, threadId: st
 export interface JobDeps extends RunExecutorDeps {
   maxHops: number;
   /** Workspace apps' Durable executions (job `EXECUTION_JOB`); null or absent where apps are off. */
-  appExecutions?: Pick<AppExecutions, "run"> | null;
+  appExecutions?: Pick<AppExecutions, "run" | "goOn"> | null;
   /** Search index (jobs `search.index`, `search.reindex`). */
   search?: SearchIndexResolver;
   /** Transactional email (job `email.send`). */
@@ -1212,8 +1213,12 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
       await hashStoredFile(deps.artifacts, String(job.payload.artifactId), Number(job.payload.version));
     },
-    [APP_CHANGED_JOB]: (job) =>
-      allOfAppChanged(deps.db, deps.pubsub, { id: String(job.payload.appId), orgId: String(job.orgId) }),
+    [APP_CHANGED_JOB]: ({ payload, orgId }) =>
+      appChanged(
+        deps,
+        { id: String(payload.appId), orgId: String(orgId) },
+        { state: payload.state === true, passed: payload.passed === true },
+      ),
     [APP_DOWNLOAD_JOB]: async (job, ctx) => {
       if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
       await writeAppDownload(deps.artifacts, String(job.payload.downloadId), ctx);

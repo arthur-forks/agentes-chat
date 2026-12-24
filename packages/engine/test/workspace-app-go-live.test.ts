@@ -20,6 +20,7 @@ import {
   appVersionPage,
   appVersions,
   changeAppAccess,
+  changeAppState,
   createAppDatabases,
   createAppWatchers,
   createRole,
@@ -262,6 +263,27 @@ describe("making one live", () => {
     const version = await meanwhile(hold);
     await expect(click(ana, 2, 1)).rejects.toMatchObject({ name: "OrgPausedError" });
     expect(await liveId()).not.toBe(version.id);
+  });
+
+  const act = (what: "pause" | "archive") => changeAppState(deps, by(ana), what);
+
+  test("changes nothing on an app that is Archived, before the click or while it is built", async () => {
+    await meanwhile(() => act("archive"));
+    await expect(click(ana, 2, 1)).rejects.toMatchObject({ code: "workspace_app.archived" });
+    await expect(click(ana, 2, 1)).rejects.toMatchObject({ code: "workspace_app.archived" });
+    await expect(setGoesLiveAlone(deps, by(ana), true)).rejects.toMatchObject({ code: "workspace_app.archived" });
+    // Its Versions are read all the same.
+    expect(await appVersions(f.db, by(ana))).toMatchObject({ live: 1, standing: { state: "archived" } });
+  });
+
+  test("goes on where a person paused the app, which stays Paused", async () => {
+    await next();
+    await act("pause");
+    expect(await click(ana, 2, 1)).toBeNull();
+    expect(await appVersions(f.db, by(ana))).toMatchObject({
+      live: 2,
+      standing: { state: "paused", reason: "person" },
+    });
   });
 
   test("changes nothing where whoever clicked may no longer by the time it is built", async () => {

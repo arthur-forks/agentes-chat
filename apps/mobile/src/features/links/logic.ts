@@ -1,6 +1,12 @@
 import type { AiStatus, AppNotification, NotificationKind, NotificationSource, RecentPlace } from "@agenteschat/client";
 import { APP_PAGES } from "@agenteschat/client/lib/app-pages";
-import { isAppRequestNotice, openTarget, ROUTINE_TROUBLE, targetPath } from "@agenteschat/client/lib/notifications";
+import {
+  isAppRequestNotice,
+  isAppStateNotice,
+  openTarget,
+  ROUTINE_TROUBLE,
+  targetPath,
+} from "@agenteschat/client/lib/notifications";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
 
@@ -46,6 +52,7 @@ export type AppHref =
   | "/issues"
   | "/connectors"
   | `/connectors/tools?id=${string}`
+  | `/connectors/made/${string}`
   | "/me/members"
   | "/me/approvals"
   | "/me/account"
@@ -151,6 +158,7 @@ export interface PushPayload {
   machineId?: unknown;
   phoneId?: unknown;
   requestId?: unknown;
+  workspaceAppId?: unknown;
   topicId?: unknown;
   issueNumber?: unknown;
   dashboardId?: unknown;
@@ -179,6 +187,7 @@ const PUSH_IDS = [
   // A device's notifications (`device.*`): the phone, and the join or access request.
   "phoneId",
   "requestId",
+  "workspaceAppId",
 ] as const;
 
 /** A push as the notification it names, from the ids it carried (checked), so it opens where its inbox row opens. */
@@ -371,6 +380,9 @@ export function notificationHref(
   if (n.kind === "join_request") return "/join-requests";
   // What a Workspace app asks to reach (ADR 0401), and how it was answered.
   if (isAppRequestNotice(n.kind)) return isSafeId(s.requestId) ? appRequestHref(s.requestId) : null;
+  // An app that was paused or passed on (ADR 0401 §7, §9): its page among the workspace's. All of them at once: their list.
+  if (isAppStateNotice(n.kind))
+    return isSafeId(s.workspaceAppId) ? `/connectors/made/${s.workspaceAppId}` : "/connectors";
   if (n.kind === "proposal_waiting" || n.kind === "proposal_applied") return IMPROVEMENTS_HREF;
   // Someone who joined: Membros, where they now are (the app has no "say hi" of its own for them).
   if (n.kind === "invitation_accepted") return "/me/members";

@@ -12,13 +12,15 @@ import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { readableText } from "./apps";
 import { ensureBuilt, isBuilt } from "./builds";
-import { type AppStanding, appStanding, appToolName } from "./call";
+import { appToolName } from "./call";
 import { type AppFileChangeKind, type AppVersionChange, fileChanges, versionChanges } from "./compare";
 import { enqueueAppChanged } from "./database/changes";
 import { type AppHeldBack, makeLive } from "./live";
 import { appliedMigrations, FOLDER, pendingMigrations, settleShape } from "./migrations";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind, endedOffers } from "./offers";
+import { appArchived } from "./requests";
 import { type AppLevel, appLevelSql, appNamed, isDraftSql, managesApp } from "./seen";
+import { type AppState, stateColumns, stateOf } from "./standing";
 import {
   type AppVersion,
   type AppVersionDeps,
@@ -61,7 +63,7 @@ async function readable(db: Executor, { orgId, userId, app }: Asking) {
   const membership = await requireActiveMembership(db, userId, orgId);
   const [found] = areAppsOn()
     ? await db
-        .select({ app: workspaceApps, level: appLevelSql(userId), draft: isDraftSql })
+        .select({ app: workspaceApps, level: appLevelSql(userId), draft: isDraftSql, ...stateColumns() })
         .from(workspaceApps)
         .where(appNamed(orgId, app))
     : [];
@@ -71,7 +73,10 @@ async function readable(db: Executor, { orgId, userId, app }: Asking) {
   return { ...found, manages };
 }
 
-/** The app for whoever makes its Versions live. Somebody who may only have it changed is told whose that is. */
+/**
+ * The app for whoever makes its Versions live. Somebody who may only have it changed is told whose that is. One that is
+ * Archived is restored first (ADR 0401 §7); one that is Paused goes on, for a new Version is what ends some pauses.
+ */
 async function managed(db: Executor, asking: Asking) {
   const found = await readable(db, asking);
   if (!found.manages)
@@ -79,6 +84,7 @@ async function managed(db: Executor, asking: Asking) {
       "Only the app's owner, or someone who manages the workspace's apps, makes a Version live",
       "workspace_app.not_owner",
     );
+  if (found.app.archivedAt) throw appArchived();
   return found;
 }
 
@@ -130,6 +136,7 @@ export async function publishVersion(
   }
   const { why, text, file } = heldBack;
   if (why === "approval") throw needsApproval(version);
+  if (why === "archived") throw appArchived();
   if (why === "owner")
     throw new ForbiddenError(
       `Others use the app by now, so its owner makes Version ${version.number} live`,
@@ -237,7 +244,7 @@ export async function readyVersion(
  */
 export type AppVersionState = "live" | "ready" | "held" | "waits" | "past";
 
-function stateOf(version: AppVersion, live: AppVersion | null): AppVersionState {
+function standsAs(version: AppVersion, live: AppVersion | null): AppVersionState {
   if (version.id === live?.id) return "live";
   if (waitsFor(version.declaration).length > 0) return "waits";
   if (version.held) return "held";
@@ -265,7 +272,7 @@ async function linesOf(db: Executor, versions: AppVersion[], live: AppVersion | 
   return versions.map((version) => ({
     number: version.number,
     message: version.message,
-    state: stateOf(version, live),
+    state: standsAs(version, live),
     by: {
       user: byUser.find(({ id }) => id === version.by.userId) ?? null,
       agent: byAgent.find(({ id }) => id === version.by.agentId) ?? null,
@@ -282,19 +289,17 @@ export interface AppVersionsHead {
   manages: boolean;
   /** Whether new ones go live by themselves, once others use the app. */
   alone: boolean;
-  standing: AppStanding;
+  standing: AppState;
   /** The number of the live one. */
   live: number | null;
 }
 
-async function headOf(
-  db: Database,
-  { app, draft, manages }: Awaited<ReturnType<typeof readable>>,
+function headOf(
+  { app, draft, manages, ...found }: Awaited<ReturnType<typeof readable>>,
   live: AppVersion | null,
-) {
+): AppVersionsHead {
   const { id, handle, name, goesLiveAlone: alone } = app;
-  const standing = await appStanding(db, app.orgId);
-  return { app: { id, handle, name, draft }, manages, alone, standing, live: live?.number ?? null };
+  return { app: { id, handle, name, draft }, manages, alone, standing: stateOf(found), live: live?.number ?? null };
 }
 
 export interface AppVersions extends AppVersionsHead {
@@ -321,7 +326,7 @@ export async function appVersions(db: Database, asking: Asking, before?: number)
     .limit(APP_VERSIONS_SHOWN + 1);
   const shown = rows.slice(0, APP_VERSIONS_SHOWN).map(versionOf);
   return {
-    ...(await headOf(db, found, live)),
+    ...headOf(found, live),
     versions: await linesOf(db, shown, live),
     next: rows.length > shown.length ? (shown.at(-1)?.number ?? null) : null,
   };
@@ -408,7 +413,7 @@ export async function appVersionPage(
   const removed = before.filter(({ path }) => changed.get(path) === "removed");
   const { declaration } = version;
   return {
-    ...(await headOf(db, found, live)),
+    ...headOf(found, live),
     version: line as AppVersionLine,
     against: base?.number ?? null,
     changes: base ? versionChanges(comparedOf(base, before), comparedOf(version, files)) : [],

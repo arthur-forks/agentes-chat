@@ -11,7 +11,9 @@
   the sidebar's section and the page that lists a person's apps, and what is offered of its tools to agents
   (`workspaceApps.tools`, ADR 0409), `audit.change.workspaceAppTool`, who may use an app and what it asks
   (`workspaceApps.share`, `workspaceApps.reach` and `audit.change.workspaceAppReach`, ADR 0401), an app's Versions, going
-  live and going back (`workspaceApps.versions` and `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13),
+  live and going back (`workspaceApps.versions` and `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13), why an app
+  is Paused or that it is Archived
+  (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
   and `skills.guide`, the Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is

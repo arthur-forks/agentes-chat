@@ -201,6 +201,12 @@ export const APP_SKILL_CHARS = 50_000;
 /** Of an app's description, and of one of its skills', in what an agent is always told. Chosen, not yet measured. */
 export const APP_LINE_CHARS = 300;
 
+/**
+ * The protocol numbers the server keeps for the apps built for them (ADR 0403 §10): `PROTOCOL` of the Authoring package,
+ * and the ones before it for 12 months. An app whose live Version speaks any other is Paused.
+ */
+export const APP_PROTOCOLS: readonly number[] = [1];
+
 /** Drafts one person owns at a time. Chosen, not yet measured. */
 export const APP_DRAFTS = 5;
 /** Of a file of an app's source, or of the types it is written against, that an agent reads at once: a skill file's. */

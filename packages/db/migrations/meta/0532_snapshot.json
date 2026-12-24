@@ -1,5 +1,5 @@
 {
-  "id": "78059386-471f-4c84-bc94-f7b268da1ee5",
+  "id": "1d83e9bd-5c03-46e3-9e90-972159bd96fa",
   "prevId": "fc1c29ae-454a-432d-90e2-2222cda5e5a8",
   "version": "7",
   "dialect": "postgresql",
@@ -33420,6 +33420,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "apps_paused_until": {
+          "name": "apps_paused_until",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "onboarding_step": {
           "name": "onboarding_step",
           "type": "text",
@@ -41204,25 +41210,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "held": {
-          "name": "held",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "live_at": {
-          "name": "live_at",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "needed_until": {
-          "name": "needed_until",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
         "user_id": {
           "name": "user_id",
           "type": "text",
@@ -41375,12 +41362,54 @@
           "primaryKey": false,
           "notNull": false
         },
-        "goes_live_alone": {
-          "name": "goes_live_alone",
-          "type": "boolean",
+        "paused_at": {
+          "name": "paused_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "paused_by_user_id": {
+          "name": "paused_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "killed_at": {
+          "name": "killed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resumed_at": {
+          "name": "resumed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "owner_left_at": {
+          "name": "owner_left_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_at": {
+          "name": "archived_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "archived_by_user_id": {
+          "name": "archived_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "noted_pauses": {
+          "name": "noted_pauses",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": true,
-          "default": false
+          "default": "'[]'::jsonb"
         },
         "created_at": {
           "name": "created_at",
@@ -41466,6 +41495,32 @@
           "tableTo": "workspace_app_versions",
           "columnsFrom": [
             "live_version_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "workspace_apps_paused_by_user_id_users_id_fk": {
+          "name": "workspace_apps_paused_by_user_id_users_id_fk",
+          "tableFrom": "workspace_apps",
+          "tableTo": "users",
+          "columnsFrom": [
+            "paused_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "workspace_apps_archived_by_user_id_users_id_fk": {
+          "name": "workspace_apps_archived_by_user_id_users_id_fk",
+          "tableFrom": "workspace_apps",
+          "tableTo": "users",
+          "columnsFrom": [
+            "archived_by_user_id"
           ],
           "columnsTo": [
             "id"

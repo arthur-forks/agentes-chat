@@ -104,6 +104,7 @@ const KNOWN = {
   "workspace_app.not_owner": "errors.workspaceApps.notOwner",
   "workspace_app.no_file": "errors.said.gone",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
+  "workspace_app.archived": "errors.workspaceApps.archived",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",
   "recording.busy": "errors.call.recording.busy",

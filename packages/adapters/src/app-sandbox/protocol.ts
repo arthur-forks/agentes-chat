@@ -139,8 +139,8 @@ export interface AppKills {
   inARow: number;
   /** The last one's. */
   reason: AppKillReason;
-  /** The last one's time, in milliseconds since the epoch. */
-  at: number;
+  /** When the last of them were, at most `APP_KILLS_IN_A_ROW`, in milliseconds since the epoch. */
+  times: number[];
 }
 
 /** `POST /call`. */

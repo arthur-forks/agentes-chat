@@ -18,7 +18,7 @@ import { personBehindCall } from "../requester";
 import type { JsonSchema } from "../tools/json-schema";
 import { areAppsOn, grantedScopeKeys } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
-import { type AppCallDeps, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
+import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import { onceUpdated } from "./migrations";
 import {
   type AppOffering,
@@ -104,14 +104,12 @@ export function createAppAgentToolSource(deps: AppAgentDeps): ToolSource {
     if (updating) return platformRefuses(app.name, "updating", { retryable: true });
     const now = offering?.tools.find(({ tool }) => appToolName(tool) === appToolName(listed.tool));
     if (!offering || !now) return platformRefuses(app.name, "unknown_tool");
-    const { version } = offering;
+    const { version, standing } = offering;
     // What one Version's code decided of a call says nothing of the next one's.
     const undecided = decidedBy !== undefined && decidedBy !== version.id && choiceOf(now) === "app";
     if (outgrew(now, listed) || undecided) return platformRefuses(app.name, "tool_changed");
-    const { state, reason } = await appStanding(ctx.db, ctx.orgId);
-    if (state === "paused") return platformRefuses(app.name, "paused", { reason });
     const caller = await callerOf(ctx);
-    const answer = await callAppTool({ ...deps, db: ctx.db }, version, now.tool, {
+    const answer = await callAppTool({ ...deps, db: ctx.db }, version, now.tool, standing, {
       kind,
       input,
       caller,

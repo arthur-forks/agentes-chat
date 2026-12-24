@@ -7,7 +7,7 @@ import type { WorkspaceAppWentLive } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
-import { fakeWorkspaceApp } from "./fakes/workspace-apps";
+import { ARCHIVED, fakePause, fakeWorkspaceApp } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => cleanup());
@@ -128,6 +128,18 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(screen().getByText("Endereço: api.example.com")).toBeTruthy();
     expect(screen().getByText("Qualquer endereço na internet")).toBeTruthy();
     expect(screen().queryByRole("button", { name: "Colocar no ar" })).toBeNull();
+  });
+
+  test("a Paused app takes one, but not in a workspace on hold, and an Archived one doesn't", async () => {
+    const offers = async (standing: FakeAppVersions["standing"]) => {
+      await open("/app-versions/orders/8", { standing });
+      const button = screen().queryByRole("button", { name: "Colocar no ar" });
+      cleanup();
+      return button !== null;
+    };
+    expect(await offers(fakePause(["outdated", "person"]))).toBe(true);
+    expect(await offers(fakePause(["person", "workspace_hold"]))).toBe(false);
+    expect(await offers(ARCHIVED)).toBe(false);
   });
 
   test("whoever may only have it changed reads it, and makes nothing live", async () => {

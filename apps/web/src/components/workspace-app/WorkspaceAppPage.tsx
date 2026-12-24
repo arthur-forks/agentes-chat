@@ -3,6 +3,7 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import { type AppWithPage, appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
+import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
 import { AppMark, Button, Chip, Dialog, DialogBody, EmptyState, Icon, Notice } from "@agenteschat/ui";
 import { Link, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
@@ -14,6 +15,7 @@ import { appPath, useAppRoute } from "@/hooks/useAppRoute";
 import { usePageTitle } from "@/lib/page-title";
 import { useRealtimeConnection } from "@/realtime/context";
 import { AppFrame } from "./AppFrame";
+import { AppActs } from "./AppState";
 import { ReachRequest } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
 import { GoLive } from "./versions/GoLive";
@@ -24,7 +26,7 @@ import "./workspace-app.css";
  * the page itself, which draws the rest. `app`: its handle, or its id from a card.
  */
 export function WorkspaceAppPage({ app }: { app: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const { history } = useRouter();
   const pages = useRealtimeConnection()?.appPages;
@@ -63,11 +65,16 @@ export function WorkspaceAppPage({ app }: { app: string }) {
     );
   }
 
-  const { page, standing, manages, ready } = opened;
+  const { page, standing, manages, owner, without, ready } = opened;
   // Whoever may have it changed reads its source too (ADR 0401 §5).
   const reads = manages || opened.viewer.level === "edit";
   const { id, name: called } = opened.app;
-  const why = page ? null : appWithoutPage(t, { opened });
+  const here = { workspace: org.name, locale: i18n.language };
+  const why = page ? null : appWithoutPage(t, { opened, ...here });
+  const archived = without === "archived";
+  // What has no page to show for the same reason says it once.
+  const paused = why && (archived || standing.reason === "outdated") ? null : appStandingLine(t, opened, here);
+  const [act] = appActs(standing);
   return (
     <Shell
       head={
@@ -80,7 +87,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
-            {reads && (
+            {reads && !archived && (
               <span className="app-page__acts ac-acts">
                 <Button size="sm" asChild>
                   <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
@@ -98,18 +105,20 @@ export function WorkspaceAppPage({ app }: { app: string }) {
         </>
       }
     >
-      {/* A workspace being deleted says it itself, across the window. */}
-      {standing.reason === "workspace_hold" && (
-        <p className="app-page__strip ac-iconline" role="status">
-          <Icon name="pause" size={16} />
-          <span>{t("workspaceApps.onHold", { workspace: org.name })}</span>
-        </p>
+      {paused && (
+        <div className="app-page__strip ac-actline" role="status">
+          <span className="ac-iconline">
+            <Icon name="pause" size={16} />
+            <span>{paused}</span>
+          </span>
+          {manages && act === "resume" && <AppActs link app={{ id, name: called, owner }} acts={[act]} />}
+        </div>
       )}
       {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
-      {!hasNew && ready && standing.state === "live" ? (
+      {!hasNew && ready && takesVersions(standing) ? (
         <Ready orgId={org.id} app={opened.app.handle} version={ready} manages={manages} />
       ) : (
-        !hasNew && manages && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
+        !hasNew && manages && !archived && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
       )}
       {sharing && <ShareApp app={id} name={called} onClose={() => setSharing(false)} />}
       {hasNew && (
@@ -137,7 +146,12 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           onOpen={(kind, id) => void appOpenPath(api, org.id, kind, id).then((path) => path && history.push(path))}
         />
       ) : (
-        why && <State {...why} />
+        why && (
+          <State
+            {...why}
+            actions={archived && manages ? <AppActs app={{ id, name: called, owner }} acts={["restore"]} /> : undefined}
+          />
+        )
       )}
     </Shell>
   );
@@ -233,9 +247,14 @@ function Shell({ head, children }: { head?: ReactNode; children: ReactNode }) {
   );
 }
 
-const State = ({ title, line, lock }: NonNullable<ReturnType<typeof appWithoutPage>>) => (
+const State = ({
+  title,
+  line,
+  lock,
+  actions,
+}: NonNullable<ReturnType<typeof appWithoutPage>> & { actions?: ReactNode }) => (
   <div className="app-page__state">
-    <EmptyState size="page" icon={lock ? "lock" : "info"} title={title}>
+    <EmptyState size="page" icon={lock ? "lock" : "info"} title={title} actions={actions}>
       {line}
     </EmptyState>
   </div>

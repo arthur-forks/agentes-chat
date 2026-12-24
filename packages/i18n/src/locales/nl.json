@@ -3558,6 +3558,10 @@
       "set_member_roles": "Rollen van <b>{{name}}</b> wijzigen: {{change}}",
       "set_channel_permissions": "Wijzigen wat {{who}} mag in <b>#{{channel}}</b>",
       "set_my_status": "Je status instellen: <b>{{what}}</b>",
+      "app_state_pause": "De app <b>{{app}}</b> pauzeren",
+      "app_state_resume": "De app <b>{{app}}</b> hervatten",
+      "app_state_archive": "De app <b>{{app}}</b> archiveren",
+      "app_state_restore": "De app <b>{{app}}</b> terugzetten",
       "set_notifications_on": "Je meldingen voor <b>{{category}}</b> aanzetten",
       "set_notifications_off": "Je meldingen voor <b>{{category}}</b> uitzetten",
       "set_my_timezone": "Je tijdzone op <b>{{timezone}}</b> zetten",
@@ -4622,6 +4626,11 @@
       "changed_set_member_roles": "Rollen van <b>{{name}}</b> gewijzigd: {{change}}",
       "changed_set_channel_permissions": "Gewijzigd wat {{who}} mag in <b>#{{channel}}</b>",
       "changed_set_my_status": "Je status ingesteld: <b>{{what}}</b>",
+      "changed_app_state_pause": "De app <b>{{app}}</b> gepauzeerd",
+      "changed_app_state_resume": "De app <b>{{app}}</b> hervat",
+      "changed_app_state_resume_waits": "De app <b>{{app}}</b> hervat, voorlopig nog gepauzeerd door agentes.chat",
+      "changed_app_state_archive": "De app <b>{{app}}</b> gearchiveerd",
+      "changed_app_state_restore": "De app <b>{{app}}</b> teruggezet",
       "changed_set_notifications_on": "Je meldingen voor <b>{{category}}</b> aangezet",
       "changed_set_notifications_off": "Je meldingen voor <b>{{category}}</b> uitgezet",
       "changed_set_my_timezone": "Je tijdzone op <b>{{timezone}}</b> gezet",
@@ -18679,7 +18688,8 @@
       "notRebuilt": "Versie {{version}} kon niet opnieuw worden gebouwd, dus er is niets veranderd. Vraag om een nieuwe Versie die hierop voortbouwt.",
       "notOwner": "Alleen de eigenaar van de app of iemand die apps beheert, kan dit doen.",
       "audienceFull": "Een app kan hoogstens {{max}} personen en rollen noemen. Een rol kan zoveel mensen hebben als je wilt.",
-      "off": "Werkruimte-apps staan uit"
+      "off": "Werkruimte-apps staan uit",
+      "archived": "Deze app is gearchiveerd. Zet hem eerst terug."
     }
   },
   "agentProxy": {
@@ -20287,6 +20297,23 @@
         "ask": "{{tool}} van de werkruimte-app {{app}} ingesteld om elke keer te vragen",
         "app": "De werkruimte-app {{app}} laten beslissen wanneer {{tool}} vraagt",
         "never": "{{tool}} van de werkruimte-app {{app}} ingesteld om nooit te vragen"
+      },
+      "workspaceAppState": {
+        "paused": "De werkruimte-app {{app}} gepauzeerd",
+        "resumed": "De werkruimte-app {{app}} hervat",
+        "archived": "De werkruimte-app {{app}} gearchiveerd",
+        "restored": "De werkruimte-app {{app}} teruggezet",
+        "passed": "De werkruimte-app {{app}} doorgegeven, omdat de eigenaar is vertrokken",
+        "over": "De pauze van agentes.chat voor de werkruimte-app {{app}} beëindigd",
+        "computingReached": "De werkruimte-apps tot morgen gepauzeerd: ze bereikten de rekenlimiet van de dag",
+        "computingOver": "De werkruimte-apps weer laten doorgaan: ze zitten weer binnen de rekenlimiet van de dag"
+      },
+      "workspaceAppPaused": {
+        "killed": "De werkruimte-app {{app}} gepauzeerd: de code werd steeds beëindigd",
+        "outdated": "De werkruimte-app {{app}} gepauzeerd: hij heeft een update nodig",
+        "database": "De werkruimte-app {{app}} gepauzeerd: de gegevens kwamen niet door een veiligheidscontrole",
+        "owner_left": "De werkruimte-app {{app}} gepauzeerd: de eigenaar heeft de werkruimte verlaten",
+        "owner_away": "De werkruimte-app {{app}} gepauzeerd: de eigenaar kan de werkruimte niet gebruiken"
       },
       "workspaceAppVersion": {
         "live": "Zette Versie {{version}} van de werkruimte-app {{app}} live",
@@ -27781,6 +27808,39 @@
     "draftLine": "Alleen jij kunt deze app gebruiken zolang het een Concept is.",
     "onHold": "{{workspace}} staat in de wacht, dus alle apps zijn gepauzeerd. Deze is te lezen. Er kan niets worden gewijzigd.",
     "paused": "Gepauzeerd",
+    "archived": "Gearchiveerd",
+    "standing": {
+      "person": "Gepauzeerd door {{name}}. Je kunt de app lezen. Er kan niets worden gewijzigd en hij doet niets uit zichzelf.",
+      "personGone": "Gepauzeerd. Je kunt de app lezen. Er kan niets worden gewijzigd en hij doet niets uit zichzelf.",
+      "computing": "Gepauzeerd door agentes.chat tot morgen. De apps van de werkruimte hebben de rekenlimiet van vandaag verbruikt.",
+      "killed": "Gepauzeerd door agentes.chat. De code werd steeds beëindigd omdat die te veel geheugen of rekenkracht gebruikte.",
+      "outdated": "Gepauzeerd door agentes.chat. De app heeft een update nodig. Hij is gebouwd voor een versie van agentes.chat die niet meer wordt bewaard. Vraag de bouwer hem opnieuw te bouwen.",
+      "ownerLeft": "Gepauzeerd door agentes.chat. De persoon van wie de app was, heeft de werkruimte verlaten. Hij is nu van {{name}}, die hem kan hervatten.",
+      "ownerLeftNobody": "Gepauzeerd door agentes.chat. De persoon van wie de app was, heeft de werkruimte verlaten.",
+      "ownerAway": "Gepauzeerd door agentes.chat. De eigenaar kan deze werkruimte nu niet gebruiken.",
+      "database": "Gepauzeerd door agentes.chat. De gegevens kwamen niet door een veiligheidscontrole. De app komt vanzelf terug zodra dat wel lukt.",
+      "archived": "Gearchiveerd door {{name}} op {{date}}. Er draait niets en niemand ziet de app. De gegevens blijven bewaard.",
+      "archivedGone": "Gearchiveerd op {{date}}. Er draait niets en niemand ziet de app. De gegevens blijven bewaard."
+    },
+    "act": {
+      "pause": "Pauzeren",
+      "resume": "Hervatten",
+      "archive": "Archiveren",
+      "restore": "Terugzetten"
+    },
+    "archiving": {
+      "title": "{{name}} archiveren?",
+      "line": "De app stopt voor iedereen, ook voor agenten. De gegevens blijven bewaard en je kunt hem terugzetten."
+    },
+    "pausedNotice": {
+      "killed": "{{name}} is gepauzeerd omdat de code steeds werd beëindigd",
+      "outdated": "{{name}} is gepauzeerd tot de app opnieuw is gebouwd",
+      "database": "{{name}} is gepauzeerd omdat de gegevens niet door een veiligheidscontrole kwamen",
+      "ownerLeft": "{{name}} is gepauzeerd omdat de eigenaar is vertrokken",
+      "computing": "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt en zijn gepauzeerd tot morgen",
+      "other": "{{name}} is gepauzeerd"
+    },
+    "passedNotice": "Jij beheert nu {{name}}",
     "one": "Werkruimte-app",
     "more": "Meer apps",
     "all": "Alle apps",
@@ -27810,6 +27870,9 @@
       "gone": {
         "title": "Deze app is hier niet",
         "line": "Hij is verwijderd, of het adres klopt niet."
+      },
+      "archived": {
+        "title": "{{name}} is gearchiveerd"
       },
       "notOpen": {
         "title": "{{name}} staat niet voor je open",
@@ -27865,6 +27928,11 @@
     },
     "oneOf": "Werkruimte-app",
     "made": "Gemaakt in deze werkruimte",
+    "noOwner": "Geen eigenaar",
+    "nothingLive": "Nog niets live",
+    "openApp": "De app openen",
+    "running": "Toestand",
+    "live": "De app werkt voor iedereen die hem mag gebruiken.",
     "tools": {
       "title": "Tools voor agents",
       "hint": "Wie een agent beheert, kan die de tools geven die hier worden aangeboden.",

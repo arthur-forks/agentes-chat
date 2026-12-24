@@ -216,6 +216,7 @@ import type {
   MachineTool,
   MailAccountUpdate,
   MailImapInput,
+  ManagedWorkspaceApp,
   Me,
   Member,
   Memory,
@@ -305,7 +306,9 @@ import type {
   WorkspaceAppData,
   WorkspaceAppEntry,
   WorkspaceAppList,
+  WorkspaceAppPage,
   WorkspaceAppReachApproval,
+  WorkspaceAppStateAct,
   WorkspaceAppToolDecision,
   WorkspaceBoot,
   WorkspaceBootPart,
@@ -778,12 +781,36 @@ export const useServerWorkspaceApps = () => {
   return useQuery({ queryKey: keys.workspaceApps, queryFn: () => api.system.workspaceApps() });
 };
 
-/** The apps whose tools I may look at. None where the server runs no apps. */
-export const useWorkspaceAppsWithTools = (orgId: string) => {
+/** The apps I look after, whatever their state. None where the server runs no apps. */
+export const useManagedApps = (orgId: string) => {
   const api = useApi();
-  return useQuery({
-    queryKey: keys.workspaceAppsWithTools(orgId),
-    queryFn: () => api.workspaceApps.withTools(orgId),
+  return useQuery({ queryKey: keys.managedApps(orgId), queryFn: () => api.workspaceApps.managed(orgId) });
+};
+
+/** Pauses, resumes, archives or restores an app. Its row says so at once, and its page when it is open. */
+export const useChangeAppState = (orgId: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ app, act }: { app: { id: string }; act: WorkspaceAppStateAct }) =>
+      api.workspaceApps.changeState(orgId, app.id, act),
+    onSuccess: (standing, { app }) => {
+      qc.setQueryData<ManagedWorkspaceApp[]>(keys.managedApps(orgId), (apps) =>
+        apps?.map((one) => (one.id === app.id ? { ...one, standing } : one)),
+      );
+      // A page that is open stays, with what the person was doing in it. One that goes or comes back is asked for.
+      const pages = qc.getQueriesData<WorkspaceAppPage>({ queryKey: keys.workspaceAppPages(orgId) });
+      for (const [queryKey, opened] of pages) {
+        if (opened?.app?.id !== app.id) continue;
+        if (standing.state === "archived" || opened.without === "archived")
+          void qc.resetQueries({ queryKey, exact: true });
+        else qc.setQueryData<WorkspaceAppPage>(queryKey, { ...opened, standing });
+      }
+    },
+    onSettled: () => {
+      for (const queryKey of [keys.managedApps(orgId), keys.workspaceAppList(orgId), keys.agentAccesses(orgId)])
+        void qc.invalidateQueries({ queryKey });
+    },
   });
 };
 
@@ -803,7 +830,7 @@ export const useDecideAppTool = (orgId: string, app: string) => {
     mutationFn: ({ tool, ...decision }: WorkspaceAppToolDecision & { tool: string }) =>
       api.workspaceApps.decideTool(orgId, app, tool, decision),
     onSuccess: (tools) => {
-      void qc.invalidateQueries({ queryKey: keys.workspaceAppsWithTools(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.managedApps(orgId) });
       qc.setQueryData(keys.workspaceAppTools(orgId, app), tools);
       // What an agent can be given, and what one that had it lost.
       void qc.invalidateQueries({ queryKey: keys.agentAccesses(orgId) });
@@ -847,7 +874,7 @@ export const useWorkspaceAppRequestSkill = (orgId: string, id: string, name: str
 const reachChanged = (qc: QueryClient, orgId: string) => {
   for (const queryKey of [
     keys.workspaceAppReach(orgId),
-    keys.workspaceAppsWithTools(orgId),
+    keys.managedApps(orgId),
     keys.workspaceAppList(orgId),
     keys.agentAccesses(orgId),
   ])
@@ -6292,7 +6319,7 @@ export const useCustomServers = (orgId: string, enabled = true, { others = false
 export function refreshConnectionUsers(qc: QueryClient, orgId: string) {
   void qc.invalidateQueries({ queryKey: keys.connections(orgId) });
   void qc.invalidateQueries({ queryKey: keys.customServers(orgId) });
-  void qc.invalidateQueries({ queryKey: keys.workspaceAppsWithTools(orgId) });
+  void qc.invalidateQueries({ queryKey: keys.managedApps(orgId) });
 }
 
 export function useCustomServerAction(orgId: string) {

@@ -33,6 +33,7 @@ import {
   PROPOSE_MEMBER_CHANGES_TOOL,
   postPersonMessage,
   RIGHT_HAND,
+  setAppsOn,
   setMemberRoles,
   setMyStatus,
   setRowHolders,
@@ -642,6 +643,45 @@ describe("the rest of the app through the right hand", () => {
     if (!posted) throw new Error("no card");
     await decideWorkspaceAction(deps, f.owner.id, f.org.id, posted.id, "apply");
     expect((await row())?.deletedAt).not.toBeNull();
+  });
+
+  test("an app paused and archived at once by its owner, both undone; nobody else's agent finds it", async () => {
+    f = await setup({ rightHand: true });
+    setAppsOn(true);
+    const bia = await addMember(f.db, f.org.id, "member", "Bia Teste");
+    const caio = await addMember(f.db, f.org.id, "member", "Caio Teste");
+    const app = { orgId: f.org.id, name: "Pedidos", ownerUserId: bia.id };
+    await f.db.insert(schema.workspaceApps).values([
+      { ...app, handle: "pedidos" },
+      { ...app, handle: "estoque", name: "Estoque", killedAt: new Date() },
+    ]);
+    const row = async () =>
+      (await f.db.select().from(schema.workspaceApps).where(eq(schema.workspaceApps.handle, "pedidos")))[0];
+    const input = (act: string, name = "Pedidos") => ({ action: "app_state", input: { app: name, act } });
+    const theirs = await act(f, await lodiRun(f, caio.id, "pausa o app Pedidos"), input("pause"));
+    expect(theirs).toMatchObject({ isError: true, content: expect.stringContaining("Theirs: none") });
+
+    const ctx = await lodiRun(f, bia.id, "pausa e arquiva o app Pedidos");
+    expect((await act(f, ctx, input("archive", "Vendas"))).content).toContain("Pedidos (pedidos)");
+    expect((await act(f, ctx, input("pause"))).content).toContain("Done at once, with Undo");
+    expect((await act(f, ctx, input("archive"))).content).toContain("Done at once, with Undo");
+    expect((await act(f, ctx, input("archive"))).isError).toBe(true);
+    expect(await row()).toMatchObject({ pausedByUserId: bia.id, archivedByUserId: bia.id });
+    const audited = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.action, "workspace_app.paused"));
+    expect(audited).toMatchObject([{ actorId: ctx.agentId, onBehalfOfUserId: bia.id }]);
+    const messageId = await reply(f, ctx);
+    const undone = await undoMessageActions({ db: f.db, pubsub: f.pubsub }, bia.id, f.org.id, messageId);
+    expect(undone.failed).toEqual([]);
+    expect(await row()).toMatchObject({ pausedAt: null, archivedAt: null });
+    await finish(f, ctx);
+
+    // What else the platform pauses it for goes on, and no person's resume ends it.
+    await f.db.update(schema.organizations).set({ appsPausedUntil: new Date(Date.now() + 60_000) });
+    const again = await lodiRun(f, bia.id, "retoma o app Estoque");
+    expect((await act(f, again, input("resume", "estoque"))).content).toContain("resume_waits");
+    const none = await act(f, again, input("resume", "estoque"));
+    expect(none).toMatchObject({ isError: true, content: expect.stringContaining("computing") });
+    setAppsOn(false);
   });
 
   test("an invitation canceled at once by who may invite; a member gets a card", async () => {

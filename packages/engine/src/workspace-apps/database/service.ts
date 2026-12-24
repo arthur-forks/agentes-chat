@@ -31,6 +31,7 @@ import { and, type Database, eq, isNotNull, rowsOf, schema, sql } from "@agentes
 import { ConflictError } from "../../errors";
 import { assertStorageRoom } from "../../limits";
 import { type AppMigration, markOf, numberOf, settleShapes, TAKE_CHANGE_LOCK, versionMigrations } from "../migrations";
+import { notePauses } from "../standing";
 import {
   away,
   countAnswer,
@@ -223,10 +224,13 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     for (const { id, appId, broken } of records) {
       const now = wrong.get(id) ?? null;
       if ((now === null) === (broken === null)) continue;
-      await db
-        .update(workspaceAppDatabases)
-        .set({ broken: now, brokenAt: now ? new Date() : null })
-        .where(eq(workspaceAppDatabases.id, id));
+      await db.transaction(async (tx) => {
+        await tx
+          .update(workspaceAppDatabases)
+          .set({ broken: now, brokenAt: now ? new Date() : null })
+          .where(eq(workspaceAppDatabases.id, id));
+        await notePauses(tx, eq(schema.workspaceApps.id, appId));
+      });
       known.delete(appId);
       if (now)
         log?.error("an app's database isn't as the server made it: the app's calls are refused", { appId, wrong: now });

@@ -121,7 +121,8 @@ export interface WorkspaceAppEntry {
   name: string;
   draft: boolean;
   level: WorkspaceAppLevel;
-  state: "live" | "paused";
+  /** An Archived app is on no such list. */
+  state: Exclude<WorkspaceAppStanding["state"], "archived">;
   place: WorkspaceAppPlace;
   /** How many things in it wait for me. Absent while the server counts none. */
   waiting?: number;
@@ -137,6 +138,30 @@ export interface WorkspaceAppList {
   apps: WorkspaceAppEntry[];
 }
 
+/** What pauses an app, each ending with its own cause (ADR 0414 §1). `deleting`: the workspace's own line says it. */
+export type WorkspaceAppPause =
+  | "deleting"
+  | "workspace_hold"
+  | "database"
+  | "outdated"
+  | "killed"
+  | "computing"
+  | "owner_left"
+  | "owner_away"
+  | "person";
+/** Whether an app acts (ADR 0401 §7). Paused, people read it and nothing else happens. Archived, nobody sees it. */
+export interface WorkspaceAppStanding {
+  state: "live" | "paused" | "archived";
+  /** Why it is Paused: the one of `reasons` its page says. */
+  reason?: WorkspaceAppPause;
+  reasons: WorkspaceAppPause[];
+  /** Whether a person's resume ends one of them. */
+  resumable: boolean;
+  /** Who paused or archived it, and when. `name` is null once their account is gone. */
+  by: { name: string | null; at: string } | null;
+}
+export type WorkspaceAppStateAct = "pause" | "resume" | "archive" | "restore";
+
 /** What stands around an app's page, and may change while it is open. */
 interface AroundAppPage {
   /** Its owner's alone while it is a Draft. */
@@ -148,8 +173,9 @@ interface AroundAppPage {
   asks: boolean;
   /** A newer Version that could go live, for whoever may read it. Absent on a server from before that. */
   ready?: number | null;
-  /** `deleting`: the workspace's own line says it. */
-  standing: { state: "live" | "paused"; reason?: "workspace_hold" | "deleting" };
+  standing: WorkspaceAppStanding;
+  /** Null: nobody's, once their account is gone. */
+  owner: { id: string; name: string } | null;
   /** To hold on the realtime socket, where it says when `GET …/page/now` may answer something else. */
   seen: string;
 }
@@ -174,7 +200,7 @@ export interface WorkspaceAppPage extends AroundAppPage {
     kit: { major: number; frame: string; scripts: string[]; styles: string[] };
   } | null;
   /** `needs_update`: it was built for an App kit this server no longer has. */
-  without: "nothing_live" | "no_page" | "needs_update" | null;
+  without: "archived" | "nothing_live" | "no_page" | "needs_update" | null;
 }
 
 /** A page's asking, as its host puts it to the server (`POST …/page/call`). */
@@ -214,15 +240,28 @@ export type AppPageAnswer =
       };
     };
 
-/** A Workspace app that has tools, for whoever may look at them (`GET …/workspace-app-tools`, ADR 0409). */
-export interface WorkspaceAppWithTools {
+/** An app I look after: my own, and every one for whoever manages the apps (`GET …/managed-workspace-apps`). */
+export interface ManagedWorkspaceApp {
   id: string;
   handle: string;
   name: string;
-  ownerName: string | null;
+  /** Nobody but its owner may use it. */
+  draft: boolean;
+  /** Null: nobody's, once their account is gone. */
+  owner: { id: string; name: string } | null;
+  standing: WorkspaceAppStanding;
+  /** Its live Version's number. Null: none is live yet. */
+  version: number | null;
+  hasPage: boolean;
+  /** What I may do on its page. Null: it isn't open to me, who only manage it. */
+  level: WorkspaceAppLevel | null;
+  /** Whom it is open to beside its owner. */
+  audience: { everyone: boolean; roles: number; people: number };
   tools: number;
   /** How many of them agents may be given. */
   offered: number;
+  /** It asks to reach something now. */
+  asks: boolean;
 }
 export interface WorkspaceAppTool {
   /** As the app's code names it: `orders.list`. */
@@ -4717,6 +4756,7 @@ export const WORKSPACE_ACTION_IDS = [
   "dashboard",
   "delete_issue",
   "calendar_event",
+  "app_state",
 ] as const;
 
 /** What the change was made to (link it: issue → Issues, wiki_page → Wiki, routine → Rotinas…). */
@@ -9311,6 +9351,14 @@ export type NotificationKind =
   /** ADR 0401: that request was decided (who asked, and the app's owner). `source.requestId`, the app in `source.label`. */
   | "workspace_app_decided"
   /**
+   * ADR 0401 §7: the platform paused an app (its owner), or the workspace's apps used the day's computing (who manages
+   * them, `latest.reason` `computing` and no app). `source.workspaceAppId`, the app's name in `source.label`,
+   * `latest.reason` why. Waits where a person can end it.
+   */
+  | "workspace_app_paused"
+  /** ADR 0401 §9: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
+  | "workspace_app_passed"
+  /**
    * An update of a skill from its link: `latest.statusTo` `updated`, `waiting` (it changes files that run: who manages
    * skills, waiting, the files in `latest.title`) or `failed` (`latest.reason` its code). `source.skillId`, its name in
    * `source.label`. Opens the skill.
@@ -9454,6 +9502,8 @@ export interface NotificationSource {
   machineId?: string;
   /** Bring your own devices: the join or access request, and the phone. */
   requestId?: string;
+  /** The Workspace app a notice is about (ADR 0401). */
+  workspaceAppId?: string;
   phoneId?: string;
   /** `browser_handoff`: the request (its chat card has the same id). */
   handoffId?: string;

@@ -1,0 +1,399 @@
+/**
+ * What changes a Workspace app's state and its owner (ADR 0401 §7, §9): a person who pauses, resumes, archives or
+ * restores it, the platform where an app's code kept being ended or a workspace's apps used the day's computing, and an
+ * owner who leaves. Whether an app acts is `standing.ts`' to say, over what is written here.
+ */
+import { APP_KILLS_IN_A_ROW, type AppKills, type PubSub } from "@agenteschat/adapters";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  like,
+  lte,
+  notInArray,
+  or,
+  type SQL,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
+import { recordAudit } from "../audit";
+import { publishListChanged } from "../events";
+import { adminsOf } from "../notification-producers";
+import { notify, resolveNotifications } from "../notifications";
+import { getMembership, requireActiveMembership } from "../organizations";
+import { assertCanWork } from "../standing";
+import { requireAppRoom } from "./apps";
+import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
+import type { AppRef } from "./database/records";
+import type { AppExecutions } from "./executions";
+import { haltAll } from "./executions/state";
+import { lockHandles } from "./handles";
+import { forgetAppGrants } from "./offers";
+import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
+import { isDraftSql } from "./seen";
+import { type AppPlatformPause, type AppState, notePauses, RESUME_ENDS, stateColumns, stateOf } from "./standing";
+
+const { notifications, organizationMembers, organizations, workspaceAppAudience, workspaceApps } = schema;
+
+export interface AppStateDeps {
+  db: Database;
+  pubsub?: PubSub;
+}
+
+export const APP_STATE_ACTS = ["pause", "resume", "archive", "restore"] as const;
+/** What a person does to an app's state. */
+export type AppStateAct = (typeof APP_STATE_ACTS)[number];
+
+/**
+ * Pauses, resumes, archives or restores an app, for its owner and whoever manages the workspace's apps, whoever did the
+ * act before. One that is so already stays as it is. A resume ends what a person ends: their pause, the one for code
+ * that kept being ended, whose count starts over, and the one for an owner who left. Whatever else pauses the app goes
+ * on until its own cause is over, as the answer says.
+ */
+export async function changeAppState(
+  deps: AppStateDeps,
+  asking: Asking,
+  act: AppStateAct,
+  by: { agentId?: string | null } = {},
+): Promise<AppState & { app: { id: string; handle: string; name: string } }> {
+  const { orgId, userId } = asking;
+  const { app, changed } = await deps.db.transaction(async (tx) => {
+    const membership = await requireActiveMembership(tx, userId, orgId);
+    // Under a hold people take away and do not add (ADR 0414 §2).
+    if (act === "resume" || act === "restore") await assertCanWork(tx, orgId);
+    // Before the app's row, as making one does.
+    if (act === "restore") await lockHandles(tx, orgId);
+    const app = await managedApp(tx, asking, membership, true);
+    if (app.archivedAt && (act === "pause" || act === "resume")) throw appArchived();
+    const set = await whatChanges(tx, app, act, userId);
+    if (!set) return { app, changed: false };
+    await tx.update(workspaceApps).set(set).where(eq(workspaceApps.id, app.id));
+    await recordAudit(tx, {
+      orgId,
+      actor: by.agentId ? { type: "agent", id: by.agentId } : { type: "person", id: userId },
+      onBehalfOfUserId: by.agentId ? userId : null,
+      action: `workspace_app.${DONE[act]}`,
+      target: { type: "workspace_app", id: app.id },
+      details: { app: app.name, handle: app.handle },
+    });
+    if (act === "restore") {
+      await haltAll(tx, app);
+      await forgetTold(tx, app);
+      await notePauses(tx, eq(workspaceApps.id, app.id));
+    }
+    await enqueueAppChanged(tx, app, { state: true });
+    return { app, changed: true };
+  });
+  if (changed) await listsChanged(deps, orgId);
+  const { id, handle, name } = app;
+  const [now] = await deps.db.select(stateColumns()).from(workspaceApps).where(eq(workspaceApps.id, id));
+  // Deleted since: it does nothing any more.
+  const state: AppState = now ? stateOf(now) : { state: "archived", reasons: [], resumable: false, by: null };
+  return { ...state, app: { id, handle, name } };
+}
+const DONE: Record<AppStateAct, string> = {
+  pause: "paused",
+  resume: "resumed",
+  archive: "archived",
+  restore: "restored",
+};
+
+type App = typeof workspaceApps.$inferSelect;
+
+/** Null: the app is so already. */
+async function whatChanges(tx: Transaction, app: App, act: AppStateAct, userId: string): Promise<Partial<App> | null> {
+  const now = new Date();
+  switch (act) {
+    case "pause":
+      return app.pausedAt ? null : { pausedAt: now, pausedByUserId: userId };
+    case "resume": {
+      if (!app.pausedAt && !app.killedAt && !app.ownerLeftAt) return null;
+      return {
+        pausedAt: null,
+        pausedByUserId: null,
+        killedAt: null,
+        ownerLeftAt: null,
+        resumedAt: now,
+        // The person's own entry says it.
+        notedPauses: app.notedPauses.filter((reason) => !(RESUME_ENDS as readonly string[]).includes(reason)),
+      };
+    }
+    case "archive":
+      return app.archivedAt ? null : { archivedAt: now, archivedByUserId: userId };
+    case "restore": {
+      if (!app.archivedAt) return null;
+      await requireAppRoom(tx, app.orgId, app);
+      return { archivedAt: null, archivedByUserId: null };
+    }
+  }
+}
+
+/** Every list of the workspace's apps, and what its agents were given of them. */
+async function listsChanged({ pubsub }: AppStateDeps, orgId: string) {
+  forgetAppGrants(orgId);
+  await publishListChanged(pubsub, orgId, "workspace_apps");
+}
+
+/* The platform. */
+
+/**
+ * Pauses the apps whose code kept being ended (ADR 0402 §8), as the App sandbox tells it: five in a row since a person
+ * last resumed the app. No app has a Listener yet: one whose Listeners run has them Halted first, and is Paused after
+ * five more (ADR 0407 §6), which is for whoever builds them to add here.
+ */
+export async function pauseKilledApps({ db }: Pick<AppStateDeps, "db">, killed: readonly AppKills[]): Promise<void> {
+  for (const { appId, orgId, times } of killed) {
+    const first = times.at(-APP_KILLS_IN_A_ROW);
+    if (first === undefined) continue;
+    await db.transaction(async (tx) => {
+      const its = and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId));
+      const [paused] = await tx
+        .update(workspaceApps)
+        .set({ killedAt: new Date() })
+        .where(
+          and(
+            its,
+            isNull(workspaceApps.killedAt),
+            isNull(workspaceApps.archivedAt),
+            or(isNull(workspaceApps.resumedAt), lte(workspaceApps.resumedAt, new Date(first))),
+          ),
+        )
+        .returning({ id: workspaceApps.id });
+      if (paused) await notePauses(tx, its);
+    });
+  }
+}
+
+/**
+ * Pauses all of a workspace's apps until `until`, for they used the day's computing (ADR 0413), or lets them go on
+ * before then where the limit was raised (null). Whoever counts the computing calls it, as often as it likes.
+ */
+export async function pauseForComputing(deps: AppStateDeps, orgId: string, until: Date | null): Promise<void> {
+  const changed = await deps.db.transaction(async (tx) => {
+    const [org] = await tx
+      .select({ until: organizations.appsPausedUntil })
+      .from(organizations)
+      .where(eq(organizations.id, orgId))
+      .for("no key update");
+    if (!org || org.until?.getTime() === until?.getTime()) return false;
+    await tx.update(organizations).set({ appsPausedUntil: until }).where(eq(organizations.id, orgId));
+    if (Boolean(org.until) !== Boolean(until))
+      await recordAudit(tx, {
+        orgId,
+        actor: { type: "system", id: null },
+        action: until ? "workspace_app.computing_reached" : "workspace_app.computing_over",
+        target: { type: "organization", id: orgId },
+      });
+    await notePauses(tx, eq(workspaceApps.orgId, orgId));
+    return true;
+  });
+  if (changed) await tellOfComputing(deps, orgId, until);
+}
+
+/** To whoever manages the workspace's apps, once a day, and gone as the apps go on. */
+async function tellOfComputing(deps: AppStateDeps, orgId: string, until: Date | null) {
+  if (!until) return void (await resolveNotifications(deps, orgId, { groupKeyPrefix: COMPUTING_GROUP }));
+  const groupKey = `${COMPUTING_GROUP}${until.toISOString()}`;
+  await notify(deps, {
+    orgId,
+    userIds: await untold(deps.db, orgId, groupKey, await adminsOf(deps, orgId, "manage_apps")),
+    kind: "workspace_app_paused",
+    groupKey,
+    source: {},
+    latest: { reason: "computing" },
+  });
+}
+const COMPUTING_GROUP = "apps-computing:";
+
+/**
+ * Every minute: the pauses that began or ended with nobody there to write it down. The day turned, a server that keeps
+ * fewer protocol numbers started, or an app became its owner's alone while they can't use the workspace.
+ */
+export async function sweepAppPauses(deps: AppStateDeps): Promise<void> {
+  const over = await deps.db
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(lte(organizations.appsPausedUntil, sql`now()`));
+  for (const { id } of over) await pauseForComputing(deps, id, null);
+  await deps.db.transaction((tx) => notePauses(tx, undefined));
+}
+
+/** The Drafts of someone who was blocked or let back, or whose account waits for its deletion or no longer does. */
+export const noteOwnersPauses = (tx: Executor, ownerUserId: string) =>
+  notePauses(tx, eq(workspaceApps.ownerUserId, ownerUserId));
+
+/* An owner who leaves. */
+
+/** Who may own an app that `heir` was to get: an outside collaborator never does (ADR 0401 §5). */
+export async function mayOwnApps(db: Executor, orgId: string, heir: string): Promise<boolean> {
+  const [member] = await db
+    .select({ outsideOf: organizationMembers.outsideOf })
+    .from(organizationMembers)
+    .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, heir)));
+  return member?.outsideOf === null;
+}
+
+/**
+ * Hands on the apps of an owner who leaves the workspace, in the transaction that takes them out (ADR 0401 §9): one with
+ * an audience goes on, and one only they used is Paused until its new owner resumes it. Archived ones go along as they
+ * are. `heir` null: nobody is there to have them, and whoever manages the workspace's apps looks after them.
+ */
+export async function passApps(
+  tx: Executor,
+  { orgId, from, heir, by }: { orgId: string; from: string; heir: string | null; by: string | null },
+): Promise<void> {
+  const apps = await tx
+    .select({ app: workspaceApps, draft: isDraftSql })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, from)))
+    .orderBy(workspaceApps.id)
+    .for("update");
+  if (apps.length === 0) return;
+  const ids = apps.map(({ app }) => app.id);
+  // The app is theirs now, with nothing of an audience's to say of them.
+  if (heir)
+    await tx
+      .delete(workspaceAppAudience)
+      .where(and(inArray(workspaceAppAudience.appId, ids), eq(workspaceAppAudience.userId, heir)));
+  for (const { app, draft } of apps) {
+    const stops = draft && !app.archivedAt;
+    await tx
+      .update(workspaceApps)
+      .set({ ownerUserId: heir, ...(stops ? { ownerLeftAt: new Date() } : {}) })
+      .where(eq(workspaceApps.id, app.id));
+    await recordAudit(tx, {
+      orgId,
+      actor: by ? { type: "person", id: by } : { type: "system", id: null },
+      action: "workspace_app.passed",
+      target: { type: "workspace_app", id: app.id },
+      details: { app: app.name, handle: app.handle, from, to: heir },
+    });
+    await enqueueAppChanged(tx, app, { state: true, passed: !stops && !app.archivedAt });
+  }
+  await notePauses(tx, inArray(workspaceApps.id, ids));
+}
+
+/* What follows, once it is kept. */
+
+/** Job `APP_CHANGED_JOB`: tells the pages, and where its state or its owner changed the lists, the inbox and its work. */
+export async function appChanged(
+  deps: AppStateDeps & { pubsub: PubSub; appExecutions?: Pick<AppExecutions, "goOn"> | null },
+  app: AppRef,
+  { state, passed }: AppNews,
+): Promise<void> {
+  await allOfAppChanged(deps.db, deps.pubsub, app);
+  if (!state) return;
+  await listsChanged(deps, app.orgId);
+  await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });
+  await tellOfPauses(deps, app, passed === true);
+  // Refused by itself where it is Paused.
+  await deps.appExecutions?.goOn(app);
+}
+
+const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;
+
+/**
+ * Those of `userIds` this notice is for now: not whoever has it, nor whoever put it away. One that was taken from them
+ * as the app was archived, or as they stopped looking after it, is told again.
+ */
+async function untold(db: Executor, orgId: string, groupKey: string, userIds: readonly string[]): Promise<string[]> {
+  if (userIds.length === 0) return [];
+  const its = and(eq(notifications.orgId, orgId), eq(notifications.groupKey, groupKey));
+  await db
+    .delete(notifications)
+    .where(
+      and(
+        its,
+        inArray(notifications.userId, [...userIds]),
+        isNotNull(notifications.doneAt),
+        eq(notifications.doneByUser, false),
+      ),
+    );
+  const told = await db.select({ userId: notifications.userId }).from(notifications).where(its);
+  return userIds.filter((id) => !told.some(({ userId }) => userId === id));
+}
+
+/**
+ * Makes the inbox of whoever looks after an app say what the platform paused it for, once each time, and nothing that is
+ * over: its owner, or whoever manages the workspace's apps where it has none who is there. Asking again does no more.
+ */
+async function tellOfPauses(deps: AppStateDeps, { id, orgId }: AppRef, passed: boolean): Promise<void> {
+  const [app] = await deps.db.select().from(workspaceApps).where(eq(workspaceApps.id, id));
+  const owner = app?.ownerUserId;
+  const people =
+    owner && (await getMembership(deps.db, owner, orgId)) ? [owner] : await adminsOf(deps, orgId, "manage_apps");
+  // What a person ends waits on them. The rest ends by itself.
+  const since: Partial<Record<AppPlatformPause, { since: string; waiting: boolean }>> = {
+    killed: { since: String(app?.killedAt?.getTime()), waiting: true },
+    owner_left: { since: String(app?.ownerLeftAt?.getTime()), waiting: true },
+    outdated: { since: String(app?.liveVersionId), waiting: true },
+    database: { since: String(await brokenSince(deps.db, id)), waiting: false },
+  };
+  const noted = app && !app.archivedAt ? (app.notedPauses as AppPlatformPause[]) : [];
+  const now = noted.flatMap((reason) => {
+    const one = since[reason];
+    return one ? [{ reason, waiting: one.waiting, groupKey: pauseGroup(id, `${reason}:${one.since}`) }] : [];
+  });
+  await resolveOthers(
+    deps,
+    orgId,
+    id,
+    now.map(({ groupKey }) => groupKey),
+    people,
+  );
+  if (!app) return;
+  const source = { workspaceAppId: id, label: app.name };
+  for (const { reason, waiting, groupKey } of now)
+    await notify(deps, {
+      orgId,
+      userIds: await untold(deps.db, orgId, groupKey, people),
+      kind: "workspace_app_paused",
+      groupKey,
+      waiting,
+      source,
+      latest: { title: app.name, reason },
+    });
+  if (passed && !app.archivedAt)
+    await notify(deps, {
+      orgId,
+      userIds: people,
+      kind: "workspace_app_passed",
+      groupKey: `app-passed:${id}`,
+      source,
+      latest: { title: app.name },
+    });
+}
+
+/** Takes from the inboxes what is over, and from whoever looks after the app no longer all of it. */
+async function resolveOthers(deps: AppStateDeps, orgId: string, appId: string, groups: string[], people: string[]) {
+  const stays: SQL | undefined =
+    groups.length > 0 && people.length > 0
+      ? or(notInArray(notifications.groupKey, groups), notInArray(notifications.userId, people))
+      : undefined;
+  const over = await deps.db
+    .select({ id: notifications.id })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.orgId, orgId),
+        like(notifications.groupKey, `${pauseGroup(appId)}%`),
+        isNull(notifications.doneAt),
+        stays,
+      ),
+    );
+  await resolveNotifications(deps, orgId, { ids: over.map(({ id }) => id) });
+}
+
+async function brokenSince(db: Executor, appId: string): Promise<number | undefined> {
+  const databases = schema.workspaceAppDatabases;
+  const [broken] = await db
+    .select({ at: databases.brokenAt })
+    .from(databases)
+    .where(and(eq(databases.appId, appId), isNotNull(databases.brokenAt)));
+  return broken?.at?.getTime();
+}

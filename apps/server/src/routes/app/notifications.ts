@@ -75,6 +75,9 @@ export const NotificationSource = z.object({
     description:
       "`device.access_request`, `device.join_request`: the request; `talk_request`: the talk ask to decide; `workspace_app_request`, `workspace_app_decided`: what a Workspace app asks to reach (`GET …/workspace-app-requests/{id}`).",
   }),
+  workspaceAppId: z.string().optional().openapi({
+    description: "`workspace_app_paused`, `workspace_app_passed`: the app, named in `label`. Left out: all of them.",
+  }),
   label: z.string().optional(),
 });
 
@@ -107,10 +110,10 @@ const Notification = z
       expiresAt: z.string().optional(),
       round: z.number().int().optional(),
       rounds: z.number().int().optional(),
-      reason: z
-        .string()
-        .optional()
-        .openapi({ description: "`routine_paused`: why it paused; `routine_failed`: its run's code (both coded)." }),
+      reason: z.string().optional().openapi({
+        description:
+          "`routine_paused`: why it paused; `routine_failed`: its run's code; `workspace_app_paused`: one of an app's reasons (all coded).",
+      }),
       detail: z.string().optional().openapi({
         description:
           "`widget_failed` with `missing_credential`: why its agent has no AI (`no_key`, `not_signed_in`, `plan_not_shared`…, coded).",

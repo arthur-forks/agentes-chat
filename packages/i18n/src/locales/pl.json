@@ -3851,6 +3851,10 @@
       "set_member_roles": "Zmień role osoby <b>{{name}}</b>: {{change}}",
       "set_channel_permissions": "Zmień, co {{who}} może robić w <b>#{{channel}}</b>",
       "set_my_status": "Ustaw swój status: <b>{{what}}</b>",
+      "app_state_pause": "Wstrzymaj aplikację <b>{{app}}</b>",
+      "app_state_resume": "Wznów aplikację <b>{{app}}</b>",
+      "app_state_archive": "Zarchiwizuj aplikację <b>{{app}}</b>",
+      "app_state_restore": "Przywróć aplikację <b>{{app}}</b>",
       "set_notifications_on": "Włącz swoje powiadomienia: <b>{{category}}</b>",
       "set_notifications_off": "Wyłącz swoje powiadomienia: <b>{{category}}</b>",
       "set_my_timezone": "Ustaw swoją strefę czasową na <b>{{timezone}}</b>",
@@ -4958,6 +4962,11 @@
       "changed_set_member_roles": "Zmieniono role osoby <b>{{name}}</b>: {{change}}",
       "changed_set_channel_permissions": "Zmieniono, co {{who}} może robić w <b>#{{channel}}</b>",
       "changed_set_my_status": "Ustawiono twój status: <b>{{what}}</b>",
+      "changed_app_state_pause": "Wstrzymano aplikację <b>{{app}}</b>",
+      "changed_app_state_resume": "Wznowiono aplikację <b>{{app}}</b>",
+      "changed_app_state_resume_waits": "Wznowiono aplikację <b>{{app}}</b>, na razie nadal wstrzymaną przez agentes.chat",
+      "changed_app_state_archive": "Zarchiwizowano aplikację <b>{{app}}</b>",
+      "changed_app_state_restore": "Przywrócono aplikację <b>{{app}}</b>",
       "changed_set_notifications_on": "Włączono twoje powiadomienia: <b>{{category}}</b>",
       "changed_set_notifications_off": "Wyłączono twoje powiadomienia: <b>{{category}}</b>",
       "changed_set_my_timezone": "Ustawiono twoją strefę czasową na <b>{{timezone}}</b>",
@@ -19853,7 +19862,8 @@
       "notRebuilt": "Nie udało się ponownie zbudować Wersji {{version}}, więc nic się nie zmieniło. Poproś o nową Wersję opartą na niej.",
       "notOwner": "Może to zrobić tylko właściciel aplikacji lub osoba, która zarządza aplikacjami.",
       "audienceFull": "Aplikacja może wskazać najwyżej {{max}} osób i ról. Rola może obejmować dowolną liczbę osób.",
-      "off": "Aplikacje przestrzeni roboczej są wyłączone"
+      "off": "Aplikacje przestrzeni roboczej są wyłączone",
+      "archived": "Ta aplikacja jest zarchiwizowana. Najpierw ją przywróć."
     }
   },
   "agentProxy": {
@@ -21510,6 +21520,23 @@
         "ask": "Ustawiono, że {{tool}} z aplikacji przestrzeni roboczej {{app}} pyta za każdym razem",
         "app": "Pozwolono aplikacji przestrzeni roboczej {{app}} decydować, kiedy {{tool}} pyta",
         "never": "Ustawiono, że {{tool}} z aplikacji przestrzeni roboczej {{app}} nigdy nie pyta"
+      },
+      "workspaceAppState": {
+        "paused": "Wstrzymano aplikację przestrzeni roboczej {{app}}",
+        "resumed": "Wznowiono aplikację przestrzeni roboczej {{app}}",
+        "archived": "Zarchiwizowano aplikację przestrzeni roboczej {{app}}",
+        "restored": "Przywrócono aplikację przestrzeni roboczej {{app}}",
+        "passed": "Przekazano dalej aplikację przestrzeni roboczej {{app}}, bo jej właściciel odszedł",
+        "over": "Zakończono wstrzymanie aplikacji przestrzeni roboczej {{app}} przez agentes.chat",
+        "computingReached": "Wstrzymano aplikacje przestrzeni roboczej do jutra: osiągnęły dzienny limit obliczeń",
+        "computingOver": "Pozwolono aplikacjom przestrzeni roboczej działać dalej: znów mieszczą się w dziennym limicie obliczeń"
+      },
+      "workspaceAppPaused": {
+        "killed": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej kod był ciągle przerywany",
+        "outdated": "Wstrzymano aplikację przestrzeni roboczej {{app}}: wymaga aktualizacji",
+        "database": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej dane nie przeszły kontroli bezpieczeństwa",
+        "owner_left": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel opuścił przestrzeń roboczą",
+        "owner_away": "Wstrzymano aplikację przestrzeni roboczej {{app}}: jej właściciel nie może korzystać z przestrzeni roboczej"
       },
       "workspaceAppVersion": {
         "live": "Aktywowano Wersję {{version}} aplikacji przestrzeni roboczej {{app}}",
@@ -29208,6 +29235,39 @@
     "draftLine": "Tylko Ty możesz używać tej aplikacji, dopóki jest Szkicem.",
     "onHold": "Przestrzeń {{workspace}} jest wstrzymana, więc wszystkie aplikacje są wstrzymane. Tę można czytać. Niczego nie można zmienić.",
     "paused": "Wstrzymana",
+    "archived": "Zarchiwizowana",
+    "standing": {
+      "person": "Wstrzymana przez: {{name}}. Można ją czytać. Niczego nie można zmienić i sama nic nie robi.",
+      "personGone": "Wstrzymana. Można ją czytać. Niczego nie można zmienić i sama nic nie robi.",
+      "computing": "Wstrzymana przez agentes.chat do jutra. Aplikacje przestrzeni roboczej wykorzystały dzisiejszy limit obliczeń.",
+      "killed": "Wstrzymana przez agentes.chat. Jej kod był ciągle przerywany, bo zużywał za dużo pamięci lub mocy obliczeniowej.",
+      "outdated": "Wstrzymana przez agentes.chat. Wymaga aktualizacji. Zbudowano ją dla wersji agentes.chat, która nie jest już utrzymywana. Poproś osobę, która ją zbudowała, o zbudowanie od nowa.",
+      "ownerLeft": "Wstrzymana przez agentes.chat. Osoba, do której należała, opuściła przestrzeń roboczą. Teraz może ją wznowić nowy właściciel: {{name}}.",
+      "ownerLeftNobody": "Wstrzymana przez agentes.chat. Osoba, do której należała, opuściła przestrzeń roboczą.",
+      "ownerAway": "Wstrzymana przez agentes.chat. Jej właściciel nie może teraz korzystać z tej przestrzeni roboczej.",
+      "database": "Wstrzymana przez agentes.chat. Jej dane nie przeszły kontroli bezpieczeństwa. Wróci sama, gdy ją przejdą.",
+      "archived": "Zarchiwizowana przez: {{name}}, {{date}}. Nic nie działa i nikt jej nie widzi. Dane są zachowane.",
+      "archivedGone": "Zarchiwizowana {{date}}. Nic nie działa i nikt jej nie widzi. Dane są zachowane."
+    },
+    "act": {
+      "pause": "Wstrzymaj",
+      "resume": "Wznów",
+      "archive": "Zarchiwizuj",
+      "restore": "Przywróć"
+    },
+    "archiving": {
+      "title": "Zarchiwizować {{name}}?",
+      "line": "Przestanie działać dla wszystkich, także dla agentów. Dane są zachowane i możesz ją przywrócić."
+    },
+    "pausedNotice": {
+      "killed": "Wstrzymano aplikację {{name}}, bo jej kod był ciągle przerywany",
+      "outdated": "Aplikacja {{name}} jest wstrzymana, dopóki nie zostanie zbudowana od nowa",
+      "database": "Wstrzymano aplikację {{name}}, bo jej dane nie przeszły kontroli bezpieczeństwa",
+      "ownerLeft": "Wstrzymano aplikację {{name}}, bo jej właściciel odszedł",
+      "computing": "Aplikacje przestrzeni roboczej osiągnęły dzisiejszy limit obliczeń i są wstrzymane do jutra",
+      "other": "Wstrzymano aplikację {{name}}"
+    },
+    "passedNotice": "Teraz to ty opiekujesz się aplikacją {{name}}",
     "one": "Aplikacja przestrzeni roboczej",
     "more": "Więcej aplikacji",
     "all": "Wszystkie aplikacje",
@@ -29237,6 +29297,9 @@
       "gone": {
         "title": "Tej aplikacji tu nie ma",
         "line": "Została usunięta albo adres jest błędny."
+      },
+      "archived": {
+        "title": "Aplikacja {{name}} jest zarchiwizowana"
       },
       "notOpen": {
         "title": "Aplikacja {{name}} nie jest dla Ciebie otwarta",
@@ -29292,6 +29355,11 @@
     },
     "oneOf": "Aplikacja przestrzeni roboczej",
     "made": "Utworzone w tej przestrzeni roboczej",
+    "noOwner": "Bez właściciela",
+    "nothingLive": "Jeszcze nic nie działa",
+    "openApp": "Otwórz aplikację",
+    "running": "Stan",
+    "live": "Działa dla każdego, kto może z niej korzystać.",
     "tools": {
       "title": "Narzędzia dla agentów",
       "hint": "Kto zarządza agentem, może dać mu udostępnione tutaj narzędzia.",

@@ -48,10 +48,11 @@ import {
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
 import { auditedAs, type ReachActor } from "./reach";
-import { askForNewTools, tellOfRequests } from "./requests";
+import { appArchived, askForNewTools, tellOfRequests } from "./requests";
 import { secretProblems } from "./secrets";
 import { isDraftSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
+import { notePauses } from "./standing";
 
 const { workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } = schema;
 type Role = schema.WorkspaceAppFileRole;
@@ -293,8 +294,11 @@ export interface GoLive {
  */
 export type GoesLive = "built" | { begun: ReachActor | null } | GoLive;
 
-/** What stands against a Version going live now. `overtaken`: another did meanwhile. `live`: nothing, for it is already. */
-export type StandsAgainst = AppVersionWaits | "overtaken" | "live";
+/**
+ * What stands against a Version going live now. `archived`: the app was put away. `overtaken`: another did meanwhile.
+ * `live`: nothing, for it is already.
+ */
+export type StandsAgainst = AppVersionWaits | "archived" | "overtaken" | "live";
 export async function standsAgainst(
   db: Executor,
   version: AppVersion,
@@ -304,6 +308,7 @@ export async function standsAgainst(
     .select({
       liveVersionId: workspaceApps.liveVersionId,
       alone: workspaceApps.goesLiveAlone,
+      archivedAt: workspaceApps.archivedAt,
       draft: isDraftSql,
       number: workspaceAppVersions.number,
     })
@@ -315,12 +320,13 @@ export async function standsAgainst(
   const against = (): StandsAgainst | null => {
     if (liveVersionId === version.id) return "live";
     if (waitsFor(version.declaration).length > 0) return "approval";
+    if (how !== "built" && "begun" in how) return null;
+    if (now.archivedAt) return "archived";
     if (how === "built") {
       if (now.number !== null && now.number > version.number) return "overtaken";
       if (version.held) return "held";
       return now.draft || now.alone ? null : "owner";
     }
-    if ("begun" in how) return null;
     if (how.over !== liveVersionId) return "overtaken";
     return how.asDraft && !now.draft ? "owner" : null;
   };
@@ -404,6 +410,7 @@ export async function putLive(
   const offered = await offeredTools(tx, appId);
   await settleAppOffers(tx, live, declaration, by);
   await askForNewTools(tx, live, { id, declaration, by }, { declaration: before?.declaration ?? null, offered });
+  await notePauses(tx, eq(workspaceApps.id, appId));
   await enqueueAppChanged(tx, live);
   return null;
 }
@@ -483,6 +490,8 @@ async function keep(
         .set({ ...(by.agentId ? { builderAgentId: by.agentId } : {}), updatedAt: new Date() })
         .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
         .returning();
+      // Archived while this was built.
+      if (live?.archivedAt) throw appArchived();
       const version = versionOf(row);
       const { against } = await standsAgainst(tx, version, "built");
       const ready = shape !== null && (await holdShape(tx, app, shape));

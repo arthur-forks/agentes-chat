@@ -15,8 +15,9 @@ import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
 import { auditedAs, type ReachApp, toolPieceId } from "./reach";
-import { dropAsked } from "./requests";
+import { appArchived, dropAsked } from "./requests";
 import { appNamed, managesApp } from "./seen";
+import { type AppPauseReason, type AppStanding, pausesSql } from "./standing";
 import { type AppVersion, versionOf } from "./versions";
 
 const {
@@ -25,7 +26,6 @@ const {
   approvalRules,
   approvals,
   routines,
-  users,
   workspaceApps,
   workspaceAppTools,
   workspaceAppVersions,
@@ -58,7 +58,11 @@ export const appToolScope = (kind: AppToolKind) => (kind === "read" ? APP_READ_S
 export const WORKSPACE_APP = "workspace_app";
 /** On a join of an agent's grants: the app one names for its connection. None where apps are off. */
 export const grantedApp = () =>
-  and(eq(workspaceApps.id, agentScopes.connectionId), areAppsOn() ? undefined : sql`false`);
+  and(
+    eq(workspaceApps.id, agentScopes.connectionId),
+    isNull(workspaceApps.archivedAt),
+    areAppsOn() ? undefined : sql`false`,
+  );
 
 const NO_CONNECTION = grantKey(null, "");
 /** The connections an agent holds something of, a Workspace app's among them. */
@@ -104,6 +108,7 @@ export interface AppOffering {
   app: Pick<WorkspaceApp, "id" | "orgId" | "handle" | "name" | "ownerUserId">;
   version: AppVersion;
   tools: OfferedAppTool[];
+  standing: AppStanding;
 }
 
 /**
@@ -133,25 +138,44 @@ const offersIn = <T extends { updating?: typeof isUpdating }>(
   more = {} as T,
 ) =>
   db
-    .select({ app: workspaceApps, version: workspaceAppVersions, offer: workspaceAppTools, ...more })
+    .select({
+      app: workspaceApps,
+      pauses: pausesSql(),
+      version: workspaceAppVersions,
+      offer: workspaceAppTools,
+      ...more,
+    })
     .from(workspaceAppTools)
     .innerJoin(workspaceApps, eq(workspaceApps.id, workspaceAppTools.appId))
     .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .where(and(eq(workspaceAppTools.orgId, orgId), ids && inArray(workspaceAppTools.appId, [...ids])))
+    .where(
+      and(
+        eq(workspaceAppTools.orgId, orgId),
+        isNull(workspaceApps.archivedAt),
+        ids && inArray(workspaceAppTools.appId, [...ids]),
+      ),
+    )
     .orderBy(asc(workspaceApps.name), asc(workspaceApps.handle));
 
 function offeringsOf(
-  rows: readonly { app: WorkspaceApp; version: typeof workspaceAppVersions.$inferSelect; offer: Offer }[],
+  rows: readonly {
+    app: WorkspaceApp;
+    pauses: AppPauseReason[];
+    version: typeof workspaceAppVersions.$inferSelect;
+    offer: Offer;
+  }[],
 ): AppOffering[] {
-  const byApp = new Map<string, { app: AppOffering["app"]; version: AppVersion; offers: Offer[] }>();
-  for (const { app, version, offer } of rows) {
+  const byApp = new Map<string, Omit<AppOffering, "tools"> & { offers: Offer[] }>();
+  for (const { app, pauses, version, offer } of rows) {
     const found = byApp.get(app.id);
+    const [reason] = pauses;
+    const standing: AppStanding = reason ? { state: "paused", reason } : { state: "live" };
     if (found) found.offers.push(offer);
-    else byApp.set(app.id, { app, version: versionOf(version), offers: [offer] });
+    else byApp.set(app.id, { app, version: versionOf(version), standing, offers: [offer] });
   }
-  return [...byApp.values()].flatMap(({ app, version, offers }) => {
-    const tools = offeredOf(app.handle, version.declaration, offers);
-    return tools.length > 0 ? [{ app, version, tools }] : [];
+  return [...byApp.values()].flatMap(({ offers, ...offering }) => {
+    const tools = offeredOf(offering.app.handle, offering.version.declaration, offers);
+    return tools.length > 0 ? [{ ...offering, tools }] : [];
   });
 }
 
@@ -325,17 +349,6 @@ export async function dropAppGrants(
   await tx.delete(approvalRules).where(and(eq(approvalRules.orgId, orgId), eq(approvalRules.connectionId, id)));
 }
 
-/** An app made in the workspace, in the list of whoever looks after it. */
-export interface AppWithTools {
-  id: string;
-  handle: string;
-  name: string;
-  ownerName: string | null;
-  /** How many of its tools agents could be given, and how many are offered to them. */
-  tools: number;
-  offered: number;
-}
-
 /** A tool of an app as its row shows it (ADR 0409 §2). */
 export interface AppToolRow {
   /** As the app's code names it: `orders.list`. */
@@ -361,29 +374,6 @@ export interface AppTools {
   tools: AppToolRow[];
   /** The ones the app keeps for its page (`agents: false`). */
   pageOnly: { tool: string; title: string }[];
-}
-
-/** The apps whose tools and audience a person looks after: their own, and every one for whoever manages the workspace's apps. */
-export async function appsWithTools(
-  db: Database,
-  { orgId, userId }: { orgId: string; userId: string },
-): Promise<AppWithTools[]> {
-  const membership = await requireActiveMembership(db, userId, orgId);
-  if (!areAppsOn()) return [];
-  const rows = await db
-    .select({ app: workspaceApps, version: workspaceAppVersions, ownerName: users.name })
-    .from(workspaceApps)
-    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .leftJoin(users, eq(users.id, workspaceApps.ownerUserId))
-    .where(eq(workspaceApps.orgId, orgId))
-    .orderBy(asc(workspaceApps.name), asc(workspaceApps.handle));
-  const offered = new Map((await appOfferings(db, orgId)).map(({ app, tools }) => [app.id, tools.length]));
-  return rows.flatMap(({ app, version, ownerName }) => {
-    const tools = versionOf(version).declaration.tools.length;
-    if (!managesApp(membership, userId, app.ownerUserId)) return [];
-    const { id, handle, name } = app;
-    return [{ id, handle, name, ownerName, tools, offered: offered.get(id) ?? 0 }];
-  });
 }
 
 /** An app's live Version for whoever may look at its tools. Any other person gets the answer of an app that isn't there. */
@@ -617,6 +607,7 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
       return;
     }
     if (!declaration) throw toolChanged();
+    if (app.archivedAt) throw appArchived();
     await offerTool(tx, app, declaration, decision, userId);
     await dropAsked(tx, app.id, toolPieceId(decision.tool));
   });

@@ -99,6 +99,7 @@ import {
   moveIssueComments,
   noticeLendingComputers,
   openAppDatabases,
+  pauseKilledApps,
   poolNeededFor,
   publicHostAddress,
   publicHttpsFetch,
@@ -814,7 +815,9 @@ async function boot(
     humanCheck: adapters.humanCheck,
     pubsub: adapters.pubsub,
   });
-  const appSandboxWatch = appSandbox ? watchAppSandbox(appSandbox, log) : undefined;
+  const appSandboxWatch = appSandbox
+    ? watchAppSandbox(appSandbox, log, (killed) => pauseKilledApps({ db: database.db }, killed))
+    : undefined;
   let stopping = false;
   const load = worker
     ? null

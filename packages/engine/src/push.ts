@@ -579,6 +579,8 @@ export const PUSH_PLACE_KEYS = [
   // A device and a request about it (bring your own devices): the apps open its page or the request.
   "phoneId",
   "requestId",
+  // A Workspace app that was paused or passed on (ADR 0401): its page among the workspace's apps.
+  "workspaceAppId",
   // A call (ADR 0298): the phone opens its conversation and its ring.
   "callId",
 ] as const;

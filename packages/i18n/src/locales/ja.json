@@ -3413,6 +3413,10 @@
       "set_member_roles": "<b>{{name}}</b>のロールを変更: {{change}}",
       "set_channel_permissions": "<b>#{{channel}}</b>で{{who}}ができることを変更",
       "set_my_status": "ステータスを設定: <b>{{what}}</b>",
+      "app_state_pause": "アプリ<b>{{app}}</b>を一時停止",
+      "app_state_resume": "アプリ<b>{{app}}</b>を再開",
+      "app_state_archive": "アプリ<b>{{app}}</b>をアーカイブ",
+      "app_state_restore": "アプリ<b>{{app}}</b>を復元",
       "set_notifications_on": "<b>{{category}}</b>の通知をオンにする",
       "set_notifications_off": "<b>{{category}}</b>の通知をオフにする",
       "set_my_timezone": "タイムゾーンを<b>{{timezone}}</b>にする",
@@ -4431,6 +4435,11 @@
       "changed_set_member_roles": "<b>{{name}}</b>のロールを変更しました: {{change}}",
       "changed_set_channel_permissions": "<b>#{{channel}}</b>で{{who}}ができることを変更しました",
       "changed_set_my_status": "ステータスを設定しました: <b>{{what}}</b>",
+      "changed_app_state_pause": "アプリ<b>{{app}}</b>を一時停止しました",
+      "changed_app_state_resume": "アプリ<b>{{app}}</b>を再開しました",
+      "changed_app_state_resume_waits": "アプリ<b>{{app}}</b>を再開しました。agentes.chatによる一時停止はまだ続いています",
+      "changed_app_state_archive": "アプリ<b>{{app}}</b>をアーカイブしました",
+      "changed_app_state_restore": "アプリ<b>{{app}}</b>を復元しました",
       "changed_set_notifications_on": "<b>{{category}}</b>の通知をオンにしました",
       "changed_set_notifications_off": "<b>{{category}}</b>の通知をオフにしました",
       "changed_set_my_timezone": "タイムゾーンを<b>{{timezone}}</b>にしました",
@@ -17952,7 +17961,8 @@
       "notRebuilt": "バージョン{{version}}を再ビルドできなかったため、何も変わっていません。これをもとにした新しいバージョンを依頼してください。",
       "notOwner": "これができるのは、アプリの所有者か、アプリを管理している人だけです。",
       "audienceFull": "1つのアプリに指定できる人とロールは合わせて{{max}}件までです。ロールには何人でも入れられます。",
-      "off": "ワークスペースのアプリはオフです"
+      "off": "ワークスペースのアプリはオフです",
+      "archived": "このアプリはアーカイブされています。先に復元してください。"
     }
   },
   "agentProxy": {
@@ -19536,6 +19546,23 @@
         "ask": "ワークスペースのアプリ「{{app}}」の{{tool}}を毎回確認するように設定",
         "app": "{{tool}}がいつ確認するかをワークスペースのアプリ「{{app}}」の判断に任せました",
         "never": "ワークスペースのアプリ「{{app}}」の{{tool}}を確認しないように設定"
+      },
+      "workspaceAppState": {
+        "paused": "ワークスペースのアプリ「{{app}}」を一時停止",
+        "resumed": "ワークスペースのアプリ「{{app}}」を再開",
+        "archived": "ワークスペースのアプリ「{{app}}」をアーカイブ",
+        "restored": "ワークスペースのアプリ「{{app}}」を復元",
+        "passed": "所有者が退出したワークスペースのアプリ「{{app}}」を引き継ぎ",
+        "over": "ワークスペースのアプリ「{{app}}」に対するagentes.chatの一時停止を終了",
+        "computingReached": "ワークスペースのアプリを明日まで一時停止: 1日の処理量の上限に達したため",
+        "computingOver": "ワークスペースのアプリを再開: 1日の処理量の上限内に戻ったため"
+      },
+      "workspaceAppPaused": {
+        "killed": "ワークスペースのアプリ「{{app}}」を一時停止: コードが繰り返し終了されたため",
+        "outdated": "ワークスペースのアプリ「{{app}}」を一時停止: 更新が必要なため",
+        "database": "ワークスペースのアプリ「{{app}}」を一時停止: データが安全性チェックに通らなかったため",
+        "owner_left": "ワークスペースのアプリ「{{app}}」を一時停止: 所有者がワークスペースを退出したため",
+        "owner_away": "ワークスペースのアプリ「{{app}}」を一時停止: 所有者がワークスペースを利用できないため"
       },
       "workspaceAppVersion": {
         "live": "ワークスペースのアプリ「{{app}}」のバージョン{{version}}を稼働",
@@ -26796,6 +26823,39 @@
     "draftLine": "下書きの間、このアプリを使えるのはあなただけです。",
     "onHold": "{{workspace}}は保留中のため、すべてのアプリが一時停止しています。このアプリは閲覧できます。変更はできません。",
     "paused": "一時停止中",
+    "archived": "アーカイブ済み",
+    "standing": {
+      "person": "{{name}}さんが一時停止しました。閲覧はできます。変更はできず、アプリが自分で動くこともありません。",
+      "personGone": "一時停止中です。閲覧はできます。変更はできず、アプリが自分で動くこともありません。",
+      "computing": "agentes.chatが明日まで一時停止しました。ワークスペースのアプリが今日の処理量の上限を使い切りました。",
+      "killed": "agentes.chatが一時停止しました。メモリまたは処理量の使いすぎで、コードが繰り返し終了されました。",
+      "outdated": "agentes.chatが一時停止しました。更新が必要です。もう保持されていないバージョンのagentes.chat向けに作られています。作成者に作り直しを依頼してください。",
+      "ownerLeft": "agentes.chatが一時停止しました。所有していた人がワークスペースを退出しました。今は{{name}}さんのアプリで、{{name}}さんが再開できます。",
+      "ownerLeftNobody": "agentes.chatが一時停止しました。所有していた人がワークスペースを退出しました。",
+      "ownerAway": "agentes.chatが一時停止しました。所有者は現在このワークスペースを利用できません。",
+      "database": "agentes.chatが一時停止しました。データが安全性チェックに通りませんでした。通れば自動で元に戻ります。",
+      "archived": "{{date}}に{{name}}さんがアーカイブしました。何も動かず、誰にも表示されません。データは保持されます。",
+      "archivedGone": "{{date}}にアーカイブされました。何も動かず、誰にも表示されません。データは保持されます。"
+    },
+    "act": {
+      "pause": "一時停止",
+      "resume": "再開",
+      "archive": "アーカイブ",
+      "restore": "復元"
+    },
+    "archiving": {
+      "title": "{{name}}をアーカイブしますか？",
+      "line": "エージェントも含め、全員が使えなくなります。データは保持され、復元できます。"
+    },
+    "pausedNotice": {
+      "killed": "{{name}}はコードが繰り返し終了されたため、一時停止しました",
+      "outdated": "{{name}}は作り直されるまで一時停止しています",
+      "database": "{{name}}はデータが安全性チェックに通らなかったため、一時停止しました",
+      "ownerLeft": "{{name}}は所有者が退出したため、一時停止しました",
+      "computing": "ワークスペースのアプリが今日の処理量の上限に達し、明日まで一時停止しています",
+      "other": "{{name}}を一時停止しました"
+    },
+    "passedNotice": "{{name}}はあなたが管理することになりました",
     "one": "ワークスペースのアプリ",
     "more": "ほかのアプリ",
     "all": "すべてのアプリ",
@@ -26825,6 +26885,9 @@
       "gone": {
         "title": "このアプリはここにありません",
         "line": "削除されたか、アドレスが間違っています。"
+      },
+      "archived": {
+        "title": "{{name}}はアーカイブされています"
       },
       "notOpen": {
         "title": "{{name}}はあなたには公開されていません",
@@ -26880,6 +26943,11 @@
     },
     "oneOf": "ワークスペースのアプリ",
     "made": "このワークスペースで作成",
+    "noOwner": "所有者なし",
+    "nothingLive": "まだ稼働しているものがありません",
+    "openApp": "アプリを開く",
+    "running": "状態",
+    "live": "利用できる人に向けて動いています。",
     "tools": {
       "title": "エージェント用のツール",
       "hint": "エージェントを管理する人は、ここで提供されているツールをそのエージェントに渡せます。",

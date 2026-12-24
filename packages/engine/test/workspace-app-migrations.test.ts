@@ -161,6 +161,19 @@ describe("a Version that brings App migrations", () => {
     expect(await submit(2, { ...FIRST, "0002_drop.sql": "drop table orders" })).toMatchObject({ live: true });
   });
 
+  test("is kept without touching the data where the app was archived meanwhile", async () => {
+    await submit(null, FIRST);
+    const { get } = store;
+    // What it does first once it is kept: its files are read.
+    store.get = async (...asked) => {
+      await f.db.update(schema.workspaceApps).set({ archivedAt: new Date() });
+      return get(...asked);
+    };
+    expect(await submit(1, SECOND)).toMatchObject({ live: false, heldBack: { why: "archived" } });
+    await expect(run("select size from orders")).rejects.toMatchObject({ failure: { code: "sql_error" } });
+    expect(await live()).toBe(1);
+  });
+
   test("is kept without touching the data while it waits for an approval", async () => {
     await submit(null, FIRST);
     seen.hosts = ["example.com"];
@@ -386,11 +399,14 @@ describe("a name that leaves the server's lists", () => {
         () => null,
         (error) => error.failure,
       );
+    /** What the app is Paused for by the platform, as the check wrote it down. */
+    const noted = async () => (await f.db.select().from(schema.workspaceApps))[0]?.notedPauses;
     await serve();
     expect(await refused()).toBeNull();
     await f.db.update(schema.workspaceAppDatabases).set({ checkedLists: "older" });
     await serve();
     expect(await refused()).toEqual({ code: "paused", reason: "database", retryable: false });
+    expect(await noted()).toEqual(["database"]);
     const [row] = await f.db.select().from(schema.workspaceAppDatabases);
     // Which one, and nothing the app itself named.
     expect(row?.broken).toBe("its App migration 1 no longer passes the server's lists");
@@ -400,5 +416,6 @@ describe("a name that leaves the server's lists", () => {
     expect(await databases.check()).toEqual([]);
     await serve();
     expect(await refused()).toBeNull();
+    expect(await noted()).toEqual([]);
   });
 });

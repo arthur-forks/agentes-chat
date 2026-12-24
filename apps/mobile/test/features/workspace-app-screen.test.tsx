@@ -2,7 +2,13 @@ import { describe, expect, spyOn, test } from "bun:test";
 import { APP_PAGE_PRESS_MS } from "@agenteschat/adapters/app-guards";
 import { ApiError } from "@agenteschat/client";
 import { act, fireEvent } from "../../../../packages/ui/node_modules/@testing-library/react";
-import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "../../../web/test/fakes/workspace-apps";
+import {
+  ARCHIVED,
+  type FakeWorkspaceApp,
+  fakePause,
+  fakeWorkspaceApp,
+  READY,
+} from "../../../web/test/fakes/workspace-apps";
 import { drag } from "../chat";
 import { disk } from "../disk";
 import { given, goTo, keys, styleOf } from "../native";
@@ -309,6 +315,28 @@ describe("a Workspace app on the phone", () => {
     await open(null);
     expect(page()).toBeNull();
     expect(controls()).not.toContain("Try again");
+  });
+
+  test("a Paused one is still read, says who paused it, and is resumed there by who looks after it", async () => {
+    const state = await open(fakeWorkspaceApp({ manages: true, standing: fakePause(["person"]) }));
+    expect(words()).toContain("Paused by Ana Souza. People can read it.");
+    expect(page()).not.toBeNull();
+    await press("Resume");
+    expect(asked(state, "workspaceApps.changeState").map((args) => args.slice(1))).toEqual([["app-orders", "resume"]]);
+    expect(words()).not.toContain("Paused by");
+    await open(fakeWorkspaceApp({ standing: fakePause(["person"]) }));
+    expect(controls()).not.toContain("Resume");
+  });
+
+  test("an Archived one says so by its link, and who looks after it restores it there", async () => {
+    await open(fakeWorkspaceApp({ standing: ARCHIVED }));
+    expect(words()).toContain("Orders is archived");
+    expect(controls()).not.toContain("Restore");
+    const state = await open(fakeWorkspaceApp({ standing: ARCHIVED, manages: true }));
+    expect(controls()).not.toContain("Share");
+    await press("Restore");
+    expect(asked(state, "workspaceApps.changeState").map((args) => args.slice(1))).toEqual([["app-orders", "restore"]]);
+    expect(page()).not.toBeNull();
   });
 
   test("the kit is downloaded once and kept, the older one it replaces is not", async () => {

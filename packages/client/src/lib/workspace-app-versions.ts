@@ -18,6 +18,7 @@ import type {
   WorkspaceAppWentLive,
 } from "../api/types";
 import { errorText } from "./errors";
+import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
 
 /** One thing said of a Version, and what more there is to say of it. */
@@ -209,7 +210,7 @@ function goLiveParts(t: TFunction, locale: string, version: WorkspaceAppVersion)
 /** Whether the reader can make it live now, and how the button says it. Null: they can't, or it is. */
 export function goLiveLabel(t: TFunction, version: WorkspaceAppVersion): string | null {
   const { manages, standing, version: line, tables } = version;
-  if (!manages || standing.state !== "live" || line.state === "live" || line.state === "waits" || tables.problem)
+  if (!manages || !takesVersions(standing) || line.state === "live" || line.state === "waits" || tables.problem)
     return null;
   return t(`workspaceApps.versions.${goesBack(version) ? "goBack" : "makeLive"}`);
 }
@@ -230,7 +231,8 @@ function refusedText(t: TFunction, error: unknown): string {
 /** What stands in place of the question, where there is nothing to ask this person. */
 function insteadOf(t: TFunction, { version, standing, manages }: WorkspaceAppVersion): string | null {
   if (version.state === "live") return t("workspaceApps.versions.alreadyLive", { version: version.number });
-  if (standing.state !== "live") return t("workspaceApps.refusals.paused");
+  if (standing.state === "archived") return t("errors.workspaceApps.archived");
+  if (!takesVersions(standing)) return t("workspaceApps.refusals.paused");
   return manages ? null : t("workspaceApps.versions.ownerDoes");
 }
 

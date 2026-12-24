@@ -86,6 +86,7 @@ import {
   releaseJobs,
   runDueWikiGitSyncs,
   type SiteIcons,
+  sweepAppPauses,
   sweepBrowserDevices,
   sweepEndedInboxes,
   sweepExpiredVoice,
@@ -335,6 +336,8 @@ export const WORKER_INTERVALS_MS = {
   /** Apps' Durable executions (ADR 0405): what came due, and what a server that ended left halfway. */
   appExecutions: 1_000,
   appExecutionsSweep: 60_000,
+  /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
+  appPauses: 60_000,
   /** Live calls looked at for their idle end (ADR 0298): a minute is the precision of its five. */
   calls: 60_000,
   /** Alerts the autonomy brakes held as noise, posted as one digest per agent and conversation (ADR 0131 §5). */
@@ -555,6 +558,7 @@ export function startWorkers(deps: WorkerDeps) {
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
     every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());
+    every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
   }
   if (channelSenders) {
     every(

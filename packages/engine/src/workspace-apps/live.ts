@@ -33,9 +33,10 @@ const { organizations, workspaceApps } = schema;
 export interface AppHeldBack extends Pick<AppBuildProblem, "text" | "file" | "line"> {
   /**
    * `source`: whoever wrote it has to mend it. `server`: the same may work later. `full`: its data has no room to grow.
-   * `overtaken`: nothing failed, and another Version went live first. The rest: somebody's word is needed after all.
+   * `archived`: the app was put away meanwhile. `overtaken`: nothing failed, and another Version went live first. The
+   * rest: somebody's word is needed after all.
    */
-  why: "source" | "server" | "full" | "overtaken" | AppVersionWaits;
+  why: "source" | "server" | "full" | "overtaken" | "archived" | AppVersionWaits;
 }
 export const OVERTAKEN: AppHeldBack = { why: "overtaken", text: "Another Version went live first." };
 
@@ -71,6 +72,7 @@ export async function makeLive(
     const { against, liveVersionId } = await standsAgainst(db, version, how);
     if (against === "live") return null;
     if (against === "overtaken") return OVERTAKEN;
+    if (against === "archived") return { why: against, text: "The app was archived before it went live." };
     if (against) return { why: against, text: "The app came to need somebody's word for this meanwhile." };
     // A connection lost as they were kept leaves only their mark to say that they were.
     if (failed && shape.versionId !== version.id) return failed;

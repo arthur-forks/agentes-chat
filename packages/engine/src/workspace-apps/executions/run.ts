@@ -29,10 +29,10 @@ import { and, eq, gt, inArray, isNotNull, or, type schema, sql, type Transaction
 import { z } from "zod";
 import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
-import { openOrg } from "../../standing";
 import { answerApp } from "../ask";
 import { refusal } from "../database/answers";
 import { isUpdating } from "../migrations";
+import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
 import { takeEvent, tellEnds } from "./events";
 import { fillPlaces, jobDone } from "./line";
@@ -51,7 +51,6 @@ import {
   inBatches,
   lockExecution,
   opOf,
-  organizations,
   passDue,
   receipts,
   standingStill,
@@ -83,14 +82,13 @@ interface Taken {
 /** Null: there is nothing to do of it now, and it is back in the line if it is still to be done. */
 async function take({ db, appDatabases, now }: AppExecutionDeps, workId: string, jobId: string): Promise<Taken | null> {
   const [found] = await db
-    .select({ open: openOrg, updating: isUpdating, state: executions.state, stepId: work.stepId })
+    .select({ acts: actsSql(), updating: isUpdating, state: executions.state, stepId: work.stepId })
     .from(work)
     .innerJoin(executions, eq(executions.id, work.executionId))
     .innerJoin(workspaceApps, eq(workspaceApps.id, work.appId))
-    .innerJoin(organizations, eq(organizations.id, work.orgId))
     .where(and(eq(work.id, workId), isNotNull(work.queuedAt)));
   if (!found) return null;
-  if (!found.open || found.state === "halted") {
+  if (!found.acts || found.state === "halted") {
     await db.transaction(async (tx) => {
       await tx.update(work).set(NO_PLACE).where(eq(work.id, workId));
       await jobDone(tx, jobId);

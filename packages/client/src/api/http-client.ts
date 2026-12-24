@@ -210,6 +210,7 @@ import type {
   MailAccount,
   MailFolder,
   MailProviders,
+  ManagedWorkspaceApp,
   Me,
   Member,
   Memory,
@@ -351,12 +352,12 @@ import type {
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
+  WorkspaceAppStanding,
   WorkspaceAppTools,
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
   WorkspaceAppVersions,
   WorkspaceAppWentLive,
-  WorkspaceAppWithTools,
   WorkspaceBoot,
   WorkspaceLimits,
   WorkThreadResult,
@@ -1861,8 +1862,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       now: (orgId, app) => request<WorkspaceAppPageNow>(`${org(orgId)}/workspace-apps/${enc(app)}/page/now`),
       reportError: (orgId, app, error) =>
         request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
-      withTools: async (orgId) =>
-        (await request<{ apps: WorkspaceAppWithTools[] }>(`${org(orgId)}/workspace-app-tools`)).apps,
+      managed: async (orgId) =>
+        (await request<{ apps: ManagedWorkspaceApp[] }>(`${org(orgId)}/managed-workspace-apps`)).apps,
+      changeState: (orgId, app, act) =>
+        request<WorkspaceAppStanding>(`${org(orgId)}/workspace-apps/${enc(app)}/state`, { json: { act } }),
       tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),
       decideTool: (orgId, app, tool, decision) =>
         request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools/${enc(tool)}`, {

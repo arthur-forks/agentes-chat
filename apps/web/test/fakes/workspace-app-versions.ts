@@ -7,6 +7,7 @@ import {
   type WorkspaceAppVersionLine,
   type WorkspaceAppWentLive,
 } from "@agenteschat/client";
+import { LIVE } from "./workspace-apps";
 
 type Head = Pick<WorkspaceAppVersion, "app" | "manages" | "alone" | "standing" | "live">;
 type Rest = Omit<WorkspaceAppVersion, keyof Head | "version" | "against">;
@@ -37,7 +38,7 @@ export const fakeAppVersions = (over: Partial<FakeAppVersions> = {}): FakeAppVer
   app: { id: "app-orders", handle: "orders", name: "Orders", draft: false },
   manages: true,
   alone: false,
-  standing: { state: "live" },
+  standing: LIVE,
   live: 7,
   versions: [
     fakeVersion(8, {

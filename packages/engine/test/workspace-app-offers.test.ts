@@ -12,7 +12,6 @@ import {
   agentAppLevels,
   agentScopeNames,
   agentToolName,
-  appsWithTools,
   appTools,
   createRole,
   decideAppTool,
@@ -21,6 +20,7 @@ import {
   getAgentAccess,
   grantKey,
   listApprovalRules,
+  managedApps,
   removeWorkspaceApp,
   renameAppHandle,
   setAgentAccess,
@@ -136,8 +136,8 @@ describe("offering an app's tools to agents", () => {
     });
     await expect(offer("add", {}, caio.id)).rejects.toMatchObject({ code: "workspace_app.not_found" });
     await expect(appTools(f.db, asking(caio.id))).rejects.toMatchObject({ code: "workspace_app.not_found" });
-    const seen = async (userId: string) => appsWithTools(f.db, { orgId: f.org.id, userId });
-    expect(await seen(ana.id)).toMatchObject([{ handle: "orders", ownerName: "Ana", tools: 5, offered: 1 }]);
+    const seen = async (userId: string) => managedApps(f.db, { orgId: f.org.id, userId });
+    expect(await seen(ana.id)).toMatchObject([{ handle: "orders", owner: { name: "Ana" }, tools: 5, offered: 1 }]);
     expect(await seen(bia.id)).toHaveLength(1);
     expect(await seen(caio.id)).toEqual([]);
     await offer("list", { offered: false }, ana.id);

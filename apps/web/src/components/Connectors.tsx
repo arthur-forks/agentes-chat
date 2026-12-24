@@ -10,9 +10,9 @@ import {
   useMailAccounts,
   useMailAction,
   useMailProviders,
+  useManagedApps,
   useServerDatabases,
   useTakeConnectionOffAgent,
-  useWorkspaceAppsWithTools,
 } from "@agenteschat/client";
 import { levelIn } from "@agenteschat/client/lib/access-levels";
 import { codingTiles, computerAppOpeners } from "@agenteschat/client/lib/coding-store";
@@ -40,6 +40,7 @@ import { useMaestri } from "@agenteschat/client/lib/maestri";
 import { choiceOf, mailboxName, newestAccount } from "@agenteschat/client/lib/mail";
 import { ownerScopeOf } from "@agenteschat/client/lib/owner-split";
 import { can } from "@agenteschat/client/lib/permissions";
+import { appOfService } from "@agenteschat/client/lib/workspace-app-states";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
@@ -101,7 +102,7 @@ import { CommandBlock } from "@/components/machine-bits";
 import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
-import { AppMadeHere, AppsMadeHere, appOfService } from "@/components/workspace-app/AppsMadeHere";
+import { AppMadeHere, AppsMadeHere } from "@/components/workspace-app/AppsMadeHere";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFocusHome } from "@/hooks/useFocusHome";
@@ -649,7 +650,7 @@ export function ConnectorsSection({
     }
   }
   // Nothing connected yet shows the empty state; this server's GitHub app still lists under it.
-  const made = useWorkspaceAppsWithTools(org.id).data ?? [];
+  const made = useManagedApps(org.id).data ?? [];
   const madeOpen = made.find(({ id }) => id === appOfService(service));
   const noneYet =
     loaded &&

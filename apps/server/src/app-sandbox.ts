@@ -1,4 +1,4 @@
-import type { AppSandbox, AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
+import type { AppKills, AppSandbox, AppSandboxStatus } from "@agenteschat/adapters/app-sandbox";
 import type { Logger } from "./logger";
 
 const EVERY_MS = 30_000;
@@ -20,11 +20,13 @@ export interface AppSandboxWatch {
 /**
  * Asks the App sandbox how it is, now and every half minute, for the log and the operator (ADR 0402 §4, §14): that it
  * went down or came back, which case of the kernel floor it runs under, and that apps' processes ended with nobody ending
- * them (§8). One reading without an answer is no news yet: it is how a restart looks.
+ * them (§8). One reading without an answer is no news yet: it is how a restart looks. `onKilled` hears which apps' code
+ * it ended at a limit, at every reading where some was, for the ones that are to be Paused.
  */
 export function watchAppSandbox(
   sandbox: Pick<AppSandbox, "status">,
   log: Pick<Logger, "info" | "error">,
+  onKilled?: (killed: AppKills[]) => Promise<void>,
   everyMs = EVERY_MS,
 ): AppSandboxWatch {
   let latest: AppSandboxReading | null = null;
@@ -54,7 +56,12 @@ export function watchAppSandbox(
       const more = status.vanished < vanished ? status.vanished : status.vanished - vanished;
       if (more > 0) log.error("apps' processes in the App sandbox ended by themselves", { processes: more });
       vanished = status.vanished;
+      if (status.killed.length > 0)
+        await onKilled?.(status.killed).catch((error) =>
+          log.error("an app whose code keeps being ended could not be Paused", { error: String(error) }),
+        );
     }
+    if (stopped) return;
     timer = setTimeout(read, everyMs);
     timer.unref();
   };

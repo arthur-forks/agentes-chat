@@ -10,8 +10,8 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppStanding } from "./workspace-app-states";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
-import { AppStandingSchema } from "./workspace-apps";
 
 const VersionNumber = z.number().int().min(1).max(2_147_483_647);
 const Named = z.object({ id: z.string(), name: z.string() });
@@ -22,7 +22,7 @@ const head = {
   alone: z.boolean().openapi({
     description: "Whether its new Versions go live by themselves. A Draft's always do.",
   }),
-  standing: AppStandingSchema,
+  standing: AppStanding,
   live: z.number().int().nullable().openapi({ description: "The number of the live Version" }),
 };
 const Line = z

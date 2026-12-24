@@ -8,16 +8,39 @@ import {
   type AppPageAnswer,
   type AppPageAsk,
   type AppPageNews,
+  type ManagedWorkspaceApp,
   type WorkspaceAppAccess,
   type WorkspaceAppEntry,
   type WorkspaceAppList,
   type WorkspaceAppPage,
   type WorkspaceAppReachPiece,
   type WorkspaceAppReachRequest,
+  type WorkspaceAppStanding,
   type WorkspaceAppTool,
   type WorkspaceAppTools,
 } from "@agenteschat/client";
 import { createFakeAppVersions, type FakeAppVersions } from "./workspace-app-versions";
+
+/** An app that acts. */
+export const LIVE: WorkspaceAppStanding = { state: "live", reasons: [], resumable: false, by: null };
+/** One paused for `reasons`, the first the one it says. */
+export const fakePause = (
+  reasons: WorkspaceAppStanding["reasons"],
+  over: Partial<WorkspaceAppStanding> = {},
+): WorkspaceAppStanding => ({
+  state: "paused",
+  reason: reasons[0],
+  reasons,
+  resumable: reasons.some((reason) => reason === "person" || reason === "killed" || reason === "owner_left"),
+  by: reasons.includes("person") ? { name: "Ana Souza", at: "2026-12-20T12:00:00.000Z" } : null,
+  ...over,
+});
+export const ARCHIVED: WorkspaceAppStanding = {
+  state: "archived",
+  reasons: [],
+  resumable: false,
+  by: { name: "Ana Souza", at: "2026-12-20T12:00:00.000Z" },
+};
 
 type Answer = AppPageAnswer & AppPageNews;
 export interface FakeWorkspaceApp extends WorkspaceAppPage {
@@ -44,7 +67,9 @@ const listOf = (opened: FakeWorkspaceApp[]): WorkspaceAppList => ({
   on: opened.length > 0,
   ask: null,
   apps: opened.flatMap(({ app, viewer, page, standing }) =>
-    page ? [{ ...app, level: viewer.level, state: standing.state, place: "shown" as const }] : [],
+    page && standing.state !== "archived"
+      ? [{ ...app, level: viewer.level, state: standing.state, place: "shown" as const }]
+      : [],
   ),
 });
 
@@ -57,7 +82,8 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
     viewer: { id: "u-walter", name: "Walter", level: "edit" },
     manages: false,
     asks: false,
-    standing: { state: "live" },
+    standing: LIVE,
+    owner: { id: "u-walter", name: "Walter Neto" },
     seen: "v1.page",
     page: {
       version: 1,
@@ -78,7 +104,8 @@ export function fakeWorkspaceApp(over: Partial<FakeWorkspaceApp> = {}): FakeWork
 
 /** An app's tools as its list shows them (ADR 0409): one offered that reads, and two that aren't yet. */
 export interface FakeAppTools extends WorkspaceAppTools {
-  ownerName?: string;
+  /** What the list of the apps says of it beside its tools. */
+  listed?: Partial<ManagedWorkspaceApp>;
 }
 export const fakeAppTool = (over: Partial<WorkspaceAppTool> = {}): WorkspaceAppTool => ({
   tool: "orders.list",
@@ -93,7 +120,6 @@ export const fakeAppTool = (over: Partial<WorkspaceAppTool> = {}): WorkspaceAppT
 });
 export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => ({
   app: { id: "app-orders", handle: "orders", name: "Orders" },
-  ownerName: "Walter Neto",
   manages: true,
   tools: [
     fakeAppTool({ offered: true }),
@@ -102,6 +128,21 @@ export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => 
   ],
   pageOnly: [{ tool: "orders.tidy", title: "Tidy the list" }],
   ...over,
+});
+
+const managedApp = ({ app, tools, listed }: FakeAppTools): ManagedWorkspaceApp => ({
+  ...app,
+  draft: false,
+  owner: { id: "u-walter", name: "Walter Neto" },
+  standing: LIVE,
+  version: 1,
+  hasPage: true,
+  level: "edit",
+  audience: { everyone: false, roles: 0, people: 0 },
+  tools: tools.length,
+  offered: tools.filter(({ offered }) => offered).length,
+  asks: false,
+  ...listed,
 });
 
 /** Who may use an app, with what it asks now; `was`: its requests that are over. */
@@ -251,13 +292,13 @@ export function createFakeWorkspaceApps(
   log: (method: string, ...args: unknown[]) => void,
   apps: () => FakeWorkspaceApp[],
   refusal: () => ApiError | undefined,
-  withTools: () => FakeAppTools[],
+  managed: () => FakeAppTools[],
   kept: { get(): WorkspaceAppList | undefined; set(list: WorkspaceAppList): void },
   accesses: () => FakeAppAccess[] = () => [],
   versions: () => FakeAppVersions[] = () => [],
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
-    const found = withTools().find(({ app }) => app.id === id || app.handle === id);
+    const found = managed().find(({ app }) => app.id === id || app.handle === id);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };
@@ -268,7 +309,7 @@ export function createFakeWorkspaceApps(
   };
   /** Apps nothing was said about who may use: their owner alone. */
   const untold = () =>
-    [...withTools(), ...apps()]
+    [...managed(), ...apps()]
       .filter(({ app }) => !accesses().some((one) => one.app.id === app.id))
       .map(({ app, manages }) => fakeAppAccess({ app: { ...app, draft: true }, decides: manages }));
   const list = () => structuredClone(kept.get() ?? listOf(refusal() ? [] : apps()));
@@ -291,7 +332,8 @@ export function createFakeWorkspaceApps(
       const refused = refusal();
       if (refused) throw refused;
       const { answer: _, newer: __, ...page } = find(app);
-      return structuredClone(page);
+      const archived = page.standing.state === "archived";
+      return structuredClone(archived ? { ...page, page: null, without: "archived" as const } : page);
     },
     now: async (orgId, app) => {
       log("workspaceApps.now", orgId, app);
@@ -305,14 +347,27 @@ export function createFakeWorkspaceApps(
       return (await find(app).answer?.(ask)) ?? { ok: true };
     },
     reportError: async (orgId, app, error) => log("workspaceApps.reportError", orgId, app, error),
-    withTools: async (orgId) => {
-      log("workspaceApps.withTools", orgId);
-      return withTools().map(({ app, ownerName = null, tools }) => ({
-        ...app,
-        ownerName,
-        tools: tools.length,
-        offered: tools.filter(({ offered }) => offered).length,
-      }));
+    managed: async (orgId) => {
+      log("workspaceApps.managed", orgId);
+      return structuredClone(managed().map(managedApp));
+    },
+    changeState: async (orgId, app, act) => {
+      log("workspaceApps.changeState", orgId, app, act);
+      const refused = refusal();
+      if (refused) throw refused;
+      const listed = managed().find((one) => one.app.id === app);
+      const opened = apps().find((one) => one.app.id === app);
+      const now = opened?.standing ?? listed?.listed?.standing ?? LIVE;
+      const by = { name: "Walter", at: new Date().toISOString() };
+      const standing = {
+        pause: { ...fakePause(["person"]), by },
+        resume: LIVE,
+        archive: { ...ARCHIVED, by },
+        restore: now.reasons.length > 0 ? fakePause(now.reasons) : LIVE,
+      }[act];
+      if (listed) listed.listed = { ...listed.listed, standing };
+      if (opened) Object.assign(opened, { standing, seen: `v1.${act}` });
+      return structuredClone(standing);
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);

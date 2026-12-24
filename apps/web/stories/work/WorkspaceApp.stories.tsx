@@ -3,7 +3,13 @@ import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, waitFor, within } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
-import { type FakeWorkspaceApp, fakeAppEntry, fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
+import {
+  ARCHIVED,
+  type FakeWorkspaceApp,
+  fakeAppEntry,
+  fakePause,
+  fakeWorkspaceApp,
+} from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen } from "../app";
 
 const meta = {
@@ -12,7 +18,11 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/apps/$app/$",
-      files: ["components/workspace-app/WorkspaceAppPage.tsx", "components/workspace-app/AppFrame.tsx"],
+      files: [
+        "components/workspace-app/WorkspaceAppPage.tsx",
+        "components/workspace-app/AppFrame.tsx",
+        "components/workspace-app/AppState.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -53,8 +63,54 @@ setTimeout(() => parent.postMessage('{"agentes":1,"type":"dim","on":true}', "*")
 });
 
 export const WorkspaceOnHold: StoryObj = screen(at, {
-  ...app({ standing: { state: "paused", reason: "workspace_hold" } }),
+  ...app({ standing: fakePause(["workspace_hold"]) }),
   play: drawn,
+});
+
+const ORDERS = { id: "app-orders", handle: "orders", name: "Orders", draft: false };
+/** Paused by a person, whom its line names, for who may resume it. */
+export const PausedByAPerson: StoryObj = screen(at, {
+  ...app({ app: ORDERS, manages: true, standing: fakePause(["person"]) }),
+  play: says(/^Paused by Ana Souza/),
+});
+
+/** The same for who only uses it. */
+export const PausedForWhoUsesIt: StoryObj = screen(at, {
+  ...app({ app: ORDERS, standing: fakePause(["person"]) }),
+  play: says(/^Paused by Ana Souza/),
+});
+
+/** Its code kept being ended, and a person paused it too: the page says the one agentes.chat found. */
+export const PausedForManyReasons: StoryObj = screen(at, {
+  ...app({ app: ORDERS, manages: true, standing: fakePause(["killed", "computing", "person"]) }),
+  play: says(/Its code kept being ended/),
+});
+
+export const PausedUntilTomorrow: StoryObj = screen(at, {
+  ...app({ app: ORDERS, manages: true, standing: fakePause(["computing"]) }),
+  play: says(/today's computing limit/),
+});
+
+/** A Draft that passed to who managed the person who left. */
+export const PausedWhenItsOwnerLeft: StoryObj = screen(at, {
+  ...app({ manages: true, standing: fakePause(["owner_left"]) }),
+  play: says(/The person who owned it left/),
+});
+
+/** Built for an App kit that is gone: there is no page to draw, and that is said once. */
+export const NeedsAnUpdate: StoryObj = screen(at, {
+  ...app({ app: ORDERS, page: null, without: "needs_update", standing: fakePause(["outdated"]) }),
+  play: says(/needs an update$/),
+});
+
+/** For who may restore it, and for who could see it. */
+export const Archived: StoryObj = screen(at, {
+  ...app({ app: ORDERS, manages: true, standing: ARCHIVED }),
+  play: says("Orders is archived"),
+});
+export const ArchivedForWhoUsedIt: StoryObj = screen(at, {
+  ...app({ app: ORDERS, standing: ARCHIVED }),
+  play: says("Orders is archived"),
 });
 
 /** Another Version went live while this page was open. A call the server refuses makes the screen ask how the app is. */
@@ -121,7 +177,7 @@ const LONG = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen und viert
 export const LongName: StoryObj = screen(at, {
   ...app({
     app: { id: "app-orders", handle: "orders", name: LONG, draft: true },
-    standing: { state: "paused", reason: "workspace_hold" },
+    standing: fakePause(["workspace_hold"]),
   }),
   play: drawn,
 });
@@ -129,6 +185,26 @@ export const LongName: StoryObj = screen(at, {
 export const LongNameNewVersion: StoryObj = screen(at, {
   ...app({ ...outdated, app: { id: "app-orders", handle: "orders", name: LONG, draft: true } }),
   play: says("Open new Version"),
+});
+
+/** Everything over one page: the longest pause, by the longest name, with what may be done about it. */
+export const LongNamePaused: StoryObj = screen(at, {
+  ...app({
+    app: { ...ORDERS, name: LONG },
+    manages: true,
+    owner: { id: "u-ana", name: LONG },
+    standing: fakePause(["owner_left", "killed"]),
+  }),
+  play: says(/The person who owned it left/),
+});
+
+export const LongNameArchived: StoryObj = screen(at, {
+  ...app({
+    app: { ...ORDERS, name: LONG },
+    manages: true,
+    standing: { ...ARCHIVED, by: { name: LONG, at: "2025-03-09T12:00:00.000Z" } },
+  }),
+  play: says(/is archived$/),
 });
 
 /** The same name where there is no page to show. */

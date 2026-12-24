@@ -18,6 +18,7 @@ import { type AppKit, kitOf } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { SEEN_CHARS } from "../../realtime/app-pages";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppStanding } from "./workspace-app-states";
 
 const WorkspaceApps = z
   .object({
@@ -50,17 +51,12 @@ const AppList = z
         name: z.string(),
         draft: z.boolean().openapi({ description: "Nobody but its owner may use it" }),
         level: z.enum(["use", "edit"]).openapi({ description: "What I may do with it" }),
-        state: z.enum(["live", "paused"]),
+        state: z.enum(["live", "paused"]).openapi({ description: "An Archived app is on no such list" }),
         place: AppPlace,
       }),
     ),
   })
   .openapi("WorkspaceAppList");
-/** Whether an app does what it does, or is Paused and why. */
-export const AppStandingSchema = z.object({
-  state: z.enum(["live", "paused"]),
-  reason: z.enum(["workspace_hold", "deleting"]).optional(),
-});
 const Seen = z.string().openapi({
   description:
     "What it was read from, sealed for this server alone. Held on the realtime socket (`app.watch`), it says when that has changed.",
@@ -75,7 +71,8 @@ const around = {
   ready: z.number().int().nullable().openapi({
     description: "The number of a newer Version that could go live, where I may read it",
   }),
-  standing: AppStandingSchema,
+  standing: AppStanding,
+  owner: z.object({ id: z.string(), name: z.string() }).nullable().openapi({ description: "`null`: nobody's" }),
   seen: Seen,
 };
 const AppPage = z
@@ -97,7 +94,7 @@ const AppPage = z
           .openapi({ description: "Addresses on this server, in the order they are written into the document" }),
       })
       .nullable(),
-    without: z.enum(["nothing_live", "no_page", "needs_update"]).nullable().openapi({
+    without: z.enum(["archived", "nothing_live", "no_page", "needs_update"]).nullable().openapi({
       description: "Why there is no page. `needs_update`: it was built for an App kit this server no longer has.",
     }),
   })

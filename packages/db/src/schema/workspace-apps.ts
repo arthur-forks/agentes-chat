@@ -44,6 +44,19 @@ export const workspaceApps = pgTable(
     liveVersionId: uuid().references((): AnyPgColumn => workspaceAppVersions.id, { onDelete: "set null" }),
     /** Its new Versions go live as they are built though others use it, as its owner chose (ADR 0401 §6). */
     goesLiveAlone: boolean().notNull().default(false),
+    /** A person paused it (ADR 0401 §7), beside whatever else pauses it: it stays so when the rest is over. */
+    pausedAt: timestamp({ withTimezone: true }),
+    pausedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** The platform paused it, for its code kept being ended at a limit. Until a person resumes it. */
+    killedAt: timestamp({ withTimezone: true }),
+    /** A person resumed it: no kill before that counts any more. */
+    resumedAt: timestamp({ withTimezone: true }),
+    /** Its owner left while only they used it. Until its new owner, or whoever manages the apps, resumes it. */
+    ownerLeftAt: timestamp({ withTimezone: true }),
+    archivedAt: timestamp({ withTimezone: true }),
+    archivedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** The platform's reasons it is paused for that were written down and told already (`notePauses`). */
+    notedPauses: jsonb().$type<string[]>().notNull().default([]),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
