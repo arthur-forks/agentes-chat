@@ -178,6 +178,20 @@ function Filters({
     timer.current = setTimeout(() => ask(look, title), 300);
   };
   const search = t("workspaceApps.activity.list.search");
+  const states = (
+    <Select
+      size="sm"
+      aria-label={t("workspaceApps.activity.list.state")}
+      value={look.state ?? ANY}
+      onValueChange={(state) => ask({ ...look, state: state || undefined })}
+      options={[
+        { value: ANY, label: t("workspaceApps.activity.list.anyState") },
+        ...EXECUTION_STATES.map((state) => ({ value: state, label: executionStateText(t, state) })),
+      ]}
+    />
+  );
+  // The only one beside a search: it shares its row, or fills the one under it.
+  const alone = searches && !children;
   return (
     <Toolbar
       label={t("workspaceApps.activity.list.state")}
@@ -193,18 +207,14 @@ function Filters({
           />
         )
       }
+      actions={alone && states}
     >
-      <Select
-        size="sm"
-        aria-label={t("workspaceApps.activity.list.state")}
-        value={look.state ?? ANY}
-        onValueChange={(state) => ask({ ...look, state: state || undefined })}
-        options={[
-          { value: ANY, label: t("workspaceApps.activity.list.anyState") },
-          ...EXECUTION_STATES.map((state) => ({ value: state, label: executionStateText(t, state) })),
-        ]}
-      />
-      {children?.(ask)}
+      {!alone && (
+        <>
+          {states}
+          {children?.(ask)}
+        </>
+      )}
     </Toolbar>
   );
 }
