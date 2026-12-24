@@ -665,6 +665,12 @@ export const APP_PICKED_OPEN = 30;
 export const APP_PICKED_WRITING_MS = 6 * 60 * MINUTE;
 /** Files one person begins to add to one app in a minute. Chosen. */
 export const APP_PICKS_A_MINUTE = 60;
+/** The longest recording made with a Recorder: a voice message's own (`VOICE_MAX_MS`). It stops there, and is kept. */
+export const APP_RECORDING_MS = 5 * MINUTE;
+/** The largest sound that is read whole for its length, once: a longer one says it as it plays. Chosen. */
+export const APP_SOUND_READ_BYTES = 25 * MiB;
+/** Sounds whose length one person's pages of an app ask for. Chosen, not yet measured. */
+export const APP_PAGE_SOUNDS_A_MINUTE = 300;
 
 /*
  * The places of the workspace an app reads (ADR 0409 §6).

@@ -82,6 +82,7 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/page/files/{ref}`]: READ,
   [`GET ${APP}/page/files/{ref}/about`]: READ,
   [`GET ${APP}/page/files/{ref}/picture`]: READ,
+  [`GET ${APP}/page/files/{ref}/length`]: READ,
   [`GET ${APP}/accounts`]: READ,
   [`GET ${APP}/access`]: READ,
   [`GET ${APP}/activity`]: READ,

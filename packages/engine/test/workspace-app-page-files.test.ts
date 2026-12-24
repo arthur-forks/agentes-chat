@@ -20,6 +20,7 @@ import {
   changeAppState,
   openPageFile,
   pagePicture,
+  pageSoundLength,
   pageUpload,
   setOrgLimits,
   startPageUpload,
@@ -252,6 +253,44 @@ describe("a reference opens nothing", () => {
     await act(`await ctx.files.write("a.svg", ${JSON.stringify(svg)}); await ctx.files.write("b.png", "<html>")`);
     for (const path of ["a.svg", "b.png"])
       expect(await pagePicture(a.deps, as(), (await show(path)).ref, 960)).toBeNull();
+  });
+});
+
+describe("how long a sound plays", () => {
+  const sound = async (name: string) =>
+    new Uint8Array(await Bun.file(`${import.meta.dir}/fixtures/sounds/${name}`).arrayBuffer());
+  const length = async (path: string) => pageSoundLength(a.deps, as(), (await show(path)).ref);
+
+  test("is what its bytes say, read once and kept with the file", async () => {
+    await open();
+    const { path } = await pick(await folder("in/"), "recording.webm", await sound("chromium.webm"), undefined, "audio/webm");
+    const { ref } = await show(path);
+    let reads = 0;
+    const get = store.get.bind(store);
+    store.get = (...its) => {
+      reads++;
+      return get(...its);
+    };
+    const [first, again] = [await pageSoundLength(a.deps, as(), ref), await pageSoundLength(a.deps, as(), ref)];
+    expect(first).toBeGreaterThan(2800);
+    expect(first).toBeLessThan(3300);
+    expect([again, reads]).toEqual([first, 1]);
+  });
+
+  test("of what is no sound, or doesn't say, is none", async () => {
+    await open();
+    await photo("a.png");
+    await act(`await ctx.files.write("b.ogg", "OggS but nothing else")`);
+    expect([await length("a.png"), await length("b.ogg"), await length("b.ogg")]).toEqual([null, null, null]);
+  });
+
+  test("is told to nobody the sound wasn't shown to", async () => {
+    await open();
+    await act(`await ctx.files.write("b.ogg", "OggS")`);
+    const { ref } = await show("b.ogg");
+    const other = await colleague();
+    expect(await why(pageSoundLength(a.deps, as(other), ref))).toBe("workspace_app.file_gone");
+    expect(await why(pageSoundLength(a.deps, as(), `x${ref}`))).toBe("workspace_app.file_gone");
   });
 });
 

@@ -7,18 +7,21 @@ import {
   APP_FILE_WHOLE_BYTES,
   APP_PAGE_FILE_READS_A_MINUTE,
   APP_PAGE_PICTURES_A_MINUTE,
+  APP_PAGE_SOUNDS_A_MINUTE,
   APP_PICKS_A_MINUTE,
+  APP_SOUND_READ_BYTES,
   AppRefusal,
   retryInSeconds,
 } from "@agenteschat/adapters";
 import { fileForApp } from "../artifacts";
 import { ConflictError, NotFoundError, TooManyError, UnavailableError, ValidationError } from "../errors";
 import type { FileUploadView } from "../file-uploads";
+import { soundLengthMs } from "../sound-length";
 import { type ThumbWidth, thumbnail } from "../thumbnail";
-import { bytesOf, readWhole, streamOf } from "./app-files/bytes";
+import { bytesOf, readWhole, streamOf, withPlace } from "./app-files/bytes";
 import { nameOf } from "./app-files/path";
 import { cancelPicked, finishPicked, pickedSoFar, signPicked, startPicked, takePicked } from "./app-files/picked";
-import { type AppFileValue, fileNow } from "./app-files/records";
+import { type AppFileValue, fileNow, keepLength } from "./app-files/records";
 import type { RefOf } from "./app-files/refs";
 import { type AppPageAsking, type AppPageDeps, appClosedTo, openAppTo } from "./page";
 import { declaredPlaces } from "./places/approved";
@@ -127,6 +130,26 @@ export async function pagePicture(
   const { orgId, storageConfigId, blobKey, size } = file.stored;
   const store = await deps.blobs.forConfig(orgId, storageConfigId);
   return thumbnail(`${storageConfigId ?? "platform"}/${blobKey}`, width, () => readWhole(store, blobKey, 0, size - 1));
+}
+
+/**
+ * How long a sound plays, in milliseconds, by its own bytes: not every browser can read it from the file. Null: they
+ * don't say, or it is no sound.
+ */
+export async function pageSoundLength(deps: AppPageDeps, asking: AppPageAsking, ref: string): Promise<number | null> {
+  const its = await opened(deps, asking, ref, ["app-page-sound", APP_PAGE_SOUNDS_A_MINUTE]);
+  const file = await fileOf(deps, its, its.of);
+  if (!("stored" in file) || !file.type.startsWith("audio/")) return null;
+  const { stored, size } = file;
+  const known = "durationMs" in stored ? stored.durationMs : null;
+  if (known !== null) return known || null;
+  if (size === 0 || size > APP_SOUND_READ_BYTES) return null;
+  const store = await deps.blobs.forConfig(stored.orgId, stored.storageConfigId);
+  const read = await withPlace(its.app.id, async () =>
+    soundLengthMs(await readWhole(store, stored.blobKey, 0, size - 1).catch(asPerson)),
+  );
+  if ("own" in its.of) await keepLength(deps.db, its.of.own, read);
+  return read;
 }
 
 /** What an app's code is refused, in words for a person who sends a file. */

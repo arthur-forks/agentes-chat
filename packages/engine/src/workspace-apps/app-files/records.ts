@@ -78,6 +78,14 @@ export async function fileNow(db: Executor, app: AppRef, id: string): Promise<St
   return row ?? null;
 }
 
+/** Keeps how long a sound is, once its bytes were read for it. Its row is of those bytes alone, so it never changes. */
+export async function keepLength(db: Executor, id: string, ms: number | null): Promise<void> {
+  await db
+    .update(files)
+    .set({ durationMs: ms ?? 0 })
+    .where(eq(files.id, id));
+}
+
 /** What a page's Watch over an app's files reads: no table has a name like it. */
 export const FILES_WATCH = "files kept";
 const changed = ({ appDatabases }: AppFileDeps, app: AppRef) => appDatabases?.changed?.(app, [FILES_WATCH]);
