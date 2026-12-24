@@ -119,9 +119,7 @@ test("a notice says what happened, a reason of a newer server's too, and opens w
     const target = openTarget(n);
     return target && targetPath("o1", target);
   };
-  expect(path(notice("workspace_app_paused", "killed", "app-1"))).toBe(
-    "/org/o1/app-manage/app-1",
-  );
+  expect(path(notice("workspace_app_paused", "killed", "app-1"))).toBe("/org/o1/app-manage/app-1");
   expect(path(notice("workspace_app_paused", "computing"))).toBe("/org/o1/settings/connectors");
 });
 
