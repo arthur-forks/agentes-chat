@@ -11,6 +11,7 @@ import { errorText } from "@agenteschat/client/lib/errors";
 import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
 import { type AudienceRow, audienceRows, folded, missingHosts } from "@agenteschat/client/lib/workspace-app-manage";
 import { accessText, outsideRows, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
+import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
 import { webhookRows } from "@agenteschat/client/lib/workspace-app-webhooks";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -30,7 +31,14 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appAccessHref, appAccountHref, appManageHref, appRequestHref, appWebhookHref } from "../links/logic";
+import {
+  appAccessHref,
+  appAccountHref,
+  appManageHref,
+  appRequestHref,
+  appScheduleHref,
+  appWebhookHref,
+} from "../links/logic";
 import { confirmAction } from "../settings/parts";
 import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
@@ -52,6 +60,7 @@ export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived
       <Accounts access={data} archived={archived} />
       <OutsideHosts access={data} archived={archived} />
       <Webhooks access={data} />
+      <Schedules access={data} />
       <WhoCanUse access={data} archived={archived} />
       <NotifiedBeyond access={data} />
       <GroupedHeader>{t("workspaceApps.reach.groups.tool")}</GroupedHeader>
@@ -296,6 +305,39 @@ function Webhooks({ access }: Pick<Section, "access">) {
       )}
       {folds && !all ? <SeeAll count={rows.length} onPress={() => setAll(true)} /> : null}
       <GroupedFooter>{t("workspaceApps.webhooks.hint")}</GroupedFooter>
+    </>
+  );
+}
+
+/** When its code runs by itself (ADR 0406 §2), each a row that opens its own screen. An app with none has no group. */
+function Schedules({ access }: Pick<Section, "access">) {
+  const { t, i18n } = useTranslation();
+  const [all, setAll] = useState(false);
+  const { schedules = [] } = access;
+  if (schedules.length === 0) return null;
+  const { shown, folds } = folded(schedules, all);
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.schedules.title")}</GroupedHeader>
+      <GroupedList>
+        {shown.map((one) => {
+          const { schedule, state, timing, line } = scheduleRow(t, i18n.language, one);
+          return (
+            <GroupedRow
+              key={schedule}
+              label={schedule}
+              labelLines={0}
+              sub={`${timing}\n${line}`}
+              subLines={0}
+              {...(state ? { value: state.text } : {})}
+              chevron
+              onPress={() => router.push(appScheduleHref(access.app.handle, schedule))}
+            />
+          );
+        })}
+      </GroupedList>
+      {folds && !all ? <SeeAll count={schedules.length} onPress={() => setAll(true)} /> : null}
+      <GroupedFooter>{t("workspaceApps.schedules.hint")}</GroupedFooter>
     </>
   );
 }

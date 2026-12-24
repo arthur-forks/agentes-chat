@@ -1,10 +1,11 @@
 import { useWorkspaceAppActivity } from "@agenteschat/client";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
+import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
 import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList } from "@/ui";
 import { router } from "@/ui/navigation";
-import { appExecutionHref, appExecutionsHref, appWebhookHref } from "../links/logic";
+import { appExecutionHref, appExecutionsHref, appScheduleHref, appWebhookHref } from "../links/logic";
 import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -12,20 +13,20 @@ import { ExecutionRow, Outsider } from "./ActivityParts";
 
 /**
  * What an app does and did (ADR 0405 §11), as the web's tab: what waits for a person first, how many executions are in each
- * state, the newest ones, and its webhooks.
+ * state, the newest ones, and what starts its code by itself: its schedules and its webhooks.
  */
 export function AppActivity({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
   const { data, isError, refetch } = useWorkspaceAppActivity(useOrgId(), app);
   if (!data) return isError ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={5} />;
-  const { counts, needs, newest, webhooks, readsAll } = data;
+  const { counts, needs, newest, schedules = [], webhooks, readsAll } = data;
   const { handle } = data.app;
   const states = stateCounts(t, i18n.language, counts).filter(({ count }) => count > 0);
   const title = t("workspaceApps.activity.needs.title");
   return (
     <>
       {readsAll ? null : <Outsider app={data.app.id} />}
-      {states.length === 0 && needs.count === 0 && webhooks.length === 0 ? (
+      {states.length === 0 && needs.count === 0 && schedules.length === 0 && webhooks.length === 0 ? (
         <EmptyState size="inline" title={t("workspaceApps.activity.none")} />
       ) : (
         <>
@@ -53,9 +54,11 @@ export function AppActivity({ app }: { app: string }) {
                       router.push(
                         "webhook" in opens
                           ? appWebhookHref(handle, opens.webhook)
-                          : "execution" in opens
-                            ? appExecutionHref(handle, opens.execution)
-                            : appExecutionsHref(handle, { on: opens.on }),
+                          : "schedule" in opens
+                            ? appScheduleHref(handle, opens.schedule)
+                            : "execution" in opens
+                              ? appExecutionHref(handle, opens.execution)
+                              : appExecutionsHref(handle, { on: opens.on }),
                       )
                     }
                   />
@@ -94,13 +97,30 @@ export function AppActivity({ app }: { app: string }) {
               </GroupedList>
             </>
           ) : null}
-          {webhooks.length > 0 ? (
+          {schedules.length > 0 || webhooks.length > 0 ? (
             <>
-              <GroupedHeader>{t("workspaceApps.reach.groups.webhook")}</GroupedHeader>
+              <GroupedHeader>{t("workspaceApps.activity.startsItself")}</GroupedHeader>
               <GroupedList>
+                {schedules.map((one) => {
+                  const { schedule, state, timing, line } = scheduleRow(t, i18n.language, one);
+                  return (
+                    <GroupedRow
+                      key={`schedule ${schedule}`}
+                      label={schedule}
+                      labelLines={0}
+                      {...(state
+                        ? { value: state.text, ...(state.state === "paused" ? { valueTone: "amber" as const } : {}) }
+                        : {})}
+                      sub={`${timing}\n${line}`}
+                      subLines={0}
+                      chevron
+                      onPress={() => router.push(appScheduleHref(handle, schedule))}
+                    />
+                  );
+                })}
                 {webhooks.map(({ webhook, approvedAt, pausedAt, lastCallAt }) => (
                   <GroupedRow
-                    key={webhook}
+                    key={`webhook ${webhook}`}
                     label={webhook}
                     labelLines={0}
                     {...(approvedAt && pausedAt
