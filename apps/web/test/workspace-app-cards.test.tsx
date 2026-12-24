@@ -48,6 +48,8 @@ describe("a Workspace app's card under the reply that made it", () => {
     expect(card("Pedidos").getByRole("link", { name: "Abrir Pedidos" }).getAttribute("href")).toMatch(
       new RegExp(`^/org/${ORG_ID}/apps/app-1/?$`),
     );
-    for (const name of ["Férias", "Só ferramentas", LONG]) expect(card(name).queryByRole("link")).toBeNull();
+    for (const name of ["Férias", LONG]) expect(card(name).queryByRole("link")).toBeNull();
+    // One with only tools has its manage page.
+    expect(card("Só ferramentas").getByRole("link").getAttribute("href")).toBe(`/org/${ORG_ID}/app-manage/app-4`);
   });
 });

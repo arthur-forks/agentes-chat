@@ -95,6 +95,15 @@ export const Versions: StoryObj = story("bubbles", [
   },
 ]);
 
+/** One with only tools has no page to open: its manage page is where its tools are, for whoever looks after it. */
+export const OnlyTools: StoryObj = story("bubbles", [
+  {
+    asked: "Can you use our helpdesk?",
+    body: "I made a connector for it. It finds, reads and answers tickets.",
+    cards: [{ appId: "app-help", name: "Helpdesk", state: "live", version: 1 }],
+  },
+]);
+
 /** The same without bubbles. */
 export const InComfortable: StoryObj = story("comfortable", EVERY_END);
 

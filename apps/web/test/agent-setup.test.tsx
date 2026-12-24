@@ -89,7 +89,13 @@ describe("the setup checklist in a new agent's DM", () => {
   });
 
   test("its apps list one made here with the same choice as a connector, and nothing of it given yet", async () => {
-    const pay = fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask", offered: true });
+    const pay = fakeAppTool({
+      tool: "orders.pay",
+      title: "Send a payment",
+      kind: "external",
+      choice: "ask",
+      offered: true,
+    });
     const state = withSetup(seedState());
     state.appTools = [fakeAppTools({ tools: [fakeAppTool({ offered: true }), pay] })];
     await openDm(state);

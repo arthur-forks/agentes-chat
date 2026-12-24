@@ -1,8 +1,8 @@
 import type { Agent, AgentAudience } from "@agenteschat/client";
 import {
   useAiAccounts,
-  useAppOffers,
   useAllAgents,
+  useAppOffers,
   useBrainMachines,
   useCatalog,
   useChannels,
@@ -18,7 +18,14 @@ import {
   useSettings,
   useSkills,
 } from "@agenteschat/client";
-import { asksAt, LEVELS, type Level, offeredResources, saveLevels, sharedLevel } from "@agenteschat/client/lib/access-levels";
+import {
+  asksAt,
+  LEVELS,
+  type Level,
+  offeredResources,
+  saveLevels,
+  sharedLevel,
+} from "@agenteschat/client/lib/access-levels";
 import { ownerPatchOf, roleOfOwnerValue } from "@agenteschat/client/lib/agent-owner";
 import {
   autonomyName,

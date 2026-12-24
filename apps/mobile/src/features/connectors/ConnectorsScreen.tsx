@@ -1,6 +1,7 @@
 import {
   type ConnectorDef,
   type MailAccount,
+  useAppConnectors,
   useCatalog,
   useComposioUsage,
   useConnections,
@@ -10,7 +11,6 @@ import {
   useGitHubApp,
   useMailAccounts,
   useMailAction,
-  useAppConnectors,
   useManagedApps,
   useMembers,
   usePluginCatalog,

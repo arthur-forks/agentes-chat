@@ -1,6 +1,7 @@
 import type { Agent, DatabaseConnection, MailAccount } from "@agenteschat/client";
 import {
   useAgents,
+  useAppConnectors,
   useCatalog,
   useComposioUsage,
   useConnections,
@@ -10,7 +11,6 @@ import {
   useMailAccounts,
   useMailAction,
   useMailProviders,
-  useAppConnectors,
   useManagedApps,
   useServerDatabases,
   useTakeConnectionOffAgent,

@@ -1,6 +1,7 @@
 import type { WorkspaceAppReachPiece, WorkspaceAppReachRequest } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
+import type { FakeState } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
 import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
 import {
@@ -73,6 +74,7 @@ const inbox = (
   asks: Partial<WorkspaceAppReachRequest>,
   play: () => Promise<void>,
   access: Partial<FakeAppAccess> = {},
+  more: Partial<FakeState> = {},
 ) =>
   screen(`/org/${ORG_ID}/notifications?item=0b9f0a3e-8f7f-4c55-9a38-0d1c4f1f0001`, {
     state: {
@@ -89,6 +91,7 @@ const inbox = (
         }),
       ],
       appAccesses: [fakeAppAccess({ request: fakeReachRequest(asks), ...access })],
+      ...more,
     },
     play,
   });
@@ -105,6 +108,9 @@ const A_FEW = {
 
 /** A few things, each with its box, and how each tool asks. */
 export const AFew: StoryObj = inbox(A_FEW, shows(".wa-reach__skills"));
+
+/** The same where the workspace's agents never ask: a tool set to ask every time asks nobody. */
+export const NeverAsking: StoryObj = inbox(A_FEW, shows(".wa-reach__skills"), {}, { approvalsLevel: "never" });
 
 /** What agents are told with its tools, read before anything is approved. */
 export const ItsSkill: StoryObj = inbox(A_FEW, async () => {

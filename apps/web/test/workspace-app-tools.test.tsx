@@ -48,7 +48,10 @@ describe("the tools of an app made here (ADR 0409)", () => {
   test("a Connector that somebody else made and I may use says what it is, and opens nothing", async () => {
     const tools = [fakeAppTool({ offered: true, agents: { count: 1, ids: [ADA_ID] } }), fakeAppTool({ tool: "b" })];
     const listed = { description: "Finds and answers the shop's tickets.", owner: { id: "u-bia", name: "Bia Lima" } };
-    await open(fakeAppTools({ app: { id: "app-help", handle: "help", name: "Helpdesk" }, others: true, listed, tools }), LIST);
+    await open(
+      fakeAppTools({ app: { id: "app-help", handle: "help", name: "Helpdesk" }, others: true, listed, tools }),
+      LIST,
+    );
     const line = screen().getByText("Helpdesk").closest("li") as HTMLElement;
     expect(line.textContent).toContain("Finds and answers the shop's tickets.");
     expect(line.textContent).toContain("Bia Lima · Oferecidas a agentes: 1 de 2 · 1 agente");

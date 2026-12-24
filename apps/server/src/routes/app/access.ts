@@ -93,8 +93,7 @@ export function accessRoutes(deps: AppDeps) {
       request: { params: OrgParams },
       responses: { 200: json(z.object({ connectors: z.array(AccessConnector) })), ...errors },
     }),
-    async (c) =>
-      c.json({ connectors: await appsForAgents(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
+    async (c) => c.json({ connectors: await appsForAgents(db, c.get("user").id, c.req.valid("param").orgId) }, 200),
   );
 
   app.openapi(

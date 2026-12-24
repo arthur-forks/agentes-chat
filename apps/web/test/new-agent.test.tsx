@@ -552,7 +552,13 @@ describe("Criar agente: what gets created", () => {
   });
 
   test("tools: an app made here is on the list as a connector is, off until the person gives it", async () => {
-    const pay = fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask", offered: true });
+    const pay = fakeAppTool({
+      tool: "orders.pay",
+      title: "Send a payment",
+      kind: "external",
+      choice: "ask",
+      offered: true,
+    });
     const appTools = [fakeAppTools({ tools: [fakeAppTool({ offered: true }), pay] })];
     const state = await open({ ...seedState(), appTools });
     await startAs("QA");

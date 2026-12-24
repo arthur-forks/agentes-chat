@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, within } from "storybook/test";
 import { type FakeState, withRightHand } from "../../test/fake-api";
+import { fakeAppTool, fakeAppTools } from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen } from "../app";
 
 const meta = {
@@ -55,6 +56,26 @@ export const RoleSelected: StoryObj = screen(NEW, {
 export const Identity: StoryObj = screen(NEW, { play: stepsIn(1) });
 export const Instructions: StoryObj = screen(NEW, { play: stepsIn(2) });
 export const ToolsAndAccess: StoryObj = screen(NEW, { play: stepsIn(3) });
+/** An app made here among them, given by hand, with what still asks. */
+export const ToolsMadeHere: StoryObj = screen(NEW, {
+  state: (s) => {
+    const pay = { tool: "answer", title: "Answer a ticket", kind: "external", choice: "ask", offered: true } as const;
+    const tools = [fakeAppTool({ offered: true }), fakeAppTool(pay)];
+    const long = "Orders and invoices of the shops of the whole south region";
+    return {
+      ...s,
+      appTools: [
+        fakeAppTools({ app: { id: "app-help", handle: "helpdesk", name: "Helpdesk" }, tools }),
+        fakeAppTools({ app: { id: "app-long", handle: "long", name: long }, tools }),
+      ],
+    };
+  },
+  play: async () => {
+    await stepsIn(3)();
+    const levels = await body().findByRole("radiogroup", { name: "Level in Helpdesk" }, { timeout: 5000 });
+    await userEvent.click(within(levels).getByRole("radio", { name: "Read and write" }));
+  },
+});
 export const WhereAndWho: StoryObj = screen(NEW, { play: stepsIn(4) });
 export const ModelAndBudget: StoryObj = screen(NEW, { play: stepsIn(5) });
 export const Review: StoryObj = screen(NEW, { play: stepsIn(6) });

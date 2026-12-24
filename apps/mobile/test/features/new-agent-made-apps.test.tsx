@@ -7,7 +7,13 @@ const { NewAgentCardScreen, NewAgentSetupScreen } = await import("../../src/feat
 const { endNewAgent, pickNewAgent, startNewAgent } = await import("../../src/features/agents/new-agent-flow");
 const { SetupStepScreen } = await import("../../src/features/agents/setup/SetupStepScreen");
 
-const pay = fakeAppTool({ tool: "orders.pay", title: "Send a payment", kind: "external", choice: "ask", offered: true });
+const pay = fakeAppTool({
+  tool: "orders.pay",
+  title: "Send a payment",
+  kind: "external",
+  choice: "ask",
+  offered: true,
+});
 const appTools = [fakeAppTools({ tools: [fakeAppTool({ offered: true }), pay] })];
 
 describe("an app made here, where an agent is given its apps on the phone (ADR 0408 §11)", () => {

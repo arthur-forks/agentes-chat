@@ -29,7 +29,12 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
   test("a Connector that somebody else made and I may use says what it is, and opens nothing", async () => {
     const tools = [fakeAppTool({ offered: true, agents: { count: 1, ids: [ADA_ID] } }), fakeAppTool({ tool: "b" })];
     const listed = { description: "Finds and answers the shop's tickets.", owner: { id: "u-bia", name: "Bia Lima" } };
-    const help = fakeAppTools({ app: { id: "app-help", handle: "help", name: "Helpdesk" }, others: true, listed, tools });
+    const help = fakeAppTools({
+      app: { id: "app-help", handle: "help", name: "Helpdesk" },
+      others: true,
+      listed,
+      tools,
+    });
     await show(<ConnectorsScreen />, { state: seedState({ appTools: [help] }) });
     expect(words()).toContain("Finds and answers the shop's tickets.");
     expect(words()).toContain("Bia Lima · Offered to agents: 1 of 2 · 1 agent");

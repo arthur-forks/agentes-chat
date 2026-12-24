@@ -71,3 +71,61 @@ export const TwoHundredApps = madeHere(
     }),
   ),
 );
+
+const HELPDESK = "Finds the shop's tickets, reads one and answers it in the shop's name.";
+const connector = (id: string, name: string, over: Partial<FakeAppTools> = {}, tools = 3): FakeAppTools => {
+  const app = made(id, name, { hasPage: false, audience: EVERYONE, description: HELPDESK, ...over.listed }, tools);
+  return { ...app, ...over, listed: app.listed };
+};
+const having = (count: number) =>
+  Array.from({ length: 3 }, (_, n) =>
+    fakeAppTool({
+      tool: `find.${n}`,
+      offered: n < 2,
+      agents: { count, ids: Array.from({ length: count }, (__, i) => `a-${i}`) },
+    }),
+  );
+
+/** One an agent made for a service without a Connector: what it is for, its tools and the agents that have some. */
+export const AConnector = madeHere(connector("helpdesk", "Helpdesk", { tools: having(2) }));
+
+const THEIRS = { others: true, listed: { owner: { id: "u-bia", name: "Bia Lima" }, description: HELPDESK } };
+/** The same to somebody who may only use it, Paused too: it says whose it is and opens nothing. */
+export const ConnectorsOfOthers: StoryObj = {
+  ...settingsScreen(LIST, {
+    state: (s) => ({
+      ...asMember(s),
+      appTools: [
+        connector("helpdesk", "Helpdesk", { ...THEIRS, tools: having(2) }),
+        connector("rates", "Rates", {
+          others: true,
+          listed: { owner: null, description: null, standing: fakePause(["killed"]) },
+        }),
+      ],
+    }),
+  }),
+  tags: ["long-text"],
+};
+
+/** The longest name and description, one of each kind of row. */
+export const ConnectorsWorstCase = madeHere([
+  connector("mine", NAMES[3] ?? "", {
+    tools: having(140),
+    listed: {
+      description:
+        "Reconciles every invoice of the previous quarter with the bank's statement at https://statements.accounting-of-the-south-region.example.com/quarterly/2026 and tells the finance team what is missing, what is late and what was paid twice, in the words of the shop that sent it, for each one of its suppliers.",
+      draft: true,
+      asks: true,
+      standing: fakePause(["person"]),
+      owner: { id: "u-1", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" },
+    },
+  }),
+  connector("theirs", `${NAMES[3]} and of the north`, {
+    others: true,
+    listed: {
+      description: "Keeps_the_orders_of_the_shop_and_of_each_supplier_in_one_place_without_a_single_space_in_its_name",
+      standing: fakePause(["killed"]),
+      owner: { id: "u-1", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" },
+    },
+  }),
+]);

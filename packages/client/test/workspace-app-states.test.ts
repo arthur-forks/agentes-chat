@@ -101,7 +101,9 @@ describe("an app in the list of all of them", () => {
     const shared = app({ audience: { everyone: false, roles: 1, people: 3 }, tools: 5, offered: 2 });
     expect(managedAppLine(t, shared)).toBe("Ana Souza · Version 3 · 1 role and 3 people · Offered to agents: 2 of 5");
     expect(managedAppLine(t, app())).toBe("Ana Souza · Version 3 · Only its owner");
-    expect(managedAppLine(t, app({ tools: 1, offered: 1, agents: 2 }))).toEndWith("Offered to agents: 1 of 1 · 2 agents");
+    expect(managedAppLine(t, app({ tools: 1, offered: 1, agents: 2 }))).toEndWith(
+      "Offered to agents: 1 of 1 · 2 agents",
+    );
   });
 
   test("nobody's, or with nothing live", () => {

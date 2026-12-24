@@ -266,6 +266,12 @@ export const Tools = at({
     await found(".app-tools__agents a");
   },
 });
+/** Where the workspace's agents never ask, "Ask every time" asks nobody. */
+export const ToolsNeverAsking = at({
+  tab: "tools",
+  app: { tools: TOOLS.map((tool) => ({ ...tool, offered: true })) },
+  more: { approvalsLevel: "never" },
+});
 /** The same for the app's owner, who reads what someone else decides and may only take a tool back. */
 export const ToolsToRead = at({ tab: "tools", app: { tools: TOOLS, manages: false } });
 /** Long titles in the app's own words, and tools that have no title but their name. */
