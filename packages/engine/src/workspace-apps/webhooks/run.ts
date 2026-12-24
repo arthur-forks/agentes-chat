@@ -2,20 +2,20 @@
  * Handles one kept call (ADR 0406 §1, §5). Nothing of it is held in this process: what it came to is written in one
  * transaction, by the claim it was taken with, and a server that ends before leaves it to be done again.
  */
-import { APP_HANDLER_WAITS_MS, APP_SANDBOX_AWAY_MS, type AppAnswer, AppRefusal } from "@agenteschat/adapters";
-import { and, eq, isNotNull, schema, type Transaction } from "@agenteschat/db";
+import { APP_HANDLER_WAITS_MS, type AppAnswer, AppRefusal } from "@agenteschat/adapters";
+import { and, eq, isNotNull, type Transaction } from "@agenteschat/db";
 import { sha256 } from "../../crypto";
-import { BusyJobError, type OutboxJob } from "../../outbox";
+import type { OutboxJob } from "../../outbox";
 import { callAppWebhook } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
-import { type Begun, errorOf, faultOf, UPDATING_MS } from "../executions/run";
+import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
+import { NO_PLACE, requireReady, startedBy, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { pauseReason, stateColumns, stateOf } from "../standing";
 import { versionOf } from "../versions";
-import { whileAllowed } from "../while-allowed";
 import { webhookOf } from "./approved";
 import { judge } from "./judge";
 import { fillCalls } from "./line";
@@ -29,17 +29,11 @@ import {
   dropBodies,
   haltCalls,
   lockWebhook,
-  NO_PLACE,
   type WebhookCall,
   webhooks,
   workspaceApps,
   workspaceAppVersions,
 } from "./state";
-
-const { workspaceAppExecutions: executions } = schema;
-
-/** Its approval was taken back, or it was decided on, as it ran. */
-class Gone extends Error {}
 
 type Taken = NonNullable<Awaited<ReturnType<typeof take>>>;
 
@@ -81,9 +75,7 @@ async function take(deps: AppWebhookDeps, app: AppRef, callId: string, jobId: st
     await tellOfHalted(deps, app);
     return null;
   }
-  if (found.updating) throw new BusyJobError("the app is being updated", UPDATING_MS);
-  if (appDatabases && appDatabases.status().state !== "on")
-    throw new BusyJobError("the apps' databases take no statement now", APP_SANDBOX_AWAY_MS);
+  requireReady(found.updating, appDatabases);
   const [mine] = await db
     .update(calls)
     .set({ claim: crypto.randomUUID() })
@@ -116,45 +108,22 @@ async function handle(deps: AppWebhookDeps, line: { wentAway: () => void }, app:
     if (!found) throw new AppRefusal({ code: "stopping", reason: "cancelled", retryable: false });
     return found.body;
   };
-  const begun: Begun = { step: false, refused: [] };
-  const asked = { any: false };
-  const refused = (error: unknown) => {
-    if (error instanceof AppRefusal) begun.refused.push(error.failure);
-  };
-  const stands = async () => {
-    const [one] = await db.select({ id: calls.id }).from(calls).where(isHeld(taken));
-    return one ? null : new Gone();
-  };
-  const began = performance.now();
-  let answer: AppAnswer;
-  try {
-    answer = await whileAllowed(stands, undefined, (signal) =>
+  const tried = await tryHandler(deps, {
+    isHeld: async () => (await db.select({ id: calls.id }).from(calls).where(isHeld(taken))).length > 0,
+    letGo: () => db.update(calls).set({ claim: null }).where(isHeld(taken)),
+    wentAway: line.wentAway,
+    call: (signal, noted) =>
       callAppWebhook(deps, version, standing, {
         kind: "handler",
         webhook: webhook.name,
         id: call.id,
         input: { ...(JSON.parse(brought.told) as ToldCall), bytes: call.bodyBytes },
         signal,
-        ask: handing(read, asked, refused),
+        ask: (own) => noted(handing(read)(own)),
       }),
-    );
-  } catch (error) {
-    if (error instanceof Gone) return;
-    // The Version's files couldn't be read: the storage's fault, and nothing ran.
-    deps.log?.warn("a webhook's code couldn't be run", { callId: call.id, error: String(error) });
-    await db.update(calls).set({ claim: null }).where(isHeld(taken));
-    throw new BusyJobError(`its code couldn't be read: ${error}`, APP_SANDBOX_AWAY_MS);
-  }
-  const ms = Math.round(performance.now() - began);
-  begun.step = asked.any;
-  // Paused between the look and the call: none of its code ran.
-  const isPaused = !answer.ok && answer.error.code === "paused" && !begun.step;
-  const fault = answer.ok || isPaused ? null : await faultOf(deps, answer.error, begun);
-  if (fault === "away") {
-    line.wentAway();
-    await db.update(calls).set({ claim: null }).where(isHeld(taken));
-    throw new BusyJobError("the App sandbox takes no work now", APP_SANDBOX_AWAY_MS);
-  }
+  });
+  if (!tried) return;
+  const { answer, ms, isPaused } = tried;
   const halted = await db.transaction(async (tx) => {
     if (!(await holdApp(tx, app))) return false;
     const now = deps.now?.() ?? new Date();
@@ -176,12 +145,11 @@ async function handle(deps: AppWebhookDeps, line: { wentAway: () => void }, app:
         .set({ ...NO_PLACE, state: "handled", ms, error: null, dueAt: null, endedAt: now })
         .where(its);
       await dropBodies(tx, app, [call.id]);
-      const [started] = await tx
-        .select({ id: executions.id })
-        .from(executions)
-        .where(eq(executions.webhookCallId, call.id))
-        .limit(1);
-      if (!started) await judge(tx, locked, call.id, "well", now);
+      const [did] = await tx
+        .select({ start: startedBy("webhook_call").any })
+        .from(calls)
+        .where(its);
+      if (!did?.start) await judge(tx, locked, call.id, "well", now);
       return false;
     }
     return failed(tx, locked, taken, answer, ms, now);

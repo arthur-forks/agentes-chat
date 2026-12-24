@@ -18,6 +18,7 @@ import type { AppHaltedWhy } from "../executions/halted";
 import { type ExecutionStep, executionAccounts, executions, steps, work } from "../executions/state";
 import type { Asking } from "../requests";
 import { fitWords } from "../said";
+import { firings, schedules } from "../schedules/state";
 import { type AppVersion, versionOf } from "../versions";
 import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppActivityDeps, type AppExecutionLine, lineOf } from "./read";
@@ -62,6 +63,7 @@ export interface AppExecutionPage extends AppExecutionLine {
     person: string | null;
     agent: string | null;
     webhook: string | null;
+    schedule: string | null;
     /** The execution one of whose Steps started it. */
     execution: { id: string; function: string; title: string | null } | null;
   };
@@ -98,10 +100,11 @@ async function found(db: Database, asking: Asking, id: string) {
   const { version, ...ex } = row;
   return { ...reader, ex, version: versionOf(version) };
 }
-const { id, name, title, link, state, halt, haltedAt, startedBy, parentId, webhookCallId, versionId } = executions;
+const { id, name, title, link, state, halt, haltedAt, startedBy, parentId, webhookCallId, firingId, versionId } =
+  executions;
 const { movesToId, movedFromId, createdAt, startsAt, beganAt, endedAt } = executions;
 const executionColumns = {
-  ...{ id, name, title, link, state, halt, haltedAt, startedBy, parentId, webhookCallId, versionId },
+  ...{ id, name, title, link, state, halt, haltedAt, startedBy, parentId, webhookCallId, firingId, versionId },
   ...{ movesToId, movedFromId, createdAt, startsAt, beganAt, endedAt },
   ...{ input: executions.input, result: executions.result },
 };
@@ -116,7 +119,7 @@ const notPlainlyDone = or(
 export async function appExecution(deps: AppActivityDeps, asking: Asking, which: string): Promise<AppExecutionPage> {
   const { db } = deps;
   const { app, readsAll, ex, version } = await found(db, asking, which);
-  const [[of], [parent], [webhook], [body], acts, [movesTo]] = await Promise.all([
+  const [[of], [parent], [webhook], [schedule], [body], acts, [movesTo]] = await Promise.all([
     db
       .select({
         count: sql<number>`count(*)::int`,
@@ -133,6 +136,11 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
       .from(webhookCalls)
       .innerJoin(webhooks, eq(webhooks.id, webhookCalls.webhookId))
       .where(ex.webhookCallId ? eq(webhookCalls.id, ex.webhookCallId) : sql`false`),
+    db
+      .select({ name: schedules.name })
+      .from(firings)
+      .innerJoin(schedules, eq(schedules.id, firings.scheduleId))
+      .where(ex.firingId ? eq(firings.id, ex.firingId) : sql`false`),
     db
       .select({ lines: logs.lines })
       .from(logs)
@@ -165,6 +173,7 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
       person: person?.name ?? null,
       agent: agent?.name ?? null,
       webhook: webhook?.name ?? null,
+      schedule: schedule?.name ?? null,
       execution: parent ? { ...parent, title: readsAll ? parent.title : null } : null,
     },
     movesTo: movesTo?.number ?? null,

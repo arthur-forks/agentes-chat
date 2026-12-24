@@ -3,13 +3,12 @@
  * that started executions failed if all of them Halted, which shows only once they came to rest.
  */
 import { APP_FAILED_IN_A_ROW } from "@agenteschat/adapters";
-import { and, desc, eq, gt, inArray, isNull, ne, type SQL, schema, sql, type Transaction } from "@agenteschat/db";
+import { and, desc, eq, gt, inArray, isNull, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import type { AppRef } from "../database";
 import { enqueueAppChanged } from "../database/changes";
+import { startedBy } from "../handlers";
 import { type AppWebhook, type AppWebhookDeps, calls, lockWebhook, stepAside, webhooks, workspaceApps } from "./state";
-
-const { workspaceAppExecutions: executions } = schema;
 
 /** The caller holds the webhook, so that calls handled at once are judged one after another. */
 export async function judge(
@@ -54,21 +53,16 @@ const AT_A_LOOK = 500;
 /** Judges the calls whose executions have all come to rest since. */
 export async function judgeStarted(deps: AppWebhookDeps, now: Date): Promise<void> {
   const { db } = deps;
-  const its = (more?: SQL) =>
-    db
-      .select({ one: sql`1` })
-      .from(executions)
-      .where(and(eq(executions.webhookCallId, calls.id), more));
+  const its = startedBy("webhook_call");
   const waiting = and(eq(calls.state, "handled"), isNull(calls.failed));
   const found = await db
     .select({
       id: calls.id,
       webhookId: calls.webhookId,
-      failed: sql<boolean>`exists (${its(eq(executions.state, "halted"))})
-        and not exists (${its(ne(executions.state, "halted"))})`,
+      failed: its.halted,
     })
     .from(calls)
-    .where(and(waiting, sql`not exists (${its(and(isNull(executions.endedAt), ne(executions.state, "halted")))})`))
+    .where(and(waiting, its.rest))
     .orderBy(calls.id)
     .limit(AT_A_LOOK);
   for (const { id, webhookId, failed } of found)

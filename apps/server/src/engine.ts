@@ -58,6 +58,7 @@ import {
   createAppExecutions,
   createAppOutbound,
   createApprovalRequestToolSource,
+  createAppSchedules,
   createAppToolSource,
   createAppWebhooks,
   createArtifactToolSource,
@@ -605,6 +606,15 @@ export function buildEngine(o: EngineOptions) {
           rateLimiter: adapters.rateLimiter,
           wake: appExecutions.deps.wake,
           log: o.log,
+        })
+      : null;
+  // When their own code runs by the clock (ADR 0406 §2).
+  const appSchedules =
+    o.appSandbox && appExecutions
+      ? createAppSchedules({
+          ...{ db, blobs: artifacts.blobs, appSandbox: o.appSandbox, appDatabases: o.appDatabases },
+          ...{ executions: appExecutions.deps, outbound: appOutbound, accounts: appAccounts, webhooks: appHooks },
+          ...{ wake: appExecutions.deps.wake, log: o.log },
         })
       : null;
   // What the screens' routes pass (`actionServices` in routes/app/context.ts), from what this process holds: the right
@@ -1347,7 +1357,7 @@ export function buildEngine(o: EngineOptions) {
         },
         app,
       ));
-  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appWebhooks, appFiles });
+  const handlers = createJobHandlers({ ...jobDeps, appExecutions, appWebhooks, appSchedules, appFiles });
   Object.assign(
     handlers,
     captchaJobHandlers({
@@ -1419,6 +1429,7 @@ export function buildEngine(o: EngineOptions) {
     appExecutions,
     /** What outside services call them at; null where apps are off. */
     appWebhooks,
+    appSchedules,
     appOutbound,
     appAccounts,
     /** What asks a service for the sign-ins of those accounts (ADR 0408 §6). */

@@ -4,6 +4,7 @@ import type { Executor } from "@agenteschat/db";
 import { accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
 import { AppFilesLostError } from "./files";
+import type { HandlerRef } from "./handlers";
 import { declaredHosts } from "./hosts";
 import { type AppStanding, pauseReason } from "./standing";
 import { type AppVersion, appVersionProgram } from "./versions";
@@ -29,7 +30,7 @@ export function valueNestsPast(value: unknown, most: number): boolean {
 
 /**
  * What a Paused app answers (ADR 0401 §7): a read, called from a page with a person behind it. Everything else is refused,
- * whatever calls: a page, an agent, and later a schedule, an App webhook or a Listener. An Archived one answers nothing.
+ * whatever calls: a page, an agent, a schedule, an App webhook, and later a Listener. An Archived one answers nothing.
  */
 const answersStill = ({ state }: AppStanding, kind: AppCallKind, { via, person }: AppCaller) =>
   state === "paused" && kind === "read" && via === "page" && !!person;
@@ -97,14 +98,38 @@ export const callAppWebhook = (
     ask: (own: AppCall["ask"]) => AppCall["ask"];
   },
 ): Promise<AppAnswer> => {
-  const { webhook, id: webhookCall, ...rest } = call;
+  const { webhook, id, ...rest } = call;
   const caller: AppCaller = { via: "webhook" };
   return run(deps, version, standing, {
     ...rest,
     name: `webhooks.${webhook}`,
     caller,
     readOnly: false,
-    webhookCall,
+    handling: id ? { webhookCallId: id } : undefined,
+  });
+};
+
+/** Runs a schedule's handler for one firing: `id` is its row's, for what it starts. */
+export const callAppSchedule = (
+  deps: AppCallDeps,
+  version: AppVersion,
+  standing: AppStanding,
+  call: {
+    schedule: string;
+    id: string;
+    input: { slot: string; missed: number };
+    signal: AbortSignal;
+    ask: (own: AppCall["ask"]) => AppCall["ask"];
+  },
+): Promise<AppAnswer> => {
+  const { schedule, id, ...rest } = call;
+  return run(deps, version, standing, {
+    ...rest,
+    kind: "handler",
+    name: `schedules.${schedule}`,
+    caller: { via: "schedule" },
+    readOnly: false,
+    handling: { firingId: id },
   });
 };
 
@@ -121,11 +146,11 @@ async function run(
     readOnly: boolean;
     trying?: Trying;
     reads?: (tables: string[]) => void;
-    webhookCall?: string;
+    handling?: HandlerRef;
     ask?: (own: AppCall["ask"]) => AppCall["ask"];
   },
 ): Promise<AppAnswer> {
-  const { kind, name, input, caller, signal, readOnly, trying, reads, webhookCall } = call;
+  const { kind, name, input, caller, signal, readOnly, trying, reads, handling } = call;
   const pause = pauseReason(standing);
   if (pause && !answersStill(standing, kind, caller))
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
@@ -134,7 +159,7 @@ async function run(
   const accounts = accountsAsked(version.declaration, caller, trying);
   const hosts = declaredHosts(version.declaration);
   const over = new AbortController();
-  const own = answerApp(deps, app, { ...accounts, readOnly, hosts, reads, webhookCall, pause, over: over.signal });
+  const own = answerApp(deps, app, { ...accounts, readOnly, hosts, reads, handling, pause, over: over.signal });
   const answer = deps.appSandbox
     .call({
       version: { id, appId, orgId },

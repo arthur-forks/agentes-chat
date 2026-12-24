@@ -38,17 +38,22 @@ export const workspaceAppSchedules = pgTable(
     name: text().notNull(),
     /** As the live Version declares it. Null: it doesn't. */
     timing: jsonb().$type<WorkspaceAppTiming>(),
-    /** Its next slot, or the first of those that came while nothing could fire. Null: switched off, or not declared. */
+    /** Its next slot, or the first of those nothing fired for yet. Null: switched off, or not declared. */
     nextAt: timestamp({ withTimezone: true }),
-    /** When its slots are looked at: a little after `next_at`, always as long. Null: never, for it is paused too. */
+    /** For how long after a slot it fires: chosen once, so that an hour's schedules don't all start at once. */
+    offsetMs: integer().notNull(),
+    /**
+     * When `next_at` is looked at. Null while nothing fires for it: it is paused, its app does nothing, or a firing goes on
+     * that began before a stop.
+     */
     dueAt: timestamp({ withTimezone: true }),
     /** A person switched it off then. */
     offAt: timestamp({ withTimezone: true }),
     /** Its firings kept failing: none starts until a person resumes it. */
     pausedAt: timestamp({ withTimezone: true }),
-    /** How many of its firings failed since one went well or it was resumed, as they were judged, and since when. */
+    /** How many of its firings failed since one went well or it was resumed, and when the last of them did. */
     failedInARow: integer().notNull().default(0),
-    failingSince: timestamp({ withTimezone: true }),
+    failedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -64,7 +69,11 @@ export const workspaceAppSchedules = pgTable(
     }).onDelete("cascade"),
     unique("workspace_app_schedules_name").on(t.appId, t.name),
     index("workspace_app_schedules_due").on(t.dueAt).where(sql`${t.dueAt} is not null`),
-    index("workspace_app_schedules_failing").on(t.appId).where(sql`${t.failingSince} is not null`),
+    // What is to be looked at again once its app acts.
+    index("workspace_app_schedules_owed")
+      .on(t.appId)
+      .where(sql`${t.nextAt} is not null and ${t.dueAt} is null and ${t.pausedAt} is null`),
+    index("workspace_app_schedules_failing").on(t.appId).where(sql`${t.failedAt} is not null`),
     index("workspace_app_schedules_org").on(t.orgId),
   ],
 );

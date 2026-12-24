@@ -92,6 +92,11 @@ export const ptBR: PushStrings = {
       ? `${n} chamada parada a ${webhook} de ${app} espera você`
       : `${n} chamadas paradas a ${webhook} de ${app} esperam você`,
   appWebhookPausedTitle: (webhook, app) => `O webhook ${webhook} de ${app} foi pausado`,
+  appSchedulePausedTitle: (schedule, app) => `O agendamento ${schedule} de ${app} foi pausado`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `O agendamento ${schedule} de ${app} falhou`
+      : `O agendamento ${schedule} de ${app} falhou ${n} vezes seguidas`,
   appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
   appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
   appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,

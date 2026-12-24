@@ -27,11 +27,12 @@ CREATE TABLE "workspace_app_schedules" (
 	"name" text NOT NULL,
 	"timing" jsonb,
 	"next_at" timestamp with time zone,
+	"offset_ms" integer NOT NULL,
 	"due_at" timestamp with time zone,
 	"off_at" timestamp with time zone,
 	"paused_at" timestamp with time zone,
 	"failed_in_a_row" integer DEFAULT 0 NOT NULL,
-	"failing_since" timestamp with time zone,
+	"failed_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "workspace_app_schedules_name" UNIQUE("app_id","name")
 );
@@ -51,6 +52,7 @@ CREATE INDEX "workspace_app_schedule_firings_ended" ON "workspace_app_schedule_f
 CREATE INDEX "workspace_app_schedule_firings_app" ON "workspace_app_schedule_firings" USING btree ("app_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_schedule_firings_org" ON "workspace_app_schedule_firings" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_schedules_due" ON "workspace_app_schedules" USING btree ("due_at") WHERE "workspace_app_schedules"."due_at" is not null;--> statement-breakpoint
-CREATE INDEX "workspace_app_schedules_failing" ON "workspace_app_schedules" USING btree ("app_id") WHERE "workspace_app_schedules"."failing_since" is not null;--> statement-breakpoint
+CREATE INDEX "workspace_app_schedules_owed" ON "workspace_app_schedules" USING btree ("app_id") WHERE "workspace_app_schedules"."next_at" is not null and "workspace_app_schedules"."due_at" is null and "workspace_app_schedules"."paused_at" is null;--> statement-breakpoint
+CREATE INDEX "workspace_app_schedules_failing" ON "workspace_app_schedules" USING btree ("app_id") WHERE "workspace_app_schedules"."failed_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_schedules_org" ON "workspace_app_schedules" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_executions_firing" ON "workspace_app_executions" USING btree ("firing_id","id") WHERE "workspace_app_executions"."firing_id" is not null;

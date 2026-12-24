@@ -4,15 +4,14 @@
  * is for whoever manages the workspace's apps.
  */
 import { and, type Database, eq, isNotNull, type Transaction } from "@agenteschat/db";
-import { recordAudit } from "../../audit";
-import { ConflictError, ForbiddenError, NotFoundError } from "../../errors";
+import { ConflictError, NotFoundError } from "../../errors";
 import { publishListChanged } from "../../events";
-import { can, requireActiveMembership } from "../../organizations";
-import { assertCanWork } from "../../standing";
+import { requireActiveMembership } from "../../organizations";
 import { enqueueAppChanged } from "../database/changes";
 import { tellOfHalted } from "../executions/halted";
-import { holdApp, liveVersion } from "../executions/state";
-import { type Asking, appArchived, managedApp } from "../requests";
+import { liveVersion } from "../executions/state";
+import { auditManaged, type ManagedApp, onManagedApp } from "../managing";
+import { type Asking, managedApp } from "../requests";
 import { versionOf } from "../versions";
 import { addressOf } from "./address";
 import { webhookOf } from "./approved";
@@ -37,41 +36,21 @@ const notDeclared = () =>
     "workspace_app.webhook_not_live",
   );
 
-type App = Awaited<ReturnType<typeof managedApp>>;
-
 /** Runs `change` with the app and then its webhook held, for whoever looks after the app. */
-async function onWebhook<T>(
+const onWebhook = <T>(
   db: Database,
   asking: AskingWebhook,
-  /** `adds`: people take away under a hold and do not add (ADR 0414 §2). `manages`: only whoever manages the apps. */
-  { adds, manages }: { adds: boolean; manages?: boolean },
-  change: (tx: Transaction, app: App, webhook: AppWebhook) => Promise<T>,
-): Promise<T> {
-  return db.transaction(async (tx) => {
-    const membership = await requireActiveMembership(tx, asking.userId, asking.orgId);
-    const app = await managedApp(tx, asking, membership);
-    if (manages && !can(membership, "manage_apps"))
-      throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
-    if (adds) await assertCanWork(tx, asking.orgId);
-    const held = await holdApp(tx, app);
-    if (!held || held.pause === "archived") throw appArchived();
+  may: Parameters<typeof onManagedApp>[2],
+  change: (tx: Transaction, app: ManagedApp, webhook: AppWebhook) => Promise<T>,
+): Promise<T> =>
+  onManagedApp(db, asking, may, async (tx, app) => {
     const webhook = await lockWebhook(tx, and(eq(webhooks.appId, app.id), eq(webhooks.name, asking.webhook)));
     if (!webhook) throw noWebhook();
     return change(tx, app, webhook);
   });
-}
-
-const audit = (tx: Transaction, { userId }: Asking, app: App, action: string, more: Record<string, unknown>) =>
-  recordAudit(tx, {
-    orgId: app.orgId,
-    actor: { type: "person", id: userId },
-    action: `workspace_app.${action}`,
-    target: { type: "workspace_app", id: app.id },
-    details: { app: app.name, handle: app.handle, ...more },
-  });
 
 /** How the live Version declares it. Null: it doesn't, or nobody lets it be called. */
-async function declaredNow(tx: Transaction, app: App, webhook: AppWebhook) {
+async function declaredNow(tx: Transaction, app: ManagedApp, webhook: AppWebhook) {
   const live = await liveVersion(tx, app);
   return (webhook.approvedAt && live && webhookOf(versionOf(live).declaration, webhook.name)) || null;
 }
@@ -104,7 +83,7 @@ export async function decideCalls(
     const ids = decided.map(({ id }) => id);
     if (act === "discard") await dropBodies(tx, app, ids);
     if (ids.length > 0)
-      await audit(tx, asking, app, act === "retry" ? "webhook_calls_retried" : "webhook_calls_discarded", {
+      await auditManaged(tx, asking, app, act === "retry" ? "webhook_calls_retried" : "webhook_calls_discarded", {
         webhook: webhook.name,
         count: ids.length,
       });
@@ -122,7 +101,7 @@ export async function resumeWebhook(deps: AppWebhookDeps, asking: AskingWebhook)
   const app = await onWebhook(deps.db, asking, { adds: true }, async (tx, app, webhook) => {
     if (!webhook.pausedAt) return app;
     await tx.update(webhooks).set({ pausedAt: null, resumedFrom: webhook.judged }).where(eq(webhooks.id, webhook.id));
-    await audit(tx, asking, app, "webhook_resumed", { webhook: webhook.name });
+    await auditManaged(tx, asking, app, "webhook_resumed", { webhook: webhook.name });
     await enqueueAppChanged(tx, app, { state: true });
     return app;
   });
@@ -152,7 +131,7 @@ export async function newWebhookAddress(
   await onWebhook(deps.db, asking, { adds: true, manages: true }, async (tx, app, webhook) => {
     if (!webhook.approvedAt) throw noWebhook();
     await tx.update(webhooks).set({ keyId }).where(eq(webhooks.id, webhook.id));
-    await audit(tx, asking, app, "webhook_address_made", { webhook: webhook.name });
+    await auditManaged(tx, asking, app, "webhook_address_made", { webhook: webhook.name });
   });
   await told(deps, asking.orgId);
   return { address: addressOf(deps.webhooks, { keyId }) };
@@ -178,7 +157,7 @@ export async function makeWebhookSecret(
       .set({ ...(await sealed(wrapper, webhook, secret)), secretMadeAt: new Date() })
       .where(eq(webhooks.id, webhook.id));
     const isFirst = webhook.secretMadeAt === null;
-    await audit(tx, asking, app, isFirst ? "webhook_secret_made" : "webhook_secret_replaced", {
+    await auditManaged(tx, asking, app, isFirst ? "webhook_secret_made" : "webhook_secret_replaced", {
       webhook: webhook.name,
     });
     return secret;

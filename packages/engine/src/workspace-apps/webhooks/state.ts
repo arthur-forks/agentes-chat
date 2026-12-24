@@ -22,6 +22,7 @@ import type { AppAccounts } from "../accounts/service";
 import type { AppCallDeps } from "../call";
 import type { AppDatabases, AppRef } from "../database";
 import { inBatches } from "../executions/state";
+import { NO_PLACE } from "../handlers";
 import type { AppVersion } from "../versions";
 import type { WebhookAddresses } from "./address";
 import { webhookOf } from "./approved";
@@ -73,9 +74,6 @@ export const APP_CALL_REFUSED_WHY = [
   "busy",
 ] as const;
 export type AppCallRefusedWhy = (typeof APP_CALL_REFUSED_WHY)[number];
-
-/** What a call is back in the line with: no place, and no try that holds it. */
-export const NO_PLACE = { queuedAt: null, claim: null };
 
 /** Held until the transaction ends: what is judged of its calls, and whether it is paused, change one at a time. */
 export async function lockWebhook(tx: Transaction, which: SQL | undefined): Promise<AppWebhook | null> {

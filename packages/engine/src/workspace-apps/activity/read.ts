@@ -14,6 +14,7 @@ import { type AppHaltedOn, type AppHaltedWhy, haltedOn } from "../executions/hal
 import { type Execution, executions, liveVersion, workspaceApps } from "../executions/state";
 import type { Asking } from "../requests";
 import type { SaidDeps } from "../said";
+import { type AppScheduleLine, schedulesOfApp } from "../schedules/read";
 import { appLevelSql } from "../seen";
 import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppNeed, appNeeds } from "./needs";
@@ -96,6 +97,7 @@ export interface AppActivity {
   needs: { rows: AppNeed[]; count: number };
   newest: AppExecutionLine[];
   webhooks: AppWebhookLine[];
+  schedules: AppScheduleLine[];
 }
 
 /** Executions the Activity tab shows before the way to all of them. */
@@ -105,7 +107,7 @@ const FIRST = 5;
 export async function appActivity({ db }: AppActivityDeps, asking: Asking): Promise<AppActivity> {
   const { app, readsAll } = await activityReader(db, asking);
   const its = eq(executions.appId, app.id);
-  const [counts, needs, newest, hooks] = await Promise.all([
+  const [counts, needs, newest, hooks, schedules] = await Promise.all([
     Promise.all(
       APP_EXECUTION_STATES.map(async (state) => {
         const some = db
@@ -130,6 +132,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
       .from(webhooks)
       .where(eq(webhooks.appId, app.id))
       .orderBy(webhooks.name),
+    schedulesOfApp(db, app.id, new Date()),
   ]);
   return {
     app: { id: app.id, handle: app.handle, name: app.name },
@@ -138,6 +141,7 @@ export async function appActivity({ db }: AppActivityDeps, asking: Asking): Prom
     needs,
     newest: newest.map((row) => lineOf(row, readsAll)),
     webhooks: hooks,
+    schedules,
   };
 }
 

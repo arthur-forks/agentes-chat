@@ -68,7 +68,7 @@ import {
 import { readCapped } from "./read-capped";
 
 export * from "./app-guards";
-export { type AppDeclaration, webhookBodyBytes } from "./app-sandbox/build/declaration";
+export { type AppDeclaration, type AppTiming, webhookBodyBytes } from "./app-sandbox/build/declaration";
 export { replacedLine } from "./app-sandbox/build/replaced";
 export { hostOf, hostTakesIn, readAppHost } from "./app-sandbox/hosts";
 export { APP_COMPATIBILITY_DATE, APP_COMPATIBILITY_FLAGS, appProgram } from "./app-sandbox/program";

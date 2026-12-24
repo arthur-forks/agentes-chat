@@ -5,6 +5,7 @@ import type {
   AppDatabases,
   AppExecutions,
   AppOutbound,
+  AppSchedules,
   AppWatchers,
   AppWebhooks,
   ArtifactDeps,
@@ -66,6 +67,8 @@ export interface AppExtras {
   appExecutions?: Pick<AppExecutions, "deps"> | null;
   /** What outside services call them at (ADR 0406); null/absent: their addresses answer nobody. */
   appWebhooks?: Pick<AppWebhooks, "deps" | "receive"> | null;
+  /** What fires by the clock (ADR 0406 §2); null/absent: nothing does. */
+  appSchedules?: Pick<AppSchedules, "change"> | null;
   /** Their way out to outside services (ADR 0408 §4); null/absent: they reach none. */
   appOutbound?: Pick<AppOutbound, "answer"> | null;
   /** The accounts they use there (ADR 0408 §1); null/absent with no App sandbox. */

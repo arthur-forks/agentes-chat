@@ -1,6 +1,6 @@
 /**
  * Who is told of what is Halted, and what becomes of it where nobody decides (ADR 0405 §6, ADR 0406 §5): executions, and the
- * calls kept for a webhook. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
+ * calls kept for a webhook. So are a schedule's failed firings (§2), with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
  * it is. It says how many are left, and goes with the last of them.
  */
 import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
@@ -18,6 +18,7 @@ import {
 import { getMembership } from "../../organizations";
 import { enqueue } from "../../outbox";
 import type { AppRef } from "../database";
+import { failingSchedules } from "../schedules/halted";
 import { actsSql } from "../standing";
 import { haltedCallGroups } from "../webhooks/halted";
 import { cancelThese } from "./cancel";
@@ -92,6 +93,8 @@ export interface HaltedGroup {
   newest: Date;
   /** Since when the first of those waits that nobody was reminded of. */
   unreminded: Date | null;
+  /** False: nobody has to decide on it. Else it waits for them. */
+  waits?: false;
   /** The app acts: neither the reminder nor the end of the 30 days comes before that. */
   acts: boolean;
   /** Writes down that people were reminded of all there is of it. */
@@ -103,10 +106,11 @@ const keyOf = ({ appId, key }: HaltedGroup) => `${groupsOf(appId)}:${key}`;
 const isToRemind = ({ acts, unreminded }: HaltedGroup, now: Date) =>
   acts && unreminded !== null && unreminded.getTime() + APP_HALTED_REMIND_MS <= now.getTime();
 
-/** What is Halted of one app, or of all of them, by what it Halted on. */
+/** What is Halted or failed of one app, or of all of them, by what it did on. */
 const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> => [
   ...(await haltedExecutions(db, app)),
   ...(await haltedCallGroups(db, app)),
+  ...(await failingSchedules(db, app)),
 ];
 
 /** Of an Archived app nothing waits for anybody. */
@@ -257,7 +261,7 @@ async function tellOfGroup(
     userIds: without.filter((id) => remind || !putAway.has(id)),
     kind: KIND,
     groupKey,
-    waiting: true,
+    waiting: group.waits ?? true,
     source,
     latest: { ...says, ...(remind ? { reminder: true } : {}) },
   });

@@ -93,6 +93,11 @@ export const strings: Partial<PushStrings> = {
       ? `${n} chiamata ferma a ${webhook} di ${app} ti aspetta`
       : `${n} chiamate ferme a ${webhook} di ${app} ti aspettano`,
   appWebhookPausedTitle: (webhook, app) => `Il webhook ${webhook} di ${app} è stato messo in pausa`,
+  appSchedulePausedTitle: (schedule, app) => `La pianificazione ${schedule} di ${app} è stata messa in pausa`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `La pianificazione ${schedule} di ${app} non è riuscita`
+      : `La pianificazione ${schedule} di ${app} non è riuscita ${n} volte di seguito`,
   appAccountTitle: (account, app) => `L'account ${account} di ${app} è da ricollegare`,
   appAccountHostTitle: (account, app) => `${app} chiede di usare il tuo account ${account} a un nuovo indirizzo`,
   appAccountNewTitle: (account, app) => `${app} chiede di usare anche il tuo account ${account}`,

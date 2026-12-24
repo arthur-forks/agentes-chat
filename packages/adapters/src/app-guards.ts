@@ -550,8 +550,6 @@ export const APP_SCHEDULE_MOST_MS = 365 * 24 * 60 * MINUTE;
 export const APP_SCHEDULE_SPREAD_MS = MINUTE;
 /** A slot nobody looked at for so long was missed, though a firing is still going: it isn't one that this one was slow for. */
 export const APP_SLOT_LATE_MS = MINUTE;
-/** How often a slot is looked at again that came while its app did nothing. A resumed app's are at once. Chosen. */
-export const APP_SLOT_LOOK_MS = MINUTE;
 /** Firings of one app at work at once, as its executions. Chosen, not yet measured. */
 export const APP_FIRINGS_AT_ONCE = 10;
 /** What is written down of the firings that are over: the newest of each schedule, and for how long. Chosen. */

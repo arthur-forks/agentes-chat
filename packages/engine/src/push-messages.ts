@@ -78,6 +78,8 @@ export interface PushTextInput {
   halted?: number | null;
   /** Of an app: which of its webhooks is paused, or whose calls are Halted. */
   webhook?: string | null;
+  /** The same of its schedules: which is paused, or failed `halted` times. */
+  schedule?: string | null;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
   computerIn?: ((locale: PushLocale) => string) | null;
 }
@@ -235,10 +237,13 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "workspace_app_paused":
       if (input.reason === "computing") return out(s.appsComputingTitle, s.appsComputingBody);
       if (input.webhook) return out(s.appWebhookPausedTitle(input.webhook, what), s.appPausedBody);
+      if (input.schedule) return out(s.appSchedulePausedTitle(input.schedule, what), s.appPausedBody);
       return out((s.appPausedTitles[input.reason ?? ""] ?? s.appPausedTitle)(what), s.appPausedBody);
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_halted":
+      if (input.schedule)
+        return out(s.appScheduleFailedTitle(what, input.schedule, input.halted ?? 1), s.appPausedBody);
       return out(
         input.webhook
           ? s.appHaltedCallsTitle(what, input.webhook, input.halted ?? 1)

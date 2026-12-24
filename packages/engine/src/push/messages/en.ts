@@ -83,6 +83,10 @@ export interface PushStrings {
   appHaltedCallsTitle: (app: string, webhook: string, count: number) => string;
   /** agentes.chat paused one webhook of an app, for its calls kept failing: not the app. */
   appWebhookPausedTitle: (webhook: string, app: string) => string;
+  /** The same of one schedule: a time at which the app's code runs by itself. */
+  appSchedulePausedTitle: (schedule: string, app: string) => string;
+  /** What a schedule started failed, so many times since it last went well. */
+  appScheduleFailedTitle: (app: string, schedule: string, count: number) => string;
   appAccountTitle: (account: string, app: string) => string;
   /** It would go to an address its person has not agreed to. */
   appAccountHostTitle: (account: string, app: string) => string;
@@ -273,6 +277,11 @@ export const en: PushStrings = {
   appHaltedCallsTitle: (app, webhook, n) =>
     `${n} halted ${n === 1 ? "call" : "calls"} to ${webhook} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
   appWebhookPausedTitle: (webhook, app) => `The webhook ${webhook} of ${app} was paused`,
+  appSchedulePausedTitle: (schedule, app) => `The schedule ${schedule} of ${app} was paused`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `The schedule ${schedule} of ${app} failed`
+      : `The schedule ${schedule} of ${app} failed ${n} times in a row`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,

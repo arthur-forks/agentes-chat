@@ -17,6 +17,7 @@ import { answerFiles } from "./app-files/ask";
 import type { AppDatabases, AppRef, TableChanges } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
+import type { HandlerRef } from "./handlers";
 import type { AppHost } from "./hosts";
 import { answerNotice, isNoticeAsk, NOTICE_ASK_BYTES } from "./notices/ask";
 import type { AppOutbound } from "./outbound";
@@ -52,8 +53,8 @@ export interface AppAsking extends AccountsAsking {
   hosts: readonly AppHost[];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
-  /** The call to an App webhook whose handler asks: how what it starts ends says how the call did. */
-  webhookCall?: string;
+  /** What the handler that asks was given: how what it starts ends says how that did. */
+  handling?: HandlerRef;
   /** Why the app is Paused as somebody reads it: it reads its own data then, and nothing outside. */
   pause?: string | null;
   /** Hears the tables and views its statements read, the executions, and its files. */

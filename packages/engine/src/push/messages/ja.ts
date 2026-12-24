@@ -90,6 +90,11 @@ export const strings: Partial<PushStrings> = {
   appHaltedCallsTitle: (app, webhook, n) =>
     `${app} の ${webhook} で停止中の呼び出し ${n} 件があなたの判断を待っています`,
   appWebhookPausedTitle: (webhook, app) => `${app} の Webhook ${webhook} が一時停止されました`,
+  appSchedulePausedTitle: (schedule, app) => `${app} のスケジュール ${schedule} が一時停止されました`,
+  appScheduleFailedTitle: (app, schedule, n) =>
+    n === 1
+      ? `${app} のスケジュール ${schedule} が失敗しました`
+      : `${app} のスケジュール ${schedule} が ${n} 回続けて失敗しました`,
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
   appAccountHostTitle: (account, app) =>
     `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,

@@ -17,7 +17,6 @@ import {
   APP_WEBHOOK_RETRY_AFTER_S,
   type AppAnswer,
   type AppCall,
-  type AppRefusal,
   webhookBodyBytes,
 } from "@agenteschat/adapters";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
@@ -81,19 +80,13 @@ const METHODS = new Set(["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]);
 
 /** What `/webhooks/body` answers while a call runs, before whatever else its code asks for. */
 export const handing =
-  (body: () => Promise<Uint8Array>, asked: { any: boolean }, refused?: (error: unknown) => void) =>
+  (body: () => Promise<Uint8Array>) =>
   (own: AppCall["ask"]): AppCall["ask"] =>
   async (request, whole) => {
-    asked.any = true;
     const { origin, pathname } = new URL(request.url);
     if (origin === PLATFORM_URL && request.method === "POST" && pathname === "/webhooks/body")
       return whole(async () => new Uint8Array(await body()));
-    try {
-      return await own(request, whole);
-    } catch (error) {
-      refused?.(error as AppRefusal);
-      throw error;
-    }
+    return own(request, whole);
   };
 
 interface Listening {
@@ -474,7 +467,7 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
         webhook: webhook.name,
         input: { ...told, bytes: body.byteLength },
         signal,
-        ask: handing(async () => body, { any: false }),
+        ask: handing(async () => body),
       }),
     ).catch((error) => {
       if (error instanceof Gone)
