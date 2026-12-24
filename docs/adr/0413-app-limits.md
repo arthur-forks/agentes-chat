@@ -37,8 +37,9 @@
   schedules (`APP_SCHEDULE*`, `APP_SLOT_LATE_MS`, `APP_FIRING*`) are held by
   `packages/engine/src/workspace-apps/schedules/`, their count and what an interval may be by the build. Those of
   notifications (`APP_NOTICE*`, `APP_NOTICES_*`) are held by `packages/engine/src/workspace-apps/notices/`, the days' counts
-  and the minute in the database for each person and app. Those of App files (`APP_FILE_*`, `APP_FILES*`, `APP_PACK_*`) are
-  held by `packages/engine/src/workspace-apps/app-files/`. Those of what an app reads of the workspace (`APP_PLACES`,
+  and the minute in the database for each person and app. Those of App files (`APP_FILE_*`, `APP_FILES*`, `APP_PACK_*`, `APP_PICK*`) are
+  held by `packages/engine/src/workspace-apps/app-files/` and `page-files.ts` beside it, with the two of a page's files
+  (`APP_PAGE_PICTURES_A_MINUTE`, `APP_PAGE_FILE_READS_A_MINUTE`). Those of what an app reads of the workspace (`APP_PLACES`,
   `APP_READS_*`, `APP_READ_ITEMS`, `APP_SEARCH_FOUND`, `APP_CHANGED_DAYS`) are held by `packages/engine/src/workspace-apps/places/`, a day's
   reads counted in the database for each place. None
   of the rest is written yet. Where the decision already names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
@@ -548,7 +549,11 @@ typing's own today. Chosen and not yet measured: the Visit's time, the idle time
 | A post | 10 files, 256 MiB each |
 | An Assignment's brief | 10 files, 50 MiB each |
 | A path | 512 bytes |
-| A reference handed to a page | 1 hour, then the page asks again |
+| A reference handed to a page | 1 hour, then the page asks again. It ends on a step of 10 minutes, and a Watch that shows files is run again after 40 |
+| Files shown in one call | 500 of the app's own, 100 of a place's |
+| Small pictures a person's pages of one app draw | 600 a minute |
+| Files a person opens or downloads from one app | 300 requests a minute, each part of a video being one |
+| Uploads a person starts for one app | 60 a minute, 30 open at a time, each kept 6 hours to finish |
 | A deleted file | kept 7 days |
 | One file on a server that keeps files in PostgreSQL | 8 MiB |
 | Reading a workspace file | a stream, with no limit of its own |
@@ -561,7 +566,7 @@ them; and a write that got nothing, 1 hour before it is swept.
 Measured: files of 256 MiB were written and read with the server's memory growing by at most 53 MB, on a folder and on a
 bucket, and a pack near 1 GiB took 2 to 8 s. `bytes()` of a file that large took the process past its limit, and one of
 50 MiB did not. One of 8 MiB in PostgreSQL took 166 ms and 106 MB. Chosen and not yet measured: the 20 GiB, the million
-files, the page of 1,000 and the 7 days. The 5 minutes and the 25 MiB are a voice message's own (ADR 0100). A download
+files, the page of 1,000, the 7 days, and what a page shows and takes in a minute. The 5 minutes and the 25 MiB are a voice message's own (ADR 0100). A download
 of 100 MB from a connected computer took 1.2 s as a stream, with the sender near 50 MB of memory.
 
 #### Source, builds and what an agent is told (ADR 0403, ADR 0409)

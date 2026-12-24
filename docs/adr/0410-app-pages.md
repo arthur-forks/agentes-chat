@@ -7,7 +7,7 @@
   chart), ADR 0193 (a workspace's accent), ADR 0122 (the product's languages), ADR 0060 (native mode)
 - Code: the App kit of §5 to §10. What a page is written against is `packages/app-kit` (`@agenteschat/app-kit`, types
   only, MIT), with what it promises in `promised.txt`, compared by `bun run check:app-kit`. What the platform supplies
-  is `packages/app-kit-runtime` (AGPL): the parts in `src/parts`, the three opt-in pieces in `src/pieces`, the hooks in
+  is `packages/app-kit-runtime` (AGPL): the parts in `src/parts`, the four opt-in pieces in `src/pieces`, the hooks in
   `src/hooks.ts`, the kit's words in `src/text.ts`, and one seam to the frame, `PageHost` in `src/host.ts`, which the
   Bridge fills and `testing/fake-host.ts` fills in tests and stories. `scripts/build.ts` writes the kit and cuts its
   stylesheet, and `bun run check:app-kit-weight` holds the budget. Its pictures are `packages/app-kit-runtime/stories`.
@@ -30,9 +30,9 @@
 - Not built yet: of §2, everything around the frame but the app's name, its Versions, sharing it, the strip with a Version
   that is ready, what the app asks or that a
   Draft may be shared, the card and the strip of what it asks of the person's own, the line about a new Version, and the notice of why it is Paused, with its button to resume; of §3,
-  `lookup`, `rects`, `marked`, `mark` and the messages for files; the parts for files and for workspace things by id (§6); majors (§9). Of §11, only the parts for
-  files, which come with those of §6, and the feel of the strip along the iPhone's edge is still to be judged on a real
-  one.
+  `lookup`, `rects`, `marked`, `mark` and the messages for sounds and recordings; Sound, Recorder and the parts for
+  workspace things by id (§6); majors (§9). Of §11, only those two parts, and the feel of the strip along the iPhone's
+  edge is still to be judged on a real one.
 
 ## Context
 
@@ -139,11 +139,17 @@ ways, is `{agentes: 1, type, …}`.
 | `dim {on}`, `review {what}` | `level {level}` |
 | `copy {text}`, `connect {account}` | `undim` |
 | `rects`, `marked` (an element's place and text) | `mark {mode \| track \| reveal}` |
+| `picture {id, ref, width}`, `pick {id, to, most}` | `reply` |
+| `file {ref, to}` (open or download) | |
 
 - **`call`** runs one of the app's tools once and is answered by `reply`. **`watch`** asks for a Watch and is
   answered by `data` each time the answer differs, until `unwatch` (§4).
 - **`go`** asks to move inside the app and always moves forward. **`back`** steps back: the host pops the route it
   kept, or lands on the fallback when the page was opened straight on that route. The host answers both with `route`.
+- **`picture`** asks for a file's small picture and is answered with its bytes as text, or `null`. **`file`** opens a file in
+  the product's viewer or downloads it, once the person pressed, and is not answered. **`pick`** opens the product's
+  dialog for adding files and is answered with their paths, or `null`. A `pick` that carries files the person dropped or
+  pasted is the one message that isn't text (ADR 0415).
 - **`open`** opens a workspace thing in the product: a channel, a message, a file, a wiki page, a task or a person. A
   message opens in its place in the conversation. The product applies the person's own access there. Like `copy`, it is
   done only within 5 seconds of the person's press in the page: a page by itself takes nobody anywhere and changes
@@ -422,8 +428,8 @@ ways, is `{agentes: 1, type, …}`.
 
 ### 10. Weight
 
-- **A core for every page, and three opt-in pieces.** The chart, the table and the date picker (`/chart`, `/table`,
-  `/date`, on the same major) are written into a frame only when the page's build recorded their import.
+- **A core for every page, and four opt-in pieces.** The chart, the table, the date picker and the parts for files
+  (`/chart`, `/table`, `/date`, `/files`, on the same major) are written into a frame only when the page's build recorded their import.
 - **A stylesheet of its own,** cut to the App kit's parts.
 - **A budget held by a CI check,** each a starting value: 500 KB of script and 120 KB of styles for the core, and 40
   KB for the inlined font, which sits outside the styles' budget. One page's own script has a Guard of its own (ADR
@@ -441,17 +447,18 @@ What was weighed, minified, with the core as it was drawn (not the whole list of
 | The font, written in (Latin) | 38,649 | 29,144 |
 | The table, opt-in: script and styles | 4,044 and 6,392 | 1,915 and 1,202 |
 
-What the kit weighs as built (2026-12-23), with every part of §6 but those for files and for workspace things by id, and
-with the Bridge's page side, which came to 2,160 bytes:
+What the kit weighs as built (2026-12-24), with every part of §6 but Sound, Recorder and those for workspace things by id,
+and with the Bridge's page side:
 
 | Piece | Script | Styles |
 | --- | ---: | ---: |
-| The core | 496,953 | 113,941 |
-| `/table` | 8,646 | 6,874 |
-| `/chart` | 57,912 | 15,340 |
-| `/date` | 7,501 | 1,780 |
+| The core | 499,174 | 117,993 |
+| `/table` | 8,655 | 7,005 |
+| `/chart` | 59,748 | 16,042 |
+| `/date` | 7,477 | 2,210 |
+| `/files` | 6,577 | 2,063 |
 
-The font is 38,496. So the core's script has about 3 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
+The font is 38,496. So the core's script has under 1 KB left: what comes next has to cut something first. The heaviest are `react-dom` (207 KB), the icons (over 22 KB) and Radix's select (18 KB).
 
 ### 11. On the phone
 

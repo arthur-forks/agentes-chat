@@ -115,7 +115,7 @@ export const File: typeof Kit.File = ({ file, meta, actions, className }) => {
         </span>
       </span>
       {(ref !== null || actions) && (
-        <span className="ac-acts app-file__acts">
+        <span className="app-file__acts">
           {actions}
           {canOpen && (
             <Button size="sm" onClick={open} aria-label={`${say("open")}: ${file?.name}`}>

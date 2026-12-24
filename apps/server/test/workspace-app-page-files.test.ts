@@ -75,6 +75,12 @@ test("whatever a file holds, it is a download that no browser runs", async () =>
     expect(await small.json()).toEqual({ webp: null });
   }
   const ref = await show("a.html");
+  // What a viewer asks before it draws anything, and nothing of where the file is.
+  expect(await (await owner(`${page}/files/${ref}/about`)).json()).toEqual({
+    name: "a.html",
+    type: "text/html; charset=utf-8",
+    size: script.length,
+  });
   const part = await owner(`${page}/files/${ref}`, { headers: { range: "bytes=1-6" } });
   expect([part.status, part.headers.get("content-range"), await part.text()]).toEqual([
     206,

@@ -4,14 +4,19 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (the file store and a workspace's own bucket), ADR 0079 (stored
   bytes and uploads a day), ADR 0111 (a trash outside the storage count), ADR 0060 (native mode)
-- Code: §1 to §4 without `words`, and §12 to §14 as far as they reach them, are written:
+- Code: §1 to §4 without `words`, §5 but Sound and Recorder, §6, and §12 to §14 as far as they reach them, are written:
   `packages/engine/src/workspace-apps/app-files/`. `path.ts` weighs every path, `records.ts` says in the database which
   file is at a path and what the app keeps and wrote, `bytes.ts` moves the bytes, `ask.ts` answers what the code asks,
   `send.ts` puts one in a request, `type.ts` says what one is, `sweep.ts` drops the bytes nobody keeps and `relocate.ts`
   moves them between stores (called by `runMigration` in `packages/engine/src/storage.ts`). `ctx.files` itself is
   `packages/app/src/files.ts`, the tables are `packages/db/src/schema/workspace-app-stored-files.ts`, and the limits are
-  beside every other Guard (ADR 0413). Not written yet: what a page shows and takes (§5, §6), a post's, an Assignment's,
-  and a Visit's files (§7, §8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
+  beside every other Guard (ADR 0413). What a page shows and takes is `refs.ts` there (what stands for a file or a folder)
+  and `picked.ts` (a person's upload), behind `packages/engine/src/workspace-apps/page-files.ts`, with the routes in
+  `apps/server/src/routes/app/workspace-app-page-files.ts`. The parts are `packages/app-kit-runtime/src/pieces/files.tsx`,
+  what the host does with their messages `packages/client/src/lib/{workspace-app-bridge,app-picker}.ts`, its dialogs
+  `apps/web/src/components/workspace-app/{page-files,AddFiles,AppFileView}.tsx`, and the phone's
+  `apps/mobile/src/features/workspace-apps/{page-files.ts,AddFiles.tsx,AppFile.tsx}`. Not written yet: Sound and
+  Recorder (§5), a post's, an Assignment's, and a Visit's files (§7, §8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
   download (§11) and a Test run's own store (§12).
 
 ## Context
@@ -308,13 +313,13 @@ are chosen values that nothing has tried.
 
 - **How a recording's length is known** before its minutes are counted. The server has no decoder (ADR 0100), and a
   file that came from outside brings no length with it.
-- **How code makes a reference for a page, and the Bridge's messages for the five parts.** `ctx.files` names no
-  call for it. Which width the Image part is handed is open with it (ADR 0410).
-- **The default paths** other than a Visit's `visits/`: an answer's file and a picked upload.
+- **How Sound and Recorder are asked for**: their messages and their part of `ctx.files`. The ones of the other three are
+  below.
+- **The default paths** other than a Visit's `visits/`: an answer's file.
 - **What a restore does** when the path was written again, whether it checks for room as the Drive's does (ADR 0111), and
   whether kept deletes count among the 1,000,000 files.
-- **Whether picked uploads, a Visit's downloads and answers' files count in the 20 GiB a day.** What code writes, copies and
-  packs does.
+- **Whether a Visit's downloads and answers' files count in the 20 GiB a day.** What code writes, copies and packs does, and
+  what a person adds from a page.
 
 ## Decided as the store was built
 
@@ -366,3 +371,35 @@ server's process got at the most with its garbage collected every 50 ms. The tim
 The app's process grew by 41 MB at the most and the supervisor by 31. Left alone, the server's process grew by up to
 244 MB in the same runs: Bun lets garbage lie while memory is free. That is the same for a zip of 512 MiB as for a
 file of 256, so it doesn't grow with the file.
+
+## Decided as pages got files
+
+- **What code says.** `ctx.files.show(path)` answers what a page draws a file from: `{ ref, name, type, size, width,
+  height }`, or `null` for no file, and takes up to 500 paths at once. `ctx.files.folder("cases/42/")` answers where the
+  picker puts files. A place's files are shown by the place's own `show(id)`, under the one rule for what an app reads there
+  (ADR 0409 §6). Outside a call from a person's page both references are `null`.
+- **A reference is signed, not kept.** It holds the path and the moment it ends, sealed to one person, one app and one
+  workspace, so for anyone else it opens nothing, and no row and no log has it. It ends 60 minutes after the ten-minute step
+  it was made in, so 50 to 60 minutes, and the same file shown again within ten minutes has the same one, which lets a page
+  keep the picture it drew. A Watch that shows files is run again by the host after 40 minutes.
+- **Each use asks again.** The person must still be in the app's audience and the app open to them. An Archived app's
+  references open nothing. A Paused app's own files still open and a place's don't, as with its reads. A file that was
+  replaced opens as it is now, and one that was deleted answers that it isn't there anymore.
+- **The frame gets a small picture and nothing else.** The host asks the server for one 96, 480 or 960 wide, as `Image` is
+  `sm`, `md` or `lg`, four at a time. Only a JPEG, a PNG and a WebP have one. For any other file, a GIF and an SVG too, the
+  part draws its kind. "Open" and "Download" send the page's word to the host, which answers nothing.
+- **What the product serves** is a download with `nosniff`, a sandboxed policy and `no-store`, whatever the file holds. Its
+  viewer reads the bytes itself, and shows only what is drawn as a picture, a video, a sound or a PDF (up to 25 MB).
+- **Nothing is sent before the person presses "Add files".** The dialog shows what was chosen, dropped or pasted. The page
+  learns the paths only once every file is in the app, all of them together, and nothing at all if the person cancels.
+- **A name that is taken gets a number**, "plan (2).pdf", so what a person adds never replaces a file. The app says the
+  folder and the person's file says the name, with what a path can't hold taken out.
+- **A picker needs a press.** Asked for by the page alone, it opens nothing. Files dropped or pasted on the page bring no
+  press the host can see, so they open the dialog once, and not again until the person presses, drags files over the
+  window or presses "Add files". The page can do no more than show a dialog of the product's that sends nothing by itself.
+- **A Paused app takes no files**, and its picker is locked with the reason.
+- **What a person adds counts** in the app's 20 GiB a day and in the workspace's uploads a day and storage, as what code
+  writes does. Until it is finished an upload is a file being written, kept for 6 hours and then swept.
+- **On the phone** the same parts open screens of the phone app: its camera, its photos, its files and what was copied, and
+  its own viewer. What a page asked for is held in memory while its screen is open, so no address holds a reference. One
+  file at a time is copied to the phone's cache, and the next one takes its place.
