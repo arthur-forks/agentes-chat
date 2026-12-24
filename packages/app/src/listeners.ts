@@ -10,6 +10,8 @@ const STOP_MS = 10_000;
 const WORDS = 1000;
 /** How soon a copy asks for its messages again after it couldn't. */
 const AGAIN_MS = 1000;
+/** The runtime ends a call that waits for nothing it knows of, as one that hung: a timer is something it knows of. */
+const WAITS_MS = 60_000;
 
 const post = (what: string, body?: unknown) =>
   fetch(`${PLATFORM_URL}/listeners/${what}`, { method: "POST", body: JSON.stringify(body ?? null) });
@@ -72,7 +74,10 @@ export async function runListener(
   told: AbortSignal,
 ): Promise<{ stopped: string } | null> {
   const stopping = new AbortController();
-  const { promise: done, resolve: leave } = Promise.withResolvers<null>();
+  let leave = (_: null) => {};
+  const done = new Promise<null>((resolve) => {
+    leave = resolve;
+  });
   const signal = AbortSignal.any([told, stopping.signal]);
   let stopped: string | null = null;
   let ended = false;
@@ -146,6 +151,11 @@ export async function runListener(
       if (first) void receive();
     },
   };
+  let waits: ReturnType<typeof setTimeout> | undefined;
+  const wait = () => {
+    waits = setTimeout(wait, WAITS_MS);
+  };
+  wait();
   try {
     await post("up");
     await Promise.race([listener.run(ctx, run), done]);
@@ -155,6 +165,7 @@ export async function runListener(
     console.error(error);
   } finally {
     ended = true;
+    clearTimeout(waits);
     if (line !== null) await post("status", { text: line }).catch(() => {});
   }
   return stopped === null ? null : { stopped };

@@ -1182,7 +1182,7 @@ jobs:
   # it runs on. Then what apps may hold and compute, in containers of 1 GB, the least it works in, and of 2, the default:
   # one app past each limit, all of them together until the container is full, and what takes five minutes to happen.
   # Then builds of Versions: their stages attacked from inside, their memory, and its wait; and what an app's code gets of
-  # Node's modules, beside Node itself.
+  # Node's modules, beside Node itself. And Listeners (ADR 0407): a busy one is left alone and a loop in one is ended.
   app-sandbox:
     name: App sandbox (${{ matrix.leg }})
     needs: changes
@@ -1204,6 +1204,7 @@ jobs:
           - { leg: "after five minutes", runner: ubuntu-latest, suite: lasting 2g }
           - { leg: "builds, 2 GB", runner: ubuntu-latest, suite: build 2g }
           - { leg: "apps' files, 2 GB", runner: ubuntu-latest, suite: files 2g }
+          - { leg: "Listeners, 2 GB", runner: ubuntu-latest, suite: listeners 2g }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun

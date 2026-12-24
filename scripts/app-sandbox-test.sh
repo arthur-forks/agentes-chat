@@ -12,6 +12,8 @@
 #                                            an app's code gets of Node, beside Node itself
 #   scripts/app-sandbox-test.sh files 2g     files of 256 MiB that apps keep, on a folder and on a bucket, and who holds
 #                                            how much of them
+#   scripts/app-sandbox-test.sh listeners 2g Listeners: what one hears and says, a busy one, a loop in one, and many beside
+#                                            all the calls an app may have in flight
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
@@ -32,7 +34,7 @@ beside=()
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | files | inbox | libraries)
+  limits | together | lasting | build | files | listeners | inbox | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
