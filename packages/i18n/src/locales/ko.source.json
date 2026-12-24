@@ -45294,6 +45294,33 @@
   "errors.workspaceApps.accountItemUnusable": {
     "value": "This Vault item can't be used here any more. Pick another one."
   },
+  "errors.workspaceApps.noSignInClient": {
+    "value": "This workspace has no Sign-in client for {{host}} yet."
+  },
+  "errors.workspaceApps.signInUnreachable": {
+    "value": "{{host}} didn't answer. Try again in a moment."
+  },
+  "errors.workspaceApps.signInMismatch": {
+    "value": "{{host}} gives other addresses than the ones in the app, so nobody was sent there. Ask for the app to be fixed."
+  },
+  "errors.workspaceApps.signInWait": {
+    "value": "{{host}} asks to wait before anyone signs in again. Try again later."
+  },
+  "errors.workspaceApps.signInOver": {
+    "value": "This sign-in is over. Sign in again."
+  },
+  "errors.workspaceApps.signInClientId": {
+    "value": "This client ID can't be right. Copy it from the service again."
+  },
+  "errors.workspaceApps.signInClientSecret": {
+    "value": "This client secret can't be right. Copy it from the service again."
+  },
+  "errors.workspaceApps.signInClientInUse": {
+    "value": "Other accounts use this Sign-in client by now. Look at them before you go on."
+  },
+  "errors.workspaceApps.signInClientsFull": {
+    "value": "{{max}} Sign-in clients are saved here, the most there can be. Remove one you don't use."
+  },
   "agentProxy.title": {
     "value": "Proxy for agents"
   },
@@ -49478,15 +49505,6 @@
   "audit.change.workspaceAppReach.accountTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} use the account {{account}}"
   },
-  "audit.change.workspaceAppAccount.connected": {
-    "value": "Connected the account {{account}} of the Workspace app {{app}}"
-  },
-  "audit.change.workspaceAppAccount.replaced": {
-    "value": "Connected the account {{account}} of the Workspace app {{app}} again"
-  },
-  "audit.change.workspaceAppAccount.disconnected": {
-    "value": "Disconnected the account {{account}} of the Workspace app {{app}}"
-  },
   "audit.change.workspaceAppReach.notifyRequested": {
     "value": "Asked to let the Workspace app {{app}} notify {{who}}"
   },
@@ -49498,6 +49516,24 @@
   },
   "audit.change.workspaceAppReach.notifyTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} notify {{who}}"
+  },
+  "audit.change.workspaceAppAccount.connected": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.replaced": {
+    "value": "Connected the account {{account}} of the Workspace app {{app}} again"
+  },
+  "audit.change.workspaceAppAccount.disconnected": {
+    "value": "Disconnected the account {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppSignInClient.saved": {
+    "value": "Saved the Sign-in client for {{host}}"
+  },
+  "audit.change.workspaceAppSignInClient.replaced": {
+    "value": "Replaced the Sign-in client for {{host}}"
+  },
+  "audit.change.workspaceAppSignInClient.removed": {
+    "value": "Removed the Sign-in client for {{host}}"
   },
   "audit.change.role.permission_set": {
     "value": "Changed who can {{short}}"
@@ -67690,6 +67726,24 @@
   "workspaceApps.accounts.why.fields": {
     "value": "The app asks for something else now."
   },
+  "workspaceApps.accounts.why.signIn": {
+    "value": "The app needs a new sign-in, for it asks for something else at the service now."
+  },
+  "workspaceApps.accounts.why.refused": {
+    "value": "The service ended the sign-in."
+  },
+  "workspaceApps.accounts.why.refusedSaid": {
+    "value": "The service ended the sign-in: {{said}}"
+  },
+  "workspaceApps.accounts.why.ended": {
+    "value": "Its sign-in ran out and nothing renews it."
+  },
+  "workspaceApps.accounts.why.clientRefused": {
+    "value": "The service doesn't accept the Sign-in client any more."
+  },
+  "workspaceApps.accounts.why.clientGone": {
+    "value": "The Sign-in client it used was removed or replaced."
+  },
   "workspaceApps.accounts.act.connect": {
     "value": "Connect"
   },
@@ -67782,6 +67836,189 @@
   },
   "workspaceApps.accounts.askingLine": {
     "value": "Its calls end at once and what was filled in is deleted. Using it again takes a new approval."
+  },
+  "workspaceApps.accounts.disconnectingSignIn": {
+    "value": "The service keeps the permission it gave until someone removes it at {{host}}."
+  },
+  "workspaceApps.signIn.go": {
+    "value": "Sign in at {{host}}"
+  },
+  "workspaceApps.signIn.scopes": {
+    "value": "What it asks for there"
+  },
+  "workspaceApps.signIn.noScopes": {
+    "value": "It asks for nothing in particular."
+  },
+  "workspaceApps.signIn.with": {
+    "value": "Uses the workspace's Sign-in client {{client}}."
+  },
+  "workspaceApps.signIn.withOwn": {
+    "value": "Uses this app's own Sign-in client {{client}}."
+  },
+  "workspaceApps.signIn.withItself": {
+    "value": "Uses the Sign-in client the app got from the service by itself."
+  },
+  "workspaceApps.signIn.itself": {
+    "value": "The app asks {{host}} for a Sign-in client by itself as you sign in."
+  },
+  "workspaceApps.signIn.none": {
+    "value": "This workspace has no Sign-in client for {{host}} yet."
+  },
+  "workspaceApps.signIn.noneAdd": {
+    "value": "Create one at {{host}} and add it here. Everyone who signs in there for this workspace's apps uses it."
+  },
+  "workspaceApps.signIn.noneAsk": {
+    "value": "Someone who manages apps has to add one first."
+  },
+  "workspaceApps.signIn.noneWeb": {
+    "value": "Add one in agentes.chat on the web, in Settings › Apps."
+  },
+  "workspaceApps.signIn.refusedClient": {
+    "value": "{{host}} didn't give the app a Sign-in client."
+  },
+  "workspaceApps.signIn.add": {
+    "value": "Add a Sign-in client"
+  },
+  "workspaceApps.signIn.ended.denied": {
+    "value": "{{host}} says the sign-in was cancelled. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.wrong_service": {
+    "value": "Another service answered in place of {{host}}. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.refused": {
+    "value": "{{host}} didn't accept the sign-in."
+  },
+  "workspaceApps.signIn.ended.client_refused": {
+    "value": "{{host}} didn't accept the Sign-in client. Check its ID and its secret."
+  },
+  "workspaceApps.signIn.ended.unreachable": {
+    "value": "{{host}} didn't answer. Try again in a moment."
+  },
+  "workspaceApps.signIn.ended.changed": {
+    "value": "Someone connected this account meanwhile, or the app changed. Nothing was changed."
+  },
+  "workspaceApps.signIn.ended.not_allowed": {
+    "value": "You can't connect this account any more."
+  },
+  "workspaceApps.signIn.over": {
+    "value": "This sign-in is over. Sign in again."
+  },
+  "workspaceApps.clients.title": {
+    "value": "Sign-in clients"
+  },
+  "workspaceApps.clients.hint": {
+    "value": "What an outside service knows this workspace by when someone signs in there to connect an app's account."
+  },
+  "workspaceApps.clients.for": {
+    "value": "Sign-in client for {{host}}"
+  },
+  "workspaceApps.clients.line": {
+    "value": "Create it at {{host}}, where an administrator may have to approve it."
+  },
+  "workspaceApps.clients.returnUrl": {
+    "value": "Return address"
+  },
+  "workspaceApps.clients.returnHint": {
+    "value": "Paste it at {{host}} exactly as it is. People come back to it after they sign in."
+  },
+  "workspaceApps.clients.id": {
+    "value": "Client ID"
+  },
+  "workspaceApps.clients.idMissing": {
+    "value": "Paste the client ID."
+  },
+  "workspaceApps.clients.secret": {
+    "value": "Client secret"
+  },
+  "workspaceApps.clients.secretHint": {
+    "value": "It goes only to {{host}}, and nobody can read it here again. Leave it empty if you got none."
+  },
+  "workspaceApps.clients.secretSaved": {
+    "value": "Saved. Leave it empty to keep it."
+  },
+  "workspaceApps.clients.elsewhere": {
+    "value": "This app sends the secret to {{tokenHost}}, not to {{host}}. Go on only if both are the same service."
+  },
+  "workspaceApps.clients.scopes": {
+    "value": "Scopes"
+  },
+  "workspaceApps.clients.scopesHint": {
+    "value": "What this workspace's apps ask for there. Allow them if the service wants a list."
+  },
+  "workspaceApps.clients.whose": {
+    "value": "Who uses it"
+  },
+  "workspaceApps.clients.all": {
+    "value": "Every app of the workspace"
+  },
+  "workspaceApps.clients.only": {
+    "value": "Only {{app}}"
+  },
+  "workspaceApps.clients.hasSecret": {
+    "value": "Client ID {{client}}, with a secret"
+  },
+  "workspaceApps.clients.noSecret": {
+    "value": "Client ID {{client}}, without a secret"
+  },
+  "workspaceApps.clients.registered": {
+    "value": "{{app}} got it from the service by itself"
+  },
+  "workspaceApps.clients.named": {
+    "value": "Its name there is {{name}}"
+  },
+  "workspaceApps.clients.saved": {
+    "value": "Added by {{name}} {{when}}"
+  },
+  "workspaceApps.clients.accounts": {
+    "value": {
+      "one": "{{count}} account of {{apps}} uses it",
+      "other": "{{count}} accounts of {{apps}} use it"
+    }
+  },
+  "workspaceApps.clients.unused": {
+    "value": "No account uses it"
+  },
+  "workspaceApps.clients.wanted": {
+    "value": "{{app}} signs in there and has no Sign-in client yet"
+  },
+  "workspaceApps.clients.wantedItself": {
+    "value": "{{app}} asks the service for one by itself as someone signs in"
+  },
+  "workspaceApps.clients.add": {
+    "value": "Add"
+  },
+  "workspaceApps.clients.change": {
+    "value": "Change"
+  },
+  "workspaceApps.clients.remove": {
+    "value": "Remove"
+  },
+  "workspaceApps.clients.removing": {
+    "value": "Remove the Sign-in client for {{host}}?"
+  },
+  "workspaceApps.clients.removingLine": {
+    "value": {
+      "one": "{{count}} account of {{apps}} stops working.",
+      "other": "{{count}} accounts of {{apps}} stop working."
+    }
+  },
+  "workspaceApps.clients.removingUnused": {
+    "value": "No account uses it."
+  },
+  "workspaceApps.clients.removingThere": {
+    "value": "Delete the client at {{host}} as well, and remove the grant there."
+  },
+  "workspaceApps.clients.removingItself": {
+    "value": "The client stays at {{host}}, unused."
+  },
+  "workspaceApps.clients.replacing": {
+    "value": {
+      "one": "With another client ID, {{count}} account of {{apps}} stops working until someone signs in again.",
+      "other": "With another client ID, {{count}} accounts of {{apps}} stop working until someone signs in again."
+    }
+  },
+  "workspaceApps.clients.replace": {
+    "value": "Replace it"
   },
   "workspaceApps.manage.open": {
     "value": "Manage"
@@ -67944,6 +68181,15 @@
   },
   "workspaceApps.reach.accountMoreHosts": {
     "value": "Its secrets go to {{hosts}} too."
+  },
+  "workspaceApps.reach.accountSignIn": {
+    "value": "To connect it, someone signs in at {{host}}."
+  },
+  "workspaceApps.reach.accountScopes": {
+    "value": "It asks there for {{scopes}}."
+  },
+  "workspaceApps.reach.accountMoreScopes": {
+    "value": "It asks {{host}} for more: {{scopes}}."
   },
   "workspaceApps.reach.accountReads": {
     "value": {

@@ -166,6 +166,25 @@ export const DESKTOP_GITHUB_APP_STATE = "github_app";
 export const desktopGitHubAppRedirect = (org: string | undefined, result: { code: string } | { error: string }) =>
   desktopOAuthRedirect({ org: org ?? "", state: DESKTOP_GITHUB_APP_STATE, ...result });
 
+/**
+ * A sign-in at a service for a Workspace app (ADR 0408 §6) rides the same links, to the phone's and the desktop app. What
+ * is still to be finished: `state=app_sign_in:<state>` with its `code`. One that is over: `state=app_sign_in` and
+ * `code=<its id>`, by which the app reads how. `packages/client/src/lib/workspace-app-sign-in.ts` reads it.
+ */
+const APP_SIGN_IN_STATE = "app_sign_in";
+export interface AppSignInBack {
+  org: string;
+  id: string;
+  /** Null: it is over. */
+  brings: { state: string; code: string } | null;
+}
+const signInBack = ({ org, id, brings }: AppSignInBack) =>
+  brings
+    ? { org, state: `${APP_SIGN_IN_STATE}:${brings.state}`, code: brings.code }
+    : { org, state: APP_SIGN_IN_STATE, code: id };
+export const appSignInDesktopLink = (back: AppSignInBack) => withParams(DESKTOP_OAUTH_REDIRECT, signInBack(back));
+export const appSignInPhoneLink = (back: AppSignInBack) => withParams(APP_OAUTH_REDIRECT, signInBack(back));
+
 /** The organization a path on our site is in (`/org/<id>/…`). */
 export const orgInPath = (path: string) => /^\/org\/([^/?#]+)/.exec(path)?.[1];
 

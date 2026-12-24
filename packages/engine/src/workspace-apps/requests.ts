@@ -57,6 +57,7 @@ import {
   type WebPiece,
 } from "./reach";
 import { type AppLevel, appNamed, managesApp } from "./seen";
+import { clientsOf } from "./sign-in/clients";
 import {
   type AppVersion,
   type AppVersionDeps,
@@ -582,7 +583,8 @@ export interface ReachRequest {
 async function requestView(db: Database, row: RequestRow, app: App, viewer: Viewer): Promise<ReachRequest> {
   const { named, opens } = await versionsOf(db, row, app);
   const [{ number }, { declaration }] = [named, opens];
-  const pieces = piecesOf(row).flatMap((piece) => viewPiece(piece, declaration) ?? []);
+  const from = { appId: app.id, clients: await clientsOf(db, app.orgId) };
+  const pieces = piecesOf(row).flatMap((piece) => viewPiece(piece, declaration, from) ?? []);
   const holders = row.status === "pending" ? await adminsOf({ db }, app.orgId, "manage_apps") : [];
   const [decider, decidedBy, newest] = await Promise.all([
     holders.length === 1 ? personOf(db, holders[0] as string) : null,

@@ -2,13 +2,20 @@
 
 import type { KeyWrapper } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, gt, inArray, isNull, or, schema } from "@agenteschat/db";
+import { sweepAppSignIns } from "../sign-in/flow";
 import { readValue } from "./service";
 import { breakAccount, mendAccount, settlePointers } from "./state";
 
 const { vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
 
-/** Every minute: the accounts whose Vault item whoever pointed at it may no longer use, for a role changed say. */
-export const sweepAppAccounts = ({ db }: { db: Database }): Promise<void> => db.transaction((tx) => settlePointers(tx));
+/**
+ * Every minute: the accounts whose Vault item whoever pointed at it may no longer use, for a role changed say, and those
+ * whose sign-in is over.
+ */
+export async function sweepAppAccounts({ db }: { db: Database }): Promise<void> {
+  await db.transaction((tx) => settlePointers(tx));
+  await sweepAppSignIns(db);
+}
 
 const AT_A_TIME = 500;
 

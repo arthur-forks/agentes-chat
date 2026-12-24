@@ -16,7 +16,8 @@ import type {
 } from "../api/types";
 import type { VaultItemApp } from "../vault/types";
 import { errorText } from "./errors";
-import { joinNames, relativeTime } from "./format";
+import { joinNames, joinSentences, relativeTime } from "./format";
+import { signInClientLine } from "./workspace-app-reach";
 
 /* Its words. */
 
@@ -27,11 +28,17 @@ const WHY = {
   vault_empty: "vaultEmpty",
   unreadable: "unreadable",
   fields: "fields",
+  sign_in: "signIn",
+  refused: "refused",
+  ended: "ended",
+  client_refused: "clientRefused",
+  client_gone: "clientGone",
 } as const;
 
 /** Why it needs reconnecting. Null: it doesn't. */
 export function accountWhy(t: TFunction, { state, why, said }: Pick<WorkspaceAppAccount, "state" | "why" | "said">) {
   if (state !== "needs_reconnect") return null;
+  if (why === "refused" && said) return t("workspaceApps.accounts.why.refusedSaid", { said });
   if (why !== null && Object.hasOwn(WHY, why)) return t(`workspaceApps.accounts.why.${WHY[why as keyof typeof WHY]}`);
   return said ? t("workspaceApps.accounts.why.said", { said }) : t("workspaceApps.accounts.why.app");
 }
@@ -49,6 +56,10 @@ export function accountIs(t: TFunction, account: Pick<WorkspaceAppAccount, "stat
     ? t("workspaceApps.accounts.by", { name: connectedBy.name })
     : t("workspaceApps.accounts.connected");
 }
+
+/** What an account waits on that connecting it won't settle: a Sign-in client only whoever manages apps can add (ADR 0412 §6). */
+export const accountWaits = (t: TFunction, { state, signIn }: Pick<WorkspaceAppAccount, "state" | "signIn">) =>
+  state !== "connected" && signIn && !signIn.client && !signIn.registers ? signInClientLine(t, signIn) : null;
 
 /** The button that opens the dialog, by what it does there. */
 export const accountAct = ({ state }: Pick<WorkspaceAppAccount, "state">): "connect" | "reconnect" | "replace" =>
@@ -137,6 +148,7 @@ export function accountRows(
           ...(its ? [accountIs(t, its)] : []),
           ...(why ? [why] : []),
           accountHosts(t, { hosts }),
+          ...(its?.signIn ? [signInClientLine(t, its.signIn)] : []),
           ...(used ? [] : [t("workspaceApps.accounts.unused")]),
         ],
         missing: false,
@@ -148,6 +160,18 @@ export function accountRows(
       };
     });
   return [...missing, ...rest];
+}
+
+/** Before one ends: what stops, and what the service itself keeps, which nothing is called to take back. */
+export function accountEnding(
+  t: TFunction,
+  app: string,
+  how: "disconnect" | "takeBack",
+  its: Pick<WorkspaceAppAccount, "state" | "signIn"> | undefined,
+) {
+  const line = t(`workspaceApps.accounts.${how === "disconnect" ? "disconnectingLine" : "askingLine"}`, { app });
+  if (!its?.signIn || its.state === "not_connected") return line;
+  return joinSentences(t, line, t("workspaceApps.accounts.disconnectingSignIn", { host: its.signIn.host }));
 }
 
 /* The dialog. */

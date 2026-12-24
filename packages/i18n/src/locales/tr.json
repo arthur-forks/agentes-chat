@@ -10849,6 +10849,7 @@
       }
     },
     "list": {
+      "noItems": "Henüz öğe yok",
       "waitingYouCount_one": "{{count}} sizi bekliyor",
       "waitingYouCount_other": "{{count}} sizi bekliyor",
       "active": "Etkin",
@@ -10861,8 +10862,7 @@
       "running_one": "{{count}} görev çalışıyor",
       "running_other": "{{count}} görev çalışıyor",
       "pausedSince": "Duraklatıldı: {{when}}",
-      "openThread": "İleti dizisini aç",
-      "noItems": "Henüz öğe yok"
+      "openThread": "İleti dizisini aç"
     },
     "empty": {
       "title": "Bir hedef belirleyin ve ajanı izleyin",
@@ -18523,7 +18523,16 @@
       "accountChanged": "Bu arada biri bu hesabı bağladı veya bağlantısını kesti. Hiçbir şey değişmedi.",
       "accountFieldMissing": "Her alanın doldurulması gerekiyor.",
       "accountFieldTooLarge": "{{field}} alanına girdiğin değer çok büyük. Bir alan 16 KB alır.",
-      "accountItemUnusable": "Bu Vault öğesi artık burada kullanılamaz. Başka birini seç."
+      "accountItemUnusable": "Bu Vault öğesi artık burada kullanılamaz. Başka birini seç.",
+      "noSignInClient": "Bu çalışma alanının {{host}} için henüz bir Oturum açma istemcisi yok.",
+      "signInUnreachable": "{{host}} yanıt vermedi. Birazdan yeniden dene.",
+      "signInMismatch": "{{host}} uygulamadakilerden farklı adresler veriyor, bu yüzden oraya kimse gönderilmedi. Uygulamanın düzeltilmesini iste.",
+      "signInWait": "{{host}} yeniden oturum açmadan önce beklenmesini istiyor. Daha sonra yeniden dene.",
+      "signInOver": "Bu oturum açma işlemi sona erdi. Yeniden oturum aç.",
+      "signInClientId": "Bu istemci kimliği doğru olamaz. Hizmetten yeniden kopyala.",
+      "signInClientSecret": "Bu istemci gizli anahtarı doğru olamaz. Hizmetten yeniden kopyala.",
+      "signInClientInUse": "Artık başka hesaplar da bu Oturum açma istemcisini kullanıyor. Devam etmeden önce onlara bak.",
+      "signInClientsFull": "Burada {{max}} Oturum açma istemcisi kayıtlı, daha fazlası olamaz. Kullanmadığın birini kaldır."
     }
   },
   "agentProxy": {
@@ -20208,6 +20217,11 @@
         "connected": "{{app}} çalışma alanı uygulamasının şu hesabını bağladı: {{account}}",
         "replaced": "{{app}} çalışma alanı uygulamasının şu hesabını yeniden bağladı: {{account}}",
         "disconnected": "{{app}} çalışma alanı uygulamasının şu hesabının bağlantısını kesti: {{account}}"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "{{host}} için Oturum açma istemcisini kaydetti",
+        "replaced": "{{host}} için Oturum açma istemcisini değiştirdi",
+        "removed": "{{host}} için Oturum açma istemcisini kaldırdı"
       },
       "role": {
         "permission_set": "{{short}} iznine kimin sahip olduğunu değiştirdi",
@@ -27790,7 +27804,13 @@
         "vaultRemoved": "Uygulama, kullandığı Vault öğesinden çıkarıldı.",
         "vaultEmpty": "Kullandığı Vault öğesinin içinde artık bir şey yok.",
         "unreadable": "Onun için kaydedilenler artık açılamıyor.",
-        "fields": "Uygulama artık başka bir şey istiyor."
+        "fields": "Uygulama artık başka bir şey istiyor.",
+        "signIn": "Uygulama artık hizmetten başka bir şey istediği için yeniden oturum açılması gerekiyor.",
+        "refused": "Hizmet oturumu sonlandırdı.",
+        "refusedSaid": "Hizmet oturumu sonlandırdı: {{said}}",
+        "ended": "Oturumun süresi doldu ve onu yenileyen bir şey yok.",
+        "clientRefused": "Hizmet, Oturum açma istemcisini artık kabul etmiyor.",
+        "clientGone": "Kullandığı Oturum açma istemcisi kaldırıldı veya değiştirildi."
       },
       "act": {
         "connect": "Bağla",
@@ -27828,7 +27848,74 @@
       "disconnecting": "{{account}} bağlantısı kesilsin mi?",
       "disconnectingLine": "Girilenler silinir ve biri yeniden bağlayana kadar {{app}} bu hesabı kullanamaz.",
       "asking": "{{app}} artık {{account}} hesabını kullanmasın mı?",
-      "askingLine": "Çağrıları hemen sona erer ve girilenler silinir. Yeniden kullanması için yeni bir onay gerekir."
+      "askingLine": "Çağrıları hemen sona erer ve girilenler silinir. Yeniden kullanması için yeni bir onay gerekir.",
+      "disconnectingSignIn": "Verilen izin, biri {{host}} üzerinden kaldırana kadar hizmette kalır."
+    },
+    "signIn": {
+      "go": "{{host}} üzerinde oturum aç",
+      "scopes": "Orada ne istiyor",
+      "noScopes": "Özel bir şey istemiyor.",
+      "with": "Çalışma alanının Oturum açma istemcisini kullanıyor: {{client}}.",
+      "withOwn": "Bu uygulamanın kendi Oturum açma istemcisini kullanıyor: {{client}}.",
+      "withItself": "Uygulamanın hizmetten kendisinin aldığı Oturum açma istemcisini kullanıyor.",
+      "itself": "Oturum açtığında uygulama, {{host}} üzerinden kendisi bir Oturum açma istemcisi ister.",
+      "none": "Bu çalışma alanının {{host}} için henüz bir Oturum açma istemcisi yok.",
+      "noneAdd": "{{host}} üzerinde bir tane oluştur ve buraya ekle. Bu çalışma alanının uygulamaları için orada oturum açan herkes onu kullanır.",
+      "noneAsk": "Önce uygulamaları yöneten birinin bir tane eklemesi gerekiyor.",
+      "noneWeb": "Web'deki agentes.chat'te, Ayarlar › Uygulamalar bölümünden bir tane ekle.",
+      "refusedClient": "{{host}} uygulamaya bir Oturum açma istemcisi vermedi.",
+      "add": "Oturum açma istemcisi ekle",
+      "ended": {
+        "denied": "{{host}} oturum açmanın iptal edildiğini söylüyor. Hiçbir şey değişmedi.",
+        "wrong_service": "{{host}} yerine başka bir hizmet yanıt verdi. Hiçbir şey değişmedi.",
+        "refused": "{{host}} oturum açmayı kabul etmedi.",
+        "client_refused": "{{host}} Oturum açma istemcisini kabul etmedi. Kimliğini ve gizli anahtarını kontrol et.",
+        "unreachable": "{{host}} yanıt vermedi. Birazdan yeniden dene.",
+        "changed": "Bu arada biri bu hesabı bağladı ya da uygulama değişti. Hiçbir şey değişmedi.",
+        "not_allowed": "Bu hesabı artık bağlayamazsın."
+      },
+      "over": "Bu oturum açma işlemi sona erdi. Yeniden oturum aç."
+    },
+    "clients": {
+      "title": "Oturum açma istemcileri",
+      "hint": "Biri bir uygulamanın hesabını bağlamak için oturum açtığında, dış hizmet bu çalışma alanını bununla tanır.",
+      "for": "{{host}} için Oturum açma istemcisi",
+      "line": "{{host}} üzerinde oluştur (oradaki bir yöneticinin onaylaması gerekebilir).",
+      "returnUrl": "Dönüş adresi",
+      "returnHint": "{{host}} üzerine tam olarak bu haliyle yapıştır. İnsanlar oturum açtıktan sonra bu adresten geri döner.",
+      "id": "İstemci kimliği",
+      "idMissing": "İstemci kimliğini yapıştır.",
+      "secret": "İstemci gizli anahtarı",
+      "secretHint": "Yalnızca şuraya gider: {{host}}. Burada kimse onu yeniden okuyamaz. Almadıysan boş bırak.",
+      "secretSaved": "Kaydedildi. Aynı kalması için boş bırak.",
+      "elsewhere": "Bu uygulama gizli anahtarı {{host}} yerine {{tokenHost}} adresine gönderiyor. Yalnızca ikisi aynı hizmetse devam et.",
+      "scopes": "Kapsamlar",
+      "scopesHint": "Bu çalışma alanının uygulamalarının orada istedikleri. Hizmet bir liste isterse bunlara izin ver.",
+      "whose": "Kim kullanıyor",
+      "all": "Çalışma alanının tüm uygulamaları",
+      "only": "Yalnızca {{app}}",
+      "hasSecret": "İstemci kimliği {{client}}, gizli anahtarlı",
+      "noSecret": "İstemci kimliği {{client}}, gizli anahtarsız",
+      "registered": "{{app}} bunu hizmetten kendisi aldı",
+      "named": "Oradaki adı {{name}}",
+      "saved": "Ekleyen: {{name}}, {{when}}",
+      "accounts_one": "{{count}} hesap kullanıyor: {{apps}}",
+      "accounts_other": "{{count}} hesap kullanıyor: {{apps}}",
+      "unused": "Hiçbir hesap kullanmıyor",
+      "wanted": "{{app}} orada oturum açıyor ve henüz bir Oturum açma istemcisi yok",
+      "wantedItself": "Biri oturum açtığında {{app}} hizmetten kendisi ister",
+      "add": "Ekle",
+      "change": "Değiştir",
+      "remove": "Kaldır",
+      "removing": "{{host}} için Oturum açma istemcisi kaldırılsın mı?",
+      "removingLine_one": "{{count}} hesap çalışmayı bırakır: {{apps}}.",
+      "removingLine_other": "{{count}} hesap çalışmayı bırakır: {{apps}}.",
+      "removingUnused": "Hiçbir hesap kullanmıyor.",
+      "removingThere": "İstemciyi {{host}} üzerinden de sil ve oradaki izni kaldır.",
+      "removingItself": "İstemci {{host}} üzerinde kullanılmadan kalır.",
+      "replacing_one": "Başka bir istemci kimliğiyle, biri yeniden oturum açana kadar {{count}} hesap çalışmaz: {{apps}}.",
+      "replacing_other": "Başka bir istemci kimliğiyle, biri yeniden oturum açana kadar {{count}} hesap çalışmaz: {{apps}}.",
+      "replace": "Değiştir"
     },
     "manage": {
       "open": "Yönet",
@@ -27894,6 +27981,9 @@
       "accountMore": "{{account}} hesabıyla daha fazlasını yapabilir",
       "accountHosts": "Gizli bilgileri yalnızca şuraya gider: {{hosts}}.",
       "accountMoreHosts": "Gizli bilgileri şuraya da gider: {{hosts}}.",
+      "accountSignIn": "Bağlamak için biri {{host}} üzerinde oturum açar.",
+      "accountScopes": "Orada istedikleri: {{scopes}}.",
+      "accountMoreScopes": "{{host}} üzerinde daha fazlasını istiyor: {{scopes}}.",
       "accountReads_one": "Uygulamanın kodu şunları doğrudan okuyabilir: {{fields}}.",
       "accountReads_other": "Uygulamanın kodu şunları doğrudan okuyabilir: {{fields}}.",
       "accountWhen": "{{account}} ne zaman bağlansın",

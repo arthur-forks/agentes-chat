@@ -10911,6 +10911,7 @@
       }
     },
     "list": {
+      "noItems": "Noch keine Punkte",
       "waitingYouCount_one": "{{count}} wartet auf dich",
       "waitingYouCount_other": "{{count}} warten auf dich",
       "active": "Aktiv",
@@ -10923,8 +10924,7 @@
       "running_one": "{{count}} Aufgabe läuft",
       "running_other": "{{count}} Aufgaben laufen",
       "pausedSince": "Pausiert {{when}}",
-      "openThread": "Thread öffnen",
-      "noItems": "Noch keine Punkte"
+      "openThread": "Thread öffnen"
     },
     "empty": {
       "title": "Setze ein Ziel und verfolge den Agenten",
@@ -18600,7 +18600,16 @@
       "accountChanged": "Jemand hat dieses Konto inzwischen verbunden oder getrennt. Nichts wurde geändert.",
       "accountFieldMissing": "In jedem Feld muss etwas stehen.",
       "accountFieldTooLarge": "Was du in {{field}} eingegeben hast, ist zu groß. Ein Feld fasst 16 KB.",
-      "accountItemUnusable": "Dieser Vault-Eintrag kann hier nicht mehr verwendet werden. Wähle einen anderen."
+      "accountItemUnusable": "Dieser Vault-Eintrag kann hier nicht mehr verwendet werden. Wähle einen anderen.",
+      "noSignInClient": "Dieser Workspace hat noch keinen Anmelde-Client für {{host}}.",
+      "signInUnreachable": "{{host}} hat nicht geantwortet. Versuche es gleich noch einmal.",
+      "signInMismatch": "{{host}} nennt andere Adressen als die App, deshalb wurde niemand dorthin geschickt. Bitte darum, dass die App korrigiert wird.",
+      "signInWait": "{{host}} bittet darum, mit der nächsten Anmeldung zu warten. Versuche es später noch einmal.",
+      "signInOver": "Diese Anmeldung ist vorbei. Melde dich neu an.",
+      "signInClientId": "Diese Client-ID kann nicht stimmen. Kopiere sie noch einmal beim Dienst.",
+      "signInClientSecret": "Dieses Client-Geheimnis kann nicht stimmen. Kopiere es noch einmal beim Dienst.",
+      "signInClientInUse": "Inzwischen nutzen andere Konten diesen Anmelde-Client. Sieh sie dir an, bevor du weitermachst.",
+      "signInClientsFull": "Hier sind {{max}} Anmelde-Clients gespeichert, mehr geht nicht. Entferne einen, den du nicht nutzt."
     }
   },
   "agentProxy": {
@@ -20285,6 +20294,11 @@
         "connected": "Hat das Konto {{account}} der Workspace-App {{app}} verbunden",
         "replaced": "Hat das Konto {{account}} der Workspace-App {{app}} neu verbunden",
         "disconnected": "Hat das Konto {{account}} der Workspace-App {{app}} getrennt"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "Hat den Anmelde-Client für {{host}} gespeichert",
+        "replaced": "Hat den Anmelde-Client für {{host}} ersetzt",
+        "removed": "Hat den Anmelde-Client für {{host}} entfernt"
       },
       "role": {
         "permission_set": "Hat geändert, wer {{short}} darf",
@@ -27875,7 +27889,13 @@
         "vaultRemoved": "Die App wurde vom verwendeten Vault-Eintrag entfernt.",
         "vaultEmpty": "Im verwendeten Vault-Eintrag steht nichts mehr.",
         "unreadable": "Was dafür gespeichert war, lässt sich nicht mehr öffnen.",
-        "fields": "Die App fragt jetzt nach etwas anderem."
+        "fields": "Die App fragt jetzt nach etwas anderem.",
+        "signIn": "Die App braucht eine neue Anmeldung, weil sie beim Dienst jetzt etwas anderes anfragt.",
+        "refused": "Der Dienst hat die Anmeldung beendet.",
+        "refusedSaid": "Der Dienst hat die Anmeldung beendet: {{said}}",
+        "ended": "Die Anmeldung ist abgelaufen, und nichts erneuert sie.",
+        "clientRefused": "Der Dienst akzeptiert den Anmelde-Client nicht mehr.",
+        "clientGone": "Der verwendete Anmelde-Client wurde entfernt oder ersetzt."
       },
       "act": {
         "connect": "Verbinden",
@@ -27913,7 +27933,74 @@
       "disconnecting": "{{account}} trennen?",
       "disconnectingLine": "Was eingegeben wurde, wird gelöscht. {{app}} kann das Konto erst wieder nutzen, wenn es jemand neu verbindet.",
       "asking": "{{app}} die Nutzung von {{account}} entziehen?",
-      "askingLine": "Ihre Aufrufe enden sofort, und was eingegeben wurde, wird gelöscht. Für eine erneute Nutzung braucht es eine neue Genehmigung."
+      "askingLine": "Ihre Aufrufe enden sofort, und was eingegeben wurde, wird gelöscht. Für eine erneute Nutzung braucht es eine neue Genehmigung.",
+      "disconnectingSignIn": "Der Dienst behält die erteilte Berechtigung, bis sie jemand bei {{host}} entfernt."
+    },
+    "signIn": {
+      "go": "Bei {{host}} anmelden",
+      "scopes": "Was sie dort anfragt",
+      "noScopes": "Sie fragt nichts Bestimmtes an.",
+      "with": "Nutzt den Anmelde-Client {{client}} des Workspace.",
+      "withOwn": "Nutzt den eigenen Anmelde-Client {{client}} dieser App.",
+      "withItself": "Nutzt den Anmelde-Client, den die App selbst beim Dienst bekommen hat.",
+      "itself": "Die App holt sich bei {{host}} selbst einen Anmelde-Client, wenn du dich anmeldest.",
+      "none": "Dieser Workspace hat noch keinen Anmelde-Client für {{host}}.",
+      "noneAdd": "Erstelle einen bei {{host}} und füge ihn hier hinzu. Alle, die sich dort für Apps dieses Workspace anmelden, nutzen ihn.",
+      "noneAsk": "Jemand, der Apps verwaltet, muss zuerst einen hinzufügen.",
+      "noneWeb": "Füge einen in agentes.chat im Web hinzu, unter Einstellungen › Apps.",
+      "refusedClient": "{{host}} hat der App keinen Anmelde-Client gegeben.",
+      "add": "Anmelde-Client hinzufügen",
+      "ended": {
+        "denied": "{{host}} meldet, dass die Anmeldung abgebrochen wurde. Nichts wurde geändert.",
+        "wrong_service": "Statt {{host}} hat ein anderer Dienst geantwortet. Nichts wurde geändert.",
+        "refused": "{{host}} hat die Anmeldung nicht akzeptiert.",
+        "client_refused": "{{host}} hat den Anmelde-Client nicht akzeptiert. Prüfe seine ID und sein Geheimnis.",
+        "unreachable": "{{host}} hat nicht geantwortet. Versuche es gleich noch einmal.",
+        "changed": "Inzwischen hat jemand dieses Konto verbunden, oder die App hat sich geändert. Nichts wurde geändert.",
+        "not_allowed": "Du kannst dieses Konto nicht mehr verbinden."
+      },
+      "over": "Diese Anmeldung ist vorbei. Melde dich neu an."
+    },
+    "clients": {
+      "title": "Anmelde-Clients",
+      "hint": "Woran ein externer Dienst diesen Workspace erkennt, wenn sich dort jemand anmeldet, um das Konto einer App zu verbinden.",
+      "for": "Anmelde-Client für {{host}}",
+      "line": "Erstelle ihn bei {{host}}, wo ihn vielleicht ein Admin genehmigen muss.",
+      "returnUrl": "Rücksprungadresse",
+      "returnHint": "Trage sie bei {{host}} genau so ein. Über sie kommen die Leute nach der Anmeldung zurück.",
+      "id": "Client-ID",
+      "idMissing": "Füge die Client-ID ein.",
+      "secret": "Client-Geheimnis",
+      "secretHint": "Es geht nur an {{host}}, und niemand kann es hier noch einmal lesen. Lass es leer, wenn du keines bekommen hast.",
+      "secretSaved": "Gespeichert. Lass es leer, um es zu behalten.",
+      "elsewhere": "Diese App sendet das Geheimnis an {{tokenHost}}, nicht an {{host}}. Mach nur weiter, wenn beide derselbe Dienst sind.",
+      "scopes": "Scopes",
+      "scopesHint": "Was die Apps dieses Workspace dort anfragen. Erlaube sie, falls der Dienst eine Liste verlangt.",
+      "whose": "Wer ihn nutzt",
+      "all": "Alle Apps des Workspace",
+      "only": "Nur {{app}}",
+      "hasSecret": "Client-ID {{client}}, mit Geheimnis",
+      "noSecret": "Client-ID {{client}}, ohne Geheimnis",
+      "registered": "{{app}} hat ihn selbst beim Dienst bekommen",
+      "named": "Dort heißt er {{name}}",
+      "saved": "Hinzugefügt von {{name}} {{when}}",
+      "accounts_one": "{{count}} Konto von {{apps}} nutzt ihn",
+      "accounts_other": "{{count}} Konten von {{apps}} nutzen ihn",
+      "unused": "Kein Konto nutzt ihn",
+      "wanted": "{{app}} meldet sich dort an und hat noch keinen Anmelde-Client",
+      "wantedItself": "{{app}} holt sich selbst einen beim Dienst, wenn sich jemand anmeldet",
+      "add": "Hinzufügen",
+      "change": "Ändern",
+      "remove": "Entfernen",
+      "removing": "Anmelde-Client für {{host}} entfernen?",
+      "removingLine_one": "{{count}} Konto von {{apps}} funktioniert nicht mehr.",
+      "removingLine_other": "{{count}} Konten von {{apps}} funktionieren nicht mehr.",
+      "removingUnused": "Kein Konto nutzt ihn.",
+      "removingThere": "Lösche den Client auch bei {{host}} und entferne dort die Berechtigung.",
+      "removingItself": "Der Client bleibt ungenutzt bei {{host}}.",
+      "replacing_one": "Mit einer anderen Client-ID funktioniert {{count}} Konto von {{apps}} erst wieder, wenn sich jemand neu anmeldet.",
+      "replacing_other": "Mit einer anderen Client-ID funktionieren {{count}} Konten von {{apps}} erst wieder, wenn sich jemand neu anmeldet.",
+      "replace": "Ersetzen"
     },
     "manage": {
       "open": "Verwalten",
@@ -27979,6 +28066,9 @@
       "accountMore": "Sie kann mit dem Konto {{account}} mehr tun",
       "accountHosts": "Seine Geheimnisse gehen nur an {{hosts}}.",
       "accountMoreHosts": "Seine Geheimnisse gehen auch an {{hosts}}.",
+      "accountSignIn": "Zum Verbinden meldet sich jemand bei {{host}} an.",
+      "accountScopes": "Dort fragt sie an: {{scopes}}.",
+      "accountMoreScopes": "Bei {{host}} fragt sie mehr an: {{scopes}}.",
       "accountReads_one": "Der Code der App kann {{fields}} selbst lesen.",
       "accountReads_other": "Der Code der App kann {{fields}} selbst lesen.",
       "accountWhen": "Wann {{account}} verbunden wird",

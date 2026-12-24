@@ -20,6 +20,7 @@ import { APP_READ_SCOPE, APP_WRITE_SCOPE, workspaceAppIds } from "../workspace-a
 import { CONNECTOR_CATALOG, type ConnectorDefinition } from "./catalog";
 import { type ComposioConnectors, completeComposioOAuth, forgetComposioAccount } from "./composio";
 import { beginMcpOAuth, isCustom, storeCustomConnection } from "./custom";
+import { underLease } from "./lease";
 import { offersCatalog } from "./listing";
 import type { McpConnect } from "./mcp";
 import { NATIVE_SERVICES } from "./native/services";
@@ -1447,38 +1448,38 @@ async function refreshOnce(deps: ConnectorDeps, id: string, at: Date): Promise<C
   if (!row?.secretCiphertext || !stored) return null;
   if (!expiring(row, stored, at)) return stored;
   const old = row.secretCiphertext;
-  for (;;) {
-    const [leased] = await deps.db
-      .update(connectorConnections)
-      .set({ refreshingUntil: sql`now() + interval '30 seconds'` })
-      .where(
-        and(
-          eq(connectorConnections.id, id),
-          eq(connectorConnections.secretCiphertext, old),
-          or(isNull(connectorConnections.refreshingUntil), lt(connectorConnections.refreshingUntil, sql`now()`)),
-        ),
-      )
-      .returning({ id: connectorConnections.id });
-    if (leased) {
+  return underLease({
+    async take() {
+      const [leased] = await deps.db
+        .update(connectorConnections)
+        .set({ refreshingUntil: sql`now() + interval '30 seconds'` })
+        .where(
+          and(
+            eq(connectorConnections.id, id),
+            eq(connectorConnections.secretCiphertext, old),
+            or(isNull(connectorConnections.refreshingUntil), lt(connectorConnections.refreshingUntil, sql`now()`)),
+          ),
+        )
+        .returning({ id: connectorConnections.id });
+      return leased !== undefined;
+    },
+    async work() {
       try {
         return (await refreshTokens(deps, row, stored, at)) ?? stored;
       } catch (error) {
         if (error instanceof TokenRefused) await markToReconnect(deps.db, row, error.message);
         throw error;
-      } finally {
-        // Left alone (the process died), the lease ends by itself.
-        await deps.db
-          .update(connectorConnections)
-          .set({ refreshingUntil: null })
-          .where(eq(connectorConnections.id, id))
-          .catch(() => {});
       }
-    }
-    const latest = await read();
-    if (!latest?.secretCiphertext) return null;
-    if (latest.secretCiphertext !== old) return openConnectionSecret(deps.keyWrappers, latest);
-    await Bun.sleep(200);
-  }
+    },
+    give: () =>
+      deps.db.update(connectorConnections).set({ refreshingUntil: null }).where(eq(connectorConnections.id, id)),
+    async done() {
+      const latest = await read();
+      if (!latest?.secretCiphertext) return { value: null };
+      if (latest.secretCiphertext === old) return null;
+      return { value: await openConnectionSecret(deps.keyWrappers, latest) };
+    },
+  });
 }
 
 /**

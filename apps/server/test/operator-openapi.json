@@ -556,12 +556,16 @@
                 "type": "integer",
                 "description": "Connected computers."
               },
+              "signInClients": {
+                "type": "integer",
+                "description": "What outside services know it by when someone signs in there for one of its Workspace apps (ADR 0408)."
+              },
               "invitations": {
                 "type": "integer",
                 "description": "Pending: neither accepted nor expired."
               }
             },
-            "required": ["members", "agents", "channels", "machines", "invitations"]
+            "required": ["members", "agents", "channels", "machines", "signInClients", "invitations"]
           },
           "limits": {
             "$ref": "#/components/schemas/OperatorLimitsState"

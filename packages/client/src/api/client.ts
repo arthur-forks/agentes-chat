@@ -491,6 +491,9 @@ import type {
   WorkspaceAppPlace,
   WorkspaceAppReachApproval,
   WorkspaceAppReachRequest,
+  WorkspaceAppSignInClientGiven,
+  WorkspaceAppSignInClients,
+  WorkspaceAppSignInOutcome,
   WorkspaceAppStanding,
   WorkspaceAppStateAct,
   WorkspaceAppTables,
@@ -1827,6 +1830,25 @@ export interface ApiClient {
     ): Promise<WorkspaceAppAccountConnected>;
     /** What was filled in is deleted. The app may still have it connected again. */
     disconnectAccount(orgId: string, app: string, account: string): Promise<WorkspaceAppAccount[]>;
+    /** The address at the service to send me to, for an account that is connected by signing in there. */
+    startSignIn(
+      orgId: string,
+      app: string,
+      account: string,
+      input: { over: string | null; returnTo?: string },
+    ): Promise<{ url: string }>;
+    /** Finishes one that came back to the phone's or the desktop app. */
+    completeSignIn(orgId: string, back: { state: string; code: string }): Promise<WorkspaceAppSignInOutcome>;
+    signInOutcome(orgId: string, id: string): Promise<WorkspaceAppSignInOutcome>;
+    /** The workspace's Sign-in clients, for whoever manages its apps. */
+    signInClients(orgId: string): Promise<WorkspaceAppSignInClients>;
+    saveSignInClient(
+      orgId: string,
+      id: string,
+      given: WorkspaceAppSignInClientGiven,
+    ): Promise<WorkspaceAppSignInClients>;
+    /** `accounts`: how many I was told stop with it. */
+    removeSignInClient(orgId: string, id: string, accounts: number): Promise<WorkspaceAppSignInClients>;
     /** The Vault items I may have an account use. */
     accountItems(orgId: string): Promise<WorkspaceAppAccountItem[]>;
     request(orgId: string, requestId: string): Promise<WorkspaceAppReachRequest>;

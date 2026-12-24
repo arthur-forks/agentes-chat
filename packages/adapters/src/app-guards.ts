@@ -238,6 +238,22 @@ export const APP_SWAPPED_BYTES = MiB;
 export const APP_MASKED_CHARS = 6;
 /** What an app's code says of an account, or as whom it is connected, in characters. Chosen, not yet measured. */
 export const APP_ACCOUNT_SAID_CHARS = 300;
+/** An address of a sign-in at a service, the scopes it asks for and one of them. Chosen, not yet measured. */
+export const APP_SIGN_IN_URL_CHARS = 2000;
+export const APP_SIGN_IN_SCOPES = 100;
+export const APP_SIGN_IN_SCOPE_CHARS = 300;
+/** Sign-in clients pasted for one app alone (ADR 0408 §6). */
+export const APP_SIGN_IN_CLIENTS = 20;
+/** An app registering a client at a service: how often it may ask there, and how often the whole server may. */
+export const APP_REGISTRATIONS_AN_HOUR = 5;
+export const APP_REGISTRATIONS_OF_ALL_AN_HOUR = 8;
+/** How long a registered client that no account uses is taken for new sign-ins. A starting value. */
+export const APP_REGISTERED_MS = 24 * 60 * MINUTE;
+/** How long one answer of a service's sign-in is waited for, and the most of it that is read. Chosen, not yet measured. */
+export const APP_SIGN_IN_WAIT_MS = 15 * SECOND;
+export const APP_SIGN_IN_ANSWER_BYTES = 256 * KiB;
+/** How long before a sign-in's token ends it is renewed, where a request needs it. Chosen. */
+export const APP_RENEW_AHEAD_MS = MINUTE;
 /** How often a Vault item an app keeps using to one host is written down as used. Chosen, not yet measured. */
 export const APP_VAULT_USE_MS = 10 * MINUTE;
 /** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */

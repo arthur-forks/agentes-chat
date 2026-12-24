@@ -70,6 +70,7 @@ import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useSurface } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { AppsMadeHere } from "../workspace-apps/AppTools";
+import { SignInClients } from "../workspace-apps/SignInClients";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { openAddress as openAddressScreen, openConnection, useConnectNow } from "./connect";
 import { ServerAppStep } from "./GitHubApp";
@@ -481,6 +482,11 @@ function Apps() {
           {!personal && made.length > 0 ? (
             <View style={styles.group}>
               <AppsMadeHere apps={made} />
+            </View>
+          ) : null}
+          {!personal && can(org, "manage_apps") ? (
+            <View style={styles.group}>
+              <SignInClients />
             </View>
           ) : null}
           {tabs.others.length + tabs.othersMail.length > 0 ? (

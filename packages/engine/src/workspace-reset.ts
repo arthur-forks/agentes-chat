@@ -118,6 +118,8 @@ export const RESET_KEEPS = [
   // Workspace policy and monthly allowance survive a reset. Attempt history goes with it.
   "captcha_policies",
   "captcha_budget_months",
+  // The workspace's own at outside services (ADR 0414 §4). One that is an app's goes with the app.
+  "workspace_app_sign_in_clients",
 ] as const;
 
 /**
@@ -304,6 +306,7 @@ export const RESET_ERASES = [
   "workspace_app_step_receipts",
   "workspace_app_account_fields",
   "workspace_app_account_reach",
+  "workspace_app_account_sign_ins",
   "workspace_app_accounts",
   "workspace_app_notice_more",
   "workspace_app_notice_outsiders",
@@ -317,6 +320,7 @@ export const RESET_ERASES = [
   "workspace_app_outside_calls",
   "workspace_app_places",
   "workspace_app_requests",
+  "workspace_app_sign_in_states",
   "workspace_app_audience",
   "workspace_app_version_files",
   "workspace_app_versions",

@@ -26,6 +26,7 @@ import {
 import { recordAudit } from "../../audit";
 import { UUID } from "../../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors";
+import { adminsOf } from "../../notification-producers";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
 import { assertCanWork } from "../../standing";
 import { redactCredentials } from "../../tool-detail";
@@ -36,6 +37,10 @@ import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { appArchived, type ReachDeps, reachChanged, versionToAsk } from "../requests";
 import { type AppLevel, appLevelSql, appNamed, managesApp } from "../seen";
+import { clientsOf, pasteView, type SignInPaste, type SignInView, signInView } from "../sign-in/clients";
+import { type SignedIn, settleSignedIn, signedInAs, signInOver } from "../sign-in/flow";
+import { endsAt, sealRefresh } from "../sign-in/renew";
+import { takesInSignIn } from "../sign-in/service";
 import { type AppState, stateColumns, stateOf } from "../standing";
 import type { AppVersion } from "../versions";
 import {
@@ -48,11 +53,19 @@ import {
   isServed,
   readsField,
 } from "./approved";
-import { itemsValue, partFor, readValue, sealField } from "./service";
+import { itemsValue, misfit, partFor, readValue, sealField } from "./service";
 import { type HeldValue, makeStandIn, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, mendAccount, pointerBreakSql, type VaultPart } from "./state";
 
-const { users, vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts, workspaceApps } = schema;
+const {
+  users,
+  vaultItems,
+  workspaceAppAccountFields: fields,
+  workspaceAppAccountSignIns: signIns,
+  workspaceAppAccounts: accounts,
+  workspaceAppSignInClients: clients,
+  workspaceApps,
+} = schema;
 type AccountRow = typeof accounts.$inferSelect;
 type FieldRow = typeof fields.$inferSelect;
 
@@ -61,7 +74,7 @@ export interface AppAccountDeps extends Omit<AppCallDeps, "db">, ReachDeps {
   keyWrapper: KeyWrapper;
   keyWrappers: KeyWrapper[];
 }
-interface Asking {
+export interface AccountAsking {
   orgId: string;
   userId: string;
   /** Its handle or its id. */
@@ -81,6 +94,14 @@ export interface AppAccountField {
   takes: VaultPart | null;
   /** What it holds already, never the value. `item`: the Vault item it points at, where the reader may know of it. */
   kept: { item: { title: string } | null; vault: boolean; by: { id: string; name: string } | null } | null;
+}
+
+/** How an account signs in at its service, as whoever looks at the app reads it. */
+export interface AccountSignIn extends SignInView {
+  /** Where the reader may paste a client for it. Null: that is for whoever manages the workspace's apps. */
+  paste: SignInPaste | null;
+  /** Who does, where it is one person. */
+  manager: { id: string; name: string } | null;
 }
 
 /** One account of an app, as whoever looks at the app reads it. */
@@ -104,6 +125,8 @@ export interface AppAccountView {
   mayDisconnect: boolean;
   /** Whom to ask, for a reader who may not connect it. */
   ask: { id: string; name: string } | null;
+  /** Where it is connected by signing in at its service, with which Sign-in client. Null: a person fills it in. */
+  signIn: AccountSignIn | null;
   /** For whoever may connect it: what they fill in, and over which connection. */
   form: { over: string | null; fields: AppAccountField[] } | null;
 }
@@ -119,7 +142,7 @@ interface Reader {
   standing: AppState;
 }
 /** The app, for whoever it is open to and whoever looks after it. To anyone else it isn't there. */
-async function reading(db: Executor, { orgId, userId, app }: Asking): Promise<Reader> {
+async function reading(db: Executor, { orgId, userId, app }: AccountAsking): Promise<Reader> {
   const membership = await requireActiveMembership(db, userId, orgId);
   const [found] = areAppsOn()
     ? await db
@@ -154,11 +177,21 @@ function rights({ app, membership }: Pick<Reader, "app" | "membership">, userId:
   };
 }
 
-/** Every account the app declares and every one that is still connected, by name. */
-export async function listAppAccounts(db: Database, asking: Asking): Promise<AppAccountView[]> {
+/**
+ * Every account the app declares and every one that is still connected, by name. `publicUrl`: where this server is, for the
+ * return address of a Sign-in client that is yet to be pasted.
+ */
+export async function listAppAccounts(
+  db: Database,
+  asking: AccountAsking,
+  publicUrl: string | null = null,
+): Promise<AppAccountView[]> {
   const reader = await reading(db, asking);
   const { app, membership } = reader;
-  const [version, approved, rows, held] = await Promise.all([
+  const manages = can(membership, "manage_apps");
+  const [saved, managers, version, approved, rows, held] = await Promise.all([
+    clientsOf(db, asking.orgId),
+    manages ? [] : adminsOf({ db }, asking.orgId, "manage_apps"),
     versionToAsk(db, app),
     approvedAccounts(db, app.id),
     db
@@ -174,6 +207,10 @@ export async function listAppAccounts(db: Database, asking: Asking): Promise<App
       .leftJoin(users, eq(users.id, fields.pointedByUserId))
       .where(eq(accounts.appId, app.id)),
   ]);
+  const [manager = null] =
+    managers.length === 1
+      ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, managers))
+      : [];
   const declared = version?.declaration.accounts ?? {};
   const names = [...new Set([...Object.keys(declared), ...rows.map(({ row }) => row.account)])];
   const viewer = {
@@ -204,11 +241,19 @@ export async function listAppAccounts(db: Database, asking: Asking): Promise<App
       mayDisconnect: may.disconnect,
       // One that works is another person's to replace, though the reader owns the app.
       ask: may.connect ? null : reader.owner?.id === asking.userId ? (found?.by ?? null) : reader.owner,
+      signIn: one?.signIn
+        ? {
+            ...signInView(saved, app.id, one.signIn),
+            paste: manages && publicUrl ? pasteView(publicUrl, app, one.signIn) : null,
+            manager,
+          }
+        : null,
       form:
         mayConnect && one
           ? {
               over: row?.revision ?? null,
-              fields: fieldsOf(one).map(([name, field]) => {
+              // What the service gives is nobody's to type.
+              fields: (one.signIn ? [] : fieldsOf(one)).map(([name, field]) => {
                 const kept = its.find((one) => one.field.field === name);
                 return {
                   name,
@@ -305,7 +350,10 @@ export interface AccountCheckFailed {
 export interface AccountGiven {
   /** The connection the person saw as they filled it in: null where there was none. Another one since is refused. */
   over: string | null;
-  fields: Record<string, AccountFieldGiven>;
+  /** What they typed, or point at. None where they signed in at the service. */
+  fields?: Record<string, AccountFieldGiven>;
+  /** Their sign-in at the service that waits to be kept (`sign-in/flow.ts`). */
+  signedIn?: string;
   /** Kept without the app's own check of it. */
   unchecked?: boolean;
 }
@@ -326,7 +374,7 @@ interface Filled {
  */
 export async function connectAppAccount(
   deps: AppAccountDeps,
-  asking: Asking,
+  asking: AccountAsking,
   account: string,
   given: AccountGiven,
   { signal }: { signal?: AbortSignal } = {},
@@ -335,7 +383,12 @@ export async function connectAppAccount(
   const { orgId, userId } = asking;
   const { reader, version, declared, row } = await toConnect(db, asking, account, given.over);
   const app = { id: reader.app.id, orgId };
-  const filled = await fillIn(deps, asking, reader, { app, account, declared, row, given });
+  if ((declared.signIn === undefined) !== (given.signedIn === undefined)) throw changedMeanwhile();
+  const signedIn = given.signedIn
+    ? await signedInAs(deps, asking, { id: given.signedIn, appId: app.id, account })
+    : null;
+  const fieldsGiven = signedIn?.fields ?? given.fields ?? {};
+  const filled = await fillIn(deps, asking, reader, { app, account, declared, row, given: fieldsGiven });
   const values = filled.map(
     ({ field, standIn, value, kind, item }): HeldValue => ({ field, standIn, value, kind, itemId: item?.id }),
   );
@@ -353,11 +406,18 @@ export async function connectAppAccount(
       { caller: { via: "page", person }, signal },
     );
     const checked = readCheck(answer, values);
-    if ("why" in checked) return checked;
+    if ("why" in checked) {
+      if (signedIn)
+        await settleSignedIn(db, signedIn.id, { ended: `check_${checked.why}`, said: checked.said, waits: true });
+      return checked;
+    }
     connectedAs = checked.as;
   }
   await db.transaction(async (tx) => {
     await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
+    // Before the account, as whoever removes the client takes them: two that wait for each other would both fail.
+    if (signedIn)
+      await tx.select({ id: clients.id }).from(clients).where(eq(clients.id, signedIn.clientId)).for("share");
     // The check took its time: whoever connected it meanwhile, or took it back, was first.
     const now = await toConnect(tx, asking, account, given.over);
     const id = now.row?.id ?? Bun.randomUUIDv7();
@@ -394,6 +454,8 @@ export async function connectAppAccount(
         : await sealField(deps.keyWrapper, orgId, id, field, value);
       await tx.insert(fields).values({ orgId, accountId: id, field, standIn, ...holds });
     }
+    await tx.delete(signIns).where(eq(signIns.accountId, id));
+    if (signedIn) await keepSignIn(tx, deps.keyWrapper, { orgId, id }, signedIn, now.declared);
     await auditAccount(tx, reader.app, userId, now.row ? "replaced" : "connected", account, {
       fields: filled.length,
       ...(filled.some(({ item }) => item) ? { vault: filled.filter(({ item }) => item).length } : {}),
@@ -405,8 +467,34 @@ export async function connectAppAccount(
   return null;
 }
 
+/** What renews the account's token, and with which client. */
+async function keepSignIn(
+  tx: Transaction,
+  wrapper: KeyWrapper,
+  { orgId, id }: { orgId: string; id: string },
+  { id: waits, clientId, signIn, tokens }: SignedIn,
+  declared: DeclaredAccount,
+) {
+  // Its Version may have changed while the person was at the service, and its client while the app checked it.
+  const isAsked = declared.signIn && takesInSignIn(signIn, declared.signIn);
+  const [client] = await tx.select().from(clients).where(eq(clients.id, clientId));
+  if (!isAsked || !client) throw changedMeanwhile();
+  const [settled] = await settleSignedIn(tx, waits, { ended: "connected" });
+  // Two tries to keep it at once: the first one did.
+  if (!settled) throw signInOver();
+  const refresh = await sealRefresh(wrapper, orgId, id, tokens.refresh);
+  await tx.insert(signIns).values({
+    accountId: id,
+    orgId,
+    clientId,
+    signIn,
+    ...refresh,
+    expiresAt: endsAt(tokens, settled.tradedAt ?? undefined),
+  });
+}
+
 /** All that has to hold for this person to connect this account now. */
-async function toConnect(db: Executor, asking: Asking, account: string, over: string | null) {
+export async function toConnect(db: Executor, asking: AccountAsking, account: string, over: string | null) {
   const reader = await reading(db, asking);
   const { app } = reader;
   const version = await versionToAsk(db, app);
@@ -454,7 +542,7 @@ const heldBy = (db: Executor, accountId: string) =>
 /** Each field with its value: what was typed, what an item holds, or what the account held already. */
 async function fillIn(
   deps: Pick<AppAccountDeps, "db" | "keyWrappers">,
-  { orgId, userId }: Asking,
+  { orgId, userId }: AccountAsking,
   { membership }: Reader,
   {
     app,
@@ -462,7 +550,13 @@ async function fillIn(
     declared,
     row,
     given,
-  }: { app: AppRef; account: string; declared: DeclaredAccount; row?: AccountRow; given: AccountGiven },
+  }: {
+    app: AppRef;
+    account: string;
+    declared: DeclaredAccount;
+    row?: AccountRow;
+    given: Record<string, AccountFieldGiven>;
+  },
 ): Promise<Filled[]> {
   const { db, keyWrappers } = deps;
   const approved = (await approvedAccounts(db, app.id)).find((one) => one.account === account);
@@ -473,7 +567,7 @@ async function fillIn(
 
   return Promise.all(
     fieldsOf(declared).map(async ([field, one]): Promise<Filled> => {
-      const what = Object.hasOwn(given.fields, field) ? given.fields[field] : undefined;
+      const what = Object.hasOwn(given, field) ? given[field] : undefined;
       const had = before.find((row) => row.field.field === field);
       const kind: HeldValue["kind"] = heldAs(one, field, approved);
       const base = { field, standIn: had?.field.standIn ?? makeStandIn(), kind };
@@ -535,7 +629,7 @@ function readCheck(answer: AppAnswer, values: readonly HeldValue[]): { as: strin
 }
 
 /** Disconnects an account: what it held is gone. */
-export async function disconnectAppAccount(deps: ReachDeps, asking: Asking, account: string): Promise<void> {
+export async function disconnectAppAccount(deps: ReachDeps, asking: AccountAsking, account: string): Promise<void> {
   const { orgId, userId } = asking;
   const appId = await deps.db.transaction(async (tx) => {
     const reader = await reading(tx, asking);
@@ -585,22 +679,29 @@ const auditAccount = (
     details: { app: app.name, handle: app.handle, account, ...more },
   });
 
-/** A Version goes live: an account connected for other fields than it asks for needs filling in again, until one that suits it does. */
+/** A Version goes live: an account connected for other fields than it asks for, or signed in for less, needs connecting again, until one that suits it does. */
 export async function settleAccountFields(tx: Executor, app: AppRef, declaration: AppVersion["declaration"]) {
   const held = await tx
-    .select({ account: accounts, field: fields })
+    .select({ account: accounts, field: fields, signIn: signIns })
     .from(accounts)
     .leftJoin(fields, eq(fields.accountId, accounts.id))
-    .where(and(eq(accounts.appId, app.id), or(isNull(accounts.broken), eq(accounts.broken, "fields"))));
+    .leftJoin(signIns, eq(signIns.accountId, accounts.id))
+    .where(
+      and(eq(accounts.appId, app.id), or(isNull(accounts.broken), inArray(accounts.broken, ["fields", "sign_in"]))),
+    );
   for (const [name, one] of Object.entries(declaration.accounts)) {
     const its = held.filter(({ account }) => account.account === name);
     const [first] = its;
     if (!first) continue;
-    const isWhole = fieldsOf(one).every(([field, of]) => {
-      const row = its.find((one) => one.field?.field === field)?.field;
-      return row && (row.vaultPart === null || row.vaultPart === partFor(of));
-    });
-    if (!isWhole) await breakAccount(tx, app, first.account, "fields");
+    const why =
+      misfit(one, first.signIn) ??
+      (fieldsOf(one).every(([field, of]) => {
+        const row = its.find((one) => one.field?.field === field)?.field;
+        return row && (row.vaultPart === null || row.vaultPart === partFor(of));
+      })
+        ? null
+        : "fields");
+    if (why) await breakAccount(tx, app, first.account, why);
     else if (first.account.broken) await mendAccount(tx, app, first.account);
   }
 }

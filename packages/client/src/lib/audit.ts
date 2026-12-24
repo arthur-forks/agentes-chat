@@ -150,6 +150,9 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       app: auditStr(row.details.app) ?? "",
       account: auditStr(row.details.account) ?? "",
     });
+  const signInClient = SIGN_IN_CLIENTS.find((one) => row.action === `workspace_app.sign_in_client_${one}`);
+  if (signInClient)
+    return t(`audit.change.workspaceAppSignInClient.${signInClient}`, { host: auditStr(row.details.host) ?? "" });
   // What stopped an app, let it go on or passed it to its next owner (ADR 0401 §7, §9).
   if (area === "workspace_app") {
     const app = auditStr(row.details.app) ?? "";
@@ -313,6 +316,7 @@ const ACCOUNT_CHANGES = {
   "workspace_app.reach_taken_back": "accountTakenBack",
 } as const;
 const APP_ACCOUNTS = ["connected", "replaced", "disconnected"] as const;
+const SIGN_IN_CLIENTS = ["saved", "replaced", "removed"] as const;
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */
 const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "owner_away"] as const;

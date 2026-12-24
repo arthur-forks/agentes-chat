@@ -24,7 +24,19 @@ export const ACCOUNT_BREAKS = [
   "unreadable",
   /** The live Version asks for a field nobody filled in, or for one of another kind. */
   "fields",
+  /** The live Version signs in elsewhere, or asks for more there. */
+  "sign_in",
+  /** The service refused to renew its sign-in, with what it said in `broken_said`. */
+  "refused",
+  /** Its sign-in is over, and the service gave nothing to renew it with. */
+  "ended",
+  /** The service doesn't take its Sign-in client any more: another secret, or one it forgot. */
+  "client_refused",
+  /** Its Sign-in client was removed, or replaced by another. */
+  "client_gone",
 ] as const;
+/** What a service, or the app's own code, says of an account: a request that went out before isn't the platform's to end. */
+export const SAID_OUTSIDE: ReadonlySet<string> = new Set(["app", "refused", "ended", "client_refused"]);
 /** As `workspace_app_accounts.broken` keeps it. */
 export type AccountBreak = (typeof ACCOUNT_BREAKS)[number];
 

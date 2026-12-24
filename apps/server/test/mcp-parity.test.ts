@@ -458,6 +458,14 @@ const APP_ONLY: Record<string, string> = {
     "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
   "DELETE /workspace-apps/:app/accounts/:account":
     "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
+  "POST /workspace-apps/:app/accounts/:account/sign-in":
+    "a person signs in at the service themselves, in their own browser (ADR 0408 §6)",
+  "POST /workspace-app-sign-ins/complete":
+    "the phone and the desktop app finish the sign-in their person came back from",
+  "PUT /workspace-app-sign-in-clients/:id":
+    "a client's secret is typed by whoever manages the workspace's apps, never given by an agent (ADR 0408 §6)",
+  "DELETE /workspace-app-sign-in-clients/:id":
+    "stops accounts people connected: for whoever manages the workspace's apps, who reads how many (ADR 0408 §6)",
   "POST /workspace-app-requests/:request/send":
     "the owner's own press on the card that share_app prepared (ADR 0401 §4)",
   "POST /workspace-app-requests/:request/withdraw":

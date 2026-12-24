@@ -301,6 +301,10 @@ const Org = z
       agents: z.number().int().openapi({ description: "Not archived." }),
       channels: z.number().int().openapi({ description: "Channels, not archived; no direct messages." }),
       machines: z.number().int().openapi({ description: "Connected computers." }),
+      signInClients: z.number().int().openapi({
+        description:
+          "What outside services know it by when someone signs in there for one of its Workspace apps (ADR 0408).",
+      }),
       invitations: z.number().int().openapi({ description: "Pending: neither accepted nor expired." }),
     }),
     limits: LimitsState,

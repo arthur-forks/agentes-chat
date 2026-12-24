@@ -1,4 +1,4 @@
-import type { WorkspaceAppAccount } from "@agenteschat/client";
+import type { WorkspaceAppAccount, WorkspaceAppSignInOutcome } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames } from "@agenteschat/client/lib/format";
 import {
@@ -13,6 +13,7 @@ import {
   useAccountForm,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
+import { signInEnd, signsIn } from "@agenteschat/client/lib/workspace-app-sign-in";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   Button,
@@ -29,41 +30,32 @@ import {
   SettingRow,
   SettingRows,
 } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
 import type { TFunction } from "i18next";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { AskFor } from "./AskFor";
+import { SignInAccount } from "./SignInAccount";
 import "./connect-account.css";
-
-/** To the conversation with whoever an account is asked of. */
-export function AskFor({ ask, size }: { ask: NonNullable<WorkspaceAppAccount["ask"]>; size?: "sm" }) {
-  const { t } = useTranslation();
-  const { org } = useOrg();
-  return (
-    <Button size={size} wrap asChild>
-      <Link to="/org/$orgId/dm/person/$userId" params={{ orgId: org.id, userId: ask.id }}>
-        {t("workspaceApps.reach.ask", { name: ask.name })}
-      </Link>
-    </Button>
-  );
-}
 
 /**
  * The product's one dialog for an account a Workspace app uses (ADR 0408 §7), opened from the app's manage page, its card
  * in the chat and its own page: whoever may connect it fills it in, anyone else reads how it stands and whom to ask. What
- * is typed goes from here to the server, and through no frame. A name the app has no account of shows nothing.
+ * is typed goes from here to the server, and through no frame. A name the app has no account of shows nothing. `outcome`:
+ * they are back from signing in at its service.
  */
 export function ConnectAccount({
   app,
   account: name,
+  outcome,
   onClose,
   onDone,
 }: {
   app: { id: string; name: string };
   account: string;
+  outcome?: WorkspaceAppSignInOutcome;
   onClose: () => void;
   /** Closed once it is connected. */
   onDone?: () => void;
@@ -83,21 +75,33 @@ export function ConnectAccount({
     close.current();
   }, [gone, error, t, toast]);
   if (waits || !account) return null;
-  return <Opened app={app} account={account} onClose={onClose} onDone={onDone ?? onClose} />;
+  return <Opened app={app} account={account} outcome={outcome} onClose={onClose} onDone={onDone ?? onClose} />;
 }
 
-type Shown = { app: { id: string; name: string }; account: WorkspaceAppAccount; onClose: () => void };
+type Shown = {
+  app: { id: string; name: string };
+  account: WorkspaceAppAccount;
+  outcome?: WorkspaceAppSignInOutcome;
+  onClose: () => void;
+};
 
 function Opened({ onDone, ...shown }: Shown & { onDone: () => void }) {
   // As it was opened: one they fill in stays theirs to finish, whatever anyone else does meanwhile.
   const [fills] = useState(shown.account.mayConnect);
-  return fills ? <Fill {...shown} onDone={onDone} /> : <Look {...shown} />;
+  if (!fills) return <Look {...shown} />;
+  const { account } = shown;
+  return signsIn(account) ? (
+    <SignInAccount {...shown} account={account} onDone={onDone} />
+  ) : (
+    <Fill {...shown} onDone={onDone} />
+  );
 }
 
 /** How an account stands, for whoever may not connect it. */
-function Look({ app, account, onClose }: Shown) {
+function Look({ app, account, outcome, onClose }: Shown) {
   const { t } = useTranslation();
-  const why = accountWhy(t, account);
+  const end = outcome && account.signIn ? signInEnd(t, outcome, account.signIn.host) : null;
+  const why = end?.text ?? accountWhy(t, account);
   return (
     <Dialog
       open

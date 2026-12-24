@@ -10950,6 +10950,7 @@
       }
     },
     "list": {
+      "noItems": "Nog geen items",
       "waitingYouCount_one": "{{count}} wacht op jou",
       "waitingYouCount_other": "{{count}} wachten op jou",
       "active": "Actief",
@@ -10962,8 +10963,7 @@
       "running_one": "{{count}} taak bezig",
       "running_other": "{{count}} taken bezig",
       "pausedSince": "Gepauzeerd {{when}}",
-      "openThread": "Thread openen",
-      "noItems": "Nog geen items"
+      "openThread": "Thread openen"
     },
     "empty": {
       "title": "Stel een doel en volg de agent",
@@ -18663,7 +18663,16 @@
       "accountChanged": "Iemand heeft dit account intussen gekoppeld of ontkoppeld. Er is niets gewijzigd.",
       "accountFieldMissing": "In elk veld moet iets staan.",
       "accountFieldTooLarge": "Wat je in {{field}} hebt gezet, is te groot. In een veld past 16 KB.",
-      "accountItemUnusable": "Dit Vault-item kan hier niet meer worden gebruikt. Kies een ander."
+      "accountItemUnusable": "Dit Vault-item kan hier niet meer worden gebruikt. Kies een ander.",
+      "noSignInClient": "Deze workspace heeft nog geen Inlogclient voor {{host}}.",
+      "signInUnreachable": "{{host}} reageerde niet. Probeer het zo opnieuw.",
+      "signInMismatch": "{{host}} geeft andere adressen dan die in de app, dus er is niemand naartoe gestuurd. Vraag of de app wordt aangepast.",
+      "signInWait": "{{host}} vraagt om te wachten met opnieuw inloggen. Probeer het later opnieuw.",
+      "signInOver": "Deze inlogpoging is voorbij. Log opnieuw in.",
+      "signInClientId": "Deze client-ID kan niet kloppen. Kopieer hem opnieuw bij de dienst.",
+      "signInClientSecret": "Dit clientgeheim kan niet kloppen. Kopieer het opnieuw bij de dienst.",
+      "signInClientInUse": "Inmiddels gebruiken andere accounts deze Inlogclient. Bekijk ze voordat je verdergaat.",
+      "signInClientsFull": "Er zijn hier {{max}} Inlogclients opgeslagen, meer kan niet. Verwijder er een die je niet gebruikt."
     }
   },
   "agentProxy": {
@@ -20348,6 +20357,11 @@
         "connected": "Het account {{account}} van de werkruimte-app {{app}} gekoppeld",
         "replaced": "Het account {{account}} van de werkruimte-app {{app}} opnieuw gekoppeld",
         "disconnected": "Het account {{account}} van de werkruimte-app {{app}} ontkoppeld"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "Heeft de Inlogclient voor {{host}} opgeslagen",
+        "replaced": "Heeft de Inlogclient voor {{host}} vervangen",
+        "removed": "Heeft de Inlogclient voor {{host}} verwijderd"
       },
       "role": {
         "permission_set": "Gewijzigd wie {{short}} mag",
@@ -28053,7 +28067,13 @@
         "vaultRemoved": "De app is van het gebruikte Vault-item verwijderd.",
         "vaultEmpty": "Er staat niets meer in het gebruikte Vault-item.",
         "unreadable": "Wat ervoor was opgeslagen, kan niet meer worden geopend.",
-        "fields": "De app vraagt nu om iets anders."
+        "fields": "De app vraagt nu om iets anders.",
+        "signIn": "Er moet opnieuw worden ingelogd, want de app vraagt nu iets anders bij de dienst.",
+        "refused": "De dienst heeft de aanmelding beëindigd.",
+        "refusedSaid": "De dienst heeft de aanmelding beëindigd: {{said}}",
+        "ended": "De aanmelding is verlopen en niets vernieuwt hem.",
+        "clientRefused": "De dienst accepteert de Inlogclient niet meer.",
+        "clientGone": "De gebruikte Inlogclient is verwijderd of vervangen."
       },
       "act": {
         "connect": "Koppelen",
@@ -28091,7 +28111,74 @@
       "disconnecting": "{{account}} ontkoppelen?",
       "disconnectingLine": "Wat is ingevuld, wordt verwijderd. {{app}} kan het pas weer gebruiken als iemand het opnieuw koppelt.",
       "asking": "{{app}} {{account}} niet meer laten gebruiken?",
-      "askingLine": "De aanroepen stoppen meteen en wat is ingevuld, wordt verwijderd. Om het weer te gebruiken is een nieuwe goedkeuring nodig."
+      "askingLine": "De aanroepen stoppen meteen en wat is ingevuld, wordt verwijderd. Om het weer te gebruiken is een nieuwe goedkeuring nodig.",
+      "disconnectingSignIn": "De dienst houdt de gegeven toestemming tot iemand die bij {{host}} verwijdert."
+    },
+    "signIn": {
+      "go": "Inloggen bij {{host}}",
+      "scopes": "Wat de app daar vraagt",
+      "noScopes": "De app vraagt niets bijzonders.",
+      "with": "Gebruikt de Inlogclient {{client}} van de workspace.",
+      "withOwn": "Gebruikt de eigen Inlogclient {{client}} van deze app.",
+      "withItself": "Gebruikt de Inlogclient die de app zelf bij de dienst heeft gekregen.",
+      "itself": "De app vraagt {{host}} zelf om een Inlogclient als je inlogt.",
+      "none": "Deze workspace heeft nog geen Inlogclient voor {{host}}.",
+      "noneAdd": "Maak er een bij {{host}} en voeg hem hier toe. Iedereen die daar inlogt voor apps van deze workspace gebruikt hem.",
+      "noneAsk": "Iemand die apps beheert, moet er eerst een toevoegen.",
+      "noneWeb": "Voeg er een toe in agentes.chat op het web, bij Instellingen › Apps.",
+      "refusedClient": "{{host}} gaf de app geen Inlogclient.",
+      "add": "Inlogclient toevoegen",
+      "ended": {
+        "denied": "{{host}} meldt dat het inloggen is geannuleerd. Er is niets gewijzigd.",
+        "wrong_service": "Een andere dienst antwoordde in plaats van {{host}}. Er is niets gewijzigd.",
+        "refused": "{{host}} accepteerde de aanmelding niet.",
+        "client_refused": "{{host}} accepteerde de Inlogclient niet. Controleer de ID en het geheim.",
+        "unreachable": "{{host}} reageerde niet. Probeer het zo opnieuw.",
+        "changed": "Iemand heeft dit account intussen gekoppeld, of de app is gewijzigd. Er is niets gewijzigd.",
+        "not_allowed": "Je kunt dit account niet meer koppelen."
+      },
+      "over": "Deze inlogpoging is voorbij. Log opnieuw in."
+    },
+    "clients": {
+      "title": "Inlogclients",
+      "hint": "Waaraan een externe dienst deze workspace herkent als iemand daar inlogt om het account van een app te koppelen.",
+      "for": "Inlogclient voor {{host}}",
+      "line": "Maak hem bij {{host}}, waar een beheerder hem misschien moet goedkeuren.",
+      "returnUrl": "Terugkeeradres",
+      "returnHint": "Plak het precies zo bij {{host}}. Mensen komen er na het inloggen op terug.",
+      "id": "Client-ID",
+      "idMissing": "Plak de client-ID.",
+      "secret": "Clientgeheim",
+      "secretHint": "Het gaat alleen naar {{host}}, en niemand kan het hier nog eens lezen. Laat het leeg als je er geen kreeg.",
+      "secretSaved": "Opgeslagen. Laat het leeg om het te houden.",
+      "elsewhere": "Deze app stuurt het geheim naar {{tokenHost}}, niet naar {{host}}. Ga alleen verder als het dezelfde dienst is.",
+      "scopes": "Scopes",
+      "scopesHint": "Wat de apps van deze workspace daar vragen. Sta ze toe als de dienst een lijst wil.",
+      "whose": "Wie hem gebruikt",
+      "all": "Alle apps van de workspace",
+      "only": "Alleen {{app}}",
+      "hasSecret": "Client-ID {{client}}, met geheim",
+      "noSecret": "Client-ID {{client}}, zonder geheim",
+      "registered": "{{app}} kreeg hem zelf van de dienst",
+      "named": "Daar heet hij {{name}}",
+      "saved": "Toegevoegd door {{name}} {{when}}",
+      "accounts_one": "{{count}} account van {{apps}} gebruikt hem",
+      "accounts_other": "{{count}} accounts van {{apps}} gebruiken hem",
+      "unused": "Geen account gebruikt hem",
+      "wanted": "{{app}} logt daar in en heeft nog geen Inlogclient",
+      "wantedItself": "{{app}} vraagt er zelf een aan de dienst als iemand inlogt",
+      "add": "Toevoegen",
+      "change": "Wijzigen",
+      "remove": "Verwijderen",
+      "removing": "Inlogclient voor {{host}} verwijderen?",
+      "removingLine_one": "{{count}} account van {{apps}} werkt niet meer.",
+      "removingLine_other": "{{count}} accounts van {{apps}} werken niet meer.",
+      "removingUnused": "Geen account gebruikt hem.",
+      "removingThere": "Verwijder de client ook bij {{host}}, en trek daar de toestemming in.",
+      "removingItself": "De client blijft ongebruikt bij {{host}} staan.",
+      "replacing_one": "Met een andere client-ID werkt {{count}} account van {{apps}} niet meer tot iemand opnieuw inlogt.",
+      "replacing_other": "Met een andere client-ID werken {{count}} accounts van {{apps}} niet meer tot iemand opnieuw inlogt.",
+      "replace": "Vervangen"
     },
     "manage": {
       "open": "Beheren",
@@ -28157,6 +28244,9 @@
       "accountMore": "Hij kan meer doen met het account {{account}}",
       "accountHosts": "De geheimen gaan alleen naar {{hosts}}.",
       "accountMoreHosts": "De geheimen gaan ook naar {{hosts}}.",
+      "accountSignIn": "Om het te koppelen, logt iemand in bij {{host}}.",
+      "accountScopes": "Daar vraagt de app om {{scopes}}.",
+      "accountMoreScopes": "De app vraagt meer bij {{host}}: {{scopes}}.",
       "accountReads_one": "De code van de app kan {{fields}} zelf lezen.",
       "accountReads_other": "De code van de app kan {{fields}} zelf lezen.",
       "accountWhen": "Wanneer je {{account}} koppelt",

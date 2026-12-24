@@ -11317,6 +11317,7 @@
       }
     },
     "list": {
+      "noItems": "Ancora nessun punto",
       "waitingYouCount_one": "{{count}} ti aspetta",
       "waitingYouCount_many": "{{count}} ti aspettano",
       "waitingYouCount_other": "{{count}} ti aspettano",
@@ -11331,8 +11332,7 @@
       "running_many": "{{count}} attività in esecuzione",
       "running_other": "{{count}} attività in esecuzione",
       "pausedSince": "In pausa {{when}}",
-      "openThread": "Apri thread",
-      "noItems": "Ancora nessun punto"
+      "openThread": "Apri thread"
     },
     "empty": {
       "title": "Dai un obiettivo e segui l'agente",
@@ -19225,7 +19225,16 @@
       "accountChanged": "Nel frattempo qualcuno ha collegato o scollegato questo account. Non è cambiato nulla.",
       "accountFieldMissing": "Ogni campo deve contenere qualcosa.",
       "accountFieldTooLarge": "Quello che hai messo in {{field}} è troppo grande. Un campo contiene 16 KB.",
-      "accountItemUnusable": "Questo elemento del Vault non si può più usare qui. Scegline un altro."
+      "accountItemUnusable": "Questo elemento del Vault non si può più usare qui. Scegline un altro.",
+      "noSignInClient": "Questo workspace non ha ancora un Client di accesso per {{host}}.",
+      "signInUnreachable": "{{host}} non ha risposto. Riprova tra un momento.",
+      "signInMismatch": "{{host}} fornisce indirizzi diversi da quelli dell'app, quindi nessuno è stato mandato lì. Chiedi che l'app venga corretta.",
+      "signInWait": "{{host}} chiede di aspettare prima di un nuovo accesso. Riprova più tardi.",
+      "signInOver": "Questo accesso è terminato. Accedi di nuovo.",
+      "signInClientId": "Questo ID client non può essere giusto. Copialo di nuovo dal servizio.",
+      "signInClientSecret": "Questo segreto client non può essere giusto. Copialo di nuovo dal servizio.",
+      "signInClientInUse": "Ora altri account usano questo Client di accesso. Guardali prima di continuare.",
+      "signInClientsFull": "Qui sono salvati {{max}} Client di accesso, il massimo possibile. Rimuovine uno che non usi."
     }
   },
   "agentProxy": {
@@ -20937,6 +20946,11 @@
         "connected": "Ha collegato l'account {{account}} dell'app dello spazio di lavoro {{app}}",
         "replaced": "Ha ricollegato l'account {{account}} dell'app dello spazio di lavoro {{app}}",
         "disconnected": "Ha scollegato l'account {{account}} dell'app dello spazio di lavoro {{app}}"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "Ha salvato il Client di accesso per {{host}}",
+        "replaced": "Ha sostituito il Client di accesso per {{host}}",
+        "removed": "Ha rimosso il Client di accesso per {{host}}"
       },
       "role": {
         "permission_set": "Ha cambiato chi può {{short}}",
@@ -28756,7 +28770,13 @@
         "vaultRemoved": "L'app è stata rimossa dall'elemento del Vault che usava.",
         "vaultEmpty": "L'elemento del Vault che usava non contiene più nulla.",
         "unreadable": "Quello che era salvato per questo account non si può più aprire.",
-        "fields": "Ora l'app chiede qualcos'altro."
+        "fields": "Ora l'app chiede qualcos'altro.",
+        "signIn": "L'app ha bisogno di un nuovo accesso, perché ora chiede qualcos'altro al servizio.",
+        "refused": "Il servizio ha terminato l'accesso.",
+        "refusedSaid": "Il servizio ha terminato l'accesso: {{said}}",
+        "ended": "Il suo accesso è scaduto e nulla lo rinnova.",
+        "clientRefused": "Il servizio non accetta più il Client di accesso.",
+        "clientGone": "Il Client di accesso che usava è stato rimosso o sostituito."
       },
       "act": {
         "connect": "Collega",
@@ -28794,7 +28814,77 @@
       "disconnecting": "Scollegare {{account}}?",
       "disconnectingLine": "Quello che è stato compilato viene eliminato e {{app}} non può usarlo finché qualcuno non lo ricollega.",
       "asking": "Impedire a {{app}} di usare {{account}}?",
-      "askingLine": "Le sue chiamate finiscono subito e quello che è stato compilato viene eliminato. Per usarlo di nuovo serve una nuova approvazione."
+      "askingLine": "Le sue chiamate finiscono subito e quello che è stato compilato viene eliminato. Per usarlo di nuovo serve una nuova approvazione.",
+      "disconnectingSignIn": "Il servizio mantiene l'autorizzazione concessa finché qualcuno non la rimuove su {{host}}."
+    },
+    "signIn": {
+      "go": "Accedi su {{host}}",
+      "scopes": "Cosa chiede lì",
+      "noScopes": "Non chiede nulla di particolare.",
+      "with": "Usa il Client di accesso del workspace {{client}}.",
+      "withOwn": "Usa il Client di accesso proprio di questa app {{client}}.",
+      "withItself": "Usa il Client di accesso che l'app ha ottenuto da sola dal servizio.",
+      "itself": "L'app chiede da sola un Client di accesso a {{host}} quando accedi.",
+      "none": "Questo workspace non ha ancora un Client di accesso per {{host}}.",
+      "noneAdd": "Creane uno su {{host}} e aggiungilo qui. Lo usa chiunque acceda lì per le app di questo workspace.",
+      "noneAsk": "Chi gestisce le app deve prima aggiungerne uno.",
+      "noneWeb": "Aggiungine uno in agentes.chat sul web, in Impostazioni › App.",
+      "refusedClient": "{{host}} non ha dato all'app un Client di accesso.",
+      "add": "Aggiungi un Client di accesso",
+      "ended": {
+        "denied": "{{host}} dice che l'accesso è stato annullato. Non è cambiato nulla.",
+        "wrong_service": "Al posto di {{host}} ha risposto un altro servizio. Non è cambiato nulla.",
+        "refused": "{{host}} non ha accettato l'accesso.",
+        "client_refused": "{{host}} non ha accettato il Client di accesso. Controlla il suo ID e il suo segreto.",
+        "unreachable": "{{host}} non ha risposto. Riprova tra un momento.",
+        "changed": "Nel frattempo qualcuno ha collegato questo account, o l'app è cambiata. Non è cambiato nulla.",
+        "not_allowed": "Non puoi più collegare questo account."
+      },
+      "over": "Questo accesso è terminato. Accedi di nuovo."
+    },
+    "clients": {
+      "title": "Client di accesso",
+      "hint": "Ciò con cui un servizio esterno riconosce questo workspace quando qualcuno accede lì per collegare l'account di un'app.",
+      "for": "Client di accesso per {{host}}",
+      "line": "Crealo su {{host}}, dove potrebbe doverlo approvare un amministratore.",
+      "returnUrl": "Indirizzo di ritorno",
+      "returnHint": "Incollalo su {{host}} esattamente com'è. Le persone tornano da lì dopo l'accesso.",
+      "id": "ID client",
+      "idMissing": "Incolla l'ID client.",
+      "secret": "Segreto client",
+      "secretHint": "Va solo a {{host}}, e nessuno può rileggerlo qui. Lascia vuoto se non ne hai ricevuto uno.",
+      "secretSaved": "Salvato. Lascia vuoto per mantenerlo.",
+      "elsewhere": "Questa app invia il segreto a {{tokenHost}}, non a {{host}}. Continua solo se sono lo stesso servizio.",
+      "scopes": "Scope",
+      "scopesHint": "Cosa chiedono lì le app di questo workspace. Consentili se il servizio vuole un elenco.",
+      "whose": "Chi lo usa",
+      "all": "Tutte le app del workspace",
+      "only": "Solo {{app}}",
+      "hasSecret": "ID client {{client}}, con segreto",
+      "noSecret": "ID client {{client}}, senza segreto",
+      "registered": "{{app}} lo ha ottenuto da sola dal servizio",
+      "named": "Lì si chiama {{name}}",
+      "saved": "Aggiunto da {{name}} {{when}}",
+      "accounts_one": "Lo usa {{count}} account di {{apps}}",
+      "accounts_many": "Lo usano {{count}} di account di {{apps}}",
+      "accounts_other": "Lo usano {{count}} account di {{apps}}",
+      "unused": "Nessun account lo usa",
+      "wanted": "{{app}} accede lì e non ha ancora un Client di accesso",
+      "wantedItself": "{{app}} ne chiede uno da sola al servizio quando qualcuno accede",
+      "add": "Aggiungi",
+      "change": "Modifica",
+      "remove": "Rimuovi",
+      "removing": "Rimuovere il Client di accesso per {{host}}?",
+      "removingLine_one": "{{count}} account di {{apps}} smette di funzionare.",
+      "removingLine_many": "{{count}} di account di {{apps}} smettono di funzionare.",
+      "removingLine_other": "{{count}} account di {{apps}} smettono di funzionare.",
+      "removingUnused": "Nessun account lo usa.",
+      "removingThere": "Elimina il client anche su {{host}} e rimuovi lì l'autorizzazione.",
+      "removingItself": "Il client resta su {{host}}, inutilizzato.",
+      "replacing_one": "Con un altro ID client, {{count}} account di {{apps}} smette di funzionare finché qualcuno non accede di nuovo.",
+      "replacing_many": "Con un altro ID client, {{count}} di account di {{apps}} smettono di funzionare finché qualcuno non accede di nuovo.",
+      "replacing_other": "Con un altro ID client, {{count}} account di {{apps}} smettono di funzionare finché qualcuno non accede di nuovo.",
+      "replace": "Sostituisci"
     },
     "manage": {
       "open": "Gestisci",
@@ -28863,6 +28953,9 @@
       "accountMore": "Può fare di più con l'account {{account}}",
       "accountHosts": "I suoi segreti vanno solo a {{hosts}}.",
       "accountMoreHosts": "I suoi segreti vanno anche a {{hosts}}.",
+      "accountSignIn": "Per collegarlo, qualcuno accede su {{host}}.",
+      "accountScopes": "Lì chiede {{scopes}}.",
+      "accountMoreScopes": "Chiede di più a {{host}}: {{scopes}}.",
       "accountReads_one": "Il codice dell'app può leggere {{fields}}.",
       "accountReads_many": "Il codice dell'app può leggere {{fields}}.",
       "accountReads_other": "Il codice dell'app può leggere {{fields}}.",

@@ -143,7 +143,8 @@ stay exact and be written once.
 
 ## Addendum (2026-12-21): a Workspace app's sign-in returns to the server's own address
 
-Proposed with ADR 0408, and not built. A Workspace app signs in at an outside service with a Sign-in client, and
+Proposed with ADR 0408, and built with its §6 (`returnUrlOf` in
+`packages/engine/src/workspace-apps/sign-in/service.ts`). A Workspace app signs in at an outside service with a Sign-in client, and
 each saved client has a return address of its own. Every one of them is on `PUBLIC_URL`, never on a registered host:
 it joins point 6's list of what keeps the server's own address, beside Connectors' OAuth returns.
 

@@ -19975,6 +19975,17 @@ export const en = {
       accountFieldMissing: "Every field needs something in it.",
       accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
       accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
+      /** Signing in at an outside service to connect one. `host`: the service's address. */
+      noSignInClient: "This workspace has no Sign-in client for {{host}} yet.",
+      signInUnreachable: "{{host}} didn't answer. Try again in a moment.",
+      signInMismatch:
+        "{{host}} gives other addresses than the ones in the app, so nobody was sent there. Ask for the app to be fixed.",
+      signInWait: "{{host}} asks to wait before anyone signs in again. Try again later.",
+      signInOver: "This sign-in is over. Sign in again.",
+      signInClientId: "This client ID can't be right. Copy it from the service again.",
+      signInClientSecret: "This client secret can't be right. Copy it from the service again.",
+      signInClientInUse: "Other accounts use this Sign-in client by now. Look at them before you go on.",
+      signInClientsFull: "{{max}} Sign-in clients are saved here, the most there can be. Remove one you don't use.",
     },
   },
   /** A proxy for agents (ADR 0262): the workspace's (Settings › Computers) or one computer's (its page). */
@@ -21906,6 +21917,12 @@ export const en = {
         connected: "Connected the account {{account}} of the Workspace app {{app}}",
         replaced: "Connected the account {{account}} of the Workspace app {{app}} again",
         disconnected: "Disconnected the account {{account}} of the Workspace app {{app}}",
+      },
+      /** What an outside service knows the workspace by ("Cliente de login" in Portuguese). `host`: that service. */
+      workspaceAppSignInClient: {
+        saved: "Saved the Sign-in client for {{host}}",
+        replaced: "Replaced the Sign-in client for {{host}}",
+        removed: "Removed the Sign-in client for {{host}}",
       },
       role: {
         /** Everyone and the roles at once ("Who can…"). `short`: the permission (`permissions.*.short`). */
@@ -30481,6 +30498,13 @@ export const en = {
         vaultEmpty: "The Vault item it used has nothing in it any more.",
         unreadable: "What was saved for it can't be opened any more.",
         fields: "The app asks for something else now.",
+        signIn: "The app needs a new sign-in, for it asks for something else at the service now.",
+        /** The service didn't renew the sign-in, as "Sign in with …" ends. `said`: the service's own words. */
+        refused: "The service ended the sign-in.",
+        refusedSaid: "The service ended the sign-in: {{said}}",
+        ended: "Its sign-in ran out and nothing renews it.",
+        clientRefused: "The service doesn't accept the Sign-in client any more.",
+        clientGone: "The Sign-in client it used was removed or replaced.",
       },
       act: { connect: "Connect", reconnect: "Reconnect", replace: "Replace", disconnect: "Disconnect" },
       /** The dialog's title, by what it does. */
@@ -30521,6 +30545,97 @@ export const en = {
       /** Before the app's use of it is taken back. */
       asking: "Stop {{app}} using {{account}}?",
       askingLine: "Its calls end at once and what was filled in is deleted. Using it again takes a new approval.",
+      /** Of an account someone signs in to at the service. `host`: the service's address, such as login.example.com. */
+      disconnectingSignIn: "The service keeps the permission it gave until someone removes it at {{host}}.",
+    },
+    /**
+     * An account a person connects by signing in at its service, as with "Sign in with …". A "Sign-in client" ("Cliente
+     * de login" in Portuguese) is what that service knows the workspace by: an ID and a secret someone creates there.
+     */
+    signIn: {
+      /** The button that leaves for the service. `host`: its address, such as login.example.com. */
+      go: "Sign in at {{host}}",
+      /** Over the list of what is asked of the service, each a word of the service's own. */
+      scopes: "What it asks for there",
+      noScopes: "It asks for nothing in particular.",
+      /** With which Sign-in client. `client`: its ID. */
+      with: "Uses the workspace's Sign-in client {{client}}.",
+      withOwn: "Uses this app's own Sign-in client {{client}}.",
+      withItself: "Uses the Sign-in client the app got from the service by itself.",
+      itself: "The app asks {{host}} for a Sign-in client by itself as you sign in.",
+      none: "This workspace has no Sign-in client for {{host}} yet.",
+      /** Under it, for whoever manages apps. */
+      noneAdd: "Create one at {{host}} and add it here. Everyone who signs in there for this workspace's apps uses it.",
+      /** Under it, for anyone else. */
+      noneAsk: "Someone who manages apps has to add one first.",
+      /** Under it, on the phone. */
+      noneWeb: "Add one in agentes.chat on the web, in Settings\u00a0›\u00a0Apps.",
+      refusedClient: "{{host}} didn't give the app a Sign-in client.",
+      add: "Add a Sign-in client",
+      /** How it ended, once the person is back. */
+      ended: {
+        denied: "{{host}} says the sign-in was cancelled. Nothing was changed.",
+        wrong_service: "Another service answered in place of {{host}}. Nothing was changed.",
+        refused: "{{host}} didn't accept the sign-in.",
+        client_refused: "{{host}} didn't accept the Sign-in client. Check its ID and its secret.",
+        unreachable: "{{host}} didn't answer. Try again in a moment.",
+        changed: "Someone connected this account meanwhile, or the app changed. Nothing was changed.",
+        not_allowed: "You can't connect this account any more.",
+      },
+      over: "This sign-in is over. Sign in again.",
+    },
+    /** The workspace's Sign-in clients: the list in Settings › Apps, and the form one is pasted in. */
+    clients: {
+      title: "Sign-in clients",
+      hint: "What an outside service knows this workspace by when someone signs in there to connect an app's account.",
+      /** The form's title. `host`: the service's address. */
+      for: "Sign-in client for {{host}}",
+      line: "Create it at {{host}}, where an administrator may have to approve it.",
+      returnUrl: "Return address",
+      returnHint: "Paste it at {{host}} exactly as it is. People come back to it after they sign in.",
+      id: "Client ID",
+      idMissing: "Paste the client ID.",
+      secret: "Client secret",
+      secretHint: "It goes only to {{host}}, and nobody can read it here again. Leave it empty if you got none.",
+      secretSaved: "Saved. Leave it empty to keep it.",
+      /** The secret goes to another address than the one people sign in at. `host`: that one, `tokenHost`: the other. */
+      elsewhere:
+        "This app sends the secret to {{tokenHost}}, not to {{host}}. Go on only if both are the same service.",
+      scopes: "Scopes",
+      scopesHint: "What this workspace's apps ask for there. Allow them if the service wants a list.",
+      whose: "Who uses it",
+      all: "Every app of the workspace",
+      /** `app`: the app's name. */
+      only: "Only {{app}}",
+      hasSecret: "Client ID {{client}}, with a secret",
+      noSecret: "Client ID {{client}}, without a secret",
+      registered: "{{app}} got it from the service by itself",
+      /** The name the service gave the client. */
+      named: "Its name there is {{name}}",
+      saved: "Added by {{name}} {{when}}",
+      accounts_one: "{{count}} account of {{apps}} uses it",
+      accounts_other: "{{count}} accounts of {{apps}} use it",
+      unused: "No account uses it",
+      /** A service an app signs in at, with no client yet. */
+      wanted: "{{app}} signs in there and has no Sign-in client yet",
+      wantedItself: "{{app}} asks the service for one by itself as someone signs in",
+      add: "Add",
+      change: "Change",
+      remove: "Remove",
+      removing: "Remove the Sign-in client for {{host}}?",
+      /** `apps`: the names of the apps the accounts are of. */
+      removingLine_one: "{{count}} account of {{apps}} stops working.",
+      removingLine_other: "{{count}} accounts of {{apps}} stop working.",
+      removingUnused: "No account uses it.",
+      /** After it: what stays at the service. The second: of a client the app got by itself, which nobody can delete there. */
+      removingThere: "Delete the client at {{host}} as well, and remove the grant there.",
+      removingItself: "The client stays at {{host}}, unused.",
+      /** Another client ID is about to take the place of the saved one. */
+      replacing_one:
+        "With another client ID, {{count}} account of {{apps}} stops working until someone signs in again.",
+      replacing_other:
+        "With another client ID, {{count}} accounts of {{apps}} stop working until someone signs in again.",
+      replace: "Replace it",
     },
     /** The page where an app's owner and whoever manages apps look after it: its button, its tabs and what they hold. */
     manage: {
@@ -30604,6 +30719,10 @@ export const en = {
       accountHosts: "Its secrets go only to {{hosts}}.",
       accountMoreHosts: "Its secrets go to {{hosts}} too.",
       /** `fields`: the names of fields of the account. */
+      /** Someone connects it by signing in at the service. `scopes`: what is asked there, in the service's own words. */
+      accountSignIn: "To connect it, someone signs in at {{host}}.",
+      accountScopes: "It asks there for {{scopes}}.",
+      accountMoreScopes: "It asks {{host}} for more: {{scopes}}.",
       accountReads_one: "The app's code can read {{fields}} itself.",
       accountReads_other: "The app's code can read {{fields}} themselves.",
       /** When the account is connected, chosen before the approval. `accountWhen`: that choice's name for a screen reader. */

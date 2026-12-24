@@ -8,7 +8,7 @@ import {
   type WorkspaceAppAccess,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { type AccountRow, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
+import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
 import { type AudienceRow, audienceRows, folded, missingHosts } from "@agenteschat/client/lib/workspace-app-manage";
 import { accessText, outsideRows, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
 import { useState } from "react";
@@ -35,7 +35,7 @@ import { Face } from "../shared/Face";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { useReachNames } from "./AppRequest";
-import { useAskFor } from "./ConnectAccount";
+import { useAskFor } from "./account-parts";
 
 /**
  * What an app reaches (ADR 0401 §3), as the web's tab: a group for each kind, each piece taken back from its row once a
@@ -126,6 +126,7 @@ function Accounts({ access, archived }: Section) {
   if (rows.length === 0) return null;
   const { shown, folds } = folded(rows, all);
   const title = t("workspaceApps.reach.groups.account");
+  const stands = (name: string) => accounts?.find(({ account }) => account === name);
   /** What its button does: one a row, the first thing there is to do about it. */
   const buttonOf = ({ account, act, ask, missing, waits }: AccountRow) => {
     if (missing)
@@ -149,7 +150,7 @@ function Accounts({ access, archived }: Section) {
             onPress: () =>
               confirmAction({
                 title: t("workspaceApps.accounts.disconnecting", { account }),
-                text: t("workspaceApps.accounts.disconnectingLine", { app: app.name }),
+                text: accountEnding(t, app.name, "disconnect", stands(account)),
                 action: t("workspaceApps.accounts.act.disconnect"),
                 cancel: t("common.cancel"),
                 onConfirm: () => disconnect.mutate(account, { onError: failed }),
@@ -165,7 +166,7 @@ function Accounts({ access, archived }: Section) {
       onPress: () =>
         takeBack(
           t("workspaceApps.accounts.asking", { app: app.name, account }),
-          t("workspaceApps.accounts.askingLine", { app: app.name }),
+          accountEnding(t, app.name, "takeBack", stands(account)),
           { accountsOut: [account] },
         ),
     },

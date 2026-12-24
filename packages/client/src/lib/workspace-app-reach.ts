@@ -12,6 +12,7 @@ import type {
   WorkspaceAppReachApproval,
   WorkspaceAppReachPiece,
   WorkspaceAppReachRequest,
+  WorkspaceAppSignIn,
   WorkspaceAppSubject,
   WorkspaceAppTool,
 } from "../api/types";
@@ -144,7 +145,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
 }
 
 /** Where an account's secret goes, and what of it the app's code reads itself. Of one it has already, what is new. */
-function accountNotes(t: TFunction, { adds, hosts, readable, fields }: AccountPiece): string[] {
+function accountNotes(t: TFunction, { adds, hosts, readable, fields, signsIn }: AccountPiece): string[] {
   const labelOf = (name: string) => fields.find((field) => field.name === name)?.label ?? name;
   const read = (adds?.readable ?? readable).map(labelOf);
   return [
@@ -153,7 +154,27 @@ function accountNotes(t: TFunction, { adds, hosts, readable, fields }: AccountPi
     ...(read.length > 0
       ? [t("workspaceApps.reach.accountReads", { fields: joinNames(read, t), count: read.length })]
       : []),
+    ...(signsIn ? signInNotes(t, signsIn, adds) : []),
   ];
+}
+/** Where someone signs in to connect it, what is asked there, and as which of the workspace's Sign-in clients. */
+function signInNotes(t: TFunction, signsIn: WorkspaceAppSignIn, adds: AccountPiece["adds"]): string[] {
+  const { host } = signsIn;
+  if (adds && !adds.signIn) return [];
+  if (adds?.signIn && adds.signIn !== "elsewhere")
+    return [t("workspaceApps.reach.accountMoreScopes", { host, scopes: joinNames(adds.signIn.scopes, t) })];
+  return [...signInAsks(t, signsIn), signInClientLine(t, signsIn)];
+}
+/** Where a person signs in and what is asked of the service there. */
+export const signInAsks = (t: TFunction, { host, scopes }: Pick<WorkspaceAppSignIn, "host" | "scopes">) => [
+  t("workspaceApps.reach.accountSignIn", { host }),
+  ...(scopes.length > 0 ? [t("workspaceApps.reach.accountScopes", { scopes: joinNames(scopes, t) })] : []),
+];
+/** Which Sign-in client a sign-in uses, or that there is none yet. */
+export function signInClientLine(t: TFunction, { host, client, registers }: WorkspaceAppSignIn): string {
+  if (!client) return t(`workspaceApps.signIn.${registers ? "itself" : "none"}`, { host });
+  if (client.from === "registered") return t("workspaceApps.signIn.withItself");
+  return t(`workspaceApps.signIn.${client.from === "app" ? "withOwn" : "with"}`, { client: client.clientId });
 }
 export type AccountPiece = Extract<WorkspaceAppReachPiece, { kind: "account" }>;
 

@@ -10522,6 +10522,7 @@
       }
     },
     "list": {
+      "noItems": "还没有任何项目",
       "waitingYouCount_other": "{{count}} 项等你处理",
       "active": "进行中",
       "ended": "已结束",
@@ -10532,8 +10533,7 @@
       "waiting": "等你处理：{{what}}",
       "running_other": "{{count}} 个任务正在运行",
       "pausedSince": "{{when}}暂停",
-      "openThread": "打开话题",
-      "noItems": "还没有任何项目"
+      "openThread": "打开话题"
     },
     "empty": {
       "title": "设定目标，跟进智能体的工作",
@@ -18002,7 +18002,16 @@
       "accountChanged": "在此期间，有人连接或断开了此账号。没有任何更改。",
       "accountFieldMissing": "每个字段都需要填写。",
       "accountFieldTooLarge": "您在 {{field}} 中填写的内容太大。一个字段最多 16 KB。",
-      "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。"
+      "accountItemUnusable": "此 Vault 项目不能再在这里使用。请选择另一个。",
+      "noSignInClient": "此工作区还没有 {{host}} 的登录客户端。",
+      "signInUnreachable": "{{host}} 没有响应。请稍后再试。",
+      "signInMismatch": "{{host}} 给出的地址与应用中的不同，因此没有将任何人转到那里。请让人修复该应用。",
+      "signInWait": "{{host}} 要求等待一段时间再登录。请稍后再试。",
+      "signInOver": "此次登录已结束。请重新登录。",
+      "signInClientId": "此客户端 ID 不正确。请从该服务重新复制。",
+      "signInClientSecret": "此客户端密钥不正确。请从该服务重新复制。",
+      "signInClientInUse": "现在有其他账号在使用此登录客户端。请先查看，再继续。",
+      "signInClientsFull": "这里已保存 {{max}} 个登录客户端，已达上限。请移除一个不用的。"
     }
   },
   "agentProxy": {
@@ -19659,6 +19668,11 @@
         "connected": "连接了工作区应用 {{app}} 的账号 {{account}}",
         "replaced": "重新连接了工作区应用 {{app}} 的账号 {{account}}",
         "disconnected": "断开了工作区应用 {{app}} 的账号 {{account}}"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "保存了 {{host}} 的登录客户端",
+        "replaced": "替换了 {{host}} 的登录客户端",
+        "removed": "移除了 {{host}} 的登录客户端"
       },
       "role": {
         "permission_set": "更改了谁可以{{short}}",
@@ -27238,7 +27252,13 @@
         "vaultRemoved": "应用已从它使用的 Vault 项目中移除。",
         "vaultEmpty": "它使用的 Vault 项目中已没有内容。",
         "unreadable": "为它保存的内容已无法打开。",
-        "fields": "应用现在需要其他信息。"
+        "fields": "应用现在需要其他信息。",
+        "signIn": "应用现在向该服务请求的内容不同，需要重新登录。",
+        "refused": "该服务结束了登录。",
+        "refusedSaid": "该服务结束了登录：{{said}}",
+        "ended": "它的登录已过期，并且无法续期。",
+        "clientRefused": "该服务不再接受此登录客户端。",
+        "clientGone": "它使用的登录客户端已被移除或替换。"
       },
       "act": {
         "connect": "连接",
@@ -27276,7 +27296,71 @@
       "disconnecting": "断开 {{account}}？",
       "disconnectingLine": "填写的内容会被删除，在有人重新连接之前，{{app}} 无法使用它。",
       "asking": "不再让 {{app}} 使用 {{account}}？",
-      "askingLine": "它的调用会立即结束，填写的内容会被删除。要再次使用，需要重新批准。"
+      "askingLine": "它的调用会立即结束，填写的内容会被删除。要再次使用，需要重新批准。",
+      "disconnectingSignIn": "已授予的权限会一直保留在该服务中，直到有人在 {{host}} 将其移除。"
+    },
+    "signIn": {
+      "go": "在 {{host}} 登录",
+      "scopes": "它在那里请求的内容",
+      "noScopes": "它没有请求特别的内容。",
+      "with": "使用工作区的登录客户端 {{client}}。",
+      "withOwn": "使用此应用专用的登录客户端 {{client}}。",
+      "withItself": "使用应用自行从该服务获取的登录客户端。",
+      "itself": "你登录时，应用会自行向 {{host}} 请求登录客户端。",
+      "none": "此工作区还没有 {{host}} 的登录客户端。",
+      "noneAdd": "在 {{host}} 创建一个，然后添加到这里。为此工作区的应用在那里登录的所有人都会使用它。",
+      "noneAsk": "需要先由管理应用的人添加一个。",
+      "noneWeb": "请在网页版 agentes.chat 的 设置 › 应用 中添加。",
+      "refusedClient": "{{host}} 没有给应用登录客户端。",
+      "add": "添加登录客户端",
+      "ended": {
+        "denied": "{{host}} 表示登录已取消。没有任何更改。",
+        "wrong_service": "响应的是另一个服务，而不是 {{host}}。没有任何更改。",
+        "refused": "{{host}} 没有接受此次登录。",
+        "client_refused": "{{host}} 没有接受登录客户端。请检查它的 ID 和密钥。",
+        "unreachable": "{{host}} 没有响应。请稍后再试。",
+        "changed": "在此期间，有人连接了此账号，或者应用发生了变化。没有任何更改。",
+        "not_allowed": "你不能再连接此账号。"
+      },
+      "over": "此次登录已结束。请重新登录。"
+    },
+    "clients": {
+      "title": "登录客户端",
+      "hint": "有人在外部服务登录以连接应用的账号时，该服务用它来识别此工作区。",
+      "for": "{{host}} 的登录客户端",
+      "line": "在 {{host}} 创建，可能需要那里的管理员批准。",
+      "returnUrl": "返回地址",
+      "returnHint": "将它原样粘贴到 {{host}}。大家登录后会通过它返回。",
+      "id": "客户端 ID",
+      "idMissing": "请粘贴客户端 ID。",
+      "secret": "客户端密钥",
+      "secretHint": "它只会发送到 {{host}}，任何人都无法在这里再次读取。如果没有得到密钥，请留空。",
+      "secretSaved": "已保存。留空即可保留。",
+      "elsewhere": "此应用会将密钥发送到 {{tokenHost}}，而不是 {{host}}。仅当两者是同一服务时才继续。",
+      "scopes": "权限范围",
+      "scopesHint": "此工作区的应用在那里请求的内容。如果该服务需要列表，请允许这些内容。",
+      "whose": "谁使用它",
+      "all": "工作区的所有应用",
+      "only": "仅 {{app}}",
+      "hasSecret": "客户端 ID {{client}}，有密钥",
+      "noSecret": "客户端 ID {{client}}，无密钥",
+      "registered": "{{app}} 自行从该服务获取",
+      "named": "在那里的名称是 {{name}}",
+      "saved": "由 {{name}} 添加，{{when}}",
+      "accounts_other": "{{apps}} 的 {{count}} 个账号在使用",
+      "unused": "没有账号使用它",
+      "wanted": "{{app}} 要在那里登录，但还没有登录客户端",
+      "wantedItself": "有人登录时，{{app}} 会自行向该服务请求",
+      "add": "添加",
+      "change": "更改",
+      "remove": "移除",
+      "removing": "移除 {{host}} 的登录客户端？",
+      "removingLine_other": "{{apps}} 的 {{count}} 个账号会停止工作。",
+      "removingUnused": "没有账号使用它。",
+      "removingThere": "请同时在 {{host}} 删除该客户端，并在那里移除权限。",
+      "removingItself": "该客户端会留在 {{host}}，不再使用。",
+      "replacing_other": "使用其他客户端 ID 后，{{apps}} 的 {{count}} 个账号会停止工作，直到有人重新登录。",
+      "replace": "替换"
     },
     "manage": {
       "open": "管理",
@@ -27339,6 +27423,9 @@
       "accountMore": "它可以用账号 {{account}} 做更多事",
       "accountHosts": "其机密只会发送到 {{hosts}}。",
       "accountMoreHosts": "其机密还会发送到 {{hosts}}。",
+      "accountSignIn": "要连接它，需要有人在 {{host}} 登录。",
+      "accountScopes": "它在那里请求 {{scopes}}。",
+      "accountMoreScopes": "它向 {{host}} 请求更多内容：{{scopes}}。",
       "accountReads_other": "应用的代码可以直接读取 {{fields}}。",
       "accountWhen": "何时连接 {{account}}",
       "accountNow": "立即连接",

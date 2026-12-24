@@ -102,6 +102,7 @@ import { type OwnerTab, OwnerTabs, PersonalOf } from "@/components/OwnerScope";
 import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
 import { AppsMadeHere } from "@/components/workspace-app/AppsMadeHere";
+import { SignInClients } from "@/components/workspace-app/SignInClients";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useFocusHome } from "@/hooks/useFocusHome";
@@ -864,6 +865,7 @@ export function ConnectorsSection({
             </section>
           )}
           {!loading && !personal && made.length > 0 && <AppsMadeHere apps={made} />}
+          {!loading && !personal && can(org, "manage_apps") && <SignInClients />}
           {!loading && admin && !personal && <PluginsSection />}
           {!loading && !personal && (
             <GitHubAppPanel

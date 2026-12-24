@@ -11,6 +11,8 @@ import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, hostsToApprove } from "./hosts";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
 import type { AppLevel } from "./seen";
+import { type SignInClient, type SignInView, signInView } from "./sign-in/clients";
+import { withSignIn } from "./sign-in/service";
 import type { AppVersion } from "./versions";
 
 const {
@@ -88,6 +90,8 @@ export interface ToolPieceView extends ToolPiece {
 /** What of an account its row shows: every field a person will fill in, the ones the app's code reads marked. */
 export interface AccountPieceView extends AccountPiece {
   fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
+  /** Where a person signs in at its service: with which of the workspace's Sign-in clients, or that none is saved yet. */
+  signsIn?: SignInView;
 }
 export type ReachPieceView = (AudiencePiece | NotifyPiece | ToolPieceView | AccountPieceView | HostPiece | WebPiece) & {
   anywhere?: true;
@@ -109,9 +113,15 @@ interface Approving {
   choice: ReachChoice;
 }
 
+/** What of the app and its workspace a piece's row tells beside the piece. */
+export interface ReachViewedFrom {
+  appId: string;
+  clients: readonly SignInClient[];
+}
+
 interface ReachKind<P extends ReachPiece> {
   /** Null: the Version the request names has no such thing. */
-  view(piece: P, declaration: Declaration): ReachPieceView | null;
+  view(piece: P, declaration: Declaration, from: ReachViewedFrom): ReachPieceView | null;
   /** Widens the app's Reach by it, with its audit entry, in a transaction that holds the app's row. False: it is gone. */
   approve(tx: Executor, piece: P, approving: Approving): Promise<boolean>;
 }
@@ -156,7 +166,7 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
     },
   },
   account: {
-    view(piece, { accounts }) {
+    view(piece, { accounts }, { appId, clients }) {
       const declared = Object.hasOwn(accounts, piece.account) ? accounts[piece.account] : undefined;
       if (!declared) return null;
       const fields = fieldsOf(declared).map(([name, field]) => ({
@@ -165,14 +175,16 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
         kind: field.field === "plain" ? ("plain" as const) : ("secret" as const),
         readable: readsField(field),
       }));
-      return { ...piece, fields };
+      const { signIn } = piece;
+      return { ...piece, fields, ...(signIn ? { signsIn: signInView(clients, appId, signIn) } : {}) };
     },
-    async approve(tx, { account, hosts, readable }, { app, by }) {
+    async approve(tx, { account, hosts, readable, signIn }, { app, by }) {
       // What was approved before goes on: a Version from then may still be gone back to.
       const has = (await approvedAccounts(tx, app.id)).find((one) => one.account === account);
       const set = {
         hosts: [...new Set([...(has?.hosts ?? []), ...hosts])],
         readable: [...new Set([...(has?.readable ?? []), ...readable])],
+        signIns: signIn ? withSignIn(has?.signIns ?? [], signIn) : (has?.signIns ?? []),
         approvedByUserId: by,
         approvedAt: new Date(),
       };
@@ -200,7 +212,8 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
 };
 const kindOf = <P extends ReachPiece>(piece: P) => KINDS[piece.kind] as unknown as ReachKind<P>;
 
-export const viewPiece = (piece: ReachPiece, declaration: Declaration) => kindOf(piece).view(piece, declaration);
+export const viewPiece = (piece: ReachPiece, declaration: Declaration, from: ReachViewedFrom) =>
+  kindOf(piece).view(piece, declaration, from);
 export const approvePiece = (tx: Executor, piece: ReachPiece, approving: Approving) =>
   kindOf(piece).approve(tx, piece, approving);
 

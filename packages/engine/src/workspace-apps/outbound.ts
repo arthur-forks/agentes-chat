@@ -37,9 +37,12 @@ import {
   maskHeaders,
   maskText,
 } from "./accounts/stand-ins";
+import { SAID_OUTSIDE } from "./accounts/state";
 import type { AppRef } from "./database";
 import { refusal } from "./database/answers";
 import { type AppHost, letOut } from "./hosts";
+import { isDue } from "./sign-in/renew";
+import { ServiceAway } from "./sign-in/wire";
 
 const {
   workspaceAppAccounts,
@@ -70,7 +73,7 @@ export interface AppOutboundDeps {
   db: Database;
   rateLimiter: RateLimiter;
   /** Null, or left out: this server keeps no App accounts, and every request goes out without one. */
-  accounts?: Pick<AppAccounts, "open" | "noteUse"> | null;
+  accounts?: Pick<AppAccounts, "open" | "noteUse" | "renew"> | null;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
   /** For tests: the DNS and `node:https`' `request`. */
   resolve?: ResolveAddresses;
@@ -247,18 +250,27 @@ async function readOut(url: URL, request: Request): Promise<Outgoing> {
   return { url, headers, body: whole ?? rest };
 }
 
+/** The accounts whose Stand-in a request holds. */
+function heldIn({ url, headers, body }: Outgoing, accounts: readonly OpenAccount[]): OpenAccount[] {
+  const texts = [url.href, ...[...headers].flatMap(([, value]) => [value, basicPair(value)])];
+  if (body instanceof Uint8Array) texts.push(Buffer.from(body).toString("latin1"));
+  return accounts.filter((one) => one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))));
+}
+
 /**
  * A request with the accounts' secrets in it, and what to take out of its answer. `broken`: it holds a dead one's Stand-in.
  * Nothing is waited for between the look at the accounts and what goes out of them.
  */
 function withSecrets(
-  { url: asked, headers, body: given }: Outgoing,
+  going: Outgoing,
   accounts: readonly OpenAccount[],
 ): { broken: OpenAccount } | (Outgoing & { masked: Masked[]; used: ReadonlySet<HeldValue>; carried: OpenAccount[] }) {
+  const { url: asked, headers, body: given } = going;
+  const broken = heldIn(going, accounts).find((one) => one.broken);
+  if (broken) return { broken };
   const held = accounts.flatMap(({ values }) => values.filter(({ kind }) => kind === "hidden"));
   const swap = createSwap(held);
   const url = swap.url(asked);
-  const texts = [asked.href, ...[...headers].flatMap(([, value]) => [value, basicPair(value)])];
   let made: Masked[];
   try {
     made = swap.headers(headers);
@@ -266,15 +278,20 @@ function withSecrets(
     throw Object.assign(new Error("a header can't hold the account's value"), { code: "ERR_INVALID_CHAR" });
   }
   const body = given instanceof Uint8Array ? swap.body(given, headers) : given;
-  if (given instanceof Uint8Array) texts.push(Buffer.from(given).toString("latin1"));
-  const broken = accounts.find(
-    (one) => one.broken && one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))),
-  );
-  if (broken) return { broken };
   const carried = accounts.filter(({ values }) => values.some((value) => swap.used.has(value)));
   // What comes back is opened to look for them, in a coding that opens here.
   if (held.length > 0 && headers.get("accept-encoding") !== "identity") headers.set("accept-encoding", ACCEPTED);
   return { url, headers, body, masked: [...made, ...maskedOf(held)], used: swap.used, carried };
+}
+
+/** What a request waits for, for as long as anybody waits for the request. */
+function orAborted(done: Promise<void>, signal: AbortSignal): Promise<void> {
+  return new Promise((resolve, reject) => {
+    const aborted = () => reject(signal.reason);
+    if (signal.aborted) return aborted();
+    signal.addEventListener("abort", aborted, { once: true });
+    done.then(resolve, reject).finally(() => signal.removeEventListener("abort", aborted));
+  });
 }
 
 export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
@@ -390,8 +407,8 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         for (const { name, id } of carried) {
           const still = now.connected.find((one) => one.id === id);
           if (!allowed.includes(name) || (id && !still)) return { code: "not_bound", what: name, retryable: false };
-          // One the app itself calls dead: what it sent before isn't the platform's to end.
-          if (still?.broken && still.broken !== "app")
+          // One the app itself calls dead, or its service: what it sent before isn't the platform's to end.
+          if (still?.broken && !SAID_OUTSIDE.has(still.broken))
             return { code: "needs_reconnect", what: name, reason: still.broken, retryable: false };
         }
         return null;
@@ -420,10 +437,17 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       if (deps.accounts && toward(reach).length > 0) {
         going = await readOut(url, request);
         // As they are now: writing it may have taken a while, in which a person took one back.
-        const now = await approvedReach(db, app.id);
+        let now = await approvedReach(db, app.id);
+        let its = await deps.accounts.open(app, asking, now.accounts, toward(now));
+        const due = heldIn(going, its).filter(({ broken, expiresAt }) => !broken && isDue(expiresAt));
+        if (due.length > 0) {
+          for (const { id } of due) if (id) await orAborted(deps.accounts.renew(app, id), signal);
+          now = await approvedReach(db, app.id);
+          its = await deps.accounts.open(app, asking, now.accounts, toward(now));
+        }
         may = mayGo(now);
         if (!may) throw hostRefused();
-        const out = withSecrets(going, await deps.accounts.open(app, asking, now.accounts, toward(now)));
+        const out = withSecrets(going, its);
         if ("broken" in out)
           throw refused("needs_reconnect", { what: out.broken.name, reason: out.broken.broken ?? undefined });
         const { used } = out;
@@ -463,7 +487,9 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       if (error instanceof OutboundAddressError) throw hostRefused("private");
       if (isTooLarge) throw tooLarge();
       if (wasCut) throw refused((wasCut as AppFailure).code, wasCut);
-      const code = request.signal.aborted ? "ABORT_ERR" : systemCode(error);
+      // The service gave no new token, and the old one is over: to the app it is a service that can't be reached.
+      const isAway = error instanceof ServiceAway;
+      const code = request.signal.aborted ? "ABORT_ERR" : isAway ? "ETIMEDOUT" : systemCode(error);
       note({ error: code });
       throw new AppUnanswered(code);
     }

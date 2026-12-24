@@ -28,9 +28,10 @@ export const BUDGET = {
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what every
    * page asks the server with (`packages/client/src/api/queries.ts`; 242: a Workspace app's list, access, Versions,
    * state, notifications and accounts, ADR 0401, 0403, 0408 and 0409; 243: the notice of an app's Halted executions, what
-   * is decided on them in the audit, and what a go-live does with those in progress, ADR 0405 §6 to §8).
+   * is decided on them in the audit, and what a go-live does with those in progress, ADR 0405 §6 to §8;
+   * 244: signing in at a service and the workspace's Sign-in clients, ADR 0408 §6).
    */
-  chunk: 243,
+  chunk: 244,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
@@ -63,9 +64,10 @@ export const BUDGET = {
    * why it didn't, and every reason an app is Paused, its files missing from the storage the last of them, ADR 0403 §6
    * and 0401 §7; 408: an app's own manage page, and what an app notifies people of: its row in the inbox, its mute and
    * whom it may notify beyond its audience, ADR 0401 §5 and 0409 §11; 409: the accounts an app uses, the dialog that
-   * connects one and why one needs reconnecting, ADR 0408 §7.
+   * connects one and why one needs reconnecting, ADR 0408 §7; 410: signing in at an account's service, how it ended, and
+   * the workspace's Sign-in clients, ADR 0408 §6.
    */
-  locale: 409,
+  locale: 410,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

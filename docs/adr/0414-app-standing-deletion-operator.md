@@ -18,7 +18,9 @@
   neither resumed nor restored. A person's retry or cancel of Durable executions is one entry for
   each decision, with how many it was for (`decideExecutions`). An app's states are entries of the audit log (§12), a person's act by its name and a
   pause of the platform's with its reason. An app is an actor of the
-  log (`app` in `packages/engine/src/audit.ts`), so far for what it notified: how many people, never the words. Its open
+  log (`app` in `packages/engine/src/audit.ts`), so far for what it notified: how many people, never the words. A Sign-in
+  client saved, replaced and removed is an entry with its host and its client ID, the operator reads how many a workspace has
+  (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). Its open
   notifications are cleared as it is Archived and go with its row (§6). None of the rest is written yet, the App hold (§10) and the deletion of one
   app (§6) among it. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in

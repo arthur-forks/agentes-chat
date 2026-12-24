@@ -11246,6 +11246,7 @@
       }
     },
     "list": {
+      "noItems": "Aún no hay elementos",
       "waitingYouCount_one": "{{count}} te espera",
       "waitingYouCount_many": "{{count}} te esperan",
       "waitingYouCount_other": "{{count}} te esperan",
@@ -11260,8 +11261,7 @@
       "running_many": "{{count}} tareas en curso",
       "running_other": "{{count}} tareas en curso",
       "pausedSince": "En pausa {{when}}",
-      "openThread": "Abrir hilo",
-      "noItems": "Aún no hay elementos"
+      "openThread": "Abrir hilo"
     },
     "empty": {
       "title": "Define un objetivo y sigue al agente",
@@ -19126,7 +19126,16 @@
       "accountChanged": "Alguien conectó o desconectó esta cuenta mientras tanto. No se cambió nada.",
       "accountFieldMissing": "Todos los campos necesitan algo.",
       "accountFieldTooLarge": "Lo que pusiste en {{field}} es demasiado grande. Un campo admite 16 KB.",
-      "accountItemUnusable": "Este elemento del Vault ya no se puede usar aquí. Elige otro."
+      "accountItemUnusable": "Este elemento del Vault ya no se puede usar aquí. Elige otro.",
+      "noSignInClient": "Este workspace todavía no tiene un Cliente de inicio de sesión para {{host}}.",
+      "signInUnreachable": "{{host}} no respondió. Inténtalo de nuevo en un momento.",
+      "signInMismatch": "{{host}} da otras direcciones que las de la app, así que no se envió a nadie allí. Pide que corrijan la app.",
+      "signInWait": "{{host}} pide esperar antes de otro inicio de sesión. Inténtalo más tarde.",
+      "signInOver": "Este inicio de sesión terminó. Inicia sesión de nuevo.",
+      "signInClientId": "Este ID de cliente no puede ser correcto. Cópialo otra vez del servicio.",
+      "signInClientSecret": "Este secreto de cliente no puede ser correcto. Cópialo otra vez del servicio.",
+      "signInClientInUse": "Otras cuentas ya usan este Cliente de inicio de sesión. Míralas antes de seguir.",
+      "signInClientsFull": "Aquí hay {{max}} Clientes de inicio de sesión guardados, el máximo posible. Elimina uno que no uses."
     }
   },
   "agentProxy": {
@@ -20838,6 +20847,11 @@
         "connected": "Conectó la cuenta {{account}} de la app del espacio de trabajo {{app}}",
         "replaced": "Volvió a conectar la cuenta {{account}} de la app del espacio de trabajo {{app}}",
         "disconnected": "Desconectó la cuenta {{account}} de la app del espacio de trabajo {{app}}"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "Guardó el Cliente de inicio de sesión para {{host}}",
+        "replaced": "Reemplazó el Cliente de inicio de sesión para {{host}}",
+        "removed": "Eliminó el Cliente de inicio de sesión para {{host}}"
       },
       "role": {
         "permission_set": "Cambió quién puede {{short}}",
@@ -28585,7 +28599,13 @@
         "vaultRemoved": "Se quitó la app del elemento del Vault que usaba.",
         "vaultEmpty": "El elemento del Vault que usaba ya no contiene nada.",
         "unreadable": "Lo que se guardó para ella ya no se puede abrir.",
-        "fields": "La app pide otra cosa ahora."
+        "fields": "La app pide otra cosa ahora.",
+        "signIn": "La app necesita un nuevo inicio de sesión, porque ahora pide otra cosa en el servicio.",
+        "refused": "El servicio terminó el inicio de sesión.",
+        "refusedSaid": "El servicio terminó el inicio de sesión: {{said}}",
+        "ended": "Su inicio de sesión venció y nada lo renueva.",
+        "clientRefused": "El servicio ya no acepta el Cliente de inicio de sesión.",
+        "clientGone": "El Cliente de inicio de sesión que usaba fue eliminado o reemplazado."
       },
       "act": {
         "connect": "Conectar",
@@ -28623,7 +28643,77 @@
       "disconnecting": "¿Desconectar {{account}}?",
       "disconnectingLine": "Lo que se rellenó se elimina, y {{app}} no podrá usarla hasta que alguien la vuelva a conectar.",
       "asking": "¿Impedir que {{app}} use {{account}}?",
-      "askingLine": "Sus llamadas terminan al instante y lo que se rellenó se elimina. Para volver a usarla hace falta una nueva aprobación."
+      "askingLine": "Sus llamadas terminan al instante y lo que se rellenó se elimina. Para volver a usarla hace falta una nueva aprobación.",
+      "disconnectingSignIn": "El servicio mantiene el permiso que dio hasta que alguien lo quite en {{host}}."
+    },
+    "signIn": {
+      "go": "Iniciar sesión en {{host}}",
+      "scopes": "Lo que pide allí",
+      "noScopes": "No pide nada en particular.",
+      "with": "Usa el Cliente de inicio de sesión del workspace {{client}}.",
+      "withOwn": "Usa el Cliente de inicio de sesión propio de esta app {{client}}.",
+      "withItself": "Usa el Cliente de inicio de sesión que la app consiguió por sí misma en el servicio.",
+      "itself": "La app pide por sí misma un Cliente de inicio de sesión a {{host}} cuando inicias sesión.",
+      "none": "Este workspace todavía no tiene un Cliente de inicio de sesión para {{host}}.",
+      "noneAdd": "Crea uno en {{host}} y agrégalo aquí. Lo usará quien inicie sesión allí para las apps de este workspace.",
+      "noneAsk": "Alguien que gestione apps tiene que agregar uno antes.",
+      "noneWeb": "Agrega uno en agentes.chat en la web, en Configuración › Aplicaciones.",
+      "refusedClient": "{{host}} no le dio a la app un Cliente de inicio de sesión.",
+      "add": "Agregar un Cliente de inicio de sesión",
+      "ended": {
+        "denied": "{{host}} dice que el inicio de sesión se canceló. No se cambió nada.",
+        "wrong_service": "Respondió otro servicio en lugar de {{host}}. No se cambió nada.",
+        "refused": "{{host}} no aceptó el inicio de sesión.",
+        "client_refused": "{{host}} no aceptó el Cliente de inicio de sesión. Revisa su ID y su secreto.",
+        "unreachable": "{{host}} no respondió. Inténtalo de nuevo en un momento.",
+        "changed": "Alguien conectó esta cuenta mientras tanto, o la app cambió. No se cambió nada.",
+        "not_allowed": "Ya no puedes conectar esta cuenta."
+      },
+      "over": "Este inicio de sesión terminó. Inicia sesión de nuevo."
+    },
+    "clients": {
+      "title": "Clientes de inicio de sesión",
+      "hint": "Cómo un servicio externo reconoce este workspace cuando alguien inicia sesión allí para conectar la cuenta de una app.",
+      "for": "Cliente de inicio de sesión para {{host}}",
+      "line": "Créalo en {{host}}, donde puede que un administrador tenga que aprobarlo.",
+      "returnUrl": "Dirección de retorno",
+      "returnHint": "Pégala en {{host}} tal como está. Por ella vuelve la gente después de iniciar sesión.",
+      "id": "ID de cliente",
+      "idMissing": "Pega el ID de cliente.",
+      "secret": "Secreto de cliente",
+      "secretHint": "Va solo a {{host}}, y nadie puede volver a leerlo aquí. Déjalo vacío si no recibiste ninguno.",
+      "secretSaved": "Guardado. Déjalo vacío para conservarlo.",
+      "elsewhere": "Esta app envía el secreto a {{tokenHost}}, no a {{host}}. Sigue solo si los dos son el mismo servicio.",
+      "scopes": "Scopes",
+      "scopesHint": "Lo que las apps de este workspace piden allí. Permítelos si el servicio quiere una lista.",
+      "whose": "Quién lo usa",
+      "all": "Todas las apps del workspace",
+      "only": "Solo {{app}}",
+      "hasSecret": "ID de cliente {{client}}, con secreto",
+      "noSecret": "ID de cliente {{client}}, sin secreto",
+      "registered": "{{app}} lo consiguió por sí misma en el servicio",
+      "named": "Allí se llama {{name}}",
+      "saved": "Agregado por {{name}} {{when}}",
+      "accounts_one": "{{count}} cuenta de {{apps}} lo usa",
+      "accounts_many": "{{count}} de cuentas de {{apps}} lo usan",
+      "accounts_other": "{{count}} cuentas de {{apps}} lo usan",
+      "unused": "Ninguna cuenta lo usa",
+      "wanted": "{{app}} inicia sesión allí y todavía no tiene un Cliente de inicio de sesión",
+      "wantedItself": "{{app}} pide uno por sí misma al servicio cuando alguien inicia sesión",
+      "add": "Agregar",
+      "change": "Cambiar",
+      "remove": "Eliminar",
+      "removing": "¿Eliminar el Cliente de inicio de sesión para {{host}}?",
+      "removingLine_one": "{{count}} cuenta de {{apps}} deja de funcionar.",
+      "removingLine_many": "{{count}} de cuentas de {{apps}} dejan de funcionar.",
+      "removingLine_other": "{{count}} cuentas de {{apps}} dejan de funcionar.",
+      "removingUnused": "Ninguna cuenta lo usa.",
+      "removingThere": "Elimina también el cliente en {{host}} y quita allí el permiso.",
+      "removingItself": "El cliente sigue en {{host}}, sin uso.",
+      "replacing_one": "Con otro ID de cliente, {{count}} cuenta de {{apps}} deja de funcionar hasta que alguien inicie sesión de nuevo.",
+      "replacing_many": "Con otro ID de cliente, {{count}} de cuentas de {{apps}} dejan de funcionar hasta que alguien inicie sesión de nuevo.",
+      "replacing_other": "Con otro ID de cliente, {{count}} cuentas de {{apps}} dejan de funcionar hasta que alguien inicie sesión de nuevo.",
+      "replace": "Reemplazar"
     },
     "manage": {
       "open": "Gestionar",
@@ -28692,6 +28782,9 @@
       "accountMore": "Puede hacer más con la cuenta {{account}}",
       "accountHosts": "Sus secretos van solo a {{hosts}}.",
       "accountMoreHosts": "Sus secretos van también a {{hosts}}.",
+      "accountSignIn": "Para conectarla, alguien inicia sesión en {{host}}.",
+      "accountScopes": "Allí pide {{scopes}}.",
+      "accountMoreScopes": "Le pide más a {{host}}: {{scopes}}.",
       "accountReads_one": "El código de la app puede leer {{fields}}.",
       "accountReads_many": "El código de la app puede leer {{fields}}.",
       "accountReads_other": "El código de la app puede leer {{fields}}.",

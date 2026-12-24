@@ -97,6 +97,8 @@ const noop = () => {};
 export const phone = {
   opened: [] as unknown[],
   links: [] as string[],
+  /** What the browser brings back to the app from a page opened in it; null: it was closed. */
+  broughtBack: null as string | null,
   /** A text the system may show in its preview of the copy, or `secret`, one it may not. */
   copied: [] as (string | { secret: string })[],
   /** The scripts run in a web page inside the app. */
@@ -203,6 +205,7 @@ export function resetPhone() {
   Object.assign(phone, {
     opened: [],
     links: [],
+    broughtBack: null,
     copied: [],
     ran: [],
     shared: [],
@@ -1313,7 +1316,10 @@ const openBrowserAsync = async (url: string) => {
 };
 standIn("expo-web-browser", () => ({
   openBrowserAsync,
-  openAuthSessionAsync: openBrowserAsync,
+  openAuthSessionAsync: async (url: string) => {
+    phone.links.push(url);
+    return phone.broughtBack ? { type: "success", url: phone.broughtBack } : { type: "cancel" };
+  },
   dismissBrowser: noop,
   WebBrowserPresentationStyle: {},
 }));

@@ -10526,6 +10526,7 @@
       }
     },
     "list": {
+      "noItems": "Belum ada item",
       "waitingYouCount_other": "{{count}} menunggumu",
       "active": "Aktif",
       "ended": "Berakhir",
@@ -10536,8 +10537,7 @@
       "waiting": "Menunggumu: {{what}}",
       "running_other": "{{count}} tugas berjalan",
       "pausedSince": "Dijeda {{when}}",
-      "openThread": "Buka utas",
-      "noItems": "Belum ada item"
+      "openThread": "Buka utas"
     },
     "empty": {
       "title": "Tetapkan tujuan dan ikuti kerja agen",
@@ -17990,7 +17990,16 @@
       "accountChanged": "Seseorang sudah menghubungkan atau memutuskan akun ini sementara itu. Tidak ada yang diubah.",
       "accountFieldMissing": "Setiap kolom harus diisi.",
       "accountFieldTooLarge": "Isi {{field}} terlalu besar. Satu kolom menampung 16 KB.",
-      "accountItemUnusable": "Item Vault ini tidak bisa lagi dipakai di sini. Pilih yang lain."
+      "accountItemUnusable": "Item Vault ini tidak bisa lagi dipakai di sini. Pilih yang lain.",
+      "noSignInClient": "Workspace ini belum punya Klien login untuk {{host}}.",
+      "signInUnreachable": "{{host}} tidak menjawab. Coba lagi sebentar lagi.",
+      "signInMismatch": "{{host}} memberi alamat yang berbeda dari yang ada di aplikasi, jadi tidak ada yang dikirim ke sana. Minta agar aplikasinya diperbaiki.",
+      "signInWait": "{{host}} meminta menunggu sebelum login lagi. Coba lagi nanti.",
+      "signInOver": "Login ini sudah berakhir. Login lagi.",
+      "signInClientId": "Client ID ini tidak mungkin benar. Salin lagi dari layanannya.",
+      "signInClientSecret": "Rahasia klien ini tidak mungkin benar. Salin lagi dari layanannya.",
+      "signInClientInUse": "Sekarang ada akun lain yang memakai Klien login ini. Lihat dulu sebelum melanjutkan.",
+      "signInClientsFull": "Ada {{max}} Klien login tersimpan di sini, jumlah terbanyak yang bisa. Hapus satu yang tidak dipakai."
     }
   },
   "agentProxy": {
@@ -19647,6 +19656,11 @@
         "connected": "Menghubungkan akun {{account}} milik aplikasi ruang kerja {{app}}",
         "replaced": "Menghubungkan ulang akun {{account}} milik aplikasi ruang kerja {{app}}",
         "disconnected": "Memutuskan akun {{account}} milik aplikasi ruang kerja {{app}}"
+      },
+      "workspaceAppSignInClient": {
+        "saved": "Menyimpan Klien login untuk {{host}}",
+        "replaced": "Mengganti Klien login untuk {{host}}",
+        "removed": "Menghapus Klien login untuk {{host}}"
       },
       "role": {
         "permission_set": "Mengubah siapa yang boleh {{short}}",
@@ -27157,7 +27171,13 @@
         "vaultRemoved": "Aplikasi dikeluarkan dari item Vault yang dipakainya.",
         "vaultEmpty": "Item Vault yang dipakainya sudah tidak ada isinya.",
         "unreadable": "Yang disimpan untuk akun ini tidak bisa dibuka lagi.",
-        "fields": "Sekarang aplikasi meminta hal lain."
+        "fields": "Sekarang aplikasi meminta hal lain.",
+        "signIn": "Aplikasi perlu login baru, karena sekarang meminta hal lain di layanan itu.",
+        "refused": "Layanan mengakhiri login ini.",
+        "refusedSaid": "Layanan mengakhiri login ini: {{said}}",
+        "ended": "Login-nya sudah habis masa berlakunya dan tidak ada yang memperbaruinya.",
+        "clientRefused": "Layanan tidak lagi menerima Klien login.",
+        "clientGone": "Klien login yang dipakainya sudah dihapus atau diganti."
       },
       "act": {
         "connect": "Hubungkan",
@@ -27195,7 +27215,71 @@
       "disconnecting": "Putuskan {{account}}?",
       "disconnectingLine": "Yang sudah diisi akan dihapus, dan {{app}} tidak bisa memakainya sampai seseorang menghubungkannya lagi.",
       "asking": "Hentikan {{app}} menggunakan {{account}}?",
-      "askingLine": "Panggilannya langsung berhenti dan yang sudah diisi akan dihapus. Untuk memakainya lagi, perlu persetujuan baru."
+      "askingLine": "Panggilannya langsung berhenti dan yang sudah diisi akan dihapus. Untuk memakainya lagi, perlu persetujuan baru.",
+      "disconnectingSignIn": "Layanan tetap menyimpan izin yang diberikan sampai seseorang menghapusnya di {{host}}."
+    },
+    "signIn": {
+      "go": "Login di {{host}}",
+      "scopes": "Yang diminta di sana",
+      "noScopes": "Tidak meminta hal khusus.",
+      "with": "Memakai Klien login workspace {{client}}.",
+      "withOwn": "Memakai Klien login khusus aplikasi ini {{client}}.",
+      "withItself": "Memakai Klien login yang didapat aplikasi sendiri dari layanan.",
+      "itself": "Aplikasi meminta sendiri Klien login ke {{host}} saat login.",
+      "none": "Workspace ini belum punya Klien login untuk {{host}}.",
+      "noneAdd": "Buat satu di {{host}} lalu tambahkan di sini. Semua yang login di sana untuk aplikasi workspace ini memakainya.",
+      "noneAsk": "Seseorang yang mengelola aplikasi harus menambahkannya dulu.",
+      "noneWeb": "Tambahkan di agentes.chat versi web, di Pengaturan › Aplikasi.",
+      "refusedClient": "{{host}} tidak memberi aplikasi Klien login.",
+      "add": "Tambahkan Klien login",
+      "ended": {
+        "denied": "{{host}} mengatakan login dibatalkan. Tidak ada yang diubah.",
+        "wrong_service": "Layanan lain menjawab, bukan {{host}}. Tidak ada yang diubah.",
+        "refused": "{{host}} tidak menerima login ini.",
+        "client_refused": "{{host}} tidak menerima Klien login. Periksa ID dan rahasianya.",
+        "unreachable": "{{host}} tidak menjawab. Coba lagi sebentar lagi.",
+        "changed": "Sementara itu seseorang menghubungkan akun ini, atau aplikasinya berubah. Tidak ada yang diubah.",
+        "not_allowed": "Akun ini tidak bisa kamu hubungkan lagi."
+      },
+      "over": "Login ini sudah berakhir. Login lagi."
+    },
+    "clients": {
+      "title": "Klien login",
+      "hint": "Cara layanan luar mengenali workspace ini saat seseorang login di sana untuk menghubungkan akun sebuah aplikasi.",
+      "for": "Klien login untuk {{host}}",
+      "line": "Buat di {{host}}, dan administrator di sana mungkin harus menyetujuinya.",
+      "returnUrl": "Alamat kembali",
+      "returnHint": "Tempel di {{host}} persis seperti ini. Orang kembali lewat alamat ini setelah login.",
+      "id": "Client ID",
+      "idMissing": "Tempel client ID.",
+      "secret": "Rahasia klien",
+      "secretHint": "Hanya dikirim ke {{host}}, dan tidak ada yang bisa membacanya lagi di sini. Kosongkan jika kamu tidak mendapatkannya.",
+      "secretSaved": "Tersimpan. Kosongkan untuk tetap memakainya.",
+      "elsewhere": "Aplikasi ini mengirim rahasia ke {{tokenHost}}, bukan ke {{host}}. Lanjutkan hanya jika keduanya layanan yang sama.",
+      "scopes": "Scope",
+      "scopesHint": "Yang diminta aplikasi workspace ini di sana. Izinkan jika layanan meminta daftarnya.",
+      "whose": "Siapa yang memakai",
+      "all": "Semua aplikasi workspace",
+      "only": "Hanya {{app}}",
+      "hasSecret": "Client ID {{client}}, dengan rahasia",
+      "noSecret": "Client ID {{client}}, tanpa rahasia",
+      "registered": "{{app}} mendapatkannya sendiri dari layanan",
+      "named": "Namanya di sana {{name}}",
+      "saved": "Ditambahkan oleh {{name}} {{when}}",
+      "accounts_other": "{{count}} akun {{apps}} memakainya",
+      "unused": "Tidak ada akun yang memakainya",
+      "wanted": "{{app}} login di sana dan belum punya Klien login",
+      "wantedItself": "{{app}} memintanya sendiri ke layanan saat seseorang login",
+      "add": "Tambahkan",
+      "change": "Ubah",
+      "remove": "Hapus",
+      "removing": "Hapus Klien login untuk {{host}}?",
+      "removingLine_other": "{{count}} akun {{apps}} berhenti berfungsi.",
+      "removingUnused": "Tidak ada akun yang memakainya.",
+      "removingThere": "Hapus juga kliennya di {{host}}, dan cabut izinnya di sana.",
+      "removingItself": "Kliennya tetap ada di {{host}}, tidak terpakai.",
+      "replacing_other": "Dengan client ID lain, {{count}} akun {{apps}} berhenti berfungsi sampai seseorang login lagi.",
+      "replace": "Ganti"
     },
     "manage": {
       "open": "Kelola",
@@ -27258,6 +27342,9 @@
       "accountMore": "Bisa melakukan lebih banyak dengan akun {{account}}",
       "accountHosts": "Rahasianya hanya dikirim ke {{hosts}}.",
       "accountMoreHosts": "Rahasianya juga dikirim ke {{hosts}}.",
+      "accountSignIn": "Untuk menghubungkannya, seseorang login di {{host}}.",
+      "accountScopes": "Di sana diminta {{scopes}}.",
+      "accountMoreScopes": "Meminta lebih banyak di {{host}}: {{scopes}}.",
       "accountReads_other": "Kode aplikasi bisa membaca {{fields}} langsung.",
       "accountWhen": "Kapan menghubungkan {{account}}",
       "accountNow": "Hubungkan sekarang",
