@@ -26,10 +26,10 @@ export const BUDGET = {
   startCss: 120,
   /**
    * Any one script of the app, a page's or a library's (not the diagram frame's own files). The biggest is what every
-   * page asks the server with (`packages/client/src/api/queries.ts`; 241: a Workspace app's list, access, Versions,
-   * state and notifications, ADR 0401, 0403 and 0409).
+   * page asks the server with (`packages/client/src/api/queries.ts`; 242: a Workspace app's list, access, Versions,
+   * state, notifications and accounts, ADR 0401, 0403, 0408 and 0409).
    */
-  chunk: 241,
+  chunk: 242,
   /**
    * One language's words (loaded with the app, the person's language only; 365: the widgets' six kinds, ADR 0135; 366:
    * an AI account its provider put on hold, a state of its own, and product analytics' note and switch, ADR 0274; 367:
