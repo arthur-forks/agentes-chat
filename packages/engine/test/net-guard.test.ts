@@ -200,6 +200,34 @@ test("publicHttpsFetch: bytes that arrive after the reader stopped are dropped, 
   expect(() => res.emit("end")).not.toThrow();
 });
 
+test("publicHttpsFetch: an answer that breaks off, or that no fetch can say, is an error and never a short one", async () => {
+  const answering = (statusCode: number) => {
+    const res = Object.assign(new EventEmitter(), {
+      statusCode,
+      headers: {},
+      pause: () => {},
+      resume: () => {},
+      destroy: () => {},
+    });
+    const request = ((_options: unknown, callback: (answer: unknown) => void) =>
+      Object.assign(new EventEmitter(), {
+        destroy: () => {},
+        end: () => callback(res),
+      })) as unknown as typeof httpsRequest;
+    return {
+      res,
+      guarded: publicHttpsFetch({ resolve: async () => [{ address: "93.184.216.34", family: 4 }], request }),
+    };
+  };
+  const { res, guarded } = answering(200);
+  const text = (await guarded("https://files.acme.example/page")).text();
+  res.emit("data", Buffer.from("half"));
+  res.emit("close");
+  expect(await refusal(text)).toBeInstanceOf(TypeError);
+
+  expect(await refusal(answering(999).guarded("https://files.acme.example/page"))).toBeInstanceOf(TypeError);
+});
+
 test("outboundFetch checks the address at every request, with the caller's DNS", async () => {
   const https = fakeHttps({ status: 200, body: "ok" });
   // The name was public when it was saved; by now it answers with an address on our own network.
@@ -401,6 +429,21 @@ test("the guarded fetch and the database host check follow the allow-lists", asy
       ok: false,
       reason: "blocked",
     });
+  } finally {
+    allowOutbound();
+  }
+});
+
+test("the guarded fetch for what is on the internet alone is opened by no allow-list", async () => {
+  allowOutbound({ hosts: ["nas.acme.example"], cidrs: ["10.0.0.0/8"] });
+  try {
+    const https = fakeHttps({ status: 200, body: "ok" });
+    const resolve = async () => [{ address: "10.0.0.5", family: 4 }];
+    const guarded = (internet: boolean) => publicHttpsFetch({ resolve, request: https.request, internet });
+    expect((await guarded(false)("https://nas.acme.example/")).status).toBe(200);
+    for (const url of ["https://nas.acme.example/", "https://10.0.0.5/"])
+      expect(await refusal(guarded(true)(url))).toBeInstanceOf(OutboundAddressError);
+    expect(https.sent).toHaveLength(1);
   } finally {
     allowOutbound();
   }

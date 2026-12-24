@@ -236,6 +236,11 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     const notApproved = (reason?: string) => refused("host_not_approved", { what: host, reason });
 
     if (url.protocol !== "https:") throw notApproved("not_https");
+    // No `fetch` takes them, and an address is written down where a header isn't.
+    if (url.username || url.password) {
+      note({ error: "ERR_INVALID_URL" });
+      throw new AppUnanswered("ERR_INVALID_URL");
+    }
     const mayGo = (approved: readonly AppHost[]) => letOut(url, asking.hosts, approved);
     const may = mayGo(asking.hosts) && mayGo(await approvedHosts(db, app.id));
     if (!may) throw notApproved();

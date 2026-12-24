@@ -10,10 +10,29 @@ import {
   APP_REQUEST_BYTES,
   APP_REQUESTS_A_MINUTE,
   APP_REQUESTS_OPEN,
+  createMemoryBlobStore,
   createMemoryRateLimiter,
+  singleStoreResolver,
 } from "@agenteschat/adapters";
+import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema, sql } from "@agenteschat/db";
-import { type AppOutbound, allowOutbound, createAppOutbound } from "../src/index";
+import { source } from "../../adapters/test/app-build-contract";
+import {
+  type AppExecutions,
+  type AppOutbound,
+  type AppPageDeps,
+  type AppVersionDeps,
+  allowOutbound,
+  callFromPage,
+  changeAppState,
+  createAppExecutions,
+  createAppOutbound,
+  createAppWatchers,
+  drainOutbox,
+  EXECUTION_JOB,
+  setAppsOn,
+  submitAppVersion,
+} from "../src/index";
 import type { OutsideAsking } from "../src/workspace-apps/outbound";
 import { type Fixture, setup } from "./fixtures";
 
@@ -469,5 +488,137 @@ describe("while a request is out", () => {
     call.abort();
     expect(await waits).toEqual({ unanswered: "ABORT_ERR" });
     await until(() => cutAt.length === 2);
+  });
+});
+
+/** An app's own code, from its `fetch` to the service and back. */
+describe("an app that calls outside", () => {
+  const INDEX = `import { defineApp, durable, mutation, query, z } from "@agenteschat/app";
+type Any = any;
+const any = z.any();
+const get = async (_: Any, { url, ...init }: Any) => {
+  try {
+    const res = await fetch(url, init);
+    return { status: res.status, text: await res.text() };
+  } catch (error: Any) {
+    return { code: error.code, what: error.what, seconds: error.seconds, cause: error.cause?.code };
+  }
+};
+export default defineApp({ name: "Orders", description: "Keeps orders", language: "en", hosts: ["api.example.com"],
+  tools: {
+    read: query({ description: "Reads", input: any }, get),
+    change: mutation({ description: "Changes", input: any }, get),
+    begin: mutation({ description: "Begins", input: any }, (ctx: Any, name: Any) => ctx.durable[name].start({}, {})),
+  },
+  durable: {
+    steps: durable({ input: any }, (step) => step.do("sends", { retries: { limit: 1, delay: "1 second" } }, async (ctx) => {
+      const url = "https://api.example.com/orders";
+      const res = await fetch(url, { method: "POST", headers: { "idempotency-key": ctx.step.key } });
+      if (ctx.step.attempt < 2) throw new Error("it stopped after the order was sent");
+      return res.status;
+    })),
+    body: durable({ input: any }, () => get(null, { url: "https://api.example.com/body" })),
+  } });
+`;
+  const sandbox = createFakeAppSandbox();
+  let built: ReturnType<typeof sandbox.build> | undefined;
+  afterAll(() => sandbox.close());
+
+  let deps: AppPageDeps & AppVersionDeps;
+  let executions: AppExecutions;
+  let now: Date;
+  beforeEach(async () => {
+    setAppsOn(true);
+    now = new Date();
+    const blobs = singleStoreResolver(createMemoryBlobStore());
+    executions = createAppExecutions({
+      db: f.db,
+      blobs,
+      appSandbox: sandbox,
+      appDatabases: null,
+      outbound,
+      now: () => now,
+    });
+    deps = {
+      db: f.db,
+      blobs,
+      appSandbox: {
+        ...sandbox,
+        build: (build) => {
+          built ??= sandbox.build(build);
+          return built;
+        },
+      },
+      executions: executions.deps,
+      outbound,
+      rateLimiter: createMemoryRateLimiter(),
+      watchers: createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" }),
+    };
+    await approve(...API);
+    const by = { userId: f.owner.id };
+    const change = {
+      orgId: app.orgId,
+      appId: app.id,
+      base: null,
+      files: source({ "index.ts": INDEX }),
+      message: "",
+      by,
+    };
+    const kept = await submitAppVersion(deps, change);
+    if (!kept.ok || !kept.live) throw new Error(JSON.stringify(kept));
+  });
+  afterEach(() => setAppsOn(false));
+
+  // biome-ignore lint/suspicious/noExplicitAny: what an app's own tool answers.
+  const call = async (tool: string, input: unknown): Promise<any> => {
+    const asking = { orgId: app.orgId, userId: f.owner.id, app: "orders" };
+    const answer = await callFromPage(deps, asking, { tool, input, watch: false });
+    return answer.ok ? answer.value : answer.error;
+  };
+
+  test("a tool that reads gets, one that changes posts, and each hears by a code what it may not", async () => {
+    const url = "https://api.example.com/v1";
+    expect(await call("read", { url })).toEqual({ status: 200, text: "GET /v1" });
+    expect(await call("change", { url, method: "POST", body: "{}" })).toEqual({ status: 200, text: "POST /v1" });
+    expect(await call("read", { url, method: "POST" })).toEqual({ code: "read_only", what: "api.example.com" });
+    const elsewhere = { code: "host_not_approved", what: "b.example.com" };
+    expect(await call("change", { url: "https://b.example.com/" })).toEqual(elsewhere);
+    // The next hop of a redirect is a call like any other.
+    expect(await call("read", { url: "https://api.example.com/moved" })).toEqual(elsewhere);
+    expect(seen.map(({ path }) => path)).toEqual(["/v1", "/v1", "/moved"]);
+  });
+
+  test("a Paused app reaches nothing outside", async () => {
+    await changeAppState(
+      { ...deps, pubsub: f.pubsub },
+      { orgId: app.orgId, userId: f.owner.id, app: "orders" },
+      "pause",
+    );
+    expect(await call("read", { url: "https://api.example.com/v1" })).toMatchObject({ code: "paused" });
+    expect(seen).toEqual([]);
+  });
+
+  test("a Step calls outside with the same key at each try, and a body may not", async () => {
+    const settle = async () => {
+      for (let i = 0; i < 20; i++) {
+        await executions.tick();
+        if ((await drainOutbox(f.db, { [EXECUTION_JOB]: executions.run }, { now })) === 0) return;
+      }
+    };
+    await call("begin", "steps");
+    await call("begin", "body");
+    await settle();
+    now = new Date(now.getTime() + 60_000);
+    await settle();
+    const all = await f.db.select().from(schema.workspaceAppExecutions);
+    const resultOf = (name: string) => JSON.parse(all.find((one) => one.name === name)?.result ?? "null");
+    expect(resultOf("steps")).toBe(200);
+    const keys = seen.map(({ path, headers }) => [path, headers.get("idempotency-key")]);
+    expect(keys).toEqual([["/orders", expect.any(String)], keys[0] as [string, string]]);
+    // Each try's line names its Step.
+    await outbound.settled();
+    const lines = await f.db.select().from(schema.workspaceAppOutsideCalls);
+    expect(lines.map(({ stepId }) => stepId)).toEqual([keys[0]?.[1] as string, keys[0]?.[1] as string]);
+    expect(resultOf("body")).toMatchObject({ code: "failed" });
   });
 });

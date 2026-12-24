@@ -49,7 +49,7 @@ import {
   viewPiece,
 } from "./reach";
 import { type AppLevel, appNamed, managesApp } from "./seen";
-import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsToGoLive } from "./versions";
+import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf, waitsFor, waitsToGoLive } from "./versions";
 
 const {
   notifications,
@@ -228,6 +228,7 @@ export async function changeAppAccess(
     const app = await managedApp(tx, asking, membership, true);
     const open = await openRequest(tx, app.id);
     const pieces = new Map(piecesOf(open).map((piece) => [piece.id, piece]));
+    const wasAsked = new Set(pieces.keys());
     const now = new Map((await audienceOf(tx, app.id)).map((row) => [subjectId(subjectOf(row)), row.level]));
     // Archived, nobody uses it: what narrows is still done, and nothing more is asked until it is restored.
     if (
@@ -278,6 +279,11 @@ export async function changeAppAccess(
       if (pieces.size === 0) return;
       throw new ConflictError("The app has no Version yet: there is nothing to open", "workspace_app.no_version");
     }
+    // Nobody could use one that isn't live for want of its hosts.
+    const asks = asked.some(({ id }) => !wasAsked.has(id));
+    if (asks && version.id !== app.liveVersionId && waitsFor(version.declaration, []).notYet.length === 0)
+      for (const piece of hostPieces(declaredHosts(version.declaration), await approvedHosts(tx, app.id)))
+        pieces.set(piece.id, piece);
     const send = change.send ?? !can(membership, "manage_apps");
     const why = change.why?.replace(/\s+/g, " ").trim().slice(0, APP_REACH_WHY_CHARS);
     await askFor(tx, app, version.id, open, [...pieces.values()], { by, why, send });
@@ -399,7 +405,16 @@ export async function takeBackHost(deps: ReachDeps, asking: Asking, host: string
       .where(and(eq(workspaceAppHosts.appId, app.id), eq(workspaceAppHosts.host, host)))
       .returning();
     if (!gone) return;
-    await auditReach(tx, app, "taken_back", hostPiece(gone), { userId });
+    const piece = hostPiece(gone);
+    await auditReach(tx, app, "taken_back", piece, { userId });
+    // A Version that waits for others needs this one too.
+    const open = await openRequest(tx, app.id);
+    const waiting = open && (await waitingVersion(tx, app, open));
+    const missing = waiting ? hostPieces(declaredHosts(waiting.declaration), await approvedHosts(tx, app.id)) : [];
+    const asked = piecesOf(open);
+    const more = missing.filter(({ id }) => !asked.some((one) => one.id === id));
+    if (waiting && more.length > 0)
+      await askFor(tx, app, waiting.id, open, [...asked, ...more], { by: { userId }, send: false });
     await enqueueAppChanged(tx, app);
   });
   await reachChanged(deps, orgId, asking.app);

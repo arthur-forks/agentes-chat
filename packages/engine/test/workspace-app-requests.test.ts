@@ -32,6 +32,7 @@ import {
   setAppsOn,
   setMemberRoles,
   submitAppVersion,
+  takeBackHost,
   withdrawReachRequest,
 } from "../src/index";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -41,10 +42,10 @@ const tool = (made: "query" | "mutation", more = "") =>
 const LIST = { list: tool("query") };
 const SKILL = "---\nname: refunds\ndescription: How refunds are made\n---\nAsk for the receipt first.\n";
 /** An app with a page and these tools. */
-const appOf = (orders: Record<string, string>, more: Record<string, string> = {}) => ({
+const appOf = (orders: Record<string, string>, more: Record<string, string> = {}, hosts: unknown[] = []) => ({
   "index.ts": `import { defineApp, mutation, query, z } from "@agenteschat/app";
 void mutation, query, z;
-export default defineApp({ name: "Orders", description: "Keeps orders", language: "en", tools: { orders: { ${Object.entries(
+export default defineApp({ name: "Orders", description: "Keeps orders", language: "en", hosts: ${JSON.stringify(hosts)}, tools: { orders: { ${Object.entries(
     orders,
   )
     .map(([name, made]) => `${name}: ${made}`)
@@ -107,9 +108,10 @@ async function version(
   base: number | null,
   more?: Record<string, string>,
   userId = ana,
+  hosts?: unknown[],
 ) {
   const by = { userId };
-  const files = source(appOf(orders, more));
+  const files = source(appOf(orders, more, hosts));
   const kept = await submitAppVersion(deps, { orgId: f.org.id, appId: app.id, base, files, message: "A change", by });
   if (!kept.ok) throw new Error(JSON.stringify(kept));
   return kept;
@@ -498,6 +500,138 @@ describe("a later Version", () => {
     const read = (name: string) => requestedSkill(deps, { ...by(bia), request: request.id }, name);
     expect((await read("refunds")).text).toContain("Ask for the receipt first.");
     await expect(read("other")).rejects.toMatchObject({ code: "workspace_app.no_skill" });
+  });
+});
+
+describe("the outside hosts", () => {
+  /** A Version that calls them, made from the newest. */
+  const reaching = (base: number, hosts: unknown[], orders: Record<string, string> = LIST) =>
+    version(orders, base, undefined, ana, hosts);
+  const asked = async () => {
+    const { request } = await appAccess(f.db, by(ana));
+    if (!request) throw new Error("nothing is asked");
+    return request;
+  };
+  const ids = (request: { pieces: { id: string }[] }) => request.pieces.map(({ id }) => id);
+  const liveNumber = async () => (await openAppPage(deps, by(ana))).page?.version;
+  const API = "api.example.com";
+  const SEARCH = { host: "search.example.com", postReads: true };
+
+  test("a Version that calls one waits for it, beside whom the app asks to open to, and goes live as it is approved", async () => {
+    await ask(ana, [to(EVERYONE)]);
+    expect((await reaching(1, [API, SEARCH, { publicWeb: true }])).live).toBe(false);
+    expect(await liveNumber()).toBe(1);
+    const request = await asked();
+    expect(request).toMatchObject({
+      version: 2,
+      pieces: [
+        { id: "audience:everyone" },
+        { id: "host:api.example.com", kind: "host", host: API },
+        { id: "host:search.example.com", kind: "host", postReads: true },
+        { id: "web", kind: "web", anywhere: true },
+      ],
+    });
+    await decide(bia, request, ids(request));
+    expect(await liveNumber()).toBe(2);
+    expect((await appAccess(f.db, by(ana))).hosts).toMatchObject([
+      { host: API, postReads: false, used: true },
+      { host: "search.example.com", postReads: true, used: true },
+      { host: "*", used: true },
+    ]);
+    // The next that calls the same, or fewer, waits for nobody.
+    expect((await reaching(2, [API])).live).toBe(true);
+    expect((await appAccess(f.db, by(ana))).hosts.map(({ used }) => used)).toEqual([true, false, false]);
+  });
+
+  test("one that is left out keeps the Version waiting, and the next asks for that one alone", async () => {
+    await reaching(1, [API, { publicWeb: true }]);
+    await decide(bia, await asked(), ["host:api.example.com"]);
+    expect(await liveNumber()).toBe(1);
+    expect((await appAccess(f.db, by(ana))).request).toBeNull();
+    await reaching(2, [API, { publicWeb: true }]);
+    expect(await asked()).toMatchObject({ version: 3, pieces: [{ id: "web" }] });
+    // Without it, there is nothing left to ask.
+    expect((await reaching(3, [API])).live).toBe(true);
+    expect((await appAccess(f.db, by(ana))).request).toBeNull();
+  });
+
+  test("a POST that comes to read is asked for by itself", async () => {
+    await reaching(1, [SEARCH.host]);
+    await decide(bia, await asked(), ["host:search.example.com"]);
+    expect((await reaching(2, [SEARCH])).live).toBe(false);
+    expect((await asked()).pieces).toEqual([
+      { id: "host:search.example.com", kind: "host", host: SEARCH.host, postReads: true },
+    ]);
+    await decide(bia, await asked(), ["host:search.example.com"]);
+    expect(await liveNumber()).toBe(3);
+  });
+
+  test("a new tool of a Version that waits is in the same request, and is offered once it is live", async () => {
+    const tools = await ask(ana, [], { tools: true });
+    await decide(bia, tools, ids(tools));
+    await reaching(1, [API], { ...LIST, add: tool("mutation") });
+    const request = await asked();
+    expect(ids(request)).toEqual(["host:api.example.com", "tool:orders.add"]);
+    await decide(bia, request, ids(request));
+    expect(await liveNumber()).toBe(2);
+    expect((await appTools(f.db, by(ana))).tools).toMatchObject([
+      { tool: "orders.list", offered: true, kind: "read" },
+      // One that changes things in an app that calls outside acts outside.
+      { tool: "orders.add", offered: true, kind: "external" },
+    ]);
+    expect((await appAccess(f.db, by(ana))).request).toBeNull();
+  });
+
+  test("an app that never was live asks for its hosts again with whom it opens to", async () => {
+    await f.db.update(schema.workspaceApps).set({ liveVersionId: null }).where(eq(schema.workspaceApps.id, app.id));
+    await reaching(1, [API]);
+    await decide(bia, await asked(), []);
+    const request = await ask(ana, [to(person(caio))]);
+    expect(ids(request)).toEqual([`audience:person:${caio}`, "host:api.example.com"]);
+    await decide(bia, request, ids(request));
+    expect((await openAppPage(deps, by(caio))).page?.version).toBe(2);
+  });
+
+  test("its owner takes one back at once, and the log says who approved, declined and took back what", async () => {
+    await reaching(1, [API, { publicWeb: true }]);
+    const host = { kind: "host", host: API };
+    await decide(bia, await asked(), ["host:api.example.com"]);
+    await expect(takeBackHost(deps, by(caio), API)).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    expect((await takeBackHost(deps, by(ana), API)).hosts).toEqual([]);
+    // Twice is once.
+    await takeBackHost(deps, by(ana), API);
+    expect(await audited()).toMatchObject([
+      { action: "reach_requested", actorId: ana, ...host },
+      { action: "reach_requested", kind: "web", anywhere: true },
+      { action: "reach_approved", actorId: bia, ...host },
+      { action: "reach_declined", actorId: bia, kind: "web" },
+      { action: "reach_taken_back", actorId: ana, ...host },
+    ]);
+  });
+
+  test("one taken back while a Version waits for another is asked for with it", async () => {
+    await reaching(1, [API]);
+    await decide(bia, await asked(), ["host:api.example.com"]);
+    await reaching(2, [API, SEARCH]);
+    await takeBackHost(deps, by(ana), API);
+    const request = await asked();
+    expect(ids(request)).toEqual(["host:search.example.com", "host:api.example.com"]);
+    await decide(bia, request, ids(request));
+    expect(await liveNumber()).toBe(3);
+  });
+
+  test("a Version that also needs what nobody can be asked for yet asks for nothing", async () => {
+    const files = appOf(LIST, {}, [API]);
+    files["index.ts"] = files["index.ts"]
+      .replace(
+        "language:",
+        'accounts: { crm: account({ scope: "app", hosts: ["crm.example.com"], auth: { auth: "secrets", fields: { key: { field: "secret", readable: false } } } }) }, language:',
+      )
+      .replace("{ defineApp,", "{ account, defineApp,");
+    const change = { orgId: f.org.id, appId: app.id, base: 1, files: source(files), message: "", by: { userId: ana } };
+    const kept = await submitAppVersion(deps, change);
+    expect(kept).toMatchObject({ ok: true, live: false });
+    expect((await appAccess(f.db, by(ana))).request).toBeNull();
   });
 });
 
