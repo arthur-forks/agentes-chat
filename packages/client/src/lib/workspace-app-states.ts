@@ -48,15 +48,23 @@ export function appStandingLine(
   }
 }
 
+/** Whether the whole workspace waits, on hold or being deleted. */
+const workspaceWaits = ({ reasons }: WorkspaceAppStanding) =>
+  reasons.some((reason) => reason === "workspace_hold" || reason === "deleting");
+
+/** Whether a Version may go live on it: an app Paused by itself takes one, which is what ends some of its pauses. */
+export const takesVersions = (standing: WorkspaceAppStanding) =>
+  standing.state !== "archived" && !workspaceWaits(standing);
+
 /**
  * What whoever looks after the app may do to it now, the first the one its page offers. A pause of their own can stand
  * beside one of agentes.chat's, and nothing resumes while the whole workspace waits.
  */
-export function appActs({ state, reasons, resumable }: WorkspaceAppStanding): WorkspaceAppStateAct[] {
+export function appActs(standing: WorkspaceAppStanding): WorkspaceAppStateAct[] {
+  const { state, resumable } = standing;
   if (state === "archived") return ["restore"];
   if (!resumable) return ["pause", "archive"];
-  const waits = reasons.some((reason) => reason === "workspace_hold" || reason === "deleting");
-  return waits ? ["archive"] : ["resume", "archive"];
+  return workspaceWaits(standing) ? ["archive"] : ["resume", "archive"];
 }
 
 /** Why an act was refused: the Drafts that leave no room for a restored one are its owner's, who may not be the reader. */

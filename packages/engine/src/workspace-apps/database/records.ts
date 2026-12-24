@@ -1,7 +1,7 @@
 /** Which app has a database, and the making and dropping of one with its row (ADR 0404 §5, §13). */
 import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import { noSuchApp } from "../builds";
 import { lockChanges } from "../migrations";
-import { noSuchApp } from "../versions";
 import { findDrift } from "./check";
 import { createShape, dropShape, FUNCTIONS_SCHEMA, lockShapes, namesOf, SCHEMA_PATTERN, schemaNameOf } from "./shape";
 

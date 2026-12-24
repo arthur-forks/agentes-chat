@@ -46,6 +46,8 @@ tries a read again by itself, and an agent is told to call again. So keep a migr
 - What the database itself refuses comes back with the file, the line and its error. The Version is kept and **isn't
   live**, nothing was applied, and people go on with the one before. Mend that file and send it on the new
   `base_version`.
+- What passes by itself (a busy table, a restart) says so and names the Version. Call `publish_app` with it later. It
+  needs no new build.
 - Rows that are there are the usual cause: `not null` or `unique` over data that doesn't fit. Put that data right in the
   migration, before the statement that needs it.
 

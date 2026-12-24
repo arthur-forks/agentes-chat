@@ -3,6 +3,7 @@
  *
  * - The server calls `POST /call` (`CallMessage`) and reads `GET /status` (`SandboxFacts`) at the App sandbox's address.
  * - While a call runs, the server says with `POST /held` (`HeldMessage`) what it hands that call whole.
+ * - Once a Version is live, it says with `POST /retire` (`RetireMessage`) which of the app's Versions still run.
  * - The supervisor asks for a Version's program (`AppProgram`) at a call's own listener, with that call's ticket and
  *   `PROGRAM_HEADER`, when it starts a process: it keeps no code.
  * - What the code of a call asks for arrives at the calling process's own listener (`CallMessage.callback`) as the
@@ -124,8 +125,11 @@ export type AppEndReason = AppKillReason | "server_memory";
 /** What `limit_reached` names in its `what`: the limits kept here (ADR 0402 §7). */
 export type AppLimitInFlight = "calls_in_flight" | "bytes_in_flight";
 
-/** Why the platform stops a Listener's copy (ADR 0407 §7). `new_process`: its app moves to one, for the old had grown. */
-export type AppStopReason = "new_process";
+/**
+ * Why the platform stops a Listener's copy (ADR 0407 §7). `new_process`: its app moves to one, for the old had grown.
+ * `new_version`: another Version of its app went live.
+ */
+export type AppStopReason = "new_process" | "new_version";
 
 /** What the App sandbox counts of an app whose process it has killed. */
 export interface AppKills {
@@ -160,6 +164,13 @@ export interface HeldMessage {
   ticket: string;
   /** The answer's size, once there is one. Without it: whether there is room for one more. */
   bytes?: number;
+}
+
+/** `POST /retire`: an app's Versions but these take no new calls, and their processes end with their last. Answered 204. */
+export interface RetireMessage {
+  appId: string;
+  /** The ids of the Versions that go on. */
+  keep: string[];
 }
 
 /** What a call comes to: the body of the answer to `POST /call`, and what the adapter gives. */

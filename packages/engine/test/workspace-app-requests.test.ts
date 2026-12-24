@@ -20,6 +20,7 @@ import {
   decideReachRequest,
   editableApp,
   listWorkspaceApps,
+  makeVersionLive,
   managedApps,
   openAppPage,
   type ReachSubject,
@@ -30,6 +31,7 @@ import {
   requestedSkill,
   sendReachRequest,
   setAppsOn,
+  setGoesLiveAlone,
   setMemberRoles,
   submitAppVersion,
   withdrawReachRequest,
@@ -237,6 +239,7 @@ describe("deciding", () => {
     });
     expect(await waiting()).toEqual([]);
     expect(await audited()).toMatchObject([
+      { action: "version_live", actorId: ana, version: 1, before: null },
       { action: "reach_requested", actorId: ana, kind: "audience", who: EVERYONE, level: "use" },
       { action: "reach_requested", kind: "audience", who: person(caio), level: "edit" },
       { action: "reach_requested", kind: "tool", tool: "orders.list" },
@@ -427,13 +430,23 @@ describe("a later Version", () => {
     expect(new Set((await waiting()).map(({ request }) => request))).toEqual(new Set([now.id]));
   });
 
-  test("that asks for the same keeps the request, which is for it from then on", async () => {
+  test("that asks for the same leaves the request on the Version it names, and it says there is a newer one", async () => {
     const first = await ask(ana, [to(EVERYONE)], { tools: true });
     await version(LIST, 1, { "notes.md": "More" });
     expect(await reachRequest(f.db, { ...by(bia), request: first.id })).toMatchObject({
       status: "pending",
-      version: 2,
+      version: 1,
+      newer: 2,
     });
+  });
+
+  test("that asks for the same in other words is what the request tells of, and what its approval opens", async () => {
+    const first = await ask(ana, [to(EVERYONE)], { tools: true });
+    const words = LIST.list.replace("Does it", "Lists what the shop owes");
+    await version({ list: words }, 1);
+    const read = await reachRequest(f.db, { ...by(bia), request: first.id });
+    expect(read).toMatchObject({ status: "pending", version: 1, opens: 2 });
+    expect(JSON.stringify(read.pieces)).toContain("Lists what the shop owes");
   });
 
   test("without the only thing that was asked leaves nothing to decide", async () => {
@@ -476,10 +489,25 @@ describe("a later Version", () => {
       request.pieces.map(({ id }) => id),
     );
     expect(await waiting()).toEqual([]);
+    await setGoesLiveAlone(deps, by(ana), true);
     await version({ ...LIST, add: tool("mutation") }, 1, undefined, caio);
     const { request: made } = await appAccess(f.db, by(ana));
     expect(made).toMatchObject({ sent: true, version: 2, pieces: [{ id: "tool:orders.add" }] });
     expect(new Set((await waiting()).map(({ userId }) => userId))).toEqual(new Set([bia, f.owner.id]));
+  });
+
+  test("asks for its new tool only once its owner made it live, who then sends it", async () => {
+    const request = await ask(ana, [to(person(caio), "edit")], { tools: true });
+    await decide(
+      bia,
+      request,
+      request.pieces.map(({ id }) => id),
+    );
+    await version({ ...LIST, add: tool("mutation") }, 1, undefined, caio);
+    expect((await appAccess(f.db, by(ana))).request).toBeNull();
+    expect(await makeVersionLive(deps, by(ana), { version: 2, live: 1 })).toBeNull();
+    const { request: made } = await appAccess(f.db, by(ana));
+    expect(made).toMatchObject({ sent: false, askedBy: { userId: ana }, pieces: [{ id: "tool:orders.add" }] });
   });
 
   test("a tool offered in Settings meanwhile is asked no more", async () => {

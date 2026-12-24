@@ -13,7 +13,7 @@ import {
   appWithoutPage,
 } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
-import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
+import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
 import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -37,7 +37,7 @@ import { ISOLATED_WEB_VIEW } from "../blocks/logic";
 import { mixHex } from "../dashboards/logic";
 import { PageBones } from "../files/PageBones";
 import { ownLinkHref } from "../links/app-links";
-import { appAccessHref, appRequestHref } from "../links/logic";
+import { appAccessHref, appRequestHref, appVersionHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useConnection } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
@@ -90,6 +90,8 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
       headerTitleStyle: barTitleStyle(dim(c.ink)),
     };
   }, [held, tinted, c.bg, c.ink, c.scrim]);
+  // Whoever may have it changed reads its source too (ADR 0401 §5).
+  const reads = opened && (opened.manages || opened.viewer.level === "edit");
   return (
     <View style={[styles.fill, { backgroundColor: c.bg }]}>
       <PushedHeader
@@ -97,15 +99,26 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         subtitle={opened?.app.draft ? t("workspaceApps.draft") : undefined}
         {...(tinted ? { titleColor: under(c.scrim, c.ink), subtitleColor: under(c.scrim, c.muted) } : {})}
         actions={
-          opened?.manages && !archived && !opened.app.draft
+          reads && !archived
             ? [
                 {
-                  icon: "share",
-                  sf: "square.and.arrow.up",
-                  label: t("workspaceApps.share.open"),
+                  icon: "clock",
+                  sf: "clock.arrow.circlepath",
+                  label: t("workspaceApps.versions.title"),
                   disabled: tinted,
-                  onPress: () => router.push(appAccessHref(opened.app.id)),
+                  onPress: () => router.push(appVersionHref(opened.app.handle)),
                 },
+                ...(opened.manages && !opened.app.draft
+                  ? [
+                      {
+                        icon: "share" as const,
+                        sf: "square.and.arrow.up" as const,
+                        label: t("workspaceApps.share.open"),
+                        disabled: tinted,
+                        onPress: () => router.push(appAccessHref(opened.app.id)),
+                      },
+                    ]
+                  : []),
               ]
             : undefined
         }
@@ -115,7 +128,12 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         accessibilityElementsHidden={Boolean(undim)}
         importantForAccessibility={undim ? "no-hide-descendants" : "auto"}
       >
-        {opened?.manages && !archived ? <Asks opened={opened} /> : null}
+        {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
+        {!opened || archived || hasNew ? null : opened.ready && takesVersions(opened.standing) ? (
+          <Ready app={opened.app.handle} version={opened.ready} manages={opened.manages} />
+        ) : opened.manages ? (
+          <Asks opened={opened} />
+        ) : null}
         {paused ? (
           <View style={[styles.hold, { backgroundColor: c.plate }]} accessibilityRole="alert">
             <Icon name="pause" size={16} color={c.ink2} />
@@ -186,6 +204,25 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
       ) : (
         <PageBones />
       )}
+    </View>
+  );
+}
+
+/** Over the page, for whoever may read the app's source: a newer Version waits to be made live by whoever may do that. */
+function Ready({ app, version, manages }: { app: string; version: number; manages: boolean }) {
+  const { t } = useTranslation();
+  const c = useColors();
+  return (
+    <View style={[styles.asks, { backgroundColor: c.plate }]}>
+      <Text variant="footnote" tone="ink2" style={styles.fill}>
+        {t("workspaceApps.versions.ready", { version })}
+      </Text>
+      <Button
+        variant="text"
+        size="sm"
+        label={t(`workspaceApps.versions.${manages ? "makeLive" : "see"}`)}
+        onPress={() => router.push(appVersionHref(app, version, manages ? { part: "live" } : {}))}
+      />
     </View>
   );
 }

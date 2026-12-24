@@ -25,6 +25,7 @@ import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import type { AppDatabases } from "./database";
 import { isUpdating, onceUpdated } from "./migrations";
+import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
 import { type AppState, stateColumns, stateOf } from "./standing";
 import { appVersionFiles, versionOf } from "./versions";
@@ -54,6 +55,8 @@ export interface OpenedApp {
   manages: boolean;
   /** Whether it asks to reach something now, for whoever manages it. */
   asks: boolean;
+  /** The number of a newer Version that could go live, for whoever may read it. */
+  ready: number | null;
   standing: AppState;
   /** Null: nobody's, once their account is gone. */
   owner: { id: string; name: string } | null;
@@ -121,7 +124,9 @@ async function around(deps: AppPageDeps, asking: Asking) {
   const { app, version, viewer, draft, manages, asks, revision, standing, owner } = await openTo(deps.db, asking);
   const { id, handle, name } = app;
   const seen = sealPage(deps, app, viewer.id, revision);
-  const opened = { app: { id, handle, name, draft }, viewer, manages, asks: manages && asks, standing, owner, seen };
+  const ready = manages || viewer.level === "edit" ? await readyVersion(deps.db, app, version) : null;
+  const around = { viewer, manages, asks: manages && asks, ready, standing, owner, seen };
+  const opened = { app: { id, handle, name, draft }, ...around };
   return { opened, version };
 }
 

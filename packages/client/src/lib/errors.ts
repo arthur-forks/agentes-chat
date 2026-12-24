@@ -97,6 +97,12 @@ const KNOWN = {
   "workspace_app.audience_full": "errors.workspaceApps.audienceFull",
   "workspace_app.tool_changed": "errors.workspaceApps.toolChanged",
   "workspace_app.tool_decides_nothing": "errors.workspaceApps.toolChanged",
+  // An app's Versions, and making one live (ADR 0403).
+  "workspace_app.live_changed": "errors.workspaceApps.liveChanged",
+  "workspace_app.needs_approval": "errors.workspaceApps.needsApproval",
+  "workspace_app.not_rebuilt": "errors.workspaceApps.notRebuilt",
+  "workspace_app.not_owner": "errors.workspaceApps.notOwner",
+  "workspace_app.no_file": "errors.said.gone",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   "workspace_app.archived": "errors.workspaceApps.archived",
   // Recording a call: who may, and what the server or the workspace's storage can't take.

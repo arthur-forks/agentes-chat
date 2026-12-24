@@ -1,0 +1,48 @@
+# Versions: making one live, and going back
+
+Read this before you call `publish_app`, or when the person asks what is live, wants to try a change first or wants an
+older Version back.
+
+A build that works is kept as the app's next Version, and a Version never changes. One Version at a time is live: it is
+what people open and what agents call.
+
+## When a new one goes live
+
+| The app | Its new Version |
+| --- | --- |
+| A Draft | Is live as soon as it is built. |
+| Shared | Is ready, and its owner or someone who manages apps makes it live. |
+| Shared, and the owner lets new ones go live by themselves | Is live as soon as it is built. |
+| Any app, when it declares a Need, an account, a host, an App webhook or a Listener | Is kept. A person has to approve those first. |
+
+An archived app takes no change and no Version until a person restores it. A paused one takes both, and stays paused
+until what paused it is over.
+
+Whether new ones go live by themselves is the owner's switch, on the app's list of Versions. You can't turn it on.
+
+`change_app` with `build_only` keeps a Version and tells nobody it is ready, a Draft's too. Use it when the person wants
+to look at the code first, or when you still have to go over it yourself. `publish_app` with its number makes it live or,
+where others use the app, puts it in front of the owner.
+
+## In an app others use
+
+- `publish_app` changes nothing for anyone there. Your reply shows a card, and a person decides on it. So never say that
+  the Version is live. Say that it is ready.
+- What they see before they decide is worked out from the two Versions: the tools, App skills and Durable functions that
+  come, change or go, what agents are told, and the changes to the tables. Of what you write they read `message`, one
+  for each Version between, so make each one true by itself.
+- They can open the source of every Version, and what changed between two.
+
+## Going back
+
+`publish_app` with an older number makes that Version live again, by the same table.
+
+- **It undoes no change to the data.** Tables stay as the later Versions left them, and so does what people wrote. Tell
+  the person before you call it. An older Version works on a newer shape only where changes were added first and removed
+  later (`data.md`).
+- An older Version whose build was let go is built again from the same source, which takes a minute or so.
+- What people have open says that there is a new Version. A call already under way ends on the one it began on.
+- The next change is still made on the newest Version, not on the one that is live. To keep the older one's way of doing
+  something, read it with `read_app` and that `version`, and write it into a new Version.
+
+A wrong Version is often mended sooner by a new one than by going back. Offer both when people are waiting.

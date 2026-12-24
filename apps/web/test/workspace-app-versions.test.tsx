@@ -1,0 +1,312 @@
+import { afterEach, describe, expect, test } from "bun:test";
+import { setupDom } from "@agenteschat/ui/testing/dom";
+
+setupDom();
+
+import type { WorkspaceAppWentLive } from "@agenteschat/client";
+import { act, cleanup, fireEvent, within } from "@testing-library/react";
+import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { type FakeAppVersions, fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
+import { ARCHIVED, fakePause, fakeWorkspaceApp } from "./fakes/workspace-apps";
+import { renderApp, screen, settle } from "./render";
+
+afterEach(() => cleanup());
+
+async function open(path: string, app: Partial<FakeAppVersions> = {}, more: Partial<FakeState> = {}) {
+  const state = seedState({ appVersions: [fakeAppVersions(app)], ...more });
+  const { router } = await renderApp(`/org/${ORG_ID}${path}`, { api: createFakeApi(state) });
+  await settle(8);
+  const calls = (method: string) =>
+    state.calls.filter((c) => c.method === `workspaceApps.${method}`).map((c) => c.args.slice(1));
+  return { state, router, calls, app: state.appVersions?.[0] as FakeAppVersions };
+}
+const press = async (name: string | RegExp, at: ReturnType<typeof within> = screen()) => {
+  await act(async () => fireEvent.click(at.getByRole("button", { name })));
+  await settle(8);
+};
+const dialog = () => within(screen().getByRole("dialog"));
+const links = () => screen().getAllByRole("link");
+const linkTo = (name: string | RegExp) => screen().getByRole("link", { name }).getAttribute("href");
+
+describe("making a Version live (ADR 0403 §6)", () => {
+  test("the dialog says what changes, and the click names the Version it showed as live", async () => {
+    const { calls } = await open("/app-versions/orders/8");
+    await press("Colocar no ar");
+    const said = dialog();
+    expect(said.getByText("Ela entra no lugar da Versão 7 para todos que usam Orders.")).toBeTruthy();
+    expect(said.getByText(/Ferramenta: Cancel an order/)).toBeTruthy();
+    expect(said.getByText(/1 mudança nas tabelas roda antes/)).toBeTruthy();
+    await press("Colocar no ar", said);
+    expect(calls("makeLive")).toEqual([["orders", 8, 7]]);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    expect(screen().queryByRole("button", { name: "Colocar no ar" })).toBeNull();
+  });
+
+  test("another went live meanwhile: nothing happens, and it says what changes now", async () => {
+    const { calls } = await open("/app-versions/orders/8", { overtakenBy: 6 });
+    await press("Colocar no ar");
+    await press("Colocar no ar", dialog());
+    const said = dialog();
+    expect(said.getByRole("alert").textContent).toContain("A Versão 6 entrou no ar depois que você abriu isto");
+    // Said once: a toast as well would lie over the button on a narrow screen.
+    expect(screen().queryAllByText(/^Outra Versão entrou no ar/)).toHaveLength(0);
+    expect(said.getByText("Ela entra no lugar da Versão 6 para todos que usam Orders.")).toBeTruthy();
+    await press("Colocar no ar", said);
+    expect(calls("makeLive")).toEqual([
+      ["orders", 8, 7],
+      ["orders", 8, 6],
+    ]);
+    expect(screen().queryByRole("dialog")).toBeNull();
+  });
+
+  test("going back says what leaves with it and that the data stays", async () => {
+    const { calls } = await open("/app-versions/orders/6");
+    await press("Voltar para ela");
+    const said = dialog();
+    expect(said.getByText("Todos que usam Orders voltam para ela, saindo da Versão 7.")).toBeTruthy();
+    expect(said.getByText("Versão 7: Sort the orders by date")).toBeTruthy();
+    expect(said.getByText(/^1 mudança posterior nas tabelas/)).toBeTruthy();
+    expect(said.getByText(/^Voltar não desfaz nada nos dados/)).toBeTruthy();
+    await press("Voltar para ela", said);
+    expect(calls("makeLive")).toEqual([["orders", 6, 7]]);
+  });
+
+  test("a change to the data that failed stays in the dialog, naming its file", async () => {
+    await open("/app-versions/orders/8", {
+      went: { state: "not_live", problem: { why: "source", text: "no such table", file: "migrations/0002_a.sql" } },
+    });
+    await press("Colocar no ar");
+    await press("Colocar no ar", dialog());
+    expect(dialog().getByRole("alert").textContent).toContain("migrations/0002_a.sql");
+    expect(dialog().getByRole("button", { name: "Colocar no ar" })).toBeTruthy();
+  });
+
+  test("it may be closed while it goes live, and how that ended is told all the same", async () => {
+    let answer = (_: WorkspaceAppWentLive) => {};
+    const { app } = await open("/app-versions/orders/8");
+    app.wait = new Promise((resolve) => {
+      answer = resolve;
+    });
+    await press("Colocar no ar");
+    await press("Colocar no ar", dialog());
+    await press("Cancelar", dialog());
+    expect(screen().queryByRole("dialog")).toBeNull();
+    answer({ state: "not_live", problem: { why: "server", text: "busy" } });
+    await settle(8);
+    expect(screen().getByText(/^A mudança nos dados não passou/)).toBeTruthy();
+  });
+
+  test("it names the files that change the tables, and what agents lose until it is approved", async () => {
+    const [ready, ...others] = fakeAppVersions().versions;
+    const does = { from: "read" as const, to: "external" as const };
+    const changed = {
+      what: "tool",
+      change: "changed",
+      name: "orders.list",
+      title: "List",
+      agents: true,
+      does,
+    } as const;
+    const version = fakeVersion(8, { ...ready, changes: [changed], endsForAgents: ["orders.list"] });
+    await open("/app-versions/orders/8", { versions: [version, ...others] });
+    await press("Colocar no ar");
+    expect(dialog().getByText("0002_cancelled.sql")).toBeTruthy();
+    expect(dialog().getByText("Os agentes perdem ela até isto ser aprovado")).toBeTruthy();
+    // It opened from the page that has the source.
+    expect(dialog().queryByRole("link", { name: "Ler o código dela" })).toBeNull();
+  });
+
+  test("what has to be approved first is said first, with no button to make it live", async () => {
+    const waits = fakeVersion(8, {
+      state: "waits",
+      waitsFor: [
+        { kind: "host", name: "api.example.com" },
+        { kind: "host", name: null },
+      ],
+    });
+    await open("/app-versions/orders/8", { versions: [waits, fakeVersion(7, { state: "live" })] });
+    const parts = screen().getAllByRole("heading", { level: 3 });
+    expect(parts[0]?.textContent).toBe("Para aprovar antes");
+    expect(screen().getByText("Endereço: api.example.com")).toBeTruthy();
+    expect(screen().getByText("Qualquer endereço na internet")).toBeTruthy();
+    expect(screen().queryByRole("button", { name: "Colocar no ar" })).toBeNull();
+  });
+
+  test("a Paused app takes one, but not in a workspace on hold, and an Archived one doesn't", async () => {
+    const offers = async (standing: FakeAppVersions["standing"]) => {
+      await open("/app-versions/orders/8", { standing });
+      const button = screen().queryByRole("button", { name: "Colocar no ar" });
+      cleanup();
+      return button !== null;
+    };
+    expect(await offers(fakePause(["outdated", "person"]))).toBe(true);
+    expect(await offers(fakePause(["person", "workspace_hold"]))).toBe(false);
+    expect(await offers(ARCHIVED)).toBe(false);
+  });
+
+  test("whoever may only have it changed reads it, and makes nothing live", async () => {
+    await open("/app-versions/orders/8", { manages: false });
+    expect(screen().getByText(/Ferramenta: Cancel an order/)).toBeTruthy();
+    expect(screen().queryByRole("button", { name: "Colocar no ar" })).toBeNull();
+    cleanup();
+    await open("/app-versions/orders", { manages: false });
+    expect(screen().queryByRole("switch")).toBeNull();
+  });
+});
+
+describe("an app's Versions, listed (ADR 0403 §13)", () => {
+  test("the newest first with where each stands, and older ones once asked for", async () => {
+    const versions = Array.from({ length: 40 }, (_, i) => fakeVersion(40 - i, { state: i === 0 ? "live" : "past" }));
+    await open("/app-versions/orders", { live: 40, versions });
+    const listed = () => links().filter((link) => /^Versão \d+$/.test(link.textContent ?? ""));
+    expect(listed()).toHaveLength(30);
+    expect(listed()[0]?.textContent).toBe("Versão 40");
+    expect(screen().getAllByText("No ar")).toHaveLength(1);
+    await press("Mostrar Versões mais antigas");
+    expect(listed()).toHaveLength(40);
+    expect(screen().queryByRole("button", { name: "Mostrar Versões mais antigas" })).toBeNull();
+  });
+
+  test("its owner has new ones go live by themselves", async () => {
+    const { app } = await open("/app-versions/orders");
+    const alone = screen().getByRole("switch");
+    expect(alone.getAttribute("aria-checked")).toBe("false");
+    await act(async () => fireEvent.click(alone));
+    await settle(6);
+    expect(app.alone).toBe(true);
+    expect(screen().getByRole("switch").getAttribute("aria-checked")).toBe("true");
+  });
+});
+
+describe("a Version's source (ADR 0403 §13)", () => {
+  const many = Array.from({ length: 300 }, (_, i) => ({ path: `lib/part-${i}.ts`, size: 100, change: null }));
+  const source = () => within(screen().getByRole("region", { name: /^Código/ }));
+
+  test("hundreds of files show the first and a count, one is found by name, and only the changed ones show", async () => {
+    const files = [...many, { path: "page.tsx", size: 5120, change: "changed" as const }];
+    await open("/app-versions/orders/8", { versions: [fakeVersion(8, { state: "ready", files })] });
+    expect(source().getAllByRole("link").length).toBeLessThan(30);
+    expect(source().getByRole("button", { name: "Mostrar todos os 300" })).toBeTruthy();
+    fireEvent.change(source().getByRole("searchbox"), { target: { value: "part-299" } });
+    await settle(3);
+    expect(source().getAllByRole("link")).toHaveLength(1);
+    fireEvent.change(source().getByRole("searchbox"), { target: { value: "" } });
+    await act(async () => fireEvent.click(source().getByRole("radio", { name: "Só os que mudaram" })));
+    await settle(3);
+    expect(source().getAllByRole("link")).toHaveLength(1);
+  });
+
+  const side = (version: number, text: string | null, cut = false) => ({ version, size: 2048, text, cut });
+  const file = (now: ReturnType<typeof side> | null, before: ReturnType<typeof side> | null) =>
+    open("/app-versions/orders/8?file=index.ts", {
+      versions: [fakeVersion(8, { state: "ready", texts: { "index.ts": { now, before } } }), fakeVersion(7)],
+    });
+
+  test("a file opens against the live one with what didn't change folded, and as it is", async () => {
+    const lines = Array.from({ length: 60 }, (_, i) => `const line${i} = ${i};`);
+    const was = lines.with(30, "const old = true;");
+    await file(side(8, lines.join("\n")), side(7, was.join("\n")));
+    expect(screen().getByText("const old = true;")).toBeTruthy();
+    expect(screen().getByText("const line30 = 30;")).toBeTruthy();
+    expect(screen().queryByText("const line5 = 5;")).toBeNull();
+    expect(screen().getByText("27 linhas iguais")).toBeTruthy();
+    await act(async () => fireEvent.click(screen().getByRole("radio", { name: "Como está" })));
+    await settle(3);
+    expect(screen().getByText("const line5 = 5;")).toBeTruthy();
+    expect(screen().queryByText("const old = true;")).toBeNull();
+    expect(linkTo("Versão 8")).toBe(`/org/${ORG_ID}/app-versions/orders/8`);
+  });
+
+  test("two that read the same but aren't are never called the same file", async () => {
+    await file(side(8, "const a = 1;\r\n"), side(7, "const a = 1;\n"));
+    expect(screen().getByText("O que aparece aqui é igual nas duas.")).toBeTruthy();
+    cleanup();
+    await file(side(8, "row", true), side(7, "row", true));
+    expect(screen().getByText("O que aparece aqui é igual nas duas.")).toBeTruthy();
+    expect(screen().getByText(/^Este arquivo continua/)).toBeTruthy();
+    cleanup();
+    await file(side(8, "const a = 1;"), side(7, "const a = 1;"));
+    expect(screen().getByText("O arquivo é igual nas duas.")).toBeTruthy();
+  });
+
+  test("one that isn't text says so, and a long one goes on where it is asked to", async () => {
+    await file(side(8, null), side(7, null));
+    expect(screen().getByText("Este arquivo não é texto.")).toBeTruthy();
+    cleanup();
+    const lines = Array.from({ length: 1500 }, (_, i) => `row ${i}`);
+    await file(side(8, lines.join("\n"), true), null);
+    expect(screen().queryByText("row 1400")).toBeNull();
+    await press("Mostrar mais linhas");
+    expect(screen().getByText("row 1400")).toBeTruthy();
+    expect(screen().getByText(/^Este arquivo continua/)).toBeTruthy();
+  });
+});
+
+describe("over an app's page, a Version that waits to go live", () => {
+  const strip = (over: Parameters<typeof fakeWorkspaceApp>[0]) =>
+    open(
+      "/apps/orders",
+      {},
+      { openedApps: [fakeWorkspaceApp({ app: { ...fakeWorkspaceApp().app, draft: false }, ready: 8, ...over })] },
+    );
+
+  test("its owner makes it live from there, and whoever has it changed is led to what changes", async () => {
+    const { calls } = await strip({ manages: true });
+    expect(screen().getByText("A Versão 8 está pronta")).toBeTruthy();
+    await press("Colocar no ar");
+    expect(dialog().getByRole("link", { name: "Ler o código dela" }).getAttribute("href")).toBe(
+      `/org/${ORG_ID}/app-versions/orders/8`,
+    );
+    await press("Colocar no ar", dialog());
+    expect(calls("makeLive")).toEqual([["orders", 8, 7]]);
+    cleanup();
+    await strip({ manages: false });
+    expect(screen().queryByRole("button", { name: "Colocar no ar" })).toBeNull();
+    expect(linkTo("Ver o que muda")).toBe(`/org/${ORG_ID}/app-versions/orders/8`);
+  });
+
+  test("it stands before what the app asks, and only one line shows", async () => {
+    await strip({ manages: true, asks: true });
+    expect(screen().getByText("A Versão 8 está pronta")).toBeTruthy();
+    expect(screen().queryByRole("button", { name: "Ver o pedido" })).toBeNull();
+  });
+
+  test("whoever only uses the app is offered no Versions", async () => {
+    const { viewer } = fakeWorkspaceApp();
+    await strip({ viewer: { ...viewer, level: "use" }, ready: null });
+    expect(screen().queryByRole("link", { name: "Versões" })).toBeNull();
+  });
+});
+
+describe("a reply's card of an app, once its Version is ready (ADR 0412)", () => {
+  const card = { appId: "app-orders", name: "Orders", version: 8, shared: true };
+  const reply = (over: Record<string, unknown>) => {
+    const { messages, me } = seedState();
+    messages.push({
+      id: "m-app",
+      channelId: ENG_ID,
+      threadId: null,
+      author: { type: "agent", id: ADA_ID },
+      body: "Pronto.",
+      mentionedAgentIds: [],
+      agentRunId: "r-app",
+      createdAt: new Date().toISOString(),
+      meta: { workspaceApps: [{ ...card, forUserId: me?.user.id, ...over }] },
+    } as never);
+    return open(`/c/${ENG_ID}`, {}, { messages });
+  };
+
+  test("the person it was made for makes it live right there", async () => {
+    const { calls } = await reply({ state: "ready" });
+    expect(screen().getByText("Versão 8, pronta")).toBeTruthy();
+    await press("Colocar no ar");
+    await press("Colocar no ar", dialog());
+    expect(calls("makeLive")).toEqual([["app-orders", 8, 7]]);
+  });
+
+  test("what failed for a reason that passes is tried again with the Version that was kept", async () => {
+    await reply({ state: "failed", code: "workspace_app.data_later", version: 7, kept: 8 });
+    await press("Tentar de novo");
+    expect(dialog().getByText("Colocar a Versão 8 no ar?")).toBeTruthy();
+  });
+});

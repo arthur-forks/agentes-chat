@@ -877,11 +877,9 @@ const PLAIN_LINE = new Set([
   "workspace_app.no_changes",
   // An app's data asked for on Settings, whose file or app went between the page's reading and the press.
   "workspace_app.no_download",
-  "workspace_app.no_file",
   "workspace_app.no_message",
   "workspace_app.no_person",
   "workspace_app.not_allowed",
-  "workspace_app.not_owner",
   "workspace_app.outside_collaborator",
   // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.
   "videos.frame",

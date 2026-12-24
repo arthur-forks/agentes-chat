@@ -3,9 +3,9 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { useWorkspaceAppPage } from "@agenteschat/client/lib/workspace-app-host";
 import { type AppWithPage, appOpenPath, appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
-import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
+import { appActs, appStandingLine, takesVersions } from "@agenteschat/client/lib/workspace-app-states";
 import { AppMark, Button, Chip, Dialog, DialogBody, EmptyState, Icon, Notice } from "@agenteschat/ui";
-import { useRouter } from "@tanstack/react-router";
+import { Link, useRouter } from "@tanstack/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingPage } from "@/components/Loading";
@@ -18,6 +18,7 @@ import { AppFrame } from "./AppFrame";
 import { AppActs } from "./AppState";
 import { ReachRequest } from "./ReachRequest";
 import { ShareApp } from "./ShareApp";
+import { GoLive } from "./versions/GoLive";
 import "./workspace-app.css";
 
 /**
@@ -64,7 +65,9 @@ export function WorkspaceAppPage({ app }: { app: string }) {
     );
   }
 
-  const { page, standing, manages, owner, without } = opened;
+  const { page, standing, manages, owner, without, ready } = opened;
+  // Whoever may have it changed reads its source too (ADR 0401 §5).
+  const reads = manages || opened.viewer.level === "edit";
   const { id, name: called } = opened.app;
   const here = { workspace: org.name, locale: i18n.language };
   const why = page ? null : appWithoutPage(t, { opened, ...here });
@@ -84,10 +87,19 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
-            {manages && !archived && !opened.app.draft && (
-              <Button size="sm" className="app-page__share" onClick={() => setSharing(true)}>
-                {t("workspaceApps.share.open")}
-              </Button>
+            {reads && !archived && (
+              <span className="app-page__acts ac-acts">
+                <Button size="sm" asChild>
+                  <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                    {t("workspaceApps.versions.title")}
+                  </Link>
+                </Button>
+                {manages && !opened.app.draft && (
+                  <Button size="sm" onClick={() => setSharing(true)}>
+                    {t("workspaceApps.share.open")}
+                  </Button>
+                )}
+              </span>
             )}
           </div>
         </>
@@ -102,7 +114,12 @@ export function WorkspaceAppPage({ app }: { app: string }) {
           {manages && act === "resume" && <AppActs link app={{ id, name: called, owner }} acts={[act]} />}
         </div>
       )}
-      {manages && !archived && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />}
+      {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
+      {!hasNew && ready && takesVersions(standing) ? (
+        <Ready orgId={org.id} app={opened.app.handle} version={ready} manages={manages} />
+      ) : (
+        !hasNew && manages && !archived && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
+      )}
       {sharing && <ShareApp app={id} name={called} onClose={() => setSharing(false)} />}
       {hasNew && (
         <Notice
@@ -137,6 +154,35 @@ export function WorkspaceAppPage({ app }: { app: string }) {
         )
       )}
     </Shell>
+  );
+}
+
+/** Over the page, for whoever may read the app's source: a newer Version waits to be made live by whoever may do that. */
+function Ready({ orgId, app, version, manages }: { orgId: string; app: string; version: number; manages: boolean }) {
+  const { t } = useTranslation();
+  const [making, setMaking] = useState(false);
+  return (
+    <>
+      <div className="app-page__strip ac-actline" role="status">
+        <span className="ac-iconline">
+          <Icon name="bolt" size={16} />
+          <span>{t("workspaceApps.versions.ready", { version })}</span>
+        </span>
+        <span className="ac-acts">
+          <Button variant="link" asChild>
+            <Link to="/org/$orgId/app-versions/$app/$version" params={{ orgId, app, version }}>
+              {t("workspaceApps.versions.see")}
+            </Link>
+          </Button>
+          {manages && (
+            <Button variant="link" onClick={() => setMaking(true)}>
+              {t("workspaceApps.versions.makeLive")}
+            </Button>
+          )}
+        </span>
+      </div>
+      {making && <GoLive app={app} version={version} onClose={() => setMaking(false)} />}
+    </>
   );
 }
 

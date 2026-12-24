@@ -5,6 +5,7 @@ import {
   APP_KILLS_IN_A_ROW,
   APP_LASTING_MS,
   APP_MEMORY_BYTES,
+  APP_OLD_VERSION_MS,
   APP_PERIOD_MS,
   APP_REPLACE_BYTES,
   APP_REPLACE_EVERY_MS,
@@ -22,6 +23,7 @@ import {
   type AppProgram,
   type AppVersionRef,
   PROGRAM_HEADER,
+  type RetireMessage,
   TICKET_HEADER,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import type { Confinement } from "./confine";
@@ -331,6 +333,24 @@ export class Apps {
         app.replaceFrom = performance.now() + AGAIN_MS;
       },
     );
+  }
+
+  /**
+   * Another Version of the app is live: a process of any but those in `keep` gets no new call, and ends with its last or
+   * after half an hour (ADR 0402 §7). Such a Version called later has a new process.
+   */
+  retire({ appId, keep }: RetireMessage) {
+    for (const [id, place] of this.places) {
+      const { current: old } = place;
+      if (place.version.appId !== appId || keep.includes(id) || !old || old.leaving) continue;
+      place.current = undefined;
+      this.tidy(place);
+      const late = setTimeout(() => void this.end(old, "replaced"), APP_OLD_VERSION_MS);
+      void old.drain("new_version", APP_COPY_STOP_MS).then(() => {
+        clearTimeout(late);
+        return this.end(old, "replaced");
+      });
+    }
   }
 
   private names = ({ version }: Place) => ({ versionId: version.id, appId: version.appId, orgId: version.orgId });

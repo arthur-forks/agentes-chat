@@ -326,6 +326,7 @@ describe("no build is made, and the source isn't blamed", () => {
 
   test("in one put on hold while it was built", async () => {
     const appSandbox = {
+      ...sandbox,
       build: async (asked: Parameters<typeof sandbox.build>[0]) => {
         const answer = await sandbox.build(asked);
         await f.db
@@ -344,6 +345,7 @@ describe("no build is made, and the source isn't blamed", () => {
   test("for someone who left the workspace while it was built", async () => {
     const asker = await addMember(f.db, f.org.id, "member", "bia");
     const appSandbox = {
+      ...sandbox,
       build: async (asked: Parameters<typeof sandbox.build>[0]) => {
         const answer = await sandbox.build(asked);
         await removeMember(f.db, f.owner.id, f.org.id, asker.id);

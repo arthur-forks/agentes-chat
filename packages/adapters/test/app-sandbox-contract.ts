@@ -85,6 +85,18 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       expect(read).toBe(1);
     });
 
+    test("once another Version is live, an old one's calls finish and its next has a new process", async () => {
+      const old = toolCall("count").version;
+      const live = { ...old, id: `${old.id}-next` };
+      for (const version of [old, live]) await call("count", {}, { version });
+      const slow = call("wait", { ms: 700 }, { version: old });
+      await Bun.sleep(200);
+      await sandbox().retire(old.appId, [live.id]);
+      expect(await call("count", {}, { version: old })).toMatchObject({ value: 1 });
+      expect(await call("count", {}, { version: live })).toMatchObject({ value: 2 });
+      expect(await slow).toMatchObject({ ok: true, value: "waited" });
+    });
+
     test("two Versions share nothing they keep in memory", async () => {
       expect(await call("count")).toMatchObject({ value: 1 });
       expect(await call("count")).toMatchObject({ value: 1 });

@@ -47,6 +47,7 @@ const source = () =>
     blobs: singleStoreResolver(store),
     appSandbox: sandbox,
     rateLimiter: createMemoryRateLimiter(),
+    publicUrl: "https://chat.example.com",
   });
 beforeEach(async () => {
   setAppsOn(true);
@@ -108,12 +109,15 @@ describe("an app whose tables change", () => {
       blobs: () => singleStoreResolver(store),
     });
     await appDatabases.start();
+    let away = false;
+    const migrate: typeof appDatabases.migrate = async (...given) =>
+      away ? { failure: { code: "unreachable", retryable: true } } : appDatabases.migrate(...given);
     gateway = createToolGateway({
       sources: [
         createAppToolSource({
           blobs: singleStoreResolver(store),
           appSandbox: sandbox,
-          appDatabases,
+          appDatabases: { checkMigrations: appDatabases.checkMigrations, migrate },
           rateLimiter: createMemoryRateLimiter(),
         }),
       ],
@@ -157,6 +161,26 @@ describe("an app whose tables change", () => {
     const edited = await change(3, "alter table orders add column size int");
     expect(edited.data).toMatchObject({ code: "workspace_app.build_failed" });
     expect(edited.content).toContain("migrations/0002_size.sql was applied already, so it can't change");
+
+    // What fails for a reason that passes is tried again as it was built.
+    away = true;
+    const later = await call(ctx, "change_app", {
+      app: "orders",
+      base_version: 3,
+      message: "It keeps who asked",
+      changes: writes({ "migrations/0003_who.sql": "alter table orders add column who text" }),
+    });
+    expect(later.data).toMatchObject({
+      code: "workspace_app.data_later",
+      workspaceApp: { state: "failed", code: "workspace_app.data_later", version: 3, kept: 4 },
+    });
+    expect(later.content).toContain("call publish_app with version 4. It needs no new build");
+    expect(codeOf(await call(ctx, "publish_app", { app: "orders", version: 4 }))).toBe("workspace_app.data_later");
+    away = false;
+    expect((await call(ctx, "publish_app", { app: "orders", version: 4 })).data?.workspaceApp).toMatchObject({
+      state: "live",
+      version: 4,
+    });
   }, 60_000);
 });
 
@@ -317,7 +341,7 @@ describe("sharing", () => {
 
     // Only what is ticked is approved, and the agent asks for nothing that is open already.
     await decideReachRequest(
-      { db: f.db, blobs: singleStoreResolver(store) },
+      { db: f.db, blobs: singleStoreResolver(store), appSandbox: sandbox, rateLimiter: createMemoryRateLimiter() },
       { orgId: f.org.id, userId: f.owner.id, request: card.requestId },
       request.pieces.map(({ id }) => ({ id })),
     );
@@ -328,8 +352,8 @@ describe("sharing", () => {
       message: "It keeps orders",
       changes: writes({ "notes.md": "More" }),
     });
-    expect(built.content).toContain("Everyone the app is open to has it now.");
-    expect(built.data?.workspaceApp).toMatchObject({ shared: true });
+    expect(built.content).toContain("the person who asked makes it live");
+    expect(built.data?.workspaceApp).toMatchObject({ state: "ready", version: 2, shared: true });
 
     // The edit level has it changed, and shares nothing.
     const other = await askedBy(bruno.id);
@@ -340,9 +364,81 @@ describe("sharing", () => {
   });
 });
 
+describe("making a Version live", () => {
+  const publish = (ctx: ToolContext, version?: number) => call(ctx, "publish_app", { app: "orders", version });
+  const change = (ctx: ToolContext, base_version: number, more: Record<string, unknown> = {}) =>
+    call(ctx, "change_app", {
+      app: "orders",
+      base_version,
+      message: "It says more",
+      changes: writes({ "notes.md": `After Version ${base_version}` }),
+      ...more,
+    });
+  const live = async () => {
+    const [row] = await f.db
+      .select({ number: schema.workspaceAppVersions.number })
+      .from(schema.workspaceApps)
+      .innerJoin(schema.workspaceAppVersions, eq(schema.workspaceAppVersions.id, schema.workspaceApps.liveVersionId));
+    return row?.number;
+  };
+  /** An app of the workspace's owner, whose first Version is live. */
+  async function started() {
+    const ctx = await askedBy(f.owner.id);
+    await call(ctx, "create_app", { name: "Orders" });
+    const first_ = await call(ctx, "change_app", first("orders"));
+    expect(codeOf(first_)).toBe("done");
+    return { ctx, appId: (first_.data as { app: { id: string } }).app.id };
+  }
+
+  test("of a Draft is the agent's: one built to be tried first, and an older one again", async () => {
+    const { ctx } = await started();
+    const tried = await change(ctx, 1, { build_only: true });
+    expect(tried.content).toContain("you asked for the build only");
+    expect(tried.data?.workspaceApp).toMatchObject({ state: "held", version: 2 });
+    expect(await live()).toBe(1);
+    const made = await publish(ctx);
+    expect(made.content).toContain('Version 2 of "Orders" (orders) is live');
+    expect(made.data?.workspaceApp).toMatchObject({ state: "live", version: 2, page: true });
+    expect(codeOf(await publish(ctx, 1))).toBe("done");
+    expect(await live()).toBe(1);
+    expect((await publish(ctx, 1)).content).toContain("is live already");
+    expect(codeOf(await publish(ctx, 9))).toBe("workspace_app.no_version");
+  });
+
+  test("of an app others use is its owner's: the reply shows the card", async () => {
+    const { ctx, appId } = await started();
+    const bruno = await addMember(f.db, f.org.id, "member", "Bruno");
+    await f.db.insert(schema.workspaceAppAudience).values({ orgId: f.org.id, appId, level: "edit", userId: bruno.id });
+    await change(ctx, 1, { build_only: true });
+    const his = await askedBy(bruno.id);
+    const asked = await publish(his);
+    expect(asked.content).toContain("Its owner makes it live");
+    expect(asked.content).toContain("Your reply shows them a card");
+    expect(asked.data?.workspaceApp).toMatchObject({
+      state: "ready",
+      version: 2,
+      shared: true,
+      forUserId: bruno.id,
+      ownerUserId: f.owner.id,
+    });
+    expect(await live()).toBe(1);
+  });
+
+  test("never makes live what asks to reach more", async () => {
+    const { ctx } = await started();
+    const index = String(APP["index.ts"]).replace('language: "en"', 'language: "en", hosts: ["example.com"]');
+    const waits = await change(ctx, 1, { changes: writes({ "index.ts": index }) });
+    expect(waits.data?.workspaceApp).toMatchObject({ state: "waiting" });
+    const refused = await publish(ctx, 2);
+    expect(codeOf(refused)).toBe("workspace_app.needs_approval");
+    expect(refused.data?.workspaceApp).toMatchObject({ state: "waiting", version: 2 });
+    expect(await live()).toBe(1);
+  });
+});
+
 describe("on every brain", () => {
   const card = () => ({ name: "Orders", version: 1, state: "live", forUserId: f.owner.id });
-  const TOOLS = ["change_app", "create_app", "read_app", "share_app"];
+  const TOOLS = ["change_app", "create_app", "publish_app", "read_app", "share_app"];
 
   test("a model brain's reply carries the app's card, once, as the last try left it", async () => {
     await f.close();
@@ -432,6 +528,19 @@ describe("where the reply is read", () => {
   test("on an outside chat, it is told to say in words how it ended", async () => {
     setSurface(chat);
     expect(await answers(await fromChat())).toEqual(["words", "words", "words"]);
+  });
+
+  test("and gets the page a Version is made live from, where others use the app", async () => {
+    setSurface(chat);
+    const ctx = await fromChat();
+    await call(ctx, "create_app", { name: "Orders" });
+    const made = await call(ctx, "change_app", first("orders"));
+    const { id: appId } = (made.data as { app: { id: string } }).app;
+    await f.db.insert(schema.workspaceAppAudience).values({ orgId: f.org.id, appId, level: "use" });
+    const page = `https://chat.example.com/org/${f.org.id}/app-versions/orders/2`;
+    const change = { app: "orders", base_version: 1, message: "More", changes: writes({ "notes.md": "More" }) };
+    expect((await call(ctx, "change_app", change)).content).toContain(page);
+    expect((await call(ctx, "publish_app", { app: "orders" })).content).toContain(page);
   });
 
   test("in a connected AI app, too", async () => {

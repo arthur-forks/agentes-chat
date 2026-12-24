@@ -17,6 +17,7 @@ import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } fro
 import { publishListChanged } from "../events";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import { noSuchApp } from "./builds";
 import { enqueueAppChanged } from "./database/changes";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
@@ -28,7 +29,6 @@ import {
   type AppVersion,
   type AppVersionDeps,
   appVersionFiles,
-  noSuchApp,
   staleBase,
   submitAppVersion,
   versionOf,
@@ -339,6 +339,16 @@ export type AppFileChange =
   | { op: "delete"; path: string }
   | { op: "rename"; path: string; to: string };
 
+/** A file's text, or null where it is none: no UTF-8, or a NUL in it. */
+export function readableText(data: Uint8Array): string | null {
+  try {
+    const text = new TextDecoder("utf-8", { fatal: true }).decode(data);
+    return text.includes("\0") ? null : text;
+  } catch {
+    return null;
+  }
+}
+
 /** The source after the changes, made in their order, or what in them can't be done. */
 export function changedSource(
   files: readonly AppSourceFile[],
@@ -395,18 +405,19 @@ export async function changeWorkspaceApp(
     base: number | null;
     changes: readonly AppFileChange[];
     message: string;
+    held?: boolean;
     by: { userId: string; agentId: string };
     signal?: AbortSignal;
     until?: number;
   },
 ): Promise<AppChangeAnswer> {
-  const { base, message, by, signal, until } = change;
+  const { base, message, held, by, signal, until } = change;
   const newest = await appVersion(deps.db, app);
   if ((newest?.number ?? null) !== base) throw staleBase(newest?.number ?? null);
   const made = changedSource(newest ? await appVersionFiles(deps, newest, "source") : [], change.changes);
   if ("problems" in made) return { ok: false, unmade: made.problems };
   const { files } = made;
-  return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files, message, by, signal, until });
+  return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files, message, held, by, signal, until });
 }
 
 /** Deletes an app with its Versions and its database, and then its files from the storage. */

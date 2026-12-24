@@ -14,7 +14,7 @@ import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenySco
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
-import { type ReachApp, toolPieceId } from "./reach";
+import { auditedAs, type ReachApp, toolPieceId } from "./reach";
 import { appArchived, dropAsked } from "./requests";
 import { appNamed, managesApp } from "./seen";
 import { type AppPauseReason, type AppStanding, pausesSql } from "./standing";
@@ -258,6 +258,16 @@ async function toolsEver(tx: Executor, appId: string): Promise<AppTool[]> {
   return versions.flatMap(({ declaration }) => (declaration as unknown as Declaration).tools);
 }
 
+/** What is offered of an app's tools, and what of it a Version keeps offered and ends. */
+async function offersUnder(db: Executor, app: Pick<WorkspaceApp, "id" | "handle">, declaration: Declaration) {
+  const offers = await db.select().from(workspaceAppTools).where(eq(workspaceAppTools.appId, app.id));
+  const kept = new Map(offeredOf(app.handle, declaration, offers).map((one) => [appToolName(one.tool), one]));
+  return { offers, kept, ended: offers.filter(({ tool }) => !kept.has(tool)).map(({ tool }) => tool) };
+}
+/** The tools agents have now and wouldn't once a Version with this Declaration is live. */
+export const endedOffers = async (db: Executor, app: Pick<WorkspaceApp, "id" | "handle">, declaration: Declaration) =>
+  (await offersUnder(db, app, declaration)).ended;
+
 /**
  * A Version of the app goes live: the tools it no longer has, keeps to its page or lets do more than was offered are
  * not offered any longer, and one it adds is not offered yet. In the transaction that makes it live, which holds the
@@ -269,10 +279,7 @@ export async function settleAppOffers(
   declaration: Declaration,
   by: { userId: string | null; agentId?: string | null },
 ): Promise<void> {
-  const offers = await tx.select().from(workspaceAppTools).where(eq(workspaceAppTools.appId, app.id));
-  if (offers.length === 0) return;
-  const kept = new Map(offeredOf(app.handle, declaration, offers).map((one) => [appToolName(one.tool), one]));
-  const ended = offers.filter(({ tool }) => !kept.has(tool)).map(({ tool }) => tool);
+  const { offers, kept, ended } = await offersUnder(tx, app, declaration);
   if (ended.length > 0) {
     await tx
       .delete(workspaceAppTools)
@@ -281,8 +288,7 @@ export async function settleAppOffers(
     for (const tool of ended)
       await recordAudit(tx, {
         orgId: app.orgId,
-        actor: by.agentId ? { type: "agent", id: by.agentId } : { type: "person", id: by.userId },
-        onBehalfOfUserId: by.agentId ? by.userId : null,
+        ...auditedAs(by),
         action: "workspace_app.tool_withdrawn",
         target: { type: "workspace_app", id: app.id },
         details: { app: app.name, handle: app.handle, tool, reason: "version" },

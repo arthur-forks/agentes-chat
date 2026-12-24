@@ -28,10 +28,12 @@ import {
   sql,
   type Transaction,
 } from "@agenteschat/db";
+import { readableText } from "./apps";
 import type { AppRef } from "./database/records";
 import { schemaNameOf } from "./database/shape";
 import { forgetAppGrants } from "./offers";
-import { appVersionFiles, putLive } from "./versions";
+import type { ReachActor } from "./reach";
+import { appVersionFiles, putLive, versionOf } from "./versions";
 
 const { workspaceAppDatabases, workspaceAppFiles, workspaceApps, workspaceAppVersionFiles, workspaceAppVersions } =
   schema;
@@ -44,7 +46,8 @@ export interface AppMigration {
   sha256: string;
 }
 
-const FOLDER = "migrations/";
+/** Where a source keeps them. */
+export const FOLDER = "migrations/";
 const FILE = /^migrations\/(\d{4})_[A-Za-z0-9][\w-]*\.sql$/;
 export const numberOf = (file: string) => Number(FILE.exec(file)?.[1]);
 const digits = (n: number) => String(n).padStart(4, "0");
@@ -74,7 +77,7 @@ export function migrationsOf(files: readonly AppSourceFile[]): {
         ),
       );
     else {
-      const text = textOf(data);
+      const text = readableText(data);
       if (text === null) problems.push(problem(path, `${path} isn't text in UTF-8.`));
       else migrations.push({ file: path, text, sha256: createHash("sha256").update(data).digest("hex") });
     }
@@ -94,15 +97,6 @@ export function migrationsOf(files: readonly AppSourceFile[]): {
     break;
   }
   return { migrations, problems };
-}
-
-function textOf(data: Uint8Array): string | null {
-  try {
-    const text = new TextDecoder("utf-8", { fatal: true }).decode(data);
-    return text.includes("\0") ? null : text;
-  } catch {
-    return null;
-  }
 }
 
 /** What a Version's files say of its migrations: a file never changes, so its digest stands for what was applied. */
@@ -140,14 +134,23 @@ export async function appliedMigrations(
   return first ? { number: first.number, files: rows.map(({ file, sha256 }) => ({ file, sha256 })) } : null;
 }
 
-/** Which migrations are still to be applied, or how the source goes against what was. */
-export function pendingMigrations(
-  migrations: readonly AppMigration[],
+/**
+ * Which migrations are still to be applied, or how the source goes against what was. `older`: the Version may be from
+ * before some of them, which stay (ADR 0403 §6): they are `later`.
+ */
+export function pendingMigrations<T extends Pick<AppMigration, "file" | "sha256">>(
+  migrations: readonly T[],
   applied: AppliedMigrations | null,
-): { pending: AppMigration[]; problems: AppBuildProblem[] } {
+  { older = false } = {},
+): { pending: T[]; later: string[]; problems: AppBuildProblem[] } {
   const problems: AppBuildProblem[] = [];
+  const later: string[] = [];
   for (const [i, { file, sha256: was }] of (applied?.files ?? []).entries()) {
     const now = migrations[i];
+    if (!now && older) {
+      later.push(file);
+      continue;
+    }
     const back = `Put it back as it is in Version ${applied?.number}`;
     const next = `write what you want changed as a new App migration, after the last one`;
     if (!now)
@@ -159,7 +162,7 @@ export function pendingMigrations(
     else if (now.sha256 !== was)
       problems.push(problem(file, `${file} was applied already, so it can't change. ${back}, and ${next}.`));
   }
-  return { pending: migrations.slice(applied?.files.length ?? 0), problems };
+  return { pending: migrations.slice(applied?.files.length ?? 0), later, problems };
 }
 
 /** The App migrations of a Version, from its stored source. */
@@ -233,16 +236,23 @@ const marked = (where: SQL | undefined, db: Executor) =>
     .where(where);
 type Marked = Awaited<ReturnType<typeof marked>>[number];
 
+/** Who is making which Version live. */
+interface Begun {
+  versionId: string;
+  by: ReachActor;
+}
+
 /**
  * Where an app's tables stand, once a Version whose migrations were applied is live. Whoever is about to change them
- * asks this first, and whoever has.
+ * asks this first, and whoever has. `begun`: for the audit log, which names nobody for another Version, whose server
+ * ended in between.
  */
-export async function settleShape(db: Database, app: AppRef): Promise<AppShape> {
+export async function settleShape(db: Database, app: AppRef, begun: Begun | null = null): Promise<AppShape> {
   const [found] = await marked(
     and(eq(workspaceAppDatabases.appId, app.id), eq(workspaceAppDatabases.orgId, app.orgId)),
     db,
   );
-  return found ? settle(db, found) : { mark: null, versionId: null };
+  return found ? settle(db, found, begun) : { mark: null, versionId: null };
 }
 
 /**
@@ -264,10 +274,14 @@ export async function holdShape(tx: Transaction, app: AppRef, { mark }: AppShape
 /** `settleShape` for every app: what a server that ended in between left. `failed` hears of an app that can't be settled. */
 export async function settleShapes(db: Database, failed: (appId: string, error: unknown) => void): Promise<void> {
   const unsettled = sql`${itsMark} not like ${SHAPED_BY}::text || coalesce(${workspaceAppDatabases.shapeVersionId}::text, 'none') || '%'`;
-  for (const one of await marked(unsettled, db)) await settle(db, one).catch((error) => failed(one.appId, error));
+  for (const one of await marked(unsettled, db)) await settle(db, one, null).catch((error) => failed(one.appId, error));
 }
 
-async function settle(db: Database, { id, orgId, appId, versionId, mark }: Marked): Promise<AppShape> {
+async function settle(
+  db: Database,
+  { id, orgId, appId, versionId, mark }: Marked,
+  begun: Begun | null,
+): Promise<AppShape> {
   const [, named, lists] = MARK.exec(mark ?? "") ?? [];
   // One that says nothing says nothing against the record: a restore may have left it out.
   if (!named || named === versionId) return { mark, versionId };
@@ -302,7 +316,7 @@ async function settle(db: Database, { id, orgId, appId, versionId, mark }: Marke
       )
       .returning({ id: workspaceAppDatabases.id });
     // None: someone else settled it meanwhile, and made it live.
-    if (now) await putLive(tx, version);
+    if (now) await putLive(tx, versionOf(version), { begun: begun?.versionId === named ? begun.by : null });
   });
   forgetAppGrants(orgId);
   return { mark, versionId: named };

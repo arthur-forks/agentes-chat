@@ -11,6 +11,7 @@ import {
   REFUSED_HEADER,
   REPLY_HEADER,
   type ReplyFrom,
+  type RetireMessage,
   type SandboxFacts,
   STOP_HEADER,
 } from "@agenteschat/adapters/app-sandbox/protocol";
@@ -102,6 +103,10 @@ export function startSupervisor(confinement: Confinement, say: Say, port = APP_S
         return Response.json({ ...confinement.facts, processes, vanished, killed } satisfies SandboxFacts);
       }
       if (req.method === "POST" && pathname === "/held") return held((await req.json()) as HeldMessage);
+      if (req.method === "POST" && pathname === "/retire") {
+        apps.retire((await req.json()) as RetireMessage);
+        return new Response(null, { status: 204 });
+      }
       if (req.method !== "POST" || !["/call", "/build"].includes(pathname)) return new Response(null, { status: 404 });
       const address = srv.requestIP(req)?.address.replace(/^::ffff:/, "") ?? "";
       const from = address.includes(":") ? `[${address}]` : address;

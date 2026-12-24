@@ -906,6 +906,74 @@ export const useAnswerAppRequest = (orgId: string, id: string) => {
   });
 };
 
+/** An app's Versions, some at a time. They aren't there for whoever only uses the app. */
+export const useWorkspaceAppVersions = (orgId: string, app: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), "list"],
+    queryFn: ({ pageParam }) => api.workspaceApps.versions(orgId, app, pageParam),
+    initialPageParam: undefined as number | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** One Version of an app, read against the live one or `against`. */
+export const useWorkspaceAppVersion = (
+  orgId: string,
+  app: string,
+  version: number,
+  { against }: { against?: number } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), version, against ?? "live"],
+    queryFn: () => api.workspaceApps.version(orgId, app, version, against),
+    retry: false,
+  });
+};
+
+export const useWorkspaceAppVersionFile = (
+  orgId: string,
+  app: string,
+  version: number,
+  file: { path: string; against?: number },
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...keys.workspaceAppVersions(orgId, app), version, file.against ?? "live", "file", file.path],
+    queryFn: () => api.workspaceApps.versionFile(orgId, app, version, file),
+    retry: false,
+  });
+};
+
+/** Makes a Version live over the one I saw live. However it ends, everything about the app is read again. */
+export const useMakeVersionLive = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ version, live }: { version: number; live: number | null }) =>
+      api.workspaceApps.makeLive(orgId, app, version, live),
+    // Whoever clicked is told where they clicked, or once they closed it (`useGoLive`).
+    meta: { silent: true },
+    // Not waited for: who asked is told at once.
+    onSettled: () => {
+      reachChanged(qc, orgId);
+      void qc.invalidateQueries({ queryKey: keys.workspaceAppVersions(orgId) });
+    },
+  });
+};
+
+/** Whether an app's new Versions go live by themselves. */
+export const useSetGoesLiveAlone = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (alone: boolean) => api.workspaceApps.setAlone(orgId, app, alone),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.workspaceAppVersions(orgId) }),
+  });
+};
+
 /** My Workspace apps with a page, in my order. A server from before them has none. */
 const appPlacesKey = (orgId: string) => ["workspace-app-places", orgId];
 export const useWorkspaceApps = (orgId: string) => {

@@ -62,6 +62,7 @@ async function appOf(org = orgId) {
         built ??= one.sandbox.build(build);
         return built;
       },
+      retire: async () => {},
     },
   };
   const change = {

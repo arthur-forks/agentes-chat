@@ -14,8 +14,8 @@ import { can, getMembership, type Membership, requireActiveMembership } from "..
 import { enqueue, PermanentJobError } from "../outbox";
 import { readRefusal } from "../standing";
 import { zipStream } from "../zip";
+import { noSuchApp } from "./builds";
 import { namesOf, quoted, schemaNameOf } from "./database/shape";
-import { noSuchApp } from "./versions";
 
 const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps } = schema;
 

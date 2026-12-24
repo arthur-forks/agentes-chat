@@ -704,6 +704,7 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
   if (event.type === "workspace_apps.changed") {
     readList(qc, `${orgId}:apps`, { queryKey: keys.workspaceAppList(orgId) });
     readList(qc, `${orgId}:app-reach`, { queryKey: keys.workspaceAppReach(orgId) });
+    readList(qc, `${orgId}:app-versions`, { queryKey: keys.workspaceAppVersions(orgId) });
     readList(qc, `${orgId}:managed-apps`, { queryKey: keys.managedApps(orgId) });
     return true;
   }
