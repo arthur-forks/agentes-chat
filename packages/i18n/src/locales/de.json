@@ -28690,7 +28690,7 @@
       "closed": "Geschlossene Verbindungen",
       "hint": "Verbindungen dieser App zu externen Diensten, die offen bleiben, für Nachrichten in beide Richtungen.",
       "openedBy": "Geöffnet von {{name}}",
-      "lasted": "Offen für {{time}}",
+      "lasted": "{{time}} offen",
       "received_one": "{{count, number}} Nachricht empfangen ({{size}})",
       "received_other": "{{count, number}} Nachrichten empfangen ({{size}})",
       "sent_one": "{{count, number}} Nachricht gesendet ({{size}})",

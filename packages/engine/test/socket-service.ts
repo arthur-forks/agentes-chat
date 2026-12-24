@@ -56,6 +56,8 @@ export interface Served {
   /** The close it was sent. */
   closed: { code: number | null; reason: string } | null;
   isGone: boolean;
+  /** Settles once whoever dialled has all that was sent before it. */
+  heard(): Promise<void>;
   send(message: string | Uint8Array): void;
   close(code?: number, reason?: string): void;
 }
@@ -124,8 +126,14 @@ export async function socketService(
 }
 
 function serve(path: string, headers: Headers, socket: TLSSocket): Served {
+  const pongs: (() => void)[] = [];
   const one: Served = {
     ...{ path, headers, socket, messages: [], bytes: 0, closed: null, isGone: false },
+    heard: () =>
+      new Promise((done) => {
+        pongs.push(done);
+        socket.write(frameHead(9, 0));
+      }),
     send(message) {
       const bytes = Buffer.from(message as string);
       socket.write(Buffer.concat([frameHead(typeof message === "string" ? 1 : 2, bytes.length), bytes]));
@@ -169,7 +177,7 @@ function serve(path: string, headers: Headers, socket: TLSSocket): Served {
       } else if (opcode < 3) {
         one.bytes += bytes;
         one.messages.push(opcode === 1 ? body.toString() : body);
-      }
+      } else if (opcode === 10) pongs.shift()?.();
     }
   });
   return one;
