@@ -37,6 +37,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { useReachNames } from "./AppRequest";
 import { useAskFor } from "./account-parts";
+import { ReadPlaces } from "./ReadPlaces";
 
 /**
  * What an app reaches (ADR 0401 §3), as the web's tab: a group for each kind, each piece taken back from its row once a
@@ -67,6 +68,8 @@ export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived
           <GroupedRow label={t("workspaceApps.tools.none")} labelLines={0} />
         )}
       </GroupedList>
+      {/* A server of before it could says nothing of places. */}
+      {data.places ? <ReadPlaces access={data} archived={archived} /> : null}
     </>
   );
 }
@@ -88,23 +91,26 @@ export function useChange(app: string) {
   const { mutate, isPending } = useChangeAppAccess(useOrgId(), app);
   const failed = (error: unknown) => toast({ title: errorText(t, error), icon: "x" });
   /** Takes a piece back once a person says so. */
-  const takeBack = (title: string, text: string, change: Parameters<typeof mutate>[0]) =>
+  const takeBack = (title: string, text: string, what: Parameters<typeof mutate>[0]) =>
     confirmAction({
       title,
       text,
       action: t("workspaceApps.outside.takeBack"),
       cancel: t("common.cancel"),
-      onConfirm: () => mutate(change, { onError: failed }),
+      onConfirm: () => mutate(what, { onError: failed }),
     });
-  const askAgain = (change: Pick<Parameters<typeof mutate>[0], "hostsAgain" | "accountsAgain" | "webhooksAgain">) =>
-    mutate(change, {
+  const askAgain = (
+    what: Pick<Parameters<typeof mutate>[0], "hostsAgain" | "accountsAgain" | "webhooksAgain" | "placesAgain">,
+  ) =>
+    mutate(what, {
       onError: failed,
       onSuccess: ({ request, decides }) => {
         if (request && decides) router.push(appRequestHref(request.id));
         else if (request) toast({ title: sentTo(t, request.decider) });
       },
     });
-  return { takeBack, askAgain, isPending, failed };
+  const change = (what: Parameters<typeof mutate>[0]) => mutate(what, { onError: failed });
+  return { takeBack, askAgain, change, isPending, failed };
 }
 
 interface Section {

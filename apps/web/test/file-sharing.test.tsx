@@ -8,6 +8,7 @@ import { onlyItsConversation } from "@agenteschat/client/lib/drive";
 import { filePath, parseFileLink } from "@agenteschat/client/lib/message-links";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, ATLAS_ID, createFakeApi, ENG_ID, GENERAL_ID, ORG_ID, seedState } from "./fake-api";
+import { fakeFileApp } from "./fakes/workspace-app-places";
 import { moreItems, renderApp, screen, settle } from "./render";
 
 const copied: string[] = [];
@@ -297,6 +298,32 @@ describe("Compartilhar (ADR 0157, 0202)", () => {
     ]);
     expect(screen().getByText("Acesso salvo.")).toBeTruthy();
     expect(screen().queryByRole("dialog", { name: "Compartilhar “Relatório de visitas”" })).toBeNull();
+  });
+
+  test("an app that reads the Drive is given the file to view alone, and taken off it (ADR 0409 §6)", async () => {
+    const { api, state, report } = await drive();
+    state.workspaceAppList = { on: true, ask: null, apps: [] };
+    state.appPlaces = { files: { [report.id]: [fakeFileApp()] } };
+    await act(async () => cleanup());
+    await renderApp(`/org/${ORG_ID}/drive`, { api });
+    await settle(8);
+    const shares = () => state.calls.filter((c) => c.method === "workspaceApps.shareFile").map((c) => c.args.slice(1));
+    await fromDetails("Relatório de visitas", "Compartilhar");
+    const dialog = shareDialog("Relatório de visitas");
+    await pickLevel(dialog, "Adicionar pessoa, cargo ou agente", "Orders");
+    // No other level is offered.
+    expect(levelOf(dialog, "Orders")).toBe("Ver");
+    expect(levelBox(dialog, "Orders")).toHaveProperty("disabled", true);
+    expect(shares()).toEqual([]);
+    await click(within(dialog).getByRole("button", { name: "Salvar" }));
+    await settle(4);
+    expect(shares()).toEqual([[report.id, ["app-orders"]]]);
+    await pick(screen().getByRole("dialog", { name: "Relatório de visitas" }), "Relatório de visitas", "Compartilhar");
+    await settle(3);
+    await click(within(shareDialog("Relatório de visitas")).getByRole("button", { name: "Tirar Orders" }));
+    await click(within(shareDialog("Relatório de visitas")).getByRole("button", { name: "Salvar" }));
+    await settle(4);
+    expect(shares().at(-1)).toEqual([report.id, []]);
   });
 
   test("Tirar takes a row out, and Cancelar keeps nothing", async () => {

@@ -34,6 +34,8 @@ export const useShareFileWithApps = (orgId: string, artifactId: string) => {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (apps: string[]) => api.workspaceApps.shareFile(orgId, artifactId, apps),
+    // The dialog that saves says how it went.
+    meta: { silent: true },
     onSuccess: (apps) => qc.setQueryData(keys.fileApps(orgId, artifactId), apps),
   });
 };

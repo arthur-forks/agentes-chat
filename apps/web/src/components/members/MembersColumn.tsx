@@ -29,7 +29,12 @@ import { InCallLine, useInCallLine } from "@/calls/presence";
 import { AgentAvatar } from "@/components/AgentAvatar";
 import { AgentWorkLine } from "@/components/AgentWorkLine";
 import { ChannelPinsButton } from "@/components/ChannelPins";
-import { ChannelPinsSection, ChannelThreadsSection, useChannelSideRead } from "@/components/ChannelSideSections";
+import {
+  ChannelPinsSection,
+  ChannelThreadsSection,
+  useAppsHere,
+  useChannelSideRead,
+} from "@/components/ChannelSideSections";
 import { arrivalProps } from "@/components/lodi-cursor/arrivals";
 import { useRowsDrawIn } from "@/components/lodi-cursor/runner";
 import { useNow } from "@/components/missions/MissionBits";
@@ -39,6 +44,7 @@ import { ProfileTrigger } from "@/components/ProfileCard";
 import { unshownRow } from "@/components/Sidebar";
 import { RecentFiles, SideHead, SideSection, useRecentFiles } from "@/components/SideColumn";
 import { ChannelThreadsButton } from "@/components/threads/ThreadLines";
+import { AppsHere } from "@/components/workspace-app/AppsHere";
 import { useArrived } from "@/hooks/useArrived";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useModalSheet } from "@/hooks/useModalSheet";
@@ -73,7 +79,7 @@ interface Lists {
 
 /**
  * The channel's right column, everything about it the header no longer holds: its threads and pins (for a member), its
- * recent files, then its members (each a section that folds), grouped by the owner, hoisted roles, agents, online,
+ * recent files, the apps that read it, then its members (each a section that folds), grouped by the owner, hoisted roles, agents, online,
  * offline. The sections wait unseen for every read above the members, so one coming in never pushes another down, and
  * the groups wait for their own. `onClose`: its header's ×.
  */
@@ -96,6 +102,7 @@ export function MembersColumn({
         <ChannelThreadsSection channelId={channel.id} read={side} />
         <ChannelPinsSection read={side} />
         <RecentFiles channelId={channel.id} files={files} />
+        <AppsHere apps={side.apps} />
         {/* Unseen with its count until the files are in too, so their section never pushes it down. */}
         <SideSection
           id="members"
@@ -112,7 +119,7 @@ export function MembersColumn({
 
 /**
  * On a phone, the members slide in from the right over the channel, with the threads and the pins in its head (the
- * column's sections on a wider screen) and a field that finds people and agents by name or handle.
+ * column's sections on a wider screen), a field that finds people and agents by name or handle, and the apps that read it.
  */
 export function MembersSheet({
   channel,
@@ -122,6 +129,7 @@ export function MembersSheet({
 }: Omit<Lists, "channelId"> & { channel: Channel; isMember: boolean; onClose: () => void }) {
   const { t } = useTranslation();
   const [find, setFind] = useState("");
+  const apps = useAppsHere(channel.id, isMember);
   const touch = useRef<number | null>(null);
   const sheet = useRef<HTMLElement>(null);
   useModalSheet(sheet, ".members-sheet__scrim");
@@ -188,8 +196,10 @@ export function MembersSheet({
           />
         </div>
         <div className="members-sheet__list">
+          {!q && <AppsHere apps={apps.shown} />}
           <MembersList
             channelId={channel.id}
+            pending={apps.pending}
             people={lists.people.filter((m) => matches(m.name, m.handle))}
             agents={lists.agents.filter((a) => matches(a.name, a.handle))}
             {...(lists.onAdd ? { onAdd: lists.onAdd } : {})}

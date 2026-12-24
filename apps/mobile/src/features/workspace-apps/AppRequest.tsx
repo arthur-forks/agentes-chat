@@ -1,5 +1,7 @@
 import {
   useAnswerAppRequest,
+  useChannels,
+  useDriveFolders,
   useRoles,
   useWorkspaceAppRequest,
   useWorkspaceAppRequestSkill,
@@ -10,9 +12,13 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { channelChoices, EVERYONE_FILES, folderChoices } from "@agenteschat/client/lib/workspace-app-places";
 import {
   askWhom,
+  fieldsSaid,
+  isPicked,
   newerText,
+  type PlacePiece,
   pieceNotes,
   pieceTitle,
   type ReachNames,
@@ -259,9 +265,16 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
               <Gap />
             )}
             <GroupedList>
-              {pieces.map((piece) => (
-                <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
-              ))}
+              {pieces.flatMap((piece) => [
+                decides && isPicked(piece) ? (
+                  <PlacePieceRow key={piece.id} piece={piece} names={names} hand={hand} />
+                ) : (
+                  <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
+                ),
+                ...(decides && isPicked(piece) && piece.history && !piece.adds
+                  ? [<HowFar key={`far ${piece.id}`} piece={piece} hand={hand} />]
+                  : []),
+              ])}
             </GroupedList>
           </View>
         );
@@ -340,7 +353,9 @@ function Piece({
         : note
           ? { sub: note, subLines: 0 }
           : {})}
-      {...(hand?.boxed ? { checked: on, many: true, onPress: () => hand.tick(piece.id, !on) } : {})}
+      {...(hand?.boxed
+        ? { checked: on, many: true, disabled: hand.held(piece), onPress: () => hand.tick(piece.id, !on) }
+        : {})}
       {...(tool && hand
         ? {
             action: {
@@ -362,6 +377,78 @@ function Piece({
                 },
               }
             : {})}
+    />
+  );
+}
+
+type Hand = ReturnType<typeof useReachTicks>;
+
+/** A place it asks to read (ADR 0409 §6): which channel or folder is picked in a sheet, and picking it ticks it. */
+function PlacePieceRow({ piece, names, hand }: { piece: PlacePiece; names: ReachNames; hand: Hand }) {
+  const { t } = useTranslation();
+  const orgId = useOrgId();
+  const isFolder = piece.is === "folder";
+  const channels = useChannels(orgId).data ?? [];
+  const folders = useDriveFolders(orgId, isFolder).data ?? [];
+  const choices = isFolder ? folderChoices(t, folders) : channelChoices(channels);
+  const picked = choices.find(({ id }) => id === hand.pickOf(piece));
+  const title = t(`workspaceApps.reach.${isFolder ? "pickFolder" : "pickChannel"}`);
+  const pick = async () => {
+    const id = await pickOne({
+      title,
+      value: picked?.id,
+      options: choices.map(({ id, name, within, private: isPrivate }) => ({
+        key: id,
+        label: name,
+        labelLines: 0,
+        leading: {
+          kind: "icon" as const,
+          name: isFolder ? (id === EVERYONE_FILES ? "audienceEveryone" : "drive") : isPrivate ? "lock" : "hash",
+        },
+        ...(within ? { sub: within, subLines: 0 } : {}),
+      })),
+    });
+    if (id) hand.pick(piece.id, id);
+  };
+  const on = hand.ticks.has(piece.id);
+  const notes = [...pieceNotes(t, piece), ...(picked?.private ? [t("workspaceApps.reach.privateLine")] : [])];
+  return (
+    <GroupedRow
+      label={pieceTitle(t, piece, names)}
+      labelLines={0}
+      sub={notes.join("\n")}
+      subLines={0}
+      {...(hand.boxed
+        ? { checked: on, many: true, onPress: () => (picked ? hand.tick(piece.id, !on) : void pick()) }
+        : {})}
+      action={{
+        label: picked ? (isFolder ? picked.name : `#${picked.name}`) : title,
+        said: `${title}: ${piece.label}`,
+        onPress: () => void pick(),
+      }}
+    />
+  );
+}
+
+/** Under a channel it asks the history of: whether it reads that too, or from now on. */
+function HowFar({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
+  const { t } = useTranslation();
+  const title = t("workspaceApps.reach.howFar", { label: fieldsSaid(t, [piece.label]) });
+  const said = { now: t("workspaceApps.reach.fromNow"), history: t("workspaceApps.reach.history") };
+  const far = hand.readsHistory(piece) ? "history" : "now";
+  const pick = async () => {
+    const picked = await pickOne({
+      title,
+      value: far,
+      options: (["now", "history"] as const).map((key) => ({ key, label: said[key] })),
+    });
+    if (picked) hand.readHistory(piece.id, picked === "history");
+  };
+  return (
+    <GroupedRow
+      label={title}
+      labelLines={0}
+      action={{ label: said[far], said: title, disabled: !hand.pickOf(piece), onPress: () => void pick() }}
     />
   );
 }

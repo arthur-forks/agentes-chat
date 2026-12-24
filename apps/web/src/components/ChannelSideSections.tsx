@@ -1,12 +1,14 @@
-import type { MessagePin, OpenConversationThread, ThreadInfo } from "@agenteschat/client";
+import type { ChannelWorkspaceApp, MessagePin, OpenConversationThread, ThreadInfo } from "@agenteschat/client";
 import {
   codingAppLabel,
   codingIndicator,
   openConversationThreads,
+  useChannelApps,
   useChannelThreads,
   useConversationCoding,
   usePins,
   useThreadInfo,
+  useWorkspaceApps,
 } from "@agenteschat/client";
 import { threadWorkWord } from "@agenteschat/client/lib/agent-work";
 import { relativeTime } from "@agenteschat/client/lib/format";
@@ -42,6 +44,8 @@ interface ThreadSideRead {
 
 export interface ChannelSideRead extends ThreadSideRead {
   pins: MessagePin[];
+  /** The Workspace apps that read it. */
+  apps: ChannelWorkspaceApp[];
 }
 
 /** Reuse the timeline's native threads. Only one summary read for the conversation,
@@ -65,17 +69,27 @@ export function useThreadSideRead(channelId: string, place: "dm" | "channel", me
   return { threads, moreThreads, openOnly: place === "dm", pending: list.isLoading };
 }
 
-/** The channel's threads (its newest activity first) and pins, for a member; nothing for anyone else. */
+/** The channel's threads (its newest activity first), pins and the apps that read it, for a member; else nothing. */
 export function useChannelSideRead(channelId: string, member: boolean): ChannelSideRead {
   const { org } = useOrg();
   const read = useThreadSideRead(channelId, "channel", member);
   const pins = usePins(org.id, channelId, member);
+  const apps = useAppsHere(channelId, member);
   return {
     ...read,
+    apps: apps.shown,
     pins: pins.data ?? [],
     // Loading, not pending: a read that never runs (not a member, no pins here) waits on nothing.
-    pending: read.pending || pins.isLoading,
+    pending: read.pending || pins.isLoading || apps.pending,
   };
+}
+
+/** The Workspace apps that read a channel. Asked for only where this server runs apps. */
+export function useAppsHere(channelId: string, member: boolean): { shown: ChannelWorkspaceApp[]; pending: boolean } {
+  const { org } = useOrg();
+  const on = useWorkspaceApps(org.id).data?.on === true;
+  const { data, isLoading } = useChannelApps(org.id, channelId, member && on);
+  return { shown: data ?? [], pending: isLoading };
 }
 
 /**

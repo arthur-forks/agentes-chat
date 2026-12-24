@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { en as strings } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
-import type { AuditRow, Channel, DriveFolder, WorkspaceAppReadPlace, WorkspaceAppReachPiece } from "../src/index";
+import type { AuditRow, Channel, DriveFolder, WorkspaceAppReachPiece, WorkspaceAppReadPlace } from "../src/index";
 import { auditPhrase } from "../src/lib/audit";
 import {
   channelChoices,

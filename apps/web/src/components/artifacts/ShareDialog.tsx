@@ -1,16 +1,24 @@
 import type { AccessLevel, Artifact, ArtifactAccess, ArtifactAccessRow } from "@agenteschat/client";
-import { useRoles, useSetArtifactAccess } from "@agenteschat/client";
+import {
+  useFileApps,
+  useRoles,
+  useSetArtifactAccess,
+  useShareFileWithApps,
+  useWorkspaceApps,
+} from "@agenteschat/client";
 import { onlyItsConversation } from "@agenteschat/client/lib/drive";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { joinNames } from "@agenteschat/client/lib/format";
 import { rolePicksInSight } from "@agenteschat/client/lib/personal-view";
 import { isEveryone, sortRoles } from "@agenteschat/client/lib/roles";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   type AccessBase,
   AccessDialog,
   type AccessLevel as AccessOption,
   type AccessSubject,
+  AppMark,
   Avatar,
   Button,
   Icon,
@@ -80,7 +88,8 @@ const listOf = (rows: Record<string, Row>): ArtifactAccessRow[] =>
 /**
  * Compartilhar (ADR 0157, 0202), as the wiki's Acesso: one list with a level for each row. Always there: who reads it
  * where it lives (a file of the Drive itself: its maker, who always edits), the whole workspace and the agents (every
- * agent of the workspace, or the agents where it lives); added: people, roles and agents, each to view or edit.
+ * agent of the workspace, or the agents where it lives); added: people, roles and agents, each to view or edit, and the
+ * Workspace apps that read the Drive, which only view (ADR 0409 §6).
  * Whoever may not change it sees the list as it is. Copiar link stays at the foot.
  */
 export function ShareDialog({ artifact, onClose }: { artifact: Artifact; onClose: () => void }) {
@@ -90,8 +99,15 @@ export function ShareDialog({ artifact, onClose }: { artifact: Artifact; onClose
   const roles = useRoles(org.id);
   const toast = useToast();
   const authorName = useAuthorName();
-  const save = useSetArtifactAccess(org.id);
+  const saveAccess = useSetArtifactAccess(org.id);
   const access = artifact.access ?? PLACE_ONLY;
+  const appsOn = useWorkspaceApps(org.id).data?.on === true;
+  const apps = useFileApps(org.id, artifact.id, appsOn).data ?? [];
+  const saveApps = useShareFileWithApps(org.id, artifact.id);
+  /** The apps it is shared with once saved. Null: as they are. */
+  const [appIds, setAppIds] = useState<string[] | null>(null);
+  const sharedNow = apps.filter(({ shared }) => shared).map(({ id }) => id);
+  const sharedApps = appIds ?? sharedNow;
   const [draft, setDraft] = useState<Draft>(() => ({
     place: access.place,
     workspace: access.workspace,
@@ -194,20 +210,55 @@ export function ShareDialog({ artifact, onClose }: { artifact: Artifact; onClose
       group: t("share.groupAgents"),
       lead: <AgentAvatar agent={a} size="sm" name={a.name} />,
     })),
+    ...apps.map(({ id, name, owner }) => ({
+      id: `w:${id}`,
+      name,
+      detail: owner ? t("share.appOf", { name: owner }) : t("share.app"),
+      group: t("share.groupApps"),
+      lead: <AppMark color={workspaceAppColor(id)} name={name} size={24} />,
+    })),
   ];
+  /** The app a row stands for. Null: it is a person, a role or an agent. */
+  const appOf = (s: AccessSubject) => (s.id.startsWith("w:") ? s.id.slice(2) : null);
   const parts = (s: AccessSubject): { group: Group; id: string } => ({
     group: s.id[0] === "u" ? "users" : s.id[0] === "r" ? "roles" : "agentRows",
     id: s.id.slice(2),
   });
   const baseOf = (group: Group) => (group === "agentRows" ? draft.agents : draft.workspace);
   // As the wiki: with everyone editing a row says nothing; with everyone viewing a row can only edit.
-  const levelsFor = (s: AccessSubject) =>
-    baseOf(parts(s).group) === "view" ? [level("edit")] : [level("view"), level("edit")];
+  const levelsFor = (s: AccessSubject) => {
+    if (appOf(s)) return [level("view")];
+    return baseOf(parts(s).group) === "view" ? [level("edit")] : [level("view"), level("edit")];
+  };
   const levelOf = (s: AccessSubject) => {
+    const app = appOf(s);
+    if (app) return sharedApps.includes(app) ? "view" : undefined;
     const { group, id } = parts(s);
     const value = draft[group][id];
     if (!value || baseOf(group) === "edit" || (baseOf(group) === "view" && value !== "edit")) return undefined;
     return value;
+  };
+  const save = () => {
+    const isSame = sharedApps.length === sharedNow.length && sharedApps.every((id) => sharedNow.includes(id));
+    // The file's own access first: whether an app may have it is decided by what it is then.
+    saveAccess
+      .mutateAsync({
+        id: artifact.id,
+        access: {
+          place: draft.place,
+          workspace: draft.workspace,
+          users: listOf(draft.users),
+          roles: listOf(draft.roles),
+          agents: draft.agents,
+          agentRows: listOf(draft.agentRows),
+        },
+      })
+      .then(() => (isSame ? undefined : saveApps.mutateAsync(sharedApps)))
+      .then(() => {
+        toast.show(t("share.saved"), "success");
+        onClose();
+      })
+      .catch((e: unknown) => toast.show(errorText(t, e, i18n.language), "error"));
   };
   return (
     <AccessDialog<AccessLevel>
@@ -229,6 +280,11 @@ export function ShareDialog({ artifact, onClose }: { artifact: Artifact; onClose
       levelOf={levelOf}
       levelsFor={levelsFor}
       onLevelChange={(s, value) => {
+        const app = appOf(s);
+        if (app) {
+          setAppIds([...sharedApps.filter((id) => id !== app), ...(value === "view" ? [app] : [])]);
+          return;
+        }
         const { group, id } = parts(s);
         const key = group === "agentRows" ? "agents" : "workspace";
         setDraft((d) => {
@@ -264,29 +320,8 @@ export function ShareDialog({ artifact, onClose }: { artifact: Artifact; onClose
         </Button>
       }
       readOnly={readOnly}
-      saving={save.isPending}
-      onSave={() =>
-        save.mutate(
-          {
-            id: artifact.id,
-            access: {
-              place: draft.place,
-              workspace: draft.workspace,
-              users: listOf(draft.users),
-              roles: listOf(draft.roles),
-              agents: draft.agents,
-              agentRows: listOf(draft.agentRows),
-            },
-          },
-          {
-            onSuccess: () => {
-              toast.show(t("share.saved"), "success");
-              onClose();
-            },
-            onError: (e) => toast.show(errorText(t, e, i18n.language), "error"),
-          },
-        )
-      }
+      saving={saveAccess.isPending || saveApps.isPending}
+      onSave={save}
       onClose={onClose}
     />
   );

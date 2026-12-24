@@ -1,0 +1,6 @@
+/* How often an app read a place, a column for each of fourteen days, small beside the words that say it. */
+.wa-reads.ac-usage-days {
+  inline-size: min(100%, 168px);
+  height: var(--control-h-sm);
+  --part: var(--accent);
+}

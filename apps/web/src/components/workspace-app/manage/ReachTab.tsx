@@ -7,6 +7,7 @@ import { useOrg } from "@/components/org-context";
 import { AppAccounts } from "../AppAccounts";
 import { OutsideHosts } from "../OutsideHosts";
 import { ReachRequest } from "../ReachRequest";
+import { ReadPlaces } from "../ReadPlaces";
 import { AppWebhooks } from "../webhooks/AppWebhooks";
 import { NotifiedBeyond } from "./NotifiedBeyond";
 import { WhoCanUse } from "./WhoCanUse";
@@ -14,7 +15,7 @@ import { WhoCanUse } from "./WhoCanUse";
 /**
  * What an app reaches (ADR 0401 §3), a section for each kind, under what it asks for now. Every piece can be taken back.
  * A kind that is written later has its section here, in the order of a request's headings: what keeps running after the
- * outside addresses, and last the places it reads, with their counts (ADR 0409 §14).
+ * outside addresses. The places it reads come last, with their counts (ADR 0409 §14).
  */
 export function ReachTab({ app, onTab }: { app: ManagedWorkspaceApp; onTab: (tab: AppTab) => void }) {
   const { t } = useTranslation();
@@ -45,6 +46,8 @@ export function ReachTab({ app, onTab }: { app: ManagedWorkspaceApp; onTab: (tab
           </SettingRows>
         </Card>
       </Section>
+      {/* A server of before it could says nothing of places. */}
+      {access.places && <ReadPlaces access={access} archived={archived} />}
     </div>
   );
 }
