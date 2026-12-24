@@ -22,6 +22,10 @@
   text-wrap: pretty;
   overflow-wrap: anywhere;
 }
+/* Links among its words are taller than an 18px line. */
+.app-record__quiet:has(a) {
+  line-height: 20px;
+}
 .app-record__why {
   font-size: var(--text-md);
   line-height: 20px;
