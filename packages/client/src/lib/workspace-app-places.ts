@@ -1,6 +1,7 @@
 /**
- * The places of the workspace an app reads or posts in, as people pick and read them (ADR 0409 §6, §14): what a channel or a folder is
- * picked among, and each one the app was given, with how often it read there. One for the web and the phone.
+ * The places of the workspace an app reads or posts in, as people pick and read them (ADR 0409 §6, §14): what a channel
+ * or a folder is picked among, and each one the app was given, with how often it read there. One for the web and the
+ * phone.
  */
 import type { TFunction } from "i18next";
 import type { Channel, DriveFolder, WorkspaceAppAccess, WorkspaceAppReadPlace } from "../api/types";
@@ -75,7 +76,7 @@ export function channelUse(
   said: { now: string; history: string },
 ): string[] {
   if (!messages) return posts ? [t("workspaceApps.reads.onlyPosts")] : [];
-  return [history ? said.history : said.now, ...(posts ? [t("workspaceApps.reads.postsToo")] : [])];
+  return [history ? said.history : said.now, ...(posts ? [t("workspaceApps.reads.posts")] : [])];
 }
 
 export type PlaceRow = ReturnType<typeof placeRows>[number];

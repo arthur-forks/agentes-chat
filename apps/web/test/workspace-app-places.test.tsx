@@ -158,7 +158,7 @@ describe("the places an app was given, on its manage page (ADR 0409 §14)", () =
 
   test("one it posts in says so, and what becomes of its posts before it is taken back", async () => {
     await manage({ places: [fakeReadPlace("room", { posts: true, messages: false, reads: Array(14).fill(0) })] });
-    expect(section().getByText(/Posta, e lê as respostas/)).toBeTruthy();
+    expect(section().getByText(/Posta e lê as respostas/)).toBeTruthy();
     expect(section().queryByText(/Leituras/)).toBeNull();
     await press(/#general/, section());
     expect(screen().getByRole("dialog").textContent).toContain("não pode mais editar nem excluir");
@@ -207,8 +207,8 @@ test("a channel's details list the apps that read it or post there, and one I ma
   const here = within(screen().getByRole("region", { name: "Apps aqui" }));
   expect(here.getAllByRole("listitem").map((row) => row.textContent)).toEqual([
     expect.stringContaining("mensagens novas"),
-    expect.stringContaining("Lê todo o histórico · Posta também"),
-    expect.stringContaining("Posta, e lê as respostas aos posts dele"),
+    expect.stringContaining("Lê todo o histórico · Posta"),
+    expect.stringContaining("Posta e lê as respostas"),
   ]);
   expect(here.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([`/org/${ORG_ID}/apps/orders`]);
 });

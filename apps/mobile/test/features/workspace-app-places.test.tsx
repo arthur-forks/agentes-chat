@@ -110,7 +110,7 @@ describe("the places an app was given, on the phone's Reach screen (ADR 0409 §1
 
   test("one it posts in says so, and what becomes of its posts before it is taken back", async () => {
     await open({ places: [fakeReadPlace("room", { posts: true, messages: false, reads: Array(14).fill(0) })] });
-    expect(words()).toContain("Posts, and reads the answers to its posts");
+    expect(words()).toContain("Posts and reads the answers");
     expect(words()).not.toContain("Reads today");
     await pressAction(named("#general"), "Take back #general");
     expect(words()).toContain("Its earlier posts stay");
@@ -144,7 +144,7 @@ test("a channel's people come after the apps that read it, and one I may not use
   await show(<ChannelMembersScreen channelId={GENERAL_ID} />, { state });
   expect(words()).toContain("Apps here · 2");
   expect(words()).toContain("Payments");
-  expect(words()).toContain("Reads the whole history · Posts too");
+  expect(words()).toContain("Reads the whole history · Posts");
   expect(named("Payments")).toEndWith("(off)");
   await press(/^Orders/);
   expect(phone.opened.at(-1)).toBe("/apps/orders");

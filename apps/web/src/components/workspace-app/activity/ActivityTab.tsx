@@ -145,7 +145,7 @@ function Need({ app, row }: { app: string; row: NeedRow }) {
   const at = { orgId: org.id, app };
   // It has no page: what is said of it is said here.
   if (opens === "resume")
-    return <Row name={title} why={why.join(" ")} quiet={line} act={<ResumeMessages app={app} />} />;
+    return <Row name={title} why={why.join(" · ")} quiet={line} act={<ResumeMessages app={app} />} />;
   const link = { className: "app-listed__name", children: named(title) };
   return (
     <Row

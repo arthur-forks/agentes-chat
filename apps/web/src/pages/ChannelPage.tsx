@@ -6059,7 +6059,7 @@ export const TimelineMessage = memo(function TimelineMessage({
         onContextMenu={live || readOnly ? undefined : menu.onContextMenu}
         avatar={
           m.author.type === "app" ? (
-            <AppMark color={app?.color ?? "graphite"} name={name} />
+            <AppMark color={app?.color ?? "graphite"} name={name} size="face" />
           ) : m.author.id ? (
             <ProfileTrigger
               actor={{ type: m.author.type, id: m.author.id }}

@@ -8,8 +8,8 @@ import { useOrg } from "@/components/org-context";
 import { SideSection } from "@/components/SideColumn";
 
 /**
- * The Workspace apps that read this channel or post in it (ADR 0409 §6, §10), over its members, each with how much of it: those the reader
- * may use open. None: no section.
+ * The Workspace apps that read this channel or post in it (ADR 0409 §6, §10), over its members, each with how much of
+ * it: those the reader may use open. None: no section.
  */
 export function AppsHere({ apps }: { apps: ChannelWorkspaceApp[] }) {
   const { t } = useTranslation();

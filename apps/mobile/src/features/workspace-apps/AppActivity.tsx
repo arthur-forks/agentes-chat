@@ -44,7 +44,7 @@ export function AppActivity({ app }: { app: string }) {
                 const { key, title, why, line, opens } = needRow(t, i18n.language, need);
                 // It has no page: what is said of it is said here.
                 if (opens === "resume")
-                  return <MessagesRow key={key} app={handle} title={title} why={why.join(" ")} line={line} />;
+                  return <MessagesRow key={key} app={handle} title={title} why={why.join(" · ")} line={line} />;
                 return (
                   <GroupedRow
                     key={key}

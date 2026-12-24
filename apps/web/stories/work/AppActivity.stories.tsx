@@ -185,7 +185,6 @@ const answers = { since: ago(3), skipped: 1284, failure: fakeFailure(REFUSED) };
 export const AnswersStopped = at(TAB, { messages: answers });
 export const AnswersStoppedWorstCase = at(TAB, {
   messages: { ...answers, failure: fakeFailure(LONG_ERROR) },
-  outside: ["orders"],
 });
 export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
 /** One that only runs at its times, and never did yet. */

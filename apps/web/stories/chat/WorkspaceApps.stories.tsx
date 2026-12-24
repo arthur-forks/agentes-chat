@@ -1,4 +1,4 @@
-import type { Message } from "@agenteschat/client";
+import type { ApiClient, ArtifactRef, Message } from "@agenteschat/client";
 import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { waitFor } from "storybook/test";
@@ -207,22 +207,30 @@ const posted = (id: string, app: Posting, body: string, minutes: number, meta = 
     threadId,
     meta: { app: { ...app, workspace: true }, ...meta },
   });
-const channel = (style: ChatStyle, messages: Message[], thread?: string): StoryObj =>
-  screen(`/org/${ORG_ID}/c/${ENG_ID}${thread ? `?thread=${thread}` : ""}`, {
-    state: (s) =>
-      withChatPrefs(
-        {
-          ...s,
-          messages: [...s.messages.filter((m) => m.channelId !== ENG_ID), ...messages],
-          approvals: [],
-          workspaceAppList: {
-            on: true,
-            ask: null,
-            apps: [ORDERS, DAILY].map(({ id, name, handle = "" }) => fakeAppEntry(id, { name, handle })),
-          },
-        },
-        { channelStyle: style },
-      ),
+/** Puts a message's files among the channel's, under the ids they got there. */
+const withFiles = async (api: ApiClient, message: Message): Promise<Message> => {
+  const refs = (message.meta.artifacts ?? []) as ArtifactRef[];
+  if (refs.length === 0) return message;
+  const kept = refs.map(async (ref) => {
+    const file = new File([new Uint8Array(1200)], ref.name ?? "", { type: ref.contentType });
+    return { ...ref, id: (await api.artifacts.upload(ORG_ID, file, { channelId: ENG_ID })).id };
+  });
+  return { ...message, meta: { ...message.meta, artifacts: await Promise.all(kept) } };
+};
+const channel = (style: ChatStyle, messages: Message[], thread?: string): StoryObj => {
+  let seeded: FakeState;
+  return screen(`/org/${ORG_ID}/c/${ENG_ID}${thread ? `?thread=${thread}` : ""}`, {
+    state: (s) => {
+      seeded = withChatPrefs(s, { channelStyle: style });
+      seeded.messages = s.messages.filter((m) => m.channelId !== ENG_ID);
+      seeded.approvals = [];
+      const apps = [ORDERS, DAILY].map(({ id, name, handle = "" }) => fakeAppEntry(id, { id, name, handle }));
+      seeded.workspaceAppList = { on: true, ask: null, apps };
+      return seeded;
+    },
+    prepare: async (api) => {
+      seeded.messages.push(...(await Promise.all(messages.map((message) => withFiles(api, message)))));
+    },
     play: async () => {
       await waitFor(
         () => {
@@ -232,6 +240,7 @@ const channel = (style: ChatStyle, messages: Message[], thread?: string): StoryO
       );
     },
   });
+};
 
 const POSTS = [
   said("before", JOAO, "Did the returns of this week come in?", 40),

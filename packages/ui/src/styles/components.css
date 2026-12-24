@@ -8850,6 +8850,11 @@ html:not([data-pointer]) .ac-hint:focus-visible {
   line-height: 1;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.22);
 }
+.ac-appmark--face {
+  width: var(--name-face);
+  height: var(--name-face);
+  font-size: calc(var(--name-face) * 0.44);
+}
 
 /* People: the tile (a rounded square, radius 30% of the side) in a neutral gradient with initials or a photo; presence badge on the corner */
 .ac-avatar {

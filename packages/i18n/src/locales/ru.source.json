@@ -69960,11 +69960,11 @@
   "workspaceApps.reads.searches": {
     "value": "Searches of these places"
   },
-  "workspaceApps.reads.postsToo": {
-    "value": "Posts too"
+  "workspaceApps.reads.posts": {
+    "value": "Posts"
   },
   "workspaceApps.reads.onlyPosts": {
-    "value": "Posts, and reads the answers to its posts"
+    "value": "Posts and reads the answers"
   },
   "workspaceApps.reads.private": {
     "value": "The channel turned private, so the app is out of it. A member who manages apps can let it back in."

@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { CSSProperties } from "react";
 import { AppMark } from "../src/components/AppMark";
 
 const meta = {
@@ -29,6 +30,17 @@ export const Sizes: Story = {
       ))}
     </div>
   ),
+};
+/** As large as the faces it stands among. */
+export const AsAFace: Story = {
+  args: { size: "face" },
+  decorators: [
+    (Story) => (
+      <div style={{ "--name-face": "28px" } as CSSProperties}>
+        <Story />
+      </div>
+    ),
+  ],
 };
 export const Initials: Story = {
   render: () => (

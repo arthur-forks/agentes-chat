@@ -31556,8 +31556,8 @@ export const en = {
       /** Heads the count of its searches, which cover all of its places at once. */
       searches: "Searches of these places",
       /** Under a channel the app posts in: beside how much of it is read, and by itself where it reads nothing else. */
-      postsToo: "Posts too",
-      onlyPosts: "Posts, and reads the answers to its posts",
+      posts: "Posts",
+      onlyPosts: "Posts and reads the answers",
       private: "The channel turned private, so the app is out of it. A member who manages apps can let it back in.",
       goneLine: "The app does nothing there any more.",
       again: "Let it back in",

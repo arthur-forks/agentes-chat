@@ -152,8 +152,8 @@ describe("the places an app was given", () => {
     const [only, both] = placeRows(t, "en", {
       places: [held("news", { posts: true, messages: false, reads: days(0) }), held("room", { posts: true })],
     });
-    expect(only?.lines).toEqual(["For “Orders”", "Posts, and reads the answers to its posts"]);
-    expect(both?.lines.slice(1, 3)).toEqual(["From now on", "Posts too"]);
+    expect(only?.lines).toEqual(["For “Orders”", "Posts and reads the answers"]);
+    expect(both?.lines.slice(1, 3)).toEqual(["From now on", "Posts"]);
   });
 
   test("a server of before it could says nothing of places", () => {
