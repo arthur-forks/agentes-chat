@@ -47,7 +47,8 @@ The types show the whole product. This server serves a part of it so far:
 - A Listener is code of the app that the server keeps running, to stay connected to a service, once a person let it
   (`listeners.md`).
 - `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
-  them on. A page shows them small, opens them in the product's viewer and takes new ones from people (`files.md`).
+  them on. A page shows them small, opens them in the product's viewer and takes new ones from people. It
+  plays and takes recordings too, and `ctx.files.words` tells what one says (`files.md`).
 - With `ctx.needs` and `ctx.workspace` it reads the channels, folders, wiki and tasks a person gave it, and searches only
   those (`places.md`).
 - It posts in the channels a person gave it for that, as itself, with files and a button to its page. It changes and

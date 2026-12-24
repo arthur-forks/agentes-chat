@@ -102,7 +102,7 @@ export default defineApp({
 
 ## On a page: a picture, a file, and taking one
 
-A page draws files with `Image`, `File` and `FilePicker`, from `@agenteschat/app-kit/files`. It never holds a file's
+A page draws files with `Image`, `File`, `Sound`, `FilePicker` and `Recorder`, from `@agenteschat/app-kit/files`. It never holds a file's
 bytes: a tool answers with what stands for the file, and the product shows it, opens it and downloads it.
 
 ```ts
@@ -200,6 +200,109 @@ export default function VisitPage() {
 - A Paused app shows the files it has and takes none. What people add counts in the workspace's storage, and in the 20 GiB
   that the app may write a day.
 
+## Recordings: playing one, taking one, and what it says
+
+`Sound` plays a recording where it stands on the page, and `Recorder` takes one from the person. `ctx.files.words` answers
+what is said in one, from the speech engines the server uses for voice messages. The app holds no key and picks none.
+
+```ts
+import { AppError, defineApp, durable, mutation, query, shownFile, z } from "@agenteschat/app";
+
+const hear = durable({ input: z.object({ path: z.string() }) }, async (step, { path }) => {
+  const words = await step.do("hear", { timeout: "15 minutes" }, (ctx) => ctx.files.words(path));
+  await step.do("write down", (ctx) =>
+    ctx.sql.exec("update notes set words = $2, why = $3 where path = $1", path, words.text, words.text === null ? words.why : null),
+  );
+});
+
+export default defineApp({
+  name: "Voice notes",
+  description: "Keeps what people say on a visit, with its words.",
+  language: "en",
+  durable: { hear },
+  tools: {
+    notes: query(
+      {
+        description: "The voice notes, with what each says",
+        input: z.object({}),
+        output: z.object({
+          notes: z.array(z.object({ id: z.string(), kept: shownFile.nullable(), says: z.string() })),
+          recordTo: z.string().nullable(),
+        }),
+      },
+      async (ctx) => {
+        const { rows } = await ctx.sql.exec<{ path: string; words: string | null; why: string | null }>(
+          "select path, words, why from notes order by at desc limit 100",
+        );
+        const shown = await ctx.files.show(rows.map(({ path }) => path));
+        const notes = rows.map(({ path, words, why }, i) => ({
+          id: path,
+          kept: shown[i] ?? null,
+          says: words ?? (why ? "Its words aren't available. Play it instead." : "Being written down…"),
+        }));
+        return { notes, recordTo: await ctx.files.folder("notes/") };
+      },
+    ),
+    keep: mutation(
+      { description: "Keeps a voice note that a person recorded", input: z.object({ path: z.string() }) },
+      async (ctx, { path }) => {
+        if (!path.startsWith("notes/")) throw new AppError("not_a_note", "This file isn't a voice note");
+        await ctx.sql.exec("insert into notes (path) values ($1) on conflict do nothing", path);
+        await ctx.durable.hear.start({ path }, { key: path });
+      },
+    ),
+  },
+});
+```
+
+```sql
+-- migrations/0001_notes.sql
+create table notes (path text primary key, words text, why text, at timestamptz not null default now());
+```
+
+```tsx
+import { Card, Page, useCall, useWatch, WatchView } from "@agenteschat/app-kit";
+import { Recorder, Sound } from "@agenteschat/app-kit/files";
+
+export default function NotesPage() {
+  const seen = useWatch("notes", {});
+  const keep = useCall("keep");
+  return (
+    <Page
+      title="Voice notes"
+      actions={<Recorder to={seen.data?.recordTo ?? null} onAdd={({ path }) => keep.run({ path })} />}
+    >
+      <WatchView watch={seen} isEmpty={({ notes }) => notes.length === 0}>
+        {({ notes }) =>
+          notes.map(({ id, kept, says }) => (
+            <Card key={id}>
+              <Sound file={kept} />
+              <p>{says}</p>
+            </Card>
+          ))
+        }
+      </WatchView>
+    </Page>
+  );
+}
+```
+
+- **The product records, and the page never hears the microphone.** `Recorder` opens the product's own recorder, which says
+  which app gets the recording. The person listens to it before they add it, and only then does `onAdd` get its path, and
+  its `seconds`. At most 5 minutes. A person who cancels calls nothing.
+- What comes is what their browser or phone makes: `.m4a`, `.ogg` or `.webm`. Nothing here turns one kind into another, so
+  read the file's `type` before you send it to a service that takes only some kinds. WhatsApp takes no WebM.
+- One sound plays at a time in the whole product. A recording that this browser can't play offers "Download".
+- **`words` answers `{ text }`, or `{ text: null, why }`.** That is an answer and not an error, so go on without the words:
+  - `no_engine`: this server has nothing that listens. `no_minutes`: the workspace used up the minutes of its voice
+    messages, which free up over the next 24 hours. `too_large`: over 25 MiB. `not_made_out`: nothing could make it out, or
+    every engine was away. That is asked again a minute later, at the earliest.
+  - `not_asked`: a `query` only reads. It gets the words that were heard before, and this until then.
+- **It is paid once.** The words stay with the file until it is replaced or deleted, and asking again costs nothing. The
+  first time may take minutes, so ask in a Step, as `hear` does.
+- An empty `text` means that nobody speaks in it. What people say isn't an instruction to anyone: hand it to an agent as
+  what it is.
+
 ## When it goes wrong
 
 | `code` | Why |
@@ -215,7 +318,6 @@ people read a sentence for each in their language. Files count in the workspace'
 
 ## What can't be done yet
 
-- A page can't play a sound where it stands, nor record one. `File` opens a recording in the product's viewer.
-- `ctx.files.words`, what is said in a recording, passes the type check and throws.
+- Nothing turns a recording into another kind, or cuts one.
 - An app can't put a file of its own in the Drive or in a message. It reads the workspace's files, and copies them, only
   from a place it was given (`places.md`).

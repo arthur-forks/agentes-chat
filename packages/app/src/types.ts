@@ -708,7 +708,7 @@ export interface AppFiles {
   /** For a page to show the file, by its path: its bytes never come to the page. */
   readonly show: ShowsFiles;
   /**
-   * For the page's `FilePicker`: the person it is for may add files under `folder`, which ends in `/`, within the hour.
+   * For the page's `FilePicker` and `Recorder`: the person it is for may add files under `folder`, which ends in `/`, within the hour.
    * Each keeps its name there, with a number where that is taken. Null: no person's page asked.
    */
   folder(folder: string): Promise<string | null>;

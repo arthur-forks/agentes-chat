@@ -3,7 +3,7 @@ import { afterAll, afterEach, expect, test } from "bun:test";
 import { join } from "node:path";
 import { APP_WORDS_BYTES, type SpeechEngine, SpeechError, type SpeechFileInput } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import { voiceAllowed } from "../src/index";
+import { pageUpload, startPageUpload, voiceAllowed } from "../src/index";
 import { type ExecutionsApp, executionsApp, executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 
 const { voiceClips, workspaceAppVoiceUses, workspaceAppStoredFiles } = schema;
@@ -226,4 +226,34 @@ test("a recording whose length its bytes hide is counted for as long as so many 
   await put("calls/hidden.ogg", new Uint8Array([...TONE.subarray(0, 47), ...new Uint8Array(40_000)]));
   expect(await words("calls/hidden.ogg")).toEqual({ text: null, why: "no_minutes" });
   expect(await words()).toEqual(SAID);
+});
+
+test("the Building guide's page of voice notes keeps what a person records, and writes down what it says", async () => {
+  const guide = await Bun.file(join(import.meta.dir, "../../app/skills/files.md")).text();
+  const block = (kind: string, at: number) =>
+    [...guide.matchAll(new RegExp(`\`\`\`${kind}\\n([\\s\\S]*?)\`\`\``, "g"))][at]?.[1] ?? "";
+  const source = {
+    ...{ "index.ts": block("ts", 2), "page.tsx": block("tsx", 1) },
+    "migrations/0001_notes.sql": block("sql", 1),
+  };
+  a = await executionsApp(sandbox, source, undefined, undefined, undefined, { engines: () => engines, limits: null });
+  const { recordTo } = await a.call("notes", {});
+  const record = async () => {
+    const up = await startPageUpload(a.deps, a.asking, { to: recordTo, name: "recording.ogg", size: TONE.length });
+    await pageUpload(a.deps, a.asking, up.id).take(1, async () => TONE);
+    const { path } = await pageUpload(a.deps, a.asking, up.id).finish();
+    await a.call("keep", { path });
+    return path;
+  };
+  const path = await record();
+  expect((await a.call("notes", {})).notes).toMatchObject([{ id: path, says: "Being written down…" }]);
+  await a.settle();
+  expect((await a.call("notes", {})).notes).toMatchObject([
+    { id: "notes/recording.ogg", says: SAID.text, kept: { ref: expect.any(String), type: "audio/ogg" } },
+  ]);
+  say = async () => Promise.reject(new SpeechError("refused", "no sound in it"));
+  const second = await record();
+  await a.settle();
+  const { notes } = await a.call("notes", {});
+  expect(notes.find(({ id }: { id: string }) => id === second).says).toStartWith("Its words aren't available");
 });
