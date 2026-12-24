@@ -4,7 +4,7 @@ import { expect, fireEvent, userEvent, waitFor, within } from "storybook/test";
 import { askSidebarRoom } from "@/components/sidebar-state";
 import type { FakeState } from "../../test/fake-api";
 import { fakeAppEntry } from "../../test/fakes/workspace-apps";
-import { ADA_ID, ATLAS_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, ATLAS_ID, ORG_ID, screen, storyI18n } from "../app";
 import { rightClick } from "../plays";
 import { openNav, showMenuButtons } from "./shell";
 
@@ -92,9 +92,10 @@ export const None: StoryObj = screen(home, { state: withApps([]), play: sidebar 
 /** Several agents build apps: the row asks which. */
 export const NoneSeveralAgents: StoryObj = screen(home, {
   state: withApps([], { ask: { agentIds: [ADA_ID, ATLAS_ID] } }),
-  play: async () => {
+  play: async (context) => {
+    const { t } = storyI18n(context);
     await sidebar();
-    await userEvent.click(await button("Ask an agent for an app"));
+    await userEvent.click(await button(t("workspaceApps.ask")));
     await waitFor(() => expect(page().getByRole("menuitem", { name: "Atlas" })).toBeVisible());
   },
 });
@@ -104,10 +105,11 @@ NoneSeveralAgents.name = "None, several agents to ask";
 export const Forty: StoryObj = {
   ...screen(home, {
     state: withApps(forty),
-    play: async () => {
+    play: async (context) => {
+      const { t } = storyI18n(context);
       await sidebar();
-      await userEvent.click(await button("More apps"));
-      await waitFor(() => expect(page().getByRole("dialog", { name: "More apps" })).toBeVisible());
+      await userEvent.click(await button(t("workspaceApps.more")));
+      await waitFor(() => expect(page().getByRole("dialog", { name: t("workspaceApps.more") })).toBeVisible());
     },
   }),
   tags: ["narrow"],
@@ -121,13 +123,14 @@ WorstNames.name = "Worst names";
 /** The menu on an app's row. */
 export const RowMenu: StoryObj = screen(home, {
   state: withApps(some),
-  play: async () => {
+  play: async (context) => {
+    const { t } = storyI18n(context);
     await sidebar();
     const row = await page().findByRole("link", { name: /^Vacations/ }, { timeout: 5000 });
     // A phone's drawer is still sliding in: the menu opens where the row ends up.
     await waitFor(() => expect(row.getBoundingClientRect().left).toBeGreaterThan(0));
     await rightClick(row);
-    await expect(await page().findByRole("menuitem", { name: "Move to More apps" })).toBeVisible();
+    await expect(await page().findByRole("menuitem", { name: t("workspaceApps.places.toMore") })).toBeVisible();
   },
 });
 RowMenu.name = "Row menu";
@@ -135,10 +138,11 @@ RowMenu.name = "Row menu";
 /** The heading's own menu. */
 export const SectionMenu: StoryObj = screen(home, {
   state: withApps(some),
-  play: async () => {
+  play: async (context) => {
+    const { t } = storyI18n(context);
     await sidebar();
-    await userEvent.click(await button("Workspace apps options"));
-    await expect(await page().findByRole("menuitem", { name: "All apps" })).toBeVisible();
+    await userEvent.click(await button(t("agentGroups.options", { name: t("settings.workspaceApps.title") })));
+    await expect(await page().findByRole("menuitem", { name: t("workspaceApps.all") })).toBeVisible();
   },
 });
 SectionMenu.name = "Section menu";
@@ -208,9 +212,10 @@ AllAppsOff.name = "All apps, off on this server";
 /** Found by its name in Go to…, hidden from the sidebar or not. */
 export const InGoTo: StoryObj = screen(home, {
   state: withApps(some),
-  play: async () => {
+  play: async (context) => {
+    const { t } = storyI18n(context);
     window.dispatchEvent(new Event("agentes:palette"));
-    const box = await page().findByPlaceholderText("Go to, or ask an agent…", {}, { timeout: 5000 });
+    const box = await page().findByPlaceholderText(t("palette.placeholder"), {}, { timeout: 5000 });
     fireEvent.change(box, { target: { value: "invo" } });
     await waitFor(() => expect(page().queryByRole("option", { name: /#eng/ })).toBeNull(), { timeout: 5000 });
     await expect(page().getByRole("option", { name: /Old invoices/ })).toBeVisible();
@@ -221,13 +226,14 @@ InGoTo.name = "In Go to";
 /** Found by name in the workspace's search, over what was said. */
 export const InSearch: StoryObj = screen(`/org/${ORG_ID}/search`, {
   state: withApps([...some, ...names]),
-  play: async () => {
+  play: async (context) => {
+    const { t } = storyI18n(context);
     // Typed again until the page, just drawn, takes it: the search starts a beat after the last key.
     await waitFor(
       async () => {
-        const [box] = page().getAllByRole("combobox", { name: "Search" });
+        const [box] = page().getAllByRole("combobox", { name: t("searchPage.label") });
         for (const value of ["", "contract"]) fireEvent.change(box as HTMLElement, { target: { value } });
-        const found = await page().findByRole("region", { name: "Workspace apps" }, { timeout: 1500 });
+        const found = await page().findByRole("region", { name: t("settings.workspaceApps.title") }, { timeout: 1500 });
         await expect(within(found).getByRole("link", { name: /^Supplier contracts/ })).toBeVisible();
       },
       { timeout: 10_000 },

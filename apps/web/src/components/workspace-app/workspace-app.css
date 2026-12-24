@@ -7,15 +7,22 @@
   min-height: 0;
   background: var(--pane);
 }
+/* The menu and the app's mark stay on the name's first row, a small button's height, however much wraps under it. */
 .app-page__head {
   display: flex;
   flex: none;
-  align-items: center;
+  align-items: flex-start;
   gap: var(--space-2);
   padding: var(--space-3) var(--page-x);
 }
 .app-page__head > * {
   flex: none;
+}
+.app-page__head > .ac-appmark {
+  margin-block: calc((var(--control-h-sm) - 24px) / 2);
+}
+.app-page__head > .nav-toggle {
+  margin-block: calc((var(--control-h-sm) - var(--control-h-md)) / 2);
 }
 /* A long name wraps before what stands around it gives way, and its tag goes under it. */
 .app-page__head > .app-page__title {
@@ -23,7 +30,7 @@
   flex: 0 1 auto;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-1) var(--space-2);
+  gap: 0 var(--space-2);
   min-width: 0;
 }
 /* The shell's bar gives way to it (`responsive.css`), and with it what kept clear of the notch. */
@@ -35,6 +42,7 @@
 .app-page__name {
   min-width: 0;
   margin: 0;
+  padding-block: calc((var(--control-h-sm) - 24px) / 2);
   font-size: var(--text-md);
   line-height: 24px;
   font-weight: 650;

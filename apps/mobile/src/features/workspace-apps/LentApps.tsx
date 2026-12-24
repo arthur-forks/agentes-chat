@@ -133,7 +133,7 @@ export function LentAppScreen({ app }: { app: string }) {
   const { t } = useTranslation();
   const { data, error, refetch } = useLentApps(useOrgId());
   const lent = data?.find(({ app: { id, handle } }) => handle === app || id === app);
-  if (lent) return <Lent key={lent.app.id} lent={lent} onRefresh={refetch} />;
+  if (lent) return <Lent key={lent.app.id} lent={lent} refetch={refetch} />;
   return (
     <SettingsPage title={t("workspaceApps.lending.open")}>
       {data ? (
@@ -153,10 +153,10 @@ export function LentAppScreen({ app }: { app: string }) {
 
 function Lent({
   lent: { app, archived, muted },
-  onRefresh,
+  refetch,
 }: {
   lent: WorkspaceAppLent;
-  onRefresh: () => Promise<unknown>;
+  refetch: () => Promise<unknown>;
 }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
@@ -167,7 +167,7 @@ function Lent({
     <SettingsPage
       title={app.name}
       subtitle={t("workspaceApps.lending.open")}
-      onRefresh={() => Promise.all([onRefresh(), accounts.refetch()])}
+      onRefresh={() => Promise.all([refetch(), accounts.refetch()])}
     >
       {archived ? (
         <>

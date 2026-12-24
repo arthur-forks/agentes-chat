@@ -10,7 +10,7 @@ import {
   fakePause,
   fakeWorkspaceApp,
 } from "../../test/fakes/workspace-apps";
-import { ORG_ID, screen } from "../app";
+import { ORG_ID, screen, storyI18n } from "../app";
 
 const meta = {
   title: "Web/Work/Workspace app",
@@ -36,9 +36,15 @@ const app = (over: Partial<FakeWorkspaceApp> = {}, more: Partial<FakeState> = {}
   return { state: (s: FakeState): FakeState => ({ ...s, openedApps: [opened], ...more }) };
 };
 const at = `/org/${ORG_ID}/apps/orders`;
-const says = (words: string | RegExp) => async () => {
-  await within(document.body).findByText(words, {}, { timeout: 5000 });
-};
+/** Drawn once this sentence is there, in the language the catalog draws in: what stands around its names. */
+const says =
+  (key: string): StoryObj["play"] =>
+  async (context) => {
+    const [words = ""] = (storyI18n(context).t(key as never, { skipInterpolation: true }) as string)
+      .split(/\{\{\w+\}\}/)
+      .sort((a, b) => b.length - a.length);
+    await within(document.body).findByText(words.trim(), { exact: false }, { timeout: 5000 });
+  };
 const drawn = async () => {
   await waitFor(() => expect(document.querySelector(".app-page__frame[data-ready]")).not.toBeNull(), { timeout: 5000 });
 };
@@ -71,52 +77,52 @@ const ORDERS = { id: "app-orders", handle: "orders", name: "Orders", draft: fals
 /** Paused by a person, whom its line names, for who may resume it. */
 export const PausedByAPerson: StoryObj = screen(at, {
   ...app({ app: ORDERS, manages: true, standing: fakePause(["person"]) }),
-  play: says(/^Paused by Ana Souza/),
+  play: says("workspaceApps.standing.person"),
 });
 
 /** The same for who only uses it. */
 export const PausedForWhoUsesIt: StoryObj = screen(at, {
   ...app({ app: ORDERS, standing: fakePause(["person"]) }),
-  play: says(/^Paused by Ana Souza/),
+  play: says("workspaceApps.standing.person"),
 });
 
 /** Its code kept being ended, and a person paused it too: the page says the one agentes.chat found. */
 export const PausedForManyReasons: StoryObj = screen(at, {
   ...app({ app: ORDERS, manages: true, standing: fakePause(["killed", "computing", "person"]) }),
-  play: says(/Its code kept being ended/),
+  play: says("workspaceApps.standing.killed"),
 });
 
 export const PausedUntilTomorrow: StoryObj = screen(at, {
   ...app({ app: ORDERS, manages: true, standing: fakePause(["computing"]) }),
-  play: says(/today's computing limit/),
+  play: says("workspaceApps.standing.computing"),
 });
 
 /** A Draft that passed to who managed the person who left. */
 export const PausedWhenItsOwnerLeft: StoryObj = screen(at, {
   ...app({ manages: true, standing: fakePause(["owner_left"]) }),
-  play: says(/The person who owned it left/),
+  play: says("workspaceApps.standing.ownerLeft"),
 });
 
 /** Built for an App kit that is gone: there is no page to draw, and that is said once. */
 export const NeedsAnUpdate: StoryObj = screen(at, {
   ...app({ app: ORDERS, page: null, without: "needs_update", standing: fakePause(["outdated"]) }),
-  play: says(/needs an update$/),
+  play: says("workspaceApps.states.needsUpdate.title"),
 });
 
 /** What its page is made of is gone from the storage, as after a restore without the files. */
 export const FilesMissing: StoryObj = screen(at, {
   ...app({ app: ORDERS, page: null, without: "files_lost", standing: fakePause(["files"]) }),
-  play: says(/files are missing/),
+  play: says("workspaceApps.standing.files"),
 });
 
 /** For who may restore it, and for who could see it. */
 export const Archived: StoryObj = screen(at, {
   ...app({ app: ORDERS, manages: true, standing: ARCHIVED }),
-  play: says("Orders is archived"),
+  play: says("workspaceApps.states.archived.title"),
 });
 export const ArchivedForWhoUsedIt: StoryObj = screen(at, {
   ...app({ app: ORDERS, standing: ARCHIVED }),
-  play: says("Orders is archived"),
+  play: says("workspaceApps.states.archived.title"),
 });
 
 /** Another Version went live while this page was open. A call the server refuses makes the screen ask how the app is. */
@@ -129,7 +135,7 @@ const outdated = {
 setTimeout(() => parent.postMessage('{"agentes":1,"type":"call","id":1,"tool":"add_order"}', "*"), 50);`,
   },
 };
-export const NewVersion: StoryObj = screen(at, { ...app(outdated), play: says("Open new Version") });
+export const NewVersion: StoryObj = screen(at, { ...app(outdated), play: says("workspaceApps.newVersion.open") });
 
 /** Others use the app, and a newer Version of it waits for its owner to make it live. */
 const waiting = { app: { ...fakeWorkspaceApp().app, draft: false }, ready: 8, manages: true };
@@ -145,15 +151,18 @@ export const DidNotOpen: StoryObj = screen(at, {
       script: `parent.postMessage('{"agentes":1,"type":"error","kind":"load","message":"x is not defined"}', "*");`,
     },
   }),
-  play: says("Orders didn't open"),
+  play: says("workspaceApps.states.failed.title"),
 });
 
 export const NothingLiveYet: StoryObj = screen(at, {
   ...app({ page: null, without: "nothing_live" }),
-  play: says(/has nothing to open yet/),
+  play: says("workspaceApps.states.nothingLive.title"),
 });
 
-export const NoPage: StoryObj = screen(at, { ...app({ page: null, without: "no_page" }), play: says(/has no page/) });
+export const NoPage: StoryObj = screen(at, {
+  ...app({ page: null, without: "no_page" }),
+  play: says("workspaceApps.states.noPage.title"),
+});
 
 /** By a link somebody sent: nothing else of the product names an app that isn't open to me, my sidebar neither. */
 export const NotOpenToYou: StoryObj = screen(at, {
@@ -164,17 +173,17 @@ export const NotOpenToYou: StoryObj = screen(at, {
       workspaceAppList: { on: true, ask: null, apps: [fakeAppEntry("stock", { name: "Stock", draft: false })] },
     },
   ),
-  play: says(/isn't open to you/),
+  play: says("workspaceApps.states.notOpen.title"),
 });
 
 export const NotHere: StoryObj = screen(at, {
   ...app({}, { workspaceAppRefusal: new ApiError(404, "workspace_app.not_found", "") }),
-  play: says("This app isn't here"),
+  play: says("workspaceApps.states.gone.title"),
 });
 
 export const AppsAreOff: StoryObj = screen(at, {
   ...app({}, { workspaceAppRefusal: new ApiError(404, "workspace_app.off", "") }),
-  play: says("Workspace apps are off"),
+  play: says("errors.workspaceApps.off"),
 });
 
 const LONG = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen und vierteljährliche Lagerabstimmung";
@@ -190,7 +199,7 @@ export const LongName: StoryObj = screen(at, {
 
 export const LongNameNewVersion: StoryObj = screen(at, {
   ...app({ ...outdated, app: { id: "app-orders", handle: "orders", name: LONG, draft: true } }),
-  play: says("Open new Version"),
+  play: says("workspaceApps.newVersion.open"),
 });
 
 /** Everything over one page: the longest pause, by the longest name, with what may be done about it. */
@@ -201,7 +210,7 @@ export const LongNamePaused: StoryObj = screen(at, {
     owner: { id: "u-ana", name: LONG },
     standing: fakePause(["owner_left", "killed"]),
   }),
-  play: says(/The person who owned it left/),
+  play: says("workspaceApps.standing.ownerLeft"),
 });
 
 export const LongNameArchived: StoryObj = screen(at, {
@@ -210,11 +219,11 @@ export const LongNameArchived: StoryObj = screen(at, {
     manages: true,
     standing: { ...ARCHIVED, by: { name: LONG, at: "2025-03-09T12:00:00.000Z" } },
   }),
-  play: says(/is archived$/),
+  play: says("workspaceApps.states.archived.title"),
 });
 
 /** The same name where there is no page to show. */
 export const LongNameNotOpen: StoryObj = screen(at, {
   ...app({}, { workspaceAppRefusal: new ApiError(403, "workspace_app.not_open", "", { app: LONG, owner: LONG }) }),
-  play: says(/isn't open to you/),
+  play: says("workspaceApps.states.notOpen.title"),
 });
