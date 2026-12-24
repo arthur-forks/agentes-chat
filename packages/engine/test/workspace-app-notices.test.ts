@@ -364,7 +364,7 @@ describe("a key", () => {
         if (!left) {
           left = true;
           await f.db.delete(schema.workspaceAppAudience).where(eq(schema.workspaceAppAudience.appId, app.id));
-          await appChanged({ db: f.db }, app, {});
+          await appChanged({ db: f.db, pubsub: f.pubsub }, app, {});
         }
         return f.pubsub.publish(...said);
       },
