@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { AppTiming } from "./workspace-app-activity";
 import { AppStanding } from "./workspace-app-states";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 
@@ -108,6 +109,18 @@ const Change = z
       methods: z.object({ added: z.array(z.string()), removed: z.array(z.string()) }),
       signed: turned(z.boolean()).optional(),
     }),
+    z.object({
+      what: z.literal("schedule"),
+      change: z.enum(["added", "removed"]),
+      name: z.string(),
+      timing: AppTiming,
+    }),
+    z.object({
+      what: z.literal("schedule"),
+      change: z.literal("changed"),
+      name: z.string(),
+      timing: turned(AppTiming),
+    }),
   ])
   .openapi("WorkspaceAppVersionChange");
 
@@ -154,6 +167,16 @@ const Version = z
     opens: z
       .array(z.object({ webhook: z.string(), methods: z.array(z.string()), unsigned: z.boolean() }))
       .openapi({ description: "The webhooks outside services may call once it goes live, and can't on the live one" }),
+    starts: z
+      .array(
+        z.object({
+          schedule: z.string(),
+          timing: AppTiming,
+          was: AppTiming.nullable().openapi({ description: "`null`: the live Version has none of the name" }),
+          off: z.boolean().openapi({ description: "A person switched one of the name off, and it stays so" }),
+        }),
+      )
+      .openapi({ description: "The schedules that start once it goes live, or fire at other times" }),
     waitsFor: z
       .array(
         z.object({

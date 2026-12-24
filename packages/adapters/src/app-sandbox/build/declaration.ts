@@ -56,10 +56,11 @@ const interval = z.union([z.number(), z.string()]).transform((given, ctx) => {
   try {
     ms = milliseconds(given as `${number} minutes`);
   } catch {}
-  if (ms % 1000 === 0 && ms >= APP_SCHEDULE_LEAST_MS && ms <= APP_SCHEDULE_MOST_MS) return ms;
+  // Whole minutes, so that it can be said to people as it is.
+  if (ms % 60_000 === 0 && ms >= APP_SCHEDULE_LEAST_MS && ms <= APP_SCHEDULE_MOST_MS) return ms;
   ctx.addIssue({
     code: "custom",
-    message: `${JSON.stringify(given)} is no interval: write whole seconds, minutes, hours or days, from "1 minute" to "365 days"`,
+    message: `${JSON.stringify(given)} is no interval: write whole minutes, hours or days, from "1 minute" to "365 days"`,
   });
   return z.NEVER;
 });

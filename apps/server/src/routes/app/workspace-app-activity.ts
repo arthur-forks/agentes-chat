@@ -1,6 +1,7 @@
 import {
   APP_EXECUTION_STATES,
   APP_FAILURE_CAUSES,
+  APP_FIRING_OUTCOMES,
   APP_HALTED_WHY,
   appActivity,
   appExecution,
@@ -55,6 +56,28 @@ const Line = {
   endedAt: z.date().nullable(),
 };
 
+/** When a schedule of an app's fires. */
+export const AppTiming = z
+  .union([
+    z.object({ cron: z.string().openapi({ description: "Five fields" }), timezone: z.string() }),
+    z.object({ every: z.number().openapi({ description: "Milliseconds, counted from the epoch" }) }),
+  ])
+  .openapi("WorkspaceAppTiming");
+export const AppScheduleLine = z.object({
+  schedule: z.string().openapi({ description: "Its name in the app" }),
+  timing: AppTiming.nullable().openapi({ description: "`null`: the live Version has none of the name" }),
+  nextAt: z.date().nullable().openapi({ description: "Its next slot. `null`: it is off, or not in the live Version" }),
+  missed: z.number().int().openapi({
+    description: "Slots nothing fired for yet. They become one firing once it goes on.",
+  }),
+  offAt: z.date().nullable().openapi({ description: "A person switched it off then" }),
+  pausedAt: z.date().nullable().openapi({ description: "Since when it is paused: its firings kept failing" }),
+  last: z
+    .object({ slot: z.date(), outcome: z.enum(APP_FIRING_OUTCOMES) })
+    .nullable()
+    .openapi({ description: "Its last firing" }),
+});
+
 const Activity = z
   .object({
     app: App,
@@ -82,6 +105,7 @@ const Activity = z
               pausedAt: z.date().nullable(),
               since: z.date(),
             }),
+            z.object({ kind: z.literal("schedule"), schedule: z.string(), since: z.date() }),
           ]),
         ),
         count: z.number().int().openapi({ description: "All there are, where `rows` leaves some out" }),
@@ -96,6 +120,7 @@ const Activity = z
         lastCallAt: z.date().nullable(),
       }),
     ),
+    schedules: z.array(AppScheduleLine),
   })
   .openapi("WorkspaceAppActivity");
 
@@ -155,6 +180,7 @@ const Execution = z
       person: z.string().nullable(),
       agent: z.string().nullable(),
       webhook: z.string().nullable(),
+      schedule: z.string().nullable(),
       execution: Other.openapi({ description: "The one a Step of which started it" }),
     }),
     movesTo: Version.openapi({ description: "The Version it goes on with from its next pass" }),
@@ -263,7 +289,7 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
   app.openapi(
     createRoute({
       ...{ method: "get", path: `${path}/activity`, ...common, request: { params } },
-      summary: "What an app does: what needs a person first, its executions and its webhooks",
+      summary: "What an app does: what needs a person first, its executions, its webhooks and its schedules",
       responses: { 200: json(Activity), ...errors },
     }),
     async (c) => c.json(await appActivity(atWork(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),

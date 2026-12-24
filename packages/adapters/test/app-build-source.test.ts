@@ -260,7 +260,7 @@ test("a schedule that would never fire, or too often, is refused with what to wr
   for (const [given, words] of [
     [{ every: "30 seconds" }, 'from "1 minute" to "365 days"'],
     [{ every: "400 days" }, 'from "1 minute" to "365 days"'],
-    [{ every: "90.5 seconds" }, "whole seconds"],
+    [{ every: "90 seconds" }, "whole minutes"],
     [{ every: "a while" }, "is no interval"],
     [{ every: 0 }, "is no interval"],
     [{ cron: "0 9 * * MON", timezone: utc }, "five fields of numbers"],

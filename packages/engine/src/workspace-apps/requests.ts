@@ -60,6 +60,7 @@ import {
   type WebPiece,
   webhookPiece,
 } from "./reach";
+import { type AppScheduleLine, schedulesOfApp } from "./schedules/read";
 import { type AppLevel, appNamed, managesApp } from "./seen";
 import { clientsOf } from "./sign-in/clients";
 import {
@@ -739,6 +740,8 @@ export interface WorkspaceAppAccess {
   webhooks: AppWebhookReach[];
   /** What its live Version has of webhooks and nobody approves any more, or not all of. */
   webhooksMissing: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
+  /** When its code runs by itself. Nobody approves a schedule: these are facts beside what somebody did. */
+  schedules: AppScheduleLine[];
   /** The people beyond its audience it may notify, each approved by a person. */
   notifies: { id: string; name: string; approvedAt: Date }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
@@ -761,7 +764,7 @@ export interface AppWebhookReach {
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, hosts, accounts, missing, itsWebhooks, notifies, offered, open, holders] =
+  const [owner, audience, version, hosts, accounts, missing, itsWebhooks, schedules, notifies, offered, open, holders] =
     await Promise.all([
       app.ownerUserId ? personOf(db, app.ownerUserId) : null,
       audienceOf(db, app.id),
@@ -778,6 +781,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
         .orderBy(workspaceAppAccountReach.account),
       lostPieces(db, app),
       webhooksOfApp(db, app.id),
+      schedulesOfApp(db, app.id, new Date()),
       db
         .select({
           id: users.id,
@@ -842,6 +846,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
         ? [{ webhook: one.webhook, methods: one.methods, unsigned: one.unsigned === true, asked: isAsked(one.id) }]
         : [],
     ),
+    schedules,
     notifies,
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },
     request: open ? await requestView(db, open, app, viewer) : null,

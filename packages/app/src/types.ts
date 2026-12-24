@@ -359,7 +359,7 @@ export interface Durable {
 
 /**
  * When a schedule fires. `cron`: five fields of numbers (`"0 9 * * 1-5"` is weekdays at 9:00) in a named time zone, UTC
- * unless named. `every`: an interval of a minute or more, counted from midnight UTC of 1 January 1970, so `"15 minutes"`
+ * unless named. `every`: whole minutes, hours or days, counted from midnight UTC of 1 January 1970, so `"15 minutes"`
  * is at 0, 15, 30 and 45 past each hour.
  */
 export type Timing = { cron: string; timezone?: string } | { every: Duration };

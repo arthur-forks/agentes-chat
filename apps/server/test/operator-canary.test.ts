@@ -183,6 +183,7 @@ const PLACES: [what: string, table: string, value: string, where?: string][] = [
   ["a verification code", "verifications", "value"],
   ["what an app's webhook was called with", "workspace_app_webhook_bodies", "told"],
   ["what an app's webhook failed with", "workspace_app_webhook_calls", "error::text"],
+  ["what an app's schedule failed with", "workspace_app_schedule_firings", "error::text"],
   ["a push token", "push_devices", "token"],
   ["a notification's words", "notifications", "latest::text"],
   ["what a member wrote to ask for help", "support_requests", "text"],
@@ -1131,6 +1132,15 @@ beforeAll(async () => {
     ...{ orgId, callId: appCall?.id as string },
     told: '{"path":"tripwire-path"}',
     body: Buffer.from("tripwire body"),
+  });
+  // A schedule of it, and what a firing failed with.
+  const [appSchedule] = await db
+    .insert(schema.workspaceAppSchedules)
+    .values({ orgId, appId, name: "tripwireSchedule", timing: { every: 600_000 }, offsetMs: 0 })
+    .returning();
+  await db.insert(schema.workspaceAppScheduleFirings).values({
+    ...{ orgId, appId, scheduleId: appSchedule?.id as string, slot: new Date(), missed: 0, startedAt: new Date() },
+    ...{ state: "failed", failed: true, error: { code: "failed", message: "tripwire schedule failure" } },
   });
   await db.insert(schema.workspaceAppWebhookRoom).values({ orgId, appId, calls: 1, bytes: 30 });
   await db.insert(schema.storageConfigs).values({
