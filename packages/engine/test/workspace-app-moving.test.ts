@@ -37,6 +37,10 @@ const functions = {
     if (V === "v1") throw new Error("a mistake in the code between the Steps");
     return V;
   }),
+  short: durable({ input: any }, (step) => step.do("asks", { retries: { limit: V === "v1" ? 0 : 1, delay: 1 } }, (ctx) => {
+    if (V === "v1" || ctx.step.attempt < 2) throw new Error("only a second try gets there");
+    return V;
+  })),
   slow: durable({ input: any, moves: true }, async (step) => {
     await step.do("slow", async (ctx) => { await new Promise((resolve) => setTimeout(resolve, 1500)); await note(ctx, "slow on " + V); });
     await step.do("next", (ctx) => note(ctx, "next on " + V));
@@ -119,6 +123,22 @@ describe("a new Version goes live", () => {
     expect(await versionOf(stays)).toBe(2);
   });
 
+  test("going back before the next Step takes the move back", async () => {
+    const [goes, stays] = [await a.start("goes"), await a.start("stays")];
+    await a.settle();
+    await submit(V2);
+    await goLive(2, { stays: true });
+    // The first Version again, and then one that has them stay where they are.
+    await goLive(1, undefined, 2);
+    await go("goes", goes);
+    expect(await a.row(goes)).toMatchObject({ state: "done", result: "v1" });
+    await goLive(2, { stays: true }, 1);
+    await submit({ ...V1, "index.ts": index("v3") }, 3);
+    await goLive(3, undefined, 2);
+    await go("stays", stays);
+    expect(await a.row(stays)).toMatchObject({ state: "done", result: "v1" });
+  });
+
   test("a Step that runs meanwhile ends where it is, and the next one is the new Version's", async () => {
     const id = await a.start("slow");
     const working = a.settle();
@@ -182,7 +202,7 @@ describe("retried on the current Version", () => {
 
   test("all that Halted on one Step go on with the code that mends it", async () => {
     const ids = await haltTwo();
-    const on = { name: "stays", why: "step_failed", op: "asks" };
+    const on = { name: "stays", why: "step_failed" as const, op: "asks" };
     expect(await decideExecutions(a.executions.deps, a.asking, { act: "retry", which: on, on: "current" })).toEqual({
       count: 2,
     });
@@ -201,6 +221,19 @@ describe("retried on the current Version", () => {
     await a.settle();
     expect(await a.row(id)).toMatchObject({ state: "done", result: "v2" });
     expect(await a.notes()).toEqual(["one on v1"]);
+  });
+
+  test("how often a Step is tried is what the code that mends it says", async () => {
+    const id = await a.start("short");
+    await a.settle();
+    expect((await a.row(id)).halt).toMatchObject({ why: "step_failed" });
+    await submit(V2);
+    await goLive();
+    await decideExecutions(a.executions.deps, a.asking, { act: "retry", which: { id }, on: "current" });
+    await a.settle();
+    a.later(1000);
+    await a.settle();
+    expect(await a.row(id)).toMatchObject({ state: "done", result: "v2" });
   });
 
   test("on their own Version they are Halted again", async () => {

@@ -166,18 +166,19 @@ type Moving = Record<string, boolean>;
 
 /**
  * What becomes of the executions in flight on other Versions (ADR 0405 §8): of each function whether they move, which the
- * person may choose, and how many stay on older code while the tables change under them.
+ * person may choose unless it waits for somebody's word, and how many stay on older code while the tables change under them.
  */
 function flightPart(t: TFunction, version: WorkspaceAppVersion, chosen: Moving): VersionPart[] {
-  const { executions = [], tables, mayAsk } = version;
-  const { number } = version.version;
+  const { executions = [], tables } = version;
+  const { number, state } = version.version;
+  // It goes live once somebody has approved it, in this very dialog too, and does as it declares.
+  const isGiven = state === "waits";
   const going = executions.filter(({ count }) => count > 0);
   const moves = ({ name, moves }: (typeof going)[number]) => moves !== null && (chosen[name] ?? moves);
   const points: VersionPoint[] = going.map((one) => ({
     key: `flight ${one.name}`,
     text: t("workspaceApps.versions.flight.count", { name: one.name, count: one.count }),
-    // Asked for first: by the time it goes live it does as it declares.
-    ...(one.moves === null || mayAsk
+    ...(one.moves === null || isGiven
       ? {
           notes: [
             t(`workspaceApps.versions.flight.${one.moves === null ? "gone" : moves(one) ? "move" : "stay"}`, {
@@ -207,7 +208,7 @@ function flightPart(t: TFunction, version: WorkspaceAppVersion, chosen: Moving):
       title: t("workspaceApps.versions.flight.title"),
       points,
       ...(warn ? { alert: true } : {}),
-      ...(warn && names.length > 0 && !mayAsk
+      ...(warn && names.length > 0 && !isGiven
         ? { all: { names, label: t("workspaceApps.versions.flight.moveAll") } }
         : {}),
     },

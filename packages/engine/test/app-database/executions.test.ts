@@ -246,7 +246,7 @@ describe.if(SERVER !== undefined)("several servers at once", () => {
       }
     };
     await settle();
-    const which = { name: "stuck", why: "step_failed", op: "asks" };
+    const which = { name: "stuck", why: "step_failed" as const, op: "asks" };
     const decide = (act: "retry" | "cancel") => decideExecutions(one.executions.deps, asking(app), { act, which });
     for (let i = 0; i < 5; i++) {
       const counts = (await Promise.all([decide("retry"), decide("retry")])).map(({ count }) => count);

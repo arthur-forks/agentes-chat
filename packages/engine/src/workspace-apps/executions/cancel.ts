@@ -12,9 +12,9 @@ import {
   executions,
   inBatches,
   leaveAll,
+  liveVersion,
   steps,
   work,
-  workspaceApps,
   workspaceAppVersions,
 } from "./state";
 
@@ -61,7 +61,7 @@ async function withChildren(tx: Transaction, app: AppRef, ids: string[]): Promis
 export async function cancelThese(tx: Transaction, app: AppRef, ids: string[], now: Date): Promise<Execution[]> {
   const found = await withChildren(tx, app, ids);
   const lost = found.some(({ halt, state }) => state === "halted" && halt?.why === "files_lost");
-  const live = lost ? await liveVersionOf(tx, app) : null;
+  const live = lost ? await liveVersion(tx, app) : null;
   await inBatches(found, async (some) => {
     const its = some.map(({ id }) => id);
     // A Step that a worker has goes on until it ends or is cut off.
@@ -100,15 +100,6 @@ export async function cancelThese(tx: Transaction, app: AppRef, ids: string[], n
   return found;
 }
 
-async function liveVersionOf(tx: Transaction, app: AppRef) {
-  const [row] = await tx
-    .select({ version: workspaceAppVersions })
-    .from(workspaceApps)
-    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
-    .where(eq(workspaceApps.id, app.id));
-  return row?.version ?? null;
-}
-
 /**
  * Takes cancelled executions as far as they can go now: one with a Step that still runs stays, one whose clean-up is still
  * to be run gets it, and the rest have ended (`endedAt`). The caller holds them.
@@ -143,9 +134,9 @@ export async function windDown(tx: Transaction, some: Execution[], now: Date): P
         .onConflictDoNothing()
         .returning({ id: steps.id, executionId: steps.executionId });
       const { appId, orgId } = toClean[0] as Execution;
-      await tx.insert(work).values(
-        made.map(({ id, executionId }) => ({ ...{ id, orgId, appId, executionId, stepId: id, dueAt: now } })),
-      );
+      await tx
+        .insert(work)
+        .values(made.map(({ id, executionId }) => ({ ...{ id, orgId, appId, executionId, stepId: id, dueAt: now } })));
     }
     const cleaning = new Set(toClean.map(({ id }) => id));
     const over = still.filter(({ id }) => !cleaning.has(id));

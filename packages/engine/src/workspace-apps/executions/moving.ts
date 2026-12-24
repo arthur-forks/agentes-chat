@@ -1,5 +1,5 @@
 /** What becomes of the executions in flight as another Version goes live (ADR 0405 §8). */
-import { and, type Executor, eq, inArray, isNull, ne, sql, type Transaction } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNotNull, isNull, ne, or, sql, type Transaction } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import type { AppVersion } from "../versions";
 import { executions, goesOn, lockStarts } from "./state";
@@ -12,18 +12,25 @@ const movingTo = ({ declaration }: Pick<AppVersion, "declaration">, chosen: AppM
   Object.entries(declaration.durable).flatMap(([name, { moves }]) => ((chosen?.[name] ?? moves) ? [name] : []));
 
 /**
- * Has them move with their next pass. The rest go on with the Version they are on, and so does what is Halted, on which a
- * person decides. The caller holds the app.
+ * Has them move with their next pass. The rest go on with the Version they are on, whatever they were to move to before,
+ * and so does what is Halted, on which a person decides. The caller holds the app.
  */
 export async function moveExecutions(tx: Transaction, version: AppVersion, chosen: AppMoving | null): Promise<void> {
   const names = movingTo(version, chosen);
-  if (names.length === 0) return;
   // After every start under way: the next one is on this Version.
   await lockStarts(tx, version.appId);
   await tx
     .update(executions)
-    .set({ movesToId: sql`nullif(${version.id}::uuid, ${executions.versionId})` })
-    .where(and(eq(executions.appId, version.appId), inArray(executions.name, names), goesOn));
+    .set({
+      movesToId: sql`case when ${inArray(executions.name, names)} then nullif(${version.id}::uuid, ${executions.versionId}) end`,
+    })
+    .where(
+      and(
+        eq(executions.appId, version.appId),
+        or(inArray(executions.name, names), isNotNull(executions.movesToId)),
+        goesOn,
+      ),
+    );
 }
 
 /** What one Durable function has in flight on other Versions, as whoever makes this one live reads it. */

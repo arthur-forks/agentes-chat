@@ -20,13 +20,12 @@ import {
   holdApp,
   inBatches,
   keepReceipt,
+  liveVersion,
   lockStarts,
   receiptOf,
   steps,
   watchName,
   work,
-  workspaceApps,
-  workspaceAppVersions,
 } from "./state";
 
 export interface AppStart {
@@ -82,11 +81,6 @@ export async function startExecutions(
     const kept = from && (await receiptOf(tx, from.once));
     if (typeof kept === "string") return { answers: JSON.parse(kept) as AppStarted[], made: 0 };
     if (from && starts.some(({ alone }) => !alone)) await requireGoing(tx, from);
-    // Another Version may have gone live as this waited for its turn, and what is in flight been told to move to it.
-    const [live] = await tx
-      .select({ id: workspaceApps.liveVersionId })
-      .from(workspaceApps)
-      .where(eq(workspaceApps.id, app.id));
 
     const keys = starts.flatMap(({ key }) => key ?? []);
     const known = new Map<string | null, string>();
@@ -107,7 +101,7 @@ export async function startExecutions(
     });
     if (fresh.length > 0) {
       await requireRoom(tx, app, fresh.length, now);
-      await make(tx, app, { name, by, from }, live?.id ?? null, fresh, now);
+      await make(tx, app, { name, by, from }, fresh, now);
     }
     if (from) await keepReceipt(tx, app.orgId, from.once, JSON.stringify(answers));
     return { answers, made: fresh.length };
@@ -133,13 +127,10 @@ async function make(
   tx: Transaction,
   app: AppRef,
   { name, by, from }: Omit<AppStarts, "starts">,
-  versionId: string | null,
   fresh: (AppStart & { id: string })[],
   now: Date,
 ) {
-  const [row] = versionId
-    ? await tx.select().from(workspaceAppVersions).where(eq(workspaceAppVersions.id, versionId))
-    : [];
+  const row = await liveVersion(tx, app);
   const declared = row && versionOf(row).declaration.durable[name];
   // Asked for by the code of a Version that isn't live any more.
   if (!row || !declared) throw refusal("failed", { what: name, reason: "no_such_function" });

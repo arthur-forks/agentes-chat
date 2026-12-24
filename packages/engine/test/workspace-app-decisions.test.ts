@@ -25,6 +25,28 @@ const functions = {
     });
     return Promise.all([ask("left"), ask("right")]);
   }),
+  tells: durable({ input: any }, async (step) => {
+    const other = step.do("beside", async (ctx) => note(ctx, "beside")).then(() => step.do("later", (ctx) => note(ctx, "later")));
+    try {
+      await step.do("asks", once, async (ctx) => { if (!(await isNoted(ctx, "open"))) throw new Error("closed"); });
+    } catch (error) {
+      await other;
+      await step.do("tell", (ctx) => note(ctx, "told"));
+      throw error;
+    }
+    await other;
+    await step.do("after", (ctx) => note(ctx, "after"));
+  }),
+  mutters: durable({ input: any }, async (step) => {
+    try {
+      await step.do("asks", once, async (ctx) => { if (!(await isNoted(ctx, "open"))) throw new Error("closed"); });
+    } catch (error) {
+      step.do("mutter", async (ctx) => { while (!(await isNoted(ctx, "hush"))) await new Promise((resolve) => setTimeout(resolve, 20)); await note(ctx, "muttered"); });
+      await step.do("tell", (ctx) => note(ctx, "told"));
+      throw error;
+    }
+    await step.waitFor("go");
+  }),
   tidy: durable({ input: any, cleanup: async (ctx: Any, input: Any) => { await note(ctx, "tidied " + input.n); await note(ctx, "tidied " + input.n); if (input.odd) throw new AppError("odd", "It can't be"); } },
     async (step) => { await step.waitFor("go"); }),
   hears: durable({ input: any, cleanup: (ctx: Any) => note(ctx, "tidied") }, async (step, input) => {
@@ -105,6 +127,50 @@ describe("trying again", () => {
     await a.settle();
     expect(await a.row(id)).toMatchObject({ state: "done", result: ["left", "right"] });
   });
+});
+
+describe("trying again, where the body did more before it gave up", () => {
+  test("the failed Step runs again, and nothing that had ended does", async () => {
+    const id = await a.start("tells");
+    await a.settle();
+    expect(await a.row(id)).toMatchObject({ state: "halted", halt: { why: "step_failed", op: "asks" } });
+    expect((await a.notes()).sort()).toEqual(["beside", "later", "told"]);
+    // As closed as before: it fails and is Halted on the same, and what was told is told.
+    await decide("retry", { id });
+    await a.settle();
+    expect(await a.row(id)).toMatchObject({ state: "halted", halt: { why: "step_failed", op: "asks" } });
+    await a.call("note", { what: "open" });
+    await decide("retry", { id });
+    await a.settle();
+    expect((await a.row(id)).state).toBe("done");
+    expect((await a.notes()).sort()).toEqual(["after", "beside", "later", "open", "told"]);
+  });
+});
+
+test("a Step of the way that was given up may still run as the failed one runs again", async () => {
+  const id = await a.start("mutters");
+  const workers: Promise<unknown>[] = [];
+  // One of them is held by that Step, and others do the rest beside it.
+  const until = async (isSo: () => Promise<boolean>) => {
+    for (let i = 0; i < 200; i++) {
+      if (await isSo()) return;
+      workers.push(a.work());
+      await Bun.sleep(20);
+    }
+    throw new Error("it never came to that");
+  };
+  await until(async () => (await a.row(id)).state === "halted");
+  await a.call("note", { what: "open" });
+  await decide("retry", { id });
+  await until(async () => (await a.row(id)).state === "waiting");
+  await a.call("note", { what: "hush" });
+  await Promise.all(workers);
+  await a.settle();
+  expect(await a.row(id)).toMatchObject({ state: "waiting", halt: null });
+  await a.call("send", { name: "mutters", id, event: "go" });
+  await a.settle();
+  expect((await a.row(id)).state).toBe("done");
+  expect(await a.notes()).toEqual(["told", "open", "hush", "muttered"]);
 });
 
 describe("trying again, where something else is about to happen", () => {

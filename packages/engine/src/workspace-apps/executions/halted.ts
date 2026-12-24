@@ -4,11 +4,12 @@
  * with the last of them.
  */
 import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, inArray, isNull, like, lte, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, inArray, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
 import { adminsOf } from "../../notification-producers";
 import {
   type NotificationDeps,
   type NotificationLatest,
+  type NotificationSource,
   notify,
   remindNotifications,
   resolveNotifications,
@@ -25,6 +26,36 @@ const { notifications } = schema;
 
 export const APP_HALTED_JOB = "workspace_app.halted";
 const KIND = "workspace_app_halted";
+
+/** Why an execution is Halted. */
+export const APP_HALTED_WHY = [
+  "step_failed",
+  "another_path",
+  "body_failed",
+  "too_many_steps",
+  "too_old",
+  "restored",
+  "files_lost",
+] as const satisfies readonly schema.WorkspaceAppExecutionHalt["why"][];
+export type AppHaltedWhy = (typeof APP_HALTED_WHY)[number];
+
+/** What Halted together, which one notice tells of: executions of one function, on one Step or for one reason. */
+export interface AppHaltedOn {
+  name: string;
+  why: AppHaltedWhy;
+  op?: string | null;
+}
+
+/** The Halted of the app that Halted on this. */
+export const haltedOn = (app: AppRef, { name, why, op }: AppHaltedOn): SQL | undefined =>
+  and(
+    eq(executions.appId, app.id),
+    eq(executions.state, "halted"),
+    isNull(executions.endedAt),
+    eq(executions.name, name),
+    sql`${executions.halt}->>'why' = ${why}`,
+    op ? sql`${executions.halt}->>'op' = ${op}` : sql`${executions.halt}->>'op' is null`,
+  );
 
 /** What Halted or was decided within so long is told together. */
 const TOGETHER_MS = 2000;
@@ -49,7 +80,7 @@ interface HaltedGroup {
   appId: string;
   orgId: string;
   name: string;
-  why: string;
+  why: AppHaltedWhy;
   op: string | null;
   count: number;
   newest: Date;
@@ -61,9 +92,13 @@ interface HaltedGroup {
 /** The function's name and why have no colon, so what comes after them is the Step's name. */
 const keyOf = ({ appId, name, why, op }: HaltedGroup) => `${groupsOf(appId)}:${name}:${why}:${op ?? ""}`;
 
+/** When whoever is to decide on it is to be reminded. Never while the app does nothing. */
+const isToRemind = ({ acts, unreminded }: HaltedGroup, now: Date) =>
+  acts && unreminded !== null && unreminded.getTime() + APP_HALTED_REMIND_MS <= now.getTime();
+
 /** What is Halted of one app, or of all of them, by what it Halted on. Of an Archived app nothing waits for anybody. */
 async function haltedGroups(db: Executor, app?: AppRef): Promise<HaltedGroup[]> {
-  const why = sql<string>`${executions.halt}->>'why'`;
+  const why = sql<AppHaltedWhy>`${executions.halt}->>'why'`;
   const op = sql<string | null>`${executions.halt}->>'op'`;
   const { appId, orgId, name, haltedAt, remindedAt } = executions;
   const rows = await db
@@ -109,7 +144,27 @@ export async function tellOfHaltedNow(deps: NotificationDeps, app: AppRef, over:
   const owner = found?.ownerUserId;
   const people =
     owner && (await getMembership(db, owner, app.orgId)) ? [owner] : await adminsOf(deps, app.orgId, "manage_apps");
-  const open = await db
+  const stays = await rowsThatStay(deps, app, groups, people);
+  if (!found) return;
+  const source = { workspaceAppId: app.id, label: found.name };
+  for (const group of groups) await tellOfGroup(deps, app, group, { people, stays, source });
+  if (over.cancelled)
+    await notify(deps, {
+      orgId: app.orgId,
+      userIds: people,
+      kind: "workspace_app_halted_over",
+      groupKey: `app-halted-over:${app.id}:${over.at}`,
+      source,
+      latest: { halted: over.cancelled, ...(over.function ? { function: over.function } : {}) },
+    });
+}
+
+type HaltedRow = typeof notifications.$inferSelect;
+const rowKey = (userId: string, groupKey: string) => `${userId} ${groupKey}`;
+
+/** The rows of the inboxes that tell of these groups, by person and group. Whatever else tells of the app's goes. */
+async function rowsThatStay(deps: NotificationDeps, app: AppRef, groups: HaltedGroup[], people: string[]) {
+  const open = await deps.db
     .select()
     .from(notifications)
     .where(
@@ -122,77 +177,63 @@ export async function tellOfHaltedNow(deps: NotificationDeps, app: AppRef, over:
     )
     .orderBy(desc(notifications.updatedAt), desc(notifications.id));
   const keys = new Set(groups.map(keyOf));
-  const stays = new Map<string, (typeof open)[number]>();
+  const stays = new Map<string, HaltedRow>();
   const gone: string[] = [];
   for (const row of open) {
-    const theirs = `${row.userId} ${row.groupKey}`;
+    const theirs = rowKey(row.userId, row.groupKey);
     if (keys.has(row.groupKey) && people.includes(row.userId) && !stays.has(theirs)) stays.set(theirs, row);
     else gone.push(row.id);
   }
   await resolveNotifications(deps, app.orgId, { ids: gone });
-  if (!found) return;
-  const source = { workspaceAppId: app.id, label: found.name };
-  for (const group of groups) {
-    const groupKey = keyOf(group);
-    const now = deps.now?.() ?? new Date();
-    const { unreminded } = group;
-    const remind = group.acts && unreminded !== null && unreminded.getTime() + APP_HALTED_REMIND_MS <= now.getTime();
-    const says: NotificationLatest = {
-      function: group.name,
-      reason: group.why,
-      ...(group.op ? { step: group.op } : {}),
-      halted: group.count,
-    };
-    const without: string[] = [];
-    for (const userId of people) {
-      const row = stays.get(`${userId} ${groupKey}`);
-      if (!row) {
-        without.push(userId);
-        continue;
-      }
-      const latest = row.latest as NotificationLatest;
-      const more = group.newest > row.updatedAt;
-      if (!more && latest.halted === group.count && row.source.label === found.name) continue;
-      const reminder = latest.reminder && !more ? { reminder: true } : {};
-      await rewriteNotification(deps, row.id, { count: 1, source, latest: { ...says, ...reminder }, unread: more });
+  return stays;
+}
+
+/** Has everyone's notice of one group say what it is now, and reminds of it once it has waited for a day. */
+async function tellOfGroup(
+  deps: NotificationDeps,
+  app: AppRef,
+  group: HaltedGroup,
+  { people, stays, source }: { people: string[]; stays: Map<string, HaltedRow>; source: NotificationSource },
+): Promise<void> {
+  const groupKey = keyOf(group);
+  const now = deps.now?.() ?? new Date();
+  const remind = isToRemind(group, now);
+  const says: NotificationLatest = {
+    function: group.name,
+    reason: group.why,
+    ...(group.op ? { step: group.op } : {}),
+    halted: group.count,
+  };
+  const without: string[] = [];
+  for (const userId of people) {
+    const row = stays.get(rowKey(userId, groupKey));
+    if (!row) {
+      without.push(userId);
+      continue;
     }
-    const putAway = await putAwaySince(db, app.orgId, groupKey, without, group.newest);
-    if (remind)
-      await remindNotifications(deps, app.orgId, groupKey, { reminder: true }, `halted:${unreminded.getTime()}`);
-    await notify(deps, {
-      orgId: app.orgId,
-      userIds: without.filter((id) => remind || !putAway.has(id)),
-      kind: KIND,
-      groupKey,
-      waiting: true,
-      source,
-      latest: { ...says, ...(remind ? { reminder: true } : {}) },
-    });
-    if (remind)
-      await db
-        .update(executions)
-        .set({ remindedAt: now })
-        .where(
-          and(
-            eq(executions.appId, app.id),
-            eq(executions.state, "halted"),
-            isNull(executions.endedAt),
-            isNull(executions.remindedAt),
-            eq(executions.name, group.name),
-            sql`${executions.halt}->>'why' = ${group.why}`,
-            sql`${executions.halt}->>'op' is not distinct from ${group.op}`,
-          ),
-        );
+    const latest = row.latest as NotificationLatest;
+    const more = group.newest > row.updatedAt;
+    if (!more && latest.halted === group.count && row.source.label === source.label) continue;
+    const reminder = latest.reminder && !more ? { reminder: true } : {};
+    await rewriteNotification(deps, row.id, { count: 1, source, latest: { ...says, ...reminder }, unread: more });
   }
-  if (over.cancelled)
-    await notify(deps, {
-      orgId: app.orgId,
-      userIds: people,
-      kind: "workspace_app_halted_over",
-      groupKey: `app-halted-over:${app.id}:${over.at}`,
-      source,
-      latest: { halted: over.cancelled, ...(over.function ? { function: over.function } : {}) },
-    });
+  const putAway = await putAwaySince(deps.db, app.orgId, groupKey, without, group.newest);
+  if (remind)
+    await remindNotifications(deps, app.orgId, groupKey, { reminder: true }, `halted:${group.unreminded?.getTime()}`);
+  await notify(deps, {
+    orgId: app.orgId,
+    userIds: without.filter((id) => remind || !putAway.has(id)),
+    kind: KIND,
+    groupKey,
+    waiting: true,
+    source,
+    latest: { ...says, ...(remind ? { reminder: true } : {}) },
+  });
+  if (remind)
+    await deps.db
+      .update(executions)
+      .set({ remindedAt: now })
+      .where(and(haltedOn(app, group), isNull(executions.remindedAt)));
 }
 
 /** Those of `userIds` who put this notice away with nothing more Halted since. */
@@ -230,10 +271,8 @@ export async function sweepHalted(deps: AppExecutionDeps, now: Date): Promise<vo
   for (const group of groups) {
     const row = told.get(keyOf(group));
     told.delete(keyOf(group));
-    const { acts, unreminded, newest } = group;
-    const due = acts && unreminded !== null && unreminded.getTime() + APP_HALTED_REMIND_MS <= now.getTime();
-    const untold = row ? row.halted !== group.count : newest.getTime() + TOLD_BY_MS > now.getTime();
-    if (due || untold) stale.set(group.appId, { id: group.appId, orgId: group.orgId });
+    const untold = row ? row.halted !== group.count : group.newest.getTime() + TOLD_BY_MS > now.getTime();
+    if (isToRemind(group, now) || untold) stale.set(group.appId, { id: group.appId, orgId: group.orgId });
   }
   for (const { appId, orgId } of told.values()) stale.set(appId, { id: appId, orgId });
   for (const app of stale.values()) await tellOfHalted(deps, app);

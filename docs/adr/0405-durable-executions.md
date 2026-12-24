@@ -21,8 +21,9 @@
   through `workspace-apps/outbound.ts` (ADR 0408 §4) and are written down with its name. Tests: engine
   `workspace-app-{executions,decisions,moving,halted}.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
-  yet: stopping the Assignment a cancelled execution waits on (§7, ADR 0409), of §9 the operator's App hold and the
-  deletion of one app, the count of starts per day (§4), the log (§10) and the views (§11), the Retry and Cancel buttons
+  yet: stopping the Assignment a cancelled execution waits on (§7, ADR 0409), of §9 the operator's App hold, the
+  deletion of one app, and for a suspended workspace that a Step which runs is ended at once and the notice of it (it
+  lets the Step end, as a pause does), the count of starts per day (§4), the log (§10) and the views (§11), the Retry and Cancel buttons
   among them: the Halted notice opens the app's manage page until its Activity tab is there (ADR 0401).
 
 ## Context
@@ -182,8 +183,11 @@ says what was measured.
   - an execution on an older Version whose code the storage lost and that can't be built again (ADR 0404 §13)
 - **A Halted execution never goes on by itself.** A person has two choices: retry it, or cancel it. There is no skip.
 - **What a retry does.** After a failed Step it runs that Step again, and with it any that failed after it, for the body
-  never came to see those. After a different path or a restore from
-  Archived it runs the body again from the recorded Steps. An execution past its longest life or at its 10,000th Step
+  never came to see those. The body goes on as if it had never been told of the failure. A body may have caught it, run
+  other Steps, and only then thrown it on. What it came to after it was told is set aside with how it ended. If the body
+  comes to one of those again, it is handed that result, so nothing that ended runs twice. A sleep or a wait among them
+  that was still open begins anew. A Step that runs again is given the retries and the time limit that the code it is on
+  now declares. After a different path or a restore from Archived it runs the body again from the recorded Steps. An execution past its longest life or at its 10,000th Step
   offers only Cancel, because it would halt again at once.
 - **Who decides.** In the platform's view (§11): the owner and whoever holds `manage_apps`. The app's own tools can also
   retry and cancel its executions, so its page can offer those buttons in its own words. A retry or a cancel by a person
@@ -217,7 +221,10 @@ says what was measured.
 - **An old Version stays runnable** for as long as an execution is on it: its built output is kept (ADR 0403) and
   its process is started again when one of them has a Step to run (ADR 0402).
 - **How it moves.** The Version that goes live says so in its own declaration. One that has no such function takes none
-  over, and what is Halted never moves by a go-live. A Version that waited for an approval goes live with what it declares.
+  over, and what is Halted never moves by a go-live. Each go-live decides anew: one that has executions stay, going back
+  among them, also takes back a move that had not begun. A Step that waits for its next try keeps the retries and the time
+  limit it was first given. A Version that an approval makes live does as it declares: whoever approves it is offered no
+  choice.
 - **An execution that moved** and whose recorded Steps do not fit the new code is Halted. The person puts it back on
   its old Version or cancels it.
 - **Retry on the current Version.** A retry offers it, for one Halted execution or for all at once. It is the normal
@@ -441,4 +448,6 @@ Steps that fail. The other numbers of this ADR are chosen values that nothing ha
   0416.
 - Whether an app's own `retry` may have an execution go on with the live Version, as a person's can. Today it goes on with
   the one it is on.
+- Whether whoever approves a Version that waits is told what is in flight and may choose for each group, as somebody who
+  makes one live is (§8).
 - Whether the Halted notice is among what the inbox's summary of the day shows (ADR 0218, addendum of 2026-12-18).

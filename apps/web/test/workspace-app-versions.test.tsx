@@ -221,7 +221,12 @@ describe("making a Version live (ADR 0403 §6)", () => {
 
   test("going back to one whose address was taken back asks for it, right in the dialog", async () => {
     const [ready, live, old] = fakeAppVersions().versions;
-    const waits = { state: "waits", waitsFor: [{ kind: "host", name: "api.example.com" }], mayAsk: true } as const;
+    const waits = {
+      state: "waits",
+      waitsFor: [{ kind: "host" as const, name: "api.example.com" }],
+      mayAsk: true,
+      executions: [{ name: "renew", count: 12, halted: 0, moves: false }],
+    } as const;
     const request = fakeReachRequest({ id: "ask-6", version: 6, pieces: [API] });
     const { calls } = await open(
       "/app-versions/orders/6",
@@ -237,6 +242,9 @@ describe("making a Version live (ADR 0403 §6)", () => {
     expect(calls("makeLive")).toEqual([["orders", 6, 7]]);
     expect(dialog().getByText("Ele pode chamar api.example.com")).toBeTruthy();
     expect(dialog().getByRole("button", { name: "Aprovar" })).toBeTruthy();
+    // Approving makes it live as it declares, so nothing is there to choose.
+    expect(dialog().getByText(/^renew: 12 execuções/)).toBeTruthy();
+    expect(dialog().queryByRole("checkbox", { name: /^Passar/ })).toBeNull();
     expect(dialog().queryByRole("button", { name: "Pedir aprovação" })).toBeNull();
   });
 

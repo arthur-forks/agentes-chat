@@ -3,7 +3,7 @@
  * cancelled. A person decides who looks after the app, for one or for all that Halted on the same thing, and so does the
  * app's own code, for one of its own.
  */
-import { and, eq, inArray, isNull, rowsOf, sql, type SQL, type Transaction } from "@agenteschat/db";
+import { and, eq, inArray, isNull, or, sql, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import { ConflictError, NotFoundError } from "../../errors";
 import { requireActiveMembership } from "../../organizations";
@@ -15,7 +15,7 @@ import { type Asking, appArchived, managedApp } from "../requests";
 import { versionOf } from "../versions";
 import { cancelThese } from "./cancel";
 import { tellEnds } from "./events";
-import { tellOfHalted } from "./halted";
+import { type AppHaltedOn, haltedOn, tellOfHalted } from "./halted";
 import { feedLine } from "./line";
 import {
   type AppExecutionDeps,
@@ -25,8 +25,10 @@ import {
   holdApp,
   inBatches,
   keepReceipt,
+  liveVersion,
   lockStarts,
   receiptOf,
+  steps,
   watchName,
   work,
   workspaceAppVersions,
@@ -35,12 +37,6 @@ import {
 export const APP_EXECUTION_ACTS = ["retry", "cancel"] as const;
 export type AppExecutionAct = (typeof APP_EXECUTION_ACTS)[number];
 
-/** What Halted together, which one notice tells of: executions of one function, on one Step or for one reason. */
-export interface AppHaltedOn {
-  name: string;
-  why: string;
-  op?: string | null;
-}
 export interface AppDecision {
   act: AppExecutionAct;
   which: { id: string } | AppHaltedOn;
@@ -52,20 +48,9 @@ export interface AppDecision {
 }
 
 /** It would be Halted again at once, so nothing but a cancel is offered. */
-export const ONLY_CANCEL: readonly string[] = ["too_old", "too_many_steps"];
+const onlyCancels = ({ halt }: Pick<Execution, "halt">) => halt?.why === "too_old" || halt?.why === "too_many_steps";
 
-/** The Halted of the app that Halted on this. */
-export const haltedOn = (app: AppRef, { name, why, op }: AppHaltedOn): SQL | undefined =>
-  and(
-    eq(executions.appId, app.id),
-    eq(executions.state, "halted"),
-    isNull(executions.endedAt),
-    eq(executions.name, name),
-    sql`${executions.halt}->>'why' = ${why}`,
-    op ? sql`${executions.halt}->>'op' = ${op}` : sql`${executions.halt}->>'op' is null`,
-  );
-
-const onlyCancel = () =>
+const tooFarGone = () =>
   new ConflictError(
     "This execution would be halted again at once, so it can only be cancelled",
     "workspace_app.only_cancel",
@@ -100,11 +85,9 @@ export async function decideExecutions(
     if ("id" in which && found.length === 0)
       throw new NotFoundError("The app has no such execution", "workspace_app.no_execution");
     const ids = found.map(({ id }) => id);
-    const decided = await (act === "cancel"
-      ? cancelThese(tx, app, ids, now)
-      : retryThese(tx, app, ids, { on, live: held.liveVersionId, now }));
+    const decided = await (act === "cancel" ? cancelThese(tx, app, ids, now) : retryThese(tx, app, ids, now, on));
     // With one only: of many, each that can go on does.
-    if (decided.length === 0 && "id" in which && act === "retry") await whyNot(tx, app, which.id, on);
+    if (decided.length === 0 && "id" in which && act === "retry") await sayWhyNot(tx, which.id);
     if (decided.length > 0)
       await recordAudit(tx, {
         orgId,
@@ -137,20 +120,21 @@ export async function decideOwn(
     const held = await holdApp(tx, app);
     if (!held) throw refusal("not_running");
     await lockStarts(tx, app.id);
-    if (once && (await receiptOf(tx, once)) !== null) return [];
-    const [ex] = await tx
+    // The one whose Step asks is held too, before that Step's work: whatever ends the Step takes them in that order.
+    const asking = once && tx.select({ id: steps.executionId }).from(steps).where(eq(steps.id, once.step));
+    const both = await tx
       .select()
       .from(executions)
-      .where(and(eq(executions.appId, app.id), eq(executions.name, name), eq(executions.id, id)));
+      .where(and(eq(executions.appId, app.id), or(eq(executions.id, id), asking && inArray(executions.id, asking))))
+      .orderBy(executions.id)
+      .for("no key update");
+    if (once && (await receiptOf(tx, once)) !== null) return [];
+    const ex = both.find((one) => one.id === id && one.name === name);
     if (!ex || (ex.endedAt && ex.state !== "cancelled")) throw refusal("not_running");
     if (act === "retry" && ex.state === "cancelled") throw refusal("not_running");
-    const reason = ex.halt?.why;
-    if (act === "retry" && ex.state === "halted" && reason && ONLY_CANCEL.includes(reason))
-      throw refusal("not_running", { reason });
-    const decided = await (act === "cancel"
-      ? cancelThese(tx, app, [id], now)
-      : retryThese(tx, app, [id], { live: held.liveVersionId, now }));
-    if (act === "retry" && ex.state === "halted" && decided.length === 0) throw refusal("not_running", { reason });
+    const decided = await (act === "cancel" ? cancelThese(tx, app, [id], now) : retryThese(tx, app, [id], now));
+    if (act === "retry" && ex.state === "halted" && decided.length === 0)
+      throw refusal("not_running", { reason: ex.halt?.why });
     if (once) await keepReceipt(tx, app.orgId, once, "null");
     return decided;
   });
@@ -169,21 +153,19 @@ export async function afterwards(deps: AppExecutionDeps, app: AppRef, decided: E
   await feedLine(deps, app);
 }
 
-/** Why nothing came of trying one again: null where somebody else did meanwhile, or it ended. */
-async function whyNot(tx: Transaction, app: AppRef, id: string, on: AppDecision["on"]): Promise<void> {
-  const [ex] = await tx
-    .select()
-    .from(executions)
-    .where(and(eq(executions.appId, app.id), eq(executions.id, id)));
-  if (ex?.state !== "halted") return;
-  throw ONLY_CANCEL.includes(ex.halt?.why ?? "") ? onlyCancel() : versionUnfit();
+/** Throws why trying one again came to nothing, unless somebody else did it meanwhile or it ended. */
+async function sayWhyNot(tx: Transaction, id: string): Promise<void> {
+  const [ex] = await tx.select().from(executions).where(eq(executions.id, id));
+  if (ex?.state === "halted") throw onlyCancels(ex) ? tooFarGone() : versionUnfit();
 }
 
 /** Which Version each of them is to go on with. A Version that can't run it is none. */
 async function versionsFor(
   tx: Transaction,
-  { on, live }: { on?: AppDecision["on"]; live: string | null },
+  app: AppRef,
+  on: AppDecision["on"],
 ): Promise<(ex: Execution) => Promise<string | null>> {
+  const live = on === "current" ? ((await liveVersion(tx, app))?.id ?? null) : null;
   const asked = (ex: Execution) => (on === "current" ? live : on === "before" ? ex.movedFromId : ex.versionId);
   const known = new Map<string, Promise<{ built: boolean; names: Set<string> }>>();
   const look = async (id: string) => {
@@ -202,17 +184,15 @@ async function versionsFor(
   };
 }
 
-/**
- * Has those of these that are Halted go on: a Step that failed runs again, and so do the ones that failed after it, which
- * the body never came to see. The caller holds the app and its starts. Answers those that go on.
- */
+/** Has those of these that are Halted go on. The caller holds the app and its starts. Answers those that go on. */
 async function retryThese(
   tx: Transaction,
   app: AppRef,
   ids: string[],
-  { on, live, now }: { on?: AppDecision["on"]; live: string | null; now: Date },
+  now: Date,
+  on?: AppDecision["on"],
 ): Promise<Execution[]> {
-  const versionFor = await versionsFor(tx, { on, live });
+  const versionFor = await versionsFor(tx, app, on);
   const decided: Execution[] = [];
   await inBatches(ids, async (some) => {
     const halted = await tx
@@ -223,7 +203,7 @@ async function retryThese(
       .for("no key update");
     const to = new Map<string, Execution[]>();
     for (const ex of halted) {
-      if (ONLY_CANCEL.includes(ex.halt?.why ?? "")) continue;
+      if (onlyCancels(ex)) continue;
       const version = await versionFor(ex);
       if (version) to.set(version, [...(to.get(version) ?? []), ex]);
     }
@@ -238,21 +218,17 @@ async function retryThese(
 async function runAgain(tx: Transaction, app: AppRef, some: Execution[], versionId: string, now: Date): Promise<void> {
   const ids = some.map(({ id }) => id);
   const at = sql`${now.toISOString()}::timestamptz`;
-  const failed = rowsOf<{ id: string; execution_id: string }>(
-    await tx.execute(sql`
-      update workspace_app_execution_steps s set state = 'open', seq = null, error = null, ended_at = null
-      from workspace_app_executions e, workspace_app_execution_steps first
-      where ${inArray(sql`e.id`, ids)} and first.id = (e.halt->>'step')::uuid
-        and s.execution_id = e.id and s.state = 'failed' and s.seq >= first.seq
-      returning s.id, s.execution_id`),
+  await undoFailure(tx, ids);
+  // What waits to be tried again on another Version is, at once, as the code there says it is to be tried.
+  await tx.delete(work).where(
+    and(
+      inArray(
+        work.executionId,
+        some.filter((ex) => ex.versionId !== versionId).map(({ id }) => id),
+      ),
+      isNull(work.claim),
+    ),
   );
-  const { id: appId, orgId } = app;
-  if (failed.length > 0)
-    await tx
-      .insert(work)
-      .values(
-        failed.map(({ id, execution_id: executionId }) => ({ ...{ id, orgId, appId, executionId, stepId: id, dueAt: now } })),
-      );
   // One that shares its function's turns, or never had its own, stands in line for one, by when it was started.
   const inLine = sql`(${executions.beganAt} is null or ${executions.atOnce} is not null or ${executions.per} is not null)`;
   const going = await tx
@@ -274,6 +250,30 @@ async function runAgain(tx: Transaction, app: AppRef, some: Execution[], version
   if (goOn.length > 0)
     await tx
       .insert(work)
-      .values(goOn.map(({ id }) => ({ id, orgId, appId, executionId: id, dueAt: now })))
+      .values(goOn.map(({ id }) => ({ id, orgId: app.orgId, appId: app.id, executionId: id, dueAt: now })))
       .onConflictDoNothing();
+}
+
+/**
+ * Takes back the failure each of these Halted on, for the body to go on as if it had never been told of it. The Step is open
+ * again, and so are those that failed after it, which the body never came to see. Whatever it came to since it was told is
+ * set aside with how it ended: none of it is done twice, should the body come to it again. Its next pass says which Steps
+ * are to run (`run.ts`), with what the code it is on by then asks for them.
+ */
+async function undoFailure(tx: Transaction, ids: string[]): Promise<void> {
+  const since = sql`workspace_app_executions e, workspace_app_execution_steps first
+    where ${inArray(sql`e.id`, ids)} and first.id = (e.halt->>'step')::uuid and s.execution_id = e.id`;
+  // Time that passes, and what is waited for, begin anew.
+  await tx.execute(sql`delete from workspace_app_execution_steps s using ${since}
+    and s.came_after >= first.seq and s.state = 'open' and s.kind <> 'do'`);
+  await tx.execute(sql`delete from workspace_app_execution_work w using workspace_app_execution_steps s, ${since}
+    and w.step_id = s.id and w.claim is null and s.came_after >= first.seq`);
+  await tx.execute(sql`
+    update workspace_app_execution_steps s set
+      aside = s.aside or s.came_after >= first.seq,
+      seq = null,
+      state = case s.state when 'failed' then 'open' else s.state end,
+      error = null,
+      ended_at = case s.state when 'done' then s.ended_at end
+    from ${since} and (s.came_after >= first.seq or (s.state = 'failed' and s.seq >= first.seq))`);
 }

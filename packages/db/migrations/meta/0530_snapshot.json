@@ -1,5 +1,5 @@
 {
-  "id": "0bbea6e9-ea36-45d1-8a98-a50dd7d5c075",
+  "id": "cb9f047b-b195-4a82-ba00-72c8175d0983",
   "prevId": "9b49fe46-c243-4f80-96ed-0466157af2fa",
   "version": "7",
   "dialect": "postgresql",
@@ -39459,6 +39459,20 @@
           "primaryKey": false,
           "notNull": false
         },
+        "came_after": {
+          "name": "came_after",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "aside": {
+          "name": "aside",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "options": {
           "name": "options",
           "type": "jsonb",
@@ -40325,22 +40339,6 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_executions\".\"state\" = 'halted' and \"workspace_app_executions\".\"ended_at\" is null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "workspace_app_executions_stopping": {
-          "name": "workspace_app_executions_stopping",
-          "columns": [
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"workspace_app_executions\".\"state\" = 'cancelled' and \"workspace_app_executions\".\"ended_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}

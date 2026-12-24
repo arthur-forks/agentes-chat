@@ -143,9 +143,6 @@ export const workspaceAppExecutions = pgTable(
     index("workspace_app_executions_halted_since")
       .on(t.haltedAt)
       .where(sql`${t.state} = 'halted' and ${t.endedAt} is null`),
-    index("workspace_app_executions_stopping")
-      .on(t.id)
-      .where(sql`${t.state} = 'cancelled' and ${t.endedAt} is null`),
     index("workspace_app_executions_parent").on(t.parentId),
     index("workspace_app_executions_org").on(t.orgId),
   ],
@@ -192,6 +189,13 @@ export const workspaceAppExecutionSteps = pgTable(
     state: text().$type<WorkspaceAppStepState>().notNull().default("open"),
     /** Its place among what ended, in the order a later pass is told of it. */
     seq: integer(),
+    /** How many had ended, of those the pass that came to it was told of. */
+    cameAfter: integer().notNull().default(0),
+    /**
+     * Only the failure that a retry took back brought the body to it. It keeps how it ended and has no place among the rest
+     * until the body comes to it again.
+     */
+    aside: boolean().notNull().default(false),
     options: jsonb().$type<WorkspaceAppStepOptions>(),
     /** When a sleep or a wait is over. Null: a wait with no time of its own. */
     dueAt: timestamp({ withTimezone: true }),

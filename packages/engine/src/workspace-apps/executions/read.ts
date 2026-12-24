@@ -7,7 +7,7 @@ import { type Execution, type ExecutionStep, executions, type OpRef, opOf, steps
 /** Where it is: what it runs or waits for now, the first of them, or the Step it halted on. */
 const step = sql<string | null>`coalesce(${executions.halt}->>'op', (
   select s.name from ${steps} s where s.execution_id = ${executions.id} and s.state = 'open'
-  order by s.kind = 'do' desc, s.created_at, s.id limit 1))`;
+  order by s.aside, s.kind = 'do' desc, s.created_at, s.id limit 1))`;
 const LISTED = {
   id: executions.id,
   key: executions.key,
@@ -84,7 +84,7 @@ export async function historyPage(
       const open = await db
         .select({ kind: steps.kind, name: steps.name, nth: steps.nth })
         .from(steps)
-        .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open"), isNull(steps.seq)));
+        .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open"), isNull(steps.seq), eq(steps.aside, false)));
       more.push(`"open":${JSON.stringify(open.map(opOf))}`);
     }
   }

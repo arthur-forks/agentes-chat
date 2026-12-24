@@ -8,7 +8,6 @@ import {
   APP_EXECUTION_MS,
   APP_EXECUTION_STEPS,
   APP_KILL_REASONS,
-  APP_REACH_LOOK_MS,
   APP_SANDBOX_AWAY_MS,
   APP_STEP_ERROR_CHARS,
   APP_STEP_MAX_MS,
@@ -36,6 +35,7 @@ import { declaredHosts } from "../hosts";
 import { isUpdating } from "../migrations";
 import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
+import { keepLooking } from "../while-allowed";
 import { windDown } from "./cancel";
 import { takeEvent, tellEnds, withExecution } from "./events";
 import { tellOfHalted } from "./halted";
@@ -158,9 +158,9 @@ export async function runWork(deps: AppExecutionDeps, job: OutboxJob): Promise<v
   const { workId, appId } = job.payload as { workId: string; appId: string };
   const taken = await take(deps, workId, job.id);
   if (taken) {
-    const { answer, begun, isStopped } = await call(deps, taken);
+    const { answer, begun, wasTold } = await call(deps, taken);
     // One that was told to stop has ended, whatever it was that ended it.
-    const fault = answer.ok || isStopped ? null : await faultOf(deps, answer.error, begun);
+    const fault = answer.ok || wasTold ? null : await faultOf(deps, answer.error, begun);
     if (fault === "away") {
       await deps.db.update(work).set({ claim: null, claimedAt: null }).where(isHeld(taken));
       throw new BusyJobError("the App sandbox takes no work now", APP_SANDBOX_AWAY_MS);
@@ -188,28 +188,17 @@ interface Begun {
  */
 function whenCancelled({ db }: AppExecutionDeps, { id }: Execution): { signal: AbortSignal; end: () => void } {
   const stop = new AbortController();
-  let isLooking = false;
-  const look = async () => {
-    if (isLooking) return;
-    isLooking = true;
-    try {
-      const [ex] = await db.select({ state: executions.state }).from(executions).where(eq(executions.id, id));
-      if (ex?.state === "cancelled") stop.abort();
-    } catch {
-      // It couldn't be asked: the next look does.
-    } finally {
-      isLooking = false;
-    }
-  };
-  const looking = setInterval(() => void look(), APP_REACH_LOOK_MS);
-  looking.unref?.();
-  return { signal: stop.signal, end: () => clearInterval(looking) };
+  const end = keepLooking(async () => {
+    const [ex] = await db.select({ state: executions.state }).from(executions).where(eq(executions.id, id));
+    if (ex?.state === "cancelled") stop.abort();
+  });
+  return { signal: stop.signal, end };
 }
 
 async function call(
   deps: AppExecutionDeps,
   taken: Taken,
-): Promise<{ answer: AppAnswer; begun: Begun; isStopped: boolean }> {
+): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean }> {
   const { ex, step, version, work } = taken;
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
@@ -263,7 +252,7 @@ async function call(
       throw new BusyJobError(`its code couldn't be read: ${error}`, APP_SANDBOX_AWAY_MS);
     })
     .finally(() => cancelled?.end());
-  return { answer, begun, isStopped: cancelled?.signal.aborted === true };
+  return { answer, begun, wasTold: cancelled?.signal.aborted === true };
 }
 
 const IN_FLIGHT: AppLimitInFlight[] = ["calls_in_flight", "bytes_in_flight"];
@@ -345,6 +334,9 @@ async function settle(
   return ex;
 }
 
+const isAside = async (tx: Transaction, id: string) =>
+  (await tx.select({ aside: steps.aside }).from(steps).where(eq(steps.id, id)))[0]?.aside === true;
+
 async function stepEnded(
   deps: AppExecutionDeps,
   taken: Taken & { step: ExecutionStep },
@@ -357,6 +349,15 @@ async function stepEnded(
   const ex = await settle(deps, taken, async (tx, ex, now) => {
     const error = answer.ok ? undefined : errorOf(answer.error, answer.logs);
     const isCancelled = ex.state === "cancelled";
+    if (!isCancelled && (await isAside(tx, step.id))) {
+      // A retry set it aside as it ran: how it ended is kept, for a body that comes to it again.
+      await tx.delete(work).where(eq(work.id, step.id));
+      if (!begun || !result?.success) return;
+      await tx.delete(receipts).where(eq(receipts.stepId, step.id));
+      const ended = { state: "done" as const, result: JSON.stringify(result.data.result ?? null), endedAt: now };
+      await tx.update(steps).set(ended).where(eq(steps.id, step.id));
+      return;
+    }
     if (!isCancelled && ((!begun && !(error && hadBadLuck(error))) || (result && !result.success))) {
       // The body never came to its Step: it went another way, or threw on it.
       await tx.update(work).set(NO_PLACE).where(eq(work.id, step.id));
@@ -463,6 +464,35 @@ function overAt({ ms, timeoutMs, until }: Reached, now: Date): Date | null {
   return length === undefined ? null : new Date(Math.min(now.getTime() + length, latest));
 }
 
+/**
+ * What a retry left for the body to come to again, of what it came to now: a Step to be run, with the options that the code
+ * it is on now gives it, or one that was set aside.
+ */
+async function comeBackTo(tx: Transaction, ex: Execution, reached: Reached[]) {
+  const left = await tx
+    .select()
+    .from(steps)
+    .where(
+      and(
+        eq(steps.executionId, ex.id),
+        or(
+          steps.aside,
+          and(
+            eq(steps.kind, "do"),
+            eq(steps.state, "open"),
+            sql`not exists (select 1 from ${work} runs where runs.id = ${steps.id})`,
+          ),
+        ),
+      ),
+    );
+  if (left.length === 0) return [];
+  const asked = new Map(reached.map((one) => [JSON.stringify(one.op), one]));
+  return left.flatMap((step) => {
+    const one = asked.get(JSON.stringify(opOf(step)));
+    return one ? [{ step, options: step.kind === "do" ? optionsOf(one) : null }] : [];
+  });
+}
+
 async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer) {
   const came = answer.ok ? passAnswer.safeParse(answer.value) : null;
   let waitsForEnds = false;
@@ -505,9 +535,14 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
     // Among what it came to is what an earlier pass did: still open, or ended since this one was told.
     const known = await tx.$count(
       steps,
-      and(eq(steps.executionId, ex.id), or(eq(steps.state, "open"), gt(steps.seq, taken.ex.seq))),
+      and(
+        eq(steps.executionId, ex.id),
+        eq(steps.aside, false),
+        or(eq(steps.state, "open"), gt(steps.seq, taken.ex.seq)),
+      ),
     );
-    if (ex.steps + pass.reached.length - known > APP_EXECUTION_STEPS)
+    const back = await comeBackTo(tx, ex, pass.reached);
+    if (ex.steps + pass.reached.length - known - back.filter(({ step }) => step.aside).length > APP_EXECUTION_STEPS)
       return haltExecution(tx, ex, { why: "too_many_steps" }, now);
     // An app hears of its own executions alone, and nothing would ever end the wait for one that isn't there.
     const others = [...new Set(pass.reached.flatMap(({ execution }) => execution ?? []))];
@@ -525,6 +560,7 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
         kind,
         name,
         nth,
+        cameAfter: taken.ex.seq,
         createdAt: now,
         options: kind === "do" ? optionsOf(one) : null,
         dueAt: kind === "do" ? null : overAt(one, now),
@@ -537,12 +573,22 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
       made.push(...(await tx.insert(steps).values(some).onConflictDoNothing().returning(shown)));
     });
     const toRun = made.filter(({ kind }) => kind === "do");
+    for (const { step, options } of back) {
+      const isToRun = step.kind === "do" && step.state === "open";
+      await tx
+        .update(steps)
+        .set({ aside: false, cameAfter: taken.ex.seq, ...(isToRun && { options }) })
+        .where(eq(steps.id, step.id));
+      if (isToRun) toRun.push(step);
+    }
     await inBatches(toRun, (some) =>
       tx
         .insert(work)
         .values(
           some.map(({ id }) => ({ id, orgId: ex.orgId, appId: ex.appId, executionId: ex.id, stepId: id, dueAt: now })),
-        ),
+        )
+        // One that was set aside as it ran may run still.
+        .onConflictDoNothing(),
     );
     await tx.delete(work).where(eq(work.id, ex.id));
     ex.steps += made.length;
@@ -554,6 +600,14 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
       const event = waitsFor ? null : await takeEvent(tx, ex.id, name);
       if (event !== null) await endOps(tx, ex, [{ id, value: event }], now);
     }
+    // What had ended before a retry set it aside ends now, for the body.
+    const over = back.filter(({ step }) => step.state === "done");
+    await endOps(
+      tx,
+      ex,
+      over.map(({ step }) => ({ id: step.id, value: step.result ?? "null" })),
+      now,
+    );
     // Something ended while the body ran, which this pass wasn't told of.
     if (ex.seq > taken.ex.seq) {
       ex.state = "running";

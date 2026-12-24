@@ -1,4 +1,4 @@
-import { APP_EXECUTION_ACTS, decideExecutions, NotFoundError } from "@agenteschat/engine";
+import { APP_EXECUTION_ACTS, APP_HALTED_WHY, decideExecutions, NotFoundError } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
@@ -7,7 +7,7 @@ const Which = z.union([
   z
     .object({
       name: z.string().min(1).max(64).openapi({ description: "Their Durable function" }),
-      why: z.string().min(1).max(32).openapi({ description: "Why they Halted, as their notice's `reason` says it" }),
+      why: z.enum(APP_HALTED_WHY).openapi({ description: "Why they Halted, as their notice's `reason` says it" }),
       op: z.string().max(200).nullish().openapi({ description: "The Step they Halted on, its notice's `step`" }),
     })
     .strict()

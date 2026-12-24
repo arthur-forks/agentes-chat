@@ -62,12 +62,25 @@ export const watchName = (name: string) => `durable ${name}`;
  */
 export async function holdApp(tx: Transaction, { id, orgId }: AppRef) {
   const [found] = await tx
-    .select({ liveVersionId: workspaceApps.liveVersionId, ...stateColumns() })
+    .select(stateColumns())
     .from(workspaceApps)
     .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
     .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
     .for("key share");
-  return found ? { liveVersionId: found.liveVersionId, pause: pauseReason(stateOf(found)) } : null;
+  return found ? { pause: pauseReason(stateOf(found)) } : null;
+}
+
+/**
+ * The app's live Version. Read once its starts are held (`lockStarts`), it is the live one until the transaction ends: one
+ * that goes live meanwhile waits for them.
+ */
+export async function liveVersion(tx: Transaction, { id }: AppRef) {
+  const [row] = await tx
+    .select({ version: workspaceAppVersions })
+    .from(workspaceApps)
+    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, workspaceApps.liveVersionId))
+    .where(eq(workspaceApps.id, id));
+  return row?.version ?? null;
 }
 
 const lock = (tx: Transaction, what: "starts" | "line", appId: string) =>
@@ -124,10 +137,10 @@ export async function endOps(tx: Transaction, ex: Execution, ended: EndedOp[], n
       .set({ ...how, seq: ex.seq, endedAt: now })
       .where(eq(steps.id, id));
   }
-  const goesOn = !isStopped(ex) && ex.beganAt !== null;
-  if (goesOn) ex.state = "running";
+  const isGoing = !isStopped(ex) && ex.beganAt !== null;
+  if (isGoing) ex.state = "running";
   await tx.update(executions).set({ seq: ex.seq, state: ex.state }).where(eq(executions.id, ex.id));
-  if (goesOn) await passDue(tx, ex, now);
+  if (isGoing) await passDue(tx, ex, now);
 }
 
 /** Nothing of it goes on by itself: it waits for a person, or it is cancelled. */
@@ -212,7 +225,7 @@ export async function standingStill(tx: Transaction, ex: Execution): Promise<Exe
   const kinds = await tx
     .selectDistinct({ kind: steps.kind })
     .from(steps)
-    .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open")));
+    .where(and(eq(steps.executionId, ex.id), eq(steps.state, "open"), eq(steps.aside, false)));
   const has = (kind: schema.WorkspaceAppStepKind) => kinds.some((one) => one.kind === kind);
   return has("do") ? "running" : has("wait") ? "waiting" : has("sleep") ? "sleeping" : "running";
 }

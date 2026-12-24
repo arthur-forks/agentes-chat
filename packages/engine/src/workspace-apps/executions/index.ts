@@ -29,11 +29,10 @@ export {
   APP_EXECUTION_ACTS,
   type AppDecision,
   type AppExecutionAct,
-  type AppHaltedOn,
   decideExecutions,
 } from "./decide";
 export { type AppEvent, sendEvent } from "./events";
-export { APP_HALTED_JOB, tellOfHaltedNow } from "./halted";
+export { APP_HALTED_JOB, APP_HALTED_WHY, type AppHaltedOn, type AppHaltedWhy, tellOfHaltedNow } from "./halted";
 export type { AppInFlight, AppMoving } from "./moving";
 export { type AppStart, type AppStarted, type AppStarts, startExecutions } from "./start";
 export type { AppExecutionDeps } from "./state";

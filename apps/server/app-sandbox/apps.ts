@@ -67,7 +67,7 @@ interface AppsCall extends Omit<ProcessCall, "stop"> {
 interface Caller extends AppsCall {
   stop: AbortSignal;
   /** Fires `stop`. */
-  halt(): void;
+  tellToStop(): void;
   held: CallInFlight;
   app: App;
   /** Settles once the server was asked for the program in this call's name: until then the call can't be let go of. */
@@ -145,7 +145,7 @@ export class Apps {
     if (refused) throw new CallStopped(refused);
     const stop = new AbortController();
     const held = app.inFlight.enter(Buffer.byteLength(call.request), counted);
-    const caller: Caller = { ...call, app, held, stop: stop.signal, halt: () => stop.abort() };
+    const caller: Caller = { ...call, app, held, stop: stop.signal, tellToStop: () => stop.abort() };
     this.calls.set(call.ticket, caller);
     try {
       let process: AppProcess;
@@ -171,7 +171,7 @@ export class Apps {
 
   /** The server has a call stop (`POST /stop`). */
   stopCall(ticket: string) {
-    this.calls.get(ticket)?.halt();
+    this.calls.get(ticket)?.tellToStop();
   }
 
   /** A build's 900 MB (ADR 0402 §11), once they can be had. Fails when `signal` fires. */
