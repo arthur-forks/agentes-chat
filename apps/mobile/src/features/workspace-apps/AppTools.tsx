@@ -1,68 +1,143 @@
 import {
+  type ManagedWorkspaceApp,
   useDecideAppTool,
+  useManagedApps,
   useWorkspaceAppTools,
   type WorkspaceAppTool,
-  type WorkspaceAppWithTools,
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { managedAppLine, managedAppList } from "@agenteschat/client/lib/workspace-app-states";
 import { appToolChoices, appToolKindWords } from "@agenteschat/client/lib/workspace-app-tools";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
+import { StyleSheet, View } from "react-native";
 import {
   AppMark,
+  Button,
   EmptyState,
   GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
   ROW_TILE,
+  SearchField,
   SkeletonList,
   useToast,
 } from "@/ui";
 import { router } from "@/ui/navigation";
+import { SPACE } from "@/ui/rhythm";
 import { connectorsHref } from "../connectors/nav";
 import { SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useDirectory, useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { WhoCanUse } from "./AppAccess";
+import { Running } from "./AppState";
 
-/** The workspace's own apps, in Settings › Apps, each opening its tools, as the web's. */
-export function AppsMadeHere({ apps }: { apps: readonly WorkspaceAppWithTools[] }) {
+/**
+ * The workspace's own apps, in Settings › Apps, as the web's (ADR 0401 §5): every one for whoever manages them, else my
+ * own, each opening its page. The Archived ones are apart, under the rest.
+ */
+export function AppsMadeHere({ apps }: { apps: ManagedWorkspaceApp[] }) {
   const { t } = useTranslation();
+  const [query, setQuery] = useState("");
+  const [all, setAll] = useState(false);
+  const { asked, long, folds, acting, archived } = managedAppList(apps, { query, all });
   return (
     <>
       <GroupedHeader>{t("workspaceApps.made")}</GroupedHeader>
-      <GroupedList>
-        {apps.map(({ id, name, ownerName, offered, tools: total }) => (
-          <GroupedRow
-            key={id}
-            leading={<AppMark color={workspaceAppColor(id)} name={name} size={ROW_TILE} />}
-            label={name}
-            labelLines={0}
-            sub={[ownerName, total > 0 ? t("workspaceApps.tools.offeredOf", { offered, total }) : null]
-              .filter(Boolean)
-              .join(" · ")}
-            subLines={0}
-            chevron
-            onPress={() => router.push(connectorsHref(`/made/${id}`) as never)}
+      {long ? (
+        <View style={styles.search}>
+          <SearchField
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t("connectors.search")}
+            accessibilityLabel={t("connectors.search")}
           />
-        ))}
-      </GroupedList>
+        </View>
+      ) : null}
+      {acting.length + archived.length === 0 ? (
+        <EmptyState size="inline" title={t("connectors.empty", { q: asked })} />
+      ) : null}
+      {acting.length > 0 ? (
+        <GroupedList>
+          {acting.map((app) => (
+            <MadeRow key={app.id} app={app} />
+          ))}
+        </GroupedList>
+      ) : null}
+      {archived.length > 0 ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.archived")}</GroupedHeader>
+          <GroupedList>
+            {archived.map((app) => (
+              <MadeRow key={app.id} app={app} />
+            ))}
+          </GroupedList>
+        </>
+      ) : null}
+      {folds && !all ? (
+        <View style={styles.more}>
+          <Button
+            variant="text"
+            label={t("connectors.personal.seeAll", { count: apps.length })}
+            onPress={() => setAll(true)}
+          />
+        </View>
+      ) : null}
     </>
   );
 }
 
-/** An app made here: who can use it, what it asks and its tools for agents (`AppTools`), pushed over the list of apps. */
+function MadeRow({ app }: { app: ManagedWorkspaceApp }) {
+  const { t } = useTranslation();
+  const { id, name, draft, asks, standing } = app;
+  const said = [
+    draft && t("workspaceApps.draft"),
+    standing.state === "paused" && t("workspaceApps.paused"),
+    asks && t("workspaceApps.share.waiting"),
+    managedAppLine(t, app),
+  ];
+  return (
+    <GroupedRow
+      leading={<AppMark color={workspaceAppColor(id)} name={name} size={ROW_TILE} />}
+      label={name}
+      labelLines={0}
+      sub={said.filter(Boolean).join(" · ")}
+      subLines={0}
+      chevron
+      onPress={() => router.push(connectorsHref(`/made/${id}`) as never)}
+    />
+  );
+}
+
+/** An app made here: whether it runs, who can use it, what it asks and its tools for agents (`AppTools`), pushed over the list of apps. */
 export function AppToolsScreen({ app }: { app: string }) {
   const { t } = useTranslation();
   const orgId = useOrgId();
-  const { data } = useWorkspaceAppTools(orgId, app);
+  const { data, isError, refetch } = useManagedApps(orgId);
+  const made = data?.find(({ id }) => id === app);
   return (
-    <SettingsPage title={data?.app.name ?? ""}>
-      <WhoCanUse app={app} />
-      <GroupedHeader>{t("workspaceApps.tools.title")}</GroupedHeader>
-      <AppTools orgId={orgId} app={app} />
+    <SettingsPage title={made?.name ?? ""}>
+      {made ? (
+        <>
+          <Running app={made} />
+          {made.standing.state === "archived" ? null : (
+            <>
+              <WhoCanUse app={app} />
+              <GroupedHeader>{t("workspaceApps.tools.title")}</GroupedHeader>
+              <AppTools orgId={orgId} app={app} />
+            </>
+          )}
+        </>
+      ) : data ? (
+        <EmptyState size="inline" title={t("workspaceApps.states.gone.title")} />
+      ) : isError ? (
+        <LoadFailed onRetry={() => void refetch()} />
+      ) : (
+        <SkeletonList rows={3} />
+      )}
     </SettingsPage>
   );
 }
@@ -160,3 +235,8 @@ function ToolRow({
     />
   );
 }
+
+const styles = StyleSheet.create({
+  more: { alignItems: "flex-start", paddingTop: SPACE[2] },
+  search: { paddingBottom: SPACE[2] },
+});

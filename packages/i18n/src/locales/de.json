@@ -3562,6 +3562,10 @@
       "set_member_roles": "Rollen von <b>{{name}}</b> ändern: {{change}}",
       "set_channel_permissions": "Ändern, was {{who}} in <b>#{{channel}}</b> darf",
       "set_my_status": "Deinen Status setzen: <b>{{what}}</b>",
+      "app_state_pause": "Die App <b>{{app}}</b> pausieren",
+      "app_state_resume": "Die App <b>{{app}}</b> fortsetzen",
+      "app_state_archive": "Die App <b>{{app}}</b> archivieren",
+      "app_state_restore": "Die App <b>{{app}}</b> wiederherstellen",
       "set_notifications_on": "Deine Benachrichtigungen für <b>{{category}}</b> einschalten",
       "set_notifications_off": "Deine Benachrichtigungen für <b>{{category}}</b> ausschalten",
       "set_my_timezone": "Deine Zeitzone auf <b>{{timezone}}</b> setzen",
@@ -4626,6 +4630,11 @@
       "changed_set_member_roles": "Rollen von <b>{{name}}</b> geändert: {{change}}",
       "changed_set_channel_permissions": "Geändert, was {{who}} in <b>#{{channel}}</b> darf",
       "changed_set_my_status": "Deinen Status gesetzt: <b>{{what}}</b>",
+      "changed_app_state_pause": "Die App <b>{{app}}</b> pausiert",
+      "changed_app_state_resume": "Die App <b>{{app}}</b> fortgesetzt",
+      "changed_app_state_resume_waits": "Die App <b>{{app}}</b> fortgesetzt, vorerst noch von agentes.chat pausiert",
+      "changed_app_state_archive": "Die App <b>{{app}}</b> archiviert",
+      "changed_app_state_restore": "Die App <b>{{app}}</b> wiederhergestellt",
       "changed_set_notifications_on": "Deine Benachrichtigungen für <b>{{category}}</b> eingeschaltet",
       "changed_set_notifications_off": "Deine Benachrichtigungen für <b>{{category}}</b> ausgeschaltet",
       "changed_set_my_timezone": "Deine Zeitzone auf <b>{{timezone}}</b> gesetzt",
@@ -18611,7 +18620,8 @@
       "noVersion": "Die App hat noch nichts zum Teilen. Zuerst muss ihre erste Version gebaut werden.",
       "subjectGone": "Eine Person oder Rolle, die du gewählt hast, ist nicht mehr im Workspace.",
       "audienceFull": "Eine App kann höchstens {{max}} Personen und Rollen nennen. Eine Rolle kann beliebig viele Personen haben.",
-      "off": "Workspace-Apps sind aus"
+      "off": "Workspace-Apps sind aus",
+      "archived": "Diese App ist archiviert. Stelle sie zuerst wieder her."
     }
   },
   "agentProxy": {
@@ -20219,6 +20229,23 @@
         "ask": "Hat festgelegt, dass {{tool}} der Workspace-App {{app}} jedes Mal fragt",
         "app": "Lässt die Workspace-App {{app}} entscheiden, wann {{tool}} fragt",
         "never": "Hat festgelegt, dass {{tool}} der Workspace-App {{app}} nie fragt"
+      },
+      "workspaceAppState": {
+        "paused": "Hat die Workspace-App {{app}} pausiert",
+        "resumed": "Hat die Workspace-App {{app}} fortgesetzt",
+        "archived": "Hat die Workspace-App {{app}} archiviert",
+        "restored": "Hat die Workspace-App {{app}} wiederhergestellt",
+        "passed": "Hat die Workspace-App {{app}} weitergegeben, weil die Person, der sie gehörte, gegangen ist",
+        "over": "Hat die Pause von agentes.chat für die Workspace-App {{app}} beendet",
+        "computingReached": "Hat die Workspace-Apps bis morgen pausiert: Sie haben das Rechenlimit des Tages erreicht",
+        "computingOver": "Hat die Workspace-Apps weiterlaufen lassen: Sie liegen wieder im Rechenlimit des Tages"
+      },
+      "workspaceAppPaused": {
+        "killed": "Hat die Workspace-App {{app}} pausiert: Ihr Code wurde immer wieder beendet",
+        "outdated": "Hat die Workspace-App {{app}} pausiert: Sie braucht ein Update",
+        "database": "Hat die Workspace-App {{app}} pausiert: Ihre Daten haben eine Sicherheitsprüfung nicht bestanden",
+        "owner_left": "Hat die Workspace-App {{app}} pausiert: Die Person, der sie gehörte, hat den Workspace verlassen",
+        "owner_away": "Hat die Workspace-App {{app}} pausiert: Die Person, der sie gehört, kann den Workspace nicht nutzen"
       },
       "workspaceAppReach": {
         "everyone": "alle im Workspace",
@@ -27581,6 +27608,39 @@
     "draftLine": "Nur du kannst diese App nutzen, solange sie ein Entwurf ist.",
     "onHold": "{{workspace}} ist angehalten, daher sind alle Apps pausiert. Diese kann gelesen werden. Nichts kann geändert werden.",
     "paused": "Pausiert",
+    "archived": "Archiviert",
+    "standing": {
+      "person": "Von {{name}} pausiert. Die App kann gelesen werden. Nichts kann geändert werden, und sie tut nichts von selbst.",
+      "personGone": "Pausiert. Die App kann gelesen werden. Nichts kann geändert werden, und sie tut nichts von selbst.",
+      "computing": "Von agentes.chat bis morgen pausiert. Die Apps des Workspace haben das heutige Rechenlimit verbraucht.",
+      "killed": "Von agentes.chat pausiert. Ihr Code wurde immer wieder beendet, weil er zu viel Speicher oder Rechenzeit brauchte.",
+      "outdated": "Von agentes.chat pausiert. Sie braucht ein Update. Sie wurde für eine Version von agentes.chat gebaut, die es nicht mehr gibt. Bitte die Person, die sie gebaut hat, sie neu zu bauen.",
+      "ownerLeft": "Von agentes.chat pausiert. Die Person, der sie gehörte, hat den Workspace verlassen. Sie gehört jetzt {{name}} und kann dort fortgesetzt werden.",
+      "ownerLeftNobody": "Von agentes.chat pausiert. Die Person, der sie gehörte, hat den Workspace verlassen.",
+      "ownerAway": "Von agentes.chat pausiert. Die Person, der sie gehört, kann diesen Workspace gerade nicht nutzen.",
+      "database": "Von agentes.chat pausiert. Ihre Daten haben eine Sicherheitsprüfung nicht bestanden. Sie kommt von selbst zurück, sobald sie bestehen.",
+      "archived": "Von {{name}} am {{date}} archiviert. Nichts läuft, und niemand sieht sie. Ihre Daten bleiben erhalten.",
+      "archivedGone": "Am {{date}} archiviert. Nichts läuft, und niemand sieht sie. Ihre Daten bleiben erhalten."
+    },
+    "act": {
+      "pause": "Pausieren",
+      "resume": "Fortsetzen",
+      "archive": "Archivieren",
+      "restore": "Wiederherstellen"
+    },
+    "archiving": {
+      "title": "{{name}} archivieren?",
+      "line": "Sie hält für alle an, auch für Agenten. Ihre Daten bleiben erhalten, und du kannst sie wiederherstellen."
+    },
+    "pausedNotice": {
+      "killed": "{{name}} wurde pausiert, weil ihr Code immer wieder beendet wurde",
+      "outdated": "{{name}} ist pausiert, bis sie neu gebaut wird",
+      "database": "{{name}} wurde pausiert, weil ihre Daten eine Sicherheitsprüfung nicht bestanden haben",
+      "ownerLeft": "{{name}} wurde pausiert, weil die Person, der sie gehörte, gegangen ist",
+      "computing": "Die Apps des Workspace haben das heutige Rechenlimit erreicht und sind bis morgen pausiert",
+      "other": "{{name}} wurde pausiert"
+    },
+    "passedNotice": "Du kümmerst dich jetzt um {{name}}",
     "one": "Workspace-App",
     "more": "Weitere Apps",
     "all": "Alle Apps",
@@ -27610,6 +27670,9 @@
       "gone": {
         "title": "Diese App ist nicht hier",
         "line": "Sie wurde gelöscht, oder die Adresse stimmt nicht."
+      },
+      "archived": {
+        "title": "{{name}} ist archiviert"
       },
       "notOpen": {
         "title": "{{name}} ist für dich nicht geöffnet",
@@ -27665,6 +27728,11 @@
     },
     "oneOf": "Workspace-App",
     "made": "In diesem Workspace erstellt",
+    "noOwner": "Gehört niemandem",
+    "nothingLive": "Noch nichts live",
+    "openApp": "App öffnen",
+    "running": "Zustand",
+    "live": "Sie läuft für alle, die sie nutzen können.",
     "tools": {
       "title": "Tools für Agenten",
       "hint": "Wer einen Agenten verwaltet, kann ihm die hier angebotenen Tools geben.",

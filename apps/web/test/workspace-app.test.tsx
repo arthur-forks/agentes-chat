@@ -6,7 +6,7 @@ setupDom();
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
-import { type FakeWorkspaceApp, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
+import { ARCHIVED, type FakeWorkspaceApp, fakePause, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
 afterEach(() => {
@@ -198,7 +198,7 @@ describe("while it is open", () => {
     const { connect, stale, state, heard } = await opened("/orders", app);
     await connect();
     const before = frame();
-    state.openedApps = [{ ...app, standing: { state: "paused", reason: "workspace_hold" }, seen: "v1.held" }];
+    state.openedApps = [{ ...app, standing: fakePause(["workspace_hold"]), seen: "v1.held" }];
     await stale("page");
     expect(heard.at(-1)).toMatchObject({ type: "standing", state: "paused", reason: "workspace_hold" });
     expect(screen().getByText(/está em espera, então todos os apps estão pausados/)).toBeTruthy();
@@ -454,8 +454,65 @@ describe("in place of the page", () => {
     }
   });
 
+  test("a Paused one is still read, says who paused it, and is resumed there by who looks after it", async () => {
+    const paused = fakeWorkspaceApp({ manages: true, standing: fakePause(["person"]) });
+    const { calls, heard } = await opened("/orders", paused);
+    expect(screen().getByText(/^Pausado por Ana Souza/)).toBeTruthy();
+    const before = frame();
+    await act(async () => fireEvent.click(screen().getByRole("button", { name: "Retomar" })));
+    await settle(6);
+    expect(calls("changeState").map((args) => args.slice(1))).toEqual([["app-orders", "resume"]]);
+    expect(screen().queryByText(/^Pausado por/)).toBeNull();
+    // What the person was doing in the page is still there.
+    expect(frame() === before).toBe(true);
+    expect(heard.at(-1)).toEqual({ agentes: 1, type: "standing", state: "live" });
+  });
+
+  test("its page is never told who paused it", async () => {
+    const { connect, stale, state, heard } = await opened("/orders", fakeWorkspaceApp());
+    await connect();
+    state.openedApps = [fakeWorkspaceApp({ standing: fakePause(["person"]), seen: "v1.paused" })];
+    await stale("page");
+    expect(screen().getByText(/^Pausado por Ana Souza/)).toBeTruthy();
+    expect(JSON.stringify(heard)).not.toContain("Ana Souza");
+  });
+
+  test("a pause a person can't end offers nothing to press, nor does any to who only uses the app", async () => {
+    const resume = () => screen().queryByRole("button", { name: "Retomar" });
+    await opened("/orders", fakeWorkspaceApp({ manages: true, standing: fakePause(["computing"]) }));
+    expect(screen().getByText(/limite de processamento/)).toBeTruthy();
+    expect(resume()).toBeNull();
+    cleanup();
+    await opened("/orders", fakeWorkspaceApp({ standing: fakePause(["person"]) }));
+    expect(resume()).toBeNull();
+  });
+
+  test("an Archived one says so by its link, and who looks after it restores it there", async () => {
+    const ARCHIVE = { app: { id: "app-orders", handle: "orders", name: "Orders", draft: false }, standing: ARCHIVED };
+    await open("/orders", fakeWorkspaceApp(ARCHIVE));
+    expect(screen().getByText("Orders está arquivado")).toBeTruthy();
+    expect(screen().getByText(/^Arquivado por Ana Souza/)).toBeTruthy();
+    expect(screen().queryByRole("button", { name: "Restaurar" })).toBeNull();
+    cleanup();
+    const { calls } = await open("/orders", fakeWorkspaceApp({ ...ARCHIVE, manages: true }));
+    expect(screen().queryByRole("button", { name: "Compartilhar" })).toBeNull();
+    await act(async () => fireEvent.click(screen().getByRole("button", { name: "Restaurar" })));
+    await settle(8);
+    expect(calls("changeState").map((args) => args.slice(1))).toEqual([["app-orders", "restore"]]);
+    expect(frame()).toBeTruthy();
+  });
+
+  test("one archived while it is open gives way to what was done to it", async () => {
+    const { connect, stale, state } = await opened("/orders", fakeWorkspaceApp());
+    await connect();
+    state.openedApps = [fakeWorkspaceApp({ standing: ARCHIVED, seen: "v1.archived" })];
+    await stale("page");
+    expect(screen().getByText("Orders está arquivado")).toBeTruthy();
+    expect(frame()).toBeNull();
+  });
+
   test("a workspace on hold says why nothing can be changed, over a page that still opens", async () => {
-    await opened("/orders", fakeWorkspaceApp({ standing: { state: "paused", reason: "workspace_hold" } }));
+    await opened("/orders", fakeWorkspaceApp({ standing: fakePause(["workspace_hold"]) }));
     expect(screen().getByText(/está em espera, então todos os apps estão pausados/)).toBeTruthy();
     expect(frame()).toBeTruthy();
   });

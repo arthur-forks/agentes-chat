@@ -2,14 +2,14 @@
  * A person's Workspace apps in their own order, for the sidebar, the page that lists them, search and "Go to…" (ADR 0401
  * §8, ADR 0260's addendum of 2026-12-21).
  */
-import { and, asc, type Database, eq, isNotNull, schema, sql } from "@agenteschat/db";
+import { and, asc, type Database, eq, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { audienceSql } from "../audience";
 import { requirePermission } from "../organizations";
 import { areAppsOn } from "../tools/scopes";
 import { appAskerRefusal } from "./apps";
-import { type AppStanding, appStanding } from "./call";
 import { agentsThatBuild } from "./guide";
 import { type AppLevel, appLevelSql, isDraftSql, seesAppSql } from "./seen";
+import { actsSql } from "./standing";
 
 const { workspaceAppPlaces, workspaceApps, workspaceAppVersions } = schema;
 
@@ -24,7 +24,7 @@ export interface ListedApp {
   draft: boolean;
   /** What the person may do with it. */
   level: AppLevel;
-  state: AppStanding["state"];
+  state: "live" | "paused";
   place: schema.WorkspaceAppPlace;
 }
 export interface AppList {
@@ -39,7 +39,7 @@ export interface AppList {
 export async function listWorkspaceApps(db: Database, orgId: string, userId: string): Promise<AppList> {
   await requirePermission(db, userId, orgId, "read");
   if (!areAppsOn()) return { on: false, ask: null, apps: [] };
-  const [rows, { state }, refusal] = await Promise.all([
+  const [rows, refusal] = await Promise.all([
     db
       .select({
         id: workspaceApps.id,
@@ -47,6 +47,7 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
         name: workspaceApps.name,
         draft: isDraftSql,
         level: sql<AppLevel>`${appLevelSql(userId)}`,
+        acts: actsSql(),
         place: workspaceAppPlaces.place,
       })
       .from(workspaceApps)
@@ -55,15 +56,25 @@ export async function listWorkspaceApps(db: Database, orgId: string, userId: str
         workspaceAppPlaces,
         and(eq(workspaceAppPlaces.appId, workspaceApps.id), eq(workspaceAppPlaces.userId, userId)),
       )
-      .where(and(eq(workspaceApps.orgId, orgId), seesAppSql(userId), isNotNull(workspaceAppVersions.kitMajor)))
+      .where(
+        and(
+          eq(workspaceApps.orgId, orgId),
+          isNull(workspaceApps.archivedAt),
+          seesAppSql(userId),
+          isNotNull(workspaceAppVersions.kitMajor),
+        ),
+      )
       .orderBy(sql`${workspaceAppPlaces.position} asc nulls last`, asc(workspaceApps.createdAt), asc(workspaceApps.id)),
-    appStanding(db, orgId),
     appAskerRefusal(db, orgId, userId),
   ]);
   let inSight = rows.filter(({ place }) => place === "shown").length;
   const apps: ListedApp[] = [];
-  for (const { place, ...app } of rows) {
-    apps.push({ ...app, state, place: place ?? (inSight < APPS_IN_SIGHT ? "shown" : "more") });
+  for (const { place, acts, ...app } of rows) {
+    apps.push({
+      ...app,
+      state: acts ? "live" : "paused",
+      place: place ?? (inSight < APPS_IN_SIGHT ? "shown" : "more"),
+    });
     if (!place) inSight++;
   }
   if (refusal) return { on: true, ask: null, apps };

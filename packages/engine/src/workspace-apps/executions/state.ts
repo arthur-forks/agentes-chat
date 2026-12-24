@@ -5,10 +5,10 @@
  * whatever deletes one does (`holdApp`); the app's starts (`lockStarts`); the execution (`lockExecution`); its work.
  */
 import type { AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
-import { and, type Database, eq, inArray, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
-import { appsPause, STANDING_COLUMNS } from "../../standing";
+import { and, type Database, eq, inArray, isNull, ne, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
+import { pauseReason, stateColumns, stateOf } from "../standing";
 
 export const {
   organizations,
@@ -42,15 +42,18 @@ export const opOf = ({ kind, name, nth }: Pick<ExecutionStep, "kind" | "name" | 
 /** What a page's Watch over the executions of a Durable function reads: no table has a name like it (ADR 0410). */
 export const watchName = (name: string) => `durable ${name}`;
 
-/** The app as it is now, held against its deletion until the transaction ends. Null: it is gone. */
+/**
+ * The app as it is now, held against its deletion until the transaction ends. Null: it is gone. `pause`: why it does
+ * nothing now, `archived` too, and null while it acts.
+ */
 export async function holdApp(tx: Transaction, { id, orgId }: AppRef) {
   const [found] = await tx
-    .select({ liveVersionId: workspaceApps.liveVersionId, ...STANDING_COLUMNS })
+    .select({ liveVersionId: workspaceApps.liveVersionId, ...stateColumns() })
     .from(workspaceApps)
     .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
     .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
     .for("key share");
-  return found ? { liveVersionId: found.liveVersionId, pause: appsPause(found) } : null;
+  return found ? { liveVersionId: found.liveVersionId, pause: pauseReason(stateOf(found)) } : null;
 }
 
 const lock = (tx: Transaction, what: "starts" | "line", appId: string) =>
@@ -130,6 +133,24 @@ export async function haltExecution(tx: Transaction, ex: Execution, halt: schema
   ex.state = "halted";
   await tx.delete(work).where(eq(work.id, ex.id));
   await tx.update(executions).set({ state: "halted", halt }).where(eq(executions.id, ex.id));
+}
+
+/** Halts everything the app has in flight, as it is restored (ADR 0405 §9). The caller holds the app against all else. */
+export async function haltAll(tx: Transaction, { id }: AppRef): Promise<void> {
+  const inFlight = and(eq(executions.appId, id), isNull(executions.endedAt), ne(executions.state, "halted"));
+  await tx
+    .delete(work)
+    .where(
+      and(
+        eq(work.appId, id),
+        isNull(work.stepId),
+        inArray(work.executionId, tx.select({ id: executions.id }).from(executions).where(inFlight)),
+      ),
+    );
+  await tx
+    .update(executions)
+    .set({ state: "halted", halt: { why: "restored" } })
+    .where(inFlight);
 }
 
 /** It is over: what it still waited for is left, and nothing of it is done any more. */

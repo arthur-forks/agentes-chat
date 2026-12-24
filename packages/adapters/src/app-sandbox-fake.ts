@@ -6,6 +6,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { APP_KILLS_IN_A_ROW } from "./app-guards";
 import {
   type AppAnswer,
   type AppCall,
@@ -264,10 +265,11 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       running = true;
     },
     kill(appId, reason) {
-      const { inARow } = killed.get(appId) ?? { inARow: 0 };
+      const { inARow, times } = killed.get(appId) ?? { inARow: 0, times: [] };
+      const last = [...times, Date.now()].slice(-APP_KILLS_IN_A_ROW);
       for (const process of [...processes.values()]) {
         if (process.version.appId !== appId) continue;
-        killed.set(appId, { appId, orgId: process.version.orgId, inARow: inARow + 1, reason, at: Date.now() });
+        killed.set(appId, { appId, orgId: process.version.orgId, inARow: inARow + 1, reason, times: last });
         process.end(appFailed("unreachable", true, { reason }));
       }
     },

@@ -98,6 +98,7 @@ const KNOWN = {
   "workspace_app.tool_changed": "errors.workspaceApps.toolChanged",
   "workspace_app.tool_decides_nothing": "errors.workspaceApps.toolChanged",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
+  "workspace_app.archived": "errors.workspaceApps.archived",
   // Recording a call: who may, and what the server or the workspace's storage can't take.
   "recording.forbidden": "errors.call.recording.forbidden",
   "recording.busy": "errors.call.recording.busy",

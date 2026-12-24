@@ -13,6 +13,7 @@ import {
   appWithoutPage,
 } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
+import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
 import { Stack, useIsFocused, usePreventRemove } from "expo-router";
 import { HeaderHeightContext } from "expo-router/react-navigation";
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -28,7 +29,7 @@ import { useScreenReaderOn } from "@/lib/screen-reader";
 import { serverUrl } from "@/lib/server";
 import { INACTIVE_GRACE_MS, useAppActive } from "@/lib/useAppActive";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, Icon, Notice, SCREEN_X, Text, TO_END, useTheme, useToast } from "@/ui";
+import { ACT_LINE, Button, EmptyState, Icon, Notice, SCREEN_X, Text, TO_END, useTheme, useToast } from "@/ui";
 import { InSectionSheet } from "@/ui/inSectionSheet";
 import { barTitleStyle, router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
@@ -40,6 +41,7 @@ import { appAccessHref, appRequestHref } from "../links/logic";
 import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useConnection } from "../shared/hooks";
 import { copyText, PushedHeader } from "../shared/parts";
+import { useAppActs } from "./AppState";
 import { keptKitFile } from "./kit-files";
 import { moveTo, shownRoute, startRoutes, stepBack, stripGoesBack } from "./routes";
 
@@ -57,13 +59,21 @@ interface Held {
  * say about it. `app`: its handle, or its id from a card; `at`: the route a link opens it on.
  */
 export function AppScreen({ app, at }: { app: string; at?: string }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const c = useColors();
   const { orgId, org } = useOrg();
   const inSheet = useContext(InSectionSheet);
   const pages = useConnection()?.appPages;
   const { data: opened, error, refetch, hasNew, refused, isFetching } = useWorkspaceAppPage(orgId, app, pages);
-  const why = opened?.page ? null : appWithoutPage(t, opened ? { opened } : { error });
+  const { act, isPending } = useAppActs();
+  const here = { workspace: org?.name ?? "", locale: i18n.language };
+  const why = opened?.page ? null : appWithoutPage(t, opened ? { opened, ...here } : { error });
+  const archived = opened?.without === "archived";
+  // What has no page to show for the same reason says it once.
+  const saidBelow = why && (archived || opened?.standing.reason === "outdated");
+  const paused = opened && !saidBelow ? appStandingLine(t, opened, here) : null;
+  const does = opened?.manages ? appActs(opened.standing)[0] : undefined;
+  const run = (what: "resume" | "restore") => opened && act({ ...opened.app, owner: opened.owner }, what);
   const [held, setHeld] = useState<Held | null>(null);
   const undim = held?.undim;
   // The scrim over the iPhone's bar is measured from the window's top, where a section's sheet has none of its own.
@@ -87,7 +97,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         subtitle={opened?.app.draft ? t("workspaceApps.draft") : undefined}
         {...(tinted ? { titleColor: under(c.scrim, c.ink), subtitleColor: under(c.scrim, c.muted) } : {})}
         actions={
-          opened?.manages && !opened.app.draft
+          opened?.manages && !archived && !opened.app.draft
             ? [
                 {
                   icon: "share",
@@ -105,13 +115,26 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         accessibilityElementsHidden={Boolean(undim)}
         importantForAccessibility={undim ? "no-hide-descendants" : "auto"}
       >
-        {opened?.manages ? <Asks opened={opened} /> : null}
-        {opened?.standing.reason === "workspace_hold" ? (
+        {opened?.manages && !archived ? <Asks opened={opened} /> : null}
+        {paused ? (
           <View style={[styles.hold, { backgroundColor: c.plate }]} accessibilityRole="alert">
             <Icon name="pause" size={16} color={c.ink2} />
-            <Text variant="footnote" tone="ink2" style={styles.fill}>
-              {t("workspaceApps.onHold", { workspace: org?.name ?? "" })}
-            </Text>
+            <View style={[ACT_LINE.row, styles.said]}>
+              <View style={ACT_LINE.text}>
+                <Text variant="footnote" tone="ink2">
+                  {paused}
+                </Text>
+              </View>
+              {does === "resume" ? (
+                <Button
+                  variant="text"
+                  size="sm"
+                  loading={isPending}
+                  label={t("workspaceApps.act.resume")}
+                  onPress={() => run("resume")}
+                />
+              ) : null}
+            </View>
           </View>
         ) : null}
         {hasNew ? (
@@ -142,7 +165,22 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
           onHeld={setHeld}
         />
       ) : why ? (
-        <EmptyState size="page" icon={why.lock ? "lock" : "info"} title={why.title} subtitle={why.line} />
+        <EmptyState
+          size="page"
+          icon={why.lock ? "lock" : "info"}
+          title={why.title}
+          subtitle={why.line}
+          action={
+            does === "restore" ? (
+              <Button
+                variant="secondary"
+                loading={isPending}
+                label={t("workspaceApps.act.restore")}
+                onPress={() => run("restore")}
+              />
+            ) : undefined
+          }
+        />
       ) : error ? (
         <LoadFailed size="page" onRetry={() => void refetch()} />
       ) : (
@@ -407,6 +445,7 @@ function BarScrim({ onPress, label }: { onPress: () => void; label: string }) {
 const styles = StyleSheet.create({
   fill: { flex: 1 },
   hold: { flexDirection: "row", gap: SPACE[2], paddingHorizontal: SCREEN_X, paddingVertical: SPACE[2] },
+  said: { flex: 1, columnGap: SPACE[2] },
   asks: { flexDirection: "row", alignItems: "center", gap: SPACE[2], paddingLeft: SCREEN_X, paddingRight: SPACE[2] },
   news: { marginHorizontal: SCREEN_X, marginVertical: SPACE[2] },
   overBar: { position: "absolute", top: 0, left: 0, right: 0 },

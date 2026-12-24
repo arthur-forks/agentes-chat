@@ -193,8 +193,9 @@ export const keys = {
     ["org", orgId, "artifacts", "blob", id, version] as const,
   skills: (orgId: string) => ["org", orgId, "skills"] as const,
   skill: (orgId: string, id: string) => ["org", orgId, "skills", "one", id] as const,
-  workspaceAppsWithTools: (orgId: string) => ["org", orgId, "workspace-app-tools"] as const,
-  workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "workspace-app-tools", app] as const,
+  /** The apps I look after, and under it each one's tools. */
+  managedApps: (orgId: string) => ["org", orgId, "managed-apps"] as const,
+  workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "tools"] as const,
   /** Who may use each app, and every request: what `workspace_apps.changed` may have changed. */
   workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,
   workspaceAppAccess: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "access", app] as const,
@@ -202,6 +203,8 @@ export const keys = {
   /** Not under `workspace-apps`, whose keys are one app's. */
   workspaceAppList: (orgId: string) => ["org", orgId, "workspace-app-list"] as const,
   workspaceAppPage: (orgId: string, app: string) => ["org", orgId, "workspace-apps", app, "page"] as const,
+  /** Every one that is open. */
+  workspaceAppPages: (orgId: string) => ["org", orgId, "workspace-apps"] as const,
   buildingGuide: (orgId: string) => ["org", orgId, "skills", "guide"] as const,
   skillSettings: (orgId: string) => ["org", orgId, "skills", "settings"] as const,
   agentSkills: (orgId: string, agentId: string) => ["org", orgId, "skills", "agent", agentId] as const,

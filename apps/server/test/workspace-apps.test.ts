@@ -95,6 +95,7 @@ describe("whether this server runs Workspace apps", () => {
 
 test("the log hears once that the App sandbox went down and once that it is back, nothing of a restart, and which processes vanished", async () => {
   const lines: string[] = [];
+  const ended: string[] = [];
   const log = {
     info: (msg: string) => void lines.push(`info ${msg}`),
     error: (msg: string, fields?: object) =>
@@ -104,7 +105,9 @@ test("the log hears once that the App sandbox went down and once that it is back
   const down: AppSandboxStatus = { state: "unreachable" };
   // Three processes vanish, no more, and one again after a restart.
   const lost = (vanished: number) => ({ ...on, vanished });
-  const readings: AppSandboxStatus[] = [on, on, down, lost(3), lost(3), down, down, down, lost(1)];
+  const killed = [{ appId: "an app", orgId: "a workspace", inARow: 1, reason: "memory" as const, times: [1] }];
+  const again = { ...lost(1), killed };
+  const readings: AppSandboxStatus[] = [on, on, down, lost(3), lost(3), down, down, down, again, lost(1)];
   const read = Promise.withResolvers<void>();
   const watch = watchAppSandbox(
     {
@@ -118,6 +121,10 @@ test("the log hears once that the App sandbox went down and once that it is back
       },
     },
     log,
+    async (killed) => {
+      ended.push(...killed.map(({ appId }) => appId));
+      throw new Error("the database is away");
+    },
     1,
   );
   await read.promise;
@@ -131,7 +138,10 @@ test("the log hears once that the App sandbox went down and once that it is back
     "error the App sandbox doesn't answer: Workspace apps don't run until it does",
     runs,
     gone(1),
+    // What Pauses an app failed, and the readings go on: the next one tells of the same kills.
+    `error an app whose code keeps being ended could not be Paused ${JSON.stringify({ error: "Error: the database is away" })}`,
   ]);
+  expect(ended).toEqual(["an app"]);
 });
 
 test("the apps' databases are looked at again and again until apps can run, and then checked now and then", async () => {
@@ -256,7 +266,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
   async function desk() {
     const sandbox = createFakeAppSandbox();
     const { appDatabases, start } = fakeAppDatabases();
-    t = await createTestServer({ appSandbox: sandbox, appDatabases });
+    t = await createTestServer({ appSandbox: sandbox, appDatabases, env: { ALLOW_SIGNUP: "true" } });
     const databases = await start(t);
     const owner = browser(t);
     await signUp(owner, "owner@example.com");
@@ -356,6 +366,41 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       version: 1,
       standing: { state: "paused", reason: "deleting" },
     });
+    await close();
+  });
+
+  test("says who paused or archived the app, which its owner and whoever manages apps may, from the list of all", async () => {
+    const { t, owner, user, app, path, call, close } = await desk();
+    const lists = `/api/app/organizations/${app.orgId}`;
+    const put = (b: Browser, act: string) =>
+      b(`${lists}/workspace-apps/front-desk/state`, { method: "POST", json: { act } });
+    const other = browser(t);
+    const { user: them } = (await (await signUp(other, "other@example.com")).json()) as { user: { id: string } };
+    await t.db.insert(schema.organizationMembers).values({ orgId: app.orgId, userId: them.id, role: "member" });
+    expect((await put(other, "pause")).status).toBe(404);
+    expect((await put(owner, "stop")).status).toBe(400);
+    const by = { name: user.name, at: expect.any(String) };
+    const paused = { state: "paused", reason: "person", reasons: ["person"], resumable: true, by };
+    expect(await (await put(owner, "pause")).json()).toEqual(paused);
+    expect(await (await owner(path)).json()).toMatchObject({
+      page: { version: 1 },
+      standing: paused,
+      owner: { id: user.id, name: user.name },
+    });
+    expect(await call({ tool: "list", input: {}, watch: true })).toMatchObject({ ok: true });
+    expect(await call({ tool: "add", input: { name: "Bruno" }, watch: false })).toMatchObject({
+      error: { code: "paused", reason: "person" },
+    });
+    expect(await (await put(owner, "archive")).json()).toMatchObject({ state: "archived", by });
+    expect(await (await owner(path)).json()).toMatchObject({ page: null, without: "archived" });
+    const refused = await put(owner, "resume");
+    expect([refused.status, await refused.json()]).toMatchObject([409, { error: { code: "workspace_app.archived" } }]);
+    const all = async (b: Browser) =>
+      ((await (await b(`${lists}/managed-workspace-apps`)).json()) as { apps: unknown[] }).apps;
+    expect(await all(owner)).toMatchObject([
+      { handle: "front-desk", owner: { id: user.id }, standing: { state: "archived" }, version: 1, tools: 2 },
+    ]);
+    expect(await all(other)).toEqual([]);
     await close();
   });
 
@@ -459,8 +504,8 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
 
     const path = `/api/app/organizations/${org.id}`;
     const tools = `${path}/workspace-apps/front-desk/tools`;
-    expect(await (await owner(`${path}/workspace-app-tools`)).json()).toMatchObject({
-      apps: [{ handle: "front-desk", ownerName: user?.name, tools: 2, offered: 0 }],
+    expect(await (await owner(`${path}/managed-workspace-apps`)).json()).toMatchObject({
+      apps: [{ handle: "front-desk", owner: { name: user?.name }, tools: 2, offered: 0 }],
     });
     expect(await (await owner(tools)).json()).toMatchObject({
       manages: true,
@@ -562,7 +607,7 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
     const path = `/api/app/organizations/${org.id}/workspace-apps/front-desk/page`;
     expect(await (await owner(path)).json()).toMatchObject({ error: { code: "workspace_app.off" } });
     expect((await browser(t)(path)).status).toBe(401);
-    const apps = await owner(`/api/app/organizations/${org.id}/workspace-app-tools`);
+    const apps = await owner(`/api/app/organizations/${org.id}/managed-workspace-apps`);
     expect(await apps.json()).toEqual({ apps: [] });
   });
 });

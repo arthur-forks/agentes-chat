@@ -677,6 +677,7 @@ function heldBackReport(
   const next = {
     source: `Mend it and send the change on base_version ${number}. An App migration that was never applied may still change.`,
     server: `Nothing says that the source is wrong. Try again in a moment: ${again}.`,
+    archived: `Nothing is wrong with the source. Its owner, or someone who manages the workspace's apps, restores it first: then ${again}.`,
     full: `Nothing is wrong with the source. Tell the person: once some of the data is deleted, ${again}.`,
     overtaken: "",
   }[why];

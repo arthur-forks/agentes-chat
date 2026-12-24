@@ -282,6 +282,7 @@ import type {
   MailFolder,
   MailImapInput,
   MailProviders,
+  ManagedWorkspaceApp,
   Me,
   Member,
   Memory,
@@ -479,9 +480,10 @@ import type {
   WorkspaceAppPlace,
   WorkspaceAppReachApproval,
   WorkspaceAppReachRequest,
+  WorkspaceAppStanding,
+  WorkspaceAppStateAct,
   WorkspaceAppToolDecision,
   WorkspaceAppTools,
-  WorkspaceAppWithTools,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkspaceLimits,
@@ -1774,8 +1776,10 @@ export interface ApiClient {
       app: string,
       error: { version: number; kind: PageErrorKind; message: string; stack?: string; route: string },
     ): Promise<void>;
-    /** The apps whose tools I may look at: my own, and every one for whoever manages the workspace's apps. */
-    withTools(orgId: string): Promise<WorkspaceAppWithTools[]>;
+    /** The apps I look after, whatever their state: my own, and every one for whoever manages the workspace's apps. */
+    managed(orgId: string): Promise<ManagedWorkspaceApp[]>;
+    /** Pauses, resumes, archives or restores one. The answer is how it stands now: another reason may still pause it. */
+    changeState(orgId: string, app: string, act: WorkspaceAppStateAct): Promise<WorkspaceAppStanding>;
     tools(orgId: string, app: string): Promise<WorkspaceAppTools>;
     /** Offers one to agents or stops. `workspace_app.tool_changed` when a new Version made it something else. */
     decideTool(

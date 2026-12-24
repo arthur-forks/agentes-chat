@@ -7,6 +7,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, schema, sql } from "@agenteschat/db";
 import { away } from "./database/answers";
+import type { AppRef } from "./database/records";
 import type { MigrationFailure } from "./database/service";
 import {
   type AppShape,
@@ -25,9 +26,10 @@ const { workspaceApps, workspaceAppVersions } = schema;
 export interface AppHeldBack extends Pick<AppBuildProblem, "text" | "file" | "line"> {
   /**
    * `source`: whoever wrote it has to mend it. `server`: the same may work later. `full`: its data has no room to grow.
-   * `overtaken`: nothing failed, and a Version made after it went live first.
+   * `archived`: the app was put away meanwhile. `overtaken`: nothing failed, and a Version made after it went live
+   * first.
    */
-  why: "source" | "server" | "full" | "overtaken";
+  why: "source" | "server" | "full" | "archived" | "overtaken";
 }
 
 /** How often a change that others got ahead of looks again: for as long as one waits for a lock. */
@@ -62,6 +64,7 @@ export async function makeLive(
       if (await goLive(db, version, shape)) return null;
     } else {
       if (!appDatabases) return heldBack({ failure: away().failure });
+      if (await isArchived(db, app)) return { why: "archived", text: "The app was archived before they ran." };
       const change = { mark: shape.mark, versionId: version.id, until, signal };
       const answer = await appDatabases.migrate(app, pending, change);
       if (answer !== "moved") {
@@ -74,6 +77,14 @@ export async function makeLive(
     await Bun.sleep(APP_UPDATING_LOOK_MS);
   }
   return heldBack({ failure: { code: "updating", retryable: true } });
+}
+
+async function isArchived(db: Database, app: AppRef): Promise<boolean> {
+  const [found] = await db
+    .select({ at: workspaceApps.archivedAt })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId)));
+  return Boolean(found?.at);
 }
 
 /** Whether a Version made after this one is live. */

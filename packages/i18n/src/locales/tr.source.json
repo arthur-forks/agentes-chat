@@ -8766,6 +8766,18 @@
   "rightHand.action.set_my_status": {
     "value": "Set your status: <b>{{what}}</b>"
   },
+  "rightHand.action.app_state_pause": {
+    "value": "Pause the app <b>{{app}}</b>"
+  },
+  "rightHand.action.app_state_resume": {
+    "value": "Resume the app <b>{{app}}</b>"
+  },
+  "rightHand.action.app_state_archive": {
+    "value": "Archive the app <b>{{app}}</b>"
+  },
+  "rightHand.action.app_state_restore": {
+    "value": "Restore the app <b>{{app}}</b>"
+  },
   "rightHand.action.set_notifications_on": {
     "value": "Turn on your notifications for <b>{{category}}</b>"
   },
@@ -11249,6 +11261,21 @@
   },
   "agentActions.workspace.changed_set_my_status": {
     "value": "Set your status: <b>{{what}}</b>"
+  },
+  "agentActions.workspace.changed_app_state_pause": {
+    "value": "Paused the app <b>{{app}}</b>"
+  },
+  "agentActions.workspace.changed_app_state_resume": {
+    "value": "Resumed the app <b>{{app}}</b>"
+  },
+  "agentActions.workspace.changed_app_state_resume_waits": {
+    "value": "Resumed the app <b>{{app}}</b>, still paused by agentes.chat for now"
+  },
+  "agentActions.workspace.changed_app_state_archive": {
+    "value": "Archived the app <b>{{app}}</b>"
+  },
+  "agentActions.workspace.changed_app_state_restore": {
+    "value": "Restored the app <b>{{app}}</b>"
   },
   "agentActions.workspace.changed_set_notifications_on": {
     "value": "Turned on your notifications for <b>{{category}}</b>"
@@ -45338,6 +45365,9 @@
   "errors.workspaceApps.off": {
     "value": "Workspace apps are off"
   },
+  "errors.workspaceApps.archived": {
+    "value": "This app is archived. Restore it first."
+  },
   "agentProxy.title": {
     "value": "Proxy for agents"
   },
@@ -49359,6 +49389,45 @@
   },
   "audit.change.workspaceAppTool.never": {
     "value": "Set {{tool}} of the Workspace app {{app}} to never ask"
+  },
+  "audit.change.workspaceAppState.paused": {
+    "value": "Paused the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.resumed": {
+    "value": "Resumed the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.archived": {
+    "value": "Archived the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.restored": {
+    "value": "Restored the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.passed": {
+    "value": "Passed on the Workspace app {{app}}, whose owner left"
+  },
+  "audit.change.workspaceAppState.over": {
+    "value": "Ended agentes.chat's pause of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.computingReached": {
+    "value": "Paused the Workspace apps until tomorrow: they reached the day's computing limit"
+  },
+  "audit.change.workspaceAppState.computingOver": {
+    "value": "Let the Workspace apps go on: they are within the day's computing limit again"
+  },
+  "audit.change.workspaceAppPaused.killed": {
+    "value": "Paused the Workspace app {{app}}: its code kept being ended"
+  },
+  "audit.change.workspaceAppPaused.outdated": {
+    "value": "Paused the Workspace app {{app}}: it needs an update"
+  },
+  "audit.change.workspaceAppPaused.database": {
+    "value": "Paused the Workspace app {{app}}: its data did not pass a safety check"
+  },
+  "audit.change.workspaceAppPaused.owner_left": {
+    "value": "Paused the Workspace app {{app}}: its owner left the workspace"
+  },
+  "audit.change.workspaceAppPaused.owner_away": {
+    "value": "Paused the Workspace app {{app}}: its owner cannot use the workspace"
   },
   "audit.change.workspaceAppReach.everyone": {
     "value": "everyone in the workspace"
@@ -67038,6 +67107,81 @@
   "workspaceApps.paused": {
     "value": "Paused"
   },
+  "workspaceApps.archived": {
+    "value": "Archived"
+  },
+  "workspaceApps.standing.person": {
+    "value": "Paused by {{name}}. People can read it. Nothing can be changed and it does nothing by itself."
+  },
+  "workspaceApps.standing.personGone": {
+    "value": "Paused. People can read it. Nothing can be changed and it does nothing by itself."
+  },
+  "workspaceApps.standing.computing": {
+    "value": "Paused by agentes.chat until tomorrow. The workspace's apps used today's computing limit."
+  },
+  "workspaceApps.standing.killed": {
+    "value": "Paused by agentes.chat. Its code kept being ended for using too much memory or computing."
+  },
+  "workspaceApps.standing.outdated": {
+    "value": "Paused by agentes.chat. It needs an update. It was built for a version of agentes.chat that is no longer kept. Ask the builder to rebuild it."
+  },
+  "workspaceApps.standing.ownerLeft": {
+    "value": "Paused by agentes.chat. The person who owned it left the workspace. It is now {{name}}'s, who can resume it."
+  },
+  "workspaceApps.standing.ownerLeftNobody": {
+    "value": "Paused by agentes.chat. The person who owned it left the workspace."
+  },
+  "workspaceApps.standing.ownerAway": {
+    "value": "Paused by agentes.chat. Its owner cannot use this workspace right now."
+  },
+  "workspaceApps.standing.database": {
+    "value": "Paused by agentes.chat. Its data did not pass a safety check. It comes back by itself when it does."
+  },
+  "workspaceApps.standing.archived": {
+    "value": "Archived by {{name}} on {{date}}. Nothing runs and nobody sees it. Its data is kept."
+  },
+  "workspaceApps.standing.archivedGone": {
+    "value": "Archived on {{date}}. Nothing runs and nobody sees it. Its data is kept."
+  },
+  "workspaceApps.act.pause": {
+    "value": "Pause"
+  },
+  "workspaceApps.act.resume": {
+    "value": "Resume"
+  },
+  "workspaceApps.act.archive": {
+    "value": "Archive"
+  },
+  "workspaceApps.act.restore": {
+    "value": "Restore"
+  },
+  "workspaceApps.archiving.title": {
+    "value": "Archive {{name}}?"
+  },
+  "workspaceApps.archiving.line": {
+    "value": "It stops for everyone, agents too. Its data is kept, and you can restore it."
+  },
+  "workspaceApps.pausedNotice.killed": {
+    "value": "{{name}} was paused because its code kept being ended"
+  },
+  "workspaceApps.pausedNotice.outdated": {
+    "value": "{{name}} is paused until it is rebuilt"
+  },
+  "workspaceApps.pausedNotice.database": {
+    "value": "{{name}} was paused because its data did not pass a safety check"
+  },
+  "workspaceApps.pausedNotice.ownerLeft": {
+    "value": "{{name}} was paused because its owner left"
+  },
+  "workspaceApps.pausedNotice.computing": {
+    "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
+  },
+  "workspaceApps.pausedNotice.other": {
+    "value": "{{name}} was paused"
+  },
+  "workspaceApps.passedNotice": {
+    "value": "{{name}} is now yours to look after"
+  },
   "workspaceApps.one": {
     "value": "Workspace app"
   },
@@ -67094,6 +67238,9 @@
   },
   "workspaceApps.states.gone.line": {
     "value": "It was deleted, or the address is wrong."
+  },
+  "workspaceApps.states.archived.title": {
+    "value": "{{name}} is archived"
   },
   "workspaceApps.states.notOpen.title": {
     "value": "{{name}} isn't open to you"
@@ -67211,6 +67358,21 @@
   },
   "workspaceApps.made": {
     "value": "Made in this workspace"
+  },
+  "workspaceApps.noOwner": {
+    "value": "No owner"
+  },
+  "workspaceApps.nothingLive": {
+    "value": "Nothing live yet"
+  },
+  "workspaceApps.openApp": {
+    "value": "Open the app"
+  },
+  "workspaceApps.running": {
+    "value": "State"
+  },
+  "workspaceApps.live": {
+    "value": "It runs for whoever can use it."
   },
   "workspaceApps.tools.title": {
     "value": "Tools for agents"

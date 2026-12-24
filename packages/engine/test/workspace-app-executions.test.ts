@@ -20,17 +20,23 @@ import {
   type AppExecutions,
   type AppPageAnswer,
   type AppPageDeps,
+  type AppStateAct,
   type AppVersionDeps,
   type AppWatchers,
+  appChanged,
   callFromPage,
+  changeAppState,
   createAppDatabases,
   createAppExecutions,
   createAppWatchers,
   drainOutbox,
   EXECUTION_JOB,
+  sendEvent,
+  setAppsOn,
   setOrgStanding,
   submitAppVersion,
 } from "../src/index";
+import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { type Fixture, setup } from "./fixtures";
 
 const { outbox, workspaceAppExecutions, workspaceAppExecutionSteps, workspaceAppExecutionWork } = schema;
@@ -161,6 +167,7 @@ const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
 beforeEach(async () => {
+  setAppsOn(true);
   f = await setup();
   now = new Date();
   databases = createAppDatabases({
@@ -205,6 +212,7 @@ beforeEach(async () => {
   if (!kept.ok || !kept.live) throw new Error(JSON.stringify(kept));
 });
 afterEach(async () => {
+  setAppsOn(false);
   sandbox.up();
   watchers.close();
   await databases.close();
@@ -721,6 +729,84 @@ describe("what goes wrong around it", () => {
       "done",
       "done",
     ]);
+  });
+
+  /** What a person, or the job that follows, does to the app's state. */
+  const state = async (act: AppStateAct) => {
+    const asking = { orgId: f.org.id, userId: f.owner.id, app: "long-work" };
+    const now = await changeAppState({ db: f.db, pubsub: f.pubsub }, asking, act);
+    await drainOutbox(f.db, {
+      [APP_CHANGED_JOB]: ({ payload }) =>
+        appChanged({ db: f.db, pubsub: f.pubsub, appExecutions: executions }, { id: appId, orgId: f.org.id }, payload),
+    });
+    return now;
+  };
+
+  test("a Paused app does no pass and no Step of what was queued, keeps events and time, and goes on from there", async () => {
+    // Queued and in the middle of its Steps, waiting, asleep, and beyond the app's places in the outbox.
+    const [waits, sleeps] = [await start("waits"), await start("sleeps")];
+    await work();
+    const halfway = await start("steps", { n: 1 });
+    for (const job of await queued()) await executions.run(job);
+    expect(await call("startMany", { name: "bursts", many: 15 })).toBe(15);
+    expect((await queued()).length).toBeGreaterThan(0);
+    const before = await stepRows(halfway);
+    expect(before.map((step) => step.state)).toEqual(["open"]);
+    await state("pause");
+    await sendEvent(
+      executions.deps,
+      { orgId: f.org.id, id: appId },
+      { name: "waits", to: { id: waits }, event: "answer", payload: "7" },
+    );
+    later(3 * DAY);
+    await settle();
+    await executions.sweep();
+    await settle();
+    expect(await queued()).toHaveLength(0);
+    expect(await stepRows(halfway)).toEqual(before);
+    expect(await notes()).toEqual([]);
+    expect(await ask("start", { name: "steps", input: {} })).toMatchObject({
+      error: { code: "paused", reason: "person" },
+    });
+    // Nobody has to look: the line is fed as the app goes on.
+    await state("resume");
+    expect((await queued()).length).toBeGreaterThan(0);
+    for (let i = 0; i < 50 && (await work()) > 0; i++);
+    expect(await row(waits)).toMatchObject({ state: "done", result: { first: 7 } });
+    expect((await row(sleeps)).state).toBe("sleeping");
+    expect(await f.db.$count(workspaceAppExecutions, eq(workspaceAppExecutions.state, "done"))).toBe(17);
+    await settle();
+    expect((await row(sleeps)).state).toBe("done");
+  });
+
+  test("the platform's pause holds a Step that was already due", async () => {
+    const id = await start("steps", { n: 1 });
+    await f.db.update(schema.workspaceApps).set({ killedAt: new Date() });
+    await settle();
+    expect(await stepRows(id)).toEqual([]);
+    await state("resume");
+    await settle();
+    expect((await row(id)).state).toBe("done");
+  });
+
+  test("an Archived app takes no event, and as it is restored what was under way is Halted for a person", async () => {
+    const [id, done] = [await start("waits"), await start("steps", { n: 1 })];
+    await settle();
+    await state("archive");
+    await sendEvent(
+      executions.deps,
+      { orgId: f.org.id, id: appId },
+      { name: "waits", to: { id }, event: "answer", payload: "1" },
+    );
+    later(2 * DAY);
+    await settle();
+    expect((await row(id)).state).toBe("waiting");
+    await state("restore");
+    await settle();
+    expect(await row(id)).toMatchObject({ state: "halted", halt: { why: "restored" } });
+    expect((await row(done)).state).toBe("done");
+    // The event it was sent while Archived is not there for whoever goes on with it.
+    expect(await f.db.$count(schema.workspaceAppExecutionEvents)).toBe(0);
   });
 
   test("many Steps at once all count", async () => {

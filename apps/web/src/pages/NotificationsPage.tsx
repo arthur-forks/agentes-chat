@@ -40,6 +40,7 @@ import {
   inboxFilterKey,
   inboxListFilter,
   isAppRequestNotice,
+  isAppStateNotice,
   isExpandable,
   isHistoryFilter,
   MENTION_RE,
@@ -201,7 +202,7 @@ function sourceOf(t: TFunction, n: AppNotification, channelName: (id: string) =>
   const device = deviceNoticeOf(n);
   if (device) [icon, label] = [device.phoneId ? "phone" : "computer", t("devices.notice.source")];
   else if (WIDGET_NOTICES.has(n.kind)) [icon, label] = ["grid", t("notifications.source.dashboard")];
-  else if (isAppRequestNotice(n.kind)) [icon, label] = ["grid", t("workspaceApps.one")];
+  else if (isAppRequestNotice(n.kind) || isAppStateNotice(n.kind)) [icon, label] = ["grid", t("workspaceApps.one")];
   else if (n.kind === "approval") [icon, label] = ["shield", t("notifications.source.approval")];
   // A sign-in on another device: Your account, where a new password ends every other session.
   else if (n.kind === "new_sign_in") [icon, label] = ["lock", t("settings.section.account")];

@@ -3553,6 +3553,10 @@
       "set_member_roles": "<b>{{name}}</b> kişisinin rollerini değiştir: {{change}}",
       "set_channel_permissions": "{{who}} için <b>#{{channel}}</b> kanalındaki izinleri değiştir",
       "set_my_status": "Durumunu ayarla: <b>{{what}}</b>",
+      "app_state_pause": "<b>{{app}}</b> uygulamasını duraklat",
+      "app_state_resume": "<b>{{app}}</b> uygulamasını sürdür",
+      "app_state_archive": "<b>{{app}}</b> uygulamasını arşivle",
+      "app_state_restore": "<b>{{app}}</b> uygulamasını geri yükle",
       "set_notifications_on": "<b>{{category}}</b> bildirimlerini aç",
       "set_notifications_off": "<b>{{category}}</b> bildirimlerini kapat",
       "set_my_timezone": "Saat dilimini <b>{{timezone}}</b> yap",
@@ -4599,6 +4603,11 @@
       "changed_set_member_roles": "<b>{{name}}</b> kişisinin rollerini değiştirdim: {{change}}",
       "changed_set_channel_permissions": "{{who}} için <b>#{{channel}}</b> kanalındaki izinleri değiştirdim",
       "changed_set_my_status": "Durumunu ayarladım: <b>{{what}}</b>",
+      "changed_app_state_pause": "<b>{{app}}</b> uygulamasını duraklattım",
+      "changed_app_state_resume": "<b>{{app}}</b> uygulamasını sürdürdüm",
+      "changed_app_state_resume_waits": "<b>{{app}}</b> uygulamasını sürdürdüm, şimdilik agentes.chat tarafından hâlâ duraklatılmış durumda",
+      "changed_app_state_archive": "<b>{{app}}</b> uygulamasını arşivledim",
+      "changed_app_state_restore": "<b>{{app}}</b> uygulamasını geri yükledim",
       "changed_set_notifications_on": "<b>{{category}}</b> bildirimlerini açtım",
       "changed_set_notifications_off": "<b>{{category}}</b> bildirimlerini kapattım",
       "changed_set_my_timezone": "Saat dilimini <b>{{timezone}}</b> yaptım",
@@ -18534,7 +18543,8 @@
       "noVersion": "Uygulamanın henüz paylaşacak bir şeyi yok. Önce ilk Sürümünün derlenmesi gerekiyor.",
       "subjectGone": "Seçtiğiniz bir kişi veya rol artık çalışma alanında değil.",
       "audienceFull": "Bir uygulama en çok {{max}} kişi ve rol belirtebilir. Bir rolde istediğiniz kadar kişi olabilir.",
-      "off": "Çalışma alanı uygulamaları kapalı"
+      "off": "Çalışma alanı uygulamaları kapalı",
+      "archived": "Bu uygulama arşivlenmiş. Önce geri yükleyin."
     }
   },
   "agentProxy": {
@@ -20142,6 +20152,23 @@
         "ask": "{{app}} çalışma alanı uygulamasının {{tool}} aracını her seferinde soracak şekilde ayarladı",
         "app": "{{tool}} aracının ne zaman soracağına {{app}} çalışma alanı uygulamasının karar vermesine izin verdi",
         "never": "{{app}} çalışma alanı uygulamasının {{tool}} aracını hiç sormayacak şekilde ayarladı"
+      },
+      "workspaceAppState": {
+        "paused": "{{app}} çalışma alanı uygulamasını duraklattı",
+        "resumed": "{{app}} çalışma alanı uygulamasını sürdürdü",
+        "archived": "{{app}} çalışma alanı uygulamasını arşivledi",
+        "restored": "{{app}} çalışma alanı uygulamasını geri yükledi",
+        "passed": "Sahibi ayrılan {{app}} çalışma alanı uygulamasını devretti",
+        "over": "agentes.chat'in {{app}} çalışma alanı uygulamasındaki duraklatmasını bitirdi",
+        "computingReached": "Çalışma alanı uygulamalarını yarına kadar duraklattı: günün işlem sınırına ulaştılar",
+        "computingOver": "Çalışma alanı uygulamalarının sürmesine izin verdi: yeniden günün işlem sınırı içindeler"
+      },
+      "workspaceAppPaused": {
+        "killed": "{{app}} çalışma alanı uygulamasını duraklattı: kodu sürekli sonlandırılıyordu",
+        "outdated": "{{app}} çalışma alanı uygulamasını duraklattı: güncelleme gerekiyor",
+        "database": "{{app}} çalışma alanı uygulamasını duraklattı: verileri güvenlik denetiminden geçmedi",
+        "owner_left": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanından ayrıldı",
+        "owner_away": "{{app}} çalışma alanı uygulamasını duraklattı: sahibi çalışma alanını kullanamıyor"
       },
       "workspaceAppReach": {
         "everyone": "çalışma alanındaki herkes",
@@ -27496,6 +27523,39 @@
     "draftLine": "Taslak olduğu sürece bu uygulamayı yalnızca siz kullanabilirsiniz.",
     "onHold": "{{workspace}} beklemede, bu yüzden tüm uygulamalar duraklatıldı. Bu uygulama okunabilir. Hiçbir şey değiştirilemez.",
     "paused": "Duraklatıldı",
+    "archived": "Arşivlendi",
+    "standing": {
+      "person": "{{name}} tarafından duraklatıldı. Okunabilir. Hiçbir şey değiştirilemez ve kendi başına bir şey yapmaz.",
+      "personGone": "Duraklatıldı. Okunabilir. Hiçbir şey değiştirilemez ve kendi başına bir şey yapmaz.",
+      "computing": "agentes.chat tarafından yarına kadar duraklatıldı. Çalışma alanının uygulamaları bugünkü işlem sınırını kullandı.",
+      "killed": "agentes.chat tarafından duraklatıldı. Kodu, çok fazla bellek veya işlem gücü kullandığı için sürekli sonlandırılıyordu.",
+      "outdated": "agentes.chat tarafından duraklatıldı. Güncelleme gerekiyor. Artık tutulmayan bir agentes.chat sürümü için yapılmış. Yapan kişiden yeniden derlemesini isteyin.",
+      "ownerLeft": "agentes.chat tarafından duraklatıldı. Sahibi olan kişi çalışma alanından ayrıldı. Yeni sahibi {{name}}, uygulamayı sürdürebilir.",
+      "ownerLeftNobody": "agentes.chat tarafından duraklatıldı. Sahibi olan kişi çalışma alanından ayrıldı.",
+      "ownerAway": "agentes.chat tarafından duraklatıldı. Sahibi şu anda bu çalışma alanını kullanamıyor.",
+      "database": "agentes.chat tarafından duraklatıldı. Verileri güvenlik denetiminden geçmedi. Geçince kendiliğinden geri gelir.",
+      "archived": "{{name}} tarafından {{date}} tarihinde arşivlendi. Hiçbir şey çalışmaz ve kimse görmez. Verileri saklanır.",
+      "archivedGone": "{{date}} tarihinde arşivlendi. Hiçbir şey çalışmaz ve kimse görmez. Verileri saklanır."
+    },
+    "act": {
+      "pause": "Duraklat",
+      "resume": "Sürdür",
+      "archive": "Arşivle",
+      "restore": "Geri yükle"
+    },
+    "archiving": {
+      "title": "{{name}} arşivlensin mi?",
+      "line": "Ajanlar dahil herkes için durur. Verileri saklanır ve geri yükleyebilirsiniz."
+    },
+    "pausedNotice": {
+      "killed": "{{name}}, kodu sürekli sonlandırıldığı için duraklatıldı",
+      "outdated": "{{name}}, yeniden derlenene kadar duraklatıldı",
+      "database": "{{name}}, verileri güvenlik denetiminden geçmediği için duraklatıldı",
+      "ownerLeft": "{{name}}, sahibi ayrıldığı için duraklatıldı",
+      "computing": "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı ve yarına kadar duraklatıldı",
+      "other": "{{name}} duraklatıldı"
+    },
+    "passedNotice": "{{name}} artık sizin sorumluluğunuzda",
     "one": "Çalışma alanı uygulaması",
     "more": "Diğer uygulamalar",
     "all": "Tüm uygulamalar",
@@ -27525,6 +27585,9 @@
       "gone": {
         "title": "Bu uygulama burada değil",
         "line": "Silinmiş veya adres yanlış."
+      },
+      "archived": {
+        "title": "{{name}} arşivlendi"
       },
       "notOpen": {
         "title": "{{name}} size açık değil",
@@ -27580,6 +27643,11 @@
     },
     "oneOf": "Çalışma alanı uygulaması",
     "made": "Bu çalışma alanında yapılanlar",
+    "noOwner": "Sahibi yok",
+    "nothingLive": "Henüz yayında bir şey yok",
+    "openApp": "Uygulamayı aç",
+    "running": "Durum",
+    "live": "Kullanabilen herkes için çalışıyor.",
     "tools": {
       "title": "Ajanlar için araçlar",
       "hint": "Bir ajanı yöneten kişi, burada sunulan araçları ona verebilir.",

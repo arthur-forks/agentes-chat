@@ -16,7 +16,7 @@
   `workspace-app-executions.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
   yet: what a person or the app decides on an execution (§6, §7: an execution is Halted and stays so, with all it had),
-  §8 but for staying on the Version it started on, §9 but for the hold and the suspension of a workspace, the count of
+  §8 but for staying on the Version it started on, of §9 the operator's App hold and a deletion, the count of
   starts per day (§4), the log (§10) and the views (§11). For those the inbox's grouped rows are in `packages/engine/src/notifications.ts` and the Activity
   tab on an app's manage page (ADR 0401).
 

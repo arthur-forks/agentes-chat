@@ -3840,6 +3840,10 @@ export const ptBR = {
       set_member_roles: "Mudar os cargos de <b>{{name}}</b>: {{change}}",
       set_channel_permissions: "Mudar o que {{who}} pode fazer em <b>#{{channel}}</b>",
       set_my_status: "Mudar seu status: <b>{{what}}</b>",
+      app_state_pause: "Pausar o app <b>{{app}}</b>",
+      app_state_resume: "Retomar o app <b>{{app}}</b>",
+      app_state_archive: "Arquivar o app <b>{{app}}</b>",
+      app_state_restore: "Restaurar o app <b>{{app}}</b>",
       set_notifications_on: "Ligar suas notificações de <b>{{category}}</b>",
       set_notifications_off: "Desligar suas notificações de <b>{{category}}</b>",
       set_my_timezone: "Mudar seu fuso horário para <b>{{timezone}}</b>",
@@ -5037,6 +5041,11 @@ export const ptBR = {
       changed_set_member_roles: "Mudei os cargos de <b>{{name}}</b>: {{change}}",
       changed_set_channel_permissions: "Mudei o que {{who}} pode fazer em <b>#{{channel}}</b>",
       changed_set_my_status: "Mudei seu status: <b>{{what}}</b>",
+      changed_app_state_pause: "Pausei o app <b>{{app}}</b>",
+      changed_app_state_resume: "Retomei o app <b>{{app}}</b>",
+      changed_app_state_resume_waits: "Retomei o app <b>{{app}}</b>, por enquanto ainda pausado pelo agentes.chat",
+      changed_app_state_archive: "Arquivei o app <b>{{app}}</b>",
+      changed_app_state_restore: "Restaurei o app <b>{{app}}</b>",
       changed_set_notifications_on: "Liguei suas notificações de <b>{{category}}</b>",
       changed_set_notifications_off: "Desliguei suas notificações de <b>{{category}}</b>",
       changed_set_my_timezone: "Mudei seu fuso horário para <b>{{timezone}}</b>",
@@ -19470,6 +19479,7 @@ export const ptBR = {
       audienceFull:
         "Um app pode citar no máximo {{max}} pessoas e cargos. Um cargo pode ter quantas pessoas você quiser.",
       off: "Os apps do workspace estão desligados",
+      archived: "Este app está arquivado. Restaure-o primeiro.",
     },
   },
   agentProxy: {
@@ -21148,6 +21158,23 @@ export const ptBR = {
         ask: "Definiu que {{tool}}, do app do workspace {{app}}, pergunte sempre",
         app: "Deixou o app do workspace {{app}} decidir quando {{tool}} pergunta",
         never: "Definiu que {{tool}}, do app do workspace {{app}}, nunca pergunte",
+      },
+      workspaceAppState: {
+        paused: "Pausou o app do workspace {{app}}",
+        resumed: "Retomou o app do workspace {{app}}",
+        archived: "Arquivou o app do workspace {{app}}",
+        restored: "Restaurou o app do workspace {{app}}",
+        passed: "Passou adiante o app do workspace {{app}}, de quem saiu",
+        over: "Encerrou a pausa do agentes.chat no app do workspace {{app}}",
+        computingReached: "Pausou os apps do workspace até amanhã: eles chegaram ao limite de processamento do dia",
+        computingOver: "Deixou os apps do workspace seguirem: eles voltaram a caber no limite de processamento do dia",
+      },
+      workspaceAppPaused: {
+        killed: "Pausou o app do workspace {{app}}: o código dele era encerrado toda vez",
+        outdated: "Pausou o app do workspace {{app}}: ele precisa de uma atualização",
+        database: "Pausou o app do workspace {{app}}: os dados dele não passaram em uma verificação de segurança",
+        owner_left: "Pausou o app do workspace {{app}}: quem era dono dele saiu do workspace",
+        owner_away: "Pausou o app do workspace {{app}}: quem é dono dele não pode usar o workspace",
       },
       workspaceAppReach: {
         everyone: "todos do workspace",
@@ -29044,6 +29071,38 @@ export const ptBR = {
     onHold:
       "{{workspace}} está em espera, então todos os apps estão pausados. Dá para ler este. Nada pode ser alterado.",
     paused: "Pausado",
+    archived: "Arquivado",
+    standing: {
+      person: "Pausado por {{name}}. Dá para ler. Nada pode ser alterado e ele não faz nada sozinho.",
+      personGone: "Pausado. Dá para ler. Nada pode ser alterado e ele não faz nada sozinho.",
+      computing: "Pausado pelo agentes.chat até amanhã. Os apps do workspace usaram o limite de processamento de hoje.",
+      killed:
+        "Pausado pelo agentes.chat. O código dele era encerrado toda vez por usar memória ou processamento demais.",
+      outdated:
+        "Pausado pelo agentes.chat. Ele precisa de uma atualização. Foi feito para uma versão do agentes.chat que não é mais mantida. Peça a quem construiu para refazer.",
+      ownerLeft:
+        "Pausado pelo agentes.chat. Quem era dono dele saiu do workspace. Agora é de {{name}}, que pode retomar.",
+      ownerLeftNobody: "Pausado pelo agentes.chat. Quem era dono dele saiu do workspace.",
+      ownerAway: "Pausado pelo agentes.chat. Quem é dono dele não pode usar este workspace agora.",
+      database:
+        "Pausado pelo agentes.chat. Os dados dele não passaram em uma verificação de segurança. Ele volta sozinho quando passarem.",
+      archived: "Arquivado por {{name}} em {{date}}. Nada roda e ninguém vê. Os dados ficam guardados.",
+      archivedGone: "Arquivado em {{date}}. Nada roda e ninguém vê. Os dados ficam guardados.",
+    },
+    act: { pause: "Pausar", resume: "Retomar", archive: "Arquivar", restore: "Restaurar" },
+    archiving: {
+      title: "Arquivar {{name}}?",
+      line: "Ele deixa de funcionar para todos, agentes também. Os dados ficam guardados, e você pode restaurar.",
+    },
+    pausedNotice: {
+      killed: "{{name}} foi pausado porque o código dele era encerrado toda vez",
+      outdated: "{{name}} está pausado até ser refeito",
+      database: "{{name}} foi pausado porque os dados dele não passaram em uma verificação de segurança",
+      ownerLeft: "{{name}} foi pausado porque quem era dono dele saiu",
+      computing: "Os apps do workspace chegaram ao limite de processamento de hoje e ficam pausados até amanhã",
+      other: "{{name}} foi pausado",
+    },
+    passedNotice: "Agora é você quem cuida de {{name}}",
     one: "App do workspace",
     more: "Mais apps",
     all: "Todos os apps",
@@ -29070,6 +29129,7 @@ export const ptBR = {
     states: {
       off: { line: "Ninguém abre um app até eles serem ligados." },
       gone: { title: "Este app não está aqui", line: "Ele foi apagado, ou o endereço está errado." },
+      archived: { title: "{{name}} está arquivado" },
       notOpen: {
         title: "{{name}} não está aberto para você",
         line: "Peça a {{owner}} para compartilhar com você.",
@@ -29121,6 +29181,11 @@ export const ptBR = {
     },
     oneOf: "App do workspace",
     made: "Feitos neste workspace",
+    noOwner: "Sem dono",
+    nothingLive: "Nada no ar ainda",
+    openApp: "Abrir o app",
+    running: "Estado",
+    live: "Funciona para quem pode usar.",
     tools: {
       title: "Ferramentas para agentes",
       hint: "Quem gerencia um agente pode dar a ele as ferramentas oferecidas aqui.",

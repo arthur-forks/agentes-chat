@@ -3413,6 +3413,10 @@
       "set_member_roles": "<b>{{name}}</b>님의 역할 변경: {{change}}",
       "set_channel_permissions": "<b>#{{channel}}</b>에서 {{who}}이(가) 할 수 있는 일 변경",
       "set_my_status": "상태 설정: <b>{{what}}</b>",
+      "app_state_pause": "<b>{{app}}</b> 앱 일시중지",
+      "app_state_resume": "<b>{{app}}</b> 앱 다시 시작",
+      "app_state_archive": "<b>{{app}}</b> 앱 보관",
+      "app_state_restore": "<b>{{app}}</b> 앱 복원",
       "set_notifications_on": "<b>{{category}}</b> 알림 켜기",
       "set_notifications_off": "<b>{{category}}</b> 알림 끄기",
       "set_my_timezone": "시간대를 <b>{{timezone}}</b>(으)로 설정",
@@ -4429,6 +4433,11 @@
       "changed_set_member_roles": "<b>{{name}}</b>님의 역할을 변경했어요: {{change}}",
       "changed_set_channel_permissions": "<b>#{{channel}}</b>에서 {{who}}이(가) 할 수 있는 일을 변경했어요",
       "changed_set_my_status": "상태를 설정했어요: <b>{{what}}</b>",
+      "changed_app_state_pause": "<b>{{app}}</b> 앱을 일시중지했어요",
+      "changed_app_state_resume": "<b>{{app}}</b> 앱을 다시 시작했어요",
+      "changed_app_state_resume_waits": "<b>{{app}}</b> 앱을 다시 시작했어요. 지금은 agentes.chat이 일시중지한 상태예요",
+      "changed_app_state_archive": "<b>{{app}}</b> 앱을 보관했어요",
+      "changed_app_state_restore": "<b>{{app}}</b> 앱을 복원했어요",
       "changed_set_notifications_on": "<b>{{category}}</b> 알림을 켰어요",
       "changed_set_notifications_off": "<b>{{category}}</b> 알림을 껐어요",
       "changed_set_my_timezone": "시간대를 <b>{{timezone}}</b>(으)로 설정했어요",
@@ -17941,7 +17950,8 @@
       "noVersion": "아직 이 앱에는 공유할 것이 없습니다. 먼저 첫 버전을 빌드해야 합니다.",
       "subjectGone": "선택한 사람이나 역할이 더 이상 워크스페이스에 없습니다.",
       "audienceFull": "앱 하나에는 사람과 역할을 합쳐 최대 {{max}}개까지 지정할 수 있습니다. 역할에는 원하는 만큼 사람을 둘 수 있습니다.",
-      "off": "워크스페이스 앱이 꺼져 있어요"
+      "off": "워크스페이스 앱이 꺼져 있어요",
+      "archived": "이 앱은 보관되어 있어요. 먼저 복원하세요."
     }
   },
   "agentProxy": {
@@ -19523,6 +19533,23 @@
         "ask": "워크스페이스 앱 {{app}}의 {{tool}}이(가) 매번 묻도록 설정했어요",
         "app": "{{tool}}이(가) 언제 물을지 워크스페이스 앱 {{app}}이(가) 결정하게 했어요",
         "never": "워크스페이스 앱 {{app}}의 {{tool}}이(가) 묻지 않도록 설정했어요"
+      },
+      "workspaceAppState": {
+        "paused": "워크스페이스 앱 {{app}}을(를) 일시중지했어요",
+        "resumed": "워크스페이스 앱 {{app}}을(를) 다시 시작했어요",
+        "archived": "워크스페이스 앱 {{app}}을(를) 보관했어요",
+        "restored": "워크스페이스 앱 {{app}}을(를) 복원했어요",
+        "passed": "소유자가 나간 워크스페이스 앱 {{app}}을(를) 다른 사람에게 넘겼어요",
+        "over": "워크스페이스 앱 {{app}}에 대한 agentes.chat의 일시중지를 끝냈어요",
+        "computingReached": "워크스페이스 앱을 내일까지 일시중지했어요: 하루 처리 한도에 도달했어요",
+        "computingOver": "워크스페이스 앱을 다시 시작했어요: 다시 하루 처리 한도 안에 있어요"
+      },
+      "workspaceAppPaused": {
+        "killed": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 코드가 계속 종료됐어요",
+        "outdated": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 업데이트가 필요해요",
+        "database": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 데이터가 안전 검사를 통과하지 못했어요",
+        "owner_left": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 소유자가 워크스페이스를 떠났어요",
+        "owner_away": "워크스페이스 앱 {{app}}을(를) 일시중지했어요: 소유자가 워크스페이스를 사용할 수 없어요"
       },
       "workspaceAppReach": {
         "everyone": "워크스페이스의 모든 사람",
@@ -26766,6 +26793,39 @@
     "draftLine": "초안인 동안에는 나만 이 앱을 사용할 수 있어요.",
     "onHold": "{{workspace}}이(가) 보류 중이라 모든 앱이 일시 중지되었어요. 이 앱은 읽을 수 있어요. 아무것도 변경할 수 없어요.",
     "paused": "일시 중지됨",
+    "archived": "보관됨",
+    "standing": {
+      "person": "{{name}}님이 일시중지했어요. 읽을 수는 있어요. 아무것도 바꿀 수 없고 앱이 스스로 하는 일도 없어요.",
+      "personGone": "일시중지됐어요. 읽을 수는 있어요. 아무것도 바꿀 수 없고 앱이 스스로 하는 일도 없어요.",
+      "computing": "agentes.chat이 내일까지 일시중지했어요. 워크스페이스의 앱들이 오늘의 처리 한도를 다 썼어요.",
+      "killed": "agentes.chat이 일시중지했어요. 메모리나 처리량을 너무 많이 써서 코드가 계속 종료됐어요.",
+      "outdated": "agentes.chat이 일시중지했어요. 업데이트가 필요해요. 더 이상 유지되지 않는 agentes.chat 버전에 맞춰 만들어졌어요. 만든 사람에게 다시 빌드해 달라고 요청하세요.",
+      "ownerLeft": "agentes.chat이 일시중지했어요. 소유했던 사람이 워크스페이스를 떠났어요. 이제 {{name}}님의 앱이고, {{name}}님이 다시 시작할 수 있어요.",
+      "ownerLeftNobody": "agentes.chat이 일시중지했어요. 소유했던 사람이 워크스페이스를 떠났어요.",
+      "ownerAway": "agentes.chat이 일시중지했어요. 소유자가 지금 이 워크스페이스를 사용할 수 없어요.",
+      "database": "agentes.chat이 일시중지했어요. 데이터가 안전 검사를 통과하지 못했어요. 통과하면 저절로 돌아와요.",
+      "archived": "{{date}}에 {{name}}님이 보관했어요. 아무것도 실행되지 않고 아무도 볼 수 없어요. 데이터는 보존돼요.",
+      "archivedGone": "{{date}}에 보관됐어요. 아무것도 실행되지 않고 아무도 볼 수 없어요. 데이터는 보존돼요."
+    },
+    "act": {
+      "pause": "일시중지",
+      "resume": "다시 시작",
+      "archive": "보관",
+      "restore": "복원"
+    },
+    "archiving": {
+      "title": "{{name}}을(를) 보관할까요?",
+      "line": "에이전트를 포함해 모두에게 멈춰요. 데이터는 보존되고 복원할 수 있어요."
+    },
+    "pausedNotice": {
+      "killed": "{{name}} 앱은 코드가 계속 종료되어 일시중지됐어요",
+      "outdated": "{{name}} 앱은 다시 빌드할 때까지 일시중지돼요",
+      "database": "{{name}} 앱은 데이터가 안전 검사를 통과하지 못해 일시중지됐어요",
+      "ownerLeft": "{{name}} 앱은 소유자가 나가서 일시중지됐어요",
+      "computing": "워크스페이스의 앱들이 오늘의 처리 한도에 도달해 내일까지 일시중지돼요",
+      "other": "{{name}} 앱이 일시중지됐어요"
+    },
+    "passedNotice": "이제 {{name}} 앱은 회원님이 관리해요",
     "one": "워크스페이스 앱",
     "more": "다른 앱",
     "all": "모든 앱",
@@ -26795,6 +26855,9 @@
       "gone": {
         "title": "이 앱은 여기에 없어요",
         "line": "삭제되었거나 주소가 잘못되었어요."
+      },
+      "archived": {
+        "title": "{{name}} 앱은 보관되어 있어요"
       },
       "notOpen": {
         "title": "{{name}}은(는) 나에게 열려 있지 않아요",
@@ -26850,6 +26913,11 @@
     },
     "oneOf": "워크스페이스 앱",
     "made": "이 워크스페이스에서 만든 앱",
+    "noOwner": "소유자 없음",
+    "nothingLive": "아직 게시된 것이 없어요",
+    "openApp": "앱 열기",
+    "running": "상태",
+    "live": "사용할 수 있는 사람들에게 작동해요.",
     "tools": {
       "title": "에이전트용 도구",
       "hint": "에이전트를 관리하는 사람은 여기서 제공하는 도구를 그 에이전트에게 줄 수 있어요.",

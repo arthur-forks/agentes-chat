@@ -9,7 +9,7 @@ import {
   type BlobStoreResolver,
   type PubSub,
 } from "@agenteschat/adapters";
-import { and, count, type Database, desc, type Executor, eq, schema } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, isNull, schema } from "@agenteschat/db";
 import { mapInBatches } from "../batches";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { activeConnection } from "../connectors/transport";
@@ -21,7 +21,7 @@ import { enqueueAppChanged } from "./database/changes";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
-import { tellOfRequests } from "./requests";
+import { appArchived, tellOfRequests } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
 import {
   type AppSubmissionAnswer,
@@ -124,7 +124,30 @@ function firstFree(from: string, taken: (handle: string) => boolean): string {
  * nobody else may. Its tools offered to agents count for nothing: agents are not in an app's audience (§5).
  */
 const draftsOf = (orgId: string, userId: string) =>
-  and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.ownerUserId, userId), isDraftSql);
+  and(
+    eq(workspaceApps.orgId, orgId),
+    eq(workspaceApps.ownerUserId, userId),
+    isNull(workspaceApps.archivedAt),
+    isDraftSql,
+  );
+
+/**
+ * Whether the workspace has room for one more app of this owner's: a new one, or an Archived one that comes back, for
+ * those count toward no limit (ADR 0401 §7). The caller holds the workspace's handles, so that two are counted in turn.
+ */
+export async function requireAppRoom(
+  tx: Executor,
+  orgId: string,
+  app: { id: string | null; ownerUserId: string | null },
+): Promise<void> {
+  if (!app.ownerUserId || (app.id && !(await isDraft(tx, { id: app.id, orgId })))) return;
+  if ((await tx.$count(workspaceApps, draftsOf(orgId, app.ownerUserId))) >= APP_DRAFTS)
+    throw new ConflictError(
+      `This person has ${APP_DRAFTS} Drafts, the most one person may have. Nothing was changed.`,
+      "workspace_app.drafts_limit",
+      { max: APP_DRAFTS },
+    );
+}
 
 /** Why the person may not own a new app, or null: a member who holds `build_apps`, and no outside collaborator, may. */
 export async function appAskerRefusal(db: Executor, orgId: string, userId: string): Promise<ForbiddenError | null> {
@@ -158,13 +181,14 @@ export async function createWorkspaceApp(
   return db.transaction(async (tx) => {
     // One at a time in a workspace, so that two asked for at once are counted and named one after the other.
     await lockHandles(tx, orgId);
-    const [drafts] = await tx.select({ n: count() }).from(workspaceApps).where(draftsOf(orgId, ownerUserId));
-    if ((drafts?.n ?? 0) >= APP_DRAFTS)
-      throw new ConflictError(
-        `This person has ${APP_DRAFTS} Drafts, the most one person may have. Nothing was made.`,
-        "workspace_app.drafts_limit",
-        { max: APP_DRAFTS },
-      );
+    await requireAppRoom(tx, orgId, { id: null, ownerUserId });
+    // Held against their leaving: one who left meanwhile owns nothing, and one who leaves next hands this on too.
+    const [member] = await tx
+      .select({ id: organizationMembers.userId })
+      .from(organizationMembers)
+      .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, ownerUserId)))
+      .for("key share");
+    if (!member) throw new ForbiddenError("You are not a member of this organization");
     const taken = await takenHandles(tx, orgId);
     const handle = ask.handle === undefined ? firstFree(handleFrom(name), taken) : checkHandle(ask.handle);
     if (ask.handle !== undefined && taken(handle)) throw handleTaken(handle);
@@ -191,6 +215,7 @@ export async function editableApp(
         .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.handle, handle), editsAppSql(userId)))
     : [];
   if (!row) throw noSuchApp();
+  if (row.archivedAt) throw appArchived();
   return appOf(row);
 }
 
@@ -203,7 +228,14 @@ export async function editsApp(
   const [found] = await db
     .select({ id: workspaceApps.id })
     .from(workspaceApps)
-    .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, app), editsAppSql(userId)));
+    .where(
+      and(
+        eq(workspaceApps.orgId, orgId),
+        eq(workspaceApps.id, app),
+        isNull(workspaceApps.archivedAt),
+        editsAppSql(userId),
+      ),
+    );
   return found !== undefined;
 }
 
@@ -222,7 +254,7 @@ export async function editableApps(db: Executor, { orgId, userId }: { orgId: str
   const rows = await db
     .select()
     .from(workspaceApps)
-    .where(and(eq(workspaceApps.orgId, orgId), editsAppSql(userId)))
+    .where(and(eq(workspaceApps.orgId, orgId), isNull(workspaceApps.archivedAt), editsAppSql(userId)))
     .orderBy(workspaceApps.name, workspaceApps.handle);
   return rows.map(appOf);
 }

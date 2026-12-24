@@ -361,8 +361,9 @@ export class Apps {
 
   private kill(app: App, reason: AppKillReason) {
     const { id: appId, orgId } = app;
-    const inARow = (app.kills?.inARow ?? 0) + 1;
-    app.kills = { appId, orgId, inARow, reason, at: Date.now() };
+    const { inARow: before, times } = app.kills ?? { inARow: 0, times: [] };
+    const inARow = before + 1;
+    app.kills = { appId, orgId, inARow, reason, times: [...times, Date.now()].slice(-APP_KILLS_IN_A_ROW) };
     if (inARow === APP_KILLS_IN_A_ROW)
       this.say("warn", "an app's processes were killed again and again", { appId, orgId, inARow });
   }

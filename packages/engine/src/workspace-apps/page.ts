@@ -22,10 +22,11 @@ import { ForbiddenError, NotFoundError } from "../errors";
 import { requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
 import type { WorkspaceApp } from "./apps";
-import { type AppCallDeps, type AppStanding, appStanding, appToolName, callAppTool, valueNestsPast } from "./call";
+import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import type { AppDatabases } from "./database";
 import { isUpdating, onceUpdated } from "./migrations";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
+import { type AppState, stateColumns, stateOf } from "./standing";
 import { appVersionFiles, versionOf } from "./versions";
 import type { AppWatchers, HeldWatch } from "./watchers";
 
@@ -53,7 +54,9 @@ export interface OpenedApp {
   manages: boolean;
   /** Whether it asks to reach something now, for whoever manages it. */
   asks: boolean;
-  standing: AppStanding;
+  standing: AppState;
+  /** Null: nobody's, once their account is gone. */
+  owner: { id: string; name: string } | null;
   /** For its host to hold beside the page's Watches: out of date once `appPageNow` may say something else. */
   seen: string;
   /** Null: there is none to open, for `without`'s reason. */
@@ -68,7 +71,7 @@ export interface OpenedApp {
     pieces: string[];
     script: string;
   } | null;
-  without: "nothing_live" | "no_page" | null;
+  without: "archived" | "nothing_live" | "no_page" | null;
 }
 
 /** The app and its live Version, for a person it is open to. */
@@ -78,6 +81,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     .select({
       app: workspaceApps,
       version: workspaceAppVersions,
+      ownerId: users.id,
       ownerName: users.name,
       viewerName: sql<string>`(select viewer.name from ${users} viewer where viewer.id = ${userId})`,
       updating: isUpdating,
@@ -85,6 +89,7 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
       draft: isDraftSql,
       asks: asksSql,
       revision: workspaceAppRevisions.revision,
+      ...stateColumns(),
     })
     .from(workspaceApps)
     .leftJoin(workspaceAppRevisions, eq(workspaceAppRevisions.appId, workspaceApps.id))
@@ -106,22 +111,24 @@ async function openTo(db: Database, { orgId, userId, app }: Asking) {
     asks: found.asks,
     updating: found.updating,
     revision: found.revision ?? 0,
+    standing: stateOf(found),
+    owner: found.ownerId === null ? null : { id: found.ownerId, name: found.ownerName ?? "" },
   };
 }
 
 /** All that stands around its page, which may change while that is open. */
 async function around(deps: AppPageDeps, asking: Asking) {
-  const { app, version, viewer, draft, manages, asks, revision } = await openTo(deps.db, asking);
-  const standing = await appStanding(deps.db, asking.orgId);
+  const { app, version, viewer, draft, manages, asks, revision, standing, owner } = await openTo(deps.db, asking);
   const { id, handle, name } = app;
   const seen = sealPage(deps, app, viewer.id, revision);
-  const opened = { app: { id, handle, name, draft }, viewer, manages, asks: manages && asks, standing, seen };
+  const opened = { app: { id, handle, name, draft }, viewer, manages, asks: manages && asks, standing, owner, seen };
   return { opened, version };
 }
 
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: Asking): Promise<OpenedApp> {
   const { opened, version } = await around(deps, asking);
+  if (opened.standing.state === "archived") return { ...opened, page: null, without: "archived" };
   const [script] = version ? await appVersionFiles(deps, version, "page") : [];
   if (!version) return { ...opened, page: null, without: "nothing_live" };
   if (!script || version.madeWith.kit === null) return { ...opened, page: null, without: "no_page" };
@@ -227,7 +234,7 @@ async function runFromPage(
   call: { tool: string; input: unknown; watch: boolean; signal?: AbortSignal },
   reads?: (tables: string[]) => void,
 ): Promise<{ answer: AppPageAnswer; ran: boolean; revision: number }> {
-  const { version, updating, viewer, revision } = opened.updating
+  const { version, updating, viewer, revision, standing } = opened.updating
     ? await onceUpdated(() => openTo(deps.db, asking), call.signal)
     : opened;
   const not = (code: string, more?: Partial<AppFailure>) => ({ answer: refused(code, more), ran: false, revision });
@@ -241,9 +248,7 @@ async function runFromPage(
   const input = call.input ?? {};
   if (Buffer.byteLength(JSON.stringify(input)) > APP_PAGE_MESSAGE_BYTES) return not("message_too_large");
   if (validateJson(tool.input as JsonSchema, input).length > 0) return not("invalid_input");
-  const { state, reason } = await appStanding(deps.db, asking.orgId);
-  if (state === "paused" && !isRead) return not("paused", { reason });
-  const called = await callAppTool(deps, version, tool, {
+  const called = await callAppTool(deps, version, tool, standing, {
     kind: isRead ? "read" : "action",
     input,
     caller: { via: "page", person: viewer },

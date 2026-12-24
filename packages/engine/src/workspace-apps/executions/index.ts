@@ -5,11 +5,12 @@
 import { APP_EXECUTION_MS } from "@agenteschat/adapters";
 import { and, eq, inArray, isNull, lt, ne, sql } from "@agenteschat/db";
 import type { OutboxJob } from "../../outbox";
-import { openOrg } from "../../standing";
+import type { AppRef } from "../database";
+import { actsSql } from "../standing";
 import { tellEnds, withExecution } from "./events";
 import { appsInLine, feedLine, freePlaces } from "./line";
 import { runWork } from "./run";
-import { type AppExecutionDeps, endOps, executions, giveTurns, haltExecution, organizations, steps } from "./state";
+import { type AppExecutionDeps, endOps, executions, giveTurns, haltExecution, steps, workspaceApps } from "./state";
 
 export { type AppEvent, sendEvent } from "./events";
 export { type AppStart, type AppStarted, type AppStarts, startExecutions } from "./start";
@@ -23,6 +24,8 @@ export interface AppExecutions {
   readonly deps: AppExecutionDeps;
   /** The outbox's handler of `EXECUTION_JOB`. */
   run(job: OutboxJob): Promise<void>;
+  /** The app may act again after a pause: what waited in its line and for its turns goes on at once. */
+  goOn(app: AppRef): Promise<void>;
   /** Every second: the sleeps, waits and starts whose time came, and the apps' lines that nothing else brings on. */
   tick(): Promise<void>;
   /** Every minute: what a server that ended left halfway, and the executions past their longest life. */
@@ -33,8 +36,8 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
   const { db } = deps;
   const clock = () => deps.now?.() ?? new Date();
   const at = (now: Date) => sql`${now.toISOString()}::timestamptz`;
-  /** Of a workspace that works: what comes due in any other waits until it does again. */
-  const inOpenOrg = and(eq(organizations.id, executions.orgId), openOrg);
+  /** Of an app that acts: what comes due of any other waits until it does again. */
+  const ofActing = and(eq(workspaceApps.id, executions.appId), actsSql());
 
   /** Sleeps that are over, and waits nothing came for in time. */
   const endTimes = async (now: Date) => {
@@ -43,7 +46,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       .selectDistinct({ id: steps.executionId })
       .from(steps)
       .innerJoin(executions, eq(executions.id, steps.executionId))
-      .innerJoin(organizations, inOpenOrg)
+      .innerJoin(workspaceApps, ofActing)
       .where(and(due, isNull(executions.endedAt), ne(executions.state, "halted")))
       .limit(AT_A_LOOK);
     for (const { id } of found)
@@ -60,17 +63,18 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
   };
 
   /** Gives the turns that are free of every function that has some of its executions waiting to begin. */
-  const begin = async (now: Date, states: ("sleeping" | "waiting")[]) => {
+  const begin = async (now: Date, states: ("sleeping" | "waiting")[], of?: AppRef) => {
     const { appId, orgId, name } = executions;
     const waiting = await db
       .selectDistinct({ id: appId, orgId, name })
       .from(executions)
-      .innerJoin(organizations, inOpenOrg)
+      .innerJoin(workspaceApps, ofActing)
       .where(
         and(
           isNull(executions.beganAt),
           isNull(executions.endedAt),
           inArray(executions.state, states),
+          of && eq(appId, of.id),
           sql`${executions.startsAt} <= ${at(now)}`,
         ),
       );
@@ -84,7 +88,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
     const old = await db
       .select({ id: executions.id })
       .from(executions)
-      .innerJoin(organizations, inOpenOrg)
+      .innerJoin(workspaceApps, ofActing)
       .where(and(isNull(executions.endedAt), ne(executions.state, "halted"), lt(executions.startsAt, before)))
       .limit(AT_A_LOOK);
     for (const { id } of old)
@@ -96,6 +100,10 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
   return {
     deps,
     run: (job) => runWork(deps, job),
+    async goOn(app) {
+      await begin(clock(), ["sleeping", "waiting"], app);
+      await feedLine(deps, app);
+    },
     async tick() {
       const now = clock();
       await endTimes(now);

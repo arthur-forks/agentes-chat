@@ -1230,6 +1230,11 @@ async function removableMember(db: Database, actorId: string, orgId: string, tar
  */
 async function heirOf(db: Executor, actorId: string, orgId: string, targetUserId: string) {
   if (actorId !== targetUserId && can(await getMembership(db, actorId, orgId), "administrator")) return actorId;
+  return longestOwner(db, orgId, targetUserId);
+}
+
+/** The workspace's longest-standing owner but one, who can still sign in where any can. */
+async function longestOwner(db: Executor, orgId: string, but: string) {
   const [owner] = await db
     .select({ userId: organizationMembers.userId })
     .from(organizationMembers)
@@ -1238,7 +1243,7 @@ async function heirOf(db: Executor, actorId: string, orgId: string, targetUserId
       and(
         eq(organizationMembers.orgId, orgId),
         eq(organizationMembers.role, "owner"),
-        ne(organizationMembers.userId, targetUserId),
+        ne(organizationMembers.userId, but),
       ),
     )
     .orderBy(sql`not ${accountInUse}`, asc(organizationMembers.createdAt))
@@ -1400,6 +1405,7 @@ async function takeOut(
   const { dropPersonalConnections, forgetConnectionCaches } = await import("./connectors/connections");
   const { removeSeat } = await import("./right-hand-seats");
   const { dropMemberDashboards } = await import("./dashboards/service");
+  const { mayOwnApps, passApps } = await import("./workspace-apps/states");
   const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks } = await db.transaction(
     async (tx) => {
       await lockOrgMembers(tx, orgId);
@@ -1512,6 +1518,9 @@ async function takeOut(
             .where(and(eq(agents.orgId, orgId), eq(agents.ownerUserId, targetUserId)))
             .returning()
         : [];
+      // Their Workspace apps too, and never to an outside collaborator (ADR 0401 §9).
+      const appHeir = heir && (await mayOwnApps(tx, orgId, heir)) ? heir : await longestOwner(tx, orgId, targetUserId);
+      await passApps(tx, { orgId, from: targetUserId, heir: appHeir, by: remover });
       await dropAgentRules(
         tx,
         orgId,
@@ -1657,6 +1666,7 @@ export async function deleteAccount(
   const { dropPersonalConnections, forgetConnectionCaches } = await import("./connectors/connections");
   const { removeSeat } = await import("./right-hand-seats");
   const { wakeAgentsBrainWaits } = await import("./usage-pause");
+  const { passApps } = await import("./workspace-apps/states");
   // Untimed: the user row's delete sets null or deletes every row that names them, their messages included.
   const done = await untimedTransaction(db, async (tx) => {
     // First, as creating a workspace does: one made in another tab meanwhile is in the plan below and closes with them.
@@ -1706,6 +1716,13 @@ export async function deleteAccount(
         ...(outsideOf ? { outsideOf } : {}),
       });
       if (outsideOf) await recordOperatorEvent(tx, { type: "outside_access.ended", orgId: org.id, data: { userId } });
+      // Their Workspace apps pass on, as an owner's who leaves (ADR 0414 §5).
+      await passApps(tx, {
+        orgId: org.id,
+        from: userId,
+        heir: await longestOwner(tx, org.id, userId),
+        by: userId,
+      });
     }
     // Their outside requests not yet told as over go with the account (the rows cascade): the operator hears it once.
     const outsideAsks = await tx

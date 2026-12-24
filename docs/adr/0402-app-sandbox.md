@@ -22,9 +22,11 @@
   `packages/app/src/replaced/`, the modules that stand in for npm packages, by the list in `build/replaced.ts`. Both are
   held to Node itself by `node.test.ts` there, in the suite `build`; `libraries.ts` runs real packages, by hand
   (`scripts/app-sandbox-test.sh libraries 2g`). What an author is told: `packages/app/skills/what-code-runs-on.md`.
-- Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`). Not
+- Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`), and
+  the server pauses the app after `APP_KILLS_IN_A_ROW` of them (`pauseKilledApps` in
+  `packages/engine/src/workspace-apps/states.ts`). Not
   built yet: ending an old Version's process once a new one is live and an app's at a deletion, a hold or a suspension
-  (§7), what follows from kills in a row (§8, ADR 0401, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
+  (§7), the Listeners that kills in a row leave Halted (§8, ADR 0407), the fix for a `new WebSocket` given headers and the opener it needs (§12, ADR
   0408), the reports upstream of the gaps nobody had reported (§12), and the WebSocket on the server's side (§6), whose
   bytes the supervisor already copies.
 

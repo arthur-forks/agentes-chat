@@ -68,6 +68,15 @@ export interface PushStrings {
   appRequestBody: string;
   appDecidedTitle: (app: string) => string;
   appDecidedBody: string;
+  /** An app agentes.chat paused, by its reason; others: `appPausedTitle`. */
+  appPausedTitles: Record<string, (app: string) => string>;
+  appPausedTitle: (app: string) => string;
+  /** Under it, and under an app that is the reader's now that its owner left. */
+  appPausedBody: string;
+  /** All of a workspace's apps at once. */
+  appsComputingTitle: string;
+  appsComputingBody: string;
+  appPassedTitle: (app: string) => string;
   joinRequestTitle: (name: string, org: string) => string;
   joinSuggestionTitle: (by: string, name: string, org: string) => string;
   joinRequestBody: string;
@@ -234,6 +243,17 @@ export const en: PushStrings = {
   appRequestBody: "Tap to decide.",
   appDecidedTitle: (app) => `The request for ${app} was answered`,
   appDecidedBody: "Tap to see what was approved.",
+  appPausedTitles: {
+    killed: (app) => `${app} was paused because its code kept being ended`,
+    outdated: (app) => `${app} is paused until it is rebuilt`,
+    database: (app) => `${app} was paused because its data did not pass a safety check`,
+    owner_left: (app) => `${app} was paused because its owner left`,
+  },
+  appPausedTitle: (app) => `${app} was paused`,
+  appPausedBody: "Tap to see what you can do.",
+  appsComputingTitle: "The workspace's apps reached today's computing limit",
+  appsComputingBody: "They are paused until tomorrow.",
+  appPassedTitle: (app) => `${app} is now yours to look after`,
   joinRequestTitle: (name, org) => `${name} asks to join ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} suggested ${name} for ${org}`,
   joinRequestBody: "Tap to approve or deny.",

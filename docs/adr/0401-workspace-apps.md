@@ -24,10 +24,19 @@
   `workspace_app_places`, `listWorkspaceApps` and `arrangeWorkspaceApps` in `list.ts`), the section and the page with
   every app in `apps/web/src/components/workspace-app/SidebarApps.tsx` and `AppsPage.tsx`, search and "Go to…" by an
   app's name. On the phone it is one row of the home, `apps/mobile/src/features/chats/HomeApps.tsx`, over the list in
-  `features/workspace-apps/AppsScreen.tsx` (`/apps`), with search by an app's name too. Its counts have their place in the row, and nothing counts yet. The key `manage_apps` is written beside
-  `build_apps`. None of the rest is written: every other kind of Reach, the second and third tiers (§6), the list of
-  every app and an app's own manage page (§5), the builder's calls with no grant (§2), what happens when an owner leaves
-  (§9), pausing, archiving and deleting. ADRs 0402 to 0416 name the rest.
+  `features/workspace-apps/AppsScreen.tsx` (`/apps`), with search by an app's name too. Its counts have their place in
+  the row, and nothing counts yet. The key `manage_apps` is written beside
+  `build_apps`. The states of §7 are written but for deleting and the App hold: whether an app acts and why not is one
+  rule in SQL, `standing.ts` in `packages/engine/src/workspace-apps/`, which works every pause out from where its cause
+  is kept, and everything that runs, starts, lists or shows an app asks it. What a person does to a state, what the
+  platform pauses an app for, who is told, and an owner who leaves (§9: `passApps`, from `organizations.ts`) are
+  `states.ts`. The list of every app (§5) is `managed.ts`, behind `GET …/managed-workspace-apps`, with
+  `POST …/workspace-apps/{app}/state` (`apps/server/src/routes/app/workspace-app-states.ts`): Settings › Apps shows it, on the web
+  `components/workspace-app/AppsMadeHere.tsx` and `AppState.tsx`, on the phone `features/workspace-apps/AppTools.tsx`
+  and `AppState.tsx`, its words in `packages/client/src/lib/workspace-app-states.ts`. None of the rest is written: every
+  other kind of Reach, the second and third tiers (§6), the rest of an app's own manage page (§5), the builder's calls
+  with no grant (§2), lent accounts that leave with their owner (§9), the limit on how many apps a workspace has, and
+  deleting. ADRs 0402 to 0416 name the rest.
 
 ## Context
 
@@ -190,7 +199,10 @@ A new Version's tier comes from comparing its Declaration with the app's approve
     paused by itself (ADR 0406).
   - A workspace on hold has every app Paused. An app a person paused before the hold stays Paused after it.
 - **Archived.** The app is stopped and hidden with its data kept, until someone restores or deletes it. The same
-  people who pause it archive and restore it.
+  people who pause it archive and restore it. It keeps its handle, its audience, what agents were given of it and a
+  person's pause, so a restored app is as it was, but for its executions (ADR 0405 §9). Its link says that it is
+  Archived to whoever could open it. A change that was still being built as the app was archived isn't kept, and App
+  migrations that had not begun don't run. Restoring a Draft needs room among its owner's Drafts.
 - **Deleting** is a separate act of the owner or of someone who holds `manage_apps`, at once and for good (ADR 0414).
 - **App hold.** The operator's stop on one app, which nobody in the workspace can lift. Nothing of the app runs or
   shows, and people read it as "Paused by agentes.chat" (ADR 0414).

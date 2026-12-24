@@ -20,7 +20,9 @@
   `apps/server/src/realtime/app-pages.ts`. Those of Durable executions (`APP_STEP*`, `APP_EXECUTION*`, `APP_START*`)
   are held by `packages/engine/src/workspace-apps/executions/`. What an agent is told of an app is cut at
   `APP_DESCRIPTION_CHARS` and `APP_LINE_CHARS`, and what it sends to a tool is held to a page's depth
-  (`APP_INPUT_DEPTH`). None of the rest is written yet. Where the decision already
+  (`APP_INPUT_DEPTH`). The five kills in a row that pause an app are `APP_KILLS_IN_A_ROW`, and the pause until the day
+  turns is written (`pauseForComputing` in `packages/engine/src/workspace-apps/states.ts`), with nothing that counts the
+  computing and calls it yet. None of the rest is written yet. Where the decision already
   names a place: the two Workspace limits beside the others in `packages/engine/src/limits.ts` and
   `apps/server/src/operator/limits.ts` (`PUT /orgs/{orgId}/limits`, and the meters of `GET /orgs/{orgId}`). ADRs 0402 to
   0416 name what each limit guards.

@@ -422,6 +422,7 @@ const GAP_ENDPOINTS = "not in the MCP yet: a custom endpoint's model list and it
 const GAP_FEEDBACK = "not in the MCP yet: feedback to agentes.chat";
 const GAP_IMPORTS = "not in the MCP yet: imports from other tools";
 const GAP_MESSAGE_STEPS = "not in the MCP yet: answer-now, follow-up cancel and GitHub answers on a message";
+const GAP_APPS = "not in the MCP yet: Workspace apps";
 const GAP_MISSIONS = "not in the MCP yet: missions";
 const GAP_PROPOSALS = "not in the MCP yet: memory and autonomy proposals";
 const GAP_STEP = "not in the MCP yet: this step";
@@ -430,6 +431,7 @@ const GAP_WEBHOOKS = "not in the MCP yet: incoming webhooks (GitHub, Sentry)";
 
 /** Write routes that stay in the app, with why. The `GAP_` ones are owed: the next tool actions to add. */
 const APP_ONLY: Record<string, string> = {
+  "POST /workspace-apps/:app/state": GAP_APPS,
   "PUT /workspace-apps/:app/tools/:tool":
     "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
   "POST /workspace-apps/:app/access":

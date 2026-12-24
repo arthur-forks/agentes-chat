@@ -54,6 +54,8 @@ export const organizations = pgTable("organizations", {
   standingNotice: text().$type<"shown" | "silent">().notNull().default("shown"),
   /** When `standing` last changed; null: never. */
   standingChangedAt: timestamp({ withTimezone: true }),
+  /** Its Workspace apps used the day's computing, so all are paused until then (ADR 0413); null: they aren't. */
+  appsPausedUntil: timestamp({ withTimezone: true }),
   /** The furthest step its owner's onboarding reached (`done` for one set up any other way). */
   onboardingStep: text().$type<OnboardingStep>().notNull().default("done"),
   /**
