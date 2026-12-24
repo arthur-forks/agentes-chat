@@ -213,6 +213,8 @@ import { APP_CHANGED_JOB } from "./workspace-apps/database/changes";
 import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
 import type { AppExecutions } from "./workspace-apps/executions";
 import { APP_FILES_JOB } from "./workspace-apps/files";
+import { APP_NOTICE_JOB } from "./workspace-apps/notices/ask";
+import { deliverAppNotice } from "./workspace-apps/notices/deliver";
 import { appChanged } from "./workspace-apps/states";
 import {
   ACCOUNT_DELETE_JOB,
@@ -1222,6 +1224,8 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         { id: String(payload.appId), orgId: String(orgId) },
         { state: payload.state === true, passed: payload.passed === true },
       ),
+    [APP_NOTICE_JOB]: ({ payload, orgId }) =>
+      deliverAppNotice(deps, { id: String(payload.appId), orgId: String(orgId) }, String(payload.key)),
     [APP_DOWNLOAD_JOB]: async (job, ctx) => {
       if (!deps.artifacts) throw new PermanentJobError("no file storage configured");
       await writeAppDownload(deps.artifacts, String(job.payload.downloadId), ctx);

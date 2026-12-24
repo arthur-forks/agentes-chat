@@ -224,7 +224,7 @@ export async function operatorConnections(db: Database, orgId: string, query: Pa
 
 /** How far back the audit log is read when no start is given. */
 export const OPERATOR_AUDIT_DAYS = 30;
-export const OPERATOR_AUDIT_ACTORS = ["person", "agent", "system"] as const;
+export const OPERATOR_AUDIT_ACTORS = ["person", "agent", "system", "app"] as const;
 
 export interface OperatorAuditQuery extends PageQuery {
   /** How the action's name starts: `connector.`, `tool.call`… */

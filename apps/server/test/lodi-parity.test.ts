@@ -56,6 +56,9 @@ const LODI_APP_ONLY: Record<string, string> = {
     "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
   "POST /workspace-apps/:app/page/errors":
     "the page itself reports what broke in it, for whoever builds the app, who reads it with read_app (ADR 0410)",
+  "POST /workspace-apps/:app/page/opened":
+    "the screen says which page of an app the person looks at, which reads what linked there (ADR 0409 §11)",
+  "PUT /workspace-apps/:app/mute": "what reaches the person's own devices is theirs to quiet (ADR 0409 §11)",
   // A large file in parts (ADR 0328): bytes on their way from a device, never an agent's.
   "POST /uploads": "bytes from a device, in parts",
   "POST /uploads/:uploadId/links": "bytes from a device, in parts",

@@ -29,6 +29,7 @@ import { assertCanWork } from "../standing";
 import { areAppsOn } from "../tools/scopes";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, approvedHosts, declaredHosts } from "./hosts";
+import { mayNotify } from "./notices/people";
 import { type AppToolApproval, forgetAppGrants, offeredIn, offeredTools } from "./offers";
 import { publishVersion } from "./publish";
 import {
@@ -39,6 +40,7 @@ import {
   hostPiece,
   hostPieces,
   isThere,
+  notifyPiece,
   type ReachActor,
   type ReachPiece,
   type ReachPieceView,
@@ -64,6 +66,7 @@ const {
   users,
   workspaceAppAudience,
   workspaceAppHosts,
+  workspaceAppNoticeOutsiders,
   workspaceAppRequests,
   workspaceApps,
   workspaceAppVersions,
@@ -156,6 +159,8 @@ const openRequest = async (db: Executor, appId: string): Promise<RequestRow | un
       .from(workspaceAppRequests)
       .where(and(eq(workspaceAppRequests.appId, appId), eq(workspaceAppRequests.status, "pending")))
   )[0];
+/** What a request asks of people, whichever Version it names. */
+const ofPeople = ({ kind }: ReachPiece) => kind === "audience" || kind === "notify";
 const piecesOf = (request: RequestRow | undefined) => (request?.pieces ?? []) as ReachPiece[];
 
 /** An app's audience as it was approved, everyone first and the roles before the people. */
@@ -233,6 +238,8 @@ export async function changeAppAccess(
     tools?: boolean;
     /** Outside hosts it may call no more, each as it was approved: `*` is any public site. One in flight is cut. */
     hostsOut?: readonly string[];
+    /** People beyond the audience whom it may notify, or no more (ADR 0409 §11). One it is open to needs none of it. */
+    notify?: readonly { person: string; on: boolean }[];
     why?: string;
     agentId?: string | null;
     /** Left out: unless whoever asks decides it themselves. */
@@ -251,7 +258,9 @@ export async function changeAppAccess(
     // Archived, nobody uses it: what narrows is still done, and nothing more is asked until it is restored.
     if (
       app.archivedAt &&
-      (change.tools || change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
+      (change.tools ||
+        change.notify?.some(({ on }) => on) ||
+        change.changes.some(({ who, level }) => widens(level, now.get(subjectId(who)))))
     )
       throw appArchived();
     let narrowed = false;
@@ -283,6 +292,23 @@ export async function changeAppAccess(
           .returning()
       : [];
     for (const one of hostsOut) await auditReach(tx, app, "taken_back", hostPiece(one), by);
+    for (const { person, on } of change.notify ?? []) {
+      const piece = notifyPiece(person);
+      pieces.delete(piece.id);
+      if (on) {
+        if (!(await isThere(tx, orgId, { type: "person", id: person })))
+          throw new ValidationError("The workspace has no such person or role", "workspace_app.no_such_subject");
+        if (!(await mayNotify(tx, app, person))) pieces.set(piece.id, piece);
+        continue;
+      }
+      const gone = await tx
+        .delete(workspaceAppNoticeOutsiders)
+        .where(and(eq(workspaceAppNoticeOutsiders.appId, app.id), eq(workspaceAppNoticeOutsiders.userId, person)))
+        .returning();
+      if (gone.length === 0) continue;
+      narrowed = true;
+      await auditReach(tx, app, "taken_back", piece, by);
+    }
     if (narrowed || hostsOut.length > 0) await enqueueAppChanged(tx, app);
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
@@ -369,7 +395,7 @@ async function declinedOf(tx: Executor, versionId: string): Promise<Set<string>>
 }
 
 /**
- * Asks for a Version's own pieces beside whom the app's open request opens it to. Its builder's card asks for them,
+ * Asks for a Version's own pieces beside whom the app's open request opens it to, or would notify. Its builder's card asks for them,
  * unless whoever had it built may neither decide nor send it: then what is new goes to those who decide.
  */
 async function askForVersion(
@@ -383,9 +409,9 @@ async function askForVersion(
   const builder = userId && (await getMembership(tx, userId, app.orgId));
   const onCard = builder && managesApp(builder, userId, app.ownerUserId);
   const wasAsked = new Set(piecesOf(open).map(({ id }) => id));
-  const audience = piecesOf(open).filter(({ kind }) => kind === "audience");
-  await askFor(tx, app, version.id, open, [...audience, ...pieces], {
-    by: open && audience.length > 0 ? { userId: open.userId, agentId: open.agentId } : version.by,
+  const people = piecesOf(open).filter(ofPeople);
+  await askFor(tx, app, version.id, open, [...people, ...pieces], {
+    by: open && people.length > 0 ? { userId: open.userId, agentId: open.agentId } : version.by,
     send: !onCard && pieces.some(({ id }) => !wasAsked.has(id)),
   });
 }
@@ -596,6 +622,8 @@ export interface WorkspaceAppAccess {
   audience: { who: ReachSubject; level: AppLevel; approvedAt: Date }[];
   /** The outside hosts it may call, each approved by a person. `*`: any public site. `used`: its live Version calls it. */
   hosts: { host: string; postReads: boolean; approvedAt: Date; used: boolean }[];
+  /** The people beyond its audience it may notify, each approved by a person. */
+  notifies: { id: string; name: string; approvedAt: Date }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   request: ReachRequest | null;
@@ -604,7 +632,7 @@ export interface WorkspaceAppAccess {
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, hosts, offered, open, holders] = await Promise.all([
+  const [owner, audience, version, hosts, notifies, offered, open, holders] = await Promise.all([
     app.ownerUserId ? personOf(db, app.ownerUserId) : null,
     audienceOf(db, app.id),
     versionToAsk(db, app),
@@ -613,6 +641,16 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       .from(workspaceAppHosts)
       .where(eq(workspaceAppHosts.appId, app.id))
       .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
+    db
+      .select({
+        id: users.id,
+        name: users.name,
+        approvedAt: workspaceAppNoticeOutsiders.approvedAt,
+      })
+      .from(workspaceAppNoticeOutsiders)
+      .innerJoin(users, eq(users.id, workspaceAppNoticeOutsiders.userId))
+      .where(eq(workspaceAppNoticeOutsiders.appId, app.id))
+      .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
     offeredTools(db, app.id),
     openRequest(db, app.id),
     adminsOf({ db }, app.orgId, "manage_apps"),
@@ -631,6 +669,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       approvedAt: one.approvedAt,
       used: declared.some(({ host }) => hostTakesIn(one.host, host)),
     })),
+    notifies,
     tools: { count: tools.length, offered: tools.filter(({ tool }) => offered.has(tool)).length },
     request: open ? await requestView(db, open, app, viewer) : null,
   };
@@ -829,7 +868,7 @@ export async function tellOfRequests(
     groupKey: group,
     waiting: true,
     actor: open.agentId ? { type: "agent", id: open.agentId } : open.userId ? { type: "user", id: open.userId } : null,
-    source: { requestId: open.id, label: app.name },
+    source: { requestId: open.id, workspaceAppId: appId, label: app.name },
     latest: { title: app.name, ...(open.why ? { text: notificationSnippet(open.why) } : {}) },
   });
 }

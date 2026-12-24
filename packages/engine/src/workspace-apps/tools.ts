@@ -520,7 +520,7 @@ export function createAppToolSource({
     {
       name: "share_app",
       description:
-        "Ask to open a Workspace app of the person who asked to others, or to offer its tools to the workspace's agents. It opens nothing by itself: your reply shows a request, piece by piece, that someone who manages apps approves. Only when its owner asks for it, and only for whom they named. Taking it back is theirs to do, on the app's page.",
+        "Ask to open a Workspace app of the person who asked to others, to let it notify people it isn't open to, or to offer its tools to the workspace's agents. It opens nothing by itself: your reply shows a request, piece by piece, that someone who manages apps approves. Only when its owner asks for it, and only for whom they named. Taking it back is theirs to do, on the app's page.",
       scope: APPS_BUILD_SCOPE,
       inputSchema: {
         type: "object",
@@ -553,6 +553,13 @@ export function createAppToolSource({
               additionalProperties: false,
             },
           },
+          notify: {
+            type: "array",
+            maxItems: APP_AUDIENCE,
+            items: { type: "string", minLength: 1, maxLength: 200 },
+            description:
+              "People it isn't open to that it may notify, each by name, @handle or email: they read its words and get no way in. Not for whoever open_to names.",
+          },
           agents: { type: "boolean", description: "Also offer agents the tools they can't be given yet" },
           why: {
             type: "string",
@@ -581,9 +588,13 @@ export function createAppToolSource({
           const now = has.get(subjectId(who));
           if (now !== "edit" && now !== level) changes.push({ who, level });
         }
+        const notify = [];
+        for (const name of Array.isArray(input.notify) ? input.notify : [])
+          notify.push({ person: (await personNamed(ctx, str(name))).id, on: true });
         const unseen = await cardsUnseen(ctx);
         const { request, decides } = await changeAppAccess({ db: ctx.db, pubsub: deps.pubsub }, asking, {
           changes,
+          notify,
           ...(input.agents === true ? { tools: true } : {}),
           why: str(input.why),
           agentId: ctx.agentId,
@@ -632,16 +643,7 @@ function limitsOf(ctx: ToolContext): { late: AbortSignal | null; until?: number;
 
 /** Whom one of `share_app`'s entries names. */
 async function subjectNamed(ctx: ToolContext, type: string, name: string) {
-  const none = (what: string) => new ValidationError(what, "workspace_app.no_such_subject");
-  if (type === "person") {
-    const [found, ...others] = await findMember(ctx, name);
-    if (!found) throw none(`Nobody in the workspace is called ${JSON.stringify(name)}`);
-    if (others.length > 0)
-      throw none(
-        `${JSON.stringify(name)} is more than one person. Ask which: ${[found, ...others].map((one) => `${one.name} (${one.email})`).join(", ")}`,
-      );
-    return { type: "person", id: found.userId } as const;
-  }
+  if (type === "person") return personNamed(ctx, name);
   const { orgRoles } = schema;
   const [role] = await ctx.db
     .select({ id: orgRoles.id })
@@ -653,8 +655,18 @@ async function subjectNamed(ctx: ToolContext, type: string, name: string) {
         sql`lower(${orgRoles.name}) = lower(${name.trim()})`,
       ),
     );
-  if (!role) throw none(`The workspace has no role called ${JSON.stringify(name)}`);
+  if (!role) throw noSubject(`The workspace has no role called ${JSON.stringify(name)}`);
   return { type: "role", id: role.id } as const;
+}
+const noSubject = (what: string) => new ValidationError(what, "workspace_app.no_such_subject");
+async function personNamed(ctx: ToolContext, name: string) {
+  const [found, ...others] = await findMember(ctx, name);
+  if (!found) throw noSubject(`Nobody in the workspace is called ${JSON.stringify(name)}`);
+  if (others.length > 0)
+    throw noSubject(
+      `${JSON.stringify(name)} is more than one person. Ask which: ${[found, ...others].map((one) => `${one.name} (${one.email})`).join(", ")}`,
+    );
+  return { type: "person", id: found.userId } as const;
 }
 
 /** Who has to do what with a request just made, for its builder to say. */

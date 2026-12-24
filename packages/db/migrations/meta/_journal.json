@@ -3473,6 +3473,13 @@
       "when": 1798086522470,
       "tag": "0536_workspace_app_files_lost",
       "breakpoints": true
+    },
+    {
+      "idx": 537,
+      "version": "7",
+      "when": 1798088637300,
+      "tag": "0537_workspace_app_notices",
+      "breakpoints": true
     }
   ]
 }

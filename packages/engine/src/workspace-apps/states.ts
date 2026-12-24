@@ -33,6 +33,7 @@ import type { AppRef } from "./database/records";
 import type { AppExecutions } from "./executions";
 import { haltAll } from "./executions/state";
 import { lockHandles } from "./handles";
+import { settleAppNotices } from "./notices/deliver";
 import { forgetAppGrants } from "./offers";
 import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
 import { isDraftSql } from "./seen";
@@ -280,13 +281,14 @@ export async function passApps(
 
 /* What follows, once it is kept. */
 
-/** Job `APP_CHANGED_JOB`: tells the pages, and where its state or its owner changed the lists, the inbox and its work. */
+/** Job `APP_CHANGED_JOB`: tells the pages and the inboxes, and where its state or its owner changed the lists, the inbox and its work. */
 export async function appChanged(
   deps: AppStateDeps & { pubsub: PubSub; appExecutions?: Pick<AppExecutions, "goOn"> | null },
   app: AppRef,
   { state, passed }: AppNews,
 ): Promise<void> {
   await allOfAppChanged(deps.db, deps.pubsub, app);
+  await settleAppNotices(deps, app);
   if (!state) return;
   await listsChanged(deps, app.orgId);
   await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });
