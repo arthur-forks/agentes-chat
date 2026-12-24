@@ -520,9 +520,11 @@ import type {
   WorkspaceAppStateAct,
   WorkspaceAppStep,
   WorkspaceAppSteps,
+  WorkspaceAppsUsage,
   WorkspaceAppTables,
   WorkspaceAppToolDecision,
   WorkspaceAppTools,
+  WorkspaceAppUsage,
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
   WorkspaceAppVersions,
@@ -1881,6 +1883,10 @@ export interface ApiClient {
     access(orgId: string, app: string): Promise<WorkspaceAppAccess>;
     /** What it keeps: each table's name, rows and bytes. For its owner and whoever manages the workspace's apps. */
     tables(orgId: string, app: string): Promise<WorkspaceAppTables>;
+    /** What it used, day by day. For the same. */
+    usage(orgId: string, app: string): Promise<WorkspaceAppUsage>;
+    /** What all of the workspace's used, and its limits. For whoever manages them. */
+    usageOfAll(orgId: string): Promise<WorkspaceAppsUsage>;
     /** What narrows is done at once, what widens is asked in the app's request. */
     changeAccess(orgId: string, app: string, change: WorkspaceAppAccessChange): Promise<WorkspaceAppAccess>;
     /** The accounts of outside services it uses, never with a value: for whoever it is open to or looks after it. */

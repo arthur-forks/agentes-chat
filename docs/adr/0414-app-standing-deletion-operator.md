@@ -39,8 +39,9 @@
   (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). A person's
   own account lent, lent otherwise and taken back is an entry with the app, the account, the level and the hosts, also
   when it ended because its person left or the app closed to them. It isn't used while its person's account is blocked or
-  being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6). None of the rest is written yet: the App hold (§10) and the deletion of one
-  app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, the
+  being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6), while what it
+  used stays counted (table `workspace_app_usage_days`, ADR 0413 §3). None of the rest is written yet: the App hold (§10)
+  and the deletion of one app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, the
   zip of an app's files and the export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract

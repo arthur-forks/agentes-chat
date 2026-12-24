@@ -1,5 +1,5 @@
 {
-  "id": "296fc42e-549e-4734-b33d-3df579d391e7",
+  "id": "c1cc1468-152b-4193-b561-e811ce558556",
   "prevId": "9f187c5b-7a74-4c28-a2bf-ff60abfd8916",
   "version": "7",
   "dialect": "postgresql",
@@ -35026,6 +35026,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "limit_apps": {
+          "name": "limit_apps",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "limit_app_seconds_per_day": {
+          "name": "limit_app_seconds_per_day",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
         "limits_updated_at": {
           "name": "limits_updated_at",
           "type": "timestamp with time zone",
@@ -45928,6 +45940,171 @@
         }
       },
       "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.app_sandbox_batches": {
+      "name": "app_sandbox_batches",
+      "schema": "",
+      "columns": {
+        "boot": {
+          "name": "boot",
+          "type": "text",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "batch": {
+          "name": "batch",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kept_at": {
+          "name": "kept_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "app_sandbox_batches_kept_at_index": {
+          "name": "app_sandbox_batches_kept_at_index",
+          "columns": [
+            {
+              "expression": "kept_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.workspace_app_usage_days": {
+      "name": "workspace_app_usage_days",
+      "schema": "",
+      "columns": {
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "day": {
+          "name": "day",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "measure": {
+          "name": "measure",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "word": {
+          "name": "word",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "''"
+        },
+        "amount": {
+          "name": "amount",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "workspace_app_usage_days_org_id_day_measure_index": {
+          "name": "workspace_app_usage_days_org_id_day_measure_index",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "measure",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_usage_days_day_index": {
+          "name": "workspace_app_usage_days_day_index",
+          "columns": [
+            {
+              "expression": "day",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "workspace_app_usage_days_org_id_organizations_id_fk": {
+          "name": "workspace_app_usage_days_org_id_organizations_id_fk",
+          "tableFrom": "workspace_app_usage_days",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {
+        "workspace_app_usage_days_app_id_day_measure_word_pk": {
+          "name": "workspace_app_usage_days_app_id_day_measure_word_pk",
+          "columns": [
+            "app_id",
+            "day",
+            "measure",
+            "word"
+          ]
+        }
+      },
       "uniqueConstraints": {},
       "policies": {},
       "checkConstraints": {},

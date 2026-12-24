@@ -62,6 +62,7 @@ import {
   createApprovalRequestToolSource,
   createAppSchedules,
   createAppToolSource,
+  createAppUsage,
   createAppWebhooks,
   createArtifactToolSource,
   createAskAgentToolSource,
@@ -600,8 +601,16 @@ export function buildEngine(o: EngineOptions) {
   const appSignInWire = o.appSandbox ? createSignInWire() : null;
   const appAccounts = appSignInWire ? createAppAccounts({ db, keyWrappers, wire: appSignInWire, log: o.log }) : null;
   const appOutbound = o.appSandbox
-    ? createAppOutbound({ db, rateLimiter: adapters.rateLimiter, accounts: appAccounts, log: o.log })
+    ? createAppOutbound({
+        db,
+        rateLimiter: adapters.rateLimiter,
+        accounts: appAccounts,
+        meter: o.appSandbox.meter,
+        log: o.log,
+      })
     : null;
+  // What they use of it, and a workspace's computing a day (ADR 0413).
+  const appUsage = o.appSandbox ? createAppUsage({ db, pubsub: adapters.pubsub, appSandbox: o.appSandbox }) : null;
   // What of the workspace they read (ADR 0409 §6).
   const appPlaces = o.appSandbox
     ? {
@@ -1485,6 +1494,8 @@ export function buildEngine(o: EngineOptions) {
     /** What the server keeps running of them; null where apps are off. */
     appListeners,
     appOutbound,
+    /** What is counted of them; null where apps are off. */
+    appUsage,
     appAccounts,
     /** What asks a service for the sign-ins of those accounts (ADR 0408 §6). */
     appSignInWire,

@@ -447,6 +447,8 @@ test("org detail: owners and admins, and counts of what is in it", async () => {
       biggerComputer: null,
       biggerDisk: null,
       mcpCallsPer10Min: null,
+      apps: null,
+      appSecondsPerDay: null,
       updatedAt: null,
     },
     meters: {
@@ -455,6 +457,8 @@ test("org detail: owners and admins, and counts of what is in it", async () => {
       ownStorage: false,
       platformUsdThisMonth: 0,
       connectorUsdThisMonth: 0,
+      apps: 0,
+      appSecondsToday: 0,
     },
     deletion: null,
     deletionHold: null,
@@ -1032,6 +1036,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     biggerComputer: { cpus: 16, memoryGb: 32 },
     biggerDisk: { gb: 1000 },
     mcpCallsPer10Min: 1000,
+    apps: 3,
+    appSecondsPerDay: 3600,
   };
   for (const bad of [
     {},
@@ -1047,6 +1053,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     { ...limits, biggerComputer: { cpus: 0, memoryGb: 32 } },
     { ...limits, biggerDisk: { gb: 0 } },
     { ...limits, mcpCallsPer10Min: 0 },
+    { ...limits, apps: -1 },
+    { ...limits, appSecondsPerDay: 0.5 },
   ]) {
     expect({ bad, status: (await put(`/orgs/${orgId}/limits`, bad)).status }).toEqual({ bad, status: 400 });
   }
@@ -1071,6 +1079,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     ownStorage: false,
     platformUsdThisMonth: 0,
     connectorUsdThisMonth: 0,
+    apps: 0,
+    appSecondsToday: 0,
   });
 
   // Limits and standing are apart: a held workspace takes new limits too.
@@ -1086,6 +1096,8 @@ test("limits: set them all, read back with what the workspace uses; any standing
     biggerComputer: null,
     biggerDisk: null,
     mcpCallsPer10Min: null,
+    apps: null,
+    appSecondsPerDay: null,
     updatedAt: expect.any(String),
   });
   expect(heard).toEqual([{ type: "org.limits", orgId }]);

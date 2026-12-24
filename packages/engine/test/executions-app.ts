@@ -91,7 +91,8 @@ export async function executionsApp(
   const accounts = createAppAccounts({ db: f.db, keyWrappers: [keyWrapper] });
   const webhooks = { db: f.db, publicUrl: "https://chat.example.com", secret: "a stand-in for the server's secret" };
   const rateLimiter = createMemoryRateLimiter();
-  const outbound = outside && createAppOutbound({ db: f.db, rateLimiter, accounts, ...outside });
+  const outbound =
+    outside && createAppOutbound({ db: f.db, rateLimiter, accounts, meter: appSandbox.meter, ...outside });
   const executions = createAppExecutions({
     db: f.db,
     blobs,

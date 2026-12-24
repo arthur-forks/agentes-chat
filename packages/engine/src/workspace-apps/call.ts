@@ -11,12 +11,18 @@ import type { CopyRef } from "./listeners/holds";
 import { declaredPlaces } from "./places/approved";
 import { fitWords } from "./said";
 import { type AppStanding, pauseReason } from "./standing";
+import type { AppMeter } from "./usage/meter";
 import { type AppVersion, appVersionProgram } from "./versions";
 
 export interface AppCallDeps extends AppAskDeps {
   db: Executor;
   blobs: BlobStoreResolver;
-  appSandbox: Pick<AppSandbox, "call">;
+  appSandbox: Pick<AppSandbox, "call"> & CountsRefusals;
+}
+
+/** Counts what is refused before the App sandbox is asked. Left out: nobody counts here. */
+export interface CountsRefusals {
+  meter?: Pick<AppMeter, "refused">;
 }
 
 type AppTool = AppVersion["declaration"]["tools"][number];
@@ -210,10 +216,12 @@ async function run(
 ): Promise<AppAnswer> {
   const { kind, name, input, caller, signal, stop, readOnly, trying, reads, shows, handling, copy } = call;
   const pause = pauseReason(standing);
-  if (pause && !answersStill(standing, kind, caller))
-    return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
   const { id, appId, orgId } = version;
   const app = { id: appId, orgId, copy };
+  if (pause && !answersStill(standing, kind, caller)) {
+    deps.appSandbox.meter?.refused(app, { code: "paused" });
+    return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
+  }
   const accounts = accountsAsked(version.declaration, caller, trying);
   const hosts = declaredHosts(version.declaration);
   const places = declaredPlaces(version.declaration);

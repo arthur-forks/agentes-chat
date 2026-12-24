@@ -14,7 +14,7 @@ import {
   type AppSandbox,
   createAppSandbox,
 } from "@agenteschat/adapters/app-sandbox";
-import { appSandboxContract, toolCall } from "../../../../packages/adapters/test/app-sandbox-contract";
+import { appSandboxContract, toolCall, usedUntilNow } from "../../../../packages/adapters/test/app-sandbox-contract";
 
 const url = process.env.APP_SANDBOX_TEST_URL;
 let made: AppSandbox | undefined;
@@ -55,6 +55,50 @@ describe.skipIf(!url)("a workspace is suspended", () => {
     expect(performance.now() - from).toBeLessThan(3000);
     await other.close();
   }, 40_000);
+});
+
+describe.skipIf(!url)("what an app computes is counted (ADR 0413)", () => {
+  const code = `const spin = (ms) => { const until = Date.now() + ms; while (Date.now() < until); };
+    export default { async call({ name, input }) {
+      for (let i = 0; i < 6; i++) { spin(100); await new Promise((done) => setTimeout(done, 100)); }
+      return "computed";
+    } };`;
+  const cpuOf = (used: Awaited<ReturnType<AppSandbox["used"]>>, { appId }: { appId: string }) =>
+    used?.apps.find((one) => one.appId === appId)?.cpuMs ?? 0;
+
+  test("as it goes, before its call ends: a Listener's copy may run for days", async () => {
+    const busy = toolCall("spins", {}, { code, kind: "listener" });
+    let kept = await usedUntilNow(sandbox());
+    const called = sandbox().call(busy);
+    const read: number[] = [];
+    let isOver = false;
+    void called.then(() => {
+      isOver = true;
+    });
+    while (!isOver) {
+      await Bun.sleep(300);
+      const now = await sandbox().used(kept);
+      if (!now) throw new Error("the App sandbox is gone");
+      read.push(cpuOf(now, busy.version));
+      kept = now;
+    }
+    expect(await called).toMatchObject({ value: "computed" });
+    // Its clock is the wall's, so a busy machine gives it less: half of the 0.6 s it looped for, and in several readings.
+    expect(read.reduce((all, ms) => all + ms, 0)).toBeGreaterThan(300);
+    expect(read.filter((ms) => ms > 0).length).toBeGreaterThan(1);
+  }, 20_000);
+
+  test("and to the end of a process that was ended in between", async () => {
+    const orgId = `org-${crypto.randomUUID()}`;
+    const its = toolCall("spins", {}, { code });
+    const version = { ...its.version, orgId };
+    const kept = await usedUntilNow(sandbox());
+    const cut = sandbox().call({ ...its, version });
+    await Bun.sleep(900);
+    await sandbox().suspend([orgId]);
+    await cut;
+    expect(cpuOf(await sandbox().used(kept), version)).toBeGreaterThan(100);
+  }, 20_000);
 });
 
 describe.skipIf(!url)("hostile JavaScript in an app", () => {

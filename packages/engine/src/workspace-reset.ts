@@ -110,6 +110,8 @@ export const RESET_KEEPS = [
   "connector_usage_days",
   "composio_usage",
   "composio_usage_days",
+  // A reset gives no computing of its day back (ADR 0413).
+  "workspace_app_usage_days",
   "audit_log",
   "operator_events",
   "surface_calls",

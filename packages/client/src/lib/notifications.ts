@@ -493,8 +493,8 @@ const APP_PAUSED: Partial<
 };
 /**
  * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), an account of
- * its needs reconnecting (ADR 0408 §7), it told somebody more than a day takes (ADR 0409 §11), or executions of it or
- * calls to it are Halted (ADR 0405 §6, ADR 0406 §5).
+ * its needs reconnecting (ADR 0408 §7), it told somebody more than a day takes (ADR 0409 §11), executions of it or calls
+ * to it are Halted (ADR 0405 §6, ADR 0406 §5), or a limit is met or near (ADR 0413 §6).
  */
 export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
   [
@@ -504,6 +504,8 @@ export const isAppStateNotice = (kind: NotificationKind | string): boolean =>
     "workspace_app_noisy",
     "workspace_app_halted",
     "workspace_app_halted_over",
+    "workspace_app_limit",
+    "workspace_app_computing",
   ].includes(kind);
 
 /** Where "Abrir" goes (the app's routes). */
@@ -556,7 +558,7 @@ export type OpenTarget =
       search: { tab: "accounts" | "usage" | "people" } | { person: string };
     }
   | { to: "/org/$orgId/settings/$section"; params: { section: "skills" }; search?: { skill: string } }
-  | { to: "/org/$orgId/app-manage/$app"; params: { app: string }; search?: { tab: "activity" } }
+  | { to: "/org/$orgId/app-manage/$app"; params: { app: string }; search?: { tab: "activity" | "usage" } }
   | { to: "/org/$orgId/app-manage/$app/executions/$execution"; params: { app: string; execution: string } }
   | {
       to: "/org/$orgId/app-manage/$app/executions";
@@ -940,6 +942,8 @@ export function appStateTarget(
   if (schedule) return { to: "/org/$orgId/app-manage/$app/schedules/$schedule", params: { app, schedule } };
   // Where its answers are resumed, and what its code failed on is said.
   if (about.messages) return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
+  if (kind === "workspace_app_limit")
+    return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "usage" } };
   if (kind !== "workspace_app_halted" && kind !== "workspace_app_halted_over")
     return { to: "/org/$orgId/app-manage/$app", params: { app } };
   if (execution) return { to: "/org/$orgId/app-manage/$app/executions/$execution", params: { app, execution } };

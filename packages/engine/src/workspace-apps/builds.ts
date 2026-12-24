@@ -242,6 +242,7 @@ const differs = (number: number, why: string) =>
 /**
  * Has a Version built, for it is about to go live: from its stored source, where what was built of it is gone by now.
  * Throws where no build was made, as `submitAppVersion` does, and `workspace_app.not_rebuilt` where another came of it.
+ * `byPlatform`: nobody asked for it, so its computing isn't the workspace's (ADR 0413 §2).
  */
 export async function ensureBuilt(
   deps: {
@@ -251,7 +252,7 @@ export async function ensureBuilt(
     rateLimiter: RateLimiter;
   },
   version: AppVersion,
-  signal?: AbortSignal,
+  { signal, byPlatform }: { signal?: AbortSignal; byPlatform?: boolean } = {},
 ): Promise<void> {
   const { db } = deps;
   const app = { id: version.appId, orgId: version.orgId };
@@ -270,7 +271,7 @@ export async function ensureBuilt(
   if (there) return;
   await consumeBuild(deps.rateLimiter, app);
   const files: AppSourceFile[] = await appVersionFiles(deps, version, "source");
-  const answer = await deps.appSandbox.build({ orgId: version.orgId, files, signal });
+  const answer = await deps.appSandbox.build({ orgId: version.orgId, appId: app.id, byPlatform, files, signal });
   if (!answer.ok) {
     if ("error" in answer) throw notBuilt(answer.error);
     throw differs(version.number, answer.problems.map(({ text }) => text).join("\n\n"));

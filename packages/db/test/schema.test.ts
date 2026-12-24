@@ -33,13 +33,13 @@ describe("migrations", () => {
     // `site_icons`, public websites' icons. `managed_captcha_policy` is one installation-wide row, never a tenant's,
     // `cli_releases` the coding CLIs' vendor releases every computer may be sent, `learned_models` the models' public
     // prices, and `mail_names` the hashes of every name given for agents' email, which outlive their workspaces so none
-    // is given twice (ADR 0333).
+    // is given twice (ADR 0333). `app_sandbox_batches` holds which counts of the App sandbox were kept, by its starts.
     const rows = rowsOf<{ table_name: string }>(
       await db.execute(sql`
         select t.table_name from information_schema.tables t
         where t.table_schema = 'public' and t.table_type = 'BASE TABLE'
           and t.table_name not like 'messages\\_%'
-          and t.table_name not in ('users', 'sessions', 'accounts', 'verifications', 'organizations', 'waitlist_entries', 'partner_waitlist_entries', 'push_devices', 'live_activity_devices', 'live_activity_channels', 'instance_telemetry', 'instance_secrets', 'instance_push', 'push_relay_instances', 'signup_settings', 'claude_auth_settings', 'early_access_invitations', 'oauth_app_clients', 'hosts', 'server_processes', 'server_tasks', 'rate_limits', 'site_icons', 'managed_captcha_policy', 'cli_releases', 'learned_models', 'mail_names')
+          and t.table_name not in ('users', 'sessions', 'accounts', 'verifications', 'organizations', 'waitlist_entries', 'partner_waitlist_entries', 'push_devices', 'live_activity_devices', 'live_activity_channels', 'instance_telemetry', 'instance_secrets', 'instance_push', 'push_relay_instances', 'signup_settings', 'claude_auth_settings', 'early_access_invitations', 'oauth_app_clients', 'hosts', 'server_processes', 'server_tasks', 'rate_limits', 'site_icons', 'managed_captcha_policy', 'cli_releases', 'learned_models', 'mail_names', 'app_sandbox_batches')
           and not exists (
             select 1 from information_schema.columns c
             where c.table_schema = t.table_schema and c.table_name = t.table_name and c.column_name = 'org_id'

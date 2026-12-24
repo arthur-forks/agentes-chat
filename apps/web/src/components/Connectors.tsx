@@ -94,6 +94,7 @@ import { useOrg } from "@/components/org-context";
 import { PluginsSection } from "@/components/plugins/PluginsSection";
 import { SettingsHeadActions } from "@/components/SettingsHead";
 import { AppsMadeHere } from "@/components/workspace-app/AppsMadeHere";
+import { AppsUsage } from "@/components/workspace-app/AppsUsage";
 import { SignInClients } from "@/components/workspace-app/SignInClients";
 import { useAgentsAccess } from "@/hooks/useAgentsAccess";
 import { useDirectory } from "@/hooks/useDirectory";
@@ -858,6 +859,7 @@ export function ConnectorsSection({
             </section>
           )}
           {!loading && !personal && made.length > 0 && <AppsMadeHere apps={made} />}
+          {!loading && !personal && made.length > 0 && can(org, "manage_apps") && <AppsUsage />}
           {!loading && !personal && can(org, "manage_apps") && <SignInClients />}
           {!loading && admin && !personal && <PluginsSection />}
           {!loading && !personal && (

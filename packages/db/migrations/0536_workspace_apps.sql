@@ -447,6 +447,22 @@ CREATE TABLE "workspace_app_stored_totals" (
 	"own_bytes" bigint DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint
+CREATE TABLE "app_sandbox_batches" (
+	"boot" text PRIMARY KEY NOT NULL,
+	"batch" integer NOT NULL,
+	"kept_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "workspace_app_usage_days" (
+	"org_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"day" date NOT NULL,
+	"measure" text NOT NULL,
+	"word" text DEFAULT '' NOT NULL,
+	"amount" bigint NOT NULL,
+	CONSTRAINT "workspace_app_usage_days_app_id_day_measure_word_pk" PRIMARY KEY("app_id","day","measure","word")
+);
+--> statement-breakpoint
 CREATE TABLE "workspace_app_webhook_bodies" (
 	"call_id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -770,6 +786,8 @@ CREATE TABLE "workspace_apps" (
 ALTER TABLE "approval_rules" DROP CONSTRAINT "approval_rules_connection_id_connector_connections_id_fk";
 --> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "apps_paused_until" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "organizations" ADD COLUMN "limit_apps" integer;--> statement-breakpoint
+ALTER TABLE "organizations" ADD COLUMN "limit_app_seconds_per_day" integer;--> statement-breakpoint
 ALTER TABLE "vault_uses" ADD COLUMN "workspace_app_id" uuid;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_events" ADD CONSTRAINT "workspace_app_execution_events_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_events" ADD CONSTRAINT "workspace_app_execution_events_execution_fk" FOREIGN KEY ("execution_id") REFERENCES "public"."workspace_app_executions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -856,6 +874,7 @@ ALTER TABLE "workspace_app_stored_hours" ADD CONSTRAINT "workspace_app_stored_ho
 ALTER TABLE "workspace_app_stored_hours" ADD CONSTRAINT "workspace_app_stored_hours_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_stored_totals" ADD CONSTRAINT "workspace_app_stored_totals_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_stored_totals" ADD CONSTRAINT "workspace_app_stored_totals_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_usage_days" ADD CONSTRAINT "workspace_app_usage_days_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_bodies" ADD CONSTRAINT "workspace_app_webhook_bodies_call_fk" FOREIGN KEY ("call_id") REFERENCES "public"."workspace_app_webhook_calls"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_bodies" ADD CONSTRAINT "workspace_app_webhook_bodies_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_calls" ADD CONSTRAINT "workspace_app_webhook_calls_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -1038,6 +1057,9 @@ CREATE INDEX "workspace_app_stored_files_picked" ON "workspace_app_stored_files"
 CREATE INDEX "workspace_app_stored_files_org" ON "workspace_app_stored_files" USING btree ("org_id","storage_config_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_hours_org" ON "workspace_app_stored_hours" USING btree ("org_id","hour");--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_totals_org" ON "workspace_app_stored_totals" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "app_sandbox_batches_kept_at_index" ON "app_sandbox_batches" USING btree ("kept_at");--> statement-breakpoint
+CREATE INDEX "workspace_app_usage_days_org_id_day_measure_index" ON "workspace_app_usage_days" USING btree ("org_id","day","measure");--> statement-breakpoint
+CREATE INDEX "workspace_app_usage_days_day_index" ON "workspace_app_usage_days" USING btree ("day");--> statement-breakpoint
 CREATE INDEX "workspace_app_webhook_bodies_org" ON "workspace_app_webhook_bodies" USING btree ("org_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_app_webhook_calls_delivery" ON "workspace_app_webhook_calls" USING btree ("webhook_id","delivery") WHERE "workspace_app_webhook_calls"."delivery" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_app_webhook_calls_minute" ON "workspace_app_webhook_calls" USING btree ("webhook_id","minute","why","method") WHERE "workspace_app_webhook_calls"."minute" is not null;--> statement-breakpoint

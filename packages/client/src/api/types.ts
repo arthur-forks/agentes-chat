@@ -1406,6 +1406,28 @@ export interface WorkspaceAppTables {
   /** The files it keeps for itself (ADR 0415), and what they take. */
   files: { count: number; bytes: number };
 }
+/** What an app used in the last days (ADR 0413 §3), a day being UTC's. Nothing of it is content. */
+export interface WorkspaceAppUsage {
+  /** Seconds of each day, the oldest first and today last. */
+  computing: { day: string; seconds: number }[];
+  /** What isn't zero. `word`: which way in, or which reason. A newer server may say a measure or a word of its own. */
+  counts: { measure: string; word: string; today: number; total: number }[];
+  bytes: { database: number; files: number; source: number };
+}
+/** What a workspace's apps use, for whoever manages them. A limit is null where there is none (ADR 0413 §2). */
+export interface WorkspaceAppsUsage {
+  apps: { count: number; limit: number | null };
+  computing: {
+    /** Seconds. */
+    today: number;
+    limit: number | null;
+    /** Until when they are all paused, for it is used up. */
+    pausedUntil: string | null;
+    days: { day: string; seconds: number }[];
+  };
+  /** The apps that computed most today, the most first. */
+  most: { id: string; handle: string; name: string; seconds: number }[];
+}
 export interface WorkspaceAppDownload {
   state: "making" | "ready" | "failed";
   /** Bytes of the zip, once ready. */
@@ -10416,6 +10438,16 @@ export type NotificationKind =
    */
   | "workspace_app_noisy"
   /**
+   * ADR 0413 §6: an app met a limit of the platform's (its owner, once for each limit and day). `source.workspaceAppId`,
+   * the app's name in `source.label`, `latest.reason` which.
+   */
+  | "workspace_app_limit"
+  /**
+   * ADR 0413 §4: the workspace's apps used `latest.percent` of the day's computing (who manages them, once a day). The
+   * ones that used most in `latest.names`.
+   */
+  | "workspace_app_computing"
+  /**
    * An update of a skill from its link: `latest.statusTo` `updated`, `waiting` (it changes files that run: who manages
    * skills, waiting, the files in `latest.title`) or `failed` (`latest.reason` its code). `source.skillId`, its name in
    * `source.label`. Opens the skill.
@@ -10653,7 +10685,7 @@ export interface NotificationLatest {
   plan?: string;
   /** `plan_model_dropped`: the model the agent's turns run now. */
   nowModel?: string;
-  /** `usage_limit`: the share of the person's limit used. */
+  /** `usage_limit`: the share of the person's limit used. `workspace_app_computing`: of the day's computing. */
   percent?: number;
   /** `usage_limit` to who decides: the limit, the raise offered, where the limit comes from, this month's requests. */
   limitUsd?: number;

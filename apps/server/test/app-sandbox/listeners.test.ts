@@ -48,7 +48,7 @@ describe.skipIf(!LIMITS_URL)("copies of a Listener", () => {
   let program: Promise<AppProgram> | undefined;
   const ready = () =>
     (program ??= sandbox()
-      .build({ orgId: "org-busy", files: source({ "index.ts": APP }) })
+      .build({ orgId: "org-busy", appId: "app-1", files: source({ "index.ts": APP }) })
       .then((answer) => built(answer).program));
   const over = new AbortController();
   afterAll(() => over.abort());

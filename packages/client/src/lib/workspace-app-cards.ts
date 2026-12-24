@@ -22,8 +22,10 @@ export interface WorkspaceAppCard {
   code?: string;
   /** The limit a build met, by its name in the build's answer. */
   limit?: string;
-  /** The number `code` is about: how many Drafts one person may have, or how many bytes a storage limit is. */
+  /** The number `code` is about: how many Drafts one person may have, how many apps the workspace, or a storage limit's bytes. */
   max?: number;
+  /** `refused` for the workspace's apps: how many it has of those. */
+  count?: number;
   /** `live`: it has a page to open. */
   page?: boolean;
   /** Whom it was made or changed for: a Draft's owner, the only person who can use it. */
@@ -53,7 +55,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
       if (!state || !name || !forUserId) return [];
       const requestId = text(card.requestId);
       const [version, code, limit, max] = [whole(card.version), text(card.code), text(card.limit), whole(card.max)];
-      const kept = whole(card.kept);
+      const [kept, count] = [whole(card.kept), whole(card.count)];
       const accounts = Array.isArray(card.accounts) ? card.accounts.flatMap((one) => text(one) ?? []) : [];
       return [
         {
@@ -69,6 +71,7 @@ export function workspaceAppCardsOf(meta: Record<string, unknown> | null | undef
           ...(code ? { code } : {}),
           ...(limit ? { limit } : {}),
           ...(max === undefined ? {} : { max }),
+          ...(count === undefined ? {} : { count }),
           ...(card.page === true ? { page: true } : {}),
           ...(card.shared === true ? { shared: true } : {}),
           ...(requestId ? { requestId } : {}),
@@ -198,7 +201,13 @@ export function workspaceAppCardWords(
     case "refused":
       return {
         chip: t("chat.workspaceApp.notMade"),
-        lines: [mine ? t("chat.workspaceApp.drafts", { max }) : t("chat.workspaceApp.draftsOf", { name, max })],
+        lines: [
+          card.code === "workspace_app.apps_limit"
+            ? t("errors.workspaceApps.appsLimit", { count: card.count ?? max, limit: max })
+            : mine
+              ? t("chat.workspaceApp.drafts", { max })
+              : t("chat.workspaceApp.draftsOf", { name, max }),
+        ],
       };
     case "failed":
       return {

@@ -7,6 +7,8 @@ import type { Container } from "./memory";
 const CGROUP = "/sys/fs/cgroup";
 /** The kernel's name for a page's size among what it tells a program at its start. */
 const AT_PAGESZ = 6n;
+/** The unit Linux counts a process's time in towards programs, whatever its own clock: a hundredth of a second. */
+const TICK_MS = 10;
 
 const buffer = Buffer.alloc(16 * 1024);
 /** A file of the kernel's kept open: opening it for each reading would cost more than reading it. */
@@ -95,14 +97,31 @@ export function ownMemory(pid: number): number | null {
   return statm ? resident(statm).own : null;
 }
 
+/** The processor time an ended process took, in milliseconds. */
+export const computedBy = (child: Pick<Bun.Subprocess, "resourceUsage">): number =>
+  Number(child.resourceUsage()?.cpuTime.total ?? 0) / 1000;
+
 /** Reads one process again and again, by files that stay its own even once its number is another's. */
 export class ProcessReader {
   private readonly statm: Counter;
   private readonly schedstat: Counter;
+  private readonly stat: Counter;
 
   constructor(pid: number) {
     this.statm = new Counter(`/proc/${pid}/statm`);
     this.schedstat = new Counter(`/proc/${pid}/schedstat`);
+    this.stat = new Counter(`/proc/${pid}/stat`);
+  }
+
+  /** The processor time all its threads took so far, to a hundredth of a second. Null once it is gone. */
+  computedMs(): number | null {
+    try {
+      // Its own name stands in brackets, and may be anything: what counts comes after it.
+      const [, , , , , , , , , , , user, system] = this.stat.read().split(") ").at(-1)?.split(" ") ?? [];
+      return (Number(user) + Number(system)) * TICK_MS;
+    } catch {
+      return null;
+    }
   }
 
   /** Null once it is gone. */
@@ -118,5 +137,6 @@ export class ProcessReader {
   close() {
     this.statm.close();
     this.schedstat.close();
+    this.stat.close();
   }
 }

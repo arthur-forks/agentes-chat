@@ -35,7 +35,7 @@ describe("the Building guide", () => {
     const app = Object.fromEntries(blocks.map(([, path = "", code = ""]) => [path, code]));
     expect(Object.keys(app).sort()).toEqual(["index.ts", "lib/split.ts", "page.tsx"]);
     const sandbox = createFakeAppSandbox();
-    const { declaration, page } = built(await sandbox.build({ orgId: "org-1", files: source(app) }));
+    const { declaration, page } = built(await sandbox.build({ orgId: "org-1", appId: "app-1", files: source(app) }));
     await sandbox.close();
     expect(declaration.tools.map(({ path }) => path.join("."))).toEqual(["bills.split", "bills.settle"]);
     expect(page).not.toBeNull();

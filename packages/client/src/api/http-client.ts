@@ -380,8 +380,10 @@ import type {
   WorkspaceAppStanding,
   WorkspaceAppStep,
   WorkspaceAppSteps,
+  WorkspaceAppsUsage,
   WorkspaceAppTables,
   WorkspaceAppTools,
+  WorkspaceAppUsage,
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
   WorkspaceAppVersions,
@@ -1970,6 +1972,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppStanding>(`${org(orgId)}/workspace-apps/${enc(app)}/state`, { json: { act } }),
       tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),
       tables: (orgId, app) => request<WorkspaceAppTables>(`${org(orgId)}/workspace-apps/${enc(app)}/tables`),
+      usage: (orgId, app) => request<WorkspaceAppUsage>(`${org(orgId)}/workspace-apps/${enc(app)}/usage`),
+      usageOfAll: (orgId) => request<WorkspaceAppsUsage>(`${org(orgId)}/workspace-app-usage`),
       decideTool: (orgId, app, tool, decision) =>
         request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools/${enc(tool)}`, {
           method: "PUT",

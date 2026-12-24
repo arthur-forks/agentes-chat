@@ -26,9 +26,11 @@ import {
   type WorkspaceAppReachPiece,
   type WorkspaceAppReachRequest,
   type WorkspaceAppStanding,
+  type WorkspaceAppsUsage,
   type WorkspaceAppTable,
   type WorkspaceAppTool,
   type WorkspaceAppTools,
+  type WorkspaceAppUsage,
 } from "@agenteschat/client";
 import { createFakeAppSignIn, type FakeAppSignIn } from "./app-sign-in";
 import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-executions";
@@ -136,6 +138,8 @@ export interface FakeAppTools extends WorkspaceAppTools {
   /** What it keeps. Left out: no table. Null: its data didn't pass the server's check. */
   tables?: WorkspaceAppTable[] | null;
   files?: { count: number; bytes: number };
+  /** What it used. Left out: nothing in 30 days. */
+  usage?: Partial<WorkspaceAppUsage>;
   /** What the list of the apps says of it beside its tools. */
   listed?: Partial<ManagedWorkspaceApp>;
   /** Somebody else looks after it: a Connector I may only use. */
@@ -162,6 +166,33 @@ export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => 
   ],
   pageOnly: [{ tool: "orders.tidy", title: "Tidy the list" }],
   ...over,
+});
+
+/** The last 30 days, today last: `seconds` are the last of them. */
+export const fakeComputing = (seconds: readonly number[] = []) =>
+  Array.from({ length: 30 }, (_, n) => ({
+    day: new Date(Date.UTC(2026, 10, 25 + n)).toISOString().slice(0, 10),
+    seconds: seconds[n - 30 + seconds.length] ?? 0,
+  }));
+export const fakeAppUsage = (over: Partial<WorkspaceAppUsage> = {}): WorkspaceAppUsage => ({
+  computing: fakeComputing(),
+  counts: [],
+  bytes: { database: 0, files: 0, source: 0 },
+  ...over,
+});
+/** What all of the workspace's apps used, with no limit unless one is given. */
+export const fakeAppsUsage = ({
+  apps,
+  computing,
+  most = [],
+}: {
+  apps?: Partial<WorkspaceAppsUsage["apps"]>;
+  computing?: Partial<WorkspaceAppsUsage["computing"]>;
+  most?: string[];
+} = {}): WorkspaceAppsUsage => ({
+  apps: { count: 1, limit: null, ...apps },
+  computing: { today: 0, limit: null, pausedUntil: null, days: fakeComputing([computing?.today ?? 0]), ...computing },
+  most: most.map((name, n) => ({ id: `app-${n}`, handle: `app-${n}`, name, seconds: 100 - n })),
 });
 
 const managedApp = ({ app, tools, listed }: FakeAppTools): ManagedWorkspaceApp => ({
@@ -569,6 +600,7 @@ export function createFakeWorkspaceApps(
   signIn: () => FakeAppSignIn = () => ({}),
   activity: () => FakeAppActivity = () => ({}),
   places: () => FakeAppPlaces = () => ({}),
+  used: () => WorkspaceAppsUsage = fakeAppsUsage,
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
     const found = managed().find(({ app }) => app.id === id || app.handle === id);
@@ -750,13 +782,21 @@ export function createFakeWorkspaceApps(
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);
-      const { tables: _, files: _files, listed: __, others: ___, ...tools } = toolsOf(app);
+      const { tables: _, files: _files, usage: _usage, listed: __, others: ___, ...tools } = toolsOf(app);
       return structuredClone(tools);
     },
     tables: async (orgId, app) => {
       log("workspaceApps.tables", orgId, app);
       const { app: about, tables = [], files = { count: 0, bytes: 0 } } = toolsOf(app);
       return structuredClone({ app: about, tables, files });
+    },
+    usage: async (orgId, app) => {
+      log("workspaceApps.usage", orgId, app);
+      return structuredClone(fakeAppUsage(toolsOf(app).usage));
+    },
+    usageOfAll: async (orgId) => {
+      log("workspaceApps.usageOfAll", orgId);
+      return structuredClone(used());
     },
     decideTool: async (orgId, app, tool, decision) => {
       log("workspaceApps.decideTool", orgId, app, tool, decision);

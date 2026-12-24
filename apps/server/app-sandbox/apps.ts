@@ -27,7 +27,10 @@ import {
   type StopMessage,
   type SuspendMessage,
   TICKET_HEADER,
+  type UsedBatch,
+  type UsedKept,
 } from "@agenteschat/adapters/app-sandbox/protocol";
+import { Used } from "@agenteschat/adapters/app-sandbox/used";
 import type { Confinement } from "./confine";
 import { container, ownMemory, processors } from "./kernel";
 import { type BuildRoom, Memory } from "./memory";
@@ -108,6 +111,8 @@ export class Apps {
   private readonly processes = new Set<AppProcess>();
   private readonly memory: Memory<AppProcess>;
   private readonly sharing = new Sharing<AppProcess>(processors());
+  /** What the apps and their builds used (ADR 0413 §3). */
+  readonly used = new Used();
   private planDue = 0;
   private started = 0;
   private closed = false;
@@ -139,6 +144,12 @@ export class Apps {
   }
   get killed(): AppKills[] {
     return [...this.apps.values()].flatMap(({ kills }) => kills ?? []);
+  }
+
+  /** What was used since the last batch that is kept, by what runs too: a Listener's copy may run for days. */
+  takeUsed(kept: UsedKept | null): UsedBatch {
+    for (const process of this.processes) this.used.add(process, { cpuMs: process.computedMs() });
+    return this.used.take(kept);
   }
 
   /** Runs one call of a Version, in its process or in one started for it. Fails with a `CallStopped`. */
@@ -284,11 +295,13 @@ export class Apps {
         this.processes.delete(process);
         if (place.current === process) place.current = undefined;
         this.tidy(place);
+        this.used.add(process, { cpuMs: process.computedMs() });
         this.count(place, process, how);
       },
       this.broke,
     );
     this.processes.add(process);
+    this.used.add(process, { starts: 1 });
     return process;
   }
 
@@ -412,6 +425,7 @@ export class Apps {
 
   private kill(app: App, reason: AppKillReason) {
     const { id: appId, orgId } = app;
+    this.used.add({ appId, orgId }, { kill: reason });
     const { inARow: before, times } = app.kills ?? { inARow: 0, times: [] };
     const inARow = before + 1;
     app.kills = { appId, orgId, inARow, reason, times: [...times, Date.now()].slice(-APP_KILLS_IN_A_ROW) };

@@ -59,7 +59,7 @@ export function listenerContract(name: string, sandbox: () => AppSandbox) {
     let program: Promise<AppProgram> | undefined;
     const ready = () => {
       program ??= sandbox()
-        .build({ orgId: "org-1", files: source({ "index.ts": APP }) })
+        .build({ orgId: "org-1", appId: "app-1", files: source({ "index.ts": APP }) })
         .then((answer) => built(answer).program);
       return program;
     };

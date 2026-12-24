@@ -4,6 +4,7 @@
  * - The server calls `POST /call` (`CallMessage`) and reads `GET /status` (`SandboxFacts`) at the App sandbox's address.
  * - While a call runs, the server says with `POST /held` (`HeldMessage`) what it hands that call whole.
  * - It has a call in flight stopped with `POST /stop` (`StopMessage`).
+ * - It reads with `POST /used` (`UsedKept`, or null) what apps used since the last batch that was kept (`UsedBatch`).
  * - Once a Version is live, it says with `POST /retire` (`RetireMessage`) which of the app's Versions still run.
  * - The supervisor asks for a Version's program (`AppProgram`) at a call's own listener, with that call's ticket and
  *   `PROGRAM_HEADER`, when it starts a process: it keeps no code.
@@ -236,6 +237,27 @@ export interface SandboxFacts {
   killed: AppKills[];
 }
 
+/** What an app used of the App sandbox since the batch before: ids and numbers alone. */
+export interface AppUsed {
+  appId: string;
+  orgId: string;
+  /** Processor time of its processes and of its builds, but for a rebuild the platform began. */
+  cpuMs: number;
+  /** Processes started for it. */
+  starts: number;
+  kills: Partial<Record<AppKillReason, number>>;
+}
+/** The answer of `POST /used`. A batch is given again, the same, until it is said to be kept. */
+export interface UsedBatch {
+  /** Names this start of the App sandbox. */
+  boot: string;
+  batch: number;
+  /** An app at most once. */
+  apps: AppUsed[];
+}
+/** `POST /used`: the last batch that whoever asks knows to be kept. */
+export type UsedKept = Pick<UsedBatch, "boot" | "batch">;
+
 /** What a build found wrong, as a word of this list: what in the source has to change. */
 export type AppBuildProblemKind =
   /** The source as a whole: no `index.ts`, a `package.json` that is none. */
@@ -266,6 +288,9 @@ export interface AppBuildProblem {
 /** The head of `POST /build`. */
 export interface BuildMessage {
   orgId: string;
+  appId: string;
+  /** The platform began it by itself, so nothing of it counts as the app's (ADR 0413 §2). */
+  byPlatform?: boolean;
   /** Names the build at the server's own listener, for its npm packages. */
   ticket: string;
   /** As in `CallMessage`. */

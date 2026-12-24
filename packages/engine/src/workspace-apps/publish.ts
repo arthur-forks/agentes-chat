@@ -134,7 +134,7 @@ export async function publishVersion(
   const { db } = deps;
   await assertCanWork(db, version.orgId, how.by.agentId);
   await assertApproved(db, version);
-  await ensureBuilt(deps, version, limits.signal);
+  await ensureBuilt(deps, version, { signal: limits.signal });
   await stillMay?.();
   const heldBack = await makeLive(deps, version, how, limits);
   if (!heldBack) {

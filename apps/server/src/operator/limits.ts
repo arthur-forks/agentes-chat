@@ -5,6 +5,7 @@ import {
   publishOrgEvent,
   setBillingHold,
   setOrgLimits,
+  settleComputing,
 } from "@agenteschat/engine";
 import { createRoute, type OpenAPIHono, z } from "@hono/zod-openapi";
 import { apiError, errorResponse } from "../http/errors";
@@ -89,6 +90,14 @@ export const Limits = z
       description:
         "Calls one connection of an AI app (Claude, ChatGPT…) may make to `/mcp` in 10 minutes, on top of 120 a minute. Past it the call gets 429 with `Retry-After`. Null (or left out): the server's `APPS_MCP_CALLS_PER_10_MIN`.",
     }),
+    apps: z.number().int().min(0).max(100_000).nullable().default(null).openapi({
+      description:
+        "Workspace apps it may have (ADR 0413), Drafts and Paused ones included and Archived ones not. At it a new app is refused (`workspace_app.apps_limit`), and so is restoring one. Null (or left out): no limit.",
+    }),
+    appSecondsPerDay: z.number().int().min(0).max(1_000_000_000).nullable().default(null).openapi({
+      description:
+        "Seconds of processor time its Workspace apps may take in a UTC day, their builds included. At 80% whoever manages its apps is told. At it all of them are Paused until the day turns or this is raised, and still answer people's reads. Null (or left out): no limit.",
+    }),
   })
   .openapi("OperatorLimits", { description: "Null: no limit. A self-hosted server never sets any." });
 
@@ -115,6 +124,11 @@ export const Meters = z
     connectorUsdThisMonth: z.number().openapi({
       description:
         "What vendors that bill per call (X) charged for its connector calls this UTC calendar month, in US$.",
+    }),
+    apps: z.number().int().openapi({ description: "Its Workspace apps, the Archived ones left out." }),
+    appSecondsToday: z.number().int().openapi({
+      description:
+        "Seconds of processor time its Workspace apps took since midnight UTC, counted within seconds of their use.",
     }),
   })
   .openapi("OperatorMeters");
@@ -183,7 +197,7 @@ export function registerOperatorLimits(api: OpenAPIHono, { db, pubsub, hub }: Op
       tags,
       summary: "Set a workspace's limits",
       description:
-        "All at once. Enforced where each is used: joining and inviting (`org.members_full`), every file written to this server's storage (`storage.full`, `storage.daily_full`), the platform's AI (within a minute), each paid connector call (`connector.capped`), each call to `/mcp` (429). Lowering one takes nothing away: people stay, files stay, only what is new is refused. Allowed whatever the workspace's standing. Setting what is already set changes nothing, `updatedAt` included.",
+        "All at once. Enforced where each is used: joining and inviting (`org.members_full`), every file written to this server's storage (`storage.full`, `storage.daily_full`), the platform's AI (within a minute), each paid connector call (`connector.capped`), each call to `/mcp` (429), making a Workspace app (`workspace_app.apps_limit`), and all of them at once as their day's computing is used up. Lowering one takes nothing away: people stay, files stay, only what is new is refused. Allowed whatever the workspace's standing. Setting what is already set changes nothing, `updatedAt` included.",
       request: { params: OrgParams, body: body(Limits) },
       responses: { 200: json(LimitsState), ...errors },
     }),
@@ -197,6 +211,8 @@ export function registerOperatorLimits(api: OpenAPIHono, { db, pubsub, hub }: Op
       if (limits.updatedAt?.getTime() !== before.updatedAt?.getTime()) {
         await publishOrgEvent(pubsub, { type: "org.broadcast", orgId, event: { type: "org.limits", orgId } });
       }
+      // Also where it is what it was: one that raised it and ended before this left its apps Paused.
+      await settleComputing({ db, pubsub }, orgId);
       return c.json(limitsJson(limits), 200);
     },
   );

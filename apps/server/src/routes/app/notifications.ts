@@ -120,7 +120,7 @@ const Notification = z
       rounds: z.number().int().optional(),
       reason: z.string().optional().openapi({
         description:
-          "`routine_paused`: why it paused; `routine_failed`: its run's code; `routine_stalled`: `waiting_ai` when the agent's AI can't run on its computer; `workspace_app_paused`: one of an app's reasons (all coded).",
+          "`routine_paused`: why it paused; `routine_failed`: its run's code; `routine_stalled`: `waiting_ai` when the agent's AI can't run on its computer; `workspace_app_paused`: one of an app's reasons; `workspace_app_limit`: which limit an app met (all coded).",
       }),
       detail: z.string().optional().openapi({
         description:
@@ -129,10 +129,13 @@ const Notification = z
       origin: ApprovalOrigin.optional().openapi({
         description: "`approval`: asked while nobody watched, by a routine or by unattended work.",
       }),
-      names: z
-        .array(z.string())
-        .optional()
-        .openapi({ description: "`join_request`: the first two people who asked, in the order they asked." }),
+      names: z.array(z.string()).optional().openapi({
+        description:
+          "`join_request`: the first two people who asked, in the order they asked. `workspace_app_computing`: the apps that used most of the day's computing.",
+      }),
+      percent: z.number().optional().openapi({
+        description: "`usage_limit`, `workspace_app_computing`: the share used of the person's limit, or of the day's.",
+      }),
       diskUse: z.number().optional().openapi({ description: "`computer_disk_full`: the share of the disk in use." }),
       diskFreeGb: z.number().optional().openapi({ description: "`computer_disk_full`: the GB left on it." }),
       storage: z.boolean().optional().openapi({

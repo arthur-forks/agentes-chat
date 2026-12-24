@@ -249,7 +249,7 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   if (problems.length > 0) return { ok: false, problems };
 
   await consumeBuild(deps.rateLimiter, { orgId, id: appId });
-  const answer = await deps.appSandbox.build({ orgId, files: change.files, signal: change.signal });
+  const answer = await deps.appSandbox.build({ orgId, appId, files: change.files, signal: change.signal });
   if (!answer.ok) {
     if ("error" in answer) throw notBuilt(answer.error);
     return answer;

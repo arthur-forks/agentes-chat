@@ -266,6 +266,16 @@ export const NOTIFICATION_KINDS = [
    * `latest.names`) more than a day's (`latest.limit`) and the rest became one. Inbox only.
    */
   "workspace_app_noisy",
+  /**
+   * To whoever looks after a Workspace app, once a day for each limit it met (ADR 0413 §6): `source.workspaceAppId`, its
+   * name in `label`, `latest.reason` the refusal's code and, after a dot, which limit. Inbox only.
+   */
+  "workspace_app_limit",
+  /**
+   * The workspace's apps used `latest.percent` of the day's computing (ADR 0413 §4), for whoever manages them, with the
+   * ones that used most in `names`. Once a day, and done once it isn't so any more. Inbox only: the pause itself is not.
+   */
+  "workspace_app_computing",
   /** A Workspace app came to this person as its owner left (ADR 0401 §9), and goes on: `source.workspaceAppId`, `label`. */
   "workspace_app_passed",
   /**

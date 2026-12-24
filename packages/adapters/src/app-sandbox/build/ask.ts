@@ -10,6 +10,9 @@ import { BUNDLE_LIMITS, type Incoming, type NamedFile } from "./wire";
 
 export interface AppBuild {
   orgId: string;
+  appId: string;
+  /** A rebuild the platform begins by itself: its computing isn't the app's (ADR 0413 §2). */
+  byPlatform?: boolean;
   files: readonly AppSourceFile[];
   /** Gives the build up: `build` throws the signal's reason. */
   signal?: AbortSignal;

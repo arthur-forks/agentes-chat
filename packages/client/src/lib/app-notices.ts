@@ -6,6 +6,7 @@
 import { APP_KILLS_IN_A_ROW, APP_LISTENER_ENDINGS_IN_A_ROW } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type { AppNotification, WorkspaceAppCount, WorkspaceAppEntry } from "../api/types";
+import { appLimitTitle } from "./workspace-app-usage";
 
 export const isAppNotice = (n: Pick<AppNotification, "kind">): boolean => n.kind === "workspace_app_notice";
 
@@ -13,9 +14,10 @@ export const isAppNotice = (n: Pick<AppNotification, "kind">): boolean => n.kind
 export const isHaltedNotice = ({ kind }: Pick<AppNotification, "kind">): boolean =>
   kind === "workspace_app_halted" || kind === "workspace_app_halted_over";
 
-/** The app that speaks in a notice, spoke too much or has Halted work: its mark is the notice's face. Null for any other. */
+/** The app that speaks in a notice, spoke too much, met a limit or has Halted work: its mark is the notice's face. Null for any other. */
 export const appOfNotice = (n: Pick<AppNotification, "kind" | "source">): { id: string; name: string } | null =>
-  (isAppNotice(n) || isHaltedNotice(n) || n.kind === "workspace_app_noisy") && n.source.workspaceAppId
+  (isAppNotice(n) || isHaltedNotice(n) || n.kind === "workspace_app_noisy" || n.kind === "workspace_app_limit") &&
+  n.source.workspaceAppId
     ? { id: n.source.workspaceAppId, name: n.source.label ?? "" }
     : null;
 
@@ -117,12 +119,12 @@ function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | 
   return t("workspaceApps.halted.because", { ...said, why: t(`workspaceApps.halted.why.${why}`, { step }) });
 }
 
-/** What a notice of an app's own, of one that told too much or of its Halted work says at its head. Null for any other. */
+/** What a notice of an app's own, of one that told too much, met a limit or has Halted work says at its head. Null for any other. */
 export const appToldTitle = (
   t: TFunction,
   n: Pick<AppNotification, "kind" | "latest" | "source" | "count">,
   meId: string | null | undefined,
-): string | null => appNoticeTitle(t, n) ?? haltedTitle(t, n) ?? noisyAppTitle(t, n, meId);
+): string | null => appNoticeTitle(t, n) ?? haltedTitle(t, n) ?? noisyAppTitle(t, n, meId) ?? appLimitTitle(t, n);
 
 /** Under the title: which app, and how many more of its own the row stands for. */
 export function appNoticeFrom(t: TFunction, n: Pick<AppNotification, "group" | "latest" | "source">): string {

@@ -20356,6 +20356,8 @@ export const en = {
     /** A change to a Workspace app that was not built: nothing in the app has to be fixed. */
     workspaceApps: {
       noMemory: "The server has no memory free to build the app. Nothing is wrong with the app: submit it again later.",
+      /** A workspace has a limit of apps. Both are numbers. */
+      appsLimit: "This workspace has {{count}} of {{limit}} apps. Archive or delete one to make another.",
       notBuilding: "The server isn't building apps right now. Nothing is wrong with the app: submit it again later.",
       /** Someone made a newer Version ("Versão" in Portuguese) while this change was on its way. */
       staleBase: "The app has a newer Version. Make the change on that one and submit it again.",
@@ -30794,6 +30796,10 @@ export const en = {
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
       other: "{{name}} was paused",
     },
+    /** In the inbox of whoever looks after an app. `what`: one of `limits` below. */
+    limitNotice: "{{app}} reached a limit: {{what}}",
+    /** In the inbox of whoever manages the workspace's apps, before `usage.most`. */
+    nearNotice: "The workspace's apps used {{percent}}% of today's computing limit",
     /** Its owner left the workspace, and the app is the reader's now. */
     passedNotice: "{{name}} is now yours to look after",
     /** Executions (work of an app that lasts days) that stopped until a person tries them again or cancels them. */
@@ -30976,6 +30982,15 @@ export const en = {
       reads: "how often it can read the workspace in a day",
       /** Code of the app that keeps running all the time ("Listener" in every language). */
       listeners: "how many Listeners may run",
+      input: "how large what it is sent may be",
+      answer: "how large an answer may be",
+      time: "how long one call may take",
+      rate: "too much in a short time",
+      posts: "how often it can post in a day",
+      executions: "how many executions may go on at the same time",
+      /** "Statement": a command to a database. */
+      statement: "how large a statement on its data may be",
+      data: "how much data it may keep",
       other: "what one app may use",
     },
     /** One of the apps people and agents make here, where others are near. */
@@ -31786,7 +31801,7 @@ export const en = {
       /** A button on the app's own page. */
       open: "Manage",
       /** "Reach": who can use the app, and what it may call outside. "Data": the tables it keeps. */
-      tabs: { reach: "Reach", tools: "Tools", activity: "Activity", data: "Data" },
+      tabs: { reach: "Reach", tools: "Tools", activity: "Activity", data: "Data", usage: "Usage" },
       /** The dialog before one of those who can use it is taken away. `app`: the app's name. */
       removing: "Take back access to {{app}}?",
       removeName: "Take back access: {{who}}",
@@ -31812,6 +31827,54 @@ export const en = {
       fileCount_other: "{{files}} files",
       /** The row with the button that prepares a file of all its data. */
       takeOut: "Take its data out",
+    },
+    /**
+     * What one app used, on its manage page, and what all of a workspace's used, in Settings › Apps. "Computing" is the
+     * time a processor worked for their code. `days`: a number.
+     */
+    usage: {
+      computing: "Computing",
+      computingHint:
+        "How long a processor worked for its code, without the time it waited. A day ends at midnight UTC.",
+      today: "Today",
+      total: "Last {{days}} days",
+      /** The small columns under that, for a screen reader: one a day. */
+      perDay: "Computing a day in the last {{days}} days",
+      /** `today` and `total`: numbers written for the language. */
+      counts: "Today: {{today}}. Last {{days}} days: {{total}}.",
+      none: "It did nothing in the last {{days}} days.",
+      /** Heads the rows below, each with how often it happened. "It", "its": the app. */
+      did: "What it did",
+      page: "Calls from its page",
+      agent: "Calls from agents",
+      schedule: "Calls from its schedules",
+      webhook: "Calls from its webhooks",
+      execution: "Steps of its executions",
+      listener: "Runs of its Listeners",
+      event: "Answers to its posts",
+      outside: "Outside calls",
+      executions: "Executions started",
+      builds: "Builds",
+      starts: "Starts of its code",
+      /** Heads how often it was refused something or ended. Its rows are these, and the ones of `limits`. */
+      refused: "Refused or stopped",
+      host: "A call to an address nobody approved",
+      approval: "Something nobody approved yet",
+      unbound: "An account or a place nobody picked",
+      unlent: "An account its person doesn't lend",
+      reconnect: "An account that needs reconnecting",
+      readOnly: "A change in a call that may only read",
+      statement: "A statement its data doesn't allow",
+      paused: "A call while it was paused",
+      /** Heads the size of its tables, its files and its source code. */
+      kept: "What it keeps",
+      source: "Source code",
+      /** Of the whole workspace: a row with a number, or "3 of 10". */
+      apps: "Number of apps",
+      appsHint: "Drafts and paused apps count. Archived ones don't.",
+      computingToday: "Computing today",
+      /** The apps that computed most today. */
+      most: "Most of it: {{apps}}.",
     },
     /** Who may use an app: the dialog its owner and whoever manages apps open from its page. */
     share: {

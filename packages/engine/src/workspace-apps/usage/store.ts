@@ -1,0 +1,99 @@
+/** Where what apps use is added up: a row for each app, UTC day and count (ADR 0413 §3). */
+import { APP_SANDBOX_BATCH_DAYS, APP_USAGE_DAYS_KEPT } from "@agenteschat/adapters";
+import { type Database, type Executor, inArray, lt, schema, sql } from "@agenteschat/db";
+import { enqueue } from "../../outbox";
+import { isLimitWord } from "./words";
+
+const { appSandboxBatches, organizations, workspaceAppUsageDays: days } = schema;
+
+export type AppMeasure = schema.WorkspaceAppMeasure;
+export interface AppUse {
+  orgId: string;
+  appId: string;
+  /** The UTC day it is of. */
+  day: string;
+  measure: AppMeasure;
+  word?: string;
+  amount: number;
+}
+
+export const DAY_MS = 86_400_000;
+export const dayOf = (at: Date): string => at.toISOString().slice(0, 10);
+export const dayAfter = (day: string, days = 1): string => dayOf(new Date(Date.parse(day) + days * DAY_MS));
+
+/** An app met a limit for the first time in a day: `told.ts` tells whoever looks after it. */
+export const APP_LIMIT_JOB = "workspace_app.limit_met";
+
+const ROWS_AT_ONCE = 1000;
+const nameOf = (use: AppUse) => [use.appId, use.day, use.measure, use.word ?? "", use.orgId].join(" ");
+
+/**
+ * Adds uses to their days, in whichever transaction they are part of. Of an app that is gone too, for its workspace's day
+ * still holds them, but of no workspace that is. In one order whoever adds, so that two who do never wait for each other.
+ */
+export async function addUse(tx: Executor, uses: readonly AppUse[]): Promise<void> {
+  const byName = new Map<string, AppUse>();
+  for (const use of uses) {
+    if (!(use.amount > 0) || !Number.isSafeInteger(use.amount)) continue;
+    const name = nameOf(use);
+    byName.set(name, { ...use, amount: use.amount + (byName.get(name)?.amount ?? 0) });
+  }
+  if (byName.size === 0) return;
+  const its = [...new Set([...byName.values()].map(({ orgId }) => orgId))].sort();
+  const orgs = await tx
+    .select({ id: organizations.id })
+    .from(organizations)
+    .where(inArray(organizations.id, its))
+    .orderBy(organizations.id)
+    .for("key share");
+  const there = new Set(orgs.map(({ id }) => id));
+  const rows = [...byName].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([, use]) => (there.has(use.orgId) ? use : []));
+  for (let i = 0; i < rows.length; i += ROWS_AT_ONCE) {
+    const kept = await tx
+      .insert(days)
+      .values(rows.slice(i, i + ROWS_AT_ONCE))
+      .onConflictDoUpdate({
+        target: [days.appId, days.day, days.measure, days.word],
+        set: { amount: sql`${days.amount} + excluded.amount` },
+      })
+      .returning({
+        ...{ orgId: days.orgId, appId: days.appId, day: days.day, measure: days.measure, word: days.word },
+        isFirst: sql<boolean>`xmax = 0`,
+      });
+    for (const { orgId, appId, day, measure, word, isFirst } of kept)
+      if (isFirst && measure === "refusals" && isLimitWord(word))
+        await enqueue(tx, {
+          orgId,
+          kind: APP_LIMIT_JOB,
+          payload: { appId, word, day },
+          dedupeKey: `${APP_LIMIT_JOB}:${appId}:${word}:${day}`,
+        });
+  }
+}
+
+/** Every hour: what each app keeps now, as its day's. The day's last look is the one that stays. */
+export async function readAppBytes(db: Database, now = new Date()): Promise<void> {
+  const day = dayOf(now);
+  await db.execute(sql`
+    insert into workspace_app_usage_days as d (org_id, app_id, day, measure, word, amount)
+    select kept.org_id, kept.app_id, ${day}::date, 'bytes', kept.word, kept.amount
+    from (
+      select org_id, app_id, 'database' as word, bytes::bigint as amount from workspace_app_databases
+      union all
+      select org_id, app_id, 'files', platform_bytes + own_bytes from workspace_app_stored_totals
+      union all
+      select org_id, app_id, 'source', sum(size)::bigint from workspace_app_files group by org_id, app_id
+    ) kept
+    where kept.amount > 0 or exists (
+      select 1 from workspace_app_usage_days was where was.app_id = kept.app_id and was.day = ${day}::date
+        and was.measure = 'bytes' and was.word = kept.word)
+    order by kept.app_id, kept.word
+    on conflict (app_id, day, measure, word) do update set amount = excluded.amount`);
+}
+
+/** Every hour: days older than what is kept, and the batches of App sandboxes that ended long ago. */
+export async function forgetAppUsage(db: Database, now = new Date()): Promise<void> {
+  await db.delete(days).where(lt(days.day, dayAfter(dayOf(now), -APP_USAGE_DAYS_KEPT)));
+  const before = new Date(now.getTime() - APP_SANDBOX_BATCH_DAYS * DAY_MS);
+  await db.delete(appSandboxBatches).where(lt(appSandboxBatches.keptAt, before));
+}

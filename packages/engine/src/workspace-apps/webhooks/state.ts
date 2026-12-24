@@ -19,7 +19,7 @@ import {
   type Transaction,
 } from "@agenteschat/db";
 import type { AppAccounts } from "../accounts/service";
-import type { AppCallDeps } from "../call";
+import type { AppCallDeps, CountsRefusals } from "../call";
 import type { AppDatabases, AppRef } from "../database";
 import { inBatches } from "../executions/state";
 import { NO_PLACE } from "../handlers";
@@ -40,7 +40,7 @@ export const {
 export interface AppWebhookDeps
   extends Omit<AppCallDeps, "db" | "appSandbox" | "appDatabases" | "accounts" | "webhooks"> {
   db: Database;
-  appSandbox: Pick<AppSandbox, "call" | "status">;
+  appSandbox: Pick<AppSandbox, "call" | "status"> & CountsRefusals;
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: Pick<AppDatabases, "run" | "status"> | null;
   accounts: Pick<AppAccounts, "open" | "get" | "needsReconnect" | "clean" | "said">;

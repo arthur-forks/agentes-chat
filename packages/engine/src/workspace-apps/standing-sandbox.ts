@@ -13,6 +13,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { suspendedOrg } from "../standing";
+import { type AppMeter, type AppMeterDeps, createAppMeter, meteredSandbox } from "./usage/meter";
 import { keepLooking } from "./while-allowed";
 
 const { organizations } = schema;
@@ -20,6 +21,8 @@ const { organizations } = schema;
 export interface StandingSandbox extends AppSandbox {
   /** Every second: tells the App sandbox again of the suspended workspaces, once it is time to or it couldn't be told. */
   tick(): Promise<void>;
+  /** What is counted of the apps that this server calls (ADR 0413 §3): written down by itself, and as this closes. */
+  meter: AppMeter;
 }
 
 const suspendedBuild = (): AppBuildAnswer => ({
@@ -29,9 +32,12 @@ const suspendedBuild = (): AppBuildAnswer => ({
 
 export function standingSandbox(
   db: Database,
-  sandbox: AppSandbox,
-  clock: () => number = () => performance.now(),
+  given: AppSandbox,
+  { clock = () => performance.now(), ...counting }: { clock?: () => number } & Omit<AppMeterDeps, "db"> = {},
 ): StandingSandbox {
+  const meter = createAppMeter({ db, ...counting });
+  // Past the workspace's standing: what it lets nobody call isn't counted.
+  const sandbox = meteredSandbox(given, meter);
   /** What runs from this server, by workspace: its calls and its builds. */
   const running = new Map<string, Set<AbortController>>();
   let endLooking: (() => void) | undefined;
@@ -93,6 +99,7 @@ export function standingSandbox(
     build: (build) =>
       whileOpen(build.orgId, build.signal, suspendedBuild, (signal) => sandbox.build({ ...build, signal })),
     retire: (appId, keep) => sandbox.retire(appId, keep),
+    used: (kept) => sandbox.used(kept),
     status: () => sandbox.status(),
     suspend,
     async tick() {
@@ -103,6 +110,10 @@ export function standingSandbox(
       );
       if (suspended.length > 0) await suspend(suspended);
     },
-    close: () => sandbox.close(),
+    meter,
+    async close() {
+      await sandbox.close();
+      await meter.flush();
+    },
   };
 }

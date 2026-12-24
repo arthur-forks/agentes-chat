@@ -228,17 +228,17 @@ describe("the platform pauses an app", () => {
     await app();
     await app("stock");
     const tomorrow = new Date(Date.now() + 3_600_000);
-    await pauseForComputing(deps, f.org.id, tomorrow);
-    await pauseForComputing(deps, f.org.id, tomorrow);
+    await pauseForComputing(deps, f.org.id, () => tomorrow);
+    await pauseForComputing(deps, f.org.id, () => tomorrow);
     expect(await stateOf("stock")).toMatchObject({ reason: "computing" });
     // A person's resume doesn't bring the day's end closer.
     expect(await act("resume")).toMatchObject({ reason: "computing" });
     expect(await inbox(f.owner.id)).toEqual(["paused computing"]);
-    await pauseForComputing(deps, f.org.id, null);
+    await pauseForComputing(deps, f.org.id, () => null);
     expect(await stateOf()).toMatchObject({ state: "live" });
     expect(await inbox(f.owner.id)).toEqual([]);
     // The next day's. It ends by the clock alone, and what is said of it with the next sweep.
-    await pauseForComputing(deps, f.org.id, new Date(Date.now() + 60_000));
+    await pauseForComputing(deps, f.org.id, () => new Date(Date.now() + 60_000));
     await f.db.update(schema.organizations).set({ appsPausedUntil: new Date(Date.now() - 1) });
     expect(await call("add")).toBe("ok");
     expect(await inbox(f.owner.id)).toEqual(["paused computing"]);
@@ -307,9 +307,9 @@ describe("the platform pauses an app", () => {
     const { id } = await app();
     await act("pause");
     await killed(id, five());
-    await pauseForComputing(deps, f.org.id, new Date(Date.now() + 60_000));
+    await pauseForComputing(deps, f.org.id, () => new Date(Date.now() + 60_000));
     expect(await stateOf()).toMatchObject({ reason: "killed", reasons: ["killed", "computing", "person"] });
-    await pauseForComputing(deps, f.org.id, null);
+    await pauseForComputing(deps, f.org.id, () => null);
     expect(await stateOf()).toMatchObject({ reasons: ["killed", "person"] });
     expect(await act("resume")).toMatchObject({ state: "live" });
   });

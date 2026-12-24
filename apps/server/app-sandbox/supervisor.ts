@@ -16,6 +16,7 @@ import {
   STOP_HEADER,
   type StopMessage,
   type SuspendMessage,
+  type UsedKept,
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import { Apps } from "./apps";
 import { Builds } from "./builds";
@@ -105,6 +106,8 @@ export function startSupervisor(confinement: Confinement, say: Say, port = APP_S
         return Response.json({ ...confinement.facts, processes, vanished, killed } satisfies SandboxFacts);
       }
       if (req.method === "POST" && pathname === "/held") return held((await req.json()) as HeldMessage);
+      if (req.method === "POST" && pathname === "/used")
+        return Response.json(apps.takeUsed((await req.json()) as UsedKept | null));
       if (req.method === "POST" && pathname === "/stop") {
         apps.stopCall((await req.json()) as StopMessage);
         return new Response(null, { status: 204 });

@@ -63,7 +63,7 @@ export function durableContract(name: string, sandbox: () => AppSandbox) {
     /** One call, with `records` for its history. Whatever else it asks for is answered with an empty list. */
     const call = async (kind: "body" | "step", fn: string, told: object) => {
       program ??= sandbox()
-        .build({ orgId: "org-1", files: source({ "index.ts": APP }) })
+        .build({ orgId: "org-1", appId: "app-1", files: source({ "index.ts": APP }) })
         .then((answer) => built(answer).program);
       const ready = await program;
       const asked: string[] = [];

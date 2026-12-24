@@ -1,5 +1,6 @@
 import {
   type ConnectorDef,
+  keys,
   type MailAccount,
   useCatalog,
   useComposioUsage,
@@ -35,6 +36,7 @@ import { can } from "@agenteschat/client/lib/permissions";
 import { pluginName, pluginWords } from "@agenteschat/client/lib/plugins";
 import { connectorDescription, connectorName } from "@agenteschat/client/lib/scopes";
 import { modeKey } from "@agenteschat/client/lib/workspace-mode";
+import { useQueryClient } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -70,6 +72,7 @@ import { PushedLargeTitle } from "../shared/PushedLargeTitle";
 import { useSurface } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { AppsMadeHere } from "../workspace-apps/AppTools";
+import { AppsUsage } from "../workspace-apps/AppUsage";
 import { SignInClients } from "../workspace-apps/SignInClients";
 import { ConnectorIcon } from "./ConnectorIcon";
 import { openAddress as openAddressScreen, openConnection, useConnectNow } from "./connect";
@@ -263,6 +266,7 @@ function Apps() {
   const composio = useComposioUsage(orgId);
   const serverApp = useGitHubApp(orgId);
   const made = useMadeHere(orgId);
+  const qc = useQueryClient();
   const [picked, setPicked] = useState<ConnectionTab | null>(null);
   const {
     org,
@@ -297,6 +301,7 @@ function Apps() {
       serverApp.refetch(),
       // A refetch asks even where the query is off: plugins only for who manages apps.
       ...(manages ? [pluginCatalog.refetch(), installs.refetch()] : []),
+      qc.refetchQueries({ queryKey: keys.managedApps(orgId), type: "active" }),
     ]);
   });
   const { items, mailboxes } = tabs;
@@ -484,6 +489,11 @@ function Apps() {
           {!personal && made.length > 0 ? (
             <View style={styles.group}>
               <AppsMadeHere apps={made} />
+            </View>
+          ) : null}
+          {!personal && made.length > 0 && can(org, "manage_apps") ? (
+            <View style={styles.group}>
+              <AppsUsage />
             </View>
           ) : null}
           {!personal && can(org, "manage_apps") ? (

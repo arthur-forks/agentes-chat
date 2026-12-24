@@ -66,6 +66,7 @@ import { refusal } from "./database/answers";
 import { type AppHost, letOut } from "./hosts";
 import { isDue } from "./sign-in/renew";
 import { ServiceAway } from "./sign-in/wire";
+import type { AppMeter } from "./usage/meter";
 
 const {
   workspaceAppAccounts,
@@ -100,6 +101,8 @@ export interface AppOutboundDeps {
   /** Null, or left out: this server keeps no App accounts, and every request goes out without one. */
   accounts?: Pick<AppAccounts, "open" | "noteUse" | "renew"> | null;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
+  /** Counts the requests that went out. */
+  meter?: Pick<AppMeter, "count">;
   /** For tests: the DNS and `node:https`' `request`. */
   resolve?: ResolveAddresses;
   request?: typeof httpsRequest;
@@ -550,8 +553,10 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       const isAway = error instanceof ServiceAway;
       const code = request.signal.aborted ? "ABORT_ERR" : isAway ? "ETIMEDOUT" : systemCode(error);
       note({ error: code });
+      if (!isAway) deps.meter?.count(app, "outside");
       throw new AppUnanswered(code);
     }
+    deps.meter?.count(app, "outside");
     const { status } = answered;
     // Code that leaves an answer unread, and a call that ends before it was all there, are no fault of the service.
     const ended = (error?: unknown) => {

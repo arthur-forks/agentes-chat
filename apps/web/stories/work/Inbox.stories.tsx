@@ -187,6 +187,32 @@ export const AppToldTooMuch: StoryObj = {
   tags: ["narrow", "long-text"],
 };
 
+/** Limits of apps: one that an app met, for its owner, and the day's computing nearly used up, for who manages them. */
+export const AppLimits: StoryObj = {
+  ...screen(`${path}?item=n-app-1`, {
+    state: {
+      notifications: [
+        told("n-app-1", "", 3, {
+          kind: "workspace_app_limit",
+          source: { workspaceAppId: APP, label: "Quarterly supplier contracts and price changes" },
+          latest: { reason: "limit_reached.requests_open" },
+        }),
+        told("n-app-2", "", 8, {
+          kind: "workspace_app_computing",
+          source: {},
+          latest: {
+            percent: 80,
+            names: ["Quarterly supplier contracts and price changes", "Orders", "Shifts of every shop of the south"],
+          },
+        }),
+        told("n-app-3", "", 60, { kind: "workspace_app_computing", source: {}, latest: { percent: 80, names: [] } }),
+        ...items(),
+      ],
+    },
+  }),
+  tags: ["narrow", "long-text"],
+};
+
 /** Executions of an app that Halted on the same Step wait on one notice, and others were cancelled after 30 days. */
 export const AppHaltedWork: StoryObj = {
   ...screen(`${path}?item=n-app-1`, {

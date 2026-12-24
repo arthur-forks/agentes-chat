@@ -76,7 +76,9 @@ describe.skipIf(!LIMITS_URL)("files far larger than what moves them", () => {
     app.orgId = org?.id as string;
     await db.insert(schema.workspaceApps).values({ ...app, handle: "files", name: "Files" });
     await db.insert(schema.workspaceAppHosts).values({ host: HOST, postReads: false, orgId: app.orgId, appId: app.id });
-    program = built(await sandbox.build({ orgId: app.orgId, files: source({ "index.ts": APP }) })).program;
+    program = built(
+      await sandbox.build({ orgId: app.orgId, appId: "app-1", files: source({ "index.ts": APP }) }),
+    ).program;
   }, 120_000);
   afterAll(() => close());
 

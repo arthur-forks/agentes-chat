@@ -836,6 +836,20 @@
             "maximum": 1000000,
             "default": null,
             "description": "Calls one connection of an AI app (Claude, ChatGPT…) may make to `/mcp` in 10 minutes, on top of 120 a minute. Past it the call gets 429 with `Retry-After`. Null (or left out): the server's `APPS_MCP_CALLS_PER_10_MIN`."
+          },
+          "apps": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 100000,
+            "default": null,
+            "description": "Workspace apps it may have (ADR 0413), Drafts and Paused ones included and Archived ones not. At it a new app is refused (`workspace_app.apps_limit`), and so is restoring one. Null (or left out): no limit."
+          },
+          "appSecondsPerDay": {
+            "type": ["integer", "null"],
+            "minimum": 0,
+            "maximum": 1000000000,
+            "default": null,
+            "description": "Seconds of processor time its Workspace apps may take in a UTC day, their builds included. At 80% whoever manages its apps is told. At it all of them are Paused until the day turns or this is raised, and still answer people's reads. Null (or left out): no limit."
           }
         },
         "required": ["members", "storageBytes", "uploadBytesPerDay", "platformUsdPerMonth"],
@@ -863,9 +877,25 @@
           "connectorUsdThisMonth": {
             "type": "number",
             "description": "What vendors that bill per call (X) charged for its connector calls this UTC calendar month, in US$."
+          },
+          "apps": {
+            "type": "integer",
+            "description": "Its Workspace apps, the Archived ones left out."
+          },
+          "appSecondsToday": {
+            "type": "integer",
+            "description": "Seconds of processor time its Workspace apps took since midnight UTC, counted within seconds of their use."
           }
         },
-        "required": ["storageBytes", "uploadBytes24h", "ownStorage", "platformUsdThisMonth", "connectorUsdThisMonth"]
+        "required": [
+          "storageBytes",
+          "uploadBytes24h",
+          "ownStorage",
+          "platformUsdThisMonth",
+          "connectorUsdThisMonth",
+          "apps",
+          "appSecondsToday"
+        ]
       },
       "OperatorLookState": {
         "type": "object",
@@ -11398,7 +11428,7 @@
       "put": {
         "tags": ["Operator"],
         "summary": "Set a workspace's limits",
-        "description": "All at once. Enforced where each is used: joining and inviting (`org.members_full`), every file written to this server's storage (`storage.full`, `storage.daily_full`), the platform's AI (within a minute), each paid connector call (`connector.capped`), each call to `/mcp` (429). Lowering one takes nothing away: people stay, files stay, only what is new is refused. Allowed whatever the workspace's standing. Setting what is already set changes nothing, `updatedAt` included.",
+        "description": "All at once. Enforced where each is used: joining and inviting (`org.members_full`), every file written to this server's storage (`storage.full`, `storage.daily_full`), the platform's AI (within a minute), each paid connector call (`connector.capped`), each call to `/mcp` (429), making a Workspace app (`workspace_app.apps_limit`), and all of them at once as their day's computing is used up. Lowering one takes nothing away: people stay, files stay, only what is new is refused. Allowed whatever the workspace's standing. Setting what is already set changes nothing, `updatedAt` included.",
         "parameters": [
           {
             "schema": {

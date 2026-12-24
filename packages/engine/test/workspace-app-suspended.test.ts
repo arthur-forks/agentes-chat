@@ -145,7 +145,7 @@ describe("work in flight as its workspace is suspended", () => {
       },
     };
     let now = 0;
-    const server = standingSandbox(a.f.db, away, () => now);
+    const server = standingSandbox(a.f.db, away, { clock: () => now });
     const { version } = toolCall("wait");
     const call = server.call(toolCall("wait", { ms: 20_000 }, { version: { ...version, orgId: a.f.org.id } }));
     await Bun.sleep(300);
@@ -206,7 +206,7 @@ describe("while it is suspended", () => {
     expect(await a.appSandbox.call(toolCall("add", {}, { version: theirs, program }))).toMatchObject({
       error: SUSPENDED,
     });
-    expect(await a.appSandbox.build({ orgId: a.f.org.id, files: [] })).toMatchObject({
+    expect(await a.appSandbox.build({ orgId: a.f.org.id, appId: "app-1", files: [] })).toMatchObject({
       ok: false,
       error: { code: "unreachable", reason: "suspended" },
     });
@@ -228,7 +228,7 @@ describe("while it is suspended", () => {
         }),
     };
     const server = standingSandbox(a.f.db, builds);
-    const building = server.build({ orgId: a.f.org.id, files: [] });
+    const building = server.build({ orgId: a.f.org.id, appId: "app-1", files: [] });
     await started.promise;
     await stands("suspended", server);
     expect(await building).toMatchObject({ ok: false, error: { reason: "suspended" } });

@@ -31,7 +31,8 @@ afterAll(async () => {
 
 const beside = (path: string) => fetch(new URL(path, `http://app-sandbox:${SEEN_PORT}`));
 const seen = async () => (await (await beside("/seen")).json()) as Seen;
-const build = (files: Record<string, string>, orgId = "org-1") => sandbox().build({ orgId, files: source(files) });
+const build = (files: Record<string, string>, orgId = "org-1") =>
+  sandbox().build({ orgId, appId: "app-1", files: source(files) });
 /** An app whose build runs `code`, the body of a macro, and declares what it gave as its description. */
 const during = (code: string) => ({
   "index.ts": `import { defineApp } from "@agenteschat/app";\nimport { tried } from "./macro" with { type: "macro" };\nexport default defineApp({ name: "One", description: await tried(), language: "en" });\n`,
@@ -120,7 +121,9 @@ describe.skipIf(!url)("a build's turn", () => {
 
   test("whoever gives a build up leaves none behind", async () => {
     const signal = AbortSignal.timeout(1000);
-    expect(sandbox().build({ orgId: "org-3", files: source(slow(20_000)), signal })).rejects.toThrow("timed out");
+    expect(sandbox().build({ orgId: "org-3", appId: "app-1", files: source(slow(20_000)), signal })).rejects.toThrow(
+      "timed out",
+    );
     await Bun.sleep(1500);
     const { builds, processes } = await seen();
     expect(builds).toEqual([]);

@@ -28,7 +28,7 @@ import type {
 } from "@agenteschat/adapters/app-sandbox/protocol";
 import type { Apps } from "./apps";
 import type { Confinement } from "./confine";
-import { container, kernelKills, ownMemory } from "./kernel";
+import { computedBy, container, kernelKills, ownMemory } from "./kernel";
 import type { BuildRoom, Container } from "./memory";
 import { AppProcess, CallStopped } from "./process";
 import type { Say } from "./supervisor";
@@ -61,7 +61,7 @@ export class Builds {
 
   constructor(
     private readonly confinement: Confinement,
-    private readonly apps: Pick<Apps, "build">,
+    private readonly apps: Pick<Apps, "build" | "used">,
     private readonly say: Say,
     private readonly waitMs = APP_BUILD_WAIT_MS,
   ) {
@@ -114,7 +114,7 @@ export class Builds {
   }
 
   private async run(
-    { orgId, ticket, files }: BuildMessage,
+    { orgId, appId, byPlatform, ticket, files }: BuildMessage,
     dir: string,
     callback: URL,
     room: BuildRoom,
@@ -122,9 +122,10 @@ export class Builds {
   ): Promise<Omit<Built, "done">> {
     // Loaded with the first build: it brings a compiler's worth of paths and Zod, and an instance may never build.
     const { BuildRefused, buildApp } = await import("@agenteschat/adapters/app-sandbox/build/pipeline");
-    const watch = new BuildWatch(this.confinement, this.memory, room, orgId, dir, given, (cause) =>
-      this.say("warn", "a build's app broke off", { orgId, cause }),
-    );
+    const watch = new BuildWatch(this.confinement, this.memory, room, orgId, dir, given, {
+      broke: (cause) => this.say("warn", "a build's app broke off", { orgId, cause }),
+      computed: (cpuMs) => !byPlatform && this.apps.used.add({ appId, orgId }, { cpuMs }),
+    });
     const startedAt = performance.now();
     const said = () => ({ orgId, ms: Math.round(performance.now() - startedAt), peakBytes: watch.peak });
     try {
@@ -215,7 +216,7 @@ class BuildWatch {
     private readonly orgId: string,
     readonly dir: string,
     given: AbortSignal,
-    private readonly onBroke: (cause: string) => void,
+    private readonly tell: { broke: (cause: string) => void; computed: (cpuMs: number) => void },
   ) {
     this.over = AbortSignal.any([given, AbortSignal.timeout(APP_BUILD_MS)]);
   }
@@ -243,6 +244,7 @@ class BuildWatch {
     this.over.addEventListener("abort", kill, { once: true });
     this.watch(watched);
     await child.exited;
+    this.tell.computed(computedBy(child));
     this.processes.delete(watched);
     this.over.removeEventListener("abort", kill);
     const code = child.exitCode ?? child.signalCode;
@@ -255,7 +257,7 @@ class BuildWatch {
   async declare(program: AppProgram): Promise<AppAnswer> {
     const { promise: ended, resolve: onEnd } = Promise.withResolvers<unknown>();
     const version = { id: "", appId: "", orgId: this.orgId };
-    const process = new AppProcess(version, program, join(this.dir, "run"), this.confinement, onEnd, this.onBroke);
+    const process = new AppProcess(version, program, join(this.dir, "run"), this.confinement, onEnd, this.tell.broke);
     const watched = { pid: process.pid, most: APP_MEMORY_BYTES, kill: () => void process.end("memory") };
     this.watch(watched);
     // Its start counts too: an app may loop as it loads, and never come to be asked.
@@ -278,6 +280,7 @@ class BuildWatch {
     } finally {
       await process.end("closed");
       await ended;
+      this.tell.computed(process.computedMs());
       this.processes.delete(watched);
     }
   }

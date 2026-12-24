@@ -203,6 +203,9 @@ export const keys = {
   appConnectors: (orgId: string) => ["org", orgId, "managed-apps", "connectors"] as const,
   appOffers: (orgId: string) => ["org", orgId, "managed-apps", "offers"] as const,
   workspaceAppTools: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "tools"] as const,
+  /** What one app used, then what all of them did. */
+  workspaceAppUsage: (orgId: string, app: string) => ["org", orgId, "managed-apps", app, "usage"] as const,
+  workspaceAppsUsage: (orgId: string) => ["org", orgId, "managed-apps", "usage"] as const,
   workspaceAppTables: (orgId: string, app: string) => ["org", orgId, "workspace-app-tables", app] as const,
   /** Who may use each app, and every request: what `workspace_apps.changed` may have changed. */
   workspaceAppReach: (orgId: string) => ["org", orgId, "workspace-app-reach"] as const,

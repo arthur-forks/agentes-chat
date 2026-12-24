@@ -16,6 +16,7 @@ import {
   type AppSandbox,
   type AppSandboxStatus,
   type AppStopReason,
+  type AppUsed,
   answerAsk,
   answerWhole,
   appFailed,
@@ -31,13 +32,19 @@ import { type BuildPlace, BuildRefused, buildApp, openFiles } from "./app-sandbo
 import type { AskMessage, FromWorker, ToWorker } from "./app-sandbox/fake-worker";
 import { type CallInFlight, InFlight } from "./app-sandbox/in-flight";
 import { type AppProgram, type BuildReply, stopMs } from "./app-sandbox/protocol";
+import { Used } from "./app-sandbox/used";
 
 export interface FakeAppSandbox extends AppSandbox {
-  /** Stops answering and ends every process, as a service that went down; `up` brings it back. */
+  /**
+   * Stops answering and ends every process, as a service that went down; `up` brings back another start of it, which
+   * knows nothing of what apps used before.
+   */
   down(): void;
   up(): void;
   /** Kills an app's processes, as at a limit it passed: with every call they hold, and one more kill in a row. */
   kill(appId: string, reason: AppKillReason): void;
+  /** An app's processes computed for so long: what a worker computes can't be read. */
+  compute(app: Pick<AppUsed, "appId" | "orgId">, cpuMs: number): void;
   /** While `none`, a build answers as one that found no memory for 5 minutes. */
   noMemoryForBuilds(none: boolean): void;
 }
@@ -59,6 +66,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
   let noMemory = false;
   let next = 0;
   let root: string | null = null;
+  let used = new Used();
   const processes = new Map<string, FakeProcess>();
   const apps = new Map<string, InFlight>();
   const killed = new Map<string, AppKills>();
@@ -163,6 +171,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     if (started) return started;
     const process = new FakeProcess(call.version);
     processes.set(call.version.id, process);
+    if (call.kind !== "declaration") used.add(call.version, { starts: 1 });
     process.load(program);
     return process;
   };
@@ -228,7 +237,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
 
   /** The build's real stages, with nothing around them. */
   const build = async (
-    { files }: AppBuild,
+    { files, appId, orgId, byPlatform }: AppBuild,
     mirror: NpmMirror,
   ): Promise<{ reply: BuildReply; files: Map<string, Uint8Array> }> => {
     root ??= mkdtempSync(join(tmpdir(), "agentes-fake-apps-"));
@@ -250,7 +259,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
         const env = { HOME: dir, BUN_RUNTIME_TRANSPILER_CACHE_PATH: "0", ...stage.env };
         const child = Bun.spawn(stage.command, { cwd: stage.cwd, env, stdio: stdio as ["ignore", number, number] });
         close();
-        return { code: await child.exited };
+        const code = await child.exited;
+        if (!byPlatform)
+          used.add({ appId, orgId }, { cpuMs: Number(child.resourceUsage()?.cpuTime.total ?? 0) / 1000 });
+        return { code };
       },
       async declare(program) {
         const version = { id: `build-${++next}`, appId: `build-${next}`, orgId: "" };
@@ -316,6 +328,8 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
         if (orgIds.includes(process.version.orgId)) process.end(stoppedCall("suspended"));
       return true;
     },
+    used: async (kept) => (running ? structuredClone(used.take(kept)) : null),
+    compute: (app, cpuMs) => used.add(app, { cpuMs }),
     status: async (): Promise<AppSandboxStatus> =>
       running
         ? {
@@ -335,6 +349,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     },
     up() {
       running = true;
+      used = new Used();
     },
     kill(appId, reason) {
       const { inARow, times } = killed.get(appId) ?? { inARow: 0, times: [] };
@@ -342,6 +357,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       for (const process of [...processes.values()]) {
         if (process.version.appId !== appId) continue;
         killed.set(appId, { appId, orgId: process.version.orgId, inARow: inARow + 1, reason, times: last });
+        used.add(process.version, { kill: reason });
         process.end(appFailed("unreachable", true, { reason }));
       }
     },

@@ -4,22 +4,11 @@
  * owner who leaves. Whether an app acts is `standing.ts`' to say, over what is written here.
  */
 import { APP_KILLS_IN_A_ROW, type AppKills, type PubSub } from "@agenteschat/adapters";
-import {
-  and,
-  type Database,
-  type Executor,
-  eq,
-  inArray,
-  isNotNull,
-  lte,
-  schema,
-  sql,
-  type Transaction,
-} from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, isNotNull, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { publishListChanged } from "../events";
 import { adminsOf } from "../notification-producers";
-import { notify, resolveNotifications } from "../notifications";
+import { notify } from "../notifications";
 import { getMembership, requireActiveMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { settleOwn } from "./accounts/own";
@@ -43,10 +32,11 @@ import { schedules, startSchedulesAnew } from "./schedules/state";
 import { isDraftSql } from "./seen";
 import { type AppPlatformPause, type AppState, notePauses, RESUME_ENDS, stateColumns, stateOf } from "./standing";
 import { resolveOthers, untold } from "./telling";
+import { sweepComputing } from "./usage/computing";
 import type { AppWebhooks } from "./webhooks";
 import { haltAllCalls, webhooks } from "./webhooks/state";
 
-const { organizationMembers, organizations, workspaceAppAudience, workspaceApps } = schema;
+const { organizationMembers, workspaceAppAudience, workspaceApps } = schema;
 
 export interface AppStateDeps {
   db: Database;
@@ -188,56 +178,11 @@ export async function pauseKilledApps(
 }
 
 /**
- * Pauses all of a workspace's apps until `until`, for they used the day's computing (ADR 0413), or lets them go on
- * before then where the limit was raised (null). Whoever counts the computing calls it, as often as it likes.
- */
-export async function pauseForComputing(deps: AppStateDeps, orgId: string, until: Date | null): Promise<void> {
-  const changed = await deps.db.transaction(async (tx) => {
-    const [org] = await tx
-      .select({ until: organizations.appsPausedUntil })
-      .from(organizations)
-      .where(eq(organizations.id, orgId))
-      .for("no key update");
-    if (!org || org.until?.getTime() === until?.getTime()) return false;
-    await tx.update(organizations).set({ appsPausedUntil: until }).where(eq(organizations.id, orgId));
-    if (Boolean(org.until) !== Boolean(until))
-      await recordAudit(tx, {
-        orgId,
-        actor: { type: "system", id: null },
-        action: until ? "workspace_app.computing_reached" : "workspace_app.computing_over",
-        target: { type: "organization", id: orgId },
-      });
-    await notePauses(tx, eq(workspaceApps.orgId, orgId));
-    return true;
-  });
-  if (changed) await tellOfComputing(deps, orgId, until);
-}
-
-/** To whoever manages the workspace's apps, once a day, and gone as the apps go on. */
-async function tellOfComputing(deps: AppStateDeps, orgId: string, until: Date | null) {
-  if (!until) return void (await resolveNotifications(deps, orgId, { groupKeyPrefix: COMPUTING_GROUP }));
-  const groupKey = `${COMPUTING_GROUP}${until.toISOString()}`;
-  await notify(deps, {
-    orgId,
-    userIds: await untold(deps.db, orgId, groupKey, await adminsOf(deps, orgId, "manage_apps")),
-    kind: "workspace_app_paused",
-    groupKey,
-    source: {},
-    latest: { reason: "computing" },
-  });
-}
-const COMPUTING_GROUP = "apps-computing:";
-
-/**
  * Every minute: the pauses that began or ended with nobody there to write it down. The day turned, a server that keeps
  * fewer protocol numbers started, or an app became its owner's alone while they can't use the workspace.
  */
-export async function sweepAppPauses(deps: AppStateDeps): Promise<void> {
-  const over = await deps.db
-    .select({ id: organizations.id })
-    .from(organizations)
-    .where(lte(organizations.appsPausedUntil, sql`now()`));
-  for (const { id } of over) await pauseForComputing(deps, id, null);
+export async function sweepAppPauses(deps: AppStateDeps & { now?: () => Date }): Promise<void> {
+  await sweepComputing(deps);
   await deps.db.transaction((tx) => notePauses(tx, undefined));
 }
 

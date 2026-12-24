@@ -8,7 +8,7 @@ import { formatBytes } from "./files";
 import { hostTitle, type ReachNames, subjectKey, subjectName } from "./workspace-app-reach";
 
 /** In their order. */
-export const APP_TABS = ["reach", "tools", "versions", "activity", "data"] as const;
+export const APP_TABS = ["reach", "tools", "versions", "activity", "data", "usage"] as const;
 export type AppTab = (typeof APP_TABS)[number];
 export const appTabOf = (tab: unknown): AppTab => APP_TABS.find((one) => one === tab) ?? "reach";
 export const appTabLabel = (t: TFunction, tab: AppTab) =>

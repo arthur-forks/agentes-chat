@@ -81,6 +81,11 @@ const EVERY_END: Reply[] = [
     body: "You are at the most Drafts one person can have.",
     cards: [{ appId: null, name: "Holidays", state: "refused", code: "workspace_app.drafts_limit", max: 5 }],
   },
+  {
+    asked: "Then one for the whole team's shifts.",
+    body: "The workspace has all the apps it may have.",
+    cards: [{ appId: null, name: "Shifts", state: "refused", code: "workspace_app.apps_limit", max: 10, count: 10 }],
+  },
 ];
 
 /** How an app's last try ended, each under its reply: live and ready to open, didn't build, not live yet, and no app made. */

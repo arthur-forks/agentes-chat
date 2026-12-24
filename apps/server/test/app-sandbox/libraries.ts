@@ -256,7 +256,7 @@ export default defineApp({ name: "One", description: "Runs", language: "en", too
   const files = { "index.ts": index, "package.json": JSON.stringify({ dependencies: packages }) };
   const startedAt = performance.now();
   // Each is a workspace of its own, whose builds would else wait for one another.
-  const answer = await sandbox.build({ orgId: name, files: source(files) });
+  const answer = await sandbox.build({ orgId: name, appId: "app-1", files: source(files) });
   const line = { name, seconds: ((performance.now() - startedAt) / 1000).toFixed(1) };
   if (!answer.ok) return { ...line, refused: "problems" in answer ? answer.problems.map(({ text }) => text) : answer };
   const { program, replaced } = answer.built;

@@ -151,7 +151,7 @@ const PNG = Buffer.from(
 const NONE: OrgLimits = {
   ...{ members: null, membersMax: null, payerUserId: null, storageBytes: null, uploadBytesPerDay: null },
   ...{ platformUsdPerMonth: null, connectorUsdPerMonth: null, biggerComputer: null, biggerDisk: null },
-  mcpCallsPer10Min: null,
+  ...{ mcpCallsPer10Min: null, apps: null, appSecondsPerDay: null },
 };
 
 const s3 = () =>

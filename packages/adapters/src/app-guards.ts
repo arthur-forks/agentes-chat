@@ -689,3 +689,16 @@ export const APP_MESSAGE_DAYS = 7;
 
 /** Days of counts of an app's reads that are kept: what its Reach tab draws, and one more. */
 export const APP_READ_DAYS_KEPT = 15;
+
+/*
+ * What apps use, counted (ADR 0413 §3). Its times are chosen, not yet measured.
+ */
+
+/** How often a server writes down what it counted, and asks the App sandbox for what it did. */
+export const APP_USAGE_WRITTEN_MS = 5_000;
+/** Days of counts that are kept: a year, and what a month's look back of it takes. */
+export const APP_USAGE_DAYS_KEPT = 400;
+/** For how long the last batch of an App sandbox that ended is remembered. */
+export const APP_SANDBOX_BATCH_DAYS = 30;
+/** Of a workspace's computing a day: from there on whoever manages its apps is told. */
+export const APP_COMPUTING_NEAR = 0.8;

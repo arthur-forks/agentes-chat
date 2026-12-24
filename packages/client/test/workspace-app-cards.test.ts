@@ -64,6 +64,8 @@ describe("the card of a Workspace app under a reply (ADR 0412)", () => {
     const sixth = { appId: null, state: "refused", code: "workspace_app.drafts_limit", max: 5 };
     expect(said(sixth)[1]).toBe("You have 5 Drafts. Share, archive or delete one to start another.");
     expect(said(sixth, "u-bo")[1]).toBe("Ana Souza has 5 Drafts, the most one person can have.");
+    const full = { appId: null, state: "refused", code: "workspace_app.apps_limit", max: 10, count: 12 };
+    expect(said(full)[1]).toBe("This workspace has 12 of 10 apps. Archive or delete one to make another.");
   });
 
   test("a card of a state this app doesn't know, or with no name, isn't drawn", () => {

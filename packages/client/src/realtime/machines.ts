@@ -669,6 +669,7 @@ export function applyWorkspaceEvent(qc: QueryClient, orgId: string, event: { typ
   }
   if (event.type === "org.limits") {
     void qc.invalidateQueries({ queryKey: keys.limits(orgId) });
+    void qc.invalidateQueries({ queryKey: keys.workspaceAppsUsage(orgId) });
     return true;
   }
   // Someone changed their availability or line, or an agent its line (ADR 0084): the lists follow, paced as the

@@ -140,6 +140,8 @@ const BY_KIND: Partial<Record<NotificationKind, SoundName>> = {
   // Its Halted executions wait on you, and one cancelled after 30 days is over.
   workspace_app_halted: "attention",
   workspace_app_halted_over: "done",
+  // The day's computing is nearly used up, and all of them stop once it is.
+  workspace_app_computing: "attention",
   mail_paused: "error",
   mail_domain: "error",
 };
