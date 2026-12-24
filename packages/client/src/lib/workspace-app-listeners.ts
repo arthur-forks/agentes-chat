@@ -178,14 +178,16 @@ export function listenerFacts(
   one: WorkspaceAppListener,
   now = new Date(),
 ): { key: string; title: string; value: string }[] {
-  const { state, since, nextAt, restarts, last, status } = one;
+  const { state, stoppedBy, since, nextAt, restarts, last, status } = one;
+  // Over it, a Halted or Stopped one says since when, but for one that nobody lets run.
+  const isTold = state === "halted" || (state === "stopped" && stoppedBy !== "approval");
   const said = (key: "status" | "since" | "next" | "restarts" | "last", value: string) => ({
     ...{ key, value },
     title: t(`workspaceApps.listeners.fact.${key}`),
   });
   return [
     ...(status?.trim() ? [said("status", status)] : []),
-    said("since", `${listenerStateText(t, state)} · ${whenAt(t, locale, since, now)}`),
+    ...(isTold ? [] : [said("since", whenAt(t, locale, since, now))]),
     ...(nextAt && new Date(nextAt) > now ? [said("next", upcomingAt(t, locale, nextAt, now))] : []),
     said("restarts", t("workspaceApps.listeners.inADay", { count: restarts })),
     ...(last

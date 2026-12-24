@@ -110,7 +110,6 @@ export const WorstCase = at(
     key: "bartholomew.featherstonehaugh-cholmondeley+support-of-the-south-region@accounting.example.com",
     ...{ state: "halted", haltedFor: "computing", restarts: 12_000, together: 50, since: ago(400) },
     last: { at: ago(400), reason: "computing" },
-    status: `Reading ${"the messages of Maria Fernanda Albuquerque de Vasconcelos e Silva, ".repeat(3)}`,
     endings: Array.from({ length: 80 }, (_, n) =>
       ended(400 + n / 3, n % 3 ? { reason: "threw", failure: failed(LONG_ERROR) } : { reason: "computing" }),
     ),

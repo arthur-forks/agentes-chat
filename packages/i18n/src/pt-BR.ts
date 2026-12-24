@@ -30071,8 +30071,8 @@ export const ptBR = {
       },
       since: "Desde {{when}}",
       next: "Liga de novo {{when}}",
-      restarts_one: "Encerrou {{count}} vez em 24 horas",
-      restarts_other: "Encerrou {{count}} vezes em 24 horas",
+      restarts_one: "Encerrou {{count, number}} vez em 24 horas",
+      restarts_other: "Encerrou {{count, number}} vezes em 24 horas",
       lastEnded: "Encerrou por último {{when}}: {{why}}",
       ended: {
         returned: "o código chegou ao fim",
@@ -30115,13 +30115,13 @@ export const ptBR = {
       together_other: "Ligar este liga também mais {{count}}, que pararam junto.",
       fact: {
         status: "Fazendo agora",
-        since: "Estado",
+        since: "Desde",
         next: "Liga de novo",
         restarts: "Encerrou",
         last: "Última vez que encerrou",
       },
-      inADay_one: "{{count}} vez em 24 horas",
-      inADay_other: "{{count}} vezes em 24 horas",
+      inADay_one: "{{count, number}} vez em 24 horas",
+      inADay_other: "{{count, number}} vezes em 24 horas",
       act: { start: "Ligar", stop: "Desligar", restart: "Reiniciar" },
       done: {
         start: "{{listener}} está ligando",

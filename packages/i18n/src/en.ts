@@ -31285,8 +31285,8 @@ export const en = {
       /** `when`: such as "today 10:44" or "now". */
       since: "Since {{when}}",
       next: "Starts again {{when}}",
-      restarts_one: "Ended {{count}} time in 24 hours",
-      restarts_other: "Ended {{count}} times in 24 hours",
+      restarts_one: "Ended {{count, number}} time in 24 hours",
+      restarts_other: "Ended {{count, number}} times in 24 hours",
       /** `why`: one of the reasons in `ended`. */
       lastEnded: "Last ended {{when}}: {{why}}",
       /** Why one ended, after a colon or by itself with a capital. */
@@ -31334,13 +31334,13 @@ export const en = {
       fact: {
         /** What the app itself says it is doing. */
         status: "Doing now",
-        since: "State",
+        since: "Since",
         next: "Starts again",
         restarts: "Ended",
         last: "Last ended",
       },
-      inADay_one: "{{count}} time in 24 hours",
-      inADay_other: "{{count}} times in 24 hours",
+      inADay_one: "{{count, number}} time in 24 hours",
+      inADay_other: "{{count, number}} times in 24 hours",
       act: { start: "Start", stop: "Stop", restart: "Restart" },
       done: {
         start: "{{listener}} starts",
