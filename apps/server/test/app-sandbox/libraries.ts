@@ -11,7 +11,7 @@ import type { request as httpsRequest } from "node:https";
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { type AppAnswer, createAppSandbox } from "@agenteschat/adapters/app-sandbox";
 import { schema } from "@agenteschat/db";
-import { createAppOutbound } from "@agenteschat/engine";
+import { accountsAsked, createAppOutbound } from "@agenteschat/engine";
 import { source } from "../../../../packages/adapters/test/app-build-contract";
 import { setup } from "../../../../packages/engine/test/fixtures";
 import { inNode, inSandbox } from "./beside-node";
@@ -234,7 +234,7 @@ const outbound = createAppOutbound({
       onAnswer,
     )) as unknown as typeof httpsRequest,
 });
-const asking = { hosts: [{ host: HOST, postReads: false }], accounts: {}, readOnly: false };
+const asking = { hosts: [{ host: HOST, postReads: false }], ...accountsAsked({ accounts: {} }), readOnly: false };
 const outside = (request: Request) => outbound.answer({ id: app.id, orgId: org.id }, asking, request);
 const MiB = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;
 const seen = async () => (await (await fetch(`http://app-sandbox:${SEEN_PORT}/seen`)).json()) as Seen;
