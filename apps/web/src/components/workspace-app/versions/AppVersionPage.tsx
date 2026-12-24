@@ -15,7 +15,6 @@ import {
 } from "@agenteschat/client/lib/workspace-app-versions";
 import {
   Button,
-  Chip,
   EmptyState,
   GroupHeading,
   Icon,
@@ -206,9 +205,7 @@ function Packages({ version: { packages, packagesMore } }: { version: WorkspaceA
       <ul className="app-ver__packages">
         {packages.map(({ name, version }) => (
           <li key={name}>
-            <Chip tone="neutral">
-              {name} {version}
-            </Chip>
+            {softBreaks(name, "/-")} <span className="app-ver__quiet">{version}</span>
           </li>
         ))}
       </ul>
