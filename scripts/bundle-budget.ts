@@ -68,9 +68,10 @@ export const BUDGET = {
    * connects one and why one needs reconnecting, ADR 0408 §7; 410: signing in at an account's service, how it ended, and
    * the workspace's Sign-in clients, ADR 0408 §6; 413: a Workspace app's webhooks, their
    * page, what waits there for a decision and why a call was turned away, ADR 0406 §10, beside the Google account a
-   * person is known by in meetings, ADR 0298.
+   * person is known by in meetings, ADR 0298; 415: what a Workspace app does, each execution and its Steps in words, and
+   * the list across every app, ADR 0405 §10 and §11.
    */
-  locale: 413,
+  locale: 415,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
