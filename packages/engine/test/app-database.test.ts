@@ -298,6 +298,7 @@ export default defineApp({ name: "Types", description: "Every type there and bac
       caller: { via: "agent" },
       ask: answerApp({ appDatabases: databases }, app, {
         readOnly,
+        called: { kind: "tool", name: "sql" },
         hosts: [],
         places: [],
         ...accountsAsked({ accounts: {} }, { via: "agent" }),

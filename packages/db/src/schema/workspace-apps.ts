@@ -636,6 +636,54 @@ export const workspaceAppOutsideCalls = pgTable(
 );
 
 /**
+ * The WebSockets that an app's code opened to outside services (ADR 0408 §10), a row for each that opened: the facts of
+ * it, and never what was said on it nor a service's own words.
+ */
+export const workspaceAppSockets = pgTable(
+  "workspace_app_sockets",
+  {
+    /** In the order they opened. */
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid()
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    host: text().notNull(),
+    /** What of the app's code opened it (`AppCallKind`), and that thing's name in its source. */
+    openedIn: text().notNull(),
+    openedBy: text().notNull(),
+    /** The Step (`workspace_app_execution_steps`) or the Listener's key (`workspace_app_listeners`), gone before it maybe. */
+    stepId: uuid(),
+    listenerId: uuid(),
+    openedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    closedAt: timestamp({ withTimezone: true }),
+    /** As the app's code read it, or as it said it. */
+    code: integer(),
+    /** A word of a list (`APP_SOCKET_REASONS`), where the server closed it. */
+    reason: text(),
+    closedBy: text().$type<"app" | "service" | "server">(),
+    receivedMessages: bigint({ mode: "number" }).notNull().default(0),
+    receivedBytes: bigint({ mode: "number" }).notNull().default(0),
+    sentMessages: bigint({ mode: "number" }).notNull().default(0),
+    sentBytes: bigint({ mode: "number" }).notNull().default(0),
+    /** When the server that relays it last said so. */
+    seenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index().on(t.appId, t.id),
+    index("workspace_app_sockets_open").on(t.appId, t.id).where(sql`${t.closedAt} is null`),
+    index("workspace_app_sockets_step").on(t.stepId, t.id).where(sql`${t.stepId} is not null`),
+    index("workspace_app_sockets_listener").on(t.listenerId, t.id).where(sql`${t.listenerId} is not null`),
+    index().on(t.orgId),
+    index().on(t.closedAt),
+  ],
+);
+
+/**
  * `superseded`: another request took its place (`supersededBy`), as a later Version or its asker asks for something
  * else. `withdrawn`: nothing is asked any more.
  */

@@ -221,6 +221,7 @@ async function call(
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     ...accounts,
+    called: { kind: step ? "step" : "body", name: ex.name },
     hosts: declaredHosts(version.declaration),
     places: declaredPlaces(version.declaration),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,

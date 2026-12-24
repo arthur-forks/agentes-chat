@@ -188,7 +188,7 @@ test("the server's last words reach an app that is slow to read them, and both s
   const over = Promise.withResolvers<void>();
   const app = connect(join(dir, "out.sock"), () => app.write(OPENING));
   app.on("data", (chunk) => {
-    got += chunk.byteLength;
+    got += chunk.length;
     app.pause();
     setTimeout(() => app.resume(), 1);
   });

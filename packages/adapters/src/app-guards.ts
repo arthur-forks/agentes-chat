@@ -299,6 +299,8 @@ export const APP_SOCKETS_HELD = 512 * MiB;
 /** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */
 export const APP_SOCKETS_KEPT = 10_000;
 export const APP_SOCKET_DAYS = 30;
+/** Closed ones on one page of the list. The open ones are all there. */
+export const APP_SOCKETS_SHOWN = 20;
 
 /*
  * An app's page (ADR 0410). What is held here is held by the host around the frame, never by the page.

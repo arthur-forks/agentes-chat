@@ -3,9 +3,10 @@
  * byte. That server tells of whole messages alone, and an app may keep each of its sockets one byte short of 8 MiB: what
  * such a message takes is counted on the way in (ADR 0408 §12).
  */
+import type { EventEmitter } from "node:events";
 import { type AddressInfo, connect, createServer } from "node:net";
 import { APP_SOCKET_MESSAGE_BYTES } from "../app-guards";
-import { type Pass, pass } from "./pass";
+import { countFrames, type Pass, pass } from "./pass";
 import type { AppSocketAnswer, AppSocketHeard, AppSocketOver, SocketEnd } from "./socket";
 
 /** What came of an opening: an answer for the code, or a socket and where to say that its code is done with it. */
@@ -14,9 +15,8 @@ export type Opening = Response | { answer: AppSocketAnswer; until: (tell: (why: 
 interface Joined {
   opening: Exclude<Opening, Response>;
   way: Pass;
+  frames: ReturnType<typeof countFrames>;
   heard?: AppSocketHeard;
-  /** Bytes that had come as its last message was whole. */
-  whole: number;
 }
 
 const HERE = "127.0.0.1";
@@ -43,7 +43,7 @@ export function listenForSockets({
       const opening = await open(request);
       if (opening instanceof Response) return opening;
       const { protocol, drop } = opening.answer;
-      const data: Joined = { opening, way, whole: way.came };
+      const data: Joined = { opening, way, frames: countFrames(way, { isMasked: false }) };
       if (server.upgrade(request, { data, headers: protocol ? { "sec-websocket-protocol": protocol } : undefined }))
         return;
       drop();
@@ -59,16 +59,19 @@ export function listenForSockets({
       backpressureLimit: 2 ** 30,
       open(ws) {
         const { data } = ws;
-        data.whole = data.way.came;
+        const { frames } = data;
+        frames.heard();
+        const isClosed = () => ws.readyState === WebSocket.CLOSED;
         const end: SocketEnd = {
-          send: (message) => void ws.send(message),
+          send(message) {
+            // 0: dropped, as the socket had just closed.
+            if (ws.send(message) !== 0) frames.sent(Buffer.byteLength(message));
+          },
           get waiting() {
-            return ws.readyState === WebSocket.CLOSED ? 0 : ws.getBufferedAmount() + data.way.waiting;
+            return isClosed() ? 0 : frames.waiting;
           },
           get unfinished() {
-            return ws.readyState === WebSocket.CLOSED
-              ? 0
-              : Math.min(data.way.came - data.whole, APP_SOCKET_MESSAGE_BYTES);
+            return isClosed() ? 0 : frames.unfinished;
           },
           pause: () => data.way.pause(),
           resume: () => data.way.resume(),
@@ -80,9 +83,11 @@ export function listenForSockets({
         data.opening.until((why) => heard.over(why));
       },
       message({ data }, message) {
-        data.whole = data.way.came;
+        data.frames.heard();
         data.heard?.message(message);
       },
+      ping: ({ data }, bytes) => data.frames.pinged(bytes.byteLength),
+      pong: ({ data }, bytes) => data.frames.ponged(bytes.byteLength),
       close({ data }, code, reason) {
         // Bun hangs up by itself on what no WebSocket may send, and says so in words.
         const broken = code === 1006 && reason ? (/too big/i.test(reason) ? "message_too_big" : "protocol") : undefined;
@@ -106,7 +111,7 @@ export function listenForSockets({
     });
   });
   const listening = new Promise<number>((done, failed) => {
-    front.on("error", failed);
+    (front as unknown as EventEmitter).on("error", failed);
     front.listen({ host: hostname, port }, () => done((front.address() as AddressInfo).port));
   });
   listening.catch(() => {});

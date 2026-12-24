@@ -75,6 +75,16 @@ export {
 export { createSignInWire, type SignInWire, type SignInWireDeps } from "./sign-in/wire";
 export type { AppSkill } from "./skills";
 export {
+  APP_SOCKET_REASONS,
+  type AppSocketLine,
+  type AppSocketReason,
+  type AppSocketsAsked,
+  type AppSocketsPage,
+  appSockets,
+  type SocketClosing,
+  type SocketNumbers,
+} from "./sockets";
+export {
   APP_PAUSE_REASONS,
   type AppPauseReason,
   type AppPlatformPause,

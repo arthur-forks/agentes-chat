@@ -3,11 +3,13 @@
  * is passed on once everything before it was written, or a WebSocket's last messages and its close would be lost.
  */
 import type { Socket } from "node:net";
-import { APP_SOCKET_DELIVER_MS } from "../app-guards";
+import { APP_SOCKET_DELIVER_MS, APP_SOCKET_MESSAGE_BYTES } from "../app-guards";
 
 export interface Pass {
   /** Bytes that came from the far side. */
   readonly came: number;
+  /** Bytes for the far side that came out of the near one, past the head of its HTTP message. */
+  readonly went: number;
   /** Bytes for the far side that it hasn't taken. */
   readonly waiting: number;
   /** Reads no more of the far side until `resume`. */
@@ -19,7 +21,19 @@ export interface Pass {
 
 /** `near` is ours, and `far` what is on the other side of it. `onGone`: once both are closed. */
 export function pass(far: Socket, near: Socket, onGone: () => void = () => {}): Pass {
-  let came = 0;
+  let [came, went] = [0, 0];
+  /** What of the near side's head was looked at. Null: its head is over. */
+  let head: Buffer | null = Buffer.alloc(0);
+  const countNear = (chunk: Buffer) => {
+    if (!head) {
+      went += chunk.byteLength;
+      return;
+    }
+    const all = Buffer.concat([head, chunk]);
+    const end = all.indexOf("\r\n\r\n");
+    if (end < 0) head = all.subarray(-3);
+    else [head, went] = [null, all.byteLength - end - 4];
+  };
   let [isPaused, isFull] = [false, false];
   const read = () => void (isPaused || isFull ? far.pause() : far.resume());
   const cut = () => {
@@ -37,6 +51,7 @@ export function pass(far: Socket, near: Socket, onGone: () => void = () => {}): 
     read();
   });
   near.on("data", (chunk: Buffer) => {
+    countNear(chunk);
     if (!far.write(chunk)) near.pause();
   });
   far.on("drain", () => near.resume());
@@ -67,6 +82,9 @@ export function pass(far: Socket, near: Socket, onGone: () => void = () => {}): 
     get came() {
       return came;
     },
+    get went() {
+      return went;
+    },
     get waiting() {
       return far.writableLength;
     },
@@ -79,5 +97,41 @@ export function pass(far: Socket, near: Socket, onGone: () => void = () => {}): 
       read();
     },
     cut,
+  };
+}
+
+/**
+ * What a WebSocket whose bytes go through a `Pass` has on its way, by what its frames take. Asking whoever sends them isn't
+ * enough: between it and the `Pass` the system alone may hold 32 MiB of a side that takes nothing.
+ */
+export function countFrames(way: Pass, { isMasked }: { isMasked: boolean }) {
+  /** Of ours, and what of the other side's was in whole messages. */
+  let [sent, whole] = [0, way.came];
+  const frame = (bytes: number, masked: boolean) =>
+    bytes + (bytes < 126 ? 2 : bytes < 2 ** 16 ? 4 : 10) + (masked ? 4 : 0);
+  return {
+    sent(bytes: number) {
+      sent += frame(bytes, isMasked);
+    },
+    /** A ping came, which was answered with as much. */
+    pinged(bytes: number) {
+      whole += frame(bytes, !isMasked);
+      sent += frame(bytes, isMasked);
+    },
+    ponged(bytes: number) {
+      whole += frame(bytes, !isMasked);
+    },
+    /** A message came whole. */
+    heard() {
+      whole = way.came;
+    },
+    /** Bytes sent that the other side hasn't taken. */
+    get waiting() {
+      return Math.max(sent - way.went, 0) + way.waiting;
+    },
+    /** Bytes of a message of the other side's that hasn't all come. */
+    get unfinished() {
+      return Math.min(Math.max(way.came - whole, 0), APP_SOCKET_MESSAGE_BYTES);
+    },
   };
 }

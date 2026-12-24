@@ -14,8 +14,10 @@ import {
   APP_REQUESTS_A_MINUTE,
   APP_REQUESTS_OPEN,
   APP_SWAPPED_BYTES,
+  type AppCallKind,
   type AppFailure,
   AppRefusal,
+  AppSocketAnswer,
   AppUnanswered,
   hostOf,
   OutboundAddressError,
@@ -66,6 +68,7 @@ import { refusal } from "./database/answers";
 import { type AppHost, letOut } from "./hosts";
 import { isDue } from "./sign-in/renew";
 import { ServiceAway } from "./sign-in/wire";
+import { type AppSockets, type AppSocketsDeps, createAppSockets } from "./sockets";
 import type { AppMeter } from "./usage/meter";
 
 const {
@@ -84,6 +87,8 @@ export interface OutsideAsking extends AccountsAsking {
   /** Its body is a file of the app's: a Stand-in in there is what the file says, and goes as it is. */
   isBodyAFile?: boolean;
   step?: { step: string };
+  /** What of the app's code runs, which what it leaves open is written down with. */
+  called: { kind: AppCallKind; name: string };
 }
 
 export interface AppOutbound {
@@ -93,9 +98,11 @@ export interface AppOutbound {
   sweep(): Promise<void>;
   /** Once everything so far is written down. */
   settled(): Promise<void>;
+  /** The WebSockets it opened (ADR 0408 §9). */
+  sockets: Omit<AppSockets, "connect">;
 }
 
-export interface AppOutboundDeps {
+export interface AppOutboundDeps extends Pick<AppSocketsDeps, "limits" | "reach" | "ca"> {
   db: Database;
   rateLimiter: RateLimiter;
   /** Null, or left out: this server keeps no App accounts, and every request goes out without one. */
@@ -196,8 +203,9 @@ interface ReachNow extends ApprovedReach {
   }[];
 }
 
-/** A request that is out, from when it is sent until its answer was passed on. */
+/** A request that is out, from when it is sent until its answer was passed on, or a socket for as long as it is open. */
 interface Open {
+  isSocket: boolean;
   /** Why it wouldn't be let out any more. Null: it still would. */
   refused: (now: ReachNow) => AppFailure | null;
   /** The accounts whose secrets are out with it, by id. */
@@ -336,6 +344,7 @@ function orAborted(done: Promise<void>, signal: AbortSignal): Promise<void> {
 
 export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   const { db, rateLimiter, log } = deps;
+  const sockets = createAppSockets(deps);
   const guards = {
     approved: publicHttpsFetch({ resolve: deps.resolve, request: deps.request }),
     // What reaches anywhere reaches nothing of the operator's own network, whatever `OUTBOUND_ALLOW_*` opens.
@@ -398,6 +407,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
 
     const url = new URL(request.url);
     const host = hostOf(url);
+    const isSocket = request.headers.get("upgrade")?.toLowerCase() === "websocket";
     const began = performance.now();
     let [sent, received] = [0, 0];
     const note = (how: { status?: number; error?: string }) =>
@@ -406,13 +416,15 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         appId: app.id,
         stepId: asking.step?.step ?? null,
         host,
-        method: METHODS.has(request.method) ? request.method : "other",
+        method: isSocket ? "WebSocket" : METHODS.has(request.method) ? request.method : "other",
         sentBytes: sent,
         receivedBytes: received,
         ms: Math.round(performance.now() - began),
         ...how,
       });
+    let isNoted = false;
     const refused = (code: string, more: Partial<AppFailure> = {}) => {
+      isNoted = true;
       note({ error: code });
       return refusal(code, more);
     };
@@ -430,9 +442,12 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     const reach = await approvedReach(db, app.id);
     let may = mayGo(reach);
     if (!may) throw hostRefused();
-    if (asking.readOnly && !READS.has(request.method) && !(request.method === "POST" && may.postReads))
+    // What a socket will say isn't known as it opens: a read opens one where it may also `POST`.
+    const isRead = READS.has(request.method) && !isSocket;
+    if (asking.readOnly && !isRead && !((request.method === "POST" || isSocket) && may.postReads))
       throw refused("read_only", { what: host });
-    if ((open.get(app.id)?.size ?? 0) >= APP_REQUESTS_OPEN)
+    const requests = [...(open.get(app.id) ?? [])].filter((one) => !one.isSocket);
+    if (!isSocket && requests.length >= APP_REQUESTS_OPEN)
       throw refused("limit_reached", { what: "requests_open", retryable: true });
     const tooLarge = () => refused("message_too_large", { what: host });
     if (Number(request.headers.get("content-length") ?? 0) > APP_REQUEST_BYTES) throw tooLarge();
@@ -448,7 +463,9 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     const cut = new AbortController();
     let wasCut: AppFailure | null = null;
     let [isTooLarge, isOver] = [false, false];
+    let endSocket: ((why: "host_removed" | "account_removed") => void) | undefined;
     const away = comeOut(app.id, {
+      isSocket,
       refused: (now) => {
         if (!mayGo(now)) return { code: "host_not_approved", what: host, retryable: false };
         const allowed = toward(now);
@@ -467,6 +484,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       carries: () => carried.flatMap(({ id }) => id ?? []),
       cut: (why) => {
         wasCut = why;
+        endSocket?.(why.code === "host_not_approved" ? "host_removed" : "account_removed");
         cut.abort(refusal(why.code, why));
       },
     });
@@ -518,6 +536,19 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         const items = [...used].flatMap(({ itemId }) => itemId ?? []);
         await deps.accounts.noteUse(app, items, host);
       }
+      if (isSocket) {
+        const { headers } = going;
+        const protocols = (headers.get("sec-websocket-protocol") ?? "").split(",").flatMap((one) => one.trim() || []);
+        const opener = { ...asking.called, step: asking.step?.step };
+        const dialling = { url: going.url, headers, protocols, internet: may.anySite, signal };
+        const joined = await sockets.connect(app, opener, dialling, (end) => {
+          endSocket = end;
+          return over;
+        });
+        deps.meter?.count(app, "outside");
+        const { protocol, join, drop } = joined;
+        return new AppSocketAnswer(protocol && maskText(protocol, masked), join, drop);
+      }
       const isWhole = going.body instanceof Uint8Array;
       if (isWhole) [sent, isSent] = [(going.body as Uint8Array).byteLength, true];
       const body = isWhole
@@ -545,7 +576,13 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       });
     } catch (error) {
       over();
-      if (error instanceof AppRefusal) throw error;
+      if (error instanceof AppRefusal) {
+        const { code } = error.failure;
+        if (!isSocket || isNoted) throw error;
+        if (wasCut) throw refused((wasCut as AppFailure).code, wasCut);
+        if (code === "handshake_failed" || code === "redirected") deps.meter?.count(app, "outside");
+        throw refused(code, error.failure);
+      }
       if (error instanceof OutboundAddressError) throw hostRefused("private");
       if (isTooLarge) throw tooLarge();
       if (wasCut) throw refused((wasCut as AppFailure).code, wasCut);
@@ -580,7 +617,9 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
 
   return {
     answer,
+    sockets,
     async sweep() {
+      await sockets.prune();
       const since = sql`now() - ${APP_OUTSIDE_CALL_DAYS} * interval '1 day'`;
       // A Step's stay with its execution: while it is in flight, and for as many days after (ADR 0405 §10).
       const kept = db
@@ -609,6 +648,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     },
     async settled() {
       while (writing.size > 0) await Promise.all(writing);
+      await sockets.settled();
     },
   };
 }

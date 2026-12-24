@@ -1538,7 +1538,7 @@ export const envVars = {
   APP_SANDBOX_CALLBACK_URL: {
     schema: z.url({ protocol: /^http$/ }).optional(),
     description:
-      "Where the App sandbox reaches this server, for what an app's code asks for: `http`, this process's own address and a free port on it, which it then listens on. Only for an App sandbox behind a firewall or another network's address: unset, it answers to the address each call came from, on a port the system picks.",
+      "Where the App sandbox reaches this server, for what an app's code asks for: `http`, this process's own address and a free port on it. It then listens on that port, and on the next one for the WebSockets that apps open. Only for an App sandbox behind a firewall or another network's address: unset, it answers to the address each call came from, on ports the system picks.",
     section: "Workspace apps",
     example: "http://10.0.0.5:3201",
   },
