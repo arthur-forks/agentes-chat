@@ -61,7 +61,7 @@ describe("what never reaches an app, whatever is approved", () => {
 
   type Kind = Parameters<PlacesApp["index"]>[0];
   type Made = { id: string; kind?: Kind }[];
-  const { insert } = { insert: <T,>(rows: Promise<T[]>) => rows.then(([one]) => one as T) };
+  const { insert } = { insert: <T>(rows: Promise<T[]>) => rows.then(([one]) => one as T) };
   const about = `the ${WORD} plan`;
   const inChannel = async (channelId: string, more: object = {}): Promise<Made> => {
     const root = await p.said({ channelId, body: about });
@@ -102,12 +102,13 @@ describe("what never reaches an app, whatever is approved", () => {
         const root = await p.said({ channelId, body: about });
         const reply = await p.said({ channelId, body: about, threadId: root.id });
         const file = await p.file({ channelId, threadId: root.id, title: `${WORD}.txt`, folderId: p.papers });
-        await p.f.db.transaction((tx) =>
-          markThreadConfidential(tx, { orgId: p.f.org.id, channelId, rootId: root.id }),
-        );
+        await p.f.db.transaction((tx) => markThreadConfidential(tx, { orgId: p.f.org.id, channelId, rootId: root.id }));
         // As one that a run wrote there after the mark, not sealed yet.
         const late = await p.said({ channelId, body: about, threadId: root.id });
-        made.push(...[root, reply, late].map(({ id }) => ({ id, kind: "message" as const })), { id: file.id, kind: "file" });
+        made.push(...[root, reply, late].map(({ id }) => ({ id, kind: "message" as const })), {
+          id: file.id,
+          kind: "file",
+        });
       }
       return made;
     },
@@ -134,7 +135,14 @@ describe("what never reaches an app, whatever is approved", () => {
           await insert(
             p.f.db
               .insert(schema.contextItems)
-              .values({ orgId: p.f.org.id, kind: "decision", scopeType, scopeId, title: about, content: about } as never)
+              .values({
+                orgId: p.f.org.id,
+                kind: "decision",
+                scopeType,
+                scopeId,
+                title: about,
+                content: about,
+              } as never)
               .returning(),
           ),
         );
@@ -151,7 +159,14 @@ describe("what never reaches an app, whatever is approved", () => {
       const entry = await insert(
         p.f.db
           .insert(schema.auditLog)
-          .values({ orgId, actorType: "person", actorId: p.f.owner.id, action: about, targetType: "x", details: { about } } as never)
+          .values({
+            orgId,
+            actorType: "person",
+            actorId: p.f.owner.id,
+            action: about,
+            targetType: "x",
+            details: { about },
+          } as never)
           .returning(),
       );
       await p.f.db.update(schema.agents).set({ instructions: about }).where(eq(schema.agents.id, p.f.agent.id));
@@ -193,7 +208,10 @@ describe("what never reaches an app, whatever is approved", () => {
       });
       const task = await p.task({ channelId: p.room, title: about, createdAt });
       // Edited since: that makes nothing of it new.
-      await p.f.db.update(schema.messages).set({ body: `${about}!`, editedAt: new Date() }).where(eq(schema.messages.id, root.id));
+      await p.f.db
+        .update(schema.messages)
+        .set({ body: `${about}!`, editedAt: new Date() })
+        .where(eq(schema.messages.id, root.id));
       await p.f.db.update(schema.issues).set({ status: "done" }).where(eq(schema.issues.id, task.id));
       return [
         { id: root.id, kind: "message" },
@@ -317,7 +335,13 @@ describe("what it reads of what it was given", () => {
 
   test("a voice message is its words, and the files of a message are read and copied without passing through the app", async () => {
     const bytes = crypto.getRandomValues(new Uint8Array(70_000));
-    const file = await p.file({ channelId: p.room, title: "photo.png", share: "conversation", bytes, type: "image/png" });
+    const file = await p.file({
+      channelId: p.room,
+      title: "photo.png",
+      share: "conversation",
+      bytes,
+      type: "image/png",
+    });
     await p.said({
       channelId: p.room,
       body: "the words that were heard",
@@ -452,7 +476,8 @@ describe("what changed since a moment", () => {
   afterAll(() => p.a.close());
   beforeEach(() => p.freshMinute());
   const now = (list: string) => p.look(`return (await ctx.needs.${list}({ limit: 1 })).since`);
-  const changes = (place: string, since: string) => p.look(`return ctx.needs.${place}.changes(${JSON.stringify(since)})`);
+  const changes = (place: string, since: string) =>
+    p.look(`return ctx.needs.${place}.changes(${JSON.stringify(since)})`);
   const { messages, artifacts, issues, wikiPages, channels } = schema;
   const edit = (id: string, set: Partial<typeof messages.$inferInsert>) =>
     p.f.db.update(messages).set(set).where(eq(messages.id, id));
@@ -552,7 +577,10 @@ describe("what changed since a moment", () => {
     await db.update(wikiPages).set({ restricted: true }).where(eq(wikiPages.id, limited.id));
     await db.update(issues).set({ status: "done" }).where(eq(issues.id, task.id));
     await db.update(issues).set({ channelId: p.archive }).where(eq(issues.id, away.id));
-    expect(await changes("handbook", pages)).toMatchObject({ changed: [{ id: page.id, version: 2 }], gone: [limited.id] });
+    expect(await changes("handbook", pages)).toMatchObject({
+      changed: [{ id: page.id, version: 2 }],
+      gone: [limited.id],
+    });
     expect(await changes("room.tasks", tasks)).toMatchObject({
       changed: [{ id: task.id, status: "done" }],
       gone: [away.id],
@@ -581,10 +609,14 @@ describe("what changed since a moment", () => {
     const since = await now("handbook.list");
     const { workspaceAppBoundPlaces: places } = schema;
     // Another list's, and one that was made up.
-    expect((await p.heard(`return ctx.needs.room.changes(${JSON.stringify(since)})`)).message).toContain("another list");
+    expect((await p.heard(`return ctx.needs.room.changes(${JSON.stringify(since)})`)).message).toContain(
+      "another list",
+    );
     expect((await p.heard('return ctx.needs.room.changes("yesterday")')).message).toContain("since is what");
     const [old] = await p.f.db.delete(places).where(eq(places.need, "handbook")).returning();
-    await p.f.db.insert(places).values({ ...(old as NonNullable<typeof old>), id: crypto.randomUUID(), settledXact: null });
+    await p.f.db
+      .insert(places)
+      .values({ ...(old as NonNullable<typeof old>), id: crypto.randomUUID(), settledXact: null });
     expect(await changes("handbook", since)).toEqual({ startOver: true });
   });
 
@@ -592,7 +624,11 @@ describe("what changed since a moment", () => {
     const since = await now("room.history");
     await p.f.db.update(channels).set({ visibility: "private" }).where(eq(channels.id, p.room));
     for (const code of [`room.changes(${JSON.stringify(since)})`, "room.history()", "room.tasks.list()"])
-      expect(await p.heard(`return ctx.needs.${code}`)).toMatchObject({ code: "not_bound", what: "room", reason: "private" });
+      expect(await p.heard(`return ctx.needs.${code}`)).toMatchObject({
+        code: "not_bound",
+        what: "room",
+        reason: "private",
+      });
     await p.f.db.update(channels).set({ archivedAt: new Date() }).where(eq(channels.id, p.archive));
     expect(await p.heard("return ctx.needs.archive.history()")).toMatchObject({ code: "not_bound", reason: "gone" });
     // Open to all again, it stays stopped until a person says so.
@@ -619,7 +655,10 @@ describe("how much it reads", () => {
     ]);
     await p.f.db.update(days).set({ reads: 49_998 }).where(eq(days.need, "handbook"));
     expect(await p.heard("await ctx.needs.room.history(); return 1")).toMatchObject({ gave: 1 });
-    expect(await p.heard("return ctx.needs.room.history()")).toMatchObject({ code: "rate_limited" });
+    expect(await p.heard("return ctx.needs.room.history()")).toMatchObject({
+      code: "rate_limited",
+      what: "reads_a_day",
+    });
     await p.f.db.delete(days);
     p.freshMinute();
     const last = await p.look(`
@@ -654,10 +693,13 @@ describe("how much it reads", () => {
 
   test("a Step that is tried again copies a file once", async () => {
     const file = await p.file({ share: "everyone", bytes: new Uint8Array(1000) });
-    const id = await p.a.start("steps", `
+    const id = await p.a.start(
+      "steps",
+      `
       const copy = await ctx.needs.drive.copy("${file.id}", "once.bin");
       if (!(await ctx.files.list("")).files.some(({ path }) => path === "tried")) { await ctx.files.write("tried", "x"); throw new Error("again"); }
-      return copy.size;`);
+      return copy.size;`,
+    );
     await p.a.settle();
     p.a.later(5_000);
     await p.a.settle();

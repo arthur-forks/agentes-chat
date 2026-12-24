@@ -224,9 +224,7 @@ function placeChanges(from: Declaration, to: Declaration): AppVersionChange[] {
       if (!was) return [{ ...one(place), change: "added" }];
       return was.history === place.history ? [] : [{ ...one(place), change: "changed" }];
     }),
-    ...before.flatMap((place): AppVersionChange[] =>
-      same(now, place) ? [] : [{ ...one(place), change: "removed" }],
-    ),
+    ...before.flatMap((place): AppVersionChange[] => (same(now, place) ? [] : [{ ...one(place), change: "removed" }])),
   ];
 }
 

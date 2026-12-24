@@ -29,7 +29,9 @@ export interface HeldPlace {
 }
 
 export async function heldPlaces(db: Executor, app: Pick<AppRef, "id" | "orgId">, userId: string) {
-  const rows = rowsOf<Omit<HeldPlace, "place" | "approvedAt"> & { id: string | null; name: string; at: string; known: boolean }>(
+  const rows = rowsOf<
+    Omit<HeldPlace, "place" | "approvedAt"> & { id: string | null; name: string; at: string; known: boolean }
+  >(
     await db.execute(sql`select p.need, p.kind as "is", coalesce(c.id, f.id) as id, coalesce(c.name, f.name, '') as name,
         p.everywhere, p.with_history as history, p.stopped, p.approved_at as at,
         coalesce(c.visibility = 'private', false) as private, m.id is not null as member,

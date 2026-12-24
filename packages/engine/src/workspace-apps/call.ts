@@ -136,7 +136,16 @@ async function run(
   const hosts = declaredHosts(version.declaration);
   const places = declaredPlaces(version.declaration);
   const over = new AbortController();
-  const own = answerApp(deps, app, { ...accounts, readOnly, hosts, places, reads, webhookCall, pause, over: over.signal });
+  const own = answerApp(deps, app, {
+    ...accounts,
+    readOnly,
+    hosts,
+    places,
+    reads,
+    webhookCall,
+    pause,
+    over: over.signal,
+  });
   const answer = deps.appSandbox
     .call({
       version: { id, appId, orgId },

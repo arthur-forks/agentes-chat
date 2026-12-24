@@ -1,0 +1,97 @@
+/**
+ * The places of the workspace an app reads, as people pick and read them (ADR 0409 §6, §14): what a channel or a folder is
+ * picked among, and each one the app was given, with how often it read there. One for the web and the phone.
+ */
+import type { TFunction } from "i18next";
+import type { Channel, DriveFolder, WorkspaceAppAccess, WorkspaceAppReadPlace } from "../api/types";
+import { folderOutline, folderTrail } from "./drive";
+import { formatInt } from "./format";
+import { fieldsSaid } from "./workspace-app-reach";
+
+/** Of the Drive, the files shared with everyone, wherever they are. */
+export const EVERYONE_FILES = "everyone";
+
+export interface PlaceChoiceRow {
+  id: string;
+  name: string;
+  /** Of a folder, those it lies in. */
+  within?: string;
+  /** Only its members read this channel, so the app shows it to more people. */
+  private?: true;
+}
+
+/** The channels I may give an app: a private one only as a member of it. */
+export const channelChoices = (channels: readonly Channel[]): PlaceChoiceRow[] =>
+  channels
+    .filter(({ visibility, isMember }) => visibility === "public" || isMember)
+    .map(({ id, name, visibility }) => ({ id, name, ...(visibility === "private" ? { private: true as const } : {}) }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+
+/** The Drive's folders, after the files shared with everyone. */
+export const folderChoices = (t: TFunction, folders: DriveFolder[]): PlaceChoiceRow[] => [
+  { id: EVERYONE_FILES, name: t("workspaceApps.reach.everyoneFiles") },
+  ...folderOutline(folders).map(({ folder: { id, name, parentId } }) => ({
+    id,
+    name,
+    ...(parentId
+      ? {
+          within: folderTrail(folders, parentId)
+            .map((one) => one.name)
+            .join(" / "),
+        }
+      : {}),
+  })),
+];
+
+type Given = Pick<WorkspaceAppAccess, "places" | "otherReads" | "placesMissing">;
+
+function placeTitle(t: TFunction, { is, place, everywhere, stopped }: WorkspaceAppReadPlace): string {
+  if (is === "wiki") return t("workspaceApps.reads.wiki");
+  if (everywhere) return t("workspaceApps.reach.everyoneFiles");
+  if (place) return is === "channel" ? `#${place.name}` : place.name;
+  return t(`workspaceApps.reads.${stopped === "gone" ? "gone" : "hidden"}`);
+}
+
+/** How often it read there, in words. */
+export function readsLine(t: TFunction, locale: string, days: readonly number[]): string {
+  const week = days.slice(-7).reduce((sum, one) => sum + one, 0);
+  return t("workspaceApps.reads.counts", { today: formatInt(locale, days.at(-1) ?? 0), week: formatInt(locale, week) });
+}
+
+export type PlaceRow = ReturnType<typeof placeRows>[number];
+/** The places it was given, as rows: the ones it reads nothing of any more first. */
+export function placeRows(t: TFunction, locale: string, { places = [] }: Given) {
+  return places
+    .map((one) => ({
+      need: one.need,
+      title: placeTitle(t, one),
+      lines: [
+        ...(one.label ? [t("workspaceApps.reads.for", { label: fieldsSaid(t, [one.label]) })] : []),
+        ...(one.stopped ? [t(`workspaceApps.reads.${one.stopped === "private" ? "private" : "goneLine"}`)] : []),
+        ...(one.is === "channel" && !one.stopped
+          ? [t(`workspaceApps.reach.${one.history ? "history" : "fromNow"}`)]
+          : []),
+        ...(one.used ? [] : [t("workspaceApps.reads.unused")]),
+        readsLine(t, locale, one.reads),
+      ],
+      days: one.reads,
+      stopped: one.stopped !== null,
+      /** I may let it read there again. */
+      again: one.again,
+    }))
+    .sort((a, b) => Number(b.stopped) - Number(a.stopped));
+}
+
+/** What its live Version reads and nobody gave it, or not all of. */
+export const missingPlaces = (t: TFunction, { placesMissing = [] }: Given) =>
+  placesMissing.map(({ need, is, label, asked }) => ({
+    need,
+    asked,
+    title: t(`workspaceApps.versions.item`, { kind: t(`workspaceApps.versions.kind.${is}`), name: label }),
+  }));
+
+/** Its searches, which cover all of its places at once. Null: it made none. */
+export function searchesRow(t: TFunction, locale: string, { otherReads = [] }: Given) {
+  if (otherReads.every((count) => count === 0)) return null;
+  return { title: t("workspaceApps.reads.searches"), line: readsLine(t, locale, otherReads), days: otherReads };
+}

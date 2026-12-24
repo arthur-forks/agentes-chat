@@ -120,6 +120,13 @@ const KNOWN = {
   "workspace_app.account_changed": "errors.workspaceApps.accountChanged",
   "workspace_app.account_field_missing": "errors.workspaceApps.accountFieldMissing",
   "workspace_app.account_field_too_large": "errors.workspaceApps.accountFieldTooLarge",
+  // A place of the workspace it reads, and a file shared with it (ADR 0409).
+  "workspace_app.not_in_channel": "errors.workspaceApps.notInChannel",
+  "workspace_app.private_places": "errors.workspaceApps.privatePlaces",
+  "workspace_app.places_full": "errors.workspaceApps.placesFull",
+  "workspace_app.no_such_place": "errors.workspaceApps.placeGone",
+  "workspace_app.not_in_drive": "errors.workspaceApps.notInDrive",
+  "workspace_app.not_shareable": "errors.workspaceApps.notShareable",
   "workspace_app.no_webhook": "errors.said.gone",
   "workspace_app.webhook_not_live": "errors.workspaceApps.webhookNotLive",
   "workspace_app.no_made_secret": "errors.said.changed",

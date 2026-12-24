@@ -37,6 +37,7 @@ export * from "./api/who-uses";
 export * from "./api/workspace-app-accounts";
 export * from "./api/workspace-app-connectors";
 export * from "./api/workspace-app-manage";
+export * from "./api/workspace-app-places";
 export * from "./api/workspace-app-requests";
 export {
   AGENT_ARROW,

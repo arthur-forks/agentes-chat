@@ -226,7 +226,14 @@ export const itemsNamed = <K extends ItemKind>(
 };
 
 /** Where a page of a list ended. The list's `since` goes along, so that every page answers the first one's. */
-const nextOf = z.tuple([z.string().regex(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00$/).or(z.literal("")), z.uuid(), z.string()]);
+const nextOf = z.tuple([
+  z
+    .string()
+    .regex(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d+)?\+00$/)
+    .or(z.literal("")),
+  z.uuid(),
+  z.string(),
+]);
 export const packed = (parts: readonly unknown[]) => Buffer.from(JSON.stringify(parts)).toString("base64url");
 export function unpacked<T>(given: string, shape: z.ZodType<T>, what: string): T {
   try {

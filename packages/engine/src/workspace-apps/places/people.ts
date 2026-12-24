@@ -49,8 +49,7 @@ export async function canSee(
   if ("place" in thing) return thing.place.kind !== "channel" || seesChannel(db, thing.place, person);
   const { kind, id } = thing;
   let reads = false;
-  for (const place of places)
-    reads ||= HOLDS[place.kind].includes(kind) && (await readsItem(db, app, place, kind, id));
+  for (const place of places) reads ||= HOLDS[place.kind].includes(kind) && (await readsItem(db, app, place, kind, id));
   if (!reads) return false;
   // A page the app reads is one that every member does.
   if (kind === "page") return true;

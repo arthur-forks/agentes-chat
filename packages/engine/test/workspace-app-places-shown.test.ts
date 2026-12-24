@@ -53,7 +53,8 @@ describe("Apps here", () => {
 describe("one file shared with an app", () => {
   const titles = async () =>
     ((await a.look("return (await ctx.needs.drive.list()).files.map(({ name }) => name)")) as string[]).sort();
-  const share = (id: string, apps: string[], userId = ana) => shareFileWithApps(f.artifactDeps, f.org.id, userId, id, apps);
+  const share = (id: string, apps: string[], userId = ana) =>
+    shareFileWithApps(f.artifactDeps, f.org.id, userId, id, apps);
 
   test("by whoever may share it, is read by the app until it is taken out", async () => {
     const { id, title } = await file(f, { share: "conversation" });
@@ -75,7 +76,9 @@ describe("one file shared with an app", () => {
     const own = await file(f, { share: "conversation" });
     await expect(appsOfFile(f.db, f.org.id, bia, own.id)).rejects.toThrow("not found");
     const root = await a.said({ body: "sealed" });
-    await f.db.insert(schema.confidentialThreads).values({ orgId: f.org.id, channelId: f.general.id, rootMessageId: root.id });
+    await f.db
+      .insert(schema.confidentialThreads)
+      .values({ orgId: f.org.id, channelId: f.general.id, rootMessageId: root.id });
     const sealed = await file(f, { share: "conversation", threadId: root.id });
     await refused("workspace_app.not_shareable", share(sealed.id, [app]));
   });

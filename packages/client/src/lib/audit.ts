@@ -142,16 +142,24 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     });
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name, host, account, webhook } = row.details;
+    const { app, tool, name, host, account, webhook, place } = row.details;
+    const is = APP_PLACES.find((one) => one === row.details.is) ?? "folder";
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
       tool: auditStr(tool) ?? "",
       host: auditStr(host) ?? t("audit.change.workspaceAppReach.anySite"),
       account: auditStr(account) ?? "",
       webhook: auditStr(webhook) ?? "",
+      place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
   }
+  const sharing = FILE_SHARING.find(([action]) => action === row.action);
+  if (sharing)
+    return t(`audit.change.workspaceAppFile.${sharing[1]}`, {
+      app: auditStr(row.details.app) ?? "",
+      file: auditStr(row.details.title) ?? "",
+    });
   // An account of an outside service it uses (ADR 0408 §7), never with a value.
   const appAccount = APP_ACCOUNTS.find((one) => row.action === `workspace_app.account_${one}`);
   if (appAccount)
@@ -303,6 +311,11 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(WEBHOOK_REACH, action) ? WEBHOOK_REACH[action as keyof typeof WEBHOOK_REACH] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
+  if (details.kind === "place") {
+    if (action === "workspace_app.reach_approved")
+      return details.again ? "placeAgain" : details.history ? "placeHistory" : "placeApproved";
+    return Object.hasOwn(PLACE_CHANGES, action) ? PLACE_CHANGES[action as keyof typeof PLACE_CHANGES] : null;
+  }
   const tool = details.kind === "tool";
   if (action === "workspace_app.reach_requested") return tool ? "toolRequested" : "requested";
   if (action === "workspace_app.reach_declined") return tool ? "toolDeclined" : "declined";
@@ -342,6 +355,21 @@ const NOTIFY_CHANGES = {
   "workspace_app.reach_declined": "notifyDeclined",
   "workspace_app.reach_taken_back": "notifyTakenBack",
 } as const;
+
+/** A place of the workspace it reads (ADR 0409 §6). */
+const PLACE_CHANGES = {
+  "workspace_app.reach_requested": "placeRequested",
+  "workspace_app.reach_declined": "placeDeclined",
+  "workspace_app.reach_taken_back": "placeTakenBack",
+} as const;
+const APP_PLACES = ["channel", "folder", "wiki"] as const;
+const placeSaid = (name: string | null | undefined, is: (typeof APP_PLACES)[number]) =>
+  name && (is === "channel" ? `#${name}` : name);
+/** One file of the Drive that a person shared with an app, or no more. */
+const FILE_SHARING = [
+  ["artifact.shared_with_app", "shared"],
+  ["artifact.taken_from_app", "taken"],
+] as const;
 
 const APP_EXECUTION_DECISIONS = ["retried", "cancelled"] as const;
 const ACCOUNT_CHANGES = {

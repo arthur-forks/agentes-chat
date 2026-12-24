@@ -52,7 +52,12 @@ const need = z.string().max(100);
 const what = z.enum(["messages", "tasks", "files", "pages"]);
 const cursor = z.string().max(1000);
 const ASKS = {
-  list: z.object({ need, what, after: cursor.optional(), limit: z.number().int().min(1).max(APP_READ_ITEMS).optional() }),
+  list: z.object({
+    need,
+    what,
+    after: cursor.optional(),
+    limit: z.number().int().min(1).max(APP_READ_ITEMS).optional(),
+  }),
   changes: z.object({ need, what, since: cursor }),
   read: z.object({ need, file: z.string() }),
   whole: z.object({ need, file: z.string() }),
@@ -96,8 +101,7 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRe
     return kind;
   };
   const fileIn = async (place: BoundPlace, id: string) => {
-    const reads =
-      isId(id) && HOLDS[place.kind].includes("file") && (await readsItem(db, app, place, "file", id));
+    const reads = isId(id) && HOLDS[place.kind].includes("file") && (await readsItem(db, app, place, "file", id));
     const file = reads ? await fileForApp(deps, app.orgId, id) : null;
     if (!file) throw new NoSuchFile(id);
     return { ...file, size: "stored" in file ? file.stored.size : file.body.byteLength };

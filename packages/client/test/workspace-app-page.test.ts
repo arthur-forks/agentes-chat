@@ -175,6 +175,9 @@ test("a refusal is a sentence in the person's words, and the app's own words whe
   const day = "The app reached a limit: how much can be stored in a day.";
   expect(say("rate_limited", { what: "files_a_day", seconds: 40_000 })).toBe(day);
   expect(say("limit_reached", { what: "uploads_a_day" })).toBe(day);
+  expect(say("rate_limited", { what: "reads_a_day", seconds: 40_000 })).toBe(
+    "The app reached a limit: how often it can read the workspace in a day.",
+  );
   expect(say("rate_limited", { seconds: 4 })).toBe("Too many at once. Try again in 4 s.");
   expect(say("limit_reached", { what: "calls_in_flight" })).toBe(
     "The app reached a limit: too many calls at the same time.",

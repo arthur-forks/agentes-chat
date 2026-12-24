@@ -22,9 +22,19 @@ import { webhookNotes } from "./workspace-app-webhooks";
 type Pieces = readonly WorkspaceAppReachPiece[];
 type Ticks = ReadonlySet<string>;
 
-/** What starts ticked, and what "Tick all" ticks: everything but what reaches anywhere, which a person ticks by itself. */
+export type PlacePiece = Extract<WorkspaceAppReachPiece, { kind: "place" }>;
+/** A place a person picks: which channel, or which folder. The wiki is one. */
+export const isPicked = (piece: WorkspaceAppReachPiece): piece is PlacePiece =>
+  piece.kind === "place" && piece.is !== "wiki";
+/** Whom it opens to may come to see private channels, which whoever approves it is told of first. */
+const isPrivately = (piece: WorkspaceAppReachPiece) => piece.kind === "audience" && piece.privately !== undefined;
+/** What a person ticks by itself: it reaches anywhere, opens private channels to people, or waits for a place. */
+const byItself = (piece: WorkspaceAppReachPiece) =>
+  Boolean(piece.anywhere) || isPrivately(piece) || (isPicked(piece) && !piece.now);
+
+/** What starts ticked, and what "Tick all" ticks: everything but what a person ticks by itself. */
 export const ticksOf = (pieces: Pieces): Set<string> =>
-  new Set(pieces.filter(({ anywhere }) => !anywhere).map(({ id }) => id));
+  new Set(pieces.filter((piece) => !byItself(piece)).map(({ id }) => id));
 
 /** A group's button: `untick` once everything it would tick is ticked. Null where it would tick one thing or none. */
 export function sweepOf(pieces: Pieces, ticks: Ticks): "tick" | "untick" | null {
@@ -32,7 +42,7 @@ export function sweepOf(pieces: Pieces, ticks: Ticks): "tick" | "untick" | null 
   if (swept.length < 2) return null;
   return swept.every((id) => ticks.has(id)) ? "untick" : "tick";
 }
-/** The ticks after that button. Unticking takes all of the group's, what reaches anywhere too. */
+/** The ticks after that button. Unticking takes all of the group's, what was ticked by itself too. */
 export function sweep(pieces: Pieces, ticks: Ticks): Set<string> {
   if (sweepOf(pieces, ticks) !== "untick") return new Set([...ticks, ...ticksOf(pieces)]);
   const ids = new Set(pieces.map(({ id }) => id));
@@ -45,6 +55,7 @@ const GROUPS = {
   host: "outside",
   web: "outside",
   webhook: "webhook",
+  place: "place",
   audience: "audience",
   notify: "audience",
   tool: "tool",
@@ -63,13 +74,32 @@ export function reachGroups(
 
 /** A person's hand on an open request: what is ticked, what they chose of each tool, and what approving it sends. */
 export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id" | "pieces">) {
-  const start = { id, ticks: ticksOf(pieces), choices: {} as Record<string, Choice>, later: new Set<string>() };
+  const start = {
+    id,
+    ticks: ticksOf(pieces),
+    choices: {} as Record<string, Choice>,
+    later: new Set<string>(),
+    picks: {} as Record<string, string>,
+    history: new Set<string>(),
+  };
   const [state, setState] = useState(start);
   // Another request in the same place starts over.
   const now = state.id === id ? state : start;
-  // Only with its box can it be left out: one thing alone has none, unless it reaches anywhere.
   const choiceOf = (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice;
-  const boxed = pieces.length > 1 || pieces.some(({ anywhere }) => anywhere);
+  // Only with its box can it be left out: one thing alone has none, unless a person has to mean it.
+  const boxed = pieces.length > 1 || pieces.some((piece) => piece.anywhere || isPrivately(piece));
+  /** Of a place, which one: picked, or the one it reads already. */
+  const pickOf = (piece: PlacePiece) => now.picks[piece.id] ?? piece.now;
+  /** Of a channel, whether it reads what was said before. One that asks for that alone does. */
+  const readsHistory = (piece: PlacePiece) => piece.adds === "history" || now.history.has(piece.id);
+  const approvalOf = (piece: WorkspaceAppReachPiece): WorkspaceAppReachApproval => {
+    const { id } = piece;
+    if (piece.kind === "tool") return { id, approval: choiceOf(piece) };
+    if (isPrivately(piece)) return { id, knowsPrivate: true };
+    if (!isPicked(piece)) return { id };
+    if (piece.is === "folder") return { id, place: { folder: pickOf(piece) } };
+    return { id, place: { channel: pickOf(piece), history: readsHistory(piece) } };
+  };
   return {
     boxed,
     ticks: now.ticks as Ticks,
@@ -86,6 +116,20 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     },
     sweep: (some: Pieces) => setState({ ...now, ticks: sweep(some, now.ticks) }),
     choose: (piece: string, choice: Choice) => setState({ ...now, choices: { ...now.choices, [piece]: choice } }),
+    pickOf,
+    /** Which one a place is. Picking it ticks it. */
+    pick: (piece: string, place: string) =>
+      setState({ ...now, picks: { ...now.picks, [piece]: place }, ticks: new Set([...now.ticks, piece]) }),
+    readsHistory,
+    readHistory: (piece: string, yes: boolean) => {
+      const history = new Set(now.history);
+      if (yes) history.add(piece);
+      else history.delete(piece);
+      setState({ ...now, history });
+    },
+    /** Why its box can't be ticked: no place is picked yet, or only a member of the private channels may. */
+    held: (piece: WorkspaceAppReachPiece) =>
+      (isPicked(piece) && !pickOf(piece)) || (piece.kind === "audience" && piece.privately?.member === false),
     /** Whether an account's own dialog comes right after the approval, or it is connected later. */
     connectsNow: (piece: string) => !now.later.has(piece),
     connectNow: (piece: string, yes: boolean) => {
@@ -99,13 +143,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
       pieces.flatMap((piece) =>
         isConnectedAfter(piece) && now.ticks.has(piece.id) && !now.later.has(piece.id) ? [piece.account] : [],
       ),
-    approvals: (): WorkspaceAppReachApproval[] =>
-      pieces
-        .filter((piece) => now.ticks.has(piece.id))
-        .map((piece) => ({
-          id: piece.id,
-          ...(piece.kind === "tool" ? { approval: now.choices[piece.id] ?? piece.choice } : {}),
-        })),
+    approvals: (): WorkspaceAppReachApproval[] => pieces.filter((piece) => now.ticks.has(piece.id)).map(approvalOf),
   };
 }
 type Choice = WorkspaceAppTool["choice"];
@@ -139,6 +177,8 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "webhook")
     return t(`workspaceApps.reach.${piece.adds ? "webhookMore" : "webhook"}`, { webhook: piece.webhook });
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
+  if (piece.kind === "place")
+    return t(`workspaceApps.reach.${piece.adds ? "channelMore" : piece.is}`, { label: fieldsSaid(t, [piece.label]) });
   const who = subjectName(t, piece.who, names);
   return t(`workspaceApps.reach.${piece.level === "use" ? "use" : piece.from ? "editToo" : "edit"}`, { who });
 }
@@ -150,13 +190,30 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
     return [...(piece.anywhere ? [t("workspaceApps.reach.anywhereLine")] : []), ...accountNotes(t, piece)];
   if (piece.kind === "notify") return [t("workspaceApps.reach.notifyLine")];
   if (piece.kind === "webhook") return webhookNotes(t, piece);
+  if (piece.kind === "place") return piece.adds ? [] : [t(`workspaceApps.reach.${piece.is}Line`)];
+  if (piece.kind === "audience") return piece.privately ? privatelyNotes(t, piece.privately) : [];
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];
 }
 
+type Privately = NonNullable<Extract<WorkspaceAppReachPiece, { kind: "audience" }>["privately"]>;
+/** Who may come to see which private channels once it opens to them, and that only a member of those approves it. */
+function privatelyNotes(t: TFunction, { places, more, member }: Privately): string[] {
+  const said = joinNames(
+    places.map((name) => (name === null ? t("workspaceApps.reach.aPrivate") : `#${name}`)),
+    t,
+  );
+  return [
+    more > 0
+      ? t("workspaceApps.reach.privately", { places: said, count: more })
+      : t("workspaceApps.reach.privatelyAny", { places: said }),
+    ...(member ? [] : [t("workspaceApps.reach.privateMember")]),
+  ];
+}
+
 const LABEL_SAID = 60;
 /**
- * Fields by the labels the app gives them, inside a sentence of ours: each on one line, cut where it is long and in
+ * Fields, and what a place is for, by the labels the app gives them, inside a sentence of ours: each on one line, cut where it is long and in
  * quotation marks no label can close, so that none reads as something we say.
  */
 export const fieldsSaid = (t: TFunction, labels: readonly string[]) =>

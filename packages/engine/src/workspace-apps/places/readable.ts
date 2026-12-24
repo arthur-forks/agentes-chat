@@ -41,7 +41,10 @@ export const standsSql = sql`p.stopped is null and (p.kind <> 'channel' or exist
 const standing = (place: BoundPlace) =>
   sql`exists (select 1 from ${places} p where p.id = ${place.id}::uuid and ${standsSql})`;
 /** Whether something made at `at` is within what was approved: from then on, or whenever. */
-const inTime = (place: BoundPlace, at: SQL) => sql`(${at} >= (select case when p.with_history then '-infinity'::timestamptz
+const inTime = (
+  place: BoundPlace,
+  at: SQL,
+) => sql`(${at} >= (select case when p.with_history then '-infinity'::timestamptz
   else p.reads_from end from ${places} p where p.id = ${place.id}::uuid))`;
 
 /** Over `artifacts` as `a`: a file at all, for an app. */
@@ -133,8 +136,7 @@ const boundRows = (db: Executor, app: AppRef, more?: SQL) =>
 /** The place a Need is bound to. Refused where it is bound to nothing, or to what the app may not read now. */
 export async function placeFor(db: Executor, app: AppRef, _as: AsWhom, declared: PlaceNeed): Promise<BoundPlace> {
   const [found] = await boundRows(db, app, eq(places.need, declared.need));
-  if (!found || found.kind !== declared.is)
-    throw refusal("not_bound", { what: declared.need });
+  if (!found || found.kind !== declared.is) throw refusal("not_bound", { what: declared.need });
   const { stopped, stands, ...place } = found;
   if (!stands) throw refusal("not_bound", { what: declared.need, reason: stopped ?? "gone" });
   return place;

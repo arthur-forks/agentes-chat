@@ -1,5 +1,11 @@
 /** How often an app reads (ADR 0409 §14, ADR 0413): held to its limits, and counted by place and day, never what. */
-import { APP_READ_DAYS_KEPT, APP_READS_A_DAY, APP_READS_A_MINUTE, type RateLimiter, retryInSeconds } from "@agenteschat/adapters";
+import {
+  APP_READ_DAYS_KEPT,
+  APP_READS_A_DAY,
+  APP_READS_A_MINUTE,
+  type RateLimiter,
+  retryInSeconds,
+} from "@agenteschat/adapters";
 import { and, type Database, eq, type Executor, gte, lt, rowsOf, schema, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
@@ -28,7 +34,8 @@ export async function countRead(
   );
   if (counted) return;
   const tomorrow = Date.parse(day) + DAY_MS;
-  throw refusal("rate_limited", { retryable: true, seconds: Math.ceil((tomorrow - at.getTime()) / 1000) });
+  const seconds = Math.ceil((tomorrow - at.getTime()) / 1000);
+  throw refusal("rate_limited", { retryable: true, seconds, what: "reads_a_day" });
 }
 
 export interface ReadsOfPlace {

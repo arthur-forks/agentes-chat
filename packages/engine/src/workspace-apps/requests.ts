@@ -419,7 +419,8 @@ export async function changeAppAccess(
     // Whoever it opens to needs what it calls, and a Version that waits needs the one taken back just now too.
     const asks = asked.some(({ id }) => !wasAsked.has(id));
     const waits =
-      open !== undefined && hostsOut.length + accountsOut.length + webhooksOut + placesOut.length > 0 &&
+      open !== undefined &&
+      hostsOut.length + accountsOut.length + webhooksOut + placesOut.length > 0 &&
       version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
     if (
@@ -834,39 +835,52 @@ export interface AppWebhookReach {
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
-  const [owner, audience, version, hosts, accounts, missing, itsWebhooks, places, reads, notifies, offered, open, holders] =
-    await Promise.all([
-      app.ownerUserId ? personOf(db, app.ownerUserId) : null,
-      audienceOf(db, app.id),
-      versionToAsk(db, app),
-      db
-        .select()
-        .from(workspaceAppHosts)
-        .where(eq(workspaceAppHosts.appId, app.id))
-        .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
-      db
-        .select()
-        .from(workspaceAppAccountReach)
-        .where(eq(workspaceAppAccountReach.appId, app.id))
-        .orderBy(workspaceAppAccountReach.account),
-      lostPieces(db, app),
-      webhooksOfApp(db, app.id),
-      heldPlaces(db, app, asking.userId),
-      readsOf(db, app),
-      db
-        .select({
-          id: users.id,
-          name: users.name,
-          approvedAt: workspaceAppNoticeOutsiders.approvedAt,
-        })
-        .from(workspaceAppNoticeOutsiders)
-        .innerJoin(users, eq(users.id, workspaceAppNoticeOutsiders.userId))
-        .where(eq(workspaceAppNoticeOutsiders.appId, app.id))
-        .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
-      offeredTools(db, app.id),
-      openRequest(db, app.id),
-      adminsOf({ db }, app.orgId, "manage_apps"),
-    ]);
+  const [
+    owner,
+    audience,
+    version,
+    hosts,
+    accounts,
+    missing,
+    itsWebhooks,
+    places,
+    reads,
+    notifies,
+    offered,
+    open,
+    holders,
+  ] = await Promise.all([
+    app.ownerUserId ? personOf(db, app.ownerUserId) : null,
+    audienceOf(db, app.id),
+    versionToAsk(db, app),
+    db
+      .select()
+      .from(workspaceAppHosts)
+      .where(eq(workspaceAppHosts.appId, app.id))
+      .orderBy(sql`${workspaceAppHosts.host} = ${ANY_SITE}`, workspaceAppHosts.host),
+    db
+      .select()
+      .from(workspaceAppAccountReach)
+      .where(eq(workspaceAppAccountReach.appId, app.id))
+      .orderBy(workspaceAppAccountReach.account),
+    lostPieces(db, app),
+    webhooksOfApp(db, app.id),
+    heldPlaces(db, app, asking.userId),
+    readsOf(db, app),
+    db
+      .select({
+        id: users.id,
+        name: users.name,
+        approvedAt: workspaceAppNoticeOutsiders.approvedAt,
+      })
+      .from(workspaceAppNoticeOutsiders)
+      .innerJoin(users, eq(users.id, workspaceAppNoticeOutsiders.userId))
+      .where(eq(workspaceAppNoticeOutsiders.appId, app.id))
+      .orderBy(workspaceAppNoticeOutsiders.approvedAt, users.id),
+    offeredTools(db, app.id),
+    openRequest(db, app.id),
+    adminsOf({ db }, app.orgId, "manage_apps"),
+  ]);
   const tools = version ? toolPieces(version.declaration, () => true) : [];
   const declared = version ? declaredHosts(version.declaration) : [];
   const declaredHere = version ? declaredPlaces(version.declaration) : [];
@@ -1013,8 +1027,7 @@ export async function decideReachRequest(
   const chosen = new Map(approve.map((one) => [one.id, one]));
   const toGoLive: { version: AppVersion; over: string | null }[] = [];
   const answer = await onOpen(deps, asking, async (tx, row, app, membership) => {
-    if (!can(membership, "manage_apps"))
-      throw notManager();
+    if (!can(membership, "manage_apps")) throw notManager();
     // During a hold people take away and don't add (ADR 0414 §2): it can be declined, and its approval waits.
     if (approve.length > 0) await assertCanWork(tx, asking.orgId);
     const pieces = piecesOf(row);
@@ -1035,8 +1048,7 @@ export async function decideReachRequest(
       if (!done) continue;
       approved.push(piece.id);
       // A tool's own entry says what was chosen of it (`offerTool`).
-      if (piece.kind !== "tool")
-        await auditReach(tx, app, "approved", piece, { userId }, done === true ? {} : done);
+      if (piece.kind !== "tool") await auditReach(tx, app, "approved", piece, { userId }, done === true ? {} : done);
     }
     await tx
       .update(workspaceAppRequests)

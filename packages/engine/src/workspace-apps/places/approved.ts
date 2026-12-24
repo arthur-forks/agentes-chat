@@ -53,10 +53,7 @@ export interface PlaceToApprove extends PlaceNeed {
  * One whose channel turned private is approved still: a person lets it read again (ADR 0409 §6). One whose channel or folder
  * is gone is bound to nothing. Whoever gave less than the history that was asked for is not asked for it again.
  */
-export const placesToApprove = (
-  declared: readonly PlaceNeed[],
-  approved: readonly ApprovedPlace[],
-): PlaceToApprove[] =>
+export const placesToApprove = (declared: readonly PlaceNeed[], approved: readonly ApprovedPlace[]): PlaceToApprove[] =>
   declared.flatMap((one) => {
     const has = approved.find(({ need, kind, stopped }) => need === one.need && kind === one.is && stopped !== "gone");
     if (!has) return [one];

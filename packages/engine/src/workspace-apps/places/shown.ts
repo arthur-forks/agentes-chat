@@ -31,7 +31,12 @@ export interface AppHere {
 }
 
 /** The apps that read a channel, for whoever reads it: also the ones they may not use. */
-export async function appsInChannel(db: Database, orgId: string, userId: string, channelId: string): Promise<AppHere[]> {
+export async function appsInChannel(
+  db: Database,
+  orgId: string,
+  userId: string,
+  channelId: string,
+): Promise<AppHere[]> {
   await requireChannelAccess(db, userId, orgId, channelId);
   return rowsOf<AppHere>(
     await db.execute(sql`select workspace_apps.id, workspace_apps.handle, workspace_apps.name,
@@ -53,12 +58,7 @@ export interface FileApp extends Pick<AppHere, "id" | "handle" | "name" | "owner
  * that already reads some of the Drive. An app the file was shared with stays listed after its last folder was taken back,
  * when it reads the file no more: it would again once a folder is approved.
  */
-export async function appsOfFile(
-  db: Database,
-  orgId: string,
-  userId: string,
-  artifactId: string,
-): Promise<FileApp[]> {
+export async function appsOfFile(db: Database, orgId: string, userId: string, artifactId: string): Promise<FileApp[]> {
   await requirePermission(db, userId, orgId, "read");
   const [file] = await readableTitles(db, { type: "person", userId }, orgId, [artifactId]);
   if (file === undefined) throw new NotFoundError("Artifact not found");
@@ -94,12 +94,17 @@ export async function shareFileWithApps(
   const known = await fileApps(db, orgId, userId, file.id);
   const wanted = new Set(appIds);
   if ([...wanted].some((id) => !UUID.test(id) || !known.some((app) => app.id === id)))
-    throw new ValidationError("A file is shared with an app that reads some of the Drive", "workspace_app.not_in_drive");
+    throw new ValidationError(
+      "A file is shared with an app that reads some of the Drive",
+      "workspace_app.not_in_drive",
+    );
   await db.transaction(async (tx) => {
     const added: string[] = [];
     if (wanted.size > 0) {
       const [ok] = rowsOf<{ ok: boolean }>(
-        await tx.execute(sql`select ${isFileSql} as ok from ${artifacts} a where a.id = ${file.id}::uuid for share of a`),
+        await tx.execute(
+          sql`select ${isFileSql} as ok from ${artifacts} a where a.id = ${file.id}::uuid for share of a`,
+        ),
       );
       // Of a confidential thread, whatever its sharing says.
       if (!ok?.ok) throw new ValidationError("No app reads this file", "workspace_app.not_shareable");
@@ -114,7 +119,10 @@ export async function shareFileWithApps(
     // Only the ones this person was shown: an app somebody added meanwhile stays.
     const out = known.flatMap(({ id, shared }) => (shared && !wanted.has(id) ? [id] : []));
     const removed = out.length
-      ? await tx.delete(sharedFiles).where(and(its, inArray(sharedFiles.appId, out))).returning()
+      ? await tx
+          .delete(sharedFiles)
+          .where(and(its, inArray(sharedFiles.appId, out)))
+          .returning()
       : [];
     for (const [action, ids] of [
       ["artifact.shared_with_app", added],

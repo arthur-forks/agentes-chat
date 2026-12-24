@@ -116,6 +116,7 @@ import type {
   CaptchaSettings,
   Channel,
   ChannelCard,
+  ChannelWorkspaceApp,
   ChannelMember,
   ChannelOverride,
   Choices,
@@ -150,6 +151,7 @@ import type {
   DirectMessage,
   DmRead,
   DriveFolder,
+  FileWorkspaceApp,
   DriveLink,
   DriveLinkInspection,
   EmailChange,
@@ -2041,6 +2043,18 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/send`, { json: {} }),
       withdrawRequest: (orgId, id) =>
         request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/withdraw`, { json: {} }),
+      inChannel: async (orgId, channelId) =>
+        (await request<{ apps: ChannelWorkspaceApp[] }>(`${org(orgId)}/channels/${enc(channelId)}/workspace-apps`))
+          .apps,
+      ofFile: async (orgId, id) =>
+        (await request<{ apps: FileWorkspaceApp[] }>(`${org(orgId)}/artifacts/${enc(id)}/workspace-apps`)).apps,
+      shareFile: async (orgId, id, apps) =>
+        (
+          await request<{ apps: FileWorkspaceApp[] }>(`${org(orgId)}/artifacts/${enc(id)}/workspace-apps`, {
+            method: "PUT",
+            json: { apps },
+          })
+        ).apps,
       decideRequest: (orgId, id, approve) =>
         request<WorkspaceAppReachRequest>(`${org(orgId)}/workspace-app-requests/${enc(id)}/decide`, {
           json: { approve },
