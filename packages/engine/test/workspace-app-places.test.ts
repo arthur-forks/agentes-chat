@@ -5,9 +5,9 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { type BlobStore, type BlobStoreResolver, CARD_META_KEYS } from "@agenteschat/adapters";
 import { eq, schema, sql } from "@agenteschat/db";
-import { createArtifact, markThreadConfidential, openDm, openPersonAgentDm } from "../src/index";
-import { executionsSandbox } from "./executions-app";
-import { type PlacesApp, placesApp } from "./places-app";
+import { createArtifact, indexSource, markThreadConfidential, openDm, openPersonAgentDm } from "../src/index";
+import { executionsApp, executionsSandbox } from "./executions-app";
+import { message, type PlacesApp, page, placesApp } from "./places-app";
 
 const sandbox = executionsSandbox();
 afterAll(() => sandbox.close());
@@ -708,4 +708,35 @@ describe("how much it reads", () => {
     const [read] = await p.f.db.select().from(days).where(eq(days.need, "drive"));
     expect(read?.reads).toBe(1);
   });
+});
+
+test("the Building guide's own example keeps what is written in its channel, and lets go of what is deleted", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/places.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, tables = ""] = /```sql\n([\s\S]*?)```/.exec(guide) ?? [];
+  const a = await executionsApp(
+    sandbox,
+    { "index.ts": index, "migrations/0001_requests.sql": tables },
+    undefined,
+    (f) => f.artifactDeps.blobs,
+    (f, pieces) =>
+      pieces.map(({ id }) => ({ id, ...(id === "place:room" ? { place: { channel: f.general.id } } : {}) })),
+  );
+  const kept = async () => {
+    await a.call("refresh", {});
+    return a.call("requests", {});
+  };
+  await message(a.f, { body: "From before", createdAt: new Date(Date.now() - 60_000) });
+  const first = await message(a.f, { body: "Two boxes" });
+  expect(await kept()).toEqual(["Two boxes"]);
+  await message(a.f, { body: "And a ribbon" });
+  await a.f.db.update(schema.messages).set({ deletedAt: new Date() }).where(eq(schema.messages.id, first.id));
+  expect(await kept()).toEqual(["And a ribbon"]);
+  const handled = await page(a.f, { title: "Boxes", body: "Boxes leave on Fridays" });
+  await indexSource(
+    { db: a.f.db, search: a.f.search, gateway: a.f.gateway },
+    { orgId: a.f.org.id, kind: "wiki", sourceId: handled.id },
+  );
+  expect(await a.call("how", { words: "boxes" })).toMatchObject([{ title: "Boxes" }]);
+  await a.close();
 });
