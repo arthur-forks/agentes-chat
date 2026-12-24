@@ -1,6 +1,7 @@
 import { type Artifact, type ArtifactDetail, useFileUnread } from "@agenteschat/client";
 import { activityText } from "@agenteschat/client/lib/activity";
 import { textOrMedia } from "@agenteschat/client/lib/media";
+import { authorOf } from "@agenteschat/client/lib/via";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { Platform, StyleSheet, View } from "react-native";
@@ -93,7 +94,7 @@ export function FileTalkLine({
     return talkLine({
       count: talk?.count ?? messages.length,
       working: agent ? { agentId: agent.id, text: activityText(t, entries) } : null,
-      last: last ? { name: dir.nameOf(last.author), text: textOrMedia(t, last.body, last.meta) } : null,
+      last: last ? { name: dir.nameOf(authorOf(last)), text: textOrMedia(t, last.body, last.meta) } : null,
     });
   }, [runs, messages, talk?.count, dir, t]);
 

@@ -14,7 +14,7 @@ export function AppLink({
   children,
 }: {
   path: string;
-  className: string;
+  className?: string;
   title?: string;
   children: ReactNode;
 }) {

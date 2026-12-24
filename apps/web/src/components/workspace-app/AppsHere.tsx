@@ -1,5 +1,6 @@
 import type { ChannelWorkspaceApp } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import { channelUse } from "@agenteschat/client/lib/workspace-app-places";
 import { AppMark, Button, Chip } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -7,7 +8,7 @@ import { useOrg } from "@/components/org-context";
 import { SideSection } from "@/components/SideColumn";
 
 /**
- * The Workspace apps that read this channel (ADR 0409 §6), over its members, each with how much of it: those the reader
+ * The Workspace apps that read this channel or post in it (ADR 0409 §6, §10), over its members, each with how much of it: those the reader
  * may use open. None: no section.
  */
 export function AppsHere({ apps }: { apps: ChannelWorkspaceApp[] }) {
@@ -45,7 +46,12 @@ function Row({ app }: { app: ChannelWorkspaceApp }) {
             </span>
           )}
         </span>
-        <span className="side-row__sub">{t(`workspaceApps.reads.${app.history ? "hereHistory" : "hereNow"}`)}</span>
+        <span className="side-row__sub">
+          {channelUse(t, app, {
+            now: t("workspaceApps.reads.hereNow"),
+            history: t("workspaceApps.reads.hereHistory"),
+          }).join(" · ")}
+        </span>
       </span>
     </>
   );

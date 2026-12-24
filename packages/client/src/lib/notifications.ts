@@ -475,7 +475,10 @@ export const isAppRequestNotice = (kind: NotificationKind | string): boolean =>
 
 /** Why agentes.chat paused an app, as its notice says it. */
 const APP_PAUSED: Partial<
-  Record<string, "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing" | "webhook" | "schedule">
+  Record<
+    string,
+    "killed" | "outdated" | "database" | "files" | "ownerLeft" | "computing" | "webhook" | "schedule" | "messages"
+  >
 > = {
   killed: "killed",
   outdated: "outdated",
@@ -483,9 +486,10 @@ const APP_PAUSED: Partial<
   files: "files",
   owner_left: "ownerLeft",
   computing: "computing",
-  // One webhook or schedule of it, not the app.
+  // One webhook or schedule of it, or the answers to its posts, not the app.
   webhook: "webhook",
   schedule: "schedule",
+  messages: "messages",
 };
 /**
  * What whoever looks after an app is told of it: agentes.chat paused it, it is theirs now (ADR 0401 §7, §9), an account of
@@ -924,13 +928,18 @@ export function waitingCardOf(n: Pick<AppNotification, "kind" | "count" | "lates
  */
 export function appStateTarget(
   app: string | undefined,
-  about: Pick<NotificationLatest, "webhook" | "schedule" | "execution" | "function" | "reason" | "step"> = {},
+  about: Pick<
+    NotificationLatest,
+    "webhook" | "schedule" | "messages" | "execution" | "function" | "reason" | "step"
+  > = {},
   kind?: string,
 ): OpenTarget {
   if (!app) return { to: "/org/$orgId/settings/$section", params: { section: "connectors" } };
   const { webhook, schedule, execution, function: name, reason, step } = about;
   if (webhook) return { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } };
   if (schedule) return { to: "/org/$orgId/app-manage/$app/schedules/$schedule", params: { app, schedule } };
+  // Where its answers are resumed, and what its code failed on is said.
+  if (about.messages) return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
   if (kind !== "workspace_app_halted" && kind !== "workspace_app_halted_over")
     return { to: "/org/$orgId/app-manage/$app", params: { app } };
   if (execution) return { to: "/org/$orgId/app-manage/$app/executions/$execution", params: { app, execution } };

@@ -334,7 +334,7 @@ describe("only its own", () => {
     expect(none).toEqual([]);
     expect(left).toMatchObject({
       id: answered,
-      body: "",
+      body: "This message was deleted.",
       meta: { bodyCode: "post_deleted", app: { name: "Long work" } },
     });
     expect(await seen(p.results, { threadId: answered })).toHaveLength(2);

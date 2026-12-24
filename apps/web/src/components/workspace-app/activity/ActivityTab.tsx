@@ -1,4 +1,5 @@
-import { useWorkspaceAppActivity, type WorkspaceAppActivity } from "@agenteschat/client";
+import { useResumeAppMessages, useWorkspaceAppActivity, type WorkspaceAppActivity } from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
 import { type NeedRow, needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
@@ -8,6 +9,7 @@ import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { useToast } from "@/lib/toast";
 import { ScheduleChip } from "../schedules/ScheduleChip";
 import { ExecutionRow, named, Outsider } from "./ActivityParts";
 import "../app-tools.css";
@@ -137,9 +139,13 @@ function Activity({ activity }: { activity: WorkspaceAppActivity }) {
   );
 }
 
-function Need({ app, row: { title, why, line, opens } }: { app: string; row: NeedRow }) {
+function Need({ app, row }: { app: string; row: NeedRow }) {
   const { org } = useOrg();
+  const { title, why, line, opens } = row;
   const at = { orgId: org.id, app };
+  // It has no page: what is said of it is said here.
+  if (opens === "resume")
+    return <Row name={title} why={why.join(" ")} quiet={line} act={<ResumeMessages app={app} />} />;
   const link = { className: "app-listed__name", children: named(title) };
   return (
     <Row
@@ -177,7 +183,37 @@ function Need({ app, row: { title, why, line, opens } }: { app: string; row: Nee
   );
 }
 
-function Row({ name, chip, why, quiet }: { name: ReactNode; chip?: ReactNode; why?: string; quiet: string }) {
+/** Has the app hear the answers to its posts again, from the first it didn't hear (ADR 0406 §7). */
+function ResumeMessages({ app }: { app: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const { mutate, isPending } = useResumeAppMessages(org.id, app);
+  return (
+    <Button
+      size="sm"
+      loading={isPending}
+      className="app-ver__more"
+      onClick={() => mutate(undefined, { onError: (error) => toast.show(errorText(t, error), "error") })}
+    >
+      {t("workspaceApps.act.resume")}
+    </Button>
+  );
+}
+
+function Row({
+  name,
+  chip,
+  why,
+  quiet,
+  act,
+}: {
+  name: ReactNode;
+  chip?: ReactNode;
+  why?: string;
+  quiet: string;
+  act?: ReactNode;
+}) {
   return (
     <li className="ac-list__row app-listed app-ver__row">
       <span className="app-ver__name">
@@ -186,6 +222,7 @@ function Row({ name, chip, why, quiet }: { name: ReactNode; chip?: ReactNode; wh
       </span>
       {why && <span className="app-ver__message">{why}</span>}
       <span className="app-ver__quiet">{quiet}</span>
+      {act}
     </li>
   );
 }

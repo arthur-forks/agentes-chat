@@ -174,7 +174,8 @@ export type ChannelEvent =
        */
       goesOn?: true;
       /**
-       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back).
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back,
+       * a Workspace app's post it edited).
        * No answer and no end of its run: the apps only redraw it.
        */
       changed?: true;

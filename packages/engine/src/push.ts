@@ -802,9 +802,10 @@ async function deliverRow(
     if (key.startsWith("app") && !inApp) continue;
     if (source[key] != null && source[key] !== "") data[key] = String(source[key]);
   }
-  // About one of an app's webhooks or schedules (ADR 0406 §10): the page of that one opens.
+  // About one of an app's webhooks or schedules, or the answers to its posts (ADR 0406 §10): where that is looked after.
   if (latest.webhook) data.webhook = latest.webhook;
   if (latest.schedule) data.schedule = latest.schedule;
+  if (latest.messages) data.messages = "true";
   // The one execution that Halted (ADR 0405 §6): its page.
   if (latest.execution) data.execution = latest.execution;
   const personal = await isPersonalWorkspace(db, row.orgId);
@@ -842,6 +843,7 @@ async function deliverRow(
     halted: latest.halted ?? null,
     webhook: latest.webhook ?? null,
     schedule: latest.schedule ?? null,
+    messages: latest.messages === true,
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };
 

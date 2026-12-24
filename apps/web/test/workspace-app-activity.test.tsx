@@ -103,6 +103,17 @@ describe("the Activity tab", () => {
     expect(at()).toBe(`${APP}/schedules/shelves`);
   });
 
+  test("one that stopped hearing the answers to its posts says how many it missed, and hears them again on a press", async () => {
+    const failure = fakeFailure("No order in it");
+    const { state } = await open(TAB, { messages: { since: "2026-12-23T12:00:00.000Z", skipped: 5, failure } });
+    const row = region("Precisa de alguém").getByRole("listitem");
+    expect(row.textContent).toContain("No order in it");
+    expect(row.textContent).toContain("5");
+    await press("Retomar", "button", within(row));
+    expect(asked(state, "resumeMessages")).toEqual([[ORG_ID, "orders"]]);
+    expect(screen().queryByRole("region", { name: "Precisa de alguém" })).toBeNull();
+  });
+
   test("an app that never did anything says what shows here", async () => {
     await open(TAB, {});
     expect(words()).toContain("O trabalho que o app faz sozinho aparece aqui");

@@ -187,6 +187,8 @@ export interface PushPayload {
   webhook?: unknown;
   /** One of its schedules, by its name in the app. */
   schedule?: unknown;
+  /** About the answers to its posts (ADR 0406 §7). */
+  messages?: unknown;
   own?: unknown;
   /** The one execution of it that Halted (ADR 0405 §6). */
   execution?: unknown;
@@ -243,6 +245,7 @@ export function pushAsNotification(p: PushPayload): Pick<AppNotification, "kind"
     latest: {
       ...(isSafeId(p.webhook) ? { webhook: p.webhook } : {}),
       ...(isSafeId(p.schedule) ? { schedule: p.schedule } : {}),
+      ...(p.messages === "true" ? { messages: true } : {}),
       ...(isSafeId(p.execution) ? { execution: p.execution } : {}),
     },
   };

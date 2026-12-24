@@ -34,6 +34,7 @@ import {
 import { localMeta } from "@agenteschat/client/lib/reply";
 import { retryAnswer } from "@agenteschat/client/lib/retry-answer";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
+import { authorOf } from "@agenteschat/client/lib/via";
 import { micShown, voiceOf, voiceSetupAsk } from "@agenteschat/client/lib/voice";
 import { isIdHandle } from "@agenteschat/ui/names";
 import { useQueryClient } from "@tanstack/react-query";
@@ -264,7 +265,7 @@ export function useChatSend({
     const liveRef = takeAbout();
     if (!quote) return files.length > 0 ? { ...localMeta(null, "", files), ...liveRef } : about ? liveRef : undefined;
     setQuote(null);
-    return { ...localMeta(quote, dir.nameOf(quote.author), files), ...liveRef };
+    return { ...localMeta(quote, dir.nameOf(authorOf(quote)), files), ...liveRef };
   };
   const qc = useQueryClient();
   const voiceRefused = useSayVoiceRefusal();
@@ -678,7 +679,7 @@ export function useChatSend({
       mentionedAgentIds: [],
       agentRunId: null,
       meta: {
-        ...localMeta(replyTo, replyTo ? dir.nameOf(replyTo.author) : "", []),
+        ...localMeta(replyTo, replyTo ? dir.nameOf(authorOf(replyTo)) : "", []),
         ...liveRef,
         ...takeQuotes(text),
         [LOCAL_FILES]: files.map(
@@ -923,7 +924,7 @@ export function useChatSend({
   const longFromField = useLatest(longAsFile);
   const removeFromStrip = useLatest(removePending);
   const cancelQuote = useCallback(() => setQuote(null), []);
-  const quoteName = quote ? dir.nameOf(quote.author) : null;
+  const quoteName = quote ? dir.nameOf(authorOf(quote)) : null;
   const canAttach = pending.length < MAX_PENDING;
   const dropAbout = useCallback(() => dropTalkAbout(channelId), [channelId]);
   // Whom it answers, over the field; in a live file's conversation, else what the person had selected in the file.

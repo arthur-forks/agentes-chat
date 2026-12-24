@@ -155,7 +155,7 @@ export const useMaybeArtifactViewer = () => useContext(ViewerContext);
 export function useAuthorName() {
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  return (a: ArtifactAuthor) => dir.authorName({ type: a.type, id: a.id } as Parameters<typeof dir.authorName>[0]);
+  return (a: ArtifactAuthor) => dir.authorName(a as Parameters<typeof dir.authorName>[0]);
 }
 
 /** Who sees a private file, for me (`whoSees`): null for one the whole workspace sees. */

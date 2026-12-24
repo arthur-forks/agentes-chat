@@ -345,7 +345,11 @@ export async function deletePost(
           .limit(1);
     const ids = (await filesOn(tx, id)).map(({ artifactId }) => artifactId);
     const dropped = await trashAppFiles(tx, { orgId: app.orgId, appId: app.id, ids });
-    const empty = { body: "", meta: { ...metaOf(its, undefined, []), bodyCode: "post_deleted" } };
+    // The words of a server of old and of whoever reads it as text: the apps say it in the reader's language.
+    const empty = {
+      body: "This message was deleted.",
+      meta: { ...metaOf(its, undefined, []), bodyCode: "post_deleted" },
+    };
     const [message] = await tx
       .update(messages)
       .set(answered ? { ...empty, editedAt: deletedAt } : { deletedAt })
@@ -402,5 +406,5 @@ async function tell(
   if (!pubsub) return;
   const [view] = await withMessageDetails(db, app.orgId, [message]);
   // One changed in place is no news to the lists of conversations.
-  if (view) await publishMessageCreated(pubsub, view, { activity: isNew });
+  if (view) await publishMessageCreated(pubsub, view, { activity: isNew, changed: !isNew });
 }

@@ -2,7 +2,15 @@ import type { Actor } from "@agenteschat/client";
 import { agentStateIn } from "@agenteschat/client";
 import { type AgentFace, agentFaceWord, isOutOfOffice } from "@agenteschat/client/lib/presence";
 import { splitAtNames } from "@agenteschat/client/lib/text";
-import { type AgentAppearance, type AgentState, Avatar, type AvatarProps, PixelSpinner } from "@agenteschat/ui";
+import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
+import {
+  type AgentAppearance,
+  type AgentState,
+  AppMark,
+  Avatar,
+  type AvatarProps,
+  PixelSpinner,
+} from "@agenteschat/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -237,7 +245,8 @@ export function WorkingFace({ agentId, label }: { agentId: string | null | undef
 
 /**
  * An author or participant identifies who is there. Only a caller showing presence or work in this
- * particular conversation should animate the agent, even when that agent is busy elsewhere.
+ * particular conversation should animate the agent, even when that agent is busy elsewhere. An app, which leaves files
+ * with its posts (ADR 0409 §10), has its mark.
  */
 export function ActorAvatar({
   actor,
@@ -245,7 +254,7 @@ export function ActorAvatar({
   running,
   ...rest
 }: Omit<AvatarProps, "kind" | "running" | "state" | "imageUrl" | "appearance" | "presence"> & {
-  actor: { type: "agent" | "person"; id: string };
+  actor: { type: Actor["type"] | "app"; id: string };
   /** The live presence badge (ADR 0084). */
   presence?: boolean;
   /** An agent at work: its face in its aura (ADR 0084 §26). A person's face has none. */
@@ -255,6 +264,14 @@ export function ActorAvatar({
     const state = running === undefined && rest.presence ? undefined : running ? "thinking" : "idle";
     return <AgentAvatar agentId={actor.id} name={name} state={state} {...rest} />;
   }
+  if (actor.type === "app")
+    return (
+      <AppMark
+        name={name}
+        size={{ xs: 18, sm: 24, lg: 56 }[rest.size as string] ?? 36}
+        color={workspaceAppColor(actor.id)}
+      />
+    );
   return <PersonAvatar id={actor.id} name={name} {...rest} />;
 }
 

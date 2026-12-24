@@ -56,6 +56,7 @@ import {
   cacheApproval,
   cacheCallMeeting,
   cacheCardDelegate,
+  cacheChangedMessage,
   cacheCodeSuggestion,
   cacheContinued,
   cacheDmRead,
@@ -80,6 +81,7 @@ import {
   desktopPointerOf,
   dismissRun,
   dropLocalVoice,
+  dropMessage,
   dropProvisional,
   emptyStreams,
   expectReply,
@@ -1071,7 +1073,9 @@ export function useChannelRealtime(orgId: string, channelId: string, enabled: bo
         if (event.actions.some((a) => a.kind === "channel.created"))
           void qc.invalidateQueries({ queryKey: keys.channels(orgId) });
       }
-      if (event.type === "message.created") {
+      if (event.type === "message.deleted") dropMessage(qc, orgId, event);
+      if (event.type === "message.created" && event.changed) cacheChangedMessage(qc, orgId, event);
+      else if (event.type === "message.created") {
         if (event.message) {
           heard.current.add(event.message.id);
           cacheMessage(qc, orgId, event.message);

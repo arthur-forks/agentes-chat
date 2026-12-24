@@ -986,11 +986,11 @@
       },
       "ai": {
         "title": "Teraz AI, za którą już płacisz",
-        "later": "Połącz później",
         "skipTitle": "Kontynuować bez AI?",
         "skipText": "Bez AI {{name}} nie odpowiada i nie przygotuje pierwszej realizacji.",
         "skipGo": "Kontynuuj bez AI",
-        "connectNow": "Połącz teraz"
+        "connectNow": "Połącz teraz",
+        "later": "Połącz później"
       },
       "account": "Twoje konto",
       "usage": {
@@ -3112,7 +3112,6 @@
       "supervisorCleared_other": "{{count}} agenta z działu {{sector}} nie podlega już przełożonemu",
       "nobody": "Nikt",
       "sameName": "Inny dział ma tę nazwę.",
-      "none": "Brak",
       "channels": "Kanały",
       "routines": "Rutyny",
       "leads": "Kieruje działem {{name}}",
@@ -3124,7 +3123,8 @@
       "emptyTitle": "Uporządkuj zespół według obszarów",
       "empty": "Każdy dział ma kierownika, więc wszyscy widzą, kto czym się zajmuje.",
       "emptyViewerTitle": "Zobacz, kto czym się zajmuje",
-      "emptyViewer": "Działy tworzy osoba zarządzająca agentami. Potem pojawią się tutaj."
+      "emptyViewer": "Działy tworzy osoba zarządzająca agentami. Potem pojawią się tutaj.",
+      "none": "Brak"
     },
     "reportsTo": {
       "label": "Podlega",
@@ -3154,14 +3154,14 @@
       "activityMany_few": "{{names}}: {{count}} wiadomości na tym kanale.",
       "activityMany_many": "{{names}}: {{count}} wiadomości na tym kanale.",
       "activityMany_other": "{{names}}: {{count}} wiadomości na tym kanale.",
-      "quiet": "Od tamtej pory żaden agent tu nie pisał.",
       "approvals_one": "{{count}} zatwierdzenie czeka na ciebie.",
       "approvals_few": "{{count}} zatwierdzenia czekają na ciebie.",
       "approvals_many": "{{count}} zatwierdzeń czeka na ciebie.",
       "approvals_other": "{{count}} zatwierdzenia czekają na ciebie.",
       "dismiss": "Zamknij podsumowanie",
       "read": "Czytaj",
-      "see": "Zobacz"
+      "see": "Zobacz",
+      "quiet": "Od tamtej pory żaden agent tu nie pisał."
     },
     "boot": "Otwieram twoją przestrzeń roboczą",
     "busy": {
@@ -6891,9 +6891,7 @@
     "summaryNothing": "Nic nowego.",
     "brief": {
       "title": "Dzisiejsze podsumowanie",
-      "attention": "Wymaga Twojej uwagi",
       "follow": "Warto śledzić",
-      "changed": "Co się zmieniło",
       "reply": "Odpowiedź",
       "access": "Dostęp",
       "check": "Do oceny",
@@ -6902,7 +6900,9 @@
       "updates_few": "{{count}} zmiany",
       "updates_many": "{{count}} zmian",
       "updates_other": "{{count}} zmiany",
-      "review": "Sprawdź"
+      "review": "Sprawdź",
+      "attention": "Wymaga Twojej uwagi",
+      "changed": "Co się zmieniło"
     },
     "readAll": "Oznacz wszystko jako przeczytane",
     "doneAll": "Zakończ wszystkie",
@@ -11116,8 +11116,6 @@
       "keepUtc": "Zostaw UTC",
       "adjust": "Dostosuj",
       "next": "Następne",
-      "agent": "Agent",
-      "target": "Dokąd dostarczyć",
       "what": "Co zrobić",
       "whatPlaceholder": "Np.: Podsumuj, co wydarzyło się w tym tygodniu na #eng i #product.",
       "name": "Nazwa (opcjonalnie)",
@@ -11159,7 +11157,9 @@
         "when_past": "Ten moment już minął.",
         "when_nonexistent": "Ta godzina nie istnieje w tej strefie czasowej (zmiana czasu).",
         "when_unreadable": "Nie udało się ustalić kiedy. Spróbuj „jutro o 9:00”."
-      }
+      },
+      "agent": "Agent",
+      "target": "Dokąd dostarczyć"
     },
     "copyName": "{{name}} (kopia)",
     "state": {
@@ -13188,7 +13188,6 @@
     "onlyAi": "Nie ma innego AI do użycia",
     "yours": "Twoje AI",
     "onKey": "Dla osób bez własnego AI",
-    "spare": "Zostaw jako zapas",
     "spareSaved": "{{name}} czeka jako zapas.",
     "connected": "Połączono {{name}}.",
     "choose": "Wybierz AI",
@@ -13218,7 +13217,8 @@
     "move_many": "Przenieś {{count}} agentów",
     "move_other": "Przenieś {{count}} agenta",
     "eachOwner": "Z tym AI każdy odpowiada tylko swojemu właścicielowi.",
-    "changeOf": "Zmień AI agenta {{name}}, teraz {{ai}}"
+    "changeOf": "Zmień AI agenta {{name}}, teraz {{ai}}",
+    "spare": "Zostaw jako zapas"
   },
   "aiHub": {
     "accounts": "Konta",
@@ -14785,11 +14785,11 @@
     "change": "Zmień kolor",
     "useDefault": "Użyj domyślnego",
     "suggested": "Sugerowane kolory",
+    "reset": "Przywrócono kolor domyślny.",
     "sampleMention": "@Agent",
     "sampleLink": "Link",
     "save": "Zapisz kolor",
-    "saved": "Kolor akcentu zaktualizowany.",
-    "reset": "Przywrócono kolor domyślny."
+    "saved": "Kolor akcentu zaktualizowany."
   },
   "look": {
     "previous": "Poprzedni",
@@ -18664,8 +18664,8 @@
     },
     "asksKey": "{{host}} prosi o klucz API.",
     "nameFromServer": "Pochodzi z serwera, gdy zostawisz puste.",
-    "forMe": "Tylko ja",
-    "addAccountOf": "Dodaj kolejne konto {{name}}"
+    "addAccountOf": "Dodaj kolejne konto {{name}}",
+    "forMe": "Tylko ja"
   },
   "connectFlow": {
     "connectTitle": "Połącz {{name}}",
@@ -18738,9 +18738,9 @@
       },
       "phone": {
         "text": "{{name}} łączy się tylko przez aplikację na komputerze. Otwórz agentes.chat na swoim komputerze, aby połączyć.",
+        "share": "Udostępnij",
         "copy": "Kopiuj link",
-        "copied": "Skopiowano link.",
-        "share": "Udostępnij"
+        "copied": "Skopiowano link."
       }
     },
     "serverSaid": "Odpowiedź serwera: {{detail}}",
@@ -20183,6 +20183,7 @@
       "accountFieldMissing": "Każde pole musi coś zawierać.",
       "accountFieldTooLarge": "Zawartość pola {{field}} jest za duża. W polu mieści się 16 KB.",
       "webhookNotLive": "Aktywna Wersja nie ma tego webhooka. Nic nie zmieniono.",
+      "scheduleNotLive": "Aktywna Wersja nie ma tego harmonogramu. Nic nie zmieniono.",
       "notInChannel": "Może to zrobić tylko członek tego kanału, który zarządza aplikacjami.",
       "privatePlaces": "Aplikacja czyta prywatne kanały. Przejrzyj prośbę jeszcze raz, zanim otworzysz ją dla większej liczby osób.",
       "privateChannel": "Ten kanał jest teraz prywatny. Przeczytaj prośbę jeszcze raz, zanim ją zatwierdzisz.",
@@ -20190,7 +20191,6 @@
       "placeGone": "Tego miejsca nie można udostępnić aplikacji. Wybierz inne.",
       "notInDrive": "Aplikacja nie czyta już niczego z Drive, więc nie można dać jej pliku.",
       "notShareable": "Tego pliku nie można dać aplikacjom.",
-      "scheduleNotLive": "Aktywna Wersja nie ma tego harmonogramu. Nic nie zmieniono.",
       "accountItemUnusable": "Tego elementu z Vault nie można już tu użyć. Wybierz inny.",
       "accountsFull": "Ta aplikacja przechowuje {{max}} kont, czyli maksimum. Najpierw ktoś musi cofnąć jedno z nich.",
       "noSignInClient": "Ten workspace nie ma jeszcze Klienta logowania dla {{host}}.",
@@ -21933,6 +21933,15 @@
       "workspaceAppNotified_few": "Wysłano powiadomienie do {{count}} osób",
       "workspaceAppNotified_many": "Wysłano powiadomienie do {{count}} osób",
       "workspaceAppNotified_other": "Wysłano powiadomienie do {{count}} osoby",
+      "workspaceAppPost": {
+        "posted": "Opublikowano wiadomość",
+        "post_edited": "Zmieniono własną wiadomość",
+        "post_deleted": "Usunięto własną wiadomość"
+      },
+      "workspaceAppMessages": {
+        "paused": "Aplikacja przestrzeni roboczej {{app}} nie dostaje już odpowiedzi na swoje posty: ciągle zawodziła",
+        "resumed": "Aplikacja przestrzeni roboczej {{app}} znów dostaje odpowiedzi na swoje posty"
+      },
       "workspaceAppReach": {
         "everyone": "wszyscy w przestrzeni roboczej",
         "requested": "Poproszono o otwarcie aplikacji przestrzeni roboczej {{app}} dla: {{who}}",
@@ -21959,9 +21968,16 @@
         "placeRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} czytała: {{place}}",
         "placeApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} czytać: {{place}}",
         "placeHistory": "Pozwolono aplikacji przestrzeni roboczej {{app}} czytać razem z historią: {{place}}",
-        "placeAgain": "Ponownie pozwolono aplikacji przestrzeni roboczej {{app}} czytać miejsce, które jest teraz prywatne: {{place}}",
+        "placeAgain": "Pozwolono aplikacji przestrzeni roboczej {{app}} wrócić do miejsca, które jest teraz prywatne: {{place}}",
         "placeDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} czytać: {{place}}",
-        "placeTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na czytanie: {{place}}",
+        "placeTakenBack": "Odebrano aplikacji przestrzeni roboczej {{app}} miejsce: {{place}}",
+        "postRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} publikowała tutaj: {{place}}",
+        "postApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} publikować tutaj: {{place}}",
+        "postDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} publikować tutaj: {{place}}",
+        "bothRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} czytała i publikowała tutaj: {{place}}",
+        "bothApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} czytać i publikować tutaj: {{place}}",
+        "bothHistory": "Pozwolono aplikacji przestrzeni roboczej {{app}} czytać razem z historią i publikować tutaj: {{place}}",
+        "bothDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} czytać i publikować tutaj: {{place}}",
         "places": {
           "channel": "kanał",
           "folder": "pliki z Drive",
@@ -22544,7 +22560,6 @@
     "rotated": "Klucz zastąpiony.",
     "revoke": "Unieważnij",
     "remove": "Usuń",
-    "removeTitle": "Usunąć {{label}}?",
     "removeUnused": "Klucz zniknie na dobre. Żaden agent z nim nie myśli.",
     "removeUsedOther_one": "{{agents}} myśli z tym kluczem. Bez niego przejdzie na inny klucz albo poprosi o AI, jeśli żaden nie pasuje do modelu.",
     "removeUsedOther_few": "{{agents}} myślą z tym kluczem. Bez niego przejdą na inny klucz albo poproszą o AI, jeśli żaden nie pasuje do modelu.",
@@ -22631,7 +22646,8 @@
         "jev": "Agenci wysyłają naklejki sami tylko z Jev.",
         "jevLink": "Skonfiguruj Jev"
       }
-    }
+    },
+    "removeTitle": "Usunąć {{label}}?"
   },
   "personalMode": {
     "toTeam": {
@@ -23102,7 +23118,6 @@
     "agent": {
       "title": "Zużycie: {{name}}",
       "empty": "{{name}}: brak zużycia w okresie {{month}}.",
-      "sentence": "Zużycie {{name}} w okresie {{month}}: {{tokens}} tokenów, w tym {{parts}}.",
       "accountPart": "{{percent}} na koncie {{account}}",
       "computerPart": "{{percent}} na własnym koncie komputera {{computer}}",
       "sharedPart": "{{percent}} na koncie wspólnym dla twoich agentów",
@@ -23127,7 +23142,8 @@
       "old": "{{brand}}, sprzed kont",
       "oldSub": "Zużycie sprzed zarejestrowania konta",
       "ofMonth": "{{percent}} miesiąca",
-      "shareLabel": "{{source}}: {{percent}} miesiąca"
+      "shareLabel": "{{source}}: {{percent}} miesiąca",
+      "sentence": "Zużycie {{name}} w okresie {{month}}: {{tokens}} tokenów, w tym {{parts}}."
     }
   },
   "budget": {
@@ -24013,6 +24029,7 @@
         "install": "Nikt nie prosił o to bezpośrednio. Czy mogę zainstalować te pakiety?",
         "long": "To zajmuje wiele kroków, a nikt nie prosił o to bezpośrednio. Czy mogę kontynuować?"
       },
+      "post_deleted": "Ta wiadomość została usunięta.",
       "autonomy_digest_one": "{{count}} alert wyglądał na znany lub nieszkodliwy, więc się nim nie zająłem:",
       "autonomy_digest_few": "{{count}} alerty wyglądały na znane lub nieszkodliwe, więc się nimi nie zająłem:",
       "autonomy_digest_many": "{{count}} alertów wyglądało na znane lub nieszkodliwe, więc się nimi nie zająłem:",
@@ -25052,8 +25069,6 @@
       "chromeMissingAdmin": "{{computer}} nie ma Google Chrome, na którym działa przeglądarka. Administrator musi ponownie uruchomić na nim instalator agentes.chat.",
       "chromeMissingCloud": "Na {{computer}} brakuje Google Chrome, a naprawia to agentes.chat. Spróbuj ponownie później.",
       "chromeOutdated": "Google Chrome na {{computer}} jest starszy niż ten, na którym ta przeglądarka działała ostatnio. Zaktualizuj go tam i spróbuj ponownie.",
-      "backTitle": "Oddaj agentowi {{name}}",
-      "backTitle_female": "Oddaj agentce {{name}}",
       "backLabel": "Notatka dla {{name}}",
       "backLabel_female": "Notatka dla {{name}}",
       "backPlaceholder": "Opcjonalnie: czy {{name}} powinien coś wiedzieć?",
@@ -25062,7 +25077,9 @@
       "typeHint": "Kody i hasła wpisuj bezpośrednio w pole na stronie.",
       "noteSecret": "To wygląda na kod lub hasło. Notatka nie trafia do pola: wpisz je bezpośrednio tam.",
       "typeInPage": "Wpisz na stronie",
-      "sendAnyway": "Wyślij mimo to"
+      "sendAnyway": "Wyślij mimo to",
+      "backTitle": "Oddaj agentowi {{name}}",
+      "backTitle_female": "Oddaj agentce {{name}}"
     },
     "now": {
       "ready": "Gotowa na komputerze {{computer}}",
@@ -26407,20 +26424,6 @@
       "people_many": "{{count}} osób",
       "people_other": "{{count}} osoby"
     },
-    "edit": {
-      "label": "Kto edytuje",
-      "viewers": "Każdy, kto go widzi",
-      "owner": "Tylko ty i administratorzy",
-      "roles": "Lub osoby z tymi rolami",
-      "twoRoles": "{{first}} i {{second}}",
-      "manyRoles_one": "{{count}} rola",
-      "manyRoles_few": "{{count}} role",
-      "manyRoles_many": "{{count}} ról",
-      "manyRoles_other": "{{count}} roli",
-      "cantSee": "Nie widzi tego dashboardu",
-      "someRoles": "Niektóre role",
-      "rolesNote": "Osoby z tymi rolami edytują go, jeśli też go widzą. Ty i administratorzy zawsze."
-    },
     "meta": {
       "by": "Twórca: {{name}}",
       "byYou": "Utworzony przez ciebie",
@@ -26432,17 +26435,17 @@
     },
     "share": {
       "action": "Udostępnij",
+      "addRole": "Dodaj rolę",
+      "save": "Zapisz",
+      "nowWorkspace": "„{{title}}” należy teraz do przestrzeni roboczej",
+      "nowPrivate": "Tylko ty widzisz „{{title}}”",
+      "nowRoles": "„{{title}}” widzą teraz: {{roles}}",
       "access": "Kto ma dostęp",
       "you": "{{name}} (ty)",
       "owner": "Właściciel przestrzeni roboczej",
       "edits": "Edytuje",
       "sees": "Widzi",
-      "none": "Nie widzi",
-      "addRole": "Dodaj rolę",
-      "save": "Zapisz",
-      "nowWorkspace": "„{{title}}” należy teraz do przestrzeni roboczej",
-      "nowPrivate": "Tylko ty widzisz „{{title}}”",
-      "nowRoles": "„{{title}}” widzą teraz: {{roles}}"
+      "none": "Nie widzi"
     },
     "proposal": {
       "title": "Dashboard przygotowany dla ciebie przez agenta {{name}}",
@@ -26598,6 +26601,20 @@
       "pressInvalid": "Ten widżet w międzyczasie się zmienił. Spróbuj ponownie.",
       "pressNotReady": "Poczekaj, aż widżet będzie gotowy, i naciśnij ponownie.",
       "allowChanged": "To, czego potrzebuje ten widżet, się zmieniło. Sprawdź ponownie."
+    },
+    "edit": {
+      "label": "Kto edytuje",
+      "viewers": "Każdy, kto go widzi",
+      "owner": "Tylko ty i administratorzy",
+      "roles": "Lub osoby z tymi rolami",
+      "twoRoles": "{{first}} i {{second}}",
+      "manyRoles_one": "{{count}} rola",
+      "manyRoles_few": "{{count}} role",
+      "manyRoles_many": "{{count}} ról",
+      "manyRoles_other": "{{count}} roli",
+      "cantSee": "Nie widzi tego dashboardu",
+      "someRoles": "Niektóre role",
+      "rolesNote": "Osoby z tymi rolami edytują go, jeśli też go widzą. Ty i administratorzy zawsze."
     }
   },
   "teamPlan": {
@@ -26787,7 +26804,6 @@
     "copy": "Kopiuj link publiczny",
     "copied": "Skopiowano link publiczny",
     "manualCopy": "Skopiuj zaznaczony link ręcznie.",
-    "workspace": "Kopiuj link wewnętrzny",
     "create": "Utwórz link publiczny",
     "createDay": "Utwórz link na 24 godz.",
     "renew": "Odnów na 24 godz.",
@@ -26811,7 +26827,8 @@
     "permissionPeriod": "{{duration}} · Każdy może otworzyć „{{name}}” bez logowania. Liczba plików · {{total}}",
     "permissionOne": "Każdy może otworzyć „{{name}}” bez logowania przez {{minutes}} min.",
     "permissionPeriodOne": "{{duration}} · Każdy może otworzyć „{{name}}” bez logowania.",
-    "replace": "Obecny link zostanie zastąpiony."
+    "replace": "Obecny link zostanie zastąpiony.",
+    "workspace": "Kopiuj link wewnętrzny"
   },
   "share": {
     "button": "Udostępnij",
@@ -27283,8 +27300,8 @@
         "routineTextPersonal": "3 e-maile czekają na odpowiedź, 1 rachunek ma termin dziś",
         "askPersonal": "Zapłacić 189 zł za prąd?",
         "asks": "{{name}} prosi o twoją zgodę",
-        "refuse": "Odrzuć",
-        "approve": "Zatwierdź"
+        "approve": "Zatwierdź",
+        "refuse": "Odrzuć"
       },
       "ready": {
         "title": "Wszystko gotowe na start",
@@ -29721,6 +29738,7 @@
       "ownerLeft": "Wstrzymano aplikację {{name}}, bo jej właściciel odszedł",
       "webhook": "Wstrzymano webhook {{webhook}} aplikacji {{name}}, bo jego wywołania ciągle zawodziły",
       "schedule": "Wstrzymano harmonogram {{schedule}} aplikacji {{name}}, bo ciągle zawodził",
+      "messages": "{{name}} nie dostaje już odpowiedzi na swoje posty, bo kod aplikacji ciągle na nich zawodził",
       "computing": "Aplikacje przestrzeni roboczej osiągnęły dzisiejszy limit obliczeń i są wstrzymane do jutra",
       "other": "Wstrzymano aplikację {{name}}"
     },
@@ -29762,6 +29780,10 @@
       "schedule_few": "Harmonogram {{schedule}} aplikacji {{app}}: {{count}} nieudane uruchomienia z rzędu",
       "schedule_many": "Harmonogram {{schedule}} aplikacji {{app}}: {{count}} nieudanych uruchomień z rzędu",
       "schedule_other": "Harmonogram {{schedule}} aplikacji {{app}}: {{count}} nieudanego uruchomienia z rzędu",
+      "messages_one": "Pominięto {{count}} odpowiedź na posty aplikacji {{app}}, bo jej kod zawiódł",
+      "messages_few": "Pominięto {{count}} odpowiedzi z rzędu na posty aplikacji {{app}}, bo jej kod zawiódł",
+      "messages_many": "Pominięto {{count}} odpowiedzi z rzędu na posty aplikacji {{app}}, bo jej kod zawiódł",
+      "messages_other": "Pominięto {{count}} odpowiedzi z rzędu na posty aplikacji {{app}}, bo jej kod zawiódł",
       "over_one": "Anulowano {{count}} zatrzymane wykonanie aplikacji {{app}}, bo nikt nie zdecydował przez 30 dni",
       "over_few": "Anulowano {{count}} zatrzymane wykonania aplikacji {{app}}, bo nikt nie zdecydował przez 30 dni",
       "over_many": "Anulowano {{count}} zatrzymanych wykonań aplikacji {{app}}, bo nikt nie zdecydował przez 30 dni",
@@ -30315,6 +30337,11 @@
         "halted_other": "{{count}} zatrzymanego",
         "paused": "Wstrzymany, bo wywołania ciągle zawodziły",
         "failing": "Wstrzymany, bo ciągle zawodził",
+        "messages": "Odpowiedzi na jej posty",
+        "skipped_one": "{{count}} pominięta",
+        "skipped_few": "{{count}} pominięte",
+        "skipped_many": "{{count}} pominiętych",
+        "skipped_other": "{{count}} pominiętej",
         "more": "Reszta pojawi się, gdy podejmiesz decyzję w tych sprawach."
       },
       "executions": "Wykonania",
@@ -30450,27 +30477,38 @@
       }
     },
     "reads": {
-      "hint": "Miejsca w przestrzeni roboczej, które ktoś pozwolił czytać tej aplikacji. Nigdy nie czyta wiadomości bezpośrednich.",
-      "none": "Nie czyta żadnego miejsca w przestrzeni roboczej.",
+      "hint": "Miejsca w przestrzeni roboczej, w których ktoś pozwolił tej aplikacji czytać lub publikować. Nigdy nie czyta wiadomości bezpośrednich.",
+      "none": "Nikt nie dał jej miejsca w przestrzeni roboczej.",
       "wiki": "Wiki",
       "hidden": "Prywatny kanał, do którego nie należysz",
       "gone": "Miejsce, którego już nie ma",
       "for": "Do czego: {{label}}",
-      "unused": "Aktywna Wersja tego nie czyta",
+      "unused": "Aktywna Wersja tego nie używa",
       "counts": "Odczyty dzisiaj: {{today}}. Ostatnie 7 dni: {{week}}.",
       "days": "Odczyty dziennie w ostatnich 14 dniach",
       "searches": "Wyszukiwania w tych miejscach",
-      "private": "Kanał stał się prywatny, więc aplikacja nic tam nie czyta. Członek, który zarządza aplikacjami, może znów na to pozwolić.",
-      "goneLine": "Aplikacja nic już tam nie czyta.",
-      "again": "Pozwól znów czytać",
-      "againAsk": "Czy {{name}} może znów czytać {{place}}?",
-      "againLine": "Przeczyta też to, co tam napisano, gdy nie mogła czytać.",
-      "asking": "Czy {{name}} ma przestać czytać {{place}}?",
-      "askingLine": "Od razu przestaje czytać. Kopie, które już zrobiła, mogą zostać w jej danych.",
-      "missing": "Aktywna Wersja to czyta, a nikt na to nie pozwolił.",
+      "postsToo": "Także publikuje",
+      "onlyPosts": "Publikuje i czyta odpowiedzi na swoje posty",
+      "private": "Kanał stał się prywatny, więc aplikacji już w nim nie ma. Członek, który zarządza aplikacjami, może pozwolić jej wrócić.",
+      "goneLine": "Aplikacja nic już tam nie robi.",
+      "again": "Pozwól wrócić",
+      "againAsk": "Czy {{name}} może wrócić do {{place}}?",
+      "againLine": "Czyta też to, co ją tam w tym czasie ominęło.",
+      "asking": "Odebrać {{name}} miejsce {{place}}?",
+      "askingLine": "To kończy się od razu. Kopie, które już zrobiła, mogą zostać w jej danych.",
+      "askingPosts": "Jej wcześniejsze posty zostają i nie może ich już edytować ani usuwać.",
+      "missing": "Aktywna Wersja tego potrzebuje, a nikt na to nie pozwolił.",
       "here": "Aplikacje tutaj",
       "hereNow": "Czyta nowe wiadomości",
       "hereHistory": "Czyta całą historię"
+    },
+    "posts": {
+      "badge": "Aplikacja",
+      "tip": "{{name}} to aplikacja tej przestrzeni roboczej. Publikuje jako ona sama, nigdy jako osoba.",
+      "tipArchived": "{{name}} to zarchiwizowana aplikacja tej przestrzeni roboczej.",
+      "tipGone": "{{name}} to usunięta aplikacja tej przestrzeni roboczej.",
+      "open": "Otwórz {{name}}",
+      "openPage": "Otwórz w {{name}}"
     },
     "manage": {
       "open": "Zarządzaj",
@@ -30567,9 +30605,14 @@
       "webhookSigned": "Wywołania są sprawdzane po podpisie, a pozostałe odrzucane.",
       "channel": "Może czytać kanał, do czego: {{label}}",
       "channelMore": "Może czytać też to, co napisano wcześniej, do czego: {{label}}",
+      "channelPosts": "Może publikować w kanale, do czego: {{label}}",
+      "channelBoth": "Może czytać kanał i w nim publikować, do czego: {{label}}",
+      "postMore": "Może też publikować w kanale, do czego: {{label}}",
+      "readMore": "Może też czytać kanał, do czego: {{label}}",
       "folder": "Może czytać pliki z Drive, do czego: {{label}}",
       "wiki": "Może czytać wiki, do czego: {{label}}",
       "channelLine": "Wiadomości, ich pliki i zadania kanału.",
+      "postLine": "Jej posty mają jej nazwę i nikogo nie powiadamiają. Aplikacja czyta odpowiedzi na nie.",
       "folderLine": "Pliki, które może otworzyć każdy w przestrzeni roboczej, także w podfolderach.",
       "wikiLine": "Strony, które może otworzyć każdy w przestrzeni roboczej.",
       "pickChannel": "Wybierz kanał",
@@ -30596,7 +30639,7 @@
         "account": "Konta",
         "outside": "Adresy zewnętrzne",
         "webhook": "Webhooki",
-        "place": "Miejsca, które czyta",
+        "place": "Miejsca w przestrzeni roboczej",
         "audience": "W przestrzeni roboczej",
         "tool": "Dla agentów"
       },
@@ -30691,11 +30734,11 @@
         "webhook": "Webhook",
         "listener": "Listener"
       },
-      "notServed": "Tego nie można jeszcze dać aplikacjom.",
       "starts": "Działa samo po aktywacji",
       "scheduleWas": "Do tej pory: {{timing}}",
       "scheduleOff": "Ktoś go wyłączył i tak zostaje.",
       "scheduleEnds": "Nie działa już sam.",
+      "notServed": "Tego nie można jeszcze dać aplikacjom.",
       "opens": "Aktywowane webhooki",
       "methodsMore": "Można go też wywołać przez {{methods}}.",
       "methodsLess": "Nie można go już wywołać przez {{methods}}.",

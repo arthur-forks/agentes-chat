@@ -3,7 +3,7 @@ import type { TFunction } from "i18next";
 import type { Message } from "../src/index";
 import { latestText } from "../src/lib/message-body";
 import { buildTimeline } from "../src/lib/timeline";
-import { askedBy } from "../src/lib/via";
+import { appAuthor, askedBy } from "../src/lib/via";
 
 describe("askedBy", () => {
   test("the person behind an agent's send_dm or post_message", () => {
@@ -18,6 +18,16 @@ describe("askedBy", () => {
     expect(askedBy({ postedFrom: { byUserId: 3 } })).toBeNull();
     expect(askedBy({ agentDm: "u1" })).toBeNull();
   });
+});
+
+test("a post of a Workspace app says where it opens, and an integration's message opens nowhere", () => {
+  const app = { id: "a1", name: "Orders", workspace: true, handle: "orders", link: "/orders/7" };
+  expect(appAuthor({ app })?.workspace).toEqual({ handle: "orders", archived: false, link: "/orders/7" });
+  // Deleted, it has no address, and keeps its name and color.
+  const gone = appAuthor({ app: { id: "a1", name: "Orders", workspace: true } });
+  expect(gone?.workspace).toEqual({ handle: null, archived: false, link: null });
+  expect([gone?.name, gone?.color]).toEqual(["Orders", appAuthor({ app })?.color as string]);
+  expect(appAuthor({ app: { id: "i1", name: "Help desk", color: "sky" } })?.workspace).toBeUndefined();
 });
 
 test("a message sent for someone keeps its header right after the agent's own reply, and so do its next own words", () => {

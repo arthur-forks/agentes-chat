@@ -20,6 +20,7 @@ import {
 } from "@agenteschat/client/lib/workspace-app-places";
 import {
   askWhom,
+  choosesHistory,
   fieldsSaid,
   isPicked,
   newerText,
@@ -277,7 +278,7 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
                 ) : (
                   <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
                 ),
-                ...(decides && isPicked(piece) && piece.history && !piece.adds
+                ...(decides && isPicked(piece) && choosesHistory(piece)
                   ? [<HowFar key={`far ${piece.id}`} piece={piece} hand={hand} />]
                   : []),
               ])}

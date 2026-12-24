@@ -41,6 +41,8 @@ const FIELDS = [
   "webhook",
   // One of its schedules (ADR 0406 §7): the one that failed or was paused.
   "schedule",
+  // The answers to its posts (ADR 0406 §7).
+  "messages",
   // The one execution of it that Halted (ADR 0405 §6).
   "execution",
   // A call that rings or was missed (ADR 0297): the ring opens its screen.

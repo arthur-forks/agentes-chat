@@ -1,5 +1,6 @@
 import { ApiError, type Message, type ReminderInput, useReminderAction } from "@agenteschat/client";
 import { textOrMedia } from "@agenteschat/client/lib/media";
+import { authorOf } from "@agenteschat/client/lib/via";
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -133,7 +134,7 @@ export function RemindSheet({
       <SheetTitle leading={<Tile icon="clock" />} title={t("mobile.remind.title")} subtitle={t("mobile.remind.sub")} />
       {message ? (
         <View style={[styles.preview, surface]}>
-          <Face who={message.author} size={24} live={false} />
+          <Face who={authorOf(message)} size={24} live={false} />
           <Text variant="small" tone="ink2" numberOfLines={3} style={styles.grow}>
             {what}
           </Text>

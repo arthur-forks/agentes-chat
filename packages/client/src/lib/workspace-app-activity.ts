@@ -107,7 +107,9 @@ export type NeedOpens =
   | { webhook: string }
   | { schedule: string }
   | { execution: string }
-  | { on: WorkspaceAppHaltedOn };
+  | { on: WorkspaceAppHaltedOn }
+  /** Nothing opens: the row's own button has the app told of the answers to its posts again. */
+  | "resume";
 export interface NeedRow {
   key: string;
   title: string;
@@ -137,6 +139,17 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       why: [t("workspaceApps.activity.needs.failing")],
       line: since,
       opens: { schedule: need.schedule },
+    };
+  if (need.kind === "messages")
+    return {
+      key: "messages",
+      title: t("workspaceApps.activity.needs.messages"),
+      why: [
+        t("workspaceApps.activity.needs.failing"),
+        ...(need.failure ? [upperFirst(failureLine(t, need.failure), locale)] : []),
+      ],
+      line: `${t("workspaceApps.activity.needs.skipped", { count: need.skipped })} · ${since}`,
+      opens: "resume",
     };
   const { function: name, why, step, count, only } = need;
   return {

@@ -40,6 +40,8 @@ export interface PushOpenData {
   webhook?: string;
   /** One of its schedules, by its name in the app. */
   schedule?: string;
+  /** About the answers to its posts (ADR 0406 §7). */
+  messages?: boolean;
   /** What it says is of an account of the reader's own in that app (ADR 0409 §8). */
   own?: boolean;
   /** The one execution of it that Halted (ADR 0405 §6). */
@@ -85,6 +87,7 @@ export function pushOpenDataOf(raw: unknown): PushOpenData | null {
   for (const key of PLACE_KEYS) if (isId(data[key])) out[key] = data[key];
   if (isId(data.user)) out.user = data.user;
   if (data.own === "true") out.own = true;
+  if (data.messages === "true") out.messages = true;
   const route = appRoute(data.appRoute);
   if (route) out.appRoute = route;
   return out;

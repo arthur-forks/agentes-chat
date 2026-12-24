@@ -3,12 +3,26 @@ import {
   type FakeAppActivity,
   fakeExecution,
   fakeFailedStep,
+  fakeFailure,
   fakeStep,
   fakeTry,
 } from "../../../web/test/fakes/workspace-app-executions";
 import { fakeWebhook, fakeWebhooks } from "../../../web/test/fakes/workspace-app-webhooks";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools } from "../../../web/test/fakes/workspace-apps";
-import { asked, controls, type FakeState, on, phone, press, seedState, show, type, until, words } from "../render";
+import {
+  asked,
+  controls,
+  type FakeState,
+  on,
+  phone,
+  press,
+  pressAction,
+  seedState,
+  show,
+  type,
+  until,
+  words,
+} from "../render";
 
 const { AppManageScreen, AppManageTabScreen } = await import("../../src/features/workspace-apps/AppManage");
 const { AppExecutionScreen, AppStepScreen } = await import("../../src/features/workspace-apps/AppExecution");
@@ -51,6 +65,18 @@ describe("the Activity screen", () => {
       "/app-manage/orders/executions/3",
       "/app-manage/orders/webhooks/paid",
     ]);
+  });
+
+  test("one that stopped hearing the answers to its posts hears them again on a press", async () => {
+    const failure = fakeFailure("No order in it");
+    const state = stateOf({ messages: { since: "2026-12-23T12:00:00.000Z", skipped: 5, failure } });
+    await show(<AppManageTabScreen app="orders" tab="activity" />, { state });
+    expect(words()).toContain("No order in it");
+    await pressAction(controls().find((name) => name.startsWith("Answers to its posts")) ?? "", "Resume");
+    expect(calls(state, "resumeMessages")).toHaveLength(1);
+    expect(words()).not.toContain("No order in it");
+    const push = { orgId: "o", kind: "workspace_app_paused", workspaceAppId: "app-orders", messages: "true" };
+    expect(hrefForPush(push)).toBe("/app-manage/app-orders/activity");
   });
 
   test("whoever manages it outside its audience reads facts alone, and lets themselves in", async () => {

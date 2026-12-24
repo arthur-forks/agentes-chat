@@ -153,6 +153,11 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       app: auditStr(row.details.app) ?? "",
       schedule: auditStr(row.details.schedule) ?? "",
     });
+  // What it posted in a channel (ADR 0409 §10), and the answers to that, which its code is told of.
+  const post = APP_POSTS.find((what) => row.action === `workspace_app.${what}`);
+  if (post) return t(`audit.change.workspaceAppPost.${post}`);
+  const messages = MESSAGE_CHANGES[row.action];
+  if (messages) return t(`audit.change.workspaceAppMessages.${messages}`, { app: auditStr(row.details.app) ?? "" });
   const appReach = appReachChange(row);
   if (appReach) {
     const { app, tool, name, host, account, webhook, place } = row.details;
@@ -325,8 +330,13 @@ function appReachChange({ action, details }: AuditRow) {
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   if (details.kind === "place") {
-    if (action === "workspace_app.reach_approved")
-      return details.again ? "placeAgain" : details.history ? "placeHistory" : "placeApproved";
+    const does = !details.posts ? "place" : details.reads === false ? "post" : "both";
+    if (action === "workspace_app.reach_approved") {
+      if (details.again) return "placeAgain";
+      return details.history && does !== "post" ? (`${does}History` as const) : (`${does}Approved` as const);
+    }
+    if (does !== "place" && Object.hasOwn(POST_CHANGES, action))
+      return `${does}${POST_CHANGES[action as keyof typeof POST_CHANGES]}` as const;
     return Object.hasOwn(PLACE_CHANGES, action) ? PLACE_CHANGES[action as keyof typeof PLACE_CHANGES] : null;
   }
   const tool = details.kind === "tool";
@@ -375,7 +385,16 @@ const NOTIFY_CHANGES = {
   "workspace_app.reach_taken_back": "notifyTakenBack",
 } as const;
 
-/** A place of the workspace it reads (ADR 0409 §6). */
+const APP_POSTS = ["posted", "post_edited", "post_deleted"] as const;
+const MESSAGE_CHANGES: Partial<Record<string, "paused" | "resumed">> = {
+  "workspace_app.messages_paused": "paused",
+  "workspace_app.messages_resumed": "resumed",
+};
+const POST_CHANGES = {
+  "workspace_app.reach_requested": "Requested",
+  "workspace_app.reach_declined": "Declined",
+} as const;
+/** A place of the workspace it reads or posts in (ADR 0409 §6, §10). */
 const PLACE_CHANGES = {
   "workspace_app.reach_requested": "placeRequested",
   "workspace_app.reach_declined": "placeDeclined",

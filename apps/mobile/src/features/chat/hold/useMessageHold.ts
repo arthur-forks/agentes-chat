@@ -1,4 +1,5 @@
 import { textOrMedia } from "@agenteschat/client/lib/media";
+import { authorOf } from "@agenteschat/client/lib/via";
 import { plainLines } from "@agenteschat/ui/markdown";
 import { useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
@@ -91,7 +92,7 @@ export function useMessageHold({ context, mine }: { context: MessageActionsConte
         context,
         frame,
         image,
-        preview: image ? null : { name: dir.nameOf(m.author) || t("mobile.chat.someone"), words },
+        preview: image ? null : { name: dir.nameOf(authorOf(m)) || t("mobile.chat.someone"), words },
         anchor: lifted.anchor,
         crop: image ? lifted.crop : 0,
         top: lifted.top,

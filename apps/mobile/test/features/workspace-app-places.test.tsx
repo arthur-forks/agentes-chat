@@ -88,7 +88,7 @@ describe("a place an app asks to read, on the phone (ADR 0409 §6)", () => {
   });
 });
 
-describe("the places an app reads, on the phone's Reach screen (ADR 0409 §14)", () => {
+describe("the places an app was given, on the phone's Reach screen (ADR 0409 §14)", () => {
   const open = async (access: Partial<FakeAppAccess>) => {
     const state = seed(access);
     await show(<AppManageTabScreen app="orders" tab="reach" />, { state });
@@ -108,7 +108,15 @@ describe("the places an app reads, on the phone's Reach screen (ADR 0409 §14)",
     ]);
   });
 
-  test("one whose channel turned private is read again only on a member's yes", async () => {
+  test("one it posts in says so, and what becomes of its posts before it is taken back", async () => {
+    await open({ places: [fakeReadPlace("room", { posts: true, messages: false, reads: Array(14).fill(0) })] });
+    expect(words()).toContain("Posts, and reads the answers to its posts");
+    expect(words()).not.toContain("Reads today");
+    await pressAction(named("#general"), "Take back #general");
+    expect(words()).toContain("Its earlier posts stay");
+  });
+
+  test("one whose channel turned private is the app's again only on a member's yes", async () => {
     const stopped = { private: true, stopped: "private" } as const;
     const state = await open({
       places: [
@@ -117,9 +125,9 @@ describe("the places an app reads, on the phone's Reach screen (ADR 0409 §14)",
       ],
     });
     expect(actionsOf(named("A private channel you aren't in"))).toEqual(["Take back A private channel you aren't in"]);
-    await on("#general", "Let it read again: #general");
+    await on("#general", "Let it back in: #general");
     expect(sent(state, "changeAccess")).toEqual([]);
-    await press("Let it read again");
+    await press("Let it back in");
     expect(sent(state, "changeAccess")).toEqual([["app-orders", { placesOn: ["mine"] }]]);
   });
 });
@@ -127,7 +135,7 @@ describe("the places an app reads, on the phone's Reach screen (ADR 0409 §14)",
 test("a channel's people come after the apps that read it, and one I may not use opens nothing", async () => {
   const apps = [
     fakeAppHere(),
-    fakeAppHere({ id: "app-pay", handle: "pay", name: "Payments", opens: false, history: true }),
+    fakeAppHere({ id: "app-pay", handle: "pay", name: "Payments", opens: false, history: true, posts: true }),
   ];
   const state = seed(
     {},
@@ -136,6 +144,7 @@ test("a channel's people come after the apps that read it, and one I may not use
   await show(<ChannelMembersScreen channelId={GENERAL_ID} />, { state });
   expect(words()).toContain("Apps here · 2");
   expect(words()).toContain("Payments");
+  expect(words()).toContain("Reads the whole history · Posts too");
   expect(named("Payments")).toEndWith("(off)");
   await press(/^Orders/);
   expect(phone.opened.at(-1)).toBe("/apps/orders");

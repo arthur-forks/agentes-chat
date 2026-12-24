@@ -5,7 +5,12 @@ import {
   folderChoices,
   type PlaceChoiceRow,
 } from "@agenteschat/client/lib/workspace-app-places";
-import { fieldsSaid, type PlacePiece, type useReachTicks } from "@agenteschat/client/lib/workspace-app-reach";
+import {
+  choosesHistory,
+  fieldsSaid,
+  type PlacePiece,
+  type useReachTicks,
+} from "@agenteschat/client/lib/workspace-app-reach";
 import { Button, Icon, SearchSelect, Select } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -13,7 +18,7 @@ import { softBreaks } from "@/lib/soft-breaks";
 
 type Hand = ReturnType<typeof useReachTicks>;
 
-/** Which channel or folder of the workspace an app reads (ADR 0409 §6), picked by whoever approves it. */
+/** Which channel or folder of the workspace an app reads or posts in (ADR 0409 §6, §10), picked by whoever approves it. */
 export function PlacePick({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
   return piece.is === "folder" ? <Folder piece={piece} hand={hand} /> : <Channel piece={piece} hand={hand} />;
 }
@@ -28,7 +33,7 @@ function Channel({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
     <>
       <div className="wa-reach__picks">
         <Picker piece={piece} hand={hand} choices={choices} list={channels} />
-        {piece.history && !piece.adds && (
+        {choosesHistory(piece) && (
           <Select
             size="sm"
             aria-label={t("workspaceApps.reach.howFar", { label: fieldsSaid(t, [piece.label]) })}

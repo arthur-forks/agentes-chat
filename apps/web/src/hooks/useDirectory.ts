@@ -54,10 +54,13 @@ export function useDirectoryData(orgId: string, enabled: boolean) {
     const memberByHandle = new Map<string, Member>(
       (members.data ?? []).filter((m) => m.handle).map((m) => [m.handle.toLowerCase(), m]),
     );
-    /** An integration app's name (ADR 0251) is in its message's `meta.app`: pass `meta` where one may be an app's. */
-    const authorName = (author: Message["author"], meta?: Record<string, unknown>) =>
+    /**
+     * An app's name (ADR 0251, ADR 0409 §10) is in its message's `meta.app`, or beside its id where it made a file: pass
+     * `meta` where one may be an app's.
+     */
+    const authorName = (author: Message["author"] & { name?: string }, meta?: Record<string, unknown>) =>
       author.type === "app"
-        ? (appAuthor(meta)?.name ?? t("integrations.unknownApp"))
+        ? (author.name ?? appAuthor(meta)?.name ?? t("integrations.unknownApp"))
         : author.type === "agent"
           ? (anyAgent(author.id ?? "")?.name ?? t("channel.unknownAgent"))
           : (memberById.get(author.id ?? "")?.name ?? t("channel.unknownPerson"));
