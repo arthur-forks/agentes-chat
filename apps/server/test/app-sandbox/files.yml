@@ -2,6 +2,9 @@
 # container of its own so that its memory isn't taken for the server's, the bucket and the services outside.
 services:
   agentes:
+    # The test's own database, in its memory, takes a GB as it starts. What the files take is measured beside it.
+    mem_limit: 2g
+    memswap_limit: 2g
     volumes: !override
       - "${CHECKOUT}:/app:ro"
       - app-files:/files

@@ -13,9 +13,10 @@ import { and, type Database, desc, eq, gt, or, type SQL, schema, sql } from "@ag
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
 import type { TableChanges } from "../database";
+import { executionAccounts } from "../executions/accounts";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import type { AppHaltedWhy } from "../executions/halted";
-import { type ExecutionStep, executionAccounts, executions, steps, work } from "../executions/state";
+import { type ExecutionStep, executions, steps, work } from "../executions/state";
 import type { Asking } from "../requests";
 import { fitWords } from "../said";
 import { type AppVersion, versionOf } from "../versions";

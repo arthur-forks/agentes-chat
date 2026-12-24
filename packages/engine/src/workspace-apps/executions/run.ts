@@ -38,6 +38,7 @@ import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
 import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
+import { executionAccounts } from "./accounts";
 import { windDown } from "./cancel";
 import { takeEvent, tellEnds, withExecution } from "./events";
 import { tellOfHalted } from "./halted";
@@ -51,7 +52,6 @@ import {
   type ExecutionWork,
   endExecution,
   endOps,
-  executionAccounts,
   executions,
   giveTurns,
   goesOn,
