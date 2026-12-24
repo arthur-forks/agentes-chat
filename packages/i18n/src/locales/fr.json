@@ -28464,7 +28464,8 @@
       },
       "notOpen": {
         "title": "{{name}} ne vous est pas ouverte",
-        "line": "Demandez à {{owner}} de la partager avec vous."
+        "line": "Demandez à {{owner}} de la partager avec vous.",
+        "noOwner": "Demandez à une personne qui gère les apps de la partager avec vous."
       },
       "nothingLive": {
         "title": "{{name}} n'a encore rien à ouvrir",

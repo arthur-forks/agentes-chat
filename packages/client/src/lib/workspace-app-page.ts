@@ -67,7 +67,11 @@ export function appWithoutPage(
     const params = why.error instanceof ApiError ? why.error.params : undefined;
     return {
       title: t("workspaceApps.states.notOpen.title", { name: String(params?.app) }),
-      line: t("workspaceApps.states.notOpen.line", { owner: String(params?.owner) }),
+      // Its owner's account may be gone.
+      line:
+        typeof params?.owner === "string"
+          ? t("workspaceApps.states.notOpen.line", { owner: params.owner })
+          : t("workspaceApps.states.notOpen.noOwner"),
       lock: true,
     };
   }

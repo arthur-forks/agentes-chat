@@ -27791,7 +27791,8 @@
       },
       "notOpen": {
         "title": "{{name}} staat niet voor je open",
-        "line": "Vraag {{owner}} de app met je te delen."
+        "line": "Vraag {{owner}} de app met je te delen.",
+        "noOwner": "Vraag iemand die apps beheert om de app met je te delen."
       },
       "nothingLive": {
         "title": "{{name}} heeft nog niets om te openen",

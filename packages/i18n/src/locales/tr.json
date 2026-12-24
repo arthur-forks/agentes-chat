@@ -27528,7 +27528,8 @@
       },
       "notOpen": {
         "title": "{{name}} size açık değil",
-        "line": "{{owner}} adlı kişiden sizinle paylaşmasını isteyin."
+        "line": "{{owner}} adlı kişiden sizinle paylaşmasını isteyin.",
+        "noOwner": "Uygulamaları yöneten birinden sizinle paylaşmasını isteyin."
       },
       "nothingLive": {
         "title": "{{name}} için henüz açılacak bir şey yok",

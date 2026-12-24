@@ -27613,7 +27613,8 @@
       },
       "notOpen": {
         "title": "{{name}} ist für dich nicht geöffnet",
-        "line": "Bitte {{owner}}, die App mit dir zu teilen."
+        "line": "Bitte {{owner}}, die App mit dir zu teilen.",
+        "noOwner": "Bitte jemanden, der Apps verwaltet, die App mit dir zu teilen."
       },
       "nothingLive": {
         "title": "{{name}} hat noch nichts zum Öffnen",

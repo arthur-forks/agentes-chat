@@ -26990,7 +26990,8 @@
       },
       "notOpen": {
         "title": "{{name}} 没有向你开放",
-        "line": "请让 {{owner}} 分享给你。"
+        "line": "请让 {{owner}} 分享给你。",
+        "noOwner": "请让管理应用的人分享给你。"
       },
       "nothingLive": {
         "title": "{{name}} 还没有可打开的内容",

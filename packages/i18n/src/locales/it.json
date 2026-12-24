@@ -28484,7 +28484,8 @@
       },
       "notOpen": {
         "title": "{{name}} non è aperta a te",
-        "line": "Chiedi a {{owner}} di condividerla con te."
+        "line": "Chiedi a {{owner}} di condividerla con te.",
+        "noOwner": "Chiedi a chi gestisce le app di condividerla con te."
       },
       "nothingLive": {
         "title": "{{name}} non ha ancora nulla da aprire",

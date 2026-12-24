@@ -67101,6 +67101,9 @@
   "workspaceApps.states.notOpen.line": {
     "value": "Ask {{owner}} to share it with you."
   },
+  "workspaceApps.states.notOpen.noOwner": {
+    "value": "Ask someone who manages apps to share it with you."
+  },
   "workspaceApps.states.nothingLive.title": {
     "value": "{{name}} has nothing to open yet"
   },
