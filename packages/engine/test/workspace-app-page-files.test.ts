@@ -263,7 +263,13 @@ describe("how long a sound plays", () => {
 
   test("is what its bytes say, read once and kept with the file", async () => {
     await open();
-    const { path } = await pick(await folder("in/"), "recording.webm", await sound("chromium.webm"), undefined, "audio/webm");
+    const { path } = await pick(
+      await folder("in/"),
+      "recording.webm",
+      await sound("chromium.webm"),
+      undefined,
+      "audio/webm",
+    );
     const { ref } = await show(path);
     let reads = 0;
     const get = store.get.bind(store);
