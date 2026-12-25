@@ -56,6 +56,7 @@ import {
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
 import { placeOf, placesToApprove } from "./places/approved";
+import { appWentLive } from "./product-events";
 import { auditedAs, type ReachActor } from "./reach";
 import { appArchived, askForNewTools, askForWaiting, askToGoLive, tellOfRequests } from "./requests";
 import { settleSchedules } from "./schedules/state";
@@ -463,6 +464,7 @@ export async function putLive(
       told: toldCounts(changes),
     },
   });
+  await appWentLive(tx, live, by.userId, before === null);
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const halts = await haltUndeclared(tx, version, now);
   const settled = await settleSchedules(tx, version, now);

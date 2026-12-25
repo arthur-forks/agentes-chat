@@ -43,6 +43,8 @@ export interface PostWriting {
   place: PlaceNeed;
   once?: StepWrite;
   over?: AbortSignal;
+  /** The person behind the call that writes it, where there is one. */
+  by?: string;
 }
 
 /** The post an app names isn't there, or no more. */
@@ -148,11 +150,13 @@ const auditPost = (
   tx: Transaction,
   app: AppRef & { name: string; handle: string },
   action: "posted" | "post_edited" | "post_deleted",
-  { id, ...details }: { id: string; channelId: string; files?: number; reply?: true },
+  { id, channelId, by, ...details }: { id: string; channelId: string; by?: string; files?: number; reply?: true },
 ) =>
   recordAudit(tx, {
     orgId: app.orgId,
     actor: { type: "app", id: app.id },
+    onBehalfOfUserId: by,
+    channelId,
     action: `workspace_app.${action}`,
     target: { type: "message", id },
     details: { app: app.name, handle: app.handle, ...details },
@@ -223,7 +227,7 @@ export async function makePost(
   deps: AppPlacesDeps,
   app: AppRef,
   given: PostGiven,
-  { place: declared, once, over }: PostWriting,
+  { place: declared, once, over, by }: PostWriting,
   to?: string,
 ): Promise<string> {
   const now = () => deps.now?.() ?? new Date();
@@ -265,7 +269,7 @@ export async function makePost(
         ...(files.length > 0 ? { files: files.length } : {}),
         ...(threadId ? { reply: true as const } : {}),
       };
-      await auditPost(tx, its, "posted", { id, channelId, ...more });
+      await auditPost(tx, its, "posted", { id, channelId, by, ...more });
       const answer = JSON.stringify({ id });
       if (once) await keepReceipt(tx, orgId, once, answer);
       return { answer, message: message as Message, made: files.map(({ view }) => view) };
@@ -282,7 +286,7 @@ export async function editPost(
   app: AppRef,
   id: string,
   given: PostGiven,
-  { place: declared, once, over }: PostWriting,
+  { place: declared, once, over, by }: PostWriting,
 ): Promise<void> {
   const asked = await deps.db.transaction(async (tx) => {
     if (once && (await receiptOf(tx, once)) !== null) return null;
@@ -320,7 +324,8 @@ export async function editPost(
         .where(and(eq(messages.id, id), eq(messages.createdAt, message.createdAt)))
         .returning();
       await enqueueIndex(tx, { orgId: app.orgId, kind: "message", sourceId: id });
-      await auditPost(tx, its, "post_edited", { id, channelId, ...(refs.length > 0 ? { files: refs.length } : {}) });
+      const more = refs.length > 0 ? { files: refs.length } : {};
+      await auditPost(tx, its, "post_edited", { id, channelId, by, ...more });
       if (once) await keepReceipt(tx, app.orgId, once, "null");
       return { message: changed as Message, made: files.map(({ view }) => view), dropped };
     }),
@@ -336,7 +341,7 @@ export async function deletePost(
   deps: AppPlacesDeps,
   app: AppRef,
   id: string,
-  { place: declared, once }: PostWriting,
+  { place: declared, once, by }: PostWriting,
 ): Promise<void> {
   if (once && (await deps.db.transaction((tx) => receiptOf(tx, once))) !== null) return;
   await assertChangeRate(deps, app);
@@ -373,7 +378,7 @@ export async function deletePost(
       from ${heard} h join ${messages} m on m.id = h.message_id and m.thread_id = ${id}::uuid
       where h.app_id = ${app.id}::uuid and h.claim is null for update of h skip locked)`);
     await enqueueIndex(tx, { orgId: app.orgId, kind: "message", sourceId: id });
-    await auditPost(tx, its, "post_deleted", { id, channelId });
+    await auditPost(tx, its, "post_deleted", { id, channelId, by });
     if (once) await keepReceipt(tx, app.orgId, once, "null");
     return { message: message as Message, dropped };
   });

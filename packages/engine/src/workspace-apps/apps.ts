@@ -10,6 +10,7 @@ import {
   type PubSub,
 } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, isNull, schema } from "@agenteschat/db";
+import { recordAudit } from "../audit";
 import { mapInBatches } from "../batches";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { activeConnection } from "../connectors/transport";
@@ -22,6 +23,7 @@ import { enqueueAppChanged } from "./database/changes";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
+import { appCreated } from "./product-events";
 import { appArchived, tellOfRequests } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
 import { countedApps } from "./usage/sums";
@@ -210,7 +212,17 @@ export async function createWorkspaceApp(
       .insert(workspaceApps)
       .values({ orgId, handle, name, ownerUserId, builderAgentId: agentId })
       .returning();
-    return appOf(row as typeof workspaceApps.$inferSelect);
+    const app = appOf(row as typeof workspaceApps.$inferSelect);
+    await recordAudit(tx, {
+      orgId,
+      actor: { type: "agent", id: agentId },
+      onBehalfOfUserId: ownerUserId,
+      action: "workspace_app.created",
+      target: { type: "workspace_app", id: app.id },
+      details: { app: name, handle },
+    });
+    await appCreated(tx, app, ownerUserId);
+    return app;
   });
 }
 

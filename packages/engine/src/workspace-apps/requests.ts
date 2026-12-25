@@ -382,11 +382,12 @@ export async function changeAppAccess(
           .returning()
       : [];
     for (const { name } of listenersOut) await auditReach(tx, app, "taken_back", listenerPiece(name), by);
-    const known = new Map((await heldPlaces(tx, app, userId)).map((one) => [one.need, one.place?.name]));
+    const known = new Map((await heldPlaces(tx, app, userId)).map((one) => [one.need, one]));
     const auditPlace = (what: "approved" | "taken_back", need: string, is: HeldPlace["is"], more: object = {}) => {
-      const place = known.get(need);
+      const { place, is: kind } = known.get(need) ?? {};
+      const named = place && { place: place.name, ...(kind === "channel" ? { placeChannelId: place.id } : {}) };
       // What the app calls it is in its source, which may be another by now.
-      const said = { label: undefined, ...(place ? { place } : {}), ...more };
+      const said = { label: undefined, ...named, ...more };
       return auditReach(tx, app, what, placePiece({ need, is, label: "" }), by, said);
     };
     const placesOut = await takePlacesBack(tx, app, change.placesOut ?? []);

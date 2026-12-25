@@ -26,6 +26,7 @@ import { hearAnew } from "./messages/forget";
 import { pausedMessages } from "./messages/halted";
 import { settleAppNotices } from "./notices/deliver";
 import { forgetAppGrants } from "./offers";
+import { appArchived as tellArchived } from "./product-events";
 import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
 import type { AppSchedules } from "./schedules";
 import { schedules, startSchedulesAnew } from "./schedules/state";
@@ -79,6 +80,7 @@ export async function changeAppState(
       target: { type: "workspace_app", id: app.id },
       details: { app: app.name, handle: app.handle },
     });
+    if (act === "archive") await tellArchived(tx, app, userId);
     if (act === "restore") {
       await haltAll(tx, app, new Date());
       await haltAllCalls(tx, app, new Date());

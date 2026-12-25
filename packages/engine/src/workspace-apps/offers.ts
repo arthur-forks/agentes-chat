@@ -15,6 +15,7 @@ import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenySco
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
+import { appReachApproved } from "./product-events";
 import { auditedAs, type ReachApp, toolPieceId } from "./reach";
 import { appArchived, dropAsked } from "./requests";
 import { appNamed, managesApp } from "./seen";
@@ -624,6 +625,7 @@ export async function offerTool(
         set: { kind, approval, offeredByUserId: userId, offeredAt: new Date() },
       });
     await auditTool(tx, app, userId, "tool_offered", { tool: asked.tool, kind, approval });
+    await appReachApproved(tx, app, userId, "tool");
   } else if (offer.approval !== approval) {
     await tx.update(workspaceAppTools).set({ approval }).where(offerRow(app.id, asked.tool));
     await auditTool(tx, app, userId, "tool_approval_set", { tool: asked.tool, approval, before: offer.approval });

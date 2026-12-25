@@ -681,14 +681,13 @@ test("an entry with the app as its actor says how many it reached, and never wha
       actorType: "app",
       actorId: app.id,
       onBehalfOfUserId: f.owner.id,
-      details: { app: "Support", handle: "support", people: 2, waits: true, behind: "person" },
+      details: { app: "Support", handle: "support", people: 2, waits: true },
     },
   ]);
   expect(JSON.stringify(entries)).not.toContain("secret");
   const { rows } = await listAudit(f.db, f.owner.id, f.org.id, {});
-  expect(rows.find(({ action }) => action === "workspace_app.notified")?.actor).toEqual({
-    type: "app",
-    id: app.id,
-    name: "Support",
+  expect(rows.find(({ action }) => action === "workspace_app.notified")).toMatchObject({
+    actor: { type: "app", id: app.id, name: "Support" },
+    onBehalfOf: { id: f.owner.id },
   });
 });

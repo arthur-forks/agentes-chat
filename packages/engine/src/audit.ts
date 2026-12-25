@@ -14,6 +14,14 @@ export interface AuditEntry {
   channelId?: string | null;
   onBehalfOfUserId?: string | null;
   outcome?: schema.AuditOutcome | null;
+  /** The Workspace app it is about, where neither the target nor the actor is that app: its own list has it by this. */
+  appId?: string | null;
+}
+
+function appOf({ appId, target, actor }: AuditEntry): string | null {
+  if (appId) return appId;
+  if (target.type === "workspace_app") return target.id;
+  return actor.type === "app" ? actor.id : null;
 }
 
 /** Appends to the org's audit log (in the caller's transaction when given one). */
@@ -30,6 +38,7 @@ export async function recordAudit(db: Executor, entry: AuditEntry) {
     channelId: entry.channelId || null,
     onBehalfOfUserId: entry.onBehalfOfUserId ?? null,
     outcome: entry.outcome ?? null,
+    appId: appOf(entry),
   });
 }
 

@@ -4264,7 +4264,18 @@ async function deletedRow(db: Database, actor: ArtifactActor, orgId: string, id:
 }
 
 /** The titles of the files of `ids` that this person or agent reads, in the trash or not, in the order given. */
-export async function readableTitles(db: Database, actor: ArtifactActor, orgId: string, ids: readonly string[]) {
+export const readableTitles = async (db: Database, actor: ArtifactActor, orgId: string, ids: readonly string[]) =>
+  (await readableOnes(db, actor, orgId, ids)).map(({ title }) => title);
+
+/** Which of these files, in the trash or not, this person or agent reads. */
+export const readableArtifactIds = async (
+  db: Database,
+  actor: ArtifactActor,
+  orgId: string,
+  ids: readonly string[],
+): Promise<Set<string>> => new Set((await readableOnes(db, actor, orgId, ids)).map(({ id }) => id));
+
+async function readableOnes(db: Database, actor: ArtifactActor, orgId: string, ids: readonly string[]) {
   const valid = ids.filter((id) => UUID.test(id));
   if (valid.length === 0) return [];
   const rows = await db
@@ -4272,12 +4283,12 @@ export async function readableTitles(db: Database, actor: ArtifactActor, orgId: 
     .from(artifacts)
     .where(and(eq(artifacts.orgId, orgId), inArray(artifacts.id, valid)));
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const titles: string[] = [];
+  const read: ArtifactRow[] = [];
   for (const id of valid) {
     const a = byId.get(id);
-    if (a && (await canRead(db, actor, orgId, a))) titles.push(a.title);
+    if (a && (await canRead(db, actor, orgId, a))) read.push(a);
   }
-  return titles;
+  return read;
 }
 
 /** Still in the trash: deleted, and not longer ago than the trash keeps files. */

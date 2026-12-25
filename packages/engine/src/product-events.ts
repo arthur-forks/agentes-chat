@@ -44,7 +44,16 @@ export type ProductEvent =
   | "plan_started"
   | "welcome_sent"
   | "welcome_replied"
-  | "connector_tool_used";
+  | "connector_tool_used"
+  | "app_created"
+  | "first_app_created"
+  | "app_live"
+  | "app_reach_approved"
+  | "app_shared"
+  | "first_app_shared"
+  | "app_used"
+  | "first_app_used"
+  | "app_archived";
 
 /** An event's properties: ids, counts and choices only. */
 export type ProductEventProps = Record<string, string | number | boolean>;
@@ -137,7 +146,7 @@ const usedSeen = new Set<string>();
 const runsSeen = new Set<string>();
 
 /** Whether `key` was in `set`; it is from now on, the oldest going past `SEEN_MAX`. */
-function seenBefore(set: Set<string>, key: string) {
+export function seenBefore(set: Set<string>, key: string) {
   if (set.has(key)) return true;
   set.add(key);
   if (set.size > SEEN_MAX) {

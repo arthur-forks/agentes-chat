@@ -342,6 +342,7 @@ const auditClient = (
     actor: { type: "person", id: userId },
     action: `workspace_app.sign_in_client_${what}`,
     target: { type: "workspace_app_sign_in_client", id: client.id },
+    appId: client.appId,
     details: { ...hostsOf(client), ...details },
   });
 
