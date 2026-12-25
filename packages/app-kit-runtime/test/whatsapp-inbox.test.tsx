@@ -1,5 +1,5 @@
 /** The page of `docs/examples/whatsapp-inbox` with a host that answers from memory: what the team can and can't do on it. */
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, describe, expect, test } from "bun:test";
 import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
@@ -36,7 +36,7 @@ const tools = (messages: object[], until = inHours(23), has: object | null = nul
       way: "meta",
       paired: false,
     },
-    ...{ messages, earlier: false, seen: "9", addTo: "f1" },
+    ...{ messages, earlier: false, seen: "9", addTo: "f1", draft: null },
   },
   "duty.who": { people: [] },
   "setup.state": setup,
@@ -293,4 +293,45 @@ test("by the phone an answer has no end of time, and without it there is nothing
   await show(Inbox, of(false));
   expect(body().queryByRole("textbox", { name: "Your answer" })).toBeNull();
   expect(body().getByText("The phone they wrote to isn't paired")).toBeTruthy();
+});
+
+describe("a draft of an agent's", () => {
+  const drafted = { id: "3", state: "ready", text: "It leaves today.", note: "Whether it leaves today", old: false };
+  const withDraft = (draft: object | null) => {
+    const all = tools([asked]);
+    return { ...all, "inbox.read": { ...all["inbox.read"], draft }, "draft.ask": null, "draft.drop": null };
+  };
+  const shows = async (host: Awaited<ReturnType<typeof show>>["host"], draft: object | null) => {
+    host.set("inbox.read", withDraft(draft)["inbox.read"]);
+    await act(() => host.refresh("inbox.read"));
+  };
+
+  test("lands in the empty field, says what to check, and goes out only as the person sends it", async () => {
+    const { host } = await show(Inbox, { route: "/inbox/1", tools: withDraft(null) });
+    await press(button("Draft an answer") as Element);
+    await shows(host, { ...drafted, state: "asked", text: "", note: null });
+    expect(body().getByText("An agent is drafting an answer")).toBeTruthy();
+    await shows(host, drafted);
+    expect(field().value).toBe("It leaves today.");
+    expect(body().getByText("Check first: Whether it leaves today.")).toBeTruthy();
+    expect(askedFor(host, "call").map(([tool]) => tool)).toEqual(["draft.ask"]);
+    await type(field(), "It leaves tomorrow.");
+    host.set("inbox.answer", { id: "8" });
+    await press(button("Send") as Element);
+    expect(askedFor(host, "call").at(-1)).toMatchObject(["inbox.answer", { text: "It leaves tomorrow." }]);
+    // Until the answer's own read comes, the old draft doesn't come back.
+    expect(field().value).toBe("");
+  });
+
+  test("never takes the place of what the person wrote unless they say so", async () => {
+    const { host } = await show(Inbox, { route: "/inbox/1", tools: withDraft(null) });
+    await type(field(), "Let me look");
+    await shows(host, drafted);
+    expect(field().value).toBe("Let me look");
+    await press(button("Put it in place of yours") as Element);
+    expect(field().value).toBe("It leaves today.");
+    await press(button("Discard it") as Element);
+    expect(field().value).toBe("");
+    expect(askedFor(host, "call")).toEqual([["draft.drop", { conversation: "1" }]]);
+  });
 });
