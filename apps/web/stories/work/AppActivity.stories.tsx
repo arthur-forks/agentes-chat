@@ -215,6 +215,22 @@ export const AnswersStopped = at(TAB, { messages: answers });
 export const AnswersStoppedWorstCase = at(TAB, {
   messages: { ...answers, failure: fakeFailure(LONG_ERROR) },
 });
+/** Its code failed on what became of a sign-in it holds: a person has it told again, or lets it go. */
+const changes = { account: "phone", count: 2, since: ago(3), failure: fakeFailure(REFUSED) };
+export const ChangesUntold = at(TAB, { changes });
+export const ChangesUntoldWorstCase = at(TAB, {
+  changes: { ...changes, account: "phones_of_every_shop_of_the_whole_south_region", failure: fakeFailure(LONG_ERROR) },
+});
+export const DroppingChanges = at(
+  TAB,
+  { changes },
+  {
+    play: async () => {
+      await userEvent.click(await found(".page .ac-acts.app-ver__more .ac-btn", 1));
+      await found('[role="dialog"]');
+    },
+  },
+);
 export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
 /** One that only runs at its times, and never did yet. */
 export const OnlySchedules = at(TAB, {}, { access: { timed: [fakeSchedule("morning", { last: null })] } });

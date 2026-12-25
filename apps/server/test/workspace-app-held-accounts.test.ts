@@ -69,7 +69,7 @@ test("an app's own sign-ins are listed to who pairs them, ended by key, and what
     await calls(owner, "pair", "1");
     await calls(member, "pair", "2");
     await calls(member, "drops", "2");
-    const { accounts } = (await ask(owner, "/accounts")) as { accounts: unknown } as { accounts: object[] };
+    const { accounts } = (await ask(owner, "/accounts")) as unknown as { accounts: object[] };
     expect(accounts).toMatchObject([
       { account: "phone", held: { at: "/phones" }, many: { total: 2, broken: 1 }, form: null, signIn: null },
     ]);

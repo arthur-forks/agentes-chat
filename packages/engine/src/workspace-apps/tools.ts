@@ -895,7 +895,7 @@ async function toConnectOf(ctx: ToolContext, app: WorkspaceApp, { declaration }:
   const clients = signIns.length > 0 ? await clientsOf(ctx.db, app.orgId) : [];
   const held = [...names, ...own].flatMap((account) => {
     const one = declaration.accounts[account];
-    return one && isHeld(one) ? [{ account, at: one.reconnectAt }] : [];
+    return one && isHeld(one) ? [{ account, at: one.reconnectAt ?? "/" }] : [];
   });
   const views = signIns.map(({ account, signIn }) => ({ account, ...signInView(clients, app.id, signIn) }));
   return {

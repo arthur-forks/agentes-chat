@@ -156,6 +156,12 @@ export const ItsAccounts: StoryObj = inbox(
   shows('.wa-reach__piece [role="combobox"]'),
 );
 
+/** One its code signs in to by itself: it says first that the code can read the sign-in, with no fields to name. */
+export const HeldAccount: StoryObj = inbox(
+  { pieces: [fakeAccountPiece("phone", { hosts: ["phones.example.com"], readable: [], fields: [], held: true }), API] },
+  shows(".wa-reach__piece"),
+);
+
 /** Addresses outside services may call it at: one checked, one a `GET` runs its code by, and one nobody checks. */
 export const WhatKeepsRunning: StoryObj = inbox(
   {
