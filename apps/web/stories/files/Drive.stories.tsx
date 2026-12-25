@@ -42,6 +42,25 @@ const openHeadMenu = async () => {
 /** Everything the agents and people made, as cards. */
 export const Grid: StoryObj = screen(drive, {});
 
+/** Files that a Workspace app made, by its name. */
+const byApp = {
+  type: "app",
+  id: "app-gone",
+  name: "Quarterly reconciliation with the bank and the suppliers of the south region",
+} as const;
+export const MadeByApp: StoryObj = {
+  ...screen(drive, {
+    prepare: (api) => {
+      const list = api.artifacts.page;
+      api.artifacts.page = async (...asked) => {
+        const found = await list(...asked);
+        return { ...found, artifacts: found.artifacts.map((one) => ({ ...one, createdBy: byApp, updatedBy: byApp })) };
+      };
+    },
+  }),
+  tags: ["long-text"],
+};
+
 export const DriveMenu: StoryObj = screen(drive, { play: openHeadMenu });
 
 /** The same files in the list, grouped. */

@@ -20845,11 +20845,17 @@
         "bothApproved": "Hat der Workspace-App {{app}} erlaubt zu lesen und zu posten: {{place}}",
         "bothHistory": "Hat der Workspace-App {{app}} erlaubt, mit Verlauf zu lesen und zu posten: {{place}}",
         "bothDeclined": "Hat der Workspace-App {{app}} nicht erlaubt zu lesen und zu posten: {{place}}",
+        "makesRequested": "Hat angefragt, dass die Workspace-App {{app}} erstellen darf: {{what}}",
+        "makesApproved": "Hat der Workspace-App {{app}} erlaubt zu erstellen: {{what}}",
+        "makesDeclined": "Hat der Workspace-App {{app}} nicht erlaubt zu erstellen: {{what}}",
+        "makesTakenBack": "Erlaubt der Workspace-App {{app}} nicht mehr zu erstellen: {{what}}",
         "places": {
           "channel": "ein Kanal",
           "folder": "Dateien im Drive",
           "wiki": "das Wiki",
-          "view": "was Personen sehen können, in ihrem Namen"
+          "view": "was Personen sehen können, in ihrem Namen",
+          "pages": "Wiki-Seiten",
+          "tasks": "Aufgaben"
         },
         "notifyRequested": "Hat angefragt, dass die Workspace-App {{app}} {{who}} benachrichtigen darf",
         "notifyApproved": "Hat der Workspace-App {{app}} erlaubt, {{who}} zu benachrichtigen",
@@ -28514,6 +28520,7 @@
       "time": "wie lange ein Aufruf dauern darf",
       "rate": "zu viel in kurzer Zeit",
       "posts": "wie oft sie an einem Tag posten kann",
+      "makes": "wie viel sie an einem Tag erstellen kann",
       "executions": "wie viele Ausführungen gleichzeitig laufen dürfen",
       "statement": "wie groß eine Anweisung an ihre Daten sein darf",
       "data": "wie viele Daten sie behalten darf",
@@ -29227,7 +29234,9 @@
       "hereHistory": "Liest den ganzen Verlauf",
       "hereLent": "Im Namen von {{names}}",
       "lent": "Personen, die es erlauben: {{total}}",
-      "lentAsk": "{{name}} nicht mehr im Namen von Personen lesen lassen?"
+      "lentAsk": "{{name}} nicht mehr im Namen von Personen lesen lassen?",
+      "makesAsk": "{{name}} das entziehen?",
+      "makesLine": "Was sie erstellt hat, bleibt, und sie kann es nicht mehr bearbeiten oder löschen."
     },
     "posts": {
       "badge": "App",
@@ -29408,6 +29417,10 @@
       "wikiLine": "Die Seiten, die alle im Workspace öffnen können.",
       "view": "Sie kann Personen bitten, sie in ihrem Namen lesen zu lassen",
       "viewLine": "Was jede von ihnen sehen kann, außer ihren Direktnachrichten. Jede Person entscheidet selbst.",
+      "makesFiles": "Sie kann Dateien im Drive erstellen",
+      "makesPages": "Sie kann Wiki-Seiten erstellen",
+      "makesTasks": "Sie kann Aufgaben erstellen",
+      "makesLine": "Wer die App nutzen darf, sieht, was sie erstellt, unter ihrem Namen. Sie kann nur bearbeiten und löschen, was sie erstellt hat.",
       "pickChannel": "Kanal auswählen",
       "pickFolder": "Ordner auswählen",
       "everyoneFiles": "Mit allen geteilte Dateien",

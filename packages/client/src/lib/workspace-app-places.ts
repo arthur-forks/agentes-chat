@@ -14,7 +14,7 @@ import type {
 } from "../api/types";
 import { folderOutline, folderTrail } from "./drive";
 import { formatInt, joinSentences, NAMES_SHOWN, namesText } from "./format";
-import { fieldsSaid } from "./workspace-app-reach";
+import { fieldsSaid, forLine, makesTitle } from "./workspace-app-reach";
 
 /** Of the Drive, the files shared with everyone, wherever they are. */
 export const EVERYONE_FILES = "everyone";
@@ -55,7 +55,10 @@ export const folderChoices = (t: TFunction, folders: DriveFolder[]): PlaceChoice
   })),
 ];
 
-type Given = Pick<WorkspaceAppAccess, "places" | "otherReads" | "placesMissing" | "view" | "viewMissing">;
+type Given = Pick<
+  WorkspaceAppAccess,
+  "places" | "otherReads" | "placesMissing" | "view" | "viewMissing" | "makes" | "makesMissing"
+>;
 
 function placeTitle(t: TFunction, { is, place, everywhere, stopped }: WorkspaceAppReadPlace): string {
   if (is === "wiki") return t("workspaceApps.reads.wiki");
@@ -129,7 +132,7 @@ function viewRow(
     title,
     said: title,
     lines: [
-      ...(label ? [t("workspaceApps.reads.for", { label: fieldsSaid(t, [label]) })] : []),
+      ...(label ? [forLine(t, label)] : []),
       t("workspaceApps.reads.lent", { total: formatInt(locale, lent) }),
       ...(hears ? [t("workspaceApps.reads.hears")] : []),
       ...(used ? [] : [t("workspaceApps.reads.unused")]),
@@ -144,8 +147,24 @@ function viewRow(
     }),
   };
 }
-/** The places it was given, as rows: what people let it read in their names, the ones it reads nothing of any more, the rest. */
-export function placeRows(t: TFunction, locale: string, { places = [], view }: Given): PlaceRow[] {
+/** What it may make in the workspace, as one of its places. */
+function makesRow(t: TFunction, { what, label, used }: NonNullable<WorkspaceAppAccess["makes"]>[number]): PlaceRow {
+  const title = makesTitle(t, what);
+  return {
+    ...{ need: `@${what}`, title, said: title, days: null, stopped: false, again: false },
+    lines: [...(label ? [forLine(t, label)] : []), ...(used ? [] : [t("workspaceApps.reads.unused")])],
+    takesBack: (name) => ({
+      title: t("workspaceApps.reads.makesAsk", { name }),
+      line: t("workspaceApps.reads.makesLine"),
+      change: { makesOut: [what] },
+    }),
+  };
+}
+/**
+ * The places it was given, as rows: what people let it read in their names, what it may make, the ones it reads nothing of
+ * any more, the rest.
+ */
+export function placeRows(t: TFunction, locale: string, { places = [], view, makes = [] }: Given): PlaceRow[] {
   const rows = places
     .map((one) => ({
       need: one.need,
@@ -153,7 +172,7 @@ export function placeRows(t: TFunction, locale: string, { places = [], view }: G
       /** The title inside a sentence: a channel by its #name, anything else in quotation marks. */
       said: one.is === "channel" && one.place ? placeTitle(t, one) : fieldsSaid(t, [placeTitle(t, one)]),
       lines: [
-        ...(one.label ? [t("workspaceApps.reads.for", { label: fieldsSaid(t, [one.label]) })] : []),
+        ...(one.label ? [forLine(t, one.label)] : []),
         ...(one.stopped ? [t(`workspaceApps.reads.${one.stopped === "private" ? "private" : "goneLine"}`)] : []),
         ...(one.is === "channel" && !one.stopped
           ? channelUse(t, one, { now: t("workspaceApps.reach.fromNow"), history: t("workspaceApps.reach.history") })
@@ -183,13 +202,13 @@ export function placeRows(t: TFunction, locale: string, { places = [], view }: G
       }),
     )
     .sort((a, b) => Number(b.stopped) - Number(a.stopped));
-  return [...(view ? [viewRow(t, locale, view)] : []), ...rows];
+  return [...(view ? [viewRow(t, locale, view)] : []), ...makes.map((one) => makesRow(t, one)), ...rows];
 }
 
 /** What its live Version reads and nobody gave it, or not all of. `change`: asks for it again. */
 export const missingPlaces = (
   t: TFunction,
-  { placesMissing = [], viewMissing }: Given,
+  { placesMissing = [], viewMissing, makesMissing = [] }: Given,
 ): { need: string; asked: boolean; title: string; change: WorkspaceAppAccessChange }[] => [
   ...(viewMissing
     ? [
@@ -201,6 +220,9 @@ export const missingPlaces = (
         },
       ]
     : []),
+  ...makesMissing.map(({ what, asked }) => ({
+    ...{ need: `@${what}`, asked, title: makesTitle(t, what), change: { makesAgain: [what] } },
+  })),
   ...placesMissing.map(({ need, is, label, asked }) => ({
     need,
     asked,

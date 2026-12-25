@@ -21427,11 +21427,17 @@
         "bothApproved": "Permitió que la app del espacio de trabajo {{app}} lea {{place}} y publique ahí",
         "bothHistory": "Permitió que la app del espacio de trabajo {{app}} lea {{place}} con su historial y publique ahí",
         "bothDeclined": "No permitió que la app del espacio de trabajo {{app}} lea {{place}} y publique ahí",
+        "makesRequested": "Pidió permitir que la app del espacio de trabajo {{app}} cree {{what}}",
+        "makesApproved": "Permitió que la app del espacio de trabajo {{app}} cree {{what}}",
+        "makesDeclined": "No permitió que la app del espacio de trabajo {{app}} cree {{what}}",
+        "makesTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} cree {{what}}",
         "places": {
           "channel": "un canal",
           "folder": "archivos del Drive",
           "wiki": "la wiki",
-          "view": "lo que las personas pueden ver, en su nombre"
+          "view": "lo que las personas pueden ver, en su nombre",
+          "pages": "páginas de la wiki",
+          "tasks": "tareas"
         },
         "notifyRequested": "Pidió permitir que la app del espacio de trabajo {{app}} notifique a {{who}}",
         "notifyApproved": "Permitió que la app del espacio de trabajo {{app}} notifique a {{who}}",
@@ -29260,6 +29266,7 @@
       "time": "cuánto puede tardar una llamada",
       "rate": "demasiado en poco tiempo",
       "posts": "cuántas veces puede publicar en un día",
+      "makes": "cuánto puede crear en un día",
       "executions": "cuántas ejecuciones pueden estar en curso al mismo tiempo",
       "statement": "el tamaño de una instrucción sobre sus datos",
       "data": "cuántos datos puede guardar",
@@ -30013,7 +30020,9 @@
       "hereHistory": "Lee todo el historial",
       "hereLent": "En nombre de {{names}}",
       "lent": "Personas que lo permiten: {{total}}",
-      "lentAsk": "¿Dejar de permitir que {{name}} lea en nombre de las personas?"
+      "lentAsk": "¿Dejar de permitir que {{name}} lea en nombre de las personas?",
+      "makesAsk": "¿Quitarle esto a {{name}}?",
+      "makesLine": "Lo que creó se queda, y ya no puede editarlo ni eliminarlo."
     },
     "posts": {
       "badge": "App",
@@ -30204,6 +30213,10 @@
       "wikiLine": "Las páginas que puede abrir todo el espacio de trabajo.",
       "view": "Puede pedir a las personas que le dejen leer en su nombre",
       "viewLine": "Lo que cada una puede ver, menos sus mensajes directos. Cada persona decide por sí misma.",
+      "makesFiles": "Puede crear archivos en el Drive",
+      "makesPages": "Puede crear páginas de la wiki",
+      "makesTasks": "Puede crear tareas",
+      "makesLine": "Quien puede usar la app ve lo que crea, con el nombre de la app. Solo puede editar y eliminar lo que creó.",
       "pickChannel": "Elige un canal",
       "pickFolder": "Elige una carpeta",
       "everyoneFiles": "Archivos compartidos con todos",

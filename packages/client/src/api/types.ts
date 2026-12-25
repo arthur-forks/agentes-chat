@@ -400,6 +400,8 @@ export type WorkspaceAppReachPiece = {
   | { kind: "host"; host: string; postReads?: boolean }
   /** Any public site. */
   | { kind: "web" }
+  /** To make files of the Drive, wiki pages or tasks. `label`: what the app says it makes them for. */
+  | { kind: "makes"; what: WorkspaceAppMakes; label: string }
   /** To ask each person who uses it to let it read what they can see. `label`: what the app says it is for. */
   | { kind: "view"; label: string }
   /** An account of an outside service (ADR 0408). `readable`: its fields whose value the app's code reads itself. */
@@ -545,11 +547,16 @@ export interface WorkspaceAppAccess {
   view?: { label: string | null; approvedAt: string; used: boolean; hears: boolean; lent: number } | null;
   /** Its live Version asks people for that and nobody approves it any more. */
   viewMissing?: { label: string; asked: boolean } | null;
+  /** What it may make in the workspace, and what its live Version makes and nobody approves any more. */
+  makes?: { what: WorkspaceAppMakes; label: string | null; approvedAt: string; used: boolean }[];
+  makesMissing?: { what: WorkspaceAppMakes; label: string; asked: boolean }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   /** What it asks now. */
   request: WorkspaceAppReachRequest | null;
 }
+/** What an app may make in the workspace, each kind approved by itself (ADR 0409 §9). `pages`: of the wiki. */
+export type WorkspaceAppMakes = "files" | "pages" | "tasks";
 /** A place of the workspace an app reads, or a channel it posts in. */
 export interface WorkspaceAppReadPlace {
   /** Its name in the app. */
@@ -611,7 +618,7 @@ export interface FileWorkspaceApp {
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
  * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
- * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name. `notify`: people it isn't open to that it may notify, or no more.
+ * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name. `makesOut` and `makesAgain`: what it makes here. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -629,6 +636,8 @@ export interface WorkspaceAppAccessChange {
   placesOn?: string[];
   viewOut?: boolean;
   viewAgain?: boolean;
+  makesOut?: WorkspaceAppMakes[];
+  makesAgain?: WorkspaceAppMakes[];
   notify?: { person: string; on: boolean }[];
   why?: string;
 }
@@ -1421,6 +1430,8 @@ export type WorkspaceAppVersionChange =
       asks?: Turned<WorkspaceAppTool["choice"]>;
       offers?: Turned<boolean>;
     }
+  /** What it makes in the workspace. */
+  | { what: "makes"; change: "added" | "removed"; name: WorkspaceAppMakes }
   | { what: "skill" | "durable"; change: "added" | "removed" | "changed"; name: string }
   /** An outside address, null for any public site. `postReads`: its tools that only read may send there. */
   | { what: "host"; change: "added" | "removed" | "changed"; name: string | null; postReads: boolean }
@@ -1490,8 +1501,8 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   /** The webhooks outside services may call once it goes live, and can't on the live one. */
   opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
   waitsFor: {
-    kind: "account" | "host" | "need" | "webhook" | "listener" | "view";
-    /** Null: any public site. */
+    kind: "account" | "host" | "need" | "webhook" | "listener" | "view" | "makes";
+    /** Null: any public site. Of what it makes here: which kind. */
     name: string | null;
     need?: { is: string; label: string };
     postReads?: true;
@@ -6469,7 +6480,7 @@ export interface FileWave {
 }
 
 export interface ArtifactAuthor {
-  /** `app`: a Workspace app, on a post of its own. */
+  /** `app`: a Workspace app. */
   type: "agent" | "person" | "app";
   id: string;
   /** An app's, which is no agent or person of the workspace, and may be gone. */
@@ -6867,6 +6878,9 @@ export interface Actor {
   id: string;
 }
 
+/** Who made or wrote something: a person, an agent, or a Workspace app, with its name (ADR 0409 §9). */
+export type Maker = ArtifactAuthor;
+
 export type IssueStatus = "todo" | "in_progress" | "in_review" | "done" | "canceled";
 export type IssuePriority = "low" | "normal" | "high";
 
@@ -6914,12 +6928,13 @@ export interface Issue {
   /** Day only, `YYYY-MM-DD`. */
   dueDate: string | null;
   criteria: IssueCriterion[];
-  createdBy: Actor;
+  createdBy: Maker;
   /** Where it came from: "a partir de uma mensagem no #produto". */
   source:
     | { type: "manual" }
     | { type: "message"; channelId: string; messageId: string }
     | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
+    | { type: "app"; appId: string }
     | { type: "webhook"; provider: string };
   /** The channel it lives in (from a message, or chosen). */
   channelId: string | null;
@@ -6931,7 +6946,7 @@ export interface Issue {
   pullRequests: { number: number; url: string; openedBy: Actor | null }[];
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
-  artifacts: { id: string; title: string; createdBy: Actor }[];
+  artifacts: { id: string; title: string; createdBy: Maker }[];
   work?: IssueWork | null;
   /** Background work stopped on something (ADR 0121): a badge, the card stays in its stage. */
   blocked?: { reason: string; since: string; text?: string } | null;
@@ -6970,7 +6985,7 @@ export interface IssueConversation extends IssueConversationRef {
 export interface IssueActivity {
   id: string;
   kind: "comment" | "event";
-  author: Actor;
+  author: Maker;
   /** Comment body, or the event in words ("asked Ada to implement"; English, the fallback). */
   text: string;
   /** Machine form of an event (`status_changed`, `assigned`, `agent_asked`, …). */
@@ -8773,10 +8788,8 @@ export type MachineEvent =
 
 // ── Wiki (expected from the backend; the fake defines the shapes) ────────────
 
-/** Who wrote a version: a person, or an agent (and the person who asked it). */
-export interface WikiAuthor {
-  type: "person" | "agent";
-  id: string;
+/** Who wrote a version: a person, an agent (and the person who asked it), or a Workspace app. */
+export interface WikiAuthor extends Maker {
   /** For agents: "por Theo, a pedido de Walter". */
   onBehalfOf?: string | null;
 }

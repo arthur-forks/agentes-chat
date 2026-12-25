@@ -221,6 +221,14 @@ export const ItsPosts: StoryObj = inbox(
   shows('.wa-reach__picks [role="combobox"]'),
 );
 
+const makes = (what: "files" | "pages" | "tasks", label: string) =>
+  ({ id: `makes:${what}`, kind: "makes", what, label }) as const;
+/** What it would make in the workspace, each to say yes or no to by itself. */
+export const ItsMakes: StoryObj = inbox(
+  { pieces: [makes("files", "The report of each month"), makes("pages", LONG), makes("tasks", "An invoice to check")] },
+  shows(".wa-reach__piece"),
+);
+
 /** With #eng private. */
 const privately = (s: FakeState): FakeState => ({
   ...s,

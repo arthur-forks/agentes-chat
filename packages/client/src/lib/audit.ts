@@ -1,5 +1,5 @@
 import type { TFunction } from "i18next";
-import type { AuditQuery, AuditRow } from "../api/types";
+import type { AuditQuery, AuditRow, WorkspaceAppMakes } from "../api/types";
 import { serviceKey, toolActivity } from "./activity";
 import { approvalTitle, isBranchPush } from "./approval-words";
 import { billingHoldOf } from "./billing";
@@ -180,9 +180,16 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       count,
     });
   }
+  // A file, a page or a task that it made: whose is said by its actor (ADR 0409 §9).
+  const made = Object.hasOwn(MADE_CHANGES, row.action) ? MADE_CHANGES[row.action as keyof typeof MADE_CHANGES] : null;
+  if (made)
+    return t("audit.change.pattern", {
+      verb: t(`audit.change.verb.${made}`),
+      area: t(`audit.change.area.${MADE_AREAS[auditStr(row.details.what) as WorkspaceAppMakes] ?? "other"}`),
+    });
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name, host, account, webhook, listener, place } = row.details;
+    const { app, tool, name, host, account, webhook, listener, place, what } = row.details;
     const is = row.details.kind === "view" ? "view" : (APP_PLACES.find((one) => one === row.details.is) ?? "folder");
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
@@ -191,6 +198,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       account: auditStr(account) ?? "",
       webhook: auditStr(webhook) ?? "",
       listener: auditStr(listener) ?? "",
+      what: t(`audit.change.workspaceAppReach.places.${what === "pages" || what === "tasks" ? what : "folder"}`),
       place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
@@ -366,6 +374,8 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(LISTENER_REACH, action) ? LISTENER_REACH[action as keyof typeof LISTENER_REACH] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
+  if (details.kind === "makes")
+    return Object.hasOwn(MAKES_CHANGES, action) ? MAKES_CHANGES[action as keyof typeof MAKES_CHANGES] : null;
   // What it may ask of people reads as a place it is given: see `is` where the entry is said.
   if (details.kind === "view")
     return action === "workspace_app.reach_approved"
@@ -397,6 +407,19 @@ const HOST_CHANGES = {
   "workspace_app.reach_declined": "hostDeclined",
   "workspace_app.reach_taken_back": "hostTakenBack",
 } as const;
+/** What it may make in the workspace, and what it made there (ADR 0409 §9). */
+const MAKES_CHANGES = {
+  "workspace_app.reach_requested": "makesRequested",
+  "workspace_app.reach_approved": "makesApproved",
+  "workspace_app.reach_declined": "makesDeclined",
+  "workspace_app.reach_taken_back": "makesTakenBack",
+} as const;
+const MADE_CHANGES = {
+  "workspace_app.made": "created",
+  "workspace_app.made_changed": "updated",
+  "workspace_app.made_deleted": "deleted",
+} as const;
+const MADE_AREAS = { files: "artifact", pages: "wiki", tasks: "issue" } as const;
 /** An address outside services call it at (ADR 0406 §9). */
 const WEBHOOK_REACH = {
   "workspace_app.reach_requested": "webhookRequested",

@@ -40,7 +40,7 @@ import {
 import { createFakeAppSignIn, type FakeAppSignIn } from "./app-sign-in";
 import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-executions";
 import { changeListeners, createFakeListeners, type FakeListener } from "./workspace-app-listeners";
-import { changePlaces, createFakeAppPlaces, type FakeAppPlaces } from "./workspace-app-places";
+import { changeMakes, changePlaces, createFakeAppPlaces, type FakeAppPlaces } from "./workspace-app-places";
 import { createFakeSchedules, type FakeSchedule, scheduleLine } from "./workspace-app-schedules";
 import { createFakeSockets, type FakeSocket } from "./workspace-app-sockets";
 import { createFakeAppVersions, type FakeAppVersions } from "./workspace-app-versions";
@@ -638,6 +638,7 @@ function createFakeReach(
         ...changeWebhooks(access, change),
         ...changeListeners(access, change),
         ...changePlaces(access, change),
+        ...changeMakes(access, change),
         ...again.map(({ host }) => ({ id: `host:${host}`, kind: "host" as const, host })),
       ];
       if (pieces.length > 0)

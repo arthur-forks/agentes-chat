@@ -20770,11 +20770,17 @@
         "bothApproved": "{{app}} çalışma alanı uygulamasının şu yeri okumasına ve orada paylaşım yapmasına izin verdi: {{place}}",
         "bothHistory": "{{app}} çalışma alanı uygulamasının şu yeri geçmişiyle okumasına ve orada paylaşım yapmasına izin verdi: {{place}}",
         "bothDeclined": "{{app}} çalışma alanı uygulamasının şu yeri okumasına ve orada paylaşım yapmasına izin vermedi: {{place}}",
+        "makesRequested": "{{app}} çalışma alanı uygulamasının şunları oluşturması için izin istedi: {{what}}",
+        "makesApproved": "{{app}} çalışma alanı uygulamasının şunları oluşturmasına izin verdi: {{what}}",
+        "makesDeclined": "{{app}} çalışma alanı uygulamasının şunları oluşturmasına izin vermedi: {{what}}",
+        "makesTakenBack": "{{app}} çalışma alanı uygulamasının şunları oluşturma iznini geri aldı: {{what}}",
         "places": {
           "channel": "bir kanal",
           "folder": "Drive dosyaları",
           "wiki": "wiki",
-          "view": "kişilerin görebildikleri, onların adına"
+          "view": "kişilerin görebildikleri, onların adına",
+          "pages": "wiki sayfaları",
+          "tasks": "görevler"
         },
         "notifyRequested": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesi için izin istedi: {{who}}",
         "notifyApproved": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin verdi: {{who}}",
@@ -28431,6 +28437,7 @@
       "time": "bir çağrının ne kadar sürebileceği",
       "rate": "kısa sürede çok fazla istek",
       "posts": "bir günde kaç kez paylaşım yapabileceği",
+      "makes": "bir günde ne kadar oluşturabileceği",
       "executions": "aynı anda kaç yürütmenin sürebileceği",
       "statement": "verileri üzerindeki bir komutun boyutu",
       "data": "ne kadar veri saklayabileceği",
@@ -29144,7 +29151,9 @@
       "hereHistory": "Tüm geçmişi okur",
       "hereLent": "Şu kişilerin adına: {{names}}",
       "lent": "İzin verenler: {{total}}",
-      "lentAsk": "{{name}} artık kişilerin adına okumasın mı?"
+      "lentAsk": "{{name}} artık kişilerin adına okumasın mı?",
+      "makesAsk": "{{name}} uygulamasından bu izin geri alınsın mı?",
+      "makesLine": "Oluşturdukları kalır ve uygulama artık onları düzenleyemez ya da silemez."
     },
     "posts": {
       "badge": "Uygulama",
@@ -29325,6 +29334,10 @@
       "wikiLine": "Çalışma alanındaki herkesin açabildiği sayfalar.",
       "view": "Kişilerden, onların adına okumak için izin isteyebilir",
       "viewLine": "Her birinin, doğrudan mesajları dışında görebildikleri. Herkes kendisi için karar verir.",
+      "makesFiles": "Drive'da dosya oluşturabilir",
+      "makesPages": "Wiki sayfası oluşturabilir",
+      "makesTasks": "Görev oluşturabilir",
+      "makesLine": "Uygulamayı kullanabilen herkes oluşturduklarını uygulamanın adıyla görür. Yalnızca kendi oluşturduklarını düzenleyip silebilir.",
       "pickChannel": "Bir kanal seçin",
       "pickFolder": "Bir klasör seçin",
       "everyoneFiles": "Herkesle paylaşılan dosyalar",

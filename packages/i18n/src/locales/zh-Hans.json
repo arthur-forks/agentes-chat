@@ -20193,11 +20193,17 @@
         "bothApproved": "允许工作区应用 {{app}} 读取{{place}}并在其中发帖",
         "bothHistory": "允许工作区应用 {{app}} 读取{{place}}及其历史记录并在其中发帖",
         "bothDeclined": "未允许工作区应用 {{app}} 读取{{place}}并在其中发帖",
+        "makesRequested": "请求允许工作区应用 {{app}} 创建{{what}}",
+        "makesApproved": "允许工作区应用 {{app}} 创建{{what}}",
+        "makesDeclined": "未允许工作区应用 {{app}} 创建{{what}}",
+        "makesTakenBack": "不再允许工作区应用 {{app}} 创建{{what}}",
         "places": {
           "channel": "一个频道",
           "folder": "Drive 中的文件",
           "wiki": "wiki",
-          "view": "每个人能看到的内容（以其本人名义）"
+          "view": "每个人能看到的内容（以其本人名义）",
+          "pages": "Wiki 页面",
+          "tasks": "任务"
         },
         "notifyRequested": "请求允许工作区应用 {{app}} 通知{{who}}",
         "notifyApproved": "允许工作区应用 {{app}} 通知{{who}}",
@@ -27844,6 +27850,7 @@
       "time": "一次调用可以持续的时间",
       "rate": "短时间内太多",
       "posts": "一天内可以发帖的次数",
+      "makes": "一天内可以创建的数量",
       "executions": "可以同时进行的执行数量",
       "statement": "对其数据的语句大小",
       "data": "可以保存的数据量",
@@ -28517,7 +28524,9 @@
       "hereHistory": "读取全部历史记录",
       "hereLent": "以 {{names}} 的名义",
       "lent": "允许的人数：{{total}}",
-      "lentAsk": "不再让 {{name}} 以他人的名义读取？"
+      "lentAsk": "不再让 {{name}} 以他人的名义读取？",
+      "makesAsk": "从 {{name}} 收回此权限？",
+      "makesLine": "它创建的内容会保留，但它不能再编辑或删除这些内容。"
     },
     "posts": {
       "badge": "应用",
@@ -28688,6 +28697,10 @@
       "wikiLine": "工作区所有人都能打开的页面。",
       "view": "它可以请求每个人允许它以其名义读取",
       "viewLine": "每个人能看到的内容，但不包括其私信。由每个人自己决定。",
+      "makesFiles": "它可以在 Drive 中创建文件",
+      "makesPages": "它可以创建 Wiki 页面",
+      "makesTasks": "它可以创建任务",
+      "makesLine": "可以使用此应用的人都能看到它创建的内容，并标有它的名称。它只能编辑和删除自己创建的内容。",
       "pickChannel": "选择频道",
       "pickFolder": "选择文件夹",
       "everyoneFiles": "与所有人共享的文件",

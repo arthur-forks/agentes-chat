@@ -189,7 +189,7 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
   const { code, what, message, seconds, reason } = failure;
   if (code === "app_error" && message) return message;
   // Both end with the day, which no count of seconds says to a person.
-  if (code === "limit_reached" || what === "files_a_day" || what === "reads_a_day")
+  if (code === "limit_reached" || what?.endsWith("_a_day"))
     return t("workspaceApps.refusals.limitReached", { what: limitText(t, what) });
   if (code === "store_full" && what === "workspace") return t("workspaceApps.refusals.workspaceFull");
   // What they can see is lent as a whole, so which part of it was read says nothing more.

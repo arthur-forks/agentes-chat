@@ -359,7 +359,7 @@ export function LiveMeta({ artifact, onVersions }: { artifact: Artifact; onVersi
     <div className="wiki-meta lf-meta">
       {made && (
         <>
-          <span className="wiki-by">
+          <span className="wiki-by ac-iconline">
             <ActorAvatar actor={made.by} name={made.name} size="xs" />
             <span>
               <MadeFromWords made={made} />

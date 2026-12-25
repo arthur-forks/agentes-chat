@@ -20908,11 +20908,17 @@
         "bothApproved": "De werkruimte-app {{app}} mag {{place}} lezen en daar posten",
         "bothHistory": "De werkruimte-app {{app}} mag {{place}} lezen, met de geschiedenis, en daar posten",
         "bothDeclined": "Niet toegestaan dat de werkruimte-app {{app}} {{place}} leest en daar post",
+        "makesRequested": "Gevraagd of de werkruimte-app {{app}} mag maken: {{what}}",
+        "makesApproved": "De werkruimte-app {{app}} mag maken: {{what}}",
+        "makesDeclined": "Niet toegestaan dat de werkruimte-app {{app}} maakt: {{what}}",
+        "makesTakenBack": "De werkruimte-app {{app}} mag niet meer maken: {{what}}",
         "places": {
           "channel": "een kanaal",
           "folder": "bestanden in de Drive",
           "wiki": "de wiki",
-          "view": "wat mensen kunnen zien, namens hen"
+          "view": "wat mensen kunnen zien, namens hen",
+          "pages": "wikipagina's",
+          "tasks": "taken"
         },
         "notifyRequested": "Gevraagd of de werkruimte-app {{app}} meldingen mag sturen aan {{who}}",
         "notifyApproved": "De werkruimte-app {{app}} mag meldingen sturen aan {{who}}",
@@ -28692,6 +28698,7 @@
       "time": "hoe lang een aanroep mag duren",
       "rate": "te veel in korte tijd",
       "posts": "hoe vaak hij op een dag kan posten",
+      "makes": "hoeveel hij op een dag kan maken",
       "executions": "hoeveel uitvoeringen tegelijk bezig mogen zijn",
       "statement": "hoe groot een opdracht op zijn gegevens mag zijn",
       "data": "hoeveel gegevens hij mag bewaren",
@@ -29405,7 +29412,9 @@
       "hereHistory": "Leest de hele geschiedenis",
       "hereLent": "Namens {{names}}",
       "lent": "Mensen die het toestaan: {{total}}",
-      "lentAsk": "{{name}} niet meer namens mensen laten lezen?"
+      "lentAsk": "{{name}} niet meer namens mensen laten lezen?",
+      "makesAsk": "Dit afnemen van {{name}}?",
+      "makesLine": "Wat hij heeft gemaakt blijft staan, en hij kan het niet meer bewerken of verwijderen."
     },
     "posts": {
       "badge": "App",
@@ -29586,6 +29595,10 @@
       "wikiLine": "De pagina's die iedereen in de werkruimte kan openen.",
       "view": "De app kan mensen vragen namens hen te mogen lezen",
       "viewLine": "Wat ieder van hen kan zien, behalve hun directe berichten. Iedereen beslist zelf.",
+      "makesFiles": "Hij kan bestanden in de Drive maken",
+      "makesPages": "Hij kan wikipagina's maken",
+      "makesTasks": "Hij kan taken maken",
+      "makesLine": "Wie de app mag gebruiken, ziet wat hij maakt, met zijn naam erbij. Hij kan alleen bewerken en verwijderen wat hij zelf heeft gemaakt.",
       "pickChannel": "Kies een kanaal",
       "pickFolder": "Kies een map",
       "everyoneFiles": "Bestanden gedeeld met iedereen",
