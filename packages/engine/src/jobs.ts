@@ -154,6 +154,7 @@ import { notifyAudienceNarrowed, notifyMessage } from "./notification-producers"
 import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } from "./organizations";
 import { outOfOfficeIds } from "./out-of-office";
 import {
+  ACCOUNT_CHANGE_JOB,
   EXECUTION_JOB,
   enqueue,
   FIRING_JOB,
@@ -226,6 +227,7 @@ import { videoJobHandlers } from "./videos";
 import { transcribeVoiceClip, VOICE_JOB, type VoiceDeps } from "./voice";
 import { saveWaitlistContact } from "./waitlist";
 import { CHANNEL_LEAD_JOB, checkInWork, followUpWork, WORK_CHECK_IN_JOB, WORK_FOLLOW_UP_JOB } from "./works";
+import type { AppAccountChanges } from "./workspace-apps/account-changes";
 import { APP_CHANGED_JOB } from "./workspace-apps/database/changes";
 import { APP_DELETE_JOB, type AppErasureDeps, runAppDeletion } from "./workspace-apps/deletion";
 import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownload } from "./workspace-apps/download";
@@ -280,6 +282,8 @@ export interface JobDeps extends RunExecutorDeps {
   appSchedules?: Pick<AppSchedules, "run" | "goOn"> | null;
   /** The messages their code is told of (job `MESSAGE_JOB`); null or absent where apps are off. */
   appMessages?: Pick<AppMessages, "run" | "goOn"> | null;
+  /** What their code is told became of their accounts (job `ACCOUNT_CHANGE_JOB`); null or absent where apps are off. */
+  appAccountChanges?: Pick<AppAccountChanges, "run" | "goOn"> | null;
   /** Looks at a Workspace app's files again, and builds what is lost (job `APP_FILES_JOB`); null or absent as above. */
   appFiles?: ((app: { id: string; orgId: string }) => Promise<void>) | null;
   /** Search index (jobs `search.index`, `search.reindex`). */
@@ -1299,6 +1303,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     ...(deps.appWebhooks ? { [WEBHOOK_CALL_JOB]: deps.appWebhooks.run } : {}),
     ...(deps.appSchedules ? { [FIRING_JOB]: deps.appSchedules.run } : {}),
     ...(deps.appMessages ? { [MESSAGE_JOB]: deps.appMessages.run } : {}),
+    ...(deps.appAccountChanges ? { [ACCOUNT_CHANGE_JOB]: deps.appAccountChanges.run } : {}),
     "storage.migrate": async (job) => {
       if (!deps.storage) throw new PermanentJobError("no storage configured");
       await runMigration(deps.storage, String(job.payload.migrationId));

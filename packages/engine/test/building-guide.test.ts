@@ -4,6 +4,7 @@ import { eq, schema } from "@agenteschat/db";
 import { built, source } from "../../adapters/test/app-build-contract";
 import { buildingGuide, drainOutbox, postPersonMessage, saveSkill, setAgentSkills, setAppsOn } from "../src/index";
 import { type Fixture, setup } from "./fixtures";
+import { PHONES, PHONES_PAGE } from "./phones-app";
 
 const GUIDE = "building-workspace-apps";
 
@@ -38,6 +39,16 @@ describe("the Building guide", () => {
     const { declaration, page } = built(await sandbox.build({ orgId: "org-1", appId: "app-1", files: source(app) }));
     await sandbox.close();
     expect(declaration.tools.map(({ path }) => path.join("."))).toEqual(["bills.split", "bills.settle"]);
+    expect(page).not.toBeNull();
+  });
+
+  test("shows an app that signs in by itself, which builds with its page and declares that it does", async () => {
+    const { index, ...others } = PHONES;
+    const files = source({ "index.ts": index, "page.tsx": PHONES_PAGE, ...others });
+    const sandbox = createFakeAppSandbox();
+    const { declaration, page } = built(await sandbox.build({ orgId: "org-1", appId: "app-1", files }));
+    await sandbox.close();
+    expect(declaration.accounts.phone).toMatchObject({ auth: "held", many: true, reconnectAt: "/phones" });
     expect(page).not.toBeNull();
   });
 

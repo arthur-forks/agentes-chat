@@ -356,6 +356,7 @@ import type {
   WorkspaceAppAccount,
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
+  WorkspaceAppAccountKeys,
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
   WorkspaceAppConnector,
@@ -2021,13 +2022,24 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PUT",
           json: given,
         }),
-      disconnectAccount: async (orgId, app, account) =>
+      disconnectAccount: async (orgId, app, account, key) =>
         (
           await request<{ accounts: WorkspaceAppAccount[] }>(
             `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}`,
-            { method: "DELETE" },
+            { method: "DELETE", ...(key === undefined ? {} : { query: { key } }) },
           )
         ).accounts,
+      accountKeys: (orgId, app, account, asked) =>
+        request<WorkspaceAppAccountKeys>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/keys`, {
+          query: { ...asked },
+        }),
+      decideAccountChanges: async (orgId, app, account, act) =>
+        (
+          await request<{ count: number }>(
+            `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/changes`,
+            { json: { act } },
+          )
+        ).count,
       startSignIn: (orgId, app, account, input) =>
         request<{ url: string }>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/sign-in`, {
           json: input,

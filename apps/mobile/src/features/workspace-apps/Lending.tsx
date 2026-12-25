@@ -32,7 +32,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack } from "../shared/parts";
-import { useAppName } from "./account-parts";
+import { useAppName, useAppPageHref } from "./account-parts";
 
 type App = { id: string; name: string };
 
@@ -52,13 +52,14 @@ export function Lending({
   only?: string | undefined;
   before?: boolean;
   actions?: HeaderAction[] | undefined;
-  onDone: () => void;
+  /** `at`: the app's page where they sign in to what they just let it hold. */
+  onDone: (at?: string | null) => void;
 }) {
   const { t } = useTranslation();
   const { data, error, refetch } = useWorkspaceAppAccounts(useOrgId(), app.id);
   const asked = askedOwn(data).filter(({ account }) => only === undefined || account === only);
   const nothing = Boolean(data) && asked.length === 0;
-  useOnceSo(before && nothing, onDone);
+  useOnceSo(before && nothing, () => onDone());
   if (asked.length > 0) return <Ask app={app} accounts={asked} before={before} actions={actions} onDone={onDone} />;
   return (
     <SettingsPage title={app.name} {...(actions ? { actions } : {})}>
@@ -84,7 +85,7 @@ function Ask({
   accounts: OwnAccount[];
   before: boolean;
   actions: HeaderAction[] | undefined;
-  onDone: () => void;
+  onDone: (at?: string | null) => void;
 }) {
   const { t } = useTranslation();
   const hand = useLendingHand(t, useOrgId(), app, accounts, onDone);
@@ -94,7 +95,7 @@ function Ask({
   const isConnected = (name: string) => accounts.find(({ account }) => account === name)?.state === "connected";
   // Back here with all of them connected, or given meanwhile on another device: there is nothing left to ask.
   const over = (sent.length > 0 && sent.every(isConnected)) || (before && hand.settled);
-  useOnceSo(onTop && !hand.busy && over, onDone);
+  useOnceSo(onTop && !hand.busy && over, () => onDone(hand.signsAt));
   const allow = async () => {
     const lent = await hand.allow();
     const [first, ...then] = lent.map(({ account }) => account);
@@ -178,6 +179,7 @@ function Row({ app, row: { account, lines, boxed, on, away }, hand }: { app: App
 /** The same, pushed over the app's page or the person's settings (`/app-lend/<app id>?account=`). */
 export function LendingScreen({ app, only }: { app: string; only?: string | undefined }) {
   const name = useAppName(app);
+  const pageAt = useAppPageHref(app);
   // Without its name it can't say who asks.
   if (name === null)
     return (
@@ -185,7 +187,7 @@ export function LendingScreen({ app, only }: { app: string; only?: string | unde
         <SkeletonList rows={3} />
       </SettingsPage>
     );
-  return <Lending app={{ id: app, name }} only={only} onDone={goBack} />;
+  return <Lending app={{ id: app, name }} only={only} onDone={(at) => (at ? router.replace(pageAt(at)) : goBack())} />;
 }
 
 const styles = StyleSheet.create({

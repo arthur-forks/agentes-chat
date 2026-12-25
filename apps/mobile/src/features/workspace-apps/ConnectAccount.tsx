@@ -5,12 +5,12 @@ import {
   type WorkspaceAppSignInOutcome,
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
-import { joinNames } from "@agenteschat/client/lib/format";
 import {
   type AccountFieldInHand,
   type AccountForm,
   accountAct,
   accountIs,
+  accountLine,
   accountWhy,
   checkText,
   fieldLabel,
@@ -34,6 +34,7 @@ import {
   SkeletonList,
   Text,
 } from "@/ui";
+import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
 import { KeyField } from "../connectors/KeyField";
 import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/parts";
@@ -42,7 +43,7 @@ import { useOrgId } from "../shared/hooks";
 import { pickOne } from "../shared/PickerSheet";
 import { goBack, successHaptic } from "../shared/parts";
 import { InputField } from "../vault/parts";
-import { Settled, useAppName, useAskFor } from "./account-parts";
+import { Settled, useAppName, useAppPageHref, useAskFor } from "./account-parts";
 import { Lending } from "./Lending";
 import { SignInAccount } from "./SignInAccount";
 
@@ -68,6 +69,7 @@ export function ConnectAccountScreen({
   const { t } = useTranslation();
   const orgId = useOrgId();
   const appName = useAppName(app);
+  const pageAt = useAppPageHref(app);
   const { account, error, isFetching, refetch } = useAppAccount(orgId, app, name);
   const back = useAppSignInOutcome(orgId, signedIn ?? "", signedIn !== undefined);
   // Just approved: what was read before says it can't be connected yet.
@@ -76,7 +78,14 @@ export function ConnectAccountScreen({
   const [asks, setAsks] = useState<boolean | null>(null);
   if (!waits && account && asks === null)
     setAsks(isOwnAccount(account) && account.state === "not_connected" && !away && signedIn === undefined);
-  if (!waits && account && asks) return <Lending app={{ id: app, name: appName }} only={name} onDone={goBack} />;
+  if (!waits && account && asks)
+    return (
+      <Lending
+        app={{ id: app, name: appName }}
+        only={name}
+        onDone={(at) => (at ? router.replace(pageAt(at)) : goBack())}
+      />
+    );
   if (!waits && account)
     return <Opened app={{ id: app, name: appName }} account={account} then={then} away={away} outcome={back.data} />;
   return (
@@ -106,8 +115,36 @@ function Opened({ outcome, ...on }: Shown & Then & { outcome: WorkspaceAppSignIn
   // As it was opened: one they fill in stays theirs to finish, whatever anyone else does meanwhile.
   const [fills] = useState(on.account.mayConnect);
   const { account } = on;
+  if (fills && account.held) return <OnPage app={on.app} account={account} />;
   if (fills && signsIn(account)) return <SignInAccount {...on} account={account} outcome={outcome} />;
   return fills ? <Fill {...on} /> : <Look app={on.app} account={account} />;
+}
+
+/** One the app signs in to by itself (ADR 0408 §8): there is nothing to fill in here, and a page of the app's asks the rest. */
+function OnPage({ app, account }: Shown) {
+  const { t } = useTranslation();
+  const pageAt = useAppPageHref(app.id);
+  const act = accountAct(account);
+  return (
+    <SettingsPage
+      title={t(`workspaceApps.accounts.title.${act}`, { account: account.account })}
+      subtitle={accountLine(t, app.name, account)}
+      bottom={
+        <Button
+          variant="primary"
+          wide
+          wrap
+          label={t("workspaceApps.accounts.openPage")}
+          onPress={() => router.replace(pageAt(account.held?.at ?? null))}
+        />
+      }
+    >
+      <Gap />
+      <Notice icon={account.state === "connected" ? "check" : "info"} style={styles.notice}>
+        {[accountIs(t, account), accountWhy(t, account), t("workspaceApps.accounts.onPage")].filter(Boolean).join("\n")}
+      </Notice>
+    </SettingsPage>
+  );
 }
 
 /** How an account stands, for whoever may not connect it. */
@@ -118,7 +155,7 @@ function Look({ app, account }: Shown) {
   return (
     <SettingsPage
       title={account.account}
-      subtitle={t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) })}
+      subtitle={accountLine(t, app.name, account)}
       bottom={ask ? <Button variant="primary" wide wrap {...askFor(ask)} /> : undefined}
     >
       <Gap />
@@ -162,7 +199,7 @@ function Fill({ app, account, then, away }: Shown & Then) {
   return (
     <SettingsPage
       title={title}
-      subtitle={t("workspaceApps.accounts.line", { app: app.name, hosts: joinNames(account.hosts, t) })}
+      subtitle={accountLine(t, app.name, account)}
       locked={busy}
       toolbar
       bottom={

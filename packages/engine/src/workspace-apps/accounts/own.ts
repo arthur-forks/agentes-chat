@@ -19,6 +19,7 @@ import {
   type Transaction,
 } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
+import { holdAppsOf, noteChange } from "../account-changes/state";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { appLevelSql, isThereSql } from "../seen";
@@ -163,6 +164,8 @@ export async function lendingAsked(
     const one = declared[account] as DeclaredAccount;
     const row = rows.find((row) => row.account === account);
     if (!row) return [{ account, why: "not_lent", isNew: !answered.has(account) }];
+    // They said the app may hold it: its page is where they sign in, and says so itself.
+    if (row.broken === "unpaired") return [];
     if (row.broken) return [{ account, why: "needs_reconnect", isNew: false }];
     return newHosts(one, row).length > 0 ? [{ account, why: "new_host", isNew: false }] : [];
   });
@@ -193,7 +196,7 @@ export const auditOwn = (
   app: NamedApp,
   /** Who did it: its person, or whoever removed them. Null: the server, as the app closed to them. */
   by: string | null,
-  what: "lent" | "renewed" | "level_changed" | "host_agreed" | "taken_back",
+  what: "lent" | "signed_in" | "renewed" | "level_changed" | "host_agreed" | "taken_back",
   account: string,
   details: Record<string, unknown> = {},
 ) =>
@@ -217,10 +220,13 @@ export async function dropOwn(
   by: string | null,
   why?: "left" | "closed" | "reach",
 ): Promise<AccountRow[]> {
-  const gone = await tx
-    .delete(accounts)
-    .where(and(isNotNull(accounts.personUserId), which))
-    .returning();
+  const theirs = and(isNotNull(accounts.personUserId), which);
+  const from = await tx.selectDistinct({ appId: accounts.appId }).from(accounts).where(theirs);
+  await holdAppsOf(
+    tx,
+    from.map(({ appId }) => appId),
+  );
+  const gone = await tx.delete(accounts).where(theirs).returning();
   if (gone.length === 0) return gone;
   const apps = await tx
     .select()
@@ -235,6 +241,7 @@ export async function dropOwn(
       ...of,
       ...(why ? { why } : {}),
     });
+    await noteChange(tx, app, row, why === "left" || why === "closed" ? "removed" : "disconnected");
   }
   for (const app of apps) await enqueueAppChanged(tx, app, { state: true });
   return gone;

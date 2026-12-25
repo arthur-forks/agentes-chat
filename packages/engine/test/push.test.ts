@@ -222,6 +222,14 @@ describe("push text", () => {
     expect(renderPush("pt-BR", { ...ofApp, kind: "workspace_app_paused", reason: "webhook" }).title).toBe(
       "O webhook payments de Orders foi pausado",
     );
+    // Of an account, what its code never took, and several that dropped at once.
+    const ofAccount = { waiting: true, actorName: null, label: "Orders" };
+    expect(renderPush("en", { ...ofAccount, kind: "workspace_app_halted", account: "phone", halted: 1 }).title).toBe(
+      "Orders couldn't handle 1 change to the account phone",
+    );
+    const dropped = { ...ofAccount, kind: "workspace_app_account", title: "phone" };
+    expect(renderPush("pt-BR", { ...dropped, accounts: 1 }).title).toBe("A conta phone de Orders precisa reconectar");
+    expect(renderPush("pt-BR", { ...dropped, accounts: 4 }).title).toBe("4 contas de Orders precisam reconectar");
     const answers = { waiting: false, actorName: null, label: "Orders", messages: true };
     expect(renderPush("en", { ...answers, kind: "workspace_app_halted", halted: 3 }).title).toBe(
       "Orders skipped 3 answers to its posts in a row",

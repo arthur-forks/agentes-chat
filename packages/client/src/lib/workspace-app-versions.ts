@@ -23,7 +23,7 @@ import { errorText } from "./errors";
 import { joinNames } from "./format";
 import { accountHosts } from "./workspace-app-accounts";
 import { channelUse } from "./workspace-app-places";
-import { fieldsSaid, signInAsks } from "./workspace-app-reach";
+import { accountHeld, fieldsSaid, signInAsks } from "./workspace-app-reach";
 import { timingText } from "./workspace-app-schedules";
 import { takesVersions } from "./workspace-app-states";
 import { appToolKindWords } from "./workspace-app-tools";
@@ -169,11 +169,12 @@ function pointOf(
         t,
         name,
         change.change === "added"
-          ? [...(change.own ? [t("workspaceApps.reach.accountOwn")] : []), accountHosts(t, { hosts: change.hosts })]
+          ? [...(change.own ? [t("workspaceApps.reach.accountOwn")] : []), accountHosts(t, change)]
           : [],
       );
     const { added, removed } = hosts as { added: string[]; removed: string[] };
     return accountPoint(t, name, [
+      ...(change.held ? [accountHeld(t, change.held)] : []),
       ...(added.length > 0 ? [t("workspaceApps.reach.accountMoreHosts", { hosts: joinNames(added, t) })] : []),
       ...(removed.length > 0 ? [t("workspaceApps.versions.accountLessHosts", { hosts: joinNames(removed, t) })] : []),
       ...(change.readable.length > 0

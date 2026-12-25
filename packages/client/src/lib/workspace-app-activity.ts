@@ -121,7 +121,9 @@ export type NeedOpens =
   | { execution: string }
   | { on: WorkspaceAppHaltedOn }
   /** Nothing opens: the row's own button has the app told of the answers to its posts again. */
-  | "resume";
+  | "resume"
+  /** Nor here: the app is told again what became of this account, or that is let go of (`useDecideAccountChanges`). */
+  | { changes: string };
 export interface NeedRow {
   key: string;
   title: string;
@@ -170,6 +172,17 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       why: [listenerHaltedWhy(t, need.why)],
       line: need.count > 1 ? `${halted(need.count)} · ${since}` : since,
       opens: { listener: need.first },
+    };
+  if (need.kind === "account")
+    return {
+      key: `account ${need.account}`,
+      title: need.account,
+      why: [
+        t("workspaceApps.activity.needs.changes", { count: need.count }),
+        ...(need.failure ? [upperFirst(failureLine(t, need.failure), locale)] : []),
+      ],
+      line: since,
+      opens: { changes: need.account },
     };
   const { function: name, why, step, count, only } = need;
   return {

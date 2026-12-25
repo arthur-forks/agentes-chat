@@ -20769,11 +20769,15 @@
       "workspaceAppAccount": {
         "connected": "Hat das Konto {{account}} der Workspace-App {{app}} verbunden",
         "replaced": "Hat das Konto {{account}} der Workspace-App {{app}} neu verbunden",
-        "disconnected": "Hat das Konto {{account}} der Workspace-App {{app}} getrennt"
+        "disconnected": "Hat das Konto {{account}} der Workspace-App {{app}} getrennt",
+        "removed": "Hat eines der Konten {{account}} der Workspace-App {{app}} entfernt",
+        "retried": "Hat der Workspace-App {{app}} noch einmal melden lassen, was sich am Konto {{account}} geändert hat",
+        "discarded": "Hat verworfen, was die Workspace-App {{app}} am Konto {{account}} nicht verarbeiten konnte"
       },
       "workspaceAppOwnAccount": {
         "lent": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} zu nutzen, während die Person die App nutzt",
         "lentAway": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} zu nutzen, auch in Abwesenheit",
+        "signedIn": "Hat sich in der Workspace-App {{app}} beim eigenen Konto {{account}} angemeldet",
         "renewed": "Hat das eigene Konto {{account}} der Workspace-App {{app}} neu verbunden",
         "inUse": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} nur noch zu nutzen, während die Person die App nutzt",
         "away": "Hat der Workspace-App {{app}} erlaubt, das eigene Konto {{account}} auch in Abwesenheit zu nutzen",
@@ -28268,6 +28272,10 @@
       "listener_other": "{{count}} Listener von {{app}} sind angehalten: {{listener}} endete {{times}} Mal in Folge",
       "listenersMemory": "Die Listener von {{app}} sind angehalten. Der Code hat {{times}} Mal in Folge zu viel Speicher verbraucht.",
       "listenersComputing": "Die Listener von {{app}} sind angehalten. Der Code hat {{times}} Mal in Folge zu lange gerechnet.",
+      "changes_one": "{{app}} konnte {{count}} Änderung am Konto {{account}} nicht verarbeiten",
+      "changes_other": "{{app}} konnte {{count}} Änderungen am Konto {{account}} nicht verarbeiten",
+      "changesOver_one": "{{count}} Änderung an einem Konto von {{app}} wurde verworfen, weil 30 Tage lang niemand entschieden hat",
+      "changesOver_other": "{{count}} Änderungen an Konten von {{app}} wurden verworfen, weil 30 Tage lang niemand entschieden hat",
       "over_one": "{{count}} angehaltene Ausführung von {{app}} wurde abgebrochen, weil 30 Tage lang niemand entschieden hat",
       "over_other": "{{count}} angehaltene Ausführungen von {{app}} wurden abgebrochen, weil 30 Tage lang niemand entschieden hat"
     },
@@ -28475,7 +28483,8 @@
         "refusedSaid": "Der Dienst hat die Anmeldung beendet: {{said}}",
         "ended": "Die Anmeldung ist abgelaufen, und nichts erneuert sie.",
         "clientRefused": "Der Dienst akzeptiert den Anmelde-Client nicht mehr.",
-        "clientGone": "Der verwendete Anmelde-Client wurde entfernt oder ersetzt."
+        "clientGone": "Der verwendete Anmelde-Client wurde entfernt oder ersetzt.",
+        "unpaired": "Du hast dich auf der Seite der App noch nicht angemeldet."
       },
       "act": {
         "connect": "Verbinden",
@@ -28514,7 +28523,20 @@
       "disconnectingLine": "Was eingegeben wurde, wird gelöscht. {{app}} kann das Konto erst wieder nutzen, wenn es jemand neu verbindet.",
       "asking": "{{app}} die Nutzung von {{account}} entziehen?",
       "askingLine": "Ihre Aufrufe enden sofort, und was eingegeben wurde, wird gelöscht. Für eine erneute Nutzung braucht es eine neue Genehmigung.",
-      "disconnectingSignIn": "Der Dienst behält die erteilte Berechtigung, bis sie jemand bei {{host}} entfernt."
+      "disconnectingSignIn": "Der Dienst behält die erteilte Berechtigung, bis sie jemand bei {{host}} entfernt.",
+      "disconnectingHeld": "{{app}} nutzt es ab sofort nicht mehr und meldet sich bei {{hosts}} selbst ab. Klappt das nicht, bleibt die Anmeldung dort womöglich aufgeführt.",
+      "askingHeld": "{{app}} erreicht {{hosts}} nicht mehr, auch nicht zum Abmelden. Die Anmeldung bleibt dort womöglich aufgeführt. Trenne das Konto zuerst, damit sich die App abmeldet.",
+      "onPage": "Die Anmeldung findet auf einer Seite der App statt.",
+      "openPage": "Seite der App öffnen",
+      "many_one": "{{count}} verbunden",
+      "many_other": "{{count}} verbunden",
+      "manyBroken_one": "{{count}} muss neu verbunden werden",
+      "manyBroken_other": "{{count}} müssen neu verbunden werden",
+      "seeMany": "Alle ansehen",
+      "findMany": "Nach Namen suchen",
+      "noneFound": "Keins hat diesen Namen.",
+      "noticeMany_one": "{{count}} Konto von {{app}} muss neu verbunden werden",
+      "noticeMany_other": "{{count}} Konten von {{app}} müssen neu verbunden werden"
     },
     "lending": {
       "title_one": "{{app}} dein Konto nutzen lassen?",
@@ -28920,6 +28942,10 @@
         "messages": "Antworten auf ihre Posts",
         "skipped_one": "{{count}} übersprungen",
         "skipped_other": "{{count}} übersprungen",
+        "changes_one": "Die App konnte {{count}} Änderung an diesem Konto nicht verarbeiten",
+        "changes_other": "Die App konnte {{count}} Änderungen an diesem Konto nicht verarbeiten",
+        "askingChanges": "Änderungen an {{account}} verwerfen?",
+        "askingChangesLine": "Die App erfährt nie davon. Sollte sie sich beim Dienst abmelden, bleibt die Anmeldung dort womöglich aufgeführt.",
         "more": "Der Rest erscheint, sobald diese entschieden sind."
       },
       "executions": "Ausführungen",
@@ -29215,6 +29241,7 @@
       "accountMore": "Sie kann mit dem Konto {{account}} mehr tun",
       "accountHosts": "Seine Geheimnisse gehen nur an {{hosts}}.",
       "accountMoreHosts": "Seine Geheimnisse gehen auch an {{hosts}}.",
+      "accountHeld": "Diese App hält ihre eigene Anmeldung bei {{hosts}}, und ihr Code kann sie lesen.",
       "accountSignIn": "Zum Verbinden meldet sich jemand bei {{host}} an.",
       "accountScopes": "Dort fragt sie an: {{scopes}}.",
       "accountMoreScopes": "Bei {{host}} fragt sie mehr an: {{scopes}}.",

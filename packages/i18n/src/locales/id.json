@@ -20119,11 +20119,15 @@
       "workspaceAppAccount": {
         "connected": "Menghubungkan akun {{account}} milik aplikasi ruang kerja {{app}}",
         "replaced": "Menghubungkan ulang akun {{account}} milik aplikasi ruang kerja {{app}}",
-        "disconnected": "Memutuskan akun {{account}} milik aplikasi ruang kerja {{app}}"
+        "disconnected": "Memutuskan akun {{account}} milik aplikasi ruang kerja {{app}}",
+        "removed": "Menghapus salah satu akun {{account}} milik aplikasi ruang kerja {{app}}",
+        "retried": "Meminta aplikasi ruang kerja {{app}} diberi tahu lagi apa yang berubah pada akunnya {{account}}",
+        "discarded": "Membuang perubahan akun {{account}} yang gagal diproses aplikasi ruang kerja {{app}}"
       },
       "workspaceAppOwnAccount": {
         "lent": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} selama aplikasi itu dipakainya",
         "lentAway": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}}, juga saat tidak ada",
+        "signedIn": "Login ke akunnya sendiri {{account}} di aplikasi ruang kerja {{app}}",
         "renewed": "Menghubungkan ulang akunnya sendiri {{account}} di aplikasi ruang kerja {{app}}",
         "inUse": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} hanya selama aplikasi itu dipakainya",
         "away": "Mengizinkan aplikasi ruang kerja {{app}} memakai akunnya sendiri {{account}} juga saat tidak ada",
@@ -27538,6 +27542,8 @@
       "listener_other": "{{count}} Listener {{app}} terhenti: {{listener}} berakhir {{times}} kali berturut-turut",
       "listenersMemory": "Listener {{app}} terhenti. Kodenya memakai terlalu banyak memori {{times}} kali berturut-turut.",
       "listenersComputing": "Listener {{app}} terhenti. Kodenya menghitung terlalu lama {{times}} kali berturut-turut.",
+      "changes_other": "{{app}} gagal memproses {{count}} perubahan pada akun {{account}}",
+      "changesOver_other": "{{count}} perubahan akun {{app}} dibuang karena tidak ada yang memutuskan dalam 30 hari",
       "over_other": "{{count}} eksekusi {{app}} yang terhenti dibatalkan karena tidak ada yang memutuskan dalam 30 hari"
     },
     "notices": {
@@ -27738,7 +27744,8 @@
         "refusedSaid": "Layanan mengakhiri login ini: {{said}}",
         "ended": "Login-nya sudah habis masa berlakunya dan tidak ada yang memperbaruinya.",
         "clientRefused": "Layanan tidak lagi menerima Klien login.",
-        "clientGone": "Klien login yang dipakainya sudah dihapus atau diganti."
+        "clientGone": "Klien login yang dipakainya sudah dihapus atau diganti.",
+        "unpaired": "Kamu belum login di halaman aplikasi."
       },
       "act": {
         "connect": "Hubungkan",
@@ -27777,7 +27784,17 @@
       "disconnectingLine": "Yang sudah diisi akan dihapus, dan {{app}} tidak bisa memakainya sampai seseorang menghubungkannya lagi.",
       "asking": "Hentikan {{app}} menggunakan {{account}}?",
       "askingLine": "Panggilannya langsung berhenti dan yang sudah diisi akan dihapus. Untuk memakainya lagi, perlu persetujuan baru.",
-      "disconnectingSignIn": "Layanan tetap menyimpan izin yang diberikan sampai seseorang menghapusnya di {{host}}."
+      "disconnectingSignIn": "Layanan tetap menyimpan izin yang diberikan sampai seseorang menghapusnya di {{host}}.",
+      "disconnectingHeld": "{{app}} langsung berhenti memakainya dan logout sendiri dari {{hosts}}. Jika gagal, login-nya mungkin tetap tercantum di sana.",
+      "askingHeld": "{{app}} tidak bisa lagi menjangkau {{hosts}}, bahkan untuk logout, jadi login-nya mungkin tetap tercantum di sana. Putuskan dulu akunnya agar aplikasi logout.",
+      "onPage": "Seseorang login di halaman aplikasi.",
+      "openPage": "Buka halaman aplikasi",
+      "many_other": "{{count}} terhubung",
+      "manyBroken_other": "{{count}} perlu dihubungkan ulang",
+      "seeMany": "Lihat semua",
+      "findMany": "Cari nama",
+      "noneFound": "Tidak ada yang bernama itu.",
+      "noticeMany_other": "{{count}} akun {{app}} perlu dihubungkan ulang"
     },
     "lending": {
       "title_other": "Izinkan {{app}} memakai akunmu?",
@@ -28155,6 +28172,9 @@
         "failing": "Dijeda karena terus gagal",
         "messages": "Balasan ke postingannya",
         "skipped_other": "{{count}} dilewati",
+        "changes_other": "Aplikasi gagal memproses {{count}} perubahan pada akun ini",
+        "askingChanges": "Buang yang berubah pada {{account}}?",
+        "askingChangesLine": "Aplikasi tidak akan pernah tahu. Jika seharusnya logout dari layanan, login-nya mungkin tetap tercantum di sana.",
         "more": "Sisanya tampil setelah yang ini diputuskan."
       },
       "executions": "Eksekusi",
@@ -28435,6 +28455,7 @@
       "accountMore": "Bisa melakukan lebih banyak dengan akun {{account}}",
       "accountHosts": "Rahasianya hanya dikirim ke {{hosts}}.",
       "accountMoreHosts": "Rahasianya juga dikirim ke {{hosts}}.",
+      "accountHeld": "Aplikasi ini menyimpan login-nya sendiri ke {{hosts}}, dan kodenya bisa membacanya.",
       "accountSignIn": "Untuk menghubungkannya, seseorang login di {{host}}.",
       "accountScopes": "Di sana diminta {{scopes}}.",
       "accountMoreScopes": "Meminta lebih banyak di {{host}}: {{scopes}}.",

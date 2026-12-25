@@ -82,6 +82,10 @@ export interface PushTextInput {
   schedule?: string | null;
   /** It is about the answers to the app's posts, which it no longer hears or skipped (`halted` of them). */
   messages?: boolean;
+  /** The same of its accounts: `halted` changes of this one that its code never took. */
+  account?: string | null;
+  /** `workspace_app_account`: how many of a kind need reconnecting. */
+  accounts?: number | null;
   /** The same of its Listeners: which kept ending. None with `reason` `memory` or `computing`: all of them are Halted. */
   listener?: string | null;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
@@ -249,6 +253,7 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_halted":
       if (input.messages) return out(s.appMessagesSkippedTitle(what, input.halted ?? 1), s.appPausedBody);
+      if (input.account) return out(s.appHaltedChangesTitle(what, input.account, input.halted ?? 1), s.appPausedBody);
       if (input.schedule)
         return out(s.appScheduleFailedTitle(what, input.schedule, input.halted ?? 1), s.appPausedBody);
       if (input.listener || input.reason === "memory" || input.reason === "computing")
@@ -260,6 +265,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
         s.appRequestBody,
       );
     case "workspace_app_account":
+      if ((input.accounts ?? 1) > 1)
+        return out(s.appAccountsTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
       return out(
         (input.reason === "new_host"
           ? s.appAccountHostTitle

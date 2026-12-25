@@ -43,6 +43,7 @@ export * from "./voice";
 export * from "./waitlist";
 export * from "./wiki";
 export * from "./work";
+export * from "./workspace-app-account-changes";
 export * from "./workspace-app-executions";
 export * from "./workspace-app-listeners";
 export * from "./workspace-app-notices";

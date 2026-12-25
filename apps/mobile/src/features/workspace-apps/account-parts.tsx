@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 import { StyleSheet } from "react-native";
 import { Button, Notice } from "@/ui";
 import { router } from "@/ui/navigation";
-import { appAccountHref } from "../links/logic";
+import { appAccountHref, appPageHref } from "../links/logic";
 import { useOpenDm } from "../new/useOpenDm";
 import { Gap, SettingsPage } from "../settings/parts";
 import { useOrgId } from "../shared/hooks";
@@ -19,6 +19,12 @@ export function useAppName(app: string) {
   const access = useWorkspaceAppAccess(orgId, app, !list.isPending && !mine);
   const name = mine?.name ?? access.data?.app.name;
   return name ?? (access.isError ? t("workspaceApps.one") : null);
+}
+
+/** Where a page of an app opens, such as the one where a person signs in to an account the app holds itself. `app`: its id. */
+export function useAppPageHref(app: string) {
+  const handle = useWorkspaceApps(useOrgId()).data?.apps.find(({ id }) => id === app)?.handle ?? app;
+  return (at: string | null) => appPageHref(handle, at);
 }
 
 /** To the conversation with whoever an account is asked of. */

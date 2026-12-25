@@ -595,6 +595,33 @@ export default defineApp({ name: "Files", description: "Files of a service.", la
       ]);
     });
 
+    test("an account the app signs in to by itself names the page people sign in on, and nothing else signs it in", async () => {
+      const index = (more: string) => `import { account, defineApp, held, secret, secrets } from "@agenteschat/app";
+export default defineApp({ name: "Phones", description: "The team's phones.", language: "en",
+  accounts: { phone: account({ scope: "app", hosts: ["phones.example.com"], ${more} }) } });
+`;
+      const app = built(await build({ "index.ts": index('auth: held(), many: true, reconnectAt: "/phones?new=1"') }));
+      expect(app.declaration.accounts.phone).toMatchObject({
+        ...{ auth: "held", many: true, reconnectAt: "/phones?new=1", fields: {} },
+      });
+      const all = await Promise.all(
+        [
+          "auth: held()",
+          'auth: held(), reconnectAt: "https://evil.example.com/phones"',
+          'auth: held(), reconnectAt: "//evil.example.com"',
+          'auth: held(), reconnectAt: "/phones", check: async () => ({ as: "Ana" })',
+          'auth: secrets({ key: secret() }), reconnectAt: "/phones"',
+        ].map(async (more) => refused(await build({ "index.ts": index(more) })).text),
+      );
+      expect(all).toEqual([
+        expect.stringContaining("it names the page of the app a person signs in on"),
+        expect.stringContaining("accounts.phone.reconnectAt"),
+        expect.stringContaining("accounts.phone.reconnectAt"),
+        expect.stringContaining("the app's code says who it is connected as"),
+        expect.stringContaining("only an account with auth: held() has a page of the app"),
+      ]);
+    });
+
     test("an account with a field too many, or with none, is refused", async () => {
       const index = (fields: string) => `import { account, defineApp, secret, secrets } from "@agenteschat/app";
 export default defineApp({ name: "One", description: "Runs", language: "en", tools: {},

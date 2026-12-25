@@ -1,18 +1,22 @@
+export * from "./account-changes";
 export {
   type AccountCheckFailed,
   type AccountFieldGiven,
   type AccountGiven,
   type AccountItem,
   type AccountLends,
+  type AccountOfKey,
   type AccountSignIn,
   type AppAccountDeps,
   type AppAccountField,
+  type AppAccountKeys,
   type AppAccountView,
   answerLending,
   connectAppAccount,
   disconnectAppAccount,
   lendOwnAccount,
   listAccountItems,
+  listAccountKeys,
   listAppAccounts,
   takeBackOwnAccount,
 } from "./accounts/connect";

@@ -482,6 +482,8 @@ const APP_ONLY: Record<string, string> = {
     "a password or a key a person types, or a Vault item they point at: never an agent's to give (ADR 0408 §7)",
   "DELETE /workspace-apps/:app/accounts/:account":
     "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
+  "POST /workspace-apps/:app/accounts/:account/changes":
+    "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
   "PUT /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
   "DELETE /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
   "POST /workspace-apps/:app/lending/answered": OWN_ACCOUNT,

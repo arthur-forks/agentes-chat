@@ -22,7 +22,16 @@ import { createRenewal, type RenewalDeps } from "../sign-in/renew";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import { createSignInWire, type SignInWire } from "../sign-in/wire";
 import type { AppVersion } from "../versions";
-import { type ApprovedAccount, approvedAccounts, approvedOf, type DeclaredAccount, heldAs, isOwn } from "./approved";
+import {
+  type ApprovedAccount,
+  approvedAccounts,
+  approvedOf,
+  type DeclaredAccount,
+  heldAs,
+  isHeld,
+  isOwn,
+} from "./approved";
+import { createHeldAccounts, heldOf } from "./held";
 import { isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
@@ -117,10 +126,22 @@ export const partFor = (field: DeclaredAccount["fields"][string] | undefined): V
 
 /** Why an account wasn't signed in as a Version of its app asks: elsewhere, for less, or at all where a person fills it in. */
 export const misfit = (
-  { signIn: asked }: DeclaredAccount,
+  { auth, signIn: asked }: DeclaredAccount,
   signedIn: { signIn: AppSignIn } | null,
+  hasFields = false,
 ): "fields" | "sign_in" | null =>
-  !asked ? (signedIn ? "fields" : null) : signedIn && takesInSignIn(signedIn.signIn, asked) ? null : "sign_in";
+  // What the platform keeps of one is nothing its code signed in with by itself.
+  auth === "held"
+    ? signedIn || hasFields
+      ? "fields"
+      : null
+    : !asked
+      ? signedIn
+        ? "fields"
+        : null
+      : signedIn && takesInSignIn(signedIn.signIn, asked)
+        ? null
+        : "sign_in";
 
 export interface AppAccountsDeps {
   db: Database;
@@ -131,6 +152,10 @@ export interface AppAccountsDeps {
 }
 
 export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), log }: AppAccountsDeps) {
+  const held = createHeldAccounts({
+    db,
+    words: (app, asking, text) => cleaner(app, asking).then((clean) => clean.text(text)),
+  });
   const { renew, settled } = createRenewal({ db, keyWrappers, wire, log });
   /** Over the accounts: which of these names the call may use. `known`: of everyone's own, for what its code may say of them. */
   function usableBy({ accounts: declared, caller, people }: AccountsAsking, names: readonly string[], known: boolean) {
@@ -216,7 +241,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
         const fields = declared[account.account]?.fields ?? {};
         const reach = approvedOf(approved, { account: account.account, own: account.personUserId !== null });
         const asked = declared[account.account];
-        let why: AccountBreak | null = asked ? misfit(asked, signIn) : null;
+        let why: AccountBreak | null = asked ? misfit(asked, signIn, true) : null;
         const isMisfit = why !== null;
         for (const [name, field] of Object.entries(fields)) {
           const row = of.find((row) => row.field.field === name);
@@ -267,9 +292,11 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
 
   /**
    * What `get` gives the code: a value it may read as it is, and any other as its Stand-in. `person`: whose, where the
-   * account is each person's own and nobody is behind the call.
+   * account is each person's own and nobody is behind the call. `key`: which of a collection.
    */
-  async function get(app: AppRef, asking: AccountsAsking, name: string, person?: string) {
+  async function get(app: AppRef, asking: AccountsAsking, name: string, person?: string, key?: string) {
+    if (heldOf(asking, name))
+      return { fields: {}, revision: (await held.get(app, asking, { account: name, key, person })).revision };
     const account = await usable(app, asking, name, person);
     if (account.id) asking.handed.set(account.id, { name, standIns: account.standIns, isOwn: account.own !== null });
     const plain = account.values.filter(({ kind }) => kind !== "hidden");
@@ -306,21 +333,29 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
       reason,
       revision,
       person,
-    }: { account: string; reason: string; revision?: string | null; person?: string },
+      key,
+    }: { account: string; reason: string; revision?: string | null; person?: string; key?: string },
   ): Promise<void> {
     const declared = Object.hasOwn(asking.accounts, name) ? asking.accounts[name] : undefined;
     if (!declared || asking.trying?.account === name) return;
+    const say = async (row: { id: string; revision: string }) => {
+      const { text } = await cleaner(app, asking);
+      const said = text(reason).trim().slice(0, APP_ACCOUNT_SAID_CHARS);
+      await db.transaction((tx) => breakAccount(tx, app, row, "app", said || null));
+    };
     const who = isOwn(declared) ? whoseOwn(asking.caller, person) : null;
     if (isOwn(declared) && !who) return;
+    if (isHeld(declared)) {
+      const its = await held.rowOf(app, asking, { account: name, key, person });
+      if (its && !its.broken && (!revision || revision === its.revision)) await say(its);
+      return;
+    }
     const people = new Set(who ? [who] : []);
     const [row] = await db
       .select({ id: workspaceAppAccounts.id, revision: workspaceAppAccounts.revision })
       .from(workspaceAppAccounts)
       .where(and(eq(workspaceAppAccounts.appId, app.id), usableBy({ ...asking, people }, [name], false)));
-    if (!row || (revision && revision !== row.revision)) return;
-    const { text } = await cleaner(app, asking);
-    const said = text(reason).trim().slice(0, APP_ACCOUNT_SAID_CHARS);
-    await db.transaction((tx) => breakAccount(tx, app, row, "app", said || null));
+    if (row && (!revision || revision === row.revision)) await say(row);
   }
 
   /** What takes an app's secrets, and whatever else looks like one, out of a text its code wrote. */
@@ -364,6 +399,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
     return { ...answer, logs, error: { ...error, code, retryable, ...own } };
   }
 
-  return { open, get, needsReconnect, clean, said, noteUse, renew, settled };
+  const { connected, list, remove } = held;
+  return { open, get, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
 }
 export type AppAccounts = ReturnType<typeof createAppAccounts>;

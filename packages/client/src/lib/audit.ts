@@ -204,7 +204,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       : t(`audit.change.workspaceAppFile.${sharing[1]}Unnamed`, { app });
   }
   // An account of an outside service it uses (ADR 0408 §7), never with a value.
-  const appAccount = APP_ACCOUNTS.find((one) => row.action === `workspace_app.account_${one}`);
+  const appAccount = APP_ACCOUNTS.find(([one]) => row.action === `workspace_app.account_${one}`)?.[1];
   if (appAccount)
     return t(`audit.change.workspaceAppAccount.${appAccount}`, {
       app: auditStr(row.details.app) ?? "",
@@ -463,13 +463,23 @@ const ACCOUNT_CHANGES = {
   "workspace_app.reach_declined": "accountDeclined",
   "workspace_app.reach_taken_back": "accountTakenBack",
 } as const;
-const APP_ACCOUNTS = ["connected", "replaced", "disconnected"] as const;
+const APP_ACCOUNTS = [
+  ["connected", "connected"],
+  ["replaced", "replaced"],
+  ["disconnected", "disconnected"],
+  ["removed", "removed"],
+  // What its code never took of what became of one.
+  ["changes_retried", "retried"],
+  ["changes_discarded", "discarded"],
+] as const;
 /** What a person did with an account of their own that an app uses (ADR 0408 §7), or what ended their lending it. */
 function ownAccountChange({ action, details }: AuditRow) {
   const away = details.level === "away";
   switch (action) {
     case "workspace_app.own_account_lent":
       return away ? "lentAway" : "lent";
+    case "workspace_app.own_account_signed_in":
+      return "signedIn";
     case "workspace_app.own_account_renewed":
       return "renewed";
     case "workspace_app.own_account_level_changed":

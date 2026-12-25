@@ -1,6 +1,6 @@
 /** Runs one of a Workspace app's tools in the App sandbox, for whoever calls it: a person's page, or an agent. */
 import type { AppAnswer, AppCall, AppCaller, AppCallKind, AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
-import type { Executor } from "@agenteschat/db";
+import type { Executor, schema } from "@agenteschat/db";
 import { type AccountsAsking, accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
 import type { AppRef } from "./database";
@@ -163,27 +163,32 @@ export const callAppMessage = (
   });
 
 /**
- * Tells the app's code that one of its accounts goes, by its `onChange` (ADR 0408 §7). For an app that was just deleted,
- * whose code runs for nothing else any more (ADR 0414 §6), so it asks for no standing.
+ * Tells the app's code what became of one of its accounts, by its `onChange` (ADR 0408 §7). An app that was just deleted
+ * logs out of them by it, and runs nothing else any more (ADR 0414 §6).
  */
-export const callAppAccountRemoved = (
+export const callAppAccountChanged = (
   deps: AppCallDeps,
   version: AppVersion,
-  { account, key, signal }: { account: string; key: string; signal: AbortSignal },
-): Promise<AppAnswer> =>
-  run(
-    deps,
-    version,
-    { state: "live" },
-    {
-      kind: "handler",
-      name: `${ACCOUNT_CHANGED}${account}`,
-      input: { key, state: "removed" },
-      caller: { via: "event" },
-      signal,
-      readOnly: false,
-    },
-  );
+  standing: AppStanding,
+  call: {
+    account: string;
+    /** As its code knows it (`keyForCode`). */
+    key: string;
+    state: schema.WorkspaceAppAccountState;
+    signal: AbortSignal;
+    ask?: (own: AppCall["ask"]) => AppCall["ask"];
+  },
+): Promise<AppAnswer> => {
+  const { account, key, state, ...rest } = call;
+  return run(deps, version, standing, {
+    ...rest,
+    kind: "handler",
+    name: `${ACCOUNT_CHANGED}${account}`,
+    input: { key, state },
+    caller: { via: "event" },
+    readOnly: false,
+  });
+};
 
 /**
  * Runs one copy of a Listener until it ends (ADR 0407). `copy`: which it is, by which everything it asks is known. `stop`

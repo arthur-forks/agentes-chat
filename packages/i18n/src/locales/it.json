@@ -21434,11 +21434,15 @@
       "workspaceAppAccount": {
         "connected": "Ha collegato l'account {{account}} dell'app dello spazio di lavoro {{app}}",
         "replaced": "Ha ricollegato l'account {{account}} dell'app dello spazio di lavoro {{app}}",
-        "disconnected": "Ha scollegato l'account {{account}} dell'app dello spazio di lavoro {{app}}"
+        "disconnected": "Ha scollegato l'account {{account}} dell'app dello spazio di lavoro {{app}}",
+        "removed": "Ha rimosso uno degli account {{account}} dell'app dello spazio di lavoro {{app}}",
+        "retried": "Ha fatto comunicare di nuovo all'app dello spazio di lavoro {{app}} cosa è cambiato nel suo account {{account}}",
+        "discarded": "Ha scartato ciò che l'app dello spazio di lavoro {{app}} non è riuscita a gestire del suo account {{account}}"
       },
       "workspaceAppOwnAccount": {
         "lent": "Ha permesso all'app dello spazio di lavoro {{app}} di usare il proprio account {{account}} mentre usa l'app",
         "lentAway": "Ha permesso all'app dello spazio di lavoro {{app}} di usare il proprio account {{account}}, anche in sua assenza",
+        "signedIn": "Ha effettuato l'accesso al proprio account {{account}} nell'app dello spazio di lavoro {{app}}",
         "renewed": "Ha ricollegato il proprio account {{account}} dell'app dello spazio di lavoro {{app}}",
         "inUse": "Ha permesso all'app dello spazio di lavoro {{app}} di usare il proprio account {{account}} solo mentre usa l'app",
         "away": "Ha permesso all'app dello spazio di lavoro {{app}} di usare il proprio account {{account}} anche in sua assenza",
@@ -29165,6 +29169,12 @@
       "listener_other": "{{count}} Listener di {{app}} sono fermi: {{listener}} è terminato {{times}} volte di fila",
       "listenersMemory": "I Listener di {{app}} sono fermi. Il codice ha usato troppa memoria {{times}} volte di fila.",
       "listenersComputing": "I Listener di {{app}} sono fermi. Il codice ha calcolato troppo a lungo {{times}} volte di fila.",
+      "changes_one": "{{app}} non è riuscita a gestire {{count}} modifica dell'account {{account}}",
+      "changes_many": "{{app}} non è riuscita a gestire {{count}} modifiche dell'account {{account}}",
+      "changes_other": "{{app}} non è riuscita a gestire {{count}} modifiche dell'account {{account}}",
+      "changesOver_one": "{{count}} modifica di un account di {{app}} è stata scartata perché nessuno ha deciso in 30 giorni",
+      "changesOver_many": "{{count}} modifiche di account di {{app}} sono state scartate perché nessuno ha deciso in 30 giorni",
+      "changesOver_other": "{{count}} modifiche di account di {{app}} sono state scartate perché nessuno ha deciso in 30 giorni",
       "over_one": "{{count}} esecuzione ferma di {{app}} è stata annullata perché nessuno ha deciso in 30 giorni",
       "over_many": "{{count}} esecuzioni ferme di {{app}} sono state annullate perché nessuno ha deciso in 30 giorni",
       "over_other": "{{count}} esecuzioni ferme di {{app}} sono state annullate perché nessuno ha deciso in 30 giorni"
@@ -29376,7 +29386,8 @@
         "refusedSaid": "Il servizio ha terminato l'accesso: {{said}}",
         "ended": "Il suo accesso è scaduto e nulla lo rinnova.",
         "clientRefused": "Il servizio non accetta più il Client di accesso.",
-        "clientGone": "Il Client di accesso che usava è stato rimosso o sostituito."
+        "clientGone": "Il Client di accesso che usava è stato rimosso o sostituito.",
+        "unpaired": "Non hai ancora effettuato l'accesso nella pagina dell'app."
       },
       "act": {
         "connect": "Collega",
@@ -29415,7 +29426,23 @@
       "disconnectingLine": "Quello che è stato compilato viene eliminato e {{app}} non può usarlo finché qualcuno non lo ricollega.",
       "asking": "Impedire a {{app}} di usare {{account}}?",
       "askingLine": "Le sue chiamate finiscono subito e quello che è stato compilato viene eliminato. Per usarlo di nuovo serve una nuova approvazione.",
-      "disconnectingSignIn": "Il servizio mantiene l'autorizzazione concessa finché qualcuno non la rimuove su {{host}}."
+      "disconnectingSignIn": "Il servizio mantiene l'autorizzazione concessa finché qualcuno non la rimuove su {{host}}.",
+      "disconnectingHeld": "{{app}} smette subito di usarlo ed esce da sola da {{hosts}}. Se non ci riesce, l'accesso può restare elencato lì.",
+      "askingHeld": "{{app}} non può più raggiungere {{hosts}}, nemmeno per uscire, quindi l'accesso può restare elencato lì. Prima scollega l'account per far uscire l'app.",
+      "onPage": "Qualcuno accede in una pagina dell'app.",
+      "openPage": "Apri la pagina dell'app",
+      "many_one": "{{count}} collegato",
+      "many_many": "{{count}} collegati",
+      "many_other": "{{count}} collegati",
+      "manyBroken_one": "{{count}} da ricollegare",
+      "manyBroken_many": "{{count}} da ricollegare",
+      "manyBroken_other": "{{count}} da ricollegare",
+      "seeMany": "Vedi tutti",
+      "findMany": "Cerca per nome",
+      "noneFound": "Nessuno ha questo nome.",
+      "noticeMany_one": "{{count}} account di {{app}} è da ricollegare",
+      "noticeMany_many": "{{count}} account di {{app}} sono da ricollegare",
+      "noticeMany_other": "{{count}} account di {{app}} sono da ricollegare"
     },
     "lending": {
       "title_one": "Permettere a {{app}} di usare il tuo account?",
@@ -29849,6 +29876,11 @@
         "skipped_one": "{{count}} saltata",
         "skipped_many": "{{count}} saltate",
         "skipped_other": "{{count}} saltate",
+        "changes_one": "L'app non è riuscita a gestire {{count}} modifica di questo account",
+        "changes_many": "L'app non è riuscita a gestire {{count}} modifiche di questo account",
+        "changes_other": "L'app non è riuscita a gestire {{count}} modifiche di questo account",
+        "askingChanges": "Scartare ciò che è cambiato in {{account}}?",
+        "askingChangesLine": "L'app non lo saprà mai. Se doveva uscire dal servizio, l'accesso può restare elencato lì.",
         "more": "Il resto compare dopo che queste sono state decise."
       },
       "executions": "Esecuzioni",
@@ -30159,6 +30191,7 @@
       "accountMore": "Può fare di più con l'account {{account}}",
       "accountHosts": "I suoi segreti vanno solo a {{hosts}}.",
       "accountMoreHosts": "I suoi segreti vanno anche a {{hosts}}.",
+      "accountHeld": "Questa app mantiene il proprio accesso a {{hosts}} e il suo codice può leggerlo.",
       "accountSignIn": "Per collegarlo, qualcuno accede su {{host}}.",
       "accountScopes": "Lì chiede {{scopes}}.",
       "accountMoreScopes": "Chiede di più a {{host}}: {{scopes}}.",

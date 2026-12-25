@@ -16,6 +16,7 @@ import { eachWithInbox } from "./whatsapp-inbox-app";
 const GOES = "goes";
 const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }> = {
   workspace_apps: GOES,
+  workspace_app_account_changes: GOES,
   workspace_app_account_fields: GOES,
   workspace_app_account_reach: GOES,
   workspace_app_account_sign_ins: GOES,

@@ -35,6 +35,7 @@ import { SPACE } from "@/ui/rhythm";
 import {
   appAccessHref,
   appAccountHref,
+  appAccountKeysHref,
   appManageHref,
   appRequestHref,
   appScheduleHref,
@@ -151,7 +152,7 @@ function Accounts({ access, archived }: Section) {
   const title = t("workspaceApps.reach.groups.account");
   const stands = (name: string) => accounts?.find(({ account }) => account === name);
   /** What its button does: one a row, the first thing there is to do about it. */
-  const buttonOf = ({ account, act, ask, missing, waits }: AccountRow) => {
+  const buttonOf = ({ account, act, ask, missing, waits, lists }: AccountRow) => {
     if (missing)
       return waits || archived
         ? null
@@ -160,6 +161,11 @@ function Accounts({ access, archived }: Section) {
       return {
         label: t(`workspaceApps.accounts.act.${act}`),
         onPress: () => router.push(appAccountHref(app.id, account)),
+      };
+    if (lists)
+      return {
+        label: t("workspaceApps.accounts.seeMany"),
+        onPress: () => router.push(appAccountKeysHref(app.id, account)),
       };
     return ask ? askFor(ask) : null;
   };
@@ -176,7 +182,7 @@ function Accounts({ access, archived }: Section) {
                 text: accountEnding(t, app.name, "disconnect", stands(account)),
                 action: t("workspaceApps.accounts.act.disconnect"),
                 cancel: t("common.cancel"),
-                onConfirm: () => disconnect.mutate(account, { onError: failed }),
+                onConfirm: () => disconnect.mutate({ account }, { onError: failed }),
               }),
           },
         ]

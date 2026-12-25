@@ -5,6 +5,7 @@
  */
 import {
   APP_ACCOUNT_FIELD_BYTES,
+  APP_ACCOUNT_KEYS_SHOWN,
   APP_ACCOUNT_SAID_CHARS,
   APP_ACCOUNTS_KEPT,
   type AppAnswer,
@@ -20,6 +21,7 @@ import {
   inArray,
   isNotNull,
   isNull,
+  ne,
   or,
   schema,
   sql,
@@ -29,10 +31,12 @@ import { recordAudit } from "../../audit";
 import { UUID } from "../../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import { adminsOf } from "../../notification-producers";
+import { escapeLike } from "../../notifications";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
 import { redactCredentials } from "../../tool-detail";
 import { areAppsOn } from "../../tools/scopes";
 import { type ItemRow, inAudience } from "../../vault/access";
+import { noteChange } from "../account-changes/state";
 import { type AppCallDeps, checkAppAccount } from "../call";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
@@ -53,6 +57,7 @@ import {
   declaredAccounts,
   fieldsOf,
   heldAs,
+  isHeld,
   isOwn,
   isServed,
   readsField,
@@ -147,6 +152,10 @@ export interface AppAccountView {
   ask: { id: string; name: string } | null;
   /** Where it is connected by signing in at its service, with which Sign-in client. Null: a person fills it in. */
   signIn: AccountSignIn | null;
+  /** The app's own code signs in and keeps it, on this page of the app's. Null: the platform keeps it. */
+  held: { at: string | null } | null;
+  /** A collection, by the app's own keys: how many there are, and need it anew (`listAccountKeys`). Null: it is one. */
+  many: { total: number; broken: number } | null;
   /** For whoever may connect it: what they fill in, and over which connection. */
   form: { over: string | null; fields: AppAccountField[] } | null;
 }
@@ -218,7 +227,7 @@ export async function listAppAccounts(
   const manages = can(membership, "manage_apps");
   // Whose own the others are is nobody else's to know, whoever looks after the app.
   const isReaders = or(isNull(accounts.personUserId), eq(accounts.personUserId, asking.userId));
-  const [saved, managers, version, approved, answered, rows, held] = await Promise.all([
+  const [saved, managers, version, approved, answered, rows, held, collections] = await Promise.all([
     clientsOf(db, asking.orgId),
     manages ? [] : adminsOf({ db }, asking.orgId, "manage_apps"),
     versionToAsk(db, app),
@@ -228,7 +237,7 @@ export async function listAppAccounts(
       .select({ row: accounts, by: { id: users.id, name: users.name } })
       .from(accounts)
       .leftJoin(users, eq(users.id, accounts.connectedByUserId))
-      .where(and(eq(accounts.appId, app.id), isReaders)),
+      .where(and(eq(accounts.appId, app.id), eq(accounts.key, ""), isReaders)),
     db
       .select({ field: fields, item: vaultItems, lost: pointerBreakSql(), by: { id: users.id, name: users.name } })
       .from(fields)
@@ -236,32 +245,57 @@ export async function listAppAccounts(
       .leftJoin(vaultItems, eq(vaultItems.id, fields.vaultItemId))
       .leftJoin(users, eq(users.id, fields.pointedByUserId))
       .where(and(eq(accounts.appId, app.id), isReaders)),
+    db
+      .select({
+        account: accounts.account,
+        total: count(),
+        broken: count(accounts.broken),
+        // The reader connected one of them, which is theirs to connect anew.
+        mine: sql<boolean>`bool_or(${accounts.connectedByUserId} is not distinct from ${asking.userId})`,
+      })
+      .from(accounts)
+      .where(and(eq(accounts.appId, app.id), ne(accounts.key, "")))
+      .groupBy(accounts.account),
   ]);
   const [manager = null] =
     managers.length === 1
       ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, managers))
       : [];
   const declared = version?.declaration.accounts ?? {};
-  // One that was shared and is each person's own by now, or the other way round, is two.
-  const listed = new Map<string, { name: string; isIts: boolean }>();
-  for (const [name, one] of Object.entries(declared)) listed.set(`${name} ${isOwn(one)}`, { name, isIts: isOwn(one) });
+  // One that was shared and is each person's own by now, or a collection, or the other way round, is two.
+  const listed = new Map<string, { name: string; isIts: boolean; isMany: boolean }>();
+  const list = (one: { name: string; isIts: boolean; isMany: boolean }) => listed.set(JSON.stringify(one), one);
+  for (const [name, one] of Object.entries(declared)) list({ name, isIts: isOwn(one), isMany: one.many });
+  for (const { account } of collections) list({ name: account, isIts: false, isMany: true });
   for (const { row } of rows) {
-    const isIts = row.personUserId !== null;
-    listed.set(`${row.account} ${isIts}`, { name: row.account, isIts });
+    list({ name: row.account, isIts: row.personUserId !== null, isMany: false });
   }
   const viewer = {
     userId: asking.userId,
     roleIds: membership.roleIds,
     manages: can(membership, "manage_credentials"),
   };
-  return [...listed.values()].map(({ name, isIts }): AppAccountView => {
-    const one = declared[name] && isOwn(declared[name]) === isIts ? declared[name] : undefined;
-    const found = rows.find(({ row }) => row.account === name && (row.personUserId !== null) === isIts);
+  return [...listed.values()].map(({ name, isIts, isMany }): AppAccountView => {
+    const its = declared[name];
+    const one = its && isOwn(its) === isIts && its.many === isMany ? its : undefined;
+    const found = isMany
+      ? undefined
+      : rows.find(({ row }) => row.account === name && (row.personUserId !== null) === isIts);
+    const {
+      total = 0,
+      broken = 0,
+      mine = false,
+    } = (isMany && collections.find(({ account }) => account === name)) || {};
     const row = found?.row;
-    const its = held.filter(({ field }) => field.accountId === row?.id);
+    const itsFields = held.filter(({ field }) => field.accountId === row?.id);
     const may = rights(reader, asking.userId, row, isIts);
     const isApproved = one !== undefined && isApprovedNow(name, one, approved);
-    const mayConnect = may.connect && isApproved && !app.archivedAt && isServed(one as DeclaredAccount);
+    const mayConnect =
+      (may.connect || mine) &&
+      isApproved &&
+      !app.archivedAt &&
+      isServed(one as DeclaredAccount) &&
+      reachesIts(one, reader);
     return {
       account: name,
       own: isIts
@@ -271,7 +305,7 @@ export async function listAppAccounts(
             takenBackAt: (!row && answered.get(name)?.takenBackAt) || null,
           }
         : null,
-      state: !row ? "not_connected" : row.broken ? "needs_reconnect" : "connected",
+      state: row?.broken || broken > 0 ? "needs_reconnect" : row || total > 0 ? "connected" : "not_connected",
       approved: isApproved,
       used: one !== undefined,
       hosts: one?.hosts ?? approvedOf(approved, { account: name, own: isIts })?.hosts ?? [],
@@ -283,7 +317,13 @@ export async function listAppAccounts(
       mayConnect,
       mayDisconnect: may.disconnect,
       // One that works is another person's to replace, though the reader owns the app.
-      ask: isIts || may.connect ? null : reader.owner?.id === asking.userId ? (found?.by ?? null) : reader.owner,
+      // Nor is one that is signed in to on a page of an app that isn't open to them.
+      ask:
+        isIts || (may.connect && reachesIts(one, reader))
+          ? null
+          : reader.owner?.id === asking.userId
+            ? (found?.by ?? null)
+            : reader.owner,
       signIn: one?.signIn
         ? {
             ...signInView(saved, app.id, one.signIn),
@@ -291,13 +331,15 @@ export async function listAppAccounts(
             manager,
           }
         : null,
+      held: one && isHeld(one) ? { at: one.reconnectAt ?? null } : null,
+      many: isMany ? { total, broken } : null,
       form:
-        mayConnect && one
+        mayConnect && one && !isMany && (!isHeld(one) || isIts)
           ? {
               over: row?.revision ?? null,
               // What the service gives is nobody's to type.
               fields: (one.signIn ? [] : fieldsOf(one)).map(([name, field]) => {
-                const kept = its.find((one) => one.field.field === name);
+                const kept = itsFields.find((one) => one.field.field === name);
                 return {
                   name,
                   label: field.label ?? null,
@@ -311,6 +353,76 @@ export async function listAppAccounts(
           : null,
     };
   });
+}
+
+/** Whether the reader could do it where it is connected: one the app signs in to by itself is made on its own page. */
+const reachesIts = (one: Pick<DeclaredAccount, "auth"> | undefined, { level }: Pick<Reader, "level">) =>
+  !one || !isHeld(one) || level !== null;
+
+/** One account of a collection, as whoever may know of it reads it. */
+export type AccountOfKey = Pick<
+  AppAccountView,
+  "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
+> & { key: string };
+/** A page of a collection, the ones that need reconnecting first. */
+export interface AppAccountKeys {
+  keys: AccountOfKey[];
+  /** What to ask the next page with. Null: there are no more. */
+  next: string | null;
+}
+
+/**
+ * The accounts of a collection (ADR 0408 §8): all of them for whoever looks after the app, and to anyone else it is open to
+ * those they connected themselves. `search`: part of a key, or of whom one is connected as.
+ */
+export async function listAccountKeys(
+  db: Database,
+  asking: AccountAsking,
+  account: string,
+  { search = "", after }: { search?: string; after?: string } = {},
+): Promise<AppAccountKeys> {
+  const reader = await reading(db, asking);
+  const { app, membership } = reader;
+  const version = await versionToAsk(db, app);
+  const declared =
+    version && Object.hasOwn(version.declaration.accounts, account) ? version.declaration.accounts[account] : undefined;
+  const isConnectable =
+    !!declared?.many &&
+    !app.archivedAt &&
+    isServed(declared) &&
+    isApprovedNow(account, declared, await approvedAccounts(db, app.id)) &&
+    reachesIts(declared, reader);
+  // Those that work come after every one that doesn't.
+  const place = sql<string>`case when ${accounts.broken} is null then '1' else '0' end || ${accounts.key}`;
+  const words = `%${escapeLike(search.trim())}%`;
+  const rows = await db
+    .select({ row: accounts, by: { id: users.id, name: users.name }, place })
+    .from(accounts)
+    .leftJoin(users, eq(users.id, accounts.connectedByUserId))
+    .where(
+      and(
+        ...[eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId)],
+        ne(accounts.key, ""),
+        managesApp(membership, asking.userId, app.ownerUserId)
+          ? undefined
+          : eq(accounts.connectedByUserId, asking.userId),
+        search.trim() ? sql`(${accounts.key} ilike ${words} or ${accounts.connectedAs} ilike ${words})` : undefined,
+        after ? sql`${place} collate "C" > ${after}` : undefined,
+      ),
+    )
+    .orderBy(sql`${place} collate "C"`)
+    .limit(APP_ACCOUNT_KEYS_SHOWN + 1);
+  const shown = rows.slice(0, APP_ACCOUNT_KEYS_SHOWN);
+  return {
+    keys: shown.map(({ row, by }) => {
+      const may = rights(reader, asking.userId, row, false);
+      const { key, connectedAs, connectedAt, brokenSaid: said } = row;
+      const why = row.broken as AccountBreak | null;
+      const its = { mayConnect: isConnectable && may.connect, mayDisconnect: may.disconnect };
+      return { ...{ key, connectedAs, connectedBy: by, connectedAt, why, said }, ...its };
+    }),
+    next: rows.length > shown.length ? (shown.at(-1)?.place ?? null) : null,
+  };
 }
 
 const isApprovedNow = (name: string, one: DeclaredAccount, approved: Awaited<ReturnType<typeof approvedAccounts>>) =>
@@ -428,6 +540,10 @@ export async function connectAppAccount(
   const { orgId, userId } = asking;
   const { reader, version, declared, row } = await toConnect(db, asking, account, given.over);
   const app = { id: reader.app.id, orgId };
+  if (isHeld(declared)) {
+    await letHold(deps, asking, account, { over: given.over, lends: given.lends ?? null });
+    return null;
+  }
   if ((declared.signIn === undefined) !== (given.signedIn === undefined)) throw changedMeanwhile();
   const signedIn = given.signedIn
     ? await signedInAs(deps, asking, { id: given.signedIn, appId: app.id, account })
@@ -526,10 +642,52 @@ export async function connectAppAccount(
       ...(filled.some(({ item }) => item) ? { vault: filled.filter(({ item }) => item).length } : {}),
       ...(declared.check && !connectedAs ? { unchecked: true } : {}),
     });
+    const changed = { account, key: "", personUserId: own ? userId : null };
+    await noteChange(tx, app, changed, now.row ? "replaced" : "connected");
     await enqueueAppChanged(tx, app, { state: true });
   });
   await reachChanged(deps, orgId, app.id);
   return null;
+}
+
+/**
+ * A person lets the app hold a sign-in of theirs, which its own code makes on its page: from now on it may, and until it did
+ * there is none. One the workspace shares needs nobody's word but the approval, and is there once the code signed in.
+ */
+async function letHold(
+  deps: ReachDeps,
+  asking: AccountAsking,
+  account: string,
+  { over, lends }: { over: string | null; lends: AccountLends | null },
+): Promise<void> {
+  const { orgId, userId } = asking;
+  const appId = await deps.db.transaction(async (tx) => {
+    const { app } = await reading(tx, asking);
+    await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.id, app.id)).for("update");
+    const { declared, row } = await toConnect(tx, asking, account, over);
+    if (!isOwn(declared))
+      throw new ConflictError("The app signs in to this account on its own page", "workspace_app.account_on_page");
+    if (!isHeld(declared) || !lends || row) throw changedMeanwhile();
+    await checkRoom(tx, app.id);
+    const agreedHosts = agreed(declared, lends, undefined);
+    await tx.insert(accounts).values({
+      orgId,
+      appId: app.id,
+      account,
+      personUserId: userId,
+      away: lends.away,
+      agreedHosts,
+      revision: crypto.randomUUID(),
+      connectedByUserId: userId,
+      broken: "unpaired",
+      brokenAt: new Date(),
+    });
+    await noteLent(tx, app, userId, account, null);
+    await auditOwn(tx, app, userId, "lent", account, { level: levelWord(lends.away), hosts: agreedHosts });
+    await enqueueAppChanged(tx, app, { state: true });
+    return app.id;
+  });
+  await reachChanged(deps, orgId, appId);
 }
 
 /** What renews the account's token, and with which client. */
@@ -591,13 +749,13 @@ export async function toConnect(
   return { reader, version, declared, row };
 }
 
-/** The account that is connected: the one the workspace shares, or a person's own. */
-async function rowOf(db: Executor, appId: string, account: string, person: string | null) {
+/** The account that is connected: the one the workspace shares, or a person's own. `key`: which of a collection. */
+async function rowOf(db: Executor, appId: string, account: string, person: string | null, key = "") {
   const whose = person === null ? isNull(accounts.personUserId) : eq(accounts.personUserId, person);
   const [row] = await db
     .select()
     .from(accounts)
-    .where(and(eq(accounts.appId, appId), eq(accounts.account, account), whose));
+    .where(and(eq(accounts.appId, appId), eq(accounts.account, account), eq(accounts.key, key), whose));
   return row;
 }
 
@@ -787,8 +945,13 @@ function readCheck(answer: AppAnswer, values: readonly HeldValue[]): { as: strin
   return { said: shown(said) || null, why: "failed" };
 }
 
-/** Disconnects an account the workspace shares: what it held is gone. */
-export async function disconnectAppAccount(deps: ReachDeps, asking: AccountAsking, account: string): Promise<void> {
+/** Disconnects an account the workspace shares: what it held is gone. `key`: which of a collection. */
+export async function disconnectAppAccount(
+  deps: ReachDeps,
+  asking: AccountAsking,
+  account: string,
+  key = "",
+): Promise<void> {
   const { orgId, userId } = asking;
   const appId = await deps.db.transaction(async (tx) => {
     const reader = await reading(tx, asking);
@@ -797,7 +960,7 @@ export async function disconnectAppAccount(deps: ReachDeps, asking: AccountAskin
       .from(workspaceApps)
       .where(eq(workspaceApps.id, reader.app.id))
       .for("update");
-    const row = await rowOf(tx, reader.app.id, account, null);
+    const row = await rowOf(tx, reader.app.id, account, null, key);
     if (!row) throw noAccount();
     if (!rights(reader, userId, row, false).disconnect)
       throw new ForbiddenError("This account isn't yours to disconnect", "workspace_app.account_not_yours", {
@@ -815,7 +978,10 @@ type NamedApp = Pick<typeof workspaceApps.$inferSelect, "id" | "orgId" | "name" 
 /** With what it held, and its entry in the audit log. */
 export async function dropAccount(tx: Transaction, app: NamedApp, row: AccountRow, userId: string | null) {
   await tx.delete(accounts).where(eq(accounts.id, row.id));
-  await auditAccount(tx, app, userId, "disconnected", row.account);
+  // One of a collection goes for good: there is no place left to connect it anew.
+  const what = row.key ? "removed" : "disconnected";
+  await auditAccount(tx, app, userId, what, row.account, row.key ? { key: row.key } : {});
+  await noteChange(tx, app, row, what);
 }
 
 /** Never a value, nor the name of a Vault item: not everyone who reads the log may know of it. */
@@ -823,7 +989,7 @@ const auditAccount = (
   tx: Executor,
   app: NamedApp,
   userId: string | null,
-  what: "connected" | "replaced" | "disconnected",
+  what: "connected" | "replaced" | "disconnected" | "removed",
   account: string,
   more: Record<string, unknown> = {},
 ) =>
@@ -853,7 +1019,11 @@ export async function settleAccountFields(tx: Executor, app: AppRef, declaration
     // One it doesn't declare so any more is nothing it uses.
     if (!one || isOwn(one) !== (personUserId !== null)) continue;
     const why =
-      misfit(one, first.signIn) ??
+      misfit(
+        one,
+        first.signIn,
+        its.some(({ field }) => field !== null),
+      ) ??
       (fieldsOf(one).every(([field, of]) => {
         const row = its.find((one) => one.field?.field === field)?.field;
         return row && (row.vaultPart === null || row.vaultPart === partFor(of));

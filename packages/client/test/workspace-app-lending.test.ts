@@ -132,8 +132,12 @@ describe("what my settings say of it", () => {
 
   test("before it is taken back: what stops, what may remain, and what the service keeps", () => {
     const signIn = { host: "login.example.com" } as OwnAccount["signIn"];
-    expect(takingLine(t, "Orders", { signIn: null })).toEndWith("where the app kept them.");
-    expect(takingLine(t, "Orders", { signIn })).toEndWith("removes it at login.example.com.");
+    expect(takingLine(t, "Orders", { signIn: null, hosts: ["mail.example.com"] })).toEndWith(
+      "where the app kept them.",
+    );
+    expect(takingLine(t, "Orders", { signIn, hosts: ["mail.example.com"] })).toEndWith(
+      "removes it at login.example.com.",
+    );
   });
 });
 

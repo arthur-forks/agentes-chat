@@ -18,6 +18,7 @@ import {
   sql,
   type Transaction,
 } from "@agenteschat/db";
+import type { AskedAccounts } from "../accounts/ask";
 import type { AppAccounts } from "../accounts/service";
 import type { AppSpeech } from "../app-files/words";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
@@ -49,7 +50,7 @@ export interface AppExecutionDeps {
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
-  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
+  accounts?: (AskedAccounts & Pick<AppAccounts, "clean" | "said">) | null;
   /** Null, or left out: nothing on this server turns speech into text. */
   speech?: AppSpeech | null;
   /** Null, or left out: an app reads nothing of the workspace here. */
@@ -101,7 +102,8 @@ export async function liveVersion(tx: Executor, { id }: Pick<AppRef, "id">) {
   return row?.version ?? null;
 }
 
-const lock = (tx: Transaction, what: "starts" | "line" | "calls" | "firings" | "messages", appId: string) =>
+type Locked = "starts" | "line" | "calls" | "firings" | "messages" | "accounts" | "account_changes";
+const lock = (tx: Transaction, what: Locked, appId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`workspace_app.${what}:${appId}`}, 0))`);
 /** One at a time per app: its starts, which are counted, and the turns its executions take (`atOnce`). */
 export const lockStarts = (tx: Transaction, appId: string) => lock(tx, "starts", appId);
@@ -114,6 +116,10 @@ export const lockCalls = (tx: Transaction, appId: string) => lock(tx, "calls", a
 
 /** The same for the messages it is told of. */
 export const lockMessages = (tx: Transaction, appId: string) => lock(tx, "messages", appId);
+/** The same for the changes of its accounts it is told of. */
+export const lockAccountChanges = (tx: Transaction, appId: string) => lock(tx, "account_changes", appId);
+/** One at a time per app: the accounts its own code says are connected, which are counted. */
+export const lockAccounts = (tx: Transaction, appId: string) => lock(tx, "accounts", appId);
 
 /** Not against rows that point at it: a start made in one of its Steps may be under way as that Step is ended. */
 export async function lockExecution(tx: Transaction, id: string): Promise<Execution | null> {

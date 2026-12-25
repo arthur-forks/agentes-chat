@@ -1,6 +1,7 @@
 /** What of an app needs a person, across kinds (ADR 0405 §11): each kind says its own, and a row opens a page of its own. */
 import { APP_NEEDS_SHOWN } from "@agenteschat/adapters";
 import { and, type Database, eq, isNotNull, isNull, type schema, sql } from "@agenteschat/db";
+import { changes } from "../account-changes/state";
 import type { AppRef } from "../database";
 import type { AppHaltedWhy } from "../executions/halted";
 import { executions } from "../executions/state";
@@ -54,7 +55,21 @@ export interface AppListenerNeed {
   /** The one that has waited longest. */
   first: string;
 }
-export type AppNeed = AppHaltedNeed | AppWebhookNeed | AppScheduleNeed | AppListenerNeed | AppMessagesNeed;
+/** What became of an account, and the app's code never took: its log-out may be among it. */
+export interface AppAccountNeed {
+  kind: "account";
+  account: string;
+  count: number;
+  since: Date;
+  failure: AppFailureShown | null;
+}
+export type AppNeed =
+  | AppAccountNeed
+  | AppHaltedNeed
+  | AppWebhookNeed
+  | AppScheduleNeed
+  | AppListenerNeed
+  | AppMessagesNeed;
 
 /** All there are are counted, however many are listed: the names of an app's Steps are its own, and may be many. */
 interface Found {
@@ -141,6 +156,24 @@ async function haltedListeners(db: Database, app: AppRef): Promise<Found> {
   return { rows: rows.map((row) => ({ kind: "listener", ...row })), count: rows.length };
 }
 
+async function untakenChanges(db: Database, app: AppRef, readsAll: boolean): Promise<Found> {
+  const { account, haltedAt, error } = changes;
+  const since = sql<Date>`min(${haltedAt})`.mapWith(haltedAt);
+  const last = sql<
+    typeof changes.$inferSelect.error
+  >`(array_agg(${error} order by ${haltedAt} desc, ${changes.id} desc))[1]`;
+  const rows = await db
+    .select({ account, since, last, count: sql<number>`count(*)::int` })
+    .from(changes)
+    .where(and(eq(changes.appId, app.id), isNotNull(haltedAt)))
+    .groupBy(account)
+    .orderBy(since, account);
+  return {
+    rows: rows.map(({ last, ...row }) => ({ kind: "account", ...row, failure: last && failureShown(last, readsAll) })),
+    count: rows.length,
+  };
+}
+
 /** Every kind there is. A new one adds its row to `AppNeed`, and its words and its page to `packages/client`. */
 const KINDS: ((db: Database, app: AppRef, readsAll: boolean) => Promise<Found>)[] = [
   haltedExecutions,
@@ -148,6 +181,7 @@ const KINDS: ((db: Database, app: AppRef, readsAll: boolean) => Promise<Found>)[
   stoppedWebhooks,
   pausedSchedules,
   messagesPaused,
+  untakenChanges,
 ];
 
 /** What has waited longest comes first. Of an Archived app nothing waits for anybody. */

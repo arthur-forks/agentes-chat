@@ -273,12 +273,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       const { signIn } = piece;
       return { ...piece, fields, ...(signIn ? { signsIn: signInView(clients, appId, signIn) } : {}) };
     },
-    async approve(tx, { account, own = false, hosts, readable, signIn }, { app, by }) {
+    async approve(tx, { account, own = false, hosts, readable, signIn, held }, { app, by }) {
       // What was approved before goes on: a Version from then may still be gone back to.
       const has = approvedOf(await approvedAccounts(tx, app.id), { account, own });
       const set = {
         hosts: [...new Set([...(has?.hosts ?? []), ...hosts])],
         readable: [...new Set([...(has?.readable ?? []), ...readable])],
+        held: held ?? has?.held ?? false,
         signIns: signIn ? withSignIn(has?.signIns ?? [], signIn) : (has?.signIns ?? []),
         approvedByUserId: by,
         approvedAt: new Date(),

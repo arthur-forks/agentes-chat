@@ -220,6 +220,9 @@ export const keys = {
     ["org", orgId, "workspace-app-reach", "channel", channelId] as const,
   fileApps: (orgId: string, artifactId: string) => ["org", orgId, "workspace-app-reach", "file", artifactId] as const,
   workspaceAppAccounts: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "accounts", app] as const,
+  /** Many of a kind that an app keeps, by what was looked for. */
+  workspaceAppAccountKeys: (orgId: string, app: string, account: string, search: string) =>
+    ["org", orgId, "workspace-app-reach", "account-keys", app, account, search] as const,
   /** What each app holds of mine. */
   workspaceAppsLent: (orgId: string) => ["org", orgId, "workspace-app-reach", "lent"] as const,
   workspaceAppSignInClients: (orgId: string) => ["org", orgId, "workspace-app-reach", "sign-in-clients"] as const,

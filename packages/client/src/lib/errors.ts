@@ -118,6 +118,7 @@ const KNOWN = {
   "workspace_app.no_account": "errors.said.gone",
   "workspace_app.account_not_yours": "errors.workspaceApps.accountNotYours",
   "workspace_app.account_not_served": "errors.workspaceApps.accountNotServed",
+  "workspace_app.account_on_page": "workspaceApps.accounts.onPage",
   "workspace_app.account_not_approved": "errors.workspaceApps.accountNotApproved",
   "workspace_app.account_changed": "errors.workspaceApps.accountChanged",
   "workspace_app.account_field_missing": "errors.workspaceApps.accountFieldMissing",

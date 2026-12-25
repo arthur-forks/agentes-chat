@@ -1,11 +1,11 @@
 /**
  * Who is told of what is Halted, and what becomes of it where nobody decides (ADR 0405 §6, ADR 0406 §5): executions, and the
  * calls kept for a webhook. So are a schedule's failed firings
- * (§2) and the messages an app's code was never told of (§6), with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
+ * (§2), the changes of its accounts it never took (ADR 0408 §7) and the messages an app's code was never told of (§6), with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
  * it is. It says how many are left, and goes with the last of them.
  */
 import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, inArray, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
 import { adminsOf } from "../../notification-producers";
 import {
   type NotificationDeps,
@@ -18,11 +18,13 @@ import {
 } from "../../notifications";
 import { getMembership } from "../../organizations";
 import { enqueue } from "../../outbox";
+import { haltedChangeGroups } from "../account-changes/halted";
 import type { AppRef } from "../database";
 import { haltedKeys } from "../listeners/halted";
 import { failingMessages } from "../messages/halted";
 import { failingSchedules } from "../schedules/halted";
 import { actsSql } from "../standing";
+import { putAwaySince } from "../telling";
 import { haltedCallGroups } from "../webhooks/halted";
 import { cancelThese } from "./cancel";
 import { type AppExecutionDeps, type Execution, executions, holdApp, lockStarts, workspaceApps } from "./state";
@@ -113,6 +115,7 @@ const isToRemind = ({ acts, unreminded }: HaltedGroup, now: Date) =>
 const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> => [
   ...(await haltedExecutions(db, app)),
   ...(await haltedCallGroups(db, app)),
+  ...(await haltedChangeGroups(db, app)),
   ...(await failingSchedules(db, app)),
   ...(await haltedKeys(db, app)),
   ...(await failingMessages(db, app)),
@@ -164,6 +167,9 @@ export interface HaltedOver {
   webhook?: string | null;
   /** They are calls to webhooks, one's or several's. */
   calls?: boolean;
+  /** They are changes of accounts that the app's code never took, of `account` or of several. */
+  changes?: boolean;
+  account?: string | null;
   at: string;
 }
 
@@ -195,12 +201,13 @@ export async function tellOfHaltedNow(
       orgId: app.orgId,
       userIds: people,
       kind: "workspace_app_halted_over",
-      groupKey: `app-halted-over:${app.id}:${over.calls ? "calls:" : ""}${over.at}`,
+      groupKey: `app-halted-over:${app.id}:${over.calls ? "calls:" : over.changes ? "changes:" : ""}${over.at}`,
       source,
       latest: {
         halted: over.cancelled,
         ...(over.function ? { function: over.function } : {}),
         ...(over.calls ? { webhook: over.webhook ?? "" } : {}),
+        ...(over.changes ? { account: over.account ?? "" } : {}),
       },
     });
 }
@@ -271,24 +278,6 @@ async function tellOfGroup(
     latest: { ...says, ...(remind ? { reminder: true } : {}) },
   });
   if (remind) await group.remindedNow(now);
-}
-
-/** Those of `userIds` who put this notice away with nothing more Halted since. */
-async function putAwaySince(db: Executor, orgId: string, groupKey: string, userIds: string[], newest: Date) {
-  if (userIds.length === 0) return new Set<string>();
-  const rows = await db
-    .selectDistinct({ userId: notifications.userId })
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.orgId, orgId),
-        eq(notifications.groupKey, groupKey),
-        inArray(notifications.userId, userIds),
-        notifications.doneByUser,
-        sql`${notifications.doneAt} >= ${newest.toISOString()}::timestamptz`,
-      ),
-    );
-  return new Set(rows.map(({ userId }) => userId));
 }
 
 /** Every minute: has told what is to be told again, or never was. */

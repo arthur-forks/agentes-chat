@@ -4,7 +4,7 @@
  */
 import type { AppTiming } from "@agenteschat/adapters";
 import { canonicalJson } from "../tools/json-schema";
-import { type DeclaredAccount, isOwn, readsField } from "./accounts/approved";
+import { type DeclaredAccount, isHeld, isOwn, readsField } from "./accounts/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { listenerOf } from "./listeners/approved";
@@ -63,8 +63,8 @@ export type AppVersionChange =
       /** Whether a tool that only reads may `POST` to it. */
       postReads: boolean;
     }
-  /** `own`: each person connects theirs. */
-  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[]; own?: true }
+  /** `own`: each person connects theirs. `held`: the app's own code signs in, and keeps and reads the sign-in. */
+  | { what: "account"; change: "added" | "removed"; name: string; hosts: string[]; own?: true; held?: true }
   | {
       what: "account";
       change: "changed";
@@ -75,6 +75,8 @@ export type AppVersionChange =
       readable: string[];
       /** Where a person signs in now and what is asked there, where either is another. */
       signIn?: { host: string; scopes: string[] };
+      /** The app's own code came to hold it, for all of these hosts. */
+      held?: string[];
     }
   | { what: "webhook"; change: "added" | "removed"; name: string; methods: string[]; signed: boolean }
   | {
@@ -171,7 +173,11 @@ function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] 
     const one = accounts[name];
     return one && as && isOwn(one) === isOwn(as) ? one : undefined;
   };
-  const whole = (one: DeclaredAccount) => ({ hosts: one.hosts, ...(isOwn(one) ? { own: true as const } : {}) });
+  const whole = (one: DeclaredAccount) => ({
+    hosts: one.hosts,
+    ...(isOwn(one) ? { own: true as const } : {}),
+    ...(isHeld(one) ? { held: true as const } : {}),
+  });
   const readable = (one: DeclaredAccount) =>
     Object.entries(one.fields).flatMap(([name, field]) =>
       field.field === "secret" && readsField(field) ? [name] : [],
@@ -190,7 +196,8 @@ function accountChanges(from: Declaration, to: Declaration): AppVersionChange[] 
         now.signIn && canonicalJson(was.signIn ?? null) !== canonicalJson(now.signIn)
           ? { signIn: { host: hostsOf(now.signIn).host, scopes: now.signIn.scopes } }
           : {};
-      return [{ what: "account", change: "changed", name, hosts, readable: reads, ...signIn }];
+      const held = isHeld(now) && !isHeld(was) ? { held: now.hosts } : {};
+      return [{ what: "account", change: "changed", name, hosts, readable: reads, ...signIn, ...held }];
     }),
     ...Object.entries(from.accounts).flatMap(([name, was]): AppVersionChange[] =>
       same(to, name, was) ? [] : [{ what: "account", change: "removed", name, ...whole(was) }],

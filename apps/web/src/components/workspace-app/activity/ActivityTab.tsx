@@ -1,4 +1,5 @@
 import {
+  useDecideAccountChanges,
   useResumeAppMessages,
   useWorkspaceAppActivity,
   useWorkspaceAppAudit,
@@ -19,10 +20,12 @@ import { useTranslation } from "react-i18next";
 import { AuditLog } from "@/components/Audit";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { Connections } from "../Connections";
 import { ListenerChip } from "../listeners/ListenerChip";
 import { SeeAll } from "../manage/SeeAll";
+import { TakeBack } from "../manage/TakeBack";
 import { ScheduleChip } from "../schedules/ScheduleChip";
 import { ExecutionRow, named, Outsider } from "./ActivityParts";
 import "../app-tools.css";
@@ -217,6 +220,15 @@ function Need({ app, row }: { app: string; row: NeedRow }) {
   // It has no page: what is said of it is said here.
   if (opens === "resume")
     return <Row name={title} why={why.join(" · ")} quiet={line} act={<ResumeMessages app={app} />} />;
+  if ("changes" in opens)
+    return (
+      <Row
+        name={named(title)}
+        why={why.join(" · ")}
+        quiet={line}
+        act={<DecideChanges app={app} account={opens.changes} />}
+      />
+    );
   const link = { className: "app-listed__name", children: named(title) };
   return (
     <Row
@@ -275,6 +287,48 @@ function ResumeMessages({ app }: { app: string }) {
     >
       {t("workspaceApps.act.resume")}
     </Button>
+  );
+}
+
+/** Has the app told again what became of an account, such as that it was disconnected, or lets go of it (ADR 0408 §8). */
+function DecideChanges({ app, account }: { app: string; account: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const [asks, setAsks] = useState(false);
+  const { mutate, isPending, variables } = useDecideAccountChanges(org.id, app, account);
+  const failed = (error: unknown) => toast.show(errorText(t, error), "error");
+  const words = (act: "retry" | "discard") => t(`workspaceApps.webhooks.waits.${act}`);
+  return (
+    <div className="ac-acts app-ver__more">
+      <Button
+        size="sm"
+        aria-label={`${words("retry")}: ${account}`}
+        loading={isPending && variables === "retry"}
+        disabled={isPending}
+        onClick={() => mutate("retry", { onError: failed })}
+      >
+        {words("retry")}
+      </Button>
+      <Button
+        size="sm"
+        aria-label={`${words("discard")}: ${account}`}
+        disabled={isPending}
+        onClick={() => setAsks(true)}
+      >
+        {words("discard")}
+      </Button>
+      {asks && (
+        <TakeBack
+          title={softBreaks(t("workspaceApps.activity.needs.askingChanges", { account }), "._")}
+          line={t("workspaceApps.activity.needs.askingChangesLine")}
+          action={words("discard")}
+          pending={isPending}
+          onConfirm={() => mutate("discard", { onSuccess: () => setAsks(false), onError: failed })}
+          onClose={() => setAsks(false)}
+        />
+      )}
+    </div>
   );
 }
 

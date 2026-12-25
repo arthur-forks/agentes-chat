@@ -83,6 +83,8 @@ export interface PushStrings {
   appHaltedTitle: (app: string, count: number) => string;
   /** Calls of outside services to one of its webhooks, Halted likewise. */
   appHaltedCallsTitle: (app: string, webhook: string, count: number) => string;
+  /** What became of one of its accounts, which its code never took (ADR 0408 §8). */
+  appHaltedChangesTitle: (app: string, account: string, count: number) => string;
   /** agentes.chat paused one webhook of an app, for its calls kept failing: not the app. */
   appWebhookPausedTitle: (webhook: string, app: string) => string;
   /** The same of one schedule: a time at which the app's code runs by itself. */
@@ -95,6 +97,8 @@ export interface PushStrings {
   appMessagesPausedTitle: (app: string) => string;
   appMessagesSkippedTitle: (app: string, count: number) => string;
   appAccountTitle: (account: string, app: string) => string;
+  /** More than one of many of a kind. */
+  appAccountsTitle: (app: string, count: number) => string;
   /** It would go to an address its person has not agreed to. */
   appAccountHostTitle: (account: string, app: string) => string;
   /** It asks for one it was never lent. */
@@ -284,6 +288,8 @@ export const en: PushStrings = {
     `${n} halted ${n === 1 ? "execution" : "executions"} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
   appHaltedCallsTitle: (app, webhook, n) =>
     `${n} halted ${n === 1 ? "call" : "calls"} to ${webhook} of ${app} ${n === 1 ? "waits" : "wait"} for you`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} couldn't handle ${n} ${n === 1 ? "change" : "changes"} to the account ${account}`,
   appWebhookPausedTitle: (webhook, app) => `The webhook ${webhook} of ${app} was paused`,
   appSchedulePausedTitle: (schedule, app) => `The schedule ${schedule} of ${app} was paused`,
   appListenerHaltedTitle: (app, listener) =>
@@ -296,6 +302,7 @@ export const en: PushStrings = {
   appMessagesSkippedTitle: (app, n) =>
     n === 1 ? `${app} skipped an answer to its posts` : `${app} skipped ${n} answers to its posts in a row`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
+  appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,
   appNoticesWait: (n) => `${n} things wait for you`,

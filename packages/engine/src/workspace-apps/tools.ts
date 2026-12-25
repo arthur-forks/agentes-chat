@@ -36,6 +36,7 @@ import { REFUSALS } from "../tools/run-policy";
 import { APPS_BUILD_SCOPE, areAppsOn } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { untrustedBlock } from "../untrusted";
+import { isHeld } from "./accounts/approved";
 import { ownNames } from "./accounts/own";
 import { unconnected } from "./accounts/state";
 import {
@@ -879,6 +880,8 @@ interface ToConnect {
   names: string[];
   /** The ones each person connects for themselves, before the app's page. Who did is nothing its builder is told. */
   own: string[];
+  /** Of both, the ones the app signs in to by itself (ADR 0408 §8), with the page of it where a person does their part. */
+  held: { account: string; at: string }[];
   /** Of them, the ones a person signs in to at a service this workspace has no Sign-in client for, with its host. */
   clientless: { account: string; host: string; registers: boolean }[];
 }
@@ -890,15 +893,22 @@ async function toConnectOf(ctx: ToolContext, app: WorkspaceApp, { declaration }:
     return signIn ? [{ account, signIn }] : [];
   });
   const clients = signIns.length > 0 ? await clientsOf(ctx.db, app.orgId) : [];
+  const held = [...names, ...own].flatMap((account) => {
+    const one = declaration.accounts[account];
+    return one && isHeld(one) ? [{ account, at: one.reconnectAt ?? "/" }] : [];
+  });
   const views = signIns.map(({ account, signIn }) => ({ account, ...signInView(clients, app.id, signIn) }));
   return {
     names,
     own,
+    held,
     clientless: views.flatMap(({ account, host, registers, client }) => (client ? [] : [{ account, host, registers }])),
   };
 }
 /** Who connects the accounts nobody has connected yet: never the agent, and never with a secret said in the chat. */
-function whoConnects({ names, own, clientless }: ToConnect): string {
+function whoConnects({ names: all, own, held, clientless }: ToConnect): string {
+  // There is nothing to fill in for one the app signs in to by itself.
+  const names = all.filter((name) => !held.some(({ account }) => account === name));
   const quoted = (some: readonly string[]) => some.map((name) => `"${name}"`).join(", ");
   const them = quoted(names);
   const [what, is] = names.length === 1 ? ["account", "is"] : ["accounts", "are"];
@@ -918,6 +928,10 @@ function whoConnects({ names, own, clientless }: ToConnect): string {
           `Each person connects their own ${quoted(own)}, once approved, on a card before the app's page. Until they do, a call for them fails with not_lent.`,
         ]
       : []),
+    ...held.map(
+      ({ account, at }) =>
+        `The app signs in to "${account}" by itself: once approved, a person does their part on its page ${at}, and until its code calls connected() nobody is connected.`,
+    ),
   ];
   if (said.length === 0) return "";
   return `\n${said.join(" ")}${clients.join("")} Never ask for a password, a key or a client's secret in the chat.`;

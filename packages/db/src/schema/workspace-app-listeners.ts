@@ -75,6 +75,8 @@ export const workspaceAppListeners = pgTable(
     name: text().notNull(),
     /** Empty for a Listener without keys. */
     key: text().notNull(),
+    /** Whoever last started it, where a person was behind that call: what its copies connect is theirs to mend. */
+    startedByUserId: text(),
     /** The live Version has it. */
     declared: boolean().notNull().default(true),
     /** Stopped on purpose then: by a person, whose word no code lifts, or by the app's own code, and its words why. */
@@ -119,6 +121,11 @@ export const workspaceAppListeners = pgTable(
       columns: [t.appId],
       foreignColumns: [workspaceApps.id],
     }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_listeners_started_by_fk",
+      columns: [t.startedByUserId],
+      foreignColumns: [users.id],
+    }).onDelete("set null"),
     unique("workspace_app_listeners_key").on(t.appId, t.name, t.key),
     index("workspace_app_listeners_due").on(t.dueAt).where(sql`${t.dueAt} is not null`),
     // Without the lease's end, so that a renewal touches no index.

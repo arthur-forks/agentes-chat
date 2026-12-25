@@ -9,6 +9,7 @@ import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { sentTo } from "@agenteschat/client/lib/workspace-app-reach";
 import { Button, Card, MenuItem, MoreMenu, Section, SettingRow, SettingRows } from "@agenteschat/ui";
+import { Link } from "@tanstack/react-router";
 import { Fragment, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -53,7 +54,7 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
     );
   const end = ({ account, how }: NonNullable<typeof ending>) => {
     const then = { onSuccess: () => setEnding(null), onError: failed };
-    if (how === "disconnect") disconnect.mutate(account, then);
+    if (how === "disconnect") disconnect.mutate({ account }, then);
     else change.mutate({ accountsOut: [account] }, then);
   };
   const title = t("workspaceApps.reach.groups.account");
@@ -92,6 +93,17 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
             onClick={() => setConnecting(account)}
           >
             {t(`workspaceApps.accounts.act.${act}`)}
+          </Button>
+        )}
+        {one.lists && (
+          <Button asChild size="sm">
+            <Link
+              to="/org/$orgId/app-manage/$app/accounts/$account"
+              params={{ orgId: org.id, app: app.handle, account }}
+              aria-label={named(t("workspaceApps.accounts.seeMany"))}
+            >
+              {t("workspaceApps.accounts.seeMany")}
+            </Link>
           </Button>
         )}
         {ask && <AskFor ask={ask} size="sm" />}

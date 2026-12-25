@@ -90,6 +90,8 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const pages = useConnection()?.appPages;
   const { data: opened, error, refetch, hasNew, refused, changed, isFetching } = useWorkspaceAppPage(orgId, app, pages);
   const card = useLendingCard(opened);
+  /** Where they sign in to what they let the app hold on its card: the page opens there. */
+  const [signsAt, setSignsAt] = useState<string | null>(null);
   const onTop = useIsFocused();
   const wasOnTop = useRef(onTop);
   // Back from a screen over it, where they may have changed what the app uses of theirs.
@@ -177,7 +179,8 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         app={opened.app}
         before
         actions={actions}
-        onDone={() => {
+        onDone={(where) => {
+          if (where) setSignsAt(where);
           card.settle();
           changed();
         }}
@@ -260,7 +263,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
         <AppFrame
           key={opened.app.id}
           opened={{ ...opened, page: opened.page }}
-          at={at}
+          at={signsAt ?? at}
           pages={pages}
           onRefused={refused}
           onHeld={setHeld}

@@ -35,8 +35,8 @@ The types show the whole product. This server serves a part of it so far:
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
 - It signs in to a service with an account it declares, whose password or key a person fills in, or that a person connects
-  by signing in at the service. The code never sees the secret. One is shared by the workspace, or each person's own
-  (`accounts.md`).
+  by signing in at the service. The code never sees the secret, unless the app has to sign in by itself, as with a phone
+  paired by a code. One is shared by the workspace, or each person's own (`accounts.md`).
 - `ctx.notifications` tells people in their inbox that something waits on them, or that something happened
   (`notifications.md`).
 - An app with only tools and an account, and no page, is a connector: agents use a service through it that nothing else

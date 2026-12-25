@@ -8,6 +8,7 @@ import {
   fakeAccounts,
   fakeAppAccess,
   fakeAppAccount,
+  fakeHeldAccount,
   fakeOwnAccount,
   fakeWorkspaceApp,
 } from "../../test/fakes/workspace-apps";
@@ -85,6 +86,8 @@ const WORST: WorkspaceAppAccount[] = [
 
 /** One account: the buttons answer it, and there is no box. */
 export const OneAccount = at([mail]);
+/** One its code signs in to by itself: it says that the code reads the sign-in, and Allow leads to its page. */
+export const HeldAccount = at([fakeHeldAccount({ own })]);
 export const Several = at([mail, { ...fakeSignInAccount("drive"), own }]);
 export const LongestCard = at(WORST, { name: LONG_NAME });
 

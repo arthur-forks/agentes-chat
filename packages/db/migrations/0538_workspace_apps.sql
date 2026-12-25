@@ -1,3 +1,20 @@
+CREATE TABLE "workspace_app_account_changes" (
+	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "workspace_app_account_changes_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
+	"org_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"account" text NOT NULL,
+	"key" text NOT NULL,
+	"state" text NOT NULL,
+	"at" timestamp with time zone DEFAULT now() NOT NULL,
+	"attempts" integer DEFAULT 0 NOT NULL,
+	"due_at" timestamp with time zone,
+	"queued_at" timestamp with time zone,
+	"claim" uuid,
+	"error" jsonb,
+	"halted_at" timestamp with time zone,
+	"reminded_at" timestamp with time zone
+);
+--> statement-breakpoint
 CREATE TABLE "workspace_app_execution_events" (
 	"id" bigint PRIMARY KEY GENERATED ALWAYS AS IDENTITY (sequence name "workspace_app_execution_events_id_seq" INCREMENT BY 1 MINVALUE 1 MAXVALUE 9223372036854775807 START WITH 1 CACHE 1),
 	"org_id" uuid NOT NULL,
@@ -145,6 +162,7 @@ CREATE TABLE "workspace_app_listeners" (
 	"app_id" uuid NOT NULL,
 	"name" text NOT NULL,
 	"key" text NOT NULL,
+	"started_by_user_id" text,
 	"declared" boolean DEFAULT true NOT NULL,
 	"stopped_at" timestamp with time zone,
 	"stopped_by" text,
@@ -567,6 +585,7 @@ CREATE TABLE "workspace_app_account_reach" (
 	"hosts" text[] NOT NULL,
 	"readable" text[] NOT NULL,
 	"sign_ins" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"held" boolean DEFAULT false NOT NULL,
 	"approved_by_user_id" text,
 	"approved_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "workspace_app_account_reach_app_id_account_own_pk" PRIMARY KEY("app_id","account","own")
@@ -577,6 +596,7 @@ CREATE TABLE "workspace_app_accounts" (
 	"org_id" uuid NOT NULL,
 	"app_id" uuid NOT NULL,
 	"account" text NOT NULL,
+	"key" text DEFAULT '' NOT NULL,
 	"person_user_id" text,
 	"away" boolean DEFAULT false NOT NULL,
 	"agreed_hosts" text[] DEFAULT '{}'::text[] NOT NULL,
@@ -587,7 +607,7 @@ CREATE TABLE "workspace_app_accounts" (
 	"broken" text,
 	"broken_at" timestamp with time zone,
 	"broken_said" text,
-	CONSTRAINT "workspace_app_accounts_same" UNIQUE NULLS NOT DISTINCT("app_id","account","person_user_id")
+	CONSTRAINT "workspace_app_accounts_same" UNIQUE NULLS NOT DISTINCT("app_id","account","key","person_user_id")
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_audience" (
@@ -836,6 +856,8 @@ ALTER TABLE "organizations" ADD COLUMN "apps_paused_until" timestamp with time z
 ALTER TABLE "organizations" ADD COLUMN "limit_apps" integer;--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "limit_app_seconds_per_day" integer;--> statement-breakpoint
 ALTER TABLE "vault_uses" ADD COLUMN "workspace_app_id" uuid;--> statement-breakpoint
+ALTER TABLE "workspace_app_account_changes" ADD CONSTRAINT "workspace_app_account_changes_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_account_changes" ADD CONSTRAINT "workspace_app_account_changes_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_events" ADD CONSTRAINT "workspace_app_execution_events_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_events" ADD CONSTRAINT "workspace_app_execution_events_execution_fk" FOREIGN KEY ("execution_id") REFERENCES "public"."workspace_app_executions"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_execution_logs" ADD CONSTRAINT "workspace_app_execution_logs_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -867,6 +889,7 @@ ALTER TABLE "workspace_app_listener_sends" ADD CONSTRAINT "workspace_app_listene
 ALTER TABLE "workspace_app_listener_sends" ADD CONSTRAINT "workspace_app_listener_sends_listener_fk" FOREIGN KEY ("listener_id") REFERENCES "public"."workspace_app_listeners"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_listeners" ADD CONSTRAINT "workspace_app_listeners_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_listeners" ADD CONSTRAINT "workspace_app_listeners_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_listeners" ADD CONSTRAINT "workspace_app_listeners_started_by_fk" FOREIGN KEY ("started_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_notice_more" ADD CONSTRAINT "workspace_app_notice_more_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_notice_more" ADD CONSTRAINT "workspace_app_notice_more_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_notice_more" ADD CONSTRAINT "workspace_app_notice_more_notification_id_notifications_id_fk" FOREIGN KEY ("notification_id") REFERENCES "public"."notifications"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -997,6 +1020,9 @@ ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_builder_agent_id_age
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_live_version_id_workspace_app_versions_id_fk" FOREIGN KEY ("live_version_id") REFERENCES "public"."workspace_app_versions"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_paused_by_user_id_users_id_fk" FOREIGN KEY ("paused_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_archived_by_user_id_users_id_fk" FOREIGN KEY ("archived_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+CREATE INDEX "workspace_app_account_changes_key" ON "workspace_app_account_changes" USING btree ("app_id","account","key","id");--> statement-breakpoint
+CREATE INDEX "workspace_app_account_changes_halted" ON "workspace_app_account_changes" USING btree ("halted_at") WHERE "workspace_app_account_changes"."halted_at" is not null;--> statement-breakpoint
+CREATE INDEX "workspace_app_account_changes_org" ON "workspace_app_account_changes" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_events_name" ON "workspace_app_execution_events" USING btree ("execution_id","name","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_events_org" ON "workspace_app_execution_events" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_execution_logs_step" ON "workspace_app_execution_logs" USING btree ("step_id","at");--> statement-breakpoint

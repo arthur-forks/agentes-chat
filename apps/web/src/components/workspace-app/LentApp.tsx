@@ -108,21 +108,22 @@ function Lent({ lent: { app, archived, muted } }: { lent: WorkspaceAppLent }) {
   );
 }
 
+type Act = NonNullable<OwnAccountRow["act"]> | "takeBack";
 function Accounts({ app }: { app: WorkspaceAppLent["app"] }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
   const takeBack = useTakeBackAppAccount(org.id, app.id);
-  const [open, setOpen] = useState<{ account: OwnAccount; how: "change" | "reconnect" | "takeBack" } | null>(null);
+  const [open, setOpen] = useState<{ account: OwnAccount; how: Act } | null>(null);
   const close = () => setOpen(null);
   const rows = data && ownAccountRows(t, i18n.language, data);
   const row = ({ account, lines, held, act }: OwnAccountRow) => {
     const name = account.account;
-    const button = (how: "change" | "reconnect" | "takeBack", label: string) => (
+    const button = (how: Act, label: string) => (
       <Button
         size="sm"
-        variant={how === "reconnect" ? "primary" : undefined}
+        variant={how === "reconnect" || how === "connect" ? "primary" : undefined}
         aria-label={`${label}: ${name}`}
         onClick={() => setOpen({ account, how })}
       >
@@ -142,7 +143,7 @@ function Accounts({ app }: { app: WorkspaceAppLent["app"] }) {
         ))}
       >
         {act &&
-          button(act, t(act === "change" ? "workspaceApps.accounts.change" : "workspaceApps.accounts.act.reconnect"))}
+          button(act, t(act === "change" ? "workspaceApps.accounts.change" : `workspaceApps.accounts.act.${act}`))}
         {held && button("takeBack", t("workspaceApps.lending.takeBack"))}
       </SettingRow>
     );
@@ -163,7 +164,9 @@ function Accounts({ app }: { app: WorkspaceAppLent["app"] }) {
         </Card>
       )}
       {open?.how === "change" && <LendingDialog app={app} only={open.account.account} onClose={close} />}
-      {open?.how === "reconnect" && <ConnectAccount app={app} account={open.account.account} onClose={close} />}
+      {(open?.how === "reconnect" || open?.how === "connect") && (
+        <ConnectAccount app={app} account={open.account.account} onClose={close} />
+      )}
       {open?.how === "takeBack" && (
         <TakeBack
           title={softBreaks(t("workspaceApps.lending.taking", { account: open.account.account, app: app.name }), "._")}

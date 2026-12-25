@@ -1,6 +1,8 @@
-import { APP_ACCOUNTS, APP_HOSTS } from "@agenteschat/adapters/app-guards";
+import { APP_ACCOUNT_KEY_CHARS, APP_ACCOUNTS, APP_HOSTS } from "@agenteschat/adapters/app-guards";
 import {
   ACCOUNT_BREAKS,
+  ACCOUNT_CHANGE_ACTS,
+  type AccountOfKey,
   type AppAccountDeps,
   type AppAccountView,
   answerLending,
@@ -9,6 +11,7 @@ import {
   type LentApp,
   lendOwnAccount,
   listAccountItems,
+  listAccountKeys,
   listAppAccounts,
   listLentApps,
   NotFoundError,
@@ -95,7 +98,7 @@ const Account = z
     connectedAt: z.string().nullable(),
     why: z.enum(ACCOUNT_BREAKS).nullable().openapi({
       description:
-        "Why it needs reconnecting. `app`: its code said so, as `said`. `vault_*`: a Vault item it uses was deleted, unshared, had the app taken off its list, or is empty. `unreadable`: this server can't open what was saved. `fields`: the app asks for something else now. `sign_in`: it signs in another way now, or asks for more there. `refused`: the service didn't renew the sign-in, as `said`. `ended`: the sign-in is over and nothing renews it. `client_refused`: the service doesn't take its Sign-in client. `client_gone`: that client was removed or replaced.",
+        "Why it needs reconnecting. `app`: its code said so, as `said`. `vault_*`: a Vault item it uses was deleted, unshared, had the app taken off its list, or is empty. `unreadable`: this server can't open what was saved. `fields`: the app asks for something else now. `sign_in`: it signs in another way now, or asks for more there. `refused`: the service didn't renew the sign-in, as `said`. `ended`: the sign-in is over and nothing renews it. `client_refused`: the service doesn't take its Sign-in client. `client_gone`: that client was removed or replaced. `unpaired`: I let the app hold one of mine, and haven't signed in on its page yet.",
     }),
     said: z.string().nullable(),
     mayConnect: z.boolean().openapi({ description: "Whether I may connect it, or fill it in anew" }),
@@ -109,6 +112,19 @@ const Account = z
     })
       .nullable()
       .openapi({ description: "Where it is connected by signing in at its service. `null`: a person fills it in" }),
+    held: z
+      .object({
+        at: z.string().nullable().openapi({ description: "The page of the app where a person signs in to it" }),
+      })
+      .nullable()
+      .openapi({
+        description:
+          "The app's own code signs in, on a page of the app, and keeps and reads the sign-in. `null`: the platform keeps it from the code",
+      }),
+    many: z.object({ total: z.number().int(), broken: z.number().int() }).nullable().openapi({
+      description:
+        "A collection, which `…/keys` lists: how many there are, and how many need reconnecting. `null`: it is one account",
+    }),
     form: z
       .object({
         over: z.string().nullable().openapi({ description: "The connection it is now, for `over` as it is filled in" }),
@@ -139,6 +155,25 @@ const Account = z
   })
   .openapi("WorkspaceAppAccount");
 const Accounts = z.object({ accounts: z.array(Account) });
+
+const Keyed = z
+  .object({
+    key: z.string().openapi({ description: "The app's own name for it" }),
+    ...Account.pick({
+      connectedAs: true,
+      connectedBy: true,
+      connectedAt: true,
+      why: true,
+      said: true,
+      mayConnect: true,
+      mayDisconnect: true,
+    }).shape,
+  })
+  .openapi("WorkspaceAppAccountOfKey");
+const keyJson = ({ connectedAt, ...one }: AccountOfKey): z.infer<typeof Keyed> => ({
+  ...one,
+  connectedAt: connectedAt?.toISOString() ?? null,
+});
 
 const accountJson = ({ connectedAt, own, ...one }: AppAccountView): z.infer<typeof Account> => ({
   ...one,
@@ -285,15 +320,88 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       security,
       summary: "Disconnect an app's account",
       description:
-        "For who connected it and whoever manages the workspace's apps. What was filled in is deleted at once, and a call that runs on it is cut. The app may still have it connected again. An audit entry.",
-      request: { params: AccountParams },
+        "For who connected it and whoever manages the workspace's apps. What was filled in is deleted at once, and a call that runs on it is cut. An app that holds the sign-in itself is told, and logs out of the service. The app may still have it connected again. An audit entry.",
+      request: {
+        params: AccountParams,
+        query: z.object({
+          key: z
+            .string()
+            .min(1)
+            .max(APP_ACCOUNT_KEY_CHARS)
+            .optional()
+            .openapi({ description: "Which of a collection, and there always" }),
+        }),
+      },
       responses: { 200: json(Accounts), ...errors },
     }),
     async (c) => {
       const { account, ...at } = c.req.valid("param");
       const asking = { ...at, userId: c.get("user").id };
-      await disconnectAppAccount({ db: deps.db, pubsub }, asking, account);
+      await disconnectAppAccount({ db: deps.db, pubsub }, asking, account, c.req.valid("query").key);
       return c.json({ accounts: await list(asking) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/accounts/{account}/keys",
+      tags,
+      security,
+      summary: "The accounts of a collection an app keeps",
+      description:
+        "The ones that need reconnecting first. All of them for whoever looks after the app, and to anyone else it is open to those they connected.",
+      request: {
+        params: AccountParams,
+        query: z.object({
+          search: z
+            .string()
+            .max(200)
+            .optional()
+            .openapi({ description: "Part of a key, or of whom it is connected as" }),
+          after: z.string().max(1000).optional().openapi({ description: "`next` of the page before" }),
+        }),
+      },
+      responses: {
+        200: json(z.object({ keys: z.array(Keyed), next: z.string().nullable() }).openapi("WorkspaceAppAccountKeys")),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { account, ...at } = c.req.valid("param");
+      const asking = { ...at, userId: c.get("user").id };
+      const { keys, next } = await listAccountKeys(deps.db, asking, account, c.req.valid("query"));
+      return c.json({ keys: keys.map(keyJson), next }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/workspace-apps/{app}/accounts/{account}/changes",
+      tags,
+      security,
+      summary: "Decide on what became of an account and its app never took",
+      description:
+        "For the app's owner and whoever manages the workspace's apps. Its code is told of each change, an account disconnected among them, and may log out of the service then. `retry` tells it again of all it kept failing on; `discard` lets go of them, and a sign-in may stay listed at the service. An audit entry.",
+      request: {
+        params: AccountParams,
+        body: {
+          content: { "application/json": { schema: z.object({ act: z.enum(ACCOUNT_CHANGE_ACTS) }) } },
+          required: true,
+        },
+      },
+      responses: {
+        200: json(z.object({ count: z.number().int().openapi({ description: "How many there were" }) })),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { account, ...at } = c.req.valid("param");
+      const changes = deps.extras?.appAccountChanges;
+      if (!changes) throw new NotFoundError("Workspace apps are off on this server", "workspace_app.off");
+      const asking = { ...at, userId: c.get("user").id };
+      return c.json(await changes.decide(asking, { account, act: c.req.valid("json").act }), 200);
     },
   );
 

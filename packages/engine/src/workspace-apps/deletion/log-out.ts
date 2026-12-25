@@ -4,10 +4,11 @@
  * hasn't ended in its time is dropped all the same.
  */
 import { APP_LOG_OUT_MS } from "@agenteschat/adapters";
-import { type Executor, eq, inArray, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { mapInBatches } from "../../batches";
-import type { DeclaredAccount } from "../accounts/approved";
-import { type AppCallDeps, callAppAccountRemoved } from "../call";
+import { changes, hears, keyForCode } from "../account-changes/state";
+import { type DeclaredAccount, isHeld } from "../accounts/approved";
+import { type AppCallDeps, callAppAccountChanged } from "../call";
 import { liveVersion } from "../executions/state";
 import { type AppVersion, versionOf } from "../versions";
 
@@ -28,6 +29,7 @@ const connectedTo = (db: Executor, appIds: string[]) =>
     .select({
       appId: accounts.appId,
       account: accounts.account,
+      key: accounts.key,
       person: accounts.personUserId,
       signIn: signIns.signIn,
     })
@@ -46,10 +48,22 @@ export async function logOutsOf(
   if (!live) return null;
   const version = versionOf(live);
   const { accounts: declared } = version.declaration;
-  const logOuts = (await connectedTo(db, [app.id])).flatMap(({ account, person }): LogOut[] => {
-    const its = Object.hasOwn(declared, account) ? declared[account] : undefined;
-    return its?.onChange ? [{ account, key: person ?? "", services: its.hosts }] : [];
-  });
+  // One that somebody disconnected goes too, where its code hasn't logged out of it so far.
+  const untold = db
+    .select({ account: changes.account, key: changes.key })
+    .from(changes)
+    .where(and(eq(changes.appId, app.id), inArray(changes.state, ["disconnected", "removed"])));
+  const its = [
+    ...(await connectedTo(db, [app.id])).map((one) => ({
+      account: one.account,
+      key: keyForCode({ key: one.key, personUserId: one.person }),
+    })),
+    ...(await untold),
+  ];
+  const logOuts = [...new Map(its.map((one) => [JSON.stringify([one.account, one.key]), one])).values()].flatMap(
+    ({ account, key }): LogOut[] =>
+      hears(version.declaration, account) ? [{ account, key, services: declared[account]?.hosts ?? [] }] : [],
+  );
   return logOuts.length > 0 ? { version, logOuts } : null;
 }
 
@@ -67,7 +81,7 @@ export async function signedInAt(
       if (appId !== id) return [];
       if (signIn) return [new URL(signIn.authorizationUrl).hostname];
       const its = Object.hasOwn(declared, account) ? declared[account] : undefined;
-      return its && (its.onChange || its.auth === "held") ? its.hosts : [];
+      return its && (its.onChange || isHeld(its)) ? its.hosts : [];
     });
   return new Map(apps.map(({ id, accounts }) => [id, sorted(at(id, accounts ?? {}))]));
 }
@@ -86,7 +100,12 @@ export async function runLogOuts(
   const left: LogOut[] = [];
   await mapInBatches(logOuts, AT_ONCE, async (one) => {
     if (signal.aborted) return void left.push(one);
-    const answer = await callAppAccountRemoved(deps, version, { ...one, signal }).catch(() => null);
+    const answer = await callAppAccountChanged(
+      deps,
+      version,
+      { state: "live" },
+      { account: one.account, key: one.key, state: "removed", signal },
+    ).catch(() => null);
     if (!answer?.ok) left.push(one);
   });
   return left;

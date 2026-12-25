@@ -93,6 +93,8 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `${n} appel arrêté vers ${webhook} de ${app} vous attend`
       : `${n} appels arrêtés vers ${webhook} de ${app} vous attendent`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} n'a pas pu traiter ${n} ${n === 1 ? "changement" : "changements"} du compte ${account}`,
   appWebhookPausedTitle: (webhook, app) => `Le webhook ${webhook} de ${app} a été mis en pause`,
   appSchedulePausedTitle: (schedule, app) => `La planification ${schedule} de ${app} a été mise en pause`,
   appListenerHaltedTitle: (app, listener) =>
@@ -107,6 +109,7 @@ export const strings: Partial<PushStrings> = {
       ? `${app} a sauté une réponse à ses publications`
       : `${app} a sauté ${n} réponses de suite à ses publications`,
   appAccountTitle: (account, app) => `Le compte ${account} de ${app} est à reconnecter`,
+  appAccountsTitle: (app, n) => `${n} comptes de ${app} sont à reconnecter`,
   appAccountHostTitle: (account, app) => `${app} demande à utiliser votre compte ${account} à une nouvelle adresse`,
   appAccountNewTitle: (account, app) => `${app} demande à utiliser aussi votre compte ${account}`,
   appNoticesWait: (n) => `${n} choses vous attendent`,

@@ -12,6 +12,7 @@ import {
   APP_HOSTS,
   APP_LISTENERS,
   APP_NAME_CHARS,
+  APP_PAGE_ROUTE_CHARS,
   APP_SCHEDULE_LEAST_MS,
   APP_SCHEDULE_MOST_MS,
   APP_SCHEDULES,
@@ -198,7 +199,11 @@ export const appDeclaration = z.strictObject({
             field("certificate", {}),
           ]),
         ),
-        reconnectAt: z.string().optional(),
+        reconnectAt: z
+          .string()
+          .max(APP_PAGE_ROUTE_CHARS)
+          .regex(/^\/(?!\/)[^\s\\]*$/, 'it is a page of the app, such as "/phones"')
+          .optional(),
         check: z.boolean(),
         onChange: z.boolean(),
         // What was read once is read again on its way to the server.
@@ -311,6 +316,16 @@ function placeOf(path: readonly PropertyKey[], given: unknown): string {
   return ["tools", ...(Array.isArray(tool) ? tool : [at]), ...rest].join(".");
 }
 
+/** Null: the account says all there is to say of how it is signed in to, and nothing that is never read. */
+function whyMisheld({ auth, reconnectAt, check }: AppDeclaration["accounts"][string]): string | null {
+  if (auth !== "held")
+    return reconnectAt === undefined ? null : ".reconnectAt: only an account with auth: held() has a page of the app";
+  if (check) return ".check: with auth: held() the app's code says who it is connected as, with ctx.accounts";
+  if (reconnectAt === undefined)
+    return ".reconnectAt: with auth: held() it names the page of the app a person signs in on";
+  return null;
+}
+
 export function checkDeclaration(given: unknown): { declaration: AppDeclaration } | { problems: AppBuildProblem[] } {
   const problem = (text: string): AppBuildProblem => ({ kind: "declaration", text });
   const { tools, hosts, accounts, schedules, webhooks, listeners } = given as Partial<
@@ -342,6 +357,11 @@ export function checkDeclaration(given: unknown): { declaration: AppDeclaration 
     );
     if (empty) return { problems: [problem(`accounts.${empty[0]}: it has no field for a person to fill in`)] };
     const { webhooks, accounts } = read.data;
+    const misheld = Object.entries(accounts).flatMap(([name, one]) => {
+      const why = whyMisheld(one);
+      return why ? [problem(`accounts.${name}${why}`)] : [];
+    });
+    if (misheld.length > 0) return { problems: misheld };
     const unsigned = Object.entries(webhooks).flatMap(([name, { signature }]) => {
       if (!("secret" in signature) || typeof signature.secret !== "string") return [];
       const [account = "", field = "", ...more] = signature.secret.split(".");

@@ -21768,10 +21768,14 @@ export const ptBR = {
         connected: "Conectou a conta {{account}} do app do workspace {{app}}",
         replaced: "Conectou de novo a conta {{account}} do app do workspace {{app}}",
         disconnected: "Desconectou a conta {{account}} do app do workspace {{app}}",
+        removed: "Removeu uma das contas {{account}} do app do workspace {{app}}",
+        retried: "Mandou avisar de novo o app do workspace {{app}} do que mudou na conta {{account}}",
+        discarded: "Descartou o que o app do workspace {{app}} não conseguiu tratar da conta {{account}}",
       },
       workspaceAppOwnAccount: {
         lent: "Deixou o app do workspace {{app}} usar a própria conta {{account}} enquanto usa o app",
         lentAway: "Deixou o app do workspace {{app}} usar a própria conta {{account}}, também quando não está",
+        signedIn: "Entrou na própria conta {{account}} no app do workspace {{app}}",
         renewed: "Conectou de novo a própria conta {{account}} do app do workspace {{app}}",
         inUse: "Deixou o app do workspace {{app}} usar a própria conta {{account}} só enquanto usa o app",
         away: "Deixou o app do workspace {{app}} usar a própria conta {{account}} também quando não está",
@@ -29808,6 +29812,12 @@ export const ptBR = {
       listenersMemory: "Os Listeners de {{app}} estão parados. O código usou memória demais {{times}} vezes seguidas.",
       listenersComputing:
         "Os Listeners de {{app}} estão parados. O código processou por tempo demais {{times}} vezes seguidas.",
+      changes_one: "{{app}} não conseguiu tratar {{count}} mudança da conta {{account}}",
+      changes_other: "{{app}} não conseguiu tratar {{count}} mudanças da conta {{account}}",
+      changesOver_one:
+        "{{count}} mudança de uma conta de {{app}} foi descartada, porque ninguém decidiu sobre ela em 30 dias",
+      changesOver_other:
+        "{{count}} mudanças de contas de {{app}} foram descartadas, porque ninguém decidiu sobre elas em 30 dias",
       over_one: "{{count}} execução parada de {{app}} foi cancelada, porque ninguém decidiu sobre ela em 30 dias",
       over_other:
         "{{count}} execuções paradas de {{app}} foram canceladas, porque ninguém decidiu sobre elas em 30 dias",
@@ -30006,6 +30016,7 @@ export const ptBR = {
         ended: "O login dela venceu e nada o renova.",
         clientRefused: "O serviço não aceita mais o Cliente de login.",
         clientGone: "O Cliente de login que ela usava foi removido ou substituído.",
+        unpaired: "Você ainda não entrou na página do app.",
       },
       act: { connect: "Conectar", reconnect: "Reconectar", replace: "Substituir", disconnect: "Desconectar" },
       title: {
@@ -30041,6 +30052,21 @@ export const ptBR = {
       askingLine:
         "As chamadas acabam na hora e o que foi preenchido é apagado. Para usar de novo, é preciso uma nova aprovação.",
       disconnectingSignIn: "O serviço mantém a autorização que deu até alguém remover por lá, em {{host}}.",
+      disconnectingHeld:
+        "{{app}} para de usar a conta agora e sai sozinho em {{hosts}}. Se isso falhar, o login pode continuar listado lá.",
+      askingHeld:
+        "{{app}} não alcança mais {{hosts}}, nem para sair, então o login pode continuar listado lá. Desconecte antes para o app sair.",
+      onPage: "Alguém entra em uma página do app.",
+      openPage: "Abrir a página do app",
+      many_one: "{{count}} conectada",
+      many_other: "{{count}} conectadas",
+      manyBroken_one: "{{count}} precisa reconectar",
+      manyBroken_other: "{{count}} precisam reconectar",
+      seeMany: "Ver todas",
+      findMany: "Buscar por nome",
+      noneFound: "Nenhuma tem esse nome.",
+      noticeMany_one: "{{count}} conta de {{app}} precisa reconectar",
+      noticeMany_other: "{{count}} contas de {{app}} precisam reconectar",
     },
     lending: {
       title_one: "Deixar {{app}} usar a sua conta?",
@@ -30452,6 +30478,10 @@ export const ptBR = {
         messages: "Respostas aos posts dele",
         skipped_one: "{{count}} pulada",
         skipped_other: "{{count}} puladas",
+        changes_one: "O app não conseguiu tratar {{count}} mudança desta conta",
+        changes_other: "O app não conseguiu tratar {{count}} mudanças desta conta",
+        askingChanges: "Descartar o que mudou em {{account}}?",
+        askingChangesLine: "O app nunca fica sabendo. Se ele ia sair do serviço, o login pode continuar listado lá.",
         more: "O resto aparece quando estas forem decididas.",
       },
       executions: "Execuções",
@@ -30742,6 +30772,7 @@ export const ptBR = {
       accountMore: "Ele pode fazer mais com a conta {{account}}",
       accountHosts: "Os segredos dela vão só para {{hosts}}.",
       accountMoreHosts: "Os segredos dela vão também para {{hosts}}.",
+      accountHeld: "Este app mantém o próprio login em {{hosts}}, e o código dele pode ler esse login.",
       accountSignIn: "Para conectar, alguém entra em {{host}}.",
       accountScopes: "Lá ele pede {{scopes}}.",
       accountMoreScopes: "Ele pede mais a {{host}}: {{scopes}}.",

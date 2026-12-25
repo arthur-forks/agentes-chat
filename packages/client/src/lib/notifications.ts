@@ -608,7 +608,7 @@ export function openTarget(n: AppNotification): OpenTarget | null {
   if (isAppRequestNotice(n.kind)) return { to: "/org/$orgId/notifications", search: { item: n.id } };
   // An account of the reader's own: they alone lend it, in their settings. One the app asks for is on the card before its page.
   if (n.kind === "workspace_app_account" && s.own && s.workspaceAppId) return lentTarget(s.workspaceAppId);
-  if (n.kind === "workspace_app_account" && s.appHandle) return appPageTarget(s.appHandle);
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageTarget(s.appHandle, s.appRoute);
   // An app that was paused or passed on opens where whoever looks after it finds it. All of them at once, their list.
   if (isAppStateNotice(n.kind)) return appStateTarget(s.workspaceAppId, n.latest, n.kind);
   // What an app tells people itself (ADR 0409 §11): the page it names. With several of one app's the row opens to them,
@@ -932,7 +932,7 @@ export function appStateTarget(
   app: string | undefined,
   about: Pick<
     NotificationLatest,
-    "webhook" | "schedule" | "messages" | "execution" | "function" | "reason" | "step"
+    "webhook" | "schedule" | "messages" | "account" | "execution" | "function" | "reason" | "step"
   > = {},
   kind?: string,
 ): OpenTarget {
@@ -941,7 +941,8 @@ export function appStateTarget(
   if (webhook) return { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } };
   if (schedule) return { to: "/org/$orgId/app-manage/$app/schedules/$schedule", params: { app, schedule } };
   // Where its answers are resumed, and what its code failed on is said.
-  if (about.messages) return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
+  if (about.messages || about.account)
+    return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
   if (kind === "workspace_app_limit")
     return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "usage" } };
   if (kind !== "workspace_app_halted" && kind !== "workspace_app_halted_over")

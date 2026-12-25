@@ -12,7 +12,7 @@ import { readCapped } from "@agenteschat/adapters/read-capped";
 import { PLATFORM_URL } from "@agenteschat/app/sql";
 import type { Database } from "@agenteschat/db";
 import { z } from "zod";
-import { answerAccounts } from "./accounts/ask";
+import { type AskedAccounts, answerAccounts } from "./accounts/ask";
 import type { AccountsAsking, AppAccounts } from "./accounts/service";
 import { answerFiles } from "./app-files/ask";
 import type { AppFileRefs, RefOf } from "./app-files/refs";
@@ -44,7 +44,7 @@ export interface AppAskDeps {
   /** Null, or left out: nothing of an app's goes outside. */
   outbound?: Pick<AppOutbound, "answer"> | null;
   /** Null, or left out: this server keeps no App accounts. */
-  accounts?: Pick<AppAccounts, "get" | "needsReconnect" | "clean" | "said"> | null;
+  accounts?: (AskedAccounts & Pick<AppAccounts, "clean" | "said">) | null;
   /** Null, or left out: nothing on this server turns speech into text. */
   speech?: AppSpeech | null;
   /** Null, or left out: an app reads nothing of the workspace here. */

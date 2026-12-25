@@ -6,6 +6,7 @@ import { and, type Database, type Executor, eq, schema, sql } from "@agenteschat
 import { recordAudit } from "../../audit";
 import { NotFoundError } from "../../errors";
 import type { VaultItemApp } from "../../vault/service";
+import { holdAppsOf } from "../account-changes/state";
 import { isThereSql } from "../seen";
 import { breakAccount } from "./state";
 
@@ -51,6 +52,7 @@ export async function takeAppOffItem(
   { orgId, userId, itemId, appId }: { orgId: string; userId: string; itemId: string; appId: string },
 ): Promise<void> {
   await db.transaction(async (tx) => {
+    await holdAppsOf(tx, [appId]);
     const pointing = await tx
       .select({ id: accounts.id, revision: accounts.revision, lentBy: accounts.personUserId })
       .from(fields)

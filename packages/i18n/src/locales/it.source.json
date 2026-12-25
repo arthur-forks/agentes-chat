@@ -8751,6 +8751,12 @@
   "rightHand.action.set_notifications_off": {
     "value": "Turn off your notifications for <b>{{category}}</b>"
   },
+  "rightHand.action.set_notifications_calls_on": {
+    "value": "Let agents call you <b>when it's urgent</b>"
+  },
+  "rightHand.action.set_notifications_calls_off": {
+    "value": "Let agents call you <b>only when you ask</b>"
+  },
   "rightHand.action.set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
   },
@@ -11097,6 +11103,12 @@
   "brakes.otherProjects": {
     "value": "May call agents of other projects"
   },
+  "brakes.callPeople": {
+    "value": "Can call people when it's urgent"
+  },
+  "brakes.callPeopleHelp": {
+    "value": "Off: it calls someone only when asked to."
+  },
   "brakes.peopleNote": {
     "value": "These limits never hold what a person asks for."
   },
@@ -11864,6 +11876,12 @@
   },
   "agentActions.workspace.changed_set_notifications_off": {
     "value": "Turned off your notifications for <b>{{category}}</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_on": {
+    "value": "Agents can now call you <b>when it's urgent</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_off": {
+    "value": "Agents now call you <b>only when you ask</b>"
   },
   "agentActions.workspace.changed_set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
@@ -50669,11 +50687,23 @@
   "audit.change.workspaceAppAccount.disconnected": {
     "value": "Disconnected the account {{account}} of the Workspace app {{app}}"
   },
+  "audit.change.workspaceAppAccount.removed": {
+    "value": "Removed one of the accounts {{account}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppAccount.retried": {
+    "value": "Had the Workspace app {{app}} told again what changed in its account {{account}}"
+  },
+  "audit.change.workspaceAppAccount.discarded": {
+    "value": "Discarded what the Workspace app {{app}} couldn't handle of its account {{account}}"
+  },
   "audit.change.workspaceAppOwnAccount.lent": {
     "value": "Let the Workspace app {{app}} use their own account {{account}} while they use it"
   },
   "audit.change.workspaceAppOwnAccount.lentAway": {
     "value": "Let the Workspace app {{app}} use their own account {{account}}, also when they're away"
+  },
+  "audit.change.workspaceAppOwnAccount.signedIn": {
+    "value": "Signed in to their own account {{account}} in the Workspace app {{app}}"
   },
   "audit.change.workspaceAppOwnAccount.renewed": {
     "value": "Connected their own account {{account}} of the Workspace app {{app}} again"
@@ -55650,6 +55680,9 @@
   },
   "chat.body.call_missed": {
     "value": "Missed call"
+  },
+  "chat.body.call_answered": {
+    "value": "Answered call"
   },
   "chat.body.routine_declined": {
     "value": "Ok, I won't run it this time. It runs again {{when}}."
@@ -67923,6 +67956,24 @@
   "call.missed.callBack": {
     "value": "Call back"
   },
+  "call.missed.declined": {
+    "value": "Declined call"
+  },
+  "call.missed.why": {
+    "value": "{{said}}. {{reason}}"
+  },
+  "call.missed.asked": {
+    "value": "You asked: “{{words}}”"
+  },
+  "call.dontCall.ask": {
+    "value": "Don't call me for this"
+  },
+  "call.dontCall.done": {
+    "value": "No more calls about this"
+  },
+  "call.dontCall.undo": {
+    "value": "Undo"
+  },
   "call.problem.micBlocked": {
     "value": "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again."
   },
@@ -68436,45 +68487,6 @@
   "callRecap.handDown": {
     "value": "(lowered their hand)"
   },
-  "rightHand.action.set_notifications_calls_on": {
-    "value": "Let agents call you <b>when it's urgent</b>"
-  },
-  "rightHand.action.set_notifications_calls_off": {
-    "value": "Let agents call you <b>only when you ask</b>"
-  },
-  "brakes.callPeople": {
-    "value": "Can call people when it's urgent"
-  },
-  "brakes.callPeopleHelp": {
-    "value": "Off: it calls someone only when asked to."
-  },
-  "agentActions.workspace.changed_set_notifications_calls_on": {
-    "value": "Agents can now call you <b>when it's urgent</b>"
-  },
-  "agentActions.workspace.changed_set_notifications_calls_off": {
-    "value": "Agents now call you <b>only when you ask</b>"
-  },
-  "call.missed.declined": {
-    "value": "Declined call"
-  },
-  "call.missed.why": {
-    "value": "{{said}}. {{reason}}"
-  },
-  "call.missed.asked": {
-    "value": "You asked: “{{words}}”"
-  },
-  "call.dontCall.ask": {
-    "value": "Don't call me for this"
-  },
-  "call.dontCall.done": {
-    "value": "No more calls about this"
-  },
-  "call.dontCall.undo": {
-    "value": "Undo"
-  },
-  "chat.body.call_answered": {
-    "value": "Answered call"
-  },
   "workspaceApps.page": {
     "value": "Page of {{name}}"
   },
@@ -68696,6 +68708,18 @@
   },
   "workspaceApps.halted.listenersComputing": {
     "value": "The Listeners of {{app}} are halted. Its code computed for too long {{times}} times in a row."
+  },
+  "workspaceApps.halted.changes": {
+    "value": {
+      "one": "{{app}} couldn't handle {{count}} change to the account {{account}}",
+      "other": "{{app}} couldn't handle {{count}} changes to the account {{account}}"
+    }
+  },
+  "workspaceApps.halted.changesOver": {
+    "value": {
+      "one": "{{count}} change to an account of {{app}} was discarded, for nobody decided on it in 30 days",
+      "other": "{{count}} changes to accounts of {{app}} were discarded, for nobody decided on them in 30 days"
+    }
   },
   "workspaceApps.halted.over": {
     "value": {
@@ -69168,6 +69192,9 @@
   "workspaceApps.accounts.why.clientGone": {
     "value": "The Sign-in client it used was removed or replaced."
   },
+  "workspaceApps.accounts.why.unpaired": {
+    "value": "You haven't signed in on the app's page yet."
+  },
   "workspaceApps.accounts.act.connect": {
     "value": "Connect"
   },
@@ -69263,6 +69290,45 @@
   },
   "workspaceApps.accounts.disconnectingSignIn": {
     "value": "The service keeps the permission it gave until someone removes it at {{host}}."
+  },
+  "workspaceApps.accounts.disconnectingHeld": {
+    "value": "{{app}} stops using it now and signs out at {{hosts}} by itself. If that fails, the sign-in may stay listed there."
+  },
+  "workspaceApps.accounts.askingHeld": {
+    "value": "{{app}} can't reach {{hosts}} any more, not even to sign out, so its sign-in may stay listed there. Disconnect it first to have the app sign out."
+  },
+  "workspaceApps.accounts.onPage": {
+    "value": "Someone signs in on a page of the app."
+  },
+  "workspaceApps.accounts.openPage": {
+    "value": "Open the app's page"
+  },
+  "workspaceApps.accounts.many": {
+    "value": {
+      "one": "{{count}} connected",
+      "other": "{{count}} connected"
+    }
+  },
+  "workspaceApps.accounts.manyBroken": {
+    "value": {
+      "one": "{{count}} needs reconnecting",
+      "other": "{{count}} need reconnecting"
+    }
+  },
+  "workspaceApps.accounts.seeMany": {
+    "value": "See them"
+  },
+  "workspaceApps.accounts.findMany": {
+    "value": "Search by name"
+  },
+  "workspaceApps.accounts.noneFound": {
+    "value": "None has that name."
+  },
+  "workspaceApps.accounts.noticeMany": {
+    "value": {
+      "one": "{{count}} account of {{app}} needs reconnecting",
+      "other": "{{count}} accounts of {{app}} need reconnecting"
+    }
   },
   "workspaceApps.lending.title": {
     "value": {
@@ -70290,6 +70356,18 @@
       "other": "{{count}} skipped"
     }
   },
+  "workspaceApps.activity.needs.changes": {
+    "value": {
+      "one": "The app couldn't handle {{count}} change to this account",
+      "other": "The app couldn't handle {{count}} changes to this account"
+    }
+  },
+  "workspaceApps.activity.needs.askingChanges": {
+    "value": "Discard what changed in {{account}}?"
+  },
+  "workspaceApps.activity.needs.askingChangesLine": {
+    "value": "The app is never told. If it was to sign out at the service, the sign-in may stay listed there."
+  },
   "workspaceApps.activity.needs.more": {
     "value": "The rest shows once these are decided."
   },
@@ -71069,6 +71147,9 @@
   },
   "workspaceApps.reach.accountMoreHosts": {
     "value": "Its secrets go to {{hosts}} too."
+  },
+  "workspaceApps.reach.accountHeld": {
+    "value": "This app holds its own sign-in to {{hosts}}, and its code can read it."
   },
   "workspaceApps.reach.accountSignIn": {
     "value": "To connect it, someone signs in at {{host}}."

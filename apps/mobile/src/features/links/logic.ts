@@ -288,6 +288,9 @@ export const appScheduleHref = (app: string, schedule: string): AppHref =>
 /** One of an app's Listeners, by its row's id (ADR 0407 §10). `app`: its handle or its id. */
 export const appListenerHref = (app: string, listener: string): AppHref =>
   `${appManageHref(app)}/listeners/${encodeURIComponent(listener)}` as AppHref;
+/** Many accounts of one kind that an app keeps (ADR 0408 §8). `app`: its id. */
+export const appAccountKeysHref = (app: string, account: string): AppHref =>
+  `${appManageHref(app)}/accounts/${encodeURIComponent(account)}` as AppHref;
 /** The folders of an app's files right inside of another (ADR 0415 §11), for a zip of one of them. `app`: its id. */
 export const appFoldersHref = (app: string, inside?: string): AppHref =>
   `${appManageHref(app)}/folders${inside ? `?in=${encodeURIComponent(inside)}` : ""}` as AppHref;
@@ -504,8 +507,8 @@ export function notificationHref(
   }
   // An account of the reader's own (ADR 0409 §8): they alone lend it, in their settings.
   if (n.kind === "workspace_app_account" && s.own && isSafeId(s.workspaceAppId)) return lentAppHref(s.workspaceAppId);
-  // Another one the app asks for: on the card before its page.
-  if (n.kind === "workspace_app_account" && s.appHandle) return appPageHref(s.appHandle);
+  // Another one the app asks for: on the card before its page, or on the page it signs in to by itself on.
+  if (n.kind === "workspace_app_account" && s.appHandle) return appPageHref(s.appHandle, s.appRoute);
   // An app that was paused or passed on (ADR 0401 §7, §9): where it is looked after. All of them at once: their list.
   // About one of its webhooks or schedules, or executions that Halted: those.
   if (isAppStateNotice(n.kind))

@@ -5,11 +5,14 @@ import type { FakeState } from "../../test/fake-api";
 import {
   type FakeAppAccess,
   fakeAccountField,
+  fakeAccountOfKey,
   fakeAccounts,
   fakeAppAccess,
   fakeAppAccount,
   fakeAppHost,
   fakeAppTools,
+  fakeHeldAccount,
+  fakeManyAccounts,
 } from "../../test/fakes/workspace-apps";
 import { NOW, ORG_ID, screen } from "../app";
 
@@ -256,3 +259,73 @@ const asks = (nth: number) => async () => {
 };
 export const Disconnecting = at([fakeAppAccount("shop", kept())], { play: asks(0) });
 export const TakingItBack = at([worst], { name: LONG, play: asks(-1) });
+
+/** One the app signs in to by itself: made on the app's own page, so nothing is filled in here. */
+export const Held = at([fakeHeldAccount()]);
+export const HeldConnecting = at([fakeHeldAccount()], { play: opens });
+export const HeldDropped = at(
+  [
+    fakeHeldAccount({
+      ...{ state: "needs_reconnect", why: "app", said: "The phone was removed from the service" },
+      ...{ connectedAs: "+55 11 5555 0101", connectedBy: ANA, connectedAt, mayDisconnect: true },
+    }),
+  ],
+  { play: opens },
+);
+const PHONES = [
+  fakeAccountOfKey("reception", { why: "app", said: "The phone was removed from the service" }),
+  ...["workshop", "shop", "night-shift"].map((key) => fakeAccountOfKey(key)),
+];
+const REGIONS = Array.from({ length: 120 }, (_, n) =>
+  fakeAccountOfKey(`bartholomew.featherstonehaugh-cholmondeley+shop-${n}@accounting.example.com`, {
+    connectedAs: n % 3 ? "The shop of Maria Fernanda Albuquerque de Vasconcelos e Silva at the harbour" : null,
+    connectedBy: { id: "u-1", name: "Maria Fernanda Albuquerque de Vasconcelos e Silva" },
+    ...(n < 2 ? { why: "app", said: worst.said } : {}),
+  }),
+);
+/** The page of the ones it signed in to by keys of its own, which the row that stands for them all leads to. */
+const listed = (
+  keys: Parameters<typeof fakeManyAccounts>[0],
+  { name = "Orders", over = {}, play }: { name?: string; over?: Partial<WorkspaceAppAccount>; play?: Play } = {},
+): StoryObj => {
+  const app = { id: "app-orders", handle: "orders", name };
+  return {
+    ...screen(`/org/${ORG_ID}/app-manage/orders/accounts/${over.account ?? "phone"}`, {
+      state: (s: FakeState): FakeState => ({
+        ...s,
+        appTools: [fakeAppTools({ app })],
+        appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...fakeManyAccounts(keys, over) })],
+      }),
+      play: play ?? (async () => void (await found(".page .ac-setrow"))),
+    }),
+    parameters: {
+      layout: "fullscreen",
+      covers: {
+        route: "/org/$orgId/app-manage/$app/accounts/$account",
+        files: ["components/workspace-app/AccountKeysPage.tsx"],
+      },
+    },
+  };
+};
+type Play = () => Promise<void>;
+export const Many = at([], { access: fakeManyAccounts(PHONES) });
+export const ManyListed = listed(PHONES);
+export const ManyListedWorstCase = listed(REGIONS, { name: LONG, over: { account: SERVICE, hosts: FAR } });
+/** Everything it had was disconnected. */
+export const NoneLeft = listed([], { play: async () => void (await found(".page .ac-empty")) });
+/** A search that finds none of them. */
+export const ManyNotFound = listed(REGIONS, {
+  play: async () => {
+    fireEvent.change(await found<HTMLInputElement>('.page input[type="search"], .page input'), {
+      target: { value: "no such phone" },
+    });
+    await found(".page .ac-empty");
+  },
+});
+/** Asked before one of them is disconnected. */
+export const ManyDisconnecting = listed(PHONES, {
+  play: async () => {
+    await press(".page .ac-setrow .ac-btn", -1);
+    await found('[role="dialog"] .ac-btn--danger');
+  },
+});

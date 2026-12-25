@@ -1,0 +1,273 @@
+/**
+ * The accounts an app signs in to by itself (ADR 0408 §8): its code makes and keeps the sign-in, and the platform keeps the
+ * record of it, as the code tells it. One the workspace shares is there once the code says it is connected. A person's own is
+ * there from when they said the app may hold it, and is connected once the code says so.
+ */
+import {
+  APP_ACCOUNT_KEY_CHARS,
+  APP_ACCOUNT_SAID_CHARS,
+  APP_ACCOUNTS_IN_ONE,
+  APP_ACCOUNTS_KEPT,
+  type AppCaller,
+} from "@agenteschat/adapters";
+import {
+  and,
+  asc,
+  type Database,
+  type Executor,
+  eq,
+  isNull,
+  type SQL,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
+import { recordAudit } from "../../audit";
+import { noteChange } from "../account-changes/state";
+import { refusal } from "../database/answers";
+import { enqueueAppChanged } from "../database/changes";
+import type { AppRef } from "../database/records";
+import { holdApp, lockAccounts } from "../executions/state";
+import { listeners, oneLine } from "../listeners/state";
+import { isThereSql } from "../seen";
+import {
+  accountsToApprove,
+  approvedAccounts,
+  type DeclaredAccount,
+  declaredAccounts,
+  isHeld,
+  isOwn,
+  isServed,
+} from "./approved";
+import { auditOwn, isLentNowSql, levelWord, notLent, presentIn, whoseOwn } from "./own";
+import type { AccountsAsking } from "./service";
+
+const {
+  workspaceAppAccountFields: fields,
+  workspaceAppAccounts: accounts,
+  workspaceAppAccountSignIns: signIns,
+} = schema;
+const { workspaceApps } = schema;
+type AccountRow = typeof accounts.$inferSelect;
+
+/** Which account the code means. */
+export interface HeldAsked {
+  account: string;
+  /** Its own key, of one of a collection. */
+  key?: string;
+  /** Whose, where it is each person's own and nobody is behind the call. */
+  person?: string;
+}
+/** What a call that changes an account is held to, beside whose it may use. */
+export interface HeldAsking extends AccountsAsking {
+  readOnly: boolean;
+  pause?: string | null;
+}
+
+/** The app's code holds this one itself. */
+export const heldOf = ({ accounts: declared }: Pick<AccountsAsking, "accounts">, name: string) => {
+  const one = Object.hasOwn(declared, name) ? declared[name] : undefined;
+  return one && isHeld(one) ? one : null;
+};
+
+/** A key its code may give one of a collection: what people read of it on the app's manage page. */
+const isKey = (key: string | undefined): key is string =>
+  key !== undefined && key.trim() !== "" && key.length <= APP_ACCOUNT_KEY_CHARS && !key.includes("\0");
+
+/** Over the accounts: a deleted app has none, though its code still runs once to log out of them. */
+const isKeptSql = sql`exists (select 1 from ${workspaceApps} where ${workspaceApps.id} = ${accounts.appId} and ${isThereSql})`;
+/** Over them: the person lent it, and for a call like this one. */
+const isLentFor = (caller: AppCaller) => and(isLentNowSql, presentIn(caller) ? undefined : eq(accounts.away, true));
+
+interface Which {
+  /** Whose own. Null: the workspace shares it. */
+  person: string | null;
+  key: string;
+  its: SQL | undefined;
+}
+function whichOf(
+  app: AppRef,
+  asking: AccountsAsking,
+  declared: DeclaredAccount,
+  { account, key, person }: HeldAsked,
+): Which {
+  if (declared.many ? !isKey(key) : key !== undefined) throw refusal("limit_reached", { what: "account_key" });
+  const who = isOwn(declared) ? whoseOwn(asking.caller, person) : null;
+  if (isOwn(declared) && !who) throw refusal("not_lent", notLent(account));
+  return {
+    person: who,
+    key: key ?? "",
+    its: and(
+      eq(accounts.appId, app.id),
+      eq(accounts.account, account),
+      eq(accounts.key, key ?? ""),
+      who ? eq(accounts.personUserId, who) : isNull(accounts.personUserId),
+    ),
+  };
+}
+
+/** The person behind a call, or whoever started the key of the Listener whose copy asks. Null: nobody is known. */
+async function connecterOf(tx: Executor, app: AppRef, { person }: AppCaller): Promise<string | null> {
+  if (person) return person.id;
+  if (!app.copy) return null;
+  const [key] = await tx.select({ by: listeners.startedByUserId }).from(listeners).where(eq(listeners.id, app.copy.id));
+  return key?.by ?? null;
+}
+
+/** The app's accounts are held (`lockAccounts`): two that connect at once are counted one after another. */
+async function requireRoom(tx: Transaction, app: AppRef, account: string): Promise<void> {
+  const its = eq(accounts.appId, app.id);
+  const isFull =
+    (await tx.$count(accounts, its)) >= APP_ACCOUNTS_KEPT ||
+    (await tx.$count(accounts, and(its, eq(accounts.account, account), isNull(accounts.personUserId)))) >=
+      APP_ACCOUNTS_IN_ONE;
+  if (isFull) throw refusal("limit_reached", { what: "accounts" });
+}
+
+export interface HeldDeps {
+  db: Database;
+  /** Words of the app's code, with no secret of its other accounts in them. */
+  words(app: AppRef, asking: AccountsAsking, text: string): Promise<string>;
+}
+
+export function createHeldAccounts({ db, words }: HeldDeps) {
+  /** Runs `change` with the app held, for a call that may write and an account a person approved. */
+  const writing = <T>(
+    app: AppRef,
+    asking: HeldAsking,
+    asked: HeldAsked,
+    change: (tx: Transaction, declared: DeclaredAccount, which: Which) => Promise<T>,
+  ): Promise<T> => {
+    const { account } = asked;
+    const declared = heldOf(asking, account);
+    if (!declared || !isServed(declared)) throw refusal("not_bound", { what: account });
+    if (asking.readOnly) throw refusal("read_only", { what: account });
+    if (asking.pause) throw refusal("paused", { reason: asking.pause });
+    const which = whichOf(app, asking, declared, asked);
+    return db.transaction(async (tx) => {
+      const held = await holdApp(tx, app);
+      if (!held || held.pause) throw refusal("paused", { reason: held?.pause ?? "archived" });
+      await lockAccounts(tx, app.id);
+      return change(tx, declared, which);
+    });
+  };
+  const isApproved = async (tx: Executor, app: AppRef, name: string, one: DeclaredAccount) =>
+    accountsToApprove(declaredAccounts({ accounts: { [name]: one } }), await approvedAccounts(tx, app.id)).length === 0;
+  const appNamed = async (tx: Executor, { id }: AppRef) => {
+    const [app] = await tx.select().from(workspaceApps).where(eq(workspaceApps.id, id));
+    if (!app) throw refusal("paused", { reason: "archived" });
+    return app;
+  };
+  /** What its code did of one the workspace shares, for whoever was behind it. */
+  const audit = async (
+    tx: Executor,
+    app: AppRef,
+    what: "connected" | "replaced" | "removed",
+    { account, key, by }: { account: string; key: string; by: string | null },
+  ) => {
+    const { name, handle } = await appNamed(tx, app);
+    await recordAudit(tx, {
+      orgId: app.orgId,
+      actor: { type: "app", id: app.id },
+      onBehalfOfUserId: by,
+      action: `workspace_app.account_${what}`,
+      target: { type: "workspace_app", id: app.id },
+      details: { app: name, handle, account, ...(key ? { key } : {}) },
+    });
+  };
+
+  return {
+    /** That it is connected: the app keeps all there is of it. */
+    async get(app: AppRef, asking: AccountsAsking, asked: HeldAsked): Promise<{ revision: string }> {
+      const { account } = asked;
+      const declared = heldOf(asking, account);
+      if (!declared) throw refusal("not_bound", { what: account });
+      const { its, person } = whichOf(app, asking, declared, asked);
+      const [row] = (await isApproved(db, app, account, declared))
+        ? await db
+            .select()
+            .from(accounts)
+            .where(and(its, isKeptSql, person ? isLentFor(asking.caller) : undefined))
+        : [];
+      if (!row) throw person ? refusal("not_lent", notLent(account)) : refusal("not_bound", { what: account });
+      if (row.broken) throw refusal("needs_reconnect", { what: account, reason: row.broken });
+      return { revision: row.revision };
+    },
+
+    /** The app's code signed in. One that is connected so already, as the same and by nobody else, stays as it is. */
+    async connected(app: AppRef, asking: HeldAsking, asked: HeldAsked & { as: string }): Promise<void> {
+      const { account } = asked;
+      const as = oneLine(await words(app, asking, asked.as), APP_ACCOUNT_SAID_CHARS);
+      await writing(app, asking, asked, async (tx, declared, { its, key, person }) => {
+        if (!(await isApproved(tx, app, account, declared))) throw refusal("not_bound", { what: account });
+        const by = person ?? (await connecterOf(tx, app, asking.caller));
+        const lent = person ? isLentFor(asking.caller) : undefined;
+        const [row] = await tx.select().from(accounts).where(and(its, lent)).for("update");
+        // They never said the app may hold one of theirs, or not while they are away.
+        if (person && !row) throw refusal("not_lent", notLent(account));
+        if (row && !row.broken && row.connectedAs === as && (!by || row.connectedByUserId === by)) return;
+        if (!row) await requireRoom(tx, app, account);
+        const isFirst = !row || row.broken === "unpaired";
+        const set = {
+          revision: crypto.randomUUID(),
+          connectedAs: as,
+          connectedByUserId: by ?? row?.connectedByUserId ?? null,
+          connectedAt: new Date(),
+          broken: null,
+          brokenAt: null,
+          brokenSaid: null,
+        };
+        if (row) {
+          await tx.update(accounts).set(set).where(eq(accounts.id, row.id));
+          // It was one the platform kept, before a Version whose code keeps it.
+          await tx.delete(fields).where(eq(fields.accountId, row.id));
+          await tx.delete(signIns).where(eq(signIns.accountId, row.id));
+        } else await tx.insert(accounts).values({ orgId: app.orgId, appId: app.id, account, key, ...set });
+        if (person && row)
+          await auditOwn(tx, await appNamed(tx, app), person, isFirst ? "signed_in" : "renewed", account, {
+            level: levelWord(row.away),
+          });
+        if (!person) await audit(tx, app, isFirst ? "connected" : "replaced", { account, key, by });
+        await noteChange(tx, app, { account, key, personUserId: person }, isFirst ? "connected" : "replaced");
+        await enqueueAppChanged(tx, app, { state: true });
+      });
+    },
+
+    /** Every one of a collection that is connected, or needs it anew. */
+    async list(app: AppRef, asking: AccountsAsking, account: string) {
+      const declared = heldOf(asking, account);
+      if (!declared?.many) throw refusal("not_bound", { what: account });
+      const rows = await db
+        .select({ key: accounts.key, broken: accounts.broken })
+        .from(accounts)
+        .where(and(eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId), isKeptSql))
+        .orderBy(asc(accounts.key))
+        .limit(APP_ACCOUNTS_IN_ONE);
+      return rows.map(({ key, broken }) => ({ key, state: broken ? "needs_reconnect" : "connected" }));
+    },
+
+    /** The app has no more use for one of a collection. One that isn't there is gone already. */
+    async remove(app: AppRef, asking: HeldAsking, asked: HeldAsked): Promise<void> {
+      const { account } = asked;
+      if (!heldOf(asking, account)?.many) throw refusal("not_bound", { what: account });
+      await writing(app, asking, asked, async (tx, _, { its, key }) => {
+        const [gone] = await tx.delete(accounts).where(its).returning();
+        if (!gone) return;
+        await audit(tx, app, "removed", { account, key, by: asking.caller.person?.id ?? null });
+        await noteChange(tx, app, gone, "removed");
+        await enqueueAppChanged(tx, app, { state: true });
+      });
+    },
+
+    /** The row its code means as it says one is dead. None: there is nothing to say it of. */
+    async rowOf(app: AppRef, asking: AccountsAsking, asked: HeldAsked): Promise<AccountRow | undefined> {
+      const declared = heldOf(asking, asked.account);
+      if (!declared) return undefined;
+      const [row] = await db
+        .select()
+        .from(accounts)
+        .where(whichOf(app, asking, declared, asked).its);
+      return row;
+    },
+  };
+}

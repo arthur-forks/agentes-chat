@@ -923,6 +923,8 @@ async function deliverRow(
     webhook: latest.webhook ?? null,
     schedule: latest.schedule ?? null,
     messages: latest.messages === true,
+    account: latest.account ?? null,
+    accounts: latest.accounts ?? null,
     listener: latest.listener ?? null,
     computerIn: computer ? (locale) => machineNameIn(computer, computer.orgName, locale, personal) : null,
   };

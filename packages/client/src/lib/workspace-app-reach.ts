@@ -150,11 +150,13 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
       else later.add(piece);
       setState({ ...now, later });
     },
-    /** The accounts to connect once it is approved, by their names. */
+    /** The accounts to connect once it is approved, by their names. One that leads to the app's page comes last. */
     toConnect: () =>
-      pieces.flatMap((piece) =>
-        isConnectedAfter(piece) && now.ticks.has(piece.id) && !now.later.has(piece.id) ? [piece.account] : [],
-      ),
+      pieces
+        .filter(isConnectedAfter)
+        .filter(({ id }) => now.ticks.has(id) && !now.later.has(id))
+        .toSorted((a, b) => Number(a.held ?? false) - Number(b.held ?? false))
+        .map(({ account }) => account),
     /** `isPrivate`: the channels that were shown to them as private. */
     approvals: (isPrivate: ReadonlySet<string>): WorkspaceAppReachApproval[] =>
       pieces.filter((piece) => now.ticks.has(piece.id)).map((piece) => approvalOf(piece, isPrivate)),
@@ -260,10 +262,17 @@ export const fieldsSaid = (t: TFunction, labels: readonly string[]) =>
     t,
   );
 
+/** The app's own code signs in to these hosts, and keeps and reads the sign-in. */
+export const accountHeld = (t: TFunction, hosts: readonly string[]) =>
+  t("workspaceApps.reach.accountHeld", { hosts: joinNames([...hosts], t) });
 /** Where an account's secret goes, and what of it the app's code reads itself. Of one it has already, what is new. */
-function accountNotes(t: TFunction, { adds, hosts, readable, fields, signsIn, own }: AccountPiece): string[] {
+function accountNotes(t: TFunction, piece: AccountPiece): string[] {
+  const { adds, hosts, readable, fields, signsIn, own, held } = piece;
   const labelOf = (name: string) => fields.find((field) => field.name === name)?.label ?? name;
   const read = (adds?.readable ?? readable).map(labelOf);
+  // Nobody keeps this one from the code, whatever was approved of it before (ADR 0408 §8).
+  const holds = adds ? adds.held || (held && adds.hosts.length > 0) : held;
+  if (holds) return [...(own ? [t("workspaceApps.reach.accountOwn")] : []), accountHeld(t, hosts)];
   return [
     ...(own ? [t("workspaceApps.reach.accountOwn")] : []),
     ...(!adds ? [t("workspaceApps.reach.accountHosts", { hosts: joinNames(hosts, t) })] : []),

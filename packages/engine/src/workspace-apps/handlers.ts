@@ -1,6 +1,6 @@
 /**
  * What starts an app's code with nobody behind it is tried and judged alike (ADR 0406 §1): a call kept for an App webhook,
- * a schedule's firing, and a message. Each is a row with a place in the outbox and a claim its try holds it by, so that nothing of it
+ * a schedule's firing, a message, and what became of an account. Each is a row with a place in the outbox and a claim its try holds it by, so that nothing of it
  * lives in this process: a server that ends leaves it to be done again.
  */
 import { APP_SANDBOX_AWAY_MS, type AppAnswer, type AppCall, AppRefusal, type AppSandbox } from "@agenteschat/adapters";
@@ -28,7 +28,7 @@ class Gone extends Error {}
 
 export interface HandlerTry {
   /** What it is, for the log. */
-  names: HandlerRef | { appId: string; messageId: string };
+  names: HandlerRef | ({ appId: string } & ({ messageId: string } | { account: string }));
   /** Whether this try still holds it, and it may still run. */
   isHeld: () => Promise<boolean>;
   /** Lets it go in its place: its job tries it again. */

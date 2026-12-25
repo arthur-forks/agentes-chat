@@ -92,6 +92,8 @@ export const ptBR: PushStrings = {
     n === 1
       ? `${n} chamada parada a ${webhook} de ${app} espera você`
       : `${n} chamadas paradas a ${webhook} de ${app} esperam você`,
+  appHaltedChangesTitle: (app, account, n) =>
+    `${app} não conseguiu tratar ${n} ${n === 1 ? "mudança" : "mudanças"} da conta ${account}`,
   appWebhookPausedTitle: (webhook, app) => `O webhook ${webhook} de ${app} foi pausado`,
   appSchedulePausedTitle: (schedule, app) => `O agendamento ${schedule} de ${app} foi pausado`,
   appListenerHaltedTitle: (app, listener) =>
@@ -104,6 +106,7 @@ export const ptBR: PushStrings = {
   appMessagesSkippedTitle: (app, n) =>
     n === 1 ? `${app} pulou uma resposta aos seus posts` : `${app} pulou ${n} respostas seguidas aos seus posts`,
   appAccountTitle: (account, app) => `A conta ${account} de ${app} precisa reconectar`,
+  appAccountsTitle: (app, n) => `${n} contas de ${app} precisam reconectar`,
   appAccountHostTitle: (account, app) => `${app} pede para usar a sua conta ${account} em um novo endereço`,
   appAccountNewTitle: (account, app) => `${app} pede para usar também a sua conta ${account}`,
   appNoticesWait: (n) => `${n} coisas esperam você`,

@@ -2,7 +2,7 @@
  * The accounts of outside services that Workspace apps use, signing in at one, and the workspace's Sign-in clients
  * (ADR 0408 §6, §7).
  */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "./context";
 import { keys } from "./keys";
 import type { WorkspaceAppAccountConnect, WorkspaceAppAccountLends, WorkspaceAppSignInClientGiven } from "./types";
@@ -120,11 +120,38 @@ export const useRemoveSignInClient = (orgId: string) => {
   });
 };
 
+/** The accounts of one kind that an app keeps by keys of its own (ADR 0408 §8), those that need reconnecting first. */
+export const useAppAccountKeys = (orgId: string, app: string, account: string, search: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: keys.workspaceAppAccountKeys(orgId, app, account, search),
+    queryFn: ({ pageParam }) =>
+      api.workspaceApps.accountKeys(orgId, app, account, { search: search || undefined, after: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    // What was found stays until what is looked for now is there.
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+};
+
+/** Has an app told again what became of an account and its code never took, or lets go of it. */
+export const useDecideAccountChanges = (orgId: string, app: string, account: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (act: "retry" | "discard") => api.workspaceApps.decideAccountChanges(orgId, app, account, act),
+    onSettled: () => reachChanged(qc, orgId),
+  });
+};
+
+/** Ends an account, or by its `key` one of many of a kind. */
 export const useDisconnectAppAccount = (orgId: string, app: string) => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (account: string) => api.workspaceApps.disconnectAccount(orgId, app, account),
+    mutationFn: ({ account, key }: { account: string; key?: string }) =>
+      api.workspaceApps.disconnectAccount(orgId, app, account, key),
     onSuccess: (accounts) => qc.setQueryData(keys.workspaceAppAccounts(orgId, app), accounts),
     onSettled: () => reachChanged(qc, orgId),
   });

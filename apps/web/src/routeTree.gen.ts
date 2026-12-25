@@ -88,6 +88,7 @@ import { Route as OrgOrgIdSettingsDevicesBrowserSetupRouteImport } from './route
 import { Route as OrgOrgIdSettingsDevicesIphoneSetupRouteImport } from './routes/org.$orgId.settings_.devices.iphone-setup'
 import { Route as OrgOrgIdSettingsLentAppRouteImport } from './routes/org.$orgId.settings_.lent.$app'
 import { Route as OrgOrgIdSettingsRolesRoleIdRouteImport } from './routes/org.$orgId.settings_.roles.$roleId'
+import { Route as OrgOrgIdAppManageAppAccountsAccountRouteImport } from './routes/org.$orgId.app-manage.$app_.accounts.$account'
 import { Route as OrgOrgIdAppManageAppExecutionsIndexRouteImport } from './routes/org.$orgId.app-manage.$app_.executions.index'
 import { Route as OrgOrgIdAppManageAppExecutionsExecutionRouteImport } from './routes/org.$orgId.app-manage.$app_.executions.$execution'
 import { Route as OrgOrgIdAppManageAppListenersListenerRouteImport } from './routes/org.$orgId.app-manage.$app_.listeners.$listener'
@@ -501,6 +502,12 @@ const OrgOrgIdSettingsRolesRoleIdRoute =
     path: '/settings/roles/$roleId',
     getParentRoute: () => OrgOrgIdRoute,
   } as any)
+const OrgOrgIdAppManageAppAccountsAccountRoute =
+  OrgOrgIdAppManageAppAccountsAccountRouteImport.update({
+    id: '/app-manage/$app_/accounts/$account',
+    path: '/app-manage/$app/accounts/$account',
+    getParentRoute: () => OrgOrgIdRoute,
+  } as any)
 const OrgOrgIdAppManageAppExecutionsIndexRoute =
   OrgOrgIdAppManageAppExecutionsIndexRouteImport.update({
     id: '/app-manage/$app_/executions/',
@@ -618,6 +625,7 @@ export interface FileRoutesByFullPath {
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app/accounts/$account': typeof OrgOrgIdAppManageAppAccountsAccountRoute
   '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
@@ -704,6 +712,7 @@ export interface FileRoutesByTo {
   '/org/$orgId/settings/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app/accounts/$account': typeof OrgOrgIdAppManageAppAccountsAccountRoute
   '/org/$orgId/app-manage/$app/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
@@ -792,6 +801,7 @@ export interface FileRoutesById {
   '/org/$orgId/settings_/roles/$roleId': typeof OrgOrgIdSettingsRolesRoleIdRoute
   '/org/$orgId/agents/$agentId/': typeof OrgOrgIdAgentsAgentIdIndexRoute
   '/org/$orgId/app-versions/$app/': typeof OrgOrgIdAppVersionsAppIndexRoute
+  '/org/$orgId/app-manage/$app_/accounts/$account': typeof OrgOrgIdAppManageAppAccountsAccountRoute
   '/org/$orgId/app-manage/$app_/executions/$execution': typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   '/org/$orgId/app-manage/$app_/listeners/$listener': typeof OrgOrgIdAppManageAppListenersListenerRoute
   '/org/$orgId/app-manage/$app_/schedules/$schedule': typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
@@ -881,6 +891,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
+    | '/org/$orgId/app-manage/$app/accounts/$account'
     | '/org/$orgId/app-manage/$app/executions/$execution'
     | '/org/$orgId/app-manage/$app/listeners/$listener'
     | '/org/$orgId/app-manage/$app/schedules/$schedule'
@@ -967,6 +978,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings/roles/$roleId'
     | '/org/$orgId/agents/$agentId'
     | '/org/$orgId/app-versions/$app'
+    | '/org/$orgId/app-manage/$app/accounts/$account'
     | '/org/$orgId/app-manage/$app/executions/$execution'
     | '/org/$orgId/app-manage/$app/listeners/$listener'
     | '/org/$orgId/app-manage/$app/schedules/$schedule'
@@ -1054,6 +1066,7 @@ export interface FileRouteTypes {
     | '/org/$orgId/settings_/roles/$roleId'
     | '/org/$orgId/agents/$agentId/'
     | '/org/$orgId/app-versions/$app/'
+    | '/org/$orgId/app-manage/$app_/accounts/$account'
     | '/org/$orgId/app-manage/$app_/executions/$execution'
     | '/org/$orgId/app-manage/$app_/listeners/$listener'
     | '/org/$orgId/app-manage/$app_/schedules/$schedule'
@@ -1648,6 +1661,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OrgOrgIdSettingsRolesRoleIdRouteImport
       parentRoute: typeof OrgOrgIdRoute
     }
+    '/org/$orgId/app-manage/$app_/accounts/$account': {
+      id: '/org/$orgId/app-manage/$app_/accounts/$account'
+      path: '/app-manage/$app/accounts/$account'
+      fullPath: '/org/$orgId/app-manage/$app/accounts/$account'
+      preLoaderRoute: typeof OrgOrgIdAppManageAppAccountsAccountRouteImport
+      parentRoute: typeof OrgOrgIdRoute
+    }
     '/org/$orgId/app-manage/$app_/executions/': {
       id: '/org/$orgId/app-manage/$app_/executions/'
       path: '/app-manage/$app/executions'
@@ -1745,6 +1765,7 @@ interface OrgOrgIdRouteChildren {
   OrgOrgIdSettingsRolesRoleIdRoute: typeof OrgOrgIdSettingsRolesRoleIdRoute
   OrgOrgIdAgentsAgentIdIndexRoute: typeof OrgOrgIdAgentsAgentIdIndexRoute
   OrgOrgIdAppVersionsAppIndexRoute: typeof OrgOrgIdAppVersionsAppIndexRoute
+  OrgOrgIdAppManageAppAccountsAccountRoute: typeof OrgOrgIdAppManageAppAccountsAccountRoute
   OrgOrgIdAppManageAppExecutionsExecutionRoute: typeof OrgOrgIdAppManageAppExecutionsExecutionRoute
   OrgOrgIdAppManageAppListenersListenerRoute: typeof OrgOrgIdAppManageAppListenersListenerRoute
   OrgOrgIdAppManageAppSchedulesScheduleRoute: typeof OrgOrgIdAppManageAppSchedulesScheduleRoute
@@ -1809,6 +1830,8 @@ const OrgOrgIdRouteChildren: OrgOrgIdRouteChildren = {
   OrgOrgIdSettingsRolesRoleIdRoute: OrgOrgIdSettingsRolesRoleIdRoute,
   OrgOrgIdAgentsAgentIdIndexRoute: OrgOrgIdAgentsAgentIdIndexRoute,
   OrgOrgIdAppVersionsAppIndexRoute: OrgOrgIdAppVersionsAppIndexRoute,
+  OrgOrgIdAppManageAppAccountsAccountRoute:
+    OrgOrgIdAppManageAppAccountsAccountRoute,
   OrgOrgIdAppManageAppExecutionsExecutionRoute:
     OrgOrgIdAppManageAppExecutionsExecutionRoute,
   OrgOrgIdAppManageAppListenersListenerRoute:

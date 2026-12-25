@@ -51,8 +51,11 @@ export interface AppListenerDoor {
   readonly holder: string;
   readonly logs: ListenerLogs;
   readonly now?: () => Date;
-  /** Has the platform keep a key running. One that runs, that a person stopped or that is Halted stays as it is. */
-  start(app: AppRef, which: KeyRef): Promise<void>;
+  /**
+   * Has the platform keep a key running. One that runs, that a person stopped or that is Halted stays as it is.
+   * `by`: the person behind it, whose an account that its copy signs in to is said to be.
+   */
+  start(app: AppRef, which: KeyRef, by?: string): Promise<void>;
   /** Has it stop, until it is started again. */
   stop(app: AppRef, which: KeyRef): Promise<void>;
   /** Hands `message`, as JSON, to the copy that runs, and gives back what its handler answered. */
@@ -86,10 +89,14 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
   const its = (app: AppRef, { name, key }: KeyRef) =>
     and(eq(listeners.appId, app.id), eq(listeners.orgId, app.orgId), eq(listeners.name, name), eq(listeners.key, key));
 
-  /** Runs `change` with the app held, where its live Version has the Listener. */
-  const onApp = (app: AppRef, which: KeyRef, change: (tx: Transaction) => Promise<void>) =>
+  /**
+   * Runs `change` with the app held, where its live Version has the Listener. `ends`: it only ends what runs, and nothing of
+   * an Archived app does, whose code is still asked to log out as it is deleted.
+   */
+  const onApp = (app: AppRef, which: KeyRef, change: (tx: Transaction) => Promise<void>, ends = false) =>
     db.transaction(async (tx) => {
       const held = await holdApp(tx, app);
+      if (ends && held?.pause === "archived") return;
       if (!held || held.pause) throw refusal("paused", { reason: held?.pause ?? "archived" });
       const live = await liveVersion(tx, app);
       // The code that asks is of a Version that has it, and another is live.
@@ -99,20 +106,23 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
   const lockKey = async (tx: Transaction, app: AppRef, which: KeyRef) =>
     (await tx.select().from(listeners).where(its(app, which)).for("no key update"))[0];
 
-  const start = (app: AppRef, which: KeyRef) =>
+  const start = (app: AppRef, which: KeyRef, by?: string) =>
     onApp(app, which, async (tx) => {
       const row = await lockKey(tx, app, which);
+      if (row && by && row.startedByUserId !== by)
+        await tx.update(listeners).set({ startedByUserId: by }).where(eq(listeners.id, row.id));
       if (row && (isWanted(row) || row.haltedAt || row.stoppedBy === "person")) return;
       const full = await noKeyLeft(tx, app);
       if (full) throw refusal("limit_reached", { what: "listener_keys", reason: full });
       const fresh = { ...ANEW, endedInARow: 0, startsFor: "started" as const, dueAt: await clock(deps, tx) };
       if (row) await tx.update(listeners).set(fresh).where(eq(listeners.id, row.id));
-      else await tx.insert(listeners).values({ ...fresh, ...which, orgId: app.orgId, appId: app.id });
+      else
+        await tx.insert(listeners).values({ ...fresh, ...which, startedByUserId: by, orgId: app.orgId, appId: app.id });
       await enqueueAppChanged(tx, app);
     });
 
-  const stop = (app: AppRef, which: KeyRef) =>
-    onApp(app, which, async (tx) => {
+  const stop = (app: AppRef, which: KeyRef) => {
+    const end = async (tx: Transaction) => {
       const row = await lockKey(tx, app, which);
       if (!row || !isWanted(row)) return;
       await tx
@@ -120,7 +130,9 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
         .set({ stoppedAt: await clock(deps, tx), stoppedBy: "app", stopReason: null, dueAt: null })
         .where(eq(listeners.id, row.id));
       await enqueueAppChanged(tx, app);
-    });
+    };
+    return onApp(app, which, end, true);
+  };
 
   /** Hands a message to a copy of this process. */
   const sendHere = async (mailbox: Mailbox | undefined, message: string): Promise<Settled> => {
