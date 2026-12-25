@@ -2,16 +2,9 @@
  * Workspace apps (ADR 0401): whose one is, what it is called and how its source changes. An app starts as a Draft, which
  * only its owner can use, and its owner is always a person.
  */
-import {
-  APP_DRAFTS,
-  APP_NAME_CHARS,
-  type AppSourceFile,
-  type BlobStoreResolver,
-  type PubSub,
-} from "@agenteschat/adapters";
+import { APP_DRAFTS, APP_NAME_CHARS, type AppSourceFile, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, desc, type Executor, eq, isNull, schema } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { mapInBatches } from "../batches";
 import { toolPrefixOfConnection } from "../connectors/connections";
 import { activeConnection } from "../connectors/transport";
 import { ConflictError, ForbiddenError, isUniqueViolation, ValidationError } from "../errors";
@@ -19,12 +12,10 @@ import { publishListChanged } from "../events";
 import { can, getMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import { noSuchApp } from "./builds";
-import { enqueueAppChanged } from "./database/changes";
-import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
-import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
+import { forgetAppGrants, renameAppGrants } from "./offers";
 import { trackCreated } from "./product-events";
-import { appArchived, tellOfRequests } from "./requests";
+import { appArchived } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
 import { countedApps } from "./usage/sums";
 import {
@@ -37,15 +28,7 @@ import {
   versionOf,
 } from "./versions";
 
-const {
-  connectorConnections,
-  organizationMembers,
-  organizations,
-  workspaceAppDownloads,
-  workspaceAppFiles,
-  workspaceApps,
-  workspaceAppVersions,
-} = schema;
+const { connectorConnections, organizationMembers, organizations, workspaceApps, workspaceAppVersions } = schema;
 
 export interface WorkspaceApp {
   id: string;
@@ -444,44 +427,4 @@ export async function changeWorkspaceApp(
   if ("problems" in made) return { ok: false, unmade: made.problems };
   const { files } = made;
   return submitAppVersion(deps, { orgId: app.orgId, appId: app.id, base, files, message, held, by, signal, until });
-}
-
-/**
- * Deletes an app with its Versions and its database, and then the files of those from the storage. The files it kept for
- * itself (ADR 0415) are nobody's from then on, and `sweepStoredFiles` takes them.
- */
-export async function removeWorkspaceApp(
-  { db, blobs, pubsub }: { db: Database; blobs: BlobStoreResolver; pubsub?: PubSub },
-  { orgId, id }: { orgId: string; id: string },
-): Promise<void> {
-  const files = await db.transaction(async (tx) => {
-    // A Version being kept waits for the row, and then finds no app to belong to and takes its own files back.
-    const [app] = await tx
-      .select({ id: workspaceApps.id, orgId: workspaceApps.orgId, handle: workspaceApps.handle })
-      .from(workspaceApps)
-      .where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)))
-      .for("update");
-    if (!app) return [];
-    const kept = [];
-    for (const files of [workspaceAppFiles, workspaceAppDownloads])
-      kept.push(
-        ...(await tx
-          .select({ blobKey: files.blobKey, storageConfigId: files.storageConfigId })
-          .from(files)
-          .where(and(eq(files.appId, id), eq(files.orgId, orgId)))),
-      );
-    await dropAppDatabases(tx, { orgId, appId: id });
-    await dropAppGrants(tx, app);
-    await enqueueAppChanged(tx, app);
-    await tx.delete(workspaceApps).where(and(eq(workspaceApps.id, id), eq(workspaceApps.orgId, orgId)));
-    return kept;
-  });
-  forgetAppGrants(orgId);
-  await publishListChanged(pubsub, orgId, "workspace_apps");
-  // What it asked is asked no more.
-  await tellOfRequests({ db, pubsub }, { orgId, appId: id });
-  await mapInBatches(files, 16, async ({ blobKey, storageConfigId }) => {
-    // A file the storage would not give up is left there: the app is gone either way.
-    await (await blobs.forConfig(orgId, storageConfigId)).delete(blobKey).catch(() => {});
-  });
 }

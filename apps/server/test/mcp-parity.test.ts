@@ -474,6 +474,8 @@ const APP_ONLY: Record<string, string> = {
     "whether an app's Versions go live with nobody's click is its owner's to choose (ADR 0401 §6)",
   "PUT /artifacts/:artifactId/workspace-apps":
     "which apps a file is given to is the choice of the person who may share it (ADR 0409 §6)",
+  "DELETE /workspace-apps/:app":
+    "nothing brings a deleted app back: a person does it, reading what goes and what stays (ADR 0414 §6)",
   "POST /workspace-apps/:app/access":
     "who an app is open to is its owner's to ask and take back, and an agent prepares the request with share_app (ADR 0401 §4)",
   "PUT /workspace-apps/:app/accounts/:account":

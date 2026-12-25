@@ -20016,6 +20016,7 @@
         "resumed": "Melanjutkan aplikasi ruang kerja {{app}}",
         "archived": "Mengarsipkan aplikasi ruang kerja {{app}}",
         "restored": "Memulihkan aplikasi ruang kerja {{app}}",
+        "deleted": "Menghapus aplikasi ruang kerja {{app}}",
         "passed": "Mengalihkan aplikasi ruang kerja {{app}}, yang pemiliknya keluar",
         "over": "Mengakhiri jeda agentes.chat atas aplikasi ruang kerja {{app}}",
         "computingReached": "Menjeda aplikasi ruang kerja sampai besok: batas komputasi hari itu tercapai",
@@ -27447,11 +27448,20 @@
       "pause": "Jeda",
       "resume": "Lanjutkan",
       "archive": "Arsipkan",
-      "restore": "Pulihkan"
+      "restore": "Pulihkan",
+      "delete": "Hapus"
     },
     "archiving": {
       "title": "Arsipkan {{name}}?",
       "line": "Aplikasi ini berhenti untuk semua orang, termasuk agen. Datanya disimpan, dan kamu bisa memulihkannya."
+    },
+    "deleting": {
+      "title": "Hapus {{name}}?",
+      "goes": "Data, file, Versi, dan akunnya dihapus sekarang dan untuk selamanya. Postingannya tetap ada, ditandai berasal dari aplikasi yang sudah dihapus.",
+      "signIns": "Login yang dipegangnya di {{services}} mungkin masih tercantum di sana. Hapus di layanan tersebut.",
+      "backups": "Cadangan server mungkin masih menyimpan salinannya selama beberapa hari.",
+      "done": "{{name}} telah dihapus.",
+      "notLoggedOut": "Aplikasi ini tidak bisa keluar dari {{services}}. Aplikasi tetap dihapus."
     },
     "pausedNotice": {
       "killed": "{{name}} dijeda karena kodenya terus dihentikan",

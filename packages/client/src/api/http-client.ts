@@ -1978,6 +1978,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         (await request<Pick<AgentAccess, "connectors">>(`${org(orgId)}/workspace-app-offers`)).connectors,
       changeState: (orgId, app, act) =>
         request<WorkspaceAppStanding>(`${org(orgId)}/workspace-apps/${enc(app)}/state`, { json: { act } }),
+      remove: (orgId, app) =>
+        request<{ notLoggedOut: string[] }>(`${org(orgId)}/workspace-apps/${enc(app)}`, { method: "DELETE" }),
       tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),
       tables: (orgId, app) => request<WorkspaceAppTables>(`${org(orgId)}/workspace-apps/${enc(app)}/tables`),
       folders: (orgId, app, at) =>

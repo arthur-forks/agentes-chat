@@ -66,7 +66,8 @@ import {
   waitsForPlan,
 } from "./standing";
 import { enqueueOrgAppsChanged } from "./workspace-apps/database/changes";
-import { dropAppDatabases } from "./workspace-apps/database/records";
+import { removeOrgApps, requireNoApps } from "./workspace-apps/deletion";
+import type { AppErasureDeps } from "./workspace-apps/deletion/erase";
 import { noteOwnersPauses } from "./workspace-apps/states";
 
 const {
@@ -511,6 +512,8 @@ export interface PurgeDeps {
   githubApp?: GitHubAppAccess;
   /** Has Composio forget its mailboxes (absent, or without it: none can be). */
   mail?: MailAdapters | null;
+  /** Ends what still runs of its apps (absent: this server runs none). */
+  appSandbox?: AppErasureDeps["appSandbox"];
   log?: {
     info(message: string, data?: Record<string, unknown>): void;
     warn(message: string, data?: Record<string, unknown>): void;
@@ -558,8 +561,8 @@ export const eraseRuns = (db: Database, orgId: string, batch: number, allowed: (
  * gone; the hourly `enqueueOverdueDeletions` comes back once a hold lifts). First its AI accounts leave its online
  * computers (an offline one keeps them, and its token dies with the workspace). Then its outside grants are revoked
  * while their sealed copies exist: a failure fails the job, which retries, and its final attempt goes on and logs the
- * ids it couldn't revoke. Its usage and its runs go next, in batches that each check again: a hold placed meanwhile
- * keeps the rest. Then one transaction, which checks again under the row's lock (a hold that committed first wins),
+ * ids it couldn't revoke. Its apps go next, each as deleting it does and with none of its code run, then its usage and its
+ * runs, in batches that each check again: a hold placed meanwhile keeps the rest. Then one transaction, which checks again under the row's lock (a hold that committed first wins),
  * deletes it with everything that cascades and what doesn't (`PURGED_BY_HAND`), and queues its files' purge.
  * Its computers are told they were removed. Returns whether it was deleted.
  */
@@ -600,6 +603,7 @@ export async function purgeWorkspace(
       .for("share");
     return row !== undefined && !keptFromDeletion(row);
   };
+  if (!(await removeOrgApps(deps, orgId, stillDue))) return false;
   // Usage before the runs: a run's end would otherwise write its usage rows once more, to clear the run they name.
   const usage = sql`delete from ${usageRecords} where id in
     (select id from ${usageRecords} where org_id = ${orgId}::uuid limit ${USAGE_BATCH}) returning 1 as gone`;
@@ -619,6 +623,7 @@ export async function purgeWorkspace(
       .where(and(eq(organizations.id, orgId), pastDue))
       .for("update");
     if (!row || keptFromDeletion(row)) return null;
+    await requireNoApps(tx, orgId);
     await tx.delete(messageReactions).where(eq(messageReactions.orgId, orgId));
     await tx.delete(routingDecisions).where(eq(routingDecisions.orgId, orgId));
     await tx.delete(threadReflections).where(eq(threadReflections.orgId, orgId));
@@ -646,9 +651,6 @@ export async function purgeWorkspace(
       .from(githubAppInstallations)
       .where(eq(githubAppInstallations.orgId, orgId));
     await enqueueMemberContacts(tx, orgId);
-    // ponytail: every app's tables in this one transaction, a lock for each; drop them ahead of it, in batches, once a
-    // workspace has more than the server's lock room takes.
-    await dropAppDatabases(tx, { orgId });
     // Its agents' inboxes at the email provider, each by a job of its own: that provider being down holds no purge.
     await releaseAddresses(tx, eq(schema.agentAddresses.orgId, orgId));
     await releaseOwnDomain(tx, orgId);

@@ -87,7 +87,9 @@ export async function cluster(user = "agentes"): Promise<Cluster> {
   running.add(own);
   return own;
 }
-export const stopClusters = () => Promise.all([...running].map((one) => one.stop()));
+/** Ends them, and lets go of their data, which is in memory. */
+export const stopClusters = (but?: Cluster) =>
+  Promise.all([...running].map((one) => (one === but ? undefined : one.stop())));
 
 export type Client = NonNullable<DatabaseHandle["client"]>;
 export const connect = (url: string) => createDatabase({ url, poolMax: 2 }).client as Client;

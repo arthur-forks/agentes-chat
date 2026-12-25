@@ -15,6 +15,7 @@ import {
   removeWorkspaceApp,
   setAppsOn,
   setMemberRoles,
+  sweepStoredFiles,
 } from "../src/index";
 import { readZip } from "../src/zip";
 import { addMember, type Fixture, setup } from "./fixtures";
@@ -223,6 +224,7 @@ test("a zip goes after a day, when another is asked for, and with its app", asyn
   expect(appDownloadFile(deps, by(f.owner.id, app))).rejects.toMatchObject({ code: "workspace_app.no_download" });
   const third = await make();
   await removeWorkspaceApp(deps, app);
+  await sweepStoredFiles(deps);
   expect(await third()).toBe(false);
 });
 

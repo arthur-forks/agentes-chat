@@ -53,7 +53,8 @@ export type ProductEvent =
   | "first_app_shared"
   | "app_used"
   | "first_app_used"
-  | "app_archived";
+  | "app_archived"
+  | "app_deleted";
 
 /** An event's properties: ids, counts and choices only. */
 export type ProductEventProps = Record<string, string | number | boolean>;

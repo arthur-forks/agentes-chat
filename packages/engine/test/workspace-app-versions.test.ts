@@ -22,6 +22,7 @@ import {
   resetWorkspace,
   storageUsage,
   submitAppVersion,
+  sweepStoredFiles,
 } from "../src/index";
 import { addMember, type Fixture, setup } from "./fixtures";
 
@@ -157,6 +158,7 @@ describe("a source that builds", () => {
     await requestReset(f.db, f.owner.id, f.org.id);
     expect(await resetWorkspace({ db: f.db, pubsub: f.pubsub, blobs }, f.org.id)).toBe(true);
     expect(await rows()).toEqual([[], [], [], []]);
+    await sweepStoredFiles({ db: f.db, blobs });
     expect(await store.list("")).toEqual([]);
 
     appId = await newApp("orders");

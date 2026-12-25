@@ -27,7 +27,8 @@ import { lockOrgMembers } from "./organizations";
 import { enqueue } from "./outbox";
 import { ensureRightHand } from "./right-hand";
 import { closedRefusal, STANDING_COLUMNS } from "./standing";
-import { dropAppDatabases } from "./workspace-apps/database/records";
+import { removeOrgApps, requireNoApps } from "./workspace-apps/deletion";
+import type { AppErasureDeps } from "./workspace-apps/deletion/erase";
 import { eraseInBatches, eraseRuns, keptFromDeletion, keptOrg, RUN_BATCH } from "./workspace-deletion";
 
 const { agents, channels, channelMembers, organizations, organizationMembers, rightHandSeats } = schema;
@@ -120,6 +121,8 @@ export const RESET_KEEPS = [
   // Workspace policy and monthly allowance survive a reset. Attempt history goes with it.
   "captcha_policies",
   "captcha_budget_months",
+  // What is left of the apps' files, which are nobody's by then: the workers' minute takes the bytes and then the row.
+  "workspace_app_stored_files",
   // The workspace's own at outside services (ADR 0414 §4). One that is an app's goes with the app.
   "workspace_app_sign_in_clients",
 ] as const;
@@ -353,7 +356,6 @@ export const RESET_ERASES = [
   "workspace_app_webhook_room",
   "workspace_app_webhooks",
   "workspace_app_files",
-  "workspace_app_stored_files",
   "workspace_app_stored_hours",
   "workspace_app_stored_totals",
   "workspace_app_voice_uses",
@@ -373,7 +375,6 @@ export const RESET_STORED_FILES = [
   "machine_file_pulls",
   "file_uploads",
   "workspace_app_files",
-  "workspace_app_stored_files",
   "workspace_app_downloads",
 ] as const;
 
@@ -383,6 +384,8 @@ export const MESSAGE_BATCH = 5000;
 export type ResetDeps = AgentDeletionDeps & {
   /** Where the erased files' bytes are (absent: they stay, with no row naming them). */
   blobs?: BlobStoreResolver;
+  /** Ends what runs of its apps (absent: this server runs none). */
+  appSandbox?: AppErasureDeps["appSandbox"];
 };
 
 /**
@@ -432,8 +435,8 @@ export async function requestReset(db: Database, actorId: string, orgId: string)
 /**
  * The `org.reset` job: a no-op unless a reset is under way, and while the workspace is kept as a deletion past its
  * date is (`keptFromDeletion`): it waits, and `enqueueWaitingResets` comes back for it. Every agent goes as deleting it does (its work stops, its
- * secrets and sign-ins leave its computer, its row stays as a tombstone), the right hand included. Its messages and
- * its runs go in batches; then one transaction empties `RESET_ERASES` and its jobs for them, marks the right hand's places removed, makes the right hand and #general again
+ * secrets and sign-ins leave its computer, its row stays as a tombstone), the right hand included. Every app goes as
+ * deleting it does, with none of its code run. Its messages and its runs go in batches; then one transaction empties `RESET_ERASES` and its jobs for them, marks the right hand's places removed, makes the right hand and #general again
  * (everyone in it, its maker the same), opens the onboarding and clears the reset. After it commits, the erased files'
  * bytes and browser profiles leave their stores and computers, and every member's apps hear `org.reset`. Safe to run
  * again: each step only takes what is still there. Returns whether it reset.
@@ -458,14 +461,15 @@ export async function resetWorkspace(
     .where(and(eq(agents.orgId, orgId), isNull(agents.deletedAt)));
   for (const agent of live) await eraseAgent(deps, actorId, orgId, agent.id);
 
+  // Ahead of the transaction, each batch its own: a crash leaves the reset asked for, and the next run deletes the rest.
+  const allowed = stillAsked(orgId, org.at);
+  if (!(await removeOrgApps(deps, orgId, allowed))) return false;
   const files = deps.blobs ? await storedFiles(db, orgId) : [];
   const uploads = deps.blobs ? await openUploads(db, orgId) : [];
   const profiles = await db
     .select({ id: schema.browserProfiles.id, machineId: schema.browserProfiles.machineId })
     .from(schema.browserProfiles)
     .where(and(eq(schema.browserProfiles.orgId, orgId), isNull(schema.browserProfiles.deletedAt)));
-  // Ahead of the transaction, each batch its own: a crash leaves the reset asked for, and the next run deletes the rest.
-  const allowed = stillAsked(orgId, org.at);
   if (!(await eraseMessages(db, orgId, messageBatch, allowed))) return false;
   if (!(await eraseRuns(db, orgId, runBatch, allowed))) return false;
 
@@ -478,6 +482,7 @@ export async function resetWorkspace(
       .where(eq(organizations.id, orgId))
       .for("update");
     if (!still?.at || keptFromDeletion(still)) return false;
+    await requireNoApps(tx, orgId);
     // One made while the agents above went: a tombstone like theirs.
     await tx
       .update(agents)
@@ -501,8 +506,6 @@ export async function resetWorkspace(
           notInArray(schema.outbox.kind, [...RESET_KEEPS_JOBS]),
         ),
       );
-    // With the tables in them, which no row here names.
-    await dropAppDatabases(tx, { orgId });
     // Of an agent made while the ones above went: theirs were released as they were erased.
     await releaseAddresses(tx, eq(schema.agentAddresses.orgId, orgId));
     await releaseOwnDomain(tx, orgId);

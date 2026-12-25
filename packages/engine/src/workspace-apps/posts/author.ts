@@ -4,6 +4,7 @@
  * apps' own.
  */
 import { and, type Executor, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
+import { isThereSql } from "../seen";
 
 const { workspaceAppPostedFiles: postedFiles, workspaceAppPosts: posts, workspaceApps } = schema;
 
@@ -48,8 +49,9 @@ export async function postedBy(db: Executor, orgId: string, list: readonly Poste
       id: posts.messageId,
       kept: posts.appName,
       name: workspaceApps.name,
-      handle: workspaceApps.handle,
-      archivedAt: workspaceApps.archivedAt,
+      // Of one that is there: a deleted app may still be on its way out.
+      handle: sql<string | null>`case when ${isThereSql} then ${workspaceApps.handle} end`,
+      archived: sql<boolean>`${workspaceApps.archivedAt} is not null and ${isThereSql}`,
     })
     .from(posts)
     .leftJoin(workspaceApps, eq(workspaceApps.id, posts.appId))
@@ -72,7 +74,7 @@ export async function postedBy(db: Executor, orgId: string, list: readonly Poste
           ...{ id: appId, name: row?.name ?? row?.kept ?? name, workspace: true as const },
           // With no app to open, its page is nowhere.
           ...(row?.handle ? { handle: row.handle, ...(link ? { link } : {}) } : {}),
-          ...(row?.archivedAt ? { archived: true as const } : {}),
+          ...(row?.archived ? { archived: true as const } : {}),
         },
       ];
     }),

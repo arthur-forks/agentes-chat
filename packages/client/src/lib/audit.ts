@@ -481,7 +481,15 @@ const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "ow
 const APP_STATES: Partial<
   Record<
     string,
-    "created" | "paused" | "resumed" | "archived" | "restored" | "passed" | "computingReached" | "computingOver"
+    | "created"
+    | "paused"
+    | "resumed"
+    | "archived"
+    | "restored"
+    | "deleted"
+    | "passed"
+    | "computingReached"
+    | "computingOver"
   >
 > = {
   created: "created",
@@ -489,6 +497,7 @@ const APP_STATES: Partial<
   resumed: "resumed",
   archived: "archived",
   restored: "restored",
+  deleted: "deleted",
   passed: "passed",
   computing_reached: "computingReached",
   computing_over: "computingOver",

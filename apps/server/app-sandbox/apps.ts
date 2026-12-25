@@ -87,7 +87,7 @@ interface Start {
   roomy: boolean;
   /** Fires when nobody waits for it any more. */
   dropped: AbortController;
-  /** Its workspace was suspended meanwhile: no process comes of it. */
+  /** Its workspace was suspended meanwhile, or its app ended at once: no process comes of it. */
   suspended: boolean;
   process: Promise<AppProcess>;
 }
@@ -383,17 +383,20 @@ export class Apps {
   }
 
   /**
-   * These workspaces were suspended: every process of theirs ends at once, one that is starting and one that only finishes
-   * its calls too (ADR 0414 §3). Back once they are gone.
+   * These workspaces were suspended, or these apps deleted: every process of theirs ends at once, one that is starting and
+   * one that only finishes its calls too (ADR 0414 §3, §6). Back once they are gone.
    */
-  async suspend({ orgIds }: SuspendMessage): Promise<void> {
+  async suspend({ orgIds, appIds = [] }: SuspendMessage): Promise<void> {
+    const isTheirs = ({ orgId, appId }: Pick<AppVersionRef, "orgId" | "appId">) =>
+      orgIds.includes(orgId) || appIds.includes(appId);
     for (const { version, start } of this.places.values()) {
-      if (!start || !orgIds.includes(version.orgId)) continue;
+      if (!start || !isTheirs(version)) continue;
       start.suspended = true;
       start.dropped.abort(suspendedCall());
     }
-    const theirs = [...this.processes].filter(({ orgId }) => orgIds.includes(orgId));
-    if (theirs.length > 0) this.say("info", "suspended workspaces' app processes were ended", { times: theirs.length });
+    const theirs = [...this.processes].filter(isTheirs);
+    if (theirs.length > 0)
+      this.say("info", "suspended workspaces' or deleted apps' processes were ended", { times: theirs.length });
     await Promise.all(theirs.map((process) => process.end("suspended")));
   }
 

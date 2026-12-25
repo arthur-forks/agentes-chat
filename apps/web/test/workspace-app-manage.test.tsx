@@ -16,6 +16,7 @@ import {
   fakeAppTools,
   fakeComputing,
   fakeDeletedFile,
+  fakePause,
 } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -55,6 +56,54 @@ const person = (id: string): WorkspaceAppAccess["audience"][number] => ({
   who: { type: "person", id },
   level: "use",
   approvedAt: when,
+});
+
+describe("deleting an app (ADR 0414 §6)", () => {
+  /** Radix opens a menu by keyboard here. */
+  const ask = async () => {
+    await act(async () => fireEvent.keyDown(screen().getByRole("button", { name: "Mais opções" }), { key: "Enter" }));
+    await settle(6);
+    await act(async () => fireEvent.click(screen().getByRole("menuitem", { name: "Apagar" })));
+    await settle(6);
+  };
+
+  test("asks first, with what goes and what stays, and leaves the page that goes with it", async () => {
+    const { state, router } = await open(AT, { app: { listed: { signIns: ["login.example.com"] } } });
+    const deleted = () =>
+      state.calls.filter(({ method }) => method === "workspaceApps.remove").map(({ args }) => args[1]);
+    await ask();
+    const read = screen().getByRole("dialog").textContent;
+    for (const said of [
+      "Apagar Orders?",
+      "de vez",
+      "As postagens ficam",
+      "login.example.com podem continuar listados",
+      "backups",
+    ])
+      expect(read).toContain(said);
+    await press("Cancelar", dialog());
+    expect(deleted()).toEqual([]);
+    await ask();
+    await press("Apagar", dialog());
+    expect(deleted()).toEqual(["app-orders"]);
+    expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/settings/connectors`);
+    expect(document.body.textContent).toContain("Orders foi apagado.");
+  });
+
+  test("tells of a service it couldn't log out of", async () => {
+    await open(AT, { app: { notLoggedOut: ["mail.example.com"] } });
+    await ask();
+    await press("Apagar", dialog());
+    expect(document.body.textContent).toContain("Não deu para sair de mail.example.com.");
+  });
+
+  test("is offered for an Archived app, and not while the whole workspace is being deleted", async () => {
+    await open(AT, { app: { listed: { standing: ARCHIVED } } });
+    expect(screen().queryByRole("button", { name: "Mais opções" })).not.toBeNull();
+    cleanup();
+    await open(AT, { app: { listed: { standing: fakePause(["deleting"]) } } });
+    expect(screen().queryByRole("button", { name: "Mais opções" })).toBeNull();
+  });
 });
 
 describe("an app's manage page (ADR 0401 §5)", () => {

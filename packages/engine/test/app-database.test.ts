@@ -409,7 +409,7 @@ describe("an app's database", () => {
     await make("crm");
     const { db, pubsub, artifactDeps } = f;
     const blobs = artifactDeps.blobs as NonNullable<typeof artifactDeps.blobs>;
-    await removeWorkspaceApp({ db, blobs }, orders);
+    await removeWorkspaceApp({ db }, orders);
     expect(await held()).toEqual({ schemas: ["crm"], roles: 1, functions: 2 });
     await requestReset(db, f.owner.id, f.org.id);
     expect(await resetWorkspace({ db, pubsub, artifacts: artifactDeps, blobs }, f.org.id)).toBe(true);

@@ -23,6 +23,8 @@ import { filesUnder, hasFilesUnder, zipFiles } from "./app-files/archive";
 import { noSuchApp } from "./builds";
 import { readingApp } from "./database/read";
 import { namesOf, quoted, schemaNameOf } from "./database/shape";
+import { isThereSql } from "./seen";
+import { keepLooking } from "./while-allowed";
 
 const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps, workspaceAppStoredTotals } = schema;
 
@@ -103,7 +105,11 @@ export async function appsWithData(
       )
       .leftJoin(workspaceAppStoredTotals, eq(workspaceAppStoredTotals.appId, workspaceApps.id))
       .where(
-        and(eq(workspaceApps.orgId, orgId), reachesAll(membership) ? undefined : eq(workspaceApps.ownerUserId, userId)),
+        and(
+          eq(workspaceApps.orgId, orgId),
+          reachesAll(membership) ? undefined : eq(workspaceApps.ownerUserId, userId),
+          isThereSql,
+        ),
       )
       .orderBy(workspaceApps.name, workspaceApps.handle),
     db
@@ -155,7 +161,7 @@ export async function askAppDownload(
     const [there] = await tx
       .select({ id: workspaceApps.id })
       .from(workspaceApps)
-      .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
+      .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId), isThereSql))
       .for("update");
     if (!there) throw noSuchApp();
     const mine = and(
@@ -266,10 +272,13 @@ export async function writeAppDownload(
     await db.update(workspaceAppDownloads).set({ storeUploadId: id }).where(eq(workspaceAppDownloads.id, row.id));
     let leftOut = 0;
     const size = await zipInParts(store, upload, async (zip) => {
-      if (row.what === "tables") return writeTables(db, namesOf(databaseId).schema, zip);
+      const refused = async () =>
+        (await mayStillRead(db, row)) === null ? new PermanentJobError("nobody may read this any more") : null;
+      if (row.what === "tables") return writeTables(db, namesOf(databaseId).schema, zip, refused);
       const mayGoOn = async () => {
         if (new Date() > writtenBy(row)) throw new PermanentJobError("an app's files took too long to zip");
-        if ((await mayStillRead(db, row)) === null) throw new PermanentJobError("nobody may read these files any more");
+        const why = await refused();
+        if (why) throw why;
       };
       leftOut = await zipFiles({ db, blobs }, app, zip, { folder: row.folder, mayGoOn });
     });
@@ -302,7 +311,7 @@ async function mayStillRead(db: Database, row: Row): Promise<string | null> {
     .from(workspaceAppDownloads)
     .innerJoin(workspaceApps, eq(workspaceApps.id, workspaceAppDownloads.appId))
     .leftJoin(workspaceAppDatabases, eq(workspaceAppDatabases.appId, workspaceApps.id))
-    .where(and(eq(workspaceAppDownloads.id, row.id), eq(workspaceApps.orgId, row.orgId)));
+    .where(and(eq(workspaceAppDownloads.id, row.id), eq(workspaceApps.orgId, row.orgId), isThereSql));
   if (!app || !membership || readRefusal(membership.standing)) return null;
   if (!reachesAll(membership) && app.ownerUserId !== row.userId) return null;
   if (row.what === "files") return "";
@@ -330,18 +339,37 @@ async function zipInParts(
   return size;
 }
 
-/** All the tables as they stood at one moment. */
-function writeTables(db: Database, name: string, zip: ReturnType<typeof zipStream>): Promise<void> {
+/**
+ * All the tables as they stood at one moment. `refused` is asked meanwhile, beside the read, which sees the server as it was
+ * when it began and holds the tables: the deletion of the app waits for it to end.
+ */
+async function writeTables(
+  db: Database,
+  name: string,
+  zip: ReturnType<typeof zipStream>,
+  refused: () => Promise<Error | null>,
+): Promise<void> {
   const settings = { statement_timeout: "0", idle_in_transaction_session_timeout: IDLE, timezone: "UTC" };
-  return readingApp(db, name, settings, async (tx, tables) => {
-    const taken = new Set<string>();
-    for (const table of tables)
-      await zip.file(fileNameOf(table, taken), linesOf(tx, `${quoted(name)}.${quoted(table)}`));
+  let stops: Error | null = null;
+  const end = keepLooking(async () => {
+    stops ??= await refused();
   });
+  const mayGoOn = () => {
+    if (stops) throw stops;
+  };
+  try {
+    await readingApp(db, name, settings, async (tx, tables) => {
+      const taken = new Set<string>();
+      for (const table of tables)
+        await zip.file(fileNameOf(table, taken), linesOf(tx, `${quoted(name)}.${quoted(table)}`, mayGoOn));
+    });
+  } finally {
+    end();
+  }
 }
 
 /** A table's rows, each a line of JSON, in pieces: `r.*` is the row whatever its columns are called. */
-async function* linesOf(tx: Transaction, table: string): AsyncGenerator<Uint8Array> {
+async function* linesOf(tx: Transaction, table: string, mayGoOn: () => void): AsyncGenerator<Uint8Array> {
   await tx.execute(
     // `offset 0`: the row is made into text once, not again for each of its pieces.
     sql.raw(`declare app_rows no scroll cursor for
@@ -350,6 +378,7 @@ async function* linesOf(tx: Transaction, table: string): AsyncGenerator<Uint8Arr
         generate_series(1, octet_length(line), ${PIECE_BYTES}) at`),
   );
   for (;;) {
+    mayGoOn();
     const pieces = rowsOf<{ piece: Uint8Array }>(
       await tx.execute(sql.raw(`fetch forward ${PIECES_AT_ONCE} from app_rows`)),
     );

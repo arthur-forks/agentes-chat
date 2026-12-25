@@ -6,7 +6,15 @@ import type { AppNotification, AuditRow, ManagedWorkspaceApp, WorkspaceAppStandi
 import { appToldTitle } from "../src/lib/app-notices";
 import { auditPhrase } from "../src/lib/audit";
 import { openTarget, targetPath, workspaceHeadline } from "../src/lib/notifications";
-import { appActError, appActs, appStandingLine, managedAppLine } from "../src/lib/workspace-app-states";
+import {
+  appActError,
+  appActs,
+  appStandingLine,
+  canDeleteApp,
+  deletedLine,
+  deletingLines,
+  managedAppLine,
+} from "../src/lib/workspace-app-states";
 
 const i18n = i18next.createInstance();
 await i18n.init({ lng: "en", resources: { en: { translation: strings } }, interpolation: { escapeValue: false } });
@@ -46,7 +54,35 @@ const app = (over: Partial<ManagedWorkspaceApp> = {}): ManagedWorkspaceApp => ({
   offered: 0,
   agents: 0,
   asks: false,
+  signIns: [],
   ...over,
+});
+
+describe("before an app is deleted", () => {
+  test("whoever deletes it reads what goes, what stays, and where a sign-in of it may still be listed", () => {
+    expect(deletingLines(t, app())).toEqual([
+      "Its data, files, Versions and accounts are deleted now and for good. Its posts stay, marked as from a deleted app.",
+      "The server's backups may keep a copy for some days.",
+    ]);
+    const signIns = ["login.example.com", "mail.example.com"];
+    expect(deletingLines(t, app({ signIns }))[1]).toBe(
+      "Sign-ins it holds at login.example.com and mail.example.com may stay listed there. Remove them at the service.",
+    );
+  });
+
+  test("afterwards it is told which services it couldn't log out of", () => {
+    expect(deletedLine(t, app(), [])).toEqual({ text: "Orders was deleted.", all: true });
+    expect(deletedLine(t, app(), ["mail.example.com"])).toEqual({
+      text: "It could not log out of mail.example.com. It is deleted all the same.",
+      all: false,
+    });
+  });
+
+  test("it can be deleted however it stands, but not once the whole workspace is being deleted", () => {
+    expect(canDeleteApp(paused("workspace_hold"))).toBe(true);
+    expect(canDeleteApp({ ...LIVE, state: "archived" })).toBe(true);
+    expect(canDeleteApp(paused("deleting"))).toBe(false);
+  });
 });
 
 describe("why an app doesn't act", () => {
@@ -313,6 +349,7 @@ test("the audit log says who stopped an app, and why where agentes.chat did", ()
   expect(says("paused", "killed")).toBe("Paused the Workspace app Orders: its code kept being ended");
   expect(says("paused", "files")).toEndWith("some of its files are missing from the storage");
   expect(says("resumed")).toBe("Resumed the Workspace app Orders");
+  expect(says("deleted")).toBe("Deleted the Workspace app Orders");
   expect(says("resumed", "database")).toBe("Ended agentes.chat's pause of the Workspace app Orders");
   expect(says("executions_retried")).toBe("Tried 1 halted execution of the Workspace app Orders again");
   expect(says("computing_reached")).toStartWith("Paused the Workspace apps until tomorrow");

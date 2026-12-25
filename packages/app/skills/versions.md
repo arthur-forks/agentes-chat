@@ -16,7 +16,8 @@ what people open and what agents call.
 | Any app, when it declares a host, an account, an App webhook or a Listener nobody approved | Is kept, and the approval is asked for. It goes live once each is approved. An account is connected after that. |
 | Any app, when it declares a Need or an account of a kind this server doesn't serve (`accounts.md`) | Is kept. A person has to approve those first, and can't be asked yet. |
 
-An archived app takes no change and no Version until a person restores it. A paused one takes both, and stays paused
+A person deletes an app, on its manage page: at once, with its data, files and accounts, and nothing brings it back. No tool
+of yours does. An archived app takes no change and no Version until a person restores it. A paused one takes both, and stays paused
 until what paused it is over.
 
 Whether new ones go live by themselves is the owner's switch, on the app's list of Versions. You can't turn it on.

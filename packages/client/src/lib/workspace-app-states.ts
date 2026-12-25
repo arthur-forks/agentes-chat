@@ -12,7 +12,7 @@ import type {
   WorkspaceAppStateAct,
 } from "../api/types";
 import { errorText } from "./errors";
-import { formatShortDate, namesText } from "./format";
+import { formatShortDate, NAMES_SHOWN, namesText } from "./format";
 import { appsNamed } from "./workspace-apps";
 
 /** Why it is Paused, or that it is Archived. Null while it acts, and where the workspace's own line says it. */
@@ -68,6 +68,27 @@ export function appActs(standing: WorkspaceAppStanding): WorkspaceAppStateAct[] 
   if (!resumable) return ["pause", "archive"];
   return workspaceWaits(standing) ? ["archive"] : ["resume", "archive"];
 }
+
+/** Whether whoever looks after it may delete it: under a hold too, but not once its workspace goes with all of its apps. */
+export const canDeleteApp = ({ reasons }: WorkspaceAppStanding) => !reasons.includes("deleting");
+
+/** What a person reads before they delete an app, a line for each: what goes and stays, and where a sign-in may stay. */
+export const deletingLines = (t: TFunction, { signIns }: Pick<ManagedWorkspaceApp, "signIns">): string[] => [
+  t("workspaceApps.deleting.goes"),
+  ...(signIns.length > 0
+    ? [t("workspaceApps.deleting.signIns", { services: namesText(t, signIns, NAMES_SHOWN) })]
+    : []),
+  t("workspaceApps.deleting.backups"),
+];
+
+/** What is said once it is deleted. `all`: nothing is left to do about it, for it logged out wherever it should. */
+export const deletedLine = (t: TFunction, { name }: { name: string }, notLoggedOut: string[]) =>
+  notLoggedOut.length > 0
+    ? {
+        text: t("workspaceApps.deleting.notLoggedOut", { services: namesText(t, notLoggedOut, NAMES_SHOWN) }),
+        all: false,
+      }
+    : { text: t("workspaceApps.deleting.done", { name }), all: true };
 
 /** Why an act was refused: the Drafts that leave no room for a restored one are its owner's, who may not be the reader. */
 export function appActError(t: TFunction, error: unknown, { owner }: Pick<ManagedWorkspaceApp, "owner">, me?: string) {

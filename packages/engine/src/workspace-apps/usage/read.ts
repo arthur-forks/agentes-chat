@@ -6,6 +6,7 @@ import { and, type Database, desc, type Executor, eq, gte, lte, schema, sql } fr
 import { ForbiddenError } from "../../errors";
 import { can, requireActiveMembership } from "../../organizations";
 import { type Asking, managedApp } from "../requests";
+import { isThereSql } from "../seen";
 import { type AppMeasure, dayAfter, dayOf } from "./store";
 import { computedMs, countedApps } from "./sums";
 
@@ -140,7 +141,7 @@ export async function workspaceAppsUsage(
       })
       .from(days)
       .innerJoin(workspaceApps, eq(workspaceApps.id, days.appId))
-      .where(and(eq(days.orgId, orgId), eq(days.day, today), eq(days.measure, "cpu_ms")))
+      .where(and(eq(days.orgId, orgId), eq(days.day, today), eq(days.measure, "cpu_ms"), isThereSql))
       .orderBy(desc(days.amount), workspaceApps.name)
       .limit(MOST_SHOWN),
   ]);

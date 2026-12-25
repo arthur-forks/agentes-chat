@@ -21988,6 +21988,7 @@
         "resumed": "Wznowiono aplikację przestrzeni roboczej {{app}}",
         "archived": "Zarchiwizowano aplikację przestrzeni roboczej {{app}}",
         "restored": "Przywrócono aplikację przestrzeni roboczej {{app}}",
+        "deleted": "Usunięto aplikację przestrzeni roboczej {{app}}",
         "passed": "Przekazano dalej aplikację przestrzeni roboczej {{app}}, bo jej właściciel odszedł",
         "over": "Zakończono wstrzymanie aplikacji przestrzeni roboczej {{app}} przez agentes.chat",
         "computingReached": "Wstrzymano aplikacje przestrzeni roboczej do jutra: osiągnęły dzienny limit obliczeń",
@@ -29813,11 +29814,20 @@
       "pause": "Wstrzymaj",
       "resume": "Wznów",
       "archive": "Zarchiwizuj",
-      "restore": "Przywróć"
+      "restore": "Przywróć",
+      "delete": "Usuń"
     },
     "archiving": {
       "title": "Zarchiwizować {{name}}?",
       "line": "Przestanie działać dla wszystkich, także dla agentów. Dane są zachowane i możesz ją przywrócić."
+    },
+    "deleting": {
+      "title": "Usunąć {{name}}?",
+      "goes": "Dane, pliki, Wersje i konta tej aplikacji są usuwane teraz i na zawsze. Jej posty zostają, oznaczone jako pochodzące z usuniętej aplikacji.",
+      "signIns": "Logowania tej aplikacji w {{services}} mogą być tam nadal widoczne. Usuń je po stronie usługi.",
+      "backups": "Kopie zapasowe serwera mogą przechowywać kopię jeszcze przez kilka dni.",
+      "done": "Usunięto {{name}}.",
+      "notLoggedOut": "Nie udało się wylogować z {{services}}. Aplikacja i tak zostaje usunięta."
     },
     "pausedNotice": {
       "killed": "Wstrzymano aplikację {{name}}, bo jej kod był ciągle przerywany",

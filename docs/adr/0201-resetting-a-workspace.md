@@ -68,11 +68,12 @@ again.
 
 ## Addendum (2026-12-21): Workspace apps in a reset
 
-Proposed with ADR 0414, and not built. A reset deletes every Workspace app (ADR 0401) for good, as the workspace's
+Proposed with ADR 0414, and built (`removeOrgApps` in `packages/engine/src/workspace-apps/deletion/index.ts`). A reset deletes every Workspace app (ADR 0401) for good, as the workspace's
 purge does (ADR 0414 §7). Apps join what a reset erases (§2).
 
 1. **Step by step, before the transaction that erases the rest (§3).** Each app's schema and role are dropped first,
-   then its records and its files. A failed step is tried again, and the job's retry goes on from what is left.
+   then its records and its files, whose bytes the minute's sweep takes from the store. A failed step is tried again, and
+   the job's retry goes on from what is left. An app made meanwhile sends the reset back to this step.
 2. **No app code runs**, so an app's own log-out is left out. What an outside service still lists expires there.
 3. **What stays.** Connectors stay, as §2 says, and so do the Sign-in clients that are the workspace's (ADR 0408). A
    Sign-in client that was one app's own goes with it.

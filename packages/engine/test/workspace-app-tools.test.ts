@@ -25,6 +25,7 @@ import {
   setAppsOn,
   setOrgStanding,
   setSurface,
+  sweepStoredFiles,
   type ToolContext,
   takeBridgeResult,
 } from "../src/index";
@@ -828,7 +829,8 @@ test("a removed app takes its Versions and its files, and no other's", async () 
   await call(ctx, "change_app", first("other"));
   const [app] = await f.db.select().from(schema.workspaceApps).where(eq(schema.workspaceApps.handle, "orders"));
   if (!app) throw new Error("no app");
-  await removeWorkspaceApp({ db: f.db, blobs: singleStoreResolver(store) }, app);
+  await removeWorkspaceApp({ db: f.db }, app);
+  await sweepStoredFiles({ db: f.db, blobs: singleStoreResolver(store) });
   expect(await store.list("")).toHaveLength(before);
   expect((await store.list("")).filter((key) => key.includes(app.id))).toEqual([]);
   expect((await call(ctx, "read_app", { app: "other", path: "index.ts" })).isError).toBeFalsy();

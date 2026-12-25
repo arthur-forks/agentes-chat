@@ -469,7 +469,7 @@ export default app({ work: durable({ input: any }, (step) => step.do("notes", (c
 
   test("what a workspace's day held stays as the app is deleted", async () => {
     await addUse(f.db, [{ orgId: f.org.id, appId: a.app.id, day: TODAY, measure: "cpu_ms", amount: 5 }]);
-    await removeWorkspaceApp({ ...a.deps, pubsub: f.pubsub }, a.app);
+    await removeWorkspaceApp(f, a.app);
     expect(await counted(a.app.id)).toMatchObject({ cpu_ms: 5 });
   });
 });

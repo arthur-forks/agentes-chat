@@ -11,6 +11,7 @@ import {
   createRole,
   createWorkspaceApp,
   decideReachRequest,
+  deleteWorkspaceApp,
   enableProductEvents,
   forgetAppsUsed,
   listAppAudit,
@@ -25,6 +26,7 @@ import {
 } from "../src/index";
 import { callAppTool } from "../src/workspace-apps/call";
 import { versionOf } from "../src/workspace-apps/versions";
+import { workOffDeletion } from "./deletion-work";
 import { executionsSandbox } from "./executions-app";
 import { addMember } from "./fixtures";
 import { join, placesApp } from "./places-app";
@@ -228,6 +230,17 @@ describe("product analytics", () => {
     await createWorkspaceApp(db, { ...ask, name: "Stock" });
     await createWorkspaceApp(db, { ...ask, name: "Orders" });
     expect((await queued()).map(([event]) => event)).toEqual(["app_created", "first_app_created", "app_created"]);
+  });
+
+  test("hears of an app deleted, also once all of it is gone, whose entries stay", async () => {
+    enableProductEvents();
+    const { db, org, owner } = p.f;
+    await deleteWorkspaceApp(p.a.deps as never, as(ana));
+    await workOffDeletion({ ...p.f, appSandbox: p.a.appSandbox, blobs: p.a.deps.blobs });
+    expect(await db.$count(schema.workspaceApps, eq(schema.workspaceApps.id, p.a.app.id))).toBe(0);
+    expect(await queued()).toEqual([["app_deleted", ana, {}]]);
+    const [entry] = (await listAudit(db, owner.id, org.id)).rows;
+    expect(entry).toMatchObject({ action: "workspace_app.deleted", actor: { id: ana }, target: { id: p.a.app.id } });
   });
 
   test("hears of a Draft shared once it is, of each piece approved by its kind, and never of whom", async () => {

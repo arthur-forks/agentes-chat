@@ -1,6 +1,6 @@
 {
-  "id": "725fc250-469e-4b37-a361-5ffd339a4cf3",
-  "prevId": "7c203257-f3ba-426c-a6ec-f7c8936ab9d3",
+  "id": "c868059e-ce79-44c1-a562-dd9688888f3c",
+  "prevId": "a3d06d2c-ad66-4a42-bd44-9b14b07df344",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -50189,6 +50189,18 @@
         "archived_by_user_id": {
           "name": "archived_by_user_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "erase_from": {
+          "name": "erase_from",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },

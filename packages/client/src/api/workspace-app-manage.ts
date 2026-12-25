@@ -57,6 +57,24 @@ export const useChangeAppState = (orgId: string) => {
   });
 };
 
+/** Deletes an app at once and for good. Every list of the workspace's apps is asked for again, and so is what agents have. */
+export const useDeleteApp = (orgId: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (app: { id: string }) => api.workspaceApps.remove(orgId, app.id),
+    onSuccess: (_, app) => {
+      qc.setQueryData<ManagedWorkspaceApp[]>(keys.managedApps(orgId), (apps) =>
+        apps?.filter(({ id }) => id !== app.id),
+      );
+    },
+    onSettled: () => {
+      for (const queryKey of [keys.managedApps(orgId), keys.workspaceAppList(orgId), keys.agentAccesses(orgId)])
+        void qc.invalidateQueries({ queryKey });
+    },
+  });
+};
+
 export const useWorkspaceAppTools = (orgId: string, app: string) => {
   const api = useApi();
   return useQuery({
