@@ -26,11 +26,16 @@ export interface KeptProfile {
 }
 
 const KEEPS = { profiles: APP_VISIT_PROFILES, bytes: APP_VISIT_PROFILE_BYTES };
-/** What Chrome can fetch or work out again, by far the most of a profile's bytes. */
-const CACHES = ["Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"].map((name) =>
-  path.join("Default", name),
-);
-CACHES.push("ShaderCache", "GrShaderCache", "GraphiteDawnCache");
+/**
+ * What isn't kept with a profile: what Chrome can fetch or work out again, by far the most of its bytes, and the pages it
+ * had open (`Sessions`), with all that was typed on them.
+ */
+const NOT_KEPT = [
+  ...["Sessions", "Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"].map((name) =>
+    path.join("Default", name),
+  ),
+  ...["ShaderCache", "GrShaderCache", "GraphiteDawnCache"],
+];
 
 const digestOf = (app: string, key: string) => createHash("sha256").update(`${app}\n${key}`).digest("hex");
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
@@ -64,7 +69,7 @@ export class VisitProfiles {
   /** What an earlier run kept. A folder that the list doesn't name belongs to nobody, and goes. */
   async load() {
     const { folder, log } = this.opts;
-    const names = await readdir(folder).catch(() => []);
+    const names: string[] = await readdir(folder).catch(() => []);
     if (names.length === 0) return;
     try {
       const listed: unknown = JSON.parse(await readFile(this.list, "utf8"));
@@ -92,6 +97,8 @@ export class VisitProfiles {
       // Named before it is there: a runner that ends in between leaves no folder that nobody knows of.
       await this.save();
       await mkdir(this.folderOf(profile), { recursive: true, mode: 0o700 });
+      // Its last browser may have been cut off with the runner.
+      if (known) await this.tidy(profile);
     } catch (error) {
       this.held.delete(profile.id);
       throw error;
@@ -99,11 +106,15 @@ export class VisitProfiles {
     return profile;
   }
 
+  private async tidy(profile: KeptProfile) {
+    for (const one of NOT_KEPT) await gone(path.join(this.folderOf(profile), "profile", one)).catch(() => {});
+  }
+
   /** Its Visit ended and its browser is gone. */
   async free(profile: KeptProfile) {
     if (this.kept.has(profile.id)) {
       const folder = this.folderOf(profile);
-      for (const cache of CACHES) await gone(path.join(folder, "profile", cache)).catch(() => {});
+      await this.tidy(profile);
       profile.bytes = await bytesIn(folder);
       profile.usedAt = this.opts.now();
     }

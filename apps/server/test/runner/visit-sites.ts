@@ -28,7 +28,9 @@ export const CHROME = findChrome();
 export const canVisit = CHROME !== null && hasOpenssl;
 
 export const html = (body: string, headers: Record<string, string> = {}) =>
-  new Response(`<!doctype html><title>t</title>${body}`, { headers: { "content-type": "text/html", ...headers } });
+  new Response(`<!doctype html><title>t</title>${body}`, {
+    headers: { "content-type": "text/html; charset=utf-8", ...headers },
+  });
 
 export type Page = (request: Request) => Response | Promise<Response>;
 

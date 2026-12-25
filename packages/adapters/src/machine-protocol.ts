@@ -4474,6 +4474,8 @@ export type MachineRequest = (
   | { op: "visit.do"; visit: string; command: VisitCommand }
   /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
   | { op: "visit.close"; visit: string }
+  /** `VISIT_PROFILES_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
+  | { op: "visit.key"; visit: string }
   /** `VISIT_PROFILES_PROTOCOL`: the profiles an app keeps here, the last used first. */
   | { op: "visit.profiles"; app: string }
   /** `VISIT_PROFILES_PROTOCOL`: deletes one, by the app's key or by its id. A Visit that has it open ends. */
@@ -4653,6 +4655,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "visit.open",
   "visit.do",
   "visit.close",
+  "visit.key",
   "visit.profiles",
   "visit.profile.delete",
   "visit.forget",
@@ -4843,6 +4846,7 @@ export interface MachineReplies {
   "visit.do": VisitAnswer;
   /** False: there was none. */
   "visit.close": { closed: boolean };
+  "visit.key": { vaultKey: { keyId: string; publicKey: string; expiresAt: string } };
   "visit.profiles": { profiles: VisitProfile[] };
   /** False: there was none. */
   "visit.profile.delete": { deleted: boolean };

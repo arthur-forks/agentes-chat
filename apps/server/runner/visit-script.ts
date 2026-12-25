@@ -7,6 +7,9 @@ import { APP_VISIT_FRAMES } from "@agenteschat/adapters/app-guards";
  * It sees the page and its frames of the same site, which it reads through the page; a frame of another site is closed to
  * it, as only the page's own address was approved.
  */
+/** What `find` answers in place of elements, where a selector asks what is in a value that was typed. */
+export const MASKED = "masked";
+
 export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
   const elements = handed.flat();
   const documents = () => {
@@ -43,12 +46,39 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
   const tellOf = (e) => {
     for (const type of ["input", "change"]) e.dispatchEvent(new Event(type, { bubbles: true }));
   };
+  // The fields the platform typed into, kept in this world of ours for as long as the page is there.
+  const typed = (globalThis.agentesTyped ??= new Set());
+  const isTyped = (e) => {
+    for (let up = e; up; up = up.parentElement ?? up.getRootNode().host ?? null) if (typed.has(up)) return true;
+    return false;
+  };
+  // Whether a selector asks of an attribute that has a typed value in it: answered, it would tell the value piece by piece.
+  const asksOfTyped = (selector, secrets) => {
+    if (secrets.length === 0 || !selector.includes("[")) return false;
+    const words = selector
+      .replace(/\/\*[^]*?\*\/|"(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*'|\\(?:[0-9a-fA-F]{1,6}\s?|[^])/g, (part) => {
+        if (part[0] === "/") return "";
+        if (part[0] !== "\\") return '""';
+        const code = parseInt(part.slice(1), 16);
+        return /^\\[0-9a-fA-F]/.test(part) ? String.fromCodePoint(code > 0x10ffff ? 0xfffd : code) : part.slice(1);
+      })
+      .toLowerCase();
+    return documents().some((one) =>
+      [...one.querySelectorAll("*")].some((e) =>
+        [...e.attributes].some(({ name, value }) => {
+          const its = value.toLowerCase();
+          return words.includes(name.toLowerCase()) && secrets.some((secret) => its.includes(secret));
+        }),
+      ),
+    );
+  };
   switch (part) {
     case "document":
       return documents()[given[0]] ?? null;
     case "find": {
       // Said wrong, it throws before anything is looked for.
       document.createDocumentFragment().querySelector(given[0]);
+      if (asksOfTyped(given[0], given[1])) return "masked";
       const all = documents().flatMap((one) => [...one.querySelectorAll(given[0])]);
       return all.length > 0 ? all : null;
     }
@@ -133,6 +163,35 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       tellOf(element);
       return true;
     }
+    case "secret": {
+      const [origin, value] = given;
+      // Asked in the same breath as it is typed: nothing of the page runs in between.
+      if (location.origin !== origin) return "moved";
+      if (!element) return "missing";
+      const field = fieldOf(element);
+      if (!field) return "not_a_field";
+      if (element.readOnly || isDisabled(element)) return "disabled";
+      typed.add(element);
+      element.focus();
+      if (field === "text" && element.getRootNode().activeElement === element) {
+        if (element.select) element.select();
+        else element.ownerDocument.defaultView.getSelection().selectAllChildren(element);
+        if (element.ownerDocument.execCommand("insertText", false, value)) {
+          element.dispatchEvent(new Event("change", { bubbles: true }));
+          return "done";
+        }
+      }
+      if (element.isContentEditable) element.textContent = value;
+      else {
+        const { HTMLInputElement, HTMLTextAreaElement } = element.ownerDocument.defaultView;
+        const kind = element.tagName === "TEXTAREA" ? HTMLTextAreaElement : HTMLInputElement;
+        Object.getOwnPropertyDescriptor(kind.prototype, "value").set.call(element, value);
+      }
+      tellOf(element);
+      return "done";
+    }
+    case "kept":
+      return element && typed.has(element) ? textOf(element) : null;
     case "choose": {
       if (!element) return "missing";
       if (element.tagName !== "SELECT") return "not_a_list";
@@ -148,12 +207,15 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       return "done";
     }
     case "text":
+      if (isTyped(element)) return { masked: true };
       return cut(textOf(element), given[1]);
     case "attribute": {
+      if (isTyped(element)) return { masked: true };
       const value = element.getAttribute(given[0]);
       return value === null ? null : cut(value, given[1]);
     }
     case "markup": {
+      if (isTyped(element)) return { masked: true };
       const copy = element.cloneNode(true);
       for (const one of copy.querySelectorAll("script, noscript, iframe, frame, frameset, object, embed, template")) one.remove();
       for (const one of [copy, ...copy.querySelectorAll("*")])
@@ -164,6 +226,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
     }
     case "rows": {
       const [names, most, bytes] = given;
+      if (elements.some(isTyped)) return { masked: true };
       const rows = [];
       let left = bytes - 2;
       for (const one of elements.slice(0, most)) {

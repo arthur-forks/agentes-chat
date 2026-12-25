@@ -13,6 +13,8 @@ import {
   APP_VISIT_URL_CHARS,
 } from "./app-guards";
 
+import { parseSecretBox, type SecretBox } from "./secret-box";
+
 /** An element: a CSS selector, or a role with its exact name. */
 export type VisitTarget = string | { role: string; name: string };
 
@@ -20,6 +22,7 @@ export type VisitCommand =
   | { verb: "goto"; url: string }
   | { verb: "click"; target: VisitTarget }
   | { verb: "fill"; target: VisitTarget; text: string }
+  | VisitSecretCommand
   | { verb: "select"; target: VisitTarget; value: string }
   | { verb: "press"; key: string }
   | { verb: "waitFor"; target: VisitTarget; timeoutMs?: number }
@@ -27,6 +30,17 @@ export type VisitCommand =
   | { verb: "attr"; target: VisitTarget; name: string }
   | { verb: "all"; target: VisitTarget; attributes: string[] }
   | { verb: "html"; target: VisitTarget };
+/**
+ * Types a field of an account (ADR 0411 §8), only on a page of `hosts`. The server alone makes one: `box` is the value
+ * sealed to the key `visit.key` gave (`visitSecretAad`), and an app's code names the field, never the value.
+ */
+export interface VisitSecretCommand {
+  verb: "fillSecret";
+  target: VisitTarget;
+  hosts: string[];
+  keyId: string;
+  box: SecretBox;
+}
 export type VisitVerb = VisitCommand["verb"];
 
 /** One match of `all`. An attribute it hasn't is null. */
@@ -48,6 +62,7 @@ export interface VisitRefusal {
     | "insecure_address"
     | "host_not_approved"
     | "element_not_found"
+    | "field_masked"
     | "visit_expired"
     | "invalid_input"
     | "answer_too_large";
@@ -113,6 +128,11 @@ export function readVisitCommand(v: unknown): VisitCommand | null {
     case "fill": {
       const filled = text(v.text, APP_VISIT_TEXT_CHARS, 0);
       return filled === null ? null : { verb, target, text: filled };
+    }
+    case "fillSecret": {
+      const [hosts, box] = [readVisitSites(v.hosts), parseSecretBox(v.box)];
+      const isWhole = hosts !== null && box !== null && typeof v.keyId === "string" && v.keyId.length <= 40;
+      return isWhole ? { verb, target, hosts, keyId: String(v.keyId), box } : null;
     }
     case "select": {
       const value = text(v.value, APP_VISIT_TARGET_CHARS, 0);

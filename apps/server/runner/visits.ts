@@ -2,6 +2,8 @@ import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { APP_VISIT_COMMANDS, APP_VISIT_IDLE_MS, APP_VISIT_MS, appVisitsAtOnce } from "@agenteschat/adapters/app-guards";
+import type { MachineReplies } from "@agenteschat/adapters/machine-protocol";
+import { openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   isVisitProfileKey,
   readVisitCommand,
@@ -10,9 +12,11 @@ import {
   type VisitEnd,
   type VisitOpened,
   type VisitProfile,
+  type VisitSecretCommand,
 } from "@agenteschat/adapters/visits";
 import type { BrowserManager, OwnChrome } from "./browser";
 import { RunnerError } from "./errors";
+import { RunnerVault } from "./vault";
 import { VisitOver, VisitPage, type VisitPageOptions } from "./visit-page";
 import { type KeptProfile, VisitProfiles, type VisitProfilesOptions } from "./visit-profiles";
 
@@ -39,7 +43,7 @@ interface OpenVisit {
   /** It opened: from then on whatever ends it lets go of what it holds. */
   isUp?: true;
   /** Once its browser is gone and its profile is free. */
-  released: PromiseWithResolvers<void>;
+  released: { promise: Promise<void>; resolve: () => void };
   openedAt: number;
   lastUsed: number;
   commands: number;
@@ -67,6 +71,7 @@ export class Visits {
   private readonly holding = new Set<OpenVisit>();
   private readonly folder: string;
   private readonly profiles: VisitProfiles;
+  private readonly vault = new RunnerVault();
   private readonly now: () => number;
   private readonly timer: ReturnType<typeof setInterval>;
   /** What an earlier run left goes before the first one opens. */
@@ -117,7 +122,7 @@ export class Visits {
     const visit: OpenVisit = {
       ...{ id, app, folder: path.join(this.folder, randomUUID()) },
       ...{ openedAt: at, lastUsed: at, commands: 0, asked: 0, queue: Promise.resolve() },
-      released: Promise.withResolvers(),
+      released: Promise.withResolvers<void>(),
     };
     this.live.set(id, visit);
     this.holding.add(visit);
@@ -180,12 +185,16 @@ export class Visits {
       return this.expired(visit.id);
     }
     const { page } = visit;
+    // At once: the key it is sealed to is gone in two minutes, and the commands before it may take longer.
+    const secret = command.verb === "fillSecret" ? this.unseal(visit, command) : null;
+    secret?.catch(() => {});
     visit.commands++;
     visit.asked++;
     const run = visit.queue.then(async (): Promise<VisitAnswer> => {
       if (visit.end) return this.expired(visit.id);
       try {
-        return await page.run(command);
+        if (command.verb !== "fillSecret") return await page.run(command);
+        return await page.fillSecret(command.target, command.hosts, (await secret) ?? "");
       } catch (error) {
         if (!(error instanceof VisitOver)) throw error;
         this.end(visit, "browser_gone");
@@ -197,6 +206,19 @@ export class Visits {
     });
     visit.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** `visit.key`: for one value that is typed in this Visit. Its other half stays in this process's memory. */
+  async keyFor(id: unknown): Promise<MachineReplies["visit.key"]> {
+    const visit = typeof id === "string" ? this.live.get(id) : undefined;
+    if (!visit?.page) throw new RunnerError("not_found", "That Visit isn't open here");
+    return { vaultKey: await this.vault.issueKey(visit.id) };
+  }
+  private async unseal({ id: visit }: OpenVisit, { keyId, hosts, box }: VisitSecretCommand): Promise<string> {
+    const key = this.vault.takeKey(visit, keyId);
+    const value = key && (await openSecret(key, box, visitSecretAad({ keyId, visit, hosts })).catch(() => null));
+    if (!value) throw new RunnerError("bad_request", "The key that value was sealed to is gone, or was another's");
+    return value;
   }
 
   /** What the next command of a closed Visit is told. One nobody here knows was open when the runner restarted. */

@@ -296,6 +296,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "visit.open": "machine",
   "visit.do": "machine",
   "visit.close": "machine",
+  "visit.key": "machine",
   "visit.profiles": "machine",
   "visit.profile.delete": "machine",
   "visit.forget": "machine",
@@ -2171,6 +2172,7 @@ function doVisit(ctx: HandlerContext, req: VisitRequest) {
       return ctx.visits.forget(req.app);
   }
   requireTool(ctx, "apps");
+  if (req.op === "visit.key") return ctx.visits.keyFor(req.visit);
   return req.op === "visit.open" ? ctx.visits.open(req) : ctx.visits.do(req);
 }
 
