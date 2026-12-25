@@ -5,7 +5,7 @@ import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { schema } from "@agenteschat/db";
 import { running } from "../../adapters/test/app-build-contract";
 import { type AppVersionDeps, importAppPackage, lookAtAppPackage, zip } from "../src/index";
-import { packed, says } from "./app-package";
+import { packed, refusal, says } from "./app-package";
 import { type Fixture, setup } from "./fixtures";
 
 setDefaultTimeout(60_000);
@@ -30,14 +30,6 @@ afterEach(async () => {
   expect(await f.db.select().from(schema.workspaceApps)).toEqual([]);
   expect(await f.db.select().from(schema.workspaceAppFiles)).toEqual([]);
 });
-/** What a promise was refused with. */
-const refusal = (of: Promise<unknown>) =>
-  of.then(
-    () => {
-      throw new Error("it wasn't refused");
-    },
-    (error) => error.code ?? String(error),
-  );
 
 const at = (bytes: Uint8Array, signature: number, nth = 0) => {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);

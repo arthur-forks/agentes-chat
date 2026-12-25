@@ -23,9 +23,10 @@ import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
 import { assertCanWork } from "../standing";
+import { quotedUntrusted } from "../untrusted";
 import { type ApprovedReach, accountsToApprove, approvedReach, declaredAccounts, isServed } from "./accounts/approved";
 import { settleAccountFields } from "./accounts/connect";
-import { editsApp } from "./apps";
+import { appAskerRefusal, editsApp } from "./apps";
 import { agentsToApprove } from "./assignments/approved";
 import {
   consumeBuild,
@@ -230,6 +231,8 @@ export const notAskable = (waits: readonly WaitsForPiece[]) =>
   waits.filter(({ kind, unserved }) => unserved || !ASKABLE.has(kind));
 const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need", "listener", "view", "makes"]);
 
+/** Of a Need's label, which whoever wrote the app chose: what an agent reads of it, as quoted words. */
+const LABEL_SAID = 300;
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
   waits.map(({ kind, name, need, postReads, unsigned }) => {
@@ -238,7 +241,7 @@ export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
       return name === null
         ? "any public site"
         : `the outside host ${name}${postReads ? ", whose POST only reads" : ""}`;
-    if (kind === "need") return `the Need "${name}" (${need?.is}: ${need?.label})`;
+    if (kind === "need") return `the Need "${name}" (${need?.is}: ${quotedUntrusted(need?.label ?? "", LABEL_SAID)})`;
     if (kind === "webhook") return `the App webhook "${name}"${unsigned ? ", whose calls nobody checks" : ""}`;
     if (kind === "view") return "that it may ask people to lend it what they see of the workspace (lentView)";
     if (kind === "makes") return `that it makes ${name === "pages" ? "wiki pages" : name} in the workspace (makes)`;
@@ -264,7 +267,12 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   const { orgId, appId, base, by } = change;
   const isNew = change.packaged?.makes !== undefined;
   const assertGoesOn = async () => {
-    if (isNew) return assertCanWork(db, orgId, by.agentId);
+    if (isNew) {
+      await assertCanWork(db, orgId, by.agentId);
+      const refusal = by.userId && (await appAskerRefusal(db, orgId, by.userId));
+      if (refusal) throw refusal;
+      return;
+    }
     await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
   };
   await assertGoesOn();
@@ -325,9 +333,9 @@ export async function wentLive(
  * What is wrong with a source's App migrations that can be told before a build spends its memory: the database has its
  * say as they run. `shape`: how the app's tables stand where none of them is still to run, and null where one is.
  */
-async function checkTables(
+export async function checkTables(
   { db, appDatabases }: AppVersionDeps,
-  { orgId, appId, files }: AppSubmission,
+  { orgId, appId, files }: Pick<AppSubmission, "orgId" | "appId" | "files">,
 ): Promise<{ shape: AppShape | null; problems: AppBuildProblem[] }> {
   const { migrations, problems } = migrationsOf(files);
   if (problems.length > 0) return { shape: null, problems };

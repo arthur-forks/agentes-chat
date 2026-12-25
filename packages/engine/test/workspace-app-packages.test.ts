@@ -6,6 +6,7 @@ import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, t
 import {
   APP_BUILDS_AN_HOUR,
   APP_DRAFTS,
+  APP_PACKAGES_AT_ONCE,
   createMemoryBlobStore,
   createMemoryRateLimiter,
   singleStoreResolver,
@@ -42,7 +43,7 @@ import {
   zipStream,
 } from "../src/index";
 import { setAppsOn } from "../src/tools/scopes";
-import { ORIGIN, packed } from "./app-package";
+import { ORIGIN, packed, refusal } from "./app-package";
 import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
 
 setDefaultTimeout(60_000);
@@ -117,14 +118,6 @@ const nothingKept = async () => {
   expect(await f.db.select().from(schema.workspaceAppVersions)).toEqual([]);
   expect(await f.db.select().from(schema.workspaceAppFiles)).toEqual([]);
 };
-/** What a promise was refused with. */
-const refusal = (of: Promise<unknown>) =>
-  of.then(
-    () => {
-      throw new Error("it wasn't refused");
-    },
-    (error) => error.code ?? String(error),
-  );
 
 describe("bringing one in", () => {
   test("makes a Draft of whoever brought it, live for them alone, with its source as it was", async () => {
@@ -247,6 +240,41 @@ describe("bringing one in", () => {
     deps = { ...deps, appSandbox: cutShort };
     expect(await refusal(bring(packed()))).toBe("org.suspended");
     await nothingKept();
+  });
+
+  test("ends for whoever may build no apps any more once it is built, and nothing of it is kept", async () => {
+    const taken: AppVersionDeps["appSandbox"] = {
+      ...standing,
+      build: async (build) => {
+        const built = await standing.build(build);
+        await everyoneWithout(f.db, f.org.id, "build_apps");
+        return built;
+      },
+    };
+    deps = { ...deps, appSandbox: taken };
+    expect(await refusal(bring(packed()))).toBe("workspace_app.not_allowed");
+    await nothingKept();
+  });
+
+  test("a person has few of them built at once, for each is held whole until its turn", async () => {
+    let open = () => {};
+    const gate = new Promise<void>((resolve) => {
+      open = resolve;
+    });
+    const slow: AppVersionDeps["appSandbox"] = {
+      ...standing,
+      build: async (build) => {
+        await gate;
+        return standing.build(build);
+      },
+    };
+    deps = { ...deps, appSandbox: slow };
+    const going = Array.from({ length: APP_PACKAGES_AT_ONCE }, () => lookAtAppPackage(deps, own(), packed()));
+    expect(await refusal(lookAtAppPackage(deps, own(), packed()))).toBe("rate_limited");
+    expect(await refusal(bring(packed()))).toBe("rate_limited");
+    open();
+    await Promise.all(going);
+    expect((await look(packed())).ok).toBe(true);
   });
 
   test("counts its builds by the person, so that looking at files without end is refused", async () => {
@@ -402,6 +430,23 @@ test("the workspace's own export holds the live Version of each app the person m
   const there = await look(at.get("apps/one-v1.zip") as Uint8Array);
   expect(there).toMatchObject({ says: { name: "One", version: 1 }, app: { name: "One" } });
 
+  // The storage refusing one app's files is no end of the rest: it is named with the other files that couldn't be had.
+  const { blobs } = deps;
+  deps = {
+    ...deps,
+    blobs: {
+      ...blobs,
+      forConfig: async (...of) => ({
+        ...(await blobs.forConfig(...of)),
+        get: () => Promise.reject(new Error("the bucket's key was revoked")),
+      }),
+    },
+  };
+  const without = await zipOf(f.owner.id);
+  expect(without.at.has("apps/one-v1.zip")).toBe(false);
+  expect(text(without.at.get("missing-files.txt") as Uint8Array)).toContain("apps/one");
+  deps = { ...deps, blobs };
+
   // Who exports without managing the apps takes out their own alone, and hears of no Draft of anybody else's.
   const rui = await addMember(f.db, f.org.id, "member", "rui");
   const { id } = await createRole(f.db, f.owner.id, f.org.id, { name: "Agents", permissions: ["manage_agents"] });
@@ -435,6 +480,15 @@ describe("its tables", () => {
     expect(answer).toMatchObject({ live: true });
     const { tables } = await appTables(f.db, { ...own(), app: app.id });
     expect(tables).toMatchObject([{ name: "patients", rows: 0 }]);
+  });
+
+  test("that this server takes no part of are said as it is looked at, before where it goes is asked", async () => {
+    const bytes = withTables({ "migrations/0002_bad.sql": "create extension dblink" });
+    const seen = await lookAtAppPackage(deps, own(), bytes);
+    if (seen.ok) throw new Error("it was let in");
+    expect(JSON.stringify(seen)).toContain("0002_bad.sql");
+    expect(await bring(bytes)).toEqual(seen);
+    await nothingKept();
   });
 
   test("whose App migration fails leave the Draft, with the Version built and why it isn't live", async () => {

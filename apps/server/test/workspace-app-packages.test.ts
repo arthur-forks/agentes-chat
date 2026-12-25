@@ -73,7 +73,10 @@ test("what is no package, too large a file and none at all are refused", async (
 
 test("one that doesn't build says why", async () => {
   const answer = await send("", packed({ "index.ts": `${running("return 1;")}const a: number = "no";\n` }));
-  expect(await answer.json()).toMatchObject({ ok: false, problems: [{ kind: "types", text: expect.stringContaining("index.ts(4") }] });
+  expect(await answer.json()).toMatchObject({
+    ok: false,
+    problems: [{ kind: "types", text: expect.stringContaining("index.ts(4") }],
+  });
 });
 
 const SLOWLY = { waitMs: 5, beatMs: 5 };

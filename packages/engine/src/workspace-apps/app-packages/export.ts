@@ -6,7 +6,6 @@ import { and, asc, type Database, type Executor, eq, schema } from "@agenteschat
 import { recordAudit } from "../../audit";
 import { ForbiddenError } from "../../errors";
 import { requireActiveMembership } from "../../organizations";
-import { AppFilesLostError } from "../files";
 import { readable, versionNamed } from "../publish";
 import { appLevelSql, isThereSql, managesApp } from "../seen";
 import { type AppVersion, type AppVersionDeps, appVersionFiles, versionOf } from "../versions";
@@ -82,7 +81,7 @@ export async function appsToExport(db: Executor, { orgId, userId }: { orgId: str
   return { goes, leftOut };
 }
 
-/** One of them as its file. Null: it can't be taken out any more, or the storage lost its source. */
+/** One of them as its file. Null: it can't be taken out any more, or its source can't be had, for whatever reason. */
 export async function exportedApp(
   deps: { db: Database; blobs: ReadDeps["blobs"] },
   { app, version }: { app: AppRow; version: AppVersion },
@@ -91,7 +90,8 @@ export async function exportedApp(
   const { goes } = await appsToExport(deps.db, { orgId: app.orgId, userId });
   if (!goes.some((one) => one.app.id === app.id)) return null;
   return packaged(deps, app, version, userId).catch((error) => {
-    if (error instanceof AppFilesLostError) return null;
-    throw error;
+    // The person's own access ended, not the app's file: that ends the archive.
+    if (error instanceof ForbiddenError) throw error;
+    return null;
   });
 }

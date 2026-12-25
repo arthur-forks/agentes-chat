@@ -13,3 +13,12 @@ export const packed = (
   files: Record<string, string | Uint8Array> = { "index.ts": running("return 1;") },
   more?: object,
 ) => zip([["agentes-app.json", says(more)], ...Object.entries(files)]);
+
+/** What a promise was refused with. */
+export const refusal = (of: Promise<unknown>) =>
+  of.then(
+    () => {
+      throw new Error("it wasn't refused");
+    },
+    (error) => error.code ?? String(error),
+  );

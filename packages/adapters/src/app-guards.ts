@@ -196,6 +196,8 @@ export const APP_PACKAGE_BYTES = 24 * MiB;
 export const APP_PACKAGE_SAYS_BYTES = 2 * MiB;
 /** Of one's source, as a person reads it before it is kept. The rest is read once it is. Chosen, not yet measured. */
 export const APP_PACKAGE_SHOWN_CHARS = 4_000_000;
+/** One person has this many built at once by a server, which holds each one's file and source until its turn is over. */
+export const APP_PACKAGES_AT_ONCE = 3;
 /** An app's Versions are listed this many at a time. */
 export const APP_VERSIONS_SHOWN = 30;
 

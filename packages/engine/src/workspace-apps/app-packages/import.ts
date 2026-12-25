@@ -3,10 +3,15 @@
  * other, and it arrives as a Draft of whoever brought it, with nothing approved and nothing bound. What the file says of
  * itself is shown, and decides nothing but what is offered.
  */
-import { APP_FILE_SHOWN_CHARS, APP_PACKAGE_SHOWN_CHARS, type AppBuildProblem } from "@agenteschat/adapters";
+import {
+  APP_FILE_SHOWN_CHARS,
+  APP_PACKAGE_SHOWN_CHARS,
+  APP_PACKAGES_AT_ONCE,
+  type AppBuildProblem,
+} from "@agenteschat/adapters";
 import { and, type Database, desc, eq, isNull, schema, sql } from "@agenteschat/db";
 import { serverText } from "@agenteschat/i18n";
-import { ConflictError } from "../../errors";
+import { ConflictError, TooManyError } from "../../errors";
 import { requireActiveMembership } from "../../organizations";
 import { personLocale } from "../../requester";
 import { assertCanWork } from "../../standing";
@@ -33,6 +38,7 @@ import {
   type AppSubmissionAnswer,
   type AppVersion,
   type AppVersionDeps,
+  checkTables,
   notAskable,
   submitAppVersion,
   type WaitsForPiece,
@@ -103,6 +109,29 @@ async function assertMayImport(db: Database, { orgId, userId, agentId }: Importi
   if (refusal) throw refusal;
 }
 
+/** By workspace and person: how many of them this server builds now. */
+const building = new Map<string, number>();
+
+/** `work` on a file of theirs, whose bytes this server holds until it is done: only so many at once for one person. */
+async function oneOfFew<T>({ orgId, userId }: Importing, work: () => Promise<T>): Promise<T> {
+  const key = `${orgId} ${userId}`;
+  const now = building.get(key) ?? 0;
+  if (now >= APP_PACKAGES_AT_ONCE)
+    throw new TooManyError(
+      `This person has ${now} App packages being built already. Wait for one of them to end.`,
+      "rate_limited",
+      { retryAfter: 60 },
+    );
+  building.set(key, now + 1);
+  try {
+    return await work();
+  } finally {
+    const left = (building.get(key) ?? 1) - 1;
+    if (left > 0) building.set(key, left);
+    else building.delete(key);
+  }
+}
+
 /** Of which the person's own apps the package is, by what it says: they came from the same one. */
 async function appsOf(db: Database, { orgId, userId }: Importing, originId: string): Promise<AppOfPackage[]> {
   return db
@@ -130,11 +159,18 @@ async function appsOf(db: Database, { orgId, userId }: Importing, originId: stri
  * Builds an App package and tells what came of it, with nothing kept. Throws what the file is refused for
  * (`readAppPackage`), what a build is (`submitAppVersion`), and why this person may bring none in.
  */
-export async function lookAtAppPackage(
+export const lookAtAppPackage = (
   deps: AppVersionDeps,
   importing: Importing,
   bytes: Uint8Array,
   signal?: AbortSignal,
+): Promise<AppPackageAnswer<AppPackageLook>> => oneOfFew(importing, () => lookAt(deps, importing, bytes, signal));
+
+async function lookAt(
+  deps: AppVersionDeps,
+  importing: Importing,
+  bytes: Uint8Array,
+  signal: AbortSignal | undefined,
 ): Promise<AppPackageAnswer<AppPackageLook>> {
   const { db } = deps;
   const { orgId, userId } = importing;
@@ -142,10 +178,12 @@ export async function lookAtAppPackage(
   const { says, files } = readAppPackage(bytes);
   const { skills, problems } = appSkills(files);
   problems.push(...secretProblems(files));
+  // There is no app, and there may never be one.
+  const appId = Bun.randomUUIDv7();
+  problems.push(...(await checkTables(deps, { orgId, appId, files })).problems);
   if (problems.length > 0) return { ok: false, problems };
   await consumeBuild(deps.rateLimiter, { orgId, importer: userId });
-  // There is no app, and there may never be one: its build is counted for the workspace alone.
-  const answer = await deps.appSandbox.build({ orgId, appId: Bun.randomUUIDv7(), isUnmade: true, files, signal });
+  const answer = await deps.appSandbox.build({ orgId, appId, isUnmade: true, files, signal });
   if (!answer.ok && !("error" in answer)) return answer;
   // In the minutes a build takes the workspace may have been stopped, which ends the build too.
   await assertMayImport(db, importing);
@@ -222,23 +260,27 @@ export type AppImported = {
  * Version of one of theirs that it is of, through the tiers as any other. A build that fails keeps nothing. Throws as
  * `lookAtAppPackage` does, and `workspace_app.not_of_package` where `into` is no such app.
  */
-export async function importAppPackage(
+export const importAppPackage = (
   deps: AppVersionDeps,
   importing: Importing,
   bytes: Uint8Array,
-  {
-    into,
-    handle,
-    signal,
-    until,
-  }: {
-    /** The app's id or its handle. */
-    into?: string;
-    /** Of an app of its own. Left out, it comes from the name. */
-    handle?: string;
-    signal?: AbortSignal;
-    until?: number;
-  } = {},
+  how: ImportHow = {},
+): Promise<AppPackageAnswer<AppImported>> => oneOfFew(importing, () => bringIn(deps, importing, bytes, how));
+
+interface ImportHow {
+  /** The app's id or its handle. */
+  into?: string;
+  /** Of an app of its own. Left out, it comes from the name. */
+  handle?: string;
+  signal?: AbortSignal;
+  until?: number;
+}
+
+async function bringIn(
+  deps: AppVersionDeps,
+  importing: Importing,
+  bytes: Uint8Array,
+  { into, handle, signal, until }: ImportHow,
 ): Promise<AppPackageAnswer<AppImported>> {
   const { db } = deps;
   const { orgId, userId, agentId = null } = importing;
@@ -267,7 +309,7 @@ export async function importAppPackage(
   const { refusal } = await appRoom(db, orgId, { id: null, ownerUserId: userId });
   if (refusal) throw refusal;
   const id = Bun.randomUUIDv7();
-  let made: WorkspaceApp | null = null;
+  const made: { app?: WorkspaceApp } = {};
   const answer = await submitAppVersion(deps, {
     ...change,
     appId: id,
@@ -275,12 +317,13 @@ export async function importAppPackage(
     packaged: {
       version: number,
       makes: async (tx, { name }) => {
-        made = await newApp(tx, { orgId, ownerUserId: userId, agentId, name, handle, packaged: { id, originId } });
+        made.app = await newApp(tx, { orgId, ownerUserId: userId, agentId, name, handle, packaged: { id, originId } });
       },
     },
   });
   if (!answer.ok) return answer;
-  return { ok: true, app: goneLive(made as unknown as WorkspaceApp, answer), says, answer };
+  if (!made.app) throw new Error("a Version was kept of an app that was never made");
+  return { ok: true, app: goneLive(made.app, answer), says, answer };
 }
 
 const goneLive = (app: WorkspaceApp, { live, version }: AppImported["answer"]): WorkspaceApp =>
