@@ -333,7 +333,9 @@ function failureText({ code, what, reason, appCode, message, seconds, retryable 
       ? `It needs ${what} (${reason}), which nobody has approved for this app. A person approves it: publish_app has them asked. Until then a test can't reach it.`
       : code === "stopping" && reason === "test_over"
         ? "The test ended while it ran, and its data went with it."
-        : [code, what, reason].filter(Boolean).join(", ");
+        : code === "store_full" && what === "app"
+          ? "store_full: its tables take no more. Reads and deletes go on, and a test begins again with start_over."
+          : [code, what, reason].filter(Boolean).join(", ");
   const again = seconds !== undefined ? ` Try again in ${seconds} s.` : retryable ? " It may work another time." : "";
   return `${words}${again}`;
 }

@@ -94,6 +94,10 @@ export default app({
     await step.do("after", (ctx) => note(ctx, "slept"));
     return "up";
   }),
+  asks: durable({ input: any }, async (step, brief: Any) => {
+    const given = await step.do("give it", (ctx: Any) => ctx.needs.helper.assign({ brief }));
+    return step.waitFor(given, { timeout: "10 minutes" });
+  }),
   waits: durable({ input: any }, (step) => step.waitFor("answer", { timeout: "1 hour" })),
 });
 `;
