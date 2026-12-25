@@ -5,7 +5,7 @@
  * every other check, and are taken out of the answer (ADR 0408 §3). Bodies are passed on as they come, both ways: none is
  * held here but a text that Stand-ins may be in.
  */
-import type { request as httpsRequest } from "node:https";
+import { request as httpsRequest } from "node:https";
 import {
   APP_OUTSIDE_CALL_DAYS,
   APP_OUTSIDE_CALLS,
@@ -49,8 +49,9 @@ import {
   declaredToward,
   everyHost,
 } from "./accounts/approved";
+import { shownAs } from "./accounts/certificates";
 import { agreesTo, isLentNowSql, notLent, presentIn } from "./accounts/own";
-import type { AccountsAsking, AppAccounts, OpenAccount } from "./accounts/service";
+import type { AccountsAsking, AppAccounts, Handed, OpenAccount, OpenField } from "./accounts/service";
 import {
   basicPair,
   createByteMask,
@@ -305,6 +306,34 @@ function heldIn<T extends Pick<OpenAccount, "standIns">>(
   return accounts.filter((one) => one.standIns.some((standIn) => texts.some((text) => text.includes(standIn))));
 }
 
+const hasCertificate = ({ accounts }: Pick<AccountsAsking, "accounts">, name: string) =>
+  Object.values(accounts[name]?.fields ?? {}).some(({ field }) => field === "certificate");
+
+/**
+ * Whose certificate a request toward its account's hosts is made with (ADR 0408 §5): the account it holds a Stand-in of,
+ * else the one its code got in the call, else the only one there is. `several`: which of them is anybody's guess, and
+ * nobody's is shown.
+ */
+function presenting(
+  going: Outgoing,
+  asking: Pick<AccountsAsking, "accounts" | "trying">,
+  accounts: readonly OpenAccount[],
+  handed: readonly (Handed & { id: string })[],
+): { account: OpenAccount } | { gone: Handed } | "several" | null {
+  const having = accounts.filter(({ name }) => hasCertificate(asking, name));
+  const tried = having.find(({ id }) => id === null);
+  if (tried) return { account: tried };
+  const named = heldIn(going, accounts);
+  const got = handed.filter(({ name }) => hasCertificate(asking, name));
+  // Of a request that is another account's, none is.
+  const which = named.length > 0 ? having.filter((one) => named.includes(one)) : got.length > 0 ? got : having;
+  if (which.length > 1) return "several";
+  const [one] = which;
+  if (!one) return null;
+  const account = having.find(({ id }) => id === one.id);
+  return account ? { account } : { gone: one as Handed };
+}
+
 /**
  * A request with the accounts' secrets in it, and what to take out of its answer. `broken`: it holds a dead one's Stand-in.
  * Nothing is waited for between the look at the accounts and what goes out of them.
@@ -349,6 +378,16 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     approved: publicHttpsFetch({ resolve: deps.resolve, request: deps.request }),
     // What reaches anywhere reaches nothing of the operator's own network, whatever `OUTBOUND_ALLOW_*` opens.
     anySite: publicHttpsFetch({ resolve: deps.resolve, request: deps.request, internet: true }),
+  };
+  /**
+   * The same guard for a request that shows a certificate, on a connection of its own: none that another request opened, as
+   * somebody else or as nobody, is used again, nor is this one.
+   */
+  const guardShowing = (shown: { key: string; cert: string }, internet: boolean) => {
+    const send = deps.request ?? httpsRequest;
+    const request = ((options: object, answered: Parameters<typeof httpsRequest>[1]) =>
+      send({ ...options, ...shown, agent: false }, answered)) as typeof httpsRequest;
+    return publicHttpsFetch({ resolve: deps.resolve, request, internet });
   };
   /** What is out now, by app. */
   const open = new Map<string, Set<Open>>();
@@ -456,10 +495,12 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       accountsToward(url, declared, accounts).map(({ account }) => account);
     const handed = () => {
       const names = declaredToward(url, declared).map(({ account }) => account);
-      return [...asking.handed.values()].filter(({ name }) => names.includes(name));
+      return [...asking.handed].flatMap(([id, one]) => (names.includes(one.name) ? [{ id, ...one }] : []));
     };
     /** The accounts whose secret goes out with it. */
     let carried: OpenAccount[] = [];
+    /** What the service is shown of who calls. */
+    let shown: ReturnType<typeof shownAs> | undefined;
     const cut = new AbortController();
     let wasCut: AppFailure | null = null;
     let [isTooLarge, isOver] = [false, false];
@@ -528,11 +569,23 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         const isAgreed = ({ own }: OpenAccount) => own === null || agreesTo(own.agreed, host);
         const kept = heldIn(going, its).find((one) => !isAgreed(one));
         if (kept) throw refused("not_lent", notLent(kept.name));
+        const presented = presenting(going, asking, its, handed());
+        if (presented === "several") throw refused("not_bound", { what: host, reason: "several_certificates" });
+        const lost = presented && "gone" in presented ? presented.gone : null;
+        if (lost)
+          throw lost.isOwn ? refused("not_lent", notLent(lost.name)) : refused("not_bound", { what: lost.name });
+        const whose = presented && "account" in presented ? presented.account : null;
+        if (whose && !isAgreed(whose)) throw refused("not_lent", notLent(whose.name));
+        if (whose?.broken) throw refused("needs_reconnect", { what: whose.name, reason: whose.broken });
         const out = withSecrets(going, its.filter(isAgreed));
         if ("broken" in out)
           throw refused("needs_reconnect", { what: out.broken.name, reason: out.broken.broken ?? undefined });
         const { used } = out;
         ({ masked, carried } = out);
+        if (whose) {
+          shown = shownAs((whose.certificates[0] as OpenField).kept);
+          if (!carried.includes(whose)) carried.push(whose);
+        }
         going = out;
         const items = [...used].flatMap(({ itemId }) => itemId ?? []);
         await deps.accounts.noteUse(app, items, host);
@@ -541,7 +594,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
         const { headers } = going;
         const protocols = (headers.get("sec-websocket-protocol") ?? "").split(",").flatMap((one) => one.trim() || []);
         const opener = { ...asking.called, step: asking.step?.step };
-        const dialling = { url: going.url, headers, protocols, internet: may.anySite, signal };
+        const dialling = { url: going.url, headers, protocols, internet: may.anySite, shown, signal };
         const joined = await sockets.connect(app, opener, dialling, (end) => {
           endSocket = end;
           return over;
@@ -568,7 +621,8 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
               isSent = true;
             },
           );
-      answered = await (may.anySite ? guards.anySite : guards.approved)(going.url, {
+      const guard = shown ? guardShowing(shown, may.anySite) : may.anySite ? guards.anySite : guards.approved;
+      answered = await guard(going.url, {
         method: request.method,
         headers: going.headers,
         body: body as RequestInit["body"],

@@ -4,7 +4,9 @@
  * connection the server makes: nothing here gives it to anyone else.
  */
 import { constants, createPrivateKey, type KeyObject, sign, X509Certificate } from "node:crypto";
-import { APP_CERTIFICATE_BYTES } from "@agenteschat/adapters";
+import { APP_CERTIFICATE_BYTES, type KeyWrapper } from "@agenteschat/adapters";
+import type { schema } from "@agenteschat/db";
+import { openSecret, sealSecret } from "../../crypto";
 import { ValidationError } from "../../errors";
 import { refusal } from "../database/answers";
 import { runOpenssl } from "./openssl";
@@ -18,6 +20,7 @@ export interface KeptCertificate {
 }
 /** What anyone who may see the account reads of it. */
 export interface CertificateFacts {
+  /** The person or company it names, and who vouches for them. */
   subject: string;
   issuer: string;
   /** The holder's number, as Brazilian certificates carry it: a company's CNPJ, else a person's CPF. */
@@ -27,6 +30,40 @@ export interface CertificateFacts {
   /** SHA-256. */
   fingerprint: string;
 }
+export interface OpenedCertificate {
+  kept: KeptCertificate;
+  facts: CertificateFacts;
+}
+
+type FieldRow = typeof schema.workspaceAppAccountFields.$inferSelect;
+/** Another than a typed value's: whatever a Version declares the field to be, no key opens as something its code reads. */
+const aad = (orgId: string, accountId: string, field: string) =>
+  `workspace-app-certificate|${orgId}|${accountId}|${field}`;
+
+/** A field's columns for a certificate. */
+export async function sealCertificate(
+  wrapper: KeyWrapper,
+  { orgId, accountId, field }: Pick<FieldRow, "orgId" | "accountId" | "field">,
+  { kept, facts }: OpenedCertificate,
+) {
+  const sealed = await sealSecret(wrapper, JSON.stringify(kept), aad(orgId, accountId, field));
+  return {
+    certificate: facts,
+    secretCiphertext: sealed.ciphertext,
+    wrappedDataKey: sealed.wrappedDataKey,
+    kekId: sealed.kekId,
+  };
+}
+/** The certificate a field holds. Null: it holds none, or it doesn't open here. */
+export async function keptCertificate(wrappers: KeyWrapper[], row: FieldRow): Promise<OpenedCertificate | null> {
+  const { orgId, accountId, field, certificate: facts, secretCiphertext: ciphertext, wrappedDataKey, kekId } = row;
+  if (!facts || !ciphertext || !wrappedDataKey || !kekId) return null;
+  return openSecret(wrappers, { ciphertext, wrappedDataKey, kekId }, aad(orgId, accountId, field)).then(
+    (kept) => ({ kept: JSON.parse(kept) as KeptCertificate, facts }),
+    () => null,
+  );
+}
+export const isExpired = ({ to }: Pick<CertificateFacts, "to">) => new Date(to).getTime() <= Date.now();
 
 type Refused =
   | "password"
@@ -74,15 +111,15 @@ async function taxIdOf(certificate: X509Certificate, program?: string | null): P
   const [, hex] = (at !== -1 && /\[HEX DUMP\]:([0-9A-F]+)$/.exec(names ?? "")) || [];
   if (!hex) return null;
   const inside = await parsed(Buffer.from(hex, "hex"));
-  const valueOf = (number: string) => {
+  const textOf = (number: string) => {
     const from = inside.findIndex((line) => line.trimEnd().endsWith(`:${number}`));
     const value = from === -1 ? undefined : inside.slice(from + 1).find((line) => line.includes("prim:"));
     const [, text = "", dump] = /STRING\s+(?::(.*)|\[HEX DUMP\]:([0-9A-F]+))$/.exec(value ?? "") ?? [];
     return dump ? Buffer.from(dump, "hex").toString("latin1") : text;
   };
-  const [company] = /^[0-9A-Z]{12}\d{2}$/.exec(valueOf(COMPANY).trim()) ?? [];
+  const [company] = /^[0-9A-Z]{12}\d{2}$/.exec(textOf(COMPANY).trim()) ?? [];
   // The date they were born, then the number.
-  const [, person] = /^\d{8}(\d{11})/.exec(valueOf(PERSON)) ?? [];
+  const [, person] = /^\d{8}(\d{11})/.exec(textOf(PERSON)) ?? [];
   return company ?? (person && !/^0+$/.test(person) ? person : null);
 }
 
@@ -130,7 +167,7 @@ export async function openCertificateFile(
   file: Uint8Array,
   password: string,
   { program }: { program?: string | null } = {},
-): Promise<{ kept: KeptCertificate; facts: CertificateFacts }> {
+): Promise<OpenedCertificate> {
   const blocks = [...(await unpack(file, password, program)).matchAll(PEM)].map(([pem, kind = ""]) => ({ pem, kind }));
   const keys = blocks.filter(({ kind }) => kind.endsWith("PRIVATE KEY"));
   const [key] = keys;
@@ -171,6 +208,12 @@ const PSS = {
   saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
 };
 const ECDSA = { key: "ec" };
+/** As a connection of the server's takes it: with whoever signed it, for a service that knows only the last of them. */
+export const shownAs = ({ key, certificate, chain }: KeptCertificate) => ({
+  key,
+  cert: [certificate, ...chain].join("\n"),
+});
+
 /** The ways an app may have something signed, and the kind of key each takes. */
 const SCHEMES = new Map<string, { digest: string; key: string; padding?: number; saltLength?: number }>([
   ["rsa-pkcs1-sha256", { digest: "sha256", ...PKCS1 }],

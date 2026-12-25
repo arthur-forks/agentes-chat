@@ -3,17 +3,19 @@
 import type { KeyWrapper } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, gt, inArray, isNull, or, schema } from "@agenteschat/db";
 import { sweepAppSignIns } from "../sign-in/flow";
+import { keptCertificate } from "./certificates";
 import { readValue } from "./service";
-import { breakAccount, mendAccount, settlePointers } from "./state";
+import { breakAccount, mendAccount, settleCertificates, settlePointers } from "./state";
 
 const { vaultItems, workspaceAppAccountFields: fields, workspaceAppAccounts: accounts } = schema;
 
 /**
  * Every minute: the accounts whose Vault item whoever pointed at it may no longer use, for a role changed say, and those
- * whose sign-in is over.
+ * whose certificate or sign-in is over.
  */
 export async function sweepAppAccounts({ db }: { db: Database }): Promise<void> {
   await db.transaction((tx) => settlePointers(tx));
+  await db.transaction((tx) => settleCertificates(tx));
   await sweepAppSignIns(db);
 }
 
@@ -48,7 +50,11 @@ export async function checkAppAccounts({
       const its = held.filter(({ field }) => field.accountId === account.id);
       // An item that is gone, or holds nothing, is another reason (`settlePointers`).
       const there = its.filter(({ field, item }) => !field.vaultPart || item?.secretCiphertext);
-      const values = await Promise.all(there.map(({ field, item }) => readValue(keyWrappers, field, item)));
+      const values = await Promise.all(
+        there.map(({ field, item }) =>
+          field.certificate ? keptCertificate(keyWrappers, field) : readValue(keyWrappers, field, item),
+        ),
+      );
       const opens = !values.includes(null);
       if (opens === (account.broken === null)) continue;
       const app = { id: account.appId, orgId: account.orgId };

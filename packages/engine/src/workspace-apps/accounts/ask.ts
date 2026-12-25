@@ -1,5 +1,5 @@
 /** `ctx.accounts` as the server answers it (`packages/app/src/accounts.ts` asks). */
-import { AppRefusal } from "@agenteschat/adapters";
+import { APP_SIGNED_BYTES, AppRefusal } from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
 import { z } from "zod";
 import { refusal } from "../database/answers";
@@ -12,6 +12,7 @@ import type { AppAccounts } from "./service";
 const one = { account: z.string(), key: z.string().optional(), person: z.string().optional() };
 const ASKS = {
   get: z.object(one),
+  sign: z.object({ ...one, field: z.string(), scheme: z.string(), bytes: z.base64() }),
   "needs-reconnect": z.object({ ...one, reason: z.string() }),
   connected: z.object({ ...one, as: z.string() }),
   list: z.object({ account: z.string() }),
@@ -19,8 +20,10 @@ const ASKS = {
 };
 type What = keyof typeof ASKS;
 const ASK_BYTES = 64 * 1024;
+/** What is signed goes as base64, beside the rest of it. */
+const SIGN_BYTES = Math.ceil(APP_SIGNED_BYTES / 3) * 4 + 4096;
 
-export type AskedAccounts = Pick<AppAccounts, "get" | "needsReconnect" | "connected" | "list" | "remove">;
+export type AskedAccounts = Pick<AppAccounts, "get" | "signs" | "needsReconnect" | "connected" | "list" | "remove">;
 
 /** What answers one call's `ctx.accounts`. It remembers which connection the call was given of each account. */
 export function answerAccounts(
@@ -37,7 +40,7 @@ export function answerAccounts(
   return async (what, request) => {
     if (!accounts) throw refusal("unreachable", { reason: "server", retryable: true });
     if (!Object.hasOwn(ASKS, what)) return new Response(null, { status: 404 });
-    const body = await readCapped(new Response(request.body), ASK_BYTES);
+    const body = await readCapped(new Response(request.body), what === "sign" ? SIGN_BYTES : ASK_BYTES);
     if (!body) throw new AppRefusal({ code: "message_too_large", retryable: false });
     const asked = <W extends What>(what: W): z.infer<(typeof ASKS)[W]> => {
       try {
@@ -66,6 +69,13 @@ export function answerAccounts(
         const { fields, revision } = await accounts.get(app, asking, which.account, which.person, which.key);
         given.set(keyOf(which), revision);
         return fields;
+      }
+      case "sign": {
+        const { bytes, ...which } = asked("sign");
+        if (asking.pause) throw refusal("paused", { reason: asking.pause });
+        const signed = Buffer.from(bytes, "base64");
+        if (signed.byteLength > APP_SIGNED_BYTES) throw refusal("message_too_large");
+        return Buffer.from(await accounts.signs(app, asking, which, signed)).toString("base64");
       }
       case "needs-reconnect": {
         const { reason, ...which } = asked("needs-reconnect");

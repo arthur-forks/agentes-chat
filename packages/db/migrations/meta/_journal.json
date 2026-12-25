@@ -3515,6 +3515,13 @@
       "when": 1798197088598,
       "tag": "0542_workspace_app_audit_index",
       "breakpoints": true
+    },
+    {
+      "idx": 543,
+      "version": "7",
+      "when": 1798199132996,
+      "tag": "0543_app_certificates",
+      "breakpoints": true
     }
   ]
 }

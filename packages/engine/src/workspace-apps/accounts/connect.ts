@@ -64,6 +64,14 @@ import {
   readsField,
 } from "./approved";
 import {
+  type CertificateFacts,
+  isExpired,
+  keptCertificate,
+  type OpenedCertificate,
+  openCertificateFile,
+  sealCertificate,
+} from "./certificates";
+import {
   agreesTo,
   answeredOf,
   auditOwn,
@@ -75,7 +83,7 @@ import {
   ownAccount,
   VIEW,
 } from "./own";
-import { itemsValue, misfit, partFor, readValue, sealField } from "./service";
+import { isOfKind, itemsValue, misfit, partFor, readValue, sealField } from "./service";
 import { type HeldValue, makeStandIn, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, mendAccount, pointerBreakSql, type VaultPart } from "./state";
 import { tellOfAccounts } from "./tell";
@@ -104,19 +112,32 @@ export interface AccountAsking {
   app: string;
 }
 
-/** What a field is to hold: something typed, what of a Vault item it takes, or what it holds already. */
-export type AccountFieldGiven = { value: string } | { item: string } | { keep: true };
+/**
+ * What a field is to hold: something typed, what of a Vault item it takes, a certificate's file with its password, or what
+ * it holds already.
+ */
+export type AccountFieldGiven =
+  | { value: string }
+  | { item: string }
+  | { file: Uint8Array; password: string }
+  | { keep: true };
 
 export interface AppAccountField {
   name: string;
   label: string | null;
-  kind: "secret" | "plain";
+  kind: "secret" | "plain" | "certificate";
   /** The app's code reads the value itself. */
   readable: boolean;
   /** What of a Vault item it may be: null where it can only be typed. */
   takes: VaultPart | null;
   /** What it holds already, never the value. `item`: the Vault item it points at, where the reader may know of it. */
-  kept: { item: { title: string } | null; vault: boolean; by: { id: string; name: string } | null } | null;
+  kept: {
+    item: { title: string } | null;
+    vault: boolean;
+    by: { id: string; name: string } | null;
+    /** Of a certificate, what is no secret. */
+    certificate: CertificateFacts | null;
+  } | null;
 }
 
 /** How an account signs in at its service, as whoever looks at the app reads it. */
@@ -355,7 +376,7 @@ export async function listAppAccounts(
                 return {
                   name,
                   label: field.label ?? null,
-                  kind: field.field === "plain" ? "plain" : "secret",
+                  kind: field.field,
                   readable: readsField(field),
                   takes: partFor(field),
                   kept: kept && !kept.lost && isStillFit(kept.field, kept.item, field) ? keptOf(kept, viewer) : null,
@@ -441,15 +462,18 @@ const isApprovedNow = (name: string, one: DeclaredAccount, approved: Awaited<Ret
   accountsToApprove(declaredAccounts({ accounts: { [name]: one } }), approved).length === 0;
 
 const isStillFit = (row: FieldRow, item: ItemRow | null, field: DeclaredAccount["fields"][string]) =>
-  row.vaultPart ? item !== null && row.vaultPart === partFor(field) : row.secretCiphertext !== null;
+  isOfKind(row, field) &&
+  (row.vaultPart ? item !== null : row.secretCiphertext !== null) &&
+  // One that is over is asked for anew, whatever else is wrong with the account.
+  !(row.certificate && isExpired(row.certificate));
 
 function keptOf(
   { field, item, by }: { field: FieldRow; item: ItemRow | null; by: { id: string; name: string } | null },
   viewer: { userId: string; roleIds: readonly string[]; manages: boolean },
 ): AppAccountField["kept"] {
-  if (!field.vaultPart || !item) return { item: null, vault: false, by: null };
+  if (!field.vaultPart || !item) return { item: null, vault: false, by: null, certificate: field.certificate };
   const sees = item.ownerUserId ? item.ownerUserId === viewer.userId : viewer.manages || inAudience(item, viewer);
-  return { item: sees ? { title: item.title } : null, vault: true, by };
+  return { item: sees ? { title: item.title } : null, vault: true, by, certificate: null };
 }
 
 /* The Vault's items a field may point at. */
@@ -535,6 +559,8 @@ interface Filled {
   kind: HeldValue["kind"];
   /** `kept`: it pointed there before, and stays as it was. */
   item: { id: string; part: VaultPart; pointedBy: string | null; kept: boolean } | null;
+  /** In place of a value: the app's code gets none of it. */
+  certificate?: OpenedCertificate;
 }
 
 /**
@@ -565,8 +591,11 @@ export async function connectAppAccount(
   if (isOwn(declared) !== (lends !== null)) throw changedMeanwhile();
   const fieldsGiven = signedIn?.fields ?? given.fields ?? {};
   const filled = await fillIn(deps, asking, reader, { app, account, declared, row, given: fieldsGiven });
-  const values = filled.map(
-    ({ field, standIn, value, kind, item }): HeldValue => ({ field, standIn, value, kind, itemId: item?.id }),
+  const values = filled.flatMap(({ field, standIn, value, kind, item, certificate }): HeldValue[] =>
+    certificate ? [] : [{ field, standIn, value, kind, itemId: item?.id }],
+  );
+  const certificates = filled.flatMap(({ field, certificate }) =>
+    certificate ? [{ field, kept: certificate.kept }] : [],
   );
   let connectedAs: string | null = null;
   // A Paused app does nothing, its check too, and one with nothing live has no code to ask.
@@ -578,7 +607,7 @@ export async function connectAppAccount(
       deps,
       version,
       reader.standing,
-      { account, values },
+      { account, values, certificates },
       { caller: { via: "page", person }, signal },
     );
     const checked = readCheck(answer, values);
@@ -631,10 +660,12 @@ export async function connectAppAccount(
       .values({ id, orgId, appId: app.id, account, ...set })
       .onConflictDoUpdate({ target: accounts.id, set });
     await tx.delete(fields).where(eq(fields.accountId, id));
-    for (const { field, standIn, value, item } of filled) {
+    for (const { field, standIn, value, item, certificate } of filled) {
       const holds = item
         ? { vaultItemId: item.id, vaultPart: item.part, pointedByUserId: item.pointedBy }
-        : await sealField(deps.keyWrapper, orgId, id, field, value);
+        : certificate
+          ? await sealCertificate(deps.keyWrapper, { orgId, accountId: id, field }, certificate)
+          : await sealField(deps.keyWrapper, orgId, id, field, value);
       await tx.insert(fields).values({ orgId, accountId: id, field, standIn, ...holds });
     }
     await tx.delete(signIns).where(eq(signIns.accountId, id));
@@ -898,7 +929,7 @@ async function fillIn(
       const had = before.find((row) => row.field.field === field);
       const kind: HeldValue["kind"] = heldAs(one, field, approved);
       const base = { field, standIn: had?.field.standIn ?? makeStandIn(), kind };
-      if (what && "value" in what) {
+      if (what && "value" in what && one.field !== "certificate") {
         // As it was typed, spaces too, but for the line breaks a paste brings along at its ends.
         const value = what.value.replace(/^[\r\n]+|[\r\n]+$/g, "");
         if (!value.trim()) throw missing(field);
@@ -908,6 +939,14 @@ async function fillIn(
             max: APP_ACCOUNT_FIELD_BYTES,
           });
         return { ...base, value, item: null };
+      }
+      if (one.field === "certificate") {
+        if (what && "file" in what)
+          return { ...base, value: "", item: null, certificate: await openGiven(field, what.file, what.password) };
+        const isKept = what && "keep" in what && had && isStillFit(had.field, had.item, one);
+        const certificate = isKept ? await keptCertificate(keyWrappers, had.field) : null;
+        if (!certificate) throw missing(field);
+        return { ...base, value: "", item: null, certificate };
       }
       const part = partFor(one);
       if (what && "item" in what) {
@@ -926,6 +965,13 @@ async function fillIn(
     }),
   );
 }
+
+/** The file a person gave for a field, or what is wrong with it, said of that field. */
+const openGiven = (field: string, file: Uint8Array, password: string) =>
+  openCertificateFile(file, password).catch((error: unknown) => {
+    if (!(error instanceof ValidationError)) throw error;
+    throw new ValidationError(error.message, error.code, { ...error.params, field });
+  });
 
 /** What the app's check answered, with no value of the account's in it, whichever of its fields it is. */
 function readCheck(answer: AppAnswer, values: readonly HeldValue[]): { as: string | null } | AccountCheckFailed {
@@ -1036,7 +1082,7 @@ export async function settleAccountFields(tx: Executor, app: AppRef, declaration
       ) ??
       (fieldsOf(one).every(([field, of]) => {
         const row = its.find((one) => one.field?.field === field)?.field;
-        return row && (row.vaultPart === null || row.vaultPart === partFor(of));
+        return row && isOfKind(row, of);
       })
         ? null
         : "fields");

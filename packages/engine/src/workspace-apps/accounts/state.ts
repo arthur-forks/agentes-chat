@@ -30,6 +30,8 @@ export const ACCOUNT_BREAKS = [
   "sign_in",
   /** The service refused to renew its sign-in, with what it said in `broken_said`. */
   "refused",
+  /** Its certificate is past its last day. */
+  "expired",
   /** Its sign-in is over, and the service gave nothing to renew it with. */
   "ended",
   /** The service doesn't take its Sign-in client any more: another secret, or one it forgot. */
@@ -39,8 +41,8 @@ export const ACCOUNT_BREAKS = [
   /** Its person let the app hold one of theirs, and the sign-in on the app's page isn't done yet. */
   "unpaired",
 ] as const;
-/** What a service, or the app's own code, says of an account: a request that went out before isn't the platform's to end. */
-export const SAID_OUTSIDE: ReadonlySet<string> = new Set(["app", "refused", "ended", "client_refused"]);
+/** What a service, the app's own code or a date says of an account: a request that went out before isn't the platform's to end. */
+export const SAID_OUTSIDE: ReadonlySet<string> = new Set(["app", "refused", "ended", "expired", "client_refused"]);
 /** As `workspace_app_accounts.broken` keeps it. */
 export type AccountBreak = (typeof ACCOUNT_BREAKS)[number];
 
@@ -121,6 +123,17 @@ export async function settlePointers(tx: Executor, which?: SQL): Promise<void> {
 }
 /** The same for a workspace, after something of its Vault or of who is in it changed, in the transaction that changed it. */
 export const settleOrgPointers = (tx: Executor, orgId: string) => settlePointers(tx, eq(fields.orgId, orgId));
+
+/** Marks every account whose certificate is past its last day. */
+export async function settleCertificates(tx: Executor): Promise<void> {
+  const over = await tx
+    .selectDistinct({ id: accounts.id, revision: accounts.revision, appId: accounts.appId, orgId: accounts.orgId })
+    .from(fields)
+    .innerJoin(accounts, eq(accounts.id, fields.accountId))
+    .where(and(isNull(accounts.broken), sql`(${fields.certificate}->>'to')::timestamptz <= now()`))
+    .orderBy(accounts.id);
+  for (const { appId, orgId, ...account } of over) await breakAccount(tx, { id: appId, orgId }, account, "expired");
+}
 
 /** Which of the accounts an app declares and the workspace shares, by name, aren't connected or need it anew. */
 export async function unconnected(

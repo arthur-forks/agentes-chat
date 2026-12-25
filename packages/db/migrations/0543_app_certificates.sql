@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_app_account_fields" ADD COLUMN "certificate" jsonb;

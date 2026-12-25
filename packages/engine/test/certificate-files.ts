@@ -127,7 +127,7 @@ function valueAt(bytes: Buffer, at: number) {
   const size = isLong ? bytes.readUIntBE(at + 2, first - 0x80) : first;
   return { begins, ends: begins + size };
 }
-function valueOf(tag: number, ...parts: Uint8Array[]): Buffer {
+function derOf(tag: number, ...parts: Uint8Array[]): Buffer {
   const held = Buffer.concat(parts);
   const size = Buffer.alloc(4);
   size.writeUInt32BE(held.length);
@@ -148,6 +148,6 @@ export function joinPacked(one: Uint8Array, other: Uint8Array): Uint8Array {
     };
   };
   const { version, kind, list } = split(one);
-  const both = valueOf(0x04, valueOf(0x30, list, split(other).list));
-  return new Uint8Array(valueOf(0x30, version, valueOf(0x30, kind, valueOf(0xa0, both))));
+  const both = derOf(0x04, derOf(0x30, list, split(other).list));
+  return new Uint8Array(derOf(0x30, version, derOf(0x30, kind, derOf(0xa0, both))));
 }

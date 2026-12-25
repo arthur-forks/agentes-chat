@@ -613,6 +613,15 @@ export const workspaceAppAccountFields = pgTable(
     vaultItemId: uuid().references(() => vaultItems.id, { onDelete: "set null" }),
     /** What of the item: `username`, or `secret`. */
     vaultPart: text(),
+    /** Of a certificate, what may be read of it (ADR 0408 §5): its key is in what is sealed. Null: the field is no certificate. */
+    certificate: jsonb().$type<{
+      subject: string;
+      issuer: string;
+      taxId: string | null;
+      from: string;
+      to: string;
+      fingerprint: string;
+    }>(),
     /** Who pointed it there: it works for as long as they may use the item. */
     pointedByUserId: text().references(() => users.id, { onDelete: "set null" }),
   },
