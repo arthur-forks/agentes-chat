@@ -463,7 +463,7 @@ export interface WorkspaceAppComputer {
   id: string;
   name: string;
   online: boolean;
-  /** `system`: it can't yet. `old_runner`: its agentes.chat is too old. `switched_off`: its owner lets no app. */
+  /** `old_runner`: its agentes.chat is too old. `switched_off`: its owner lets no app. */
   why: "old_runner" | "switched_off" | null;
 }
 /** An app whose browser runs on a computer, and when it last opened one. */

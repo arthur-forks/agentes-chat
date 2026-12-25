@@ -32,7 +32,7 @@ import { taskRoomNow } from "./desktop-session";
 import { setEgressProxy } from "./egress-relay";
 import { RUNNER_VERSION, RunnerError, toMachineError } from "./errors";
 import type { CacheFill, CloneSlots } from "./git";
-import { askVisits, type HandlerContext, handleRequest, isVisitRequest } from "./handlers";
+import { askVisits, type HandlerContext, handleRequest } from "./handlers";
 import { currentProcess, isCompiled, selfCommand } from "./launch";
 import { readLines } from "./lines";
 import { McpBridge, type McpTaskInfo, mcpSocketPath } from "./mcp";
@@ -53,7 +53,7 @@ import {
   type WorkerState,
 } from "./supervisor";
 import { type HostedExit, TaskManager } from "./tasks";
-import { OUTSIDE, Visits, type VisitsOptions } from "./visits";
+import { isVisitRequest, OUTSIDE, Visits, type VisitsOptions } from "./visits";
 
 /**
  * System mode: one agent's runner (`agentes-runner worker --agent <id>`),

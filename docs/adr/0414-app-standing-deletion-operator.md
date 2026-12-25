@@ -211,6 +211,8 @@ is the state that can be undone.
   - the files, wiki pages and tasks it created in the workspace
   - its audit entries, with the name it had
   - its usage totals
+  - what a computer that was off has yet to delete of its browser profiles, until it says that it did (ADR 0411 §7). It
+    outlasts a reset of the workspace too
 - **Its code is killed at once**, Listeners and sockets included.
 - **"For good"** means gone from the live database at once, and from backups when they age out. That is 14 days by
   default for the daily dumps, and 7 for continuous backups (ADR 0321).

@@ -3,7 +3,7 @@
  * how many each app has, and deleting them. No name of one is known here but to the app itself. In system mode they are an
  * OS user's of the app's own, and no list has them.
  */
-import { VISITS_PROTOCOL } from "@agenteschat/adapters";
+import { VISITS_PROTOCOL, type VisitProfile } from "@agenteschat/adapters";
 import { and, asc, type Database, type Executor, eq, isNotNull, schema } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import { NotFoundError } from "../../errors";
@@ -27,7 +27,7 @@ interface Asking {
 export interface AppProfiles {
   app: { id: string; handle: string; name: string };
   /** The one used last first. Null: the computer is away, and only it knows. */
-  profiles: { id: string; usedAt: string; bytes: number }[] | null;
+  profiles: VisitProfile[] | null;
 }
 
 const ASKED_FOR_MS = 15_000;

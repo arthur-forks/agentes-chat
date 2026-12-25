@@ -12,7 +12,6 @@ import {
   type AppFailure,
   type AppLogLine,
   createMemoryRateLimiter,
-  hostTakesIn,
   type KeyWrapper,
   type RateLimiter,
   retryInSeconds,
@@ -38,7 +37,7 @@ import {
 } from "./approved";
 import { isExpired, type KeptCertificate, keptCertificate, signWith } from "./certificates";
 import { createHeldAccounts, heldOf } from "./held";
-import { isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
+import { agreesTo, isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
 
@@ -377,7 +376,7 @@ export function createAppAccounts({
   /**
    * A field's value for the platform to type into a page (ADR 0411 §8), which its code never gets, with the hosts whose
    * pages it may be typed on: those the Version declares, a person approved and, of one's own account, its person agreed to.
-   * `person`: null where the workspace shares it.
+   * `person`: whose own account it is; none where the workspace shares it.
    */
   async function toType(
     app: AppRef,
@@ -389,10 +388,9 @@ export function createAppAccounts({
     const { values, own } = await usable(app, asking, name, person);
     const held = values.find((one) => one.field === field);
     if (!held) throw refusal("needs_reconnect", { what: name, reason: "fields" });
-    const isIn = (hosts: readonly string[] = [], host: string) => hosts.some((mine) => hostTakesIn(mine, host));
     const reach = approvedOf(await approvedAccounts(db, app.id), { account: name, own: own !== null });
     const hosts = (asking.accounts[name]?.hosts ?? []).filter(
-      (host) => isIn(reach?.hosts, host) && (own === null || isIn(own.agreed, host)),
+      (host) => agreesTo(reach?.hosts ?? [], host) && (own === null || agreesTo(own.agreed, host)),
     );
     return { value: held.value, hosts, itemId: held.itemId };
   }

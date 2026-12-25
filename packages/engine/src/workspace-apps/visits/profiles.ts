@@ -18,6 +18,9 @@ export const profileDigest = ({ id }: Pick<AppRef, "id">, key: string) =>
 /** Writes down that a computer has to let go of a profile of an app's, or of all of it. */
 export async function oweRemoval(tx: Executor, { id: appId, orgId }: AppRef, machineIds: string[], profile?: string) {
   if (machineIds.length === 0) return;
+  // All of it says each of them too.
+  if (!profile)
+    await tx.delete(removals).where(and(eq(removals.appId, appId), inArray(removals.machineId, machineIds)));
   await tx
     .insert(removals)
     .values([...new Set(machineIds)].map((machineId) => ({ orgId, appId, machineId, profile: profile ?? null })))

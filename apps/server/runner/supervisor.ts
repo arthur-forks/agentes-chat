@@ -62,6 +62,7 @@ import { type ActivatedSecret, activatedSecret, handedSiteSecret, handleSecret, 
 import { agentCategorySlice, agentSlice, scopeOomPolicy } from "./service";
 import type { RelayCount } from "./streams";
 import type { HostedExit } from "./tasks";
+import { isVisitRequest } from "./visits";
 
 /**
  * System mode (`install.sh --system`): this root process keeps the server's
@@ -662,7 +663,7 @@ export class Supervisor {
   async run(sent: MachineRequest, scope: RequestScope): Promise<unknown> {
     // A grant is root's alone to give: never one the server put in the request.
     const { grant: _forged, ...clean } = sent as MachineRequest & { grant?: unknown };
-    const isApp = String(sent.op).startsWith("visit.");
+    const isApp = isVisitRequest(sent);
     let req = clean as MachineRequest;
     if (!req.agent) throw new RunnerError("bad_request", "This request belongs to an agent");
     if (this.closed) throw new RunnerError("dropped", STOPPING);

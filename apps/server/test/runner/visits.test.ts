@@ -63,7 +63,7 @@ const sites = canVisit
       // A page that says back all it is told, each its own way.
       "/log-in": () =>
         html(`<form id="f" action="/orders"><input id="user" name="name"><input id="pass" type="password">
-          <textarea id="note"></textarea><div id="rich" contenteditable></div><input id="day" type="date">
+          <textarea id="note"></textarea><div id="rich" contenteditable></div><input id="day" type="date"><input id="pin" type="number">
           <input id="tax" oninput="this.value = this.value.replace(/^(...)(...)(...)(..)$/, '$1.$2.$3-$4')">
           <input id="short" maxlength="6"><select id="list"><option>a</select><button>In</button></form>
           <p id="echo"></p><p id="loud" style="text-transform:uppercase"></p><p id="coded"></p><a id="to">to</a><input id="copy">
@@ -661,6 +661,54 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
     // What says nothing of it is found as before.
     expect(await run({ verb: "waitFor", target: 'input[type="password"]' })).toEqual({ value: null });
     expect(await run({ verb: "click", target: "#pass" })).toEqual({ value: null });
+  });
+
+  test("no key takes a piece of it away, in its field or wherever the page repeats it", async () => {
+    const { run, type, value } = await typed();
+    const masked = refused("field_masked");
+    for (const field of ["#pass", "#note", "#rich"]) {
+      await type(field, SECRET);
+      for (const target of [field, "#copy"]) {
+        expect(await run({ verb: "click", target })).toEqual({ value: null });
+        for (const key of ["Home", "End", "Shift+ArrowLeft", "Tab"])
+          expect(await run({ verb: "press", key })).toEqual({ value: null });
+        await run({ verb: "click", target });
+        for (const key of ["Backspace", "Control+Backspace", "x", "Space"])
+          expect(await run({ verb: "press", key })).toEqual(masked);
+        await run({ verb: "press", key: "Home" });
+        expect(await run({ verb: "press", key: "Delete" })).toEqual(masked);
+        await run({ verb: "press", key: "Shift+ArrowRight" });
+        // Chrome itself cuts nothing out of a password's field.
+        const cuts = await run({ verb: "press", key: "Shift+Delete" });
+        expect(cuts).toEqual(target === "#pass" ? { value: null } : masked);
+      }
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+      const markup = String(await value({ verb: "html", target: "body" }));
+      for (const piece of ["Tr0u", "dor", "3é"]) expect(markup).not.toContain(piece);
+    }
+    // Nor its arrows, where a field has some.
+    for (const [target, secret] of [
+      ["#pin", "482913"],
+      ["#day", "2026-12-24"],
+    ] as const) {
+      await type(target, secret);
+      await run({ verb: "click", target });
+      for (const key of ["ArrowUp", "ArrowDown", "Backspace", "7"])
+        expect(await run({ verb: "press", key })).toEqual(masked);
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+    }
+    // Its own words the app types over it, and what it typed the page may say. The field stays closed.
+    for (const target of ["#pass", "#rich", "#copy"]) {
+      expect(await run({ verb: "fill", target, text: "abc" })).toEqual({ value: null });
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed abc.");
+      expect(await run({ verb: "press", key: "Backspace" })).toEqual({ value: null });
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed ab.");
+    }
+    expect(await run({ verb: "text", target: "#pass" })).toEqual(masked);
+    // A box around one that a person writes in has its words among its own.
+    expect(await run({ verb: "text", target: "#f" })).toEqual(masked);
+    expect(await run({ verb: "all", target: "form", attributes: [] })).toEqual(masked);
+    expect(String(await value({ verb: "html", target: "#f" }))).toContain('<div id="rich"></div>');
   });
 
   test("takes any kind of field, and masks what the field made of it", async () => {

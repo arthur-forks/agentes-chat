@@ -116,7 +116,8 @@ const read = durable({ input: z.object({ client: z.string() }) }, (step, { clien
 - `fillSecret` types only while the page's address is a host of that account, and that host is in the browser's `sites` too.
   `host_not_approved` otherwise. The value has at least 4 characters.
 - That field can't be read from then on, and wherever the value shows on a page, what this Visit answers has `•••` there.
-  Only the exact value: don't have a page show it changed, and read no more of the page than you need.
+  Only the exact value: don't have a page show it changed, and read no more of the page than you need. No key changes a
+  field that has it (`field_masked`), while `fill` puts your own text in its place.
 - A `profile` is a key of your own, such as a client's id: one for each sign-in that must stay apart. Only this app opens
   it, and nobody sees the key. Another Visit that has it open makes this one wait.
 - Sign in again when the site asks, as above. The computer keeps 500 profiles or 5 GB for an app, and past that the one used

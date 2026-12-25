@@ -8,6 +8,7 @@ import {
   APP_VISIT_URL_CHARS,
   AppRefusal,
   readVisitCommand,
+  readVisitTarget,
   type VisitCommand,
   type VisitTarget,
 } from "@agenteschat/adapters";
@@ -157,12 +158,11 @@ export async function answerVisits(
       }
     };
     if (what === "secret") {
-      // A target is the same whatever is done on it.
-      const on = readVisitCommand({ verb: "click", target: asked.target });
-      if (on?.verb !== "click") throw new NotTaken(A_TARGET);
+      const target = readVisitTarget(asked.target);
+      if (target === null) throw new NotTaken(A_TARGET);
       const { visit, field } = asked;
-      const types = () => visits.fillSecret(app, of, visit, on.target, field);
-      await taken(said(on.target), () => noted("fillSecret", said(on.target), types));
+      const types = () => visits.fillSecret(app, of, visit, target, field);
+      await taken(said(target), () => noted("fillSecret", said(target), types));
       return Response.json(null);
     }
     const command = readVisitCommand(asked.command);

@@ -3,7 +3,7 @@ import { lookup } from "node:dns/promises";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { APP_VISIT_COMMANDS, APP_VISIT_IDLE_MS, APP_VISIT_MS, appVisitsAtOnce } from "@agenteschat/adapters/app-guards";
-import type { MachineReplies } from "@agenteschat/adapters/machine-protocol";
+import type { MachineReplies, MachineRequest } from "@agenteschat/adapters/machine-protocol";
 import { openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   isVisitProfileKey,
@@ -47,6 +47,26 @@ export function visitIds({ visit, app }: Record<string, unknown>): { visit: stri
   if (typeof visit !== "string" || !ID.test(visit) || typeof app !== "string" || !ID.test(app))
     throw new RunnerError("bad_request", "A Visit has an id and an app");
   return { visit, app };
+}
+
+/** `VISITS_PROTOCOL`'s requests. */
+export type VisitRequest = Extract<MachineRequest, { op: `visit.${string}` }>;
+export const isVisitRequest = (req: MachineRequest): req is VisitRequest => String(req.op).startsWith("visit.");
+
+interface Placed {
+  app: string;
+  asked: number;
+  lastUsed: number;
+}
+/** Whether an app may have one more: up to its own part of the computer's, and what the agents' browsers leave. */
+export function hasRoom(open: readonly Placed[], app: string, agents: number, atOnce: number) {
+  const its = open.filter((one) => one.app === app).length;
+  return its < appVisitsAtOnce(atOnce) && agents + open.length < atOnce;
+}
+/** Which one gives its place to an agent or a person: of those that wait the longest there, else the last that opened. */
+export function firstToGo<T extends Placed>(open: readonly T[], isUp: (one: T) => boolean): T | undefined {
+  const waiting = open.filter((one) => isUp(one) && one.asked === 0).sort((a, b) => a.lastUsed - b.lastUsed);
+  return waiting[0] ?? open.at(-1);
 }
 
 /** Why each Visit that is over ended, for the command that comes after. */
@@ -161,9 +181,7 @@ export class Visits {
     if (this.isClosed) throw new RunnerError("browser_unavailable", "The runner is stopping");
     if (this.live.has(id) || this.ended.has(id)) throw new RunnerError("bad_request", "That Visit was opened before");
     const { browsers } = this.opts;
-    const its = [...this.live.values()].filter((one) => one.app === app).length;
-    if (its >= appVisitsAtOnce(browsers.atOnce) || browsers.agentsOpen() + this.live.size >= browsers.atOnce)
-      return { busy: true };
+    if (!hasRoom([...this.live.values()], app, browsers.agentsOpen(), browsers.atOnce)) return { busy: true };
     const at = this.now();
     const visit: OpenVisit = {
       ...{ id, app, folder: path.join(this.folder, randomUUID()) },
@@ -275,11 +293,9 @@ export class Visits {
     return { closed: true };
   }
 
-  /** An agent or a person needs the place of one: a kept one that waits longest, else the last that opened. */
+  /** An agent or a person needs the place of one. */
   giveWay(): boolean {
-    const open = [...this.live.values()];
-    const waiting = open.filter((one) => one.page && one.asked === 0).sort((a, b) => a.lastUsed - b.lastUsed);
-    const visit = waiting[0] ?? open.at(-1);
+    const visit = firstToGo([...this.live.values()], ({ page }) => page !== undefined);
     if (!visit) return false;
     this.opts.log("a Visit's browser closed: an agent's needed its place");
     void this.end(visit, "made_way");

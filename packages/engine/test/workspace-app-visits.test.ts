@@ -16,6 +16,8 @@ import {
   deleteAppProfiles,
   deleteWorkspaceApp,
   machineActivity,
+  requestReset,
+  resetWorkspace,
   setAppHold,
   takeBackOwnAccount,
 } from "../src/index";
@@ -250,25 +252,15 @@ describe("who lets it", () => {
     ]);
   });
 
-  test("the workspace's own computer has no switch, is waited for as it wakes, and stays awake for an open Visit", async () => {
+  test("the workspace's own computer has no switch, and stays awake for an open Visit", async () => {
     await open();
     const { db } = app.f;
     const its = eq(schema.machines.id, app.machine.id);
     const set = { kind: "managed", access: { folders: [], tools: { claude: true, codex: true, commands: true } } };
     await db
       .update(schema.machines)
-      .set({ ...set, online: false, standbyAt: new Date() } as never)
+      .set(set as never)
       .where(its);
-    computer.offline = true;
-    const { call } = computer;
-    let asked = 0;
-    computer.call = async (...of) => {
-      if (++asked === 3) {
-        computer.offline = false;
-        await db.update(schema.machines).set({ online: true, standbyAt: null }).where(its);
-      }
-      return call(...of);
-    };
     let isBusy = false;
     computer.does = async () => {
       await app.visits.tick();
@@ -603,6 +595,25 @@ describe("the browser profiles it comes back to", () => {
     expect(await app.f.db.$count(schema.workspaceApps)).toBe(0);
     computer.offline = false;
     await app.tick();
+    expect(computer.lets).toEqual([{ op: "visit.forget", app: app.app.id }]);
+    expect(await removals()).toEqual([]);
+  });
+
+  test("and once its workspace starts over, on a computer that stays in it", async () => {
+    await open();
+    const { f, asking } = app;
+    await app.visit({ do: [["open", { profile: "ana" }]] });
+    computer.offline = true;
+    await app.call("forgets", "ana");
+    await requestReset(f.db, asking.userId, asking.orgId);
+    const { blobs, appSandbox } = app.deps;
+    expect(await resetWorkspace({ ...f, artifacts: f.artifactDeps, blobs, appSandbox } as never, asking.orgId)).toBe(
+      true,
+    );
+    expect(await f.db.$count(schema.workspaceApps)).toBe(0);
+    computer.offline = false;
+    await app.tick();
+    // All of it at once: the one it owed before is among them.
     expect(computer.lets).toEqual([{ op: "visit.forget", app: app.app.id }]);
     expect(await removals()).toEqual([]);
   });

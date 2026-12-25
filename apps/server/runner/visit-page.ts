@@ -234,7 +234,8 @@ export class VisitPage {
     if (command.verb === "goto") return this.goTo(command.url);
     await this.stands();
     if (command.verb === "press") {
-      await this.keys(command.key);
+      const { key } = command;
+      await this.guarded(key, () => this.keys(key));
       return this.settles();
     }
     const { target } = command;
@@ -244,7 +245,7 @@ export class VisitPage {
         return this.settles();
       }
       case "fill":
-        await this.fill(target, command.text);
+        await this.guarded(said(target), () => this.fill(target, command.text));
         return this.settles();
       case "select":
         await this.until(target, async (element) => {
@@ -480,6 +481,17 @@ export class VisitPage {
       }),
     );
   private keys = (key: string) => this.input(pageCalls({ action: "press", key }));
+
+  /** Keys that would leave a typed value less a piece of it, for the page to say, do nothing and are refused. */
+  private async guarded(what: string, does: () => Promise<unknown>) {
+    const { values } = this.secrets;
+    if (values.length === 0) return void (await does());
+    await this.call("guard", null, values);
+    await does();
+    // A page that is gone took its fields along.
+    const isMet = await this.call("guarded", null).catch(() => false);
+    if (isMet === true) throw new Refused({ code: "field_masked", what });
+  }
 
   /** Moves to the target once it stands still with nothing over it, and presses it. */
   private async press(target: VisitTarget): Promise<Look & { state: "ready" }> {

@@ -91,7 +91,7 @@ import type { DataSockets } from "./streams";
 import type { TaskManager } from "./tasks";
 import type { Terminals } from "./terminal";
 import { openExecKeys, parseExecVault, runnerVault, sealMadePassword } from "./vault";
-import type { VisitsHere } from "./visits";
+import { isVisitRequest, type VisitRequest, type VisitsHere } from "./visits";
 import type { PairRequest } from "./wifi-pair";
 
 /**
@@ -2157,8 +2157,6 @@ function handleTask(
 export const VISITS_UNSUPPORTED = "This computer's runner can't open a browser for apps.";
 
 /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411). A command of an open one goes on while paused. */
-export type VisitRequest = Extract<MachineRequest, { op: `visit.${string}` }>;
-export const isVisitRequest = (req: MachineRequest): req is VisitRequest => String(req.op).startsWith("visit.");
 function doVisit(ctx: HandlerContext, req: VisitRequest) {
   if (!ctx.visits) throw new RunnerError("unsupported", VISITS_UNSUPPORTED);
   // What ends or lets go of something is done with the switch off too.

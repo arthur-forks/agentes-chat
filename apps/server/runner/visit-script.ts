@@ -1,5 +1,8 @@
 import { APP_VISIT_FRAMES } from "@agenteschat/adapters/app-guards";
 
+/** What `find` answers in place of elements, where a selector asks what is in a value that was typed. */
+export const MASKED = "masked";
+
 /**
  * What the runner asks of a page for a Visit (ADR 0411 §3): one function with a part for each question, run in a world of
  * its own, where a page changes neither it nor what it calls. An app's words come as `given`, never as a piece of this text.
@@ -7,9 +10,6 @@ import { APP_VISIT_FRAMES } from "@agenteschat/adapters/app-guards";
  * It sees the page and its frames of the same site, which it reads through the page; a frame of another site is closed to
  * it, as only the page's own address was approved.
  */
-/** What `find` answers in place of elements, where a selector asks what is in a value that was typed. */
-export const MASKED = "masked";
-
 export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
   const elements = handed.flat();
   const documents = () => {
@@ -46,11 +46,44 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
   const tellOf = (e) => {
     for (const type of ["input", "change"]) e.dispatchEvent(new Event(type, { bubbles: true }));
   };
+  const write = (e, value) => {
+    if (e.isContentEditable) return void (e.textContent = value);
+    const { HTMLInputElement, HTMLTextAreaElement } = e.ownerDocument.defaultView;
+    const kind = e.tagName === "TEXTAREA" ? HTMLTextAreaElement : HTMLInputElement;
+    Object.getOwnPropertyDescriptor(kind.prototype, "value").set.call(e, value);
+  };
   // The fields the platform typed into, kept in this world of ours for as long as the page is there.
-  const typed = (globalThis.agentesTyped ??= new Set());
-  const isTyped = (e) => {
-    for (let up = e; up; up = up.parentElement ?? up.getRootNode().host ?? null) if (typed.has(up)) return true;
+  // Of these, full are the ones an app's own words haven't taken the place of since.
+  const { typed, full, guard } = (globalThis.agentesTyped ??= {
+    ...{ typed: new Set(), full: new Set() },
+    guard: { on: new WeakSet(), secrets: [], own: null, isMet: false },
+  });
+  const isUnder = (e, some) => {
+    for (let up = e; up; up = up.parentElement ?? up.getRootNode().host ?? null) if (some(up)) return true;
     return false;
+  };
+  const isTyped = (e) => isUnder(e, (up) => typed.has(up));
+  // What a person writes in is part of the text around it. An input's isn't.
+  const hasTyped = (e) => isTyped(e) || [...typed].some((one) => one.isContentEditable && isUnder(one, (up) => up === e));
+  // Whether a field has a typed value in it: the one it went into, and one where the page put it again.
+  const holds = (e) => {
+    if (!e?.isConnected || !fieldOf(e)) return false;
+    if (isUnder(e, (up) => full.has(up))) return true;
+    const its = textOf(e).toLowerCase();
+    return guard.secrets.some((secret) => its.includes(secret));
+  };
+  // A field without what it has is the value less a piece, wherever the page says it again: no key gets to take one.
+  const keepWhole = (event) => {
+    const e = event.composedPath()[0];
+    const field = e?.isContentEditable === undefined ? e?.parentElement : e;
+    if (field === guard.own || !holds(field)) return;
+    if (event.type === "keydown") {
+      // These have arrows and digits of their own that no beforeinput tells of.
+      if (field.tagName !== "INPUT" || /^(text|search|email|url|tel|password)$/.test(field.type)) return;
+      if (/^(Tab|Enter|Escape|Shift|Control|Alt|Meta)$/.test(event.key)) return;
+    } else if (field.tagName === "INPUT" && /^insert(LineBreak|Paragraph)$/.test(event.inputType)) return;
+    event.preventDefault();
+    guard.isMet = true;
   };
   // Whether a selector asks of an attribute that has a typed value in it: answered, it would tell the value piece by piece.
   const asksOfTyped = (selector, secrets) => {
@@ -67,6 +100,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       [...one.querySelectorAll("*")].some((e) =>
         [...e.attributes].some(({ name, value }) => {
           const its = value.toLowerCase();
+          if (name === "value" && typed.has(e)) return words.includes(name);
           return words.includes(name.toLowerCase()) && secrets.some((secret) => its.includes(secret));
         }),
       ),
@@ -146,11 +180,32 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
     }
     case "field":
       return element ? fieldOf(element) : null;
+    case "guard": {
+      guard.secrets = given[0];
+      guard.isMet = false;
+      guard.own = null;
+      for (const one of documents()) {
+        if (guard.on.has(one)) continue;
+        guard.on.add(one);
+        for (const type of ["beforeinput", "keydown"]) one.addEventListener(type, keepWhole, true);
+      }
+      return null;
+    }
+    case "guarded":
+      guard.own = null;
+      return guard.isMet;
     case "take": {
       // The press may have put the focus elsewhere: a label's field, a calendar.
       if (!element || element.readOnly || isDisabled(element)) return false;
       if (element.getRootNode().activeElement !== element) element.focus();
       if (element.getRootNode().activeElement !== element) return false;
+      // Whole and at once, or the first key would leave the page a moment of the two mixed.
+      if (holds(element)) {
+        write(element, "");
+        full.delete(element);
+        tellOf(element);
+      }
+      guard.own = element;
       if (element.select) element.select();
       else element.ownerDocument.defaultView.getSelection().selectAllChildren(element);
       return true;
@@ -158,8 +213,8 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
     case "set": {
       if (!element || element.readOnly || isDisabled(element)) return false;
       element.focus();
-      const { set } = Object.getOwnPropertyDescriptor(element.ownerDocument.defaultView.HTMLInputElement.prototype, "value");
-      set.call(element, given[0]);
+      write(element, given[0]);
+      full.delete(element);
       tellOf(element);
       return true;
     }
@@ -172,6 +227,8 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       if (!field) return "not_a_field";
       if (element.readOnly || isDisabled(element)) return "disabled";
       typed.add(element);
+      full.add(element);
+      guard.own = element;
       element.focus();
       if (field === "text" && element.getRootNode().activeElement === element) {
         if (element.select) element.select();
@@ -181,12 +238,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
           return "done";
         }
       }
-      if (element.isContentEditable) element.textContent = value;
-      else {
-        const { HTMLInputElement, HTMLTextAreaElement } = element.ownerDocument.defaultView;
-        const kind = element.tagName === "TEXTAREA" ? HTMLTextAreaElement : HTMLInputElement;
-        Object.getOwnPropertyDescriptor(kind.prototype, "value").set.call(element, value);
-      }
+      write(element, value);
       tellOf(element);
       return "done";
     }
@@ -207,7 +259,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       return "done";
     }
     case "text":
-      if (isTyped(element)) return { masked: true };
+      if (hasTyped(element)) return { masked: true };
       return cut(textOf(element), given[1]);
     case "attribute": {
       if (isTyped(element)) return { masked: true };
@@ -217,6 +269,12 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
     case "markup": {
       if (isTyped(element)) return { masked: true };
       const copy = element.cloneNode(true);
+      const copies = [...copy.querySelectorAll("*")];
+      for (const [i, one] of [...element.querySelectorAll("*")].entries()) {
+        if (!typed.has(one)) continue;
+        copies[i].replaceChildren();
+        for (const { name } of [...copies[i].attributes]) if (!/^(id|name|type|class)$/.test(name)) copies[i].removeAttribute(name);
+      }
       for (const one of copy.querySelectorAll("script, noscript, iframe, frame, frameset, object, embed, template")) one.remove();
       for (const one of [copy, ...copy.querySelectorAll("*")])
         for (const { name, value } of [...one.attributes])
@@ -226,7 +284,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
     }
     case "rows": {
       const [names, most, bytes] = given;
-      if (elements.some(isTyped)) return { masked: true };
+      if (elements.some(hasTyped)) return { masked: true };
       const rows = [];
       let left = bytes - 2;
       for (const one of elements.slice(0, most)) {

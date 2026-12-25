@@ -464,7 +464,7 @@ interface Session {
   codexApp: CodexAppServers;
   mcp: McpBridge;
   browser: BrowserManager;
-  /** The browsers of the workspace's apps (ADR 0411); never in system mode. */
+  /** The browsers of the workspace's apps (ADR 0411): in system mode, root's side of them. */
   visits: VisitsHere | null;
   /** Desktop and terminal streams (ADR 0058): they end with the session. */
   streams: DataSockets;
@@ -2100,6 +2100,7 @@ export class RunnerDaemon implements RequestObserver {
       this.phones.start();
     }
     const callPriority = this.callPriority;
+    const browsersForApps = visits ?? appVisits;
     const context: HandlerContext = {
       workspaceReal,
       ...(this.opts.platform ? { platform: this.opts.platform } : {}),
@@ -2157,7 +2158,7 @@ export class RunnerDaemon implements RequestObserver {
         pick: (req) => this.accessPick(req),
       },
       browser,
-      ...((visits ?? appVisits) ? { visits: visits ?? appVisits ?? undefined } : {}),
+      ...(browsersForApps ? { visits: browsersForApps } : {}),
       isManaged: () => config.mode === "system" && this.isManaged,
       accounts: this.accounts,
       desktops: this.desktops,
@@ -2321,7 +2322,7 @@ export class RunnerDaemon implements RequestObserver {
       codexApp,
       mcp,
       browser,
-      visits: visits ?? appVisits,
+      visits: browsersForApps,
       streams,
       desktopUse,
       apps,

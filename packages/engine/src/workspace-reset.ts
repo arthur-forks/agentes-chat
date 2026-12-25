@@ -82,6 +82,8 @@ export const RESET_KEEPS = [
   "machine_connect_links",
   "machine_device_codes",
   "machine_rpc",
+  // What its computers have yet to let go of, the one trace of an app that is gone.
+  "workspace_app_browser_removals",
   // A personal browser stays paired to its owner. Access and pending actions go with the agents.
   "browser_devices",
   "connector_connections",
@@ -363,7 +365,6 @@ export const RESET_ERASES = [
   "workspace_app_agents",
   "workspace_app_assignments",
   "workspace_app_visits",
-  "workspace_app_browser_removals",
   "workspace_app_browsers",
   "workspace_app_audience",
   "workspace_app_version_files",

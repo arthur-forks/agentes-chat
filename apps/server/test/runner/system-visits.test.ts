@@ -53,7 +53,14 @@ interface Started extends WorkerProcess {
   isGone: boolean;
 }
 
-function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000 } = {}) {
+interface Setup {
+  atOnce?: number;
+  now?: () => number;
+  sweepMs?: number;
+  /** The look at each user that a runner begins with is over. */
+  checked?: Promise<void>;
+}
+function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Setup = {}) {
   const home = tempDir("system-visits-");
   dirs.push(home);
   writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify(USERS));
@@ -118,6 +125,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000 } = {}) {
       workerGone: (app) => visits?.workerGone(app),
     },
     browsersChanged: () => visits?.makeWay(),
+    ...(checked ? { prepareExisting: () => () => checked } : {}),
   });
   visits = new SystemVisits({
     ...{ workers: supervisor, atOnce, log: () => {}, now, sweepMs },
@@ -136,6 +144,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000 } = {}) {
     await visits?.shutDown();
     await supervisor.close(5000);
   });
+  if (checked) supervisor.boot();
   supervisor.attach();
   let isManaged = false;
   const context = {
@@ -280,6 +289,24 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
     expect(removed).toHaveLength(1);
     expect(workersOf(APP)).toHaveLength(1);
+  });
+
+  test("nothing asked of an app that goes brings its user back", async () => {
+    const { promise: checked, resolve: check } = Promise.withResolvers<void>();
+    const { ask, removed, workersOf } = computer({ checked });
+    const asked = Promise.allSettled([
+      ask({ op: "visit.profile.delete", app: APP, key: client(1) }),
+      ask({ op: "visit.profiles", app: APP }),
+    ]);
+    const going = ask({ op: "visit.forget", app: APP });
+    const later = ask({ op: "visit.profiles", app: APP });
+    await Bun.sleep(20);
+    check();
+    await asked;
+    expect(await going).toEqual({ forgotten: true });
+    expect(await later).toEqual({ profiles: [] });
+    expect(removed).toEqual([APP]);
+    expect(workersOf(APP).every(({ isGone }) => isGone)).toBe(true);
   });
 
   test("the owner's switch holds here too, but on the managed computer, which has none", async () => {

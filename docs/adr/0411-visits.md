@@ -36,14 +36,16 @@
   line takes a value as an argument. An agent that finds no browser free closes a Visit's, a kept one first. A switch that
   is off answers `no_browser` with the `reason` `switched_off`, beside `offline`, `old_runner`, `computer_paused` and
   `profile_in_use`, of a profile that another Visit has open. `open()` without a `profile` is a fresh one. The computer is
-  told a digest of the app's key and never the key. What Chrome writes of the pages it was on (its history, its open tabs,
-  its caches) is not kept with a profile: a typed value could stay there. Taking back an app's last browser deletes its
-  profiles too, as unbinding does. The managed computer has no switch: its server says so as its runner connects, and only
-  a runner in system mode takes it. While it sleeps a Visit waits for it as for a free browser, and an open Visit keeps it
+  told a digest of the app's key and never the key. No key an app presses changes a field that has a typed value in it,
+  the one it went into or another where the page put it again, since the page could then say the value less a piece, which
+  no mask finds: it is refused with `field_masked`, and `fill` empties such a field before it types. What Chrome writes
+  of the pages it was on (its history, its open tabs, its caches) is not kept with a profile: a typed value could stay
+  there. Taking back an app's last browser deletes its profiles too, as unbinding does. The managed computer has no
+  switch: its server says so as its runner connects, and only a runner in system mode takes it. An open Visit keeps it
   awake (`machine-wake.ts`).
-  Not written yet: files and pictures (§11); a certificate (§9); handing a Visit over and watching it (§10); and waiting for
-  a computer that is off, which fails today with `no_browser` (§12). A Version that asks for one of those is told so as it
-  is built or as it calls. Where the decision already names a place: a file's way to the server beside
+  Not written yet: files and pictures (§11); a certificate (§9); handing a Visit over and watching it (§10); and waiting
+  for a computer that is off or asleep, which fails today with `no_browser` (§12). A Version that asks for one of those
+  is told so as it is built or as it calls. Where the decision already names a place: a file's way to the server beside
   `apps/server/runner/push.ts`, and the hand-off in `packages/engine/src/browser/handoff.ts`.
 
 ## Context

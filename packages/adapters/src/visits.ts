@@ -94,7 +94,7 @@ const text = (v: unknown, most: number, least = 1): string | null =>
  */
 export const isVisitProfileKey = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
 
-function readTarget(v: unknown): VisitTarget | null {
+export function readVisitTarget(v: unknown): VisitTarget | null {
   if (!isRecord(v)) return text(v, APP_VISIT_TARGET_CHARS);
   const name = text(v.name, APP_VISIT_TARGET_CHARS);
   return typeof v.role === "string" && /^[a-zA-Z]{1,40}$/.test(v.role) && name !== null ? { role: v.role, name } : null;
@@ -120,7 +120,7 @@ export function readVisitCommand(v: unknown): VisitCommand | null {
     return url === null ? null : { verb, url };
   }
   if (verb === "press") return typeof v.key === "string" && KEY.test(v.key) ? { verb, key: v.key } : null;
-  const target = readTarget(v.target);
+  const target = readVisitTarget(v.target);
   if (target === null) return null;
   switch (verb) {
     case "click":
