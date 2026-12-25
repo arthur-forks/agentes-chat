@@ -20,7 +20,6 @@ import {
   createMemoryRateLimiter,
   singleStoreResolver,
 } from "@agenteschat/adapters";
-import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema, sql } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
@@ -55,6 +54,7 @@ import {
   packCertificate,
   withFiles,
 } from "./certificate-files";
+import { executionsSandbox } from "./executions-app";
 import { type Fixture, setup } from "./fixtures";
 import { selfSigned } from "./socket-service";
 
@@ -115,7 +115,7 @@ const upgradedTo = (head: string) => {
 const said = (text: string, head = "200 OK") =>
   `HTTP/1.1 ${head}\r\nconnection: keep-alive\r\ncontent-length: ${text.length}\r\n\r\n${text}`;
 
-const sandbox = createFakeAppSandbox();
+const sandbox = executionsSandbox();
 beforeAll(async () => {
   await new Promise<void>((done) => service.listen(0, "127.0.0.1", done));
   port = (service.address() as { port: number }).port;
@@ -198,8 +198,6 @@ let deps: AppPageDeps & AppVersionDeps & AppAccountDeps;
 let accounts: AppAccounts;
 let outbound: AppOutbound;
 let answered: AppAnswer[] = [];
-/** Each source is built once, whichever test asks. */
-const builds = new Map<string, ReturnType<typeof sandbox.build>>();
 const WRAPPER = createLocalKeyWrapper("the secret of a test's server, thirty-two or more");
 
 /** Whoever the certificates name, made once: a key takes its time. */
@@ -272,12 +270,6 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
     const blobs = singleStoreResolver(createMemoryBlobStore());
     const appSandbox = {
       ...sandbox,
-      build: (one: Parameters<typeof sandbox.build>[0]) => {
-        const key = JSON.stringify(one.files);
-        const build = builds.get(key) ?? sandbox.build(one);
-        builds.set(key, build);
-        return build;
-      },
       call: async (one: Parameters<typeof sandbox.call>[0]) => {
         const answer = await sandbox.call(one);
         answered.push(answer);
