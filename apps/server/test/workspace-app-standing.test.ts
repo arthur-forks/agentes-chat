@@ -208,6 +208,7 @@ const TABLE: Record<string, Row> = {
     waits: [{ json: { act: "retry" } }],
     opens: [{ json: { act: "discard" } }],
   },
+  [`DELETE ${APP}`]: { opens: [{ at: { app: "goes" } }] },
   // The last: an Archived app takes nothing more.
   [`POST ${APP}/state`]: {
     waits: [{ json: { act: "resume" } }, { json: { act: "restore" } }],
@@ -333,6 +334,8 @@ async function seed(databases: AppDatabases) {
     .from(schema.workspaceAppRequests)
     .where(eq(schema.workspaceAppRequests.appId, another?.id as string));
   at.declined = undecided?.id as string;
+  await db.insert(schema.workspaceApps).values({ orgId, handle: "goes", name: "Goes", ownerUserId });
+  at.goes = "goes";
   const asksMore = appOf('hosts: ["later.example.com"],');
   await submit(asksMore, 1);
   const next = await ask<{ request: { id: string; pieces: { id: string }[] } }>("/access");

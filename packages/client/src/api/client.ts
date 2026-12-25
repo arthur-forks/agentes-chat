@@ -1880,6 +1880,8 @@ export interface ApiClient {
     offers(orgId: string): Promise<AgentAccess["connectors"]>;
     /** Pauses, resumes, archives or restores one. The answer is how it stands now: another reason may still pause it. */
     changeState(orgId: string, app: string, act: WorkspaceAppStateAct): Promise<WorkspaceAppStanding>;
+    /** Deletes one at once and for good. `notLoggedOut`: the services it should have logged out of and could not. */
+    remove(orgId: string, app: string): Promise<{ notLoggedOut: string[] }>;
     tools(orgId: string, app: string): Promise<WorkspaceAppTools>;
     /** Offers one to agents or stops. `workspace_app.tool_changed` when a new Version made it something else. */
     decideTool(

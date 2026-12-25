@@ -50417,6 +50417,9 @@
   "audit.change.workspaceAppState.restored": {
     "value": "Restored the Workspace app {{app}}"
   },
+  "audit.change.workspaceAppState.deleted": {
+    "value": "Deleted the Workspace app {{app}}"
+  },
   "audit.change.workspaceAppState.passed": {
     "value": "Passed on the Workspace app {{app}}, whose owner left"
   },
@@ -68436,11 +68439,32 @@
   "workspaceApps.act.restore": {
     "value": "Restore"
   },
+  "workspaceApps.act.delete": {
+    "value": "Delete"
+  },
   "workspaceApps.archiving.title": {
     "value": "Archive {{name}}?"
   },
   "workspaceApps.archiving.line": {
     "value": "It stops for everyone, agents too. Its data is kept, and you can restore it."
+  },
+  "workspaceApps.deleting.title": {
+    "value": "Delete {{name}}?"
+  },
+  "workspaceApps.deleting.goes": {
+    "value": "Its data, files, Versions and accounts are deleted now and for good. Its posts stay, marked as from a deleted app."
+  },
+  "workspaceApps.deleting.signIns": {
+    "value": "Sign-ins it holds at {{services}} may stay listed there. Remove them at the service."
+  },
+  "workspaceApps.deleting.backups": {
+    "value": "The server's backups may keep a copy for some days."
+  },
+  "workspaceApps.deleting.done": {
+    "value": "{{name}} was deleted."
+  },
+  "workspaceApps.deleting.notLoggedOut": {
+    "value": "It could not log out of {{services}}. It is deleted all the same."
   },
   "workspaceApps.pausedNotice.killed": {
     "value": "{{name}} was paused because its code kept being ended"

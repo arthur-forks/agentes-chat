@@ -477,12 +477,16 @@ const SIGN_IN_CLIENTS = ["saved", "replaced", "removed"] as const;
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */
 const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "owner_away"] as const;
 const APP_STATES: Partial<
-  Record<string, "paused" | "resumed" | "archived" | "restored" | "passed" | "computingReached" | "computingOver">
+  Record<
+    string,
+    "paused" | "resumed" | "archived" | "restored" | "deleted" | "passed" | "computingReached" | "computingOver"
+  >
 > = {
   paused: "paused",
   resumed: "resumed",
   archived: "archived",
   restored: "restored",
+  deleted: "deleted",
   passed: "passed",
   computing_reached: "computingReached",
   computing_over: "computingOver",

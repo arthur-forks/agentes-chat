@@ -20727,6 +20727,7 @@
         "resumed": "De werkruimte-app {{app}} hervat",
         "archived": "De werkruimte-app {{app}} gearchiveerd",
         "restored": "De werkruimte-app {{app}} teruggezet",
+        "deleted": "De werkruimte-app {{app}} verwijderd",
         "passed": "De werkruimte-app {{app}} doorgegeven, omdat de eigenaar is vertrokken",
         "over": "De pauze van agentes.chat voor de werkruimte-app {{app}} beëindigd",
         "computingReached": "De werkruimte-apps tot morgen gepauzeerd: ze bereikten de rekenlimiet van de dag",
@@ -28344,11 +28345,20 @@
       "pause": "Pauzeren",
       "resume": "Hervatten",
       "archive": "Archiveren",
-      "restore": "Terugzetten"
+      "restore": "Terugzetten",
+      "delete": "Verwijderen"
     },
     "archiving": {
       "title": "{{name}} archiveren?",
       "line": "De app stopt voor iedereen, ook voor agenten. De gegevens blijven bewaard en je kunt hem terugzetten."
+    },
+    "deleting": {
+      "title": "{{name}} verwijderen?",
+      "goes": "De gegevens, bestanden, Versies en accounts worden nu en voorgoed verwijderd. De posts blijven, gemarkeerd als van een verwijderde app.",
+      "signIns": "De aanmeldingen van de app bij {{services}} kunnen daar vermeld blijven. Verwijder ze bij de dienst.",
+      "backups": "De back-ups van de server kunnen nog enkele dagen een kopie bewaren.",
+      "done": "{{name}} is verwijderd.",
+      "notLoggedOut": "Uitloggen bij {{services}} is niet gelukt. De app wordt toch verwijderd."
     },
     "pausedNotice": {
       "killed": "{{name}} is gepauzeerd omdat de code steeds werd beëindigd",

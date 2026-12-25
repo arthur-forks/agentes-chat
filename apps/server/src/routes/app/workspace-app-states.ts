@@ -57,6 +57,9 @@ const Managed = z
           .object({ everyone: z.boolean(), roles: z.number().int(), people: z.number().int() })
           .openapi({ description: "Whom it is open to beside its owner" }),
         asks: z.boolean().openapi({ description: "Whether it asks to reach something now" }),
+        signIns: z.array(z.string()).openapi({
+          description: "The services where a sign-in it holds may stay listed once it is deleted, by address",
+        }),
       }),
     ),
   })

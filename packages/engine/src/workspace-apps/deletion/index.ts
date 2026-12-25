@@ -23,7 +23,6 @@ import { APP_DELETE_JOB, type AppErasureDeps, eraseApp, type MayErase } from "./
 import { logOutsOf, runLogOuts, servicesOf } from "./log-out";
 
 export { APP_DELETE_JOB, type AppErasureDeps, enqueueLeftAppDeletions, eraseApp, runAppDeletion } from "./erase";
-export { signedInAt } from "./log-out";
 
 const { outbox, workspaceApps } = schema;
 
@@ -50,21 +49,19 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
   await enqueueAppChanged(tx, app, { state: true });
 }
 
-export interface AppDeletionDeps extends Omit<AppCallDeps, "db" | "appSandbox"> {
-  db: Database;
-  pubsub?: PubSub;
-  appSandbox?: (AppCallDeps["appSandbox"] & AppErasureDeps["appSandbox"]) | null;
-}
+/** With an App sandbox, whatever a call of the app's code needs too: its own code logs out. */
+export type AppDeletionDeps = { db: Database; pubsub?: PubSub } & (
+  | { appSandbox?: null }
+  | (Omit<AppCallDeps, "db" | "appSandbox"> & {
+      appSandbox: AppCallDeps["appSandbox"] & NonNullable<AppErasureDeps["appSandbox"]>;
+    })
+);
 
 /**
  * Deletes an app for its owner or whoever manages the workspace's apps, also under a hold. `notLoggedOut`: the services
  * that its own code should have logged out of and didn't, for there was no time, no App sandbox, or no work in the workspace.
  */
-export async function deleteWorkspaceApp(
-  deps: AppDeletionDeps,
-  asking: Asking,
-  { agentId }: { agentId?: string | null } = {},
-): Promise<{ notLoggedOut: string[] }> {
+export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking): Promise<{ notLoggedOut: string[] }> {
   const { db, appSandbox } = deps;
   const { orgId, userId } = asking;
   const { app, leaving, isHeld } = await db.transaction(async (tx) => {
@@ -78,8 +75,7 @@ export async function deleteWorkspaceApp(
     await markDeleted(tx, app, leaving && appSandbox && !isHeld ? APP_LOG_OUT_MS + AFTER_LOG_OUT_MS : 0);
     await recordAudit(tx, {
       orgId,
-      actor: agentId ? { type: "agent", id: agentId } : { type: "person", id: userId },
-      onBehalfOfUserId: agentId ? userId : null,
+      actor: { type: "person", id: userId },
       action: "workspace_app.deleted",
       target: { type: "workspace_app", id: app.id },
       details: { app: app.name, handle: app.handle },
@@ -96,8 +92,8 @@ export async function deleteWorkspaceApp(
   await appSandbox?.endApp(app.id);
   if (!leaving) return { notLoggedOut: [] };
   const { version, logOuts } = leaving;
-  if (!appSandbox || isHeld) return { notLoggedOut: servicesOf(logOuts) };
-  const left = await runLogOuts({ ...deps, appSandbox }, version, logOuts);
+  if (!deps.appSandbox || isHeld) return { notLoggedOut: servicesOf(logOuts) };
+  const left = await runLogOuts(deps, version, logOuts);
   await eraseNow(db, app);
   return { notLoggedOut: servicesOf(left) };
 }

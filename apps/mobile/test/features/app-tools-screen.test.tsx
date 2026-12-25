@@ -82,6 +82,19 @@ describe("the tools of an app made here, on the phone (ADR 0409)", () => {
     expect(controls()).toContain("Archive");
   });
 
+  test("an app is deleted only after a yes to what goes and what stays, and its screen goes with it", async () => {
+    const app = fakeAppTools({ listed: { signIns: ["login.example.com"] }, notLoggedOut: ["mail.example.com"] });
+    const state = seedState({ appTools: [app] });
+    await show(<AppManageScreen app="orders" />, { state });
+    await press("Delete");
+    for (const said of ["for good", "Its posts stay", "login.example.com may stay listed", "backups"])
+      expect(words()).toContain(said);
+    expect(asked(state, "workspaceApps.remove")).toEqual([]);
+    await press("Delete");
+    expect(asked(state, "workspaceApps.remove").map((args) => args[1])).toEqual(["app-orders"]);
+    expect(words()).toContain("It could not log out of mail.example.com.");
+  });
+
   test("one is offered with how it asks, and taken back, from its row", async () => {
     const state = await open(fakeAppTools());
     expect(words()).toContain("Acts outside the workspace");

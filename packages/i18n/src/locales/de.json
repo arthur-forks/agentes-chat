@@ -20664,6 +20664,7 @@
         "resumed": "Hat die Workspace-App {{app}} fortgesetzt",
         "archived": "Hat die Workspace-App {{app}} archiviert",
         "restored": "Hat die Workspace-App {{app}} wiederhergestellt",
+        "deleted": "Hat die Workspace-App {{app}} gelöscht",
         "passed": "Hat die Workspace-App {{app}} weitergegeben, weil die Person, der sie gehörte, gegangen ist",
         "over": "Hat die Pause von agentes.chat für die Workspace-App {{app}} beendet",
         "computingReached": "Hat die Workspace-Apps bis morgen pausiert: Sie haben das Rechenlimit des Tages erreicht",
@@ -28166,11 +28167,20 @@
       "pause": "Pausieren",
       "resume": "Fortsetzen",
       "archive": "Archivieren",
-      "restore": "Wiederherstellen"
+      "restore": "Wiederherstellen",
+      "delete": "Löschen"
     },
     "archiving": {
       "title": "{{name}} archivieren?",
       "line": "Sie hält für alle an, auch für Agenten. Ihre Daten bleiben erhalten, und du kannst sie wiederherstellen."
+    },
+    "deleting": {
+      "title": "{{name}} löschen?",
+      "goes": "Ihre Daten, Dateien, Versionen und Konten werden jetzt und endgültig gelöscht. Ihre Posts bleiben, als Posts einer gelöschten App gekennzeichnet.",
+      "signIns": "Ihre Anmeldungen bei {{services}} können dort weiter aufgeführt sein. Entferne sie beim Dienst.",
+      "backups": "Die Backups des Servers können noch einige Tage eine Kopie enthalten.",
+      "done": "{{name}} wurde gelöscht.",
+      "notLoggedOut": "Die Abmeldung bei {{services}} hat nicht geklappt. Die App wird trotzdem gelöscht."
     },
     "pausedNotice": {
       "killed": "{{name}} wurde pausiert, weil ihr Code immer wieder beendet wurde",

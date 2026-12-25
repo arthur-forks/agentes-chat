@@ -352,6 +352,32 @@ export const Archiving = at({
   play: asks(".ac-pagehead .ac-btn", 1),
 });
 
+/** "Delete" behind the page's ⋯, and what goes and stays before it is (ADR 0414 §6). */
+const deletes = async () => {
+  await userEvent.click(await found('.ac-pagehead [aria-haspopup="menu"]'));
+  await userEvent.click(await found('[role="menuitem"]', -1));
+  await found('[role="dialog"]');
+};
+export const Deleting = at({ access: six, play: deletes });
+/** It signed in at more services than are named, and its own name fills the dialog's. */
+export const DeletingLong = at({
+  access: six,
+  app: {
+    app: { ...ORDERS, name: LONG },
+    listed: {
+      signIns: [
+        "accounts.a-very-long-provider-name.example.com",
+        "login.example.com",
+        "mail.example.com",
+        "phone.example.com",
+        "search.example.com",
+        "zebra.example.com",
+      ],
+    },
+  },
+  play: deletes,
+});
+
 const TOOLS = [
   fakeAppTool({ offered: true, agents: { count: 3, ids: [ADA_ID, ATLAS_ID] } }),
   fakeAppTool({

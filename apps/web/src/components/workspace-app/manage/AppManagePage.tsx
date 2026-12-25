@@ -6,7 +6,7 @@ import {
 } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { APP_TABS, type AppTab, appTabLabel, managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
-import { appActs, appStandingLine, managedAppLine } from "@agenteschat/client/lib/workspace-app-states";
+import { appActs, appStandingLine, canDeleteApp, managedAppLine } from "@agenteschat/client/lib/workspace-app-states";
 import { AppMark, Button, EmptyState, Icon, Notice, PageHeader, TabPanel, Tabs } from "@agenteschat/ui";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { AppChips } from "../AppChips";
-import { AppActs } from "../AppState";
+import { AppActs, DeleteApp } from "../AppState";
 import { AppTools } from "../AppTools";
 import { ActivityTab } from "../activity/ActivityTab";
 import { AppVersions } from "../versions/AppVersions";
@@ -71,6 +71,12 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
       replace: true,
       resetScroll: false,
     });
+  const leave = () =>
+    void navigate({
+      to: "/org/$orgId/settings/$section",
+      params: { orgId: org.id, section: "connectors" },
+      replace: true,
+    });
   return (
     <>
       <PageHeader
@@ -92,6 +98,7 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
                 </Link>
               </Button>
             )}
+            {canDeleteApp(standing) && <DeleteApp app={app} onDeleted={leave} />}
           </>
         }
       />

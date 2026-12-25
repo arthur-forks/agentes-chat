@@ -387,13 +387,14 @@ export class Apps {
    * one that only finishes its calls too (ADR 0414 §3, §6). Back once they are gone.
    */
   async suspend({ orgIds, appIds = [] }: SuspendMessage): Promise<void> {
-    const isTheirs = ({ orgId, appId }: AppVersionRef) => orgIds.includes(orgId) || appIds.includes(appId);
+    const isTheirs = ({ orgId, appId }: Pick<AppVersionRef, "orgId" | "appId">) =>
+      orgIds.includes(orgId) || appIds.includes(appId);
     for (const { version, start } of this.places.values()) {
       if (!start || !isTheirs(version)) continue;
       start.suspended = true;
       start.dropped.abort(suspendedCall());
     }
-    const theirs = [...this.processes].filter(({ version }) => isTheirs(version));
+    const theirs = [...this.processes].filter(isTheirs);
     if (theirs.length > 0)
       this.say("info", "suspended workspaces' or deleted apps' processes were ended", { times: theirs.length });
     await Promise.all(theirs.map((process) => process.end("suspended")));

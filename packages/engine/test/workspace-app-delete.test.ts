@@ -172,6 +172,21 @@ export default defineApp({ name: "Long work", description: "Work that lasts", la
     expect(await isGone()).toBe(true);
   });
 
+  test("whoever looks after it is told beforehand where a sign-in may stay listed, connected ones alone", async () => {
+    const { db, org } = a.f;
+    const at = async () => (await managedApps(db, a.asking))[0]?.signIns;
+    expect(await at()).toEqual([]);
+    await connect("slow", "phone");
+    expect(await at()).toEqual(["phone.example.com", "slow.example.com"]);
+    // One signed in to with "Sign in with …" is listed where its page to sign in is.
+    const [slow] = await db.select().from(workspaceAppAccounts).where(eq(workspaceAppAccounts.account, "slow"));
+    await db.insert(schema.workspaceAppAccountSignIns).values({
+      ...{ accountId: slow?.id as string, orgId: org.id },
+      signIn: { authorizationUrl: "https://login.example.com/authorize" } as never,
+    });
+    expect(await at()).toEqual(["login.example.com", "phone.example.com"]);
+  });
+
   test("an Archived app does so on its last live Version", async () => {
     await connect("phone");
     await a.f.db.update(workspaceApps).set({ archivedAt: new Date() });

@@ -20589,6 +20589,7 @@
         "resumed": "{{app}} çalışma alanı uygulamasını sürdürdü",
         "archived": "{{app}} çalışma alanı uygulamasını arşivledi",
         "restored": "{{app}} çalışma alanı uygulamasını geri yükledi",
+        "deleted": "{{app}} çalışma alanı uygulamasını sildi",
         "passed": "Sahibi ayrılan {{app}} çalışma alanı uygulamasını devretti",
         "over": "agentes.chat'in {{app}} çalışma alanı uygulamasındaki duraklatmasını bitirdi",
         "computingReached": "Çalışma alanı uygulamalarını yarına kadar duraklattı: günün işlem sınırına ulaştılar",
@@ -28083,11 +28084,20 @@
       "pause": "Duraklat",
       "resume": "Sürdür",
       "archive": "Arşivle",
-      "restore": "Geri yükle"
+      "restore": "Geri yükle",
+      "delete": "Sil"
     },
     "archiving": {
       "title": "{{name}} arşivlensin mi?",
       "line": "Ajanlar dahil herkes için durur. Verileri saklanır ve geri yükleyebilirsiniz."
+    },
+    "deleting": {
+      "title": "{{name}} silinsin mi?",
+      "goes": "Verileri, dosyaları, Sürümleri ve hesapları şimdi ve kalıcı olarak silinir. Paylaşımları kalır ve silinmiş bir uygulamadan olarak işaretlenir.",
+      "signIns": "{{services}} üzerindeki oturumları orada listelenmeye devam edebilir. Onları hizmetin kendisinden kaldırın.",
+      "backups": "Sunucunun yedekleri birkaç gün boyunca bir kopya saklayabilir.",
+      "done": "{{name}} silindi.",
+      "notLoggedOut": "{{services}} oturumu kapatılamadı. Uygulama yine de siliniyor."
     },
     "pausedNotice": {
       "killed": "{{name}}, kodu sürekli sonlandırıldığı için duraklatıldı",

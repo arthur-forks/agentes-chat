@@ -1,6 +1,12 @@
-import { type ManagedWorkspaceApp, useChangeAppState, type WorkspaceAppStateAct } from "@agenteschat/client";
-import { appActError } from "@agenteschat/client/lib/workspace-app-states";
-import { Button, Dialog, DialogFooter, type IconName } from "@agenteschat/ui";
+import {
+  type ManagedWorkspaceApp,
+  useChangeAppState,
+  useDeleteApp,
+  type WorkspaceAppStateAct,
+} from "@agenteschat/client";
+import { errorText } from "@agenteschat/client/lib/errors";
+import { appActError, deletedLine, deletingLines } from "@agenteschat/client/lib/workspace-app-states";
+import { Button, Dialog, DialogBody, DialogFooter, type IconName, MenuItem, MoreMenu } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
@@ -65,6 +71,65 @@ export function AppActs({
             <Button onClick={() => setArchiving(false)}>{t("common.cancel")}</Button>
             <Button variant="danger" loading={isPending} onClick={() => send("archive", () => setArchiving(false))}>
               {t("workspaceApps.act.archive")}
+            </Button>
+          </DialogFooter>
+        </Dialog>
+      )}
+    </>
+  );
+}
+
+/** "Delete" behind an app's ⋯, and what goes and stays before it is. `onDeleted`: where the page goes next. */
+export function DeleteApp({ app, onDeleted }: { app: ManagedWorkspaceApp; onDeleted: () => void }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
+  const [asked, setAsked] = useState(false);
+  const { mutateAsync } = useDeleteApp(org.id);
+  const close = () => setAsked(false);
+  const [goes, ...rest] = deletingLines(t, app);
+  /**
+   * The page goes at once: the app is no longer listed while it logs out of its services, which may take a minute. The
+   * call's own promise, for this dialog is gone when the answer comes.
+   */
+  const remove = () => {
+    close();
+    onDeleted();
+    void mutateAsync(app).then(
+      ({ notLoggedOut }) => {
+        const { text, all } = deletedLine(t, app, notLoggedOut);
+        toast.show(text, all ? "success" : "warning");
+      },
+      (error) => toast.show(errorText(t, error), "error"),
+    );
+  };
+  return (
+    <>
+      <MoreMenu label={t("common.more")}>
+        <MenuItem icon="trash" danger onSelect={() => setAsked(true)}>
+          {t("workspaceApps.act.delete")}
+        </MenuItem>
+      </MoreMenu>
+      {asked && (
+        <Dialog
+          open
+          onOpenChange={(open) => !open && close()}
+          title={t("workspaceApps.deleting.title", { name: app.name })}
+          description={goes}
+          closeLabel={t("common.close")}
+          size="sm"
+        >
+          <DialogBody>
+            {rest.map((line) => (
+              <p key={line} className="muted">
+                {line}
+              </p>
+            ))}
+          </DialogBody>
+          <DialogFooter>
+            <Button onClick={close}>{t("common.cancel")}</Button>
+            <Button variant="danger" onClick={remove}>
+              {t("workspaceApps.act.delete")}
             </Button>
           </DialogFooter>
         </Dialog>

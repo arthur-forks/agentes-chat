@@ -4,8 +4,9 @@
  * hasn't ended in its time is dropped all the same.
  */
 import { APP_LOG_OUT_MS } from "@agenteschat/adapters";
-import { type Executor, eq, schema } from "@agenteschat/db";
+import { type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { mapInBatches } from "../../batches";
+import type { DeclaredAccount } from "../accounts/approved";
 import { type AppCallDeps, callAppAccountChange } from "../call";
 import { liveVersion } from "../executions/state";
 import { type AppVersion, versionOf } from "../versions";
@@ -22,12 +23,17 @@ export interface LogOut {
   services: string[];
 }
 
-const connectedTo = (db: Executor, appId: string) =>
+const connectedTo = (db: Executor, appIds: string[]) =>
   db
-    .select({ account: accounts.account, person: accounts.personUserId, signIn: signIns.signIn })
+    .select({
+      appId: accounts.appId,
+      account: accounts.account,
+      person: accounts.personUserId,
+      signIn: signIns.signIn,
+    })
     .from(accounts)
     .leftJoin(signIns, eq(signIns.accountId, accounts.id))
-    .where(eq(accounts.appId, appId));
+    .where(inArray(accounts.appId, appIds));
 
 const sorted = (hosts: readonly string[]) => [...new Set(hosts)].sort();
 
@@ -40,24 +46,30 @@ export async function logOutsOf(
   if (!live) return null;
   const version = versionOf(live);
   const { accounts: declared } = version.declaration;
-  const logOuts = (await connectedTo(db, app.id)).flatMap(({ account, person }): LogOut[] => {
+  const logOuts = (await connectedTo(db, [app.id])).flatMap(({ account, person }): LogOut[] => {
     const its = Object.hasOwn(declared, account) ? declared[account] : undefined;
     return its?.onChange ? [{ account, key: person ?? "", services: its.hosts }] : [];
   });
   return logOuts.length > 0 ? { version, logOuts } : null;
 }
 
-/** The services where a sign-in it holds may stay listed: nothing is asked of them as it goes. */
-export async function signedInAt(db: Executor, app: { id: string }): Promise<string[]> {
-  const live = await liveVersion(db, app);
-  const declared = live ? versionOf(live).declaration.accounts : {};
-  return sorted(
-    (await connectedTo(db, app.id)).flatMap(({ account, signIn }) => {
+/** By app, the services where a sign-in it holds may stay listed as it is deleted, by what its live Version declares. */
+export async function signedInAt(
+  db: Executor,
+  apps: readonly { id: string; accounts: Record<string, DeclaredAccount> | null }[],
+): Promise<Map<string, string[]>> {
+  const connected = await connectedTo(
+    db,
+    apps.map(({ id }) => id),
+  );
+  const at = (id: string, declared: Record<string, DeclaredAccount>) =>
+    connected.flatMap(({ appId, account, signIn }) => {
+      if (appId !== id) return [];
       if (signIn) return [new URL(signIn.authorizationUrl).hostname];
       const its = Object.hasOwn(declared, account) ? declared[account] : undefined;
       return its && (its.onChange || its.auth === "held") ? its.hosts : [];
-    }),
-  );
+    });
+  return new Map(apps.map(({ id, accounts }) => [id, sorted(at(id, accounts ?? {}))]));
 }
 
 /** The services of these that it didn't log out of. */
