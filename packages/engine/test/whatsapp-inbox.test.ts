@@ -2,51 +2,19 @@
  * The WhatsApp inbox of `docs/examples/whatsapp-inbox`, whole and as a person would take it, against a stand-in for Meta:
  * what the team reads as Meta repeats itself, comes in another order, or never answers.
  */
-import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { isNull, schema } from "@agenteschat/db";
-import { Glob } from "bun";
-import { connectAppAccount, createAppSchedules, decideExecutions, drainOutbox, FIRING_JOB } from "../src/index";
-import { executionsSandbox } from "./executions-app";
-import { type WebhooksApp, webhooksApp } from "./webhooks-app";
-import { ACCOUNTS, standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
+import { beforeEach, describe, expect, test } from "bun:test";
+import { schema } from "@agenteschat/db";
+import { decideExecutions } from "../src/index";
+import type { WebhooksApp } from "./webhooks-app";
+import { eachWithInbox, MINUTE } from "./whatsapp-inbox-app";
+import { ACCOUNTS, type standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
 
-const HERE = new URL("../../../docs/examples/whatsapp-inbox/", import.meta.url).pathname;
-const SOURCE: Record<string, string> = {};
-for (const path of new Glob("**/*").scanSync(HERE)) SOURCE[path] = await Bun.file(HERE + path).text();
-// Nobody waits 20 seconds for a stand-in that never answers.
-SOURCE["lib/limits.ts"] = (SOURCE["lib/limits.ts"] as string).replace(/META_MS = [\d_]+/, "META_MS = 300");
-
-const sandbox = executionsSandbox();
-afterAll(() => sandbox.close());
+const { its, list, read, hears, refusal, answer, told, schedules } = eachWithInbox();
 let a: WebhooksApp;
 let meta: ReturnType<typeof standInForMeta>;
-beforeEach(async () => {
-  meta = standInForMeta();
-  a = await webhooksApp(sandbox, SOURCE, { outside: meta.outside });
-  for (const [account, fields] of Object.entries(ACCOUNTS))
-    await connectAppAccount(a.deps as never, a.asking, account, { over: null, fields });
+beforeEach(() => {
+  ({ a, meta } = its);
 });
-afterEach(async () => {
-  await a.close();
-  meta.close();
-});
-
-/** Meta calls the webhook, and the app does what there is to do of it. */
-const hears = async (...parts: object[]) => {
-  expect(await a.send("whatsapp", meta.call(...parts))).toMatchObject({ status: 200 });
-  await a.settle();
-};
-const list = (input: object = {}) => a.call("inbox.list", input);
-/** The conversation somebody opens first, as they read it. */
-const read = async (at = 0) => a.call("inbox.read", { conversation: (await list()).conversations[at].id });
-/** The app's own word for why it won't. */
-const refusal = (tool: string, input: object) => a.call(tool, input).catch(({ failure }) => failure.appCode);
-const answer = async (text: string) => {
-  const { conversation, seen } = await read();
-  const made = await a.call("inbox.answer", { conversation: conversation.id, text, seen });
-  await a.settle();
-  return made;
-};
 
 describe("the inbox", () => {
   test("a person writes, the team answers, and each reads how the answer stands", async () => {
@@ -68,7 +36,6 @@ describe("the inbox", () => {
 });
 
 const texts = async (at?: number) => (await read(at)).messages.map(({ text }: { text: string }) => text);
-const MINUTE = 60_000;
 const ago = (minutes: number) => new Date(Date.now() - minutes * MINUTE);
 const bruno = { name: "Bruno Example", number: "15550100002" };
 
@@ -165,17 +132,6 @@ describe("what Meta's calls may do", () => {
 
 describe("an answer", () => {
   const last = async () => (await read()).messages.at(-1);
-  /** What stands in people's inbox of it. */
-  const told = async () => {
-    // Its jobs are due by the database's own clock, which the test's stands behind.
-    a.later(MINUTE);
-    await a.settle();
-    const inbox = await a.f.db.select().from(schema.notifications).where(isNull(schema.notifications.doneAt));
-    return inbox.map(({ userId, latest }) => ({
-      userId,
-      title: latest.title,
-    }));
-  };
   beforeEach(() => hears(meta.message("Hi")));
 
   test("Meta took and never confirmed is sent once, and Meta's later word settles it", async () => {
@@ -305,21 +261,7 @@ describe("an answer", () => {
     Object.assign(a.executions.deps, { db });
     await a.settle();
     expect(meta.taken).toEqual([]);
-    // The app's database has the real clock.
-    const its = await a.f.pglite?.query<{ of: string }>(
-      "select nspname as of from pg_namespace where nspname ~ '^app_'",
-    );
-    await a.f.pglite?.exec(`update ${its?.rows[0]?.of}.messages set came_at = came_at - interval '2 minutes'`);
-    const schedules = createAppSchedules({
-      ...a.deps,
-      appSandbox: sandbox,
-      appDatabases: a.databases,
-      now: a.now,
-    } as never);
-    a.later(6 * MINUTE);
-    await schedules.tick();
-    await drainOutbox(a.f.db, { [FIRING_JOB]: schedules.run }, { now: a.now() });
-    await a.settle();
+    await schedules(6 * MINUTE);
     expect(meta.taken).toMatchObject([{ text: "Hello Ada" }]);
   });
 
@@ -392,14 +334,17 @@ describe("setting the number up", () => {
     expect((await a.rows("whatsapp")).map(({ state }) => state)).toEqual(["handled", "handled"]);
   });
 
-  test("a message this inbox can't show says what it was, with the words that came with it", async () => {
+  test("a message this inbox can't show says what it was, and one WhatsApp couldn't pass on says why", async () => {
+    const details = "Media file size too big. Max file size we currently support: 100MB.";
     await hears(
-      meta.message("", { type: "image", text: undefined, image: { id: "1", caption: "It came broken" } }),
+      meta.message("", { type: "location", text: undefined }),
       meta.message("", { type: "a_new_kind", text: undefined }),
+      meta.message("", { type: "unsupported", text: undefined, errors: [{ code: 131052, error_data: { details } }] }),
     );
     expect(await texts()).toEqual([
-      "[Sent a picture that this inbox can't show]\nIt came broken",
+      "[Sent a place that this inbox can't show]",
       "[Sent something that this inbox can't show]",
+      `[Sent a file that WhatsApp couldn't pass on: ${details}]`,
     ]);
     expect(await list()).toMatchObject({ waiting: 1 });
   });

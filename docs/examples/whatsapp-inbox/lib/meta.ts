@@ -49,6 +49,35 @@ export async function askMeta(ctx: Ctx, path: string, post?: object): Promise<un
   throw new MetaError(answer.status, await answer.json().catch(() => null));
 }
 
+const headers = async (ctx: Ctx) => ({ authorization: `Bearer ${(await ctx.accounts.number.get()).token}` });
+
+/** One of the app's files, given to Meta to send. Its id is good for 30 days. */
+export async function giveFile(ctx: Ctx, file: { file: string; name: string; type: string }): Promise<string> {
+  const { phone_number_id } = await ctx.accounts.number.get();
+  const answer = await ctx.files.send(`${API}/${encodeURIComponent(phone_number_id)}/media`, {
+    headers: await headers(ctx),
+    body: {
+      form: [
+        ["messaging_product", "whatsapp"],
+        ["type", file.type],
+        ["file", file],
+      ],
+    },
+    signal: ctx.signal,
+  });
+  if (!answer.ok) throw new MetaError(answer.status, await answer.json().catch(() => null));
+  return z.object({ id: z.string() }).parse(await answer.json()).id;
+}
+
+/** What somebody sent, by Meta's id of it. Its address ends after five minutes, so it is asked for each time. */
+export async function openFile(ctx: Ctx, id: string): Promise<Response> {
+  const { url } = z.object({ url: z.string() }).parse(await askMeta(ctx, encodeURIComponent(id)));
+  const answer = await fetch(url, { headers: await headers(ctx), signal: ctx.signal });
+  if (answer.ok) return answer;
+  await answer.body?.cancel();
+  throw new MetaError(answer.status, null);
+}
+
 const PhoneNumber = z.object({
   display_phone_number: z.string(),
   verified_name: z.string().default("no name yet"),

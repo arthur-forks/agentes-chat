@@ -1,13 +1,15 @@
 import { account, defineApp, hmac, plain, secret, secrets, webhook } from "@agenteschat/app";
+import { duty } from "./lib/duty";
+import { bring } from "./lib/fetching";
 import { inbox } from "./lib/inbox";
 import { receive } from "./lib/incoming";
 import { forPerson, readNumber } from "./lib/meta";
-import { leftBehind, send } from "./lib/outgoing";
+import { leftBehind, neverSent, send } from "./lib/outgoing";
 import { setup } from "./lib/setup";
 
 export default defineApp({
   name: "WhatsApp inbox",
-  description: "The team reads and answers the texts customers send to its WhatsApp number.",
+  description: "The team reads and answers what customers send to its WhatsApp number.",
   language: "en",
   mark: { color: "green" },
   accounts: {
@@ -23,7 +25,8 @@ export default defineApp({
     }),
     number: account({
       scope: "app",
-      hosts: ["graph.facebook.com"],
+      // The second is where Meta hands over what people send.
+      hosts: ["graph.facebook.com", "lookaside.fbsbx.com"],
       auth: secrets({
         phone_number_id: plain({ label: "Phone number ID" }),
         account_id: plain({ label: "WhatsApp Business Account ID" }),
@@ -56,7 +59,7 @@ export default defineApp({
       handle: (ctx, call) => receive(ctx, call.json()),
     }),
   },
-  durable: { send },
-  schedules: { leftBehind },
-  tools: { inbox, setup },
+  durable: { send, bring },
+  schedules: { leftBehind, neverSent },
+  tools: { inbox, duty, setup },
 });
