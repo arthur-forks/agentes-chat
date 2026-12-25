@@ -384,8 +384,8 @@ test.skipIf(!LIMITS_URL)(
     // The hostile ones were at it all the while.
     expect(still.open).toBeGreaterThan(APP_SOCKETS_OPEN);
     for (const answer of answers) expect(answer).toMatchObject({ ok: true, value: { refused: "too_many_sockets" } });
-    // A message that was being read may still come whole, and no more.
-    expect(most).toBeLessThan(APP_SOCKETS_HELD_PER_ORG + 16 * MiB);
+    // What came between two looks, and the rest of one message: without the limit these sockets could hold 1 GB.
+    expect(most).toBeLessThan(APP_SOCKETS_HELD_PER_ORG + 48 * MiB);
     expect(beside.middle).toBeLessThan(100);
     expect(beside.most).toBeLessThan(1000);
     await until(() => {

@@ -124,7 +124,8 @@
   alone, and what a service says over the socket afterwards isn't masked. A header's letters past ASCII go out as UTF-8
   there, and as Latin-1 with a request. A socket that closed makes room for its app and its copy at once, and for its
   workspace once the service has let go of it too: what it still holds counts meanwhile, so opening and closing again
-  and again gets nobody more than the limits. While a workspace is past its sum, one of its unfinished messages at a
+  and again gets nobody more than the limits. While a workspace is past its sum the answer to a close isn't read either,
+  and the socket is cut at the end of its time. While a workspace is past its sum, one of its unfinished messages at a
   time is still read to its end, or two that wait for each other would hold it for good: a service that never finishes
   can keep that workspace's own sockets waiting until that one closes, and nobody else's. The sum counts what the
   server's process holds, and not the few MB the kernel keeps of each connection. TLS ends at a connection of the

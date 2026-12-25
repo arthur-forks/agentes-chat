@@ -466,8 +466,12 @@ describe("a closing", () => {
     const unsaid = await open();
     unsaid.end.heard.closed(1006, "");
     await until(() => outbound.sockets.numbers().open === 0);
-    expect((await closings()).map(([, , reason]) => reason)).toEqual([
-      ...["call_ended", "generation_retired", "app_ended", "call_ended", "app_ended"],
+    expect(await closings()).toEqual([
+      ["server", 1001, "call_ended"],
+      ["server", 1001, "generation_retired"],
+      ["server", null, "app_ended"],
+      ["server", 1001, "call_ended"],
+      ["server", null, "app_ended"],
     ]);
   });
 
@@ -527,6 +531,36 @@ describe("the room", () => {
     expect(small.sockets.orgs().sort()).toEqual([f.org.id, organization.id].sort());
     for (const { end } of hostile) end.heard.over("call_ended");
     await until(() => small.sockets.numbers(f.org.id).held === 0);
+    await small.settled();
+  });
+
+  test("that is used up isn't read on as its sockets end, whatever their service still sends", async () => {
+    const small = make({ limits: { heldPerOrg: 16 * MiB, deliverMs: 700 } });
+    const ends: Awaited<ReturnType<typeof open>>[] = [];
+    for (let i = 0; i < 6; i++) {
+      const one = await open("/", { through: small });
+      one.served.socket.pause();
+      one.served.socket.write(Buffer.concat([frameHead(2, APP_SOCKET_MESSAGE_BYTES), new Uint8Array(3 * MiB)]));
+      ends.push(one);
+    }
+    await until(() => small.sockets.numbers().held > 16 * MiB);
+    await Bun.sleep(60);
+    for (const { end, served } of ends) {
+      served.socket.write(new Uint8Array(4.9 * MiB));
+      end.heard.closed(4002, "done");
+    }
+    let most = 0;
+    await until(() => {
+      const { ending, held } = small.sockets.numbers();
+      most = Math.max(most, held);
+      return ending === 0;
+    });
+    // What was held as it stopped, and the rest of the one message that may still come whole.
+    expect(most).toBeLessThan(24 * MiB);
+    // It was told all the same.
+    for (const { served } of ends) served.socket.resume();
+    await until(() => ends.every(({ served }) => served.isGone));
+    expect(small.sockets.numbers().held).toBe(0);
     await small.settled();
   });
 

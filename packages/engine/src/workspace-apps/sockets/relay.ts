@@ -118,6 +118,8 @@ export function createRelay(
   let closed: SocketClosed | null = null;
   /** The app's end was cut, and until then somebody may say why. */
   let untold: number | null = null;
+  /** Neither side may be read, as the room last said. */
+  let isStopped = false;
   /** Of what the service took: how much by when, while the app is held for it. */
   let slow: { taken: number; at: number } | null = null;
 
@@ -159,8 +161,13 @@ export function createRelay(
       // A code that no program may send: only the end of it is passed on.
       end.close();
     }
-    // Or its answer would never be read.
-    end.resume();
+    hearGoodbye(one);
+  }
+  /** Its answer is read, or it would never be heard. But whatever comes before that takes room, which there must be. */
+  function hearGoodbye(one: Side) {
+    if (one.isClosed || !one.farewell?.isSent) return;
+    if (isStopped) one.end?.pause();
+    else one.end?.resume();
   }
 
   /** A service that takes too little for too long, while something is held for it. */
@@ -176,7 +183,7 @@ export function createRelay(
     return now - slow.at >= limits.slowMs;
   }
 
-  function read(one: Side, other: Side, isStopped: boolean) {
+  function read(one: Side, other: Side) {
     if (!one.end || one.isClosed) return;
     const waiting = other.isClosed ? 0 : (other.end?.waiting ?? 0);
     if (waiting > limits.waiting) one.isHeld = true;
@@ -194,7 +201,7 @@ export function createRelay(
     to.passed.bytes += Buffer.byteLength(message);
     to.end.send(message);
     // At once, and not as the room looks: the next message may be there already.
-    if (!from.isHeld && to.end.waiting > limits.waiting) read(from, to, false);
+    if (!from.isHeld && to.end.waiting > limits.waiting) read(from, to);
   }
 
   function close(why: ClosingReason) {
@@ -214,10 +221,10 @@ export function createRelay(
         // One time for all of it: what it was sent may still be on its way as it reads here as taken.
         ...(waits ? { cutAt: now + limits.deliverMs + limits.goodbyeMs } : {}),
       });
-    look(now, false);
+    look(now);
   }
 
-  function look(now: number, isStopped: boolean) {
+  function look(now: number) {
     if (untold !== null && now >= untold) settle({ code: null, reason: "app_ended", by: "server" });
     if (isTooSlow(now)) {
       if (closed) cut(service);
@@ -225,9 +232,9 @@ export function createRelay(
     }
     say(app, now);
     say(service, now);
-    if (isEnding()) return;
-    read(service, app, isStopped);
-    read(app, service, isStopped);
+    if (isEnding()) return [app, service].forEach(hearGoodbye);
+    read(service, app);
+    read(app, service);
   }
 
   const relay: Relay = {
@@ -249,7 +256,7 @@ export function createRelay(
             goodbyeMs: limits.goodbyeMs,
             cutAt: now + limits.deliverMs + limits.goodbyeMs,
           });
-          look(now, false);
+          look(now);
         },
       });
       return {
@@ -272,10 +279,10 @@ export function createRelay(
             });
             service.end?.pause();
           }
-          look(now, false);
+          look(now);
         },
         over(why: AppSocketOver) {
-          if (untold !== null) settle({ code: null, reason: why, by: "server" });
+          if (untold !== null) settle({ code: CLOSINGS[why].code, reason: why, by: "server" });
           else close(why);
         },
       };
@@ -287,7 +294,10 @@ export function createRelay(
       leaveService(clock());
     },
     close,
-    look,
+    look(now, stopped) {
+      isStopped = stopped;
+      look(now);
+    },
     get held() {
       const its = (one: Side) => (one.isClosed || !one.end ? 0 : one.end.waiting + one.end.unfinished);
       return its(app) + its(service);
