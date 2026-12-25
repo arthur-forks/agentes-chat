@@ -93,6 +93,7 @@ export type IconName =
   | "flag"
   | "follow"
   | "formula"
+  | "forward"
   | "frame"
   | "freeze"
   | "fullscreen"
