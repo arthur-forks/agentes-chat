@@ -455,6 +455,36 @@ export async function checkScript(code: string): Promise<void> {
   }
 }
 
+/**
+ * Which texts match their pattern, for patterns somebody else wrote: one that takes for ever would hold the thread that
+ * serves everybody, so they run in here, for a slice at most. Null: they took longer, or one is no pattern.
+ */
+export async function matchPatterns(asked: readonly { pattern: string; text: string }[]): Promise<boolean[] | null> {
+  if (asked.length === 0) return [];
+  const rt = (await newInterpreter()).newRuntime();
+  try {
+    rt.setMaxStackSize(SCRIPT_LIMITS.stackBytes);
+    rt.setMemoryLimit(SCRIPT_LIMITS.memoryBytes);
+    const deadline = performance.now() + sliceMs;
+    rt.setInterruptHandler(() => performance.now() > deadline);
+    const ctx = rt.newContext();
+    try {
+      const code = `const made = (pattern) => { try { return new RegExp(pattern, "u"); } catch { return new RegExp(pattern); } };
+        ${JSON.stringify(asked)}.map((one) => made(one.pattern).test(one.text))`;
+      const found = ctx.evalCode(code);
+      if (found.error) {
+        found.error.dispose();
+        return null;
+      }
+      return found.value.consume((all) => ctx.dump(all) as boolean[]);
+    } finally {
+      ctx.dispose();
+    }
+  } finally {
+    rt.dispose();
+  }
+}
+
 /** Evaluates the script as a module and returns its default export function (the caller disposes it). */
 function moduleMain(ctx: QuickJSContext, code: string): QuickJSHandle {
   const evaluated = ctx.evalCode(code, "routine.js", { type: "module" });

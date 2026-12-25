@@ -517,6 +517,7 @@ export function runErrorDetail(error: string | null | undefined): {
     "empty_reply_limit",
     "model_refused",
     "agent_archived",
+    "app_work_over",
     NO_AI,
     PERSON_LIMIT,
     COMPUTER_BUSY,

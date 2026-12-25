@@ -12,7 +12,7 @@ import {
 import { and, type Database, eq, gt, like, schema, sql } from "@agenteschat/db";
 import { coveringRules } from "./approval-rules";
 import { NO_OWNER, OWNER_COLUMNS } from "./audience";
-import { fedByRoutine, fromApp, mailFed, runAuthorityById } from "./authority";
+import { assignedTo, fedByRoutine, fromApp, mailFed, runAuthorityById } from "./authority";
 import { cutMarked } from "./format";
 import type { MachineCaller } from "./machine-hub";
 import { requestVaultKey } from "./machine-provider";
@@ -52,6 +52,7 @@ const FROM_APP =
   "a message from outside the workspace (an integration app) started this run, and such a run never drives the owner's servers";
 const FROM_MAIL =
   "an email to the agent's own address started this run, and such a run never drives the owner's servers";
+const FROM_WORK = "a Workspace app gave this work, and such a run never drives the owner's servers";
 const FROM_WEBHOOK =
   "a webhook's call from outside the workspace feeds this run, and such a run never drives the owner's servers";
 
@@ -100,7 +101,9 @@ export async function ownMcpFields(
       ? { why: FROM_MAIL, reason: "app" as const }
       : fromApp(authority)
         ? { why: FROM_APP, reason: "app" as const }
-        : { why: FROM_WEBHOOK, reason: "webhook" as const };
+        : assignedTo(authority)
+          ? { why: FROM_WORK, reason: "app" as const }
+          : { why: FROM_WEBHOOK, reason: "webhook" as const };
     return withhold(
       "personal" in own
         ? [{ name: "every server of the computer's owner", ...outside, every: true }]

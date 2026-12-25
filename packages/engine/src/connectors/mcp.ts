@@ -16,6 +16,7 @@ import {
 import { recordAudit } from "../audit";
 import {
   appConversationOfRun,
+  assignedTo,
   fedByInbound,
   fedByWebhook,
   fromApp,
@@ -727,13 +728,14 @@ export function createConnectorToolSource(
     const authority = ctx.runId ? await runAuthorityById(ctx.db, ctx.orgId, ctx.runId) : null;
     const user = authority?.personId ?? null;
     // Outside text feeds the run (`outsideText`): the server may hold such a call to less than its key allows.
-    const fed = fromApp(authority)
-      ? "app"
-      : fedByWebhook(authority)
-        ? "webhook"
-        : fedByInbound(authority) || mailFed(authority)
-          ? "event"
-          : null;
+    const fed =
+      fromApp(authority) || assignedTo(authority)
+        ? "app"
+        : fedByWebhook(authority)
+          ? "webhook"
+          : fedByInbound(authority) || mailFed(authority)
+            ? "event"
+            : null;
     // The routine every routine-rooted run comes from, fed or not (a hook marked as the team's own drops `fed`, and a
     // server that knows the routine as a desk's still holds it), and the group its calls share (a chat desk's
     // conversation): a server can keep such a run to that one thing, so what one customer writes never reaches

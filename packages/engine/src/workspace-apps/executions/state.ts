@@ -2,7 +2,8 @@
  * What changes an execution (ADR 0405), each within a transaction of its caller's.
  *
  * Whatever takes several rows takes them in one order, so that nothing waits in a circle: the workspace and the app, as
- * whatever deletes one does (`holdApp`); the app's starts (`lockStarts`); the execution (`lockExecution`); its work.
+ * whatever deletes one does (`holdApp`); the app's starts (`lockStarts`); the execution (`lockExecution`); its work; what
+ * it gave agents to do.
  */
 import type { AppSandbox, BlobStoreResolver } from "@agenteschat/adapters";
 import {
@@ -21,6 +22,7 @@ import {
 import type { AskedAccounts } from "../accounts/ask";
 import type { AppAccounts } from "../accounts/service";
 import type { AppSpeech } from "../app-files/words";
+import { leaveAssignments } from "../assignments/state";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { superseded } from "../database/answers";
 import type { AppListenerDoor } from "../listeners/door";
@@ -239,8 +241,9 @@ export async function endExecution(tx: Transaction, ex: Execution, result: strin
   await tx.update(executions).set({ state: "done", result, endedAt: now }).where(eq(executions.id, ex.id));
 }
 
-/** Drops what these executions kept for going on. */
+/** Drops what these executions kept for going on. An agent that still works for one of them is stopped. */
 export async function leaveAll(tx: Transaction, ids: string[], now: Date): Promise<void> {
+  await leaveAssignments(tx, ids, "ended", now);
   await tx.delete(work).where(inArray(work.executionId, ids));
   await tx.delete(events).where(inArray(events.executionId, ids));
   const all = tx.select({ id: steps.id }).from(steps).where(inArray(steps.executionId, ids));

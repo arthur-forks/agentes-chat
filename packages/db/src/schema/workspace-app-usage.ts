@@ -7,6 +7,7 @@ export type WorkspaceAppMeasure =
   | "cpu_ms"
   | "outside"
   | "executions"
+  | "assignments"
   | "visits"
   | "browser_ms"
   | "recordings"

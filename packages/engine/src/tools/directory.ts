@@ -6,6 +6,7 @@ import { place } from "../places";
 import { findPlugins } from "../plugins/context";
 import { PASS_TOOL } from "../reply-policy";
 import { appSkillLines, appsAmong, MADE_CONNECTOR } from "../workspace-apps/told";
+import { ANSWER_TOOL } from "./assigned-policy";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
 
@@ -502,10 +503,15 @@ export const isCore = (tool: Pick<ToolDefinition, "name" | "scope" | "connection
 
 /**
  * A core tool whose definition is the same in every run of the agent (`ToolSpec.stable`, the cached start of the
- * tool list): not the on-demand pair (it names what isn't loaded) nor `pass` (only a run nobody called gets it).
+ * tool list): not the on-demand pair (it names what isn't loaded), nor `pass` (only a run nobody called gets it), nor
+ * `hand_in_answer` (each piece of work an app gives has its own).
  */
 export const isStableTool = (tool: Pick<ToolDefinition, "name" | "scope" | "connectionId" | "workspaceApp">) =>
-  isCore(tool) && tool.name !== ON_DEMAND_FIND && tool.name !== ON_DEMAND_USE && tool.name !== PASS_TOOL;
+  isCore(tool) &&
+  tool.name !== ANSWER_TOOL &&
+  tool.name !== ON_DEMAND_FIND &&
+  tool.name !== ON_DEMAND_USE &&
+  tool.name !== PASS_TOOL;
 
 /** How a group is named for the model and the judge ("Browser", "GitHub", a connector's label). */
 const GROUP_LABELS: Record<string, string> = {

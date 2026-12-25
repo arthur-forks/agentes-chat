@@ -162,8 +162,17 @@ export const mailRoomKey = (agentId: string, threadId: string) => `${MAIL_ROOM_P
 
 export const isMailRoomKey = (dmKey: string | null | undefined) => Boolean(dmKey?.startsWith(MAIL_ROOM_PREFIX));
 
+export const ASSIGNMENT_ROOM_PREFIX = "assignment|";
+
+/** The key of the room where an agent does the work one Workspace app gives it (ADR 0409 §12): the agent alone. */
+export const assignmentRoomKey = (agentId: string, appId: string) => `${ASSIGNMENT_ROOM_PREFIX}a:${agentId}|p:${appId}`;
+
+export const isAssignmentRoomKey = (dmKey: string | null | undefined) =>
+  Boolean(dmKey?.startsWith(ASSIGNMENT_ROOM_PREFIX));
+
 /**
- * A room only its agent's own runs work in, a routine's or an email thread's: no person opens it, no other run reads
- * it.
+ * A room only its agent's own runs work in, a routine's, an email thread's or a Workspace app's work: no person opens it,
+ * no other run reads it.
  */
-export const isHiddenRoomKey = (dmKey: string | null | undefined) => isRoutineRoomKey(dmKey) || isMailRoomKey(dmKey);
+export const isHiddenRoomKey = (dmKey: string | null | undefined) =>
+  isRoutineRoomKey(dmKey) || isMailRoomKey(dmKey) || isAssignmentRoomKey(dmKey);

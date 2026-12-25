@@ -3,13 +3,15 @@
  * waits, and read by the app's code. Off where there is no App sandbox.
  */
 import { APP_EXECUTION_MS } from "@agenteschat/adapters";
-import { and, eq, inArray, isNull, lt, ne, sql } from "@agenteschat/db";
+import { and, eq, inArray, isNull, lt, ne, sql, type Transaction } from "@agenteschat/db";
 import type { OutboxJob } from "../../outbox";
+import { outcomeOf } from "../assignments/outcome";
+import { assignments, byId, endAssignments } from "../assignments/state";
 import type { AppRef } from "../database";
 import { actsSql } from "../standing";
 import { endCancelled } from "./cancel";
 import { afterwards } from "./decide";
-import { tellEnds, withExecution } from "./events";
+import { tellAnswers, tellEnds, withExecution } from "./events";
 import { forgetExecutions } from "./forget";
 import { cancelForgotten, sweepHalted, tellOfHalted } from "./halted";
 import { appsInLine, feedLine, freePlaces } from "./line";
@@ -17,6 +19,7 @@ import { createExecutionLogs } from "./logs";
 import { runWork } from "./run";
 import {
   type AppExecutionDeps,
+  type EndedOp,
   endOps,
   executions,
   giveTurns,
@@ -33,7 +36,7 @@ export {
   type AppExecutionAct,
   decideExecutions,
 } from "./decide";
-export { type AppEvent, sendEvent } from "./events";
+export { type AppEvent, sendEvent, tellAnswers } from "./events";
 export { APP_HALTED_JOB, APP_HALTED_WHY, type AppHaltedOn, type AppHaltedWhy, tellOfHaltedNow } from "./halted";
 export type { AppInFlight, AppMoving } from "./moving";
 export { type AppStart, type AppStarted, type AppStarts, startExecutions } from "./start";
@@ -69,6 +72,13 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
   /** Of an app that acts: what comes due of any other waits until it does again. */
   const ofActing = and(eq(workspaceApps.id, executions.appId), actsSql());
 
+  /** Nobody waits for the agent's answer any more. One that came just then is given still. */
+  const endWait = async (tx: Transaction, id: string, now: Date) => {
+    if ((await endAssignments(tx, byId(id), { state: "stopped", why: "timed_out" }, now)).length > 0) return undefined;
+    const [ended] = await tx.select().from(assignments).where(byId(id));
+    return ended && outcomeOf(ended);
+  };
+
   /** Sleeps that are over, and waits nothing came for in time. */
   const endTimes = async (now: Date) => {
     const due = and(eq(steps.state, "open"), sql`${steps.dueAt} <= ${at(now)}`);
@@ -84,11 +94,14 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
         // Halted or cancelled since: nothing of it goes on by itself.
         if (isStopped(ex)) return;
         const over = await tx
-          .select({ id: steps.id })
+          .select({ id: steps.id, assignment: steps.waitsForAssignment })
           .from(steps)
           .where(and(eq(steps.executionId, id), due))
           .orderBy(steps.dueAt, steps.createdAt, steps.id);
-        await endOps(tx, ex, over, now);
+        const ended: EndedOp[] = [];
+        for (const { id, assignment } of over)
+          ended.push({ id, value: assignment ? await endWait(tx, assignment, now) : undefined });
+        await endOps(tx, ex, ended, now);
       });
   };
 
@@ -159,6 +172,7 @@ export function createAppExecutions(deps: AppExecutionDeps): AppExecutions {
       const now = clock();
       await freePlaces(deps, now);
       await tellEnds(deps);
+      await tellAnswers(deps);
       await haltOld(now);
       for (const { app, cancelled } of await cancelForgotten(deps, now)) await afterwards(deps, app, cancelled);
       await sweepHalted(deps, now);

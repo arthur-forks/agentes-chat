@@ -125,7 +125,7 @@ export type WorkspaceAppAssignmentWhy =
   | "answer_does_not_fit"
   | "no_answer"
   | "run_failed"
-  | "refused"
+  | "confidential"
   | "person"
   | "timed_out"
   | "cancelled"
@@ -148,7 +148,8 @@ export interface WorkspaceAppAssignmentFile {
 
 /**
  * Work an app gives an agent (ADR 0409 §12), made by one Step of a Durable execution, whose body waits for how it ends. The
- * brief is kept here alone: no message holds it, so nothing that reads messages ever learns from it.
+ * brief is kept here alone: no message holds it, so nothing that reads messages ever learns from it. The row goes with its
+ * Step, 30 days after the execution ended.
  */
 export const workspaceAppAssignments = pgTable(
   "workspace_app_assignments",
@@ -167,8 +168,7 @@ export const workspaceAppAssignments = pgTable(
     agentId: uuid(),
     /** Who was behind the execution. Null: nobody. */
     personUserId: text().references(() => users.id, { onDelete: "set null" }),
-    /** Null: it ended 30 days ago, and its detail was dropped with its execution's. */
-    brief: text(),
+    brief: text().notNull(),
     files: jsonb().$type<WorkspaceAppAssignmentFile[]>().notNull().default([]),
     /** The JSON Schema of its answer, as JSON. Null: the answer is text. */
     answerSchema: text(),
@@ -189,6 +189,8 @@ export const workspaceAppAssignments = pgTable(
     cutAt: timestamp({ withTimezone: true }),
     /** How long its execution waits for it, from when it was given: it starts over as it is given again. */
     waitMs: bigint({ mode: "number" }),
+    /** It ended, and the files it was lent or its agent made for it are gone. */
+    isCleared: boolean().notNull().default(false),
     stoppedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     startedAt: timestamp({ withTimezone: true }),
@@ -218,6 +220,9 @@ export const workspaceAppAssignments = pgTable(
     index("workspace_app_assignments_line")
       .on(t.appId, t.agentId, t.id)
       .where(sql`${t.state} in ('waiting', 'running')`),
+    index("workspace_app_assignments_to_clear")
+      .on(t.appId)
+      .where(sql`${t.state} not in ('waiting', 'running') and not ${t.isCleared}`),
     index("workspace_app_assignments_run").on(t.runId).where(sql`${t.runId} is not null`),
     index("workspace_app_assignments_execution").on(t.executionId),
     index("workspace_app_assignments_step").on(t.stepId),

@@ -36,6 +36,7 @@ import {
 } from "../approval-rules";
 import { type AgentOwnerFields, NO_OWNER, OWNER_COLUMNS } from "../audience";
 import {
+  assignedTo,
   authorityOfRun,
   fedByRoutine,
   fedByWebhook,
@@ -66,7 +67,7 @@ import { countToolCall, sharedConnectorKey } from "../connector-usage";
 import { actionLevel, namesAChange, nameWords, openEnded } from "../connectors/classify";
 import { COMPOSIO_EXECUTOR, isComposioSlug } from "../connectors/custom";
 import { missingConnectors, type ServerCatalog } from "../connectors/listing";
-import { answersAgentsOnly, cardOrigin, consultationOrigin } from "../consultations";
+import { answersAgentsOnly, assignedApprovers, cardOrigin, consultationOrigin } from "../consultations";
 import { recordOutcome } from "../context/outcomes";
 import { sha256 } from "../crypto";
 import { provenReadOnly } from "../databases/guard";
@@ -390,15 +391,17 @@ export function cardOffers(
     return `${card}; its ⋯ menu (not the card itself) also has "Aprovar sempre", for your next calls of this kind.`;
   const why = asksByChoice(tool)
     ? "this tool's job is asking"
-    : mailFed(authority)
-      ? "an email to your address started this run, so only a person's yes for this one call lets it run"
-      : mailboxDecides(tool, authority)
-        ? "whether a mailbox's sends ask is that mailbox's own setting, which its owner changes"
-        : outsideWrite(authority, tool)
-          ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : "an app's message"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
-          : level === "always"
-            ? `your approvals level is "Sempre perguntar", which keeps nothing for good. To stop asking, a person who decides your approvals moves you to "Só o arriscado" ("Mudar quando perguntar" in the card's ⋯ menu, or request_settings_change)`
-            : null;
+    : assignedTo(authority)
+      ? "a Workspace app gave you this work, so only a person's yes for this one call lets it run"
+      : mailFed(authority)
+        ? "an email to your address started this run, so only a person's yes for this one call lets it run"
+        : mailboxDecides(tool, authority)
+          ? "whether a mailbox's sends ask is that mailbox's own setting, which its owner changes"
+          : outsideWrite(authority, tool)
+            ? `text from outside the team (${fedByWebhook(authority) ? "a call to a routine's webhook" : "an app's message"}) started this run, so only a person's yes for this one call lets it run${fedByWebhook(authority) ? `. If only the team's own systems call that webhook (an alert, a deploy), the routine's creator can turn on "Vem de um sistema nosso" in its webhook's settings, and its runs then work like any routine's` : ""}`
+            : level === "always"
+              ? `your approvals level is "Sempre perguntar", which keeps nothing for good. To stop asking, a person who decides your approvals moves you to "Só o arriscado" ("Mudar quando perguntar" in the card's ⋯ menu, or request_settings_change)`
+              : null;
   return `${card}, and no "Aprovar sempre"${why ? `: ${why}` : ""}.`;
 }
 
@@ -2488,8 +2491,15 @@ export function createToolGateway(deps: {
         return finish({ content: AHEAD_REFUSED, isError: true, data: { code: "approval.ahead_refused" } }, "refused");
       }
       // An agent that never asks has no card to open for a write outside text asked for (`outsideWrite`), except a
-      // stranger's email: whoever decides for the agent hears of it (`cardOrigin`).
-      if (approves && !ahead && level === "never" && outsideWrite(authority, tool) && !mailFed(authority)) {
+      // stranger's email: whoever decides for the agent hears of it (`cardOrigin`). Work a Workspace app gave asks too.
+      if (
+        approves &&
+        !ahead &&
+        level === "never" &&
+        outsideWrite(authority, tool) &&
+        !mailFed(authority) &&
+        !assignedTo(authority)
+      ) {
         return finish(
           {
             content: outsideRefusal(tool, authority),
@@ -2617,11 +2627,14 @@ export function createToolGateway(deps: {
               ctx,
               authority ? (authority.personId ?? routineCreatorOf(authority)) : null,
             )
-          : null;
+          : assignedTo(authority)
+            ? await assignedApprovers(ctx.db, ctx.orgId, ctx.agentId, authority)
+            : null;
         // Whom it named and wasn't found is answered with the workspace's own people and roles.
         if (asked && !asked.ok)
           return finish({ content: fromApp(authority) ? UNSAID_REFUSAL : asked.message, isError: true }, "refused");
-        const params = asked?.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
+        const params =
+          asked && "snapshot" in asked && asked.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
         const described = tool.describe?.(params) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
         // A card that can't name what it takes still asks: the detail is only words.
         const detail = tool.cardDetail

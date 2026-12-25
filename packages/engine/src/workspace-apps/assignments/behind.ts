@@ -1,0 +1,59 @@
+/**
+ * The Assignment a run works on (ADR 0409 §12), as its room's one message says (`meta.appAssignment`, the server's own), and
+ * how far the run may go in it. It imports nothing of the engine: who is behind a run is read through it (`authority.ts`).
+ */
+import { and, type Executor, eq, schema } from "@agenteschat/db";
+
+const {
+  workspaceAppAssignments: assignments,
+  workspaceAppAgentShares: shares,
+  workspaceAppAgents: given,
+  workspaceApps: apps,
+} = schema;
+
+/** What marks the message an Assignment's run starts from. */
+export interface AssignmentMark {
+  id: string;
+  appId: string;
+  /** Whoever was behind the execution that gave the work. Cards go to them, and the run never acts as them. */
+  personId: string | null;
+}
+
+export function assignmentMarkOf(meta: Record<string, unknown> | null | undefined): AssignmentMark | null {
+  const { id, appId, personId } = (meta?.appAssignment ?? {}) as Partial<Record<keyof AssignmentMark, unknown>>;
+  if (typeof id !== "string" || typeof appId !== "string") return null;
+  return { id, appId, personId: typeof personId === "string" ? personId : null };
+}
+
+export interface AssignedWork extends AssignmentMark {
+  /**
+   * How far the agent may go now: what was approved, or less where its manager says so. Null once the work is over, or was
+   * taken back: it may do nothing more.
+   */
+  level: schema.WorkspaceAppAgentLevel | null;
+  /** The app's owner, who answers for what it asks where nobody is behind it. */
+  ownerId: string | null;
+}
+
+/** Read at each thing the run does: what is taken back in the middle holds at once. */
+export async function assignedWork(db: Executor, orgId: string, mark: AssignmentMark): Promise<AssignedWork> {
+  const [row] = await db
+    .select({
+      state: assignments.state,
+      approved: given.level,
+      isOn: shares.isOn,
+      level: shares.level,
+      ownerId: apps.ownerUserId,
+    })
+    .from(assignments)
+    .innerJoin(apps, eq(apps.id, assignments.appId))
+    .leftJoin(
+      given,
+      and(eq(given.appId, assignments.appId), eq(given.need, assignments.need), eq(given.agentId, assignments.agentId)),
+    )
+    .leftJoin(shares, and(eq(shares.appId, given.appId), eq(shares.agentId, given.agentId)))
+    .where(and(eq(assignments.id, mark.id), eq(assignments.orgId, orgId)));
+  const takes = row?.state === "running" && row.approved !== null && row.isOn;
+  const level = !takes ? null : row.approved === "act" && row.level === "act" ? "act" : "look";
+  return { ...mark, level, ownerId: row?.ownerId ?? null };
+}

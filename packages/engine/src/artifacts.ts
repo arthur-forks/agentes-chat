@@ -74,6 +74,7 @@ import { runItselfReadOutside } from "./outside";
 import { markdownToPdf } from "./pdf";
 import { maySql } from "./permissions";
 import { routineCreatorOf } from "./requester";
+import { isAssignmentRoomKey } from "./routine-brief";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
 import { accountInUse, closedRefusal, readRefusal } from "./standing";
 import {
@@ -1285,7 +1286,17 @@ async function agentReaches(
     return (await ownRoomFile(db, actor, orgId, a.id)) || namedWhereSeen(db, actor, orgId, a);
   }
   const dm = await agentsDmReads(db, orgId, a.channelId, () => readerOfRun(db, orgId, actor.runId));
-  return !dm || madeForSamePerson(db, dm, a.id);
+  return !dm || (await madeForSamePerson(db, dm, a.id)) || isLentTo(db, orgId, a.id, actor.runId);
+}
+
+/** Whether a Workspace app lent the file for the very work this run does (ADR 0415 §8). */
+async function isLentTo(db: Database, orgId: string, artifactId: string, runId: string | null | undefined) {
+  if (!runId) return false;
+  const { workspaceAppAssignments: work } = schema;
+  const lent = sql`${work.files} @> ${JSON.stringify([{ id: artifactId }])}::jsonb`;
+  return (
+    (await db.$count(work, and(eq(work.orgId, orgId), eq(work.runId, runId), eq(work.state, "running"), lent))) > 0
+  );
 }
 
 /**
@@ -1664,6 +1675,8 @@ async function placeFile(
   if (actor.type !== "agent" || !actor.runId) return place;
   const room = await agentRoom(db, orgId, actor.channelId);
   if (!room) return place;
+  // What an agent makes in an app's work is of that work: in no list, and gone with it unless it is handed in.
+  if (isAssignmentRoomKey(room.dmKey)) return { ...place, channelId: actor.channelId, threadId: null, folderId: null };
   const [run] = await db
     .select()
     .from(schema.agentRuns)
@@ -1754,7 +1767,16 @@ async function insertRows(
  */
 export async function insertAppFile(
   tx: Executor,
-  input: { id: string; orgId: string; app: ArtifactAuthor; name: string; channelId: string; threadId: string | null },
+  input: {
+    id: string;
+    orgId: string;
+    app: ArtifactAuthor;
+    name: string;
+    channelId: string;
+    threadId: string | null;
+    /** False: lent to the agent that works in its room, and in no list. */
+    inDrive?: boolean;
+  },
   blob: WrittenBlob,
 ): Promise<{ view: ArtifactView; ref: { id: string; version: number; title: string } & ReturnType<typeof fileFacts> }> {
   const { orgId, app: author, name, ...where } = input;
@@ -1871,8 +1893,14 @@ async function insertArtifact(
   const blob = input.written ?? (await writeBlob(deps, orgId, id, 1, input.stored));
   const author = input.author ?? authorOf(actor);
   const runId = actor.type === "agent" ? (actor.runId ?? null) : null;
+  const room = actor.type === "agent" && input.channelId ? await agentRoom(db, orgId, input.channelId) : null;
+  const inDrive = isAssignmentRoomKey(room?.dmKey) ? false : input.inDrive;
   const row = await db.transaction(async (tx) => {
-    const a = await insertRows(tx, orgId, { ...input, id, sharing }, blob, { author, by: authorOf(actor), runId });
+    const a = await insertRows(tx, orgId, { ...input, id, sharing, inDrive }, blob, {
+      author,
+      by: authorOf(actor),
+      runId,
+    });
     await input.inTx?.(tx, a);
     return a;
   });
@@ -2666,6 +2694,18 @@ export async function fileForApp(
   }
   const { storageConfigId, blobKey, size, contentType } = v;
   return { name: v.fileName ?? a.title, type: contentType, stored: { orgId, storageConfigId, blobKey, size } };
+}
+/**
+ * The same for the answer of an agent that works for an app (ADR 0409 §12): a file the agent reads itself, and none of a
+ * confidential thread. Null: no such one.
+ */
+export async function fileForAnswer(deps: ArtifactDeps, actor: ArtifactActor, orgId: string, artifactId: string) {
+  if (!UUID.test(artifactId)) return null;
+  await readable(deps, actor, orgId, artifactId);
+  const { workspaceAppSealedFiles: sealed } = schema;
+  return (await deps.db.$count(sealed, eq(sealed.artifactId, artifactId))) > 0
+    ? null
+    : fileForApp(deps, orgId, artifactId);
 }
 /** Where an object of a workspace's is kept. */
 export interface StoredObject {
@@ -4476,6 +4516,21 @@ export async function purgeArtifactNow(deps: ArtifactDeps, userId: string, orgId
   await dropVersions(deps, versions);
   if (isLiveArtifactKind(a.kind)) await dropLiveContent(deps, orgId, a.id);
   await publishListChanged(deps.pubsub, orgId, "artifacts");
+}
+
+/** Files of a room that no person reads, gone with what they were for (ADR 0409 §12): as purged, and told to nobody. */
+export async function discardRoomFiles(deps: ArtifactDeps, orgId: string, ids: readonly string[]) {
+  if (ids.length === 0) return;
+  const its = and(eq(artifacts.orgId, orgId), inArray(artifacts.id, [...ids]), eq(artifacts.inDrive, false));
+  const gone = new Date(Date.now() - ARTIFACT_TRASH_DAYS * 86_400_000 - 1000);
+  const rows = await deps.db.update(artifacts).set({ deletedAt: gone }).where(its).returning();
+  const versions = await deps.db
+    .select({ version: artifactVersions, orgId: artifacts.orgId })
+    .from(artifactVersions)
+    .innerJoin(artifacts, eq(artifacts.id, artifactVersions.artifactId))
+    .where(its);
+  await dropVersions(deps, versions);
+  for (const { id, kind } of rows) if (isLiveArtifactKind(kind)) await dropLiveContent(deps, orgId, id);
 }
 
 /** Message attachments (`meta.artifacts`) of deleted files, as `{ id, deleted: true, title }`. */

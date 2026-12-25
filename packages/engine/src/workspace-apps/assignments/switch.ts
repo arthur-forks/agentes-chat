@@ -224,16 +224,3 @@ export async function changeAgentAppWork(
   await publishListChanged(deps.pubsub, orgId, "workspace_apps");
   return agentAppWorks(deps.db, { orgId, userId, agentId });
 }
-
-/** What an agent may do in what an app gives it now. Null: it takes none of it. Read at each thing it does. */
-export async function levelNow(
-  db: Executor,
-  { appId, agentId, need }: { appId: string; agentId: string; need: string },
-): Promise<AppAgentLevel | null> {
-  const [row] = await db
-    .select({ approved: given.level, isOn: shares.isOn, level: shares.level })
-    .from(given)
-    .innerJoin(shares, and(eq(shares.appId, given.appId), eq(shares.agentId, given.agentId)))
-    .where(and(eq(given.appId, appId), eq(given.agentId, agentId), eq(given.need, need)));
-  return row?.isOn ? stricter(row.approved, row.level) : null;
-}

@@ -40,7 +40,7 @@ CREATE TABLE "workspace_app_assignments" (
 	"need" text NOT NULL,
 	"agent_id" uuid,
 	"person_user_id" text,
-	"brief" text,
+	"brief" text NOT NULL,
 	"files" jsonb DEFAULT '[]'::jsonb NOT NULL,
 	"answer_schema" text,
 	"cap_nano_usd" bigint,
@@ -54,6 +54,7 @@ CREATE TABLE "workspace_app_assignments" (
 	"run_id" uuid,
 	"cut_at" timestamp with time zone,
 	"wait_ms" bigint,
+	"is_cleared" boolean DEFAULT false NOT NULL,
 	"stopped_by_user_id" text,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"started_at" timestamp with time zone,
@@ -80,6 +81,7 @@ CREATE INDEX "workspace_app_agent_shares_agent" ON "workspace_app_agent_shares" 
 CREATE INDEX "workspace_app_agent_spends_agent" ON "workspace_app_agent_spends" USING btree ("org_id","agent_id","period_start");--> statement-breakpoint
 CREATE INDEX "workspace_app_agents_agent" ON "workspace_app_agents" USING btree ("org_id","agent_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_assignments_line" ON "workspace_app_assignments" USING btree ("app_id","agent_id","id") WHERE "workspace_app_assignments"."state" in ('waiting', 'running');--> statement-breakpoint
+CREATE INDEX "workspace_app_assignments_to_clear" ON "workspace_app_assignments" USING btree ("app_id") WHERE "workspace_app_assignments"."state" not in ('waiting', 'running') and not "workspace_app_assignments"."is_cleared";--> statement-breakpoint
 CREATE INDEX "workspace_app_assignments_run" ON "workspace_app_assignments" USING btree ("run_id") WHERE "workspace_app_assignments"."run_id" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_assignments_execution" ON "workspace_app_assignments" USING btree ("execution_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_assignments_step" ON "workspace_app_assignments" USING btree ("step_id");--> statement-breakpoint

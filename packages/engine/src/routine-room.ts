@@ -21,7 +21,12 @@ export const openRoutineRoom = (tx: Executor, orgId: string, agentId: string, ro
 /** The room of `dmKey` (`isHiddenRoomKey`), the agent its only member; opened again when it was archived. */
 export async function openHiddenRoom(
   tx: Executor,
-  { orgId, agentId, dmKey, name }: { orgId: string; agentId: string; dmKey: string; name: "routine" | "mail" },
+  {
+    orgId,
+    agentId,
+    dmKey,
+    name,
+  }: { orgId: string; agentId: string; dmKey: string; name: "routine" | "mail" | "assignment" },
 ) {
   const existing = async () =>
     (

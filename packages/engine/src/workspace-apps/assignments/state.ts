@@ -7,6 +7,7 @@ import { and, type Executor, eq, inArray, type SQL, schema, sql } from "@agentes
 import { enqueueBatch } from "../../outbox";
 import type { AppRef } from "../database";
 
+const { workspaceAppExecutionSteps: steps } = schema;
 export const {
   workspaceAppAssignments: assignments,
   workspaceAppAgentShares: shares,
@@ -28,6 +29,9 @@ export const assignmentsMoved = (tx: Executor, apps: readonly AppRef[]) =>
       payload: { appId: id },
     })),
   );
+
+/** The reason the system stops a run by, once its app gets nothing more from it. */
+export const APP_WORK_OVER = "app_work_over";
 
 /** In line, or worked on. */
 export const isOpen = inArray(assignments.state, ["waiting", "running"]);
@@ -85,3 +89,20 @@ export const lockAgentLine = (tx: Executor, appId: string, agentId: string) =>
   tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`workspace_app.agent_line:${appId}:${agentId}`}, 0))`);
 
 export const byId = (id: string) => eq(assignments.id, id);
+
+/**
+ * A body came to wait for it, until `dueAt`. How long that is starts over whenever the work is given again after its
+ * workspace was stopped (ADR 0409 §13), and while that lasts no time runs out.
+ */
+export async function answerIsDue(
+  tx: Executor,
+  { id, assignment, dueAt }: { id: string; assignment: string; dueAt: Date | null },
+  now: Date,
+): Promise<void> {
+  const [cut] = await tx
+    .update(assignments)
+    .set({ waitMs: dueAt && dueAt.getTime() - now.getTime() })
+    .where(byId(assignment))
+    .returning({ at: assignments.cutAt });
+  if (cut?.at) await tx.update(steps).set({ dueAt: null }).where(eq(steps.id, id));
+}

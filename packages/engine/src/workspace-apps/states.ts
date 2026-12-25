@@ -15,6 +15,7 @@ import { waitAnew } from "./account-changes/state";
 import { settleOwn } from "./accounts/own";
 import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
+import type { AppAssignments } from "./assignments";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
 import type { AppRef } from "./database/records";
 import type { AppExecutions } from "./executions";
@@ -263,6 +264,7 @@ export async function appChanged(
   deps: AppStateDeps & {
     pubsub: PubSub;
     appExecutions?: Pick<AppExecutions, "goOn"> | null;
+    appAssignments?: Pick<AppAssignments, "goOn"> | null;
     appWebhooks?: Pick<AppWebhooks, "goOn"> | null;
     appSchedules?: Pick<AppSchedules, "goOn"> | null;
     appMessages?: Pick<AppMessages, "goOn"> | null;
@@ -283,6 +285,7 @@ export async function appChanged(
   await tellOfHaltedNow(deps, app);
   // Refused by itself where it is Paused.
   await deps.appExecutions?.goOn(app);
+  await deps.appAssignments?.goOn(app);
   await deps.appWebhooks?.goOn(app);
   await deps.appSchedules?.goOn(app);
   await deps.appMessages?.goOn(app);

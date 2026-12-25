@@ -30,6 +30,8 @@ import { cutText, pgSafeText } from "../../format";
 import { BusyJobError, type OutboxJob } from "../../outbox";
 import type { AccountsAsking } from "../accounts/service";
 import { answerApp } from "../ask";
+import { declaredAgents } from "../assignments/approved";
+import { answerIsDue, assignments } from "../assignments/state";
 import { addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
@@ -42,7 +44,7 @@ import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
 import { windDown } from "./cancel";
-import { takeEvent, tellEnds, withExecution } from "./events";
+import { takeEvent, tellAnswers, tellEnds, withExecution } from "./events";
 import { tellOfHalted } from "./halted";
 import { fillPlaces, jobDone } from "./line";
 import type { ExecutionLogs } from "./logs";
@@ -226,6 +228,7 @@ async function call(
     hosts: declaredHosts(version.declaration),
     places: declaredPlaces(version.declaration),
     asksViews: declaredView(version.declaration) !== null,
+    agents: declaredAgents(version.declaration).map(({ need }) => need),
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
     wrote: (more) => addChanges(changes, more),
     over: over.signal,
@@ -482,6 +485,7 @@ const passAnswer = z.union([
           ms: ms.optional(),
           until: z.iso.datetime().optional(),
           execution: z.uuid().optional(),
+          assignment: z.uuid().optional(),
         }),
       )
       .min(1),
@@ -538,7 +542,7 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
   const came = answer.ok ? passAnswer.safeParse(answer.value) : null;
   const haltedOn = came?.success && ("off" in came.data ? came.data.off : "failed" in came.data && came.data.failed);
   const op = haltedOn ? await toldName(deps, taken, haltedOn[1]) : undefined;
-  let waitsForEnds = false;
+  const waits = { ends: false, answers: false };
   const ex = await settle(deps, taken, async (tx, ex, now) => {
     const failed = (error: StepError) => haltExecution(tx, ex, { why: "body_failed", error }, now);
     // It is to go on with another Version since: what the code of before would have next counts no more.
@@ -589,6 +593,13 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
       its += await tx.$count(executions, and(eq(executions.appId, ex.appId), inArray(executions.id, some)));
     });
     if (its < others.length) return failed({ code: "failed", reason: "no_such_execution" });
+    // Nor of any work but what it gave itself.
+    const given = [...new Set(pass.reached.flatMap(({ assignment }) => assignment ?? []))];
+    let own = 0;
+    await inBatches(given, async (some) => {
+      own += await tx.$count(assignments, and(eq(assignments.executionId, ex.id), inArray(assignments.id, some)));
+    });
+    if (own < given.length) return failed({ code: "failed", reason: "no_such_assignment" });
 
     const rows = pass.reached.map((one) => {
       const [kind, name, nth] = one.op;
@@ -603,11 +614,13 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
         options: kind === "do" ? optionsOf(one) : null,
         dueAt: kind === "do" ? null : overAt(one, now),
         waitsFor: kind === "wait" ? one.execution : undefined,
+        waitsForAssignment: kind === "wait" ? one.assignment : undefined,
       };
     });
-    const made: Pick<ExecutionStep, "id" | "kind" | "name" | "waitsFor">[] = [];
+    const { id, kind, name, dueAt, waitsForAssignment } = steps;
+    const shown = { id, kind, name, dueAt, waitsForAssignment, waitsFor: steps.waitsFor };
+    const made: Pick<ExecutionStep, keyof typeof shown>[] = [];
     await inBatches(rows, async (some) => {
-      const shown = { id: steps.id, kind: steps.kind, name: steps.name, waitsFor: steps.waitsFor };
       made.push(...(await tx.insert(steps).values(some).onConflictDoNothing().returning(shown)));
     });
     const toRun = made.filter(({ kind }) => kind === "do");
@@ -632,10 +645,12 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
     ex.steps += made.length;
     ex.state = await standingStill(tx, ex);
     await tx.update(executions).set({ steps: ex.steps, state: ex.state }).where(eq(executions.id, ex.id));
-    for (const { id, kind, name, waitsFor } of made) {
+    for (const { id, kind, name, dueAt, waitsFor, waitsForAssignment } of made) {
       if (kind !== "wait") continue;
-      waitsForEnds ||= waitsFor !== null;
-      const event = waitsFor ? null : await takeEvent(tx, ex.id, name);
+      waits.ends ||= waitsFor !== null;
+      waits.answers ||= waitsForAssignment !== null;
+      if (waitsForAssignment) await answerIsDue(tx, { id, assignment: waitsForAssignment, dueAt }, now);
+      const event = waitsFor || waitsForAssignment ? null : await takeEvent(tx, ex.id, name);
       if (event !== null) await endOps(tx, ex, [{ id, value: event }], now);
     }
     // What had ended before a retry set it aside ends now, for the body.
@@ -654,6 +669,7 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
     }
   });
   if (!ex) return;
-  if (waitsForEnds) await tellEnds(deps, { waiting: ex.id });
+  if (waits.ends) await tellEnds(deps, { waiting: ex.id });
+  if (waits.answers) await tellAnswers(deps, { waiting: ex.id });
   await followed(deps, ex);
 }

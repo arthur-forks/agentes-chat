@@ -56,6 +56,7 @@ import {
   createAppAccountChanges,
   createAppAccounts,
   createAppAgentToolSource,
+  createAppAssignments,
   createAppExecutions,
   createAppListenerDoor,
   createAppListeners,
@@ -655,6 +656,10 @@ export function buildEngine(o: EngineOptions) {
         wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
         log: o.log,
       })
+    : null;
+  // The work they give agents (ADR 0409 §12).
+  const appAssignments = appExecutions
+    ? createAppAssignments({ ...appExecutions.deps, pubsub: adapters.pubsub })
     : null;
   // What outside services call them at (ADR 0406).
   const appWebhooks =
@@ -1437,6 +1442,7 @@ export function buildEngine(o: EngineOptions) {
     ...jobDeps,
     appSandbox,
     appExecutions,
+    appAssignments,
     appWebhooks,
     appSchedules,
     appMessages,
@@ -1512,6 +1518,7 @@ export function buildEngine(o: EngineOptions) {
     handlers,
     /** Workspace apps' Durable executions; null where apps are off. */
     appExecutions,
+    appAssignments,
     /** What outside services call them at; null where apps are off. */
     appWebhooks,
     appSchedules,

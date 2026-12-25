@@ -1,5 +1,5 @@
 {
-  "id": "d040628a-3555-4b62-bb70-46a7500780b4",
+  "id": "7d73d007-30fd-44e0-858f-9c1c990a28f1",
   "prevId": "00e27495-e754-490d-91a6-7c53bba72a43",
   "version": "7",
   "dialect": "postgresql",
@@ -41189,7 +41189,7 @@
           "name": "brief",
           "type": "text",
           "primaryKey": false,
-          "notNull": false
+          "notNull": true
         },
         "files": {
           "name": "files",
@@ -41274,6 +41274,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "is_cleared": {
+          "name": "is_cleared",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "stopped_by_user_id": {
           "name": "stopped_by_user_id",
           "type": "text",
@@ -41325,6 +41332,22 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_assignments\".\"state\" in ('waiting', 'running')",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_assignments_to_clear": {
+          "name": "workspace_app_assignments_to_clear",
+          "columns": [
+            {
+              "expression": "app_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_assignments\".\"state\" not in ('waiting', 'running') and not \"workspace_app_assignments\".\"is_cleared\"",
           "concurrently": false,
           "method": "btree",
           "with": {}
