@@ -13,7 +13,16 @@ const Usage = z
       z.object({
         measure: z
           .enum([
-            ...(["calls", "cpu_ms", "outside", "executions", "visits", "browser_ms", "recordings"] as const),
+            ...([
+              "calls",
+              "cpu_ms",
+              "outside",
+              "executions",
+              "visits",
+              "browser_ms",
+              "recordings",
+              "assignments",
+            ] as const),
             ...(["builds", "starts", "kills", "refusals"] as const),
           ])
           .openapi({

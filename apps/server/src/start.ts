@@ -912,7 +912,6 @@ async function boot(
       appWatchers,
       appFileRefs,
       appExecutions: engine.appExecutions,
-      appAssignments: engine.appAssignments,
       appWebhooks: engine.appWebhooks,
       appSchedules: engine.appSchedules,
       appMessages: engine.appMessages,

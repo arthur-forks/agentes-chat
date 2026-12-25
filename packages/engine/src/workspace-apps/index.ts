@@ -43,6 +43,7 @@ export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
 export { type AppAssignments, ASSIGNMENT_JOB, createAppAssignments } from "./assignments";
 export { createAssignmentToolSource } from "./assignments/answer";
+export type { AppAgentLevel } from "./assignments/approved";
 export {
   type AgentAppWork,
   type AgentAppWorks,

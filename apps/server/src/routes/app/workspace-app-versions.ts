@@ -146,6 +146,9 @@ const Change = z
         .optional()
         .openapi({ description: "Of a channel it posts in: it reads nothing else of it" }),
     }),
+    z.object({ what: z.literal("agent"), change: z.enum(["added", "removed"]), name: z.string() }).openapi({
+      description: "An agent it gives work to",
+    }),
     z.object({ what: z.literal("view"), change: z.enum(["added", "removed"]) }).openapi({
       description: "Whether it asks people to let it read in their name",
     }),

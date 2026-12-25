@@ -1,6 +1,7 @@
 /**
  * `ctx.needs` and `ctx.workspace` (ADR 0409 §6): the places of the workspace a person gave the app, as the server hears of
- * them, and what the app posts in a channel (§10), and the work it gives an agent (§12). A place is asked for by its Need's name: no id of it ever comes here.
+ * them, what the app posts in a channel (§10) and the work it gives an agent (§12). Each is asked for by its Need's name: no
+ * id of it ever comes here.
  */
 
 import type { z } from "zod";

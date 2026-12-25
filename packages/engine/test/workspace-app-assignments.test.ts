@@ -120,7 +120,7 @@ describe("an app gives an agent work", () => {
     await app.start("ask", {});
     await app.settle();
     expect(read).toContain("not found");
-    expect(await app.f.db.$count(schema.artifacts)).toBe(0);
+    expect(await app.f.db.$count(schema.artifactVersions)).toBe(0);
   });
 });
 

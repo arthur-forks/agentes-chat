@@ -70,7 +70,10 @@ test("what doesn't fit is said by its place in the answer", async () => {
   const wrong = await misfitsOf(schemaOf(invoice), {
     ...good,
     currency: "EUR",
-    lines: [{ kind: "item", count: 2 }, { kind: "item", count: "3" }],
+    lines: [
+      { kind: "item", count: 2 },
+      { kind: "item", count: "3" },
+    ],
     supplier: undefined,
   });
   expect(wrong).toContain('currency is one of "BRL", "USD", and got "EUR"');

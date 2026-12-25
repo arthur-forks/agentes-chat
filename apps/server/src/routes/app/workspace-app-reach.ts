@@ -22,6 +22,7 @@ import {
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 import { AppScheduleLine } from "./workspace-app-activity";
+import { AgentWorkLevel, AgentWorkShare } from "./workspace-app-assignments";
 import { AppPlaceKind } from "./workspace-app-places";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 import { AppWebhookCheck } from "./workspace-app-webhooks";
@@ -160,6 +161,16 @@ const Piece = z
       .openapi({
         description: "It asks each person who uses it to let it read what they can see. Each says yes for themselves.",
       }),
+    z
+      .object({
+        ...Common,
+        kind: z.literal("agent"),
+        need: z.string().openapi({ description: "Its name in the app" }),
+        label: z.string().openapi({ description: "What the app says it is for" }),
+      })
+      .openapi({
+        description: "It gives an agent work. Whoever approves it chooses which one, and how far it may go.",
+      }),
   ])
   .openapi("WorkspaceAppReachPiece");
 
@@ -294,6 +305,26 @@ const Access = z
       .object({ label: z.string(), asked: z.boolean() })
       .nullable()
       .openapi({ description: "Its live Version asks for that and nobody approves it any more" }),
+    agents: z
+      .array(
+        AgentWorkShare.extend({
+          need: z.string().openapi({ description: "Its name in the app" }),
+          label: z.string().nullable().openapi({ description: "What the app says it is for" }),
+          agent: z.object({
+            id: z.uuid(),
+            name: z.string().nullable().openapi({ description: "`null`: a private agent you may not know of" }),
+            manages: z.boolean().openapi({ description: "You decide whether it takes the app's work" }),
+          }),
+          approvedAt: z.string(),
+          used: z.boolean(),
+        }),
+      )
+      .openapi({ description: "The agents it may give work to. `used`: its live Version does." }),
+    agentsMissing: z
+      .array(z.object({ need: z.string(), label: z.string(), asked: z.boolean() }))
+      .openapi({
+        description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
+      }),
     schedules: z.array(AppScheduleLine).openapi({ description: "When its code runs by itself, which nobody approves" }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
@@ -335,6 +366,7 @@ const accessJson = ({
   listeners,
   places,
   notifies,
+  agents,
   view,
   request,
   ...access
@@ -351,6 +383,7 @@ const accessJson = ({
   listeners: listeners.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   places: places.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  agents: agents.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   view: view && { ...view, approvedAt: view.approvedAt.toISOString() },
   request: request && requestJson(request),
 });
@@ -445,6 +478,13 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   }),
                   placesAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description: "Places to ask for again, each as `placesMissing` has it",
+                  }),
+                  agentsOut: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description:
+                      "Agents it may give work to no more, by their names in the app: what they work on for it is stopped",
+                  }),
+                  agentsAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "Agents to ask for again, each as `agentsMissing` has it",
                   }),
                   viewOut: z.boolean().optional().openapi({
                     description: "It may ask people to let it read in their name no more: whoever let it, doesn't now",
@@ -567,6 +607,13 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                           })
                           .optional()
                           .openapi({ description: "Of a place that is a channel or a folder: which one" }),
+                        agent: z
+                          .object({
+                            id: z.uuid(),
+                            level: AgentWorkLevel.optional().openapi({ description: "Left out: `look`" }),
+                          })
+                          .optional()
+                          .openapi({ description: "Of an agent it gives work to: which one, and how far it may go" }),
                         knowsPrivate: z.boolean().optional().openapi({
                           description:
                             "Of whom it opens to, where `privately` is there: you know that they may come to see those channels. Of a place that is a private channel: you know that it is, and that whoever uses the app may come to see what it shows from there",

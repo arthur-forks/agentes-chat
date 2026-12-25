@@ -36,10 +36,16 @@ Object.assign(tools, {
   act: mutation({ description: "Runs code", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
 });
 export default app({
-  ask: durable({ input: any }, async (step, { work = {}, answer, timeout = "10 minutes", code, who = "reader", after }: Any) => {
-    const given = await step.do("give it", { retries: { limit: 0 } }, async (ctx: Any) => {
+  ask: durable({ input: any }, async (step, { work = {}, answer, timeout = "10 minutes", code, who = "reader", after, twice }: Any) => {
+    const given = await step.do("give it", { retries: { limit: twice ? 1 : 0, delay: 1 } }, async (ctx: Any) => {
       if (code) await act(code)(ctx);
-      return ctx.needs[who].assign({ brief: "Read the lead.", ...work, ...(answer ? { answer: FORMS[answer] } : {}) });
+      const given = await ctx.needs[who].assign({ brief: "Read the lead.", ...work, ...(answer ? { answer: FORMS[answer] } : {}) });
+      const g: Any = globalThis;
+      if (twice && !g[given.assignment]) {
+        g[given.assignment] = true;
+        throw new Error("the outside service didn't answer");
+      }
+      return given;
     });
     const said = await step.waitFor(given, { timeout });
     if (after) return step.do("after", (ctx: Any) => act(after)(ctx));

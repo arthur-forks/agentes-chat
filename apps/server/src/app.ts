@@ -111,6 +111,7 @@ import { watchRoutes } from "./routes/app/watch";
 import { wikiRoutes } from "./routes/app/wiki";
 import { workspaceAppAccountsRoutes } from "./routes/app/workspace-app-accounts";
 import { workspaceAppActivityRoutes } from "./routes/app/workspace-app-activity";
+import { workspaceAppAssignmentsRoutes } from "./routes/app/workspace-app-assignments";
 import { workspaceAppDataRoutes } from "./routes/app/workspace-app-data";
 import { workspaceAppDeletionRoutes } from "./routes/app/workspace-app-deletion";
 import { workspaceAppExecutionsRoutes } from "./routes/app/workspace-app-executions";
@@ -370,6 +371,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", workspaceAppPlacesRoutes(deps));
     api.route("/app", workspaceAppVersionsRoutes(deps));
     api.route("/app", workspaceAppViewsRoutes(deps));
+    api.route("/app", workspaceAppAssignmentsRoutes(deps));
     api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));
     api.route("/app", jevRoutes(deps));
