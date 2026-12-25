@@ -17432,6 +17432,8 @@
       "publish_app": "Version einer Workspace-App live schalten",
       "test_app": "Workspace-App testen",
       "query_app_test_data": "Testdaten ansehen",
+      "read_app_activity": "Ansehen, was eine Workspace-App getan hat",
+      "look_at_app": "Seite einer Workspace-App ansehen",
       "update_skill": "Skill ändern",
       "set_status": "Status setzen",
       "react": "Auf eine Nachricht reagieren",
@@ -23400,6 +23402,14 @@
     "query_app_test_data": {
       "label": "Testdaten ansehen",
       "description": "Liest und füllt die Tabellen, auf denen eine Version getestet wird, nie die der App."
+    },
+    "read_app_activity": {
+      "label": "Ansehen, was eine Workspace-App getan hat",
+      "description": "Liest, wie Aufrufe, Ausführungen und Listener einer App verlaufen sind, samt dem, was ihr Code protokolliert hat."
+    },
+    "look_at_app": {
+      "label": "Seite einer Workspace-App ansehen",
+      "description": "Sieht die Seite so, wie die Person sie sähe, die gefragt hat, in einem eigenen Browser. An der Live-App ändert sich nichts."
     },
     "read_skill_file": {
       "label": "Skill-Datei lesen",

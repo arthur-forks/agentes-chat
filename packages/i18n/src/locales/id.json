@@ -16837,6 +16837,8 @@
       "publish_app": "Aktifkan Versi aplikasi ruang kerja",
       "test_app": "Coba aplikasi ruang kerja",
       "query_app_test_data": "Lihat data uji coba",
+      "read_app_activity": "Lihat apa yang dilakukan aplikasi ruang kerja",
+      "look_at_app": "Lihat halaman aplikasi ruang kerja",
       "update_skill": "Ubah skill",
       "set_status": "Atur status",
       "react": "Beri reaksi ke pesan",
@@ -22694,6 +22696,14 @@
     "query_app_test_data": {
       "label": "Lihat data uji coba",
       "description": "Membaca dan mengisi tabel tempat sebuah Versi diuji, tidak pernah tabel milik aplikasi."
+    },
+    "read_app_activity": {
+      "label": "Lihat apa yang dilakukan aplikasi ruang kerja",
+      "description": "Membaca jalannya panggilan, eksekusi, dan Listener sebuah aplikasi, beserta catatan dari kodenya."
+    },
+    "look_at_app": {
+      "label": "Lihat halaman aplikasi ruang kerja",
+      "description": "Melihat halaman seperti yang dilihat orang yang meminta, di browser tersendiri. Tidak ada yang berubah di aplikasi yang aktif."
     },
     "read_skill_file": {
       "label": "Baca file skill",

@@ -259,30 +259,41 @@ export class Visits {
     this.sweep();
     const visit = this.live.get(asked.visit);
     if (!visit?.page) return this.ended.expired(asked.visit);
+    // Its app didn't ask: it counts for nothing, and takes no file that waits to be sent.
+    if (command.verb === "look") return this.inTurn(visit, () => this.answered(visit, (page) => page.run(command)));
     if (visit.commands >= APP_VISIT_COMMANDS) {
       this.end(visit, "commands");
       return this.ended.expired(visit.id);
     }
-    const { page } = visit;
     // At once: the key it is sealed to is gone in two minutes, and the commands before it may take longer.
     const secret = command.verb === "fillSecret" ? this.unseal(visit, command) : null;
     secret?.catch(() => {});
     visit.commands++;
-    return this.inTurn(visit, async (): Promise<VisitAnswer> => {
-      if (visit.end) return this.ended.expired(visit.id);
-      try {
-        // A file nobody had sent goes as the next command comes.
+    return this.inTurn(visit, () =>
+      this.answered(visit, async (page) => {
+        // A file nobody had sent goes as the next command comes, and so does one of a command that failed.
         await visit.files.clear();
-        const answer = await this.does(visit, page, command, secret);
-        if ("refused" in answer) await visit.files.clear();
-        return answer;
-      } catch (error) {
-        await visit.files.clear();
-        if (!(error instanceof VisitOver)) throw error;
-        this.end(visit, "browser_gone");
-        return this.ended.expired(visit.id);
-      }
-    });
+        let isDone = false;
+        try {
+          const answer = await this.does(visit, page, command, secret);
+          isDone = "value" in answer;
+          return answer;
+        } finally {
+          if (!isDone) await visit.files.clear();
+        }
+      }),
+    );
+  }
+  /** What an open one's page says, or why it is over. */
+  private async answered(visit: OpenVisit, does: (page: VisitPage) => Promise<VisitAnswer>): Promise<VisitAnswer> {
+    if (visit.end || !visit.page) return this.ended.expired(visit.id);
+    try {
+      return await does(visit.page);
+    } catch (error) {
+      if (!(error instanceof VisitOver)) throw error;
+      this.end(visit, "browser_gone");
+      return this.ended.expired(visit.id);
+    }
   }
   private async does(visit: OpenVisit, page: VisitPage, command: VisitCommand, secret: Promise<string> | null) {
     if (command.verb === "fillSecret") return page.fillSecret(command.target, command.hosts, (await secret) ?? "");

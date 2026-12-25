@@ -4,7 +4,7 @@
  * names of its functions and Steps is left out here, before it leaves the server.
  */
 import { type Database, eq, type schema } from "@agenteschat/db";
-import { ForbiddenError } from "../../errors";
+import { ForbiddenError, NotFoundError } from "../../errors";
 import { can, requireActiveMembership } from "../../organizations";
 import { enqueueAppChanged } from "../database/changes";
 import { workspaceApps } from "../executions/state";
@@ -16,6 +16,7 @@ import { appHeld, assertAppCanWork, isRowHeld } from "../standing";
 
 type App = Awaited<ReturnType<typeof managedApp>>;
 
+const noApp = () => new NotFoundError("This workspace has no such app", "workspace_app.not_found");
 export const notManager = () =>
   new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
 
@@ -32,6 +33,7 @@ export interface ActivityReader {
 
 /** Throws what an app that isn't there answers, for whoever doesn't look after it: the edit level alone reads none of it. */
 export async function activityReader(db: Database, asking: Asking): Promise<ActivityReader> {
+  if (asking.asBuilder) return builderReader(db, asking);
   const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
   const app = await managedApp(db, asking, membership);
   const [found] = await db
@@ -44,11 +46,27 @@ export async function activityReader(db: Database, asking: Asking): Promise<Acti
 }
 
 /**
+ * An agent reads for whoever it builds the app for (ADR 0412 §7): its owner, or somebody with the edit level, who doesn't
+ * open the activity themselves. Whoever manages the workspace's apps alone reads through no agent.
+ */
+async function builderReader(db: Database, asking: Asking): Promise<ActivityReader> {
+  const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
+  const [found] = await db
+    .select({ app: workspaceApps, level: appLevelSql(asking.userId) })
+    .from(workspaceApps)
+    .where(appNamed(asking.orgId, asking.app));
+  if (found?.level !== "edit") throw noApp();
+  if (isRowHeld(found.app)) throw appHeld();
+  return { app: found.app, readsAll: true, manages: can(membership, "manage_apps") };
+}
+
+/**
  * Who reads what a test did (ADR 0412 §7, §10): whoever may try its app's Versions, all of it, and otherwise whoever reads
  * the app's own activity, as much as they read there. While the operator holds the app, only whoever looks after it, as of
  * its source (`publish.ts`).
  */
 export async function testReader(db: Database, asking: Asking): Promise<ActivityReader> {
+  if (asking.asBuilder) return builderReader(db, asking);
   const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
   const [found] = await db
     .select({ app: workspaceApps, level: appLevelSql(asking.userId) })
@@ -122,6 +140,20 @@ export function causeOf({ code, reason, message }: schema.WorkspaceAppStepError)
 export function failureShown(error: schema.WorkspaceAppStepError, readsAll: boolean): AppFailureShown {
   return { cause: causeOf(error), error: readsAll ? error : null };
 }
+
+/** A command of a Visit. `target` null: it had none, or it is for the reader to be let in first. */
+export interface AppVisitLine {
+  at: string;
+  ms: number;
+  verb: string;
+  target: string | null;
+  error: string | null;
+}
+export const visitsShown = (visits: readonly schema.WorkspaceAppVisitLine[], readsAll: boolean): AppVisitLine[] =>
+  visits.map(({ at, ms, verb, target = null, error = null }) => ({
+    ...{ at, ms, verb, error },
+    target: readsAll ? target : null,
+  }));
 
 /**
  * Opens an app to the person who asks, who manages the workspace's apps and isn't in its audience: from then on they read

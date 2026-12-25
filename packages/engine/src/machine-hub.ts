@@ -651,7 +651,7 @@ export function requestTimeoutMs(request: MachineRequest) {
   if (request.op === "visit.do" && request.command.verb === "waitFor")
     return (request.command.timeoutMs ?? 0) + 120_000;
   // So has a file, on its way from the site or between the computer and here.
-  if (request.op === "visit.do" && isOfServer(request.command) && request.command.verb !== "fillSecret")
+  if (request.op === "visit.do" && isOfServer(request.command) && !/^(?:fillSecret|look)$/.test(request.command.verb))
     return ("timeoutMs" in request.command ? (request.command.timeoutMs ?? 0) : 0) + APP_VISIT_FILE_MS + 120_000;
   if (request.op === "visit.send") return APP_VISIT_FILE_MS + 30_000;
   return 120_000;

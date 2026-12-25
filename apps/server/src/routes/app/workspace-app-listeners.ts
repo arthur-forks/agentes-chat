@@ -9,7 +9,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
-import { AppFailure, AppListenerLine } from "./workspace-app-activity";
+import { AppFailure, AppListenerLine, namedInSource } from "./workspace-app-activity";
 import { AppStanding } from "./workspace-app-states";
 
 const Key = z
@@ -85,7 +85,8 @@ export function workspaceAppListenersRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { before } = c.req.valid("query");
-      return c.json(await appListenerEndings(deps.db, asking(c.req.valid("param"), c.get("user")), before), 200);
+      const its = asking(c.req.valid("param"), c.get("user"));
+      return c.json(await namedInSource(deps, its.orgId, await appListenerEndings(deps.db, its, before)), 200);
     },
   );
   app.openapi(
@@ -97,7 +98,8 @@ export function workspaceAppListenersRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { before } = c.req.valid("query");
-      return c.json(await appListenerLog(deps.db, asking(c.req.valid("param"), c.get("user")), before), 200);
+      const its = asking(c.req.valid("param"), c.get("user"));
+      return c.json(await namedInSource(deps, its.orgId, await appListenerLog(deps.db, its, before)), 200);
     },
   );
   app.openapi(

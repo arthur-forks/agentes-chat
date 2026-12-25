@@ -12,7 +12,8 @@ import {
   type AppFailure,
 } from "@agenteschat/adapters";
 import { eq, type schema, type Transaction } from "@agenteschat/db";
-import { errorOf } from "../executions/run";
+import { errorOf } from "../failure";
+import type { AppVersion } from "../versions";
 import { type AppListenerEnd, endings, type ListenerRow, listeners, oneLine } from "./state";
 
 export interface CopyEnd {
@@ -28,13 +29,18 @@ const isOneOf = <T extends string>(words: readonly T[], word: unknown): word is 
   (words as readonly unknown[]).includes(word);
 
 /** `refused`: what the server refused the copy as it ran. `isOn`: the App sandbox runs apps now. */
-export function endOf(answer: AppAnswer, refused: readonly AppFailure[], isOn: boolean): CopyEnd {
+export function endOf(
+  answer: AppAnswer,
+  refused: readonly AppFailure[],
+  isOn: boolean,
+  version: Pick<AppVersion, "id">,
+): CopyEnd {
   if (answer.ok) {
     const { stopped } = (answer.value ?? {}) as { stopped?: unknown };
     return typeof stopped === "string" ? { reason: "app", said: stopped } : { reason: "returned" };
   }
   const { code, reason } = answer.error;
-  const threw = (): CopyEnd => ({ reason: "threw", error: errorOf(answer.error, answer.logs) });
+  const threw = (): CopyEnd => ({ reason: "threw", error: errorOf(answer.error, answer.logs, version) });
   // A refusal of something it asked, which it let end it.
   if (refused.some((one) => one.code === code && one.reason === reason)) return threw();
   if (code === "stopping" && reason === "suspended") return { reason: "workspace_hold" };

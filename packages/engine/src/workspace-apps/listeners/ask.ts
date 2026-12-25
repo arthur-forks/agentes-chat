@@ -132,7 +132,7 @@ async function answerCopy(
       if (!given.success) return null;
       const said = { ok: true, value: null, logs: checkedLogs(given.data.lines) } as const;
       const clean = (await accounts?.clean(app, asking, said)) ?? said;
-      door.logs.note(app, copy.id, await clock(door, db), clean.logs);
+      door.logs.note(app, copy, await clock(door, db), clean.logs);
       return Response.json(null);
     }
     case "messages": {

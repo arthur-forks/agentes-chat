@@ -18647,6 +18647,8 @@
       "publish_app": "Aktywuj Wersję aplikacji przestrzeni roboczej",
       "test_app": "Wypróbuj aplikację przestrzeni roboczej",
       "query_app_test_data": "Sprawdź dane testu",
+      "read_app_activity": "Zobacz, co zrobiła aplikacja przestrzeni roboczej",
+      "look_at_app": "Obejrzyj stronę aplikacji przestrzeni roboczej",
       "update_skill": "Zaktualizuj umiejętność",
       "set_status": "Ustaw status",
       "react": "Zareaguj na wiadomość",
@@ -24848,6 +24850,14 @@
     "query_app_test_data": {
       "label": "Sprawdź dane testu",
       "description": "Czyta i wypełnia tabele, na których testowana jest Wersja, nigdy tabele aplikacji."
+    },
+    "read_app_activity": {
+      "label": "Zobacz, co zrobiła aplikacja przestrzeni roboczej",
+      "description": "Czyta, jak przebiegły wywołania, wykonania i Listenery aplikacji, razem z tym, co zapisał jej kod."
+    },
+    "look_at_app": {
+      "label": "Obejrzyj stronę aplikacji przestrzeni roboczej",
+      "description": "Widzi stronę tak, jak widziałaby ją osoba, która prosiła, w osobnej przeglądarce. W działającej aplikacji nic się nie zmienia."
     },
     "read_skill_file": {
       "label": "Przeczytaj plik umiejętności",

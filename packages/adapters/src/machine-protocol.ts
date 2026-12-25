@@ -1,6 +1,7 @@
 import type { AppFolderReply, AppFolderRequest } from "./app-folder";
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
+import type { PageLook, PageLookRequest, PageLookState } from "./page-look";
 import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile } from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
@@ -10,7 +11,7 @@ import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile 
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 129;
+export const MACHINE_PROTOCOL_VERSION = 130;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1187,6 +1188,12 @@ export const VISITS_PROTOCOL = 128;
  * asks no older runner, and tells the agent that its computer needs an update.
  */
 export const APP_FOLDER_PROTOCOL = 129;
+/**
+ * From this protocol on (ADR 0412 §6, §11): the builder of a Workspace app sees its page. `browser.look`, a page of the
+ * server's own in a browser that nobody is signed in to, and the verb `look` of a Visit in a test. The server asks no older
+ * runner, and tells the agent that its computer needs an update.
+ */
+export const APP_LOOK_PROTOCOL = 130;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4459,6 +4466,11 @@ export type MachineRequest = (
    * running (`desktop`: as on `browser.warm`, so a Chrome started for it is where the agent's next command wants it).
    */
   | { op: "browser.layout"; request: PageLayoutRequest; desktop?: boolean }
+  /**
+   * Protocol 130 (ADR 0412 §11): opens a page of this server's in a Chrome of its own beside the agent's, with no window
+   * and reaching nothing but the server, and says what it shows.
+   */
+  | { op: "browser.look"; request: PageLookRequest }
   /** Protocol 106 (ADR 0276): the agent's tab as markup, when its page is on the allowed sites (as `browser.capture`). */
   | { op: "browser.snapshot"; allowedDomains?: string[] }
   /** Protocol 107 (ADR 0040 §22): a small picture of the agent's page, or null; never starts its browser. */
@@ -4665,6 +4677,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.capture",
   "browser.warm",
   "browser.layout",
+  "browser.look",
   "browser.snapshot",
   "browser.picture",
   "browser.captcha.detect",
@@ -4858,6 +4871,7 @@ export interface MachineReplies {
   };
   /** Protocol 106: what the page drew (ADR 0276). */
   "browser.layout": { layout: PageLayout };
+  "browser.look": { look: PageLook; state: PageLookState };
   /** Protocol 106: the agent's tab as markup (ADR 0276 §3). */
   "browser.snapshot": { snapshot: PageSnapshot };
   /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */

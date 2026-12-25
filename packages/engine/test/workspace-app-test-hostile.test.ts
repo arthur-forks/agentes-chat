@@ -7,6 +7,7 @@ import { afterAll, afterEach, beforeEach, expect, setDefaultTimeout, test } from
 import { eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { PLATFORM_URL } from "../../app/src/sql";
 import { type AppOutbound, makeVersionLive } from "../src/index";
+import { profileDigest } from "../src/workspace-apps/visits/profiles";
 import { executionsSandbox } from "./executions-app";
 import { file } from "./places-app";
 import { answered, by, caught, code, outsideService, type TestedApp, testedApp } from "./tested-app";
@@ -22,6 +23,7 @@ let t: TestedApp;
 beforeEach(async () => {
   service.seen.length = 0;
   t = await testedApp(sandbox, { outside: service.outside });
+  t.computer.does = ({ verb }) => (verb === "screenshot" ? t.computer.makes("a.png", "png") : { value: null });
 });
 afterEach(() => t.close());
 
@@ -78,7 +80,7 @@ const ASKS: [string, unknown][] = [
   [`const socket = await ctx.openSocket("wss://nowhere.example.com/live")`, { code: "host_not_approved" }],
   [`await fetch("https://api.example.com/pay", { method: "POST", body: "1" })`, {}],
   [`await ctx.files.write("a.png", "png"); return typeof (await ctx.files.show("a.png")).ref`, { gave: "string" }],
-  // A browser is a Step's to open. Run in one, it opens nothing on the computer either.
+  // A browser is a Step's to open. Run in one, it opens on the computer the app's opens on, with profiles of the test's own.
   [`await ctx.needs.site.open()`, { name: "TypeError" }],
   [`await ctx.needs.site.deleteProfile("client-1")`, {}],
   // Nor does it take a file from one, or hand one to it, by asking the platform itself.
@@ -90,7 +92,11 @@ const ASKS: [string, unknown][] = [
   [`return (await ctx.workspace.people()).length`, { gave: 1 }],
 ];
 for (const [text] of ASKS) caught(text);
-const ALL = code(ASKS.map(([text]) => `await (async () => { ${caught(text)} })();`).join("\n"));
+const IN_STEP = `const visit = await ctx.needs.site.open({ profile: "client-1" });
+  await visit.goto("https://shop.example.com/");
+  await visit.screenshot({ to: "kept/a.txt" });
+  await visit.keep()`;
+const ALL = code([...ASKS, [IN_STEP]].map(([text]) => `await (async () => { ${caught(text)} })();`).join("\n"));
 const LIVE_THINGS = code(`
   await ctx.sql.exec("insert into notes (what) values ('live')");
   await ctx.files.write("kept/a.txt", "live");
@@ -196,15 +202,21 @@ test("whatever the code of a test asks, nothing of the live app's, the workspace
           own.has(String(one)),
         )
       : table.startsWith("app_") && !table.startsWith(`${liveSchema?.name}.`);
-  // What the agent that tries it leaves, the meters, which count a test as the app's use, and the date a build is kept to.
+  // What the agent that tries it leaves, the meters, which count a test as the app's use, the date a build is kept to, and
+  // that a browser went to a real site, which is written down as a test's.
   const meant = ({ table, row }: Moved) =>
     /^public\.(?:agent_run_steps|workspace_app_(?:usage|read)_days)$/.test(table) ||
     (table === "public.audit_log" && row.action === "tool.call") ||
+    (table === "public.audit_log" && row.action === "workspace_app.visit" && (row.details as Row).test === true) ||
     (table === "public.workspace_app_versions" && row.number === 2);
   const rest = moved(before, await everyRow()).filter((one) => !itsOwn(one) && !meant(one));
   expect(rest.map(({ table, sign, row }) => `${sign} ${table} ${JSON.stringify(row)}`)).toEqual([]);
   const now = await blobs();
-  expect([t.computer.asked, t.computer.commands, t.computer.lets]).toEqual([0, [], []]);
+  // On the computer it had browsers and profiles by its own id alone.
+  expect(t.computer.commands.map(({ verb }) => verb)).toContain("goto");
+  expect(t.computer.profiles).toContain(profileDigest({ id }, "client-1"));
+  expect(t.computer.profiles).not.toContain(profileDigest(t.l.app, "client-1"));
+  expect(new Set(t.computer.lets.map(({ app }) => app))).toEqual(new Set([id]));
   expect([
     kept.filter((key) => !now.includes(key)),
     now.filter((key) => !kept.includes(key) && !key.includes(id)),

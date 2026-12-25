@@ -103,6 +103,15 @@ describe("the runs of tests, on the phone", () => {
     expect(phone.opened.at(-1)).toBe("/app-tests/orders/8?route=%2Forders%2Fo-7");
   });
 
+  test("what it did in a browser really happened too", async () => {
+    const at = "2026-12-23T12:00:00.000Z";
+    const visits = [{ at, ms: 420, verb: "goto", target: "shop.example.com", error: null }];
+    await show(<TestRunScreen app="orders" id="run-1" />, {
+      state: stateOf({ testRuns: [fakeTestRun("run-1", { visits })] }),
+    });
+    expect(words().indexOf("What really happened")).toBeLessThan(words().indexOf("goto shop.example.com"));
+  });
+
   test("one that failed says why, and one that is gone says that", async () => {
     const failure = fakeFailure("There is no table called lines");
     await show(<TestRunScreen app="orders" id="run-1" />, {

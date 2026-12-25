@@ -18045,6 +18045,8 @@
       "publish_app": "Attiva una Versione di un'app dello spazio di lavoro",
       "test_app": "Prova app dello spazio di lavoro",
       "query_app_test_data": "Guarda i dati di una prova",
+      "read_app_activity": "Vedi cosa ha fatto un'app dello spazio di lavoro",
+      "look_at_app": "Guarda la pagina di un'app dello spazio di lavoro",
       "update_skill": "Modifica skill",
       "set_status": "Imposta stato",
       "react": "Reagisci a un messaggio",
@@ -24128,6 +24130,14 @@
     "query_app_test_data": {
       "label": "Guarda i dati di una prova",
       "description": "Legge e riempie le tabelle su cui si prova una Versione, mai quelle dell'app."
+    },
+    "read_app_activity": {
+      "label": "Vedi cosa ha fatto un'app dello spazio di lavoro",
+      "description": "Legge com'è andata con le chiamate, le esecuzioni e i Listener di un'app, con ciò che il suo codice ha registrato."
+    },
+    "look_at_app": {
+      "label": "Guarda la pagina di un'app dello spazio di lavoro",
+      "description": "Vede la pagina come la vedrebbe chi l'ha chiesto, in un browser a parte. Non cambia nulla nell'app attiva."
     },
     "read_skill_file": {
       "label": "Leggi file della skill",

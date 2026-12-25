@@ -62,6 +62,10 @@
   field as a copy that Chrome holds, in memory, until the page is done with it: Chrome reads a file given by its path
   only as the form is sent, which would keep it on the disk past its command. While a picture or a PDF is made, the
   fields that the platform typed in show dots; what else the page shows is in it.
+  In a test of a Version (ADR 0412 §6) a Visit is the test row's: it opens at the same sites and on the same computer as
+  the app's, with profiles of the test's own that go with it (`owed` to the computer as an app's are). There alone the
+  builder may see the page as it stands: the verb `look`, which only the server sends (`workspace-apps/looks/visit.ts`), with
+  dots over what the platform typed.
   Not written yet: a certificate (§9); handing a Visit over and watching it (§10); and waiting for a computer that is off
   or asleep, which fails today with `no_browser` (§12). A Version that asks for one of those is told so as it is built or
   as it calls. Where the decision already names a place: the hand-off in `packages/engine/src/browser/handoff.ts`.

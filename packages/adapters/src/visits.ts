@@ -12,7 +12,7 @@ import {
   APP_VISIT_TEXT_CHARS,
   APP_VISIT_URL_CHARS,
 } from "./app-guards";
-
+import type { PageLook } from "./page-look";
 import { parseSecretBox, type SecretBox } from "./secret-box";
 
 /** An element: a CSS selector, or a role with its exact name. */
@@ -31,7 +31,12 @@ export type VisitCommand =
   | { verb: "all"; target: VisitTarget; attributes: string[] }
   | { verb: "html"; target: VisitTarget }
   | VisitFileCommand
-  | VisitUploadCommand;
+  | VisitUploadCommand
+  /**
+   * The page as it stands, for whoever builds the app while they test it (ADR 0412 §6): from `APP_LOOK_PROTOCOL` on. The
+   * server alone makes one, and only in a test.
+   */
+  | { verb: "look" };
 /**
  * Types a field of an account (ADR 0411 §8), only on a page of `hosts`. The server alone makes one: `box` is the value
  * sealed to the key `visit.key` gave (`visitSecretAad`), and an app's code names the field, never the value.
@@ -60,7 +65,7 @@ export interface VisitUploadCommand {
 }
 export type VisitVerb = VisitCommand["verb"];
 /** The verbs an app's code never sends as they are: the server makes their commands of what it asked. */
-const OF_SERVER = ["fillSecret", "screenshot", "pdf", "download", "upload"] as const;
+const OF_SERVER = ["fillSecret", "screenshot", "pdf", "download", "upload", "look"] as const;
 type OfServer = (typeof OF_SERVER)[number];
 export const isOfServer = (command: VisitCommand): command is Extract<VisitCommand, { verb: OfServer }> =>
   (OF_SERVER as readonly string[]).includes(command.verb);
@@ -77,7 +82,7 @@ export interface VisitFile {
   size: number;
 }
 /** What a command answers: the text or attribute it read, the rows of `all`, the file it made, null for one that only acts. */
-export type VisitValue = string | null | { rows: VisitRow[]; cut: boolean } | VisitFile;
+export type VisitValue = string | null | { rows: VisitRow[]; cut: boolean } | VisitFile | PageLook;
 /** Where `visit.send` sends one: the server's own id for it, and how large each part is but the last. */
 export interface VisitFileTo {
   id: string;
@@ -190,6 +195,7 @@ function readFileCommand(v: Record<string, unknown>): VisitFileCommand | null {
 export function readVisitCommand(v: unknown): VisitCommand | null {
   if (!isRecord(v)) return null;
   const { verb } = v;
+  if (verb === "look") return { verb };
   if (verb === "goto") {
     const url = text(v.url, APP_VISIT_URL_CHARS);
     return url === null ? null : { verb, url };

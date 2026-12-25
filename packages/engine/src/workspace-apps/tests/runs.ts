@@ -153,8 +153,12 @@ async function driven(
       if (wrong) throw refusal("invalid_input", { what: wrong });
       const caller: AppCaller =
         its.as === "agent" ? { via: "agent", agent, person } : { via: "page", person: { ...person, level: "edit" } };
+      // The test's own record of the run holds it (`writeDown`).
+      const isKept = true as const;
       const run = (kind: AppCallKind) =>
-        call((signal) => callAppTool(deps, version, tool, standing, { kind, input, caller, signal }));
+        call((signal) =>
+          callAppTool(deps, version, tool, standing, { kind, input, caller, signal, ...(version.test && { isKept }) }),
+        );
       if (its.as !== "agent") return { answer: await run(tool.kind === "read" ? "read" : "action") };
       if (tool.approval !== "code") return { answer: await run("tool") };
       // What decides whether an agent's call asks a person is the app's code too, and here nobody is asked.

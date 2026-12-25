@@ -40,6 +40,8 @@ export class TypedSecrets {
     const hide = (text: string) => text.replace(pattern, MASK);
     if (typeof value === "string") return hide(value);
     if ("file" in value) return { ...value, name: hide(value.name) };
+    // The picture was taken with them covered.
+    if ("picture" in value) return { ...value, text: hide(value.text) };
     const rows = value.rows.map(({ text, attributes }) => ({
       text: hide(text),
       attributes: Object.fromEntries(

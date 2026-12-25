@@ -10,7 +10,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
-import { AppFailure, AppScheduleLine } from "./workspace-app-activity";
+import { AppFailure, AppScheduleLine, namedInSource } from "./workspace-app-activity";
 import { AppStanding } from "./workspace-app-states";
 
 const Schedule = z
@@ -88,7 +88,8 @@ export function workspaceAppSchedulesRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { before } = c.req.valid("query");
-      const { firings, next } = await appFirings(deps.db, asking(c.req.valid("param"), c.get("user")), before);
+      const its = asking(c.req.valid("param"), c.get("user"));
+      const { firings, next } = await namedInSource(deps, its.orgId, await appFirings(deps.db, its, before));
       const lines = firings.map((one) => ({ ...one, why: one.why as AppFiringLeftWhy | null }));
       return c.json({ firings: lines, next }, 200);
     },

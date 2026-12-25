@@ -8,6 +8,7 @@ import { enqueueBatch } from "../../outbox";
 import { assignments, endAssignments } from "../assignments/state";
 import { enqueueAppsChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
+import { leaveComputers } from "../visits/profiles";
 
 const { workspaceApps, workspaceAppExecutions: executions } = schema;
 
@@ -43,6 +44,8 @@ export async function endTests(tx: Transaction, which: SQL): Promise<AppRef[]> {
   const theirs = tx.select({ id: executions.id }).from(executions).where(inArray(executions.appId, ids));
   const over = { state: "stopped", why: "ended" } as const;
   await endAssignments(tx, inArray(assignments.executionId, theirs), over, new Date());
+  // What it signed in to on a computer goes with it.
+  for (const one of its) await leaveComputers(tx, one);
   // A page that is open on one hears that it is over.
   await enqueueAppsChanged(tx, its);
   await enqueueBatch(

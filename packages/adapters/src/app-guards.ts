@@ -272,7 +272,7 @@ export const APP_TEST_UNUSED_MS = 7 * 24 * 60 * MINUTE;
 export const APP_TEST_DATABASE_BYTES = 1024 * MiB;
 /** How long a Listener runs in a test from each time somebody starts it. */
 export const APP_TEST_LISTENER_MS = 15 * MINUTE;
-/** How long what a Test run did is kept. */
+/** How long what a Test run did is kept, and a plain call's record in a test. */
 export const APP_TEST_RECORD_DAYS = 7;
 /** What the builder's SQL answers at once. */
 export const APP_TEST_ROWS = 200;
@@ -572,6 +572,26 @@ export const APP_STEP_ERROR_CHARS = 2000;
  * are held to `APP_LOG_BYTES`. Chosen, not yet measured.
  */
 export const APP_EXECUTION_LOG_BYTES = 256 * MiB;
+/**
+ * What an app keeps of the records of its plain calls (ADR 0412 §7), its newest, and for how long: as an execution's detail.
+ * They wait this long in the server that made the call, to be written together. Chosen, not yet measured.
+ */
+export const APP_CALL_RECORD_BYTES = 64 * MiB;
+export const APP_CALL_RECORD_DAYS = 30;
+export const APP_CALL_RECORDS_WRITTEN_MS = SECOND;
+/** What `read_app_activity` answers at once: plain calls, and characters of it all. */
+export const APP_CALL_RECORDS_SHOWN = 30;
+export const APP_ACTIVITY_READ_CHARS = 60_000;
+/**
+ * A look at an app's page by whoever builds it (ADR 0412 §6, §11): how many an app has in an hour, how long the page may
+ * take to be drawn and its address to live, and what comes back of it, a picture as base64 and its text. Chosen, not yet
+ * measured.
+ */
+export const APP_LOOKS_AN_HOUR = 30;
+export const APP_LOOK_MS = 45 * SECOND;
+export const APP_LOOK_LIVES_MS = 2 * MINUTE;
+export const APP_LOOK_PICTURE_CHARS = 4 * MiB;
+export const APP_LOOK_TEXT_CHARS = 20_000;
 /** The detail of an execution, and then its bare row, after it ended (ADR 0405 §10). */
 export const APP_EXECUTION_DETAIL_DAYS = 30;
 export const APP_EXECUTION_ROW_DAYS = 365;

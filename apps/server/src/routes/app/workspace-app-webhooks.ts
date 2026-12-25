@@ -13,7 +13,7 @@ import {
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
-import { AppFailure } from "./workspace-app-activity";
+import { AppFailure, namedInSource } from "./workspace-app-activity";
 import { AppStanding } from "./workspace-app-states";
 
 export const AppWebhookCheck = z
@@ -138,7 +138,8 @@ export function workspaceAppWebhooksRoutes(deps: AppDeps) {
       responses: { 200: json(Webhook), ...errors },
     }),
     async (c) => {
-      const page = await appWebhookPage(deps.db, asking(c.req.valid("param"), c.get("user")));
+      const its = asking(c.req.valid("param"), c.get("user"));
+      const page = await namedInSource(deps, its.orgId, await appWebhookPage(deps.db, its));
       const { declared, halted } = page;
       return c.json(
         {
@@ -165,7 +166,8 @@ export function workspaceAppWebhooksRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { before } = c.req.valid("query");
-      const { calls, next } = await appWebhookCalls(deps.db, asking(c.req.valid("param"), c.get("user")), before);
+      const its = asking(c.req.valid("param"), c.get("user"));
+      const { calls, next } = await namedInSource(deps, its.orgId, await appWebhookCalls(deps.db, its, before));
       const lines = calls.map((call) => ({
         ...call,
         ...{ receivedAt: call.receivedAt.toISOString(), endedAt: iso(call.endedAt), dueAt: iso(call.dueAt) },

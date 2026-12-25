@@ -178,6 +178,11 @@ const CALLS = [
     ...{ method: "GET", status: null, error: "refused", at: ago(1) },
   },
 ];
+const VISITS = [
+  { at: ago(1), ms: 1240, verb: "goto", target: "a-very-long-name-of-a-shop.south-region.example.com", error: null },
+  { at: ago(1), ms: 310, verb: "fillSecret", target: "#password", error: null },
+  { at: ago(1), ms: 10_000, verb: "click", target: 'button "Search the orders"', error: "element_not_found" },
+];
 const RUNS = [
   fakeTestRun("run-1", { at: ago(1), notReached: NOT_REACHED, calls: CALLS, agent: "Atlas" }),
   fakeTestRun("run-2", { at: ago(2), does: "page", name: null, ms: null }),
@@ -217,7 +222,7 @@ export const OneRun: StoryObj = {
       appActivity: {
         testRuns: [
           fakeTestRun("run-1", {
-            ...{ at: ago(1), notReached: NOT_REACHED, calls: CALLS, agent: "Atlas" },
+            ...{ at: ago(1), notReached: NOT_REACHED, calls: CALLS, visits: VISITS, agent: "Atlas" },
             ...{ given: '{"customer":"c-12","items":[{"sku":"a-1","count":3}]}', answered: '{"id":"o-7"}' },
             lines: [{ level: "log", text: "3 items reserved", at: ago(1) }],
           }),

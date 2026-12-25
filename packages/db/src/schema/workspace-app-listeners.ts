@@ -191,6 +191,8 @@ export const workspaceAppListenerLogs = pgTable(
     orgId: uuid().notNull(),
     appId: uuid().notNull(),
     listenerId: uuid().notNull(),
+    /** The Version that ran: its lines name places of what was built of it. */
+    versionId: uuid(),
     at: timestamp({ withTimezone: true }).notNull(),
     lines: jsonb().$type<{ level: "debug" | "info" | "warn" | "error"; text: string; at: string }[]>().notNull(),
     bytes: integer().notNull(),

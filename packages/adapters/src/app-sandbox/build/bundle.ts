@@ -9,8 +9,9 @@ import { readFileSync, writeSync } from "node:fs";
 import { dirname, join, relative } from "node:path";
 import type { BuildArtifact, BunPlugin } from "bun";
 import type { ReplacedPackage } from "../protocol";
-import { toAscii } from "./ascii";
+import { inAscii, NOT_ASCII } from "./ascii";
 import { REPLACED } from "./replaced";
+import { rewritten } from "./source-map";
 import type { BUNDLE_LIMITS } from "./wire";
 
 export interface BundleJob {
@@ -156,7 +157,14 @@ function weigh(inputs: Record<string, { bytesInOutput: number }>): [string, numb
   return [...bytes].sort((a, b) => b[1] - a[1]).slice(0, 5);
 }
 
-async function bundle(job: BundleJob, code: string, options: Partial<Bun.BuildConfig>, plugin: BunPlugin) {
+/** A bundle and its map. `last`: what is written another way in what the bundler printed, which its map is to know of. */
+async function bundle(
+  job: BundleJob,
+  code: string,
+  options: Partial<Bun.BuildConfig>,
+  plugin: BunPlugin,
+  last: [pattern: RegExp, by: (found: string) => string],
+) {
   const entry = join(job.source, "..", "entry.ts");
   const result = await Bun.build({
     entrypoints: [entry],
@@ -178,7 +186,8 @@ async function bundle(job: BundleJob, code: string, options: Partial<Bun.BuildCo
   delete map.sourcesContent;
   map.sources = map.sources.map((path: string) => relative(job.source, join(job.source, "..", path)));
   const [output] = Object.values(result.metafile?.outputs ?? {});
-  return { text: await of("entry-point"), map: JSON.stringify(map), packages: weigh(output?.inputs ?? {}) };
+  const { text, mappings } = rewritten(await of("entry-point"), map.mappings, ...last);
+  return { text, map: JSON.stringify({ ...map, mappings }), packages: weigh(output?.inputs ?? {}) };
 }
 
 if (import.meta.main) {
@@ -196,6 +205,7 @@ if (import.meta.main) {
       define: { "import.meta.url": '"file:///app/app.js"' },
     },
     forRuntime(job, replaced),
+    [NOT_ASCII, inAscii],
   );
   const pieces = new Set<string>();
   const page = job.page
@@ -204,14 +214,15 @@ if (import.meta.main) {
         `import Page from ${at("page.tsx")};\nglobalThis.agentesPage = Page;\n`,
         { format: "iife", minify: true, define: { "process.env.NODE_ENV": '"production"' } },
         forFrame(pieces),
+        // Written into a page between script tags: nothing in it may close them.
+        [/<\/script|<!--/gi, (found) => `<\\${found.slice(1)}`],
       )
     : null;
 
   const made = {
-    "app.js": toAscii(server.text),
+    "app.js": server.text,
     "app.js.map": server.map,
-    // Written into a page between script tags: nothing in it may close them.
-    "page.js": page?.text.replace(/<\/(script)/gi, "<\\/$1").replace(/<!--/g, "<\\!--") ?? "",
+    "page.js": page?.text ?? "",
     "page.js.map": page?.map ?? "",
   };
   const names = Object.keys(made) as (keyof typeof made)[];

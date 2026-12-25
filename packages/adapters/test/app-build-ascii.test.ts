@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { isAscii, toAscii } from "../src/app-sandbox/build/ascii";
+import { inAscii, isAscii, NOT_ASCII } from "../src/app-sandbox/build/ascii";
 
 /** What `code` leaves as its default export, once Bun's bundler has printed it: as it printed it, and in ASCII. */
 async function both(code: string): Promise<{ printed: unknown; ascii: () => unknown }> {
@@ -12,7 +12,7 @@ async function both(code: string): Promise<{ printed: unknown; ascii: () => unkn
     const { outputs } = await Bun.build({ entrypoints: [join(dir, "index.ts")], target: "browser", format: "cjs" });
     const printed = (await outputs[0]?.text()) ?? "";
     expect(isAscii(new TextEncoder().encode(printed))).toBe(false);
-    const ascii = toAscii(printed);
+    const ascii = printed.replace(NOT_ASCII, inAscii);
     expect(isAscii(new TextEncoder().encode(ascii))).toBe(true);
     const run = (text: string) => {
       const module: { exports: { default?: unknown } } = { exports: {} };

@@ -18022,6 +18022,8 @@
       "publish_app": "Mettre en ligne une Version d'une app de l'espace de travail",
       "test_app": "Tester une app de l'espace de travail",
       "query_app_test_data": "Consulter les données d'un test",
+      "read_app_activity": "Voir ce qu'une app de l'espace de travail a fait",
+      "look_at_app": "Regarder la page d'une app de l'espace de travail",
       "update_skill": "Modifier une compétence",
       "set_status": "Définir un statut",
       "react": "Réagir à un message",
@@ -24111,6 +24113,14 @@
     "query_app_test_data": {
       "label": "Consulter les données d'un test",
       "description": "Lit et remplit les tables sur lesquelles une Version est testée, jamais celles de l'app."
+    },
+    "read_app_activity": {
+      "label": "Voir ce qu'une app de l'espace de travail a fait",
+      "description": "Lit comment se sont passés les appels, les exécutions et les Listeners d'une app, avec ce que son code a consigné."
+    },
+    "look_at_app": {
+      "label": "Regarder la page d'une app de l'espace de travail",
+      "description": "Voit la page comme la verrait la personne qui l'a demandé, dans un navigateur à part. Rien ne change dans l'app en ligne."
     },
     "read_skill_file": {
       "label": "Lire un fichier de compétence",

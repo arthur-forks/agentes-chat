@@ -1,4 +1,5 @@
 /** What people see of an app's work (ADR 0405 §10, §11): the Activity tab, an execution, a Step, and every app's in one list. */
+export * from "./calls";
 export * from "./execution";
 export type {
   AppHaltedNeed,

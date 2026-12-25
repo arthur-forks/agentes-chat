@@ -46,11 +46,13 @@ import {
   type VaultTypeRefusal,
 } from "@agenteschat/adapters/machine-protocol";
 import type { PageLayoutRequest } from "@agenteschat/adapters/page-layout";
+import { type PageLookRequest, pageLookProblem } from "@agenteschat/adapters/page-look";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
 import { applyCaptcha, type CaptchaBridge, type CaptchaObservation, detectCaptcha } from "./browser-captcha";
 import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
+import { lookAtPage } from "./browser-look";
 import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
 import {
@@ -1838,6 +1840,8 @@ export interface BrowserManagerOptions {
   chrome?: () => string | null;
   /** Tests: the version of the Chrome on disk (default: `chromeVersion`). */
   chromeVersion?: (exe: string) => string | null;
+  /** Tests: what `browser.look`'s Chrome needs besides, where they run. */
+  lookArgs?: readonly string[];
   /** Tests: the computer's home (a Mac's `~/Applications`). */
   userHome?: string;
   /** System mode: root installed Chrome, so a missing one is the installer's to fix, not the person's. */
@@ -1969,6 +1973,9 @@ const pageMeta = (session: Session, stream: Stream) => ({
   ...(session.viewport ? { emulated: session.viewport.device } : {}),
 });
 
+/** Where a look's Chrome keeps its own, for as long as it lasts: where no command of the agent's may read. */
+const LOOK_PROFILE = `${AGENT_BROWSER_PROFILE}/look`;
+
 interface Session {
   agent: AgentScope;
   agentId: string;
@@ -1988,6 +1995,8 @@ interface Session {
   chrome?: OwnChrome;
   /** A Chrome being started: a second command waits for it. */
   chromeStarting?: Promise<OwnChrome>;
+  /** `browser.look` has a Chrome of its own open. */
+  looking?: boolean;
   /** The last web page it showed: a help request's browser that closed anyway opens again there. */
   url?: string;
   /** Its last Chrome ran on the agent's desktop. */
@@ -3037,6 +3046,37 @@ export class BrowserManager {
       ...(signal ? { signal } : {}),
     });
     return { layout };
+  }
+
+  /**
+   * `browser.look` (protocol 130, ADR 0412 §11): a page of the server's as somebody would see it, in a Chrome of its own
+   * with no window, no port and nobody signed in (`lookAtPage`). One at a time for an agent.
+   */
+  async look(
+    agent: AgentScope,
+    folder: string,
+    request: unknown,
+    signal?: AbortSignal,
+  ): Promise<MachineReplies["browser.look"]> {
+    const problem = pageLookProblem(request);
+    if (problem) throw new RunnerError("bad_request", problem);
+    const session = await this.session(agent, folder);
+    if (session.looking) throw new RunnerError("bad_request", "You are looking at a page already");
+    session.looking = true;
+    try {
+      const exe = this.chrome() ?? (await this.installChrome());
+      if (!exe) throw new RunnerError("browser_unavailable", CHROME_FAILURES.missing);
+      const profile = path.join(session.folder, LOOK_PROFILE);
+      // What a runner that was killed meanwhile left there.
+      await rm(profile, { recursive: true, force: true });
+      const version = this.diskVersion(true);
+      const [host, proxy] = [this.opts.privateNetwork?.(), egressProxyChromeArgs()];
+      const args = chromeLaunchArgs(version, profile, process.platform, null, false, "about:blank", 0, host, proxy);
+      const its = { exe, args: [...args, ...(this.opts.lookArgs ?? [])], profile };
+      return await lookAtPage({ ...its, request: request as PageLookRequest, signal });
+    } finally {
+      session.looking = false;
+    }
   }
 
   /**

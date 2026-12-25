@@ -17,7 +17,6 @@ import {
   type TryRow,
   tryRows,
 } from "@agenteschat/client/lib/workspace-app-activity";
-import { visitsShown } from "@agenteschat/client/lib/workspace-app-browsers";
 import {
   Button,
   Card,
@@ -37,8 +36,8 @@ import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { Connections } from "../Connections";
-import { SeeAll } from "../manage/SeeAll";
 import { AppText, Failure, named } from "./ActivityParts";
+import { BrowserCommands } from "./BrowserCommands";
 import { OutsideCalls } from "./OutsideCalls";
 
 /** How a Step stands. Each has a sign, so their names stand under each other. */
@@ -267,8 +266,6 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
 function Try({ one, reads }: { one: TryRow; reads: boolean }) {
   const { t, i18n } = useTranslation();
   const { title, when, at, took, state, tone, failure, log, changes, visits, going } = one;
-  const [all, setAll] = useState(false);
-  const done = visitsShown(visits, all);
   const label = `${title}: ${t("workspaceApps.activity.execution.log")}`;
   return (
     <li className="app-act__try">
@@ -288,22 +285,7 @@ function Try({ one, reads }: { one: TryRow; reads: boolean }) {
           {changes.join(", ")}
         </span>
       )}
-      {visits.length > 0 && (
-        <Card aria-label={`${title}: ${t("browser.title")}`} role="group">
-          <SettingRows>
-            {done.shown.map(({ key, title: command, took, failed }) => (
-              <SettingRow
-                key={key}
-                title={named(command)}
-                value={took}
-                sub={failed ?? undefined}
-                lead={failed ? <Icon name="alert" size={16} tone="danger" /> : undefined}
-              />
-            ))}
-          </SettingRows>
-          {done.folds && <SeeAll count={visits.length} all={all} onChange={setAll} />}
-        </Card>
-      )}
+      {visits.length > 0 && <BrowserCommands commands={visits} label={`${title}: ${t("browser.title")}`} />}
       {log && log.lines.length > 0 ? (
         <AppText text={logText(i18n.language, log)} cut={log.cut} label={label} />
       ) : (

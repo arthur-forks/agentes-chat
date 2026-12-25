@@ -17495,6 +17495,8 @@
       "publish_app": "Versie van een werkruimte-app live zetten",
       "test_app": "Werkruimte-app testen",
       "query_app_test_data": "Testgegevens bekijken",
+      "read_app_activity": "Bekijken wat een werkruimte-app deed",
+      "look_at_app": "De pagina van een werkruimte-app bekijken",
       "update_skill": "Skill bijwerken",
       "set_status": "Status instellen",
       "react": "Op een bericht reageren",
@@ -23472,6 +23474,14 @@
     "query_app_test_data": {
       "label": "Testgegevens bekijken",
       "description": "Leest en vult de tabellen waarop een Versie wordt getest, nooit die van de app."
+    },
+    "read_app_activity": {
+      "label": "Bekijken wat een werkruimte-app deed",
+      "description": "Leest hoe de aanroepen, uitvoeringen en Listeners van een app verliepen, met wat de code heeft gelogd."
+    },
+    "look_at_app": {
+      "label": "De pagina van een werkruimte-app bekijken",
+      "description": "Ziet de pagina zoals wie erom vroeg die zou zien, in een eigen browser. In de live app verandert niets."
     },
     "read_skill_file": {
       "label": "Skillbestand lezen",

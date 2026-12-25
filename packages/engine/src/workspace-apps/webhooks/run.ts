@@ -10,8 +10,8 @@ import { callAppWebhook } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
-import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
+import { errorOf } from "../failure";
 import { executionsOf, NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { pauseReason, stateColumns, stateOf } from "../standing";
@@ -162,12 +162,12 @@ async function handle(deps: AppWebhookDeps, line: { wentAway: () => void }, app:
 async function failed(
   tx: Transaction,
   webhook: AppWebhook,
-  { call }: Taken,
+  { call, version }: Taken,
   answer: Extract<AppAnswer, { ok: false }>,
   ms: number,
   now: Date,
 ): Promise<boolean> {
-  const error = errorOf(answer.error, answer.logs);
+  const error = errorOf(answer.error, answer.logs, version);
   const attempts = call.attempts + 1;
   const wait = APP_HANDLER_WAITS_MS[attempts - 1];
   const its = eq(calls.id, call.id);

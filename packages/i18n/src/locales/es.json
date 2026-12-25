@@ -17948,6 +17948,8 @@
       "publish_app": "Activar una Versión de una app del espacio de trabajo",
       "test_app": "Probar app del espacio de trabajo",
       "query_app_test_data": "Ver los datos de una prueba",
+      "read_app_activity": "Ver qué hizo una app del espacio de trabajo",
+      "look_at_app": "Mirar la página de una app del espacio de trabajo",
       "update_skill": "Actualizar habilidad",
       "set_status": "Definir estado",
       "react": "Reaccionar a un mensaje",
@@ -24022,6 +24024,14 @@
     "query_app_test_data": {
       "label": "Ver los datos de una prueba",
       "description": "Lee y llena las tablas con las que se prueba una Versión, nunca las de la app."
+    },
+    "read_app_activity": {
+      "label": "Ver qué hizo una app del espacio de trabajo",
+      "description": "Lee cómo fueron las llamadas, las ejecuciones y los Listeners de una app, con lo que registró su código."
+    },
+    "look_at_app": {
+      "label": "Mirar la página de una app del espacio de trabajo",
+      "description": "Ve la página como la vería quien lo pidió, en un navegador aparte. No cambia nada en la app activa."
     },
     "read_skill_file": {
       "label": "Leer archivo de habilidad",

@@ -67,7 +67,7 @@ Tell the person plainly when what they ask for needs one of these. Never write a
 3. Read what comes back. A failed build means nothing was kept: mend what it names and send the call again. Failed
    migrations mean the Version is kept and not live, and the answer says whether to mend the file or to try again as it
    is. A report means the Version is kept, with its number, and says whether it is live.
-4. Read `testing.md`, then try it with `test_app` before you say that it works. Calls outside are real even in a test.
+4. Read `testing.md`, then try it with `test_app` and see its page with `look_at_app` before you say that it works.
 5. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
    Version you read. `replace` takes a text that is in the file exactly once, so give enough of what is around it.
 6. `share_app` when its owner asks for it to be shared: name only whom they named, and `edit` only for someone who should

@@ -7,6 +7,7 @@ import { type Database, eq, sql } from "@agenteschat/db";
 import { pgSafeText } from "../../format";
 import type { AppRef } from "../database";
 import { withoutAddresses } from "../webhooks/address";
+import type { CopyRef } from "./holds";
 import { logs } from "./state";
 
 const ROW_BYTES = 200;
@@ -16,7 +17,7 @@ const LOOK_AFTER_BYTES = APP_LISTENER_LOG_BYTES / 16;
 
 export interface ListenerLogs {
   /** `lines`: with their secrets taken out (`AppAccounts.clean`). */
-  note(app: AppRef, listenerId: string, at: Date, lines: AppLogLine[]): void;
+  note(app: AppRef, copy: Pick<CopyRef, "id" | "versionId">, at: Date, lines: AppLogLine[]): void;
   /** Once everything so far is written down. */
   settled(): Promise<void>;
 }
@@ -32,14 +33,16 @@ export function createListenerLogs({
   /** Of each app, what was written since the last look. One that isn't in it hasn't been looked at yet. */
   const written = new Map<string, number>();
 
-  async function write(app: AppRef, listenerId: string, at: Date, given: AppLogLine[]) {
+  async function write(app: AppRef, copy: Pick<CopyRef, "id" | "versionId">, at: Date, given: AppLogLine[]) {
     const lines = given.map(({ level, text, at }) => ({
       level,
       text: pgSafeText(withoutAddresses(text)),
       at: new Date(at).toISOString(),
     }));
     const bytes = lines.reduce((sum, { text }) => sum + Buffer.byteLength(text) + LINE_BYTES, ROW_BYTES);
-    await db.insert(logs).values({ orgId: app.orgId, appId: app.id, listenerId, at, lines, bytes });
+    await db
+      .insert(logs)
+      .values({ orgId: app.orgId, appId: app.id, listenerId: copy.id, versionId: copy.versionId, at, lines, bytes });
     const since = written.get(app.id);
     if (since !== undefined && since + bytes < LOOK_AFTER_BYTES) return void written.set(app.id, since + bytes);
     written.set(app.id, 0);
@@ -51,12 +54,12 @@ export function createListenerLogs({
   }
 
   return {
-    note(app, listenerId, at, lines) {
+    note(app, copy, at, lines) {
       if (lines.length === 0) return;
-      const done = write(app, listenerId, at, lines)
+      const done = write(app, copy, at, lines)
         // The app may have been deleted meanwhile, and the copy is no worse for a line that is missing.
         .catch((error: unknown) =>
-          log?.warn("what a Listener logged wasn't written down", { listenerId, error: String(error) }),
+          log?.warn("what a Listener logged wasn't written down", { listenerId: copy.id, error: String(error) }),
         )
         .finally(() => writing.delete(done));
       writing.add(done);
