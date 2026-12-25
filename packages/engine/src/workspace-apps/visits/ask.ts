@@ -3,6 +3,7 @@ import {
   type AnswerWhole,
   APP_VISIT_ATTRIBUTES,
   APP_VISIT_ELEMENT_MAX_MS,
+  APP_VISIT_PROFILE_KEY_CHARS,
   APP_VISIT_TEXT_CHARS,
   APP_VISIT_URL_CHARS,
   AppRefusal,
@@ -17,14 +18,30 @@ import { NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import type { AskingStep } from "../executions/ask";
-import type { AppVisits, VisitAsking } from "./service";
+import type { AppVisits, VisitAsking, VisitOptions } from "./service";
 
+interface Asked extends VisitOptions {
+  need: string;
+  handle: string;
+  visit: string;
+  command: unknown;
+  target: unknown;
+  field: string;
+}
+const A_KEY = `a browser profile is named by a text of 1 to ${APP_VISIT_PROFILE_KEY_CHARS} characters, such as a client's id`;
 const need = z.string().max(100);
 const id = z.string().max(100);
 const ASKS = {
-  open: z.object({ need }),
+  open: z.object({
+    need,
+    profile: z.string().min(1).max(APP_VISIT_PROFILE_KEY_CHARS).optional(),
+    account: id.optional(),
+    person: id.optional(),
+  }),
   resume: z.object({ need, handle: id }),
   do: z.object({ visit: id, command: z.unknown() }),
+  secret: z.object({ visit: id, target: z.unknown(), field: id }),
+  forget: z.object({ key: z.string().min(1).max(APP_VISIT_PROFILE_KEY_CHARS) }),
   keep: z.object({ visit: id }),
   close: z.object({ visit: id }),
 };
@@ -85,14 +102,23 @@ export async function answerVisits(
   try {
     if (asking.readOnly) throw refusal("read_only");
     if (!visits) throw refusal("unreachable", { reason: "server", retryable: true });
+    if (what === "forget") {
+      const asked = ASKS.forget.safeParse(await request.json().catch(() => null));
+      if (!asked.success) throw new NotTaken(A_KEY);
+      await visits.deleteProfile(app, asked.data.key);
+      return Response.json(null);
+    }
     const { step, endsAt } = asking;
     // It may be done again, and it ends with its Step: nothing else closes the browser.
     if (!step || endsAt === undefined) throw new NotTaken("a browser is opened in a Step of a Durable function");
     const body = await readCapped(new Response(request.body), ASK_BYTES);
     if (!body) throw refusal("message_too_large");
     const parsed = ASKS[what as What].safeParse(jsonIn(body));
-    if (!parsed.success) throw new NotTaken("that is no Visit of this app's");
-    const asked = parsed.data as { need: string; handle: string; visit: string; command: unknown };
+    if (!parsed.success)
+      throw new NotTaken(
+        parsed.error.issues.some(({ path }) => path[0] === "profile") ? A_KEY : "that is no Visit of this app's",
+      );
+    const asked = parsed.data as Asked;
     const of = { ...asking, step, endsAt };
     const at = Date.now();
     /** Does it, and writes its line for the execution's log. */
@@ -111,7 +137,7 @@ export async function answerVisits(
       }
     };
     if (what === "open")
-      return Response.json({ visit: await noted(what, asked.need, () => visits.open(app, of, asked.need)) });
+      return Response.json({ visit: await noted(what, asked.need, () => visits.open(app, of, asked.need, asked)) });
     if (what === "resume") {
       const visit = await noted(what, asked.need, () => visits.resume(app, of, asked.need, asked.handle));
       return Response.json({ visit });
@@ -120,19 +146,33 @@ export async function answerVisits(
       await noted(what, undefined, () => visits[what](app, of, asked.visit));
       return Response.json(null);
     }
-    const command = readVisitCommand(asked.command);
-    if (!command) throw new NotTaken(howOf(asked.command));
-    try {
-      return await noted(command.verb, onWhat(command), () =>
-        whole(async () => JSON.stringify(await visits.do(app, of, asked.visit, command))),
-      );
-    } catch (error) {
-      if (error instanceof AppRefusal && error.failure.code === "invalid_input") {
-        const { what: target = "target" in command ? said(command.target) : "", reason = "" } = error.failure;
-        throw new NotTaken(`${target} ${NOT_TAKEN[reason] ?? "can't be used"}`);
+    /** A selector or a field that can't be used is told to the code that names it as its own mistake. */
+    const taken = async <T>(target: string, does: () => Promise<T>): Promise<T> => {
+      try {
+        return await does();
+      } catch (error) {
+        if (!(error instanceof AppRefusal && error.failure.code === "invalid_input")) throw error;
+        const { what = target, reason = "" } = error.failure;
+        throw new NotTaken(`${what} ${NOT_TAKEN[reason] ?? "can't be used"}`);
       }
-      throw error;
+    };
+    if (what === "secret") {
+      // A target is the same whatever is done on it.
+      const on = readVisitCommand({ verb: "click", target: asked.target });
+      if (on?.verb !== "click") throw new NotTaken(A_TARGET);
+      const { visit, field } = asked;
+      const types = () => visits.fillSecret(app, of, visit, on.target, field);
+      await taken(said(on.target), () => noted("fillSecret", said(on.target), types));
+      return Response.json(null);
     }
+    const command = readVisitCommand(asked.command);
+    // The platform alone makes one that types a secret.
+    if (!command || command.verb === "fillSecret") throw new NotTaken(howOf(asked.command));
+    return await taken("target" in command ? said(command.target) : "", () =>
+      noted(command.verb, onWhat(command), () =>
+        whole(async () => JSON.stringify(await visits.do(app, of, asked.visit, command))),
+      ),
+    );
   } catch (error) {
     if (error instanceof NotTaken)
       return Response.json({ why: error.message }, { status: 400, headers: { [OURS]: "1" } });

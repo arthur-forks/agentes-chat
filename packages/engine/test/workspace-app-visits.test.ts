@@ -9,10 +9,14 @@ import {
   browserComputers,
   changeAppAccess,
   changeAppState,
+  connectAppAccount,
   createAppVisits,
   decideReachRequest,
+  deleteWorkspaceApp,
   setAppHold,
+  takeBackOwnAccount,
 } from "../src/index";
+import { workOffDeletion } from "./deletion-work";
 import { executionsSandbox, MINUTE } from "./executions-app";
 import { addMember } from "./fixtures";
 import { addComputer, SHOP, type StandIn, standInComputer, visiting, visitsApp } from "./visits-app";
@@ -109,11 +113,11 @@ describe("an app's code drives a browser", () => {
     await open();
     expect(await app.call("now")).toContain("in a Step");
     const [said] = await app.visit({
-      do: [["open", { profile: "main" }], ["open"], ["press", "Control+c"], ["screenshot"], ["goto", 7]],
+      do: [["open", { profile: "" }], ["open"], ["press", "Control+c"], ["screenshot"], ["goto", 7]],
     });
     const wrong = (what: string) => ({ error: expect.stringContaining(what) });
     expect(said).toEqual([
-      ...[wrong("the option profile"), null, wrong("copies or pastes"), wrong("screenshot is not served")],
+      ...[wrong("a browser profile is named by"), null, wrong("copies or pastes"), wrong("screenshot is not served")],
       null,
     ]);
     // Whatever it was given goes as the text it is: the computer says that it's no address.
@@ -429,5 +433,171 @@ describe("many at once", () => {
     expect(await app.visit({ do: [["open"]] })).toEqual([[{ code: "no_browser", retryable: true }]]);
     expect(await app.rows()).toEqual([]);
     expect(await app.audited()).toEqual([]);
+  });
+});
+
+describe("the browser profiles it comes back to", () => {
+  const removals = () => app.f.db.select().from(schema.workspaceAppBrowserRemovals);
+
+  test("the same key is the same profile there, without the key itself, and no key is a new browser", async () => {
+    await open();
+    await app.visit(
+      { do: [["open", { profile: "Ana Prado" }]] },
+      { do: [["open", { profile: "Ana Prado" }]] },
+      { do: [["open", { profile: "Rui Prado" }]] },
+      { do: [["open"]] },
+    );
+    const [ana, again, rui, none] = computer.profiles;
+    expect(ana).toMatch(/^[0-9a-f]{64}$/);
+    expect([again, none]).toEqual([ana, undefined]);
+    expect(rui).not.toBe(ana);
+    const kept = await app.f.db.select().from(schema.workspaceAppVisits);
+    expect(JSON.stringify(kept)).not.toContain("Prado");
+  });
+
+  test("one that another Visit has open is waited for, and is said so at the end", async () => {
+    await open();
+    computer.inUse = true;
+    const waits = app.visit({ do: [["open", { profile: "ana" }]] });
+    while (computer.asked < 3) await Bun.sleep(1);
+    computer.inUse = false;
+    expect(await waits).toEqual([[null]]);
+    computer.inUse = true;
+    const { asked } = computer;
+    const late = app.visit({ do: [["open", { profile: "ana" }]] });
+    while (computer.asked < asked + 2) await Bun.sleep(1);
+    app.later(6 * MINUTE);
+    expect(await late).toEqual([[{ code: "no_browser", reason: "profile_in_use", retryable: true }]]);
+  });
+
+  test("its code lets go of one, anywhere it may write, and a computer that is away hears it later", async () => {
+    await open();
+    await app.visit({ do: [["open", { profile: "ana" }]] });
+    const [ana] = computer.profiles;
+    expect(await app.call("forgets", "ana")).toBe(null);
+    expect(computer.lets).toEqual([{ op: "visit.profile.delete", app: app.app.id, key: ana as string }]);
+    expect(await removals()).toEqual([]);
+    computer.offline = true;
+    expect(await app.call("forgets", "ana")).toBe(null);
+    expect(await removals()).toHaveLength(1);
+    computer.offline = false;
+    await app.tick();
+    expect(computer.lets).toHaveLength(2);
+    expect(await removals()).toEqual([]);
+    expect(await app.call("forgets", "")).toContain("a browser profile is named by");
+  });
+
+  test("all of them go once it is deleted, though its computer is away then", async () => {
+    await open();
+    computer.offline = true;
+    await deleteWorkspaceApp(app.deps as never, app.asking);
+    await workOffDeletion({ ...app.f, appSandbox: app.deps.appSandbox as never, blobs: app.deps.blobs });
+    expect(await app.f.db.$count(schema.workspaceApps)).toBe(0);
+    computer.offline = false;
+    await app.tick();
+    expect(computer.lets).toEqual([{ op: "visit.forget", app: app.app.id }]);
+    expect(await removals()).toEqual([]);
+  });
+
+  test("and once its browser is taken back, or opens on another computer", async () => {
+    await open();
+    const { f, asking } = app;
+    computer.offline = true;
+    await changeAppAccess(app.deps, asking, { changes: [], browsersOut: ["shop"] });
+    expect(await removals()).toMatchObject([{ machineId: app.machine.id, profile: null }]);
+    computer.offline = false;
+    // Bound there again before it heard: what is opened then isn't what goes.
+    await changeAppAccess(app.deps, asking, { changes: [], browsersAgain: ["shop"] });
+    const { request } = await appAccess(f.db, asking);
+    await decideReachRequest(app.deps, { ...asking, request: request?.id as string }, [
+      { id: request?.pieces[0]?.id as string, computer: app.machine.id },
+    ]);
+    await app.visit({ do: [["open", { profile: "ana" }]] });
+    expect(computer.lets).toHaveLength(1);
+    await app.tick();
+    expect(computer.lets).toHaveLength(1);
+  });
+});
+
+describe("a password the platform types", () => {
+  const VALUE = "Tr0ub4dor and three";
+  const connect = (over: object = {}) =>
+    connectAppAccount(app.deps, app.asking, "portal", {
+      ...{ over: null, unchecked: true, fields: { user: { value: "ana.prado" }, password: { value: VALUE } } },
+      ...over,
+    });
+  const signIn = [
+    ["open", { profile: "ana", account: "portal" }],
+    ["goto", HOME],
+    ["fillSecret", "#pass", "password"],
+  ];
+
+  test("goes sealed to that Visit's computer, for the account's hosts, and nowhere else", async () => {
+    await open({ files: visiting({ portal: "app" }) });
+    await connect();
+    expect(await app.visit({ do: signIn })).toEqual([[null, null, null]]);
+    expect(computer.typed).toEqual([{ value: VALUE, hosts: [SHOP, "api.example.com"], target: "#pass" }]);
+    const logs = await app.f.db.select().from(schema.workspaceAppExecutionLogs);
+    expect(logs.flatMap(({ visits }) => visits ?? []).at(-1)).toMatchObject({ verb: "fillSecret", target: "#pass" });
+    const kept = await Promise.all([
+      app.rows(),
+      app.audited(),
+      app.f.db.select().from(schema.workspaceAppExecutionSteps),
+    ]);
+    expect(JSON.stringify([logs, kept, computer.commands])).not.toContain("Tr0ub");
+  });
+
+  test("of a person's own account, only on the hosts they agreed to, and never once they took it back", async () => {
+    await open({ files: visiting({ portal: "person" }) });
+    const person = app.f.owner.id;
+    const does = [["open", { account: "portal", person }], signIn[2] as unknown[]];
+    const notLent = { code: "not_lent", what: "portal", reason: "account", retryable: false };
+    expect(await app.visit({ do: does })).toEqual([[null, notLent]]);
+    await connect({ lends: { away: true, hosts: [SHOP] } });
+    expect(await app.visit({ do: does })).toEqual([[null, null]]);
+    expect(computer.typed).toEqual([{ value: VALUE, hosts: [SHOP], target: "#pass" }]);
+    await takeBackOwnAccount(app.deps, app.asking, "portal");
+    expect(await app.visit({ do: does })).toEqual([[null, notLent]]);
+  });
+
+  test("a Visit that was kept goes on with its account", async () => {
+    await open({ files: visiting({ portal: "app" }) });
+    await connect();
+    await app.visit({ do: [...signIn.slice(0, 2), ["keep"]] }, { do: [["resume"], ["fillSecret", "#user", "user"]] });
+    expect(computer.typed.map(({ value }) => value)).toEqual(["ana.prado"]);
+  });
+
+  test("without an account, a field of it or a value long enough, its code is told what is missing", async () => {
+    await open({ files: visiting({ portal: "app" }) });
+    const wrong = (what: string) => ({ error: expect.stringContaining(what) });
+    const [said] = await app.visit({
+      do: [["open", { account: "bank" }], ["open"], ["fillSecret", "#pass", "password"]],
+    });
+    expect(said).toEqual([{ code: "not_bound", what: "bank", retryable: false }, null, wrong("open({ account })")]);
+    const [none] = await app.visit({ do: [...signIn, ["fillSecret", "#pass", "pin"], ["fillSecret", 7, "password"]] });
+    expect(none).toEqual([
+      ...[null, null, { code: "not_bound", what: "portal", retryable: false }],
+      ...[wrong("no field pin"), wrong("a target is")],
+    ]);
+    await connect({ fields: { user: { value: "ana" }, password: { value: VALUE } } });
+    const [short] = await app.visit({ do: [...signIn.slice(0, 2), ["fillSecret", "#user", "user"]] });
+    expect(short).toEqual([null, null, wrong("shorter than 4 characters")]);
+    expect(computer.typed).toEqual([]);
+  });
+
+  test("a refusal of the page is the code's to read, with no word of the value", async () => {
+    await open({ files: visiting({ portal: "app" }) });
+    await connect();
+    computer.does = ({ verb }) =>
+      verb === "fillSecret"
+        ? { refused: { code: "host_not_approved", what: "other.example.com", reason: "account" } }
+        : verb === "text"
+          ? { refused: { code: "field_masked", what: "#pass" } }
+          : { value: null };
+    const [said] = await app.visit({ do: [...signIn, ["text", "#pass"]] });
+    expect(said?.slice(2)).toEqual([
+      { code: "host_not_approved", what: "other.example.com", reason: "account", retryable: false },
+      { code: "field_masked", what: "#pass", retryable: false },
+    ]);
   });
 });

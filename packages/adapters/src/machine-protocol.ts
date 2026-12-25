@@ -4463,7 +4463,7 @@ export type MachineRequest = (
       app: string;
       sites: string[];
       /** Which of the app's profiles it opens, by a digest of the app's key; without one, a new one that goes with it. */
-      profile?: string;
+      key?: string;
     }
   /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
   | { op: "visit.do"; visit: string; command: VisitCommand }
@@ -4474,7 +4474,7 @@ export type MachineRequest = (
   /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
   | { op: "visit.profiles"; app: string }
   /** `VISITS_PROTOCOL`: deletes one, by the digest of the app's key or by its id. A Visit that has it open ends. */
-  | ({ op: "visit.profile.delete"; app: string } & ({ key: string } | { profile: string }))
+  | ({ op: "visit.profile.delete"; app: string } & ({ key: string } | { id: string }))
   /** `VISITS_PROTOCOL`: the app is gone: its Visits end, and all it kept here goes. */
   | { op: "visit.forget"; app: string }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */

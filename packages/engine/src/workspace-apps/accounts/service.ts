@@ -12,6 +12,7 @@ import {
   type AppFailure,
   type AppLogLine,
   createMemoryRateLimiter,
+  hostTakesIn,
   type KeyWrapper,
   type RateLimiter,
   retryInSeconds,
@@ -373,6 +374,29 @@ export function createAppAccounts({
     return signWith(certificate.kept, scheme, bytes);
   }
 
+  /**
+   * A field's value for the platform to type into a page (ADR 0411 §8), which its code never gets, with the hosts whose
+   * pages it may be typed on: those the Version declares, a person approved and, of one's own account, its person agreed to.
+   * `person`: null where the workspace shares it.
+   */
+  async function toType(
+    app: AppRef,
+    asking: AccountsAsking,
+    { account: name, field, person }: { account: string; field: string; person?: string },
+  ): Promise<{ value: string; hosts: string[]; itemId?: string } | "no_such_field"> {
+    const kind = asking.accounts[name]?.fields[field]?.field;
+    if (kind !== "secret" && kind !== "plain") return "no_such_field";
+    const { values, own } = await usable(app, asking, name, person);
+    const held = values.find((one) => one.field === field);
+    if (!held) throw refusal("needs_reconnect", { what: name, reason: "fields" });
+    const isIn = (hosts: readonly string[] = [], host: string) => hosts.some((mine) => hostTakesIn(mine, host));
+    const reach = approvedOf(await approvedAccounts(db, app.id), { account: name, own: own !== null });
+    const hosts = (asking.accounts[name]?.hosts ?? []).filter(
+      (host) => isIn(reach?.hosts, host) && (own === null || isIn(own.agreed, host)),
+    );
+    return { value: held.value, hosts, itemId: held.itemId };
+  }
+
   /** The account, or the refusal its state is. */
   async function usable(app: AppRef, asking: AccountsAsking, name: string, person?: string): Promise<OpenAccount> {
     const declared = Object.hasOwn(asking.accounts, name) ? asking.accounts[name] : undefined;
@@ -462,6 +486,6 @@ export function createAppAccounts({
   }
 
   const { connected, list, remove } = held;
-  return { open, get, signs, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
+  return { open, get, toType, signs, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
 }
 export type AppAccounts = ReturnType<typeof createAppAccounts>;

@@ -157,9 +157,9 @@ function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ..
   };
   const ask = (request: unknown) =>
     handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-  const open = async (on = ["shop.example.com"], app = APP, profile?: string) => {
+  const open = async (on = ["shop.example.com"], app = APP, key?: string) => {
     const visit = visitId();
-    const asked = { op: "visit.open", visit, app, sites: on, ...(profile === undefined ? {} : { profile }) };
+    const asked = { op: "visit.open", visit, app, sites: on, ...(key === undefined ? {} : { key }) };
     const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
     const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });
     return { visit, ...opened, run, close: () => ask({ op: "visit.close", visit }) };
@@ -553,8 +553,8 @@ describe.skipIf(!canVisit)("which profiles are kept", () => {
     expect(profiles).toEqual([{ id: expect.any(String), usedAt: expect.any(String), bytes: expect.any(Number) }]);
     const id = profiles[0]?.id;
     // Another app's word is nothing here.
-    expect(await ask({ op: "visit.profile.delete", app: others, profile: id })).toEqual({ deleted: false });
-    expect(await ask({ op: "visit.profile.delete", app: APP, profile: id })).toEqual({ deleted: true });
+    expect(await ask({ op: "visit.profile.delete", app: others, id })).toEqual({ deleted: false });
+    expect(await ask({ op: "visit.profile.delete", app: APP, id })).toEqual({ deleted: true });
     expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
     expect(readdirSync(path.join(home, "visit-profiles")).filter((name) => name !== "profiles.json")).toHaveLength(1);
   });
@@ -597,7 +597,8 @@ describe.skipIf(!canVisit)("which profiles are kept", () => {
 
   test("one is named by a digest, and by nothing that would be a folder's or a client's name", async () => {
     const { open } = computer();
-    for (const key of ["", "../../home", "Ana Souza"]) expect(await errorCode(() => open(shop, APP, key))).toBe("bad_request");
+    for (const key of ["", "../../home", "Ana Souza"])
+      expect(await errorCode(() => open(shop, APP, key))).toBe("bad_request");
   });
 });
 

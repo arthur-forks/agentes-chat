@@ -5,7 +5,10 @@ import {
   VISITS_PROTOCOL,
   type VisitAnswer,
   type VisitCommand,
+  type VisitProfile,
+  type VisitTarget,
 } from "@agenteschat/adapters";
+import { generateSecretKeyPair, openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import { eq, schema } from "@agenteschat/db";
 import {
   type AppVisits,
@@ -20,22 +23,39 @@ import type { Fixture } from "./fixtures";
 
 export const SHOP = "shop.example.com";
 
+/** An account that the app shares, or each person's own, with the hosts it is for. */
+const accountOf = (
+  scope: "app" | "person",
+) => `accounts: { portal: account({ scope: "${scope}", hosts: ["${SHOP}", "api.example.com"],
+  auth: secrets({ user: plain({ label: "User" }), password: secret({ label: "Password" }) }) }) },`;
+
 /**
  * Its Durable function `work` goes through `steps`: each is a list of commands for one Step, or a time to sleep. `open`,
  * `resume` and `keep` are the Visit's own, the rest go to the open one. What each came to is its result, a refusal by its
- * code. `fails`: the Step fails the first time, once it did all of that.
+ * code. `portal`: it has that account. `fails`: the Step fails the first time, once it did all of that.
  */
-export const visiting = ({ sites = [SHOP], more = "" } = {}) => ({
-  "index.ts": `${PRELUDE.replace("import { ", "import { need, ")
+export const visiting = ({
+  sites = [SHOP],
+  more = "",
+  portal,
+}: {
+  sites?: string[];
+  more?: string;
+  portal?: "app" | "person";
+} = {}) => ({
+  "index.ts": `${PRELUDE.replace("import { ", "import { account, need, plain, secret, secrets, ")
     .replace(
       'language: "en",',
-      `language: "en", needs: { shop: need.browser({ label: "Reads the orders", sites: ${JSON.stringify(sites)} }) },`,
+      `language: "en", ${portal ? accountOf(portal) : ""} needs: { shop: need.browser({ label: "Reads the orders", sites: ${JSON.stringify(sites)} }) },`,
     )
     .replace(
       "const tools = {",
       `const tools = {
   now: mutation({ description: "Opens one at once", input: z.object({}) }, async (ctx: Any) => {
     try { await ctx.needs.shop.open(); return "opened"; } catch (error: Any) { return error.message; }
+  }),
+  forgets: mutation({ description: "Lets go of a client's sign-in", input: any }, async (ctx: Any, key: Any) => {
+    try { return (await ctx.needs.shop.deleteProfile(key)) ?? null; } catch (error: Any) { return error.message; }
   }),`,
     )}${more}
 const g: Any = globalThis;
@@ -91,12 +111,22 @@ export function standInComputer() {
   const open = new Map<string, string[]>();
   const commands: VisitCommand[] = [];
   const closed: string[] = [];
+  const keys = new Map<string, { visit: string; privateKey: string }>();
   const it = {
     open,
     commands,
     closed,
+    /** The profile each open was asked with, and what was asked of profiles beside. */
+    profiles: [] as (string | undefined)[],
+    lets: [] as Extract<MachineRequest, { op: "visit.forget" | "visit.profile.delete" }>[],
+    /** Those it keeps, for `visit.profiles`. */
+    keeps: [] as VisitProfile[],
+    /** What was typed there, opened with the key that was given for it. */
+    typed: [] as { value: string; hosts: string[]; target: VisitTarget }[],
     atOnce: 4,
     offline: false,
+    /** Another Visit has the profile open. */
+    inUse: false,
     /** What its runner refuses everything with. */
     refuses: null as MachineErrorCode | null,
     asked: 0,
@@ -111,11 +141,25 @@ export function standInComputer() {
       closed.push(request.visit);
       return { closed: open.delete(request.visit) } as never;
     }
+    if (request.op === "visit.forget" || request.op === "visit.profile.delete") {
+      it.lets.push(request);
+      return (request.op === "visit.forget" ? { forgotten: true } : { deleted: true }) as never;
+    }
+    if (request.op === "visit.profiles") return { profiles: it.keeps } as never;
     if (it.refuses) throw new MachineRequestError(it.refuses, "no");
+    if (request.op === "visit.key") {
+      if (!open.has(request.visit)) throw new MachineRequestError("not_found", "no such Visit");
+      const { publicKey, privateKey } = await generateSecretKeyPair();
+      const keyId = crypto.randomUUID();
+      keys.set(keyId, { visit: request.visit, privateKey });
+      return { vaultKey: { keyId, publicKey, expiresAt: new Date().toISOString() } } as never;
+    }
     if (request.op === "visit.open") {
       it.asked++;
       if (open.size >= it.atOnce) return { busy: true } as never;
+      if (it.inUse) return { busy: true, why: "profile_in_use" } as never;
       open.set(request.visit, request.sites);
+      it.profiles.push(request.key);
       return { opened: true } as never;
     }
     if (request.op !== "visit.do") throw new Error(`not asked of an app: ${request.op}`);
@@ -123,6 +167,14 @@ export function standInComputer() {
       ? await it.does(request.command)
       : { refused: { code: "visit_expired", reason: "computer_restarted" } };
     commands.push(request.command);
+    if (request.command.verb === "fillSecret" && "value" in answer) {
+      const { keyId, hosts, box, target } = request.command;
+      const key = keys.get(keyId);
+      if (key?.visit !== request.visit) throw new MachineRequestError("bad_request", "no such key");
+      const aad = visitSecretAad({ keyId, visit: request.visit, hosts });
+      it.typed.push({ value: await openSecret(key.privateKey, box, aad), hosts, target });
+      return { value: SHOP } as never;
+    }
     return answer as never;
   };
   return Object.assign(it, { call });
@@ -171,8 +223,8 @@ export async function visitsApp(
       : null,
     undefined,
     undefined,
-    (f, now) => {
-      visits = createAppVisits({ db: f.db, machines: computer, now, againMs });
+    (f, now, accounts) => {
+      visits = createAppVisits({ db: f.db, machines: computer, accounts, now, againMs });
       return visits;
     },
   );

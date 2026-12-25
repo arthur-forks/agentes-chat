@@ -23,6 +23,7 @@ import { feedDeleted } from "../operator-feed";
 import { trackDeleted } from "../product-events";
 import { type Asking, managedApp } from "../requests";
 import { appRefusal } from "../standing";
+import { leaveComputers } from "../visits/profiles";
 import { endVisits, visits } from "../visits/state";
 import { APP_DELETE_JOB, type AppErasureDeps, eraseApp, type MayErase } from "./erase";
 import { logOutsOf, runLogOuts, servicesOf } from "./log-out";
@@ -53,6 +54,7 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
     .where(eq(workspaceApps.id, app.id));
   await endAssignments(tx, eq(assignments.appId, app.id), { state: "stopped", why: "archived" }, new Date());
   await endVisits(tx, eq(visits.appId, app.id), "stopped", new Date());
+  await leaveComputers(tx, app);
   await enqueueAppChanged(tx, app, { state: true });
 }
 

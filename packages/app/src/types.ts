@@ -265,8 +265,11 @@ export interface Visit {
   keep(): Promise<string>;
   /** Closes it now. It closes by itself as its Step ends, unless it was kept. */
   close(): Promise<void>;
-  /** Types a field of the Visit's account, which the code never sees. */
-  fillSecret: NotServedYet;
+  /**
+   * Has the platform type a field of the account the browser was opened with, only on a page of the account's hosts. The
+   * code never sees the value: the field can't be read from then on, and the value is `•••` in all this Visit answers.
+   */
+  fillSecret(target: Target, field: string): Promise<void>;
   screenshot: NotServedYet;
   pdf: NotServedYet;
   upload: NotServedYet;
@@ -275,10 +278,15 @@ export interface Visit {
 }
 /** A browser on the computer that whoever approved the app chose, for a Step of a Durable function. */
 export interface BrowserHandle {
-  /** A fresh browser, with nobody signed in anywhere. */
-  open(options?: { profile?: NotServedYet; account?: NotServedYet }): Promise<Visit>;
+  /**
+   * `profile`: a key of your own, such as a client's id. The browser comes back as the last Visit with that key left it,
+   * still signed in where that one signed in. Without it the browser is a fresh one, and nothing of it is kept.
+   * `account`: the account of this app whose fields `fillSecret` types, and `person` whose, where each connects their own.
+   */
+  open(options?: { profile?: string; account?: string; person?: string }): Promise<Visit>;
   resume(handle: string): Promise<Visit>;
-  deleteProfile: NotServedYet;
+  /** Deletes the browser profile of this key with its sign-ins, once the computer is on. A Visit that has it open ends. */
+  deleteProfile(key: string): Promise<void>;
 }
 
 // App accounts: credentials for an outside service, kept by the platform.

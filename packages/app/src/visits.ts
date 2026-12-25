@@ -12,11 +12,11 @@ const ask = async <T>(what: string, body: unknown): Promise<T> =>
     await answered(await fetch(`${PLATFORM_URL}/visits/${what}`, { method: "POST", body: JSON.stringify(body) }))
   ).json() as Promise<T>;
 
-/** A verb, or an option, that a later version of the server has. */
+/** A verb that a later version of the server has. */
 const notServed = (what: string): never => {
   throw new Error(`${what} is not served by this server yet`);
 };
-const LATER = ["fillSecret", "screenshot", "pdf", "upload", "download", "handTo"] as const;
+const LATER = ["screenshot", "pdf", "upload", "download", "handTo"] as const;
 
 /** An open one. Its commands run in the order they are asked. */
 function visitOf(visit: string): Visit {
@@ -28,6 +28,7 @@ function visitOf(visit: string): Visit {
     goto: (url: string) => act({ verb: "goto", url: String(url) }),
     click: (target: Target) => act({ verb: "click", target }),
     fill: (target: Target, text: string) => act({ verb: "fill", target, text }),
+    fillSecret: async (target: Target, field: string) => void (await ask("secret", { visit, target, field })),
     select: (target: Target, value: string) => act({ verb: "select", target, value }),
     press: (key: string) => act({ verb: "press", key }),
     waitFor: (target: Target, { timeout }: Parameters<Visit["waitFor"]>[1] = {}) =>
@@ -51,16 +52,14 @@ export const browserOf = (need: string, isStep: boolean): BrowserHandle => {
     if (!isStep) throw new TypeError("a browser is opened in a Step of a Durable function: it closes as the Step ends");
   };
   return {
-    async open(options = {}) {
+    async open({ profile, account, person } = {}) {
       inStep();
-      for (const [option, value] of Object.entries(options))
-        if (value !== undefined) notServed(`the option ${option} of ctx.needs.${need}.open`);
-      return visitOf((await ask<{ visit: string }>("open", { need })).visit);
+      return visitOf((await ask<{ visit: string }>("open", { need, profile, account, person })).visit);
     },
     async resume(handle) {
       inStep();
       return visitOf((await ask<{ visit: string }>("resume", { need, handle: String(handle) })).visit);
     },
-    deleteProfile: (() => notServed(`ctx.needs.${need}.deleteProfile`)) as unknown as BrowserHandle["deleteProfile"],
+    deleteProfile: async (key) => void (await ask("forget", { key })),
   };
 };

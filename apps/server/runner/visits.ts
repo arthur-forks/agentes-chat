@@ -105,8 +105,8 @@ export class Visits {
   }
 
   /** `visit.open`. It takes its place at once and gives it back if its Chrome doesn't start. */
-  async open(asked: { visit: unknown; app: unknown; sites: unknown; profile?: unknown }): Promise<VisitOpened> {
-    const { visit: id, app, profile: key } = asked;
+  async open(asked: { visit: unknown; app: unknown; sites: unknown; key?: unknown }): Promise<VisitOpened> {
+    const { visit: id, app, key } = asked;
     const sites = readVisitSites(asked.sites);
     if (typeof id !== "string" || !ID.test(id) || typeof app !== "string" || !ID.test(app) || !sites)
       throw new RunnerError("bad_request", "A Visit has an id, an app and the sites it may open");
@@ -279,9 +279,9 @@ export class Visits {
     return { profiles: this.profiles.listed(String(app)) };
   }
 
-  async deleteProfile({ app, key, profile }: Record<string, unknown>): Promise<{ deleted: boolean }> {
+  async deleteProfile({ app, key, id }: Record<string, unknown>): Promise<{ deleted: boolean }> {
     await this.ready;
-    const its = this.profiles.find(String(app), typeof key === "string" ? { key } : { id: String(profile) });
+    const its = this.profiles.find(String(app), typeof key === "string" ? { key } : { id: String(id) });
     if (its) await this.drop(its);
     return { deleted: its !== undefined };
   }

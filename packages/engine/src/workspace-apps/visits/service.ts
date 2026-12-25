@@ -6,18 +6,24 @@
 import {
   APP_VISIT_IDLE_MS,
   APP_VISIT_MS,
+  APP_VISIT_SECRET_LEAST,
   APP_VISIT_WAIT_MS,
   type AppFailure,
   type AppRefusal,
   VISIT_ENDS,
   type VisitCommand,
+  type VisitOpened,
   type VisitRefusal,
+  type VisitTarget,
   type VisitValue,
 } from "@agenteschat/adapters";
+import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import { and, type Database, eq, isNotNull, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { type MachineCaller, MachineRequestError } from "../../machine-hub";
 import { MachineDroppedError, MachineOfflineError, MachinePausedError } from "../../machines";
+import type { AccountsAsking, AppAccounts } from "../accounts/service";
+import { NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
 import type { AskingStep } from "../executions/ask";
@@ -25,6 +31,7 @@ import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
 import { type NoAppsWhy, whyNoApps } from "./bind";
+import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
 import {
   browsers,
   endVisits,
@@ -42,6 +49,8 @@ const { machines, organizations, workspaceAppExecutions, workspaceAppExecutionWo
 export interface AppVisitsDeps {
   db: Database;
   machines: Pick<MachineCaller, "call">;
+  /** Null, or left out: this server keeps no App accounts, and types nothing of one. */
+  accounts?: Pick<AppAccounts, "toType" | "noteUse"> | null;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
   now?: () => Date;
   /** How long until a full computer is asked again. For a test. */
@@ -49,7 +58,7 @@ export interface AppVisitsDeps {
 }
 
 /** The try of a Step that asks, what its Version declares, and how long it has. */
-export interface VisitAsking {
+export interface VisitAsking extends AccountsAsking {
   step: AskingStep;
   browsers: readonly BrowserNeed[];
   /** When the call is cut off. */
@@ -57,11 +66,23 @@ export interface VisitAsking {
   over?: AbortSignal;
 }
 
+export interface VisitOptions {
+  /** The app's own key of the browser profile it comes back to. Left out: a new one, which goes with the Visit. */
+  profile?: string;
+  /** The account whose fields the platform types in it, and whose own it is, as `ctx.accounts` takes it. */
+  account?: string;
+  person?: string;
+}
+
 export interface AppVisits {
-  open(app: AppRef, asking: VisitAsking, need: string): Promise<string>;
+  open(app: AppRef, asking: VisitAsking, need: string, options?: VisitOptions): Promise<string>;
   /** Takes up one that a Step kept. */
   resume(app: AppRef, asking: VisitAsking, need: string, handle: string): Promise<string>;
   do(app: AppRef, asking: VisitAsking, visit: string, command: VisitCommand): Promise<VisitValue>;
+  /** Has the computer type a field of the Visit's account: sealed there, and masked in all the Visit answers from then on. */
+  fillSecret(app: AppRef, asking: VisitAsking, visit: string, target: VisitTarget, field: string): Promise<void>;
+  /** Deletes a browser profile by the app's key. Its computer away, it goes once that is back. */
+  deleteProfile(app: AppRef, key: string): Promise<void>;
   keep(app: AppRef, asking: VisitAsking, visit: string): Promise<void>;
   close(app: AppRef, asking: VisitAsking, visit: string): Promise<void>;
   /** The try of a Step is over: whatever it didn't keep closes. */
@@ -73,7 +94,7 @@ export interface AppVisits {
 }
 
 /** A browser was free too late, or never: why, where it isn't that all are taken. */
-type NoBrowserWhy = NoAppsWhy | "offline" | "computer_paused";
+type NoBrowserWhy = NoAppsWhy | "offline" | "computer_paused" | "profile_in_use";
 const noBrowser = (reason?: NoBrowserWhy) => refusal("no_browser", { ...(reason ? { reason } : {}), retryable: true });
 const expired = (row?: Pick<VisitRow, "ending">) => {
   const ending = row?.ending;
@@ -108,11 +129,13 @@ const AT_ONCE = 200;
 export function createAppVisits({
   db,
   machines: hub,
+  accounts,
   log,
   now = () => new Date(),
   againMs = AGAIN_MS,
 }: AppVisitsDeps): AppVisits {
   const closing = new Map<string, Promise<void>>();
+  const removals = createProfileRemovals({ db, machines: hub, log });
 
   /** Has the computer close the browser of one that ended. Away, it is told by a later tick. */
   function closeThere({ id, machineId }: Pick<VisitRow, "id" | "machineId">) {
@@ -179,10 +202,58 @@ export function createAppVisits({
     return { machineId: approved.machineId, sites };
   }
 
+  /** The row of an open Visit this try holds, with the command it is about to do counted. */
+  async function takeUp(app: AppRef, { step }: VisitAsking, id: string, more = 1): Promise<VisitRow> {
+    const [row] = await db
+      .update(visits)
+      .set({ usedAt: now(), commands: sql`${visits.commands} + ${more}` })
+      .where(and(isMine(app, step, id), isOpen, isApprovedSql, itsApp))
+      .returning();
+    if (row) return row;
+    await requireActing(app, step);
+    const [has] = await db
+      .select()
+      .from(visits)
+      .where(isMine(app, step, id));
+    throw expired(has && has.endedAt === null ? { ending: "taken_back" } : has);
+  }
+
+  /** What an open Visit's computer didn't answer to, thrown. */
+  async function unheard(id: string, what: string, error: unknown): Promise<never> {
+    const why = whyNothing(error);
+    if (why === "switched_off") await end(eq(visits.id, id), "switched_off");
+    if (why) throw noBrowser(why);
+    log?.warn("a Visit's command had no answer", { visit: id, verb: what, error: String(error) });
+    // Whether the page did it nobody knows.
+    throw refusal("unreachable", { reason: "computer" });
+  }
+
+  /** Has the computer do one, and hears what it came to. */
+  async function send({ id, machineId }: VisitRow, command: VisitCommand): Promise<VisitValue> {
+    const answer = await hub
+      .call(machineId, { op: "visit.do", visit: id, command })
+      .catch((error: unknown) => unheard(id, command.verb, error));
+    // Its idle time runs from here, as its computer counts it.
+    await db
+      .update(visits)
+      .set({ usedAt: now() })
+      .where(and(eq(visits.id, id), isOpen));
+    if ("value" in answer) return answer.value;
+    const { refused } = answer;
+    if (refused.code === "visit_expired") {
+      const why = VISIT_ENDS.find((one) => one === refused.reason);
+      await end(eq(visits.id, id), why ?? "browser_gone");
+    }
+    throw refusedBy(refused);
+  }
+
   return {
-    async open(app, asking, need) {
+    async open(app, asking, need, { profile: key, account, person } = {}) {
       const { step, over } = asking;
       await requireActing(app, step);
+      if (account !== undefined && !Object.hasOwn(asking.accounts, account))
+        throw refusal("not_bound", { what: account });
+      const profile = key === undefined ? undefined : profileDigest(app, key);
       const { machineId, sites } = await placeFor(app, asking, need);
       const until = Math.min(now().getTime() + APP_VISIT_WAIT_MS, asking.endsAt - HEARD_MS);
       // Written before the computer hears of it: a server that ends here leaves a row that the next tick closes.
@@ -190,27 +261,38 @@ export function createAppVisits({
         .insert(visits)
         .values({
           ...{ orgId: app.orgId, appId: app.id, executionId: step.execution, stepId: step.step, claim: step.claim },
-          ...{ need, machineId, sites, usedAt: now() },
+          ...{ need, machineId, sites, usedAt: now(), account, accountPerson: person },
         })
         .returning();
       if (!row) throw superseded();
       const { id } = row;
       const drop = () => db.delete(visits).where(eq(visits.id, id));
       for (;;) {
-        const answer = await hub
-          .call(machineId, { op: "visit.open", visit: id, app: app.id, sites })
-          .catch(async (error: unknown) => {
-            const why = whyNothing(error);
-            if (why) await drop();
-            // It may have opened with nobody to say so.
-            else await end(eq(visits.id, id), "browser_gone");
-            if (!why) log?.warn("a Visit's browser didn't open", { visit: id, error: String(error) });
-            throw noBrowser(why ?? undefined);
-          });
+        // What a removal from before still has to take there would take what this one keeps.
+        const isClear = await removals.isClear(app, machineId, profile);
+        const asked = {
+          op: "visit.open" as const,
+          visit: id,
+          app: app.id,
+          sites,
+          ...(profile ? { key: profile } : {}),
+        };
+        const answer: VisitOpened = await (isClear
+          ? hub.call(machineId, asked)
+          : // Asked all the same whether it is there: one that is away isn't waited for.
+            hub.call(machineId, { op: "visit.profiles", app: app.id }).then(() => ({ busy: true }) as const)
+        ).catch(async (error: unknown) => {
+          const why = whyNothing(error);
+          if (why) await drop();
+          // It may have opened with nobody to say so.
+          else await end(eq(visits.id, id), "browser_gone");
+          if (!why) log?.warn("a Visit's browser didn't open", { visit: id, error: String(error) });
+          throw noBrowser(why ?? undefined);
+        });
         if ("opened" in answer) break;
         if (now().getTime() + againMs > until || over?.aborted) {
           await drop();
-          throw noBrowser();
+          throw noBrowser(answer.why);
         }
         await new Promise((go) => setTimeout(go, againMs));
         try {
@@ -266,44 +348,44 @@ export function createAppVisits({
       throw expired(row?.need === need ? row : undefined);
     },
 
-    async do(app, { step }, visit, command) {
-      const id = idOf(visit);
-      const [row] = await db
-        .update(visits)
-        .set({ usedAt: now(), commands: sql`${visits.commands} + 1` })
-        .where(and(isMine(app, step, id), isOpen, isApprovedSql, itsApp))
-        .returning();
-      if (!row) {
-        await requireActing(app, step);
-        const [has] = await db
-          .select()
-          .from(visits)
-          .where(isMine(app, step, id));
-        throw expired(has && has.endedAt === null ? { ending: "taken_back" } : has);
+    async do(app, asking, visit, command) {
+      return send(await takeUp(app, asking, idOf(visit)), command);
+    },
+
+    async fillSecret(app, asking, visit, target, field) {
+      const row = await takeUp(app, asking, idOf(visit));
+      const { id, machineId, account, accountPerson } = row;
+      if (!account)
+        throw new NotTaken("fillSecret types a field of the account the browser was opened with: open({ account })");
+      if (!accounts) throw refusal("unreachable", { reason: "server", retryable: true });
+      const person = accountPerson ?? undefined;
+      const its = await accounts.toType(app, asking, { account, field, person });
+      if (its === "no_such_field") throw new NotTaken(`the account ${account} has no field ${field} with a text in it`);
+      const { value, hosts, itemId } = its;
+      if ([...value].length < APP_VISIT_SECRET_LEAST)
+        throw new NotTaken(
+          `what ${account}.${field} holds is shorter than ${APP_VISIT_SECRET_LEAST} characters, too short to be kept out of what the page says`,
+        );
+      const { vaultKey } = await hub.call(machineId, { op: "visit.key", visit: id }).catch(async (error: unknown) => {
+        // Its browser closed by itself: as a command there would hear.
+        if (!(error instanceof MachineRequestError && error.code === "not_found"))
+          return unheard(id, "fillSecret", error);
+        await end(eq(visits.id, id), "browser_gone");
+        throw expired({ ending: "browser_gone" });
+      });
+      const { keyId, publicKey } = vaultKey;
+      const box = await sealSecret(publicKey, value, visitSecretAad({ keyId, visit: id, hosts }));
+      const host = await send(row, { verb: "fillSecret", target, hosts, keyId, box });
+      if (itemId) await accounts.noteUse(app, [itemId], typeof host === "string" ? host : null);
+    },
+
+    async deleteProfile(app, key) {
+      const has = await db.select({ id: browsers.machineId }).from(browsers).where(eq(browsers.appId, app.id)).limit(1);
+      for (const { id } of has) {
+        const profile = profileDigest(app, key);
+        await oweRemoval(db, app, [id], profile);
+        await removals.isClear(app, id, profile);
       }
-      let answer: Awaited<ReturnType<typeof hub.call<"visit.do">>>;
-      try {
-        answer = await hub.call(row.machineId, { op: "visit.do", visit: id, command });
-      } catch (error) {
-        const why = whyNothing(error);
-        if (why === "switched_off") await end(eq(visits.id, id), "switched_off");
-        if (why) throw noBrowser(why);
-        log?.warn("a Visit's command had no answer", { visit: id, verb: command.verb, error: String(error) });
-        // Whether the page did it nobody knows.
-        throw refusal("unreachable", { reason: "computer" });
-      }
-      // Its idle time runs from here, as its computer counts it.
-      await db
-        .update(visits)
-        .set({ usedAt: now() })
-        .where(and(eq(visits.id, id), isOpen));
-      if ("value" in answer) return answer.value;
-      const { refused } = answer;
-      if (refused.code === "visit_expired") {
-        const why = VISIT_ENDS.find((one) => one === refused.reason);
-        await end(eq(visits.id, id), why ?? "browser_gone");
-      }
-      throw refusedBy(refused);
     },
 
     async keep(app, { step }, visit) {
@@ -332,6 +414,7 @@ export function createAppVisits({
 
     async tick() {
       const at = now();
+      await removals.work();
       const switchedOff = sql`exists (select 1 from machines m where m.id = ${visits.machineId}
         and m.access is not null and coalesce((m.access->'tools'->>'apps')::boolean, false) = false)`;
       const [some] = await db.select({ id: visits.id }).from(visits).where(eq(visits.isThere, true)).limit(1);
