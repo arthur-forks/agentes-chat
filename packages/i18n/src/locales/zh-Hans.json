@@ -28868,6 +28868,10 @@
     "paused": "此应用已暂停。恢复之前，无法更改任何内容。",
     "crashed": "应用的代码出错了。",
     "chooseFiles": "选择文件",
+    "aChannel": "某个频道",
+    "aFile": "某个文件",
+    "aWikiPage": "某个 Wiki 页面",
+    "aTask": "某项任务",
     "execution": {
       "running": "运行中",
       "sleeping": "休眠中",

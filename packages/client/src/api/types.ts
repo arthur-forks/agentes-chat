@@ -274,7 +274,7 @@ export interface AppPageName {
   picture?: string;
 }
 export interface AppPagePeople {
-  people: (AppPageName & { id: string })[];
+  people: (AppPageName & { id: string; handle?: string })[];
   /** There are others, which a search finds. */
   more: boolean;
 }

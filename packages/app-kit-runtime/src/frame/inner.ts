@@ -13,6 +13,7 @@ export {
   MenuRadioGroup,
   prefersReducedMotion,
   readingKey,
+  SearchSelect,
   useDarkTheme,
   useFieldControl,
   useKitWords,

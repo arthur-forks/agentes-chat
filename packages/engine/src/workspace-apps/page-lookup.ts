@@ -29,6 +29,8 @@ export interface PageName {
 }
 export interface PagePerson extends PageName {
   id: string;
+  /** What tells two of the same name apart. */
+  handle?: string;
 }
 
 const LOOKUPS: [string, number] = ["app-page-lookup", APP_PAGE_LOOKUPS_A_MINUTE];
@@ -54,7 +56,11 @@ export async function pageNames(
   const names = new Map<string, PageName>();
   const people = things.flatMap(({ kind, id }) => (kind === "person" ? [id] : []));
   if (people.length > 0)
-    for (const { id, ...one } of await facesOf(deps, its.app.orgId, await peopleOf(deps.db, its.app, people)))
+    for (const { id, handle: _, ...one } of await facesOf(
+      deps,
+      its.app.orgId,
+      await peopleOf(deps.db, its.app, people),
+    ))
       names.set(keyOf({ kind: "person", id }), one);
   // A Paused app reads nothing of the workspace (ADR 0414 §4). Who its people are is no reading of it.
   if (its.standing.state !== "paused")
@@ -79,7 +85,7 @@ async function thingsNamed(
   const take = async (places: Parameters<typeof namedIn>[2], need: string) => {
     await countRead({ ...deps, now: deps.places?.now }, app, need);
     const ids: Partial<Record<NamedKind, string[]>> = {};
-    for (const { kind, id } of left.values()) (ids[kind] ??= []).push(id);
+    for (const { kind, id } of left.values()) ids[kind] = [...(ids[kind] ?? []), id];
     const named = await namedIn(db, app, places, ids);
     for (const one of named) left.delete(keyOf(one));
     found.push(...named);
@@ -134,12 +140,17 @@ export async function pagePeople(
 async function facesOf(deps: AppPageDeps, orgId: string, people: readonly PersonInAudience[]): Promise<PagePerson[]> {
   const store = await deps.blobs.forConfig(orgId, null);
   return Promise.all(
-    people.map(async ({ id, name, picture }) => {
+    people.map(async ({ id, name, handle, picture }) => {
       const key = avatarKey(id, picture);
       const small = key
         ? await thumbnail(`platform/${key}`, 96, async () => (await store.get(key))?.body ?? new Uint8Array())
         : null;
-      return { id, name, ...(small ? { picture: Buffer.from(small).toString("base64") } : {}) };
+      return {
+        id,
+        name,
+        ...(handle ? { handle } : {}),
+        ...(small ? { picture: Buffer.from(small).toString("base64") } : {}),
+      };
     }),
   );
 }

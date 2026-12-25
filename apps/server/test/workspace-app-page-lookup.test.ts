@@ -1,7 +1,6 @@
 /** The names an app's page draws for the ids it holds, over HTTP (ADR 0410 §3), asked as the apps' own client does. */
 import { afterEach, expect, test } from "bun:test";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
-import type { AppPageThing } from "@agenteschat/client";
 import { createHttpApi } from "@agenteschat/client/api/http-client";
 import { schema } from "@agenteschat/db";
 import { fakeAppDatabases } from "./fake-app-databases";
@@ -43,13 +42,13 @@ test("the host of a page is told who somebody in the audience is, and of anythin
     }).workspaceApps;
   const api = as(owner);
 
-  const things: AppPageThing[] = [
+  const things: Parameters<typeof api.names>[2] = [
     { kind: "channel", id: channel?.id ?? "" },
     { kind: "person", id: me.id },
   ];
   expect(await api.names(org.id, "front-desk", things)).toEqual([null, { name: me.name }]);
   expect(await api.people(org.id, "front-desk", me.name.slice(0, 3))).toEqual({
-    people: [{ id: me.id, name: me.name }],
+    people: [{ id: me.id, name: me.name, handle: expect.any(String) }],
     more: false,
   });
   const many = Array.from({ length: 51 }, () => ({ kind: "person" as const, id: me.id }));

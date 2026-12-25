@@ -767,6 +767,62 @@ html:not([data-pointer]) .app-sound__line:focus-visible {
   outline: none;
   box-shadow: var(--focus-ring);
 }
+/* A person or a thing of the workspace by its id: in a sentence it stands on the sentence's line. */
+.app-named {
+  display: inline-flex;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+}
+.app-named__name {
+  align-self: baseline;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-named__bone {
+  display: inline-block;
+  width: 6em;
+}
+button.app-named {
+  cursor: pointer;
+}
+button.app-person:hover .app-named__name {
+  text-decoration: underline;
+  text-decoration-color: var(--line2);
+  text-underline-offset: 3px;
+}
+/* In a row that is pressed whole it stands over the row's press, as the row's own buttons do. */
+.app-item button.app-named {
+  position: relative;
+  z-index: var(--z-raised);
+}
+.app-person--md {
+  align-items: center;
+}
+.app-person--md > .ac-avatar:first-child {
+  translate: none;
+}
+.app-person--md > .app-named__name {
+  align-self: center;
+}
+.app-thing {
+  gap: var(--space-1);
+  padding-inline: var(--space-2);
+  border-radius: var(--radius-sm);
+  background: var(--plate);
+  /* Less than the text around it: on two lines in a row, one doesn't touch the other. */
+  line-height: 1.35;
+}
+.app-thing > .ac-icon {
+  color: var(--muted);
+}
+button.app-thing:hover {
+  background: color-mix(in srgb, var(--ink) 12%, transparent);
+}
 .app-recorder {
   display: flex;
   flex-wrap: wrap;

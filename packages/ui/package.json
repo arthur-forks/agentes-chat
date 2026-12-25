@@ -83,6 +83,7 @@
     "./floating": "./src/floating.ts",
     "./kit-words": "./src/components/KitWords.tsx",
     "./table": "./src/components/Table.tsx",
+    "./photo-or-initials": "./src/components/PhotoOrInitials.tsx",
     "./date-picker": "./src/components/DatePicker.tsx"
   },
   "scripts": {

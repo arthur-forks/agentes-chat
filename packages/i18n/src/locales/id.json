@@ -28787,6 +28787,10 @@
     "paused": "Aplikasi ini dijeda. Tidak ada yang bisa diubah sampai dilanjutkan.",
     "crashed": "Kode aplikasi gagal.",
     "chooseFiles": "Pilih file",
+    "aChannel": "Sebuah kanal",
+    "aFile": "Sebuah file",
+    "aWikiPage": "Sebuah halaman wiki",
+    "aTask": "Sebuah tugas",
     "execution": {
       "running": "Berjalan",
       "sleeping": "Tidur",

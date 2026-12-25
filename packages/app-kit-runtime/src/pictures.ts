@@ -25,7 +25,7 @@ class Asked {
     if (known) return known;
     const mine = this.turn().then(() =>
       this.host
-        .files(ask)
+        .ask(ask)
         .then((answer) => {
           if (answer.ok) return answer.value ?? null;
           this.kept.delete(key);

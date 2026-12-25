@@ -14,7 +14,7 @@ const REPO = join(ROOT, "../..");
 const UI = join(REPO, "packages/ui");
 const FRAME = join(ROOT, "src/frame");
 
-export const PIECES = ["table", "chart", "date", "files"] as const;
+export const PIECES = ["table", "chart", "date", "files", "things"] as const;
 export type PieceName = (typeof PIECES)[number];
 
 export interface Built {

@@ -2751,7 +2751,7 @@ html:not([data-pointer]) .ac-msg__time--details:focus-visible {
 /* An agent's small face at work leading a chip where no face of its says it (ADR 0084 §26): 16px in the 22px pill,
    3px from its edge, its aura reaching past the pill as it does past every face. */
 .ac-chip:has(> .ac-avatar:first-child) {
-  padding-left: 3px;
+  padding-inline-start: 3px;
 }
 .ac-chip > .ac-avatar:first-child {
   align-self: flex-start;

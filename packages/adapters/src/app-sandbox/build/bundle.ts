@@ -39,7 +39,7 @@ export interface BundleReport {
 
 const KIT = "@agenteschat/app-kit";
 /** What the platform puts in a page's frame before its script, by the name a page imports it as. */
-const FRAME = /^(react|react\/jsx-(dev-)?runtime|@agenteschat\/app-kit(\/(table|chart|date|files))?)$/;
+const FRAME = /^(react|react\/jsx-(dev-)?runtime|@agenteschat\/app-kit(\/(table|chart|date|files|things))?)$/;
 const PACKAGE = /^.*\/node_modules\/((?:@[^/]+\/)?[^/]+)\//;
 
 /** A package's version by its folder, null where there is none. */

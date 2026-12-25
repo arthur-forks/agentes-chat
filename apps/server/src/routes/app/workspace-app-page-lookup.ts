@@ -59,7 +59,7 @@ export function workspaceAppPageLookupRoutes(deps: AppDeps) {
       responses: {
         200: json(
           z.object({
-            people: z.array(z.object({ id: z.string(), ...name })),
+            people: z.array(z.object({ id: z.string(), handle: z.string().optional(), ...name })),
             more: z.boolean().openapi({ description: "There are others: `q` finds them, by any part of a name" }),
           }),
         ),

@@ -27,6 +27,27 @@ export type FileAsk =
   /** Has the person record something, in the product's own recorder. */
   | { type: "record"; to: string };
 
+/** A person or a thing of the workspace, by its id. */
+export interface NamedThing {
+  kind: "person" | "channel" | "file" | "wiki" | "task";
+  id: string;
+}
+/** What it is called, and of a person their photo made small, a WebP in base64. */
+export interface NamedAs {
+  name: string;
+  picture?: string;
+}
+/** Who can be picked, as far as was asked. `more`: there are others, which what is typed finds. */
+export interface People {
+  people: ({ id: string; handle?: string } & NamedAs)[];
+  more: boolean;
+}
+/** What the page asks of the ids it holds (ADR 0410 §3): each one's name or null, in their order, or the `People`. */
+export type NameAsk = { type: "lookup"; things: NamedThing[] } | { type: "lookup"; people: string };
+
+/** What a page asks that is no call of its app's tools. */
+export type PageAsk = FileAsk | NameAsk;
+
 export type ToHost =
   | { type: "ready"; wire: number }
   | { type: "error"; kind: PageErrorKind; message: string; stack?: string }
@@ -45,7 +66,7 @@ export type ToHost =
   | { type: "file"; ref: string; to: "open" | "download" }
   | ({ type: "sound" } & SoundAsk)
   /** Files the person dropped or pasted go as they are beside it, and it is then no text. */
-  | ({ id: number } & FileAsk);
+  | ({ id: number } & PageAsk);
 
 export type ToPage =
   /** `reply` ends a call. `data` is a Watch's answer, each time it differs. */

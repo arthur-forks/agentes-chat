@@ -125,7 +125,7 @@ export function bridge(start: PageStart): PageHost {
     connect: (account) => send({ type: "connect", account }),
     file: (ref, to) => send({ type: "file", ref, to }),
     sound: (ask) => send({ type: "sound", ...ask }),
-    files: (ask, dropped) =>
+    ask: (ask, dropped) =>
       new Promise((done) => {
         calls.set(++last, done);
         // `id` right after `type`, as in a call.

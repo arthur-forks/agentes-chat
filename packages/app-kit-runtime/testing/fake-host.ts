@@ -2,7 +2,7 @@
 import { en } from "@agenteschat/i18n/en";
 import type { Answer, HostEvent, PageHost, PageStart, RefusalData, SoundAsk, SoundNow } from "../src/host";
 import { kitText } from "../src/text";
-import type { FileAsk } from "../src/wire";
+import type { FileAsk, NameAsk, NamedAs } from "../src/wire";
 
 /** A tool's answer, or a function that makes one. Throw a `refuse(…)` to refuse, return a promise to take time. */
 export type FakeTool = unknown | ((input: unknown) => unknown);
@@ -32,12 +32,36 @@ export interface FakeStart extends Partial<Omit<PageStart, "text">> {
   tools?: Record<string, FakeTool>;
   /** What stands behind the page's files: a small picture in base64 by its `ref`, and what the person adds. */
   files?: (ask: FileAsk, dropped: File[]) => unknown;
+  /** What the things it holds the ids of are called, by "channel c_1". The people among them can be picked. */
+  names?: Record<string, NamedAs & { handle?: string }>;
+  /** Answers for them, where there is more to it: null is a host that could not say. */
+  lookup?: (ask: NameAsk) => unknown;
   /** How a sound that the page asks for goes, said right away. */
   sounds?: (ask: SoundAsk) => SoundNow;
   text?: PageStart["text"];
 }
 
-export function fakeHost({ tools = {}, files = () => null, sounds, ...start }: FakeStart = {}): FakeHost {
+/** As the platform answers: only of what it may say, and by any part of a name. */
+const said = (names: NonNullable<FakeStart["names"]>) => (ask: NameAsk) =>
+  "things" in ask
+    ? ask.things.map(({ kind, id }) => names[`${kind} ${id}`] ?? null)
+    : {
+        people: Object.entries(names)
+          .filter(
+            ([key, { name }]) => key.startsWith("person ") && name.toLowerCase().includes(ask.people.toLowerCase()),
+          )
+          .map(([key, one]) => ({ id: key.slice("person ".length), ...one })),
+        more: false,
+      };
+
+export function fakeHost({
+  tools = {},
+  files = () => null,
+  names = {},
+  lookup = said(names),
+  sounds,
+  ...start
+}: FakeStart = {}): FakeHost {
   const answers: Record<string, FakeTool> = { ...tools };
   const asked: FakeHost["asked"] = [];
   const hearing = new Set<(event: HostEvent) => void>();
@@ -119,10 +143,10 @@ export function fakeHost({ tools = {}, files = () => null, sounds, ...start }: F
       asked.push(["sound", ask]);
       if (sounds) say({ type: "sound", sound: sounds(ask) });
     },
-    files: async (ask, dropped = []) => {
+    ask: async (ask, dropped = []) => {
       const { type, ...rest } = ask;
       asked.push([type, rest, ...(dropped.length > 0 ? [dropped.map(({ name }) => name)] : [])]);
-      return { ok: true, value: await files(ask, dropped) };
+      return { ok: true, value: await (ask.type === "lookup" ? lookup(ask) : files(ask, dropped)) };
     },
     dim: note("dim"),
     report: note("report"),

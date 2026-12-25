@@ -28685,6 +28685,10 @@
     "paused": "このアプリは一時停止中です。再開されるまで、何も変更できません。",
     "crashed": "アプリのコードでエラーが起きました。",
     "chooseFiles": "ファイルを選ぶ",
+    "aChannel": "チャンネル",
+    "aFile": "ファイル",
+    "aWikiPage": "Wikiページ",
+    "aTask": "タスク",
     "execution": {
       "running": "実行中",
       "sleeping": "休止中",
