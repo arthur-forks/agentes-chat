@@ -1,6 +1,16 @@
 import { useWorkspaceAppVersions } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { AppMark, Button, Dialog, DialogBody, DialogFooter, Field, FormStack, Select } from "@agenteschat/ui";
+import {
+  AppMark,
+  Button,
+  Dialog,
+  DialogBody,
+  DialogFooter,
+  Field,
+  FormStack,
+  GroupHeading,
+  Select,
+} from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
@@ -76,9 +86,9 @@ type Said = "holdsSource" | "holdsName" | "leavesData" | "leavesAccounts" | "lea
 function Side({ title, of }: { title: string; of: readonly Said[] }) {
   const { t } = useTranslation();
   return (
-    <section className="app-ver__part">
-      <h3>{title}</h3>
-      <ul>
+    <section>
+      <GroupHeading level={3} title={title} />
+      <ul className="app-pack__points">
         {of.map((one) => (
           <li key={one}>{t(`workspaceApps.package.${one}`)}</li>
         ))}

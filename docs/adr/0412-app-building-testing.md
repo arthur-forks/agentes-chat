@@ -5,7 +5,7 @@
 - Builds on: ADR 0401 (who builds, the three tiers, a Version held back), ADR 0015 (the Tool Gateway), ADR 0032
   (brains, and the bridge a computer brain reaches the server's tools through), ADR 0199 (a live file's
   conversation), ADR 0208 (comments on a page), ADR 0040 (the agent's browser), ADR 0060 (native mode)
-- Code: `create_app`, `read_app`, `change_app`, `publish_app` and `share_app` are one tool source, `createAppToolSource` in
+- Code: `create_app`, `read_app`, `change_app`, `import_app`, `publish_app` and `share_app` are one tool source, `createAppToolSource` in
   `packages/engine/src/workspace-apps/tools.ts`, behind the Tool Gateway, which a computer brain reaches through the
   runner's bridge (`bridgeToolsFor` in `packages/engine/src/run-tools.ts`). They work for an app's owner, and reading and changing also for whoever holds its edit level, and no
   routine or unattended run may write with them (kind `app` in `tools/run-policy.ts`). How each app's last try in a run
@@ -18,7 +18,8 @@
   `read_app`, whose answer about an app ends with its page's five newest errors (§7, ADR 0410). An App migration that fails
   answers `workspace_app.data_unchanged`, and one that failed for a reason that passes `workspace_app.data_later`, with
   the Version kept and not live (§4). "Build only" is `build_only` of `change_app`: it asks nobody for the outside hosts the
-  Version adds either, which `publish_app` does.
+  Version adds either, which `publish_app` does. `import_app` takes a file a person sent in the conversation, by its id, and
+  ends as a build does, with the same card.
   Test runs are `packages/engine/src/workspace-apps/tests/`: `tools.ts` has `test_app` and `query_app_test_data`,
   `state.ts` a test's making and its sweep, `runs.ts` what drives each kind of code, `records.ts` what is written down and given to
   nobody (table `workspace_app_test_records`), `reach.ts` the refusal that names what needs approval, `look.ts` and `data.ts`

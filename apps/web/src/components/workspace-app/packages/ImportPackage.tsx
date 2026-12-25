@@ -70,7 +70,7 @@ export function ImportPackage({ onClose }: { onClose: () => void }) {
   useEffect(() => {
     if (before.current === place) return;
     before.current = place;
-    top.current?.focus();
+    top.current?.focus({ preventScroll: true });
   }, [place]);
 
   const keep = () =>

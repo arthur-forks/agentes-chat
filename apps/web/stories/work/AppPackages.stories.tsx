@@ -48,7 +48,7 @@ const next = async () => {
   await press(".ac-dialog__foot .ac-btn--primary");
   await found(".app-pack .ac-form");
 };
-const importing = (appPackage: FakeAppPackage, play: () => Promise<void>) =>
+const importing = (appPackage: FakeAppPackage, play: () => Promise<void>, writes = 0) =>
   screen(`/org/${ORG_ID}/apps`, {
     state: (s: FakeState): FakeState => ({
       ...s,
@@ -56,10 +56,11 @@ const importing = (appPackage: FakeAppPackage, play: () => Promise<void>) =>
       appPackage,
     }),
     play,
+    writes,
   });
 
 export const TheFile: StoryObj = importing({}, opened);
-export const Building: StoryObj = importing({ wait: new Promise(() => {}) }, given(undefined, "[role=status]"));
+export const Building: StoryObj = importing({ wait: new Promise(() => {}) }, given(undefined, "[role=status]"), 1);
 /** What the built app declares, with any public site marked. */
 export const Declares: StoryObj = importing({}, given());
 export const ItsSource: StoryObj = importing({}, async () => {

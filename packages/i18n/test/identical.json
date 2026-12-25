@@ -1369,7 +1369,8 @@
       "workspaceApps.reach.groups.tool",
       "workspaceApps.versions.kind.agent",
       "workspaceApps.test.runs.what.post",
-      "workspaceApps.test.runs.what.notice"
+      "workspaceApps.test.runs.what.notice",
+      "workspaceApps.package.version"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1969,7 +1970,8 @@
       "workspaceApps.posts.badge",
       "agentEmail.folder.spam",
       "workspaceApps.versions.kind.agent",
-      "workspaceApps.test.runs.live"
+      "workspaceApps.test.runs.live",
+      "workspaceApps.package.version"
     ],
     "it": [
       "settings.workspaceApps.sandbox",

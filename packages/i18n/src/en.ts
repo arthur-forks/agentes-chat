@@ -31166,8 +31166,8 @@ export const en = {
       building: "Building it to read what it declares",
       buildingLine: "This can take a few minutes. Nothing is kept yet.",
       importing: "Building it to keep it",
-      /** `files`: "398 files", `size`: such as "212 KB". */
       opened: "The file is whole",
+      /** `files`: "398 files", `size`: such as "212 KB". */
       openedLine: "{{files}}, {{size}}",
       built: "It was built here",
       withPackages_one: "With {{count}} npm package",
@@ -31190,7 +31190,7 @@ export const en = {
       /** `things`: a list, such as "Browser: The insurer's site". */
       cantLiveLine: "It arrives all the same and waits for what apps can't be given yet: {{things}}.",
       readSource: "Read its source",
-      /** Back from a file to the list of them, and from there to what it declares. */
+      /** Heads the list of the App package's files. */
       allFiles: "All its files",
       newVersion: "A new Version of {{name}}",
       newVersionLine: "It becomes Version {{version}} and keeps the app's data.",

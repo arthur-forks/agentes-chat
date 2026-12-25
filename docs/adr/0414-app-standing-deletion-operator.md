@@ -44,8 +44,7 @@
   read. A pause for the day's computing is one entry of the workspace's, not each app's, and an entry from before the
   column is in no app's list. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
   `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Each entry and event of what isn't
-  written yet comes with it: an App package in and out, who took control of a Visit (ADR 0411), and
-  `app_created` from a package. A deleted app's entries stay, for `app_id` is no foreign key, and so does what product
+  written yet comes with it: who took control of a Visit (ADR 0411). A deleted app's entries stay, for `app_id` is no foreign key, and so does what product
   analytics is still to hear of it. Its posts stay with the name it had
   last (§6: table `workspace_app_posts`), and so do their files. A Sign-in
   client saved, replaced and removed is an entry with its host and its client ID, the operator reads how many a workspace has
@@ -80,7 +79,7 @@
   `packages/engine/test/workspace-app-deletion.test.ts`, which reads every table and fails for a new one that isn't on it. A purge
   and a reset (§7) go through `removeOrgApps`, with none of an app's code run. Of its log-out, the handlers wait for the
   Versions that may declare one to go live (ADR 0408), and for a sign-in that a person's own account holds the handler gets
-  that person's id as its key. None of the rest is written yet: the export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
+  that person's id as its key. The export of an App package stays open while a workspace waits to be purged, and importing one doesn't (ADR 0403 §11). Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract
   `apps/server/test/operator-openapi.json`, the reveal door's closed table (`REVEAL_FIELDS` in

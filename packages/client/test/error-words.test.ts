@@ -887,9 +887,7 @@ const PLAIN_LINE = new Set([
   // A page of a list, which the apps ask for by what the server gave them.
   "workspace_app.bad_cursor",
   "workspace_app.handle_fixed",
-  "workspace_app.handle_taken",
   "workspace_app.invalid_change",
-  "workspace_app.invalid_handle",
   "workspace_app.invalid_name",
   "workspace_app.no_app",
   "workspace_app.no_changes",

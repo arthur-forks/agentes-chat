@@ -28,23 +28,25 @@ export function PackageSource({
   }, [files, path]);
   if (file)
     return (
-      <>
+      <section>
         <GroupHeading level={3} title={softBreaks(file.path, "/._-")} />
         <Lines file={file} compared={false} />
-      </>
+      </section>
     );
   const folders = versionFolders(listed, { find });
   return (
     <>
-      <GroupHeading level={3} title={t("workspaceApps.package.allFiles")} count={files.length} />
-      <SearchInput
-        value={find}
-        onChange={(event) => setFind(event.target.value)}
-        onClear={() => setFind("")}
-        aria-label={t("workspaceApps.versions.find")}
-        placeholder={t("workspaceApps.versions.find")}
-        clearLabel={t("filters.clearSearch")}
-      />
+      <section>
+        <GroupHeading level={3} title={t("workspaceApps.package.allFiles")} count={files.length} />
+        <SearchInput
+          value={find}
+          onChange={(event) => setFind(event.target.value)}
+          onClear={() => setFind("")}
+          aria-label={t("workspaceApps.versions.find")}
+          placeholder={t("workspaceApps.versions.find")}
+          clearLabel={t("filters.clearSearch")}
+        />
+      </section>
       {folders.length === 0 && <p className="app-ver__quiet">{t("workspaceApps.versions.noFiles")}</p>}
       {folders.map((folder) => (
         <Folder key={folder.path} folder={folder} onOpen={onOpen} />
