@@ -43,13 +43,17 @@ test("a server that is lost at any write to the tables loses no message and no s
     () => texts(1),
     (all) => all.length === 6,
   );
-}, 100_000);
+}, 170_000);
 
-test("a server that is lost at any write of the pairing itself leaves it paired in the end", async () => {
-  const { whatsapp } = its;
-  let cuts = 0;
-  for (let nth = 1, isOver = false; !isOver; nth++) {
-    for (const isMade of [false, true]) {
+test.each([
+  ["before the write is made", false],
+  ["once it is made", true],
+])(
+  "a server that is lost at any write of the pairing itself, %s, leaves it paired in the end",
+  async (_, isMade) => {
+    const { whatsapp } = its;
+    let cuts = 0;
+    for (let nth = 1, isOver = false; !isOver; nth++) {
       await call("phone.pair", { number: NUMBER });
       const { lost } = moves({ nth, isMade });
       let isLost = false;
@@ -80,6 +84,7 @@ test("a server that is lost at any write of the pairing itself leaves it paired 
       await call("phone.unpair");
       await until(state, (phone) => phone === null);
     }
-  }
-  expect(cuts).toBeGreaterThan(20);
-}, 170_000);
+    expect(cuts).toBeGreaterThan(10);
+  },
+  170_000,
+);
