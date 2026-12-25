@@ -30,6 +30,9 @@ import { areAppsOn } from "../tools/scopes";
 import { accountsToApprove, approvedReach, declaredAccounts } from "./accounts/approved";
 import { dropAccount } from "./accounts/connect";
 import { dropOwn } from "./accounts/own";
+import { agentsToApprove, declaredAgents } from "./assignments/approved";
+import { takeAgentsBack } from "./assignments/bind";
+import { type GivenWork, givenWork } from "./assignments/switch";
 import { enqueueAppChanged } from "./database/changes";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { approvedKeys, listenersToApprove } from "./listeners/approved";
@@ -42,7 +45,9 @@ import { type HeldPlace, heldPlaces, moreWith, privateOnes } from "./places/held
 import { publishVersion } from "./publish";
 import {
   type AccountPiece,
+  type AgentPiece,
   accountPiece,
+  agentPiece,
   approvePiece,
   audiencePiece,
   audienceRow,
@@ -296,6 +301,10 @@ export async function changeAppAccess(
     placesAgain?: readonly string[];
     /** Places whose channel turned private: a member of it who manages the workspace's apps lets the app read there again. */
     placesOn?: readonly string[];
+    /** Needs whose agents it may give work to no more: what they work on for it ends (ADR 0409 §13). */
+    agentsOut?: readonly string[];
+    /** Agents its live Version still gives work to and that were taken back, or deleted, to ask for again, by the Need. */
+    agentsAgain?: readonly string[];
     /** People beyond the audience whom it may notify, or no more (ADR 0409 §11). One it is open to needs none of it. */
     notify?: readonly { person: string; on: boolean }[];
     why?: string;
@@ -322,6 +331,7 @@ export async function changeAppAccess(
         change.webhooksAgain?.length ||
         change.listenersAgain?.length ||
         change.placesAgain?.length ||
+        change.agentsAgain?.length ||
         change.viewAgain ||
         change.placesOn?.length ||
         change.notify?.some(({ on }) => on) ||
@@ -410,6 +420,13 @@ export async function changeAppAccess(
         kind,
         kind === "channel" ? { history: withHistory, posts: !!postsFrom } : {},
       );
+    const agentsOut = await takeAgentsBack(tx, app, change.agentsOut ?? []);
+    for (const { need, agentId, level } of agentsOut)
+      await auditReach(tx, app, "taken_back", agentPiece({ need, label: "" }), by, {
+        label: undefined,
+        agentId,
+        level,
+      });
     if (change.placesOn?.length) {
       if (!can(membership, "manage_apps")) throw notManager();
       await assertAppCanWork(tx, app);
@@ -444,7 +461,8 @@ export async function changeAppAccess(
       narrowed = true;
     }
     if (narrowed || hostsOut.length + listenersOut.length > 0) await enqueueAppChanged(tx, app);
-    if (accountsOut.length + webhooksOut + placesOut.length > 0) await enqueueAppChanged(tx, app, { state: true });
+    if (accountsOut.length + webhooksOut + placesOut.length + agentsOut.length > 0)
+      await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
     if (audience.size > APP_AUDIENCE)
@@ -470,7 +488,8 @@ export async function changeAppAccess(
     const waits =
       open !== undefined &&
       (viewOut !== undefined ||
-        hostsOut.length + accountsOut.length + webhooksOut + placesOut.length + listenersOut.length > 0) &&
+        hostsOut.length + accountsOut.length + webhooksOut > 0 ||
+        placesOut.length + listenersOut.length + agentsOut.length > 0) &&
       version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
     if (
@@ -479,6 +498,7 @@ export async function changeAppAccess(
       change.webhooksAgain?.length ||
       change.listenersAgain?.length ||
       change.placesAgain?.length ||
+      change.agentsAgain?.length ||
       change.viewAgain
     )
       for (const piece of await lostPieces(tx, app)) if (isAskedAgain(piece, change)) pieces.set(piece.id, piece);
@@ -509,13 +529,14 @@ const isAskedAgain = (
   piece: DeclaredPiece,
   again: Pick<
     Parameters<typeof changeAppAccess>[2],
-    "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain" | "viewAgain"
+    "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain" | "agentsAgain" | "viewAgain"
   >,
 ): boolean | undefined => {
   if (piece.kind === "account") return again.accountsAgain?.includes(piece.account);
   if (piece.kind === "webhook") return again.webhooksAgain?.includes(piece.webhook);
   if (piece.kind === "listener") return again.listenersAgain?.includes(piece.listener);
   if (piece.kind === "place") return again.placesAgain?.includes(piece.need);
+  if (piece.kind === "agent") return again.agentsAgain?.includes(piece.need);
   if (piece.kind === "view") return again.viewAgain;
   return again.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
 };
@@ -523,10 +544,18 @@ const isAskedAgain = (
 /** A Version that is kept or goes live, for what it asks. */
 type VersionAsking = Pick<AppVersion, "id" | "appId" | "declaration"> & { by: ReachActor };
 /**
- * What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks, places and Listeners,
- * each a piece, and that it asks people for what they see.
+ * What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks, places, Listeners and
+ * the agents it gives work to, each a piece, and that it asks people for what they see.
  */
-type DeclaredPiece = AccountPiece | HostPiece | WebPiece | WebhookPiece | PlacePiece | ListenerPiece | ViewPiece;
+type DeclaredPiece =
+  | AccountPiece
+  | HostPiece
+  | WebPiece
+  | WebhookPiece
+  | PlacePiece
+  | ListenerPiece
+  | AgentPiece
+  | ViewPiece;
 async function unapproved(
   db: Executor,
   { appId, declaration }: Pick<AppVersion, "appId" | "declaration">,
@@ -539,6 +568,7 @@ async function unapproved(
     ...webhooksToApprove(declaredWebhooks(declaration), approved.webhooks).map(webhookPiece),
     ...placesToApprove(declaredPlaces(declaration), approved.places).map(placePiece),
     ...listenersToApprove(declaration, approved.listeners).map(listenerPiece),
+    ...agentsToApprove(declaredAgents(declaration), approved.agents).map(agentPiece),
     ...(view ? [personsViewPiece(view)] : []),
   ];
 }
@@ -888,6 +918,13 @@ export interface WorkspaceAppAccess {
   view: { label: string | null; approvedAt: Date; used: boolean; hears: boolean; lent: number } | null;
   /** Its live Version asks for that and nobody approves it any more. */
   viewMissing: { label: string; asked: boolean } | null;
+  /**
+   * The agents it may give work to, and what became of that. `used`: its live Version does. What each of their managers
+   * decided is said to whoever looks after the app too: nothing is worked on until they switch it on.
+   */
+  agents: (GivenWork & { label: string | null; used: boolean })[];
+  /** What its live Version has of those and nobody approves any more. */
+  agentsMissing: { need: string; label: string; asked: boolean }[];
   /** When its code runs by itself. Nobody approves a schedule: these are facts beside what somebody did. */
   schedules: AppScheduleLine[];
   /** The people beyond its audience it may notify, each approved by a person. */
@@ -923,6 +960,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     schedules,
     listeners,
     places,
+    work,
     reads,
     notifies,
     [viewReach],
@@ -949,6 +987,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     schedulesOfApp(db, app.id, new Date()),
     approvedKeys(db, app.id),
     heldPlaces(db, app, asking.userId),
+    givenWork(db, app, viewer),
     readsOf(db, app),
     db
       .select({
@@ -969,6 +1008,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
   const tools = version ? toolPieces(version.declaration, () => true) : [];
   const declared = version ? declaredHosts(version.declaration) : [];
   const declaredHere = version ? declaredPlaces(version.declaration) : [];
+  const givesTo = version ? declaredAgents(version.declaration) : [];
   const asksView = version && declaredView(version.declaration);
   const viewMissing = missing.find((one) => one.kind === "view");
   const isAsked = (piece: string) => piecesOf(open).some(({ id }) => id === piece);
@@ -1037,6 +1077,13 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     })),
     listenersMissing: missing.flatMap((one) =>
       one.kind === "listener" ? [{ listener: one.listener, asked: isAsked(one.id) }] : [],
+    ),
+    agents: work.map((one) => {
+      const its = givesTo.find(({ need }) => need === one.need);
+      return { ...one, label: its?.label ?? null, used: its !== undefined };
+    }),
+    agentsMissing: missing.flatMap((one) =>
+      one.kind === "agent" ? [{ need: one.need, label: one.label, asked: isAsked(one.id) }] : [],
     ),
     view: viewReach
       ? {

@@ -4,6 +4,7 @@
  */
 import { hostOf, hostTakesIn } from "@agenteschat/adapters";
 import { asc, type Executor, eq, schema } from "@agenteschat/db";
+import { type ApprovedAgent, approvedAgents } from "../assignments/approved";
 import { type AppHost, approvedHosts } from "../hosts";
 import { approvedListeners } from "../listeners/approved";
 import { type ApprovedPlace, approvedPlaces } from "../places/approved";
@@ -107,17 +108,20 @@ export interface ApprovedReach {
   listeners: string[];
   /** Whether it may ask people for what they see (ADR 0409 §7). */
   view: boolean;
+  /** The agents it may give work to (ADR 0409 §12). */
+  agents: ApprovedAgent[];
 }
 export async function approvedReach(db: Executor, appId: string): Promise<ApprovedReach> {
-  const [hosts, accounts, webhooks, places, listeners, view] = await Promise.all([
+  const [hosts, accounts, webhooks, places, listeners, view, agents] = await Promise.all([
     approvedHosts(db, appId),
     approvedAccounts(db, appId),
     approvedWebhooks(db, appId),
     approvedPlaces(db, appId),
     approvedListeners(db, appId),
     isViewApproved(db, appId),
+    approvedAgents(db, appId),
   ]);
-  return { hosts, accounts, webhooks, places, listeners, view };
+  return { hosts, accounts, webhooks, places, listeners, view, agents };
 }
 
 /** An account nobody approved as it is declared. `adds`: what is new of one that was approved for less. */

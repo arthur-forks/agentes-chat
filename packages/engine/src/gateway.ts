@@ -76,7 +76,13 @@ import {
   usableCredentialRow,
 } from "./credentials";
 import { loadEndpointModels } from "./endpoints";
-import { BudgetExceededError, MissingCredentialError, NotFoundError, ValidationError } from "./errors";
+import {
+  BudgetExceededError,
+  MissingCredentialError,
+  NotFoundError,
+  ShareExceededError,
+  ValidationError,
+} from "./errors";
 import { publishUserEvent } from "./events";
 import { getOrMake } from "./format";
 import { maySql, type RolePermission } from "./permissions";
@@ -84,6 +90,7 @@ import { addPersonSpend, assertPersonUnderLimit, personSpendAdded } from "./pers
 import { assertCanWork, standingRefusal } from "./standing";
 import { maskValues, redactCredentials } from "./tool-detail";
 import { budgetPercent, monthStartUtc, budgetPeriodOf as periodOf, withEffectiveBudget } from "./usage";
+import { addSpend, assignmentIdOf, shareLeft, spendWith } from "./workspace-apps/assignments/share";
 
 const {
   usageRecords,
@@ -95,6 +102,8 @@ const {
   personUsageMonths,
   modelOutputLimits,
 } = schema;
+
+type Reservation = Pick<typeof budgetReservations.$inferSelect, "id" | "agentId" | "periodStart" | "assignmentId">;
 
 export interface ModelGatewayDeps {
   db: Database;
@@ -787,41 +796,54 @@ export function createModelGateway(deps: ModelGatewayDeps) {
    * Reserves the worst-case cost of a model call against the agent's counter for this month (`reserveBudget`),
    * shrinking the output cap to what fits. Throws BudgetExceededError when nothing useful fits.
    */
-  async function reserve(agent: Agent, model: string, promptTokens: number, maxTokens: number, longCache = false) {
+  async function reserve(
+    agent: Agent,
+    model: string,
+    promptTokens: number,
+    maxTokens: number,
+    longCache: boolean,
+    runId: string | null | undefined,
+  ) {
     const fit = (left: number) => {
       const cap = Math.min(maxTokens, outputTokensWithin(model, promptTokens, left, longCache));
       return cap < Math.min(MIN_OUTPUT_TOKENS, maxTokens)
         ? null
         : { amount: maxCostNanoUsd(model, promptTokens, cap, longCache), maxTokens: cap };
     };
-    return reserveBudget(agent, { amount: maxCostNanoUsd(model, promptTokens, maxTokens, longCache), fit }, maxTokens);
+    const amount = maxCostNanoUsd(model, promptTokens, maxTokens, longCache);
+    return reserveBudget(agent, { amount, fit }, maxTokens, runId);
   }
 
   /**
    * Reserves `ask.amount` (a call's worst case, computed by the caller) against the agent's counter for this month,
    * under a row lock. When less is left, `ask.fit` says what smaller call fits (a model call's lower output cap) or
    * that none does. Returns the reservation and the output cap that fits. Throws BudgetExceededError when nothing
-   * useful fits.
+   * useful fits. A run that works on a Workspace app's Assignment is held to that app's share of the month too (ADR 0409
+   * §12), read under the same lock.
    */
   async function reserveBudget(
     agent: Agent,
     ask: { amount: number; fit(left: number): { amount: number; maxTokens: number } | null },
     maxTokens: number,
+    runId: string | null | undefined,
     /** How long it holds before it counts as abandoned: a clip's job runs for minutes. */
     ttlMs = RESERVATION_TTL_MS,
   ): Promise<{
-    reservation: Pick<typeof budgetReservations.$inferSelect, "id" | "agentId" | "periodStart"> | null;
+    reservation: Reservation | null;
     maxTokens: number;
   }> {
     // No budget (callers pass the effective one, so only defensive): nothing to reserve.
     if (agent.monthlyBudgetNanoUsd === null) return { reservation: null, maxTokens };
     const at = now();
     const period = periodOf(at);
+    const assignmentId = await assignmentIdOf(db, runId);
     // Fast path, one statement: the worst case fits under the budget → reserve it atomically.
     const amount = ask.amount;
     const id = Bun.randomUUIDv7();
-    const fast = rowsOf<{ ok: number }>(
-      await db.execute(sql`with upd as (
+    const fast = assignmentId
+      ? []
+      : rowsOf<{ ok: number }>(
+          await db.execute(sql`with upd as (
           update ${agentBudgetPeriods}
           set reserved_nano_usd = reserved_nano_usd + ${amount}, updated_at = now()
           where agent_id = ${agent.id} and period_start = ${period}::date
@@ -835,8 +857,9 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           returning id
         )
         select count(*)::int as ok from res`),
-    );
-    if (Number(fast[0]?.ok ?? 0) > 0) return { reservation: { id, agentId: agent.id, periodStart: period }, maxTokens };
+        );
+    if (Number(fast[0]?.ok ?? 0) > 0)
+      return { reservation: { id, agentId: agent.id, periodStart: period, assignmentId: null }, maxTokens };
     // Slow path (first call of the month, expired reservations, or the cap must shrink): locked transaction.
     return db.transaction(async (tx) => {
       await tx
@@ -875,7 +898,11 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       let cap = maxTokens;
       let held = amount;
       if (agent.monthlyBudgetNanoUsd !== null) {
-        const left = agent.monthlyBudgetNanoUsd - row.spentNanoUsd - reserved;
+        const share = assignmentId
+          ? await shareLeft(tx, assignmentId, { budget: agent.monthlyBudgetNanoUsd, period, now: at })
+          : null;
+        const own = agent.monthlyBudgetNanoUsd - row.spentNanoUsd - reserved;
+        const left = Math.min(own, share?.left ?? own);
         const fits = left > 0 ? ask.fit(left) : null;
         if (!fits) {
           if (expired.length > 0)
@@ -883,8 +910,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
               .update(agentBudgetPeriods)
               .set({ reservedNanoUsd: Math.max(0, reserved) })
               .where(and(eq(agentBudgetPeriods.agentId, agent.id), eq(agentBudgetPeriods.periodStart, period)));
-          const room = agent.monthlyBudgetNanoUsd - row.spentNanoUsd;
+          const room = Math.min(agent.monthlyBudgetNanoUsd - row.spentNanoUsd, share?.room ?? Number.POSITIVE_INFINITY);
           const byReservations = reserved > 0 && room > 0 && ask.fit(room) !== null;
+          if (share && own > 0 && ask.fit(own) !== null)
+            throw new ShareExceededError(agent.id, share.spent, share.most, byReservations);
           throw new BudgetExceededError(agent.id, row.spentNanoUsd, agent.monthlyBudgetNanoUsd, byReservations);
         }
         cap = fits.maxTokens;
@@ -897,6 +926,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
           agentId: agent.id,
           periodStart: period,
           amountNanoUsd: held,
+          assignmentId,
           expiresAt: new Date(at.getTime() + ttlMs),
         })
         .returning();
@@ -910,12 +940,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
   }
 
   /** Releases a reservation and adds `actual` to the spent counter, in the caller's transaction. */
-  async function settle(
-    tx: Executor,
-    reservation: Pick<typeof budgetReservations.$inferSelect, "id" | "agentId" | "periodStart"> | null,
-    actual: number,
-    agent?: Agent,
-  ) {
+  async function settle(tx: Executor, reservation: Reservation | null, actual: number, agent?: Agent) {
     if (!reservation) {
       if (!agent) return actual;
       const [row] = await tx
@@ -932,6 +957,8 @@ export function createModelGateway(deps: ModelGatewayDeps) {
       .delete(budgetReservations)
       .where(eq(budgetReservations.id, reservation.id))
       .returning({ amount: budgetReservations.amountNanoUsd });
+    if (reservation.assignmentId && actual > 0)
+      await addSpend(tx, reservation.assignmentId, reservation.periodStart, actual);
     const updated = await tx
       .update(agentBudgetPeriods)
       .set({
@@ -957,7 +984,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
    */
   async function settleCall(input: {
     agent: Agent;
-    reservation: Pick<typeof budgetReservations.$inferSelect, "id" | "agentId" | "periodStart"> | null;
+    reservation: Reservation | null;
     runId?: string | null;
     personId?: string | null;
     credentialId: string | null;
@@ -981,6 +1008,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
     const estimated = input.reportedCost === undefined && modelInfo(pricedModel)?.estimated === true;
     const id = Bun.randomUUIDv7();
     const period = input.reservation?.periodStart ?? periodOf(now());
+    const assignmentId = input.reservation?.assignmentId;
     const at = now().toISOString();
     const rows = rowsOf<{ spent: string | number; person_spent: string | number | null }>(
       await db.execute(sql`with d as (
@@ -1017,7 +1045,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
             spent_nano_usd = ${personUsageMonths}.spent_nano_usd + excluded.spent_nano_usd,
             updated_at = excluded.updated_at
           returning spent_nano_usd
-        )
+        )${assignmentId ? spendWith(assignmentId, period, cost) : sql``}
         select (select spent_nano_usd from p) as spent, (select count(*) from u) as inserted,
           (select spent_nano_usd from m) as person_spent`),
     );
@@ -1216,9 +1244,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         promptTokens,
         request.maxTokens,
         longCache,
+        call.runId,
       ).catch(async (error: unknown) => {
         // The refusal itself is when the budget ran out for the owner (spend rarely crosses it on a call).
-        if (error instanceof BudgetExceededError && !error.byReservations)
+        if (error instanceof BudgetExceededError && !error.byReservations && !(error instanceof ShareExceededError))
           await budgetExhausted(agent, error.spentNanoUsd).catch(() => {});
         throw error;
       });
@@ -1345,8 +1374,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
             agent,
             { amount: worst, fit: (left) => (left >= worst ? { amount: worst, maxTokens: 0 } : null) },
             0,
+            call.runId,
           ).catch(async (error: unknown) => {
-            if (error instanceof BudgetExceededError && !error.byReservations && agent)
+            const ofAgent = error instanceof BudgetExceededError && !(error instanceof ShareExceededError);
+            if (ofAgent && !error.byReservations && agent)
               await budgetExhausted(agent, error.spentNanoUsd).catch(() => {});
             throw error;
           })
@@ -1498,9 +1529,10 @@ export function createModelGateway(deps: ModelGatewayDeps) {
         agent,
         { amount: worst, fit: (left) => (left >= worst ? { amount: worst, maxTokens: 0 } : null) },
         0,
+        call.runId,
         VIDEO_RESERVATION_TTL_MS,
       ).catch(async (error: unknown) => {
-        if (error instanceof BudgetExceededError && !error.byReservations)
+        if (error instanceof BudgetExceededError && !error.byReservations && !(error instanceof ShareExceededError))
           await budgetExhausted(agent, error.spentNanoUsd).catch(() => {});
         throw error;
       });
@@ -1580,6 +1612,7 @@ export function createModelGateway(deps: ModelGatewayDeps) {
               id: budgetReservations.id,
               agentId: budgetReservations.agentId,
               periodStart: budgetReservations.periodStart,
+              assignmentId: budgetReservations.assignmentId,
             })
             .from(budgetReservations)
             .where(and(eq(budgetReservations.orgId, input.orgId), eq(budgetReservations.id, input.reservationId)))

@@ -633,6 +633,8 @@ export const budgetReservations = pgTable(
     agentId: uuid().notNull(),
     periodStart: date({ mode: "string" }).notNull(),
     amountNanoUsd: bigint({ mode: "number" }).notNull(),
+    /** The work an app gave the agent, whose share this counts against until it is settled (ADR 0409 §12). */
+    assignmentId: uuid(),
     expiresAt: timestamp({ withTimezone: true }).notNull(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

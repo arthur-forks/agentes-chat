@@ -791,6 +791,26 @@ export const APP_VIEWS = 200;
 export const APP_VIEW_READ_DAYS_KEPT = 90;
 
 /*
+ * The work an app gives an agent (ADR 0409 §12). Each is chosen, not yet measured.
+ */
+
+/** Of a hundred of an agent's monthly budget, what its manager may let one app spend, and what it starts at. */
+export const APP_AGENT_SHARES = [5, 10, 25, 50, 100] as const;
+export const APP_AGENT_SHARE = 10;
+/** What one agent works on at once for one app, and what may stand in line for it behind that. */
+export const APP_ASSIGNMENTS_AT_ONCE = 3;
+export const APP_ASSIGNMENTS_IN_LINE = 1000;
+/** Answers sent back for not fitting their schema: the next one that doesn't is the end of it. */
+export const APP_ASSIGNMENT_MISFITS = 2;
+export const APP_ASSIGNMENT_BRIEF_CHARS = 100_000;
+/** Files a brief lends, or an answer brings, and how large each may be. */
+export const APP_ASSIGNMENT_FILES = 10;
+export const APP_ASSIGNMENT_FILE_BYTES = 50 * 1024 * 1024;
+/** The JSON Schema of an answer, and an answer, each as JSON. */
+export const APP_ASSIGNMENT_SCHEMA_BYTES = 32 * 1024;
+export const APP_ASSIGNMENT_ANSWER_BYTES = 256 * 1024;
+
+/*
  * What apps use, counted (ADR 0413 §3). Its times are chosen, not yet measured.
  */
 
