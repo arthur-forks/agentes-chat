@@ -238,14 +238,14 @@ function Fill({ app, account, then, away }: Shown & Then) {
           </Notice>
         </>
       ) : null}
-      {hand.key ? (
+      {hand.called ? (
         <>
           <GroupedHeader>{t("workspaceApps.accounts.name")}</GroupedHeader>
           <GroupedList>
             <InputField
               label={t("workspaceApps.accounts.name")}
-              value={hand.key.value}
-              onChange={hand.key.set}
+              value={hand.called.value}
+              onChange={hand.called.set}
               autoCapitalize="none"
               maxLength={APP_ACCOUNT_KEY_CHARS}
               {...NEXT_FIELD}

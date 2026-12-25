@@ -232,7 +232,7 @@ function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => v
                       {why}
                     </Notice>
                   )}
-                  {hand.key && (
+                  {hand.called && (
                     <Field
                       label={t("workspaceApps.accounts.name")}
                       hint={{
@@ -241,11 +241,11 @@ function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => v
                       }}
                     >
                       <Input
-                        value={hand.key.value}
+                        value={hand.called.value}
                         autoComplete="off"
                         spellCheck={false}
                         maxLength={APP_ACCOUNT_KEY_CHARS}
-                        onChange={(event) => hand.key?.set(event.target.value)}
+                        onChange={(event) => hand.called?.set(event.target.value)}
                       />
                     </Field>
                   )}

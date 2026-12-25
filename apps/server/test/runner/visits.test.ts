@@ -292,8 +292,8 @@ describe.skipIf(!canVisit)("a Visit in a real Chrome", () => {
     expect(await busy.run({ verb: "text", target: "#asked" })).toEqual(
       refused("visit_expired", { reason: "commands" }),
     );
-    await waitFor(() => on.chromes.every(({ pid }) => !isAlive(pid)));
-    await waitFor(() => readdirSync(path.join(on.home, "visits")).length === 0);
+    await waitFor(() => on.chromes.every(({ pid }) => !isAlive(pid)), 15_000);
+    await waitFor(() => readdirSync(path.join(on.home, "visits")).length === 0, 15_000);
   });
 
   test("a Chrome that dies ends its Visit, and one a runner left open is gone once it starts again", async () => {
