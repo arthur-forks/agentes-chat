@@ -521,9 +521,10 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | Accounts of a collection on one page of its list | 50 |
 | A CSV file that fills a collection, with all the certificates sent beside it | 4 MiB, 32 MiB |
 | Rows of it tried at once | 8 |
-| A row whose service doesn't answer is tried again after | 1 s, then 4 s |
+| A row that nobody answered is tried again after | 1 s, then 4 s; past the app's requests of the minute, in the next one, ten times at most |
 | Rows in a row without an answer until the rest isn't tried | 10 |
 | How long such files may take to arrive | 5 minutes |
+| Whoever looks at the app hears of what such a file changed | once a second |
 | Such files gone through at once | one of each workspace, 4 in a server's process |
 | Changes of its accounts that one app is told of at once | 10, one at a time for each account |
 | A field of an App account | 16 KB |

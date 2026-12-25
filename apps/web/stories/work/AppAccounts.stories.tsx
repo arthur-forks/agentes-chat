@@ -503,6 +503,17 @@ export const SeveralOver = filled(CLIENTS, {
   several: { lines: [...CAME, { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } }] },
   play: severalStarts("clients.csv"),
 });
+export const SeveralRefused = filled(CLIENTS, {
+  ...SIGNS,
+  several: {
+    lines: [],
+    refused: new ApiError(400, "workspace_app.accounts_file_quote", "A quotation mark is out of place", { row: 131 }),
+  },
+  play: async () => {
+    await severalStarts("clients.csv", "north.pfx")().catch(() => {});
+    await found('[role="dialog"] .ac-notice');
+  },
+});
 const LONG_KEY = "bartholomew.featherstonehaugh-cholmondeley+shop@accounting.example.com";
 /** Its longest names, and more lines that failed than are shown at once. */
 export const SeveralWorstCase = filled(

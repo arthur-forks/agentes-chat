@@ -158,7 +158,6 @@ describe("the accounts of a collection", () => {
 test("a password the code may read is in none of its words, whichever call it read it in", async () => {
   await opens(portalApp({ readable: true }));
   await connect("ada");
-  const logs: string[] = [];
   const failed = await h.call("says", { word: "ada's password" }).catch((error: { failure: unknown }) => error.failure);
-  expect(JSON.stringify([failed, logs])).not.toContain("ada's password");
+  expect(JSON.stringify(failed)).not.toContain("ada's password");
 });

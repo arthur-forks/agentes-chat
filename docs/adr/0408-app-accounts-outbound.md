@@ -180,9 +180,13 @@
   key and the reason, and never a value. Columns may stand in any order, between commas, semicolons or tabs, in UTF-8 or
   UTF-16. A file that can be read in two ways is refused whole, before any row is tried: another encoding, an open quote, a
   column that is unknown, missing or there twice. Two rows of one key are both refused, as nobody can say which was meant,
-  and a cell that looks like a formula is the text it is. Certificates are chosen beside the file, each one by its name: there
-  is no zip and no path. Eight rows are tried at once and kept in the file's order. One whose service didn't answer is tried
-  twice more, and after ten in a row without an answer the rest isn't tried. The same file again goes on where it stopped,
+  and a cell that looks like a formula is the text it is.
+  A key the collection has is told first, whatever else its row lacks, so a file sent again needs no certificate of it. Certificates are chosen beside the file, each one by its name: there
+  is no zip and no path. Eight rows are tried at once and kept in the file's order. One nobody
+  answered, the App sandbox without room or a service that takes no connection, is tried twice more. One whose check took too
+  long isn't. After ten in a row without an answer the rest isn't tried. A check's requests count with the app's own
+  (§4), so where the minute's are used up a row waits for the next one, ten minutes at most, and the app's other calls are
+  refused meanwhile. What a check says against a row is told without the short values of it too. The same file again goes on where it stopped,
   since a key the collection has is left as it was. There is no "Connect without the check" for a file. Where the check
   can't run, as while the app is Paused, a row is kept unchecked as one typed by hand is, and the dialog counts those. A
   server's process goes through one file of a workspace at a time, and four in all. Each account is an audit entry of its own.

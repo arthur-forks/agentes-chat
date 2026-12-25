@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { WorkspaceAppSeveralLine } from "@agenteschat/client";
+import { ApiError, type WorkspaceAppSeveralLine } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { fileSaver } from "../src/components/artifacts/fileSaver";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
@@ -174,6 +174,7 @@ describe("several from a file", () => {
       "Password: Todo campo precisa de alguma coisa.",
     ])
       expect(said.getByText(line)).toBeTruthy();
+    expect(said.getByText("north")).toBeTruthy();
     await press("Pronto", said);
     expect(screen().getByText("Client south")).toBeTruthy();
   });
@@ -193,6 +194,15 @@ describe("several from a file", () => {
   });
 
   test("a file refused as a whole says why, over the files that were picked", async () => {
+    const quote = new ApiError(400, "workspace_app.accounts_file_quote", "A quote is open", { row: 12 });
+    const { calls } = await start({ lines: [], refused: quote });
+    expect(dialog().getByText(/linha 12/)).toBeTruthy();
+    expect(dialog().getByDisplayValue("clients.csv")).toBeTruthy();
+    await press("Adicionar todas", dialog());
+    expect(calls("addAccounts")).toHaveLength(2);
+  });
+
+  test("one that stopped before its end says why, over what came of it", async () => {
     const refusal = { code: "workspace_app.accounts_no_answer" };
     await start({ lines: [...LINES, { kind: "over", stopped: refusal }] });
     expect(dialog().getByText(/ficou sem resposta muitas vezes/)).toBeTruthy();

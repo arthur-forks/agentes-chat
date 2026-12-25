@@ -273,7 +273,7 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   /** The accounts of its one collection, by the app's own keys. */
   keys?: WorkspaceAppAccountOfKey[];
   /** What comes of a file of several, a line each. `goes`: it never ends by itself. */
-  several?: { lines: WorkspaceAppSeveralLine[]; goes?: boolean };
+  several?: { lines: WorkspaceAppSeveralLine[]; goes?: boolean; refused?: ApiError };
   /** Each of its webhooks, as its page has it (`fakeWebhooks`). */
   hooks?: FakeWebhook[];
   /** Each of its schedules, as its page has it. */
@@ -740,7 +740,8 @@ function createFakeReach(
       const refused = refusal();
       if (refused) throw refused;
       const access = accessOf(app);
-      const { lines, goes } = access.several ?? { lines: [] };
+      const { lines, goes, refused: whole } = access.several ?? { lines: [] };
+      if (whole) throw whole;
       for (const line of lines) {
         onLine(structuredClone(line));
         if (line.kind === "connected")

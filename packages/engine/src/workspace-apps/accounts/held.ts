@@ -1,7 +1,8 @@
 /**
  * The accounts an app signs in to by itself (ADR 0408 §8): its code makes and keeps the sign-in, and the platform keeps the
  * record of it, as the code tells it. One the workspace shares is there once the code says it is connected. A person's own is
- * there from when they said the app may hold it, and is connected once the code says so.
+ * there from when they said the app may hold it, and is connected once the code says so. Here too what is true of any
+ * collection, whoever fills it: its keys, its room, and what the code reads of it and lets go of.
  */
 import {
   APP_ACCOUNT_KEY_CHARS,

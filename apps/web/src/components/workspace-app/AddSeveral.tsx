@@ -2,6 +2,8 @@ import type { WorkspaceAppAccount } from "@agenteschat/client";
 import {
   type AddingSeveral,
   emptyCsv,
+  type SeveralFailed,
+  type SeveralRow,
   type SeveralSoFar,
   useAddSeveral,
 } from "@agenteschat/client/lib/workspace-app-accounts-several";
@@ -11,6 +13,7 @@ import {
   Dialog,
   DialogBody,
   DialogFooter,
+  Disclosure,
   Field,
   FillBar,
   FormStack,
@@ -28,8 +31,8 @@ import { useLeaveGuard } from "@/lib/leave-guard";
 import { softBreaks } from "@/lib/soft-breaks";
 import "./connect-account.css";
 
-/** Of the lines that weren't connected, how many more each press shows. */
-const FAILED_SHOWN = 50;
+/** How many more lines of the file each press shows. */
+const ROWS_SHOWN = 50;
 
 /**
  * "Add several" (ADR 0408 §7): the accounts of a collection from a CSV file and the certificates it names. The files go
@@ -183,18 +186,16 @@ function Pick({
   );
 }
 
-/** How far it is, what came of it, and the lines that weren't connected. */
+/** How far it is, what came of it, the lines that weren't connected and, folded, the ones that were there already. */
 function SoFar({ soFar, isGoing }: { soFar: SeveralSoFar; isGoing: boolean }) {
   const { t } = useTranslation();
-  const [shown, setShown] = useState(FAILED_SHOWN);
   const { total, connected, unchecked, had, failed, unnamed } = soFar;
-  const done = connected + had + failed.length;
-  const count = (key: "had" | "failed" | "left" | "unchecked" | "unnamed", many: number) =>
+  const done = connected + had.length + failed.length;
+  const count = (key: "failed" | "left" | "unchecked" | "unnamed", many: number) =>
     many > 0 ? [t(`workspaceApps.accounts.several.${key}`, { count: many })] : [];
   const lines = [
     ...(connected > 0 ? [t("workspaceApps.accounts.many", { count: connected })] : []),
     ...count("failed", failed.length),
-    ...count("had", had),
     ...(isGoing || total === null ? [] : count("left", total - done)),
     ...count("unchecked", unchecked),
     ...count("unnamed", unnamed),
@@ -224,29 +225,45 @@ function SoFar({ soFar, isGoing }: { soFar: SeveralSoFar; isGoing: boolean }) {
       )}
       {failed.length > 0 && (
         <div className="wa-account__many">
-          <Card>
-            <SettingRows>
-              {failed.slice(0, shown).map(({ row, key, why, said }) => (
-                <SettingRow
-                  key={row}
-                  title={softBreaks(key || t("workspaceApps.accounts.several.noName"), "._")}
-                  value={t("workspaceApps.accounts.several.row", { row })}
-                  status={
-                    <>
-                      {why}
-                      {said && <span className="wa-account__said">{softBreaks(said, "._")}</span>}
-                    </>
-                  }
-                />
-              ))}
-            </SettingRows>
-          </Card>
-          {failed.length > shown && (
-            <Button onClick={() => setShown(shown + FAILED_SHOWN)}>{t("drive.loadMore")}</Button>
-          )}
+          <Rows rows={failed} />
           {!isGoing && <p className="wa-account__count">{t("workspaceApps.accounts.several.mend")}</p>}
         </div>
       )}
+      {had.length > 0 && (
+        <Disclosure summary={t("workspaceApps.accounts.several.had", { count: had.length })}>
+          <Rows rows={had} />
+        </Disclosure>
+      )}
     </>
+  );
+}
+
+/** Lines of the file, each by its name and its place there, with why it wasn't connected. */
+function Rows({ rows }: { rows: readonly (SeveralRow & Partial<SeveralFailed>)[] }) {
+  const { t } = useTranslation();
+  const [shown, setShown] = useState(ROWS_SHOWN);
+  return (
+    <div className="wa-account__many">
+      <Card>
+        <SettingRows>
+          {rows.slice(0, shown).map(({ row, key, why, said }) => (
+            <SettingRow
+              key={row}
+              title={softBreaks(key || t("workspaceApps.accounts.several.noName"), "._")}
+              value={t("workspaceApps.accounts.several.row", { row })}
+              status={
+                why && (
+                  <>
+                    {why}
+                    {said && <span className="wa-account__said">{softBreaks(said, "._")}</span>}
+                  </>
+                )
+              }
+            />
+          ))}
+        </SettingRows>
+      </Card>
+      {rows.length > shown && <Button onClick={() => setShown(shown + ROWS_SHOWN)}>{t("drive.loadMore")}</Button>}
+    </div>
   );
 }

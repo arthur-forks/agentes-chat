@@ -8,6 +8,7 @@ import {
   APP_ACCOUNT_KEY_CHARS,
   APP_ACCOUNT_KEYS_SHOWN,
   APP_ACCOUNT_SAID_CHARS,
+  APP_MASKED_CHARS,
   type AppAnswer,
   type KeyWrapper,
 } from "@agenteschat/adapters";
@@ -594,6 +595,12 @@ export interface AccountCheckFailed {
   why: "failed" | "timed_out" | "unavailable";
 }
 
+/** The same, for whoever may try again by itself. */
+export interface UnansweredCheck extends AccountCheckFailed {
+  /** Nobody answered, so nothing is known of the account. `wait`: the seconds until there may be an answer; null: no use. */
+  unanswered?: { wait: number | null };
+}
+
 export interface AccountGiven {
   /** Of a collection, which one: the app's own key for it. */
   key?: string;
@@ -633,7 +640,7 @@ export async function connectAppAccount(
   { signal }: { signal?: AbortSignal } = {},
 ): Promise<AccountCheckFailed | null> {
   const tried = await tryAccount(deps, asking, account, given, { signal });
-  if ("why" in tried) return tried;
+  if ("why" in tried) return { said: tried.said, why: tried.why };
   if ("holds" in tried) {
     await letHold(deps, asking, account, { over: given.over, lends: given.lends ?? null });
     return null;
@@ -669,7 +676,7 @@ export async function tryAccount(
   account: string,
   given: AccountGiven,
   { signal, hidesPlain = false }: { signal?: AbortSignal; hidesPlain?: boolean } = {},
-): Promise<TriedAccount | AccountCheckFailed | { holds: true }> {
+): Promise<TriedAccount | UnansweredCheck | { holds: true }> {
   const { db } = deps;
   const { orgId, userId } = asking;
   const { reader, version, declared, row, key } = await toConnect(db, asking, account, given.over, { key: given.key });
@@ -884,9 +891,13 @@ export async function toConnect(
   // One of a collection that its own code signs in to has no key before it does: `letHold` refuses it.
   const isKeyed = declared.many && !isHeld(declared);
   if (given === null ? !isKeyed : isKeyed ? !isKey(key) || /[\p{Cc}\p{Cs}]/u.test(key) : given !== undefined)
-    throw new ValidationError("An account that is one of many needs a key", "workspace_app.account_key_invalid", {
-      max: APP_ACCOUNT_KEY_CHARS,
-    });
+    throw new ValidationError(
+      "An account that is one of many needs a key, and no other has one",
+      "workspace_app.account_key_invalid",
+      {
+        max: APP_ACCOUNT_KEY_CHARS,
+      },
+    );
   const row = await rowOf(db, app.id, account, isOwn(declared) ? asking.userId : null, key);
   if (!rights(reader, asking.userId, row, isOwn(declared)).connect)
     throw new ForbiddenError("This account isn't yours to connect", "workspace_app.account_not_yours", {
@@ -1100,22 +1111,32 @@ function readCheck(
   answer: AppAnswer,
   values: readonly HeldValue[],
   hidesPlain: boolean,
-): { as: string | null } | AccountCheckFailed {
+): { as: string | null } | UnansweredCheck {
   // The name of an account may well be a plain field's own value.
   const hidden = values.filter(({ kind }) => kind !== "plain" || (hidesPlain && !answer.ok));
   const masked = maskedOf([...hidden, ...hidden.map((one) => ({ ...one, value: one.standIn }))], "•••");
+  // What fails may repeat what was typed: a short one too, where it stands by itself and isn't a part of another word.
+  const short = answer.ok ? [] : hidden.filter(({ value }) => value !== "" && value.length < APP_MASKED_CHARS);
+  const withoutShort = (text: string) =>
+    short.reduce(
+      (now, { value }) =>
+        now.replace(new RegExp(`(?<![\\p{L}\\p{N}])${RegExp.escape(value)}(?![\\p{L}\\p{N}])`, "gu"), "•••"),
+      text,
+    );
   const shown = (text: string) => {
-    const clean = redactCredentials(maskText(text, masked)).replace(/\s+/g, " ").trim();
+    const clean = redactCredentials(withoutShort(maskText(text, masked)))
+      .replace(/\s+/g, " ")
+      .trim();
     return clean.length > APP_ACCOUNT_SAID_CHARS ? `${clean.slice(0, APP_ACCOUNT_SAID_CHARS - 1)}…` : clean;
   };
   if (answer.ok) {
     const { as } = (answer.value ?? {}) as { as?: unknown };
     return typeof as === "string" && as.trim() ? { as: shown(as) } : { as: null };
   }
-  const { code, message, what } = answer.error;
-  if (code === "timed_out") return { said: null, why: "timed_out" };
+  const { code, message, what, seconds } = answer.error;
+  if (code === "timed_out") return { said: null, why: "timed_out", unanswered: { wait: null } };
   if (["unreachable", "limit_reached", "rate_limited", "stopping", "paused"].includes(code))
-    return { said: null, why: "unavailable" };
+    return { said: null, why: "unavailable", unanswered: { wait: seconds ?? 0 } };
   const thrown = answer.logs
     .filter(({ level }) => level === "error")
     .at(-1)
@@ -1124,7 +1145,9 @@ function readCheck(
     message ??
     thrown?.replace(/^(?:Uncaught )?\w*Error: /, "") ??
     (code === "failed" ? "" : [code, what].filter(Boolean).join(": "));
-  return { said: shown(said) || null, why: "failed" };
+  // What a `fetch` throws in the app's code where the service took no connection.
+  const isAway = said === "fetch failed";
+  return { said: shown(said) || null, why: "failed", ...(isAway ? { unanswered: { wait: 0 } } : {}) };
 }
 
 /** Disconnects an account the workspace shares: what it held is gone. `key`: which of a collection. */

@@ -90,9 +90,10 @@ export const BUDGET = {
    * the questions before a run stops, who sees a new dashboard, and the choices the message box and the Vault gained;
    * 434: the work an app gives an agent, and what an app makes in the Drive, the wiki and the tasks, ADR 0409 §9 and §12;
    * 435: a browser an app drives on a person's computer: who allows it, where it opens, what it did there and why none
-   * opened, ADR 0411.
+   * opened, ADR 0411; 436: an account for each of a company's clients, hundreds of them from one file, and why a row of
+   * it or the whole file was refused, ADR 0408 §7.
    */
-  locale: 435,
+  locale: 436,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

@@ -24,11 +24,14 @@ export function emptyCsv(columns: readonly string[], locale: string) {
   return `\uFEFF${columns.map(cell).join(comma ? ";" : ",")}\r\n`;
 }
 
-/** A line of the file that wasn't connected. */
-export interface SeveralFailed {
+/** A line of the file. */
+export interface SeveralRow {
   row: number;
   /** The app's name for it. Empty: the line has none. */
   key: string;
+}
+/** One that wasn't connected. */
+export interface SeveralFailed extends SeveralRow {
   why: string;
   /** What the app's check or its service answered, in its own words. */
   said: string | null;
@@ -41,12 +44,12 @@ export interface SeveralSoFar {
   /** Kept without the app's own check, which doesn't run now. */
   unchecked: number;
   /** The app had them, and they were left as they were. */
-  had: number;
+  had: SeveralRow[];
   failed: SeveralFailed[];
   /** Certificates that no line names. */
   unnamed: number;
 }
-const NOTHING: SeveralSoFar = { total: null, connected: 0, unchecked: 0, had: 0, failed: [], unnamed: 0 };
+const NOTHING: SeveralSoFar = { total: null, connected: 0, unchecked: 0, had: [], failed: [], unnamed: 0 };
 
 const refusalText = (t: TFunction, { code, params }: WorkspaceAppSeveralRefusal) =>
   errorText(t, new ApiError(400, code, code, params));
@@ -106,7 +109,7 @@ export function useAddSeveral(t: TFunction, orgId: string, app: string, account:
           connected: connected + 1,
           unchecked: unchecked + (line.unchecked ? 1 : 0),
         }));
-      else if (line.kind === "had") change(({ had }) => ({ had: had + 1 }));
+      else if (line.kind === "had") change(({ had }) => ({ had: [...had, { row: line.row, key: line.key }] }));
       else if (line.kind === "failed") change(({ failed }) => ({ failed: [...failed, failedOf(t, line, labels)] }));
       else if (line.kind === "over") {
         over = true;

@@ -310,8 +310,8 @@ export function createAppAccounts({
             )
         : [];
     const opened = await Promise.all(
-      byAccount(rows).map(async (of) => {
-        const { account, signIn } = of[0] as (typeof rows)[number];
+      byAccount(rows).map(async (its) => {
+        const { account, signIn } = its[0] as (typeof rows)[number];
         const one: OpenAccount = {
           name: account.account,
           key: account.key,
@@ -322,7 +322,7 @@ export function createAppAccounts({
           values: [],
           known: [],
           certificates: [],
-          standIns: of.map(({ field }) => field.standIn),
+          standIns: its.map(({ field }) => field.standIn),
           expiresAt: signIn?.expiresAt ?? null,
         };
         const fields = declared[account.account]?.fields ?? {};
@@ -332,7 +332,7 @@ export function createAppAccounts({
         const isMisfit = why !== null;
         const certificates: OpenField[] = [];
         for (const [name, field] of Object.entries(fields)) {
-          const row = of.find((row) => row.field.field === name);
+          const row = its.find((row) => row.field.field === name);
           if (!row || !isOfKind(row.field, field)) why ??= "fields";
           else if (row.field.certificate) {
             const opened = await keptCertificate(keyWrappers, row.field);

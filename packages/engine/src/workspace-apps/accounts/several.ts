@@ -6,6 +6,7 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import {
   APP_ACCOUNT_FILES_AT_ONCE,
+  APP_ACCOUNT_KEY_CHARS,
   APP_ACCOUNT_TRY_AGAIN_MS,
   APP_ACCOUNTS_SILENT,
   APP_ACCOUNTS_TOLD_MS,
@@ -87,8 +88,13 @@ function givenOf(
 
 type Tried =
   | { kind: "tried"; account: TriedAccount }
-  | { kind: "check"; check: AccountCheckFailed }
+  | { kind: "check"; check: AccountCheckFailed; isSilent: boolean }
   | { kind: "error"; error: unknown };
+
+/** Of the rows with one key, how many a line names. */
+const ROWS_NAMED = 10;
+/** The minutes a row waits for, at most, once its app may make no more calls in this one. */
+const TURNS = 10;
 
 /** The workspaces whose file this server is going through. */
 const going = new Set<string>();
@@ -154,27 +160,41 @@ async function* through(
 
   const tryOne = async (one: SeveralRow): Promise<Tried> => {
     try {
+      return await attempts(one);
+    } catch (error) {
+      return { kind: "error", error };
+    }
+  };
+  /** What a row gives. One that can't be tried is no failure where the collection has its key: it stays as it was. */
+  const read = async (one: SeveralRow) => {
+    try {
       const same = places.get(one.key) ?? [];
       // Which of them is meant is anybody's guess.
       if (one.key && same.length > 1)
         throw new ValidationError("The file has this key more than once", "workspace_app.accounts_row_twice", {
-          rows: same.join(", "),
+          rows: same.length > ROWS_NAMED ? `${same.slice(0, ROWS_NAMED).join(", ")}…` : same.join(", "),
         });
       if (one.isWide) throw new ValidationError("It has a cell too many", "workspace_app.accounts_row_wide");
-      const given = { key: one.key, over: null, fields: givenOf(one, kinds, files) };
-      const attempt = () => tryAccount(deps, asking, account, given, { signal, hidesPlain: true });
-      let tried = await attempt();
-      for (const ms of APP_ACCOUNT_TRY_AGAIN_MS) {
-        // The App sandbox had no room: with several tried at once, the next moment may have some.
-        if (!("why" in tried) || tried.why !== "unavailable" || signal.aborted) break;
-        await sleep(ms, undefined, { signal }).catch(() => {});
-        tried = await attempt();
-      }
-      if ("why" in tried) return { kind: "check", check: tried };
-      if ("holds" in tried) throw new Error("the account is held by the app by now");
-      return { kind: "tried", account: tried };
+      return { key: one.key, over: null, fields: givenOf(one, kinds, files) };
     } catch (error) {
-      return { kind: "error", error };
+      await toConnect(deps.db, asking, account, null, { key: one.key });
+      throw error;
+    }
+  };
+  const attempts = async (one: SeveralRow): Promise<Tried> => {
+    const given = await read(one);
+    const again = [...APP_ACCOUNT_TRY_AGAIN_MS];
+    let turns = 0;
+    while (true) {
+      const tried = await tryAccount(deps, asking, account, given, { signal, hidesPlain: true });
+      if ("holds" in tried) throw new Error("the account is held by the app by now");
+      if (!("why" in tried)) return { kind: "tried", account: tried };
+      const { unanswered, ...check } = tried;
+      const wait = unanswered?.wait ?? null;
+      // The app's calls of this minute are used up, by these checks among others: the row has its turn in the next one.
+      const ms = wait ? (turns++ < TURNS ? wait * 1000 : undefined) : wait === 0 ? again.shift() : undefined;
+      if (ms === undefined || signal.aborted) return { kind: "check", check, isSilent: unanswered !== undefined };
+      await sleep(ms, undefined, { signal }).catch(() => {});
     }
   };
 
@@ -194,7 +214,7 @@ async function* through(
     for (const one of rows) {
       while (trying.length < APP_ACCOUNTS_TRIED_AT_ONCE && next < rows.length)
         trying.push(tryOne(rows[next++] as SeveralRow));
-      const its = { row: one.row, key: one.key };
+      const its = { row: one.row, key: one.key.slice(0, APP_ACCOUNT_KEY_CHARS) };
       let tried = (await trying.shift()) as Tried;
       if (signal.aborted) return;
       if (tried.kind === "tried") {
@@ -214,9 +234,9 @@ async function* through(
         }
       }
       if (tried.kind === "check") {
-        const { check } = tried;
+        const { check, isSilent } = tried;
         yield { kind: "failed", ...its, refusal: null, check };
-        silent = check.why === "failed" ? 0 : silent + 1;
+        silent = isSilent ? silent + 1 : 0;
         // The service answers nobody: the rest would wait as long each, and come to the same.
         if (silent < APP_ACCOUNTS_SILENT) continue;
         return yield { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } };

@@ -94,7 +94,7 @@ describe("a file", () => {
       { kind: "read", total: 6, unnamed: 0 },
       { kind: "had", row: 2, key: "ada-key" },
       { kind: "connected", row: 3, key: "bob-key", unchecked: false },
-      { kind: "failed", row: 5, key: "cleo-key", check: { why: "failed", said: "Wrong password ••• for cleo" } },
+      { kind: "failed", row: 5, key: "cleo-key", check: { why: "failed", said: "Wrong password ••• for •••" } },
       { kind: "failed", row: 6, key: "dan-key", refusal: { code: "workspace_app.accounts_row_twice" } },
       { kind: "failed", row: 7, key: "", refusal: { code: "workspace_app.account_key_invalid" } },
       { kind: "failed", row: 8, key: "dan-key", refusal: { params: { rows: "6, 8" } } },
@@ -105,6 +105,17 @@ describe("a file", () => {
     expect(await h.call("visit", { key: "bob-key" })).toEqual({ status: 200, text: "Client of bob" });
     await h.settle();
     expect((await h.call("heard")).sort()).toEqual(["ada-key connected", "bob-key connected"]);
+  });
+
+  test("says no short value of a row either, and names only some of the rows that share a key", async () => {
+    portal.answers((user, password) => new Response(`No ${user} with ${password}, 12345 left`, { status: 401 }));
+    expect((await add(csvOf(HEAD, "k1,zoe,1234")))[1]).toMatchObject({
+      check: { said: "No ••• with •••, 12345 left" },
+    });
+    const [, first] = await add(csvOf(HEAD, ...Array.from({ length: 30 }, () => row("ada"))));
+    expect(first).toMatchObject({ refusal: { params: { rows: "2, 3, 4, 5, 6, 7, 8, 9, 10, 11…" } } });
+    const [, long] = await add(csvOf(HEAD, `${"k".repeat(5000)},ada,x`));
+    expect(long).toMatchObject({ kind: "failed", key: "k".repeat(200) });
   });
 
   test("leaves no value of its in the audit log, a job, an error or what it says of a row", async () => {
@@ -251,27 +262,43 @@ describe("a file", () => {
   });
 });
 
-test("a file isn't tried to its end where the service answers nobody", async () => {
-  await opens();
-  // An app whose sandbox has no room for anything of it.
-  const appSandbox = {
-    ...h.deps.appSandbox,
-    call: async () => ({ ok: false, error: { code: "timed_out", retryable: true }, logs: [] }),
+describe("a file whose checks get no answer", () => {
+  beforeEach(() => opens(), 60_000);
+  /** Goes through it with an App sandbox that answers as `call` says. */
+  const through = async (csv: Uint8Array, call: (real: () => unknown) => unknown) => {
+    const { appSandbox: real } = h.deps;
+    const asked = (...args: Parameters<typeof real.call>) => call(() => real.call(...args));
+    const lines: SeveralLine[] = [];
+    const deps = { ...h.deps, appSandbox: { ...real, call: asked } } as never;
+    for await (const line of goes({ csv, certificates: [] }, {}, h.asking, deps)) lines.push(line);
+    return lines;
   };
-  const csv = csvOf(HEAD, ...Array.from({ length: 40 }, (_, i) => `k${i},u,p`));
-  const lines: SeveralLine[] = [];
-  for await (const line of goes(
-    {
-      csv,
-      certificates: [],
-    },
-    {},
-    h.asking,
-    { ...h.deps, appSandbox } as never,
-  ))
-    lines.push(line);
-  expect(lines).toHaveLength(APP_ACCOUNTS_SILENT + 2);
-  expect(lines.at(-1)).toEqual({ kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } });
+  const many = csvOf(HEAD, ...Array.from({ length: 40 }, (_, i) => `k${i},u,p`));
+  const stopped = { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } };
+
+  test("isn't tried to its end", async () => {
+    const error = { code: "timed_out", retryable: true };
+    const lines = await through(many, async () => ({ ok: false, error, logs: [] }));
+    expect(lines).toHaveLength(APP_ACCOUNTS_SILENT + 2);
+    expect(lines.at(-1)).toEqual(stopped);
+  });
+
+  test("nor where the service takes no connection, once each was tried again", async () => {
+    portal.stop();
+    const lines = await add(many);
+    expect(lines).toHaveLength(APP_ACCOUNTS_SILENT + 2);
+    expect(lines[1]).toMatchObject({ kind: "failed", check: { why: "failed", said: "fetch failed" } });
+    expect(lines.at(-1)).toEqual(stopped);
+  });
+
+  test("goes on in the next minute where the app may make no more calls in this one", async () => {
+    let left = 12;
+    const error = { code: "rate_limited", retryable: true, seconds: 1 };
+    const lines = await through(csvOf(HEAD, row("ada"), row("bob")), async (real) =>
+      left-- > 0 ? { ok: false, error, logs: [] } : real(),
+    );
+    expect(lines.map(({ kind }) => kind)).toEqual(["read", "connected", "connected", "over"]);
+  });
 });
 
 describe.skipIf(!hasOpenssl)("a file whose rows name certificates", () => {
@@ -324,6 +351,16 @@ describe.skipIf(!hasOpenssl)("a file whose rows name certificates", () => {
     expect(kept.map(({ certificate }) => certificate?.subject)).toEqual([
       expect.stringContaining("Acme"),
       expect.stringContaining("Bolt"),
+    ]);
+    // Sent again with the one file that was amiss: the others are there already, and need theirs no more.
+    const again = csvOf(
+      "key,User,Password,Certificate,Certificate password",
+      "a,ada,pass of ada,acme.PFX,open sesame",
+      "b,bob,pass of bob,bólt.pfx,open sesame",
+      "d,dan,pass of dan,spare.pfx,open sesame",
+    );
+    expect((await add(again, { certificates: certificates.slice(2) })).map(({ kind }) => kind)).toEqual([
+      ...["read", "had", "had", "connected", "over"],
     ]);
   });
 
