@@ -135,6 +135,11 @@ export interface Asking {
   userId: string;
   /** Its handle or its id. */
   app: string;
+  /**
+   * It is read for an agent that builds the app, as the person it works for (`read_app_activity`): they own it or may have it
+   * changed, and no other right of theirs counts. Never from a request.
+   */
+  asBuilder?: true;
 }
 
 const noApp = () => new NotFoundError("This workspace has no such app", "workspace_app.not_found");

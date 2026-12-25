@@ -49,6 +49,8 @@ export interface WorkspaceAppStepError {
   message?: string;
   /** The work of an agent that goes on in the page the Step failed on, and that page's handle (ADR 0411 §10). */
   handedTo?: { assignment: string; visit: string };
+  /** The Version whose code threw it: `message` names places of what was built of it, until somebody reads it. */
+  builtAs?: string;
 }
 
 /** Who or what started one: the call its start was made in. */
@@ -56,6 +58,8 @@ export interface WorkspaceAppExecutionStarter {
   via: string;
   agent?: { id: string; name: string };
   person?: { id: string; name: string };
+  /** The Test run that did, or the execution of a test. */
+  run?: string;
 }
 
 /** One call of a Durable function (ADR 0405 §1), which the platform carries through restarts, retries and waits. */
@@ -300,6 +304,8 @@ export const workspaceAppExecutionLogs = pgTable(
     executionId: uuid().notNull(),
     /** Null: the body. */
     stepId: uuid(),
+    /** The Version that ran: its lines name places of what was built of it. */
+    versionId: uuid(),
     /** When the call began: the `at` of a Step's try. */
     at: timestamp({ withTimezone: true }).notNull(),
     lines: jsonb().$type<WorkspaceAppLogLine[]>().notNull(),

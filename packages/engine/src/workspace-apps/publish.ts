@@ -68,7 +68,7 @@ const liveChanged = (live: number | null) =>
  * An app for whoever may read its source. To anyone else it answers as one that isn't there. While the operator holds it,
  * only whoever looks after it reads what its code is (ADR 0414 §10): they have the app to put right.
  */
-async function readable(db: Executor, { orgId, userId, app }: Asking) {
+export async function readable(db: Executor, { orgId, userId, app }: Asking) {
   const membership = await requireActiveMembership(db, userId, orgId);
   const [found] = areAppsOn()
     ? await db
@@ -107,6 +107,12 @@ const numbered = async (db: Executor, app: Pick<AppRow, "id">, where?: SQL): Pro
     .limit(1);
   return row ? versionOf(row) : null;
 };
+/** The Version of that number, or `workspace_app.no_version`. */
+export async function versionNamed(db: Executor, app: Pick<AppRow, "id">, number: number): Promise<AppVersion> {
+  const version = await numbered(db, app, eq(workspaceAppVersions.number, number));
+  if (!version) throw noVersion(number);
+  return version;
+}
 const liveOf = async (db: Executor, app: Pick<AppRow, "id" | "liveVersionId">) =>
   app.liveVersionId ? numbered(db, app, eq(workspaceAppVersions.id, app.liveVersionId)) : null;
 
@@ -547,11 +553,18 @@ async function tablesOf(
 
 /** The packages a source names, at the versions its lockfile holds them. */
 async function packagesOf(deps: Pick<AppVersionDeps, "db" | "blobs">, version: AppVersion) {
-  const none = { packages: [], packagesMore: 0 };
   const [lockfile] = await storedAppFiles(deps.db, version, "source", "bun.lock");
-  if (lockfile?.path !== "bun.lock") return none;
-  const text = readableText(await readAppFile(deps, version.orgId, lockfile));
-  const lock = text === null ? null : (Bun.JSONC.parse(text) as BunLock);
+  const isThere = lockfile?.path === "bun.lock";
+  return packagesIn(isThere ? await readAppFile(deps, version.orgId, lockfile) : null);
+}
+/** The same of a lockfile as a build gave it: the packages by name, and how many more those bring. */
+export function packagesIn(lockfile: Uint8Array | null): {
+  packages: { name: string; version: string }[];
+  packagesMore: number;
+} {
+  const text = lockfile && readableText(lockfile);
+  if (!text) return { packages: [], packagesMore: 0 };
+  const lock = Bun.JSONC.parse(text) as BunLock;
   const { dependencies = {}, devDependencies = {} } = lock?.workspaces?.[""] ?? {};
   const all = lock?.packages ?? {};
   const packages = Object.keys({ ...dependencies, ...devDependencies })

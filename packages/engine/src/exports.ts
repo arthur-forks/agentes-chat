@@ -11,6 +11,7 @@ import { RIGHT_HAND } from "./right-hand";
 import { WEBHOOK_EVENT } from "./routine-hooks";
 import type { RoutineTarget } from "./routines";
 import { wikiPageVisibleSql } from "./wiki-links";
+import { appsToExport, exportedApp } from "./workspace-apps/app-packages/export";
 import { type ZipStreamEntry, zipPaths } from "./zip";
 
 const {
@@ -294,9 +295,10 @@ export async function exportBundle(db: Database, actorId: string, orgId: string)
 
 /**
  * The workspace's export with its wiki and its Drive (ADR 0055; `GET …/export/zip`): `exportBundle`'s JSON, which an
- * import reads, each wiki page as Markdown and each file as it downloads alone, in their folders. Only what everyone in
- * the workspace sees: a page or a file limited to some people stays, the pages listed in `leftOut`. Each entry is read,
- * and checked again, as the archive reaches it. A file whose bytes can't be had is named in `missing-files.txt`.
+ * import reads, each Workspace app the person may take out as its App package (ADR 0403 §11), each wiki page as Markdown
+ * and each file as it downloads alone, in their folders. Of pages and files, only what everyone in the workspace sees: one
+ * limited to some people stays. The pages and the apps that stay are in `leftOut`. Each entry is read, and checked again,
+ * as the archive reaches it. A file whose bytes can't be had is named in `missing-files.txt`.
  */
 export async function exportEntries(deps: ArtifactDeps, actorId: string, orgId: string) {
   const { db } = deps;
@@ -311,12 +313,21 @@ export async function exportEntries(deps: ArtifactDeps, actorId: string, orgId: 
   for (const p of limited) {
     bundle.leftOut.push({ kind: "page", label: p.folder ? `${p.folder}/${p.title}` : p.title, reason: "limited_page" });
   }
+  const apps = await appsToExport(db, { orgId, userId: actorId });
+  bundle.leftOut.push(...apps.leftOut);
 
   return (async function* (): AsyncGenerator<ZipStreamEntry> {
     const encoder = new TextEncoder();
     yield { path: EXPORT_BUNDLE_FILE, data: encoder.encode(JSON.stringify(bundle)) };
 
     const place = zipPaths();
+    const lost: string[] = [];
+    for (const one of apps.goes) {
+      const file = await exportedApp(deps, one, actorId);
+      if (file) yield { path: place("apps/", file.name.slice(0, -".zip".length), ".zip"), data: file.bytes };
+      else lost.push(`apps/${one.app.handle}`);
+    }
+
     const folders = new Map([["", "wiki/"]]);
     const folderOf = (folder: string): string => {
       const known = folders.get(folder);
@@ -342,7 +353,7 @@ export async function exportEntries(deps: ArtifactDeps, actorId: string, orgId: 
       };
     }
 
-    const missing = yield* openDrive(deps, actorId, orgId, place, "drive");
+    const missing = [...lost, ...(yield* openDrive(deps, actorId, orgId, place, "drive"))];
     if (missing.length > 0) {
       const lead = serverText(await personLocale(db, actorId), "settings.import.missingFiles");
       yield { path: "missing-files.txt", data: encoder.encode(`${[lead, "", ...missing].join("\n")}\n`) };

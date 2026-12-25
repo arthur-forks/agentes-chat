@@ -1,7 +1,8 @@
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
-import type { VisitCommand, VisitProfile } from "@agenteschat/adapters/visits";
+import { readPageLook } from "@agenteschat/adapters/page-look";
+import type { VisitCommand, VisitProfile, VisitSeen } from "@agenteschat/adapters/visits";
 import { errorCode, tempDir, waitFor } from "./helpers";
 import { APP, visitComputers, visitId } from "./visit-computer";
 import { canVisit, html, serveSites } from "./visit-sites";
@@ -528,7 +529,11 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
     await visit.run({ verb: "goto", url: `${HOME}${page}` });
     const type = (target: string, value: string, hosts?: string[]) => its.typeSecret(visit.visit, target, value, hosts);
     const value = async (command: VisitCommand) => ((await visit.run(command)) as { value: unknown }).value;
-    return { ...its, ...visit, type, value };
+    const seen = async () => {
+      const shown = (await its.ask({ op: "visit.look", visit: visit.visit, words: true })) as VisitSeen;
+      return "look" in shown ? readPageLook({ picture: shown.look.data, text: shown.look.words }) : null;
+    };
+    return { ...its, ...visit, type, value, seen };
   };
 
   test("goes into the field, and nothing of the Visit says it again", async () => {
@@ -559,6 +564,22 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
       ...{ verb: "goto", url: `https://other.example.net/?q=${encodeURIComponent(SECRET)}` },
     })) as { refused: { what: string } };
     expect(JSON.stringify(why)).not.toContain("Tr0ub");
+  });
+
+  test("the page as it stands shows dots where it is, in the picture and in the text", async () => {
+    const { run, type, value, seen } = await typed();
+    const bare = await seen();
+    // A JPEG, with what the page says.
+    expect(bare?.picture).toStartWith("/9j/");
+    expect(bare?.text).toContain("In");
+    await type("#pass", SECRET);
+    await run({ verb: "waitFor", target: "#echo" });
+    const look = await seen();
+    expect(look?.text).not.toMatch(/Tr0ub|dor|%26/i);
+    // The page is as it was once the picture is taken: the value is where it went, and nobody reads it.
+    expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+    await run({ verb: "goto", url: `${HOME}/orders?name=${encodeURIComponent(SECRET)}` });
+    expect((await seen())?.text).toContain('{"name":"•••"}');
   });
 
   test("the field it went into can't be read, whichever way it is asked", async () => {

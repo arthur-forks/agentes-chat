@@ -15,6 +15,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { suspendedOrg } from "../standing";
+import { type AppCallRecords, createAppCallRecords } from "./call-records";
 import { heldSql, heldWithTestsSql } from "./standing";
 import { type AppMeter, type AppMeterDeps, createAppMeter, meteredSandbox } from "./usage/meter";
 import { keepLooking } from "./while-allowed";
@@ -26,6 +27,8 @@ export interface StandingSandbox extends AppSandbox {
   tick(): Promise<void>;
   /** What is counted of the apps that this server calls (ADR 0413 §3): written down by itself, and as this closes. */
   meter: AppMeter;
+  /** What a plain call of an app leaves for whoever builds it (ADR 0412 §7), written down as the counts are. */
+  records: AppCallRecords;
 }
 
 const stoppedBuild = (reason: string): AppBuildAnswer => ({
@@ -44,6 +47,8 @@ interface Run {
   orgId: string;
   appId: string;
   isLogOut: boolean;
+  /** Of an app that isn't there yet: it is closed with its workspace alone. */
+  isUnmade?: boolean;
   cut: AbortController;
 }
 
@@ -53,6 +58,7 @@ export function standingSandbox(
   { clock = () => performance.now(), ...counting }: { clock?: () => number } & Omit<AppMeterDeps, "db"> = {},
 ): StandingSandbox {
   const meter = createAppMeter({ db, ...counting });
+  const records = createAppCallRecords({ db, log: counting.log });
   // Past the workspace's standing: what it lets nobody call isn't counted.
   const sandbox = meteredSandbox(given, meter);
   /** What runs from this server: its calls and its builds. */
@@ -85,7 +91,8 @@ export function standingSandbox(
     const apps = new Map(there.map((app) => [app.id, app]));
     return runs.filter((run) => {
       const app = apps.get(run.appId);
-      return !app || app.isHeld || (app.isDeleted && !(run.isLogOut && app.isLeaving));
+      if (!app) return !run.isUnmade;
+      return app.isHeld || (app.isDeleted && !(run.isLogOut && app.isLeaving));
     });
   }
 
@@ -162,7 +169,7 @@ export function standingSandbox(
     async build(build) {
       const { orgId, appId } = build;
       const answer = await whileOpen(
-        { orgId, appId, isLogOut: false },
+        { orgId, appId, isLogOut: false, isUnmade: build.isUnmade },
         build.signal,
         () => stoppedBuild("suspended"),
         (signal) => sandbox.build({ ...build, signal }),
@@ -184,9 +191,10 @@ export function standingSandbox(
       for (const id of await heldOf()) await endApp(id);
     },
     meter,
+    records,
     async close() {
       await sandbox.close();
-      await meter.flush();
+      await Promise.all([meter.flush(), records.flush()]);
     },
   };
 }

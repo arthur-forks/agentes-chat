@@ -24,7 +24,7 @@ import { can, requireActiveMembership } from "../../organizations";
 import type { AppRef } from "../database";
 import { isThereSql } from "../seen";
 import type { BrowserToApprove } from "./approved";
-import { oweRemoval } from "./profiles";
+import { oweRemoval, withTests } from "./profiles";
 import { browsers, endVisits, visits, visitsOf } from "./state";
 
 const { machines, workspaceApps } = schema;
@@ -88,7 +88,7 @@ export async function bindBrowser(
   if (!machine || whyNoApps(machine) !== null)
     throw new ValidationError("Choose a computer that opens browsers for apps", "workspace_app.no_such_computer");
   const left = has.map(({ machineId }) => machineId).filter((one) => one !== machine.id);
-  await oweRemoval(tx, app, left);
+  for (const one of left.length > 0 ? await withTests(tx, app) : []) await oweRemoval(tx, one, left);
   await tx.update(browsers).set({ machineId: machine.id }).where(eq(browsers.appId, app.id));
   // What was approved before goes on: a Version from then may still be gone back to.
   const before = has.find((one) => one.need === need)?.sites ?? [];
@@ -117,11 +117,12 @@ export async function takeBrowsersBack(tx: Executor, app: AppRef, needs: readonl
   // Its last one: what it kept on the computer goes too, the sign-ins of its clients with it.
   const has = await tx.$count(browsers, eq(browsers.appId, app.id));
   if (has === 0)
-    await oweRemoval(
-      tx,
-      app,
-      gone.map(({ machineId }) => machineId),
-    );
+    for (const one of await withTests(tx, app))
+      await oweRemoval(
+        tx,
+        one,
+        gone.map(({ machineId }) => machineId),
+      );
   await endVisits(
     tx,
     visitsOf(

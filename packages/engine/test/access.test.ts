@@ -353,10 +353,13 @@ test("building Workspace apps is given by its own row, which only a server that 
     ["change_app", "off"],
     ["fetch_app", "off"],
     ["submit_app", "off"],
+    ["import_app", "off"],
     ["publish_app", "off"],
     ["share_app", "off"],
     ["test_app", "off"],
     ["query_app_test_data", "off"],
+    ["read_app_activity", "off"],
+    ["look_at_app", "off"],
   ]);
   await save({ ...none, scopes: [{ connectionId: null, scope: "apps:build" }] });
   expect(await columns()).toContain("create_app");

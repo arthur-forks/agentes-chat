@@ -1,5 +1,6 @@
 /** A Workspace app that drives a browser on a connected computer (ADR 0411), with a stand-in for that computer. */
 import {
+  MACHINE_PROTOCOL_VERSION,
   type MachineErrorCode,
   type MachineRequest,
   VISIT_HANDS_PROTOCOL,
@@ -148,6 +149,13 @@ export function standInComputer() {
     drives: (_: VisitDrive): VisitDriven | Promise<VisitDriven> => ({
       screen: { url: `https://${SHOP}/`, text: '- heading "Orders" [ref=e1]' },
     }),
+    /** What its page shows and says. */
+    picture: "cGljdHVyZQ==",
+    words: "",
+    /** How often it was looked at with its words, as whoever builds the app does. */
+    looks: 0,
+    /** What its runner speaks. */
+    protocol: MACHINE_PROTOCOL_VERSION,
     offline: false,
     /** Another Visit has the profile open. */
     inUse: false,
@@ -208,7 +216,9 @@ export function standInComputer() {
     }
     if (request.op === "visit.look") {
       if (!open.has(request.visit)) return { gone: true } as never;
-      const look = { mark: "1", data: "cGljdHVyZQ==", width: 1280, height: 720, host: SHOP, title: "Orders" };
+      const look = { mark: "1", data: it.picture, width: 1280, height: 720, host: SHOP, title: "Orders" };
+      if (request.words) it.looks++;
+      if (request.words) return { look: { ...look, words: it.words } } as never;
       return (request.not === look.mark ? { same: true } : { look }) as never;
     }
     if (request.op === "visit.hand") {
@@ -258,7 +268,9 @@ export function standInComputer() {
     }
     return answer as never;
   };
-  return Object.assign(it, { call });
+  const status: MachineCaller["status"] = async (id) =>
+    ({ id, name: "studio", kind: "connected", online: !it.offline, protocol: it.protocol }) as never;
+  return Object.assign(it, { call, status });
 }
 
 export type StandIn = ReturnType<typeof standInComputer>;

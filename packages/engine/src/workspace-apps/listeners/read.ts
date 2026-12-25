@@ -8,6 +8,7 @@ import {
 import { and, asc, type Database, desc, eq, lt, type SQL, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { type AppFailureShown, activityReader, failureShown } from "../activity/reader";
+import { linesBuiltAs } from "../in-source";
 import { type AppState, stateColumns, stateOf } from "../standing";
 import { type AskingListener, noListener } from "./decide";
 import { type AppListenerEnd, approvedSql, endings, type ListenerRow, listeners, logs, workspaceApps } from "./state";
@@ -193,14 +194,14 @@ export async function appListenerLog(
   const { found, readsAll } = await readable(db, asking);
   if (!readsAll) return { lines: null, next: null };
   const rows = await db
-    .select({ id: logs.id, lines: logs.lines })
+    .select({ id: logs.id, versionId: logs.versionId, lines: logs.lines })
     .from(logs)
     .where(and(eq(logs.listenerId, found.row.id), before && UUID.test(before) ? lt(logs.id, before) : undefined))
     .orderBy(desc(logs.id))
     .limit(APP_LISTENER_LOGS_SHOWN + 1);
   const page = rows.slice(0, APP_LISTENER_LOGS_SHOWN);
   return {
-    lines: page.reverse().flatMap(({ lines }) => lines.map((line) => ({ ...line, at: new Date(line.at) }))),
+    lines: page.reverse().flatMap((row) => linesBuiltAs(row).map((line) => ({ ...line, at: new Date(line.at) }))),
     next: rows.length > page.length ? (page.at(0)?.id ?? null) : null,
   };
 }

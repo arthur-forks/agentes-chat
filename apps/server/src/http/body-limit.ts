@@ -6,6 +6,7 @@ import type { Context } from "hono";
 import { bodyLimit } from "hono/body-limit";
 import { createMiddleware } from "hono/factory";
 import { FILE_PART_PATH, MULTIPART_PATHS } from "../routes/app/context";
+import { APP_LOOK_BODY_BYTES } from "../routes/app-look";
 import { apiError } from "./errors";
 
 const KIB = 1024;
@@ -53,6 +54,8 @@ const LIMITS: [RegExp, number][] = [
   [/\/workspace-apps\/[^/]+\/accounts\/[^/]+\/several$/, APP_ACCOUNTS_SENT_BYTES],
   // Keys and presses on a page of an app's browser (ADR 0411 §10).
   [/\/workspace-app-hand-offs\/[^/]+\/use$/, 256 * KIB],
+  // A page that an agent looks at (ADR 0412 §11), before its key is known to be one.
+  [/^\/api\/app-look\//, APP_LOOK_BODY_BYTES],
   // Another server's feedback with its pictures as base64 (ADR 0160 §13).
   [/^\/api\/feedback\/inbox$/, FEEDBACK_INBOX_BYTES],
   // Product analytics' tracker calls (ADR 0274): a view or an event, read before anyone is known.

@@ -210,6 +210,7 @@ const statement = durable({ input: z.object({ client: z.string() }) }, async (st
   10 minutes. After the others it is closed.
 - They see the page and type in it. What `fillSecret` typed shows dots, and a file the site sends them goes nowhere.
 - The Step's own `visit` refuses from `handTo` on (`no_browser`, with the `reason` `handed_over`). Return what it gave.
+- In a test of a Version nobody is asked: the wait hears `out_of_time` at once, and the page closes.
 
 ## When a page needs an agent
 
@@ -244,6 +245,7 @@ const send = durable({ input: z.object({ client: z.string() }) }, async (step, {
 - The agent works on that page alone, on this browser's `sites`, until its work ends. It can have the platform type the
   account's fields, and reads none of them. One that may **only look and tell** reads the page and presses nothing.
 - Look at what it left before you go on: its answer is its word, and the page is the proof.
+- In a test of a Version the agent really gets the page, the test's own, and does what it does there on the real site.
 
 ## When it refuses
 
@@ -252,7 +254,7 @@ A `PlatformError` is thrown, and `code` says which.
 | `code` | Why | What to do |
 | --- | --- | --- |
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
-| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off`, `old_runner`, or `test` in a test of a Version | let the Step retry, with minutes between |
+| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off` or `old_runner` | let the Step retry, with minutes between |
 | `no_browser` with the reason `handed_over` | a person or an agent has the page | wait for them in the body, then `resume` it |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
 | `navigation_stalled` with the reason `download`, or `download_failed` | `goto` met a file, or one took too long; the site cut it off | `download` it; let the Step retry |
@@ -266,7 +268,8 @@ A `PlatformError` is thrown, and `code` says which.
 | `unreachable` with the reason `computer` | the connection dropped while a command ran: it may have been done | look at the page again before doing it twice |
 
 A Step that failed through all its retries halts the execution, and a person sees each command there: its verb, its
-element, how long it took and what failed. What was typed and read isn't shown.
+element, how long it took and what failed. What was typed and read isn't shown. In a test of a Version you also see the page
+it is on, with `look_at_app` and `visit` (`testing.md`): the way to learn why an element isn't found.
 
 ## Limits
 

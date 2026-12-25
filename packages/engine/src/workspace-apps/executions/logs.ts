@@ -13,6 +13,8 @@ const { workspaceAppExecutionLogs: logs } = schema;
 /** One call of an execution. `stepId` null: a pass of its body. */
 export interface ExecutionCall {
   app: AppRef;
+  /** The one that ran. */
+  versionId: string;
   executionId: string;
   stepId: string | null;
   at: Date;
@@ -46,7 +48,7 @@ export function createExecutionLogs({
   /** Of each app, what was written since the last look. One that isn't in it hasn't been looked at yet. */
   const written = new Map<string, number>();
 
-  async function write({ app, executionId, stepId, at, lines, changes, visits = [] }: ExecutionCall) {
+  async function write({ app, versionId, executionId, stepId, at, lines, changes, visits = [] }: ExecutionCall) {
     const kept = lines.map((line) => ({
       level: line.level,
       text: pgSafeText(withoutAddresses(line.text)),
@@ -54,7 +56,18 @@ export function createExecutionLogs({
     }));
     const ofVisits = visits.reduce((sum, { target = "" }) => sum + Buffer.byteLength(target) + LINE_BYTES, 0);
     const bytes = kept.reduce((sum, { text }) => sum + Buffer.byteLength(text) + LINE_BYTES, ROW_BYTES + ofVisits);
-    const row = { orgId: app.orgId, appId: app.id, executionId, stepId, at, lines: kept, changes, visits, bytes };
+    const row = {
+      orgId: app.orgId,
+      appId: app.id,
+      versionId,
+      executionId,
+      stepId,
+      at,
+      lines: kept,
+      changes,
+      visits,
+      bytes,
+    };
     if (stepId) await db.insert(logs).values(row);
     else
       await db
@@ -62,7 +75,7 @@ export function createExecutionLogs({
         .values({ ...row, id: executionId })
         .onConflictDoUpdate({
           target: logs.id,
-          set: { at, lines: kept, bytes },
+          set: { at, versionId, lines: kept, bytes },
           setWhere: sql`${logs.at} < excluded.at`,
         });
 

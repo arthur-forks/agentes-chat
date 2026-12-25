@@ -14,11 +14,14 @@ const isDeclarations = (path: string) => /\.d\.([^/]+\.)?[cm]?ts$/i.test(path);
 
 /** Names that Windows keeps for itself, whatever follows their first dot. */
 const DEVICE = /^(con|prn|aux|nul|com[0-9]|lpt[0-9])(\.|$)/i;
+/** What an App package says of itself lies there, beside the source it carries (ADR 0403 §11): no source may hold one. */
+export const APP_PACKAGE_FILE = "agentes-app.json";
 const PATH_BYTES = 512;
 const NAME_BYTES = 255;
 
 /** Why a path can't be written on every computer the source may be opened on, null where it can. */
 export function pathProblem(path: string): string | null {
+  if (path.toLowerCase() === APP_PACKAGE_FILE) return "an App package says there what app it carries";
   if (Buffer.byteLength(path) > PATH_BYTES) return `a path is at most ${PATH_BYTES} bytes`;
   if (path !== path.normalize("NFC")) return "its letters are not in their composed form (Unicode NFC)";
   for (const name of path.split("/")) {

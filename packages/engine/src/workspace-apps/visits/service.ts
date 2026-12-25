@@ -45,6 +45,7 @@ import { NotTaken, weighPath } from "../app-files/path";
 import { type AppFileDeps, doneBefore, oneFileIsAtMost } from "../app-files/records";
 import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
+import { appItself } from "../database/records";
 import { type AskingStep, writeOf } from "../executions/ask";
 import { type GiveOver, givenBefore, giveOver } from "../hand-offs/give";
 import { handOffs, letWait, mayComeSql, stillAsksSql } from "../hand-offs/state";
@@ -266,13 +267,9 @@ export function createAppVisits({
 
   /** Where a Need's browser opens, and what it may open there. */
   async function placeFor(app: AppRef, { browsers: declared }: VisitAsking, need: string) {
-    if (app.test) {
-      await requireApproved(db, app, "need", need);
-      // The computer's profiles are the live app's, and a test has none of its own there yet (ADR 0412 §6).
-      throw refusal("no_browser", { reason: "test" });
-    }
+    await requireApproved(db, app, "need", need);
     const asked = declared.find((one) => one.need === need);
-    const approved = asked && (await approvedBrowsers(db, app.id)).find((one) => one.need === need);
+    const approved = asked && (await approvedBrowsers(db, appItself(app).id)).find((one) => one.need === need);
     const sites = approved ? sitesOf(asked, approved.sites) : [];
     if (!approved || sites.length === 0) throw refusal("not_bound", { what: need });
     const [machine] = await db.select().from(machines).where(eq(machines.id, approved.machineId));
@@ -542,12 +539,11 @@ export function createAppVisits({
       const at = now();
       const isOurs = await db.transaction(async (tx) => {
         const set = { openedAt: at, usedAt: at };
-        const its = and(eq(visits.id, id), isOpen);
-        if ((await tx.update(visits).set(set).where(its).returning({ id: visits.id })).length === 0) return false;
-        await tx
-          .update(browsers)
-          .set({ openedAt: at })
-          .where(and(eq(browsers.appId, app.id), eq(browsers.need, need)));
+        const it = and(eq(visits.id, id), isOpen);
+        if ((await tx.update(visits).set(set).where(it).returning({ id: visits.id })).length === 0) return false;
+        // A test's leaves no mark on the app's own.
+        const its = and(eq(browsers.appId, app.id), eq(browsers.need, need));
+        await tx.update(browsers).set({ openedAt: at }).where(its);
         const day = dayOf(at);
         await addUse(tx, [{ orgId: app.orgId, appId: app.id, day, measure: "visits", word: "", amount: 1 }]);
         return true;
@@ -630,7 +626,8 @@ export function createAppVisits({
     },
 
     async deleteProfile(app, key) {
-      const has = await db.select({ id: browsers.machineId }).from(browsers).where(eq(browsers.appId, app.id)).limit(1);
+      const its = eq(browsers.appId, appItself(app).id);
+      const has = await db.select({ id: browsers.machineId }).from(browsers).where(its).limit(1);
       for (const { id } of has) {
         const profile = profileDigest(app, key);
         await oweRemoval(db, app, [id], profile);

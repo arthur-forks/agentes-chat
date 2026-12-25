@@ -194,6 +194,7 @@ import type { FakeAgentAppWork } from "./fakes/workspace-app-agents";
 import type { FakeAppComputers } from "./fakes/workspace-app-browsers";
 import type { FakeAppActivity } from "./fakes/workspace-app-executions";
 import type { FakeHandOffs } from "./fakes/workspace-app-hand-offs";
+import { createFakeAppPackages, type FakeAppPackage } from "./fakes/workspace-app-packages";
 import type { FakeAppPlaces } from "./fakes/workspace-app-places";
 import type { FakeAppVersions } from "./fakes/workspace-app-versions";
 import {
@@ -609,6 +610,8 @@ export interface FakeState {
   appAccesses?: FakeAppAccess[];
   /** The Versions of the Workspace apps whose source I may read (default none). */
   appVersions?: FakeAppVersions[];
+  /** What building and keeping an App package comes to (default: a small app arrives). */
+  appPackage?: FakeAppPackage;
   /** What the Workspace apps I manage do and did (default nothing). */
   appActivity?: FakeAppActivity;
   /** The Workspace apps that read a channel or that a file is shared with (default none). */
@@ -5917,34 +5920,40 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
     ...http,
     apps: apps.client,
     integrationApps: integrationApps.client,
-    workspaceApps: createFakeWorkspaceApps(
-      (method, ...args) => state.calls.push({ method, args }),
-      () => state.openedApps ?? [],
-      () => state.workspaceAppRefusal,
-      () => state.appTools ?? [],
-      {
-        get: () => state.workspaceAppList,
-        set: (list) => {
-          state.workspaceAppList = list;
+    workspaceApps: {
+      ...createFakeAppPackages(
+        (method, ...args) => state.calls.push({ method, args }),
+        () => state.appPackage ?? {},
+      ),
+      ...createFakeWorkspaceApps(
+        (method, ...args) => state.calls.push({ method, args }),
+        () => state.openedApps ?? [],
+        () => state.workspaceAppRefusal,
+        () => state.appTools ?? [],
+        {
+          get: () => state.workspaceAppList,
+          set: (list) => {
+            state.workspaceAppList = list;
+          },
         },
-      },
-      () => state.appAccesses ?? [],
-      () => state.appVersions ?? [],
-      () => state.accountItems ?? [],
-      () => {
-        state.appSignIn ??= {};
-        return state.appSignIn;
-      },
-      () => {
-        state.appActivity ??= {};
-        return state.appActivity;
-      },
-      () => state.appPlaces ?? {},
-      () => state.appsUsage ?? fakeAppsUsage(),
-      () => state.agentAppWork ?? {},
-      () => state.appComputers ?? {},
-      () => state.appHandOffs ?? {},
-    ),
+        () => state.appAccesses ?? [],
+        () => state.appVersions ?? [],
+        () => state.accountItems ?? [],
+        () => {
+          state.appSignIn ??= {};
+          return state.appSignIn;
+        },
+        () => {
+          state.appActivity ??= {};
+          return state.appActivity;
+        },
+        () => state.appPlaces ?? {},
+        () => state.appsUsage ?? fakeAppsUsage(),
+        () => state.agentAppWork ?? {},
+        () => state.appComputers ?? {},
+        () => state.appHandOffs ?? {},
+      ),
+    },
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,
     devices: devices.client,

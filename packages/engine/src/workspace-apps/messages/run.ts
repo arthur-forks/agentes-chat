@@ -9,8 +9,8 @@ import { callAppEvent } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
-import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
+import { errorOf } from "../failure";
 import { NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { type SaidMessage, saidMessage } from "../places/read";
@@ -175,7 +175,7 @@ async function handle(deps: AppMessageDeps, app: AppRef, taken: Taken): Promise<
       return false;
     }
     await tx.delete(heard).where(its);
-    return judge(tx, app, hears, { error: errorOf(answer.error, answer.logs), now });
+    return judge(tx, app, hears, { error: errorOf(answer.error, answer.logs, taken.version), now });
   });
   if (isNews) await tellOfHalted(deps, app);
 }

@@ -22,7 +22,6 @@ import {
   type TryRow,
   tryRows,
 } from "@agenteschat/client/lib/workspace-app-activity";
-import { visitsShown } from "@agenteschat/client/lib/workspace-app-browsers";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { heldLine } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
@@ -53,9 +52,9 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { taskScreenHref } from "../task-manager/rows";
 import { AppText, DecisionButtons, Failure, OutsideCalls, Outsider, stateTone } from "./ActivityParts";
-import { SeeAll } from "./AppReach";
 import { useAppActs } from "./AppState";
 import { NotReached } from "./AppTestRuns";
+import { BrowserCommands } from "./BrowserCommands";
 import { Connections } from "./Connections";
 
 const TONES = { success: "ok", danger: "danger", warning: "amber", neutral: "ink" } as const;
@@ -409,8 +408,6 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
 function Try({ one, reads }: { one: TryRow; reads: boolean }) {
   const { t, i18n } = useTranslation();
   const { title, when, took, state, tone, failure, log, changes, visits } = one;
-  const [all, setAll] = useState(false);
-  const done = visitsShown(visits, all);
   return (
     <>
       <GroupedHeader>{title}</GroupedHeader>
@@ -435,19 +432,7 @@ function Try({ one, reads }: { one: TryRow; reads: boolean }) {
       {visits.length > 0 ? (
         <>
           <GroupedHeader>{`${title}: ${t("browser.title")}`}</GroupedHeader>
-          <GroupedList>
-            {done.shown.map(({ key, title: command, took, failed }) => (
-              <GroupedRow
-                key={key}
-                label={command}
-                labelLines={0}
-                value={took}
-                wholeValue
-                {...(failed ? { sub: failed, subLines: 0, subTone: "amber" as const } : {})}
-              />
-            ))}
-          </GroupedList>
-          {done.folds && !all ? <SeeAll count={visits.length} onPress={() => setAll(true)} /> : null}
+          <BrowserCommands commands={visits} />
         </>
       ) : null}
       {log && log.lines.length > 0 ? (

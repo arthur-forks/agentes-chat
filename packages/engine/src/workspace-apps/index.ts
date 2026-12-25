@@ -41,6 +41,7 @@ export {
 export { type AppFileRefs, createAppFileRefs } from "./app-files/refs";
 export type { AppSpeech } from "./app-files/words";
 export { type AppHold, type AppHoldChange, setAppHold } from "./app-hold";
+export * from "./app-packages";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
 export { type AppAssignments, ASSIGNMENT_JOB, createAppAssignments } from "./assignments";
@@ -54,6 +55,7 @@ export {
 } from "./assignments/switch";
 export { listAppAudit } from "./audit-list";
 export { pruneBuilds } from "./builds";
+export { forgetAppCalls } from "./call-records";
 export type { AppCardState } from "./card";
 export type { AppFileChangeKind, AppVersionChange } from "./compare";
 export * from "./database";
@@ -79,9 +81,12 @@ export {
   type HandOffShown,
   type HandOffState,
 } from "./hand-offs";
+export { inSourceOf } from "./in-source";
 export * from "./list";
 export * from "./listeners";
 export type { AppHeldBack } from "./live";
+export * from "./looks/looker";
+export * from "./looks/state";
 export * from "./managed";
 export * from "./messages";
 export * from "./notices";

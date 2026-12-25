@@ -10,7 +10,6 @@ import {
   APP_HAND_OFF_CHARS,
   APP_KILL_REASONS,
   APP_SANDBOX_AWAY_MS,
-  APP_STEP_ERROR_CHARS,
   APP_STEP_MAX_MS,
   APP_STEP_MAX_RETRIES,
   APP_STEP_NAME_CHARS,
@@ -37,6 +36,7 @@ import { declaredAgents } from "../assignments/approved";
 import { answerIsDue, assignments, byId, endAssignments } from "../assignments/state";
 import { type AppRef, addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
+import { errorOf } from "../failure";
 import { declaredPeople } from "../hand-offs/people";
 import { comeUntil, handOffs } from "../hand-offs/state";
 import { declaredHosts } from "../hosts";
@@ -49,7 +49,6 @@ import { appVersionProgram, processOf, refOf, testedAs, versionOf } from "../ver
 import { declaredView } from "../views/approved";
 import { declaredBrowsers } from "../visits/approved";
 import type { VisitLine } from "../visits/ask";
-import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
 import { windDown } from "./cancel";
@@ -184,13 +183,23 @@ export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: 
     const { ex, step, work: mine } = taken;
     const app = { id: ex.appId, orgId: ex.orgId };
     const at = mine.claimedAt ?? new Date();
-    logs.note({ app, executionId: ex.id, stepId: step?.id ?? null, at, lines: answer.logs, changes, visits });
+    logs.note({
+      app,
+      versionId: taken.version.id,
+      executionId: ex.id,
+      stepId: step?.id ?? null,
+      at,
+      lines: answer.logs,
+      changes,
+      visits,
+    });
     // One that was told to stop has ended, whatever it was that ended it.
     const fault = answer.ok || wasTold ? null : await faultOf(deps, answer.error, begun);
     // It may have been another one's fault that ended the process, unless it ran alone.
     const isAgain = fault === "ended" && !mine.solo;
     const failed = !answer.ok && !wasTold && fault !== "away" && !isAgain && begun.step;
-    const handedTo = failed && step ? await handOver(deps, taken, step, errorOf(answer.error, answer.logs)) : null;
+    const handedTo =
+      failed && step ? await handOver(deps, taken, step, errorOf(answer.error, answer.logs, taken.version)) : null;
     await closeVisits(deps, taken);
     if (fault === "away") {
       await deps.db.update(work).set({ claim: null, claimedAt: null }).where(isHeld(taken));
@@ -379,24 +388,6 @@ async function again({ db, now }: AppExecutionDeps, taken: Taken) {
   });
 }
 
-/**
- * As words of the app's own, all of it is made fit to be kept: what can't be would have the Step run for ever, and a
- * webhook's address in them would let whoever reads them call it.
- */
-export function errorOf({ code, what, reason, appCode, message }: AppFailure, logs: AppAnswer["logs"]): StepError {
-  const said = (text: string | undefined) =>
-    text ? pgSafeText(cutText(withoutAddresses(text), APP_STEP_ERROR_CHARS)) : undefined;
-  // What else it threw goes to its log alone: the last line there says it.
-  const thrown = code === "failed" ? logs.filter(({ level }) => level === "error").at(-1)?.text : undefined;
-  return {
-    code,
-    what: said(what),
-    reason: said(reason),
-    appCode: said(appCode),
-    message: said(message ?? thrown),
-  };
-}
-
 /** A Step's name, which its code wrote, as an execution that Halted on it says it to people. */
 async function toldName({ accounts }: AppExecutionDeps, taken: Taken, name: string): Promise<string | undefined> {
   const app = refOf(taken.version);
@@ -452,7 +443,7 @@ async function stepEnded(
   const { step } = taken;
   const result = answer.ok ? z.object({ result: z.unknown() }).safeParse(answer.value) : null;
   const isCleanup = step.kind === "cleanup";
-  const error = answer.ok ? undefined : errorOf(answer.error, answer.logs);
+  const error = answer.ok ? undefined : errorOf(answer.error, answer.logs, taken.version);
   // The body never came to its Step: it went another way, or threw on it.
   const wentOff = (!begun && !(error && hadBadLuck(error))) || result?.success === false;
   const op = wentOff ? await toldName(deps, taken, step.name) : undefined;
@@ -618,7 +609,7 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
       return;
     }
     if (!answer.ok) {
-      const error = errorOf(answer.error, answer.logs);
+      const error = errorOf(answer.error, answer.logs, taken.version);
       const failures = taken.work.failures + 1;
       // A body that throws throws again. One that ran out of time, or whose process ended, may have had bad luck.
       const at = hadBadLuck(error) ? retryAt(RETRIES, failures, now) : null;

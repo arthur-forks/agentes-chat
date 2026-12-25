@@ -181,10 +181,13 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "change_app",
     "fetch_app",
     "submit_app",
+    "import_app",
     "publish_app",
     "share_app",
     "test_app",
     "query_app_test_data",
+    "read_app_activity",
+    "look_at_app",
   ],
 };
 
@@ -369,6 +372,10 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
     label: "Send in an app's code from its computer",
     description: "Builds what the agent changed in that folder. The rest is as when it changes an app.",
   },
+  import_app: {
+    label: "Bring a Workspace app in from a file",
+    description: "Builds an App package sent in the conversation, as a Draft of the person who asked.",
+  },
   publish_app: {
     label: "Make a Workspace app's Version live",
     description: "At once where only its owner uses the app. Where others do, its owner makes it live.",
@@ -384,6 +391,15 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   query_app_test_data: {
     label: "Look into a test's data",
     description: "Reads and fills the tables a Version is tried on, never the app's own.",
+  },
+  read_app_activity: {
+    label: "Read what a Workspace app did",
+    description: "Reads how an app's calls, executions and Listeners went, with what its code logged.",
+  },
+  look_at_app: {
+    label: "Look at a Workspace app's page",
+    description:
+      "Sees the page as the person who asked would, in a browser of its own. It changes nothing in the live app.",
   },
   read_skill_file: { label: "Read skill file", description: "Reads a reference file of a skill." },
   update_skill: { label: "Fix skill", description: "Fixes a skill it loaded. A person's skill becomes a proposal." },

@@ -57,6 +57,11 @@ export const workspaceApps = pgTable(
     resumedAt: timestamp({ withTimezone: true }),
     /** Its owner left while only they used it. Until its new owner, or whoever manages the apps, resumes it. */
     ownerLeftAt: timestamp({ withTimezone: true }),
+    /**
+     * Which app it is wherever its App package goes (ADR 0403 §11): made at random with the app, and kept by every copy, so
+     * that a newer App package of it is known. It names nothing of this workspace, and a file may claim any.
+     */
+    originId: uuid().notNull().defaultRandom(),
     archivedAt: timestamp({ withTimezone: true }),
     archivedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     /** An App hold (ADR 0414 §10): the operator stopped it, and nobody in the workspace lets it go. */

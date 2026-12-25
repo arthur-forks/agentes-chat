@@ -7,17 +7,20 @@ import {
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { relativeTime } from "@agenteschat/client/lib/format";
 import { versionBy } from "@agenteschat/client/lib/workspace-app-versions";
-import { Button, Card, EmptyState, List, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
+import { Button, Card, EmptyState, GroupHeading, List, SettingRow, SettingRows, Switch } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
+import { ExportPackage } from "../dialogs";
 import { VersionChip } from "./VersionParts";
 
 /** An app's Versions, the newest first, and whether new ones go live by themselves. `app`: its handle or its id. */
 export function AppVersions({ app, list }: { app: string; list: ReturnType<typeof useWorkspaceAppVersions> }) {
   const { t } = useTranslation();
+  const [exporting, setExporting] = useState(false);
   const head = list.data?.pages[0];
   if (!head)
     return !list.error ? (
@@ -36,16 +39,31 @@ export function AppVersions({ app, list }: { app: string; list: ReturnType<typeo
       {versions.length === 0 ? (
         <EmptyState size="page" title={t("workspaceApps.versions.none")} />
       ) : (
-        <List>
-          {versions.map((version) => (
-            <Listed key={version.number} app={head.app} version={version} />
-          ))}
-        </List>
+        <section>
+          {head.manages && (
+            <GroupHeading
+              title={t("workspaceApps.package.everyVersion")}
+              aside={
+                <Button size="sm" icon="download" onClick={() => setExporting(true)}>
+                  {t("workspaceApps.package.export")}
+                </Button>
+              }
+            />
+          )}
+          <List>
+            {versions.map((version) => (
+              <Listed key={version.number} app={head.app} version={version} />
+            ))}
+          </List>
+        </section>
       )}
       {list.hasNextPage && (
         <Button className="app-ver__more" loading={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
           {t("workspaceApps.versions.older")}
         </Button>
+      )}
+      {exporting && versions[0] && (
+        <ExportPackage app={head.app} version={head.live ?? versions[0].number} onClose={() => setExporting(false)} />
       )}
     </>
   );

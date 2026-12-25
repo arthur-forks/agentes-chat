@@ -187,7 +187,7 @@ export function createCopies(deps: AppListenerDeps): Copies {
       const answer = await callAppListener(deps, version, standing, {
         listener: row.name,
         input: { key: row.key, reason: row.startsFor, attempt: row.endedInARow + 1 },
-        copy: { id: copy.id, generation: copy.generation },
+        copy: { id: copy.id, generation: copy.generation, versionId: copy.versionId },
         stop: copy.stop.signal,
         signal: copy.cut.signal,
         ask: (own) => async (request, whole) => {
@@ -212,9 +212,9 @@ export function createCopies(deps: AppListenerDeps): Copies {
   }
 
   async function ending(copy: Copy, answer: AppAnswer, refused: AppFailure[]): Promise<CopyEnd> {
-    if (answer.logs.length > 0) door.logs.note(copy.app, copy.id, await clock(deps, db), answer.logs);
+    if (answer.logs.length > 0) door.logs.note(copy.app, copy, await clock(deps, db), answer.logs);
     const asks = !answer.ok && answer.error.code === "unreachable" && !answer.error.reason;
-    return endOf(answer, refused, asks && (await appSandbox.status()).state === "on");
+    return endOf(answer, refused, asks && (await appSandbox.status()).state === "on", { id: copy.versionId });
   }
 
   async function release(copy: Copy, end: CopyEnd): Promise<void> {

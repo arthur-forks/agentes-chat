@@ -45,6 +45,8 @@
   the tries that every handler has. Those of a sign-in at a service and of the clients it is made with
   (`APP_SIGN_IN_*`, `APP_REGISTRATIONS_*`, `APP_REGISTERED_MS`, `APP_RENEW_AHEAD_MS`) are held by the build and by
   `packages/engine/src/workspace-apps/sign-in/`, the tries at registering counted in the database for each app and service. Those of
+  an App package (`APP_PACKAGE_*`, `APP_PACKAGES_AT_ONCE`) are held by `packages/engine/src/workspace-apps/app-packages/`, before anything of the file is
+  unpacked. Those of
   App webhooks (`APP_WEBHOOK*`, `APP_HANDLER_WAITS_MS`, `APP_FAILED_IN_A_ROW`) are held by
   `packages/engine/src/workspace-apps/webhooks/`, the count of webhooks and what a body may be by the build. Those of
   schedules (`APP_SCHEDULE*`, `APP_SLOT_LATE_MS`, `APP_FIRING*`) are held by
@@ -70,6 +72,9 @@
   day (`workspace_app_usage_days`), and its event at a limit is `feedLimitMet` in
   `packages/engine/src/workspace-apps/operator-feed.ts`. Those of an app's folder on a computer (`APP_FOLDER_LIMITS`) are in
   `packages/adapters/src/app-folder.ts`, which the runner holds; what is submitted from one is held to a source's own.
+  Those of an agent's look at a page (`APP_LOOK*`) are held by `packages/engine/src/workspace-apps/looks/`, its time and its
+  picture by the runner; a source map's (`APP_MAP_BYTES`) by the build; and what is kept of a plain call (`APP_CALL_RECORD*`) by
+  `call-records.ts` there.
   None of the rest is written yet. ADRs 0402 to
   0416 name what each limit guards.
 
@@ -783,6 +788,7 @@ All chosen and not yet measured.
 | One file read by `read_app` | 40,000 characters |
 | The answer of `query_app_test_data` | 200 rows, 50,000 characters |
 | Pictures `look_at_app` takes per app | 30 an hour |
+| One look: its time, its text, its address | 45 seconds, 20,000 characters, one opening within 2 minutes |
 
 None measured. The 40,000 characters are what one read of a skill's file returns today (`fileReadChars`).
 
@@ -799,7 +805,7 @@ Both chosen and not yet measured. The request was drawn with one to twenty piece
 
 | Record | Kept |
 | --- | --- |
-| A plain tool or page call's detail | 30 days |
+| A plain tool or page call's detail | 30 days, the newest 64 MiB of an app |
 | An error of an app's page | 30 days after it last came |
 | An App webhook call's record, never its body | 30 days, the newest 100,000 of an app |
 | A Listener's log lines, a socket's closing | 30 days, the newest 16 MiB of an app's lines |

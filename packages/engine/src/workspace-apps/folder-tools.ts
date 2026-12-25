@@ -2,12 +2,13 @@
  * The two tools an agent on a computer edits an app's source as files with (ADR 0412 §2), beside the ones every agent builds
  * with (`tools.ts`), which give them who asks and how a change ends. What they do with the folder is `folder.ts`.
  */
-import { APP_DESCRIPTION_CHARS } from "@agenteschat/adapters";
+import { APP_DESCRIPTION_CHARS, APP_NAME_CHARS } from "@agenteschat/adapters";
 import { EDITED, REFERENCE } from "@agenteschat/adapters/app-sandbox/editor";
 import { NotFoundError } from "../errors";
 import type { MachineCaller } from "../machine-hub";
 import { APPS_BUILD_SCOPE } from "../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput } from "../tools/types";
+import { quotedUntrusted } from "../untrusted";
 import { appVersion, editableApp } from "./apps";
 import {
   appFolder,
@@ -76,7 +77,7 @@ export function folderTools({ guarded, asker, submitted, at, appRef, hub }: Besi
         const isOld = version?.id !== newest?.id;
         const lines = [
           version
-            ? `Version ${version.number} of "${version.declaration.name}" (${app.handle}) is in ${path}`
+            ? `Version ${version.number} of ${quotedUntrusted(version.declaration.name, APP_NAME_CHARS)} (${app.handle}) is in ${path}`
             : `"${app.name}" (${app.handle}) has no Version yet. Its folder is ${path}`,
           `- ${EDITED}/: its source${version ? "" : ", empty so far"}. Edit it here.`,
           `- ${REFERENCE}/: the types and the Building guide (${REFERENCE}/guide/SKILL.md first). Only read, as the settings beside it: a change to them is never submitted.`,

@@ -1,5 +1,6 @@
 import {
   type AgentScope,
+  APP_LOOK_PROTOCOL,
   ASK_AGAIN,
   approvalMessage,
   BROWSER_CAPTCHA_SUBMIT_PROTOCOL,
@@ -35,7 +36,9 @@ import {
   vaultAad,
   vaultRuleLabel,
 } from "@agenteschat/adapters";
+import { APP_LOOK_MS } from "@agenteschat/adapters/app-guards";
 import { PAGE_LAYOUT_LIMITS, type PageLayoutRequest } from "@agenteschat/adapters/page-layout";
+import { PAGE_LOOK_STATES, type PageLookRequest, readPageLook } from "@agenteschat/adapters/page-look";
 import { and, type Database, desc, type Executor, eq, isNull, notInArray, schema, sql } from "@agenteschat/db";
 import { meetingLink } from "@agenteschat/ui/meeting-link";
 import { getAgentCached } from "../agents";
@@ -115,6 +118,7 @@ import {
   vaultPlaceName,
 } from "../vault";
 import type { BrowserPageReader } from "../web-tools";
+import type { PageLooker } from "../workspace-apps/looks/looker";
 import { createCaptchaAttempt } from "./captcha";
 import { captchaFormOf } from "./captcha-decision";
 import { captchaPhaseOf, enqueueCaptchaAttempt } from "./captcha-jobs";
@@ -453,6 +457,8 @@ export interface BrowserToolDeps {
   captchaReports?: CaptchaReports;
 }
 
+/** What a computer has beyond the time a look may take, to answer. */
+const LOOK_HEARD_MS = 10_000;
 /** One report per computer and kind of Chrome failure this often, at most: an agent may try again and again. */
 const CHROME_REPORT_EVERY_MS = 10 * 60_000;
 /**
@@ -1011,6 +1017,7 @@ export interface BrowserToolParts {
 export interface BrowserToolSource extends ToolSource {
   readPage: BrowserPageReader;
   screens: ScreenRenderer;
+  pages: PageLooker;
   parts: BrowserToolParts;
 }
 
@@ -2697,6 +2704,48 @@ export function createBrowserToolSource(deps: BrowserToolDeps): BrowserToolSourc
     },
   };
 
+  /**
+   * A page of this server's, shown by the agent's computer (ADR 0412 §11): never a shared profile's, and beside the agent's
+   * own Chrome, whose sites it has nothing to do with. Behind `browser:use`, as `readPage`.
+   */
+  const pages: PageLooker = {
+    async whyNot(ctx) {
+      const at = await lookAt(ctx);
+      return at.why ?? null;
+    },
+    async look(ctx, request: PageLookRequest) {
+      const at = await lookAt(ctx);
+      if (at.why !== undefined) return { why: at.why };
+      const { status, agent, caller } = at;
+      try {
+        const reply = await caller.call<"browser.look">(
+          status.machineId,
+          { op: "browser.look", request, agent },
+          { signal: ctx.signal, timeoutMs: APP_LOOK_MS + LOOK_HEARD_MS },
+        );
+        const look = readPageLook(reply.look);
+        const state = PAGE_LOOK_STATES.find((one) => one === reply.state);
+        return look && state ? { look, state } : { why: `The computer ${status.machineName} sent no picture.` };
+      } catch (error) {
+        if (ctx.signal?.aborted) throw error;
+        return { why: explain(error, status.machineName) };
+      }
+    },
+  };
+  async function lookAt(ctx: ToolContext) {
+    if (!hub) return { why: "Connected computers are not available on this server." };
+    if (!(await mayBrowse(ctx))) return { why: "You may not use a browser. Ask for it with request_permission." };
+    const linked = await linkFor(ctx, { own: true });
+    if (!linked.ok) return { why: linked.text };
+    const { status, target } = linked;
+    if (!status.online) return { why: `Your computer ${status.machineName} is offline.` };
+    if (status.chromeMissing)
+      return { why: `${status.machineName} has no Chrome yet: browser_open installs one as it opens a page there.` };
+    if (status.protocol < APP_LOOK_PROTOCOL)
+      return { why: vaultUpdateText({ name: status.machineName, kind: status.kind }, "show you an app's page") };
+    return { status, agent: target.agent, caller: hub };
+  }
+
   /** `browser_profile` (ADR 0110): one switch for the run instead of a parameter on every tool. */
   const profileTool = (profiles: { id: string; name: string; machineId: string }[]): ToolDefinition => ({
     name: "browser_profile",
@@ -2778,6 +2827,7 @@ export function createBrowserToolSource(deps: BrowserToolDeps): BrowserToolSourc
     readPage,
     screens,
     parts: { definitions, stepOf: (name, input) => steps.get(name)?.(input) ?? null, solve },
+    pages,
     async tools(ctx, run) {
       if (!hub) return [];
       // Most agents have no browser: the cached grants decide before any machine lookup. Without them the

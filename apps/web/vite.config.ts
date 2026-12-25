@@ -13,6 +13,7 @@ import { preloadWorkspaceFiles } from "./vite-workspace-preload.ts";
 
 const page = (file: string) => normalizePath(fileURLToPath(new URL(file, import.meta.url)));
 const standalone = {
+  appLook: page("./app-look.html"),
   publicDrive: page("./public-drive.html"),
   screen: page("./screen.html"),
   terminal: page("./terminal.html"),

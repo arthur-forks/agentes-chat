@@ -36,6 +36,7 @@ import type { AppHaltedWhy } from "../executions/halted";
 import { type ExecutionStep, executions, steps, work } from "../executions/state";
 import { handOffs } from "../hand-offs/state";
 import { mayWatch, type OpenVisit, openVisitsOf } from "../hand-offs/watch";
+import { type AppBuiltLine, linesBuiltAs } from "../in-source";
 import type { Asking } from "../requests";
 import { fitWords } from "../said";
 import { firings, schedules } from "../schedules/state";
@@ -44,7 +45,15 @@ import { type AppTestRunPage, notReachedOf } from "../tests/ran";
 import { type AppVersion, versionOf } from "../versions";
 import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppActivityDeps, type AppExecutionLine, lineOf } from "./read";
-import { type ActivityReader, type AppFailureShown, activityReader, failureShown, testReader } from "./reader";
+import {
+  type ActivityReader,
+  type AppFailureShown,
+  type AppVisitLine,
+  activityReader,
+  failureShown,
+  testReader,
+  visitsShown,
+} from "./reader";
 
 const {
   agents,
@@ -69,7 +78,7 @@ const textOf = (text: string | undefined): AppText | null =>
     : { text: text.slice(0, APP_EXECUTION_TEXT_CHARS), cut: text.length > APP_EXECUTION_TEXT_CHARS };
 
 export interface AppLogShown {
-  lines: { level: string; text: string; at: string }[];
+  lines: AppBuiltLine[];
   /** Older lines, or other tries', took all the room there is. */
   cut: boolean;
 }
@@ -192,7 +201,7 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
         .innerJoin(schedules, eq(schedules.id, firings.scheduleId))
         .where(ex.firingId ? eq(firings.id, ex.firingId) : sql`false`),
       db
-        .select({ lines: logs.lines })
+        .select({ lines: logs.lines, versionId: logs.versionId })
         .from(logs)
         .where(readsAll ? eq(logs.id, ex.id) : sql`false`),
       isTest ? NO_ACTS : actsOn(db, app, ex, version),
@@ -235,7 +244,7 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
     detailed: input !== null,
     input: textOf(cleanInput),
     result: textOf(cleanResult),
-    log: body ? (withinRoom([body.lines])[0] ?? null) : null,
+    log: body ? (withinRoom([linesBuiltAs(body)])[0] ?? null) : null,
     steps: of ?? { count: 0, notDone: 0 },
     browsers,
     watch: !isTest && mayWatch(membership, asking.userId, app.ownerUserId),
@@ -272,7 +281,7 @@ async function actsOn(
 }
 
 /** The lines of each call, the newest call's first to be kept and in each the first said. */
-function withinRoom(all: schema.WorkspaceAppLogLine[][]): AppLogShown[] {
+function withinRoom(all: AppBuiltLine[][]): AppLogShown[] {
   let left = APP_EXECUTION_LOG_CHARS;
   return all.map((lines) => {
     const kept = lines.filter(({ text }) => {
@@ -416,7 +425,7 @@ export interface AppStepTry {
   /** Rows changed in each table of the App database. Null: some, and nothing counted them. */
   changes: TableChanges;
   /** What it did in a browser, a line for each command. The element's selector is null for the reader to be let in first. */
-  visits: { at: string; ms: number; verb: string; target: string | null; error: string | null }[];
+  visits: AppVisitLine[];
 }
 /** Work for an agent, as the Step that gave it says it. */
 export interface AppStepWork {
@@ -469,7 +478,7 @@ export async function appExecutionStep(
   if (!row) throw new NotFoundError("The execution has no such Step", "workspace_app.no_step");
   const [said, outside, [awaited], given, [name, result]] = await Promise.all([
     db
-      .select({ at: logs.at, lines: logs.lines, changes: logs.changes, visits: logs.visits })
+      .select({ at: logs.at, versionId: logs.versionId, lines: logs.lines, changes: logs.changes, visits: logs.visits })
       .from(logs)
       .where(eq(logs.stepId, row.id))
       .orderBy(desc(logs.at))
@@ -534,13 +543,18 @@ async function workOf(db: Database, { orgId, userId }: Asking, which: SQL): Prom
 /** Its tries, each with what it logged and changed. One that was cut off by no fault of its own left only that. */
 function triesOf(
   tries: schema.WorkspaceAppStepTry[],
-  said: Pick<typeof logs.$inferSelect, "at" | "lines" | "changes" | "visits">[],
+  said: Pick<typeof logs.$inferSelect, "at" | "versionId" | "lines" | "changes" | "visits">[],
   readsAll: boolean,
 ): AppStepTry[] {
   const by = new Map(said.map((one) => [one.at.toISOString(), one]));
   const ended = new Map(tries.map((one) => [one.at, one]));
   const all = [...new Set([...by.keys(), ...ended.keys()])].sort().reverse().slice(0, APP_STEP_TRIES_KEPT);
-  const shown = withinRoom(all.map((at) => by.get(at)?.lines ?? []));
+  const shown = withinRoom(
+    all.map((at) => {
+      const row = by.get(at);
+      return row ? linesBuiltAs(row) : [];
+    }),
+  );
   return all.map((at, i) => {
     const one = ended.get(at);
     return {
@@ -550,10 +564,7 @@ function triesOf(
       counted: one?.counted ?? false,
       log: readsAll ? (shown[i] ?? null) : null,
       changes: by.get(at)?.changes ?? {},
-      visits: (by.get(at)?.visits ?? []).map(({ at, ms, verb, target = null, error = null }) => ({
-        ...{ at, ms, verb, error },
-        target: readsAll ? target : null,
-      })),
+      visits: visitsShown(by.get(at)?.visits ?? [], readsAll),
     };
   });
 }

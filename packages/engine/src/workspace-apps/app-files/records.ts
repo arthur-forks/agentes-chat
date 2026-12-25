@@ -230,7 +230,8 @@ export async function reserve(
 ): Promise<Reserved> {
   const { store, prefix, storageConfigId } = await deps.blobs.forOrg(app.orgId);
   const inDatabase = store.kind === "postgres";
-  const its = Math.min(most, mostIn(store));
+  // A zip of the app's files may be larger than one of them.
+  const its = store.kind === "postgres" ? Math.min(most, APP_FILE_DATABASE_BYTES) : most;
   if ((size ?? 0) > its) throw oneFileIsAtMost(its);
   const now = nowOf(deps);
   const id = Bun.randomUUIDv7();

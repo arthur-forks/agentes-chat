@@ -1,5 +1,6 @@
 import { open, readFile, writeFile } from "node:fs/promises";
 import {
+  APP_LOOK_TEXT_CHARS,
   APP_VISIT_ELEMENT_MS,
   APP_VISIT_FILE_MS,
   APP_VISIT_FRAMES,
@@ -793,19 +794,24 @@ export class VisitPage {
 
   // ── Whoever has it in place of the app's code (ADR 0411 §10) ───────────────
 
-  /** What the page shows. Null: it went on to another as it was looked at. */
-  async show(): Promise<VisitLook | null> {
+  /** What the page shows, with what it says where `words` asks. Null: it went on to another as it was looked at. */
+  async show(words = false): Promise<VisitLook | null> {
     try {
       await this.stands();
       const { sessionId } = this.tab();
       const taken = await this.covered(() => this.send("Page.captureScreenshot", LOOKS, sessionId));
       const about = await this.call("about", null);
       if (typeof taken.data !== "string" || !isObject(about)) return null;
+      const said = words ? await this.call("text", await this.matches("body"), null, APP_VISIT_READ_BYTES) : null;
       const url = urlOf(await this.address());
       return {
         ...{ mark: new Bun.CryptoHasher("sha256").update(taken.data).digest("hex"), data: taken.data },
         ...{ width: Number(about.width), height: Number(about.height), host: url ? hostOf(url) : "" },
         title: this.secrets.mask(String(about.title)).slice(0, WHAT_CHARS),
+        // A page that says more than may be read says nothing. Its picture is there still.
+        ...(words
+          ? { words: typeof said === "string" ? this.secrets.maskWords(said).slice(0, APP_LOOK_TEXT_CHARS) : "" }
+          : {}),
       };
     } catch (error) {
       if (error instanceof VisitOver || this.over) throw new VisitOver("closed");

@@ -9,10 +9,13 @@ import { NotFoundError } from "../../errors";
 import {
   type ActivityReader,
   type AppFailureShown,
+  type AppVisitLine,
   activityReader,
   failureShown,
   testReader,
+  visitsShown,
 } from "../activity/reader";
+import { type AppBuiltLine, linesBuiltAs } from "../in-source";
 import { logs as listenerLogs, listeners } from "../listeners/state";
 import type { Makes } from "../made/approved";
 import type { Asking } from "../requests";
@@ -25,6 +28,8 @@ const {
   agents,
   users,
   workspaceApps: tests,
+  workspaceAppExecutionLogs: executionLogs,
+  workspaceAppExecutions: executions,
   workspaceAppOutsideCalls: outsideCalls,
   workspaceAppTestRecords: records,
   workspaceAppVersions: versions,
@@ -94,10 +99,12 @@ export interface AppTestRunPage extends AppTestRunLine {
   readsAll: boolean;
   given: string | null;
   answered: string | null;
-  lines: { level: string; text: string; at: string }[] | null;
+  lines: AppBuiltLine[] | null;
   /** In the order it happened, with what each would have said. */
   notReached: AppNotReached[];
   calls: RealCall[];
+  /** What the executions it started did in a browser, a line for each command: it really happened too. */
+  visits: AppVisitLine[];
 }
 
 const SHOWN = 30;
@@ -111,6 +118,7 @@ const RUN = {
   said: records.said,
   at: records.createdAt,
   version: versions.number,
+  versionId: versions.id,
   person: sql<string | null>`(select u.name from ${users} u where u.id = ${saidOf("userId")})`,
   agent: sql<string | null>`(select a.name from ${agents} a where a.id::text = ${saidOf("agentId")})`,
   notDelivered: sql<number>`(select count(*)::int from workspace_app_test_records r
@@ -118,7 +126,10 @@ const RUN = {
   realCalls: sql<number>`(select count(*)::int from workspace_app_outside_calls c
     where c.test_run_id = workspace_app_test_records.id)`,
 };
-type Row = Omit<AppTestRunLine, "does" | "name" | "ms" | "failure"> & { said: Record<string, unknown> };
+type Row = Omit<AppTestRunLine, "does" | "name" | "ms" | "failure"> & {
+  said: Record<string, unknown>;
+  versionId: string;
+};
 const runsWhere = (db: Database, which: SQL | undefined) =>
   db
     .select(RUN)
@@ -148,7 +159,7 @@ async function listenersOf(db: Database, which: SQL | undefined): Promise<AppTes
   return rows.map((row) => ({ ...row, does: "listener", ms: null, agent: null, failure: null }));
 }
 
-function lineOf({ said, ...row }: Row, readsAll: boolean): AppTestRunLine {
+function lineOf({ said, versionId: _, ...row }: Row, readsAll: boolean): AppTestRunLine {
   const { does = "tool", name = null, ms = null, error } = said as RunSaid;
   return { ...row, does, name, ms, failure: error ? failureShown(error, readsAll) : null };
 }
@@ -184,7 +195,7 @@ export async function appTestRun(db: Database, asking: Asking, id: string): Prom
   if (!line) throw new NotFoundError("The app has no such Test run", "workspace_app.no_test_run");
   const said = (row?.said ?? {}) as RunSaid;
   const { host, method, status, error, at } = outsideCalls;
-  const [notReached, calls] = await Promise.all([
+  const [notReached, calls, visits] = await Promise.all([
     notReachedOf(db, reader, id),
     db
       .select({ host, method, status, error, at })
@@ -192,15 +203,31 @@ export async function appTestRun(db: Database, asking: Asking, id: string): Prom
       .where(eq(outsideCalls.testRunId, id))
       .orderBy(asc(outsideCalls.id))
       .limit(APP_TEST_RECORDS_SHOWN),
+    visitsOfRun(db, reader.app.id, id),
   ]);
   const own = <T>(what: T | undefined): T | null => (readsAll ? (what ?? null) : null);
-  const lines = listener ? await linesOfListener(db, id) : linesOf(said.logs);
+  const lines = listener
+    ? await linesOfListener(db, id)
+    : linesBuiltAs({ lines: linesOf(said.logs), versionId: row?.versionId ?? null });
   return {
     ...line,
     ...{ app: appOf(reader), readsAll },
     ...{ given: own(said.did), answered: own(said.value), lines: own(lines) },
-    ...{ notReached, calls },
+    ...{ notReached, calls, visits: visitsShown(visits, readsAll) },
   };
+}
+
+async function visitsOfRun(db: Database, appId: string, run: string) {
+  const { executionId, at, visits } = executionLogs;
+  const rows = await db
+    .select({ visits })
+    .from(executionLogs)
+    .innerJoin(executions, eq(executions.id, executionId))
+    .innerJoin(tests, eq(tests.id, executions.appId))
+    .where(and(testsOf(appId), sql`${executions.startedBy}->>'run' = ${run}`, sql`${visits} <> '[]'::jsonb`))
+    .orderBy(desc(at))
+    .limit(APP_TEST_RECORDS_SHOWN);
+  return rows.reverse().flatMap((row) => row.visits);
 }
 
 /** What a run of a test, or an execution of it, would have given people. */
@@ -261,15 +288,15 @@ function wordsOf({ title, name, text, line, description, files, ...said }: Recor
 
 async function linesOfListener(db: Database, id: string): Promise<NonNullable<AppTestRunPage["lines"]>> {
   const newest = await db
-    .select({ lines: listenerLogs.lines })
+    .select({ lines: listenerLogs.lines, versionId: listenerLogs.versionId })
     .from(listenerLogs)
     .where(eq(listenerLogs.listenerId, id))
     .orderBy(desc(listenerLogs.id))
     .limit(LISTENER_LOGS);
-  return newest.reverse().flatMap(({ lines }) => lines);
+  return newest.reverse().flatMap(linesBuiltAs);
 }
 /** They were kept as JSON, cut where there were too many: then they are one line, as they stand. */
-function linesOf(logs: string | undefined): AppTestRunPage["lines"] {
+function linesOf(logs: string | undefined): AppBuiltLine[] {
   if (logs === undefined) return [];
   try {
     return JSON.parse(logs);

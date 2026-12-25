@@ -1,5 +1,5 @@
 /**
- * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): three people would make, one whose
+ * The Workspace apps for the browser check of an app's page (`scripts/app-page-e2e.ts`): three people would make, one that breaks, one whose
  * page looks for a way out of its frame, and the same one asking for an account of the person's own. Only what runs their
  * code is a fake.
  */
@@ -137,6 +137,28 @@ export default function Bakers() {
 }
 `,
 });
+
+/** Its page breaks as it is drawn, in another file of its source. */
+const BROKEN = {
+  "index.ts": `import { defineApp } from "@agenteschat/app";
+export default defineApp({ name: "Prices", description: "What things cost", language: "en", tools: {} });
+`,
+  "lib/prices.ts": `// What the shop asks.
+const prices: Record<string, number> = { Tea: 4 };
+
+export function priceOf(what: string): number {
+  const price = prices[what];
+  if (price === undefined) throw new RangeError("No price of " + what);
+  return price;
+}
+`,
+  "page.tsx": `import { Page } from "@agenteschat/app-kit";
+import { priceOf } from "./lib/prices";
+export default function Prices() {
+  return <Page title="Prices"><p>{priceOf("Rice")}</p></Page>;
+}
+`,
+};
 
 /**
  * Each thing the page tries, by the route it runs on, which carries the port of somewhere outside (`?out=`). `say` tells
@@ -394,6 +416,7 @@ w.tries = {
         d.addEventListener("click", () => w.parent.postMessage(JSON.stringify({ agentes: 1, type: "open", ...channel }), "*"), { once: true });
       })();
     }
+    if (path === "/writes") for (let id = 1e6; id < 1e6 + 3; id++) w.parent.postMessage(JSON.stringify({ agentes: 1, type: "call", id, tool: "sing", input: {} }), "*");
     if (path === "/spin") { say({ spinning: true }); setTimeout(() => { for (;;); }, 50); }
     if (path === "/spoof") { const f = d.createElement("iframe"); f.srcdoc = "<script>top.postMessage(JSON.stringify({agentes:1,type:'call',id:9,tool:'wipe',input:{}}),'*')<\\/script>"; d.body.append(f); setTimeout(() => say({ spoofed: true }), 500); }
     LEAVES[path]?.();
@@ -453,6 +476,8 @@ export interface AppPageSeed {
   t: TestServer;
   orgId: string;
   cookie: string;
+  /** Who made them all. */
+  userId: string;
   close(): Promise<void>;
   /** The app of orders gets another Version, whose page has another title. */
   update(): Promise<void>;
@@ -502,6 +527,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
   };
   const orders = await make("orders", ORDERS);
   await make("photos", PHOTOS);
+  await make("prices", BROKEN);
   await make("voices", VOICES);
   const ids = { me: user.id, bia: "u-bia", payroll: crypto.randomUUID() };
   await t.db.insert(schema.users).values({ id: ids.bia, name: "Bia Lima", email: "bia@example.com" });
@@ -517,6 +543,7 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
     t,
     orgId,
     cookie: owner.cookie(),
+    userId: user.id,
     update: async () => {
       const page = ORDERS["page.tsx"].replace('title="Orders" a', 'title="All orders" a');
       await submit(orders, 1, { ...ORDERS, "page.tsx": page });

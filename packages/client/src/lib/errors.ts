@@ -106,6 +106,14 @@ const KNOWN = {
   "workspace_app.not_rebuilt": "errors.workspaceApps.notRebuilt",
   "workspace_app.files_lost": "errors.workspaceApps.filesLost",
   "workspace_app.not_owner": "errors.workspaceApps.notOwner",
+  // An app that arrives as an App package (ADR 0403 §11).
+  "workspace_app.package_not_one": "errors.workspaceApps.packageNotOne",
+  "workspace_app.package_newer": "errors.workspaceApps.packageNewer",
+  "workspace_app.package_damaged": "errors.workspaceApps.packageDamaged",
+  "workspace_app.package_too_large": "errors.workspaceApps.packageTooLarge",
+  "workspace_app.not_of_package": "errors.workspaceApps.notOfPackage",
+  "workspace_app.invalid_handle": "errors.workspaceApps.invalidHandle",
+  "workspace_app.handle_taken": "errors.workspaceApps.handleTaken",
   "workspace_app.no_file": "errors.said.gone",
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   "workspace_app.apps_limit": "errors.workspaceApps.appsLimit",
@@ -1147,9 +1155,9 @@ export interface RestrictionFacts {
 /**
  * A restriction in the person's words, the one place the apps pick it: a workspace on hold, suspended or being
  * deleted and a held agent (the API's `org.paused`, `org.suspended`, `org.deleting` and `agent.paused`, or a run's
- * `run.org_paused`…), a refused workspace (`org.create_refused`) and a blocked account (`ACCOUNT_BLOCKED`). On
- * agentes.chat Cloud the line of its kind, with the Terms section and how to contest it. Elsewhere the words it always
- * had. Null for any other code.
+ * `run.org_paused`…), a refused workspace (`org.create_refused`), a blocked account (`ACCOUNT_BLOCKED`) and a file's
+ * ended public link (`drive.link_ended`). On agentes.chat Cloud the line of its kind, with the Terms section and how to
+ * contest it. Elsewhere the words it always had. Null for any other code.
  */
 export function restrictionLine(
   t: TFunction,
@@ -1182,6 +1190,8 @@ export function restrictionLine(
       if (cloud && kind === "network") return t("standing.cloud.agentNetwork", email);
       if (cloud && kind === "operator") return t("standing.cloud.agentOperator", email);
       return t("standing.agentPaused");
+    case "drive.link_ended":
+      return reason ? contested(t("publicLink.ended", { reason })) : t("publicLink.unavailable");
     case "org.create_refused":
       return cloud ? t("standing.cloud.createRefused", email) : t("standing.createRefused");
     case ACCOUNT_BLOCKED:

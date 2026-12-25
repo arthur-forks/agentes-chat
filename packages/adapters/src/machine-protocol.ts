@@ -1,6 +1,7 @@
 import type { AppFolderReply, AppFolderRequest } from "./app-folder";
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
+import type { PageLook, PageLookRequest, PageLookState } from "./page-look";
 import type {
   VisitAnswer,
   VisitCommand,
@@ -22,7 +23,7 @@ import type {
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 130;
+export const MACHINE_PROTOCOL_VERSION = 131;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1200,10 +1201,16 @@ export const VISITS_PROTOCOL = 128;
  */
 export const APP_FOLDER_PROTOCOL = 129;
 /**
- * `visit.hold`, `visit.look`, `visit.hand` and `visit.drive`: a Visit's browser is handed to a person or an agent (ADR 0411 §10). An older
- * runner opens Visits still, and none of them can be handed over.
+ * From this protocol on (ADR 0412 §6, §11): the builder of a Workspace app sees its page. `browser.look`, a page of the
+ * server's own in a browser that nobody is signed in to. The server asks no older runner, and tells the agent that its
+ * computer needs an update.
  */
-export const VISIT_HANDS_PROTOCOL = 130;
+export const APP_LOOK_PROTOCOL = 130;
+/**
+ * `visit.hold`, `visit.look`, `visit.hand` and `visit.drive`: a Visit's browser is handed to a person or an agent, or looked
+ * at (ADR 0411 §10). An older runner opens Visits still, and none of them can be handed over or seen.
+ */
+export const VISIT_HANDS_PROTOCOL = 131;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4476,6 +4483,11 @@ export type MachineRequest = (
    * running (`desktop`: as on `browser.warm`, so a Chrome started for it is where the agent's next command wants it).
    */
   | { op: "browser.layout"; request: PageLayoutRequest; desktop?: boolean }
+  /**
+   * Protocol 130 (ADR 0412 §11): opens a page of this server's in a Chrome of its own beside the agent's, with no window
+   * and reaching nothing but the server, and says what it shows.
+   */
+  | { op: "browser.look"; request: PageLookRequest }
   /** Protocol 106 (ADR 0276): the agent's tab as markup, when its page is on the allowed sites (as `browser.capture`). */
   | { op: "browser.snapshot"; allowedDomains?: string[] }
   /** Protocol 107 (ADR 0040 §22): a small picture of the agent's page, or null; never starts its browser. */
@@ -4510,8 +4522,8 @@ export type MachineRequest = (
   | { op: "visit.close"; visit: string }
   /** `VISIT_HANDS_PROTOCOL`: who has its browser from now on. Asked again it says whether that is there still. */
   | { op: "visit.hold"; visit: string; by: VisitHolder }
-  /** `VISIT_HANDS_PROTOCOL`: what its page shows, once it is another picture than `not`. */
-  | { op: "visit.look"; visit: string; not?: string }
+  /** `VISIT_HANDS_PROTOCOL`: what its page shows, once it is another picture than `not`. `words`: its text too. */
+  | { op: "visit.look"; visit: string; not?: string; words?: true }
   /** `VISIT_HANDS_PROTOCOL`: what a person who has it does, or a step back in its page's history. */
   | { op: "visit.hand"; visit: string; events: BrowserInputEvent[]; back?: true }
   /** `VISIT_HANDS_PROTOCOL`: one thing an agent who has it does or reads. The runner reads it anew (`readVisitDrive`). */
@@ -4690,6 +4702,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.capture",
   "browser.warm",
   "browser.layout",
+  "browser.look",
   "browser.snapshot",
   "browser.picture",
   "browser.captcha.detect",
@@ -4887,6 +4900,7 @@ export interface MachineReplies {
   };
   /** Protocol 106: what the page drew (ADR 0276). */
   "browser.layout": { layout: PageLayout };
+  "browser.look": { look: PageLook; state: PageLookState };
   /** Protocol 106: the agent's tab as markup (ADR 0276 §3). */
   "browser.snapshot": { snapshot: PageSnapshot };
   /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */

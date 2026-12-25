@@ -10,6 +10,8 @@ import { type Executor, rowsOf, sql } from "@agenteschat/db";
 export interface CopyRef {
   id: string;
   generation: number;
+  /** The Version it runs. */
+  versionId?: string;
 }
 
 /** What `agentes_apps_run.holds` raises for a copy that isn't its key's any more. */

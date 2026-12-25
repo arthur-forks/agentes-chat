@@ -9,8 +9,8 @@ import { callAppAccountChanged } from "../call";
 import type { AppRef } from "../database/records";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
-import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
+import { errorOf } from "../failure";
 import { NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { pauseReason, stateColumns, stateOf } from "../standing";
@@ -107,7 +107,7 @@ async function handle(deps: AppAccountChangeDeps, app: AppRef, { change, version
       return false;
     }
     const attempts = held.attempts + 1;
-    const error = errorOf(answer.error, answer.logs);
+    const error = errorOf(answer.error, answer.logs, version);
     const wait = APP_HANDLER_WAITS_MS[attempts - 1];
     const next =
       wait === undefined ? { dueAt: null, haltedAt: now } : { dueAt: new Date(now.getTime() + wait), haltedAt: null };

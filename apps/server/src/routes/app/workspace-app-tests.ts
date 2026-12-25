@@ -2,7 +2,7 @@ import { appTestRun, appTestRuns, openTestPage, runTestPairing, TEST_RUN_DOES } 
 import { createRoute, z } from "@hono/zod-openapi";
 import type { AppKit } from "../../app-kit";
 import { type AppDeps, body, createAppRouter, errors, json, requireSession, security } from "./context";
-import { App, AppFailure, AppNotReached, ReadsAll } from "./workspace-app-activity";
+import { App, AppFailure, AppNotReached, namedInSource, ReadsAll, Visits } from "./workspace-app-activity";
 import { AppPage, AppParams, AppTestPairing, pageDeps, withKit } from "./workspace-apps";
 
 const VersionNumber = z.coerce.number().pipe(z.number().int().min(1).max(2_147_483_647));
@@ -51,6 +51,9 @@ const Run = z
         }),
       )
       .openapi({ description: "Its calls to outside services: these really happened" }),
+    visits: Visits.openapi({
+      description: "What the executions it started did in a browser, which really happened too",
+    }),
   })
   .openapi("WorkspaceAppTestRun");
 
@@ -133,7 +136,8 @@ export function workspaceAppTestsRoutes(deps: AppDeps, kit: AppKit) {
     }),
     async (c) => {
       const { run, ...asking } = c.req.valid("param");
-      return c.json(await appTestRun(deps.db, { ...asking, userId: c.get("user").id }, run), 200);
+      const page = await appTestRun(deps.db, { ...asking, userId: c.get("user").id }, run);
+      return c.json(await namedInSource(deps, asking.orgId, page), 200);
     },
   );
 

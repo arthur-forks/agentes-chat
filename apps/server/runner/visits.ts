@@ -312,26 +312,35 @@ export class Visits {
       this.end(visit, "commands");
       return this.ended.expired(visit.id);
     }
-    const { page } = visit;
     // At once: the key it is sealed to is gone in two minutes, and the commands before it may take longer.
     const secret = command.verb === "fillSecret" ? this.unseal(visit, command) : null;
     secret?.catch(() => {});
     visit.commands++;
-    return this.inTurn(visit, async (): Promise<VisitAnswer> => {
-      if (visit.end) return this.ended.expired(visit.id);
-      try {
-        // A file nobody had sent goes as the next command comes.
+    return this.inTurn(visit, () =>
+      this.answered(visit, async (page) => {
+        // A file nobody had sent goes as the next command comes, and so does one of a command that failed.
         await visit.files.clear();
-        const answer = await this.does(visit, page, command, secret);
-        if ("refused" in answer) await visit.files.clear();
-        return answer;
-      } catch (error) {
-        await visit.files.clear();
-        if (!(error instanceof VisitOver)) throw error;
-        this.end(visit, "browser_gone");
-        return this.ended.expired(visit.id);
-      }
-    });
+        let isDone = false;
+        try {
+          const answer = await this.does(visit, page, command, secret);
+          isDone = "value" in answer;
+          return answer;
+        } finally {
+          if (!isDone) await visit.files.clear();
+        }
+      }),
+    );
+  }
+  /** What an open one's page says, or why it is over. */
+  private async answered(visit: OpenVisit, does: (page: VisitPage) => Promise<VisitAnswer>): Promise<VisitAnswer> {
+    if (visit.end || !visit.page) return this.ended.expired(visit.id);
+    try {
+      return await does(visit.page);
+    } catch (error) {
+      if (!(error instanceof VisitOver)) throw error;
+      this.end(visit, "browser_gone");
+      return this.ended.expired(visit.id);
+    }
   }
   private async does(visit: OpenVisit, page: VisitPage, command: VisitCommand, secret: Promise<string> | null) {
     if (command.verb === "fillSecret") return page.fillSecret(command.target, command.hosts, (await secret) ?? "");
@@ -371,8 +380,14 @@ export class Visits {
     return { held: true };
   }
 
-  /** `visit.look`: once it shows another picture than `not`, or after a while that it doesn't. */
-  async look(asked: { visit: unknown; not?: unknown }): Promise<VisitSeen> {
+  /** `visit.look`: once it shows another picture than `not`, or after a while that it doesn't. With its `words`, at once. */
+  async look(asked: { visit: unknown; not?: unknown; words?: unknown }): Promise<VisitSeen> {
+    if (asked.words === true) {
+      const visit = typeof asked.visit === "string" ? this.live.get(asked.visit) : undefined;
+      if (!visit?.page) return { gone: true };
+      const look = await this.pictureOf(visit, visit.page, true);
+      return look ? { look } : visit.end ? { gone: true } : { same: true };
+    }
     const until = Date.now() + LOOK_MS;
     for (;;) {
       const visit = typeof asked.visit === "string" ? this.live.get(asked.visit) : undefined;
@@ -389,8 +404,8 @@ export class Visits {
     }
   }
   /** In its turn, for a covered page is no page to work on. Looking is no use of it. */
-  private pictureOf(visit: OpenVisit, page: VisitPage): Promise<VisitLook | null> {
-    const taken = visit.queue.then(() => (visit.end ? null : page.show()));
+  private pictureOf(visit: OpenVisit, page: VisitPage, words = false): Promise<VisitLook | null> {
+    const taken = visit.queue.then(() => (visit.end ? null : page.show(words)));
     visit.queue = taken.catch(() => undefined);
     return taken.catch(() => {
       void this.end(visit, "browser_gone");

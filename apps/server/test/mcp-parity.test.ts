@@ -517,6 +517,10 @@ const APP_ONLY: Record<string, string> = {
     "the owner's own press on the card that share_app prepared (ADR 0401 §4)",
   "POST /workspace-app-requests/:request/decide": "an agent never approves what an app may reach (ADR 0401 §3)",
   // A Workspace app (ADR 0401, ADR 0410). An agent changes one with its own tools: create_app, change_app.
+  "POST /workspace-app-packages":
+    "takes a file from the person's device; an agent brings in one sent in the chat with import_app (ADR 0412 §2)",
+  "POST /workspace-app-packages/look":
+    "keeps nothing: what a file from the person's device declares, read before they bring it in (ADR 0403 §11)",
   "POST /workspace-apps/:appId/download":
     "takes all of an app's data out of agentes.chat, to the device of who runs the app (ADR 0404)",
   "POST /workspace-apps/:appId/files/download":

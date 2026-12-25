@@ -62,7 +62,11 @@
   field as a copy that Chrome holds, in memory, until the page is done with it: Chrome reads a file given by its path
   only as the form is sent, which would keep it on the disk past its command. While a picture or a PDF is made, the
   fields that the platform typed in show dots; what else the page shows is in it.
-  Handing over and watching (§10), on protocol 130 (`VISIT_HANDS_PROTOCOL`). On the computer: who has the page
+  In a test of a Version (ADR 0412 §6) a Visit is the test row's: it opens at the same sites and on the same computer as
+  the app's, with profiles of the test's own that go with it (`owed` to the computer as an app's are). There alone the
+  builder may see the page as it stands (`workspace-apps/looks/visit.ts`): `visit.look`, the picture that whoever watches
+  one gets, asked for with the page's words, and with dots over what the platform typed.
+  Handing over and watching (§10), on protocol 131 (`VISIT_HANDS_PROTOCOL`). On the computer: who has the page
   (`visit.hold`, in `visits.ts`), which refuses the code's commands meanwhile; the picture (`visit.look`), what a person
   does (`visit.hand`, `visit-hands.ts`), and what an agent reads and does by the numbers of the page's elements
   (`visit.drive`, `visit-seen.ts`). On the server, for a person `packages/engine/src/workspace-apps/hand-offs/` (table

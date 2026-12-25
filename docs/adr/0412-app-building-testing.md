@@ -5,7 +5,7 @@
 - Builds on: ADR 0401 (who builds, the three tiers, a Version held back), ADR 0015 (the Tool Gateway), ADR 0032
   (brains, and the bridge a computer brain reaches the server's tools through), ADR 0199 (a live file's
   conversation), ADR 0208 (comments on a page), ADR 0040 (the agent's browser), ADR 0060 (native mode)
-- Code: `create_app`, `read_app`, `change_app`, `publish_app` and `share_app` are one tool source, `createAppToolSource` in
+- Code: `create_app`, `read_app`, `change_app`, `import_app`, `publish_app` and `share_app` are one tool source, `createAppToolSource` in
   `packages/engine/src/workspace-apps/tools.ts`, behind the Tool Gateway, which a computer brain reaches through the
   runner's bridge (`bridgeToolsFor` in `packages/engine/src/run-tools.ts`). They work for an app's owner, and reading and changing also for whoever holds its edit level, and no
   routine or unattended run may write with them (kind `app` in `tools/run-policy.ts`). How each app's last try in a run
@@ -18,7 +18,8 @@
   `read_app`, whose answer about an app ends with its page's five newest errors (§7, ADR 0410). An App migration that fails
   answers `workspace_app.data_unchanged`, and one that failed for a reason that passes `workspace_app.data_later`, with
   the Version kept and not live (§4). "Build only" is `build_only` of `change_app`: it asks nobody for the outside hosts the
-  Version adds either, which `publish_app` does.
+  Version adds either, which `publish_app` does. `import_app` takes a file a person sent in the conversation, by its id, and
+  ends as a build does, with the same card.
   Test runs are `packages/engine/src/workspace-apps/tests/`: `tools.ts` has `test_app` and `query_app_test_data`,
   `state.ts` a test's making and its sweep, `runs.ts` what drives each kind of code, `records.ts` what is written down and given to
   nobody (table `workspace_app_test_records`), `reach.ts` the refusal that names what needs approval, `look.ts` and `data.ts`
@@ -42,9 +43,21 @@
   with the source in `source/`; what was fetched is in `reference/app.json`, by which an edit is told from a file as it was. Every
   write names the file it takes the place of, so nobody's edit is ever written over: a folder that can't be submitted any more
   gets another name (`set_aside`). Both tools end as `change_app` does. Tests: `apps/server/test/runner/app-folder*.test.ts`.
+  A failure names the file and the line of the app's own source (§7): a build keeps its map from what runs to the
+  source (`packages/adapters/src/app-sandbox/build/`), which is stored with the Version and served to nobody, and
+  `packages/engine/src/workspace-apps/in-source.ts` puts the places right wherever one is read. A plain call's record
+  is `call-records.ts` beside it (table `workspace_app_calls`), and `read_app_activity` is `activity/tool.ts`,
+  over the reads a person's Activity tab has. The agent's own look (§11) is `looks/`: `state.ts` the one-time address,
+  the key it is changed for and what a look's page may ask (table `workspace_app_looks`), `tool.ts` the tool,
+  `visit.ts` the page of a test's Visit. The page it opens is `apps/web/src/app-look/main.ts`, which asks by
+  `apps/server/src/routes/app-look.ts` alone, and the agent's computer shows it in a Chrome of its own
+  (`apps/server/runner/browser-look.ts`, `browser.look` on protocol 130, `packages/adapters/src/page-look.ts`). Tests:
+  `packages/engine/test/workspace-app-{in-source,read-activity,look}.test.ts`, `apps/server/test/app-look.test.ts`,
+  `apps/server/test/runner/browser-look.test.ts`, and the whole way in a real Chrome, with the page that looks for a
+  way out, `bun run check:app-look`.
   Not built yet: the other tools of §2; of the report (§3), the approval card's words
   and the retired names; of §9, asking the builder in the app's own conversation (it goes to the agent that made the Version, in
-  a message that says to read the page's errors with `read_app` and holds none of them, since its person sends it as their own); a Visit in a test (§6);
+  a message that says to read the page's errors with `read_app` and holds none of them, since its person sends it as their own);
   and all of the rest.
 
 ## Context
@@ -291,6 +304,22 @@ The host is the product around the frame (ADR 0410). The page is told nothing of
 - **Without a computer there is no picture.** The agent relies on the build's checks, the page's reported errors
   and the person's eyes.
 - One app's pictures are held to 30 an hour, a starting value (ADR 0413).
+- **Nothing of the person goes to that computer.** The address names nobody and is good for one opening. It stands
+  after the `#`, which no browser sends, so no log on the way has it. The page it opens gets a key in its place, which
+  it keeps in its memory, and by which it asks for what that page may ask for and nothing else. The key ends with the
+  look, and at the latest 2 minutes after the address was made. The server reads no session there.
+- **The refusal is the server's,** judged by the Version that each call would run and not by the one that was opened, so
+  a Version that goes live in between changes nothing. The answer names what the page tried by itself.
+- **It opens in a browser of its own,** never the agent's: a Chrome with no window and an empty profile, which reaches this
+  server and nothing else, opens no port, and is gone with its profile once the picture is taken. The agent's desktop
+  may be watched by others, and what the page shows is one person's.
+- **It is shown the page and not what stands around it.** The answer says in words what the person has there and the
+  picture hasn't: that the app is Paused, or that a card asks them to lend something first.
+- What the page shows comes back as outside text. The values of the app's accounts are taken out of the text and of the
+  errors. A picture can't be cleaned of a value that the app itself puts on its page.
+- What a look's page broke on goes to the agent that looked, and not among the errors people met.
+- A look reads as the person does, so what it reads through a view they lent (ADR 0409 §7) is on their list of what was
+  read in their name, and counts within their limits.
 
 ### 12. The App conversation, "Ask for a change" and marks
 
@@ -364,17 +393,19 @@ and no Test database.
   failed on PostgreSQL's default settings (ADR 0404).
 
 What was measured. A build took 0.24 s for a small app, 2.2 s with a heavy library and 3.4 s with the heaviest one
-tried, and adding an npm package cost one more install of 0.2 to 3 s, so a build on every submit is affordable. A page's
-build refused an import of `react-dom`, recorded an opt-in piece and weighed the App kit's core against its budget. A
-Test database made as an app of its own was attacked, and no way tried reached a live row. A Visit ran from a script
-with no model and no person, against a local site, in about 1 s a browser start. The card, the test page with its
-switches, pairing in a test, "Ask for a change", marks, the App conversation and Test runs in Activity were drawn on the
-product's kit at 1280 and 390 wide with worst-case data: a ninety-character name wrapped to three lines and cut nothing,
-and the crash on load, the dropped Test database and forty comments gave the rules of §9 and §12. Not yet measured: none
-of the tools exists, and no agent has built an app with them. The 15 minutes, the 7 days, the 3 Test databases and their
-1 GiB, the 120 Test runs and the 30 pictures an hour, the 200 rows and the 40,000 characters a read are chosen values.
-`look_at_app` was never tried on an agent's browser. Whether agents mend their code faster with the compiler's long form
-was not tried. The phone app's own screens for a test were not drawn: 390 was the web app at a phone's width.
+tried, and adding an npm package cost one more install of 0.2 to 3 s, so a build on every submit is affordable. A
+page's build refused an import of `react-dom`, recorded an opt-in piece and weighed the App kit's core against its
+budget. A Test database made as an app of its own was attacked, and no way tried reached a live row. A Visit ran from
+a script with no model and no person, against a local site, in about 1 s a browser start. The card, the test page with
+its switches, pairing in a test, "Ask for a change", marks, the App conversation and Test runs in Activity were drawn
+on the product's kit at 1280 and 390 wide with worst-case data: a ninety-character name wrapped to three lines and cut
+nothing, and the crash on load, the dropped Test database and forty comments gave the rules of §9 and §12. Not yet
+measured: none of the tools exists, and no agent has built an app with them. The 15 minutes, the 7 days, the 3 Test
+databases and their 1 GiB, the 120 Test runs and the 30 pictures an hour, the 200 rows and the 40,000 characters a
+read are chosen values. `look_at_app` was tried since: a small app's page took about 2 s in a real Chrome, start and
+end included, and a page that never stops answering 6 s. Whether agents mend their code faster with the compiler's
+long form was not tried. The phone app's own screens for a test were not drawn: 390 was the web app at a phone's
+width.
 
 ## Alternatives turned down
 
@@ -416,7 +447,6 @@ was not tried. The phone app's own screens for a test were not drawn: 390 was th
 - The drawing of the phone app's own screens for a test and for the App conversation. They were drawn only as the web
   app at 390 wide.
 - Whether an App conversation is a channel of the kind `file` (ADR 0199) or of a kind of its own.
-- How long the one-time address `look_at_app` opens lasts.
 - Whether a person starting or ending a test's Listener is an audit entry, as a live Listener's Stop, Start and
   Restart are (ADR 0414).
 - The inputs of each building tool. Only the tools and what each does are fixed here.

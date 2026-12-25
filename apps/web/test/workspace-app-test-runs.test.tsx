@@ -126,6 +126,20 @@ describe("one Test run", () => {
     expect(at()).toBe(`${ORG}/app-tests/orders/8/orders/o-7`);
   });
 
+  test("what it did in a browser really happened too, though it called nothing else outside", async () => {
+    const at = "2026-12-23T12:00:00.000Z";
+    const visits = [
+      { at, ms: 420, verb: "goto", target: "shop.example.com", error: null },
+      { at, ms: 10_000, verb: "click", target: 'button "Send"', error: "element_not_found" },
+    ];
+    await open(`${ORG}/app-test-runs/orders/run-1`, { testRuns: [fakeTestRun("run-1", { visits })] });
+    const really = region("O que aconteceu de verdade");
+    const did = within(really.getByRole("group", { name: "Navegador" }));
+    expect(did.getByText("goto shop.example.com")).toBeTruthy();
+    expect(did.getByText('click button "Send"')).toBeTruthy();
+    expect(really.queryByText("Ele não chamou nenhum serviço externo.")).toBeNull();
+  });
+
   test("one that failed says why, and one that is gone says that", async () => {
     await open(`${ORG}/app-test-runs/orders/run-1`, {
       testRuns: [fakeTestRun("run-1", { failure: fakeFailure("There is no table called lines") })],

@@ -138,6 +138,8 @@ export interface VisitLook {
   /** The site's name and the page's title, a typed value masked. */
   host: string;
   title: string;
+  /** What the page says, where that was asked for. */
+  words?: string;
 }
 export type VisitSeen = { look: VisitLook } | { same: true } | { gone: true };
 /** How a person's keys and presses went. `kept`: some would have changed what the platform typed, and did nothing. */

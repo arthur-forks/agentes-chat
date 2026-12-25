@@ -98,6 +98,8 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (row.action === OPERATOR_REPLIED) return t("audit.operatorReply.sentence", { who: operatorWho(t, row) });
   if (row.action === OPERATOR_DISCLOSED) return t("audit.operatorReview.sentence", { who: operatorWho(t, row) });
   if (row.action === "organization.accent_changed") return t("audit.change.accentChanged");
+  if (row.action === "drive.link_ended") return t("audit.change.publicLinkEnded");
+  if (row.action === "drive.link_restored") return t("audit.change.publicLinkRestored");
   // A person sent a routine back to its agent, retiring its script (ADR 0317).
   if (row.action === "routine.script_undone") return t("audit.change.routineScriptUndone");
   if (row.action === "agent.merged_without_asking") {
@@ -646,6 +648,9 @@ function appToolChange({ action, details }: AuditRow) {
 /** A Version of a Workspace app that went live, or an older one again (ADR 0403), and whether new ones do so by themselves. */
 function appVersionChange({ action, details: { before, version, on } }: AuditRow) {
   if (action === "workspace_app.goes_live_alone_set") return on ? "aloneOn" : "aloneOff";
+  // It came or went as an App package (ADR 0403 §11).
+  if (action === "workspace_app.imported") return "imported";
+  if (action === "workspace_app.exported") return "exported";
   if (action !== "workspace_app.version_live") return null;
   return typeof before === "number" && typeof version === "number" && version < before ? "back" : "live";
 }

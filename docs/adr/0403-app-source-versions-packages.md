@@ -34,8 +34,20 @@
   (ADR 0409 §6, §12), which each ADR that owns a part of it adds with a protocol of its own (a call to one is refused by name);
   of a Version's page (§13), "Choose" beside a Need; the build's report of deprecated names (§7); the
   caller's language on `ctx` (§2); taking an app's stored files along when a workspace changes its
-  storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10); the App
-  package (§11), which has `packages/engine/src/zip.ts` to read and write with.
+  storage, where they stay readable at the old one (§5); the check that the package's types only grow (§10).
+- The App package (§11) is `packages/engine/src/workspace-apps/app-packages/`: `format.ts` writes and reads the file
+  (over `packages/engine/src/zip.ts`), `export.ts` takes a Version out, `import.ts` looks at one (built, with nothing kept) and
+  keeps it (built again, since the server holds nothing of the person's between the two). Its one added file is
+  `agentes-app.json`, with `format`, `formatVersion`, `name`, `mark`, `origin` (`id`, `version`) and `declaration`. The
+  origin id is made with the app (`workspace_apps.origin_id`, no id of anything else) and every app made from a package
+  keeps the package's, a separate copy too: so a later package of the same app is offered to each. The dialog's second step says what
+  was built once it is, and not each stage as it runs: the App sandbox doesn't tell them yet. It names the built app, whatever
+  the file says of itself, and each of its npm packages. Routes
+  `apps/server/src/routes/app/workspace-app-packages.ts`, where a build that takes long answers a 200 that sends spaces until it
+  ends, with what refused it in the body (`apps/server/src/http/slow-json.ts`), an agent's tool `import_app` (ADR 0412), the workspace's own export
+  `packages/engine/src/exports.ts` (`apps/<handle>-v<number>.zip`), web `apps/web/src/components/workspace-app/packages/`. Tests:
+  `packages/engine/test/workspace-app-{packages,package-hostile,package-canary,import-tool}.test.ts`,
+  `apps/server/test/workspace-app-packages.test.ts`, `apps/web/test/workspace-app-packages.test.tsx`.
 
 ## Context
 
@@ -472,6 +484,8 @@ limit met while building fails the build and names the limit.
 | A build's time, and its memory | 120 s, 1.5 GiB or what the container has free | the heaviest app took 3.4 s and 822 MB, 4 MiB of TypeScript 1,040 MB (ADR 0402) |
 | Builds at once | 1 per workspace, 2 per instance, each once 900 MB can be freed for it, given up after 5 minutes | two of the largest app at once took 1.6 GB |
 | Builds | 60 an hour per app, 300 per workspace | nothing |
+| An App package's file, the file it adds, and its source as shown before it is kept | 24 MiB, 2 MiB, 4,000,000 characters | nothing: a source at its limits with room for the archive's own entries |
+| App packages one person has built at once, each server | 3 | nothing: the server holds the file and the source of each while it is built |
 | Versions that keep built output besides the live one | the 5 newest | nothing |
 
 ### 15. Native mode
@@ -559,6 +573,4 @@ chosen values that nothing has tried.
 
 - The name on `ctx` for the caller's language. It is this ADR's to give and was not chosen:
   `ctx.caller.language` is recommended (§2), and it isn't built.
-- The name of the App package's one added file and of its fields, how the origin id is made, and what origin a
-  separate copy keeps.
 - Whether a page may bring npm packages of its own. It was not measured.

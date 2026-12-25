@@ -8,6 +8,7 @@ import { givenPage } from "../assignments/ask";
 import { giveWork } from "../assignments/give";
 import type { AppRef } from "../database";
 import { givenBefore } from "../hand-offs/give";
+import { inSourceOf } from "../in-source";
 import { fitWords } from "../said";
 import type { VisitAsking } from "../visits/service";
 import { writeOf } from "./ask";
@@ -46,7 +47,9 @@ export async function leaveToAgent(
     }
     const ends = { ...asking, endsAt: Date.now() + TIME_MS };
     return await deps.visits.lendFailed(app, ends, async (page, picture) => {
-      const brief = briefOf(asks.doing, error, picture?.name ?? null);
+      // Its own files and lines, as whoever builds the app reads them.
+      const failed = await inSourceOf(deps, app.orgId, { ...error });
+      const brief = briefOf(asks.doing, failed, picture?.name ?? null);
       const [fit] = await fitWords(deps, app, asking, [brief]);
       if (fit === undefined) throw new Error("what its code said couldn't be read over");
       return giveWork(

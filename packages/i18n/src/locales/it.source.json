@@ -42513,6 +42513,9 @@
   "toolNames.label.submit_app": {
     "value": "Send in Workspace app's code"
   },
+  "toolNames.label.import_app": {
+    "value": "Bring a Workspace app in from a file"
+  },
   "toolNames.label.share_app": {
     "value": "Ask to share Workspace app"
   },
@@ -42524,6 +42527,12 @@
   },
   "toolNames.label.query_app_test_data": {
     "value": "Look into a test's data"
+  },
+  "toolNames.label.read_app_activity": {
+    "value": "Read what a Workspace app did"
+  },
+  "toolNames.label.look_at_app": {
+    "value": "Look at a Workspace app's page"
   },
   "toolNames.label.update_skill": {
     "value": "Change skill"
@@ -46601,6 +46610,27 @@
   },
   "errors.workspaceApps.filesLost": {
     "value": "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them."
+  },
+  "errors.workspaceApps.packageNotOne": {
+    "value": "This file isn't an App package."
+  },
+  "errors.workspaceApps.packageNewer": {
+    "value": "This App package comes from a newer version of agentes.chat, which has to be updated here first."
+  },
+  "errors.workspaceApps.packageDamaged": {
+    "value": "This App package is damaged. Ask for it to be exported again."
+  },
+  "errors.workspaceApps.packageTooLarge": {
+    "value": "This App package holds more than an app can have."
+  },
+  "errors.workspaceApps.notOfPackage": {
+    "value": "This App package isn't of that app. Import it as a separate copy."
+  },
+  "errors.workspaceApps.invalidHandle": {
+    "value": "Use lowercase letters, digits and hyphens, a letter first, up to {{max}} characters."
+  },
+  "errors.workspaceApps.handleTaken": {
+    "value": "{{handle}} is taken in this workspace. Pick another name."
   },
   "errors.workspaceApps.notOwner": {
     "value": "Only the app's owner or someone who manages apps can do this."
@@ -50801,6 +50831,12 @@
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
   },
+  "audit.change.publicLinkEnded": {
+    "value": "A file's public link was ended"
+  },
+  "audit.change.publicLinkRestored": {
+    "value": "A file can have a public link again"
+  },
   "audit.change.routineScriptUndone": {
     "value": "Sent a routine back to its agent"
   },
@@ -50881,6 +50917,12 @@
   },
   "audit.change.workspaceAppVersion.aloneOff": {
     "value": "Stopped letting new Versions of the Workspace app {{app}} go live by themselves"
+  },
+  "audit.change.workspaceAppVersion.imported": {
+    "value": "Imported an App package as Version {{version}} of the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppVersion.exported": {
+    "value": "Exported Version {{version}} of the Workspace app {{app}} as an App package"
   },
   "audit.change.workspaceAppExecutions.retried": {
     "value": {
@@ -54218,8 +54260,11 @@
   "work.viewApproval": {
     "value": "View request"
   },
-  "work.openThread": {
-    "value": "Open thread"
+  "work.lastSaid": {
+    "value": "Last message · {{time}}"
+  },
+  "work.openConversation": {
+    "value": "Open conversation"
   },
   "work.plan": {
     "value": "The agent's plan"
@@ -57145,6 +57190,12 @@
   "builtinTools.submit_app.description": {
     "value": "Builds what the agent changed in that folder. The rest is as when it changes an app."
   },
+  "builtinTools.import_app.label": {
+    "value": "Bring a Workspace app in from a file"
+  },
+  "builtinTools.import_app.description": {
+    "value": "Builds an App package sent in the conversation, as a Draft of the person who asked."
+  },
   "builtinTools.publish_app.label": {
     "value": "Make a Workspace app's Version live"
   },
@@ -57168,6 +57219,18 @@
   },
   "builtinTools.query_app_test_data.description": {
     "value": "Reads and fills the tables a Version is tried on, never the app's own."
+  },
+  "builtinTools.read_app_activity.label": {
+    "value": "Read what a Workspace app did"
+  },
+  "builtinTools.read_app_activity.description": {
+    "value": "Reads how an app's calls, executions and Listeners went, with what its code logged."
+  },
+  "builtinTools.look_at_app.label": {
+    "value": "Look at a Workspace app's page"
+  },
+  "builtinTools.look_at_app.description": {
+    "value": "Sees the page as the person who asked would, in a browser of its own. It changes nothing in the live app."
   },
   "builtinTools.read_skill_file.label": {
     "value": "Read skill file"
@@ -62303,6 +62366,9 @@
   "publicLink.revoked": {
     "value": "Link revoked"
   },
+  "publicLink.ended": {
+    "value": "This file's public link was ended: {{reason}}"
+  },
   "publicLink.created": {
     "value": "Public link created"
   },
@@ -62335,6 +62401,48 @@
   },
   "publicLink.noPreview": {
     "value": "Download the file to open it on your device."
+  },
+  "publicLink.notice": {
+    "value": "Made by a user or an agent. Not verified by {{product}}."
+  },
+  "publicLink.report": {
+    "value": "Report"
+  },
+  "publicLink.home": {
+    "value": "Files and apps shared by people and agents who use {{product}}. They aren't verified by {{product}}."
+  },
+  "publicLink.reportTitle": {
+    "value": "Report a link"
+  },
+  "publicLink.reportWhat": {
+    "value": "What's wrong?"
+  },
+  "publicLink.reportReasons.deceptive": {
+    "value": "It pretends to be someone else or asks for passwords"
+  },
+  "publicLink.reportReasons.malware": {
+    "value": "It is harmful software"
+  },
+  "publicLink.reportReasons.illegal": {
+    "value": "It shows something illegal"
+  },
+  "publicLink.reportReasons.other": {
+    "value": "Something else"
+  },
+  "publicLink.reportLink": {
+    "value": "Link"
+  },
+  "publicLink.reportDetails": {
+    "value": "Details (optional)"
+  },
+  "publicLink.reportEmail": {
+    "value": "Your email (optional)"
+  },
+  "publicLink.reportSend": {
+    "value": "Send report"
+  },
+  "publicLink.reportSent": {
+    "value": "Thanks. We'll look at it."
   },
   "publicLink.permission": {
     "value": "Anyone can open “{{name}}” without signing in for {{minutes}} min. Files included · {{total}}"
@@ -69134,6 +69242,183 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "workspaceApps.package.message": {
+    "value": "Brought in from an App package, where it was Version {{version}}"
+  },
+  "workspaceApps.package.import": {
+    "value": "Import an App package"
+  },
+  "workspaceApps.package.stepOf": {
+    "value": "Step {{n}} of {{total}} · {{step}}"
+  },
+  "workspaceApps.package.steps.file": {
+    "value": "The file"
+  },
+  "workspaceApps.package.steps.declares": {
+    "value": "What it declares"
+  },
+  "workspaceApps.package.steps.where": {
+    "value": "Where it goes"
+  },
+  "workspaceApps.package.drop": {
+    "value": "Drop an App package here"
+  },
+  "workspaceApps.package.dropLine": {
+    "value": "The .zip file an app was exported as"
+  },
+  "workspaceApps.package.choose": {
+    "value": "Choose a file"
+  },
+  "workspaceApps.package.another": {
+    "value": "Choose another file"
+  },
+  "workspaceApps.package.says": {
+    "value": "It says it is {{name}}, Version {{version}}."
+  },
+  "workspaceApps.package.building": {
+    "value": "Building it to read what it declares"
+  },
+  "workspaceApps.package.buildingLine": {
+    "value": "This can take a few minutes. Nothing is kept yet."
+  },
+  "workspaceApps.package.importing": {
+    "value": "Building it to keep it"
+  },
+  "workspaceApps.package.opened": {
+    "value": "The file is whole"
+  },
+  "workspaceApps.package.openedLine": {
+    "value": "{{files}}, {{size}}"
+  },
+  "workspaceApps.package.built": {
+    "value": "It was built here"
+  },
+  "workspaceApps.package.withPackages": {
+    "value": {
+      "one": "With {{count}} npm package",
+      "other": "With {{count}} npm packages"
+    }
+  },
+  "workspaceApps.package.noPackages": {
+    "value": "It uses no npm package."
+  },
+  "workspaceApps.package.found": {
+    "value": "The build found all of this in its source. What the file says of itself isn't shown here."
+  },
+  "workspaceApps.package.unsigned": {
+    "value": "An App package isn't signed. If you don't know who made it, read its source."
+  },
+  "workspaceApps.package.groups.itself": {
+    "value": "Runs by itself"
+  },
+  "workspaceApps.package.groups.tools": {
+    "value": "Tools and App skills"
+  },
+  "workspaceApps.package.groups.app": {
+    "value": "The app"
+  },
+  "workspaceApps.package.tables": {
+    "value": {
+      "one": "{{count}} change makes its tables, which start empty",
+      "other": "{{count}} changes make its tables, which start empty"
+    }
+  },
+  "workspaceApps.package.cantLive": {
+    "value": "It can't go live yet"
+  },
+  "workspaceApps.package.cantLiveLine": {
+    "value": "It arrives all the same and waits for what apps can't be given yet: {{things}}."
+  },
+  "workspaceApps.package.readSource": {
+    "value": "Read its source"
+  },
+  "workspaceApps.package.allFiles": {
+    "value": "All its files"
+  },
+  "workspaceApps.package.newVersion": {
+    "value": "A new Version of {{name}}"
+  },
+  "workspaceApps.package.newVersionLine": {
+    "value": "It becomes Version {{version}} and keeps the app's data."
+  },
+  "workspaceApps.package.copy": {
+    "value": "A separate copy"
+  },
+  "workspaceApps.package.copyLine": {
+    "value": "A new app with no data"
+  },
+  "workspaceApps.package.handle": {
+    "value": "Name in addresses and tools"
+  },
+  "workspaceApps.package.handleExample": {
+    "value": "Such as {{example}}"
+  },
+  "workspaceApps.package.arrivesDraft": {
+    "value": "It arrives as a Draft that only you use. Nothing is approved and no account is connected."
+  },
+  "workspaceApps.package.arrivesVersion": {
+    "value": "What it asks for beyond what {{name}} already has waits for approval."
+  },
+  "workspaceApps.package.refused": {
+    "value": "It wasn't imported"
+  },
+  "workspaceApps.package.next": {
+    "value": "Next"
+  },
+  "workspaceApps.package.importIt": {
+    "value": "Import"
+  },
+  "workspaceApps.package.imported": {
+    "value": "{{name}} arrived as a Draft"
+  },
+  "workspaceApps.package.importedVersion": {
+    "value": "Version {{version}} of {{name}} is built"
+  },
+  "workspaceApps.package.export": {
+    "value": "Export an App package"
+  },
+  "workspaceApps.package.everyVersion": {
+    "value": "Every Version"
+  },
+  "workspaceApps.package.exportTitle": {
+    "value": "Export {{name}} as an App package"
+  },
+  "workspaceApps.package.exportLead": {
+    "value": "One .zip file that another workspace can import"
+  },
+  "workspaceApps.package.liveOne": {
+    "value": "Version {{version}}, the live one"
+  },
+  "workspaceApps.package.version": {
+    "value": "Version"
+  },
+  "workspaceApps.package.holds": {
+    "value": "It holds"
+  },
+  "workspaceApps.package.holdsSource": {
+    "value": "The app's source as it is"
+  },
+  "workspaceApps.package.holdsName": {
+    "value": "Its name and what it declares"
+  },
+  "workspaceApps.package.leaves": {
+    "value": "It leaves here"
+  },
+  "workspaceApps.package.leavesData": {
+    "value": "Its data and its files"
+  },
+  "workspaceApps.package.leavesAccounts": {
+    "value": "Its accounts and every secret"
+  },
+  "workspaceApps.package.leavesReach": {
+    "value": "Who uses it and what was approved"
+  },
+  "workspaceApps.package.exportUnsigned": {
+    "value": "An App package isn't signed. Whoever imports it approves everything again."
+  },
+  "workspaceApps.package.download": {
+    "value": "Download"
   },
   "workspaceApps.page": {
     "value": "Page of {{name}}"

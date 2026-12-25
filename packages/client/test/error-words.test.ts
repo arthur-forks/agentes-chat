@@ -887,10 +887,10 @@ const PLAIN_LINE = new Set([
   // A page of a list, which the apps ask for by what the server gave them.
   "workspace_app.bad_cursor",
   "workspace_app.handle_fixed",
-  "workspace_app.handle_taken",
   "workspace_app.invalid_change",
-  "workspace_app.invalid_handle",
   "workspace_app.invalid_name",
+  // The page of an agent's look, on its own computer (ADR 0412 §11).
+  "workspace_app.look_over",
   "workspace_app.no_app",
   "workspace_app.no_changes",
   // An app's data asked for on Settings, whose file or app went between the page's reading and the press.

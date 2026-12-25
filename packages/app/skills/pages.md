@@ -125,8 +125,10 @@ them in a button's handler, before you await anything slow.
 ## When a page breaks
 
 What went wrong in it is kept. `read_app` with the app alone ends with its newest errors: the Version, the route, the
-message and a stack. Read them before you ask the person what they saw. The names and lines of a stack are the built
-script's, not your files', so go by the message and the route.
+message and a stack. Read them before you ask the person what they saw. A stack names the file and the line of your own
+source, `page.tsx:12:7`. A place in the kit or the platform is left as it is, so go by the nearest one of yours.
+
+`look_at_app` shows you the page itself, and what went wrong in it as it opened (`testing.md`).
 
 ## Before you call it done
 

@@ -159,7 +159,7 @@ the first owner as before.
 
 ## Addendum (2026-12-21): the events of Workspace apps
 
-Proposed with ADR 0414, and built but for an app made from an App package, which comes with those. A
+Proposed with ADR 0414, and built. A
 Workspace app (ADR 0401) is code a workspace's agents wrote that the
 workspace keeps and uses. Its events are the workspaces' own (§7), sent from the server, and carry ids, counts and
 choices only: never a name, a host or a description.

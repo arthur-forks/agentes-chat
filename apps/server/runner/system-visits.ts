@@ -163,7 +163,7 @@ export class SystemVisits implements VisitsHere {
     if ("held" in answer && answer.held && held) its.held = held === "code" ? undefined : { by: held };
     return answer;
   }
-  look = ({ visit, not }: Asked) => this.toOpen<VisitSeen>(visit, "visit.look", { not });
+  look = ({ visit, not, words }: Asked) => this.toOpen<VisitSeen>(visit, "visit.look", { not, words });
   hand = ({ visit, events, back }: Asked) => this.toOpen<VisitHanded>(visit, "visit.hand", { events, back });
   drive = ({ visit, drive }: Asked) => this.toOpen<VisitDriven>(visit, "visit.drive", { drive });
   private async toOpen<T>(

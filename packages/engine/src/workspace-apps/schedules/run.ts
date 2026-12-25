@@ -9,8 +9,8 @@ import { callAppSchedule } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
-import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
+import { errorOf } from "../failure";
 import { executionsOf, NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { pauseReason, stateColumns, stateOf } from "../standing";
@@ -123,7 +123,7 @@ async function handle(deps: AppScheduleDeps, app: AppRef, taken: Taken): Promise
       await tx.update(firings).set(NO_PLACE).where(its);
       return false;
     }
-    const error = answer.ok ? null : errorOf(answer.error, answer.logs);
+    const error = answer.ok ? null : errorOf(answer.error, answer.logs, version);
     const attempts = firing.attempts + (answer.ok ? 0 : 1);
     const wait = answer.ok ? undefined : APP_HANDLER_WAITS_MS[attempts - 1];
     const after = { ...NO_PLACE, ms, error, attempts };

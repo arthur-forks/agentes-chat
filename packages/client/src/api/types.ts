@@ -1316,6 +1316,8 @@ export interface WorkspaceAppTestRun extends WorkspaceAppTestRunLine {
   notReached: WorkspaceAppNotReached[];
   /** What really happened outside. */
   calls: { host: string; method: string; status: number | null; error: string | null; at: string }[];
+  /** What the executions it started did in a browser. Absent from a server of before it could. */
+  visits?: WorkspaceAppStepTry["visits"];
 }
 /** A Step, a sleep or a wait. `again`: it failed and is tried once more. `left`: the execution ended without it. */
 export interface WorkspaceAppStepLine {
@@ -1876,6 +1878,42 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   packages: { name: string; version: string }[];
   packagesMore: number;
   files: { path: string; size: number; change: WorkspaceAppFileChange | null }[];
+}
+/** Why an App package wasn't built, for whoever wrote its source. `limit`: the one it met. */
+export interface WorkspaceAppPackageRefused {
+  ok: false;
+  problems: { kind: string; text: string; file?: string; line?: number; limit?: string }[];
+}
+/** What was built from an App package, with nothing kept (`POST …/workspace-app-packages/look`, ADR 0403 §11). */
+export interface WorkspaceAppPackageLook {
+  ok: true;
+  /** What the file says of itself, which nobody checked. */
+  says: { name: string; version: number };
+  app: { name: string; description: string; language: string };
+  /** All it declares, each as something new. */
+  declares: WorkspaceAppVersionChange[];
+  /** What of that apps can't be given yet: until then it doesn't go live. */
+  unserved: WorkspaceAppVersion["waitsFor"];
+  /** How many App migrations make its tables. */
+  migrations: number;
+  packages: { name: string; version: string }[];
+  packagesMore: number;
+  files: { path: string; size: number; text: string | null; cut: boolean }[];
+  /** Kept as an app of its own. `refusal`: why I can have no such app now. */
+  copy: {
+    handle: string;
+    refusal: { code: string; message: string; params?: Record<string, unknown> } | null;
+  };
+  /** My apps it says it is of, each with the number of its newest Version. */
+  yours: { id: string; handle: string; name: string; version: number }[];
+}
+export interface WorkspaceAppPackageKept {
+  ok: true;
+  app: { id: string; handle: string; name: string };
+  version: number;
+  live: boolean;
+  /** It was to go live, and its App migrations failed. */
+  problem?: WorkspaceAppWentLive["problem"];
 }
 /** `text` null: it isn't text. `cut`: it goes on. */
 export interface WorkspaceAppFileSide {
@@ -7054,6 +7092,8 @@ export interface DriveLinkInspection {
   count: number;
   snapshot: string;
   link: DriveLink | null;
+  /** Whoever runs the server ended the file's link: it can't get another (`restrictionLine`). Absent: older servers. */
+  ended?: { reason: string | null; cloud?: true } | null;
 }
 
 /** A Drive folder: every one in the workspace sees it; a file in it keeps its own visibility. */

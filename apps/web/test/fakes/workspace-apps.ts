@@ -875,7 +875,7 @@ export function createFakeWorkspaceApps(
   agentWork: () => FakeAgentAppWork = () => ({}),
   computers: () => FakeAppComputers = () => ({}),
   handOffs: () => FakeHandOffs = () => ({}),
-): ApiClient["workspaceApps"] {
+): Omit<ApiClient["workspaceApps"], "lookAtPackage" | "importPackage" | "exportPackage"> {
   const toolsOf = (id: string) => {
     const found = managed().find(({ app }) => app.id === id || app.handle === id);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");

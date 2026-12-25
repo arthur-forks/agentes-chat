@@ -10,6 +10,7 @@ import {
   appExecutionStep,
   appExecutionSteps,
   appExecutions,
+  inSourceOf,
   joinAppAudience,
   NotFoundError,
   TEST_NOT_REACHED,
@@ -226,6 +227,17 @@ const Log = z
 const Other = z.object({ id: z.uuid(), function: z.string(), title: Title }).nullable();
 const Version = z.number().int().nullable();
 
+/** What an app did in a browser. */
+export const Visits = z.array(
+  z.object({
+    at: z.string(),
+    ms: z.number().int(),
+    verb: z.string(),
+    target: z.string().nullable().openapi({ description: "The element, as the app names it" }),
+    error: z.string().nullable().openapi({ description: "Why it failed: one of the platform's codes" }),
+  }),
+);
+
 /** What a test would have given people, as they would have had it. */
 export const AppNotReached = z
   .object({
@@ -395,17 +407,7 @@ const Step = z
           changes: z.record(z.string(), z.number().int().nullable()).openapi({
             description: "Rows changed in each table. `null`: some, and nothing counted them.",
           }),
-          visits: z
-            .array(
-              z.object({
-                at: z.string(),
-                ms: z.number().int(),
-                verb: z.string(),
-                target: z.string().nullable().openapi({ description: "The element, as the app names it" }),
-                error: z.string().nullable().openapi({ description: "Why it failed: one of the platform's codes" }),
-              }),
-            )
-            .openapi({ description: "What it did in a browser, in order, never what it typed or read" }),
+          visits: Visits.openapi({ description: "What it did in a browser, in order, never what it typed or read" }),
         }),
       )
       .openapi({ description: "Its tries, the newest first" }),
@@ -424,6 +426,12 @@ const Step = z
     }),
   })
   .openapi("WorkspaceAppExecutionStep");
+
+/** What somebody reads of an app's activity, its errors and its log lines at the places of the app's source (ADR 0412 §7). */
+export async function namedInSource<T>(deps: AppDeps, orgId: string, page: T): Promise<T> {
+  const blobs = deps.extras?.artifacts?.blobs;
+  return blobs ? inSourceOf({ db: deps.db, blobs }, orgId, page) : page;
+}
 
 /**
  * What an app does and did (ADR 0405 §10, §11): for its owner, and for whoever manages the workspace's apps. What the app's
@@ -449,7 +457,10 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
         "What an app does: what needs a person first, its executions, its Listeners, its webhooks and its schedules",
       responses: { 200: json(Activity), ...errors },
     }),
-    async (c) => c.json(await appActivity(atWork(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),
+    async (c) => {
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json(await namedInSource(deps, asking.orgId, await appActivity(atWork(), asking)), 200);
+    },
   );
 
   app.openapi(
@@ -527,7 +538,8 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { execution, ...asking } = c.req.valid("param");
-      return c.json(await appExecution(atWork(), { ...asking, userId: c.get("user").id }, execution), 200);
+      const page = await appExecution(atWork(), { ...asking, userId: c.get("user").id }, execution);
+      return c.json(await namedInSource(deps, asking.orgId, page), 200);
     },
   );
 
@@ -561,10 +573,8 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { execution, step, ...asking } = c.req.valid("param");
-      return c.json(
-        await appExecutionStep(atWork(), { ...asking, userId: c.get("user").id }, { execution, step }),
-        200,
-      );
+      const page = await appExecutionStep(atWork(), { ...asking, userId: c.get("user").id }, { execution, step });
+      return c.json(await namedInSource(deps, asking.orgId, page), 200);
     },
   );
 

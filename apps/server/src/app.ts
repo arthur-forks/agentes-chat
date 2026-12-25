@@ -118,6 +118,7 @@ import { workspaceAppDeletionRoutes } from "./routes/app/workspace-app-deletion"
 import { workspaceAppExecutionsRoutes } from "./routes/app/workspace-app-executions";
 import { workspaceAppHandOffsRoutes } from "./routes/app/workspace-app-hand-offs";
 import { workspaceAppListenersRoutes } from "./routes/app/workspace-app-listeners";
+import { workspaceAppPackagesRoutes } from "./routes/app/workspace-app-packages";
 import { workspaceAppPageFileRoutes } from "./routes/app/workspace-app-page-files";
 import { workspaceAppPageLookupRoutes } from "./routes/app/workspace-app-page-lookup";
 import { workspaceAppPlacesRoutes } from "./routes/app/workspace-app-places";
@@ -135,6 +136,7 @@ import { workspaceAppVisitsRoutes } from "./routes/app/workspace-app-visits";
 import { workspaceAppWebhooksRoutes } from "./routes/app/workspace-app-webhooks";
 import { workspaceAppsRoutes } from "./routes/app/workspace-apps";
 import { registerAppHooks } from "./routes/app-hooks";
+import { registerAppLook } from "./routes/app-look";
 import { browserDeviceRoutes, browserDeviceSettings } from "./routes/browser-devices";
 import {
   createDesktopReleases,
@@ -143,7 +145,7 @@ import {
   registerNativeRoutes,
 } from "./routes/desktop";
 import { deviceAppRoutes, registerConnectLinkInfo, registerConnectScripts } from "./routes/devices";
-import { driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
+import { contentHostGate, driveLinkRoutes, registerDriveShortLinks } from "./routes/drive-links";
 import { registerFonts } from "./routes/fonts";
 import { registerGitProxy } from "./routes/git";
 import { githubAppRoutes, registerGitHubAppWebhook } from "./routes/github-app";
@@ -200,6 +202,7 @@ export interface AppOptions {
  * - `/api/git/*`          git proxy for agents' computers (their own credential, ADR 0024)
  * - `/api/machines/*`     connected computers' runner: device-code connection, uploads, install.sh, a connect link's info (ADR 0025, 0036)
  * - `/api/plugins/token` a plugin's program on an agent's computer: a short-lived token, its install's credential (ADR 0280)
+ * - `/api/app-look/*`     an app's page as an agent looks at it on its computer: a one-time ticket, then that page's key (ADR 0412)
  * - `/api/desktop/*`      public: the desktop app's latest build and its download (ADR 0036)
  * - `/api/native/*`       public: the packages that run agentes.chat without Docker, for the installer (ADR 0060);
  *                         `/api/native/here-id` is answered in front of the app by a native server only (ADR 0265 §4)
@@ -211,6 +214,8 @@ export interface AppOptions {
  * - `/api/push-relay/v1/*` other installations' phone pushes, server to server (only with PUSH_RELAY_SERVE, ADR 0152)
  * - `/mcp`                AI apps' MCP endpoint, bearer tokens only (ADR 0119); `/.well-known/oauth-*` its discovery
  * - `/oauth/connector-client` public: our client ID metadata document as a client of other MCP servers (ADR 0297)
+ * - `/s/*`, `/api/public-drive/*` public Drive links, `/report` their report form; with `DRIVE_PUBLIC_URL`, that origin
+ *                         answers these alone and the others redirect the links there (ADR 0302)
  * - `/api/ws`             WebSocket (real-time)
  * - `/api/live`           WebSocket: one live file, a spreadsheet, presentation or canvas (ADR 0196)
  * - `/api/openapi.json`   OpenAPI 3.1 document
@@ -378,6 +383,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", workspaceAppReachRoutes(deps));
     api.route("/app", workspaceAppPlacesRoutes(deps));
     api.route("/app", workspaceAppVersionsRoutes(deps));
+    api.route("/app", workspaceAppPackagesRoutes(deps));
     api.route("/app", workspaceAppViewsRoutes(deps));
     api.route("/app", workspaceAppAssignmentsRoutes(deps));
     api.route("/app", workspaceAppVisitsRoutes(deps));
@@ -407,6 +413,7 @@ export function createApp(options: AppOptions) {
     registerMachinePublicRoutes(api, deps);
     // A plugin's program asks for its short-lived token here, with its install's credential (ADR 0280).
     registerPluginTokens(api, deps);
+    registerAppLook(api, deps, appKit);
     // A call's hidden recording viewer: its own secret, its own routes.
     registerRecorderRoutes(api, deps);
     // The page an agent plays into an outside meeting as a guest: its own secret, its own routes.
@@ -511,6 +518,9 @@ export function createApp(options: AppOptions) {
     }
     return apiError(c, 500, "internal_error", "Something went wrong on our side");
   });
+  // Before anything else reads the request: on the content origin only public links answer, and everywhere else those
+  // links are sent there (ADR 0302).
+  if (options.services) app.use("*", contentHostGate({ log, ...options.services }));
   // Ties a request's failure in the log to its report, and to what the client saw (`X-Request-Id`).
   app.use("/api/*", requestId());
   // Each route's p95 and SQL statements over the minute, on the operator's `GET /vitals` (`route-times.ts`,
