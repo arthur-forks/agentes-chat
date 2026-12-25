@@ -45,10 +45,6 @@
     display: none;
   }
 }
-/* Its page broke: what its code said stands right under that, in the middle as one. */
-.app-test__broke {
-  margin-block: auto;
-}
 /* A post as its channel would have drawn it, whose face stands on the row's own edge, and its words on the row's foot. */
 .app-test__post {
   margin: 0 calc(var(--space-3) * -1) calc(var(--space-1) * -1);

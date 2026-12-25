@@ -9,6 +9,7 @@ import {
   openTarget,
   targetPath,
 } from "@agenteschat/client/lib/notifications";
+import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useRouter } from "@tanstack/react-router";
 import { useCallback, useContext, useEffect, useRef } from "react";
@@ -20,6 +21,7 @@ import { OpenDetailsContext } from "@/components/details-link";
 import { deviceTarget } from "@/components/devices/DeviceNotice";
 import { LoadingPage } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
+import type { OpensTalk } from "@/components/workspace-app/conversation/talk";
 import { fallbackTarget, type PushOpenData, setPushOpenHandler } from "@/lib/push-open";
 
 /**
@@ -54,6 +56,15 @@ export function goToTarget(navigate: Navigate, orgId: string, target: OpenTarget
  * what its address asks in another way.
  */
 function goToAppPage(router: ReturnType<typeof useRouter>, orgId: string, target: OpenTarget, replace: boolean) {
+  const { location } = router.history;
+  // The app is what the person is on: its conversation opens beside the page as it stands.
+  if (target.to === "/org/$orgId/app-conversation/$app") {
+    const its = appPath(orgId, target.params.app);
+    if (location.pathname !== its && !location.pathname.startsWith(`${its}/`)) return false;
+    const opens: OpensTalk = { appTalk: target.search?.m ?? true };
+    router.history.replace(location.href, { ...location.state, ...opens } as never);
+    return true;
+  }
   if (target.to !== "/org/$orgId/apps/$app/$") return false;
   const path = targetPath(orgId, target);
   if (path !== router.history.location.href) router.history[replace ? "replace" : "push"](path);

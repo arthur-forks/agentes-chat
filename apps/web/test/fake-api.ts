@@ -5948,6 +5948,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
         () => state.appsUsage ?? fakeAppsUsage(),
         () => state.agentAppWork ?? {},
         () => state.appComputers ?? {},
+        () => state.messages,
       ),
     },
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),

@@ -104,17 +104,39 @@ export function LiveRefLine({ liveRef }: { liveRef: LiveRef }) {
     else openLive(liveRef.artifactId);
   };
   return (
-    <button
-      type="button"
-      className="msg-quote lf-about"
-      aria-label={t("live.conversation.aboutLine", { what, where })}
+    <AboutLine
+      label={t("live.conversation.aboutLine", { what, where })}
+      lead={
+        crop && isMediaKind(liveRef.kind) ? (
+          <MarkThumb src={api.live.assetUrl(org.id, liveRef.artifactId, crop)} />
+        ) : (
+          <Icon name={talkIcon(liveRef.kind)} size={14} />
+        )
+      }
+      what={what}
+      where={where}
       onClick={open}
-    >
-      {crop && isMediaKind(liveRef.kind) ? (
-        <MarkThumb src={api.live.assetUrl(org.id, liveRef.artifactId, crop)} />
-      ) : (
-        <Icon name={talkIcon(liveRef.kind)} size={14} />
-      )}
+    />
+  );
+}
+
+/** The line itself, over a message about part of something: what in bold, where quietly. */
+export function AboutLine({
+  label,
+  lead,
+  what,
+  where,
+  onClick,
+}: {
+  label: string;
+  lead: ReactNode;
+  what: string;
+  where: string;
+  onClick: () => void;
+}) {
+  return (
+    <button type="button" className="msg-quote lf-about" aria-label={label} onClick={onClick}>
+      {lead}
       <span className="msg-quote__who" aria-hidden="true">
         {what}
       </span>

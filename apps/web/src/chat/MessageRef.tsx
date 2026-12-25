@@ -4,6 +4,9 @@ import { Icon } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 
+/** What has a conversation of its own, by its picture. */
+const KIND_ICONS = { file: "file", task: "issue", app: "grid" } as const;
+
 /**
  * A message's link in a message (ours: `parseMessageLink`), as a pill like Discord's: "# general › 💬", "@Ana › 💬"
  * in a DM, "# general › Thread › 💬" for a reply. A click opens the message in the app (scrolled to and highlighted),
@@ -34,12 +37,12 @@ export function MessageRef({ link }: { link: MessageLink }) {
       `@${c.name}`
     ) : (
       <>
-        <Icon name={c.kind === "file" ? "file" : c.kind === "task" ? "issue" : "channel"} size={14} />
+        <Icon name={KIND_ICONS[c.kind as keyof typeof KIND_ICONS] ?? "channel"} size={14} />
         {c.name}
       </>
     );
-  // A file's or a task's conversation is named by its title: its messages always open on the thread page.
-  const conversation = c.kind === "file" || c.kind === "task";
+  // The conversation of a file, a task or an app is named by what it is of: its messages always open on the thread page.
+  const conversation = c.kind in KIND_ICONS;
   const parts = (
     <>
       {where}

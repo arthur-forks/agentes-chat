@@ -492,7 +492,7 @@ export function useOpenTask() {
   const navigate = useNavigate();
   return (
     task: Pick<ManagedTask, "agentId" | "channelId" | "threadId"> & {
-      channelKind: ManagedTask["channelKind"] | "task" | "file" | "code";
+      channelKind: ManagedTask["channelKind"] | "task" | "file" | "code" | "app";
       background?: boolean;
       routine?: ManagedTask["routine"];
       app?: ManagedTask["app"];

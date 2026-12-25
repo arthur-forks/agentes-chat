@@ -5,9 +5,9 @@ setupDom();
 
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
-import { ATLAS_ID, createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { appSocket } from "./fakes/app-socket";
-import { fakeAppVersions, fakeVersion } from "./fakes/workspace-app-versions";
+import { fakeAppVersions } from "./fakes/workspace-app-versions";
 import { type FakeTest, type FakeWorkspaceApp, fakePause, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -195,20 +195,11 @@ describe("what a test's page comes to", () => {
     expect(main().queryByText(/vale só para este teste/)).toBeNull();
   });
 
-  test("code that breaks before it draws: its first lines, and a message to the agent that builds it, with no word of the page's", async () => {
-    const by = { user: { id: "u-walter", name: "Walter Neto" }, agent: { id: ATLAS_ID, name: "Atlas" } };
-    const appVersions = [fakeAppVersions({ versions: [fakeVersion(8, { state: "ready", by })] })];
-    const { say, press, at } = await open({}, { state: { appVersions } });
+  test("code that breaks before it draws leaves its first lines where the page was", async () => {
+    const { say } = await open();
     await say({ type: "error", kind: "load", message: "rows is undefined", stack: "at Page (page.tsx:12:9)" });
     expect(main().getByText(/rows is undefined/).textContent).toContain("page.tsx:12:9");
     expect(main().getByText(/teste da Versão 8/)).toBeTruthy();
-    await press("Pedir a Atlas para corrigir");
-    expect(at()).toContain(`/org/${ORG_ID}/dm/agent/`);
-    const composer = document.querySelector("textarea, [contenteditable='true']");
-    const draft = composer?.textContent || (composer as HTMLTextAreaElement)?.value;
-    expect(draft).toContain("A página da Versão 8 do app Orders falha");
-    // The person sends it as their own, so the agent would take what the page wrote for their word.
-    expect(draft).not.toContain("rows is undefined");
   });
 
   test("a test that ended says so in its line and in its tag, and another is a press away", async () => {

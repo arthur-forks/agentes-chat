@@ -91,6 +91,7 @@ export interface AppPin {
 }
 /** Where on the app a place is, for its pins: a page's own query is another place, what follows a `#` is not. */
 const placeOf = (route: string | null) => (route ?? "/").split("#")[0] || "/";
+export const isOnRoute = (ref: { route: string | null }, route: string) => placeOf(ref.route) === placeOf(route);
 
 /**
  * The pins of the page that is open, the newest first. Resolved ones only where they are shown, or one of them is the one
@@ -102,7 +103,7 @@ export function appPinsOf(
 ): AppPin[] {
   const pins = new Map<string, AppComment[]>();
   for (const comment of [...comments].reverse()) {
-    if (placeOf(comment.ref.route) !== placeOf(route)) continue;
+    if (!isOnRoute(comment.ref, route)) continue;
     if (comment.resolved && !resolved && comment.message.id !== focus) continue;
     const { path } = comment.ref.mark;
     pins.set(path, [...(pins.get(path) ?? []), comment]);

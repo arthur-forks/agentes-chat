@@ -50,6 +50,8 @@ function wired(call: AppBridgeHost["call"], page: () => ReactNode, more: Partial
       picture: async () => ({ ok: true, value: null }),
       length: async () => ({ ok: true, value: null }),
       sound: () => {},
+      rects: () => {},
+      marked: () => {},
       record: async () => null,
       names: async (things) => ({ ok: true, value: things.map(() => null) }),
       people: async () => ({ ok: true, value: { people: [], more: false } }),

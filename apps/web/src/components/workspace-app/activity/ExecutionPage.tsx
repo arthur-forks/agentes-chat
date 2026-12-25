@@ -12,13 +12,14 @@ import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
 import { appTestPath } from "@agenteschat/client/lib/workspace-app-test";
 import { EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { AppActs } from "../AppState";
+import { AskBuilder, useAppBuilder } from "../conversation/AskBuilder";
 import { NotReached } from "../tests/NotReached";
 import { AppText, DecisionButtons, Failure, named, Outsider, StateChip } from "./ActivityParts";
 import { ExecutionSteps } from "./ExecutionSteps";
@@ -85,7 +86,9 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
   const { org } = useOrg();
   const { app, state, version, readsAll, detailed, link, input, result, log, isTest, notReached } = execution;
   const acts = executionActs(t, execution);
+  const navigate = useNavigate();
   const halted = haltedNotice(t, i18n.language, execution);
+  const builder = useAppBuilder(halted ? app.id : null);
   const texts = [
     ...(input ? [{ key: "input", title: t("workspaceApps.activity.execution.input"), json: true, ...input }] : []),
     ...(result ? [{ key: "result", title: t("workspaceApps.activity.execution.result"), json: true, ...result }] : []),
@@ -115,7 +118,26 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
       <div className="app-act__whole" data-picked={step ? "" : undefined}>
         <Stopped app={app.id} ended={execution.endedAt !== null} />
         {halted && (
-          <Notice tone="warn" icon="stop" title={`${halted.why}.`}>
+          <Notice
+            tone="warn"
+            icon="stop"
+            title={`${halted.why}.`}
+            action={
+              builder && (
+                <AskBuilder
+                  app={app.id}
+                  ask={{ execution: execution.id }}
+                  onAsked={(message) =>
+                    void navigate({
+                      to: "/org/$orgId/app-conversation/$app",
+                      params: { orgId: org.id, app: app.handle },
+                      search: { m: message },
+                    })
+                  }
+                />
+              )
+            }
+          >
             {halted.line}
           </Notice>
         )}

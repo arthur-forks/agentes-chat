@@ -1,0 +1,38 @@
+/* A conversation docked beside what it is about: a live file's page (ADR 0199), a Workspace app's (ADR 0412 §12). */
+
+/* The work area keeps the conversation's width on its right: the page's card ends 8 before it, never under it. Only
+   as wide as the conversation docks (`LIVE_TALK_DOCKED`): narrower, it is the task's panel over the page, and the page
+   keeps the whole width. */
+@media (min-width: 1100px) {
+  .shell__work:has(> .shell__pages :is(.lf-page, .app-page)[data-talk]) {
+    padding-right: calc(var(--lf-talk-w) + var(--space-4));
+  }
+}
+.shell__work {
+  /* The task's panel's width on a wide window, a little less on a narrow one so the file keeps room. */
+  --lf-talk-w: clamp(360px, 32vw, 460px);
+}
+/* The task's panel, as a card of its own on the sidebar's paper beside the page's (the work area's 8 around it):
+   hung from the work area, so it holds still while the page runs its entrance, and nothing dims behind it. */
+.thread-panel.lf-talk {
+  position: absolute;
+  z-index: var(--z-raised);
+  top: var(--sheet-top);
+  right: var(--space-2);
+  bottom: var(--space-2);
+  width: var(--lf-talk-w);
+  border-radius: var(--radius-section) var(--radius-section) var(--radius-section) 4px;
+  box-shadow: 0 0 0 1px var(--line);
+}
+[data-theme="light"] .thread-panel.lf-talk {
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 1px 3px rgba(9, 20, 34, 0.05);
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* It opens with the page's room already made for it: no slide in from the window's edge. */
+  .thread-panel.lf-talk {
+    animation: none;
+  }
+}
+/* The handle that sizes it: talk-grip.css (`TalkGrip`, shared with the viewer's comments). */

@@ -1,6 +1,6 @@
 import { formatTime } from "@agenteschat/client/lib/format";
 import { cx } from "@agenteschat/ui";
-import { useState } from "react";
+import { type ButtonHTMLAttributes, type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AgentAvatar, PersonAvatar } from "@/components/AgentAvatar";
 import { useOrg } from "@/components/org-context";
@@ -13,7 +13,7 @@ export function usePinAuthor() {
   const { t } = useTranslation();
   const { org } = useOrg();
   const dir = useDirectory(org.id);
-  return (pin: MediaPin) => {
+  return (pin: Pick<MediaPin, "message">) => {
     const author = pin.message.author;
     if (author.type === "agent") return (author.id && dir.anyAgent(author.id)?.name) || t("channel.unknownAgent");
     return (author.id && dir.memberById.get(author.id)?.name) || t("channel.unknownPerson");
@@ -21,12 +21,43 @@ export function usePinAuthor() {
 }
 
 /** A comment's face: the agent's or the person's, small. */
-export function PinFace({ pin, name }: { pin: MediaPin; name: string }) {
+export function PinFace({ pin, name }: { pin: Pick<MediaPin, "message">; name: string }) {
   const author = pin.message.author;
   return author.type === "agent" && author.id ? (
     <AgentAvatar agentId={author.id} name={name} size="xs" />
   ) : (
     <PersonAvatar id={author.id ?? ""} name={name} size="xs" />
+  );
+}
+
+/** One pin: the face of who wrote the comment, and its number (`children`). `flip`: its tail on its other side. */
+export function PinButton({
+  pin,
+  name,
+  on,
+  faded,
+  flip,
+  children,
+  ...rest
+}: Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type" | "className"> & {
+  pin: Pick<MediaPin, "message">;
+  name: string;
+  /** Its comment is the one that is open. */
+  on: boolean;
+  faded: boolean;
+  flip: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      className={cx("mf-pin", on && "mf-pin--on", faded && "mf-pin--faded")}
+      data-flip={flip || undefined}
+      {...rest}
+    >
+      <PinFace pin={pin} name={name} />
+      <span className="mf-pin__n tabular">{children}</span>
+    </button>
   );
 }
 
@@ -78,16 +109,14 @@ export function MediaPins({
         const name = nameOf(pin);
         const words = pin.message.body.replace(/\s+/g, " ").trim();
         return (
-          <button
+          <PinButton
             key={pin.message.id}
-            type="button"
-            className={cx(
-              "mf-pin",
-              pin.message.id === focusId && "mf-pin--on",
-              (pin.old || pin.resolved) && "mf-pin--faded",
-            )}
+            pin={pin}
+            name={name}
+            on={pin.message.id === focusId}
+            faded={pin.old || pin.resolved !== null}
+            flip={pinFlips(at.x)}
             data-pin={pin.message.id}
-            data-flip={pinFlips(at.x) || undefined}
             style={{ left: `${at.x * 100}%`, top: `${at.y * 100}%` }}
             aria-label={t("live.canvas.comment.pin", { n: pin.n, name })}
             title={
@@ -107,9 +136,8 @@ export function MediaPins({
               onOpen(pin.message.id);
             }}
           >
-            <PinFace pin={pin} name={name} />
-            <span className="mf-pin__n tabular">{pin.n}</span>
-          </button>
+            {pin.n}
+          </PinButton>
         );
       })}
       {peeked?.selection.mark && <PinPeek pin={peeked} name={nameOf(peeked)} />}

@@ -12,6 +12,7 @@ import { usePageVisible } from "@/hooks/useWindowActive";
 import { DEFAULT_LOCALE } from "@/i18n";
 import { useTheme } from "@/lib/theme";
 import { useToast } from "@/lib/toast";
+import type { AppMarking } from "./conversation/useAppBeside";
 import { usePageFiles } from "./page-files";
 import { usePageSound } from "./page-sound";
 
@@ -33,6 +34,7 @@ export function AppFrame({
   playing,
   shown,
   broken,
+  marks,
 }: {
   opened: AppWithPage;
   pages: AppPages | undefined;
@@ -49,6 +51,8 @@ export function AppFrame({
   shown?: { theme?: "light" | "dark" | null; language?: string | null };
   /** In place of what is said where the page left nothing to look at. `why`: its code's own words. */
   broken?: (why: string | null, retry: () => void) => ReactNode;
+  /** The comments on the page (ADR 0412 §12), for whoever may have the app changed. */
+  marks?: AppMarking;
 }) {
   const { t, i18n } = useTranslation();
   const language = shown?.language ?? i18n.language;
@@ -86,6 +90,13 @@ export function AppFrame({
     connect: (account) => pressedInside() && onConnect(account),
     review: (what) => pressedInside() && onReview(what),
     playing,
+    marks: marks && {
+      on: marks.on,
+      track: marks.track,
+      onRects: marks.onRects,
+      // A page can't mark by itself: the person's own press is what does.
+      onMarked: (mark) => (mark === null || pressedInside()) && marks.onMarked(mark),
+    },
     file: added.file,
     pick: added.pick,
     record: added.record,
@@ -116,6 +127,16 @@ export function AppFrame({
     return () => window.removeEventListener("message", onMessage);
   }, []);
 
+  const { reveal } = frame;
+  const handle = marks?.handle;
+  useEffect(() => {
+    if (!handle) return;
+    handle.current = reveal;
+    return () => {
+      handle.current = null;
+    };
+  });
+
   const pressedInside = useFrameFocus(iframe, { press: pressed, steal: frame.stole });
 
   if (files.failed)
@@ -140,25 +161,29 @@ export function AppFrame({
       </div>
     );
   return (
-    <div className="app-page__frame" data-ready={stage === "open" || undefined}>
-      {page && (
-        <Sealed
-          key={page.opening}
-          ref={iframe}
-          src={opened.page.kit.frame}
-          parts={page.parts}
-          title={t("workspaceApps.page", { name })}
-          onLeft={left}
-        />
-      )}
-      {stage === "opening" && (
-        <div className="app-page__wait">
-          <LoadingPage />
-        </div>
-      )}
-      {dimmed && <Dim around={iframe} onClear={undim} />}
-      {added.dialogs}
-    </div>
+    <>
+      <div className="app-page__frame" data-ready={stage === "open" || undefined}>
+        {page && (
+          <Sealed
+            key={page.opening}
+            ref={iframe}
+            src={opened.page.kit.frame}
+            parts={page.parts}
+            title={t("workspaceApps.page", { name })}
+            onLeft={left}
+          />
+        )}
+        {stage === "opening" && (
+          <div className="app-page__wait">
+            <LoadingPage />
+          </div>
+        )}
+        {stage === "open" && marks?.pins}
+        {dimmed && <Dim around={iframe} onClear={undim} />}
+        {added.dialogs}
+      </div>
+      {stage === "open" && marks?.bar}
+    </>
   );
 }
 
