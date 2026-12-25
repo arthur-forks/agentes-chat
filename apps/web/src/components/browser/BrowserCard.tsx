@@ -130,6 +130,7 @@ import { AgentCursor } from "./AgentCursor";
 import { Cover } from "./Cover";
 import { LivePicture } from "./LivePicture";
 import { requestBrowserCard, useBrowserCardRequest } from "./open";
+import { PasteField } from "./PasteField";
 import { SiteIcon } from "./SiteIcon";
 import { ScreenLine, ScreenPanelContext } from "./screen-panel";
 import "./browser.css";
@@ -1572,7 +1573,7 @@ export function BrowserCard({
                 if (e.target === pasteRef.current) pageRef.current?.focus({ preventScroll: true });
               }}
             >
-              {inControl && <textarea ref={pasteRef} className="brw-paste" tabIndex={-1} aria-hidden="true" />}
+              {inControl && <PasteField ref={pasteRef} />}
               <LivePicture frame={frame} alt={t("browser.live.page", g)} imgRef={imgRef} />
               {/* Nobody in control: the agent works, and its cursor shows where (ADR 0040 §7.2). */}
               {!controller && (

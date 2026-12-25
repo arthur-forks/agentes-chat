@@ -695,19 +695,6 @@ html:not([data-pointer]) .brw-ac__page.is-control:focus-visible {
   outline: 2px solid var(--focus-color);
   outline-offset: 2px;
 }
-/* The field the person's paste keys land in for a moment (`pasteRef`): there, never seen. */
-.brw-paste {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  resize: none;
-  pointer-events: none;
-}
 /* Before the first frame: a page-shaped placeholder (a site is a light page in both themes). */
 .brw-ac__page--blank {
   background: var(--site-blank);

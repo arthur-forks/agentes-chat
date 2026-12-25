@@ -39,17 +39,6 @@
   outline: 2px solid var(--focus-color);
   outline-offset: 2px;
 }
-.wa-stage__paste {
-  position: absolute;
-  inset: 0 auto auto 0;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  border: 0;
-  opacity: 0;
-  resize: none;
-  pointer-events: none;
-}
 .wa-stage__type {
   display: flex;
   align-items: center;

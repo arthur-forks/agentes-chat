@@ -16,6 +16,7 @@ import type { BrowserSight } from "@agenteschat/client/lib/workspace-app-hand-of
 import { Button, Icon, Input, isApple } from "@agenteschat/ui";
 import { type CSSProperties, type KeyboardEvent, type PointerEvent, useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { PasteField } from "@/components/browser/PasteField";
 import { LoadingPage } from "@/components/Loading";
 import { TOUCH, useMatchMedia } from "@/hooks/useMatchMedia";
 import { pastes } from "@/lib/keys";
@@ -163,7 +164,7 @@ function Page({
             }
           : {})}
       >
-        {held && <textarea ref={pasted} className="wa-stage__paste" tabIndex={-1} aria-hidden="true" />}
+        {held && <PasteField ref={pasted} />}
         <img ref={image} src={`data:image/jpeg;base64,${look.data}`} alt={label} draggable={false} />
       </div>
       {held && touch && <TypeHere send={does} />}
