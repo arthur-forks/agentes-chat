@@ -15,13 +15,15 @@ import {
   type ToolOutput,
   useLocale,
   useRoute,
+  useViewer,
   useWatch,
   WatchView,
 } from "@agenteschat/app-kit";
 import { useState } from "react";
 import { MOST } from "../lib/limits";
-import { Conversation } from "./conversation";
-import { nameOf } from "./names";
+import { Conversation, type Draft, NOTHING } from "./conversation";
+import { Duty } from "./duty";
+import { hasIt, nameOf } from "./names";
 
 type Found = ToolOutput<"inbox.list">;
 type Line = Found["conversations"][number];
@@ -32,7 +34,7 @@ export function InboxPlace() {
   const [search, setSearch] = useState("");
   const [limit, setLimit] = useState(50);
   // What somebody began to write to each, so that a look at another conversation doesn't lose it.
-  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const found = useWatch("inbox.list", { show, search, limit });
   const setup = useWatch("setup.state", {});
   const [, id, before] = /^\/inbox\/(\d+)(?:\/before\/(\d+))?/.exec(route) ?? [];
@@ -55,6 +57,7 @@ export function InboxPlace() {
         </Alert>
       )}
       <Stack gap={3}>
+        {setup.data?.on && <Duty />}
         <SearchInput
           label="Search by name or number"
           placeholder="Name or number"
@@ -103,8 +106,8 @@ export function InboxPlace() {
           key={id}
           id={id}
           before={before}
-          draft={drafts[id] ?? ""}
-          onDraft={(text) => setDrafts((all) => ({ ...all, [id]: text }))}
+          draft={drafts[id] ?? NOTHING}
+          onDraft={(change) => setDrafts((all) => ({ ...all, [id]: change(all[id] ?? NOTHING) }))}
         />
       )}
     </ListAndPage>
@@ -112,6 +115,7 @@ export function InboxPlace() {
 }
 
 function ConversationRow({ line }: { line: Line }) {
+  const viewer = useViewer();
   const { date, time } = useLocale();
   const at = new Date(line.at);
   const isToday = at.toDateString() === new Date().toDateString();
@@ -126,11 +130,14 @@ function ConversationRow({ line }: { line: Line }) {
       meta={
         <Stack gap={1}>
           <span dir="auto">{line.mine ? `Team: ${begins}` : begins}</span>
-          {line.waiting && (
+          {(line.waiting || line.has) && (
             <Row>
-              <Chip tone="waiting" size="sm">
-                {line.mine && line.state === "failed" ? "Not sent" : "Waiting"}
-              </Chip>
+              {line.waiting && (
+                <Chip tone="waiting" size="sm">
+                  {line.mine && line.state === "failed" ? "Not sent" : "Waiting"}
+                </Chip>
+              )}
+              {line.has && <span>{hasIt(line.has, viewer)}</span>}
             </Row>
           )}
         </Stack>

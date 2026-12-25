@@ -496,6 +496,11 @@ lists for audio. WebM is on neither list. MP4 with Opus, which is what Chromium 
 install them, which may record AAC; Firefox's playing; an iPhone playing Ogg; a call that comes in on a phone while it
 records; `words` from a real engine; and whether WhatsApp takes any of these.
 
+**What the WhatsApp inbox of `docs/examples` does with a recording,** since it is an app and the platform transcodes nothing:
+its own code takes the Opus out of an MP4 or a WebM and writes it as Ogg with one channel, which is the kind Meta lists for a
+voice message. The sound itself isn't touched, and Chromium decoded each result whole, at the length and the tone of what was
+recorded. AAC goes out as it is, as audio. On a real number neither has been tried.
+
 ## Decided as files were taken out
 
 **A deleted file.**

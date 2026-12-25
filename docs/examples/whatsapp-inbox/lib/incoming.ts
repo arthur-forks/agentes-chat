@@ -1,5 +1,8 @@
 /** What Meta's calls to the webhook say, made into rows. A call may come twice, late, and before the one it is about. */
 import { AppError, type Ctx, z } from "@agenteschat/app";
+import { tellDuty } from "./duty";
+import { startFetching } from "./fetching";
+import { KINDS, type Kind, nameOf } from "./media";
 import { tellWriters } from "./outgoing";
 
 // Each part is read by itself, so that one this app doesn't know costs none of the others.
@@ -24,7 +27,22 @@ const Value = z.object({
 });
 const seconds = z.string().regex(/^\d{1,11}$/);
 /** What a message says beside who sent it. Nothing in it that this app doesn't know keeps the message out. */
-const Media = z.object({ caption: z.string().optional() }).optional().catch(undefined);
+const Media = z
+  .object({
+    id: z.string().min(1),
+    mime_type: z.string().default(""),
+    caption: z.string().optional(),
+    filename: z.string().optional(),
+  })
+  .optional()
+  .catch(undefined);
+const Faults = z.array(
+  z.object({
+    code: z.number(),
+    title: z.string().optional(),
+    error_data: z.object({ details: z.string().optional() }).optional(),
+  }),
+);
 const Message = z
   .object({
     id: z.string().min(1),
@@ -36,7 +54,10 @@ const Message = z
     text: z.object({ body: z.string() }).optional().catch(undefined),
     image: Media,
     video: Media,
+    audio: Media,
     document: Media,
+    sticker: Media,
+    errors: Faults.catch([]).default([]),
     reaction: z.object({ emoji: z.string().optional() }).optional().catch(undefined),
     system: z.object({ body: z.string().optional() }).optional().catch(undefined),
   })
@@ -45,34 +66,41 @@ const Status = z.object({
   id: z.string().min(1),
   status: z.string(),
   biz_opaque_callback_data: z.string().optional(),
-  errors: z
-    .array(
-      z.object({
-        code: z.number(),
-        title: z.string().optional(),
-        error_data: z.object({ details: z.string().optional() }).optional(),
-      }),
-    )
-    .catch([]),
+  errors: Faults.catch([]),
 });
 
 /** What the inbox says in the place of what it can't show. */
-const INSTEAD: Record<string, string> = {
-  image: "a picture",
-  video: "a video",
-  audio: "a voice message or a sound",
-  document: "a file",
-  sticker: "a sticker",
-  location: "a place",
-  contacts: "a contact",
-};
-function wordsOf({ type, text, system, reaction, ...one }: z.infer<typeof Message>): string {
+const INSTEAD: Record<string, string> = { location: "a place", contacts: "a contact" };
+/** Meta couldn't take the file itself: it is over 100 MB, most of the time. */
+const NOT_HANDED_OVER = 131052;
+
+/** A name from outside as one that a path can end in: it leads to no other folder, and keeps its ending. */
+function safeName(name: string): string {
+  const plain = [...name.toWellFormed().replace(/[/\\\p{Cc}]/gu, "_")];
+  const letters = plain.length > 100 ? [...plain.slice(0, 80), "…", ...plain.slice(-15)] : plain;
+  const safe = letters.join("").trim();
+  return /^\.*$/.test(safe) ? "file" : safe;
+}
+
+type Said = z.infer<typeof Message>;
+/** What came with a message, to be fetched from Meta. */
+function fileOf(one: Said): { kind: Kind; name: string; metaId: string; caption: string } | null {
+  for (const kind of KINDS) {
+    const its = one.type === kind ? one[kind] : undefined;
+    if (!its) continue;
+    const { id: metaId, mime_type, filename, caption = "" } = its;
+    return { kind, name: safeName(filename || nameOf(kind, mime_type)), metaId, caption };
+  }
+  return null;
+}
+function wordsOf({ type, text, system, reaction, errors }: Said): string {
   if (text) return text.body;
   if (type === "system") return `[WhatsApp: ${system?.body ?? "something about this person changed"}]`;
   if (type === "reaction") return reaction?.emoji ? `[Reacted with ${reaction.emoji}]` : "[Took a reaction back]";
-  const caption = one.image?.caption ?? one.video?.caption ?? one.document?.caption;
-  const instead = `[Sent ${INSTEAD[type] ?? "something"} that this inbox can't show]`;
-  return caption ? `${instead}\n${caption}` : instead;
+  const lost = errors.find(({ code }) => code === NOT_HANDED_OVER);
+  if (lost)
+    return `[Sent a file that WhatsApp couldn't pass on: ${lost.error_data?.details ?? lost.title ?? "no reason given"}]`;
+  return `[Sent ${INSTEAD[type] ?? "something"} that this inbox can't show]`;
 }
 /** PostgreSQL keeps no NUL, nor half an emoji. */
 const kept = (text: string) => text.replaceAll("\0", "").toWellFormed();
@@ -110,10 +138,16 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
       .filter(({ group_id }) => !group_id)
       .map((one) => {
         const person = one.from_user_id ?? one.from;
+        const file = fileOf(one);
         const contact = contacts.find(({ user_id, wa_id }) => user_id === person || (wa_id && wa_id === one.from));
         return {
           ...{ person, number: one.from ?? contact?.wa_id ?? null, name: kept(contact?.profile?.name ?? "") || null },
-          ...{ wamid: one.id, at: new Date(Number(one.timestamp) * 1000).toISOString(), body: kept(wordsOf(one)) },
+          ...{
+            wamid: one.id,
+            at: new Date(Number(one.timestamp) * 1000).toISOString(),
+            body: kept(file ? file.caption : wordsOf(one)),
+          },
+          ...{ kind: file?.kind, file: file?.name, metaId: file?.metaId },
           // What WhatsApp itself says of a person isn't theirs, and a reaction waits for no answer.
           ...{ theirs: one.type !== "system", asks: one.type !== "system" && one.type !== "reaction" },
         };
@@ -122,6 +156,13 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
   const statuses = values.flatMap(({ statuses }) => statuses.flatMap((one) => read(Status, one)));
   for (const some of inPartsOf(50, messages)) await keepMessages(ctx, some);
   for (const some of inPartsOf(500, statuses)) await keepStatuses(ctx, some);
+  // Each does what isn't done yet, so a call that comes twice, or broke off before here, is no matter.
+  if (messages.some(({ metaId }) => metaId))
+    await startFetching(
+      ctx,
+      messages.map(({ wamid }) => wamid),
+    );
+  if (messages.length + statuses.length > 0) await tellDuty(ctx);
 
   // Last, so that the rest of the call is kept. It is tried again and then stays with the webhook, for a person to see.
   if (odd > 0)
@@ -133,12 +174,12 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
 
 type NewMessage = { person: string | undefined; wamid: string; at: string };
 
-const keepMessages = (ctx: Ctx, messages: NewMessage[]) => {
+const keepMessages = async (ctx: Ctx, messages: NewMessage[]) => {
   const rows = `jsonb_to_recordset($1::jsonb) as m (person text, number text, name text, wamid text, at timestamptz,
-    body text, theirs boolean, asks boolean, nth int)`;
+    body text, theirs boolean, asks boolean, kind text, file text, "metaId" text, nth int)`;
   // Meta counts in seconds: of two written in the same one, the order they came in is all there is.
   const given = JSON.stringify(messages.map((one, nth) => ({ ...one, nth })));
-  return ctx.sql.batch([
+  await ctx.sql.batch([
     [
       `insert into conversations (person, number, name, last_at)
       select distinct on (person) person, number, name, at from ${rows} order by person, at desc, nth desc
@@ -163,6 +204,12 @@ const keepMessages = (ctx: Ctx, messages: NewMessage[]) => {
       from news where c.id = news.conversation`,
       given,
     ],
+    [
+      `insert into media (message, kind, name, meta_id)
+      select k.id, m.kind, m.file, m."metaId" from ${rows} join messages k on k.wamid = m.wamid and k.incoming
+      where m."metaId" is not null on conflict do nothing`,
+      given,
+    ],
   ]);
 };
 
@@ -170,7 +217,9 @@ const FURTHER = ["sent", "failed", "delivered", "read"];
 
 async function keepStatuses(ctx: Ctx, all: z.infer<typeof Status>[]) {
   const furthest = new Map<string, { wamid: string; tag: string | null; state: string; problem: string | null }>();
-  for (const { id: wamid, status, biz_opaque_callback_data: tag = null, errors } of all) {
+  for (const { id: wamid, status: said, biz_opaque_callback_data: tag = null, errors } of all) {
+    // Of a voice message: they listened to it.
+    const status = said === "played" ? "read" : said;
     const known = furthest.get(wamid);
     if (!FURTHER.includes(status) || (known && FURTHER.indexOf(known.state) >= FURTHER.indexOf(status))) continue;
     const [error] = errors;

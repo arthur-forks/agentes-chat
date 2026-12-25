@@ -1,7 +1,12 @@
 /** An answer on its way to Meta, once, though Meta has no way to say "you sent me this already". */
 import { type Ctx, durable, PlatformError, schedule, z } from "@agenteschat/app";
+import { folderOf } from "./added";
+import { tellDuty } from "./duty";
+import { startFetching } from "./fetching";
 import { TRIES } from "./limits";
-import { askMeta, MetaError, tokenIsOver } from "./meta";
+import { type Kind, nameOf } from "./media";
+import { askMeta, giveFile, MetaError, tokenIsOver, WONT } from "./meta";
+import { asVoice } from "./voice";
 import { IS_LOST } from "./waiting";
 
 type Came =
@@ -22,15 +27,13 @@ const NEVER_LEFT = ["ENOTFOUND", "ECONNREFUSED"];
 async function whatCame(ctx: Ctx, error: unknown): Promise<Came> {
   if (error instanceof PlatformError) {
     if (PASSES.includes(error.code)) return { is: "later", why: "This app can't call WhatsApp right now" };
-    if (error.code === "not_bound") return { is: "refused", why: "No WhatsApp number is connected" };
-    if (error.code === "needs_reconnect") return { is: "refused", why: "The WhatsApp number needs reconnecting" };
-    if (error.code === "host_not_approved") return { is: "refused", why: "This app may no longer call Meta" };
-    return { is: "unknown" };
+    const why = WONT[error.code];
+    return why ? { is: "refused", why } : { is: "unknown" };
   }
   if (error instanceof MetaError) {
     if (error.isToken) {
       await tokenIsOver(ctx);
-      return { is: "refused", why: "The WhatsApp number needs reconnecting" };
+      return { is: "refused", why: WONT.needs_reconnect as string };
     }
     if (error.isTooMuch) return { is: "later", why: "WhatsApp takes no more messages for a moment" };
     if (error.status < 500) return { is: "refused", why: error.message };
@@ -41,10 +44,50 @@ async function whatCame(ctx: Ctx, error: unknown): Promise<Came> {
   return { is: "unknown" };
 }
 
+const sayProblem = (ctx: Ctx, message: string, why: string) =>
+  ctx.sql.exec("update messages set problem = $2 where id = $1 and state = 'sending'", message, why);
+
+/** What Meta calls a file it was given, and whether it plays as a voice message there. */
+type Given = { is: "given"; id: string; voice: boolean };
+
+/** Gives Meta the file of an answer. The person gets nothing of it yet, so doing it twice does no harm. */
+async function giveIt(ctx: Ctx, message: string): Promise<Given | Came> {
+  const { rows } = await ctx.sql.exec<{ kind: Kind; name: string; path: string }>(
+    "select kind, name, path from media where message = $1 and path is not null",
+    message,
+  );
+  const [one] = rows;
+  const its = one && (await ctx.files.stat(one.path));
+  if (!its) return { is: "refused", why: "Its file is no longer there" };
+  const type = its.type.split(";")[0] ?? its.type;
+  const whole = { file: its.path, type, name: one.kind === "document" ? one.name : nameOf(one.kind, type) };
+  try {
+    const voice = /^audio\/(ogg|webm|mp4)$/.test(type) && one.kind === "audio";
+    const sound = voice && asVoice(await (await ctx.files.read(its.path)).bytes());
+    if (!sound) return { is: "given", id: await giveFile(ctx, whole), voice: false };
+    // Its new wrapping is for WhatsApp alone. The page goes on playing what was recorded.
+    const file = `${folderOf("voice")}${message}.ogg`;
+    await ctx.files.write(file, sound);
+    try {
+      return { is: "given", id: await giveFile(ctx, { file, name: "voice.ogg", type: "audio/ogg" }), voice: true };
+    } finally {
+      // Should this fail too, `neverSent` finds it.
+      await ctx.files.delete(file).catch(() => {});
+    }
+  } catch (error) {
+    const came = await whatCame(ctx, error);
+    if (came.is !== "unknown" && came.is !== "later") return came;
+    const why = came.is === "later" ? came.why : "WhatsApp didn't take the file";
+    await sayProblem(ctx, message, why);
+    return { is: "later", why };
+  }
+}
+
 /** Hands an answer over. `nth`: which time the body asks for it. */
-async function handOver(ctx: Ctx, message: string, nth: number): Promise<Came> {
-  const { rows } = await ctx.sql.exec<{ body: string; tag: string; tries: number; number: string; person: string }>(
-    `select m.body, m.tag, m.tries, c.number, c.person from messages m join conversations c on c.id = m.conversation
+async function handOver(ctx: Ctx, message: string, nth: number, given: Given | null): Promise<Came> {
+  const { rows } = await ctx.sql.exec<Row>(
+    `select m.body, m.tag, m.tries, c.number, c.person, f.kind, f.name
+    from messages m join conversations c on c.id = m.conversation left join media f on f.message = m.id
     where m.id = $1`,
     message,
   );
@@ -59,13 +102,13 @@ async function handOver(ctx: Ctx, message: string, nth: number): Promise<Came> {
     const answer = await askMeta(ctx, `${encodeURIComponent(phone_number_id)}/messages`, {
       ...{ messaging_product: "whatsapp", recipient_type: "individual" },
       ...(one.number ? { to: one.number } : { recipient: one.person }),
-      ...{ type: "text", text: { body: one.body }, biz_opaque_callback_data: one.tag },
+      ...contentOf(one, given),
+      biz_opaque_callback_data: one.tag,
     });
     wamid = Taken.parse(answer).messages[0]?.id;
   } catch (error) {
     const came = await whatCame(ctx, error);
-    if (came.is === "later")
-      await ctx.sql.exec("update messages set problem = $2 where id = $1 and state = 'sending'", message, came.why);
+    if (came.is === "later") await sayProblem(ctx, message, came.why);
     return came;
   }
   await ctx.sql.exec(
@@ -74,6 +117,26 @@ async function handOver(ctx: Ctx, message: string, nth: number): Promise<Came> {
     wamid,
   );
   return { is: "taken" };
+}
+
+type Row = {
+  body: string;
+  tag: string;
+  tries: number;
+  number: string | null;
+  person: string;
+  kind: Kind | null;
+  name: string | null;
+};
+function contentOf({ body, kind, name }: Row, given: Given | null) {
+  if (!kind || !given) return { type: "text", text: { body } };
+  const its = {
+    id: given.id,
+    ...(body !== "" && { caption: body }),
+    ...(kind === "document" && { filename: name }),
+    ...(given.voice && { voice: true }),
+  };
+  return { type: kind, [kind]: its };
 }
 
 /**
@@ -115,7 +178,7 @@ const raise = (ctx: Ctx, { id, to, person, conversation, state }: Told) =>
 
 export const send = durable(
   {
-    input: z.object({ message: z.string(), conversation: z.string() }),
+    input: z.object({ message: z.string(), conversation: z.string(), file: z.boolean().default(false) }),
     // In the order they were written.
     atOnce: { per: ({ conversation }) => conversation },
     // Somebody cancelled it. With a problem noted, Meta didn't take it the last time.
@@ -128,12 +191,20 @@ export const send = durable(
         message,
       );
       await tellWriters(ctx, "m.id = $1", message);
+      await tellDuty(ctx);
     },
   },
-  async (step, { message }) => {
+  async (step, { message, file }) => {
     let came: Came = { is: "unknown" };
+    let given: Given | null = null;
     for (let nth = 1; nth <= TRIES; nth++) {
-      came = await step.do("hand it to WhatsApp", (ctx) => handOver(ctx, message, nth));
+      if (file && !given) {
+        const now = await step.do("give WhatsApp the file", { timeout: "10 minutes" }, (ctx) => giveIt(ctx, message));
+        if (now.is === "given") given = now;
+        else came = now;
+      }
+      const its = given;
+      if (!file || its) came = await step.do("hand it to WhatsApp", (ctx) => handOver(ctx, message, nth, its));
       if (came.is !== "later" || nth === TRIES) break;
       await step.sleep("before trying again", `${15 * 2 ** nth} seconds`);
     }
@@ -149,23 +220,28 @@ export const send = durable(
         why,
       );
       await tellWriters(ctx, "m.id = $1", message);
+      await tellDuty(ctx);
     });
   },
 );
 
-export const start = (ctx: Ctx, message: string, conversation: string, to: string) =>
+type Started = { id: string; conversation: string; to: string; file: boolean };
+export const start = (ctx: Ctx, { id: message, conversation, to, file }: Started) =>
   ctx.durable.send.start(
-    { message, conversation },
+    { message, conversation, file },
     // Its own id: starting it again does nothing.
     { key: message, title: `Answer to ${to}`, link: `/inbox/${conversation}` },
   );
 
 /** Whatever was written down and never set off, because the server stopped in between. */
 export const leftBehind = schedule({ every: "5 minutes" }, async (ctx) => {
-  const { rows } = await ctx.sql.exec<{ id: string; conversation: string; to: string }>(
-    `select m.id, m.conversation, coalesce(c.name, c.number, 'someone') as to
+  const { rows } = await ctx.sql.exec<Started>(
+    `select m.id, m.conversation, coalesce(c.name, c.number, 'someone') as to,
+      exists (select 1 from media where message = m.id) as file
     from messages m join conversations c on c.id = m.conversation
     where m.state = 'sending' and m.tries = 0 and m.came_at < now() - interval '1 minute' order by m.id limit 100`,
   );
-  for (const { id, conversation, to } of rows) await start(ctx, id, conversation, to);
+  for (const one of rows) await start(ctx, one);
+  await startFetching(ctx, null);
+  await tellDuty(ctx);
 });

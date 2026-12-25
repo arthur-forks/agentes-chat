@@ -29,9 +29,18 @@ export const ACCOUNTS = {
 export interface Taken {
   wamid: string;
   to: string;
+  /** Its words: beside a file too. */
   text: string;
+  /** What goes with it, as the app sent it to Meta before. */
+  file?: Uploaded & { kind: string; filename?: string; voice?: boolean };
   /** What the app wants back with each status (`biz_opaque_callback_data`). */
   tag: string;
+}
+/** A file the app gave it to send. */
+export interface Uploaded {
+  name: string;
+  type: string;
+  bytes: Uint8Array;
 }
 /** What it does with the next answer it is given. */
 export type Next =
@@ -39,7 +48,7 @@ export type Next =
   | "takes it and says nothing"
   /** An error as Meta writes them. */
   | { status: number; code: number; details?: string };
-export type Status = "sent" | "delivered" | "read" | "failed";
+export type Status = "sent" | "delivered" | "read" | "played" | "failed";
 
 const ada = { name: "Ada Example", number: "15550100001" };
 export type Person = typeof ada;
@@ -47,6 +56,14 @@ export type Person = typeof ada;
 export function standInForMeta() {
   const taken: Taken[] = [];
   const next: Next[] = [];
+  /** What it does with the next files it is given, or asked for. */
+  const nextFile: Extract<Next, object>[] = [];
+  const uploads = new Map<string, Uploaded>();
+  /** What people sent, by Meta's id of it, and each address that was given for one with whether it still works. */
+  const sent = new Map<string, { type: string; body: Uint8Array }>();
+  const addresses = new Map<string, { id: string; works: boolean }>();
+  /** How many of the next addresses end before anybody opens them. */
+  const ends = { next: 0 };
   /** Every call, as `GET /path`. */
   const asked: string[] = [];
   const number = { status: "PENDING", pin: "", subscribed: false };
@@ -62,9 +79,42 @@ export function standInForMeta() {
     port: 0,
     hostname: "127.0.0.1",
     async fetch(req, server) {
-      const { pathname } = new URL(req.url);
+      const { pathname, searchParams } = new URL(req.url);
       asked.push(`${req.method} ${pathname}`);
       if (req.headers.get("authorization") !== `Bearer ${TOKEN}`) return refuse(401, 190, "The token is not valid");
+      const asksForFile =
+        req.method === "GET" && (pathname.startsWith("/whatsapp_business/") || sent.has(pathname.slice(7)));
+      if (asksForFile || pathname === `/v27.0/${NUMBER_ID}/media`) {
+        const how = nextFile.shift();
+        if (how) return refuse(how.status, how.code, how.details);
+      }
+      if (req.headers.get("host") === "lookaside.fbsbx.com") {
+        const address = addresses.get(searchParams.get("mid") ?? "");
+        const file = address?.works && sent.get(address.id);
+        return file
+          ? new Response(file.body as never, { headers: { "content-type": file.type } })
+          : new Response(null, { status: 404 });
+      }
+      const its = sent.get(pathname.slice("/v27.0/".length));
+      if (req.method === "GET" && its) {
+        const mid = String(++ids);
+        const works = ends.next === 0;
+        if (!works) ends.next--;
+        addresses.set(mid, { id: pathname.slice("/v27.0/".length), works });
+        const url = `https://lookaside.fbsbx.com/whatsapp_business/attachments/?mid=${mid}`;
+        return Response.json({ messaging_product: "whatsapp", url, mime_type: its.type });
+      }
+      if (pathname === `/v27.0/${NUMBER_ID}/media` && req.method === "POST") {
+        // Bun gives a file the type its name ends in, not the one that was sent with it.
+        const type = /filename="[^"]*"\r\ncontent-type: ([^\r]+)/.exec(await req.clone().text())?.[1];
+        const form = await req.formData();
+        const file = form.get("file");
+        if (!(file instanceof File) || form.get("messaging_product") !== "whatsapp" || form.get("type") !== type)
+          return refuse(400, 100, "The form is not what the documentation says");
+        const id = String(300_000 + ++ids);
+        uploads.set(id, { name: file.name, type, bytes: await file.bytes() });
+        return Response.json({ id });
+      }
       // biome-ignore lint/suspicious/noExplicitAny: whatever the app sends.
       const body: any = req.method === "POST" ? await req.json().catch(() => ({})) : null;
       if (pathname === `/v27.0/${NUMBER_ID}` && !body)
@@ -86,10 +136,14 @@ export function standInForMeta() {
       if (pathname !== `/v27.0/${NUMBER_ID}/messages`) return refuse(404, 100, "There is no such thing");
       const how = next.shift();
       if (typeof how === "object") return refuse(how.status, how.code, how.details);
-      const one = {
+      const said = body.type === "text" ? null : body[body.type];
+      const upload = said && uploads.get(said.id);
+      if (said && !upload) return refuse(400, 100, "The media ID is not valid");
+      const one: Taken = {
         wamid: wamid(),
         to: body.to ?? body.recipient,
-        text: body.text.body,
+        text: said ? (said.caption ?? "") : body.text.body,
+        ...(upload && { file: { ...upload, kind: body.type, filename: said.filename, voice: said.voice } }),
         tag: body.biz_opaque_callback_data,
       };
       taken.push(one);
@@ -125,7 +179,7 @@ export function standInForMeta() {
   const userOf = ({ number }: Person) => `US.${number}`;
 
   return {
-    ...{ taken, next, asked, number, outside, value },
+    ...{ taken, next, nextFile, ends, uploads, asked, number, outside, value },
     /** A message of a person's, as it stands in a call. Text, unless `more` says otherwise. */
     message(
       text: string,
@@ -140,6 +194,19 @@ export function standInForMeta() {
           },
         ],
       };
+    },
+    /** A message with a file of a person's, which Meta hands over to whoever asks by its id. */
+    file(
+      kind: "image" | "video" | "audio" | "document" | "sticker",
+      { type, body, ...its }: { type: string; body: Uint8Array; caption?: string; filename?: string },
+    ) {
+      const id = String(900_000 + ++ids);
+      sent.set(id, { type: type.split(";")[0] as string, body });
+      return this.message("", {
+        type: kind,
+        text: undefined,
+        [kind]: { id, mime_type: type, ...its },
+      });
     },
     /** How an answer it took stands. */
     status({ wamid, to, tag }: Taken, status: Status, error?: { code: number; details: string }) {

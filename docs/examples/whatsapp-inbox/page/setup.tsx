@@ -73,7 +73,9 @@ The **Test** button on Meta's page writes of a number that isn't yours. This app
 `;
 const LIMITS = `
 - WhatsApp lets a business write freely for **24 hours after the person last wrote**. After that only templates that Meta approved may go out, and this inbox can't send them. So it can't write to somebody first either.
-- Only text goes out. A picture, a file or a voice message that comes in shows as a line that says what it was.
+- WhatsApp takes pictures of up to 5 MB, and videos and recordings of up to 16 MB. A larger one, or one of another kind, goes out as a file, up to 100 MB.
+- A recording made on an iPhone, and in some browsers, arrives as a sound to play and not as a voice message.
+- A place or a contact that comes in shows as a line that says what it was.
 - What was said before the number was set up isn't here, nor are groups.
 - It calls version 27.0 of Meta's WhatsApp Cloud API.
 `;

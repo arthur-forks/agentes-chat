@@ -13,15 +13,27 @@ import {
   useCall,
   useLocale,
   useRoute,
+  useViewer,
   useWatch,
   WatchView,
 } from "@agenteschat/app-kit";
+import type { AddedFile } from "@agenteschat/app-kit/files";
 import { Fragment, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { TEXT_CHARS } from "../lib/limits";
-import { nameOf } from "./names";
+import { AddedFiles, AddFiles, isStuck, MessageFile, useAdded } from "./files";
+import { hasIt, nameOf, sentence } from "./names";
 
 type Read = ToolOutput<"inbox.read">;
 type Message = Read["messages"][number];
+
+/** What somebody began to answer. */
+export interface Draft {
+  text: string;
+  files: AddedFile[];
+}
+export const NOTHING: Draft = { text: "", files: [] };
+/** By what it was: a file is added when its upload ends, whatever was written meanwhile. */
+type OnDraft = (change: (draft: Draft) => Draft) => void;
 
 /** The kit has no part for a message: these are its tokens, so that they follow the theme and the workspace's colour. */
 const STYLES = `
@@ -34,6 +46,13 @@ const STYLES = `
 .wa-about { display: flex; flex-wrap: wrap; align-items: center; gap: 0 var(--space-2); color: var(--muted); font-size: var(--text-sm); }
 .wa-message[data-mine] .wa-about { justify-content: flex-end; text-align: end; }
 .wa-stands { display: inline-flex; align-items: center; gap: var(--space-1); }
+.wa-file { width: min(100%, 44ch); border-radius: var(--radius-lg); background: var(--plate); }
+.wa-message[data-mine] .wa-file { background: var(--agent-soft); }
+.wa-sound { padding: var(--space-2) var(--space-4); }
+.wa-line:not(:first-child) { border-top: 1px solid var(--line); }
+.wa-line + * { border-top: 1px solid var(--line); }
+.wa-sticker { max-width: 16ch; }
+.wa-grows { flex: 1; min-width: 0; }
 .wa-until { color: var(--muted); font-size: var(--text-sm); }
 `;
 
@@ -47,28 +66,40 @@ function useNow(): number {
   return now;
 }
 
-export function Conversation(props: { id: string; before?: string; draft: string; onDraft: (text: string) => void }) {
+export function Conversation(props: { id: string; before?: string; draft: Draft; onDraft: OnDraft }) {
   const { id, before } = props;
   const read = useWatch("inbox.read", { conversation: id, before });
+  const viewer = useViewer();
   const done = useCall("inbox.done");
+  const take = useCall("inbox.take");
   const title = read.data ? nameOf(read.data.conversation) : "Conversation";
   const seen = read.data?.seen;
   const canEnd = read.data?.conversation.waiting && !before && seen;
-  const { number, name } = read.data?.conversation ?? {};
+  const { number, name, has } = read.data?.conversation ?? {};
+  const isMine = has?.id === viewer.id;
+  const about = [name && number && `+${number}`, has && hasIt(has, viewer)].filter(Boolean).join(" · ");
   return (
     <Page
       title={title}
-      meta={name && number ? `+${number}` : undefined}
+      meta={about || undefined}
       actions={
-        canEnd ? (
-          <Button call={done} onPress={() => void done.run({ conversation: id, seen }).catch(() => {})}>
-            No answer needed
-          </Button>
-        ) : undefined
+        read.data && (
+          <>
+            <Button call={take} onPress={() => void take.run({ conversation: id, take: !isMine }).catch(() => {})}>
+              {isMine ? "Let it go" : "Take it"}
+            </Button>
+            {canEnd && (
+              <Button call={done} onPress={() => void done.run({ conversation: id, seen }).catch(() => {})}>
+                No answer needed
+              </Button>
+            )}
+          </>
+        )
       }
     >
       <style>{STYLES}</style>
       {done.error && <Alert tone="danger">{done.error.message}</Alert>}
+      {take.error && <Alert tone="danger">{take.error.message}</Alert>}
       <WatchView watch={read} isEmpty={() => false} skeleton={<Skeleton count={6} />}>
         {(data) => <Thread {...props} data={data} />}
       </WatchView>
@@ -77,7 +108,7 @@ export function Conversation(props: { id: string; before?: string; draft: string
 }
 
 function Thread({
-  data: { conversation, messages, earlier, seen },
+  data: { conversation, messages, earlier, seen, addTo },
   id,
   before,
   draft,
@@ -103,7 +134,7 @@ function Thread({
           return (
             <Fragment key={message.id}>
               {isNewDay && <li className="wa-day">{its}</li>}
-              <OneMessage message={message} seen={seen} />
+              <OneMessage message={message} seen={seen} from={nameOf(conversation)} />
             </Fragment>
           );
         })}
@@ -111,7 +142,7 @@ function Thread({
       {before ? (
         <Button onPress={() => back(`/inbox/${id}`)}>Newer messages</Button>
       ) : (
-        <Answer conversation={conversation} seen={seen} draft={draft} onDraft={onDraft} />
+        <Answer conversation={conversation} seen={seen} addTo={addTo} draft={draft} onDraft={onDraft} />
       )}
     </Stack>
   );
@@ -126,19 +157,19 @@ const STANDS = {
   unsure: { icon: "question", words: "May not have arrived" },
 } as const;
 
-/** Meta's own words end with a full stop or without. */
-const sentence = (words: string) => (/[.!?]$/.test(words) ? words : `${words}.`);
-
-function OneMessage({ message, seen }: { message: Message; seen: string }) {
+function OneMessage({ message, seen, from }: { message: Message; seen: string; from: string }) {
   const { date, time } = useLocale();
-  const { incoming, text, at, late, state, by, problem, sentAgain } = message;
+  const { id, incoming, text, file, at, late, state, by, problem, sentAgain } = message;
   const stands = state && STANDS[state];
   const isLost = state === "failed" || state === "unsure";
   return (
     <li className="wa-message" data-mine={incoming ? undefined : ""}>
-      <div className="wa-text" dir="auto">
-        {text}
-      </div>
+      {file && <MessageFile id={id} file={file} from={incoming ? from : (by ?? "the team")} />}
+      {(text !== "" || !file) && (
+        <div className="wa-text" dir="auto">
+          {text}
+        </div>
+      )}
       <div className="wa-about">
         <span>{by ? `${by}, ${time(at)}` : time(at)}</span>
         {late && <span>{`Came late, ${date(late)} at ${time(late)}`}</span>}
@@ -185,7 +216,7 @@ function SendAgain({ message: { id, state }, seen }: { message: Message; seen: s
         action="Send again"
         onPress={send}
       >
-        Nobody knows whether the first one arrived. If it did, they get the same text twice.
+        Nobody knows whether the first one arrived. If it did, they get the same message twice.
       </Confirm>
     </>
   );
@@ -196,17 +227,16 @@ const random = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (byt
 function Answer({
   conversation,
   seen,
+  addTo,
   draft,
   onDraft,
-}: { conversation: Read["conversation"]; seen: string } & Pick<
-  Parameters<typeof Conversation>[0],
-  "draft" | "onDraft"
->) {
+}: Pick<Read, "conversation" | "seen" | "addTo"> & Pick<Parameters<typeof Conversation>[0], "draft" | "onDraft">) {
   const { date, time } = useLocale();
   const now = useNow();
   const answer = useCall("inbox.answer");
-  // Pressed again after an error, the same text is the same attempt: the first may have been kept, with its reply lost.
-  const attempts = useRef({ text: "", is: "" });
+  const { added, error } = useAdded(conversation.id, draft.files);
+  // Pressed again after an error, the same answer is the same attempt: the first may have been kept, with its reply lost.
+  const attempts = useRef({ of: "", is: "" });
   const { until } = conversation;
   if (!until || Date.parse(until) <= now)
     return (
@@ -216,21 +246,48 @@ function Answer({
       </Alert>
     );
   const send = async () => {
-    const attempt = attempts.current.text === draft ? attempts.current.is : random();
-    attempts.current = { text: draft, is: attempt };
-    await answer.run({ conversation: conversation.id, text: draft, seen, attempt });
-    attempts.current = { text: "", is: "" };
-    onDraft("");
+    const { text } = draft;
+    const files = draft.files.map(({ path }) => path);
+    const of = JSON.stringify([text, files]);
+    const attempt = attempts.current.of === of ? attempts.current.is : random();
+    attempts.current = { of, is: attempt };
+    await answer.run({ conversation: conversation.id, text, files, seen, attempt });
+    attempts.current = { of: "", is: "" };
+    // What was still on its way as it went is the next answer's.
+    onDraft((now) => ({ text: "", files: now.files.filter(({ path }) => !files.includes(path)) }));
   };
   return (
     <Stack gap={2}>
-      <Form submit="Send" call={answer} disabled={draft.trim() === ""} onSubmit={() => void send().catch(() => {})}>
+      <Form
+        submit="Send"
+        call={answer}
+        disabled={(draft.text.trim() === "" && draft.files.length === 0) || isStuck(added)}
+        onSubmit={() => void send().catch(() => {})}
+      >
         <Field
           label="Your answer"
-          hint="Only text goes out from here: no pictures, files, voice messages or templates."
+          hint="A screenshot you copied can be pasted here. Each file goes out as a message, and what you write goes with the first."
         >
-          <LongText rows={2} maxLength={TEXT_CHARS} value={draft} onChange={onDraft} />
+          <LongText
+            rows={2}
+            maxLength={TEXT_CHARS}
+            value={draft.text}
+            onChange={(text) => onDraft((now) => ({ ...now, text }))}
+          />
         </Field>
+        {added.length > 0 && (
+          <AddedFiles
+            added={added}
+            onRemove={(path) => onDraft((now) => ({ ...now, files: now.files.filter((one) => one.path !== path) }))}
+          />
+        )}
+        {error && <Alert tone="danger">{error.message}</Alert>}
+        <AddFiles
+          to={addTo}
+          many={draft.files.length}
+          disabled={answer.pending}
+          onAdd={(files) => onDraft((now) => ({ ...now, files: [...now.files, ...files] }))}
+        />
       </Form>
       <span className="wa-until">
         {`WhatsApp takes answers until ${date(until)}, ${time(until)}: 24 hours after they last wrote.`}
