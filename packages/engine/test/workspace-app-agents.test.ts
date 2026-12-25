@@ -14,6 +14,7 @@ import {
   decideAppTool,
   describeCapabilities,
   drainOutbox,
+  duplicateAgent,
   insertMessage,
   listApprovals,
   loadedApps,
@@ -255,6 +256,13 @@ describe("an agent given an app's tools", () => {
     await submit({ tools: { add: TOOLS.add } });
     expect(await names()).toEqual([]);
     expect((await call("orders_orders_list")).content).toContain("Unknown tool");
+  });
+
+  test("go along to a copy of the agent", async () => {
+    await given(["list"]);
+    const copy = await duplicateAgent({ db: f.db }, f.owner.id, f.org.id, f.agent.id, { name: "Second" });
+    const listed = await gateway.list({ ...(await run()), agentId: copy.agent.id });
+    expect(listed.map((one) => one.name)).toContain("orders_orders_list");
   });
 
   test("a grant of its reads gives no change", async () => {

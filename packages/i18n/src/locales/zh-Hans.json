@@ -7276,6 +7276,8 @@
       "of": "共 {{amount}}",
       "budget": "每月预算"
     },
+    "duplicate": "创建 {{name}} 的副本",
+    "duplicateLeft": "副本未包含：{{what}}。",
     "copyHandle": "复制 @{{handle}}",
     "copied": "已复制 @{{handle}}。",
     "facts": {
@@ -9600,6 +9602,10 @@
     "activity": "动态",
     "noActivity": "还没有内容。",
     "discussion": "讨论",
+    "idle": {
+      "chip_other": "{{count}} 天无变动",
+      "count_other": "{{count}} 个无变动"
+    },
     "unreadElsewhere_other": "有 {{count}} 个含未读消息的任务未在此处显示。",
     "conversation": {
       "button": "对话",
@@ -11503,6 +11509,10 @@
     "delete": "删除",
     "saved": "日程已保存。",
     "grid": "日历网格",
+    "external": {
+      "open": "在 Google Calendar 中打开",
+      "reconnect": "重新连接 Google Calendar"
+    },
     "location": "地点",
     "series": {
       "editTitle": "修改重复日程",
@@ -16435,6 +16445,7 @@
       "list_calendars": "列出日历",
       "events_list": "列出活动",
       "list_events": "列出活动",
+      "get_event": "查看活动",
       "find_event": "查找活动",
       "events_get": "查看活动",
       "find_free_slots": "查找空闲时间",
@@ -22547,6 +22558,10 @@
     "list_events": {
       "label": "查看日历",
       "description": "列出日程。"
+    },
+    "get_event": {
+      "label": "查看日程",
+      "description": "读取日程的地点或会议链接以及描述。"
     },
     "find_free_time": {
       "label": "查找空闲时间",

@@ -7826,6 +7826,8 @@
       "of": "su {{amount}}",
       "budget": "Budget mensile"
     },
+    "duplicate": "Duplica {{name}}",
+    "duplicateLeft": "Non incluso nella copia: {{what}}.",
     "copyHandle": "Copia @{{handle}}",
     "copied": "@{{handle}} copiato.",
     "facts": {
@@ -10285,6 +10287,14 @@
     "activity": "Attività recenti",
     "noActivity": "Ancora niente.",
     "discussion": "Discussione",
+    "idle": {
+      "chip_one": "Senza attività da {{count}} giorno",
+      "chip_many": "Senza attività da {{count}} giorni",
+      "chip_other": "Senza attività da {{count}} giorni",
+      "count_one": "{{count}} senza attività",
+      "count_many": "{{count}} senza attività",
+      "count_other": "{{count}} senza attività"
+    },
     "unreadElsewhere_one": "{{count}} attività con messaggi non letti non compare qui.",
     "unreadElsewhere_many": "{{count}} attività con messaggi non letti non compaiono qui.",
     "unreadElsewhere_other": "{{count}} attività con messaggi non letti non compaiono qui.",
@@ -12415,6 +12425,10 @@
     "delete": "Elimina",
     "saved": "Evento salvato.",
     "grid": "Griglia del calendario",
+    "external": {
+      "open": "Apri in Google Calendar",
+      "reconnect": "Ricollega Google Calendar"
+    },
     "location": "Luogo",
     "series": {
       "editTitle": "Modifica evento ricorrente",
@@ -17623,6 +17637,7 @@
       "list_calendars": "Elenca calendari",
       "events_list": "Elenca eventi",
       "list_events": "Elenca eventi",
+      "get_event": "Vedi evento",
       "find_event": "Trova evento",
       "events_get": "Vedi evento",
       "find_free_slots": "Trova orari liberi",
@@ -23952,6 +23967,10 @@
     "list_events": {
       "label": "Vedi calendario",
       "description": "Elenca gli eventi."
+    },
+    "get_event": {
+      "label": "Vedi evento",
+      "description": "Legge il luogo o il link della riunione e la descrizione di un evento."
     },
     "find_free_time": {
       "label": "Trova tempo libero",

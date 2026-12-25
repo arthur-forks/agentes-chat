@@ -350,6 +350,8 @@ const MISSION = new Set([
  * agent that always asks adds no approval in front of them.
  */
 const ASKS_ITSELF = new Set([
+  // As every agent has it (`toolKind`): the right hand's whole catalog has a scope, and asks.
+  "workspace_action",
   "request_secret",
   "request_permission",
   "request_settings_change",
@@ -474,6 +476,8 @@ export function toolKind(tool: PolicyTool): ToolKind {
   if (tool.name === "hand_off") return { kind: "hand_off" };
   if (tool.name === "update_widget" && tool.scope === "") return { kind: "widget" };
   if (tool.name === ANSWER_TOOL && tool.scope === "") return { kind: "answer" };
+  // Making a department, as every agent has it: like its own settings, never what a routine or what it read asks for.
+  if (tool.name === "workspace_action" && tool.scope === "") return { kind: "elsewhere" };
   if (tool.name === "pass") return { kind: "pass" };
   if (
     tool.name === "set_status" ||

@@ -7268,6 +7268,8 @@
       "of": "dari {{amount}}",
       "budget": "Anggaran bulanan"
     },
+    "duplicate": "Duplikat {{name}}",
+    "duplicateLeft": "Tidak disertakan dalam salinan: {{what}}.",
     "copyHandle": "Salin @{{handle}}",
     "copied": "@{{handle}} disalin.",
     "facts": {
@@ -9597,6 +9599,10 @@
     "activity": "Aktivitas",
     "noActivity": "Belum ada apa-apa.",
     "discussion": "Diskusi",
+    "idle": {
+      "chip_other": "Tidak aktif selama {{count}} hari",
+      "count_other": "{{count}} tidak aktif"
+    },
     "unreadElsewhere_other": "{{count}} tugas dengan pesan belum dibaca tidak tampil di sini.",
     "conversation": {
       "button": "Percakapan",
@@ -11513,6 +11519,10 @@
     "delete": "Hapus",
     "saved": "Acara disimpan.",
     "grid": "Kisi kalender",
+    "external": {
+      "open": "Buka di Google Calendar",
+      "reconnect": "Hubungkan ulang Google Calendar"
+    },
     "location": "Lokasi",
     "series": {
       "editTitle": "Ubah acara berulang",
@@ -16423,6 +16433,7 @@
       "list_calendars": "Daftar kalender",
       "events_list": "Daftar acara",
       "list_events": "Daftar acara",
+      "get_event": "Lihat acara",
       "find_event": "Temukan acara",
       "events_get": "Lihat acara",
       "find_free_slots": "Temukan waktu kosong",
@@ -22526,6 +22537,10 @@
     "list_events": {
       "label": "Lihat kalender",
       "description": "Menampilkan daftar acara."
+    },
+    "get_event": {
+      "label": "Lihat acara",
+      "description": "Membaca tempat atau tautan rapat dan deskripsi sebuah acara."
     },
     "find_free_time": {
       "label": "Cari waktu luang",

@@ -1,6 +1,6 @@
 {
-  "id": "f8aefea9-acc2-4093-9133-fab08a779186",
-  "prevId": "2dd99e81-e6ba-48f9-b167-8046dfc44b1f",
+  "id": "865b613e-b75e-4c3e-8e19-53df45fb1859",
+  "prevId": "d7d95f61-9082-4ac4-ab7d-cd02805eba7d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10513,6 +10513,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "signed_in_by_user_id": {
+          "name": "signed_in_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "owner_user_id": {
           "name": "owner_user_id",
           "type": "text",
@@ -10670,6 +10676,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "connector_connections_signed_in_by_user_id_users_id_fk": {
+          "name": "connector_connections_signed_in_by_user_id_users_id_fk",
+          "tableFrom": "connector_connections",
+          "tableTo": "users",
+          "columnsFrom": [
+            "signed_in_by_user_id"
           ],
           "columnsTo": [
             "id"
@@ -22541,23 +22560,6 @@
           ],
           "isUnique": false,
           "where": "\"notifications\".\"done_at\" is null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "notifications_app_put_away_idx": {
-          "name": "notifications_app_put_away_idx",
-          "columns": [
-            {
-              "expression": "group_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"notifications\".\"kind\" = 'workspace_app_notice' and \"notifications\".\"done_by_user\"",
           "concurrently": true,
           "method": "btree",
           "with": {}

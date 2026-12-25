@@ -7815,6 +7815,8 @@
       "of": "sur {{amount}}",
       "budget": "Budget mensuel"
     },
+    "duplicate": "Dupliquer {{name}}",
+    "duplicateLeft": "Non inclus dans la copie : {{what}}.",
     "copyHandle": "Copier @{{handle}}",
     "copied": "@{{handle}} copié.",
     "facts": {
@@ -10267,6 +10269,14 @@
     "activity": "Activité",
     "noActivity": "Rien pour l'instant.",
     "discussion": "Échanges",
+    "idle": {
+      "chip_one": "Sans activité depuis {{count}} jour",
+      "chip_many": "Sans activité depuis {{count}} jours",
+      "chip_other": "Sans activité depuis {{count}} jours",
+      "count_one": "{{count}} sans activité",
+      "count_many": "{{count}} sans activité",
+      "count_other": "{{count}} sans activité"
+    },
     "unreadElsewhere_one": "{{count}} tâche avec des messages non lus n'apparaît pas ici.",
     "unreadElsewhere_many": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
     "unreadElsewhere_other": "{{count}} tâches avec des messages non lus n'apparaissent pas ici.",
@@ -12388,6 +12398,10 @@
     "delete": "Supprimer",
     "saved": "Événement enregistré.",
     "grid": "Grille de l'agenda",
+    "external": {
+      "open": "Ouvrir dans Google Calendar",
+      "reconnect": "Reconnecter Google Calendar"
+    },
     "location": "Lieu",
     "series": {
       "editTitle": "Modifier l'événement récurrent",
@@ -17600,6 +17614,7 @@
       "list_calendars": "Lister les agendas",
       "events_list": "Lister les événements",
       "list_events": "Lister les événements",
+      "get_event": "Voir un événement",
       "find_event": "Trouver un événement",
       "events_get": "Voir un événement",
       "find_free_slots": "Trouver un créneau libre",
@@ -23935,6 +23950,10 @@
     "list_events": {
       "label": "Voir l'agenda",
       "description": "Liste les événements."
+    },
+    "get_event": {
+      "label": "Voir un événement",
+      "description": "Lit le lieu ou le lien de réunion et la description d'un événement."
     },
     "find_free_time": {
       "label": "Trouver un créneau libre",

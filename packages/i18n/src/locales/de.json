@@ -7546,6 +7546,8 @@
       "of": "von {{amount}}",
       "budget": "Monatsbudget"
     },
+    "duplicate": "{{name}} duplizieren",
+    "duplicateLeft": "Nicht in der Kopie: {{what}}.",
     "copyHandle": "@{{handle}} kopieren",
     "copied": "@{{handle}} kopiert.",
     "facts": {
@@ -9929,6 +9931,12 @@
     "activity": "Aktivität",
     "noActivity": "Noch nichts.",
     "discussion": "Diskussion",
+    "idle": {
+      "chip_one": "Seit {{count}} Tag inaktiv",
+      "chip_other": "Seit {{count}} Tagen inaktiv",
+      "count_one": "{{count}} inaktiv",
+      "count_other": "{{count}} inaktiv"
+    },
     "unreadElsewhere_one": "{{count}} Aufgabe mit ungelesenen Nachrichten wird hier nicht angezeigt.",
     "unreadElsewhere_other": "{{count}} Aufgaben mit ungelesenen Nachrichten werden hier nicht angezeigt.",
     "conversation": {
@@ -11953,6 +11961,10 @@
     "delete": "Löschen",
     "saved": "Termin gespeichert.",
     "grid": "Kalenderraster",
+    "external": {
+      "open": "In Google Calendar öffnen",
+      "reconnect": "Google Calendar neu verbinden"
+    },
     "location": "Ort",
     "series": {
       "editTitle": "Wiederkehrenden Termin ändern",
@@ -17014,6 +17026,7 @@
       "list_calendars": "Kalender auflisten",
       "events_list": "Termine auflisten",
       "list_events": "Termine auflisten",
+      "get_event": "Termin anzeigen",
       "find_event": "Termin finden",
       "events_get": "Termin anzeigen",
       "find_free_slots": "Freie Zeiten finden",
@@ -23228,6 +23241,10 @@
     "list_events": {
       "label": "Kalender ansehen",
       "description": "Listet Termine auf."
+    },
+    "get_event": {
+      "label": "Termin anzeigen",
+      "description": "Liest Ort oder Meeting-Link und Beschreibung eines Termins."
     },
     "find_free_time": {
       "label": "Freie Zeit finden",

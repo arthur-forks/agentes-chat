@@ -7781,6 +7781,8 @@
       "of": "de {{amount}}",
       "budget": "Presupuesto mensual"
     },
+    "duplicate": "Duplicar a {{name}}",
+    "duplicateLeft": "No se incluyó en la copia: {{what}}.",
     "copyHandle": "Copiar @{{handle}}",
     "copied": "@{{handle}} copiado.",
     "facts": {
@@ -10219,6 +10221,14 @@
     "activity": "Actividad",
     "noActivity": "Nada todavía.",
     "discussion": "Conversación",
+    "idle": {
+      "chip_one": "Sin movimiento desde hace {{count}} día",
+      "chip_many": "Sin movimiento desde hace {{count}} días",
+      "chip_other": "Sin movimiento desde hace {{count}} días",
+      "count_one": "{{count}} sin movimiento",
+      "count_many": "{{count}} sin movimiento",
+      "count_other": "{{count}} sin movimiento"
+    },
     "unreadElsewhere_one": "{{count}} tarea con mensajes sin leer no aparece aquí.",
     "unreadElsewhere_many": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
     "unreadElsewhere_other": "{{count}} tareas con mensajes sin leer no aparecen aquí.",
@@ -12340,6 +12350,10 @@
     "delete": "Eliminar",
     "saved": "Evento guardado.",
     "grid": "Cuadrícula del calendario",
+    "external": {
+      "open": "Abrir en Google Calendar",
+      "reconnect": "Reconectar Google Calendar"
+    },
     "location": "Lugar",
     "series": {
       "editTitle": "Cambiar evento recurrente",
@@ -17526,6 +17540,7 @@
       "list_calendars": "Listar calendarios",
       "events_list": "Listar eventos",
       "list_events": "Listar eventos",
+      "get_event": "Ver evento",
       "find_event": "Encontrar evento",
       "events_get": "Ver evento",
       "find_free_slots": "Encontrar horarios libres",
@@ -23846,6 +23861,10 @@
     "list_events": {
       "label": "Ver calendario",
       "description": "Lista eventos."
+    },
+    "get_event": {
+      "label": "Ver evento",
+      "description": "Lee el lugar o enlace de la reunión y la descripción de un evento."
     },
     "find_free_time": {
       "label": "Buscar horario libre",

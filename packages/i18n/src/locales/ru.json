@@ -8074,6 +8074,8 @@
       "of": "из {{amount}}",
       "budget": "Бюджет на месяц"
     },
+    "duplicate": "Дублировать {{name}}",
+    "duplicateLeft": "Не вошло в копию: {{what}}.",
     "copyHandle": "Копировать @{{handle}}",
     "copied": "@{{handle}} скопирован.",
     "facts": {
@@ -10570,6 +10572,16 @@
     "activity": "Активность",
     "noActivity": "Пока ничего.",
     "discussion": "Обсуждение",
+    "idle": {
+      "chip_one": "Без изменений {{count}} день",
+      "chip_few": "Без изменений {{count}} дня",
+      "chip_many": "Без изменений {{count}} дней",
+      "chip_other": "Без изменений {{count}} дня",
+      "count_one": "без изменений: {{count}}",
+      "count_few": "без изменений: {{count}}",
+      "count_many": "без изменений: {{count}}",
+      "count_other": "без изменений: {{count}}"
+    },
     "unreadElsewhere_one": "{{count}} задача с непрочитанными сообщениями здесь не показана.",
     "unreadElsewhere_few": "{{count}} задачи с непрочитанными сообщениями здесь не показаны.",
     "unreadElsewhere_many": "{{count}} задач с непрочитанными сообщениями здесь не показаны.",
@@ -12797,6 +12809,10 @@
     "delete": "Удалить",
     "saved": "Событие сохранено.",
     "grid": "Сетка календаря",
+    "external": {
+      "open": "Открыть в Google Calendar",
+      "reconnect": "Подключить Google Calendar снова"
+    },
     "location": "Место",
     "series": {
       "editTitle": "Изменить повторяющееся событие",
@@ -18158,6 +18174,7 @@
       "list_calendars": "Показать календари",
       "events_list": "Показать события",
       "list_events": "Показать события",
+      "get_event": "Посмотреть событие",
       "find_event": "Найти событие",
       "events_get": "Посмотреть событие",
       "find_free_slots": "Найти свободное время",
@@ -24588,6 +24605,10 @@
     "list_events": {
       "label": "Смотреть календарь",
       "description": "Показывает события."
+    },
+    "get_event": {
+      "label": "Смотреть событие",
+      "description": "Читает место или ссылку на встречу и описание события."
     },
     "find_free_time": {
       "label": "Найти свободное время",

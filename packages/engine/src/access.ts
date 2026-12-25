@@ -119,7 +119,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
   ],
   "issues:read": ["list_issues", "list_issue_columns"],
   "issues:write": ["create_issue", "update_issue", "comment_issue"],
-  "calendar:read": ["list_events", "find_free_time"],
+  "calendar:read": ["list_events", "get_event", "find_free_time"],
   "calendar:write": ["propose_event"],
   "skills:read": [
     "load_skill",
@@ -327,6 +327,7 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   update_issue: { label: "Update issue", description: "Changes status or priority, or links a PR." },
   comment_issue: { label: "Comment on issue", description: "Comments on progress in an issue." },
   list_events: { label: "View calendar", description: "Lists events." },
+  get_event: { label: "View event", description: "Reads an event's place or meeting link and description." },
   find_free_time: { label: "Find free time", description: "Looks for free slots in common." },
   propose_event: { label: "Propose event", description: "Suggests an event. The person who asked confirms." },
   load_skill: { label: "Load skill", description: "Loads a skill's instructions." },
@@ -854,6 +855,19 @@ export function connectionLevel(c: ConnectorBranch): ConnectionLevel | "custom" 
   return "custom";
 }
 
+/** What "every tool" covers now, spelled out: the team's connections but `except`, and the built-ins. No Workspace app. */
+export const everyToolBut = (
+  tree: Pick<AccessTree, "connectors" | "builtins">,
+  except: readonly string[],
+): ScopeGrant[] => [
+  ...tree.connectors
+    .filter((c) => !c.ownerUserId && !isWorkspaceApp(c) && !except.includes(c.connectionId))
+    .map((c) => ({ connectionId: c.connectionId, scope: CONNECTOR_ALL })),
+  ...tree.builtins
+    .filter((s) => s.scope && !NOT_IN_ALL.has(s.scope))
+    .map((s) => ({ connectionId: null, scope: s.scope })),
+];
+
 /**
  * The agent page's level picker for one connection: its grants replaced by the level's, every other grant kept.
  * "Every tool" is spelled out first (the team's connections and the built-ins it covers), so lowering one leaves
@@ -875,12 +889,9 @@ export async function setConnectionLevel(
   const input = await heldInput(db, orgId, agentId);
   if (input.all && level !== "write") {
     input.all = false;
-    for (const other of tree.connectors)
-      if (!other.ownerUserId && !isWorkspaceApp(other) && other.connectionId !== connectionId)
-        input.connectors[other.connectionId] = true;
-    for (const s of tree.builtins)
-      if (s.scope && !NOT_IN_ALL.has(s.scope) && !input.scopes.some((g) => !g.connectionId && g.scope === s.scope))
-        input.scopes.push({ connectionId: null, scope: s.scope });
+    for (const grant of everyToolBut(tree, [connectionId]))
+      if (grant.connectionId) input.connectors[grant.connectionId] = true;
+      else if (!input.scopes.some((g) => !g.connectionId && g.scope === grant.scope)) input.scopes.push(grant);
   }
   delete input.connectors[connectionId];
   input.scopes = input.scopes.filter((g) => g.connectionId !== connectionId);

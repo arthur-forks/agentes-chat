@@ -8108,6 +8108,9 @@
       "of": "z {{amount}}",
       "budget": "Budżet miesięczny"
     },
+    "duplicate": "Duplikuj agenta {{name}}",
+    "duplicate_female": "Duplikuj agentkę {{name}}",
+    "duplicateLeft": "Pominięto w kopii: {{what}}.",
     "copyHandle": "Kopiuj @{{handle}}",
     "copied": "Skopiowano @{{handle}}.",
     "facts": {
@@ -10608,6 +10611,16 @@
     "activity": "Aktywność",
     "noActivity": "Jeszcze nic.",
     "discussion": "Dyskusja",
+    "idle": {
+      "chip_one": "Bez zmian od {{count}} dnia",
+      "chip_few": "Bez zmian od {{count}} dni",
+      "chip_many": "Bez zmian od {{count}} dni",
+      "chip_other": "Bez zmian od {{count}} dnia",
+      "count_one": "bez zmian: {{count}}",
+      "count_few": "bez zmian: {{count}}",
+      "count_many": "bez zmian: {{count}}",
+      "count_other": "bez zmian: {{count}}"
+    },
     "unreadElsewhere_one": "{{count}} zadania z nieprzeczytanymi wiadomościami tu nie widać.",
     "unreadElsewhere_few": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
     "unreadElsewhere_many": "{{count}} zadań z nieprzeczytanymi wiadomościami tu nie widać.",
@@ -12835,6 +12848,10 @@
     "delete": "Usuń",
     "saved": "Zapisano wydarzenie.",
     "grid": "Siatka kalendarza",
+    "external": {
+      "open": "Otwórz w Google Calendar",
+      "reconnect": "Połącz ponownie Google Calendar"
+    },
     "location": "Miejsce",
     "series": {
       "editTitle": "Zmień wydarzenie cykliczne",
@@ -18220,6 +18237,7 @@
       "list_calendars": "Wyświetl kalendarze",
       "events_list": "Wyświetl wydarzenia",
       "list_events": "Wyświetl wydarzenia",
+      "get_event": "Zobacz wydarzenie",
       "find_event": "Znajdź wydarzenie",
       "events_get": "Zobacz wydarzenie",
       "find_free_slots": "Znajdź wolne terminy",
@@ -24667,6 +24685,10 @@
     "list_events": {
       "label": "Zobacz kalendarz",
       "description": "Wyświetla wydarzenia."
+    },
+    "get_event": {
+      "label": "Zobacz wydarzenie",
+      "description": "Odczytuje miejsce lub link do spotkania i opis wydarzenia."
     },
     "find_free_time": {
       "label": "Znajdź wolny czas",

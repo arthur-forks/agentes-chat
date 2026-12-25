@@ -5,6 +5,7 @@ import type {
   Agent,
   AgentAudience,
   AgentBrain,
+  AgentCopy,
   AgentEditors,
   AgentGroup,
   AgentProposal,
@@ -729,6 +730,8 @@ export interface FakeState {
   archiveImpact?: ArchiveImpact | null;
   /** The archived channels the viewer may bring back (`chat.archived`). */
   archivedChannels?: ArchivedChannel[];
+  /** What a duplicated agent goes without. */
+  copyLeft?: AgentCopy["left"];
   channels: Channel[];
   channelMembers: Record<string, ChannelMember[]>;
   messages: Message[];
@@ -3554,6 +3557,14 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
             ...emailLine(a),
           };
         }),
+      duplicate: async (orgId, agentId, name) => {
+        log("agents.duplicate", orgId, agentId, name);
+        const source = state.agents.find((a) => a.id === agentId);
+        if (!source) throw new ApiError(404, "not_found", "Agent not found");
+        const copy: Agent = { ...structuredClone(source), id: id("agent"), name, handle: `${source.handle}-2` };
+        state.agents = [...state.agents, copy];
+        return { agent: structuredClone(copy), left: state.copyLeft ?? [] };
+      },
       create: async (orgId, input) => {
         log("agents.create", orgId, input);
         if (input.proposal) {
@@ -4335,7 +4346,13 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
           let handle = a.handle;
           for (let i = 2; taken.has(handle); i++) handle = `${a.handle}${i}`;
           taken.add(handle);
-          add("agent", a.key, a.name, handle === a.handle ? {} : { renamedTo: handle });
+          const wanted = a.department?.toLowerCase();
+          const department =
+            (state.agentGroups ?? []).find((g) => g.name.toLowerCase() === wanted)?.name ?? a.department;
+          add("agent", a.key, a.name, {
+            ...(handle === a.handle ? {} : { renamedTo: handle }),
+            ...(department ? { department } : {}),
+          });
           const created = items.at(-1);
           if (input.dryRun || created?.kind !== "agent" || created.key !== a.key) continue;
           state.agents.push({

@@ -35,7 +35,7 @@
     },
     "apps/desktop": {
       "name": "@agenteschat/desktop",
-      "version": "0.9.23",
+      "version": "0.9.27",
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
         "@agenteschat/client": "workspace:*",
@@ -152,7 +152,7 @@
     },
     "apps/server": {
       "name": "@agenteschat/server",
-      "version": "0.1.34",
+      "version": "0.1.38",
       "dependencies": {
         "@agenteschat/adapters": "workspace:*",
         "@agenteschat/analytics": "workspace:*",

@@ -18608,6 +18608,12 @@
   "agentPage.stats.budget": {
     "value": "Monthly budget"
   },
+  "agentPage.duplicate": {
+    "value": "Duplicate {{name}}"
+  },
+  "agentPage.duplicateLeft": {
+    "value": "Left out of the copy: {{what}}."
+  },
   "agentPage.copyHandle": {
     "value": "Copy @{{handle}}"
   },
@@ -24087,6 +24093,18 @@
   "issues.discussion": {
     "value": "Discussion"
   },
+  "issues.idle.chip": {
+    "value": {
+      "one": "Idle for {{count}} day",
+      "other": "Idle for {{count}} days"
+    }
+  },
+  "issues.idle.count": {
+    "value": {
+      "one": "{{count}} idle",
+      "other": "{{count}} idle"
+    }
+  },
   "issues.unreadElsewhere": {
     "value": {
       "one": "{{count}} task with unread messages isn't shown here.",
@@ -29019,6 +29037,12 @@
   },
   "calendar.grid": {
     "value": "Calendar grid"
+  },
+  "calendar.external.open": {
+    "value": "Open in Google Calendar"
+  },
+  "calendar.external.reconnect": {
+    "value": "Reconnect Google Calendar"
   },
   "calendar.location": {
     "value": "Location"
@@ -41273,6 +41297,9 @@
   },
   "toolNames.label.list_events": {
     "value": "List events"
+  },
+  "toolNames.label.get_event": {
+    "value": "See event"
   },
   "toolNames.label.find_event": {
     "value": "Find event"
@@ -56790,6 +56817,12 @@
   },
   "builtinTools.list_events.description": {
     "value": "Lists events."
+  },
+  "builtinTools.get_event.label": {
+    "value": "View event"
+  },
+  "builtinTools.get_event.description": {
+    "value": "Reads an event's place or meeting link and description."
   },
   "builtinTools.find_free_time.label": {
     "value": "Find free time"

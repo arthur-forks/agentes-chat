@@ -56,6 +56,7 @@ import {
 } from "@/components/ImportSheet";
 import { arrivals } from "@/components/lodi-cursor/arrivals";
 import { useOrg } from "@/components/org-context";
+import { SectorChip } from "@/components/SectorSelect";
 import { WorkspaceAppsDataCard } from "@/components/WorkspaceAppsData";
 import {
   type AgentFile,
@@ -755,7 +756,16 @@ export function Preview({ flow, orgId, level }: { flow: ImportFlowState; orgId: 
         {IMPORT_KINDS.map((kind) => {
           const rows = items.filter((i) => i.kind === kind).sort((a, b) => RANK[a.action] - RANK[b.action]);
           return rows.length > 0 ? (
-            <Group key={kind} kind={kind} rows={rows} flow={flow} blocked={blocked} index={index} level={sub} />
+            <Group
+              key={kind}
+              kind={kind}
+              rows={rows}
+              flow={flow}
+              blocked={blocked}
+              index={index}
+              orgId={orgId}
+              level={sub}
+            />
           ) : null;
         })}
         <FilesGroup flow={flow} index={index} level={sub} />
@@ -833,6 +843,7 @@ function Group({
   flow,
   blocked,
   index,
+  orgId,
   level,
 }: {
   kind: ImportItemKind;
@@ -840,6 +851,7 @@ function Group({
   flow: ImportFlowState;
   blocked: Map<string, ImportSkipReason>;
   index: Index;
+  orgId: string;
   level: 3 | 4;
 }) {
   const { t } = useTranslation();
@@ -874,6 +886,7 @@ function Group({
             flow={flow}
             reason={item.action === "skip" ? item.reason : blocked.get(itemId(item))}
             index={index}
+            orgId={orgId}
           />
         ))}
       </ul>
@@ -1001,6 +1014,7 @@ function Row({
   flow,
   reason,
   index,
+  orgId,
 }: {
   rowId: string;
   item: ImportItemResult;
@@ -1008,6 +1022,7 @@ function Row({
   /** Why it won't come: the plan's skip, or something it needs that was unchecked. */
   reason: ImportSkipReason | undefined;
   index: Index;
+  orgId: string;
 }) {
   const { t } = useTranslation();
   const id = itemId(item);
@@ -1121,10 +1136,12 @@ function Row({
       ) : (
         <span className="imp-row__text ac-actrow__text">{text}</span>
       )}
-      {status && (
+      {status ? (
         <Chip id={`${rowId}-status`} icon={status.icon} tone={status.tone} className="imp-row__chip ac-tail">
           {t(`onboarding.import.status.${status.key}`)}
         </Chip>
+      ) : (
+        item.department && <SectorChip orgId={orgId} name={item.department} className="imp-row__chip ac-tail" />
       )}
     </li>
   );

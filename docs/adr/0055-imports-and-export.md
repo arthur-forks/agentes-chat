@@ -5,6 +5,7 @@
 - Extends: ADR 0020 (skills), ADR 0016 (connectors), ADR 0017 (context items), ADR 0019 (SSRF guard)
 - Out of scope for now: chat history, a CLI, a scan of `~/.openclaw` / `~/.hermes` on a connected computer, the Manus API, rollback
 - Amended 2026-10-31: §8, the agents' own files into the Drive
+- Amended 2026-12-25: an agent's department comes with it
 
 ## Context
 
@@ -206,3 +207,9 @@ workspace keeps and uses.
   (ADR 0403).
 - Imported into another workspace, each arrives as a Draft with empty Reach, like any App package.
 - An app's data does not travel in the export. The tables download is how a person takes it out (ADR 0404).
+
+## Addendum (2026-12-25): an agent's department comes with it
+
+1. **The bundle names it** (`BundleAgent.department`, ADR 0083's groups by name). Our export writes each agent's, OpenMausBot's package and team file give their team's name, and the export request asks other apps for the team or department each agent is in.
+2. **It lands only for a new agent, and only for who manages agents**, as moving one does. It goes to the workspace's department of that name, whatever its case, else to one made with every agent of the import that names it. Two departments here with that name can't be told apart, so the agent goes to neither. A later import never moves an agent, and the name is left out of its hash like the model. A workspace already at its limit of departments still gets the agents, in none, and the plan doesn't name one. Each agent goes in as soon as it is made: a run cut short and repeated finds it unchanged, and would leave it out.
+3. **The plan says which one** (`ImportItemResult.department`, written as the workspace writes it), and each agent's row shows it before anything is made.

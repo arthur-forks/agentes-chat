@@ -1,6 +1,6 @@
 {
-  "id": "afd3eb0f-a15a-4ada-94f5-c3147ffad0a8",
-  "prevId": "f8aefea9-acc2-4093-9133-fab08a779186",
+  "id": "793d6baf-694b-4e53-9607-6046fa941f96",
+  "prevId": "865b613e-b75e-4c3e-8e19-53df45fb1859",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -10513,6 +10513,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "signed_in_by_user_id": {
+          "name": "signed_in_by_user_id",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "owner_user_id": {
           "name": "owner_user_id",
           "type": "text",
@@ -10670,6 +10676,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "created_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "connector_connections_signed_in_by_user_id_users_id_fk": {
+          "name": "connector_connections_signed_in_by_user_id_users_id_fk",
+          "tableFrom": "connector_connections",
+          "tableTo": "users",
+          "columnsFrom": [
+            "signed_in_by_user_id"
           ],
           "columnsTo": [
             "id"
@@ -31331,34 +31350,6 @@
           ],
           "isUnique": false,
           "where": "\"audit_log\".\"run_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
           "concurrently": true,
           "method": "btree",
           "with": {}

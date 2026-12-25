@@ -26,7 +26,7 @@ import { redactCredentials as masked, shownInput } from "./tool-detail";
 import type { ToolOutput } from "./tools/types";
 import { visibleWikiPageIds } from "./wiki-links";
 
-const { auditLog, agents, approvals, channels, issues, secretRequests, users } = schema;
+const { auditLog, agents, approvals, channels, issues, machines, secretRequests, users } = schema;
 
 /**
  * The audit of what agents do: every tool call that matters, written by the
@@ -383,6 +383,33 @@ async function hiddenFrom(db: Database, orgId: string, userId: string, rows: Aud
 const CUSTOM_SERVER_ACTIONS: readonly string[] = ["connector.custom_connected", "connector.custom_reconnected"];
 
 /**
+ * What a change keeps of a computer (`machine.paired`, `machine.connected`, `machine.reconnected`,
+ * `device.join_denied`) or of the device someone signed in on (`auth.signed_in_other_device`). By name, so another
+ * action that keeps one is covered too.
+ */
+const COMPUTER_DETAILS: readonly string[] = ["hostname", "os", "arch", "ip", "location"];
+const withoutComputer = (details: Record<string, unknown>) =>
+  Object.fromEntries(Object.entries(details).filter(([k]) => !COMPUTER_DETAILS.includes(k)));
+
+/**
+ * The rows that keep those from this reader, as `listDevices` and `listMachines` do (ADR 0025): `view_audit` is not
+ * `configure`, so without it only a row's actor and the computer's owner read them.
+ */
+async function othersComputers(db: Database, orgId: string, userId: string, rows: AuditLogRow[]) {
+  const told = rows.filter(
+    (r) => r.action !== TOOL_CALL && r.actorId !== userId && COMPUTER_DETAILS.some((k) => k in r.details),
+  );
+  const ids = told.flatMap((r) => (r.targetType === "machine" && r.targetId ? [r.targetId] : []));
+  const own = ids.length
+    ? await db
+        .select({ id: machines.id })
+        .from(machines)
+        .where(and(eq(machines.orgId, orgId), inArray(machines.id, ids), eq(machines.pairedByUserId, userId)))
+    : [];
+  return new Set(told.filter((r) => !own.some((m) => m.id === r.targetId)).map((r) => r.id));
+}
+
+/**
  * What a line about someone else's own connection (`personalOf`) keeps for anyone else: its name as others read it
  * (written so, `auditLabel`) and what a save says of the team's, never its tools, their levels or descriptions.
  */
@@ -396,7 +423,7 @@ const othersOwn = (details: Record<string, unknown>, actorId: string) =>
     : details;
 
 /**
- * The org's audit log, newest first, for admins (`configure`): what people
+ * The org's audit log, newest first, for who holds `view_audit`: what people
  * changed and what agents did, with names (an agent or person since removed
  * keeps its id and a null name).
  */
@@ -448,20 +475,25 @@ export async function listAudit(
   for (const r of page)
     if (r.action === TOOL_CALL && typeof r.details.personalOf === "string" && r.details.personalOf !== actorId)
       hidden.add(r.id);
-  return { rows: await auditRowsOf(db, orgId, actorId, page, hidden), next: nextOf(found, page) };
+  const undetailed = can(membership, "configure") ? new Set<string>() : await othersComputers(db, orgId, actorId, page);
+  return { rows: await auditRowsOf(db, orgId, actorId, page, hidden, undetailed), next: nextOf(found, page) };
 }
 
 /** The page after this one, of rows read one past it. */
 export const nextOf = (found: AuditLogRow[], page: AuditLogRow[]) =>
   found.length > page.length ? (page.at(-1)?.id ?? null) : null;
 
-/** Rows as a person reads them, with the names they have now. Of those in `hidden`, only that they happened. */
+/**
+ * Rows as a person reads them, with the names they have now. Of those in `hidden`, only that they
+ * happened; of those in `undetailed`, all but what they say of a computer.
+ */
 export async function auditRowsOf(
   db: Database,
   orgId: string,
   readerId: string,
   page: AuditLogRow[],
   hidden: ReadonlySet<string>,
+  undetailed: ReadonlySet<string> = new Set(),
 ): Promise<AuditRow[]> {
   const approvalOf = (r: (typeof page)[number]) =>
     typeof r.details.approvalId === "string" ? r.details.approvalId : null;
@@ -550,7 +582,7 @@ export async function auditRowsOf(
         ? r.details
         : auditInput(
             !CUSTOM_SERVER_ACTIONS.includes(r.action)
-              ? othersOwn(r.details, readerId)
+              ? othersOwn(undetailed.has(r.id) ? withoutComputer(r.details) : r.details, readerId)
               : r.details.personal === true && r.actorId !== readerId
                 ? // Someone else's own server: its address and account stay theirs, as on the lists.
                   {
