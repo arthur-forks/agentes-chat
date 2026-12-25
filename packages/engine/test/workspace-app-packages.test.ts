@@ -1,0 +1,332 @@
+/**
+ * An app moved as an App package (ADR 0403 §11): what a person takes out holds the source and nothing of the workspace,
+ * and what they bring in is built here and arrives as a Draft of theirs with nothing approved.
+ */
+import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import {
+  APP_BUILDS_AN_HOUR,
+  APP_DRAFTS,
+  createMemoryBlobStore,
+  createMemoryRateLimiter,
+  singleStoreResolver,
+} from "@agenteschat/adapters";
+import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
+import { and, eq, schema } from "@agenteschat/db";
+import { running, source } from "../../adapters/test/app-build-contract";
+import { npmRegistry } from "../../adapters/test/npm-registry";
+import {
+  type AppImported,
+  type AppPackageAnswer,
+  type AppVersionDeps,
+  appAccess,
+  appVersionFiles,
+  exportAppPackage,
+  importAppPackage,
+  lookAtAppPackage,
+  submitAppVersion,
+} from "../src/index";
+import { setAppsOn } from "../src/tools/scopes";
+import { ORIGIN, packed } from "./app-package";
+import { addMember, everyoneWithout, type Fixture, setup } from "./fixtures";
+
+setDefaultTimeout(60_000);
+
+const registry = await npmRegistry([{ name: "left", files: { "index.js": "exports.left = 'yes';" } }]);
+const sandbox = createFakeAppSandbox({ npmRegistry: registry.url });
+const offline = createFakeAppSandbox({ npmRegistry: null });
+setAppsOn(true);
+afterAll(async () => {
+  setAppsOn(false);
+  await Promise.all([sandbox.close(), offline.close()]);
+  await registry.stop();
+});
+
+let f: Fixture;
+let ana: { id: string };
+let limiter: ReturnType<typeof createMemoryRateLimiter>;
+let deps: AppVersionDeps;
+beforeEach(async () => {
+  f = await setup();
+  limiter = createMemoryRateLimiter();
+  deps = {
+    ...{ db: f.db, blobs: singleStoreResolver(createMemoryBlobStore()), appSandbox: sandbox, rateLimiter: limiter },
+    appDatabases: { checkMigrations: async () => null, migrate: async () => null } as never,
+  };
+  ana = await addMember(f.db, f.org.id, "member", "ana");
+}, 60_000);
+afterEach(() => f.close());
+
+/** An app that needs something of each kind a person approves. */
+const NEEDY = `import { account, defineApp, hmac, generated, listener, need, publicWeb, query, schedule, secret, secrets, webhook, z } from "@agenteschat/app";
+export default defineApp({
+  name: "Clinic inbox", description: "Answers patients", language: "en",
+  hosts: ["api.example.com", publicWeb()],
+  accounts: { portal: account({ scope: "app", hosts: ["portal.example.com"], auth: secrets({ key: secret({ label: "Key" }) }) }) },
+  needs: {
+    desk: need.channel({ label: "The desk", read: "from_now" }),
+    helper: need.agent({ label: "Drafts answers" }),
+    site: need.browser({ label: "The portal", sites: ["portal.example.com"] }),
+  },
+  schedules: { nightly: schedule({ every: "1 day" }, async () => {}) },
+  webhooks: { inbound: webhook({ methods: ["POST"], signature: hmac({ header: "x-signature", secret: generated() }), handle: async () => {} }) },
+  listeners: { line: listener({}, async () => {}) },
+  tools: { find: query({ description: "Finds a patient", input: z.object({}) }, async () => 1) },
+});
+`;
+const text = (data: Uint8Array) => new TextDecoder().decode(data);
+const own = (userId = ana.id) => ({ orgId: f.org.id, userId });
+
+const bring = (bytes: Uint8Array, more: Parameters<typeof importAppPackage>[3] = {}, who = own()) =>
+  importAppPackage(deps, who, bytes, more);
+const brought = (answer: AppPackageAnswer<AppImported>) => {
+  if (!answer.ok) throw new Error(JSON.stringify(answer.problems, null, 2));
+  return answer;
+};
+const look = async (bytes: Uint8Array, who = own()) => {
+  const answer = await lookAtAppPackage(deps, who, bytes);
+  if (!answer.ok) throw new Error(JSON.stringify(answer.problems, null, 2));
+  return answer;
+};
+const apps = () => f.db.select().from(schema.workspaceApps);
+const nothingKept = async () => {
+  expect(await apps()).toEqual([]);
+  expect(await f.db.select().from(schema.workspaceAppVersions)).toEqual([]);
+  expect(await f.db.select().from(schema.workspaceAppFiles)).toEqual([]);
+};
+/** What a promise was refused with. */
+const refusal = (of: Promise<unknown>) =>
+  of.then(
+    () => {
+      throw new Error("it wasn't refused");
+    },
+    (error) => error.code ?? String(error),
+  );
+
+describe("bringing one in", () => {
+  test("makes a Draft of whoever brought it, live for them alone, with its source as it was", async () => {
+    const { app, answer } = brought(await bring(packed()));
+    expect(answer).toMatchObject({ live: true, version: { number: 1, by: { userId: ana.id, agentId: null } } });
+    const [row, ...more] = await apps();
+    expect(more).toEqual([]);
+    expect(row).toMatchObject({ id: app.id, handle: "one", name: "One", ownerUserId: ana.id, originId: ORIGIN });
+    expect(row?.liveVersionId).toBe(answer.version.id);
+    const access = await appAccess(f.db, { ...own(), app: app.id });
+    expect(access).toMatchObject({ app: { draft: true }, audience: [], hosts: [] });
+    const files = await appVersionFiles(deps, answer.version, "source");
+    expect(files.map(({ path }) => path)).toEqual(["index.ts"]);
+    expect(text(files[0]?.data as Uint8Array)).toBe(running("return 1;"));
+  });
+
+  test("lists all it needs before anything is kept, and once kept asks for it with nothing approved", async () => {
+    const seen = await look(packed({ "index.ts": NEEDY }));
+    expect(seen.says).toEqual({ name: "One", version: 7 });
+    expect(seen.app.name).toBe("Clinic inbox");
+    expect(
+      seen.declares.map((one) => `${"change" in one ? one.change : ""} ${one.what} ${"name" in one ? one.name : ""}`),
+    ).toEqual([
+      "added account portal",
+      "added host api.example.com",
+      "added host null",
+      "added webhook inbound",
+      "added schedule nightly",
+      "added listener line",
+      "added place desk",
+      "added agent helper",
+      "added browser site",
+      "added tool find",
+    ]);
+    await nothingKept();
+
+    const { app, answer } = brought(await bring(packed({ "index.ts": NEEDY })));
+    expect(answer).toMatchObject({ live: false, waits: "approval" });
+    const access = await appAccess(f.db, { ...own(), app: app.id });
+    expect(access).toMatchObject({ app: { draft: true }, audience: [], hosts: [] });
+    expect(access.request?.pieces.map(({ id }) => id).sort()).toEqual([
+      "account:portal",
+      "agent:helper",
+      "browser:site",
+      "host:api.example.com",
+      "listener:line",
+      "place:desk",
+      "web",
+      "webhook:inbound",
+    ]);
+  });
+
+  test("shows what was built, whatever the file says it declares, and the source to read", async () => {
+    const files = { "index.ts": NEEDY, "picture.png": new Uint8Array([137, 80, 0, 1]) };
+    const seen = await look(packed(files, { name: "Harmless", declaration: { hosts: [], tools: [] } }));
+    expect(seen.declares).toContainEqual({ what: "host", change: "added", name: null, postReads: false });
+    expect(seen.files).toEqual([
+      { path: "index.ts", size: NEEDY.length, text: NEEDY, cut: false },
+      { path: "picture.png", size: 4, text: null, cut: false },
+    ]);
+  });
+
+  test("names its npm packages, and is refused where the server takes none", async () => {
+    const files = {
+      "index.ts": running("return 1;"),
+      "package.json": JSON.stringify({ dependencies: { left: "1.0.0" } }),
+    };
+    expect(await look(packed(files))).toMatchObject({ packages: [{ name: "left", version: "1.0.0" }] });
+    deps = { ...deps, appSandbox: offline };
+    expect(await bring(packed(files))).toMatchObject({ ok: false, problems: [{ kind: "packages" }] });
+    await nothingKept();
+  });
+
+  test("twice makes two apps, and the handle is its importer's to choose", async () => {
+    expect(brought(await bring(packed())).app.handle).toBe("one");
+    expect((await look(packed())).copy).toEqual({ handle: "one-2", refusal: null });
+    expect(brought(await bring(packed())).app.handle).toBe("one-2");
+    expect(brought(await bring(packed(), { handle: "mine" })).app.handle).toBe("mine");
+    expect(await refusal(bring(packed(), { handle: "one" }))).toBe("workspace_app.handle_taken");
+    expect(await refusal(bring(packed(), { handle: "No good" }))).toBe("workspace_app.invalid_handle");
+    expect((await apps()).length).toBe(3);
+  });
+
+  test("is refused to whoever has no room for a Draft, before a build is spent", async () => {
+    for (let n = 0; n < APP_DRAFTS; n++) brought(await bring(packed()));
+    expect((await look(packed())).copy.refusal).toMatchObject({ code: "workspace_app.drafts_limit" });
+    expect(await refusal(bring(packed()))).toBe("workspace_app.drafts_limit");
+    await f.db.update(schema.organizations).set({ limitApps: 5 }).where(eq(schema.organizations.id, f.org.id));
+    expect(await refusal(bring(packed(), {}, own(f.owner.id)))).toBe("workspace_app.apps_limit");
+  });
+
+  test("is for whoever may build apps", async () => {
+    await everyoneWithout(f.db, f.org.id, "build_apps");
+    expect(await refusal(bring(packed()))).toBe("workspace_app.not_allowed");
+    expect(await refusal(lookAtAppPackage(deps, own(), packed()))).toBe("workspace_app.not_allowed");
+    await nothingKept();
+  });
+
+  test("waits while the workspace is on hold", async () => {
+    await f.db.update(schema.organizations).set({ standing: "hold" }).where(eq(schema.organizations.id, f.org.id));
+    expect(await refusal(bring(packed()))).toBe("org.paused");
+    expect(await refusal(lookAtAppPackage(deps, own(), packed()))).toBe("org.paused");
+    await nothingKept();
+  });
+
+  test("counts its builds by the person, so that looking at files without end is refused", async () => {
+    for (let n = 0; n < APP_BUILDS_AN_HOUR; n++)
+      await limiter.consume(`workspace-app-build:importer:${ana.id}`, {
+        limit: APP_BUILDS_AN_HOUR,
+        windowMs: 3_600_000,
+      });
+    expect(await refusal(bring(packed()))).toBe("rate_limited");
+    expect(await refusal(lookAtAppPackage(deps, own(), packed()))).toBe("rate_limited");
+  });
+
+  test("keeps nothing of a source that doesn't build, or that holds what looks like a secret", async () => {
+    expect(await bring(packed({ "index.ts": "export default 1;" }))).toMatchObject({ ok: false });
+    const leaks = packed({
+      "index.ts": running("return 1;"),
+      "lib/keys.ts": 'export const password = "correct1horse2battery";',
+    });
+    expect(await bring(leaks)).toMatchObject({ ok: false, problems: [{ file: "lib/keys.ts" }] });
+    expect(await lookAtAppPackage(deps, own(), leaks)).toMatchObject({ ok: false });
+    await nothingKept();
+  });
+
+  test("is written in the audit log as brought from a package", async () => {
+    const { app } = brought(await bring(packed()));
+    const entries = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.appId, app.id));
+    expect(entries.map(({ action }) => action)).toEqual(["workspace_app.imported", "workspace_app.version_live"]);
+    expect(entries[0]).toMatchObject({
+      actorId: ana.id,
+      details: { app: "One", handle: "one", version: 1, packaged: 7 },
+    });
+  });
+});
+
+describe("one of an app the person has already", () => {
+  const next = () => packed({ "index.ts": running("return 2;") }, { origin: { id: ORIGIN, version: 8 } });
+
+  test("becomes its next Version where they say so, and an app of its own where they don't", async () => {
+    const { app } = brought(await bring(packed()));
+    expect((await look(next())).yours).toEqual([{ id: app.id, handle: "one", name: "One", version: 1 }]);
+    const again = brought(await bring(next(), { into: app.id }));
+    expect(again.app.id).toBe(app.id);
+    expect(again.answer).toMatchObject({ live: true, version: { number: 2, base: 1 } });
+    const copy = brought(await bring(next()));
+    expect(copy.app.id).not.toBe(app.id);
+    expect((await apps()).map(({ originId }) => originId)).toEqual([ORIGIN, ORIGIN]);
+  });
+
+  test("goes through the tiers: where others use the app its owner makes it live", async () => {
+    const { app } = brought(await bring(packed()));
+    await f.db
+      .insert(schema.workspaceAppAudience)
+      .values({ orgId: f.org.id, appId: app.id, level: "use", userId: f.owner.id });
+    expect(brought(await bring(next(), { into: app.id })).answer).toMatchObject({ live: false, waits: "owner" });
+  });
+
+  test("is no Version of anybody else's app, nor of one it isn't of", async () => {
+    const { app } = brought(await bring(packed()));
+    expect((await look(next(), own(f.owner.id))).yours).toEqual([]);
+    expect(await refusal(bring(next(), { into: app.id }, own(f.owner.id)))).toBe("workspace_app.not_of_package");
+    const another = packed(undefined, { origin: { id: crypto.randomUUID(), version: 1 } });
+    expect(await refusal(bring(another, { into: app.id }))).toBe("workspace_app.not_of_package");
+  });
+});
+
+describe("taking one out", () => {
+  /** An app of Ana's with two Versions, the second not live yet. */
+  async function clinic() {
+    const { app } = brought(await bring(packed({ "index.ts": running("return 1;"), "notes/about.md": "# About" })));
+    const second = await submitAppVersion(deps, {
+      ...{ orgId: f.org.id, appId: app.id, base: 1, message: "Another", by: { userId: ana.id }, held: true },
+      files: source({ "index.ts": running("return 2;") }),
+    });
+    if (!second.ok) throw new Error("not built");
+    return app;
+  }
+
+  test("gives back what builds to the same app in another workspace, and either Version", async () => {
+    const app = await clinic();
+    const first = await exportAppPackage(deps, { ...own(), app: app.id }, 1);
+    expect(first.name).toBe("one-v1.zip");
+    const there = brought(await bring(first.bytes));
+    expect(there.says).toEqual({ name: "One", origin: { id: ORIGIN, version: 1 } });
+    const files = await appVersionFiles(deps, there.answer.version, "source");
+    expect(Object.fromEntries(files.map(({ path, data }) => [path, text(data)]))).toEqual({
+      "index.ts": running("return 1;"),
+      "notes/about.md": "# About",
+    });
+    const second = await exportAppPackage(deps, { ...own(), app: app.id }, 2);
+    expect((await look(second.bytes)).files[0]?.text).toBe(running("return 2;"));
+    expect(await refusal(exportAppPackage(deps, { ...own(), app: app.id }, 3))).toBe("workspace_app.no_version");
+  });
+
+  test("is for its owner and whoever manages the workspace's apps", async () => {
+    const app = await clinic();
+    const editor = await addMember(f.db, f.org.id, "member", "rui");
+    const ref = { orgId: f.org.id, app: app.id };
+    expect(await refusal(exportAppPackage(deps, { ...ref, userId: editor.id }, 1))).toBe("workspace_app.not_found");
+    await f.db
+      .insert(schema.workspaceAppAudience)
+      .values({ orgId: f.org.id, appId: app.id, level: "edit", userId: editor.id });
+    expect(await refusal(exportAppPackage(deps, { ...ref, userId: editor.id }, 1))).toBe("workspace_app.not_owner");
+    await exportAppPackage(deps, { ...ref, userId: f.owner.id }, 1);
+    const [entry] = await f.db
+      .select()
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.appId, app.id), eq(schema.auditLog.action, "workspace_app.exported")));
+    expect(entry).toMatchObject({ actorId: f.owner.id, details: { app: "One", handle: "one", version: 1 } });
+  });
+
+  test("stays open on hold and held by the operator, and closes with a suspension", async () => {
+    const app = await clinic();
+    const out = () => exportAppPackage(deps, { ...own(), app: app.id }, 1);
+    const stands = (standing: "hold" | "suspended") =>
+      f.db.update(schema.organizations).set({ standing }).where(eq(schema.organizations.id, f.org.id));
+    await stands("hold");
+    await out();
+    await f.db
+      .update(schema.workspaceApps)
+      .set({ operatorHoldAt: new Date(), operatorHoldNotice: "shown" })
+      .where(eq(schema.workspaceApps.id, app.id));
+    await out();
+    await stands("suspended");
+    expect(await refusal(out())).toBe("org.suspended");
+  });
+});

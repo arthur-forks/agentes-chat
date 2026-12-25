@@ -31133,6 +31133,10 @@ export const en = {
   },
   /** A Workspace app's page, and what stands in its place when there is none to show (ADR 0410). */
   workspaceApps: {
+    /** An app moved as a file (ADR 0403 §11). `message`: what its first Version here says of itself. */
+    package: {
+      message: "Brought in from an App package, where it was Version {{version}}",
+    },
     /** The page's frame, for a screen reader. */
     page: "Page of {{name}}",
     /** Beside the app's name: only its owner can use it. */

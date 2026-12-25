@@ -58,10 +58,16 @@ export const notBuilt = ({ reason }: AppFailure) =>
         reason ? { reason } : undefined,
       );
 
-/** Counts a build against the app's hour and the workspace's. */
-export async function consumeBuild(limiter: RateLimiter, { orgId, id }: AppRef) {
+/**
+ * Counts a build against the app's hour and the workspace's. What an App package holds is no app yet: its builds count
+ * against `importer`, whoever brings it.
+ */
+export async function consumeBuild(limiter: RateLimiter, by: AppRef | { orgId: string; importer: string }) {
+  const { orgId } = by;
   for (const [what, key, limit] of [
-    ["this app", `app:${id}`, APP_BUILDS_AN_HOUR],
+    "importer" in by
+      ? ["the App packages this person brings", `importer:${by.importer}`, APP_BUILDS_AN_HOUR]
+      : ["this app", `app:${by.id}`, APP_BUILDS_AN_HOUR],
     ["this workspace's apps", `org:${orgId}`, APP_ORG_BUILDS_AN_HOUR],
   ] as const) {
     const rule = { limit, windowMs: 60 * 60_000 };
@@ -95,6 +101,13 @@ class Changed extends Error {}
 /** How often a store looks again: each time others were quicker, which they are a time or two. */
 const LOOKS = 4;
 
+/** How `storeVersionFiles` goes about it. */
+interface Storing {
+  signal?: AbortSignal;
+  /** Makes the app itself first, in the same transaction. */
+  makes?: (tx: Transaction) => Promise<unknown>;
+}
+
 /**
  * Stores what the app doesn't have yet of `files`, and then, in one transaction with the app's row held, gives them to the
  * Version that `keep` makes or finds there, and goes on with `then`. What nothing came of is taken back out of the storage.
@@ -105,11 +118,11 @@ export async function storeVersionFiles<K extends { versionId: string }, T>(
   files: readonly VersionFile[],
   keep: (tx: Transaction) => Promise<K>,
   then: (tx: Transaction, kept: K) => Promise<T>,
-  signal?: AbortSignal,
+  how: Storing = {},
 ): Promise<T> {
   for (let looks = 1; ; looks++) {
     try {
-      return await store(deps, app, files, keep, then, signal);
+      return await store(deps, app, files, keep, then, how);
     } catch (error) {
       if (!(error instanceof Changed) || looks === LOOKS) throw error;
     }
@@ -122,7 +135,7 @@ async function store<K extends { versionId: string }, T>(
   given: readonly VersionFile[],
   keep: (tx: Transaction) => Promise<K>,
   then: (tx: Transaction, kept: K) => Promise<T>,
-  signal?: AbortSignal,
+  { signal, makes }: Storing,
 ): Promise<T> {
   const files = given.map((file) => ({ ...file, sha256: createHash("sha256").update(file.data).digest("hex") }));
   const hashes = [...new Set(files.map(({ sha256 }) => sha256))];
@@ -162,6 +175,7 @@ async function store<K extends { versionId: string }, T>(
       storage.put(blobKey, data, { contentType: "application/octet-stream" }),
     );
     return await db.transaction(async (tx) => {
+      await makes?.(tx);
       // Before everything of the app's, and against what takes away files nothing holds any more.
       const [app] = await tx
         .select({ id: workspaceApps.id })
@@ -294,7 +308,7 @@ export async function ensureBuilt(
       return { versionId: version.id };
     },
     need,
-    signal,
+    { signal },
   );
 }
 

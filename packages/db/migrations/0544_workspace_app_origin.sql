@@ -1,0 +1,1 @@
+ALTER TABLE "workspace_apps" ADD COLUMN "origin_id" uuid DEFAULT gen_random_uuid() NOT NULL;
