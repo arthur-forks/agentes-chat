@@ -80,7 +80,7 @@ beforeAll(async () => {
   const { request } = await appAccess(db, asking);
   if (!request) throw new Error("nothing is asked");
   await decideReachRequest(
-    { ...deps, rateLimiter: createMemoryRateLimiter() },
+    { ...deps, blobs, appDatabases, appSandbox, rateLimiter: createMemoryRateLimiter() },
     { ...asking, request: request.id },
     request.pieces,
   );

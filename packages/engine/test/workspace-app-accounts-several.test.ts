@@ -274,7 +274,7 @@ describe("a file whose checks get no answer", () => {
     return lines;
   };
   const many = csvOf(HEAD, ...Array.from({ length: 40 }, (_, i) => `k${i},u,p`));
-  const stopped = { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } };
+  const stopped: SeveralLine = { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } };
 
   test("isn't tried to its end", async () => {
     const error = { code: "timed_out", retryable: true };
@@ -360,7 +360,11 @@ describe.skipIf(!hasOpenssl)("a file whose rows name certificates", () => {
       "d,dan,pass of dan,spare.pfx,open sesame",
     );
     expect((await add(again, { certificates: certificates.slice(2) })).map(({ kind }) => kind)).toEqual([
-      ...["read", "had", "had", "connected", "over"],
+      "read",
+      "had",
+      "had",
+      "connected",
+      "over",
     ]);
   });
 
