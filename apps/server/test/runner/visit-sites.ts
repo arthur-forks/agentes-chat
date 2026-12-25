@@ -121,6 +121,8 @@ export function serveSites(pages: Record<string, Page>, large?: ReturnType<typeo
   return {
     plain,
     others,
+    /** Of those, what a page asked for: Chrome asks sites of its own for things too, whenever it likes. */
+    elsewhere: () => others.filter((one) => /^[^/]*example\.(com|org|net)\//.test(one)),
     startChrome,
     stop: () => Promise.all([secure.stop(true), open.stop(true)]),
   };

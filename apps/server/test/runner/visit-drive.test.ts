@@ -174,14 +174,14 @@ describe.skipIf(!canVisit)("an agent has the page", () => {
 
   test("it is held to the app's sites, and the code waits until it has the page again", async () => {
     const { at, drive, hold, run, see } = await driven();
-    const before = sites?.others.length;
+    const before = sites?.elsewhere();
     for (const url of ["https://elsewhere.example.org/", "http://shop.example.com/", "https://inside.example.com/"])
       expect(await drive({ does: "open", url })).toMatchObject({ refused: { code: expect.any(String) } });
     expect(await drive({ does: "click", at: await at('link "Elsewhere"') })).toMatchObject({
       refused: { code: "host_not_approved", what: "elsewhere.example.org" },
     });
     expect((await see()).url).toBe(`${HOME}/`);
-    expect(sites?.others.length).toBe(before as number);
+    expect(sites?.elsewhere()).toEqual(before as string[]);
     expect(await errorCode(() => run({ verb: "click", target: "#slow" }))).toBe("bad_request");
     for (const by of ["nobody", "person", "code"] as const) {
       await hold(by);

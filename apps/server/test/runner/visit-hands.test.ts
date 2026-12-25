@@ -129,12 +129,12 @@ describe.skipIf(!canVisit)("a person has the page", () => {
     await does([], true);
     await Bun.sleep(300);
     expect(await says("#count")).toBe("0");
-    const before = sites?.others.length;
+    const before = sites?.elsewhere();
     await does(press(at(7, 30)));
     await does(press(at(7, 30), { modifiers: CONTROL }));
     await Bun.sleep(300);
     expect(await picture()).toMatchObject({ host: "shop.example.com" });
-    expect(sites?.others.length).toBe(before as number);
+    expect(sites?.elsewhere()).toEqual(before as string[]);
   });
 });
 

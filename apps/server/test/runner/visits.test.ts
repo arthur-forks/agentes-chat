@@ -224,7 +224,7 @@ describe.skipIf(!canVisit)("a Visit in a real Chrome", () => {
     );
     for (const url of ["file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "chrome://version", "nothing"])
       expect(await run({ verb: "goto", url })).toEqual(refused("insecure_address"));
-    expect(sites?.others.filter((one) => /example\.(com|org|net)/.test(one))).toEqual([]);
+    expect(sites?.elsewhere()).toEqual([]);
   });
 
   test("a site whose name answers from inside a network after all is left", async () => {
