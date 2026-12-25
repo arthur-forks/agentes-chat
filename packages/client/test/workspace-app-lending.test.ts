@@ -286,7 +286,10 @@ describe("what I can see, read in my name", () => {
 
   test("the audit log says each thing done with it, and what it may ask of people", () => {
     const phrase = (action: string, details: object) =>
-      auditPhrase(t, { action: `workspace_app.${action}`, details: { app: "Radar", ...details } } as AuditRow);
+      auditPhrase(t, {
+        action: `workspace_app.${action}`,
+        details: { app: "Radar", ...details },
+      } as unknown as AuditRow);
     expect(phrase("own_view_lent", { level: "in_use" })).toBe(
       "Let the Workspace app Radar read in their name while they use it",
     );

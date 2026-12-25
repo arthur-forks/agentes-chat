@@ -7,7 +7,10 @@ import {
   fakeAccounts,
   fakeAppAccess,
   fakeAppEntry,
+  fakeAppView,
+  fakeLentView,
   fakeOwnAccount,
+  fakeViewRead,
   fakeWorkspaceApp,
   READY,
 } from "../../../web/test/fakes/workspace-apps";
@@ -270,6 +273,63 @@ describe("in the person's settings on the phone", () => {
     const off = { workspaceAppList: { on: false, ask: null, apps: [] }, openedApps: [] };
     await show(<MeScreen />, { state: lender([], {}, off) });
     expect(controls()).not.toContain("Workspace apps");
+  });
+});
+
+describe("what they can see of the workspace, on the phone", () => {
+  const ASKS = "Let Orders read in your name?";
+  const SEES = "What you can see";
+  const FAR = `How far back it reads for ${SEES}`;
+
+  test("the card says what others may come to see, and is let as chosen", async () => {
+    const state = await openApp(lender([], { mine: fakeAppView() }));
+    expect(words()).toContain(ASKS);
+    expect(words()).toContain("Everyone who uses the app may see what it shows from there.");
+    expect(words()).toContain("Whoever manages apps can download its data.");
+    expect(page()).toBeNull();
+    await pressAction(row(SEES), `When Orders may use ${SEES}`);
+    await press("Also when I'm away");
+    await pressAction(row(FAR), FAR);
+    await press("With its history");
+    await press("Allow");
+    expect(sent(state, "lendView")).toEqual([[{ away: true, history: true }]]);
+    expect(page()).toBeTruthy();
+    expect(controls()).not.toContain("Review");
+  });
+
+  test("after Not now the strip leads back to it", async () => {
+    const state = await openApp(lender([], { mine: fakeAppView() }));
+    await press("Not now");
+    expect(sent(state, "answerLending")).toEqual([[{ accounts: [], view: true }]]);
+    expect(words()).toContain("Orders reads nothing of the workspace in your name.");
+    await press("Review");
+    await press("Allow");
+    expect(sent(state, "lendView")).toEqual([[{ away: false, history: false }]]);
+    expect(controls()).not.toContain("Review");
+  });
+
+  test("in their settings it is changed and taken back, and what it read is said to be on the web", async () => {
+    const state = await openLent(lender([], { mine: fakeLentView() }));
+    expect(words()).toContain("Reads in your name");
+    await press(row("Orders"));
+    expect(words()).toContain("is listed on the web");
+    await pressAction(row(SEES), `Change: ${SEES}`);
+    expect(words()).toContain(ASKS);
+    await press("Not now");
+    await pressAction(row(SEES), "Take it back");
+    expect(words()).toContain("It stops reading at once.");
+    await press("Take it back");
+    expect(sent(state, "takeBackView")).toHaveLength(1);
+    expect(words()).toContain("You took it back");
+    expect(actionsOf(row(SEES))).toEqual([]);
+  });
+
+  test("one that is closed to them since says so, and opens nothing", async () => {
+    await openLent(lender([], { closed: true, inMyName: [fakeViewRead()] }));
+    await press(row("Orders"));
+    expect(words()).toContain("This app isn't open to you any more.");
+    expect(words()).toContain("is listed on the web");
+    expect(controls()).not.toContain("Open app");
   });
 });
 

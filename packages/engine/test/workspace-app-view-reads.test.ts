@@ -7,8 +7,12 @@ import { APP_VIEW_READ_DAYS_KEPT } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   appAccess,
+  changeAppAccess,
   changeAppState,
+  decideReachRequest,
   forgetViewReads,
+  indexSource,
+  lendView,
   listAppAudit,
   markThreadConfidential,
   openDm,
@@ -16,7 +20,10 @@ import {
   type ViewRead,
   viewReads,
 } from "../src/index";
-import { executionsSandbox } from "./executions-app";
+import { executionsApp, executionsSandbox } from "./executions-app";
+import { addMember } from "./fixtures";
+import { channel, join, message } from "./places-app";
+import { hearing } from "./posts-app";
 import { AWAY, IN_USE, VIEW_OF, type ViewsApp, viewsApp } from "./views-app";
 
 const sandbox = executionsSandbox();
@@ -29,7 +36,13 @@ afterEach(() => p?.a.close());
 
 const read = async (userId = p.bia, asked: Parameters<typeof viewReads>[2] = {}) =>
   (await viewReads(p.f.db, p.as(userId), asked)).reads;
-const short = ({ kind, channel, reads, items, away }: ViewRead) => [kind, channel?.name ?? null, reads, items, away?.by];
+const short = ({ kind, channel, reads, items, away }: ViewRead) => [
+  kind,
+  channel?.name ?? null,
+  reads,
+  items,
+  away?.by,
+];
 
 describe("what it read in your name", () => {
   test("is counted by place and day, apart while they use it and while they are away, with what started that", async () => {
@@ -37,7 +50,10 @@ describe("what it read in your name", () => {
     for (const body of ["one", "two", "three"]) await p.said({ channelId: p.team, body });
     await p.page({ title: "A page" });
     const history = `await ${VIEW_OF(p.bia)}.channels.history("${p.team}");`;
-    await p.by(p.bia, `${history} ${history} await ${VIEW_OF(p.bia)}.pages.list(); await ${VIEW_OF(p.bia)}.files.list();`);
+    await p.by(
+      p.bia,
+      `${history} ${history} await ${VIEW_OF(p.bia)}.pages.list(); await ${VIEW_OF(p.bia)}.files.list();`,
+    );
     const { execution } = await p.away(history);
     const all = await read();
     // Three messages three times: twice as they used it. The files' list was empty, and read nothing.
@@ -119,10 +135,12 @@ describe("a message of a channel that whoever lends their view is in", () => {
     await p.settle();
     await p.settle();
     const [one, ...more] = await told();
+    if (!one) throw new Error("it was told of nothing");
     expect(more).toEqual([]);
-    expect(one?.text).toBe("Two lamps are missing");
-    expect((one?.ways as { person: string }[]).map(({ person }) => person).sort()).toEqual([p.bia, p.caio].sort());
-    for (const who of [p.bia, p.caio]) expect((await read(who)).map(short)).toEqual([["channel", "team", 1, 1, "event"]]);
+    expect(one.text).toBe("Two lamps are missing");
+    expect((one.ways as { person: string }[]).map(({ person }) => person).sort()).toEqual([p.bia, p.caio].sort());
+    for (const who of [p.bia, p.caio])
+      expect((await read(who)).map(short)).toEqual([["channel", "team", 1, 1, "event"]]);
   });
 
   test("isn't, of a view lent only while they use it, nor of a direct conversation or a confidential thread", async () => {
@@ -194,4 +212,40 @@ describe("a message of a channel that whoever lends their view is in", () => {
     await p.settle();
     expect((await told()).map(({ text }) => text)).toEqual(["meanwhile"]);
   });
+});
+
+test("the Building guide's own example gives each person what came through their own view, and lets go of it", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/views.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, tables = ""] = /```sql\n([\s\S]*?)```/.exec(guide) ?? [];
+  const a = await executionsApp(sandbox, { "index.ts": index, "migrations/0001_questions.sql": tables });
+  const { f } = a;
+  const { settle } = hearing(a);
+  const [ana, rui] = [(await addMember(f.db, f.org.id, "member")).id, (await addMember(f.db, f.org.id, "member")).id];
+  const changes = [ana, rui].map((id) => ({ who: { type: "person" as const, id }, level: "use" as const }));
+  const { request } = await changeAppAccess(a.deps, a.asking, { changes });
+  const pieces = request?.pieces.map(({ id }) => ({ id })) ?? [];
+  await decideReachRequest(a.deps, { ...a.asking, request: request?.id ?? "" }, pieces);
+  const team = await channel(f, { name: "team" });
+  await join(f.db, f, team.id, ana);
+  for (const userId of [ana, rui]) await lendView(a.deps, { ...a.asking, userId }, AWAY);
+  await settle();
+  const said = await message(f, { channelId: team.id, body: "Who has the ladder?" });
+  await message(f, { channelId: team.id, body: "Good morning" });
+  await settle();
+  const asked = async (who: string) =>
+    ((await a.call("questions", {}, who)) as { text: string }[]).map((one) => one.text);
+  expect([await asked(ana), await asked(rui)]).toEqual([["Who has the ladder?"], []]);
+  await indexSource(
+    { db: f.db, search: f.search, gateway: f.gateway },
+    { orgId: f.org.id, kind: "message", sourceId: said.id },
+  );
+  const find = (who: string) => a.call("find", { words: "ladder" }, who);
+  expect(await find(ana)).toMatchObject([{ channel: "team" }]);
+  expect(await find(rui)).toEqual([]);
+  await takeBackView(a.deps, { ...a.asking, userId: ana });
+  await settle();
+  expect(await asked(ana)).toEqual([]);
+  expect(await find(ana).catch((error) => error.failure)).toMatchObject({ code: "not_lent", reason: "view" });
+  await a.close();
 });

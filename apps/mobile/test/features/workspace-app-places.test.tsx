@@ -130,21 +130,39 @@ describe("the places an app was given, on the phone's Reach screen (ADR 0409 §1
     await press("Let it back in");
     expect(sent(state, "changeAccess")).toEqual([["app-orders", { placesOn: ["mine"] }]]);
   });
+
+  test("asking people to let it read in their name says how many do, and is taken back from all at once", async () => {
+    const view = { label: "Orders", approvedAt: "2026-12-23T12:00:00.000Z", used: true, hears: false, lent: 7 };
+    const state = await open({ places: [], view });
+    expect(words()).toContain("People who let it: 7");
+    await on("Reads in people's names", "Take back Reads in people's names");
+    expect(document.querySelector('[role="alertdialog"]')?.getAttribute("aria-label")).toBe(
+      "Stop Orders reading in people's names?",
+    );
+    await press("Take back");
+    await on("Reads in people's names", "Ask for approval: Reads in people's names");
+    expect(sent(state, "changeAccess")).toEqual([
+      ["app-orders", { viewOut: true }],
+      ["app-orders", { viewAgain: true }],
+    ]);
+  });
 });
 
 test("a channel's people come after the apps that read it, and one I may not use opens nothing", async () => {
   const apps = [
     fakeAppHere(),
     fakeAppHere({ id: "app-pay", handle: "pay", name: "Payments", opens: false, history: true, posts: true }),
+    fakeAppHere({ id: "app-search", handle: "search", name: "Search", messages: false, lentBy: ["Ana Lima"] }),
   ];
   const state = seed(
     {},
     { workspaceAppList: { on: true, ask: null, apps: [] }, appPlaces: { channels: { [GENERAL_ID]: apps } } },
   );
   await show(<ChannelMembersScreen channelId={GENERAL_ID} />, { state });
-  expect(words()).toContain("Apps here · 2");
+  expect(words()).toContain("Apps here · 3");
   expect(words()).toContain("Payments");
   expect(words()).toContain("Reads the whole history · Posts");
+  expect(words()).toContain("In the name of Ana Lima");
   expect(named("Payments")).toEndWith("(off)");
   await press(/^Orders/);
   expect(phone.opened.at(-1)).toBe("/apps/orders");

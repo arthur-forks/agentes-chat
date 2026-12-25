@@ -181,6 +181,21 @@ describe("the places an app was given, on its manage page (ADR 0409 §14)", () =
     await press("Deixar voltar", dialog);
     expect(calls("changeAccess")).toEqual([["app-orders", { placesOn: ["mine"] }]]);
   });
+
+  test("asking people to let it read in their name says how many do, and is taken back from all at once", async () => {
+    const view = { label: "Orders", approvedAt: "2026-12-23T12:00:00.000Z", used: true, hears: true, lent: 7 };
+    const { calls } = await manage({ places: [], view });
+    expect(section().getByText(/Pessoas que permitem: 7/)).toBeTruthy();
+    await press(/^Retirar/, section());
+    const dialog = within(screen().getByRole("dialog"));
+    expect(dialog.getByText("Parar de deixar Orders ler em nome das pessoas?")).toBeTruthy();
+    await press("Retirar", dialog);
+    await press(/^Pedir aprovação/, section());
+    expect(calls("changeAccess")).toEqual([
+      ["app-orders", { viewOut: true }],
+      ["app-orders", { viewAgain: true }],
+    ]);
+  });
 });
 
 test("a channel's details list the apps that read it or post there, and one I may not use opens nothing", async () => {
@@ -197,6 +212,7 @@ test("a channel's details list the apps that read it or post there, and one I ma
     fakeAppHere(),
     fakeAppHere({ id: "app-pay", handle: "pay", name: "Payments", opens: false, history: true, posts: true }),
     fakeAppHere({ id: "app-news", handle: "news", name: "News", opens: false, messages: false, posts: true }),
+    fakeAppHere({ id: "app-search", handle: "search", name: "Search", messages: false, lentBy: ["Ana Lima", "Bo"] }),
   ];
   await open(
     `/c/${GENERAL_ID}`,
@@ -211,6 +227,10 @@ test("a channel's details list the apps that read it or post there, and one I ma
     expect.stringContaining("mensagens novas"),
     expect.stringContaining("Lê todo o histórico · Posta"),
     expect.stringContaining("Posta e lê as respostas"),
+    expect.stringMatching(/Em nome de Ana Lima e Bo$/),
   ]);
-  expect(here.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([`/org/${ORG_ID}/apps/orders`]);
+  expect(here.getAllByRole("link").map((link) => link.getAttribute("href"))).toEqual([
+    `/org/${ORG_ID}/apps/orders`,
+    `/org/${ORG_ID}/apps/search`,
+  ]);
 });

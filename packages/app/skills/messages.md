@@ -1,7 +1,8 @@
 # Messages: what an app hears in a channel
 
 Read this before an app does something each time somebody writes in a channel. It hears the channels it reads, once a
-person gave them (`places.md`), and what is answered under its own posts (`posts.md`).
+person gave them (`places.md`), those of people who let it read in their name also when they are away (`views.md`), and
+what is answered under its own posts (`posts.md`).
 
 ```ts
 import { defineApp, need, query, z } from "@agenteschat/app";
@@ -49,7 +50,8 @@ create table missing (id text primary key, who text not null, what text not null
 
 - Every message that a person or an agent writes in a channel it reads, in threads too, from when the channel was approved.
   Where it only posts, the answers under its own posts alone.
-- **One message comes once**, even when two Needs are the same channel. `ways` names every Need it came by.
+- **One message comes once**, even when two Needs are the same channel. `ways` names every Need it came by, as `{ need }`,
+  and everybody whose view it came through, as `{ person }`.
 - An edit comes again with `change: "edited"`, a deletion with `change: "deleted"` and no text. **Correct or delete what you
   kept of it.** They come for whatever the app may have read there, so also for a message it was never told of.
 - It never hears an app's posts, its own among them, nor the platform's notices, confidential threads and empty messages.
@@ -81,6 +83,8 @@ create table missing (id text primary key, who text not null, what text not null
 - `on.takenBack` is called once for each Need that a person takes back, whatever it was: a channel, a folder or the wiki.
   `need` is its name. **Delete there what the app copied of it.** What people were told is that copies may remain, and an
   app that clears them is one they can trust.
+- For a person who no longer lets it read in their name it gets `{ person }`, whoever ended that. Delete what came through
+  their view (`views.md`).
 - It is also called when a person gives another channel or folder for the same Need. **Nothing of the new one comes until your
   code took this without an error**, for it may delete everything it kept by that Need.
 - No message is with your code as it runs, but a call or an execution that read the place before may still be, and write its

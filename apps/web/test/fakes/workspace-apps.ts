@@ -281,6 +281,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   mine?: WorkspaceAppView;
   /** What it read in my name, the newest first. */
   inMyName?: WorkspaceAppViewRead[];
+  /** It is open to me no more, and I still have what it read in my name. */
+  closed?: boolean;
 }
 export const VIEW_ANSWERED = "@view";
 /** An app that asks to read in my name, which I let it with `lent`. */
@@ -849,7 +851,7 @@ export function createFakeWorkspaceApps(
         list().apps.map(({ id, handle, name, muted = false }) => ({
           app: { id, handle, name },
           archived: false,
-          closed: false,
+          closed: accesses().find(({ app }) => app.id === id)?.closed ?? false,
           muted,
           view: accesses().find(({ app }) => app.id === id)?.mine?.lent ?? null,
           accounts: (accesses().find(({ app }) => app.id === id)?.held ?? []).flatMap(({ account, own, state }) =>
