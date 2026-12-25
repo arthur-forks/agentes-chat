@@ -510,6 +510,8 @@ export async function seedAppPages(webDir: string, origin: string): Promise<AppP
   await t.db.insert(schema.channelMembers).values({ orgId, channelId: ids.payroll, userId: user.id });
   await make("bakers", PEOPLE(ids));
   const hostile = await make("hostile", HOSTILE(ids));
+  // Its first Version is live no more, so it can be opened as a test. Both have the same page.
+  await submit(hostile, 1, { ...HOSTILE(ids), "notes.ts": "export {};" });
   await make("hostile-lent", LENT, { account: "mail", own: true });
   return {
     t,
