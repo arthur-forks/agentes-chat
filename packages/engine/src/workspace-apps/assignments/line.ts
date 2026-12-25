@@ -29,7 +29,7 @@ import { ACTIVE_RUN_STATUSES } from "../../run-inbox";
 import { canceledBy } from "../../runs";
 import type { AppRef } from "../database";
 import { tellAnswers } from "../executions/events";
-import { type AppExecutionDeps, holdApp } from "../executions/state";
+import { type AppExecutionDeps, executions, holdApp, watchName } from "../executions/state";
 import type { AssignmentMark } from "./behind";
 import { assignmentRunOver, type RunOver, setWait } from "./settle";
 import { APP_WORK_OVER, assignments, byId, endAssignments, given, isOpen, lockAgentLine, shares } from "./state";
@@ -128,20 +128,32 @@ async function beginNext(deps: AssignmentDeps, app: AppRef): Promise<void> {
     .selectDistinct({ agentId: assignments.agentId })
     .from(assignments)
     .where(and(eq(assignments.appId, app.id), eq(assignments.state, "waiting")));
-  let began = 0;
+  const began: string[] = [];
   for (const { agentId } of line)
-    if (agentId) began += await deps.db.transaction((tx) => beginOf(tx, app, agentId, deps.now?.() ?? new Date()));
-  if (began > 0) deps.wake?.();
+    if (agentId)
+      began.push(...(await deps.db.transaction((tx) => beginOf(tx, app, agentId, deps.now?.() ?? new Date()))));
+  if (began.length === 0) return;
+  deps.wake?.();
+  // What a page says of who waits is another now.
+  const names = await deps.db
+    .selectDistinct({ name: executions.name })
+    .from(executions)
+    .where(inArray(executions.id, began));
+  deps.appDatabases?.changed(
+    app,
+    names.map(({ name }) => watchName(name)),
+  );
 }
 
-async function beginOf(tx: Transaction, app: AppRef, agentId: string, now: Date): Promise<number> {
+/** Answers with the executions whose work began. */
+async function beginOf(tx: Transaction, app: AppRef, agentId: string, now: Date): Promise<string[]> {
   const held = await holdApp(tx, app);
   // What agents work on goes on while an app is Paused, and nothing more begins: its workspace may be what is stopped.
-  if (!held || held.pause) return 0;
+  if (!held || held.pause) return [];
   await lockAgentLine(tx, app.id, agentId);
   const its = and(eq(assignments.appId, app.id), eq(assignments.agentId, agentId));
   const free = APP_ASSIGNMENTS_AT_ONCE - (await tx.$count(assignments, and(its, eq(assignments.state, "running"))));
-  if (free <= 0) return 0;
+  if (free <= 0) return [];
   const next = await tx
     .select()
     .from(assignments)
@@ -149,7 +161,7 @@ async function beginOf(tx: Transaction, app: AppRef, agentId: string, now: Date)
     .orderBy(asc(assignments.id))
     .limit(free)
     .for("update");
-  if (next.length === 0) return 0;
+  if (next.length === 0) return [];
   const { orgId } = app;
   const [named] = await tx.select({ name: workspaceApps.name }).from(workspaceApps).where(eq(workspaceApps.id, app.id));
   const room = await openHiddenRoom(tx, {
@@ -176,7 +188,7 @@ async function beginOf(tx: Transaction, app: AppRef, agentId: string, now: Date)
       .where(byId(id));
     if (cutAt) await setWait(tx, id, waitMs === null ? null : new Date(now.getTime() + waitMs));
   }
-  return next.length;
+  return next.map(({ executionId }) => executionId);
 }
 
 /** What was lent goes once nobody works with it, and what the agent made beside its answer (ADR 0415 §8). */
@@ -206,7 +218,8 @@ async function clearFiles(deps: AssignmentDeps, app: AppRef): Promise<void> {
               where m.org_id = ${app.orgId}::uuid and m.created_at >= ${at.toISOString()}::timestamptz - interval '1 day'
                 and m.meta->'appAssignment'->>'id' = ${id}`),
           );
-    await discardRoomFiles({ db: deps.db, blobs: deps.blobs },
+    await discardRoomFiles(
+      { db: deps.db, blobs: deps.blobs },
       app.orgId,
       [...files, ...made].flatMap((file) => file.id ?? []),
     );

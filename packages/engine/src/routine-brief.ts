@@ -170,6 +170,9 @@ export const assignmentRoomKey = (agentId: string, appId: string) => `${ASSIGNME
 export const isAssignmentRoomKey = (dmKey: string | null | undefined) =>
   Boolean(dmKey?.startsWith(ASSIGNMENT_ROOM_PREFIX));
 
+/** A room whose words come from outside, a stranger's email or a Workspace app's brief: nothing is learned from them. */
+export const learnsNothingIn = (dmKey: string | null | undefined) => isMailRoomKey(dmKey) || isAssignmentRoomKey(dmKey);
+
 /**
  * A room only its agent's own runs work in, a routine's, an email thread's or a Workspace app's work: no person opens it,
  * no other run reads it.

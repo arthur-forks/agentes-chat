@@ -2,7 +2,7 @@
  * The Assignment a run works on (ADR 0409 §12), as its room's one message says (`meta.appAssignment`, the server's own), and
  * how far the run may go in it. It imports nothing of the engine: who is behind a run is read through it (`authority.ts`).
  */
-import { and, type Executor, eq, schema } from "@agenteschat/db";
+import { and, type Executor, eq, type SQL, schema, sql } from "@agenteschat/db";
 
 const {
   workspaceAppAssignments: assignments,
@@ -10,6 +10,13 @@ const {
   workspaceAppAgents: given,
   workspaceApps: apps,
 } = schema;
+
+/**
+ * The app that gave a run its work, to be read beside it: `id`, `name`, `handle` and `owner_id`. `run`: the run's id. Of
+ * work given again, the run that has it now.
+ */
+export const appOfRunSql = (run: SQL) => sql`(select ap.id, ap.name, ap.handle, ap.owner_user_id as owner_id
+  from ${assignments} wa join ${apps} ap on ap.id = wa.app_id where wa.run_id = ${run} limit 1)`;
 
 /** What marks the message an Assignment's run starts from. */
 export interface AssignmentMark {

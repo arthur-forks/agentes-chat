@@ -5,7 +5,7 @@ import { cutText, cutTextEnd } from "../format";
 import { announceMessageMemories } from "../message-memories";
 import { isAppPost, replacesUntrusted } from "../message-origin";
 import { isRightHand } from "../right-hand";
-import { isMailRoomKey } from "../routine-brief";
+import { learnsNothingIn } from "../routine-brief";
 import { neutralizeUntrusted } from "../untrusted";
 import { isPersonalWorkspace } from "../workspace-mode";
 import {
@@ -132,7 +132,7 @@ export function parseReflectOutput(text: string): ReflectOutput {
 }
 
 export interface ReflectResult {
-  skipped?: "missing" | "cap_reached" | "nothing_new" | "right_hand" | "mail";
+  skipped?: "missing" | "cap_reached" | "nothing_new" | "right_hand" | "no_learning";
   results: ConsolidateResult[];
   rejected: { content: string; reason: "secret" | "permissions" | "no_sources" }[];
   proposals: string[];
@@ -162,8 +162,8 @@ export async function reflectThread(
   const last = thread?.messages.at(-1);
   if (!thread || !last) return { ...out, skipped: "missing" };
   // As a run there learns nothing (`afterTurnDone`): what the agent answered in an email's room says what it was told.
-  if (isMailRoomKey((await getChannelCached(db, input.orgId, thread.root.channelId))?.dmKey)) {
-    return { ...out, skipped: "mail" };
+  if (learnsNothingIn((await getChannelCached(db, input.orgId, thread.root.channelId))?.dmKey)) {
+    return { ...out, skipped: "no_learning" };
   }
   const [state] = await db
     .select()

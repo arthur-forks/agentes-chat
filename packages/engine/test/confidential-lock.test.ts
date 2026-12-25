@@ -3,21 +3,10 @@ import { eq, schema } from "@agenteschat/db";
 import {
   addChannelMember,
   CONFIDENTIAL_OUTBOUND,
-  createAgentStyleToolSource,
-  createApprovalRequestToolSource,
   createChannel,
-  createCoAuthorToolSource,
   createDriveLinkToolSource,
-  createFeedbackToolSource,
-  createReleaseAsksToolSource,
-  createSetStatusToolSource,
-  createSetupToolSource,
-  createTeamStatusToolSource,
   createToolGateway,
-  createUsageToolSource,
-  createWebToolSource,
   createWithdrawRequestToolSource,
-  createWorkspaceToolSource,
   decideApproval,
   grantScopes,
   markThreadConfidential,
@@ -32,6 +21,7 @@ import { asksOutside, confidentialLockAllows } from "../src/tools/confidential-l
 import { isReservedHandle } from "../src/workspace-apps/handles";
 import { closeWorlds } from "./autonomy/harness";
 import { CANARY, type VaultWorld, vaultWorld } from "./confidential-fixtures";
+import { EVERY_SCOPE, EVERY_TOOL, extraSources } from "./every-tool";
 import { SECRET } from "./fixtures";
 
 // ADR 0190: after a run read a confidential result, it and every later run of its thread keep a short list of tools
@@ -41,59 +31,12 @@ afterEach(closeWorlds);
 
 const READ = { name: "vault_read_record", input: { id: "r1" } };
 
-/** A tool nobody listed anywhere: what a tool added later looks like to the lock. */
-const brandNew: ToolSource = {
-  name: "new",
-  tools: async () => [
-    {
-      name: "brand_new_tool",
-      description: "A tool added after the lock's list was written.",
-      inputSchema: { type: "object" },
-      scope: "",
-      execute: async () => ({ content: "ran" }),
-    },
-  ],
-};
-
-/** Every tool source that needs nothing a test can't give, beside the ones the fixture's options add. */
-const extraSources = (): ToolSource[] => [
-  createWebToolSource({ fetch: async () => new Response("page"), resolveHost: async () => ["93.184.216.34"] }),
-  createSetStatusToolSource(),
-  createWithdrawRequestToolSource(),
-  createReleaseAsksToolSource(),
-  createApprovalRequestToolSource(),
-  createUsageToolSource(),
-  createWorkspaceToolSource({}),
-  createAgentStyleToolSource(),
-  createCoAuthorToolSource(),
-  createTeamStatusToolSource(),
-  createSetupToolSource({}),
-  createFeedbackToolSource({ to: "feedback@example.com" } as Parameters<typeof createFeedbackToolSource>[0]),
-  brandNew,
-];
-
-const EVERY_TOOL = {
-  contextTools: true,
-  permissionTools: true,
-  mediaTools: true,
-  artifactTools: true,
-  blockTools: true,
-  calendarTools: true,
-  skillTools: true,
-  wikiTools: true,
-  machines: true,
-  missionTools: true,
-  workTools: true,
-} as const;
-
-const SCOPES = ["sandbox:run", "browser:use", "desktop:use", "issues:write", "setup:write"];
-
 async function grantAll(w: VaultWorld) {
   await grantScopes(
     w.db,
     w.org.id,
     w.agents.kai?.id ?? "",
-    SCOPES.map((scope) => ({ connectionId: null, scope })),
+    EVERY_SCOPE.map((scope) => ({ connectionId: null, scope })),
   );
 }
 

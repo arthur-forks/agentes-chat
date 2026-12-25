@@ -3,7 +3,7 @@
  * written in the transaction of whatever ended it, with a job that brings on the rest, each part of which may be done again
  * (`line.ts`): the run that worked on it is stopped, its execution told, and the next in line begins.
  */
-import { and, type Executor, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, type SQL, type SQLWrapper, schema, sql } from "@agenteschat/db";
 import { enqueueBatch } from "../../outbox";
 import type { AppRef } from "../database";
 
@@ -34,7 +34,8 @@ export const assignmentsMoved = (tx: Executor, apps: readonly AppRef[]) =>
 export const APP_WORK_OVER = "app_work_over";
 
 /** In line, or worked on. */
-export const isOpen = inArray(assignments.state, ["waiting", "running"]);
+export const isOpenSql = (state: SQLWrapper) => sql<boolean>`${state} in ('waiting', 'running')`;
+export const isOpen = isOpenSql(assignments.state);
 
 export interface AssignmentEnd {
   state: Exclude<AssignmentState, "waiting" | "running">;

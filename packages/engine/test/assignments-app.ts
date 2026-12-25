@@ -56,6 +56,10 @@ export default app({
 
 type Answers = (request: ModelRequest) => FakeReply;
 type Workspace = NonNullable<Parameters<typeof setup>[0]>;
+export const use = (name: string, input: object): FakeReply => ({
+  chunks: [],
+  toolUses: [{ name, input: input as Record<string, unknown> }],
+});
 export const handIn = (answer: unknown, more: object = {}): FakeReply => ({
   chunks: [],
   toolUses: [{ name: "hand_in_answer", input: { answer, ...more } }],
