@@ -34,6 +34,10 @@ function gate(kept: Pick<Kept<never>, "leave">, closed: (code: number) => void) 
   };
 }
 
+/** Ends its connection, and waits no longer than a copy that has to end can. */
+export const hangUp = (client: WaClient) =>
+  Promise.race([client.disconnect(), new Promise((done) => setTimeout(done, 5_000))]).catch(() => {});
+
 /** `closed`: told each time a connection ends, or never came to be. */
 export async function openClient<Row>(
   ctx: Ctx,

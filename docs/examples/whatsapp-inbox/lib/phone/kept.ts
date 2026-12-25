@@ -8,8 +8,10 @@ import type { Ctx } from "@agenteschat/app";
 
 export type Statement = [string, ...unknown[]];
 
-/** Characters of keys in one statement, and of all of them in one transaction: the database takes 1 MB and 4 MB. */
+/** Bytes of keys in one statement: the database takes 1 MB in it, and 4 MB in a transaction. */
 const STATEMENT = 700_000;
+/** Bytes of rows in one transaction. Each stands in up to five of its statements. */
+const ROWS = 500_000;
 /** Of what is only read when it is needed, how much stays in memory. */
 const REMEMBERED = 5_000;
 
@@ -27,6 +29,22 @@ export const unpack = <T>(text: string): T =>
     typeof value?.$ === "string" ? new Uint8Array(Buffer.from(value.$, "base64")) : value,
   ) as T;
 
+/** A list in parts that weigh no more than `most`, but for one that does so by itself. */
+export function inWeightOf<T>(most: number, list: T[]): T[][] {
+  const parts: T[][] = [];
+  let left = 0;
+  for (const one of list) {
+    const weight = Buffer.byteLength(JSON.stringify(one));
+    if (weight > left || parts.length === 0) {
+      parts.push([]);
+      left = most;
+    }
+    parts.at(-1)?.push(one);
+    left -= weight;
+  }
+  return parts;
+}
+
 /** `Row`: what is kept beside the keys, such as a message. */
 export class Kept<Row> {
   readonly #ctx: Ctx;
@@ -41,6 +59,7 @@ export class Kept<Row> {
   #after: (() => void)[] = [];
   #writing: Promise<void> | null = null;
   #broken: Error | null = null;
+  #sealed = false;
   #onBroken: (error: Error) => void = () => {};
 
   private constructor(ctx: Ctx, phone: string, written: (rows: Row[]) => Statement[]) {
@@ -107,9 +126,25 @@ export class Kept<Row> {
     this.#flush();
   }
 
+  /** `done`: once whatever changed until now is kept. */
+  afterwards(done: () => void) {
+    this.#after.push(done);
+    this.#flush();
+  }
+
+  /**
+   * Nothing more is written than what is on its way, for a copy that ends. The library goes on for a moment, and drops the
+   * message it was opening: the key that it used up is dropped here, so WhatsApp gives both to the next copy.
+   */
+  async seal(): Promise<void> {
+    this.#sealed = true;
+    [this.#changed, this.#rows, this.#leaving, this.#after] = [new Map(), [], [], []];
+    await this.#writing;
+  }
+
   /** Lets something leave for WhatsApp, in its turn, once whatever changed before it is kept. */
   leave(send: () => void) {
-    if (this.#broken) return;
+    if (this.#broken || this.#sealed) return;
     if (!this.#writing) return send();
     this.#leaving.push(send);
   }
@@ -121,7 +156,7 @@ export class Kept<Row> {
   }
 
   #flush() {
-    if (this.#writing || this.#broken) return;
+    if (this.#writing || this.#broken || this.#sealed) return;
     this.#writing = this.#write()
       .catch((error) => {
         this.#broken = error instanceof Error ? error : new Error(String(error));
@@ -133,13 +168,17 @@ export class Kept<Row> {
   }
 
   async #write() {
-    while (this.#changed.size + this.#rows.length + this.#leaving.length > 0) {
+    while (!this.#sealed && this.#changed.size + this.#rows.length + this.#leaving.length + this.#after.length > 0) {
       // From a message's first key to the message itself the library waits for nothing but these stores, which answer from
       // memory. Once a timer fires all of that has happened, so what is taken below is whole.
       await new Promise((done) => setTimeout(done, 0));
       const [changed, rows, leaving, after] = [this.#changed, this.#rows, this.#leaving, this.#after];
       [this.#changed, this.#rows, this.#leaving, this.#after] = [new Map(), [], [], []];
-      const statements = [...this.#keys(changed), ...(rows.length > 0 ? this.#written(rows) : [])];
+      const parts = inWeightOf(ROWS, rows);
+      const last = parts.pop() ?? [];
+      // A message without its key is no harm: it comes again, and is there already. The keys go with the last of them.
+      for (const some of parts) await this.#ctx.sql.batch(this.#written(some));
+      const statements = [...this.#keys(changed), ...(last.length > 0 ? this.#written(last) : [])];
       if (statements.length > 0) await this.#ctx.sql.batch(statements);
       for (const send of leaving) send();
       for (const done of after) done();
@@ -147,33 +186,25 @@ export class Kept<Row> {
   }
 
   #keys(changed: Map<string, string | null>): Statement[] {
-    const parts: { kind: string; id: string; value: string | null }[][] = [[]];
-    let size = 0;
-    for (const [key, value] of changed) {
+    const all = [...changed].map(([key, value]) => {
       const at = key.indexOf(":");
-      size += key.length + (value?.length ?? 0) + 40;
-      if (size > STATEMENT) {
-        parts.push([]);
-        size = 0;
-      }
-      parts.at(-1)?.push({ kind: key.slice(0, at), id: key.slice(at + 1), value });
-    }
+      return { kind: key.slice(0, at), id: key.slice(at + 1), value };
+    });
     const of = "jsonb_to_recordset($2::jsonb) as k (kind text, id text, value text)";
-    return parts
-      .filter((part) => part.length > 0)
-      .flatMap((part): Statement[] => {
-        const given = JSON.stringify(part);
-        return [
-          [
-            `insert into phone_keys (phone, kind, id, value) select $1, kind, id, value from ${of} where value is not null
-            on conflict (phone, kind, id) do update set value = excluded.value`,
-            ...[this.#phone, given],
-          ],
-          [
-            `delete from phone_keys p using ${of} where p.phone = $1 and p.kind = k.kind and p.id = k.id and k.value is null`,
-            ...[this.#phone, given],
-          ],
-        ];
-      });
+    const statement = (text: string, some: typeof all): Statement => [text, this.#phone, JSON.stringify(some)];
+    const there = all.filter(({ value }) => value !== null);
+    const gone = all.filter(({ value }) => value === null);
+    return [
+      ...inWeightOf(STATEMENT, there).map((some) =>
+        statement(
+          `insert into phone_keys (phone, kind, id, value) select $1, kind, id, value from ${of} where true
+          on conflict (phone, kind, id) do update set value = excluded.value`,
+          some,
+        ),
+      ),
+      ...inWeightOf(STATEMENT, gone).map((some) =>
+        statement(`delete from phone_keys p using ${of} where p.phone = $1 and p.kind = k.kind and p.id = k.id`, some),
+      ),
+    ];
   }
 }

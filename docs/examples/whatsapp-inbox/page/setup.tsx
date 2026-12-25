@@ -4,7 +4,6 @@ import {
   Button,
   Card,
   connect,
-  Icon,
   Markdown,
   Page,
   Row,
@@ -18,7 +17,7 @@ import {
   WatchView,
 } from "@agenteschat/app-kit";
 import type { ReactNode } from "react";
-import { called, PhonePlace, Unofficial } from "./phone";
+import { called, Done, PhonePlace, Unofficial } from "./phone";
 
 const APP = `
 1. Sign in at https://developers.facebook.com/apps with a Facebook account that may manage your business, and press **Create app**.
@@ -98,7 +97,7 @@ const NEITHER = `
 const BY_PHONE = `
 The inbox becomes one more linked device of a phone, as WhatsApp on a computer is.
 
-- It needs no account at Meta: a code typed on the phone is all.
+- It needs no account at Meta: a code typed on the phone is all. One phone can be paired at a time.
 - The number stays in the app on the phone, and people can go on answering there too.
 - An answer can go out at any time, and nothing is charged.
 - Conversations from before come along, as far back as the phone hands them over.
@@ -137,7 +136,7 @@ function Ways() {
               }
             >
               <Stack gap={3}>
-                {on && <Stands>{`On: ${name}, ${number}`}</Stands>}
+                {on && <Done>{`On: ${name}, ${number}`}</Done>}
                 <Markdown text={BY_META} />
               </Stack>
             </Card>
@@ -147,7 +146,7 @@ function Ways() {
               actions={<Button onPress={() => go("/setup/phone")}>{phone ? "See the phone" : "Pair a phone"}</Button>}
             >
               <Stack gap={3}>
-                {phone?.state === "paired" && <Stands>{`Paired: ${called(phone)}`}</Stands>}
+                {phone?.state === "paired" && <Done>{`Paired: ${called(phone)}`}</Done>}
                 <Unofficial />
                 <Markdown text={BY_PHONE} />
               </Stack>
@@ -221,21 +220,12 @@ function Steps({ setup }: { setup: Setup }) {
   );
 }
 
-export function Stands({ children }: { children: string }) {
-  return (
-    <Row gap={1} wrap={false}>
-      <Icon name="check" tone="ok" />
-      <span>{children}</span>
-    </Row>
-  );
-}
-
 function Step(props: { n: number; title: string; text: string; stands?: string | null; children?: ReactNode }) {
   const { n, title, text, stands, children } = props;
   return (
     <Card title={`${n}. ${title}`}>
       <Stack gap={3}>
-        {stands && <Stands>{stands}</Stands>}
+        {stands && <Done>{stands}</Done>}
         <Markdown text={text} />
         {children}
       </Stack>

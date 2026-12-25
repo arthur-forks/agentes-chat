@@ -105,6 +105,14 @@ export async function eachWithPhone() {
   const texts = async (at = 0): Promise<string[]> =>
     (await list()).length > at ? (await read(at)).messages.map(({ text }: { text: string }) => text) : [];
   return {
+    /** Straight on the app's tables, for what no stand-in can bring about. */
+    async inApp(statement: string) {
+      const { pglite } = its.h.f;
+      const found = await pglite?.query<{ of: string }>(
+        "select nspname as of from pg_namespace where nspname ~ '^app_'",
+      );
+      await pglite?.exec(`set search_path to ${found?.rows[0]?.of}; ${statement}; reset search_path`);
+    },
     ...{ its, call, state, settle, until, list, read, texts, files: FILES, index },
     /** Meta calls the webhook of the number that is connected by its API. */
     async metaSays(...parts: object[]) {
@@ -150,7 +158,7 @@ export async function eachWithPhone() {
       const server = h.server({ appDatabases: Object.assign(Object.create(h.databases), { run }) });
       its.server = server;
       h.executions.deps.listeners = server.door;
-      return { lost: lost.promise, writes: () => writes };
+      return { lost: lost.promise };
     },
   };
 }

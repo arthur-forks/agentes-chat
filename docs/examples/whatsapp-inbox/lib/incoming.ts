@@ -173,6 +173,9 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
     );
 }
 
+/** By Meta's API, or by a paired phone. */
+export type Way = "meta" | "phone";
+
 /** One message as a row, whichever way it came. */
 export interface NewMessage {
   /** Who the conversation is with, as this way calls them. The same person may be known by one of the other two. */
@@ -181,11 +184,13 @@ export interface NewMessage {
   lid?: string | null;
   /** Where the phone's connection writes to them. */
   jid?: string | null;
+  /** The number of the paired phone it came by. */
+  phone?: string;
   name: string | null;
   wamid: string;
   at: string;
   body: string;
-  way: "meta" | "phone";
+  way: Way;
   /** An answer that somebody wrote on the phone itself, and how far it came. */
   mine?: "sent" | "failed" | "delivered" | "read" | null;
   /** From before the number was paired: nobody waits for an answer to it. */
@@ -199,8 +204,8 @@ export interface NewMessage {
 }
 type Statement = [string, ...unknown[]];
 
-const NEW = `jsonb_to_recordset($1::jsonb) as m (person text, number text, lid text, jid text, name text, wamid text,
-  at timestamptz, body text, way way, mine standing, old boolean, theirs boolean, asks boolean, kind text, file text,
+const NEW = `jsonb_to_recordset($1::jsonb) as m (person text, number text, lid text, jid text, phone text, name text,
+  wamid text, at timestamptz, body text, way way, mine standing, old boolean, theirs boolean, asks boolean, kind text, file text,
   "metaId" text, source text, nth int)
   -- Whom the inbox knows by another of their names already.
   cross join lateral (select coalesce(
@@ -211,15 +216,22 @@ const NEW = `jsonb_to_recordset($1::jsonb) as m (person text, number text, lid t
 /** What people wrote, kept in one transaction. One that is there already changes nothing. */
 export function keeping(messages: NewMessage[]): Statement[] {
   if (messages.length === 0) return [];
+  // One that brings a person's other name alone, beside one that brings both.
+  const numbers = new Map(messages.flatMap(({ lid, number }) => (lid && number ? [[lid, number]] : [])));
+  const known = messages.map((one) => {
+    const number = one.number ?? (one.lid && numbers.get(one.lid));
+    return number && !one.number ? { ...one, number, person: number } : one;
+  });
   // WhatsApp counts in seconds: of two written in the same one, the order they came in is all there is.
-  const given = JSON.stringify(messages.map((one, nth) => ({ old: false, ...one, nth })));
+  const given = JSON.stringify(known.map((one, nth) => ({ old: false, ...one, nth })));
   const newest = (what: string) =>
     `(array_agg(${what} order by at desc, nth desc) filter (where ${what} is not null))[1]`;
   return [
     ...acquainting(messages),
     [
-      `insert into conversations (person, number, lid, jid, name, way, last_at)
-      select its, ${newest("number")}, ${newest("lid")}, ${newest("jid")}, ${newest("name")}, ${newest("way")}, max(at)
+      `insert into conversations (person, number, lid, jid, phone, name, way, last_at)
+      select its, ${newest("number")}, ${newest("lid")}, ${newest("jid")}, ${newest("phone")}, ${newest("name")},
+        ${newest("way")}, max(at)
       from ${NEW} group by its
       on conflict (person) do update set
         name = case when excluded.last_at >= conversations.last_at then coalesce(excluded.name, conversations.name)
@@ -227,7 +239,9 @@ export function keeping(messages: NewMessage[]): Statement[] {
         way = case when excluded.last_at >= conversations.last_at then excluded.way else conversations.way end,
         number = coalesce(excluded.number, conversations.number), lid = coalesce(excluded.lid, conversations.lid),
         jid = case when excluded.last_at >= conversations.last_at then coalesce(excluded.jid, conversations.jid)
-          else coalesce(conversations.jid, excluded.jid) end`,
+          else coalesce(conversations.jid, excluded.jid) end,
+        phone = case when excluded.last_at >= conversations.last_at then coalesce(excluded.phone, conversations.phone)
+          else coalesce(conversations.phone, excluded.phone) end`,
       given,
     ],
     // One that was among those of the time before, and comes by itself as well, is new after all.
@@ -271,33 +285,53 @@ export function keeping(messages: NewMessage[]): Statement[] {
 }
 const FROM_BEFORE = "It is from before the number was paired, and comes only when somebody fetches it";
 
-/** Two names of one person, learnt together: what was said under the second goes to the conversation under the first. */
+/**
+ * Two names of one person, learnt together: what was said under the second goes to the conversation under the first. One that
+ * waited for an answer goes on waiting, also where the other was answered later.
+ */
 export function acquainting(both: { number: string | null; lid?: string | null }[]): Statement[] {
   const pairs = both.filter(({ number, lid }) => number && lid).map(({ number, lid }) => ({ number, lid }));
   if (pairs.length === 0) return [];
   const given = JSON.stringify(pairs);
-  const two = `(select distinct on (b.id) a.id as kept, b.id as gone, p.lid, b.asked, b.answered, b.last_at, b.wrote_at
-    from jsonb_to_recordset($1::jsonb) as p (number text, lid text)
-    join conversations b on b.lid = p.lid join conversations a on a.number = p.number and a.id <> b.id and a.lid is distinct from p.lid
-    order by b.id, a.last_at desc) two`;
+  const waited = (which: string) => `case when ${which}.asked > ${which}.answered then ${which}.asked - 1 end`;
   return [
-    [`update messages m set conversation = two.kept from ${two} where m.conversation = two.gone`, given],
     [
-      `update conversations c set asked = greatest(c.asked, two.asked), answered = greatest(c.answered, two.answered),
-        lid = two.lid, last_at = greatest(c.last_at, two.last_at), wrote_at = greatest(c.wrote_at, two.wrote_at)
-      from ${two} where c.id = two.kept`,
+      // In one statement: each part of it reads the conversations as they were before the others.
+      `with pairs as (select * from jsonb_to_recordset($1::jsonb) as p (number text, lid text)),
+      found as (
+        select distinct on (b.id) a.id as kept, b.id as gone, p.lid, b.asked, b.answered, b.last_at, b.wrote_at, b.jid, b.phone,
+          b.name, b.has_person, b.has_name
+        from pairs p join conversations b on b.lid = p.lid join conversations a on a.number = p.number and a.id <> b.id
+        where b.number is distinct from a.number or a.id < b.id order by b.id, a.last_at desc
+      ),
+      -- One at a time where three meet: what is left is joined as its next message comes.
+      two as (select * from found where kept not in (select gone from found)),
+      one as (select distinct on (kept) * from two order by kept, last_at desc),
+      moved as (update messages m set conversation = one.kept from one where m.conversation = one.gone),
+      -- Nobody is in it any more, and nothing waits: the list leaves it out.
+      emptied as (
+        update conversations c set person = 'joined:' || c.id, number = null, lid = null, asked = 0, answered = 0,
+          has_person = null, has_name = null
+        from one where c.id = one.gone
+      )
+      update conversations c set lid = one.lid, asked = greatest(c.asked, one.asked),
+        answered = least(greatest(c.answered, one.answered), ${waited("c")}, ${waited("one")}),
+        last_at = greatest(c.last_at, one.last_at), wrote_at = greatest(c.wrote_at, one.wrote_at),
+        way = case when one.last_at > c.last_at then (select way from conversations where id = one.gone) else c.way end,
+        jid = coalesce(case when one.last_at > c.last_at then one.jid end, c.jid, one.jid),
+        phone = coalesce(case when one.last_at > c.last_at then one.phone end, c.phone, one.phone),
+        name = coalesce(c.name, one.name),
+        has_person = coalesce(c.has_person, one.has_person),
+        has_name = case when c.has_person is null then one.has_name else c.has_name end
+      from one where c.id = one.kept`,
       given,
     ],
-    // Nobody is in it any more, and nothing waits: the list leaves it out.
     [
-      `update conversations c set person = 'joined:' || c.id, number = null, lid = null, asked = 0, answered = 0,
-        has_person = null, has_name = null
-      from ${two} where c.id = two.gone`,
-      given,
-    ],
-    [
-      `update conversations c set number = p.number, person = case when c.person = p.lid || '@lid' then p.number else c.person end
-      from jsonb_to_recordset($1::jsonb) as p (number text, lid text) where c.lid = p.lid and c.number is null`,
+      `update conversations c set number = p.number,
+        person = case when c.person = p.lid || '@lid' then p.number else c.person end
+      from (select distinct on (lid) * from jsonb_to_recordset($1::jsonb) as p (number text, lid text)) p
+      where c.lid = p.lid and c.number is null
+        and not exists (select 1 from conversations where number = p.number or person = p.number)`,
       given,
     ],
   ];

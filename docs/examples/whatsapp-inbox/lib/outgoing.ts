@@ -3,6 +3,7 @@ import { type Ctx, durable, PlatformError, schedule, z } from "@agenteschat/app"
 import { folderOf } from "./added";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
+import type { Way } from "./incoming";
 import { TRIES } from "./limits";
 import { type Kind, nameOf } from "./media";
 import { askMeta, giveFile, MetaError, tokenIsOver, WONT } from "./meta";
@@ -139,7 +140,6 @@ async function handOver(ctx: Ctx, message: string, nth: number, given: Given | n
   return { is: "taken" };
 }
 
-type Way = "meta" | "phone";
 type Row = {
   way: Way;
   body: string;

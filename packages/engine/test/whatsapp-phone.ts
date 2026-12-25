@@ -102,13 +102,10 @@ export async function standInForWhatsApp(others: Outside) {
 
   /** What the app's device was sent and hasn't said it has, in order. */
   const held = new Map<string, BinaryNode>();
-  /** The ids of what it said it has. */
-  const heard: string[] = [];
   const sent: BinaryNode[] = [];
   let device: WaFakeConnectionPipeline | null = null;
   let isRemoved = false;
   let logins = 0;
-  let onHeard: (id: string) => void = () => {};
   let swallows = 0;
   session.onCapturedStanza((node) => {
     const { id = "", type = "", class: of } = node.attrs;
@@ -121,9 +118,7 @@ export async function standInForWhatsApp(others: Outside) {
     if (node.tag === "iq" && id.startsWith("pair-success-")) void device?.sendStanza(buildStreamErrorCode(515));
     if (node.tag === "receipt" && type === "retry") throw new Error(`the app couldn't open ${id}`);
     if (node.tag !== "receipt" && !(node.tag === "ack" && of === "message")) return;
-    if (!held.delete(id)) return;
-    heard.push(id);
-    onHeard(id);
+    held.delete(id);
   });
   const open = new Set<TLSSocket>();
   const people = new Map<string, FakePeer>();
@@ -188,7 +183,7 @@ export async function standInForWhatsApp(others: Outside) {
     return one;
   }
   return {
-    ...{ server, held, heard, sent, files, nextFile, peer },
+    ...{ server, held, sent, files, nextFile, peer },
     outside: {
       ...others,
       request: ((options: { hostname: string; method: string; path: string }, onAnswer: (res: unknown) => void) => {
@@ -206,10 +201,6 @@ export async function standInForWhatsApp(others: Outside) {
     } satisfies Outside,
     get logins() {
       return logins;
-    },
-    /** Told of each message as the app's device says it has it. */
-    whenHeard(told: (id: string) => void) {
-      onHeard = told;
     },
     /** Somebody types the code on the phone, and lets go of one it still waits with. */
     async type(code: string) {
@@ -248,9 +239,6 @@ export async function standInForWhatsApp(others: Outside) {
     /** The next message reaches WhatsApp, and its word for it never comes back. */
     swallows() {
       swallows++;
-    },
-    cut() {
-      for (const socket of open) socket.destroy();
     },
     /** Somebody removes the app on the phone. */
     async removeApp() {

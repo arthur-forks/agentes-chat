@@ -9,9 +9,8 @@ import { ACCOUNTS } from "./whatsapp-meta";
 import { NUMBER } from "./whatsapp-phone";
 import { ADA, before, eachWithPhone, hurried, KEY, LEO, MINUTE, now, withThem } from "./whatsapp-phone-app";
 
-const { its, call, state, until, list, read, texts, pairs, moves, metaSays, files, index } = await eachWithPhone();
-/** `HISTORY_TRIES` of the app's `lib/limits.ts`. */
-const HISTORY_TRIES = 5;
+const { its, call, state, settle, until, list, read, texts, pairs, moves, metaSays, inApp, files, index } =
+  await eachWithPhone();
 
 test("a number is paired by the code its phone is given, and what people write shows", async () => {
   await pairs();
@@ -48,6 +47,48 @@ test("its history arrives in any order and more than once, and waits for nobody"
   ]);
   await until(state, (phone) => phone.history.left === 0);
   expect((await call("inbox.list")).waiting).toBe(0);
+});
+
+/** WhatsApp's other name for Ada, which says nothing of the number. */
+const LID = "900000000000042";
+const mapping = { pnJid: `${ADA}@s.whatsapp.net`, lidJid: `${LID}@lid` };
+/** A part of the history as a file, with whatever WhatsApp may put in one. */
+async function filed(content: Proto.IHistorySync) {
+  const bytes = proto.HistorySync.encode({ syncType: proto.HistorySync.HistorySyncType.RECENT, ...content }).finish();
+  await (await its.whatsapp.own()).sendHistorySyncExternal(await its.whatsapp.leaves("history", deflateSync(bytes)));
+}
+const filedMessage = (remoteJid: string, id: string, conversation: string, minutes: number) => ({
+  message: { key: { remoteJid, id }, messageTimestamp: now() - minutes * MINUTE, message: { conversation } },
+});
+
+test("somebody known by two names has one conversation once both are learnt together, and still waits", async () => {
+  await pairs();
+  await its.whatsapp.send(ADA, { conversation: "By the number" }, { name: "Ada Example" });
+  await until(list, (found) => found.length === 1);
+  await answer("Answered");
+  await its.whatsapp.send(`${LID}@lid`, { conversation: "By the other name" }, { t: now() + 1 });
+  await until(list, (found) => found.length === 2);
+  await filed({ phoneNumberToLidMappings: [mapping] });
+  await until(list, (found) => found.length === 1);
+  expect(await list()).toMatchObject([{ name: "Ada Example", number: ADA, waiting: true }]);
+  expect(await texts()).toEqual(["By the number", "Answered", "By the other name"]);
+  // And from then on by either.
+  await its.whatsapp.send(`${LID}@lid`, { conversation: "And again" }, { t: now() + 2 });
+  await until(texts, (all) => all.length === 4);
+  expect(await list()).toHaveLength(1);
+});
+
+test("both names in one part of the history are one conversation, whichever comes first", async () => {
+  await pairs();
+  const byLid = { id: mapping.lidJid, messages: [filedMessage(mapping.lidJid, "N1", "One", 60)] };
+  const byBoth = { id: mapping.pnJid, ...mapping, messages: [filedMessage(mapping.pnJid, "N2", "Two", 50)] };
+  await filed({ conversations: [byLid, byBoth] });
+  await until(list, (found) => found.length > 0);
+  await filed({ conversations: [byBoth], phoneNumberToLidMappings: [mapping] });
+  await until(state, ({ history }) => history.left === 0);
+  expect(await list()).toHaveLength(1);
+  expect(await texts()).toEqual(["One", "Two"]);
+  expect((await state()).history).toEqual({ left: 0, lost: 0 });
 });
 
 async function answer(text: string, more: object = {}) {
@@ -124,6 +165,97 @@ test("a new Version goes live between two messages, and both are there once", as
   expect(await texts()).toEqual(["One", "Two"]);
   expect(await state()).toMatchObject({ state: "paired" });
   expect(its.whatsapp.logins).toBeGreaterThan(1);
+});
+
+test("a new Version goes live while the history and new messages come in, and each is there once", async () => {
+  await pairs();
+  const { whatsapp } = its;
+  const own = await whatsapp.own();
+  const said: string[] = [];
+  const old: string[] = [];
+  let left = 20;
+  const comesIn = (async () => {
+    for (; left > 0; await Bun.sleep(100)) {
+      if (its.whatsapp.logins > 1) left--;
+      said.push(`New ${said.length}`);
+      await whatsapp.send(ADA, { conversation: said.at(-1) }, { t: now() + said.length });
+      if (said.length % 4 > 0) continue;
+      const part = Array.from({ length: 50 }, (_, nth) => `Old ${old.length + nth}`);
+      const messages = part.map((words, nth) => before(`V${old.length + nth}`, words, 90_000 - old.length - nth));
+      old.push(...part);
+      await own.sendHistorySync({ conversations: [withThem(LEO, messages)] });
+    }
+  })();
+  try {
+    const next = { ...files, "index.ts": index.replace("The team reads", "Everyone reads") };
+    expect(await its.h.submit(next, 1)).toMatchObject({ ok: true });
+    await until(async () => whatsapp.logins > 1);
+  } catch (error) {
+    left = 0;
+    throw error;
+  } finally {
+    await comesIn;
+  }
+  const all = async (number: string) => {
+    const { id } = (await list({ search: number }))[0] ?? {};
+    const found: string[] = [];
+    for (let before: string | undefined; id; ) {
+      const { messages, earlier } = await call("inbox.read", { conversation: id, ...(before && { before }) });
+      found.unshift(...messages.map(({ text }: { text: string }) => text));
+      if (!earlier) break;
+      before = messages[0].id;
+    }
+    return found;
+  };
+  await until(state, ({ history }) => history.left === 0);
+  await until(
+    () => all(ADA),
+    (found) => found.length >= said.length,
+  );
+  expect(await all(ADA)).toEqual(said);
+  expect(await all(LEO)).toEqual(old);
+  expect((await state()).history.lost).toBe(0);
+}, 90_000);
+
+test("a connection that ends before the code was typed says so, and another code can be asked for at once", async () => {
+  await call("phone.pair", { number: NUMBER });
+  for (let i = 0; i < 6; i++) {
+    await until(state, ({ code }) => code !== null);
+    its.whatsapp.away();
+    expect((await until(state, ({ state }) => state === "over")).problem).toContain("before the code was typed");
+    its.whatsapp.away(false);
+    // Six in a row: one that failed as often as that would be Halted, with nobody told on the page.
+    await call("phone.pair", { number: NUMBER });
+  }
+  await its.whatsapp.type((await until(state, ({ code }) => code !== null)).code);
+  await until(async () => (await its.h.account(KEY))?.connectedAs);
+});
+
+test("a sign-out that failed never touches the phone that is being paired since", async () => {
+  await pairs();
+  its.whatsapp.away();
+  await call("phone.unpair");
+  await until(state, (phone) => phone.state === "leaving");
+  await until(async () => (await its.h.row(KEY)).stoppedAt);
+  // Somebody removed it on the phone instead.
+  await call("phone.forget");
+  its.whatsapp.away(false);
+  await call("phone.pair", { number: NUMBER });
+  await until(state, ({ code }) => code !== null);
+  its.h.later(60 * 60_000);
+  for (let i = 0; i < 10; i++) await settle();
+  expect(await state()).toMatchObject({ state: "asked" });
+});
+
+test("whoever wrote to another phone isn't answered by the one that is paired now", async () => {
+  await pairs();
+  await its.whatsapp.send(ADA, { conversation: "Hi" });
+  await until(list, (found) => found.length > 0);
+  expect((await read()).conversation.paired).toBe(true);
+  await inApp("update conversations set phone = '15550109999'");
+  expect((await read()).conversation.paired).toBe(false);
+  expect(await answer("From a stranger").catch(({ failure }) => failure)).toMatchObject({ appCode: "not_paired" });
+  expect(its.whatsapp.sent).toEqual([]);
 });
 
 test("disconnected here, it leaves the phone's list, and another can be paired", async () => {
@@ -244,36 +376,18 @@ test("somebody who wrote to Meta's number and to the phone has one conversation,
 test("a part of the history that WhatsApp keeps as a file is fetched, tried again, and given up in the end", async () => {
   await pairs();
   const { whatsapp } = its;
-  const own = await whatsapp.own();
-  const part = (id: string, words: string) =>
-    deflateSync(
-      proto.HistorySync.encode({
-        syncType: proto.HistorySync.HistorySyncType.RECENT,
-        conversations: [
-          {
-            id: `${ADA}@s.whatsapp.net`,
-            messages: [
-              {
-                message: {
-                  key: { remoteJid: `${ADA}@s.whatsapp.net`, id },
-                  messageTimestamp: now() - 9000,
-                  message: { conversation: words },
-                },
-              },
-            ],
-          },
-        ],
-      }).finish(),
-    );
+  const part = (id: string, words: string) => ({
+    conversations: [{ id: mapping.pnJid, messages: [filedMessage(mapping.pnJid, id, words, 150)] }],
+  });
   whatsapp.nextFile.push(500, 500);
-  await own.sendHistorySyncExternal(await whatsapp.leaves("history", part("H1", "From a file")));
+  await filed(part("H1", "From a file"));
   await until(
     () => texts(),
     (all) => all.length === 1,
   );
   expect(await texts()).toEqual(["From a file"]);
-  whatsapp.nextFile.push(...Array(HISTORY_TRIES).fill(404));
-  await own.sendHistorySyncExternal(await whatsapp.leaves("history", part("H2", "Never seen")));
+  whatsapp.nextFile.push(...Array(20).fill(404));
+  await filed(part("H2", "Never seen"));
   await until(state, ({ history }) => history.lost === 1);
   expect(await state()).toMatchObject({ history: { left: 0, lost: 1 } });
 });

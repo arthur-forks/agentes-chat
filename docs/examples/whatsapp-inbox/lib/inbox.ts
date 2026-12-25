@@ -3,6 +3,7 @@ import { AppError, type Ctx, mutation, query, shownFile, z } from "@agenteschat/
 import { addedTo, folderOf } from "./added";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
+import type { Way } from "./incoming";
 import { CAPTION_CHARS, FILES, MOST, TEXT_CHARS, WINDOW } from "./limits";
 import { KINDS, type Kind, MOST_MB, WORDS } from "./media";
 import { start, tellWriters } from "./outgoing";
@@ -63,9 +64,11 @@ const closed = () =>
 
 const unpaired = () =>
   new AppError("not_paired", "They wrote to a phone that this inbox is no longer paired with. Pair it to answer them.");
+/** Whether the phone that a conversation `c` came by is paired now, and not another. */
+const IS_PAIRED = "exists (select 1 from phones p where p.state = 'paired' and p.number = c.phone)";
 /** Whether a conversation `c` can be answered. The 24 hours are a rule of Meta's, and none of the phone's. */
 const IS_OPEN = `case c.way when 'meta' then c.wrote_at > now() - interval '${WINDOW}'
-  else exists (select 1 from phones where state = 'paired') end`;
+  else ${IS_PAIRED} end`;
 
 /** Who answers, as the others read it. */
 const authorOf = ({ caller: { agent, person } }: Ctx) => ({
@@ -230,7 +233,7 @@ export const inbox = {
             .enum(["meta", "phone"])
             .describe("meta: Meta's API, with its 24 hours. phone: the paired phone, without them"),
           until: z.string().nullable(),
-          paired: z.boolean().describe("Whether a phone is paired"),
+          paired: z.boolean().describe("Whether the phone they wrote to is paired"),
         }),
         messages: z.array(Message),
         earlier: z.boolean(),
@@ -242,7 +245,7 @@ export const inbox = {
       const [head, found] = await ctx.sql.batch([
         [
           `select id, name, number, ${WAITS} as waiting, way, case when way = 'meta' then wrote_at + $2::interval end as until,
-            exists (select 1 from phones where state = 'paired') as paired,
+            ${IS_PAIRED} as paired,
             case when has_person is not null then jsonb_build_object('id', has_person, 'name', has_name) end as has,
             (select max(id) from messages where conversation = c.id) as seen
           from conversations c where id = $1`,
@@ -271,7 +274,7 @@ export const inbox = {
         number: string | null;
         waiting: boolean;
         has: z.infer<typeof Holder>;
-        way: "meta" | "phone";
+        way: Way;
         until: string | null;
         paired: boolean;
         seen: string;

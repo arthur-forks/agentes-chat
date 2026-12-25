@@ -1,6 +1,6 @@
 /** The account a phone is, from the number somebody types until it is signed out. */
 import { AppError, account, type Ctx, held, mutation, PlatformError, z } from "@agenteschat/app";
-import { openClient } from "./client";
+import { hangUp, openClient } from "./client";
 
 export const phoneKey = (number: string) => `+${number}`;
 
@@ -52,15 +52,19 @@ async function signOut(ctx: Ctx, phone: string) {
     await over.promise;
   } finally {
     clearTimeout(timer);
-    await Promise.race([client.disconnect(), new Promise((done) => setTimeout(done, 5_000))]).catch(() => {});
+    await hangUp(client);
     await close().catch(() => {});
   }
 }
 
-/** Safe to do again, from wherever the last time broke off. */
+/**
+ * Safe to do again, from wherever the last time broke off. One that somebody pairs since, after the last time failed, is
+ * another, which this leaves alone: nobody was told yet that it is signed in.
+ */
 async function leave(ctx: Ctx, key: string) {
   const { rows } = await ctx.sql.exec<{ id: string }>(
-    "update phones set state = 'leaving', code = null where number = $1 returning id",
+    `update phones set state = 'leaving', code = null
+    where number = $1 and (state = 'leaving' or (state = 'paired' and told)) returning id`,
     key.slice(1),
   );
   const [its] = rows;
@@ -92,6 +96,18 @@ export async function letGo(ctx: Ctx, phone: string, why: string) {
     ["update phones set state = 'over', code = null, problem = $2 where id = $1 and state <> 'leaving'", phone, why],
     ["delete from phone_keys where phone = $1", phone],
   ]);
+}
+
+/** Tells the platform that the phone is signed in. False: somebody disconnected it meanwhile, and that is seen to. */
+export async function tellConnected(ctx: Ctx, phone: string, key: string): Promise<boolean> {
+  await ctx.accounts.phone.connected(key, { as: key });
+  const { rows } = await ctx.sql.exec(
+    "update phones set told = true where id = $1 and state = 'paired' returning id",
+    phone,
+  );
+  // Its account came after the one that they disconnected.
+  if (rows.length === 0) await ctx.accounts.phone.remove(key);
+  return rows.length > 0;
 }
 
 const mayChange = (ctx: Ctx) => {
@@ -136,20 +152,21 @@ export const phone = {
       mayChange(ctx);
       const [gone, there] = await ctx.sql.batch([
         ["delete from phones where state in ('asked', 'over') returning number"],
-        ["select number from phones where state = 'paired'"],
+        ["select id, number from phones where state = 'paired'"],
       ]);
       for (const { number } of (gone?.rows ?? []) as { number: string }[]) {
         await ctx.listeners.phone.stop(phoneKey(number));
         if (await isOurs(ctx, phoneKey(number))) await ctx.accounts.phone.remove(phoneKey(number));
       }
-      const [its] = (there?.rows ?? []) as { number: string }[];
+      const [its] = (there?.rows ?? []) as { id: string; number: string }[];
       if (!its) return;
       const key = phoneKey(its.number);
-      if (!(await isOurs(ctx, key)))
-        throw new AppError("just_paired", "The phone was paired a moment ago. Try again in a few seconds.");
-      // The rest is `onChange`'s, as for one that somebody disconnects outside this app's page.
-      await ctx.sql.exec("update phones set state = 'leaving' where number = $1", its.number);
+      // Paired, and WhatsApp hasn't let the new device in yet.
+      if (!(await isOurs(ctx, key))) await tellConnected(ctx, its.id, key);
+      // The rest is `onChange`'s, as for one that somebody disconnects outside this app's page. What is said here is for
+      // whoever looks meanwhile.
       await ctx.accounts.phone.remove(key);
+      await ctx.sql.exec("update phones set state = 'leaving' where id = $1", its.id);
     },
   ),
   forget: mutation(

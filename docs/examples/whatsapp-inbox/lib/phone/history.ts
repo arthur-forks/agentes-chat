@@ -1,8 +1,9 @@
 /**
  * What WhatsApp gives of the time before a number was paired: files of it, in any order, some of them more than once. Where
  * each is was kept with the keys that opened the message about it, so whatever cuts this off, it is done again from there.
+ * The Listener itself does it, and no Durable function: some of it is the library's to keep among its keys, and those have
+ * one writer.
  */
-import { once } from "node:events";
 import { pipeline, Readable } from "node:stream";
 import { createUnzip } from "node:zlib";
 import type { Ctx } from "@agenteschat/app";
@@ -10,12 +11,14 @@ import { WaMediaTransferClient } from "zapo-js/media";
 import { type Proto, proto } from "zapo-js/proto";
 import { acquainting, inPartsOf, keeping, keepingStatuses, kept, type NewMessage } from "../incoming";
 import { HISTORY_TRIES } from "../limits";
+import { inWeightOf } from "./kept";
 import { digitsOf, lidOf, personOf, read } from "./reading";
 
-/** What one such file may hold unpacked: all of the app's code shares its memory. */
-const MOST_BYTES = 96_000_000;
-/** Messages in one transaction: a hundred long ones still fit. */
+/** What such a file may weigh as it comes, and one conversation of it unpacked: all of the app's code shares its memory. */
+const MOST_BYTES = 32_000_000;
+/** Messages in one transaction, and what they may weigh: each stands in five of its statements, and it takes 4 MB. */
 const AT_ONCE = 100;
+const WEIGHT = 500_000;
 
 const { ERROR, DELIVERY_ACK, READ, PLAYED } = proto.WebMessageInfo.Status;
 const farOf = (status: number | null | undefined): NewMessage["mine"] => {
@@ -30,67 +33,86 @@ const SALT = "__nct_salt__";
 /** One field at the top of the unpacked file. The rest of it isn't needed, and one part at a time stays small. */
 type Part = Pick<Proto.IHistorySync, "conversations" | "pushnames" | "phoneNumberToLidMappings" | "nctSalt">;
 
-async function unpacked(notice: Proto.Message.IHistorySyncNotification, signal: AbortSignal): Promise<Buffer> {
+/** The file as it comes: small, and here at once, so that WhatsApp isn't kept waiting while its messages are written. */
+async function packed(notice: Proto.Message.IHistorySyncNotification, signal: AbortSignal): Promise<Buffer> {
   const { directPath, mediaKey, fileSha256, fileEncSha256, initialHistBootstrapInlinePayload: inline } = notice;
-  let packed: Readable;
-  if (inline?.length) packed = Readable.from([Buffer.from(inline)]);
-  else if (directPath && mediaKey && fileSha256 && fileEncSha256)
-    packed = (
-      await new WaMediaTransferClient().downloadAndDecryptStream({
-        ...{ directPath, mediaType: "history", mediaKey, fileSha256, fileEncSha256, signal },
-      })
-    ).plaintext;
-  else throw new Error("WhatsApp didn't say where it is");
-  const unzip = createUnzip();
-  pipeline(packed, unzip, () => {});
+  if (inline?.length) return Buffer.from(inline);
+  if (!directPath || !mediaKey || !fileSha256 || !fileEncSha256) throw new Error("WhatsApp didn't say where it is");
+  const { plaintext } = await new WaMediaTransferClient().downloadAndDecryptStream({
+    ...{ directPath, mediaType: "history", mediaKey, fileSha256, fileEncSha256, signal },
+  });
   const parts: Buffer[] = [];
   let size = 0;
-  unzip.on("data", (part: Buffer) => {
+  for await (const part of plaintext) {
     parts.push(part);
     size += part.length;
-    if (size > MOST_BYTES) unzip.destroy(new Error("It is larger than this app can take in"));
-  });
-  await once(unzip, "end");
+    if (size > MOST_BYTES) throw new Error(TOO_LARGE);
+  }
   return Buffer.concat(parts);
 }
+const TOO_LARGE = "It is larger than this app can take in";
 
-/** The file field by field, so that it is never there twice. */
-function* partsOf(file: Buffer): Generator<Part> {
-  const number = (at: number): [number, number] => {
+/** Where the field that begins at `at` ends. Null: that isn't here yet. */
+function endOf(file: Buffer, at: number): number | null {
+  const number = (from: number): [value: number, end: number] | null => {
     let [value, by] = [0, 1];
-    for (;;) {
-      const byte = file[at++] ?? 0;
+    for (let i = from; i < file.length; i++) {
+      const byte = file[i] ?? 0;
       value += (byte & 127) * by;
       by *= 128;
-      if (byte < 128) return [value, at];
+      if (byte < 128) return [value, i + 1];
     }
+    return null;
   };
-  for (let at = 0; at < file.length; ) {
-    const from = at;
-    const [tag, after] = number(at);
-    const wire = tag & 7;
-    if (wire === 2) {
-      const [size, body] = number(after);
-      at = body + size;
-    } else if (wire === 0) [, at] = number(after);
-    else at = after + (wire === 1 ? 8 : 4);
-    yield proto.HistorySync.decode(file.subarray(from, at));
+  const tag = number(at);
+  if (!tag) return null;
+  const wire = tag[0] & 7;
+  if (wire === 1 || wire === 5) return tag[1] + (wire === 1 ? 8 : 4);
+  const its = number(tag[1]);
+  return its && (wire === 2 ? its[1] + its[0] : its[1]);
+}
+
+/** The file field by field, so that no more of it is unpacked at once than one of them. */
+async function* partsOf(file: Buffer): AsyncGenerator<Part> {
+  const unzip = createUnzip({ chunkSize: 262_144 });
+  pipeline(Readable.from([file]), unzip, () => {});
+  let [have, size, need]: [Buffer[], number, number] = [[], 0, 1];
+  for await (const some of unzip as AsyncIterable<Buffer>) {
+    have.push(some);
+    size += some.length;
+    if (size < need) continue;
+    const here = Buffer.concat(have);
+    let at = 0;
+    for (;;) {
+      const end = endOf(here, at);
+      need = end === null ? here.length - at + 1 : end - at;
+      if (need > MOST_BYTES) throw new Error(TOO_LARGE);
+      if (end === null || end > here.length) break;
+      yield proto.HistorySync.decode(here.subarray(at, end));
+      at = end;
+    }
+    [have, size] = [[here.subarray(at)], here.length - at];
   }
+  if (size > 0) throw new Error("It ended too soon");
 }
 
 /** Where what is learnt of the library's own goes: it is needed to write to whom it is about. */
 export interface Learns {
   tokens(records: { jid: string; tcToken?: Uint8Array; nctSalt?: Uint8Array; updatedAtMs: number }[]): Promise<void>;
+  /** Resolves once what was given is in the tables. */
+  kept(): Promise<void>;
 }
-type Whom = { own: (string | null)[]; pairedAt: Date };
+type Whom = { own: (string | null)[]; phone: string; pairedAt: Date };
 
 /** Takes in one file of it. Twice is the same as once. */
-async function takeIn(ctx: Ctx, file: Buffer, { own, pairedAt }: Whom, learns: Learns) {
+async function takeIn(ctx: Ctx, file: Buffer, whose: Whom, learns: Learns, signal: AbortSignal) {
+  const { own, phone, pairedAt } = whose;
   const names = new Map<string, string>();
   const now = Date.now();
   let messages: NewMessage[] = [];
   const keep = async () => {
-    for (const some of inPartsOf(AT_ONCE, messages)) {
+    for (const some of inPartsOf(AT_ONCE, messages).flatMap((part) => inWeightOf(WEIGHT, part))) {
+      signal.throwIfAborted();
       const far = some.flatMap(({ wamid, mine }) =>
         mine ? [{ wamid, tag: null, state: mine, problem: mine === "failed" ? "WhatsApp refused it" : null }] : [],
       );
@@ -98,7 +120,8 @@ async function takeIn(ctx: Ctx, file: Buffer, { own, pairedAt }: Whom, learns: L
     }
     messages = [];
   };
-  for (const { conversations, pushnames, phoneNumberToLidMappings, nctSalt } of partsOf(file)) {
+  for await (const { conversations, pushnames, phoneNumberToLidMappings, nctSalt } of partsOf(file)) {
+    signal.throwIfAborted();
     if (nctSalt?.length) await learns.tokens([{ jid: SALT, nctSalt: nctSalt.slice(), updatedAtMs: now }]);
     for (const { id, pushname } of pushnames ?? []) if (id && pushname) names.set(id, kept(pushname));
     const both = (phoneNumberToLidMappings ?? []).map(({ pnJid, lidJid }) => ({
@@ -117,7 +140,7 @@ async function takeIn(ctx: Ctx, file: Buffer, { own, pairedAt }: Whom, learns: L
         const { fromMe } = one.key;
         const at = new Date(Number(one.messageTimestamp ?? 0) * 1000);
         messages.push({
-          ...{ ...whom, ...said, wamid: one.key.id, at: at.toISOString(), way: "phone", old: at < pairedAt },
+          ...{ ...whom, ...said, wamid: one.key.id, at: at.toISOString(), way: "phone", phone, old: at < pairedAt },
           ...{
             name: called ?? ((!fromMe && kept(one.pushName ?? "")) || null),
             mine: fromMe ? farOf(one.status) : null,
@@ -150,7 +173,9 @@ export async function takeInHistory(ctx: Ctx, phone: string, whom: Whom, learns:
     let problem: string | null = null;
     try {
       const notice = proto.Message.HistorySyncNotification.decode(Buffer.from(one.notice, "base64"));
-      await takeIn(ctx, await unpacked(notice, signal), whom, learns);
+      await takeIn(ctx, await packed(notice, signal), whom, learns, signal);
+      await learns.kept();
+      signal.throwIfAborted();
     } catch (error) {
       // Cut off, which says nothing of the file: the next copy begins it anew.
       if (signal.aborted) return true;

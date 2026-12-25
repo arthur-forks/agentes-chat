@@ -6,21 +6,27 @@ import { tellDuty } from "../duty";
 import { startFetching } from "../fetching";
 import { keeping, keepingStatuses, type NewMessage, type NewStatus } from "../incoming";
 import { tellWriters } from "../outgoing";
-import { openClient } from "./client";
+import { hangUp, openClient } from "./client";
 import { takeInHistory } from "./history";
 import type { Statement } from "./kept";
-import { isOurs, letGo } from "./pairing";
+import { isOurs, letGo, tellConnected } from "./pairing";
 import { asRow, digitsOf, lidOf } from "./reading";
 
 /** How long WhatsApp takes a code. */
 const CODE_MS = 180_000;
-/** A copy that can't reach WhatsApp goes on trying for this long, which is long enough not to count as a failure. */
+/**
+ * A copy that can't reach WhatsApp at all goes on trying for this long, which is long enough not to count as a failure. Else
+ * an outage of a minute would be five of them in a row, and the inbox would stand still until a person started it again. A
+ * connection that WhatsApp did take and then closed ends the copy.
+ */
 const TRIES_MS = 6 * 60_000;
 const DIAL_AGAIN_MS = 30_000;
 /** From the code typed on the phone until WhatsApp lets the new device in. */
 const LET_IN_MS = 60_000;
+/** Of a connection that ended, until the library says why. */
 const WHY_MS = 1_000;
 const HISTORY_AGAIN_MS = 60_000;
+const NOBODY = "Nobody typed the code on the phone in time";
 
 /** What the app's other code asks of the connection. */
 const Asked = z.union([
@@ -33,6 +39,7 @@ type Row =
   | { message: NewMessage }
   | { status: NewStatus }
   | { notice: { phone: string; id: string; notice: string } }
+  /** Of the phone itself, such as that it is connected. */
   | { statement: Statement };
 
 function written(rows: Row[]): Statement[] {
@@ -57,6 +64,8 @@ function written(rows: Row[]): Statement[] {
 export const line = listener({ keyed: true }, async (ctx, run) => {
   const over = Promise.withResolvers<void>();
   over.promise.catch(() => {});
+  /** Fires with whatever ends this copy, whether somebody stopped it or it failed. */
+  const ending = new AbortController();
   let send: ((asked: Exclude<z.infer<typeof Asked>, { isThere: true }>) => Promise<unknown>) | null = null;
   run.onMessage(async (message) => {
     const asked = Asked.parse(message);
@@ -91,9 +100,9 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
     }
     // The code went with the connection it was asked on.
     if (askedAt > 0)
-      return void (Date.now() - askedAt > CODE_MS * 0.8
-        ? nobodyTyped()
-        : over.reject(new AppError("closed", "WhatsApp closed the connection before the code was typed")));
+      return void givesUp(
+        Date.now() - askedAt > CODE_MS * 0.8 ? NOBODY : "WhatsApp closed the connection before the code was typed",
+      );
     if (isDown) return;
     isDown = true;
     run.status("WhatsApp can't be reached. It is tried again by itself");
@@ -102,8 +111,9 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
   const { client, kept, credentials } = opened;
   kept.onBroken((error) => over.reject(error));
   const failed = (error: unknown) => over.reject(error);
-  const nobodyTyped = () => {
-    const why = "Nobody typed the code on the phone in time";
+  /** While it is being paired somebody waits at the page: they are told, and may ask again. */
+  const givesUp = (why: string) => {
+    if (isEnding) return;
     isEnding = true;
     return letGo(ctx, its.id, why).then(() => run.stop(why), failed);
   };
@@ -112,17 +122,18 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
   let again: ReturnType<typeof setTimeout> | undefined;
   let taking: Promise<void> | null = null;
   const takeIn = () => {
-    if (taking || run.signal.aborted || !pairedAt) return;
+    if (taking || ending.signal.aborted || !pairedAt) return;
     clearTimeout(again);
-    const whom = { own: own(), pairedAt };
+    const whom = { own: own(), phone: its.number, pairedAt };
     const learns = {
       tokens: (records: Parameters<typeof opened.store.privacyToken.upsertBatch>[0]) =>
         opened.store.privacyToken.upsertBatch(records),
+      kept: () => kept.settled(),
     };
-    taking = takeInHistory(ctx, its.id, whom, learns, run.signal)
+    taking = takeInHistory(ctx, its.id, whom, learns, ending.signal)
       .then(async (left) => {
         await tellDuty(ctx);
-        if (left && !run.signal.aborted) again = setTimeout(takeIn, HISTORY_AGAIN_MS);
+        if (left && !ending.signal.aborted) again = setTimeout(takeIn, HISTORY_AGAIN_MS);
       })
       .catch((error) => over.reject(error))
       .finally(() => {
@@ -146,7 +157,7 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
     }
     const message = asRow(event, own());
     if (!message) return;
-    kept.add({ message }, () => {
+    kept.add({ message: { ...message, phone: its.number } }, () => {
       if (message.kind) later(startFetching(ctx, [message.wamid]));
       later(tellDuty(ctx));
     });
@@ -155,23 +166,27 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
     if (fromSelfDevice || status === "inactive") return;
     const state = status === "played" ? "read" : status;
     for (const wamid of messageIds) kept.add({ status: { wamid, tag: null, state, problem: null } });
-    kept.add({ statement: ["select 1"] }, () => later(tellWriters(ctx, "m.wamid = any($1)", messageIds)));
+    kept.afterwards(() => later(tellWriters(ctx, "m.wamid = any($1)", messageIds)));
   });
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const ask = async () => {
     askedAt = Date.now();
     clearTimeout(timer);
-    timer = setTimeout(nobodyTyped, CODE_MS);
+    timer = setTimeout(givesUp, CODE_MS, NOBODY);
     const code = await client.auth.requestPairingCode(its.number);
     run.status("Waits for the code to be typed on the phone");
     say(["update phones set code = $2, code_until = $3 where id = $1", its.id, code, new Date(Date.now() + CODE_MS)]);
   };
+  const noCode = (error: Error) => {
+    console.warn("WhatsApp gave no code", error.message.replace(/\d{5,}/g, "…"));
+    return givesUp("WhatsApp gave no code for this number");
+  };
   client.on("auth_qr", () => {
     // It offers a new picture to scan every so often. The code goes with the first.
-    if (askedAt === 0) ask().catch(failed);
+    if (askedAt === 0) ask().catch(noCode);
   });
-  client.on("auth_pairing_required", () => void ask().catch(failed));
+  client.on("auth_pairing_required", () => void ask().catch(noCode));
   client.on("auth_paired", () => {
     isPairing = true;
     clearTimeout(timer);
@@ -212,8 +227,10 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
     if (!its.told)
       kept
         .settled()
-        .then(() => ctx.accounts.phone.connected(run.key, { as: run.key }))
-        .then(() => ctx.sql.exec("update phones set told = true where id = $1", its.id))
+        .then(() => tellConnected(ctx, its.id, run.key))
+        .then((isOurs) => {
+          if (!isOurs) run.stop("Somebody disconnected this number");
+        })
         .catch(failed);
     takeIn();
   });
@@ -247,7 +264,9 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
   };
 
   const until = setTimeout(() => {
-    if (isDown) over.reject(new AppError("away", "WhatsApp couldn't be reached"));
+    if (!isDown) return;
+    if (pairedAt) over.reject(new AppError("away", "WhatsApp couldn't be reached"));
+    else void givesUp("WhatsApp couldn't be reached");
   }, TRIES_MS);
   const leave = () => over.resolve();
   if (run.signal.aborted) leave();
@@ -258,15 +277,24 @@ export const line = listener({ keyed: true }, async (ctx, run) => {
       // The gate has told of it.
       if (!isEnding) next = setTimeout(dial, DIAL_AGAIN_MS);
     });
+  // Until another copy is connected, for the page. Whoever stopped it may be long in starting it.
+  let isAway = true;
   try {
     void dial();
     await over.promise;
+    isAway = run.signal.reason === "person";
   } finally {
     [isOpen, isEnding] = [false, true];
     for (const one of [until, timer, again, next, closing]) clearTimeout(one);
-    // What was read before it ends is kept, and then the socket is closed.
-    await Promise.race([client.disconnect(), new Promise((done) => setTimeout(done, 5_000))]).catch(() => {});
-    await Promise.all([taking, kept.settled().catch(() => {})]);
+    ending.abort();
+    // Before the socket is closed: from then on the library drops what it is reading.
+    await kept.seal();
+    await hangUp(client);
+    await taking;
+    if (isAway)
+      await ctx.sql
+        .exec("update phones set down_since = coalesce(down_since, now()) where id = $1 and state = 'paired'", its.id)
+        .catch(() => {});
     await opened.close().catch(() => {});
   }
 });

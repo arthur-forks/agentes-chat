@@ -7,6 +7,8 @@ alter table conversations add column way way not null default 'meta';
 alter table conversations add column lid text;
 -- Where the phone's connection writes to them.
 alter table conversations add column jid text;
+-- The number of the paired phone that they wrote to last: no other one answers them.
+alter table conversations add column phone text;
 create index on conversations (lid);
 create index on conversations (number);
 

@@ -22,11 +22,15 @@ export class PhoneAway extends Error {
 }
 
 const AWAY = "The phone's connection is away";
-/** Asks the one that has the connection. */
-async function ask(ctx: Ctx, what: object): Promise<unknown> {
-  const { rows } = await ctx.sql.exec<{ number: string }>("select number from phones where state = 'paired'");
+/** Asks the one that has the connection of the phone which `message` is an answer by. */
+async function ask(ctx: Ctx, message: string, what: object): Promise<unknown> {
+  const { rows } = await ctx.sql.exec<{ number: string }>(
+    `select p.number from messages m join conversations c on c.id = m.conversation
+    join phones p on p.number = c.phone and p.state = 'paired' where m.id = $1`,
+    message,
+  );
   const [its] = rows;
-  if (!its) throw new PhoneRefused("No phone is paired");
+  if (!its) throw new PhoneRefused("The phone they wrote to isn't paired");
   try {
     return await ctx.listeners.phone.send(phoneKey(its.number), what);
   } catch (error) {
@@ -35,7 +39,7 @@ async function ask(ctx: Ctx, what: object): Promise<unknown> {
       throw new PhoneAway(error.message, error.code !== "not_connected");
     }
     if (!(error instanceof PlatformError)) throw error;
-    // The first two: nobody was there to take it.
+    // With these nobody was there to take it.
     throw new PhoneAway(AWAY, !["not_running", "stopping", "paused"].includes(error.code));
   }
 }
@@ -54,7 +58,7 @@ export async function giveToPhone(
   ctx: Ctx,
   its: { message: string; path: string; kind: Kind; name: string; type: string; voice: boolean },
 ) {
-  const { auth, hosts } = Upload.parse(await ask(ctx, { upload: true }));
+  const { auth, hosts } = Upload.parse(await ask(ctx, its.message, { upload: true }));
   const as = its.voice ? "ptt" : its.kind;
   const mediaKey = await WaMediaCrypto.generateMediaKey();
   const file = await ctx.files.read(its.path);
@@ -127,7 +131,7 @@ export async function handToPhone(ctx: Ctx, message: string) {
   // Its id before it leaves: a word on it may be faster than the answer.
   await ctx.sql.exec("update messages set wamid = $2, tries = 1, problem = null where id = $1", message, id);
   try {
-    await ask(ctx, {
+    await ask(ctx, message, {
       send: { id, to, message: Buffer.from(proto.Message.encode(content).finish()).toString("base64") },
     });
   } catch (error) {

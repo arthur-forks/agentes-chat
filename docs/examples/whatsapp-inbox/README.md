@@ -38,7 +38,8 @@ connected by Meta's API goes on as it was, whether or not somebody ever pairs a 
 Neither shows groups or channels, neither takes calls, and nobody can write first to somebody who never wrote.
 
 One phone is paired at a time. Somebody who wrote both to Meta's number and to the phone has one conversation, and an answer
-goes out the way they wrote last.
+goes out the way they wrote last. Whoever wrote to a phone that is no longer paired has to write again before the next one can
+answer them.
 
 ## Where things are
 
@@ -68,11 +69,12 @@ goes out the way they wrote last.
 
 Its tests play it against a stand-in for Meta: `packages/engine/test/whatsapp-inbox.test.ts`,
 `whatsapp-inbox-media.test.ts` and `whatsapp-voice.test.ts` beside it, and, for the page,
-`packages/app-kit-runtime/test/whatsapp-inbox.test.tsx`. The paired phone has `whatsapp-phone.test.ts` and
-`whatsapp-phone-cuts.test.ts`, against a stand-in for WhatsApp's service. In these the library is the real one on both sides,
-in the app and as the phone: its handshake, the code, the keys and each sealed message. The service between them is the
-library's own `@zapo-js/fake-server`, and the app takes it for WhatsApp by one key that the test writes into
-`lib/phone/client.ts`. No test speaks to Meta or to WhatsApp: what a real phone does is for a person to try, as below.
+`packages/app-kit-runtime/test/whatsapp-inbox.test.tsx`. The paired phone has `whatsapp-phone.test.ts`,
+`whatsapp-phone-cuts.test.ts` and `whatsapp-phone-kept.test.ts`, against a stand-in for WhatsApp's service. In these the
+library is the real one on both sides, in the app and as the phone: its handshake, the code, the keys and each sealed
+message. The service between them is the library's own `@zapo-js/fake-server`, and the app takes it for WhatsApp by one key
+that the test writes into `lib/phone/client.ts`. No test speaks to Meta or to WhatsApp: what a real phone does is for a
+person to try, as below.
 
 ## How a paired phone loses nothing
 

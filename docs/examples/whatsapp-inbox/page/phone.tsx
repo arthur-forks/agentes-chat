@@ -37,7 +37,7 @@ const TYPE_IT = `
 
 /** The kit has no part for a code that is read from one screen and typed on another. */
 const STYLES = `
-.wa-code { font-family: var(--font-mono); font-size: var(--text-h1); font-weight: 600; letter-spacing: 0.08em; overflow-wrap: anywhere; }
+.wa-code { font-family: var(--font-mono); font-size: var(--text-h1); font-weight: 600; overflow-wrap: anywhere; }
 `;
 
 /** Said wherever somebody chooses this way, and before they do. */
@@ -54,13 +54,13 @@ export function PhonePlace() {
     <Page title="Pair a phone" lead={<BackRow to="/setup" title="Connect a number" />}>
       <style>{STYLES}</style>
       <WatchView watch={setup} skeleton={<Skeleton kind="cards" count={1} />}>
-        {({ phone }) => <Stands phone={phone} />}
+        {({ phone }) => <Now phone={phone} />}
       </WatchView>
     </Page>
   );
 }
 
-function Stands({ phone }: { phone: Phone | null }) {
+function Now({ phone }: { phone: Phone | null }) {
   const mayChange = useViewer().level === "edit";
   if (phone?.state === "paired") return <Paired phone={phone} mayChange={mayChange} />;
   if (phone?.state === "leaving") return <Leaving phone={phone} mayChange={mayChange} />;
@@ -89,7 +89,7 @@ function Ask({ was }: { was?: string }) {
         disabled={number.trim() === ""}
         onSubmit={() => void pair.run({ number }).catch(() => {})}
       >
-        <Field label="Number" hint="With its country's code, such as +44 7700 900123. Have the phone at hand.">
+        <Field label="Number" hint="With its country's code. Have the phone at hand." example="+44 7700 900123">
           <TextInput value={number} maxLength={40} onChange={setNumber} />
         </Field>
       </Form>
@@ -127,10 +127,7 @@ function Paired({ phone, mayChange }: { phone: Phone; mayChange: boolean }) {
       {phone.downSince && <Away since={phone.downSince} />}
       <Card title={called(phone)} icon="phone">
         <Stack gap={3}>
-          <Row gap={1} wrap={false}>
-            <Icon name="check" tone="ok" />
-            <span>Paired. What people write to it shows in the inbox.</span>
-          </Row>
+          <Done>Paired. What people write to it shows in the inbox.</Done>
           {left > 0 && <Waits>Conversations from before are still coming in</Waits>}
           {lost > 0 && (
             <Alert tone="warn">
@@ -194,6 +191,13 @@ function Disconnect({ title, asks, children }: { title: string; asks?: string; c
   );
 }
 
+export const Done = ({ children }: { children: string }) => (
+  <Row gap={1} wrap={false}>
+    <Icon name="check" tone="ok" />
+    <span>{children}</span>
+  </Row>
+);
+
 const Waits = ({ children }: { children: string }) => (
   <Row gap={2} wrap={false}>
     <Spinner />
@@ -206,7 +210,7 @@ export function Away({ since }: { since: string }) {
   const { date, time } = useLocale();
   return (
     <Alert tone="warn" title="WhatsApp can't be reached">
-      {`The phone's connection has been away since ${date(since)}, ${time(since)}. It is tried again by itself. What people write meanwhile comes in once it is back, and answers go out then.`}
+      {`The phone's connection has been away since ${date(since)}, ${time(since)}. It is tried again by itself. What people write meanwhile comes in once it is back, and answers go out then. If it lasts, look at it on this app's Manage page, under Activity.`}
     </Alert>
   );
 }
