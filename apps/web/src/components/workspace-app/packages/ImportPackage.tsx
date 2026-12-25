@@ -280,14 +280,14 @@ function Declares({ hand: { file }, seen }: { hand: Hand; seen: WorkspaceAppPack
       )}
       <p className="app-pack__line">{t("workspaceApps.package.found")}</p>
       <p className="app-pack__line">{t("workspaceApps.package.unsigned")}</p>
-      {declaredGroups(t, i18n.language, seen).map(({ key, title, points }) => (
+      {declaredGroups(t, i18n.language, seen).map(({ key, title, points, more }) => (
         <section key={key}>
-          <GroupHeading level={3} title={title} count={points.length} />
+          <GroupHeading level={3} title={title} count={more ? undefined : points.length} />
           <ul className="app-pack__points">
             {points.map((point) => (
               <li key={point.key}>
                 <span className="app-pack__point">
-                  {softBreaks(point.text, "._/")}
+                  {softBreaks(point.text, "._/-")}
                   {point.anywhere && <Chip tone="waiting">{t("workspaceApps.reach.anywhere")}</Chip>}
                 </span>
                 {point.notes?.map((note) => (
@@ -297,6 +297,7 @@ function Declares({ hand: { file }, seen }: { hand: Hand; seen: WorkspaceAppPack
                 ))}
               </li>
             ))}
+            {more && <li>{more}</li>}
           </ul>
         </section>
       ))}

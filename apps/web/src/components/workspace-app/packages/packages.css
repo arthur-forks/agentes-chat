@@ -67,10 +67,14 @@
   padding: 0;
   list-style: none;
   font-family: var(--font-mono);
+  font-variant-ligatures: none;
   font-size: var(--text-sm);
   line-height: 18px;
   color: var(--ink2);
   overflow-wrap: anywhere;
+}
+.app-pack__older {
+  align-self: flex-start;
 }
 .app-pack__open {
   text-align: start;

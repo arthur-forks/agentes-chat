@@ -41,8 +41,10 @@
   `agentes-app.json`, with `format`, `formatVersion`, `name`, `mark`, `origin` (`id`, `version`) and `declaration`. The
   origin id is made with the app (`workspace_apps.origin_id`, no id of anything else) and every app made from a package
   keeps the package's, a separate copy too: so a later package of the same app is offered to each. The dialog's second step says what
-  was built once it is, and not each stage as it runs: the App sandbox doesn't tell them yet. Routes
-  `apps/server/src/routes/app/workspace-app-packages.ts`, an agent's tool `import_app` (ADR 0412), the workspace's own export
+  was built once it is, and not each stage as it runs: the App sandbox doesn't tell them yet. It names the built app, whatever
+  the file says of itself, and each of its npm packages. Routes
+  `apps/server/src/routes/app/workspace-app-packages.ts`, where a build that takes long answers a 200 that sends spaces until it
+  ends, with what refused it in the body (`apps/server/src/http/slow-json.ts`), an agent's tool `import_app` (ADR 0412), the workspace's own export
   `packages/engine/src/exports.ts` (`apps/<handle>-v<number>.zip`), web `apps/web/src/components/workspace-app/packages/`. Tests:
   `packages/engine/test/workspace-app-{packages,package-hostile,package-canary,import-tool}.test.ts`,
   `apps/server/test/workspace-app-packages.test.ts`, `apps/web/test/workspace-app-packages.test.tsx`.
@@ -483,6 +485,7 @@ limit met while building fails the build and names the limit.
 | Builds at once | 1 per workspace, 2 per instance, each once 900 MB can be freed for it, given up after 5 minutes | two of the largest app at once took 1.6 GB |
 | Builds | 60 an hour per app, 300 per workspace | nothing |
 | An App package's file, the file it adds, and its source as shown before it is kept | 24 MiB, 2 MiB, 4,000,000 characters | nothing: a source at its limits with room for the archive's own entries |
+| App packages one person has built at once, each server | 3 | nothing: the server holds the file and the source of each while it is built |
 | Versions that keep built output besides the live one | the 5 newest | nothing |
 
 ### 15. Native mode

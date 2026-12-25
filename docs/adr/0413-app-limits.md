@@ -43,7 +43,7 @@
   the tries that every handler has. Those of a sign-in at a service and of the clients it is made with
   (`APP_SIGN_IN_*`, `APP_REGISTRATIONS_*`, `APP_REGISTERED_MS`, `APP_RENEW_AHEAD_MS`) are held by the build and by
   `packages/engine/src/workspace-apps/sign-in/`, the tries at registering counted in the database for each app and service. Those of
-  an App package (`APP_PACKAGE_*`) are held by `packages/engine/src/workspace-apps/app-packages/`, before anything of the file is
+  an App package (`APP_PACKAGE_*`, `APP_PACKAGES_AT_ONCE`) are held by `packages/engine/src/workspace-apps/app-packages/`, before anything of the file is
   unpacked. Those of
   App webhooks (`APP_WEBHOOK*`, `APP_HANDLER_WAITS_MS`, `APP_FAILED_IN_A_ROW`) are held by
   `packages/engine/src/workspace-apps/webhooks/`, the count of webhooks and what a body may be by the build. Those of

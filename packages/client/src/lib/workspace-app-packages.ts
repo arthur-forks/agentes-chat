@@ -26,10 +26,13 @@ export interface DeclaredGroup {
   key: string;
   title: string;
   points: DeclaredPoint[];
+  /** What is more of it than the points say. */
+  more?: string;
 }
 
-/** The headings, in order, with what goes under each. What asks for more trust comes first. */
+/** The headings, in order, with what goes under each. After what the app is, what asks for more trust comes first. */
 const GROUPS = [
+  ["app", ["page"]],
   ["outside", ["host", "browser"]],
   ["account", ["account"]],
   ["webhook", ["webhook"]],
@@ -37,14 +40,22 @@ const GROUPS = [
   ["place", ["place", "view", "makes"]],
   ["tool", ["agent"]],
   ["tools", ["tool", "skill"]],
-  ["app", ["page"]],
 ] as const satisfies readonly (readonly [string, readonly WorkspaceAppVersionChange["what"][]])[];
 
-/** All a built App package declares, under headings, with the App migrations that make its tables. */
+/**
+ * All a built App package declares, under headings: the app's own name, whatever the file says it is, the App migrations
+ * that make its tables, and its npm packages.
+ */
 export function declaredGroups(
   t: TFunction,
   locale: string,
-  { declares, migrations }: Pick<WorkspaceAppPackageLook, "declares" | "migrations">,
+  {
+    app,
+    declares,
+    migrations,
+    packages,
+    packagesMore,
+  }: Pick<WorkspaceAppPackageLook, "app" | "declares" | "migrations" | "packages" | "packagesMore">,
 ): DeclaredGroup[] {
   const titleOf = (key: (typeof GROUPS)[number][0]) =>
     key === "itself" || key === "tools" || key === "app"
@@ -60,11 +71,23 @@ export function declaredGroups(
         anywhere: one.what === "host" && one.name === null,
       })),
   }));
+  const itself = (["name", "description"] as const).map((what) => ({
+    ...pointOf(t, locale, { what, from: "", to: app[what] }, []),
+    anywhere: false,
+  }));
+  groups[0]?.points.unshift(...itself);
   if (migrations > 0)
     groups.push({
       key: "data",
       title: t("workspaceApps.versions.data"),
       points: [{ key: "tables", text: t("workspaceApps.package.tables", { count: migrations }), anywhere: false }],
+    });
+  if (packages.length > 0)
+    groups.push({
+      key: "packages",
+      title: t("workspaceApps.versions.packages"),
+      points: packages.map(({ name, version }) => ({ key: name, text: `${name} ${version}`, anywhere: false })),
+      ...(packagesMore > 0 ? { more: t("workspaceApps.versions.packagesMore", { count: packagesMore }) } : {}),
     });
   return groups.filter(({ points }) => points.length > 0);
 }

@@ -9,11 +9,13 @@ import {
   Field,
   FormStack,
   GroupHeading,
+  Locked,
   Select,
 } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useApi } from "@/api/context";
+import { ErrorState } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useZipDownload } from "@/hooks/useZipDownload";
 import "../versions/versions.css";
@@ -54,23 +56,36 @@ export function ExportPackage({
       closeLabel={t("common.close")}
     >
       <DialogBody>
-        <FormStack>
-          <Field label={t("workspaceApps.package.version")}>
-            <Select
-              value={String(picked)}
-              onValueChange={(one) => setPicked(Number(one))}
-              options={numbers.map((one) => ({
-                value: String(one),
-                label: t(`workspaceApps.${one === live ? "package.liveOne" : "versions.one"}`, { version: one }),
-              }))}
-            />
-          </Field>
-          <div className="app-pack__sides">
-            <Side title={t("workspaceApps.package.holds")} of={["holdsSource", "holdsName"]} />
-            <Side title={t("workspaceApps.package.leaves")} of={["leavesData", "leavesAccounts", "leavesReach"]} />
-          </div>
-          <p className="app-ver__quiet">{t("workspaceApps.package.exportUnsigned")}</p>
-        </FormStack>
+        <Locked when={zip.busy}>
+          <FormStack>
+            <Field label={t("workspaceApps.package.version")}>
+              <Select
+                value={String(picked)}
+                onValueChange={(one) => setPicked(Number(one))}
+                options={numbers.map((one) => ({
+                  value: String(one),
+                  label: t(`workspaceApps.${one === live ? "package.liveOne" : "versions.one"}`, { version: one }),
+                }))}
+              />
+            </Field>
+            {list.isError && <ErrorState error={list.error} onRetry={() => void list.refetch()} />}
+            {list.hasNextPage && (
+              <Button
+                size="sm"
+                className="app-pack__older"
+                loading={list.isFetchingNextPage}
+                onClick={() => void list.fetchNextPage()}
+              >
+                {t("workspaceApps.versions.older")}
+              </Button>
+            )}
+            <div className="app-pack__sides">
+              <Side title={t("workspaceApps.package.holds")} of={["holdsSource", "holdsName"]} />
+              <Side title={t("workspaceApps.package.leaves")} of={["leavesData", "leavesAccounts", "leavesReach"]} />
+            </div>
+            <p className="app-ver__quiet">{t("workspaceApps.package.exportUnsigned")}</p>
+          </FormStack>
+        </Locked>
       </DialogBody>
       <DialogFooter>
         <Button onClick={onClose}>{t("common.cancel")}</Button>

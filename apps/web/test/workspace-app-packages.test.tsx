@@ -54,6 +54,7 @@ describe("importing an App package", () => {
     expect(point("Qualquer site público")?.textContent).toContain("Alcança qualquer lugar");
     expect(point("api.example.com")?.textContent).not.toContain("Alcança qualquer lugar");
     expect(said.getByText("Com 3 pacotes npm")).toBeTruthy();
+    expect(point("zod")?.textContent).toBe("zod 4.1.5");
     expect(calls("importPackage")).toEqual([]);
     await press("Avançar", said);
     expect(dialog().getByText(/^Ele chega como um Rascunho que só você usa/)).toBeTruthy();
@@ -61,6 +62,13 @@ describe("importing an App package", () => {
     await press("Importar", dialog());
     expect(calls("importPackage")).toEqual([["clinic-inbox-v7.zip", { handle: "clinic" }]]);
     expect(router.state.location.pathname).toBe(`/org/${ORG_ID}/app-versions/clinic/1`);
+  });
+
+  test("one that says it is another app is read by the name that was built", async () => {
+    await importing({ look: fakePackageLook({ says: { name: "Invoices", version: 7 } }) });
+    await give(packageFile());
+    expect(dialog().getByText("Ele diz que é Invoices, Versão 7.")).toBeTruthy();
+    expect(dialog().getByText("Nome: Clinic inbox")).toBeTruthy();
   });
 
   test("its source is read in the dialog, and the way back is what it declares", async () => {
@@ -174,6 +182,19 @@ describe("exporting one", () => {
     await press("Baixar", dialog());
     expect(page.calls("exportPackage")).toEqual([["app-orders", 8]]);
     saved.mockRestore();
+  });
+
+  test("a Version older than the first page of them can be chosen", async () => {
+    const seen = fakeAppVersions();
+    const [one] = seen.versions;
+    if (!one) throw new Error("no Version");
+    const versions = Array.from({ length: 35 }, (_, i) => ({ ...one, number: 35 - i }));
+    await exporting("/app-versions/orders", { versions });
+    await press("Exportar um Pacote do app");
+    expect(dialog().getByRole("combobox").textContent).toContain("Versão 7, a que está no ar");
+    await press("Mostrar Versões mais antigas", dialog());
+    await act(async () => fireEvent.click(dialog().getByRole("combobox")));
+    expect(screen().getByRole("option", { name: "Versão 2" })).toBeTruthy();
   });
 
   test("whoever may only have the app changed is offered no export", async () => {

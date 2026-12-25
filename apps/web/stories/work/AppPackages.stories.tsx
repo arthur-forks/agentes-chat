@@ -79,6 +79,19 @@ export const Where: StoryObj = importing({}, async () => {
   await given()();
   await next();
 });
+const keep = async () => {
+  await given()();
+  await next();
+  await press(".ac-dialog__foot .ac-btn--primary");
+};
+export const Keeping: StoryObj = importing({ waitToKeep: new Promise(() => {}) }, keep, 1);
+export const HandleTaken: StoryObj = importing(
+  { kept: new ApiError(409, "workspace_app.handle_taken", "Taken", { handle: "clinic-inbox" }) },
+  async () => {
+    await keep();
+    await found(".ac-notice");
+  },
+);
 /** I own an app that came from the same one. */
 const mine = [{ id: "app-mine", handle: "clinic-inbox", name: "Clinic inbox", version: 8 }];
 export const WhereOfMine: StoryObj = importing({ look: fakePackageLook({ yours: mine }) }, async () => {

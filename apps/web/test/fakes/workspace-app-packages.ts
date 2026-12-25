@@ -14,6 +14,8 @@ export interface FakeAppPackage {
   kept?: Partial<WorkspaceAppPackageKept> | WorkspaceAppPackageRefused | ApiError;
   /** Each build takes as long as this. */
   wait?: Promise<void>;
+  /** The one that keeps it takes as long as this besides. */
+  waitToKeep?: Promise<void>;
 }
 
 export const packageFile = (name = "clinic-inbox-v7.zip", size = 2048) =>
@@ -50,14 +52,14 @@ export function createFakeAppPackages(
   state: () => FakeAppPackage,
 ): Pick<ApiClient["workspaceApps"], "lookAtPackage" | "importPackage" | "exportPackage"> {
   /** As a build that is stopped: whoever asked hears an `AbortError`. */
-  const built = async (signal?: AbortSignal) => {
+  const built = async (signal?: AbortSignal, more?: Promise<void>) => {
     const stopped = new Promise<never>((_, reject) => {
       signal?.addEventListener("abort", () => {
         log("workspaceApps.packageStopped");
         reject(new DOMException("Stopped", "AbortError"));
       });
     });
-    await Promise.race([state().wait ?? Promise.resolve(), stopped]);
+    await Promise.race([Promise.all([state().wait, more]), stopped]);
   };
   return {
     lookAtPackage: async (orgId, file, signal) => {
@@ -69,7 +71,7 @@ export function createFakeAppPackages(
     },
     importPackage: async (orgId, file, to, signal) => {
       log("workspaceApps.importPackage", orgId, file.name, to);
-      await built(signal);
+      await built(signal, state().waitToKeep);
       const { kept, look } = state();
       if (kept instanceof ApiError) throw kept;
       if (kept && "problems" in kept) return structuredClone(kept);
