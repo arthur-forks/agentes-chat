@@ -666,7 +666,7 @@ export async function answerLending(
   deps: AppStateDeps,
   asking: AccountAsking,
   names: readonly string[],
-): Promise<void> {
+): Promise<AppRef> {
   const { db } = deps;
   const { app } = await reading(db, asking);
   const version = await versionToAsk(db, app);
@@ -680,6 +680,7 @@ export async function answerLending(
     own.map(([name]) => name),
   );
   await tellOfAccounts(deps, app);
+  return app;
 }
 
 const changedMeanwhile = () =>

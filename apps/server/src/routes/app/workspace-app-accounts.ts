@@ -14,10 +14,11 @@ import {
   NotFoundError,
   TooManyError,
   takeBackOwnAccount,
+  trackAppUsed,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { errorResponse } from "../../http/errors";
-import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
+import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security, surfaceOf } from "./context";
 
 const Named = z.object({ id: z.string(), name: z.string() });
 
@@ -371,11 +372,14 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       responses: { 204: { description: "Noted" }, ...errors },
     }),
     async (c) => {
-      await answerLending(
+      const userId = c.get("user").id;
+      const its = await answerLending(
         { db: deps.db, pubsub },
-        { ...c.req.valid("param"), userId: c.get("user").id },
+        { ...c.req.valid("param"), userId },
         c.req.valid("json").accounts,
       );
+      // Its page is what they see next.
+      trackAppUsed(deps.db, its, userId, surfaceOf(c.req.raw.headers));
       return c.body(null, 204);
     },
   );

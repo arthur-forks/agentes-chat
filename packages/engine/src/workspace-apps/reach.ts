@@ -22,7 +22,7 @@ import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow
 import type { PlaceToApprove } from "./places/approved";
 import { bindPlace, type PlaceChoice } from "./places/bind";
 import { answersForPrivate } from "./places/held";
-import { appReachApproved, appShared, endsDraft } from "./product-events";
+import { endsDraft, trackReachApproved, trackShared } from "./product-events";
 import type { AppLevel } from "./seen";
 import { type SignInClient, type SignInView, signInView } from "./sign-in/clients";
 import { withSignIn } from "./sign-in/service";
@@ -398,7 +398,7 @@ export async function openTo(
       target: [workspaceAppAudience.appId, workspaceAppAudience.userId, workspaceAppAudience.roleId],
       set: { level, approvedByUserId: by, approvedAt: new Date() },
     });
-  if (shares) await appShared(tx, app, by);
+  if (shares) await trackShared(tx, app, by);
 }
 
 const subjectColumns = (who: ReachSubject) => ({
@@ -553,5 +553,5 @@ export async function auditReach(
     details: { app: app.name, handle: app.handle, ...asked, ...(await nameOf(tx, piece)), ...more },
   });
   // A tool's is told as it is offered (`offerTool`).
-  if (what === "approved" && by.userId) await appReachApproved(tx, app, by.userId, piece.kind);
+  if (what === "approved" && by.userId) await trackReachApproved(tx, app, by.userId, piece.kind);
 }

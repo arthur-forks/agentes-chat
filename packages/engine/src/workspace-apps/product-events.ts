@@ -12,7 +12,7 @@ const { auditLog, workspaceApps, workspaceAppUsageDays: usageDays } = schema;
 
 const none = (rows: unknown[]) => rows.length === 0;
 
-/** By the audit log, which outlives an app: the workspace's first is its first ever. */
+/** By the audit log, whose entries outlive their app. */
 const isFirstApp = (app: AppRef) => async (db: Executor) =>
   none(
     await db
@@ -38,7 +38,10 @@ const isFirstShared = (app: AppRef) => async (db: Executor) =>
       )
       .limit(1),
   );
-/** A page that opens has its app's code called: no day before this one counts such a call. */
+/**
+ * No day before this one counts a call from a page. A page that asks its app nothing leaves no such count: in a workspace
+ * with only those it is said again once the first is forgotten (`DEDUPE_KEPT_DAYS`).
+ */
 const isFirstUsed = (app: AppRef, day: string) => async (db: Executor) =>
   none(
     await db
@@ -55,7 +58,7 @@ const isFirstUsed = (app: AppRef, day: string) => async (db: Executor) =>
       .limit(1),
   );
 
-export const appCreated = (tx: Executor, app: AppRef, userId: string) =>
+export const trackCreated = (tx: Executor, app: AppRef, userId: string) =>
   productEvent(tx, {
     orgId: app.orgId,
     userId,
@@ -64,13 +67,13 @@ export const appCreated = (tx: Executor, app: AppRef, userId: string) =>
     first: { event: "first_app_created", is: isFirstApp(app) },
   });
 
-export const appWentLive = (tx: Executor, app: AppRef, by: string | null, isFirst: boolean) =>
+export const trackLive = (tx: Executor, app: AppRef, by: string | null, isFirst: boolean) =>
   productEvent(tx, { orgId: app.orgId, userId: by, event: "app_live", props: { app: app.id, first: isFirst } });
 
-export const appReachApproved = (tx: Executor, app: AppRef, by: string, kind: string) =>
+export const trackReachApproved = (tx: Executor, app: AppRef, by: string, kind: string) =>
   productEvent(tx, { orgId: app.orgId, userId: by, event: "app_reach_approved", props: { app: app.id, kind } });
 
-export const appArchived = (tx: Executor, app: AppRef, by: string) =>
+export const trackArchived = (tx: Executor, app: AppRef, by: string) =>
   productEvent(tx, { orgId: app.orgId, userId: by, event: "app_archived", props: { app: app.id } });
 
 /** Before the app is opened to somebody: whether that is what ends its being a Draft. Read only for the event. */
@@ -79,7 +82,7 @@ export async function endsDraft(tx: Executor, app: AppRef): Promise<boolean> {
   const [found] = await tx.select({ draft: isDraftSql }).from(workspaceApps).where(eq(workspaceApps.id, app.id));
   return found?.draft === true;
 }
-export const appShared = (tx: Executor, app: AppRef, by: string) =>
+export const trackShared = (tx: Executor, app: AppRef, by: string) =>
   productEvent(tx, {
     orgId: app.orgId,
     userId: by,
@@ -96,7 +99,13 @@ export const forgetAppsUsed = () => usedSeen.clear();
  * A person was given an app's page: once for them, the app and the day (UTC), whichever screen came first. Whoever opens
  * the page waits for none of it, and all but the day's first opening on a server ask the database nothing.
  */
-export function appUsed(db: Database, app: AppRef, userId: string, surface: "web" | "phone", now = new Date()): void {
+export function trackAppUsed(
+  db: Database,
+  app: AppRef,
+  userId: string,
+  surface: "web" | "phone",
+  now = new Date(),
+): void {
   const day = dayOf(now);
   const once = `${app.id}:${userId}:${day}`;
   if (!productEventsOn() || seenBefore(usedSeen, once)) return;

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { recordAudit, recordToolCall } from "@agenteschat/engine";
-import { browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
+import { schema } from "@agenteschat/db";
+import { recordAudit, recordToolCall, setAppsOn } from "@agenteschat/engine";
+import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
 
 let t: TestServer;
 beforeEach(async () => {
@@ -75,4 +76,37 @@ test("the audit log: admins read agents' calls and people's changes, filtered; m
   ).json()) as { url: string };
   await member(`/api/app/invitations/${url.split("/invite/")[1]}/accept`, { json: {} });
   expect((await member(`/api/app/organizations/${orgId}/audit`)).status).toBe(403);
+});
+
+test("a Workspace app's entries go to its owner without the right to read the log, a page at a time, and to no other member", async () => {
+  setAppsOn(true);
+  try {
+    const owner = browser(t);
+    await signUp(owner, "owner@example.com");
+    const { orgId } = await seedOrg(owner);
+    const ana = await joinByInvitation(t, owner, orgId, "ana@example.com");
+    const { user } = (await (await ana("/api/app/me")).json()) as { user: { id: string } };
+    const [app] = await t.db
+      .insert(schema.workspaceApps)
+      .values({ orgId, handle: "orders", name: "Orders", ownerUserId: user.id })
+      .returning();
+    if (!app) throw new Error("no app");
+    const did = { orgId, actor: { type: "app", id: app.id }, target: { type: "message", id: null } } as const;
+    for (const what of ["posted", "post_edited"])
+      await recordAudit(t.db, { ...did, action: `workspace_app.${what}`, details: { app: "Orders" } });
+
+    const read = async (who: Browser, path: string) => {
+      const res = await who(`/api/app/organizations/${orgId}/${path}`);
+      return { status: res.status, body: (await res.json()) as { rows: { action: string }[]; next: string | null } };
+    };
+    expect((await read(ana, "audit")).status).toBe(403);
+    const first = await read(ana, "workspace-apps/orders/audit?limit=1");
+    expect(first).toMatchObject({ status: 200, body: { rows: [{ action: "workspace_app.post_edited" }] } });
+    const { body } = await read(ana, `workspace-apps/orders/audit?limit=1&before=${first.body.next}`);
+    expect(body).toMatchObject({ rows: [{ actor: { type: "app", id: app.id, name: "Orders" } }], next: null });
+    const other = await joinByInvitation(t, owner, orgId, "bia@example.com");
+    expect((await read(other, "workspace-apps/orders/audit")).status).toBe(404);
+  } finally {
+    setAppsOn(false);
+  }
 });

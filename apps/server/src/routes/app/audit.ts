@@ -56,7 +56,10 @@ const AuditRow = z
 
 const AuditPage = z.object({ rows: z.array(AuditRow), next: z.string().nullable() }).openapi("AuditPage");
 
-/** The org's audit log: what people changed and what agents did. Admins only (`configure`). */
+/**
+ * The org's audit log: what people changed and what agents and Workspace apps did, for who holds `view_audit`. One app's own
+ * entries are for whoever looks after it.
+ */
 export function auditRoutes(deps: AppDeps) {
   const { db } = deps;
   const app = createAppRouter(deps);

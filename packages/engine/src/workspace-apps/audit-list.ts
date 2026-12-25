@@ -45,7 +45,10 @@ export async function listAppAudit(
 
 const idIn = ({ details }: AuditLogRow, key: string) => (typeof details[key] === "string" ? details[key] : null);
 
-/** The rows without the private channels and the files this person doesn't know of: neither is named to them. */
+/**
+ * The rows without the private channels and the files this person doesn't know of: neither is named to them, by a name or an
+ * id. A channel whose entry doesn't say which it is stays unnamed too.
+ */
 async function asReadBy(db: Database, orgId: string, userId: string, rows: AuditLogRow[]): Promise<AuditLogRow[]> {
   const placeOf = (row: AuditLogRow) => idIn(row, "placeChannelId");
   const fileOf = (row: AuditLogRow) => (row.targetType === "artifact" ? row.targetId : null);
@@ -66,9 +69,18 @@ async function asReadBy(db: Database, orgId: string, userId: string, rows: Audit
   return rows.map((row) => {
     const [place, file] = [placeOf(row), fileOf(row)];
     const details = { ...row.details };
-    if (place && !known.has(place)) delete details.place;
-    if (file && !readable.has(file)) delete details.title;
-    return { ...row, details, channelId: row.channelId && known.has(row.channelId) ? row.channelId : null };
+    if (details.is === "channel" && !(place && known.has(place))) {
+      delete details.place;
+      delete details.placeChannelId;
+    }
+    const isHidden = file !== null && !readable.has(file);
+    if (isHidden) delete details.title;
+    return {
+      ...row,
+      details,
+      targetId: isHidden ? null : row.targetId,
+      channelId: row.channelId && known.has(row.channelId) ? row.channelId : null,
+    };
   });
 }
 

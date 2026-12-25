@@ -114,7 +114,7 @@ export function AuditSection({ agent }: { agent?: string }) {
       </Toolbar>
       <AuditLog
         audit={audit}
-        rows={6}
+        loadingRows={6}
         empty={
           show === "all" && agentId === ANY ? (
             <EmptyState size="panel" agent={look} mood="deal" title={t("audit.emptyTitle")}>
@@ -143,14 +143,14 @@ export function AuditSection({ agent }: { agent?: string }) {
   );
 }
 
-/** Entries of the log by day, each opening its panel, with what came before on a press. `rows`: how many it loads as. */
+/** Entries of the log by day, each opening its panel, with what came before on a press. `loadingRows`: how many it loads as. */
 export function AuditLog({
   audit,
-  rows: loading,
+  loadingRows,
   empty,
 }: {
   audit: ReturnType<typeof useAudit>;
-  rows: number;
+  loadingRows: number;
   empty: ReactNode;
 }) {
   const { t, i18n } = useTranslation();
@@ -170,7 +170,7 @@ export function AuditLog({
     <>
       <Refreshing busy={audit.isPlaceholderData} label={t("common.loading")}>
         {audit.isPending ? (
-          <LoadingList count={loading} trailing />
+          <LoadingList count={loadingRows} trailing />
         ) : audit.isError ? (
           <ErrorState error={audit.error} onRetry={() => void audit.refetch()} />
         ) : rows.length === 0 ? (

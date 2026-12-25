@@ -47,6 +47,7 @@ import {
   getVaultItem,
   listAccountItems,
   listAppAccounts,
+  listAppAudit,
   removeMember,
   removeVaultItemApp,
   setAppsOn,
@@ -798,6 +799,23 @@ describe("a field that points at a Vault item", () => {
     held.resolve(new Response("Ada's shop"));
     expect(await connecting).toBe("workspace_app.account_changed");
     expect(await shop()).toMatchObject({ state: "needs_reconnect", why: "vault_removed" });
+  });
+
+  test("an item taken from the app is in the app's own audit entries, but not what a person lent it", async () => {
+    const taken = async () => {
+      const item = await login("team");
+      await pointAt(item.id);
+      return item.id;
+    };
+    const told = async () =>
+      (await listAppAudit(f.db, asking())).rows.filter(({ action }) => action === "vault.app_removed").length;
+    await removeVaultItemApp(vault, ada, f.org.id, await taken(), app.id);
+    expect(await told()).toBe(1);
+    await f.db.delete(schema.workspaceAppAccounts);
+    const lent = await taken();
+    await f.db.update(schema.workspaceAppAccounts).set({ personUserId: ada });
+    await removeVaultItemApp(vault, ada, f.org.id, lent, app.id);
+    expect(await told()).toBe(1);
   });
 
   const team = () => login("team");

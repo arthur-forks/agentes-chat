@@ -23,7 +23,7 @@ import { enqueueAppChanged } from "./database/changes";
 import { dropAppDatabases } from "./database/records";
 import { appHandles, handleStarts, isReservedHandle, lockHandles } from "./handles";
 import { dropAppGrants, forgetAppGrants, renameAppGrants } from "./offers";
-import { appCreated } from "./product-events";
+import { trackCreated } from "./product-events";
 import { appArchived, tellOfRequests } from "./requests";
 import { editsAppSql, isDraftSql } from "./seen";
 import { countedApps } from "./usage/sums";
@@ -221,7 +221,7 @@ export async function createWorkspaceApp(
       target: { type: "workspace_app", id: app.id },
       details: { app: name, handle },
     });
-    await appCreated(tx, app, ownerUserId);
+    await trackCreated(tx, app, ownerUserId);
     return app;
   });
 }

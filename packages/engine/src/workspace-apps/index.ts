@@ -56,7 +56,7 @@ export { type AppOutbound, createAppOutbound } from "./outbound";
 export * from "./page";
 export * from "./page-files";
 export * from "./places";
-export { appUsed, forgetAppsUsed } from "./product-events";
+export { forgetAppsUsed, trackAppUsed } from "./product-events";
 export * from "./publish";
 export * from "./requests";
 export * from "./schedules";

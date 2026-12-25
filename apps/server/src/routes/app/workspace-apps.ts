@@ -9,7 +9,6 @@ import {
   type AppPageDeps,
   appPageNow,
   appPageRead,
-  appUsed,
   arrangeWorkspaceApps,
   callFromPage,
   isAgentesCloud,
@@ -19,6 +18,7 @@ import {
   openAppPage,
   pinnedOwner,
   reportPageError,
+  trackAppUsed,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { APP_DATABASE_REASONS, APP_DATABASE_WHY, databaseFault } from "../../app-database";
@@ -26,16 +26,15 @@ import { type AppKit, kitOf } from "../../app-kit";
 import { APP_SANDBOX_STATES } from "../../app-sandbox";
 import { SEEN_CHARS } from "../../realtime/app-pages";
 import {
-  APP_CLIENT_HEADER,
   type AppDeps,
   body,
   createAppRouter,
   errors,
   json,
-  MOBILE_CLIENT,
   OrgParams,
   requireSession,
   security,
+  surfaceOf,
 } from "./context";
 import { AppStanding } from "./workspace-app-states";
 
@@ -266,11 +265,9 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       const [{ page, ...opened }, list] = await Promise.all([openAppPage(pages(), asking), kit.list()]);
       if (page && page.kit !== list.major)
         return c.json({ ...opened, page: null, without: "needs_update" as const }, 200);
-      // Nobody waits for it (ADR 0414 §13).
-      if (page) {
-        const surface = c.req.header(APP_CLIENT_HEADER) === MOBILE_CLIENT ? "phone" : "web";
-        appUsed(deps.db, { id: opened.app.id, orgId: asking.orgId }, asking.userId, surface);
-      }
+      // Nobody waits for it (ADR 0414 §13). Where a card stands before the page, it is used once that is answered.
+      if (page && opened.lending?.shows !== "card")
+        trackAppUsed(deps.db, { id: opened.app.id, orgId: asking.orgId }, asking.userId, surfaceOf(c.req.raw.headers));
       return c.json({ ...opened, page: page && { ...page, kit: kitOf(list, page.pieces) } }, 200);
     },
   );

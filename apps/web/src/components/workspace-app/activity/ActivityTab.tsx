@@ -53,7 +53,7 @@ function Audit({ app }: { app: string }) {
   if (audit.data?.pages[0]?.rows.length === 0) return null;
   return (
     <Section title={t("settings.section.audit")}>
-      <AuditLog audit={audit} rows={3} empty={null} />
+      <AuditLog audit={audit} loadingRows={3} empty={null} />
     </Section>
   );
 }

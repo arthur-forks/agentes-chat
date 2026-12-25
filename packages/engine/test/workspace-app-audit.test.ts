@@ -5,7 +5,6 @@ import { source } from "../../adapters/test/app-build-contract";
 import { recordAudit } from "../src/audit";
 import {
   type AuditRow,
-  appUsed,
   changeAppAccess,
   changeAppState,
   createOrganization,
@@ -22,6 +21,7 @@ import {
   setMemberRoles,
   shareFileWithApps,
   submitAppVersion,
+  trackAppUsed,
 } from "../src/index";
 import { callAppTool } from "../src/workspace-apps/call";
 import { versionOf } from "../src/workspace-apps/versions";
@@ -124,6 +124,7 @@ describe("an app's entries", () => {
     await db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, p.results));
 
     expect((await bound(ana))?.details).not.toHaveProperty("place");
+    expect(JSON.stringify(await read(ana))).not.toContain(p.results);
     const posted = (await read(ana)).find(({ action }) => action === "workspace_app.posted");
     expect(posted).toMatchObject({ channel: null, channelId: null });
 
@@ -165,12 +166,18 @@ test("a file shared with an app is named only to whoever reads it", async () => 
     for (const file of [{ title: "wages.txt", share: "conversation" as const }, { title: "menu.txt" }])
       await shareFileWithApps(artifactDeps, org.id, owner.id, (await its.file(file)).id, [its.a.app.id]);
     await db.update(schema.workspaceApps).set({ ownerUserId: owns }).where(eq(schema.workspaceApps.id, its.a.app.id));
-    const titles = async (userId: string) =>
+    const shared = async (userId: string) =>
       (await listAppAudit(db, { ...its.a.asking, userId })).rows
         .filter(({ action }) => action === "artifact.shared_with_app")
-        .map(({ details }) => details.title);
-    expect(await titles(owner.id)).toEqual(["menu.txt", "wages.txt"]);
-    expect(await titles(owns)).toEqual(["menu.txt", undefined]);
+        .map(({ details, target }) => [details.title, typeof target.id]);
+    expect(await shared(owner.id)).toEqual([
+      ["menu.txt", "string"],
+      ["wages.txt", "string"],
+    ]);
+    expect(await shared(owns)).toEqual([
+      ["menu.txt", "string"],
+      [undefined, "object"],
+    ]);
   } finally {
     await its.a.close();
   }
@@ -195,7 +202,7 @@ describe("product analytics", () => {
     const { db, org, agent } = p.f;
     await createWorkspaceApp(db, { orgId: org.id, ownerUserId: ana, agentId: agent.id, name: "Stock" });
     await changeAppState(p.a.deps, as(ana), "archive");
-    appUsed(db, p.a.app, dora, "web");
+    trackAppUsed(db, p.a.app, dora, "web");
     await Bun.sleep(20);
     expect(await queued()).toEqual([]);
   });
@@ -282,7 +289,7 @@ export default defineApp({ name: "Stock", description: "${description}", languag
     const { db } = p.f;
     const day = (n: number) => new Date(Date.UTC(2027, 0, n, 12));
     const use = async (who: string, surface: "web" | "phone", at: Date) => {
-      appUsed(db, p.a.app, who, surface, at);
+      trackAppUsed(db, p.a.app, who, surface, at);
       await Bun.sleep(30);
     };
     // The fixture's app was called from its page already today, which is before those days.
@@ -310,7 +317,7 @@ export default defineApp({ name: "Stock", description: "${description}", languag
     await db
       .insert(days)
       .values({ orgId: org.id, appId: p.a.app.id, day: "2026-01-05", measure: "calls", word: "page", amount: 1 });
-    appUsed(db, p.a.app, dora, "web");
+    trackAppUsed(db, p.a.app, dora, "web");
     await Bun.sleep(30);
     expect((await queued()).map(([event]) => event)).toEqual(["app_used"]);
   });
@@ -324,10 +331,10 @@ export default defineApp({ name: "Stock", description: "${description}", languag
         return Reflect.get(of, key, self);
       },
     });
-    appUsed(db, p.a.app, dora, "web");
+    trackAppUsed(db, p.a.app, dora, "web");
     await Bun.sleep(30);
     const once = asked;
-    appUsed(db, p.a.app, dora, "web");
+    trackAppUsed(db, p.a.app, dora, "web");
     expect([once > 0, asked - once]).toEqual([true, 0]);
     expect((await openAppPage(p.a.deps, as(dora))).app.id).toBe(p.a.app.id);
   });

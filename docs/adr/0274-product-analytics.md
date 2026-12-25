@@ -175,8 +175,10 @@ choices only: never a name, a host or a description.
 Page views already come from the apps' tracker, by route template.
 
 How each is told (`packages/engine/src/workspace-apps/product-events.ts`): with the change itself, in its transaction, under
-the person who made it, or whose agent did. Whether it is the workspace's first is read from what lasts: the audit log
-for an app made and shared, the days' counts for one used. `app_used` is told by the server as it gives a page, with the
-screen it came to first (`web` or `phone`). Nobody waits for it, and a process remembers who it told of that day, so
-opening a page again asks the database nothing. A page left open past midnight (UTC) counts for the day it was opened.
-An agent's call of an app's tool is no use by a person.
+the person who made it, or whose agent did. Whether it is the workspace's first is read from what lasts longer than
+the 90 days a sent event is remembered: the audit log for an app made and shared, the days' counts of calls from pages,
+kept 400 days, for one used. A workspace whose pages ask their apps nothing has no such count, and could say
+`first_app_used` again after those 90 days. `app_used` is told by the server as it gives a page, or as the person answers
+the card that stands before it, with the screen it came to first (`web` or `phone`). Nobody waits for it, and a process
+remembers who it told of that day, so opening a page again asks the database nothing. A page left open past midnight (UTC)
+counts for the day it was opened. An agent's call of an app's tool is no use by a person.

@@ -40,8 +40,9 @@
   `packages/engine/src/workspace-apps/audit-list.ts` (`GET …/workspace-apps/{app}/audit`), at the foot of the manage page's
   Activity tab, on the web and the phone. It leaves out every action that starts with `workspace_app.own_`: whatever a person
   comes to lend names its entries so. It names no private channel its reader doesn't know of, and no file they can't
-  read. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
-  `app_used` as a page is given, after the answer and once on each server. Each entry and event of what isn't
+  read. A pause for the day's computing is one entry of the workspace's, not each app's, and an entry from before the
+  column is in no app's list. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
+  `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Each entry and event of what isn't
   written yet comes with it: the app deleted (whose entries stay, for `app_id` is no foreign key), an App hold shown, an
   App package in and out, the "Apps" switch, Visits and who took control (ADR 0411), a Lent view (ADR 0409 §7), and
   `app_deleted` and `app_created` from a package. Its posts stay with the name it had
