@@ -4,6 +4,7 @@ import {
   useAppComputers,
   useChannels,
   useDriveFolders,
+  useMembers,
   useRoles,
   useWorkspaceAppRequest,
   useWorkspaceAppRequestSkill,
@@ -30,6 +31,7 @@ import {
   fieldsSaid,
   isPicked,
   newerText,
+  type PersonPiece,
   type PlacePiece,
   pieceNotes,
   pieceTitle,
@@ -283,6 +285,8 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
                   <PlacePieceRow key={piece.id} piece={piece} names={names} hand={hand} />
                 ) : decides && piece.kind === "agent" ? (
                   <AgentPieceRow key={piece.id} piece={piece} names={names} hand={hand} />
+                ) : decides && piece.kind === "person" ? (
+                  <PersonPieceRow key={piece.id} piece={piece} names={names} hand={hand} />
                 ) : decides && piece.kind === "browser" ? (
                   <BrowserPieceRow key={piece.id} piece={piece} names={names} hand={hand} />
                 ) : (
@@ -495,6 +499,42 @@ function AgentPieceRow({ piece, names, hand }: { piece: AgentPiece; names: Reach
         labelLines: 0,
         sub: `@${handle}`,
         leading: { kind: "agent" as const, agentId: id },
+      })),
+    });
+    if (id) hand.pick(piece.id, id);
+  };
+  const on = hand.ticks.has(piece.id);
+  return (
+    <GroupedRow
+      label={pieceTitle(t, piece, names)}
+      labelLines={0}
+      sub={pieceNotes(t, piece).join("\n")}
+      subLines={0}
+      {...(hand.boxed
+        ? { checked: on, many: true, onPress: () => (picked ? hand.tick(piece.id, !on) : void pick()) }
+        : {})}
+      action={{ label: picked?.name ?? title, said: `${title}: ${piece.label}`, onPress: () => void pick() }}
+    />
+  );
+}
+
+/** Whom it may ask to come to a page of its browser (ADR 0411 §10), picked in a sheet by whoever approves it. */
+function PersonPieceRow({ piece, names, hand }: { piece: PersonPiece; names: ReachNames; hand: Hand }) {
+  const { t } = useTranslation();
+  const members = useMembers(useOrgId()).data ?? [];
+  const picked = members.find(({ userId }) => userId === hand.pickOf(piece));
+  const title = t("workspaceApps.reach.pickPerson");
+  const pick = async () => {
+    const id = await pickOne({
+      title,
+      value: picked?.userId,
+      search: true,
+      options: members.map(({ userId, name, handle }) => ({
+        key: userId,
+        label: name,
+        labelLines: 0,
+        ...(handle ? { sub: `@${handle}` } : {}),
+        leading: { kind: "person" as const, userId },
       })),
     });
     if (id) hand.pick(piece.id, id);

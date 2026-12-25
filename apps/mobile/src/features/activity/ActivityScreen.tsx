@@ -438,7 +438,11 @@ function WaitingRow({ item: n, divider }: { item: AppNotification; divider: bool
           .join(" · ")
       : join
         ? join.text
-        : card.kind === "limit" || found || n.kind === "workspace_app_request" || isAppStateNotice(n.kind)
+        : card.kind === "limit" ||
+            found ||
+            n.kind === "workspace_app_request" ||
+            n.kind === "workspace_app_hand_off" ||
+            isAppStateNotice(n.kind)
           ? notice.title
           : card.kind === "approval"
             ? t("notifications.source.approval")

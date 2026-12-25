@@ -55,6 +55,7 @@ import { usagePauseCardOf } from "@agenteschat/client/lib/usage-pause";
 import { sameByline } from "@agenteschat/client/lib/via";
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import { type ConversationWait, waitingBarOf } from "@agenteschat/client/lib/waiting";
+import { appHandOffOf } from "@agenteschat/client/lib/workspace-app-hand-offs";
 import { space } from "@agenteschat/tokens";
 import { type AgentColorName, gradientOf, mentionTone, mixHex } from "@agenteschat/ui/agent/engine";
 import { WALLPAPER_LIFT } from "@agenteschat/ui/sky/wallpaper";
@@ -948,6 +949,7 @@ export const hidesBody = (m: Message) =>
       m.meta?.threadStart ||
       m.meta?.issueWork ||
       m.meta?.browserHandoff ||
+      appHandOffOf(m.meta) ||
       m.meta?.missionSetup ||
       // A voice message shows only what was typed beside it as text; its words are the player's.
       (voiceOf(m.meta) && !voiceOf(m.meta)?.text) ||
