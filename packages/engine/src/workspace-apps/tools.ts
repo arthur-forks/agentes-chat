@@ -327,7 +327,7 @@ export function createAppToolSource({
           build_only: {
             type: "boolean",
             description:
-              "Keep the Version without making it live, a Draft's too, or offering it to anyone. publish_app does that once you have looked at it.",
+              "Keep the Version without making it live, a Draft's too, or offering it to anyone. Try it with test_app, on data of its own, and publish_app makes it live.",
           },
           handle: {
             type: "string",
@@ -955,7 +955,7 @@ function buildReport(
   const why = {
     approval: `a person has to approve ${waitsInWords(pieces).join(", ")} first${whatAsks(version, pieces, asks)}`,
     owner: `others use the app, so ${owns ? "the person who asked makes it live" : "its owner makes it live"}, from your card or the app's page.`,
-    held: `you asked for the build only. Nobody is offered it until you call publish_app${pieces.length > 0 ? `, which has a person asked to approve ${waitsInWords(pieces).join(", ")}` : ""}.`,
+    held: `you asked for the build only. test_app tries it, on data of its own. Nobody is offered it until you call publish_app${pieces.length > 0 ? `, which has a person asked to approve ${waitsInWords(pieces).join(", ")}` : ""}.`,
   }[heldFor(version, answer.waits)];
   return [
     live
