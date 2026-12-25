@@ -561,7 +561,9 @@ function PersonPieceRow({ piece, names, hand }: { piece: PersonPiece; names: Rea
 function BrowserPieceRow({ piece, names, hand }: { piece: BrowserPiece; names: ReachNames; hand: Hand }) {
   const { t } = useTranslation();
   const computers = useAppComputers(useOrgId());
-  const picked = computerChoices(t, computers.data ?? []).find(({ id }) => id === hand.pickOf(piece));
+  const picked = computerChoices(t, computers.data ?? [], hand.showsCertificate).find(
+    ({ id }) => id === hand.pickOf(piece),
+  );
   const title = t("missions.pinned.chooseComputer");
   const none = computers.data?.length === 0;
   // What didn't load is asked for again by the same tap.
@@ -571,7 +573,7 @@ function BrowserPieceRow({ piece, names, hand }: { piece: BrowserPiece; names: R
     const id = await pickOne({
       title,
       value: picked?.id,
-      options: computerChoices(t, list).map(({ id, name, note, held }) => ({
+      options: computerChoices(t, list, hand.showsCertificate).map(({ id, name, note, held }) => ({
         key: id,
         label: name,
         labelLines: 0,

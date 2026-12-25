@@ -23,13 +23,14 @@ export function MachineAppsCard({ machine: m, onTurnOff }: { machine: Machine; o
   if (!shown) return null;
   const switched = m.access?.tools.apps;
   const title = t("settings.workspaceApps.title");
+  const about = m.mode === "system" ? "appsSystem" : "apps";
   return (
     <Card aria-labelledby="sec-machine-apps">
       <CardHeader
         id="sec-machine-apps"
         icon="apps"
         title={title}
-        hint={{ name: t("common.about", { label: title }), text: t("machines.access.toolText.apps") }}
+        hint={{ name: t("common.about", { label: title }), text: t(`machines.access.toolText.${about}`) }}
         action={
           switched &&
           canReduceAccess(m) && (

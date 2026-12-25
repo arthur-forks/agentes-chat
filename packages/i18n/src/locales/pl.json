@@ -20798,7 +20798,8 @@
         "devin": "Jak Claude Code, z kontem Devin. Tylko w dozwolonych folderach.",
         "opencode": "Jak Claude Code, z darmowymi modelami OpenCode albo kluczem OpenCode. Tylko w dozwolonych folderach.",
         "commands": "Uruchamia polecenia w Terminalu, na przykład testy i buildy.",
-        "apps": "Aplikacje, które Twoja przestrzeń robocza zatwierdza dla tego komputera, otwierają tu przeglądarkę. To, co w niej przechowują, zostaje na koncie użytkownika tego komputera, a żaden certyfikat nie jest tu instalowany."
+        "apps": "Aplikacje, które Twoja przestrzeń robocza zatwierdza dla tego komputera, otwierają tu przeglądarkę. To, co w niej przechowują, zostaje na koncie użytkownika tego komputera, a żaden certyfikat nie jest tu instalowany.",
+        "appsSystem": "Aplikacje, które Twoja przestrzeń robocza zatwierdza dla tego komputera, otwierają tu przeglądarkę, każda jako własny użytkownik. To, co aplikacja w niej przechowuje, zostaje u tego użytkownika. Certyfikat, który pokazuje aplikacja, jest tu tylko wtedy, gdy jej przeglądarka jest otwarta."
       },
       "commandsWarn": "Polecenia mogą sięgać do innych części komputera, nie tylko do dozwolonych folderów.",
       "on": "Włączone",
@@ -30467,6 +30468,7 @@
       "redirected": "{{host}} odesłał wywołanie w inne miejsce ({{status}}) i nie przekazano go dalej.",
       "handshakeFailed": "Nie udało się otworzyć połączenia z {{host}}.",
       "navigationStalled": "Strona {{host}} nie wczytała się do końca.",
+      "certificateStalled": "Strona może prosić o certyfikat spoza adresów konta.",
       "insecureAddress": "Wizyta otwiera tylko adresy https.",
       "elementNotFound": "Nie pojawiło się po {{seconds}} s.",
       "fieldMasked": "To pole zawiera wpisany sekret i nie można go odczytać.",
@@ -31589,7 +31591,9 @@
       "pickPerson": "Wybierz osobę",
       "browser": "Może otwierać {{hosts}} w przeglądarce na komputerze",
       "browserLine": "To pełna przeglądarka. Sprawdzany jest tylko adres samej strony.",
+      "browserCertificate": "Pokazuje certyfikat ({{accounts}}) tylko pod adresami konta. Klucz jest na tym komputerze, dopóki przeglądarka jest otwarta, a potem jest usuwany.",
       "browserOff": "Właściciel komputera nie pozwala żadnej aplikacji otwierać tam przeglądarki.",
+      "noCertificates": "Certyfikat może trafić tylko na komputer, na którym każda aplikacja pracuje jako własny użytkownik (tryb systemowy).",
       "makesFiles": "Może tworzyć pliki na Drive",
       "makesPages": "Może tworzyć strony wiki",
       "makesTasks": "Może tworzyć zadania",

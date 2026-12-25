@@ -21056,6 +21056,9 @@ export const en = {
         commands: "Runs Terminal commands, like tests and builds.",
         /** Behind the ⓘ of "Workspace apps" on a computer's page. "User": the account of the operating system. */
         apps: "The apps your workspace approves for this computer open a browser here. What they keep in it stays in this computer's own user, and no certificate is installed here.",
+        /** The same, where each app works as an OS user of its own. */
+        appsSystem:
+          "The apps your workspace approves for this computer open a browser here, each as a user of its own. What one keeps in it stays in that user. A certificate that an app shows is here only while its browser is open.",
       },
       commandsWarn: "Commands can reach other parts of the computer, not only the allowed folders.",
       on: "On",
@@ -31577,6 +31580,8 @@ export const en = {
       redirected: "{{host}} sent the call elsewhere ({{status}}), and it was not followed.",
       handshakeFailed: "The connection to {{host}} could not be opened.",
       navigationStalled: "{{host}} did not finish loading.",
+      /** Said after navigationStalled, of a browser that shows a certificate. */
+      certificateStalled: "The page may be asking for a certificate from outside the account's addresses.",
       /** A Visit is one use of a browser by an app's code, always with a capital, as Version. */
       insecureAddress: "A Visit opens only https addresses.",
       elementNotFound: "Not there after {{seconds}} s.",
@@ -32871,8 +32876,13 @@ export const en = {
       /** A browser it drives on a connected computer, which whoever approves it picks (ADR 0411). `hosts`: its sites. */
       browser: "It can open {{hosts}} in a browser on a computer",
       browserLine: "It is a full browser. Only the page's own address is checked.",
+      /** `accounts`: the names an app gave its accounts. The key: the certificate's private key. */
+      browserCertificate:
+        "It shows the certificate of {{accounts}}, only at the account's addresses. The key is on that computer while the browser is open, and is removed after.",
       /** Why a computer can't be picked, and why no browser opened there. */
       browserOff: "The computer's owner lets no app open a browser there.",
+      /** "User": the account of the operating system. */
+      noCertificates: "A certificate may only go to a computer where each app works as its own user (system mode).",
       /** What it may make in the workspace, in a request, on its manage page and among what a Version changes. */
       makesFiles: "It can create files in the Drive",
       makesPages: "It can create wiki pages",

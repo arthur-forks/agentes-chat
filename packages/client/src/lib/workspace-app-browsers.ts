@@ -15,24 +15,26 @@ import type {
 import { formatBytes } from "./files";
 import { formatLineTime, joinNames, relativeTime } from "./format";
 import { folded } from "./workspace-app-manage";
-import { forLine } from "./workspace-app-reach";
+import { certificateLine, forLine } from "./workspace-app-reach";
 import { refusedText } from "./workspace-app-usage";
 
 const WHY = {
   old_runner: "errors.said.updateComputerApp",
   switched_off: "workspaceApps.reach.browserOff",
+  no_certificates: "workspaceApps.reach.noCertificates",
 } as const;
 /** Why a computer opens no browser for apps. Null: it does, once it is on. */
 export const computerWhy = (t: TFunction, { why }: Pick<WorkspaceAppComputer, "why">) => why && t(WHY[why]);
 
-/** The computers to pick from, each with what is in its way: `held`, it can't be picked. */
-export const computerChoices = (t: TFunction, computers: readonly WorkspaceAppComputer[]) =>
-  computers.map((one) => ({
-    id: one.id,
-    name: one.name,
-    held: one.why !== null,
-    note: computerWhy(t, one) ?? (one.online ? null : t("presence.offline")),
-  }));
+/**
+ * The computers to pick from, each with what is in its way: `held`, it can't be picked. `shows`: a browser of the app's shows a
+ * certificate there.
+ */
+export const computerChoices = (t: TFunction, computers: readonly WorkspaceAppComputer[], shows: boolean) =>
+  computers.map(({ id, name, online, ...one }) => {
+    const why = (shows && one.whyNoCertificate) || one.why;
+    return { id, name, held: why !== null, note: computerWhy(t, { why }) ?? (online ? null : t("presence.offline")) };
+  });
 
 type Given = Pick<WorkspaceAppAccess, "browsers" | "browsersMissing">;
 
@@ -45,12 +47,13 @@ export interface BrowserRow {
   takesBack: (app: string) => { title: string; line: string; change: WorkspaceAppAccessChange };
 }
 export const browserRows = (t: TFunction, locale: string, { browsers = [] }: Given): BrowserRow[] =>
-  browsers.map(({ need, label, sites, computer, openedAt, used }) => ({
+  browsers.map(({ need, label, sites, certificates, computer, openedAt, used }) => ({
     need,
     title: computer.name,
     lines: [
       joinNames(sites, t),
       ...(label ? [forLine(t, label)] : []),
+      ...certificateLine(t, certificates),
       ...[computerWhy(t, computer)].filter((why) => why !== null),
       ...(openedAt ? [lastOpened(t, locale, openedAt)] : []),
       ...(used ? [] : [t("workspaceApps.reads.unused")]),

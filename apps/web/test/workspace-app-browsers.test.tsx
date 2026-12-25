@@ -109,6 +109,21 @@ describe("what whoever manages apps approves", () => {
     ]);
   });
 
+  test("one that shows a certificate says so, and goes to no computer where apps share a user", async () => {
+    await inbox(
+      {
+        pieces: [fakeBrowserPiece("portal", { certificates: ["portal"] }), fakeBrowserPiece("bank", { label: "Bank" })],
+      },
+      [fakeAppComputer("Studio", { whyNoCertificate: "no_certificates" }), fakeAppComputer("Server")],
+    );
+    expect(screen().getAllByText(/^Ele mostra o certificado de portal/)).toHaveLength(1);
+    // The computer of either is that of both.
+    expect(
+      (await options("Escolher computador: Bank")).map((one) => one.getAttribute("aria-disabled") === "true"),
+    ).toEqual([true, false]);
+    expect(screen().getAllByText(/modo sistema/).length).toBeGreaterThan(0);
+  });
+
   test("where no computer is connected, that is what it says", async () => {
     await inbox({ pieces: [fakeBrowserPiece("portal")] }, []);
     const list = screen().getByRole("combobox", { name: PICK }) as HTMLButtonElement;

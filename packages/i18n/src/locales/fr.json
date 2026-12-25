@@ -20129,7 +20129,8 @@
         "devin": "Comme Claude Code, avec un compte Devin. Uniquement dans les dossiers autorisés.",
         "opencode": "Comme Claude Code, avec les modèles gratuits d'OpenCode ou une clé OpenCode. Uniquement dans les dossiers autorisés.",
         "commands": "Lance des commandes dans le Terminal, comme des tests et des builds.",
-        "apps": "Les apps que votre espace de travail approuve pour cet ordinateur y ouvrent un navigateur. Ce qu'elles y gardent reste dans l'utilisateur de cet ordinateur, et aucun certificat n'y est installé."
+        "apps": "Les apps que votre espace de travail approuve pour cet ordinateur y ouvrent un navigateur. Ce qu'elles y gardent reste dans l'utilisateur de cet ordinateur, et aucun certificat n'y est installé.",
+        "appsSystem": "Les apps que votre espace de travail approuve pour cet ordinateur y ouvrent un navigateur, chacune avec son propre utilisateur. Ce qu'une app y garde reste dans cet utilisateur. Un certificat montré par une app n'est ici que tant que son navigateur est ouvert."
       },
       "commandsWarn": "Les commandes peuvent atteindre d'autres parties de l'ordinateur, pas seulement les dossiers autorisés.",
       "on": "Activé",
@@ -29653,6 +29654,7 @@
       "redirected": "{{host}} a renvoyé l'appel ailleurs ({{status}}), et il n'a pas été suivi.",
       "handshakeFailed": "La connexion à {{host}} n'a pas pu être ouverte.",
       "navigationStalled": "{{host}} n'a pas fini de charger.",
+      "certificateStalled": "La page demande peut-être un certificat depuis une adresse hors de celles du compte.",
       "insecureAddress": "Une Visite n'ouvre que des adresses https.",
       "elementNotFound": "Toujours absent après {{seconds}} s.",
       "fieldMasked": "Ce champ contient un secret saisi et ne peut pas être lu.",
@@ -30719,7 +30721,9 @@
       "pickPerson": "Choisir une personne",
       "browser": "Elle peut ouvrir {{hosts}} dans un navigateur sur un ordinateur",
       "browserLine": "C'est un navigateur complet. Seule l'adresse de la page elle-même est vérifiée.",
+      "browserCertificate": "Il montre le certificat de {{accounts}}, seulement aux adresses du compte. La clé est sur cet ordinateur tant que le navigateur est ouvert, puis elle en est retirée.",
       "browserOff": "Le propriétaire de l'ordinateur ne laisse aucune app y ouvrir un navigateur.",
+      "noCertificates": "Un certificat ne peut aller que sur un ordinateur où chaque app travaille avec son propre utilisateur (mode système).",
       "makesFiles": "Elle peut créer des fichiers dans le Drive",
       "makesPages": "Elle peut créer des pages wiki",
       "makesTasks": "Elle peut créer des tâches",

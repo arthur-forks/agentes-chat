@@ -171,6 +171,12 @@ test("a refusal is a sentence in the person's words, and the app's own words whe
   expect(say("host_not_approved", { what: "api.example.com" })).toBe(
     "The app is not approved to call api.example.com.",
   );
+  // Of a browser that shows a certificate, a page that hangs may be asking for it where it isn't shown.
+  const stalled = { what: "portal.example.com" };
+  expect(say("navigation_stalled", stalled)).toBe("portal.example.com did not finish loading.");
+  expect(say("navigation_stalled", { ...stalled, reason: "certificate" })).toBe(
+    "portal.example.com did not finish loading. The page may be asking for a certificate from outside the account's addresses.",
+  );
   // A day's end is hours away: counted in seconds it would say nothing.
   const day = "The app reached a limit: how much can be stored in a day.";
   expect(say("rate_limited", { what: "files_a_day", seconds: 40_000 })).toBe(day);

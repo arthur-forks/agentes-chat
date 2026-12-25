@@ -19562,7 +19562,8 @@
         "devin": "Zoals Claude Code, met een Devin-account. Alleen in de toegestane mappen.",
         "opencode": "Zoals Claude Code, met de gratis modellen van OpenCode of een OpenCode-sleutel. Alleen in de toegestane mappen.",
         "commands": "Voert Terminal-opdrachten uit, zoals tests en builds.",
-        "apps": "De apps die je werkruimte voor deze computer goedkeurt, openen hier een browser. Wat ze daarin bewaren, blijft bij de gebruiker van deze computer, en er wordt hier geen certificaat geïnstalleerd."
+        "apps": "De apps die je werkruimte voor deze computer goedkeurt, openen hier een browser. Wat ze daarin bewaren, blijft bij de gebruiker van deze computer, en er wordt hier geen certificaat geïnstalleerd.",
+        "appsSystem": "De apps die je werkruimte voor deze computer goedkeurt, openen hier een browser, elk als eigen gebruiker. Wat een app daarin bewaart, blijft bij die gebruiker. Een certificaat dat een app toont, staat hier alleen zolang de browser van die app open is."
       },
       "commandsWarn": "Opdrachten kunnen ook andere delen van de computer bereiken, niet alleen de toegestane mappen.",
       "on": "Aan",
@@ -28928,6 +28929,7 @@
       "redirected": "{{host}} stuurde de aanroep ergens anders heen ({{status}}), en die is niet gevolgd.",
       "handshakeFailed": "De verbinding met {{host}} kon niet worden geopend.",
       "navigationStalled": "{{host}} is niet volledig geladen.",
+      "certificateStalled": "De pagina vraagt misschien om een certificaat vanaf een adres buiten die van het account.",
       "insecureAddress": "Een Bezoek opent alleen https-adressen.",
       "elementNotFound": "Niet verschenen na {{seconds}} s.",
       "fieldMasked": "Dat veld bevat een getypt geheim en kan niet worden gelezen.",
@@ -29938,7 +29940,9 @@
       "pickPerson": "Kies een persoon",
       "browser": "Hij kan {{hosts}} openen in een browser op een computer",
       "browserLine": "Het is een volledige browser. Alleen het adres van de pagina zelf wordt gecontroleerd.",
+      "browserCertificate": "Hij toont het certificaat van {{accounts}}, alleen op de adressen van het account. De sleutel staat op die computer zolang de browser open is en wordt daarna verwijderd.",
       "browserOff": "De eigenaar van de computer laat geen app daar een browser openen.",
+      "noCertificates": "Een certificaat mag alleen naar een computer waarop elke app als eigen gebruiker werkt (systeemmodus).",
       "makesFiles": "Hij kan bestanden in de Drive maken",
       "makesPages": "Hij kan wikipagina's maken",
       "makesTasks": "Hij kan taken maken",

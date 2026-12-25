@@ -49,9 +49,19 @@ describe("an app that asks for a browser", () => {
 
   test("names only what is new of one it has, and starts ticked only once it has a computer", () => {
     const more = { ...piece, adds: ["new.example.com"], now: "m1" };
+    // Of one that asks to show a certificate where it goes already, all of them.
+    expect(pieceTitle(t, { ...piece, adds: [], certificates: ["portal"], now: "m1" }, names)).toContain(
+      "*.example.org",
+    );
     expect(pieceTitle(t, more, names)).toBe("It can open new.example.com in a browser on a computer");
     expect([...ticksOf([piece])]).toEqual([]);
     expect([...ticksOf([more])]).toEqual([piece.id]);
+  });
+
+  test("that shows a certificate says whose, and where its key is meanwhile", () => {
+    expect(pieceNotes(t, { ...piece, certificates: ["portal", "bank"] }).at(-1)).toBe(
+      "It shows the certificate of portal and bank, only at the account's addresses. The key is on that computer while the browser is open, and is removed after.",
+    );
   });
 
   test("offers every computer, and says of one that can't be picked why", () => {
@@ -59,14 +69,20 @@ describe("an app that asks for a browser", () => {
       computer(),
       computer({ id: "m2", online: false }),
       computer({ id: "m3", why: "switched_off", online: false }),
-      computer({ id: "m4", why: "old_runner" }),
+      computer({ id: "m4", why: "old_runner", whyNoCertificate: "old_runner" }),
+      computer({ id: "m5", whyNoCertificate: "no_certificates" }),
     ];
-    expect(computerChoices(t, all).map(({ held, note }) => [held, note])).toEqual([
+    const said = (shows: boolean) => computerChoices(t, all, shows).map(({ held, note }) => [held, note]);
+    expect(said(false)).toEqual([
       [false, null],
       [false, "Offline"],
       [true, "The computer's owner lets no app open a browser there."],
       [true, "The computer's app is too old for this. Update it and try again."],
+      [false, null],
     ]);
+    // A certificate goes to fewer.
+    const NOT_SYSTEM = "A certificate may only go to a computer where each app works as its own user (system mode).";
+    expect(said(true)).toEqual([...said(false).slice(0, -1), [true, NOT_SYSTEM]]);
   });
 });
 
@@ -96,6 +112,11 @@ describe("the browsers an app has", () => {
       title: "Take Office Mac away from Filings?",
       change: { browsersOut: ["portal"] },
     });
+  });
+
+  test("say whose certificate one shows", () => {
+    const [row] = browserRows(t, "en", { browsers: [{ ...one, certificates: ["portal"] }] });
+    expect(row?.lines[2]).toStartWith("It shows the certificate of portal,");
   });
 
   test("are asked for again where the live Version needs one", () => {
