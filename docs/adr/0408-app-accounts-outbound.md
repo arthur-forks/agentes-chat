@@ -185,7 +185,7 @@
   twice more, and after ten in a row without an answer the rest isn't tried. The same file again goes on where it stopped,
   since a key the collection has is left as it was. There is no "Connect without the check" for a file. Where the check
   can't run, as while the app is Paused, a row is kept unchecked as one typed by hand is, and the dialog counts those. A
-  server's process goes through one file of a workspace at a time, and two in all. Each account is an audit entry of its own.
+  server's process goes through one file of a workspace at a time, and four in all. Each account is an audit entry of its own.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with `oauth2()`
   or of each person's own) is kept and can't go live; a certificate packed anew for a Visit's browser (§5, ADR 0411);
   and everything of the other sections. Where
@@ -606,7 +606,8 @@ Each is a Guard, and ADR 0413 holds the tables and what happens at each.
 | App accounts | 5,000 per app, 2,000 in one collection |
 | "Add several": its CSV file, all that is sent with it | 4 MiB, 32 MiB |
 | Rows of one file tried at once, rows in a row without an answer until it stops | 8, 10 |
-| Files gone through at once | one of each workspace, 2 in a server's process |
+| How long its files may take to arrive | 5 minutes |
+| Files gone through at once | one of each workspace, 4 in a server's process |
 | A field of an account | 16 KB |
 | A certificate file | 64 KB |
 | Certificate files opened at once, and the time each has | 4, one of each workspace, 10 s |

@@ -223,7 +223,9 @@ export const APP_ACCOUNTS_SENT_BYTES = 32 * MiB;
 export const APP_ACCOUNTS_TRIED_AT_ONCE = 8;
 export const APP_ACCOUNT_TRY_AGAIN_MS = [1000, 4000];
 export const APP_ACCOUNTS_SILENT = 10;
-export const APP_ACCOUNT_FILES_AT_ONCE = 2;
+export const APP_ACCOUNT_FILES_AT_ONCE = 4;
+/** How long the files may take to arrive: they hold one of those places meanwhile. */
+export const APP_ACCOUNTS_ARRIVE_MS = 5 * 60_000;
 export const APP_ACCOUNTS_TOLD_MS = 1000;
 /** Of a collection, on a page of its list. */
 export const APP_ACCOUNT_KEYS_SHOWN = 50;

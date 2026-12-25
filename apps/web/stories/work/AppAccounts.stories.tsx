@@ -420,6 +420,16 @@ const filled = (
   name?: string,
 ) => listed(keys, { access: { ...fakeFilledAccounts(keys, over), several }, name, play });
 export const Filled = filled(CLIENTS, {});
+/** As many as there can be, the ones that need a person first. */
+export const FilledFull = filled(
+  [
+    ...CLIENTS.slice(0, 1),
+    ...Array.from({ length: 1999 }, (_, n) =>
+      fakeAccountOfKey(`client-${n + 1}`, { connectedAs: `Client number ${n + 1}` }),
+    ),
+  ],
+  {},
+);
 export const FilledNone = filled([], { play: async () => void (await found(".page .ac-empty")) });
 export const FilledWorstCase = filled(REGIONS, { account: SERVICE, hosts: FAR }, LONG);
 export const AddingOne = filled(CLIENTS, {

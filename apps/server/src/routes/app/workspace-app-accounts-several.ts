@@ -1,5 +1,7 @@
+import { setTimeout as sleep } from "node:timers/promises";
 import {
   APP_ACCOUNT_KEY_CHARS,
+  APP_ACCOUNTS_ARRIVE_MS,
   APP_ACCOUNTS_FILE_BYTES,
   APP_ACCOUNTS_SENT_BYTES,
 } from "@agenteschat/adapters/app-guards";
@@ -100,10 +102,16 @@ export function workspaceAppAccountsSeveralRoutes(deps: AppDeps) {
         throw new TooManyError("Too many tries. Wait a minute.");
       const adding = await beginSeveral(appConnecting(deps), asking, account);
       const over = new AbortController();
+      const arrived = new AbortController();
       const signal = AbortSignal.any([c.req.raw.signal, over.signal]);
       let lines: ReturnType<typeof adding.connect>;
       try {
-        const form = await c.req.raw.formData().catch(() => null);
+        const form = await Promise.race([
+          c.req.raw.formData().catch(() => null),
+          sleep(APP_ACCOUNTS_ARRIVE_MS, "late" as const, { signal: arrived.signal }),
+        ]).finally(() => arrived.abort());
+        if (form === "late")
+          throw new ValidationError("The files took too long to arrive", "workspace_app.accounts_broke_off");
         const csv = form?.get("csv");
         if (!form || !(csv instanceof File)) throw new ValidationError("Send the file in the field csv");
         if (csv.size > APP_ACCOUNTS_FILE_BYTES)
