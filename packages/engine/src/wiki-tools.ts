@@ -12,10 +12,14 @@ import { isRightHand } from "./right-hand";
 import { audienceOfConversation } from "./task-access";
 import { REFUSALS } from "./tools/run-policy";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
+import { quotedUntrusted, untrustedBlock } from "./untrusted";
 import {
   appendToWikiPage,
   createWikiPage,
   getWikiPage,
+  isOutsidePage,
+  outsidePageLine,
+  outsideSlugs,
   recordWikiReads,
   searchWiki,
   updateWikiPage,
@@ -181,9 +185,10 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
           if (pages.length === 0) return { content: "No wiki pages match." };
           return {
             content: pages
-              .map(
-                (p) =>
-                  `- [[${p.title}]] (${p.folder ? `${p.folder}/` : ""}${p.slug}, v${p.version}): ${cutText(p.body.replace(/\s+/g, " "), 200)}`,
+              .map((p) =>
+                isOutsidePage(p)
+                  ? outsidePageLine(p)
+                  : `- [[${p.title}]] (${p.folder ? `${p.folder}/` : ""}${p.slug}, v${p.version}): ${cutText(p.body.replace(/\s+/g, " "), 200)}`,
               )
               .join("\n"),
           };
@@ -228,20 +233,30 @@ export function createWikiToolSource(deps: Omit<WikiDeps, "db">): ToolSource {
             pageIds: [p.id],
             kind: "opened",
           });
-          const backlinks = p.backlinks.filter((b) => b.kind === "page").map((b) => `[[${b.title}]]`);
+          const linking = p.backlinks.flatMap((b) => (b.kind === "page" ? [b] : []));
+          const outside = await outsideSlugs(
+            ctx.db,
+            ctx.orgId,
+            linking.map(({ slug }) => slug),
+          );
+          const backlinks = linking.map(({ slug, title }) =>
+            outside.has(slug) ? `a page made by an app, ${quotedUntrusted(title, 200)} (slug ${slug})` : `[[${title}]]`,
+          );
+          const byApp = p.createdBy.type === "app";
           const offset = typeof input.offset === "number" ? input.offset : 0;
           const part = cutText(p.body.slice(offset), 40_000);
           const next = offset + part.length;
           return {
             content: [
-              `# ${p.title} (slug ${p.slug}, version ${p.version}${p.folder ? `, folder ${p.folder}` : ""}${p.locked ? ", locked" : ""}${p.canEdit ? "" : ", read-only for you"})`,
-              p.tags.length ? `Tags: ${p.tags.join(", ")}` : "",
-              part,
+              `# ${byApp ? "A page made by an app" : p.title} (slug ${p.slug}, version ${p.version}${p.folder && !byApp ? `, folder ${p.folder}` : ""}${p.locked ? ", locked" : ""}${p.canEdit ? "" : ", read-only for you"})`,
+              p.tags.length && !byApp ? `Tags: ${p.tags.join(", ")}` : "",
+              byApp ? untrustedBlock("a wiki page made by an app", `${p.title}\n\n${part}`, 41_000) : part,
               next < p.body.length ? `Continues: read_wiki_page with offset ${next}.` : "",
               backlinks.length ? `Linked from: ${backlinks.join(", ")}` : "",
             ]
               .filter(Boolean)
               .join("\n\n"),
+            ...(byApp || outside.size > 0 ? { outside: true as const } : {}),
           };
         } catch (error) {
           return pageFailed(error, ctx, str(input.page));

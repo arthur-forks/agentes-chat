@@ -8,6 +8,7 @@ import { AppFilesLostError } from "./files";
 import type { HandlerRef } from "./handlers";
 import { declaredHosts } from "./hosts";
 import type { CopyRef } from "./listeners/holds";
+import { declaredMakes } from "./made/approved";
 import { declaredPlaces } from "./places/approved";
 import { fitWords } from "./said";
 import { type AppStanding, isAppHeld, pauseReason } from "./standing";
@@ -273,6 +274,7 @@ async function run(
     hosts,
     places,
     asksViews: declaredView(version.declaration) !== null,
+    makes: declaredMakes(version.declaration),
     reads,
     shows,
     handling,

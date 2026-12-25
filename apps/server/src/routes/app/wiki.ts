@@ -68,8 +68,9 @@ import { AudienceChoice } from "./schemas";
 const tags = ["Wiki"];
 const Author = z
   .object({
-    type: z.enum(["person", "agent"]),
+    type: z.enum(["person", "agent", "app"]).openapi({ description: "`app`: a Workspace app" }),
     id: z.string(),
+    name: z.string().optional().openapi({ description: "An app's, which may be gone" }),
     onBehalfOf: z.string().nullable().openapi({ description: "Agents: the person who asked for the edit." }),
   })
   .openapi("WikiAuthor");

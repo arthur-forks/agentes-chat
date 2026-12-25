@@ -11,7 +11,7 @@ import {
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 import { AppTiming } from "./workspace-app-activity";
-import { AppPlaceKind } from "./workspace-app-places";
+import { AppMakes, AppPlaceKind } from "./workspace-app-places";
 import { AppStanding } from "./workspace-app-states";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
 
@@ -149,6 +149,9 @@ const Change = z
     z.object({ what: z.literal("view"), change: z.enum(["added", "removed"]) }).openapi({
       description: "Whether it asks people to let it read in their name",
     }),
+    z.object({ what: z.literal("makes"), change: z.enum(["added", "removed"]), name: AppMakes }).openapi({
+      description: "What it makes in the workspace",
+    }),
   ])
   .openapi("WorkspaceAppVersionChange");
 
@@ -217,7 +220,7 @@ const Version = z
     waitsFor: z
       .array(
         z.object({
-          kind: z.enum(["account", "host", "need", "webhook", "listener", "view"]),
+          kind: z.enum(["account", "host", "need", "webhook", "listener", "view", "makes"]),
           name: z.string().nullable(),
           need: z.object({ is: z.string(), label: z.string() }).optional(),
           postReads: z.literal(true).optional(),

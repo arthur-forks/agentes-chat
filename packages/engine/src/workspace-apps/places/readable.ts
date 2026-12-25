@@ -168,6 +168,10 @@ export async function placeFor(db: Executor, app: AppRef, declared: PlaceNeed): 
   return place;
 }
 
+/** Whether the app posts in this channel now, by whichever of its Needs. */
+export const postsIn = async (db: Executor, app: AppRef, channelId: string): Promise<boolean> =>
+  (await boundRows(db, app, eq(places.channelId, channelId))).some(({ posts, stands }) => posts && stands);
+
 /** Every place an app reads now, of those the Version that runs declares. */
 export async function placesNow(db: Executor, app: AppRef, declared: readonly PlaceNeed[]): Promise<BoundPlace[]> {
   const rows = await boundRows(db, app);

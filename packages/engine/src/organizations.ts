@@ -1453,6 +1453,7 @@ async function takeOut(
   const { removeSeat } = await import("./right-hand-seats");
   const { dropMemberDashboards } = await import("./dashboards/service");
   const { mayOwnApps, passApps } = await import("./workspace-apps/states");
+  const { enqueueMakersChanged } = await import("./workspace-apps/database/changes");
   const { dropOwnOfMember } = await import("./workspace-apps/accounts/own");
   const { dropViewsOfMember } = await import("./workspace-apps/views/lend");
   const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks } = await db.transaction(
@@ -1576,6 +1577,7 @@ async function takeOut(
       // Their Workspace apps too, and never to an outside collaborator (ADR 0401 §9).
       const appHeir = heir && (await mayOwnApps(tx, orgId, heir)) ? heir : await longestOwner(tx, orgId, targetUserId);
       await passApps(tx, { orgId, from: targetUserId, heir: appHeir, by: remover });
+      await enqueueMakersChanged(tx, orgId);
       await dropAgentRules(
         tx,
         orgId,
@@ -1722,6 +1724,7 @@ export async function deleteAccount(
   const { removeSeat } = await import("./right-hand-seats");
   const { wakeAgentsBrainWaits } = await import("./usage-pause");
   const { passApps } = await import("./workspace-apps/states");
+  const { enqueueMakersChanged } = await import("./workspace-apps/database/changes");
   const { dropOwnOfMember } = await import("./workspace-apps/accounts/own");
   const { dropViewsOfMember } = await import("./workspace-apps/views/lend");
   // Untimed: the user row's delete sets null or deletes every row that names them, their messages included.
@@ -1782,6 +1785,7 @@ export async function deleteAccount(
         heir: await longestOwner(tx, org.id, userId),
         by: userId,
       });
+      await enqueueMakersChanged(tx, org.id);
     }
     // Their outside requests not yet told as over go with the account (the rows cascade): the operator hears it once.
     const outsideAsks = await tx

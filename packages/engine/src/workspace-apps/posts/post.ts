@@ -14,12 +14,12 @@ import { NotTaken } from "../app-files/path";
 import { filesAt, type StoredFile } from "../app-files/records";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
-import { holdApp, keepReceipt, receiptOf } from "../executions/state";
+import { holdActing, keepReceipt, receiptOf } from "../executions/state";
 import { dropUnheard } from "../messages/state";
 import type { PlaceNeed } from "../places/approved";
 import type { AppPlacesDeps } from "../places/ask";
 import { type BoundPlace, placeFor } from "../places/readable";
-import { type Copy, copyFiles, dropCopies, keepCopies } from "./copies";
+import { type Copy, keepCopies, withCopies } from "./copies";
 
 const {
   confidentialThreads,
@@ -27,7 +27,6 @@ const {
   workspaceAppBoundPlaces: places,
   workspaceAppPostedFiles: postedFiles,
   workspaceAppPosts: posts,
-  workspaceApps,
 } = schema;
 
 /** What a post says, checked and cleaned. */
@@ -85,7 +84,7 @@ async function assertRate(tx: Transaction, app: AppRef, now: Date): Promise<void
  * The channel, held as what the app may post in until the transaction ends: whoever takes it back, archives it or turns it
  * private waits for that, or was first.
  */
-async function placeToPost(
+export async function placeToPost(
   tx: Transaction,
   app: AppRef,
   declared: PlaceNeed,
@@ -169,19 +168,6 @@ const metaOf = (app: { id: string; name: string }, link: string | undefined, art
   ...(artifacts.length > 0 ? { artifacts } : {}),
 });
 
-/** Holds the app while something of it is written. */
-async function begin(tx: Transaction, app: AppRef) {
-  const held = await holdApp(tx, app);
-  if (!held) throw refusal("paused");
-  if (held.pause) throw refusal("paused", { reason: held.pause });
-  const [row] = await tx
-    .select({ name: workspaceApps.name, handle: workspaceApps.handle })
-    .from(workspaceApps)
-    .where(eq(workspaceApps.id, app.id));
-  if (!row) throw refusal("paused");
-  return { ...app, ...row };
-}
-
 /** Puts the files a post was copied in place, within its transaction. In the order they were named. */
 async function putFiles(
   tx: Transaction,
@@ -201,25 +187,6 @@ async function putFiles(
   }
   await keepCopies(tx, copies);
   return made;
-}
-
-/** Runs `write` with the copies of these files, and leaves nothing of them where it fails or did so before. */
-async function withCopies<T extends object>(
-  deps: AppPlacesDeps,
-  app: AppRef,
-  files: readonly StoredFile[],
-  asked: { channelId: string; over?: AbortSignal },
-  write: (copies: Copy[]) => Promise<T>,
-): Promise<T> {
-  const copies = await copyFiles(deps, app, files, asked);
-  try {
-    const written = await write(copies);
-    if ("before" in written) await dropCopies(deps, app, copies);
-    return written;
-  } catch (error) {
-    await dropCopies(deps, app, copies);
-    throw error;
-  }
 }
 
 /** Posts in the channel, or under a post of the app's own. The answer as JSON. */
@@ -243,7 +210,7 @@ export async function makePost(
   if (asked.before !== undefined) return asked.before;
   const written = await withCopies(deps, app, asked.files, { channelId: asked.channelId, over }, (copies) =>
     deps.db.transaction(async (tx) => {
-      const its = await begin(tx, app);
+      const its = await holdActing(tx, app);
       const before = once ? await receiptOf(tx, once) : null;
       if (before !== null) return { before };
       over?.throwIfAborted();
@@ -299,7 +266,7 @@ export async function editPost(
   await assertChangeRate(deps, app);
   const written = await withCopies(deps, app, asked.files, { channelId: asked.channelId, over }, (copies) =>
     deps.db.transaction(async (tx) => {
-      const its = await begin(tx, app);
+      const its = await holdActing(tx, app);
       if (once && (await receiptOf(tx, once)) !== null) return { before: "null" };
       over?.throwIfAborted();
       const { channelId } = await placeToPost(tx, app, declared);
@@ -346,7 +313,7 @@ export async function deletePost(
   if (once && (await deps.db.transaction((tx) => receiptOf(tx, once))) !== null) return;
   await assertChangeRate(deps, app);
   const written = await deps.db.transaction(async (tx) => {
-    const its = await begin(tx, app);
+    const its = await holdActing(tx, app);
     if (once && (await receiptOf(tx, once)) !== null) return null;
     const { channelId } = await placeToPost(tx, app, declared);
     const { threadId, deletedAt: before } = await ownPost(tx, app, channelId, id);

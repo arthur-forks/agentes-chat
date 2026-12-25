@@ -65,7 +65,7 @@ import { outsideContextNote } from "../surfaces/outside-posts";
 import { noAgentText } from "../team";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "../tools/types";
 import { neutralizeUntrusted, untrustedBlock } from "../untrusted";
-import { wikiHitsForAgent } from "../wiki";
+import { outsidePages, wikiHitsForAgent } from "../wiki";
 import { inWorkspaceWords } from "../workspace-mode";
 import { answeredProposal, placeRows, settleRequested } from "./asked";
 import { recordContextUse } from "./feedback";
@@ -352,6 +352,8 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
           ).map((m) => [m.id, m]),
         );
         const speakers = await speakersOf(ctx.db, [...items.values()]);
+        const wikiHits = hits.filter((h) => h.kind === "wiki").map((h) => h.sourceId);
+        const fromApps = await outsidePages(ctx.db, wikiHits);
         const shown = hits
           // Rules come whole in "# Rules people gave you", and only those that hold for this run's person.
           .filter((h) => items.get(h.sourceId)?.kind !== "rule")
@@ -366,8 +368,12 @@ export function createContextToolSource(deps: ContextDeps): ToolSource {
             const snippet = isConfidential(m?.meta) ? CONFIDENTIAL_STUB : h.snippet.replace(/\s+/g, " ");
             const text = `${label} id=${h.sourceId} (${h.createdAt.toISOString().slice(0, 10)})${by} ${snippet}${linkText(item?.link)}`;
             // Only what came from outside stays in the envelope (ADR 0167): the team's trusted memory, its messages
-            // that relay nothing from outside and the wiki read as the team's.
-            const inside = item ? item.trust === "low" : m ? m.meta?.readOutside === true : h.kind !== "wiki";
+            // that relay nothing from outside and the wiki, but for what an app made there, read as the team's.
+            const inside = item
+              ? item.trust === "low"
+              : m
+                ? m.meta?.readOutside === true
+                : h.kind !== "wiki" || fromApps.has(h.sourceId);
             return { text, inside };
           });
         if (shown.length === 0 && steps.length === 0) return { content: "No results." };

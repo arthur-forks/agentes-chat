@@ -88,7 +88,7 @@ import {
   taskReaderSql,
 } from "./task-access";
 import { hasScope } from "./tools/scopes";
-import { postedFileApps } from "./workspace-apps/posts/author";
+import { fileAppNames } from "./workspace-apps/made/author";
 
 const { artifacts, artifactVersions, channels, channelMembers } = schema;
 
@@ -239,7 +239,7 @@ type TextContent = Exclude<ArtifactContent, FileContent | LiveContent>;
 const isLiveContent = (content: ArtifactContent): content is LiveContent => isLiveArtifactKind(content.kind);
 
 export interface ArtifactAuthor {
-  /** `app`: a Workspace app, that copied it on a post of its own (ADR 0415 §7). */
+  /** `app`: a Workspace app, that copied it on a post of its own (ADR 0415 §7) or made it in the Drive (ADR 0409 §9). */
   type: "agent" | "person" | "app";
   id: string;
   /** An app's, which is in no list of the workspace's people and agents, and may be gone. */
@@ -1749,15 +1749,25 @@ async function insertRows(
 }
 
 /**
- * A file of a channel that a Workspace app put there with a post (ADR 0415 §7), its bytes stored already, within the
- * post's transaction. The caller tells the channel once that is through (`publishAppFiles`).
+ * A file that a Workspace app put in a channel with a post (ADR 0415 §7), or in the Drive (`sharing`), its bytes stored
+ * already, within the caller's transaction. The caller tells whoever sees it once that is through: a channel by
+ * `publishAppFiles`, the Drive's lists by `tellOfFiles` of `made/files.ts`.
  */
 export async function insertAppFile(
   tx: Executor,
-  input: { id: string; orgId: string; app: ArtifactAuthor; name: string; channelId: string; threadId: string | null },
+  input: {
+    id: string;
+    orgId: string;
+    app: ArtifactAuthor;
+    name: string;
+    channelId: string | null;
+    threadId: string | null;
+    /** Who sees it, for a file of the Drive. One of a channel is its people's. */
+    sharing?: FileSharing;
+  },
   blob: WrittenBlob,
 ): Promise<{ view: ArtifactView; ref: { id: string; version: number; title: string } & ReturnType<typeof fileFacts> }> {
-  const { orgId, app: author, name, ...where } = input;
+  const { orgId, app: author, name, sharing = CONVERSATION_ALONE, ...where } = input;
   const title = name.slice(0, ARTIFACT_LIMITS.titleChars);
   const row = await insertRows(
     tx,
@@ -1768,7 +1778,7 @@ export async function insertAppFile(
       title,
       untrusted: true,
       excerpt: name,
-      sharing: CONVERSATION_ALONE,
+      sharing,
       stored: { fileName: name },
     },
     blob,
@@ -1801,20 +1811,24 @@ export async function trashAppFiles(
   { orgId, appId, ids }: { orgId: string; appId: string; ids: readonly string[] },
 ): Promise<string[]> {
   if (ids.length === 0) return [];
+  const untouched = and(
+    inArray(artifacts.id, [...ids]),
+    eq(artifacts.updatedByType, "app"),
+    eq(artifacts.updatedById, appId),
+    eq(artifacts.share, "conversation"),
+    isNull(artifacts.folderId),
+  );
+  return trashFilesOfApp(tx, { orgId, appId, which: untouched });
+}
+/** The same for whichever of an app's files, over the columns of `artifacts`. */
+export async function trashFilesOfApp(
+  tx: Executor,
+  { orgId, appId, which }: { orgId: string; appId: string; which: SQL | undefined },
+): Promise<string[]> {
   const gone = await tx
     .update(artifacts)
     .set({ deletedAt: new Date() })
-    .where(
-      and(
-        eq(artifacts.orgId, orgId),
-        inArray(artifacts.id, [...ids]),
-        isNull(artifacts.deletedAt),
-        eq(artifacts.updatedByType, "app"),
-        eq(artifacts.updatedById, appId),
-        eq(artifacts.share, "conversation"),
-        isNull(artifacts.folderId),
-      ),
-    )
+    .where(and(eq(artifacts.orgId, orgId), isNull(artifacts.deletedAt), which))
     .returning({ id: artifacts.id, title: artifacts.title });
   for (const { id, title } of gone) {
     // As whoever deletes one: a public link never comes back with it.
@@ -1884,6 +1898,64 @@ async function insertArtifact(
   return { artifact, blob };
 }
 
+/**
+ * The rows of a new version of `current`, its index and its audit entry, within a transaction. Null: a newer version came
+ * in between, or it isn't one of `only`, over the columns of `artifacts`.
+ */
+export async function insertVersionRows(
+  tx: Executor,
+  current: Pick<ArtifactRow, "id" | "orgId" | "currentVersion">,
+  next: {
+    title: string;
+    excerpt: string;
+    fileName: string | null;
+    note: string | null;
+    blob: WrittenBlob;
+    author: ArtifactAuthor;
+    runId: string | null;
+  },
+  inTx?: (tx: Executor) => Promise<void>,
+  only?: SQL,
+): Promise<ArtifactRow | null> {
+  const { title, excerpt, blob, author, note } = next;
+  const { orgId, id: artifactId } = current;
+  const version = current.currentVersion + 1;
+  const by = { updatedByType: author.type, updatedById: author.id, updatedAt: new Date() };
+  const [a] = await tx
+    .update(artifacts)
+    .set({ currentVersion: version, title, excerpt, ...by })
+    .where(and(eq(artifacts.id, artifactId), eq(artifacts.currentVersion, current.currentVersion), only))
+    .returning();
+  if (!a) return null;
+  await tx.insert(artifactVersions).values({
+    orgId,
+    artifactId,
+    version,
+    storageConfigId: blob.storageConfigId,
+    blobKey: blob.key,
+    contentType: blob.contentType,
+    size: blob.size,
+    sha256: blob.sha,
+    fileName: next.fileName,
+    width: blob.width,
+    height: blob.height,
+    note,
+    authorType: author.type,
+    authorId: author.id,
+    runId: next.runId,
+  });
+  await inTx?.(tx);
+  await enqueueIndex(tx, { orgId, kind: "file", sourceId: artifactId });
+  await recordAudit(tx, {
+    orgId,
+    actor: { type: author.type, id: author.id },
+    action: "artifact.version_created",
+    target: { type: "artifact", id: artifactId },
+    details: { version, size: blob.size, note },
+  });
+  return a;
+}
+
 /** A new version of `current`: blob, rows (a newer version in between is a conflict), index, audit, event. */
 export async function insertVersion(
   deps: ArtifactDeps,
@@ -1909,45 +1981,11 @@ export async function insertVersion(
   const title = input.title?.trim().slice(0, ARTIFACT_LIMITS.titleChars) || current.title;
   const note = input.note?.trim().slice(0, 500) || null;
   const row = await db.transaction(async (tx) => {
-    const [a] = await tx
-      .update(artifacts)
-      .set({
-        currentVersion: version,
-        title,
-        excerpt: input.excerpt,
-        updatedByType: author.type,
-        updatedById: author.id,
-        updatedAt: new Date(),
-      })
-      .where(and(eq(artifacts.id, artifactId), eq(artifacts.currentVersion, current.currentVersion)))
-      .returning();
+    const { excerpt, stored } = input;
+    const runId = actor.type === "agent" ? (actor.runId ?? null) : null;
+    const next = { title, excerpt, fileName: stored.fileName ?? null, note, blob, author, runId };
+    const a = await insertVersionRows(tx, current, next, input.inTx);
     if (!a) throw new ConflictError("Someone saved a newer version. Reload and try again.");
-    await tx.insert(artifactVersions).values({
-      orgId,
-      artifactId,
-      version,
-      storageConfigId: blob.storageConfigId,
-      blobKey: blob.key,
-      contentType: blob.contentType,
-      size: blob.size,
-      sha256: blob.sha,
-      fileName: input.stored.fileName ?? null,
-      width: blob.width,
-      height: blob.height,
-      note,
-      authorType: author.type,
-      authorId: author.id,
-      runId: actor.type === "agent" ? (actor.runId ?? null) : null,
-    });
-    await input.inTx?.(tx);
-    await enqueueIndex(tx, { orgId, kind: "file", sourceId: artifactId });
-    await recordAudit(tx, {
-      orgId,
-      actor: author,
-      action: "artifact.version_created",
-      target: { type: "artifact", id: artifactId },
-      details: { version, size: blob.size, note },
-    });
     return a;
   });
   const artifact = view(row, editableKind(row.kind));
@@ -2429,11 +2467,12 @@ export async function fileReach(db: Database, orgId: string, artifactId: string,
   }
   if (!a.channelId) {
     // A file of the Drive itself lives with its maker (ADR 0157, amendment 2026-11-17).
-    const maker = await makerName(db, orgId, a.createdByType, a.createdById);
+    // An app that made it is nobody who sees it.
+    const maker = a.createdByType === "app" ? "" : await makerName(db, orgId, a.createdByType, a.createdById);
     const who =
       a.share === "people"
-        ? `${maker}, ${await sharedList(db, orgId, a.userIds, a.roleIds)}`
-        : `${maker} and administrators`;
+        ? `${maker && `${maker}, `}${await sharedList(db, orgId, a.userIds, a.roleIds)}`
+        : `${maker && `${maker} and `}administrators`;
     return `It is in the Drive, not shared with the whole workspace: only ${who} see it.`;
   }
   if (a.share === "everyone") return "It was shared with the whole workspace: everyone in the workspace sees it.";
@@ -2972,9 +3011,16 @@ export async function listArtifactVersions(
     .from(artifactVersions)
     .where(eq(artifactVersions.artifactId, a.id))
     .orderBy(desc(artifactVersions.version));
+  // Only the app that made a file writes in it.
+  const byApp = rows.some((v) => v.authorType === "app");
+  const app = byApp ? (await fileAppNames(deps.db, orgId, [a.id])).get(a.id) : undefined;
   return rows.map((v) => ({
     version: v.version,
-    author: { type: v.authorType as ArtifactAuthor["type"], id: v.authorId },
+    author: {
+      type: v.authorType as ArtifactAuthor["type"],
+      id: v.authorId,
+      ...(app && v.authorType === "app" ? { name: app } : {}),
+    },
     note: v.note,
     createdAt: v.createdAt.toISOString(),
   }));
@@ -3840,10 +3886,10 @@ export async function withPersonFacts<
   }));
 }
 
-/** Of the files that an app posted, by file: the app with its name. */
+/** Of the files that an app posted or made, by file: the app with its name. */
 async function namesOfApps(db: Database, orgId: string, list: readonly Pick<ArtifactView, "id" | "createdBy">[]) {
   const theirs = list.filter((a) => a.createdBy.type === "app");
-  const names = await postedFileApps(
+  const names = await fileAppNames(
     db,
     orgId,
     theirs.map((a) => a.id),
@@ -4325,7 +4371,7 @@ export async function listDeletedArtifacts(
     (a.channelId ? readable.has(a.channelId) : admin || madeByPerson(a, userId)) || sharedIds.has(a.id);
   const deletable = await deletableIds(db, userId, orgId, rows.filter(reads));
   const out: TrashedArtifactView[] = [];
-  const posted = await postedFileApps(
+  const posted = await fileAppNames(
     db,
     orgId,
     rows.flatMap((a) => (a.createdByType === "app" && deletable.has(a.id) ? [a.id] : [])),

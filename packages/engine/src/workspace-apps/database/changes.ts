@@ -4,12 +4,12 @@
  * sees every other's, and told to them as no more than "this app changed".
  */
 import { APP_CHANGE_RETRY_MS, APP_CHANGES_TOLD_EVERY_MS, appChangesTopic, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, inArray, isNull, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, isNotNull, isNull, schema, sql } from "@agenteschat/db";
 import { enqueue, enqueueBatch } from "../../outbox";
 import type { AppRef } from "./records";
 import type { TableWrite } from "./statement";
 
-const { workspaceAppAudience, workspaceAppRevisions, workspaceApps } = schema;
+const { workspaceAppAudience, workspaceAppMade, workspaceAppRevisions, workspaceApps } = schema;
 
 /** Rows changed in each table. Null: some, and nothing counted them. */
 export type TableChanges = Record<string, number | null>;
@@ -126,6 +126,20 @@ export async function enqueueRoleAppsChanged(tx: Executor, orgId: string, roleId
   await enqueueBatch(
     tx,
     apps.map(({ id }) => changedJob({ id, orgId })),
+  );
+}
+/**
+ * Somebody leaves the workspace, and with it the audience of its apps: the ones that made something there no longer share it
+ * with them (ADR 0409 §9), also once they are back.
+ */
+export async function enqueueMakersChanged(tx: Executor, orgId: string): Promise<void> {
+  const apps = await tx
+    .selectDistinct({ id: workspaceAppMade.appId })
+    .from(workspaceAppMade)
+    .where(and(eq(workspaceAppMade.orgId, orgId), isNotNull(workspaceAppMade.appId)));
+  await enqueueBatch(
+    tx,
+    apps.flatMap(({ id }) => (id ? [changedJob({ id, orgId })] : [])),
   );
 }
 /**

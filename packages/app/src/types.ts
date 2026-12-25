@@ -833,6 +833,64 @@ export interface Notifications {
   }): Promise<void>;
   resolve(key: string): Promise<void>;
 }
+/** Who sees something the app made: ids of people of its audience. Left out: all of its audience, as it changes too. */
+interface SharedWith {
+  sharedWith?: string[];
+}
+/** A task as the app writes it. */
+export interface TaskGiven {
+  /** 300 characters at most. */
+  title: string;
+  /** Markdown, 50,000 characters at most. */
+  description?: string;
+  /** Who has it: the id of a person of the app's audience. */
+  for?: string;
+  /** `"2026-12-24"`. */
+  due?: string;
+  priority?: ChannelTask["priority"];
+  labels?: string[];
+}
+/**
+ * What the app leaves in the workspace, each kind as its `makes` declares it. It is shown as made by the app, wakes no agent
+ * and stays when the app goes. The app changes and deletes what it made and nothing else: any other id throws. `delete` of
+ * what is gone already is done.
+ */
+export interface Makes {
+  /** Files of the Drive, each a copy of one of the app's own by its path. `name`: what it is called there. */
+  readonly files: {
+    create(file: { file: string; name?: string } & SharedWith): Promise<{ id: string }>;
+    /** Another version of it, by the name it has if none is given. The ones before stay in the Drive. */
+    update(id: string, file: { file: string; name?: string }): Promise<void>;
+    delete(id: string): Promise<void>;
+  };
+  /** Wiki pages, in Markdown of 200,000 characters at most. `folder`: such as `"Reports/Sales"`. */
+  readonly pages: {
+    create(
+      page: { title: string; text: string; folder?: string; tags?: string[] } & SharedWith,
+    ): Promise<{ id: string }>;
+    /** What is left out stays. */
+    update(id: string, page: { title?: string; text?: string; tags?: string[] }): Promise<void>;
+    delete(id: string): Promise<void>;
+  };
+  /** Tasks for people: never for an agent. */
+  readonly tasks: {
+    /** `for` a person, or `in` a channel the app posts in, by its Need: then whoever reads the channel sees it. */
+    create(
+      task: TaskGiven & (({ for: string } & SharedWith) | { in: keyof DeclaredNeeds & string }),
+    ): Promise<{ id: string; number: number }>;
+    /** What is left out stays. */
+    update(
+      id: string,
+      task: Partial<Omit<TaskGiven, "for" | "due">> & {
+        for?: string | null;
+        due?: string | null;
+        status?: ChannelTask["status"];
+      },
+    ): Promise<void>;
+    /** One that somebody worked on stays, canceled. */
+    delete(id: string): Promise<void>;
+  };
+}
 export interface Ctx {
   readonly caller: Caller;
   /** Fires when the call has to stop. */
@@ -847,6 +905,7 @@ export interface Ctx {
   readonly sql: Sql;
   readonly files: AppFiles;
   readonly workspace: Workspace;
+  readonly makes: Makes;
   readonly notifications: Notifications;
   /**
    * A WebSocket to an approved host, open. It closes as the call is over, so only a Listener keeps one. Throws a
@@ -875,6 +934,8 @@ export interface Definition {
   hosts?: Host[];
   /** Asks each person who uses the app to lend it what they see (`ctx.workspace.as`). `label`: what the app does with it. */
   lentView?: { label: string };
+  /** What it makes in the workspace (`ctx.makes`). `label`: what for, as whoever approves it reads. */
+  makes?: { files?: { label: string }; pages?: { label: string }; tasks?: { label: string } };
   tools?: ToolTree;
   durable?: Record<string, Durable>;
   schedules?: Record<string, Schedule>;

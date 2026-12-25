@@ -16,6 +16,7 @@ import {
   type SQL,
   schema,
   sql,
+  type Transaction,
 } from "@agenteschat/db";
 import { plainLine, plainLines } from "@agenteschat/ui/markdown";
 import { getAgent } from "./agents";
@@ -77,8 +78,10 @@ import {
   taskConversationSummaries,
 } from "./task-conversation";
 import { promptAnswer, promptPoll, toolDetail } from "./tool-detail";
+import { quotedUntrusted } from "./untrusted";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
 import { handOverWork, type WorkRow, type WorkView, workViews } from "./works";
+import { appNamesOf } from "./workspace-apps/made/author";
 
 const {
   issues,
@@ -102,8 +105,11 @@ export interface WorkActor {
   type: "person" | "agent";
   id: string;
 }
+/** Who made a task, or did something to it: also a Workspace app (ADR 0409 §9), by its name, for it may be gone. */
+export type WorkAuthor = WorkActor | { type: "app"; id: string; name?: string };
 export type IssueSource =
   | { type: "manual" }
+  | { type: "app"; appId: string }
   | { type: "message"; channelId: string; messageId: string }
   | { type: "agent"; agentId: string; workId?: string; channelId?: string; messageId?: string }
   | { type: "webhook"; provider: string };
@@ -128,7 +134,7 @@ export interface IssueView {
   dueDate: string | null;
   /** `doneBy`: who checked it (an agent shows its face next to it). */
   criteria: { id: string; text: string; done: boolean; doneBy?: WorkActor | null }[];
-  createdBy: WorkActor;
+  createdBy: WorkAuthor;
   source: IssueSource;
   channelId: string | null;
   /** Who sees it besides administrators (ADR 0151). */
@@ -144,7 +150,7 @@ export interface IssueView {
   pullRequests: { number: number; url: string; openedBy: WorkActor | null; state?: "merged" | "closed" }[];
   /** The GitHub issue or pull request it is about: only a link, nothing syncs. */
   githubUrl: string | null;
-  artifacts: { id: string; title: string; createdBy: WorkActor }[];
+  artifacts: { id: string; title: string; createdBy: WorkAuthor }[];
   /** An assigned agent's work on it, from its runs (null: only people have it, nobody, or it is closed). */
   work: IssueWork | null;
   /** Long work stopped on something (ADR 0121 §4): a badge, the card stays in its stage. */
@@ -199,7 +205,7 @@ export interface IssueDetailView extends IssueView {
 export interface IssueActivityView {
   id: string;
   kind: "comment" | "event";
-  author: WorkActor;
+  author: WorkAuthor;
   text: string;
   event?: string;
   /** An event in the app's words (`issues.event.{textCode}`), with its params; `text` is the English fallback. */
@@ -256,17 +262,17 @@ export type IssueActor = { type: "person"; userId: string } | AgentActor;
 /** `runId`: the run acting (links the run to the issue it touches). */
 type AgentActor = { type: "agent"; agentId: string; channelId: string; runId?: string };
 
-type IssueRow = typeof issues.$inferSelect;
+export type IssueRow = typeof issues.$inferSelect;
 /** The columns that say who sees a task. */
-type TaskScope = Pick<IssueRow, "channelId" | "restricted" | "audienceUserIds">;
+export type TaskScope = Pick<IssueRow, "channelId" | "restricted" | "audienceUserIds">;
 /** What an agent's reach also reads of a task: with its `id`, whether the agent is assigned to it. */
 type TaskRef = TaskScope & Partial<Pick<IssueRow, "id" | "conversationChannelId">>;
 
 const WORKSPACE_SCOPE: TaskScope = { channelId: null, restricted: false, audienceUserIds: [] };
 
-const STATUSES: readonly IssueStatus[] = ["todo", "in_progress", "in_review", "done", "canceled"];
-const PRIORITIES: readonly IssuePriority[] = ["low", "normal", "high"];
-const STATUS_WORDS: Record<IssueStatus, string> = {
+export const STATUSES: readonly IssueStatus[] = ["todo", "in_progress", "in_review", "done", "canceled"];
+export const PRIORITIES: readonly IssuePriority[] = ["low", "normal", "high"];
+export const STATUS_WORDS: Record<IssueStatus, string> = {
   todo: "To do",
   in_progress: "In progress",
   in_review: "In review",
@@ -277,7 +283,7 @@ const STATUS_WORDS: Record<IssueStatus, string> = {
 const actorOf = (a: IssueActor): WorkActor =>
   a.type === "person" ? { type: "person", id: a.userId } : { type: "agent", id: a.agentId };
 
-function checkDate(d: string | null | undefined) {
+export function checkDate(d: string | null | undefined) {
   if (d === undefined || d === null) return d;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(d) || Number.isNaN(Date.parse(`${d}T00:00:00Z`))) {
     throw new ValidationError("dueDate must be YYYY-MM-DD");
@@ -285,7 +291,7 @@ function checkDate(d: string | null | undefined) {
   return d;
 }
 
-function cleanLabels(labels: string[] | undefined) {
+export function cleanLabels(labels: string[] | undefined) {
   if (!labels) return undefined;
   return [...new Set(labels.map((l) => l.trim().toLowerCase().slice(0, 40)).filter(Boolean))].slice(0, 20);
 }
@@ -690,6 +696,12 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     afterIds.length ? db.select().from(issues).where(inArray(issues.id, afterIds)) : [],
   ]);
   const afterById = new Map(waitedOn.map((a) => [a.id, a]));
+  const apps = await appNamesOf(db, orgId ?? "", [
+    ...rows.map((r) => r.createdByType === "app" && r.id),
+    ...files.map((f) => f.type === "app" && f.id),
+  ]);
+  const by = (type: string, id: string, thing: string) =>
+    ({ type, id, ...(type === "app" ? { name: apps.get(thing) } : {}) }) as WorkAuthor;
   return rows.map((r) => ({
     id: r.id,
     number: r.number,
@@ -704,7 +716,7 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     labels: r.labels,
     dueDate: r.dueDate,
     criteria: r.criteria,
-    createdBy: { type: r.createdByType as WorkActor["type"], id: r.createdById },
+    createdBy: by(r.createdByType, r.createdById, r.id),
     source: r.source as unknown as IssueSource,
     channelId: r.channelId,
     audience: taskAudienceOf(r, tied),
@@ -714,7 +726,7 @@ async function views(db: Database, rows: IssueRow[], reader?: string): Promise<I
     githubUrl: r.githubUrl,
     artifacts: r.artifactIds.flatMap((id) => {
       const f = byId.get(id);
-      return f ? [{ id: f.id, title: f.title, createdBy: { type: f.type as WorkActor["type"], id: f.by } }] : [];
+      return f ? [{ id: f.id, title: f.title, createdBy: by(f.type, f.by, f.id) }] : [];
     }),
     work: work.get(r.id) ?? null,
     blocked: r.blocked ?? null,
@@ -815,10 +827,16 @@ async function one(db: Database, row: IssueRow, reader?: string) {
   return v;
 }
 
-async function addActivity(
+export async function addActivity(
   tx: Executor,
   issue: Pick<IssueRow, "id" | "orgId">,
-  entry: { kind: "comment" | "event"; author: WorkActor; text: string; event?: string; data?: Record<string, unknown> },
+  entry: {
+    kind: "comment" | "event";
+    author: WorkAuthor;
+    text: string;
+    event?: string;
+    data?: Record<string, unknown>;
+  },
 ) {
   const [row] = await tx
     .insert(issueActivity)
@@ -837,10 +855,11 @@ async function addActivity(
   return row;
 }
 
-const activityView = (a: typeof issueActivity.$inferSelect): IssueActivityView => ({
+/** `app`: the name of the app that made the task, the only one that writes in it. */
+const activityView = (a: typeof issueActivity.$inferSelect, app?: string): IssueActivityView => ({
   id: a.id,
   kind: a.kind as IssueActivityView["kind"],
-  author: { type: a.authorType as WorkActor["type"], id: a.authorId },
+  author: { type: a.authorType, id: a.authorId, ...(a.authorType === "app" ? { name: app } : {}) } as WorkAuthor,
   text: a.text,
   ...(a.event ? { event: a.event } : {}),
   ...(a.kind === "event" ? eventDetail(a.event, a.data as Record<string, unknown>) : {}),
@@ -971,6 +990,50 @@ export async function publishToTaskReaders(
 const announce = (deps: IssueDeps, orgId: string, issue: IssueView, type: "issue.created" | "issue.updated") =>
   publishToTaskReaders(deps, orgId, issue, { type, issue });
 
+/** The rows of a new issue with the next number of the org, and its index, within a transaction. It tells and starts nobody. */
+export async function insertIssue(
+  tx: Executor,
+  values: Omit<typeof issues.$inferInsert, "number" | "boardRank" | "source" | "createdByType" | "createdById">,
+  by: { author: WorkAuthor; source: IssueSource; assignees: readonly WorkActor[]; attachments?: readonly object[] },
+): Promise<IssueRow> {
+  const { orgId } = values;
+  const { author, assignees, attachments } = by;
+  const [counter] = await tx
+    .insert(issueCounters)
+    .values({ orgId, last: 1 })
+    .onConflictDoUpdate({ target: issueCounters.orgId, set: { last: sql`${issueCounters.last} + 1` } })
+    .returning();
+  const [issue] = await tx
+    .insert(issues)
+    .values({
+      ...values,
+      number: counter?.last ?? 1,
+      boardRank: topRank(),
+      source: by.source as unknown as Record<string, unknown>,
+      createdByType: author.type,
+      createdById: author.id,
+    })
+    .returning();
+  if (!issue) throw new Error("issue insert returned nothing");
+  await setAssignees(tx, issue, assignees);
+  await addActivity(tx, issue, {
+    kind: "event",
+    author,
+    text: "created the issue",
+    event: "created",
+    ...(attachments ? { data: { attachments } } : {}),
+  });
+  await enqueueIndex(tx, { orgId, kind: "issue", sourceId: issue.id });
+  if (issue.description.includes("[["))
+    await syncWikiLinks(tx, orgId, { type: "issue", id: issue.id, channelId: issue.channelId }, issue.description);
+  return issue;
+}
+
+/** Tells whoever sees the task that it is new, or another. */
+export async function announceIssue(deps: IssueDeps, row: IssueRow, type: "issue.created" | "issue.updated") {
+  await announce(deps, row.orgId, await one(deps.db, (await reload(deps.db, row)) ?? row), type);
+}
+
 /** Creates an issue with the next number of the org. */
 export async function createIssue(
   deps: IssueDeps,
@@ -1039,53 +1102,28 @@ export async function createIssue(
     input.source ?? (actor.type === "agent" ? { type: "agent", agentId: actor.agentId } : { type: "manual" });
   // Before the transaction: on PGlite's one connection a query on `db` inside it would wait on it forever.
   const afterBy = after ? await orderedFor(db, actor, orgId) : null;
-  const row = await db.transaction(async (tx) => {
-    const [counter] = await tx
-      .insert(issueCounters)
-      .values({ orgId, last: 1 })
-      .onConflictDoUpdate({ target: issueCounters.orgId, set: { last: sql`${issueCounters.last} + 1` } })
-      .returning();
-    const [issue] = await tx
-      .insert(issues)
-      .values({
+  const row = await db.transaction((tx) =>
+    insertIssue(
+      tx,
+      {
         orgId,
-        number: counter?.last ?? 1,
         title,
         description: (input.description ?? "").slice(0, 50_000),
         priority: input.priority ?? "normal",
         ...(column ? { columnId: column.id, status: column.stage } : {}),
-        boardRank: topRank(),
         projectId: project?.id ?? null,
         labels: cleanLabels(input.labels) ?? [],
         dueDate: checkDate(input.dueDate) ?? null,
         githubUrl: checkGithubUrl(input.githubUrl),
         criteria,
-        source: source as unknown as Record<string, unknown>,
-        channelId: scope.channelId,
-        restricted: scope.restricted,
-        audienceUserIds: scope.audienceUserIds,
+        ...scope,
         parentIssueId: input.parentIssueId ?? null,
         ...(after ? { afterIssueId: after.id, afterBy } : {}),
         ...(files.length ? { artifactIds: files.map((f) => f.id) } : {}),
-        createdByType: author.type,
-        createdById: author.id,
-      })
-      .returning();
-    if (!issue) throw new Error("issue insert returned nothing");
-    await setAssignees(tx, issue, assignees);
-    await addActivity(tx, issue, {
-      kind: "event",
-      author,
-      text: "created the issue",
-      event: "created",
-      ...(files.length ? { data: { attachments: files } } : {}),
-    });
-    await enqueueIndex(tx, { orgId, kind: "issue", sourceId: issue.id });
-    if (issue.description.includes("[[")) {
-      await syncWikiLinks(tx, orgId, { type: "issue", id: issue.id, channelId: issue.channelId }, issue.description);
-    }
-    return issue;
-  });
+      },
+      { author, source, assignees, ...(files.length ? { attachments: files } : {}) },
+    ),
+  );
   await keepFilesWithTask(
     deps,
     actor,
@@ -1649,7 +1687,8 @@ export async function listIssueActivity(db: Database, actor: IssueActor, orgId: 
     .from(issueActivity)
     .where(eq(issueActivity.issueId, issue.id))
     .orderBy(issueActivity.createdAt, issueActivity.id);
-  return rows.map(activityView);
+  const app = issue.createdByType === "app" ? (await appNamesOf(db, orgId, [issue.id])).get(issue.id) : undefined;
+  return rows.map((a) => activityView(a, app));
 }
 
 /**
@@ -2416,6 +2455,10 @@ export async function linkRunToIssue(
 
 const OPEN_TASKS_SHOWN = 5;
 
+/** A task's title in an agent's prompt: what an app wrote is outside text to it (ADR 0250). */
+export const titleForAgent = (title: string, madeBy: string) =>
+  madeBy === "app" ? quotedUntrusted(title, 300) : title;
+
 /**
  * A run's reminder of the agent's open tasks: issues assigned to it, not done or canceled, that it can see
  * from the run's channel, newest activity first. `updates`: it has the tools to keep them updated. Null when
@@ -2435,6 +2478,7 @@ export async function openTasksBrief(
     .select({
       number: issues.number,
       title: issues.title,
+      by: issues.createdByType,
       status: issues.status,
       criteria: issues.criteria,
       project: issueProjects.name,
@@ -2474,7 +2518,7 @@ export async function openTasksBrief(
         ...(r.project ? [`project ${r.project}`] : []),
         ...(r.criteria.length ? [`criteria ${done}/${r.criteria.length}`] : []),
       ];
-      return `- #${r.number} ${r.title} (${facts.join(", ")})`;
+      return `- #${r.number} ${titleForAgent(r.title, r.by)} (${facts.join(", ")})`;
     }),
     ...(updates
       ? [
@@ -2710,6 +2754,26 @@ export async function setIssueAudience(
     ? scope.restricted && sameList(scope.audienceUserIds, current.audienceUserIds)
     : !scope.restricted && !tied;
   if (unchanged) return one(db, current, readerOf(actor));
+  const row = await rescopeIssue(deps, actorOf(actor), current, scope);
+  if (!row) throw new NotFoundError("Issue not found");
+  await keepFilesWithTask(deps, actor, row, row.artifactIds);
+  return one(db, (await reload(db, row)) ?? row, readerOf(actor));
+}
+
+/**
+ * Has a task seen by `scope` from now on, its steps with it, and tells who may be looking. Null: it is gone. `first`: more
+ * of the same change, or false, with nothing written, where it is not to be made any more.
+ */
+export async function rescopeIssue(
+  deps: IssueDeps,
+  author: WorkAuthor,
+  current: IssueRow,
+  scope: TaskScope,
+  first?: (tx: Transaction) => Promise<boolean>,
+): Promise<IssueRow | null> {
+  const { db } = deps;
+  const { orgId } = current;
+  const mode = scope.restricted ? "people" : "everyone";
   const steps = scope.restricted
     ? (await stepsOf(db, current)).filter(
         (s) => !s.restricted || (current.restricted && sameList(s.audienceUserIds, current.audienceUserIds)),
@@ -2722,12 +2786,13 @@ export async function setIssueAudience(
   );
   const readers = await conversationReaders(db, orgId, changed);
   const row = await db.transaction(async (tx) => {
+    if (first && !(await first(tx))) return null;
     const [updated] = await tx
       .update(issues)
       .set({ ...scope, updatedAt: new Date() })
       .where(eq(issues.id, current.id))
       .returning();
-    if (!updated) throw new NotFoundError("Issue not found");
+    if (!updated) return null;
     for (const s of steps) {
       const assigned = peopleOf(stepAssignees.get(s.id) ?? []);
       await tx
@@ -2737,17 +2802,17 @@ export async function setIssueAudience(
     }
     await addActivity(tx, updated, {
       kind: "event",
-      author: actorOf(actor),
-      text: audience.mode === "everyone" ? "showed the task to everyone" : "changed who sees the task",
+      author,
+      text: mode === "everyone" ? "showed the task to everyone" : "changed who sees the task",
       event: "audience_changed",
-      data: { mode: audience.mode, from: current.channelId },
+      data: { mode, from: current.channelId },
     });
     await recordAudit(tx, {
       orgId,
-      actor: actor.type === "person" ? { type: "person", id: actor.userId } : { type: "agent", id: actor.agentId },
+      actor: { type: author.type, id: author.id },
       action: "issue.audience_changed",
       target: { type: "issue", id: current.id },
-      details: { mode: audience.mode, userIds: scope.audienceUserIds },
+      details: { mode, userIds: scope.audienceUserIds },
     });
     for (const id of changed) await enqueueIndex(tx, { orgId, kind: "issue", sourceId: id });
     await tx.execute(sql`delete from ${notifications} n using ${issues} t
@@ -2755,7 +2820,7 @@ export async function setIssueAudience(
         and n.source->>'issueId' = t.id::text and not ${taskSeenSql("t", sql`n.user_id`)}`);
     return updated;
   });
-  await keepFilesWithTask(deps, actor, row, row.artifactIds);
+  if (!row) return null;
   const still = await conversationReaders(db, orgId, changed);
   for (const reader of readers) {
     if (still.has(reader)) continue;
@@ -2767,7 +2832,7 @@ export async function setIssueAudience(
     orgId,
     event: { type: "issue.audience", issueId: current.id },
   });
-  return one(db, (await reload(db, row)) ?? row, readerOf(actor));
+  return row;
 }
 
 /**

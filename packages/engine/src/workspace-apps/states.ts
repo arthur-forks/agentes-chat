@@ -22,6 +22,7 @@ import { tellOfHalted, tellOfHaltedNow } from "./executions/halted";
 import { haltAll } from "./executions/state";
 import { lockHandles } from "./handles";
 import { clock, haltListeners } from "./listeners/state";
+import { settleMade } from "./made/settle";
 import type { AppMessages } from "./messages";
 import { pausedMessages } from "./messages/halted";
 import { settleAppNotices } from "./notices/deliver";
@@ -275,6 +276,7 @@ export async function appChanged(
   await settleAppNotices(deps, app);
   await settleViews(deps.db, app);
   await settleOwn(deps.db, app);
+  await settleMade(deps, app);
   await tellOfAccounts(deps, app);
   if (!state) return;
   await listsChanged(deps, app.orgId);

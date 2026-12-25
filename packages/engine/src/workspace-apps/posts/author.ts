@@ -6,7 +6,7 @@
 import { and, type Executor, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { isThereSql } from "../seen";
 
-const { workspaceAppPostedFiles: postedFiles, workspaceAppPosts: posts, workspaceApps } = schema;
+const { workspaceAppPosts: posts, workspaceApps } = schema;
 
 /** `meta.app` of a post, as it is shown. */
 export interface PostedBy {
@@ -79,20 +79,4 @@ export async function postedBy(db: Executor, orgId: string, list: readonly Poste
       ];
     }),
   );
-}
-
-/** The app each of these files was posted by, by its name: a file's own row knows only an id, of an app that may be gone. */
-export async function postedFileApps(
-  db: Executor,
-  orgId: string,
-  ids: readonly string[],
-): Promise<Map<string, string>> {
-  if (ids.length === 0) return new Map();
-  const rows = await db
-    .select({ id: postedFiles.artifactId, kept: posts.appName, name: workspaceApps.name })
-    .from(postedFiles)
-    .innerJoin(posts, eq(posts.messageId, postedFiles.messageId))
-    .leftJoin(workspaceApps, eq(workspaceApps.id, posts.appId))
-    .where(and(eq(postedFiles.orgId, orgId), inArray(postedFiles.artifactId, [...ids])));
-  return new Map(rows.map(({ id, kept, name }) => [id, name ?? kept]));
 }

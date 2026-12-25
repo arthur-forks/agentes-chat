@@ -44,6 +44,7 @@ import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { listenersToApprove } from "./listeners/approved";
 import { settleListeners } from "./listeners/state";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
+import { makesToApprove } from "./made/approved";
 import { lockHearing } from "./messages/state";
 import {
   type AppShape,
@@ -155,8 +156,8 @@ export type AppSubmissionAnswer =
 
 /** Something a Version declares that a person has to approve before it is live. `name`: as its code calls it, or a host. */
 export interface WaitsForPiece {
-  kind: "account" | "host" | "need" | "webhook" | "listener" | "view";
-  /** Null: any public site, or what of the workspace each person sees. */
+  kind: "account" | "host" | "need" | "webhook" | "listener" | "view" | "makes";
+  /** Null: any public site, or what of the workspace each person sees. Of what it makes there, which kind. */
   name: string | null;
   /** Of a Need: which, and what the app says it is for. */
   need?: { is: string; label: string };
@@ -200,6 +201,7 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
     })),
     ...listenersToApprove(declaration, approved.listeners).map((name) => ({ kind: "listener" as const, name })),
     ...(viewToApprove(declaration, approved.view) ? [{ kind: "view" as const, name: null }] : []),
+    ...makesToApprove(declaration, approved.makes).map(({ what }) => ({ kind: "makes" as const, name: what })),
   ];
 }
 /** What a Version waits for as its app stands now. */
@@ -209,7 +211,7 @@ export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVer
 /** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
 export const notAskable = (waits: readonly WaitsForPiece[]) =>
   waits.filter(({ kind, unserved }) => unserved || !ASKABLE.has(kind));
-const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need", "listener", "view"]);
+const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need", "listener", "view", "makes"]);
 
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
@@ -222,6 +224,7 @@ export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
     if (kind === "need") return `the Need "${name}" (${need?.is}: ${need?.label})`;
     if (kind === "webhook") return `the App webhook "${name}"${unsigned ? ", whose calls nobody checks" : ""}`;
     if (kind === "view") return "that it may ask people to lend it what they see of the workspace (lentView)";
+    if (kind === "makes") return `that it makes ${name === "pages" ? "wiki pages" : name} in the workspace (makes)`;
     return `the Listener "${name}"`;
   });
 

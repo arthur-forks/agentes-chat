@@ -142,6 +142,8 @@ export async function viewTask(db: Database, session: SurfaceViewSession, taskId
     listIssueActivity(db, person, session.orgId, taskId),
   ]);
   const talk = task.conversation;
+  /** Named and drawn by letters, as somebody on GitHub is: it has no face here. */
+  const byName = (id: string, name: string) => ({ type: "person" as const, id, name, appearance: null });
   // Its conversation reads by the chat's own rule: someone who sees the task but not the conversation reads none.
   const messages = talk
     ? await listMessages(db, session.userId, session.orgId, talk.channelId, {
@@ -157,7 +159,7 @@ export async function viewTask(db: Database, session: SurfaceViewSession, taskId
   const who = await actorsOf(db, session.orgId, [
     ...task.assignees,
     ...(task.work ? [{ type: "agent" as const, id: task.work.agentId }] : []),
-    ...shown.flatMap((a) => [a.author, ...(a.assignee ? [a.assignee] : [])]),
+    ...shown.flatMap((a) => [...(a.author.type === "app" ? [] : [a.author]), ...(a.assignee ? [a.assignee] : [])]),
     ...said.flatMap((m) => (m.author.id ? [{ type: m.author.type as WorkActor["type"], id: m.author.id }] : [])),
   ]);
   return {
@@ -192,8 +194,10 @@ export async function viewTask(db: Database, session: SurfaceViewSession, taskId
       ...(a.auto ? { auto: a.auto } : {}),
       createdAt: a.createdAt,
       author: a.textParams?.login
-        ? { type: "person" as const, id: a.textParams.login, name: a.textParams.login, appearance: null }
-        : who(a.author),
+        ? byName(a.textParams.login, a.textParams.login)
+        : a.author.type === "app"
+          ? byName(a.author.id, a.author.name ?? "")
+          : who(a.author),
       assignee: a.assignee ? who(a.assignee) : null,
     })),
     files: task.artifacts.map((f) => ({ id: f.id, title: f.title })),

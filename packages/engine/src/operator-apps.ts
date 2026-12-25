@@ -34,6 +34,7 @@ const {
   workspaceAppHosts,
   workspaceAppListenerEndings,
   workspaceAppListenerReach,
+  workspaceAppMakesReach,
   workspaceAppViewReach,
   workspaceAppNoticeOutsiders,
   workspaceAppStoredTotals,
@@ -175,6 +176,7 @@ export const OPERATOR_APP_REACH = [
   "webhook",
   "listener",
   "view",
+  "makes",
 ] as const;
 export const OPERATOR_WEBHOOK_CALL_STATES = [
   "kept",
@@ -213,7 +215,8 @@ async function reachOf(
         where ${workspaceAppWebhooks.appId} = ${appId} and ${workspaceAppWebhooks.approvedAt} is not null
       union all select 'listener', count(*)::int from ${workspaceAppListenerReach}
         where ${workspaceAppListenerReach.appId} = ${appId}
-      union all select 'view', count(*)::int from ${workspaceAppViewReach} where ${workspaceAppViewReach.appId} = ${appId}`),
+      union all select 'view', count(*)::int from ${workspaceAppViewReach} where ${workspaceAppViewReach.appId} = ${appId}
+      union all select 'makes', count(*)::int from ${workspaceAppMakesReach} where ${workspaceAppMakesReach.appId} = ${appId}`),
   );
   return counted(OPERATOR_APP_REACH, rows);
 }

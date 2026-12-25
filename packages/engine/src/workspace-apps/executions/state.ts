@@ -22,7 +22,7 @@ import type { AskedAccounts } from "../accounts/ask";
 import type { AppAccounts } from "../accounts/service";
 import type { AppSpeech } from "../app-files/words";
 import type { AppDatabases, AppRef, StepWrite } from "../database";
-import { superseded } from "../database/answers";
+import { refusal, superseded } from "../database/answers";
 import type { AppListenerDoor } from "../listeners/door";
 import { holdCopy } from "../listeners/holds";
 import type { AppOutbound } from "../outbound";
@@ -87,6 +87,19 @@ export async function holdApp(tx: Transaction, { id, orgId, copy }: AppRef) {
     .for("key share");
   await holdCopy(tx, { copy });
   return found ? { pause: pauseReason(stateOf(found)) } : null;
+}
+
+/** The same for what its code writes in the workspace, with what it is called. Refused while it doesn't act. */
+export async function holdActing(tx: Transaction, app: AppRef) {
+  const held = await holdApp(tx, app);
+  if (!held) throw refusal("paused");
+  if (held.pause) throw refusal("paused", { reason: held.pause });
+  const [row] = await tx
+    .select({ name: workspaceApps.name, handle: workspaceApps.handle })
+    .from(workspaceApps)
+    .where(eq(workspaceApps.id, app.id));
+  if (!row) throw refusal("paused");
+  return { ...app, ...row };
 }
 
 /**

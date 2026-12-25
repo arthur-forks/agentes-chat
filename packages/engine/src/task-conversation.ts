@@ -1,6 +1,7 @@
 import { and, type Database, type Executor, eq, inArray, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { quietNoticeSql } from "./notices";
 import { admitTaskAgents } from "./task-access";
+import { appNamesOf } from "./workspace-apps/made/author";
 
 const { issues, issueActivity, channels, messages, artifacts, users, agents } = schema;
 
@@ -57,17 +58,30 @@ export async function ensureTaskConversation(db: Database, issueId: string): Pro
     if (!channel) throw new Error("channel insert returned nothing");
     // Written directly: the root is never shown, indexed, routed or notified (a title's "@ana" mentions nobody).
     const agentAuthor = issue.createdByType === "agent";
+    // An app's title is outside text to whoever of the agents answers under it (ADR 0250, ADR 0409 §9).
+    const app =
+      issue.createdByType === "app"
+        ? {
+            id: issue.createdById,
+            workspace: true,
+            name: (await appNamesOf(tx, issue.orgId, [issue.id])).get(issue.id) ?? "",
+          }
+        : null;
     const [root] = await tx
       .insert(messages)
       .values({
         createdAt: issue.createdAt,
         orgId: issue.orgId,
         channelId: channel.id,
-        authorType: agentAuthor ? "agent" : "person",
+        authorType: app ? "app" : agentAuthor ? "agent" : "person",
         authorUserId: creator,
         authorAgentId: agentAuthor ? await liveAgent(tx, issue.createdById) : null,
         body: `Task #${issue.number}: ${issue.title}`.slice(0, 2_000),
-        meta: { taskConversation: { issueId: issue.id, number: issue.number, title: issue.title } },
+        meta: {
+          taskConversation: { issueId: issue.id, number: issue.number, title: issue.title },
+          ...(app ? { app, readOutside: true } : {}),
+        },
+        ...(app ? { origin: "workspace_app" as const } : {}),
       })
       .returning({ id: messages.id });
     if (!root) throw new Error("root insert returned nothing");

@@ -8,6 +8,7 @@ import { type DeclaredAccount, isHeld, isOwn, readsField } from "./accounts/appr
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { listenerOf } from "./listeners/approved";
+import { declaredMakes, type Makes } from "./made/approved";
 import { type AppToolApproval, type AppToolKind, appToolChoice, appToolKind } from "./offers";
 import { declaredPlaces, type PlaceNeed } from "./places/approved";
 import { scheduleOf } from "./schedules/state";
@@ -30,7 +31,7 @@ export interface Turned<T> {
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
  * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
- * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `place`: one of the workspace that it reads, by the name its code has for it.
+ * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `place`: one of the workspace that it reads, by the name its code has for it. `makes`: a kind of thing it makes there.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -93,6 +94,8 @@ export type AppVersionChange =
   | { what: "listener"; change: "added" | "removed"; name: string; keyed: boolean }
   | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
   | { what: "view"; change: "added" | "removed" }
+  /** `name`: which kind of thing it makes in the workspace. */
+  | { what: "makes"; change: "added" | "removed"; name: Makes }
   /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. */
   | ({ what: "place"; change: "added" | "removed" | "changed"; name: string } & Pick<
       PlaceNeed,
@@ -281,6 +284,15 @@ function viewChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   return was === now ? [] : [{ what: "view", change: now ? "added" : "removed" }];
 }
 
+function makesChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const [before, now] = [declaredMakes(from), declaredMakes(to)].map((list) => list.map(({ what }) => what));
+  const missing = (list: Makes[] = [], other: Makes[] = []) => list.filter((what) => !other.includes(what));
+  return [
+    ...missing(now, before).map((name) => ({ what: "makes" as const, change: "added" as const, name })),
+    ...missing(before, now).map((name) => ({ what: "makes" as const, change: "removed" as const, name })),
+  ];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -324,6 +336,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...listenerChanges(before, now),
     ...placeChanges(before, now),
     ...viewChanges(before, now),
+    ...makesChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {
       const folder = `skills/${name}/`;

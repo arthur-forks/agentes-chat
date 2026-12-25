@@ -1,5 +1,5 @@
 /** The people an app is open to, and what one of them may see in the workspace themselves (ADR 0409 §6). */
-import { and, type Database, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, inArray, rowsOf, schema, sql } from "@agenteschat/db";
 import { accountInUse } from "../../standing";
 import { channelReaderSql, fileSeenSql, taskSeenSql } from "../../task-access";
 import type { AppRef } from "../database";
@@ -16,7 +16,7 @@ export interface PersonInAudience {
   picture: string | null;
 }
 /** `only`: these of them. */
-export const peopleOf = (db: Database, app: AppRef, only?: readonly string[]): Promise<PersonInAudience[]> =>
+export const peopleOf = (db: Executor, app: AppRef, only?: readonly string[]): Promise<PersonInAudience[]> =>
   db
     .select({ id: users.id, name: users.name, handle: organizationMembers.handle, picture: users.image })
     .from(organizationMembers)
@@ -70,7 +70,11 @@ export async function canSee(
   return row !== undefined;
 }
 
-async function seesChannel(db: Database, { channelId }: BoundPlace, person: string): Promise<boolean> {
+export async function seesChannel(
+  db: Executor,
+  { channelId }: Pick<BoundPlace, "channelId">,
+  person: string,
+): Promise<boolean> {
   const [row] = rowsOf(
     await db.execute(sql`select 1 from ${channels} c where c.id = ${channelId}::uuid and (c.visibility = 'public'
       or ${channelReaderSql(sql`c.id`, sql`${person}::text`)})`),

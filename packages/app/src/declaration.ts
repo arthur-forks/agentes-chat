@@ -125,6 +125,7 @@ export function declarationOf(app: App | undefined): { declaration: unknown } | 
         )
       : [],
     lentView: of.lentView && { ...of.lentView, hears: of.on?.message !== undefined },
+    makes: of.makes,
     takenBack: of.on?.takenBack !== undefined,
   };
   return problems.length > 0 ? { problems } : { declaration };

@@ -306,6 +306,14 @@ export const appDeclaration = z.strictObject({
   messages: z.array(name),
   /** It asks people for a Lent view. `hears`: its message handler is called in the name of whoever lends it while away. */
   lentView: z.strictObject({ label, hears: z.boolean() }).optional(),
+  /** What it makes in the workspace, each kind with what for. */
+  makes: z
+    .strictObject({
+      files: z.strictObject({ label }).optional(),
+      pages: z.strictObject({ label }).optional(),
+      tasks: z.strictObject({ label }).optional(),
+    })
+    .optional(),
   takenBack: z.boolean(),
 });
 export type AppDeclaration = z.infer<typeof appDeclaration>;
