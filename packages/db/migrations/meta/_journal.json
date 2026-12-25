@@ -3487,6 +3487,13 @@
       "when": 1798158451594,
       "tag": "0538_workspace_app_put_away_index",
       "breakpoints": true
+    },
+    {
+      "idx": 539,
+      "version": "7",
+      "when": 1798159663379,
+      "tag": "0539_app_audit",
+      "breakpoints": true
     }
   ]
 }
