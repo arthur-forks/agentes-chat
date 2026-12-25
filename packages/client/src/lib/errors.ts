@@ -172,6 +172,14 @@ const KNOWN = {
   "workspace_app.no_sign_in_client": "errors.workspaceApps.noSignInClient",
   "workspace_app.no_sign_in_client_there": "errors.said.gone",
   "workspace_app.sign_in_unreachable": "errors.workspaceApps.signInUnreachable",
+  // A Version opened as a test (ADR 0412 §9).
+  "workspace_app.not_editor": "errors.workspaceApps.notTester",
+  "workspace_app.is_live": "errors.workspaceApps.isLive",
+  "workspace_app.test_over": "workspaceApps.test.over.line",
+  "workspace_app.test_refused": "errors.workspaceApps.testRefused",
+  // Said otherwise where it is the server that can't, below.
+  "workspace_app.test_not_made": "errors.workspaceApps.testNotMade",
+  "workspace_app.no_test_run": "errors.said.gone",
   "workspace_app.sign_in_mismatch": "errors.workspaceApps.signInMismatch",
   "workspace_app.sign_in_wait": "errors.workspaceApps.signInWait",
   "workspace_app.sign_in_over": "errors.workspaceApps.signInOver",
@@ -1388,6 +1396,8 @@ export function knownErrorText(t: TFunction, error: unknown, locale = "en"): str
   }
   if (error.code === "workspace_app.files_a_day")
     return t("workspaceApps.refusals.limitReached", { what: t("workspaceApps.limits.uploads") });
+  if (error.code === "workspace_app.test_not_made" && error.status >= 500)
+    return t("errors.workspaceApps.testNotMadeNow");
   // Own keys only: a code from an address (`/login?error=toString`) names no line of Object's.
   const key = Object.hasOwn(KNOWN, error.code) ? KNOWN[error.code as keyof typeof KNOWN] : undefined;
   if (key) return t(key, { max: MAX_UPLOAD_MB, ...error.params });

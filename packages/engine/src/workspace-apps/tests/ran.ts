@@ -92,8 +92,6 @@ export interface AppNotReachedSaid {
 export interface AppTestRunPage extends AppTestRunLine {
   app: AppTestRunsPage["app"];
   readsAll: boolean;
-  /** What the platform did or answered in the code's place. */
-  note: string | null;
   given: string | null;
   answered: string | null;
   lines: { level: string; text: string; at: string }[] | null;
@@ -110,7 +108,6 @@ interface Said {
   name?: string | null;
   did?: string;
   by?: { userId?: string; agentId?: string | null };
-  note?: string;
   ms?: number;
   value?: string;
   error?: schema.WorkspaceAppStepError;
@@ -190,7 +187,7 @@ export async function appTestRun(db: Database, asking: Asking, id: string): Prom
   const own = <T>(what: T | undefined): T | null => (readsAll ? (what ?? null) : null);
   return {
     ...lineOf(row, readsAll),
-    ...{ app: appOf(reader), readsAll, note: said.note ?? null },
+    ...{ app: appOf(reader), readsAll },
     ...{ given: own(said.did), answered: own(said.value), lines: own(linesOf(said.logs)) },
     ...{ notReached, calls },
   };

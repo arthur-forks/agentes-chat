@@ -123,6 +123,7 @@ import type {
   AppPageName,
   AppPageNews,
   AppPagePeople,
+  AppPagePlayed,
   AppPageThing,
   AppPictureWidth,
   Approval,
@@ -538,6 +539,9 @@ import type {
   WorkspaceAppSteps,
   WorkspaceAppsUsage,
   WorkspaceAppTables,
+  WorkspaceAppTestPairing,
+  WorkspaceAppTestRun,
+  WorkspaceAppTestRuns,
   WorkspaceAppToolDecision,
   WorkspaceAppTools,
   WorkspaceAppUsage,
@@ -1885,7 +1889,14 @@ export interface ApiClient {
     /** Runs one of the app's tools once. A refusal is an answer. */
     call(orgId: string, app: string, ask: AppPageAsk): Promise<AppPageAnswer & AppPageNews>;
     /** The live Version and the standing, for a page that is open. Throws as `page` where it isn't open to me any more. */
-    now(orgId: string, app: string): Promise<WorkspaceAppPageNow>;
+    now(orgId: string, app: string, played?: AppPagePlayed): Promise<WorkspaceAppPageNow>;
+    /** Opens a Version's page as a test, on data of its own. `anew`: what the test kept so far goes first. */
+    openTest(orgId: string, app: string, version: number, options?: { anew?: boolean }): Promise<WorkspaceAppPage>;
+    /** Has what a test's accounts are paired through run again for its time, or ends it. `test`: the test's own id. */
+    testPairing(orgId: string, test: string, act: "start" | "stop"): Promise<WorkspaceAppTestPairing>;
+    /** Its Test runs, the newest first: every Version's for whoever looks after it, or one's for its testers too. */
+    testRuns(orgId: string, app: string, asked: { version?: number; before?: string }): Promise<WorkspaceAppTestRuns>;
+    testRun(orgId: string, app: string, run: string): Promise<WorkspaceAppTestRun>;
     /** Keeps what went wrong in the page for whoever builds the app. */
     reportError(
       orgId: string,

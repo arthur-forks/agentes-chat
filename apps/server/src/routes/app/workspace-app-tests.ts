@@ -37,9 +37,6 @@ const Run = z
     ...Line,
     app: App,
     readsAll: ReadsAll,
-    note: z.string().nullable().openapi({
-      description: "What the platform did or answered in the code's place, for whoever builds the app",
-    }),
     given: z.string().nullable(),
     answered: z.string().nullable(),
     lines: z.array(z.object({ level: z.string(), text: z.string(), at: z.string() })).nullable(),

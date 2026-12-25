@@ -518,6 +518,10 @@ export class AppBridge {
   private async refresh(which: (watch: Watch) => boolean, first = false): Promise<void> {
     await Promise.all([...this.watches.values()].filter(which).map((watch) => this.fresh(watch, first)));
   }
+  /** All that the page keeps fresh is asked again, by whoever answers it now. */
+  again(): void {
+    void this.refresh(() => true, true);
+  }
   /** What waited runs, unless nobody would see it. */
   private runDue(): void {
     if (this.visible) void this.refresh((watch) => watch.due);

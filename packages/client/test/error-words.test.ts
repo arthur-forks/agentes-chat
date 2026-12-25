@@ -894,9 +894,6 @@ const PLAIN_LINE = new Set([
   "workspace_app.no_download",
   "workspace_app.no_message",
   "workspace_app.no_person",
-  // Only an agent's `test_app` and `query_app_test_data` meet these two.
-  "workspace_app.is_live",
-  "workspace_app.test_not_made",
   "workspace_app.not_allowed",
   "workspace_app.outside_collaborator",
   // Clips (ADR 0293): only an agent's `generate_video` meets these, and it tells the people in its own words.

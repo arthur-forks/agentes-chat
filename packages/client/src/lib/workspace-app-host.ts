@@ -6,14 +6,14 @@ import { APP_PAGE_ERROR_CHARS, APP_PAGE_START_MS } from "@agenteschat/adapters/a
 import type { Look, SoundNow } from "@agenteschat/app-kit-runtime/host";
 import { kitText } from "@agenteschat/app-kit-runtime/text";
 import type { PageErrorKind } from "@agenteschat/app-kit-runtime/wire";
-import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { TFunction } from "i18next";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useApi } from "../api/context";
 import { ApiError } from "../api/http";
 import { keys } from "../api/keys";
 import { useMe, useWorkspaceApps } from "../api/queries";
-import type { AppPageAnswer, WorkspaceAppPage } from "../api/types";
+import type { AppPageAnswer, AppPageAsk, WorkspaceAppPage, WorkspaceAppPageNow } from "../api/types";
 import type { AppPages } from "../realtime/app-pages";
 import { can } from "./permissions";
 import { AppBridge, type AppBridgeHost } from "./workspace-app-bridge";
@@ -35,6 +35,21 @@ const ASK_AGAIN_MS = 15_000;
 /** The server's own no, and not a server out of reach or in trouble. */
 const isRefusal = (error: unknown) => error instanceof ApiError && [403, 404, 410].includes(error.status);
 
+/** What the screen of an open page holds: what the server gave, and what became of it since. */
+type Opened = WorkspaceAppPage & {
+  /** The number of the Version that is live now. */
+  live?: number | null;
+  /** Of a test: why nothing of it answers any more. */
+  over?: ApiError;
+};
+interface HowOpened {
+  queryKey: readonly unknown[];
+  open(): Promise<WorkspaceAppPage>;
+  now(opened: Opened): Promise<WorkspaceAppPageNow>;
+  /** It isn't opened again by itself: what a test kept is gone, and only its person begins another. */
+  stays: boolean;
+}
+
 /**
  * An app opened by one person, asked for afresh each time a screen opens it. While it is open, `pages` says when
  * something about the app itself may have changed: its standing and what the person may do with it are then the new ones,
@@ -43,11 +58,65 @@ const isRefusal = (error: unknown) => error instanceof ApiError && [403, 404, 41
  */
 export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages | null | undefined) => {
   const api = useApi();
+  return useOpened(orgId, app, pages, {
+    queryKey: keys.workspaceAppPage(orgId, app),
+    open: () => api.workspaceApps.page(orgId, app),
+    now: () => api.workspaceApps.now(orgId, app),
+    stays: false,
+  });
+};
+
+/**
+ * A Version's page opened as a test (ADR 0412 §9), once for each visit. Its person's connection says when the test is over:
+ * its data went, or the Version is live. What is on screen then stays, under `over`. `again`: another one, `anew` on
+ * nothing that the last kept.
+ */
+export const useWorkspaceAppTest = (
+  orgId: string,
+  app: string,
+  version: number,
+  pages: AppPages | null | undefined,
+) => {
+  const api = useApi();
   const cache = useQueryClient();
-  const queryKey = keys.workspaceAppPage(orgId, app);
+  const queryKey = keys.workspaceAppTest(orgId, app, version);
+  const anew = useRef(false);
+  const opened = useOpened(orgId, app, pages, {
+    queryKey,
+    open: () => api.workspaceApps.openTest(orgId, app, version, { anew: anew.current }),
+    now: ({ app: { id }, test }) => api.workspaceApps.now(orgId, id, test?.run ? { run: test.run } : undefined),
+    stays: true,
+  });
+  const change = (how: (now: Opened) => Opened) => cache.setQueryData<Opened>(queryKey, (now) => now && how(now));
+  const {
+    mutate: pair,
+    isPending: pairing,
+    error: pairingFailed,
+  } = useMutation({
+    mutationFn: ({ test, act }: { test: string; act: "start" | "stop" }) =>
+      api.workspaceApps.testPairing(orgId, test, act),
+    onSuccess: (pairing) => change((now) => (now.test ? { ...now, test: { ...now.test, pairing } } : now)),
+  });
+  return {
+    ...opened,
+    pair,
+    pairing,
+    pairingFailed,
+    again: (how: { anew: boolean }) => {
+      anew.current = how.anew;
+      return cache.resetQueries({ queryKey, exact: true }).finally(() => {
+        anew.current = false;
+      });
+    },
+  };
+};
+
+function useOpened(orgId: string, app: string, pages: AppPages | null | undefined, how: HowOpened) {
+  const cache = useQueryClient();
+  const { queryKey, stays } = how;
   const query = useQuery({
     queryKey,
-    queryFn: (): Promise<WorkspaceAppPage & { live?: number | null }> => api.workspaceApps.page(orgId, app),
+    queryFn: (): Promise<Opened> => how.open(),
     staleTime: Number.POSITIVE_INFINITY,
     gcTime: 0,
     retry: false,
@@ -58,28 +127,36 @@ export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages 
 
   /** Asks how the app stands. False: the server didn't say. */
   const look = async (): Promise<boolean> => {
-    const old = cache.getQueryData<typeof opened>(queryKey);
+    const old = cache.getQueryData<Opened>(queryKey);
     if (!old) {
       // It was refused: it may be open to them by now (ADR 0401 §5).
-      if (cache.getQueryState(queryKey)?.status === "error") await cache.resetQueries({ queryKey, exact: true });
+      if (!stays && cache.getQueryState(queryKey)?.status === "error")
+        await cache.resetQueries({ queryKey, exact: true });
       return true;
     }
+    if (old.over) return true;
     try {
       // Nothing is open that could be lost.
-      if (!old.page) {
+      if (!old.page && !stays) {
         await refetch({ throwOnError: true });
         return true;
       }
-      const { version, ...news } = await api.workspaceApps.now(orgId, app);
+      const { version, ...news } = await how.now(old);
       // Nobody sees the page of an Archived app or of one agentes.chat holds: asked for again, it says so in its place.
       if (closesPage(news.standing)) {
-        await cache.resetQueries({ queryKey, exact: true });
+        if (stays)
+          cache.setQueryData<Opened>(queryKey, { ...old, ...news, page: null, without: closedAs(news.standing) });
+        else await cache.resetQueries({ queryKey, exact: true });
         return true;
       }
-      cache.setQueryData<typeof opened>(queryKey, (now) => now && { ...now, ...news, live: version });
+      cache.setQueryData<Opened>(queryKey, (now) => now && { ...now, ...news, live: version });
       return true;
     } catch (error) {
       if (!isRefusal(error)) return false;
+      if (stays) {
+        cache.setQueryData<Opened>(queryKey, (now) => now && { ...now, over: error as ApiError });
+        return true;
+      }
       // Asked for once more from nothing, which says why.
       await cache.resetQueries({ queryKey, exact: true });
       return true;
@@ -134,7 +211,8 @@ export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages 
     /** The person changed what the app may use of theirs: asks at once how it stands, whatever the connection says. */
     changed: useCallback(() => void looks.current(), []),
   };
-};
+}
+const closedAs = ({ reason }: WorkspaceAppPage["standing"]) => (reason === "app_hold" ? "held" : "archived");
 
 /** The kit's files, each read once: its address holds its hash. `read` is where the phone keeps them on disk. */
 export function useKitTexts(
@@ -185,7 +263,17 @@ export interface AppPlace
   visible: boolean;
   /** The server refused a call as from one who may not open the app: its screen finds out why. */
   refused(): void;
+  /** Of a page opened as a test: what its host plays of it (`workspace-app-test.ts`). */
+  playing?: AppPlaying;
 }
+export interface AppPlaying {
+  /** What is played now: once it is something else, all that the page keeps fresh is asked again. */
+  key: string;
+  /** Answers in the server's place, or hands the page's asking on to it. */
+  call(ask: AppPageAsk, server: AppBridgeHost["call"]): ReturnType<AppBridgeHost["call"]>;
+}
+/** The first lines of a stack that say where, without the ones of the kit. */
+const STACK_LINES = 3;
 
 /**
  * One opening of an app's page. `document` is what the frame shows, in a new frame for each `opening`, and `hear` takes
@@ -197,6 +285,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
   const [attempt, setAttempt] = useState(0);
   const [stage, setStage] = useState<"opening" | "open" | "failed">("opening");
   const [dimmed, setDimmed] = useState(false);
+  /** Why there is nothing to look at, in the words of the page's own code: for whoever builds the app. */
+  const [broke, setBroke] = useState<string | null>(null);
   const { app, page } = opened;
   const { state, reason } = standingForPage(opened.standing);
   const { level } = opened.viewer;
@@ -240,7 +330,10 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
       .catch(() => {});
   /** The host's own word for why there is nothing to look at. */
   const fail = (message?: string) => {
-    if (message) report({ kind: "load", message });
+    if (message) {
+      report({ kind: "load", message });
+      setBroke(message);
+    }
     bridge.current?.close();
     setDimmed(false);
     setStage("failed");
@@ -282,13 +375,17 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         length: (ref) => said(() => api.workspaceApps.soundLength(now.current.orgId, app.id, ref)),
         names: (things) => said(() => api.workspaceApps.names(now.current.orgId, app.id, things)),
         people: (typed) => said(() => api.workspaceApps.people(now.current.orgId, app.id, typed)),
-        call: async (ask) => {
-          try {
-            return await api.workspaceApps.call(now.current.orgId, app.id, ask);
-          } catch (error) {
-            if (isRefusal(error)) now.current.refused();
-            throw error;
-          }
+        call: (ask) => {
+          const server: AppBridgeHost["call"] = async (ask) => {
+            try {
+              return await api.workspaceApps.call(now.current.orgId, app.id, ask);
+            } catch (error) {
+              if (isRefusal(error)) now.current.refused();
+              throw error;
+            }
+          };
+          const { playing } = now.current;
+          return playing ? playing.call(ask, server) : server(ask);
         },
         say: (failure) => appRefusalText(now.current.t, failure),
         dim: (on) => setDimmed(on && !cleared.current),
@@ -300,6 +397,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
           report(error);
           if (error.kind !== "load") return;
           clearTimeout(late);
+          const at = (error.stack ?? "").split("\n").filter((line) => line.trim() && !line.includes(error.message));
+          setBroke([error.message, ...at.slice(0, STACK_LINES)].join("\n"));
           fail();
         },
       },
@@ -327,10 +426,14 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
     bridge.current?.follow(pages ? (onStale) => pages.open(app.id, onStale) : null);
   }, [pages, app.id, document]);
   useEffect(() => bridge.current?.show(visible), [visible]);
+  const played = place.playing?.key;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: once for each thing that is played
+  useEffect(() => bridge.current?.again(), [played]);
 
   return {
     document,
     stage,
+    broke: stage === "failed" ? broke : null,
     dimmed,
     hear: (raw: unknown) => bridge.current?.hear(raw),
     /** Where the sound the page asked for stands. */
