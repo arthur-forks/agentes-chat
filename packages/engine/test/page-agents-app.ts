@@ -62,6 +62,28 @@ export default app({
       told(async () => (await ctx.needs.shop.resume(given.page)).text("h1")));
     return { ...given, how, after };
   }),
+  breaks: durable({ input: any }, async (step, { closes, throws = 9, lets, to = "clerk", limit = 0 }: Any) => {
+    const failure = { to, doing: "Reads the total of the order 912" };
+    try {
+      return await step.do("read it", { retries: { limit, delay: 1 }, failure }, async (ctx: Any) => {
+        const visit = await ctx.needs.shop.open();
+        await visit.goto("https://${SHOP}/orders");
+        if (closes) await visit.close();
+        g.tried = (g.tried ?? 0) + 1;
+        if (g.tried > throws) return "read";
+        if (limit) throw new Error("the page changed");
+        throw new AppError("changed", "The total isn't where it was");
+      });
+    } catch (error: Any) {
+      if (lets) throw error;
+      const { code, reason, handedTo } = error;
+      if (!handedTo) return { code, reason };
+      const how = await step.waitFor(handedTo);
+      const after = await step.do("go on", { retries: { limit: 0 } }, async (ctx: Any) =>
+        (await ctx.needs.shop.resume(handedTo.visit)).text("h1"));
+      return { code, reason, how, after };
+    }
+  }),
   plain: durable({ input: any }, async (step) => {
     const given = await step.do("give it", (ctx: Any) => ctx.needs.clerk.assign({ brief: "Say hello." }));
     return step.waitFor(given);
@@ -165,8 +187,8 @@ export async function pageAgentsApp(
       await a.tick();
       await its.settle();
     },
-    async asks(input: object = {}) {
-      const id = await a.start("asks", input);
+    async asks(input: object = {}, name = "asks") {
+      const id = await a.start(name, input);
       await its.settle();
       return id;
     },

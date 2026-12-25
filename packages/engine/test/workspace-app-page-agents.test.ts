@@ -2,6 +2,7 @@ import { afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import type { CaptchaSolver, VisitDriven } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
+  appExecution,
   cancelRun,
   changeAppAccess,
   changeAppState,
@@ -11,6 +12,7 @@ import {
 } from "../src/index";
 import { handIn, use } from "./assignments-app";
 import { executionsSandbox, MINUTE } from "./executions-app";
+import { addMember } from "./fixtures";
 import { connectedComputer } from "./machine-fixtures";
 import { lastSaid, PASSWORD, type PageAgentsApp, pageAgentsApp } from "./page-agents-app";
 import { SHOP } from "./visits-app";
@@ -82,6 +84,19 @@ describe("a page given to an agent with the work", () => {
     const result = await app.result(id);
     expect(result).toMatchObject({ how: { status: "answered" }, page: first?.id, kept: second?.id, after: "Orders" });
     expect(await app.f.db.$count(schema.workspaceAppAssignments)).toBe(1);
+  });
+
+  test("the execution's page says whom it waits for and who has it, to whoever may know of the agent", async () => {
+    await open();
+    const { deps, asking, app: its } = app.a;
+    const browsers = async (id: string) => (await appExecution(deps as never, { ...asking, app: its.id }, id)).browsers;
+    const id = await app.gives();
+    expect(await browsers(id)).toMatchObject([{ held: "waiting", waitsFor: "agent", heldBy: null }]);
+    await app.assignments.sweep();
+    expect(await browsers(id)).toMatchObject([{ held: "agent", waitsFor: null, heldBy: app.f.agent.name }]);
+    const other = await addMember(app.f.db, app.f.org.id, "member", "Rui");
+    await app.f.db.update(schema.agents).set({ audienceMode: "owner", ownerUserId: other.id });
+    expect(await browsers(id)).toMatchObject([{ held: "agent", heldBy: null }]);
   });
 
   test("a page that is out goes to nobody else", async () => {
@@ -418,15 +433,104 @@ describe("a page that closed", () => {
   const { deps, asking } = { deps: () => app.a.deps, asking: () => app.a.asking };
 });
 
+describe("a Step whose failure goes to an agent", () => {
+  const breaks = async (input: object = {}) => {
+    const id = await app.asks(input, "breaks");
+    return id;
+  };
+  const brief = async () => (await app.given()).brief;
+
+  test("leaves it the page with what went wrong and a picture, and the body goes on from there", async () => {
+    await open();
+    app.computer.does = ({ verb }) =>
+      verb === "screenshot"
+        ? app.computer.makes("page.png", "a picture")
+        : { value: verb === "text" ? "Orders" : null };
+    app.works(
+      () => use("browser_read", {}),
+      () => handIn("The total is 912."),
+    );
+    const id = await breaks();
+    expect(await app.result(id)).toMatchObject({
+      ...{ code: "step_failed", reason: "changed", after: "Orders" },
+      how: { status: "answered", answer: "The total is 912." },
+    });
+    for (const part of ["Reads the total of the order 912", "changed. The total isn't where it was", "page.png"])
+      expect(await brief()).toContain(part);
+    expect((await app.given()).files).toMatchObject([{ name: "page.png" }]);
+    expect(app.computer.driven).toEqual([{ does: "see" }]);
+    expect(await app.a.rows()).toHaveLength(1);
+  });
+
+  test("only once it isn't tried again, and with no picture where none could be made", async () => {
+    await open();
+    const id = await app.a.start("breaks", { limit: 1, throws: 1 });
+    await app.settle();
+    await app.later(1000);
+    expect((await app.a.row(id)).result).toBe("read");
+    expect(await app.f.db.$count(schema.workspaceAppAssignments)).toBe(0);
+    await breaks({ throws: 99 });
+    expect(await brief()).not.toContain("The picture");
+  });
+
+  test("fails as any other where it left no page open", async () => {
+    await open();
+    expect(await app.result(await breaks({ closes: true }))).toEqual({
+      code: "step_failed",
+      reason: "changed",
+    } as never);
+    expect(await app.f.db.$count(schema.workspaceAppAssignments)).toBe(0);
+  });
+
+  test("that its body doesn't catch leaves the execution Halted, and nobody works on it", async () => {
+    await open();
+    const id = await app.a.start("breaks", { lets: true });
+    await app.settle();
+    expect(await app.a.row(id)).toMatchObject({ state: "halted", halt: { why: "step_failed" } });
+    expect(await app.given()).toMatchObject({ state: "stopped", why: "ended" });
+  });
+
+  test("names an agent that the app declares, or its body fails at once", async () => {
+    await open();
+    const id = await app.a.start("breaks", { to: "nobody" });
+    await app.settle();
+    expect(await app.a.row(id)).toMatchObject({
+      halt: { why: "body_failed", error: { code: "not_bound", what: "nobody" } },
+    });
+    expect(app.computer.asked).toBe(0);
+  });
+
+  test("gives it once, also where the server ended before the failure was written down", async () => {
+    await open();
+    const { visits } = app.a;
+    const { stepOver } = visits;
+    const { workspaceAppExecutionWork: work } = schema;
+    let lost = 0;
+    visits.stepOver = async (...asked) => {
+      if (lost++ === 0) await app.f.db.update(work).set({ claim: crypto.randomUUID() });
+      return stepOver(...asked);
+    };
+    const id = await app.a.start("breaks", {});
+    await app.settle();
+    expect((await app.a.row(id)).state).not.toBe("done");
+    app.a.later(2 * MINUTE);
+    await app.a.executions.sweep();
+    await app.settle();
+    const [first] = await app.a.rows();
+    expect(await app.result(id)).toMatchObject({ how: { status: "answered" }, after: "Orders" });
+    expect(await app.f.db.$count(schema.workspaceAppAssignments)).toBe(1);
+    expect(await app.given()).toMatchObject({ visitId: first?.id });
+  });
+});
+
 describe("a server that ended", () => {
   test("leaves the page with the agent, and the next tells the computer so before anything is done", async () => {
     await open();
     const page = await app.working();
     await page.use("browser_read");
     const { f, computer } = app;
-    const { accounts, blobs, appDatabases } = app.a.deps;
-    if (!accounts) throw new Error("no accounts");
-    const next = createAppVisits({ db: f.db, machines: computer, accounts, blobs, appDatabases, now: app.a.now });
+    const { blobs, appDatabases } = app.a.deps;
+    const next = createAppVisits({ db: f.db, machines: computer, blobs, appDatabases, now: app.a.now });
     computer.holds.length = 0;
     await next.agents.drive(page.runId, { does: "see" });
     await next.agents.drive(page.runId, { does: "see" });

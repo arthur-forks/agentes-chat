@@ -10,6 +10,11 @@ export class PlatformError extends Error {
   readonly seconds?: number;
   /** The same call may work if made again. */
   readonly retryable: boolean;
+  /**
+   * On a Step that failed and whose `failure` names an agent: the work that agent was given, to wait for, and the page it
+   * works on. Left out where the Step had no page open.
+   */
+  readonly handedTo?: { assignment: string; visit: string; answers?: string };
 }
 
 /** An error of the app's own: a page reads its code, an agent its code and message. */

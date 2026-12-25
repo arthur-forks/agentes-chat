@@ -7,6 +7,7 @@ import {
   APP_CALL_MS,
   APP_EXECUTION_MS,
   APP_EXECUTION_STEPS,
+  APP_HAND_OFF_CHARS,
   APP_KILL_REASONS,
   APP_SANDBOX_AWAY_MS,
   APP_STEP_ERROR_CHARS,
@@ -33,7 +34,7 @@ import { BusyJobError, type OutboxJob } from "../../outbox";
 import type { AccountsAsking } from "../accounts/service";
 import { answerApp } from "../ask";
 import { declaredAgents } from "../assignments/approved";
-import { answerIsDue, assignments } from "../assignments/state";
+import { answerIsDue, assignments, byId, endAssignments } from "../assignments/state";
 import { type AppRef, addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
 import { declaredPeople } from "../hand-offs/people";
@@ -53,6 +54,7 @@ import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
 import { windDown } from "./cancel";
 import { takeEvent, tellAnswers, tellEnds, tellHandOffs, withExecution } from "./events";
+import { leaveToAgent } from "./failed";
 import { tellOfHalted } from "./halted";
 import { fillPlaces, jobDone } from "./line";
 import type { ExecutionLogs } from "./logs";
@@ -185,13 +187,17 @@ export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: 
     logs.note({ app, executionId: ex.id, stepId: step?.id ?? null, at, lines: answer.logs, changes, visits });
     // One that was told to stop has ended, whatever it was that ended it.
     const fault = answer.ok || wasTold ? null : await faultOf(deps, answer.error, begun);
+    // It may have been another one's fault that ended the process, unless it ran alone.
+    const isAgain = fault === "ended" && !mine.solo;
+    const failed = !answer.ok && !wasTold && fault !== "away" && !isAgain && begun.step;
+    const handedTo = failed && step ? await handOver(deps, taken, step, errorOf(answer.error, answer.logs)) : null;
+    await closeVisits(deps, taken);
     if (fault === "away") {
       await deps.db.update(work).set({ claim: null, claimedAt: null }).where(isHeld(taken));
       throw new BusyJobError("the App sandbox takes no work now", APP_SANDBOX_AWAY_MS);
     }
-    // It may have been another one's fault that ended the process, unless it ran alone.
-    if (fault === "ended" && !taken.work.solo) await again(deps, taken);
-    else if (taken.step) await stepEnded(deps, { ...taken, step: taken.step }, answer, begun.step);
+    if (isAgain) await again(deps, taken);
+    else if (taken.step) await stepEnded(deps, { ...taken, step: taken.step }, answer, begun.step, handedTo);
     else await passEnded(deps, taken, answer);
   }
   await fillPlaces(deps, { id: appId, orgId: job.orgId ?? "" });
@@ -298,11 +304,6 @@ async function call(
       cancelled?.end();
       over.abort();
     });
-  if (asked && Object.values(version.declaration.needs).some(({ need }) => need === "browser"))
-    // Before the next Step begins, which may want the computer's place for a browser of its own.
-    await deps.visits?.stepOver(app, asked).catch((error) => {
-      deps.log?.warn("a Step's Visits weren't closed yet", { executionId: ex.id, error: String(error) });
-    });
   return {
     answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
     begun,
@@ -310,6 +311,27 @@ async function call(
     changes,
     visits: await fitTargets(deps, app, accounts, visits),
   };
+}
+
+const opensBrowsers = ({ version }: Taken) =>
+  Object.values(version.declaration.needs).some(({ need }) => need === "browser");
+const askingOf = ({ ex, work: { claim } }: Taken, step: ExecutionStep) => ({ execution: ex.id, step: step.id, claim });
+
+/** Before the next Step begins, which may want the computer's place for a browser of its own. */
+async function closeVisits(deps: AppExecutionDeps, taken: Taken): Promise<void> {
+  const { step, version, ex } = taken;
+  if (!step || !opensBrowsers(taken)) return;
+  await deps.visits?.stepOver(refOf(version), askingOf(taken, step)).catch((error) => {
+    deps.log?.warn("a Step's Visits weren't closed yet", { executionId: ex.id, error: String(error) });
+  });
+}
+
+/** The page of a Step that isn't tried again, to the agent its code names for that. Null: there is none. */
+async function handOver(deps: AppExecutionDeps, taken: Taken, step: ExecutionStep, error: StepError) {
+  const { version, accounts } = taken;
+  if (!step.options?.failure || !opensBrowsers(taken) || againAt(taken, step, error, new Date())) return null;
+  const asking = { ...accounts, step: askingOf(taken, step), browsers: declaredBrowsers(version.declaration) };
+  return leaveToAgent(deps, refOf(version), asking, step, error);
 }
 
 /** What the log tells of its commands: an element is what its code named it, whose secrets are taken out. */
@@ -391,6 +413,10 @@ function retryAt({ limit, delayMs, backoff }: Policy, failures: number, now: Dat
   return new Date(now.getTime() + Math.min(delayMs * times, APP_STEP_RETRY_MAX_MS));
 }
 
+/** When a Step that failed is tried again. Null: that was its last. */
+const againAt = ({ work: { failures } }: Taken, { options }: ExecutionStep, { code }: StepError, now: Date) =>
+  code === "app_error" ? null : retryAt(options?.retries ?? RETRIES, failures + 1, now);
+
 /** Writes what a try came to, unless another try took its place or the execution is over. Null: it did. */
 async function settle(
   deps: AppExecutionDeps,
@@ -421,6 +447,7 @@ async function stepEnded(
   taken: Taken & { step: ExecutionStep },
   answer: AppAnswer,
   begun: boolean,
+  handedTo: StepError["handedTo"] | null,
 ) {
   const { step } = taken;
   const result = answer.ok ? z.object({ result: z.unknown() }).safeParse(answer.value) : null;
@@ -464,8 +491,7 @@ async function stepEnded(
       .where(eq(steps.id, step.id));
     const failures = taken.work.failures + 1;
     // Of a cancelled one, its clean-up alone is tried again.
-    const isLast = error.code === "app_error" || (isCancelled && !isCleanup);
-    const at = isLast ? null : retryAt(step.options?.retries ?? RETRIES, failures, now);
+    const at = isCancelled && !isCleanup ? null : againAt(taken, step, error, now);
     if (at) {
       await tx
         .update(work)
@@ -476,7 +502,8 @@ async function stepEnded(
     // Its receipts stay: whoever has it tried again must not have its writes made twice.
     await tx.delete(work).where(eq(work.id, step.id));
     // One that was cut off didn't fail: it is left, as whatever else its execution was in the middle of.
-    if (!isCancelled || isCleanup) await endOps(tx, ex, [{ id: step.id, error }], now);
+    if (!isCancelled || isCleanup)
+      await endOps(tx, ex, [{ id: step.id, error: handedTo ? { ...error, handedTo } : error }], now);
     if (isCancelled) await windDown(tx, [ex], now);
   });
   if (ex) await followed(deps, ex);
@@ -519,6 +546,7 @@ const passAnswer = z.union([
             })
             .optional(),
           timeoutMs: ms.optional(),
+          failure: z.object({ to: z.string(), doing: z.string().transform(pgSafeText) }).optional(),
           ms: ms.optional(),
           until: z.iso.datetime().optional(),
           execution: z.uuid().optional(),
@@ -531,13 +559,14 @@ const passAnswer = z.union([
 ]);
 type Reached = Extract<z.infer<typeof passAnswer>, { reached: unknown }>["reached"][number];
 
-const optionsOf = ({ retries, timeoutMs }: Reached): schema.WorkspaceAppStepOptions => ({
+const optionsOf = ({ retries, timeoutMs, failure }: Reached): schema.WorkspaceAppStepOptions => ({
   retries: {
     limit: Math.min(Math.trunc(retries?.limit ?? RETRIES.limit), APP_STEP_MAX_RETRIES),
     delayMs: Math.min(retries?.delayMs ?? RETRIES.delayMs, APP_STEP_RETRY_MAX_MS),
     backoff: retries?.backoff ?? RETRIES.backoff,
   },
   timeoutMs: Math.max(1, Math.min(timeoutMs ?? APP_CALL_MS.step ?? APP_STEP_MAX_MS, APP_STEP_MAX_MS)),
+  ...(failure && { failure: { to: failure.to, doing: cutText(failure.doing, APP_HAND_OFF_CHARS) } }),
 });
 /** When a sleep or a wait is over. Past its longest life an execution is Halted, so no time is later than that. */
 function overAt({ ms, timeoutMs, until }: Reached, now: Date): Date | null {
@@ -610,8 +639,14 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
         .select({ id: steps.id, error: steps.error })
         .from(steps)
         .where(and(eq(steps.executionId, ex.id), eq(steps.kind, kind), eq(steps.name, name), eq(steps.nth, nth)));
+      // The body let it through: nothing waits for the agent that was to go on from there.
+      const { handedTo } = step?.error ?? {};
+      if (handedTo) await endAssignments(tx, byId(handedTo.assignment), { state: "stopped", why: "ended" }, now);
       return haltExecution(tx, ex, { why: "step_failed", op, step: step?.id, error: step?.error ?? undefined }, now);
     }
+    const agents = declaredAgents(taken.version.declaration);
+    const nobody = pass.reached.find(({ failure }) => failure && !agents.some(({ need }) => need === failure.to));
+    if (nobody) return failed({ code: "not_bound", what: pgSafeText(cutText(nobody.failure?.to ?? "", 100)) });
     // Among what it came to is what an earlier pass did: still open, or ended since this one was told.
     const known = await tx.$count(
       steps,

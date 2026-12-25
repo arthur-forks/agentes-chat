@@ -47,6 +47,8 @@ export interface WorkspaceAppStepError {
   reason?: string;
   appCode?: string;
   message?: string;
+  /** The work of an agent that goes on in the page the Step failed on, and that page's handle (ADR 0411 §10). */
+  handedTo?: { assignment: string; visit: string };
 }
 
 /** Who or what started one: the call its start was made in. */
@@ -178,6 +180,8 @@ export type WorkspaceAppStepState = "open" | "done" | "failed" | "left";
 export interface WorkspaceAppStepOptions {
   retries: { limit: number; delayMs: number; backoff: "constant" | "linear" | "exponential" };
   timeoutMs: number;
+  /** The Need of the agent that the page it fails on goes to, and what the Step does there, in the app's words. */
+  failure?: { to: string; doing: string };
 }
 /** One try of a Step: how it ended, and whether it counts against its retries. */
 export interface WorkspaceAppStepTry {

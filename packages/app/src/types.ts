@@ -522,6 +522,12 @@ export interface StepOptions {
   retries?: { limit: number; delay?: Duration; backoff?: "constant" | "linear" | "exponential" };
   /** 5 minutes by default, 30 at most. */
   timeout?: Duration;
+  /**
+   * For a Step that works in a browser: once it failed for good, the page it was on goes to the agent of the Need `to`, with
+   * the error, a picture of the page and `doing`, what the Step does there. It fails all the same: the `PlatformError` the
+   * body catches has `handedTo`, to wait for and to `resume`.
+   */
+  failure?: { to: string; doing: string };
 }
 export interface StepCtx extends Ctx {
   /** `key` is the same on every attempt: send it to an outside service, so that it ignores a repeat. */

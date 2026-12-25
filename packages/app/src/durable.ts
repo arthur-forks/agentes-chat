@@ -22,6 +22,8 @@ export interface ReachedOp {
   /** A Step's own retries and time, in milliseconds. */
   retries?: { limit?: number; delayMs?: number; backoff?: string };
   timeoutMs?: number;
+  /** The Need of the agent that the page a Step fails on goes to, and what the Step does there. */
+  failure?: { to: string; doing: string };
   /** A sleep's length, or the moment it ends. */
   ms?: number;
   until?: string;
@@ -36,7 +38,13 @@ export interface ReachedOp {
 export interface RecordedOp {
   op: OpRef;
   value?: unknown;
-  failed?: { code: string; what?: string; appCode?: string; message?: string };
+  failed?: {
+    code: string;
+    what?: string;
+    appCode?: string;
+    message?: string;
+    handedTo?: { assignment: string; visit: string };
+  };
 }
 /** A page of what a pass is handed. `records` in the order they ended. */
 export interface HistoryPage {
@@ -152,11 +160,14 @@ function stepOf(reached: Map<string, Pending>) {
       const [options, run] =
         rest.length > 1 ? (rest as [StepOptions, Pending["run"]]) : [{}, rest[0] as Pending["run"]];
       if (typeof run !== "function") throw new TypeError(`the Step ${name} has nothing to run`);
-      const { retries, timeout } = options ?? {};
+      const { retries, timeout, failure } = options ?? {};
+      if (failure && ![failure.to, failure.doing].every((text) => typeof text === "string" && text.trim() !== ""))
+        throw new TypeError(`the Step ${name}: failure takes { to, doing }, an agent's Need and what the Step does`);
       return reach("do", name, {
         run,
         retries: retries && { limit: retries.limit, delayMs: inMs(retries.delay), backoff: retries.backoff },
         timeoutMs: inMs(timeout),
+        failure: failure && { to: failure.to, doing: failure.doing },
       });
     },
     sleep: (name: string, duration: Duration) => reach("sleep", name, { ms: milliseconds(duration) }),
@@ -251,6 +262,7 @@ export async function runDurable(
       what: op[1],
       reason: failed.appCode ?? failed.code,
     });
+    if (failed.handedTo) Object.assign(error, { handedTo: failed.handedTo });
     failures.set(error, op);
     pending.reject(error);
   }

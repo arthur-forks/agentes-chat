@@ -105,7 +105,7 @@ export async function answerAssign(
     if (visit === undefined) return Response.json({ assignment: await give() });
     // The page may be the agent's by now, or gone.
     const before = await givenBefore(deps.db, once);
-    if (before !== null) return Response.json({ assignment: before, visit: (await pageOf(deps, before)) ?? visit });
+    if (before !== null) return Response.json({ assignment: before, visit: (await givenPage(deps, before)) ?? visit });
     if (!deps.visits) throw refusal("unreachable", { reason: "server", retryable: true });
     return Response.json({ assignment: await deps.visits.lend(app, step, visit, give), visit });
   } catch (error) {
@@ -117,7 +117,8 @@ export async function answerAssign(
   }
 }
 
-async function pageOf({ db }: Pick<AssignDeps, "db">, assignment: string): Promise<string | null> {
+/** The page that went with the work, by its handle. */
+export async function givenPage({ db }: Pick<AssignDeps, "db">, assignment: string): Promise<string | null> {
   const [row] = await db.select({ visit: assignments.visitId }).from(assignments).where(byId(assignment));
   return row?.visit ?? null;
 }

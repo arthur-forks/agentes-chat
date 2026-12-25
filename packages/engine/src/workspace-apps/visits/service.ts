@@ -26,6 +26,7 @@ import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   and,
   type Database,
+  desc,
   eq,
   isNotNull,
   isNull,
@@ -142,6 +143,15 @@ export interface AppVisits {
    * takes the work. Answers what `give` does.
    */
   lend(app: AppRef, step: AskingStep, visit: string, give: (page: LentPage) => Promise<string>): Promise<string>;
+  /**
+   * The same of the page that a Step failed on, with a picture of it as an App file where one could be made. Null: this try has
+   * none open.
+   */
+  lendFailed(
+    app: AppRef,
+    asking: VisitAsking,
+    give: (page: LentPage, picture: { path: string; name: string } | null) => Promise<string>,
+  ): Promise<{ assignment: string; visit: string } | null>;
   /** The pages that agents have now, for their tools. */
   agents: AgentPages;
   /** Ends the ones nothing holds or allows any more, and has their computers close them. */
@@ -390,6 +400,85 @@ export function createAppVisits({
     throw refusedBy(refused);
   }
 
+  const makeFile: AppVisits["makeFile"] = async (app, asking, visit, { make, path, nth }) => {
+    const { verb } = make;
+    const at = path === undefined ? null : weighPath(path);
+    const once = writeOf(asking.step, ["visits", verb, at], nth);
+    // The page that made it is another by now, and it isn't pressed again.
+    const before = await doneBefore(files, once);
+    if (before !== null) return before;
+    const row = await takeUp(app, asking, idOf(visit));
+    const { id, machineId } = row;
+    const most = await mostFor(files, app);
+    const answer = await send(row, { ...make, most }).catch((error: unknown) => {
+      const isTooLarge = error instanceof AppRefusal && error.failure.code === "message_too_large";
+      throw isTooLarge ? oneFileIsAtMost(most) : error;
+    });
+    const made = readVisitFile(answer);
+    if (!made) return unheard(id, verb, new Error("it answered with no file"));
+    const asked = { op: "visit.send" as const, visit: id, file: made.file };
+    let isAsked = false;
+    try {
+      return await takeFile(files, app, row, { made, verb, path: at, once }, async (to) => {
+        isAsked = true;
+        const { sent } = await hub.call(machineId, { ...asked, to }).catch(async (error: unknown) => {
+          // It ended with its file on the way.
+          const now = await rowOf(app, id);
+          if (now?.endedAt) throw expired(now);
+          return unheard(id, verb, error);
+        });
+        await used(id);
+        return sent;
+      });
+    } finally {
+      // Refused before any of it moved, or nothing to move: the computer lets go of it.
+      if (!isAsked) await hub.call(machineId, asked).catch(() => {});
+    }
+  };
+
+  const lend: AppVisits["lend"] = async (app, step, visit, give) => {
+    const its = and(
+      ...[eq(visits.id, idOf(visit)), eq(visits.appId, app.id), eq(visits.kept, true), isOpen, isNull(visits.held)],
+      ...[isApprovedSql, itsApp, or(isRestingSql, eq(visits.claim, step.claim))],
+    );
+    const [row] = await db.select().from(visits).where(its);
+    if (!row) {
+      await requireActing(app, step);
+      const has = await rowOf(app, visit);
+      throw has?.held && !has.endedAt ? handedOver() : expired(has);
+    }
+    await requireHands(row.machineId);
+    // Before any agent is told of it: from here on it is the runner that keeps it from the code.
+    await hold(row, "nobody");
+    const leave = async (tx: Transaction, at: Date) => {
+      const left = await tx
+        .update(visits)
+        .set({ held: "waiting", heldAt: at, usedAt: at })
+        .where(its)
+        .returning({ id: visits.id });
+      if (left.length === 0) throw expired();
+    };
+    try {
+      return await give({ visit: row.id, leave });
+    } finally {
+      // Nobody took the work, or it wasn't given: the page is the code's still.
+      const now = await rowOf(app, row.id);
+      if (now && !now.endedAt && !now.held) await hold(row, "code").catch(() => {});
+    }
+  };
+
+  /** The page this try was on last, of those it has open. */
+  async function lastOpen(app: AppRef, { step, claim }: AskingStep): Promise<VisitRow | undefined> {
+    const its = and(eq(visits.appId, app.id), eq(visits.stepId, step), eq(visits.claim, claim));
+    const [row] = await db
+      .select()
+      .from(visits)
+      .where(and(its, isOpen, isNull(visits.held)))
+      .orderBy(desc(visits.usedAt))
+      .limit(1);
+    return row;
+  }
+
   const agents = createAgentPages({ db, machines: hub, accounts, end, tellHolder, log, now });
 
   return {
@@ -531,41 +620,7 @@ export function createAppVisits({
       if (itemId) await accounts.noteUse(app, [itemId], typeof host === "string" ? host : null);
     },
 
-    async makeFile(app, asking, visit, { make, path, nth }) {
-      const { verb } = make;
-      const at = path === undefined ? null : weighPath(path);
-      const once = writeOf(asking.step, ["visits", verb, at], nth);
-      // The page that made it is another by now, and it isn't pressed again.
-      const before = await doneBefore(files, once);
-      if (before !== null) return before;
-      const row = await takeUp(app, asking, idOf(visit));
-      const { id, machineId } = row;
-      const most = await mostFor(files, app);
-      const answer = await send(row, { ...make, most }).catch((error: unknown) => {
-        const isTooLarge = error instanceof AppRefusal && error.failure.code === "message_too_large";
-        throw isTooLarge ? oneFileIsAtMost(most) : error;
-      });
-      const made = readVisitFile(answer);
-      if (!made) return unheard(id, verb, new Error("it answered with no file"));
-      const asked = { op: "visit.send" as const, visit: id, file: made.file };
-      let isAsked = false;
-      try {
-        return await takeFile(files, app, row, { made, verb, path: at, once }, async (to) => {
-          isAsked = true;
-          const { sent } = await hub.call(machineId, { ...asked, to }).catch(async (error: unknown) => {
-            // It ended with its file on the way.
-            const now = await rowOf(app, id);
-            if (now?.endedAt) throw expired(now);
-            return unheard(id, verb, error);
-          });
-          await used(id);
-          return sent;
-        });
-      } finally {
-        // Refused before any of it moved, or nothing to move: the computer lets go of it.
-        if (!isAsked) await hub.call(machineId, asked).catch(() => {});
-      }
-    },
+    makeFile,
 
     async upload(app, asking, visit, target, path) {
       const at = weighPath(path);
@@ -628,34 +683,29 @@ export function createAppVisits({
       }
     },
 
-    async lend(app, step, visit, give) {
-      const its = and(
-        ...[eq(visits.id, idOf(visit)), eq(visits.appId, app.id), eq(visits.kept, true), isOpen, isNull(visits.held)],
-        ...[isApprovedSql, itsApp, or(isRestingSql, eq(visits.claim, step.claim))],
-      );
-      const [row] = await db.select().from(visits).where(its);
-      if (!row) {
-        await requireActing(app, step);
-        const has = await rowOf(app, visit);
-        throw has?.held && !has.endedAt ? handedOver() : expired(has);
-      }
-      await requireHands(row.machineId);
-      // Before any agent is told of it: from here on it is the runner that keeps it from the code.
-      await hold(row, "nobody");
-      const leave = async (tx: Transaction, at: Date) => {
-        const left = await tx
-          .update(visits)
-          .set({ held: "waiting", heldAt: at, usedAt: at })
-          .where(its)
-          .returning({ id: visits.id });
-        if (left.length === 0) throw expired();
-      };
+    lend,
+
+    async lendFailed(app, asking, give) {
+      const row = await lastOpen(app, asking.step);
+      if (!row) return null;
+      // Its own each time, as no Step asks for one twice in a moment. Without it the work is given all the same.
+      const nth = now().getTime();
+      const picture = await makeFile(app, asking, row.id, { make: { verb: "screenshot" }, nth })
+        .then((made): { path: string; name: string } => JSON.parse(made))
+        .catch((error: unknown) => {
+          log?.warn("no picture of the page a Step failed on", { visit: row.id, error: String(error) });
+          return null;
+        });
+      await db
+        .update(visits)
+        .set({ kept: true })
+        .where(and(isMine(app, asking.step, row.id), isOpen));
       try {
-        return await give({ visit: row.id, leave });
-      } finally {
-        // Nobody took the work, or it wasn't given: the page is the code's still.
-        const now = await rowOf(app, row.id);
-        if (now && !now.endedAt && !now.held) await hold(row, "code").catch(() => {});
+        const assignment = await lend(app, asking.step, row.id, (page) => give(page, picture));
+        return { assignment, visit: row.id };
+      } catch (error) {
+        await end(and(eq(visits.id, row.id), isNull(visits.held)), "step_ended");
+        throw error;
       }
     },
 
