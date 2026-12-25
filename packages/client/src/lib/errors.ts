@@ -109,6 +109,7 @@ const KNOWN = {
   "workspace_app.drafts_limit": "chat.workspaceApp.drafts",
   "workspace_app.apps_limit": "errors.workspaceApps.appsLimit",
   "workspace_app.archived": "errors.workspaceApps.archived",
+  "workspace_app.held": "workspaceApps.standing.held",
   "workspace_app.no_execution": "errors.said.gone",
   "workspace_app.no_step": "errors.said.gone",
   "workspace_app.only_cancel": "errors.workspaceApps.onlyCancel",

@@ -20564,6 +20564,9 @@
         "channel": "den Namen eines Kanals",
         "connection": "die Angaben einer Verbindung",
         "support_request": "eine Support-Anfrage",
+        "app": "die Angaben einer Workspace-App",
+        "app_version": "den Code einer Workspace-App",
+        "app_work": "eine Aufzeichnung dessen, was eine Workspace-App getan hat",
         "direct": "etwas aus einer privaten Unterhaltung",
         "other": "etwas aus dem Workspace"
       },
@@ -20663,6 +20666,7 @@
         "created": "Hat die Workspace-App {{app}} erstellt",
         "paused": "Hat die Workspace-App {{app}} pausiert",
         "resumed": "Hat die Workspace-App {{app}} fortgesetzt",
+        "held": "agentes.chat hat die Workspace-App {{app}} pausiert",
         "archived": "Hat die Workspace-App {{app}} archiviert",
         "restored": "Hat die Workspace-App {{app}} wiederhergestellt",
         "passed": "Hat die Workspace-App {{app}} weitergegeben, weil die Person, der sie gehörte, gegangen ist",
@@ -28154,6 +28158,8 @@
     "standing": {
       "person": "Von {{name}} pausiert. Die App kann gelesen werden. Nichts kann geändert werden, und sie tut nichts von selbst.",
       "personGone": "Pausiert. Die App kann gelesen werden. Nichts kann geändert werden, und sie tut nichts von selbst.",
+      "held": "Von agentes.chat pausiert.",
+      "heldTold": "Von agentes.chat pausiert. {{name}} hat als verantwortliche Person Bescheid bekommen.",
       "computing": "Von agentes.chat bis morgen pausiert. Die Apps des Workspace haben das heutige Rechenlimit verbraucht.",
       "killed": "Von agentes.chat pausiert. Ihr Code wurde immer wieder beendet, weil er zu viel Speicher oder Rechenzeit brauchte.",
       "outdated": "Von agentes.chat pausiert. Sie braucht ein Update. Sie wurde für eine Version von agentes.chat gebaut, die es nicht mehr gibt. Bitte die Person, die sie gebaut hat, sie neu zu bauen.",

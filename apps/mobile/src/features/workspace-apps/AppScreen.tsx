@@ -12,6 +12,7 @@ import {
   appOpenPath,
   appPageDocument,
   appWithoutPage,
+  isClosed,
   saysItsStanding,
 } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
@@ -100,6 +101,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const here = { workspace: org?.name ?? "", locale: i18n.language };
   const why = opened?.page ? null : appWithoutPage(t, opened ? { opened, ...here } : { error });
   const archived = opened?.without === "archived";
+  const closed = opened !== undefined && isClosed(opened);
   const paused = opened && !saysItsStanding(opened) ? appStandingLine(t, opened, here) : null;
   const does = opened?.manages ? appActs(opened.standing)[0] : undefined;
   const run = (what: "resume" | "restore") => opened && act({ ...opened.app, owner: opened.owner }, what);
@@ -155,7 +157,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
                 },
               ]
             : []),
-        ...(opened.manages && !archived && !opened.app.draft
+        ...(opened.manages && !closed && !opened.app.draft
           ? [
               {
                 icon: "share" as const,
@@ -210,7 +212,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
           </View>
         ) : null}
         {/* One line at a time: a page out of date first, then a Version to make live, then what the app asks. */}
-        {!opened || archived || hasNew ? null : opened.ready && takesVersions(opened.standing) ? (
+        {!opened || closed || hasNew ? null : opened.ready && takesVersions(opened.standing) ? (
           <Ready app={opened.app.handle} version={opened.ready} manages={opened.manages} />
         ) : opened.manages ? (
           <Asks opened={opened} />

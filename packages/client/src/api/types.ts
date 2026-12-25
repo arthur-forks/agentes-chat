@@ -142,8 +142,12 @@ export interface WorkspaceAppList {
   apps: WorkspaceAppEntry[];
 }
 
-/** What pauses an app, each ending with its own cause (ADR 0414 §1). `deleting`: the workspace's own line says it. */
+/**
+ * What pauses an app, each ending with its own cause (ADR 0414 §1). `app_hold`: whoever runs the server stopped it, and
+ * nothing of it is shown to anyone (§10). `deleting`: the workspace's own line says it.
+ */
 export type WorkspaceAppPause =
+  | "app_hold"
   | "deleting"
   | "workspace_hold"
   | "database"
@@ -164,6 +168,8 @@ export interface WorkspaceAppStanding {
   resumable: boolean;
   /** Who paused or archived it, and when. `name` is null once their account is gone. */
   by: { name: string | null; at: string } | null;
+  /** With `app_hold`: whether the app's owner was told. Absent on a server from before that. */
+  ownerTold?: boolean;
 }
 export type WorkspaceAppStateAct = "pause" | "resume" | "archive" | "restore";
 
@@ -214,8 +220,11 @@ export interface WorkspaceAppPage extends AroundAppPage {
     /** The App kit's files on this server, in the order they are written into the page's document. */
     kit: { major: number; frame: string; scripts: string[]; styles: string[] };
   } | null;
-  /** `needs_update`: it was built for an App kit this server no longer has. `files_lost`: the storage lost its page. */
-  without: "archived" | "nothing_live" | "no_page" | "needs_update" | "files_lost" | null;
+  /**
+   * `held`: agentes.chat paused the app, and nothing of it is shown. `needs_update`: it was built for an App kit this
+   * server no longer has. `files_lost`: the storage lost its page.
+   */
+  without: "held" | "archived" | "nothing_live" | "no_page" | "needs_update" | "files_lost" | null;
 }
 
 /** A page's asking, as its host puts it to the server (`POST …/page/call`). */

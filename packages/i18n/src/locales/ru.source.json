@@ -50207,6 +50207,15 @@
   "audit.operatorRead.what.support_request": {
     "value": "a support request"
   },
+  "audit.operatorRead.what.app": {
+    "value": "a Workspace app's details"
+  },
+  "audit.operatorRead.what.app_version": {
+    "value": "a Workspace app's code"
+  },
+  "audit.operatorRead.what.app_work": {
+    "value": "a record of what a Workspace app did"
+  },
   "audit.operatorRead.what.direct": {
     "value": "something in a private conversation"
   },
@@ -50413,6 +50422,9 @@
   },
   "audit.change.workspaceAppState.resumed": {
     "value": "Resumed the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppState.held": {
+    "value": "agentes.chat paused the Workspace app {{app}}"
   },
   "audit.change.workspaceAppState.archived": {
     "value": "Archived the Workspace app {{app}}"
@@ -68402,6 +68414,12 @@
   },
   "workspaceApps.standing.personGone": {
     "value": "Paused. People can read it. Nothing can be changed and it does nothing by itself."
+  },
+  "workspaceApps.standing.held": {
+    "value": "Paused by agentes.chat."
+  },
+  "workspaceApps.standing.heldTold": {
+    "value": "Paused by agentes.chat. Its owner, {{name}}, was told."
   },
   "workspaceApps.standing.computing": {
     "value": "Paused by agentes.chat until tomorrow. The workspace's apps used today's computing limit."

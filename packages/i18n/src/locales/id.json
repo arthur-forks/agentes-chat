@@ -19922,6 +19922,9 @@
         "channel": "nama sebuah kanal",
         "connection": "detail sebuah koneksi",
         "support_request": "sebuah permintaan dukungan",
+        "app": "detail sebuah aplikasi ruang kerja",
+        "app_version": "kode sebuah aplikasi ruang kerja",
+        "app_work": "catatan tentang yang dilakukan sebuah aplikasi ruang kerja",
         "direct": "sesuatu dalam percakapan pribadi",
         "other": "sesuatu di ruang kerja"
       },
@@ -20014,6 +20017,7 @@
         "created": "Membuat aplikasi ruang kerja {{app}}",
         "paused": "Menjeda aplikasi ruang kerja {{app}}",
         "resumed": "Melanjutkan aplikasi ruang kerja {{app}}",
+        "held": "agentes.chat menjeda aplikasi ruang kerja {{app}}",
         "archived": "Mengarsipkan aplikasi ruang kerja {{app}}",
         "restored": "Memulihkan aplikasi ruang kerja {{app}}",
         "passed": "Mengalihkan aplikasi ruang kerja {{app}}, yang pemiliknya keluar",
@@ -27432,6 +27436,8 @@
     "standing": {
       "person": "Dijeda oleh {{name}}. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah dan aplikasi ini tidak melakukan apa pun sendiri.",
       "personGone": "Dijeda. Aplikasi ini bisa dibaca. Tidak ada yang bisa diubah dan aplikasi ini tidak melakukan apa pun sendiri.",
+      "held": "Dijeda oleh agentes.chat.",
+      "heldTold": "Dijeda oleh agentes.chat. Pemiliknya, {{name}}, sudah diberi tahu.",
       "computing": "Dijeda oleh agentes.chat sampai besok. Aplikasi di ruang kerja sudah memakai batas komputasi hari ini.",
       "killed": "Dijeda oleh agentes.chat. Kodenya terus dihentikan karena memakai terlalu banyak memori atau komputasi.",
       "outdated": "Dijeda oleh agentes.chat. Aplikasi ini perlu pembaruan. Aplikasi ini dibuat untuk versi agentes.chat yang sudah tidak disimpan. Minta pembuatnya membangunnya ulang.",

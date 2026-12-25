@@ -4,6 +4,7 @@
  * my own list, stays in `queries.ts`.
  */
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { closesPage } from "../lib/workspace-app-states";
 import { useApi } from "./context";
 import { keys } from "./keys";
 import type {
@@ -45,8 +46,7 @@ export const useChangeAppState = (orgId: string) => {
       const pages = qc.getQueriesData<WorkspaceAppPage>({ queryKey: keys.workspaceAppPages(orgId) });
       for (const [queryKey, opened] of pages) {
         if (opened?.app?.id !== app.id) continue;
-        if (standing.state === "archived" || opened.without === "archived")
-          void qc.resetQueries({ queryKey, exact: true });
+        if (closesPage(standing) || opened.without === "archived") void qc.resetQueries({ queryKey, exact: true });
         else qc.setQueryData<WorkspaceAppPage>(queryKey, { ...opened, standing });
       }
     },

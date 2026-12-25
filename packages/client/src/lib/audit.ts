@@ -91,7 +91,8 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     return stepLabel(t, { ...activity, tool: row.target.id ?? "" }, locale);
   }
   if (row.action === OPERATOR_READ) {
-    const what = row.details.direct === true ? "direct" : (READ_KINDS.find((k) => k === row.target.type) ?? "other");
+    const { type } = row.target;
+    const what = row.details.direct === true ? "direct" : isReadKind(type) ? READ_KINDS[type] : "other";
     return t("audit.operatorRead.sentence", { who: operatorWho(t, row), what: t(`audit.operatorRead.what.${what}`) });
   }
   if (row.action === OPERATOR_REPLIED) return t("audit.operatorReply.sentence", { who: operatorWho(t, row) });
@@ -271,17 +272,25 @@ export function auditSentence(t: TFunction, row: AuditRow, locale: string): { na
   return { name, text: name ? lowerFirst(text, locale) : text };
 }
 
-/** What the operator can read one piece of, as the entry's target names it. */
-const READ_KINDS = [
-  "message",
-  "run_step",
-  "agent",
-  "routine",
-  "task",
-  "channel",
-  "connection",
-  "support_request",
-] as const;
+/** What the operator can read one piece of, as the entry's target names it, in words. */
+const READ_KINDS = {
+  message: "message",
+  run_step: "run_step",
+  agent: "agent",
+  routine: "routine",
+  task: "task",
+  channel: "channel",
+  connection: "connection",
+  support_request: "support_request",
+  app: "app",
+  app_tool: "app",
+  app_skill: "app",
+  app_host: "app",
+  app_version: "app_version",
+  app_execution: "app_work",
+  app_webhook_call: "app_work",
+} as const;
+const isReadKind = (kind: string): kind is keyof typeof READ_KINDS => Object.hasOwn(READ_KINDS, kind);
 
 /** Who the operator is to the workspace's people: on agentes.chat's own servers, its support. */
 const operatorWho = (t: TFunction, row: AuditRow) =>
@@ -481,12 +490,23 @@ const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "ow
 const APP_STATES: Partial<
   Record<
     string,
-    "created" | "paused" | "resumed" | "archived" | "restored" | "passed" | "computingReached" | "computingOver"
+    | "created"
+    | "held"
+    | "over"
+    | "paused"
+    | "resumed"
+    | "archived"
+    | "restored"
+    | "passed"
+    | "computingReached"
+    | "computingOver"
   >
 > = {
   created: "created",
   paused: "paused",
   resumed: "resumed",
+  held: "held",
+  released: "over",
   archived: "archived",
   restored: "restored",
   passed: "passed",

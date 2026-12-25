@@ -20627,6 +20627,9 @@
         "channel": "de naam van een kanaal",
         "connection": "de gegevens van een verbinding",
         "support_request": "een supportverzoek",
+        "app": "de gegevens van een werkruimte-app",
+        "app_version": "de code van een werkruimte-app",
+        "app_work": "een verslag van wat een werkruimte-app deed",
         "direct": "iets uit een privégesprek",
         "other": "iets uit de werkruimte"
       },
@@ -20726,6 +20729,7 @@
         "created": "De werkruimte-app {{app}} gemaakt",
         "paused": "De werkruimte-app {{app}} gepauzeerd",
         "resumed": "De werkruimte-app {{app}} hervat",
+        "held": "agentes.chat heeft de werkruimte-app {{app}} gepauzeerd",
         "archived": "De werkruimte-app {{app}} gearchiveerd",
         "restored": "De werkruimte-app {{app}} teruggezet",
         "passed": "De werkruimte-app {{app}} doorgegeven, omdat de eigenaar is vertrokken",
@@ -28332,6 +28336,8 @@
     "standing": {
       "person": "Gepauzeerd door {{name}}. Je kunt de app lezen. Er kan niets worden gewijzigd en hij doet niets uit zichzelf.",
       "personGone": "Gepauzeerd. Je kunt de app lezen. Er kan niets worden gewijzigd en hij doet niets uit zichzelf.",
+      "held": "Gepauzeerd door agentes.chat.",
+      "heldTold": "Gepauzeerd door agentes.chat. De eigenaar, {{name}}, heeft bericht gekregen.",
       "computing": "Gepauzeerd door agentes.chat tot morgen. De apps van de werkruimte hebben de rekenlimiet van vandaag verbruikt.",
       "killed": "Gepauzeerd door agentes.chat. De code werd steeds beëindigd omdat die te veel geheugen of rekenkracht gebruikte.",
       "outdated": "Gepauzeerd door agentes.chat. De app heeft een update nodig. Hij is gebouwd voor een versie van agentes.chat die niet meer wordt bewaard. Vraag de bouwer hem opnieuw te bouwen.",

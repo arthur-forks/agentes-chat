@@ -19934,6 +19934,9 @@
         "channel": "一个频道的名称",
         "connection": "一个连接的信息",
         "support_request": "一条支持请求",
+        "app": "一个工作区应用的信息",
+        "app_version": "一个工作区应用的代码",
+        "app_work": "一条工作区应用所做操作的记录",
         "direct": "私密对话中的内容",
         "other": "工作区中的内容"
       },
@@ -20026,6 +20029,7 @@
         "created": "创建了工作区应用 {{app}}",
         "paused": "暂停了工作区应用 {{app}}",
         "resumed": "恢复运行了工作区应用 {{app}}",
+        "held": "agentes.chat 暂停了工作区应用 {{app}}",
         "archived": "归档了工作区应用 {{app}}",
         "restored": "还原了工作区应用 {{app}}",
         "passed": "移交了工作区应用 {{app}}，其所有者已离开",
@@ -27513,6 +27517,8 @@
     "standing": {
       "person": "已由{{name}}暂停。可以查看，但无法更改任何内容，它也不会自行执行任何操作。",
       "personGone": "已暂停。可以查看，但无法更改任何内容，它也不会自行执行任何操作。",
+      "held": "已被 agentes.chat 暂停。",
+      "heldTold": "已被 agentes.chat 暂停。已通知其所有者{{name}}。",
       "computing": "已被 agentes.chat 暂停到明天。工作区的应用用完了今天的计算上限。",
       "killed": "已被 agentes.chat 暂停。其代码因占用过多内存或计算而多次被终止。",
       "outdated": "已被 agentes.chat 暂停。它需要更新。它是为一个不再保留的 agentes.chat 版本构建的。请让构建它的人重新构建。",

@@ -339,6 +339,16 @@ describe("a Workspace app on the phone", () => {
     expect(page()).not.toBeNull();
   });
 
+  test("one that agentes.chat paused shows nothing but that, and offers nothing that would add to it", async () => {
+    const told = fakePause(["app_hold", "person"], { resumable: true, ownerTold: true });
+    const app = { id: "app-orders", handle: "orders", name: "Orders", draft: false };
+    await open(fakeWorkspaceApp({ app, manages: true, asks: true, standing: told }));
+    expect(words()).toContain("Paused by agentes.chat. Its owner, Walter Neto, was told.");
+    expect(page()).toBeNull();
+    expect(controls()).toContain("Manage");
+    for (const name of ["Resume", "Share", "Try again"]) expect(controls()).not.toContain(name);
+  });
+
   test("the kit is downloaded once and kept, the older one it replaces is not", async () => {
     const kit = (hash: string) =>
       fakeWorkspaceApp({

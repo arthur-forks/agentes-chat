@@ -7,6 +7,7 @@ import {
   type AppWithPage,
   appOpenPath,
   appWithoutPage,
+  isClosed,
   saysItsStanding,
 } from "@agenteschat/client/lib/workspace-app-page";
 import { reachTitle } from "@agenteschat/client/lib/workspace-app-reach";
@@ -97,6 +98,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const here = { workspace: org.name, locale: i18n.language };
   const why = page ? null : appWithoutPage(t, { opened, ...here });
   const archived = without === "archived";
+  const closed = isClosed(opened);
   const paused = saysItsStanding(opened) ? null : appStandingLine(t, opened, here);
   const [act] = appActs(standing);
   const lends = page && !card.shows ? lendingStrip(t, called, opened.lending) : null;
@@ -132,7 +134,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                     )}
                   </Button>
                 )}
-                {manages && !opened.app.draft && (
+                {manages && !closed && !opened.app.draft && (
                   <Button size="sm" onClick={() => setSharing(true)}>
                     {t("workspaceApps.share.open")}
                   </Button>
@@ -168,7 +170,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
       {!hasNew && ready && takesVersions(standing) ? (
         <Ready orgId={org.id} app={opened.app.handle} version={ready} manages={manages} />
       ) : (
-        !hasNew && manages && !archived && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
+        !hasNew && manages && !closed && <Asks orgId={org.id} opened={opened} onShare={() => setSharing(true)} />
       )}
       {connecting && (
         <ConnectOrLend

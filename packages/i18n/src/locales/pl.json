@@ -21873,6 +21873,9 @@
         "channel": "nazwę kanału",
         "connection": "dane połączenia",
         "support_request": "prośbę o wsparcie",
+        "app": "dane aplikacji przestrzeni roboczej",
+        "app_version": "kod aplikacji przestrzeni roboczej",
+        "app_work": "zapis tego, co zrobiła aplikacja przestrzeni roboczej",
         "direct": "coś z rozmowy prywatnej",
         "other": "coś z przestrzeni roboczej"
       },
@@ -21986,6 +21989,7 @@
         "created": "Utworzono aplikację przestrzeni roboczej {{app}}",
         "paused": "Wstrzymano aplikację przestrzeni roboczej {{app}}",
         "resumed": "Wznowiono aplikację przestrzeni roboczej {{app}}",
+        "held": "agentes.chat wstrzymał aplikację przestrzeni roboczej {{app}}",
         "archived": "Zarchiwizowano aplikację przestrzeni roboczej {{app}}",
         "restored": "Przywrócono aplikację przestrzeni roboczej {{app}}",
         "passed": "Przekazano dalej aplikację przestrzeni roboczej {{app}}, bo jej właściciel odszedł",
@@ -29798,6 +29802,8 @@
     "standing": {
       "person": "Wstrzymana przez: {{name}}. Można ją czytać. Niczego nie można zmienić i sama nic nie robi.",
       "personGone": "Wstrzymana. Można ją czytać. Niczego nie można zmienić i sama nic nie robi.",
+      "held": "Wstrzymana przez agentes.chat.",
+      "heldTold": "Wstrzymana przez agentes.chat. Powiadomiono osobę, do której należy: {{name}}.",
       "computing": "Wstrzymana przez agentes.chat do jutra. Aplikacje przestrzeni roboczej wykorzystały dzisiejszy limit obliczeń.",
       "killed": "Wstrzymana przez agentes.chat. Jej kod był ciągle przerywany, bo zużywał za dużo pamięci lub mocy obliczeniowej.",
       "outdated": "Wstrzymana przez agentes.chat. Wymaga aktualizacji. Zbudowano ją dla wersji agentes.chat, która nie jest już utrzymywana. Poproś osobę, która ją zbudowała, o zbudowanie od nowa.",
