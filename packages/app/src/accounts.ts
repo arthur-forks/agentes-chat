@@ -1,6 +1,9 @@
-/** `ctx.accounts`: an app's accounts as the server hears of them. What `get` gives of a secret is its Stand-in. */
+/**
+ * `ctx.accounts`: an app's accounts as the server hears of them. What `get` gives of a secret is its Stand-in, and of a
+ * certificate what is public of it, with a `sign` that the server answers.
+ */
 import { PLATFORM_URL } from "./sql";
-import type { Account, ManyAccounts, OneAccount, PersonAccount } from "./types";
+import type { Account, CertificateHandle, ManyAccounts, OneAccount, PersonAccount } from "./types";
 
 const ask = async (what: string, body: unknown): Promise<unknown> => {
   const response = await fetch(`${PLATFORM_URL}/accounts/${what}`, { method: "POST", body: JSON.stringify(body) });
@@ -8,13 +11,10 @@ const ask = async (what: string, body: unknown): Promise<unknown> => {
 };
 
 /**
- * Whether the server keeps an account of this kind yet: shared or a person's own, typed in, signed in at its service or held
- * by the app's own code, and a collection only of the last, shared.
+ * Whether the server keeps an account of this kind yet: shared or a person's own, filled in, signed in at its service or
+ * held by the app's own code, and a collection only of the last, shared.
  */
-const isServed = ({ scope, many, auth }: Account) =>
-  auth.auth === "held"
-    ? !many || scope === "app"
-    : !many && Object.values(auth.fields).every(({ field }) => field !== "certificate");
+const isServed = ({ scope, many, auth }: Account) => (auth.auth === "held" ? !many || scope === "app" : !many);
 const notYet = (what: string) => async () => {
   throw new Error(`${what} is not served by this server yet`);
 };
@@ -38,6 +38,35 @@ function signedInAs(own: string, who: unknown): { as: string } {
   return { as };
 }
 
+function toBase64(bytes: Uint8Array): string {
+  let text = "";
+  // As many as one call takes for its arguments.
+  for (let at = 0; at < bytes.length; at += 8192) text += String.fromCharCode(...bytes.subarray(at, at + 8192));
+  return btoa(text);
+}
+
+/** Which account is meant, as `get` asked for it: `sign` asks of the same one. */
+type Which = { account: string; key?: string; person?: string };
+function certificateOf(own: string, which: Which, field: string, given: unknown): CertificateHandle {
+  const { certificate, chain } = given as Awaited<ReturnType<CertificateHandle["read"]>>;
+  return Object.freeze({
+    async sign(bytes: Uint8Array, scheme: string) {
+      if (!(bytes instanceof Uint8Array) || typeof scheme !== "string")
+        throw new TypeError(`${own}.${field}.sign takes the bytes, a Uint8Array, and how, such as "rsa-pkcs1-sha256"`);
+      const body = { ...which, field, certificate, scheme, bytes: toBase64(bytes) };
+      return Uint8Array.from(atob((await ask("sign", body)) as string), (one) => one.charCodeAt(0));
+    },
+    read: async () => ({ certificate, chain: [...chain] }),
+  });
+}
+/** What an account holds, as the code gets it. */
+async function held(own: string, { auth }: Account, which: Which): Promise<unknown> {
+  const values = (await ask("get", which)) as Record<string, unknown>;
+  for (const [field, { field: kind }] of Object.entries(auth.fields))
+    if (kind === "certificate" && values[field]) values[field] = certificateOf(own, which, field, values[field]);
+  return values;
+}
+
 function one(name: string, account: Account): OneAccount<unknown> | PersonAccount<unknown> | ManyAccounts<unknown> {
   const own = `ctx.accounts.${name}`;
   if (!isServed(account)) {
@@ -58,7 +87,7 @@ function one(name: string, account: Account): OneAccount<unknown> | PersonAccoun
   };
   if (account.many) {
     const many: ManyAccounts<unknown> = {
-      get: async (key) => ask("get", { account: name, ...keyed(`${own}.get`, key) }),
+      get: async (key) => held(own, account, { account: name, ...keyed(`${own}.get`, key) }),
       list: () => ask("list", { account: name }) as ReturnType<ManyAccounts<unknown>["list"]>,
       async remove(key) {
         await ask("remove", { account: name, ...keyed(`${own}.remove`, key) });
@@ -77,7 +106,7 @@ function one(name: string, account: Account): OneAccount<unknown> | PersonAccoun
   }
   if (account.scope === "person") {
     const theirs: PersonAccount<unknown> = {
-      get: async (who) => ask("get", { account: name, ...named(`${own}.get`, who) }),
+      get: async (who) => held(own, account, { account: name, ...named(`${own}.get`, who) }),
       connected: (as, who) =>
         connected(() => ({ ...signedInAs(`${own}.connected`, as), ...named(`${own}.connected`, who) })),
       async needsReconnect(reason, who) {
@@ -88,7 +117,7 @@ function one(name: string, account: Account): OneAccount<unknown> | PersonAccoun
     return theirs;
   }
   const shared: OneAccount<unknown> = {
-    get: () => ask("get", { account: name }),
+    get: () => held(own, account, { account: name }),
     connected: (who) => connected(() => signedInAs(`${own}.connected`, who)),
     async needsReconnect(reason) {
       await ask("needs-reconnect", { account: name, reason: String(reason) });

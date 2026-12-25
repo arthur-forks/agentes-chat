@@ -270,9 +270,18 @@ export interface BrowserHandle {
 
 /** Stands for a secret. The code sends it to the account's hosts and never reads it. */
 export type StandIn = string & { readonly __standIn?: true };
-export type SignatureScheme = "rsa-pkcs1-sha256" | "rsa-pss-sha256" | "rsa-pkcs1-sha1" | "ecdsa-sha256";
+/** `rsa-…` for a certificate with an RSA key, `ecdsa-…` for one with an elliptic-curve key. */
+export type SignatureScheme =
+  | `rsa-pkcs1-${"sha256" | "sha384" | "sha512"}`
+  | `rsa-pss-${"sha256" | "sha384" | "sha512"}`
+  | `ecdsa-${"sha256" | "sha384" | "sha512"}`
+  /** Old, for a service whose format asks for it. */
+  | "rsa-pkcs1-sha1";
+/** Calls to the account's hosts are made with the certificate by themselves. Its key never leaves the server. */
 export interface CertificateHandle {
+  /** Signs the bytes themselves, not a digest of them. An `ecdsa-…` signature comes in DER. */
   sign(bytes: Uint8Array, scheme: SignatureScheme): Promise<Uint8Array>;
+  /** The certificate in PEM, and whoever signed it, the nearest first. */
   read(): Promise<{ certificate: string; chain: string[] }>;
 }
 export interface SecretField<R extends boolean = boolean> {

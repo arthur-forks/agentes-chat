@@ -1709,6 +1709,7 @@ class File {
     await audio.reads;
     return all;
   };
+  base64 = async () => btoa(this.textSync());
   delete = () => void files.delete(this.uri);
   moveSync = (to: File) => {
     files.set(to.uri, this.textSync());

@@ -518,7 +518,9 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | Changes of its accounts that one app is told of at once | 10, one at a time for each account |
 | A field of an App account | 16 KB |
 | A certificate file | 64 KB |
+| Certificate files a server opens at once, and the time each has | 4, one of each workspace, 10 s |
 | Signing calls per app | 600 a minute |
+| What one of them signs | 1 MB |
 | Sign-in clients saved for one app alone, one that registered itself apart | 20 |
 | A Sign-in client registering by itself | 5 tries an hour per app and service, 8 an hour per service for the whole server |
 

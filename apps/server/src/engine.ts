@@ -605,7 +605,9 @@ export function buildEngine(o: EngineOptions) {
   // Their way out to the services a person approved (ADR 0408 §4).
   // The accounts a person connects for them, whose secrets go out there and nowhere else.
   const appSignInWire = o.appSandbox ? createSignInWire() : null;
-  const appAccounts = appSignInWire ? createAppAccounts({ db, keyWrappers, wire: appSignInWire, log: o.log }) : null;
+  const appAccounts = appSignInWire
+    ? createAppAccounts({ db, keyWrappers, rateLimiter: adapters.rateLimiter, wire: appSignInWire, log: o.log })
+    : null;
   const appOutbound = o.appSandbox
     ? createAppOutbound({
         db,

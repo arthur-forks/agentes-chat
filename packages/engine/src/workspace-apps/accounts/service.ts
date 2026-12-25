@@ -5,12 +5,16 @@
  */
 import {
   APP_ACCOUNT_SAID_CHARS,
+  APP_SIGNATURES_A_MINUTE,
   APP_VAULT_USE_MS,
   type AppAnswer,
   type AppCaller,
   type AppFailure,
   type AppLogLine,
+  createMemoryRateLimiter,
   type KeyWrapper,
+  type RateLimiter,
+  retryInSeconds,
 } from "@agenteschat/adapters";
 import { and, asc, type Database, eq, inArray, isNotNull, isNull, or, rowsOf, schema, sql } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../../crypto";
@@ -31,6 +35,7 @@ import {
   isHeld,
   isOwn,
 } from "./approved";
+import { isExpired, type KeptCertificate, keptCertificate, signWith } from "./certificates";
 import { createHeldAccounts, heldOf } from "./held";
 import { isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
@@ -41,6 +46,11 @@ const { vaultItems, vaultUses, workspaceAppAccountFields, workspaceAppAccounts, 
 export type DeclaredAccounts = AppVersion["declaration"]["accounts"];
 type FieldRow = typeof workspaceAppAccountFields.$inferSelect;
 
+/** A field that holds a certificate, open. */
+export interface OpenField {
+  field: string;
+  kept: KeptCertificate;
+}
 /** An account as it is connected now, its values open. */
 export interface OpenAccount {
   name: string;
@@ -54,6 +64,8 @@ export interface OpenAccount {
   values: HeldValue[];
   /** Every value there is, a broken one's too: what the app was given before is kept out of what it says now. */
   known: HeldValue[];
+  /** Its certificates in the order the app declares them, none of a broken one. No key is a value: nothing gives it to the code. */
+  certificates: OpenField[];
   /** Of every field, whether or not its value is there. */
   standIns: string[];
   /** When its sign-in's token ends. Null: it has none, or none that is known to. */
@@ -64,6 +76,7 @@ export interface OpenAccount {
 export interface Trying {
   account: string;
   values: HeldValue[];
+  certificates: OpenField[];
 }
 
 /** What of accounts a call may use: the ones the Version that runs declares, and of a person's own those of `people`. */
@@ -98,7 +111,7 @@ export async function sealField(wrapper: KeyWrapper, orgId: string, accountId: s
   return { secretCiphertext: sealed.ciphertext, wrappedDataKey: sealed.wrappedDataKey, kekId: sealed.kekId };
 }
 
-/** A typed field's value. Null: it is none, or it doesn't open here. */
+/** A typed field's value. Null: it is none, or it doesn't open here. A certificate is none (`keptCertificate`). */
 export async function openField(
   wrappers: KeyWrapper[],
   row: Pick<FieldRow, "orgId" | "accountId" | "field" | "secretCiphertext" | "wrappedDataKey" | "kekId">,
@@ -124,6 +137,12 @@ export const readValue = async (keyWrappers: KeyWrapper[], field: FieldRow, item
 export const partFor = (field: DeclaredAccount["fields"][string] | undefined): VaultPart | null =>
   field?.field === "plain" ? "username" : field?.field === "secret" && !field.readable ? "secret" : null;
 
+/** Whether what a field holds is of the kind it is declared as: no certificate turns into a value, nor a value into one. */
+export const isOfKind = (
+  { certificate, vaultPart }: Pick<FieldRow, "certificate" | "vaultPart">,
+  field: DeclaredAccount["fields"][string],
+) => (certificate !== null) === (field.field === "certificate") && (vaultPart === null || vaultPart === partFor(field));
+
 /** Why an account wasn't signed in as a Version of its app asks: elsewhere, for less, or at all where a person fills it in. */
 export const misfit = (
   { auth, signIn: asked }: DeclaredAccount,
@@ -146,12 +165,20 @@ export const misfit = (
 export interface AppAccountsDeps {
   db: Database;
   keyWrappers: KeyWrapper[];
+  /** Counts what is signed. Left out: each process counts its own. */
+  rateLimiter?: RateLimiter;
   /** What the server says to the services an app signs in at. */
   wire?: SignInWire;
   log?: RenewalDeps["log"];
 }
 
-export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), log }: AppAccountsDeps) {
+export function createAppAccounts({
+  db,
+  keyWrappers,
+  rateLimiter = createMemoryRateLimiter(),
+  wire = createSignInWire(),
+  log,
+}: AppAccountsDeps) {
   const held = createHeldAccounts({
     db,
     words: (app, asking, text) => cleaner(app, asking).then((clean) => clean.text(text)),
@@ -195,6 +222,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
               broken: null,
               values: trying.values,
               known: trying.values,
+              certificates: trying.certificates,
               standIns: [],
               expiresAt: null,
             },
@@ -235,6 +263,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
           broken: account.broken as AccountBreak | null,
           values: [],
           known: [],
+          certificates: [],
           standIns: of.map(({ field }) => field.standIn),
           expiresAt: signIn?.expiresAt ?? null,
         };
@@ -243,11 +272,16 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
         const asked = declared[account.account];
         let why: AccountBreak | null = asked ? misfit(asked, signIn, true) : null;
         const isMisfit = why !== null;
+        const certificates: OpenField[] = [];
         for (const [name, field] of Object.entries(fields)) {
           const row = of.find((row) => row.field.field === name);
-          const isPointer = row?.field.vaultPart != null;
-          if (!row || (isPointer && row.field.vaultPart !== partFor(field))) why ??= "fields";
-          else {
+          if (!row || !isOfKind(row.field, field)) why ??= "fields";
+          else if (row.field.certificate) {
+            const opened = await keptCertificate(keyWrappers, row.field);
+            if (!opened) why ??= "unreadable";
+            else if (isExpired(opened.facts)) why ??= "expired";
+            else certificates.push({ field: name, kept: opened.kept });
+          } else {
             const value = await readValue(keyWrappers, row.field, row.item);
             if (row.lost) why ??= row.lost;
             else if (value === null) why ??= "unreadable";
@@ -262,7 +296,7 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
           }
         }
         if (one.broken) return one;
-        if (!why) return { ...one, values: one.known };
+        if (!why) return { ...one, values: one.known, certificates };
         // Another Version may ask for other fields and still run: the one that goes live says it of the account (`connect.ts`).
         if (why !== "fields" && !isMisfit)
           await db.transaction((tx) => breakAccount(tx, app, account, why as AccountBreak));
@@ -305,10 +339,38 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
       plain.flatMap(({ itemId }) => itemId ?? []),
       null,
     );
-    const fields = Object.fromEntries(
+    const fields: Record<string, unknown> = Object.fromEntries(
       account.values.map(({ field, kind, value, standIn }) => [field, kind === "hidden" ? standIn : value]),
     );
+    // What is public of it. Its key stays here, for `sign` and for a connection to the account's hosts.
+    for (const { field, kept } of account.certificates)
+      fields[field] = { certificate: kept.certificate, chain: kept.chain };
     return { fields, revision: account.revision };
+  }
+
+  /**
+   * What an account's certificate signs for the code, with the account as it is by now. `certificate`: the one the code
+   * got, for a signature of another beside it would be nobody's.
+   */
+  async function signs(
+    app: AppRef,
+    asking: AccountsAsking,
+    {
+      account: name,
+      field,
+      person,
+      scheme,
+      certificate: got,
+    }: { account: string; field: string; person?: string; scheme: string; certificate: string },
+    bytes: Uint8Array,
+  ): Promise<Uint8Array> {
+    const rule = { limit: APP_SIGNATURES_A_MINUTE, windowMs: 60_000 };
+    const { allowed, resetAt } = await rateLimiter.consume(`workspace-app-sign:${app.id}`, rule);
+    if (!allowed) throw refusal("rate_limited", { retryable: true, seconds: retryInSeconds(resetAt) });
+    const account = await usable(app, asking, name, person);
+    const certificate = account.certificates.find((one) => one.field === field);
+    if (certificate?.kept.certificate !== got) throw refusal("not_bound", { what: `${name}.${field}` });
+    return signWith(certificate.kept, scheme, bytes);
   }
 
   /** The account, or the refusal its state is. */
@@ -400,6 +462,6 @@ export function createAppAccounts({ db, keyWrappers, wire = createSignInWire(), 
   }
 
   const { connected, list, remove } = held;
-  return { open, get, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
+  return { open, get, signs, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
 }
 export type AppAccounts = ReturnType<typeof createAppAccounts>;

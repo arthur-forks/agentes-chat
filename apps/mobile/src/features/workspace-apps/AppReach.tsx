@@ -133,7 +133,7 @@ interface Section {
  * may, and taking it back. An app that uses none has no group.
  */
 function Accounts({ access, archived }: Section) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const { app } = access;
   const [all, setAll] = useState(false);
@@ -141,7 +141,7 @@ function Accounts({ access, archived }: Section) {
   const { takeBack, askAgain, isPending, failed } = useChange(app.id);
   const disconnect = useDisconnectAppAccount(orgId, app.id);
   const askFor = useAskFor();
-  const rows = accountRows(t, access, accounts);
+  const rows = accountRows(t, access, accounts, i18n.language);
   if (rows.length === 0) return null;
   const { shown, folds } = folded(rows, all);
   const title = t("workspaceApps.reach.groups.account");

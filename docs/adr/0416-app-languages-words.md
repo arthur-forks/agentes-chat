@@ -173,8 +173,8 @@ The codes that a page can meet today have their sentences in all fourteen langua
 `packages/client/test/workspace-app-page.test.ts` holds the closed list to them. `not_lent` has a second one, for a
 person's own App account (`reason` `account`): "You have not let this app use your account {what}." / "Você não deixou este
 app usar a sua conta {what}." Its first one, of a Lent view (`reason` `view`), names neither the app nor what was read, for
-a view is lent as a whole and the page says whose it is. 8 more belong to parts that aren't built,
-and get theirs with the part: `scheme_refused`, `step_failed`, `navigation_stalled`, `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
+a view is lent as a whole and the page says whose it is. 7 more belong to parts that aren't built,
+and get theirs with the part: `step_failed`, `navigation_stalled`, `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
 read as `failed`.
 
 | Code | English | Portuguese |
@@ -328,7 +328,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 - **Versions and App packages** (ADR 0403, ADR 0410): the notices of a failed rebuild and of a protocol number about
   to be dropped, the panel that says an app needs an update, the Building guide's row on the Skills screen, and a
   Version refused for text that looks like a secret.
-- **Accounts and Sign-in clients** (ADR 0408): a certificate's refusals and its labels, "Add several" with the reasons a
+- **Accounts and Sign-in clients** (ADR 0408): "Add several" with the reasons a
   row fails, the Sign-in client's form, list and confirmation, and the phone's "add it on the web".
 - **Activity** (ADR 0406, 0408): a socket's closings and who closed it, and the pause of an app's message deliveries.
 - **Limits and usage** (ADR 0413): the labels of what is counted of a Visit.

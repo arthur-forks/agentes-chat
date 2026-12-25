@@ -47,8 +47,43 @@ they connect it: on your reply's card, on the app's "Manage" page or in the app 
   minute, it runs before anything is kept, and it runs again each time the account is connected. It must change nothing.
 - An app has at most 50 accounts and an account 30 fields of 16 KB.
 
-`certificate()`, and `many` with anything but `held()`, pass the type check and this server doesn't serve them yet: a
-Version that declares one is kept and never goes live.
+`many` with anything but `held()` passes the type check and this server doesn't serve it yet: a Version that declares one
+is kept and never goes live.
+
+## A certificate
+
+Some services know a company by a digital certificate, a `.pfx` or `.p12` file with a password. Declare it as a field, one
+an account: a person picks the file in the same dialog. **The code never gets its key.** It uses it in two ways.
+
+```ts
+taxes: account({
+  scope: "app",
+  hosts: ["services.taxes.example.com"],
+  auth: secrets({ company: certificate({ label: "The company's certificate" }) }),
+}),
+```
+
+```ts
+const { company } = await ctx.accounts.taxes.get();
+// The certificate is shown on this call by itself, also where the service asks for it late.
+await fetch("https://services.taxes.example.com/status", { signal: ctx.signal });
+const signature = await company.sign(new TextEncoder().encode(text), "rsa-pkcs1-sha256");
+const { certificate, chain } = await company.read();
+```
+
+- It is shown to the account's hosts and nowhere else, on a WebSocket's opening too. A token or another secret beside
+  it, of the same account or another, goes as always.
+- Call `get()` before: where two accounts with a certificate name one host, the one this call of the app got is shown.
+  With both of them the request is refused with `not_bound`, so use each in a call or a Step of its own.
+- `sign` takes the bytes themselves, not a digest of them, up to 1 MB. An app signs 600 times a minute. Once the account
+  is connected again, `sign` of what you got before is refused with `not_bound`: `get()` it anew.
+- An RSA key signs `rsa-pkcs1-sha256`, `rsa-pss-sha256` (its salt as long as the digest) and the same with `sha384` and
+  `sha512`, and `rsa-pkcs1-sha1` where an old format asks for it. An elliptic-curve key signs `ecdsa-sha256`, `ecdsa-sha384`
+  and `ecdsa-sha512`, in DER. Anything else is refused with `scheme_refused`.
+- `read()` gives the certificate and its chain in PEM, for the formats that carry them beside the signature.
+- To sign XML, make its canonical form in the code, or with an npm package that takes a signer of your own. Never ask for
+  the file, the key or its password: no package that needs them can work here.
+- It ends on a day of its own. From then on `get()` is refused with `needs_reconnect`, and whoever connected it is told.
 
 ## Whose account it is
 

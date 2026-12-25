@@ -73,16 +73,12 @@ export const isHeld = ({ auth }: Pick<DeclaredAccount, "auth">) => auth === "hel
 
 /**
  * Whether this server connects an account of this kind: one the workspace shares or each person's own, whose fields a
- * person types, which signs in at its service, or which the app's own code signs in to and holds. A collection is served
+ * person fills in, which signs in at its service, or which the app's own code signs in to and holds. A collection is served
  * of the last alone, where the workspace shares it. No other is asked for yet, and so no Version that declares one goes
- * live: a certificate, a collection that people fill in, and one of each person's own.
+ * live: a collection that people fill in, and one of each person's own.
  */
-export const isServed = ({ scope, many, auth, signIn, fields }: DeclaredAccount) =>
-  auth === "held"
-    ? !many || scope === "app"
-    : !many &&
-      (auth === "secrets" || signIn !== undefined) &&
-      Object.values(fields).every(({ field }) => field !== "certificate");
+export const isServed = ({ scope, many, auth, signIn }: DeclaredAccount) =>
+  auth === "held" ? !many || scope === "app" : !many && (auth === "secrets" || signIn !== undefined);
 
 export const approvedAccounts = (db: Executor, appId: string): Promise<ApprovedAccount[]> =>
   db

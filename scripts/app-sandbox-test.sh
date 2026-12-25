@@ -16,7 +16,8 @@
 #                                            all the calls an app may have in flight; and two servers, each with an App
 #                                            sandbox of its own, that want the same keys
 #   scripts/app-sandbox-test.sh sockets 2g   sockets to an outside service (ADR 0408): each closing read from both ends, and
-#                                            hostile apps and a hostile service beside another workspace's socket
+#                                            hostile apps and a hostile service beside another workspace's socket; and a
+#                                            certificate shown to a service and signed with
 #   scripts/app-sandbox-test.sh standing 2g  a hold, a suspension and an App hold that land on work in flight (ADR 0414)
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called, by
 #                                            Meta's API and by a phone
@@ -57,7 +58,7 @@ case ${1:-} in
     elif [ "$suite" = sockets ]; then
       # The server's relay and the service it dials, with a database in memory for each test.
       AGENTES_MEMORY=3g
-      run=(test --timeout 60000 "./$tests/sockets.test.ts")
+      run=(test --timeout 60000 "./$tests/sockets.test.ts" ./packages/engine/test/workspace-app-certificates.test.ts)
     elif [ "$suite" = standing ]; then
       # The tests' own container holds a PGlite for each of them.
       AGENTES_MEMORY=2g

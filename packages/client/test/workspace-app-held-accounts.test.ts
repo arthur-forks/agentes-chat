@@ -50,6 +50,7 @@ const rowOf = (account: WorkspaceAppAccount) =>
       accountsMissing: [],
     },
     [account],
+    "en",
   )[0];
 
 describe("before it is approved", () => {

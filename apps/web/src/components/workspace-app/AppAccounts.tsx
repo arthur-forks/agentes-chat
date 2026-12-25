@@ -26,7 +26,7 @@ import { RequestDialog } from "./ReachRequest";
  * taking it back. One taken back that the live Version still uses stays in sight, to be asked for again.
  */
 export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; archived: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const { app } = access;
@@ -38,7 +38,7 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
   const [ending, setEnding] = useState<{ account: string; how: "disconnect" | "takeBack" } | null>(null);
   const [request, setRequest] = useState<string | null>(null);
   const failed = (error: unknown) => toast.show(errorText(t, error), "error");
-  const rows = accountRows(t, access, accounts);
+  const rows = accountRows(t, access, accounts, i18n.language);
   if (rows.length === 0) return null;
   const { shown, folds } = folded(rows, all);
   const askAgain = (account: string) =>

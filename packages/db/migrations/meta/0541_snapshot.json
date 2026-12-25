@@ -1,5 +1,5 @@
 {
-  "id": "7feb2e37-3646-4548-9260-973771a8f200",
+  "id": "06904a9b-04d4-4f52-991b-87c016cf1dce",
   "prevId": "fb6a3544-48d5-4f90-98c9-3c348944b512",
   "version": "7",
   "dialect": "postgresql",
@@ -49617,6 +49617,12 @@
         "vault_part": {
           "name": "vault_part",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "certificate": {
+          "name": "certificate",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

@@ -726,6 +726,7 @@ CREATE TABLE "workspace_app_account_fields" (
 	"kek_id" text,
 	"vault_item_id" uuid,
 	"vault_part" text,
+	"certificate" jsonb,
 	"pointed_by_user_id" text,
 	CONSTRAINT "workspace_app_account_fields_account_id_field_pk" PRIMARY KEY("account_id","field")
 );

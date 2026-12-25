@@ -160,9 +160,14 @@ export const OutsideAddresses: StoryObj = inbox(
 );
 
 const SHOP = fakeAccountPiece("shop");
+const TAXES = fakeAccountPiece("taxes", {
+  hosts: ["services.taxes.example.com"],
+  readable: [],
+  fields: [{ name: "company", label: "The company's certificate", kind: "certificate", readable: false }],
+});
 /** The accounts its new Version uses: which part of each the app's code reads, and when each is connected. */
 export const ItsAccounts: StoryObj = inbox(
-  { pieces: [SHOP, fakeAccountPiece("bank", { hosts: ["bank.example.com", FAR], readable: [] }), API] },
+  { pieces: [SHOP, fakeAccountPiece("bank", { hosts: ["bank.example.com", FAR], readable: [] }), TAXES, API] },
   shows('.wa-reach__piece [role="combobox"]'),
 );
 

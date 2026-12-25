@@ -20,6 +20,7 @@ import {
   type WorkspaceAppAccountItem,
   type WorkspaceAppAccountOfKey,
   type WorkspaceAppAddedFile,
+  type WorkspaceAppCertificate,
   type WorkspaceAppDeletedFile,
   type WorkspaceAppEntry,
   type WorkspaceAppFileAbout,
@@ -415,6 +416,13 @@ export const fakeAccountField = (
   readable: false,
   takes: "secret",
   kept: null,
+  ...over,
+});
+/** What may be read of a certificate that a field holds. */
+export const fakeCertificate = (over: Partial<WorkspaceAppCertificate> = {}): WorkspaceAppCertificate => ({
+  ...{ subject: "Example Company", issuer: "Example Authority", taxId: "11222333000181" },
+  ...{ from: "2026-05-04T12:00:00.000Z", to: "2027-05-04T12:00:00.000Z" },
+  fingerprint: Array.from({ length: 32 }, (_, n) => (n * 7).toString(16).padStart(2, "0").toUpperCase()).join(":"),
   ...over,
 });
 /** The accounts of `fakeAppAccess` as its lists have them. */

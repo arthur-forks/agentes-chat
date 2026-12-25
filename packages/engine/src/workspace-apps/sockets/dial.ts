@@ -33,6 +33,8 @@ export interface Dialling {
   protocols: string[];
   /** Reaches nothing of the operator's own network, whatever its lists open. */
   internet: boolean;
+  /** What the service is shown of who calls (ADR 0408 §5), in PEM. */
+  shown?: { key: string; cert: string };
   /** Nobody waits for it any more. */
   signal: AbortSignal;
 }
@@ -78,7 +80,7 @@ function failureOf(url: URL, error: Error & { code?: string }): AppRefusal {
 }
 
 /** Connected to the service, and it is who it says. It is held until somebody reads it. */
-function reachService({ url, signal }: Dialling, address: string, deps: DialDeps): Promise<Socket> {
+function reachService({ url, shown, signal }: Dialling, address: string, deps: DialDeps): Promise<Socket> {
   const name = url.hostname.replace(/^\[|\]$/g, "");
   const port = Number(url.port || 443);
   return new Promise((resolve, reject) => {
@@ -87,6 +89,7 @@ function reachService({ url, signal }: Dialling, address: string, deps: DialDeps
       // An address in the place of a name is what the certificate is held to by itself.
       ...(isIP(name) ? {} : { servername: name }),
       ...(deps.ca ? { ca: deps.ca } : {}),
+      ...shown,
       ALPNProtocols: ["http/1.1"],
     });
     const given = () => far.destroy(new Error("given up"));

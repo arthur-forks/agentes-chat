@@ -52,6 +52,24 @@ describe("the Building guide", () => {
     expect(page).not.toBeNull();
   });
 
+  test("shows a certificate declared and used by code that builds", async () => {
+    const text = readGuide().files.find(({ path }) => path === "accounts.md")?.text ?? "";
+    const about = text.slice(text.indexOf("## A certificate"));
+    const [declared, used] = [...about.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map(([, code]) => code);
+    const index = `import { account, certificate, defineApp, mutation, secrets, z } from "@agenteschat/app";
+export default defineApp({ name: "Taxes", description: "Sends them", language: "en", accounts: { ${declared} }, tools: {
+  send: mutation({ description: "Sends", input: z.object({ text: z.string() }) }, async (ctx, { text }) => {
+    ${used}
+    return { certificate, chain, size: signature.byteLength };
+  }),
+} });`;
+    const sandbox = createFakeAppSandbox();
+    const files = source({ "index.ts": index });
+    const { declaration } = built(await sandbox.build({ orgId: "org-1", appId: "app-1", files }));
+    await sandbox.close();
+    expect(declaration.accounts.taxes).toMatchObject({ fields: { company: { field: "certificate" } } });
+  });
+
   /** What an agent with these grants alone was told, with a model that loads the guide, a topic and the team's skill. */
   const talk = async (grants: string[]) => {
     const said: string[] = [];

@@ -102,7 +102,7 @@ const Piece = z
         z.object({
           name: z.string(),
           label: z.string().nullable(),
-          kind: z.enum(["secret", "plain"]),
+          kind: z.enum(["secret", "plain", "certificate"]),
           readable: z.boolean(),
         }),
       ),

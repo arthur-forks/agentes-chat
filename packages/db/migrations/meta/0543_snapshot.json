@@ -1,6 +1,6 @@
 {
-  "id": "63e35f5e-a70c-4f9d-b649-9006d304a9d0",
-  "prevId": "133573eb-4fa4-4266-bbbd-4e89e1bf219c",
+  "id": "357d6daa-3c3b-4ce2-8a50-31584dd47583",
+  "prevId": "d46bf812-835d-4f66-874b-c59454954d94",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -49662,6 +49662,12 @@
         "vault_part": {
           "name": "vault_part",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "certificate": {
+          "name": "certificate",
+          "type": "jsonb",
           "primaryKey": false,
           "notNull": false
         },

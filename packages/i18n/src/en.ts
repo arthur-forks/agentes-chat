@@ -20558,6 +20558,15 @@ export const en = {
       accountChanged: "Someone connected or disconnected this account meanwhile. Nothing was changed.",
       accountFieldMissing: "Every field needs something in it.",
       accountFieldTooLarge: "What you put in {{field}} is too large. A field holds 16 KB.",
+      /** A digital certificate a person picks as a file, such as company.pfx, with its password. */
+      certificatePassword: "This password doesn't open the file.",
+      certificateUnreadable: "This file isn't a certificate that can be used here.",
+      certificateNoKey: "This file has no private key. Export the certificate again, with its key.",
+      certificateNoCertificate: "This file has a key, but not its certificate.",
+      certificateManyKeys: "This file has more than one key. Pick one with a single certificate.",
+      certificateDates: "This certificate expired, or isn't valid yet.",
+      certificateTooLarge: "This file is too large for a certificate.",
+      certificateNoProgram: "This file can't be opened here: the server lacks openssl, or its older algorithms.",
       webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
       scheduleNotLive: "The live Version doesn't have this schedule. Nothing was changed.",
       listenerNotLive: "The live Version doesn't have this Listener. Nothing was changed.",
@@ -31281,6 +31290,8 @@ export const en = {
       /** `status`: the number of the service's answer, such as 302. */
       redirected: "{{host}} sent the call elsewhere ({{status}}), and it was not followed.",
       handshakeFailed: "The connection to {{host}} could not be opened.",
+      /** A digital certificate, asked by an app to sign something. */
+      schemeRefused: "This certificate cannot sign that way.",
       readOnly: "This call may only read.",
       /** `what`: the part of the statement that isn't allowed, always in English: it is for whoever builds the app. */
       sqlRefused: "The app's data refused a statement: {{what}}.",
@@ -31413,6 +31424,7 @@ export const en = {
         refused: "The service ended the sign-in.",
         refusedSaid: "The service ended the sign-in: {{said}}",
         ended: "Its sign-in ran out and nothing renews it.",
+        expired: "Its certificate expired.",
         clientRefused: "The service doesn't accept the Sign-in client any more.",
         clientGone: "The Sign-in client it used was removed or replaced.",
         /** The person let the app hold a sign-in of theirs, which is made on a page of the app. */
@@ -31434,6 +31446,11 @@ export const en = {
       /** Beside a field's name: the app's code gets the value itself. */
       readable: "The app can read this",
       readableHint: "The app's code gets this value itself, and can show it or send it on. It never gets the others.",
+      /** Under a field that takes a digital certificate, a file such as company.pfx, and its password. */
+      signs: "The app calls and signs with this certificate, and never gets its key.",
+      filePassword: "File password, if it has one",
+      issuedBy: "Issued by {{name}}",
+      validUntil: "Valid until {{date}}",
       /** What a field holds, in the dialog that fills one in again. */
       kept: "Saved",
       new: "New value",
