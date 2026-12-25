@@ -1,7 +1,10 @@
-/** What Workspace apps use, over HTTP: who reads it, and an operator's limit that holds as it is set (ADR 0413). */
+/**
+ * What is said of Workspace apps to whoever looks after them, over HTTP: what they use, and an operator's limit that holds
+ * as it is set (ADR 0413); an app's own entries of the audit log (ADR 0414 §12).
+ */
 import { afterAll, beforeAll, expect, test } from "bun:test";
-import { schema } from "@agenteschat/db";
-import { addUse, setAppsOn } from "@agenteschat/engine";
+import { eq, schema } from "@agenteschat/db";
+import { addUse, recordAudit, setAppsOn } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { createOperatorApp, type OperatorDeps } from "../src/operator/app";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
@@ -100,4 +103,28 @@ test("the operator sets both limits, and what is used up already pauses the apps
   expect(await set({ apps: null, appSecondsPerDay: null })).toMatchObject({
     computing: { limit: null, pausedUntil: null },
   });
+});
+
+test("an app's owner reads its entries without the right to read the log, a page at a time, and nobody else does", async () => {
+  const [orders] = await t.db.select().from(schema.workspaceApps).where(eq(schema.workspaceApps.handle, "orders"));
+  if (!orders) throw new Error("no app");
+  const its = {
+    orgId,
+    actor: { type: "app", id: orders.id },
+    target: { type: "workspace_app", id: orders.id },
+  } as const;
+  const said = (action: string) => recordAudit(t.db, { ...its, action, details: { app: "Orders" } });
+  await said("workspace_app.posted");
+  await said("workspace_app.own_account_lent");
+  await said("workspace_app.notified");
+  expect((await read(member, "audit")).status).toBe(403);
+  const first = await read(member, "workspace-apps/orders/audit?limit=1");
+  expect(first).toMatchObject({ status: 200, body: { rows: [{ action: "workspace_app.notified" }] } });
+  const next = await read(member, `workspace-apps/orders/audit?limit=1&before=${first.body.next}`);
+  expect(next.body).toMatchObject({
+    rows: [{ action: "workspace_app.posted", actor: { type: "app", id: orders.id, name: "Orders" } }],
+    next: null,
+  });
+  expect((await read(owner, `workspace-apps/${orders.id}/audit`)).body.rows).toHaveLength(2);
+  expect((await read(member, "workspace-apps/stock/audit")).status).toBe(404);
 });

@@ -8,10 +8,15 @@ import {
   type AppDatabases,
   areAppsOn,
   createRole,
+  enableProductEvents,
+  forgetAppsUsed,
+  PRODUCT_EVENT_JOB,
+  type ProductEventPayload,
   setMemberRoles,
   submitAppVersion,
 } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
+import { until } from "../../../packages/engine/test/stream-fixtures";
 import { watchAppDatabases } from "../src/app-database";
 import { watchAppSandbox } from "../src/app-sandbox";
 import { createLogger } from "../src/logger";
@@ -404,6 +409,28 @@ export default function Page() { return <p title={typeof DateInput}>here</p>; }
       standing: { state: "paused", reason: "deleting" },
     });
     await close();
+  });
+
+  test("a page given to a person is told to product analytics once a day, with the screen it came to", async () => {
+    const { t, owner, path, close } = await desk();
+    enableProductEvents(true);
+    forgetAppsUsed();
+    const queued = async () => {
+      const jobs = await t.db.select().from(schema.outbox).where(eq(schema.outbox.kind, PRODUCT_EVENT_JOB));
+      return jobs.flatMap(({ payload }) => (payload as unknown as ProductEventPayload).items);
+    };
+    const phone = { headers: { "x-agentes-client": "mobile" }, origin: null };
+    try {
+      expect((await owner(path, phone)).status).toBe(200);
+      await until(async () => (await queued()).length > 0, "the event is queued");
+      expect((await owner(path)).status).toBe(200);
+      const sent = await queued();
+      expect(sent.map(({ event }) => event)).toEqual(["app_used", "first_app_used"]);
+      expect(sent[0]?.props).toMatchObject({ surface: "phone" });
+    } finally {
+      enableProductEvents(false);
+      await close();
+    }
   });
 
   test("says who paused or archived the app, which its owner and whoever manages apps may, from the list of all", async () => {
