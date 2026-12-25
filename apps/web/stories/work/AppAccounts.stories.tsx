@@ -296,7 +296,7 @@ export const Many = at([], { access: fakeManyAccounts(PHONES) });
 export const ManyListed = at([], { access: fakeManyAccounts(PHONES), play: lists });
 export const ManyListedWorstCase = at([], {
   name: LONG,
-  access: fakeManyAccounts(REGIONS, { account: SERVICE, name: SERVICE, hosts: FAR }),
+  access: fakeManyAccounts(REGIONS, { account: SERVICE, hosts: FAR }),
   play: lists,
 });
 /** A search that finds none of them. */

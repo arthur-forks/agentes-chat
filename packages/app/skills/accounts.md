@@ -285,6 +285,7 @@ there: `connected`, `replaced` (connected again with other fields), `disconnecte
 - It is told at least once, and in order for each key. So make it safe to run twice: signed out already is no failure.
 - Throw when the service didn't do it. It is tried 5 times in all, each a while after the last, and then waits for a person
   on the app's "Manage" page, who has it told again or lets it go.
+- When the app is deleted, each account that is still there hears `removed`, with a minute for all of them.
 - It has a minute, and reaches the account's hosts also while the account is gone. Once a person took back that the app may
   hold the account at all, it reaches them no more: the change waits for a person, and the app may stay on the list of
   devices at the service.

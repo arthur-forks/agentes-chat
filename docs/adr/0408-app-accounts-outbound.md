@@ -9,7 +9,7 @@
   ADR 0060 (native mode)
 - Code: §4, §6, §9 and §10 are written, with the first four rows and the last two of §12, and of §1 to §3 and §7 the account the
   workspace shares (`scope: "app"`) and each person's own (`scope: "person"`), whose fields a person types
-  (`secrets(...)`) or that they sign in to (`oauth2(...)`), below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
+  (`secrets(...)`) or that they sign in to (`oauth2(...)`), and §8, below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
   `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
   of `hosts.ts` beside it (table `workspace_app_hosts`; `letOut`: declared by the Version that runs and approved, both)
   and `publicHttpsFetch`. What was called is kept in `workspace_app_outside_calls`: the host, the method, the status, the
@@ -131,8 +131,28 @@
   server's process holds, and not the few MB the kernel keeps of each connection. TLS ends at a connection of the
   server's own, and Bun's `ws` speaks over a door on this computer that opens once for it: `ws` is given no address, so
   nothing but the guard decides where a socket goes.
-- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many`,
-  `held`, a certificate, `onChange`) is kept and can't go live; and everything of the other sections. Where
+- Code of an account the app holds itself (§8): `packages/engine/src/workspace-apps/accounts/held.ts` is what the app's
+  code says of it (`connected`, `needsReconnect`, `list`, `remove`; the key of one of a collection is a column of
+  `workspace_app_accounts`), reached as every other question about accounts through `ask.ts` and `service.ts` there. Who
+  connected one is the person behind the call, or of a Listener's copy whoever started its key
+  (`workspace_app_listeners.started_by_user_id`), and that is who `tell.ts` tells. Its approval is a word of its own on the
+  request, and an account that turns `held` is asked for again. Nobody fills one in: `workspace_app.account_on_page`, and
+  Connect opens the app at the definition's `reconnectAt`, on the web `apps/web/src/hooks/useOpenAppPage.ts`. A collection's
+  accounts are listed, searched and disconnected by key in `AccountKeys.tsx` of both apps. An `onChange` of any kind of
+  account is `packages/engine/src/workspace-apps/account-changes/`: a change is noted in the transaction that makes it
+  (`noteChange` in `state.ts`, table `workspace_app_account_changes`), told by the job of `line.ts` and `run.ts` with the
+  tries of a webhook's kept call, and once Halted decided on by a person (`decide.ts`, `halted.ts`). A deleted app's is told
+  by `deletion/log-out.ts` (ADR 0414 §6). The Building guide's example, in `packages/app/skills/accounts.md`, is an app that
+  pairs phones, and the tests run it as it is written there: engine `workspace-app-held-accounts.test.ts`,
+  `workspace-app-account-{collection,changes}.test.ts` and `building-guide.test.ts`, server, client, web and phone
+  `workspace-app-held-accounts.test.*`, its page `packages/app-kit-runtime/test/phones-page.test.tsx`.
+- As built, of what an app is told: at least once, one after another for each account, and a change that failed is told no
+  more once another became of the same account, which is the one to act on. People see an account gone the moment they
+  disconnect it, whatever the service answers, and what the code never took waits on the Activity tab. While the app is
+  Paused or Archived its changes wait. Once a person takes the account's approval back, its hosts are closed to the app too,
+  so a log-out then fails and waits for a person, who is told that the sign-in may stay listed at the service.
+- Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with anything but
+  `held()`, or of each person's own, and a certificate) is kept and can't go live; and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the Vault's
   access and uses in `packages/engine/src/vault/` (`vault_uses`), the credential masking (`redactCredentials`), and
