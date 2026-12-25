@@ -36,6 +36,8 @@ import { declaredAgents } from "../assignments/approved";
 import { answerIsDue, assignments } from "../assignments/state";
 import { type AppRef, addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
+import { declaredPeople } from "../hand-offs/people";
+import { comeUntil, handOffs } from "../hand-offs/state";
 import { declaredHosts } from "../hosts";
 import { declaredMakes } from "../made/approved";
 import { isUpdating } from "../migrations";
@@ -50,7 +52,7 @@ import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
 import { windDown } from "./cancel";
-import { takeEvent, tellAnswers, tellEnds, withExecution } from "./events";
+import { takeEvent, tellAnswers, tellEnds, tellHandOffs, withExecution } from "./events";
 import { tellOfHalted } from "./halted";
 import { fillPlaces, jobDone } from "./line";
 import type { ExecutionLogs } from "./logs";
@@ -241,6 +243,7 @@ async function call(
     makes: declaredMakes(version.declaration),
     step: asked,
     browsers: declaredBrowsers(version.declaration),
+    toCome: declaredPeople(version.declaration).map(({ need }) => need),
     endsAt: Date.now() + (timeoutMs ?? APP_CALL_MS.step),
     did: (line) => {
       visits.push(line);
@@ -520,6 +523,7 @@ const passAnswer = z.union([
           until: z.iso.datetime().optional(),
           execution: z.uuid().optional(),
           assignment: z.uuid().optional(),
+          handOff: z.uuid().optional(),
         }),
       )
       .min(1),
@@ -576,7 +580,7 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
   const came = answer.ok ? passAnswer.safeParse(answer.value) : null;
   const haltedOn = came?.success && ("off" in came.data ? came.data.off : "failed" in came.data && came.data.failed);
   const op = haltedOn ? await toldName(deps, taken, haltedOn[1]) : undefined;
-  const waits = { ends: false, answers: false };
+  const waits = { ends: false, answers: false, handOffs: false };
   const ex = await settle(deps, taken, async (tx, ex, now) => {
     const failed = (error: StepError) => haltExecution(tx, ex, { why: "body_failed", error }, now);
     // It is to go on with another Version since: what the code of before would have next counts no more.
@@ -634,6 +638,13 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
       own += await tx.$count(assignments, and(eq(assignments.executionId, ex.id), inArray(assignments.id, some)));
     });
     if (own < given.length) return failed({ code: "failed", reason: "no_such_assignment" });
+    // And of no page but one it handed over itself.
+    const handed = [...new Set(pass.reached.flatMap(({ handOff }) => handOff ?? []))];
+    let mine = 0;
+    await inBatches(handed, async (some) => {
+      mine += await tx.$count(handOffs, and(eq(handOffs.executionId, ex.id), inArray(handOffs.id, some)));
+    });
+    if (mine < handed.length) return failed({ code: "failed", reason: "no_such_hand_off" });
 
     const rows = pass.reached.map((one) => {
       const [kind, name, nth] = one.op;
@@ -646,13 +657,15 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
         cameAfter: taken.ex.seq,
         createdAt: now,
         options: kind === "do" ? optionsOf(one) : null,
-        dueAt: kind === "do" ? null : overAt(one, now),
+        // A page that waits for a person has a time of its own, which this one may shorten (`comeUntil`).
+        dueAt: kind === "do" || one.handOff ? null : overAt(one, now),
         waitsFor: kind === "wait" ? one.execution : undefined,
         waitsForAssignment: kind === "wait" ? one.assignment : undefined,
+        waitsForHandOff: kind === "wait" ? one.handOff : undefined,
       };
     });
-    const { id, kind, name, dueAt, waitsForAssignment } = steps;
-    const shown = { id, kind, name, dueAt, waitsForAssignment, waitsFor: steps.waitsFor };
+    const { id, kind, name, dueAt, waitsForAssignment, waitsForHandOff } = steps;
+    const shown = { id, kind, name, dueAt, waitsForAssignment, waitsForHandOff, waitsFor: steps.waitsFor };
     const made: Pick<ExecutionStep, keyof typeof shown>[] = [];
     await inBatches(rows, async (some) => {
       made.push(...(await tx.insert(steps).values(some).onConflictDoNothing().returning(shown)));
@@ -679,12 +692,14 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
     ex.steps += made.length;
     ex.state = await standingStill(tx, ex);
     await tx.update(executions).set({ steps: ex.steps, state: ex.state }).where(eq(executions.id, ex.id));
-    for (const { id, kind, name, dueAt, waitsFor, waitsForAssignment } of made) {
+    for (const { handOff, ...one } of pass.reached) if (handOff) await comeUntil(tx, handOff, overAt(one, now));
+    for (const { id, kind, name, dueAt, waitsFor, waitsForAssignment, waitsForHandOff } of made) {
       if (kind !== "wait") continue;
       waits.ends ||= waitsFor !== null;
       waits.answers ||= waitsForAssignment !== null;
+      waits.handOffs ||= waitsForHandOff !== null;
       if (waitsForAssignment) await answerIsDue(tx, { id, assignment: waitsForAssignment, dueAt }, now);
-      const event = waitsFor || waitsForAssignment ? null : await takeEvent(tx, ex.id, name);
+      const event = waitsFor || waitsForAssignment || waitsForHandOff ? null : await takeEvent(tx, ex.id, name);
       if (event !== null) await endOps(tx, ex, [{ id, value: event }], now);
     }
     // What had ended before a retry set it aside ends now, for the body.
@@ -705,5 +720,6 @@ async function passEnded(deps: AppExecutionDeps, taken: Taken, answer: AppAnswer
   if (!ex) return;
   if (waits.ends) await tellEnds(deps, { waiting: ex.id });
   if (waits.answers) await tellAnswers(deps, { waiting: ex.id });
+  if (waits.handOffs) await tellHandOffs(deps, { waiting: ex.id });
   await followed(deps, ex);
 }

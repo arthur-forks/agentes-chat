@@ -307,6 +307,12 @@ export const NOTIFICATION_KINDS = [
    */
   "workspace_app_account",
   /**
+   * A page of a Workspace app's browser waits for a person (ADR 0411 §10), for the members of the channel its card is in
+   * (`source.channelId`, `messageId`), or for the one person it asks: `source.workspaceAppId`, the app's name in `label`,
+   * `source.handoffId` which, and `latest.text` what they are to do, in the app's words. Waiting, done once somebody has it.
+   */
+  "workspace_app_hand_off",
+  /**
    * An update of a skill from its link (`skill-updates.ts`), `source.skillId` and its name in `source.label`;
    * `latest.statusTo`: `updated` (who turned "Atualizar sozinha" on), `waiting` (it changes what runs: who manages
    * skills, waiting, the files in `latest.title`, resolved once applied or refused) or `failed` (once per reason, its
@@ -482,7 +488,7 @@ export interface NotificationSource {
   routineId?: string;
   /** A computer connected to the organization (ADR 0036). */
   machineId?: string;
-  /** An agent's browser handoff (ADR 0040). */
+  /** An agent's browser handoff (ADR 0040), or a page of a Workspace app's that waits for a person (ADR 0411). */
   handoffId?: string;
   /** Which of the agent's screens it is on, when not its browser (ADR 0058). */
   screen?: ScreenKind;

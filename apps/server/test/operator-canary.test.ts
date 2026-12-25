@@ -199,6 +199,7 @@ const PLACES: [what: string, table: string, value: string, where?: string][] = [
   ["the host an app may call", "workspace_app_hosts", "host"],
   ["a tool that agents were given", "workspace_app_tools", "tool"],
   ["a place an app reads", "workspace_app_bound_places", "need"],
+  ["what an app's page waits for a person to do", "workspace_app_hand_offs", "doing"],
   ["a file of an app's source", "workspace_app_version_files", "path"],
   ["a file an app keeps", "workspace_app_stored_files", "path"],
   ["the words of one", "workspace_app_stored_files", "words"],
@@ -1288,11 +1289,17 @@ beforeAll(async () => {
     ...{ ...ofApp, host: "tripwire-host.example.com", openedIn: "listener", openedBy: "tripwireListener" },
     ...{ closedAt: new Date(), reason: "tripwire closing", closedBy: "service" },
   });
+  const appVisitId = crypto.randomUUID();
   // A Visit that is open on the workspace's own computer (ADR 0411): it counts as work there.
   await db.insert(schema.workspaceAppVisits).values({
     ...{ ...ofApp, executionId, stepId, claim: crypto.randomUUID(), need: "tripwireBrowser", machineId },
     ...{ sites: ["tripwire-site.example.com"], account: "tripwireAccount", accountPerson: ownerId },
-    ...{ isThere: true, usedAt: new Date() },
+    ...{ isThere: true, usedAt: new Date(), held: "waiting", heldAt: new Date(), id: appVisitId },
+  });
+  await db.insert(schema.workspaceAppBoundPeople).values({ ...ofApp, need: "tripwirePerson", userId: ownerId });
+  await db.insert(schema.workspaceAppHandOffs).values({
+    ...{ ...ofApp, executionId, visitId: appVisitId, need: "tripwirePerson", personUserId: ownerId },
+    ...{ doing: "tripwire doing", dueAt: new Date() },
   });
   await db.insert(schema.storageConfigs).values({
     ...sealed,

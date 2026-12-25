@@ -3,10 +3,11 @@
  * that rests, kept for a later Step. `endVisits` is the one way one ends. The browser itself is closed after that, by whoever
  * ended it or by the tick, for as long as `isThere` says the computer may still have it.
  */
-import { APP_VISIT_IDLE_MS, APP_VISIT_MS } from "@agenteschat/adapters";
-import { and, type Executor, eq, inArray, isNull, lt, type SQL, schema, sql } from "@agenteschat/db";
+import { APP_HAND_OFF_MS, APP_VISIT_IDLE_MS, APP_VISIT_MS } from "@agenteschat/adapters";
+import { and, type Executor, eq, inArray, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import type { AppRef } from "../database";
+import { stopHandOffs } from "../hand-offs/state";
 import { addUse, dayOf } from "../usage/store";
 
 export const { workspaceAppBrowsers: browsers, workspaceAppVisits: visits } = schema;
@@ -22,19 +23,38 @@ export const isRestingSql = sql`not exists (select 1 from workspace_app_executio
 export const isApprovedSql = sql`exists (select 1 from workspace_app_browsers b
   join machines m on m.id = b.machine_id and m.deleted_at is null
   where b.app_id = ${visits.appId} and b.need = ${visits.need} and b.machine_id = ${visits.machineId})`;
-export const outOfTime = (now: Date) => lt(visits.openedAt, new Date(now.getTime() - APP_VISIT_MS));
-export const isIdle = (now: Date) => lt(visits.usedAt, new Date(now.getTime() - APP_VISIT_IDLE_MS));
+const before = (now: Date, ms: number) => new Date(now.getTime() - ms);
+/**
+ * Its time as a Visit is up. That stands still while somebody else has the browser, which has a longest time of its own
+ * (ADR 0411 §6), or while a person is asked to come until `due_at` and nobody did.
+ */
+export const outOfTime = (now: Date) => {
+  const at = sql`${now.toISOString()}::timestamptz`;
+  return sql`(case when ${visits.held} is null
+    then ${visits.openedAt} + ${visits.heldMs} * interval '1 millisecond' < ${before(now, APP_VISIT_MS).toISOString()}::timestamptz
+    else ${visits.heldAt} <= ${before(now, APP_HAND_OFF_MS).toISOString()}::timestamptz or exists (
+      select 1 from workspace_app_hand_offs h where h.visit_id = ${visits.id} and h.state = 'waiting' and h.due_at <= ${at}) end)`;
+};
+/** Nobody did anything in it. One that waits for somebody to come is let wait, and one an agent has goes by its work. */
+export const isIdle = (now: Date) =>
+  and(or(isNull(visits.held), eq(visits.held, "person")), lt(visits.usedAt, before(now, APP_VISIT_IDLE_MS)));
 
 /**
- * Ends the ones of these that are open: an audit entry (§13) and its minutes for each that had a browser. Answers with all
- * of them.
+ * Ends the ones of these that are open, with whatever waited there for a person: an audit entry (§13) and its minutes for
+ * each that had a browser. Answers with all of them.
  */
 export async function endVisits(tx: Executor, which: SQL | undefined, ending: VisitEnding, now: Date) {
   const ended = await tx
     .update(visits)
-    .set({ endedAt: now, ending, kept: false })
+    .set({ endedAt: now, ending, kept: false, held: null })
     .where(and(isNull(visits.endedAt), which))
     .returning();
+  await stopHandOffs(
+    tx,
+    ended.map(({ id }) => id),
+    ending,
+    now,
+  );
   const had = ended.flatMap((one) => (one.openedAt ? [{ ...one, ms: now.getTime() - one.openedAt.getTime() }] : []));
   if (had.length === 0) return ended;
   const ids = (of: (row: VisitRow) => string) => [...new Set(had.map(of))];

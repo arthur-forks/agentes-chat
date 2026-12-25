@@ -35,6 +35,7 @@ const {
   workspaceAppListenerEndings,
   workspaceAppListenerReach,
   workspaceAppAgents,
+  workspaceAppBoundPeople,
   workspaceAppBrowsers,
   workspaceAppMakesReach,
   workspaceAppViewReach,
@@ -182,6 +183,7 @@ export const OPERATOR_APP_REACH = [
   "view",
   "agent",
   "browser",
+  "person",
   "makes",
 ] as const;
 export const OPERATOR_WEBHOOK_CALL_STATES = [
@@ -224,6 +226,8 @@ async function reachOf(
       union all select 'agent', count(*)::int from ${workspaceAppAgents} where ${workspaceAppAgents.appId} = ${appId}
       union all select 'browser', count(*)::int from ${workspaceAppBrowsers}
         where ${workspaceAppBrowsers.appId} = ${appId}
+      union all select 'person', count(*)::int from ${workspaceAppBoundPeople}
+        where ${workspaceAppBoundPeople.appId} = ${appId}
       union all select 'view', count(*)::int from ${workspaceAppViewReach} where ${workspaceAppViewReach.appId} = ${appId}
       union all select 'makes', count(*)::int from ${workspaceAppMakesReach} where ${workspaceAppMakesReach.appId} = ${appId}`),
   );

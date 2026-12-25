@@ -713,6 +713,9 @@ export function isNewWork(request: MachineRequest) {
     case "phone.pair.cancel":
     // A Visit that is open goes on until its Step ends, and closing one is no work (ADR 0411).
     case "visit.do":
+    case "visit.hold":
+    case "visit.look":
+    case "visit.hand":
     case "visit.send":
     case "visit.close":
     // Pausing or resuming the computer itself: a resume must reach a paused one.

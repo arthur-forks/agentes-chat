@@ -70,6 +70,15 @@ export * from "./download";
 export * from "./executions";
 export { AppFilesLostError, checkAppFiles, sweepLostAppFiles } from "./files";
 export { type BuildingGuide, buildingGuide, readBuildingGuide } from "./guide";
+export {
+  type AppHandOffs,
+  createAppHandOffs,
+  HAND_OFF_JOB,
+  type HandOffAsking,
+  type HandOffPage,
+  type HandOffShown,
+  type HandOffState,
+} from "./hand-offs";
 export * from "./list";
 export * from "./listeners";
 export type { AppHeldBack } from "./live";

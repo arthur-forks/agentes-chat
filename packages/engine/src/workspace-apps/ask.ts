@@ -84,6 +84,8 @@ export interface AppAsking extends AccountsAsking {
   agents?: AssignAsking["agents"];
   /** The browsers it declares, when the call of a Step ends, and who hears each command (ADR 0411). */
   browsers?: readonly BrowserNeed[];
+  /** The people it may ask to come to one, by their Needs. */
+  toCome?: readonly string[];
   endsAt?: number;
   did?: (line: VisitLine) => void;
   /** What it makes in the workspace, as it declares. */
@@ -173,10 +175,16 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     const [, visit = ""] = /^\/visits\/(\w+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && visit) {
       if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
-      const asked = { ...asking, browsers: asking.browsers ?? [] };
+      const asked = { ...asking, browsers: asking.browsers ?? [], toCome: asking.toCome ?? [] };
       return (
-        (await answerVisits(deps.visits ?? deps.executions?.visits, app, asked, visit, request, whole)) ??
-        new Response(null, { status: 404 })
+        (await answerVisits(
+          { visits: deps.visits ?? deps.executions?.visits, accounts: deps.accounts },
+          app,
+          asked,
+          visit,
+          request,
+          whole,
+        )) ?? new Response(null, { status: 404 })
       );
     }
     const [, account = ""] = /^\/accounts\/([\w-]+)$/.exec(pathname) ?? [];

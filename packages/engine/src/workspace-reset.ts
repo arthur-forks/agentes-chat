@@ -365,6 +365,8 @@ export const RESET_ERASES = [
   "workspace_app_agent_spends",
   "workspace_app_agents",
   "workspace_app_assignments",
+  "workspace_app_hand_offs",
+  "workspace_app_bound_people",
   "workspace_app_visits",
   "workspace_app_browsers",
   "workspace_app_audience",

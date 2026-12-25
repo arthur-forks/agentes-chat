@@ -5,6 +5,7 @@ import { outcomeOf } from "../assignments/outcome";
 import { assignments, isOpen } from "../assignments/state";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
+import { handOffOutcome, handOffs } from "../hand-offs/state";
 import { feedLine } from "./line";
 import {
   type AppExecutionDeps,
@@ -67,6 +68,7 @@ export async function sendEvent(deps: AppExecutionDeps, app: AppRef, sent: AppEv
           eq(steps.name, event),
           isNull(steps.waitsFor),
           isNull(steps.waitsForAssignment),
+          isNull(steps.waitsForHandOff),
         ),
       )
       .orderBy(steps.nth)
@@ -154,6 +156,34 @@ export async function tellAnswers(deps: AppExecutionDeps, of?: { app?: string; w
         .from(steps)
         .where(and(eq(steps.id, id), eq(steps.state, "open")));
       if (open) await endOps(tx, ex, [{ id, value: outcomeOf(ended) }], now);
+    });
+}
+
+/** The same for a page that waited for a person (ADR 0411 §10): tells the bodies that wait for one how it ended. */
+export async function tellHandOffs(deps: AppExecutionDeps, of?: { handOff?: string; waiting?: string }): Promise<void> {
+  const waits = await deps.db
+    .select({ id: steps.id, executionId: steps.executionId, state: handOffs.state })
+    .from(steps)
+    .innerJoin(handOffs, and(eq(handOffs.id, steps.waitsForHandOff), eq(handOffs.orgId, steps.orgId)))
+    .where(
+      and(
+        eq(steps.state, "open"),
+        isNotNull(steps.waitsForHandOff),
+        isNotNull(handOffs.endedAt),
+        of?.handOff ? eq(handOffs.id, of.handOff) : undefined,
+        of?.waiting ? eq(steps.executionId, of.waiting) : undefined,
+      ),
+    )
+    .orderBy(steps.executionId, steps.nth)
+    .limit(1000);
+  const now = deps.now?.() ?? new Date();
+  for (const { id, executionId, state } of waits)
+    await withExecution(deps, executionId, async (tx, ex) => {
+      const [open] = await tx
+        .select({ id: steps.id })
+        .from(steps)
+        .where(and(eq(steps.id, id), eq(steps.state, "open")));
+      if (open) await endOps(tx, ex, [{ id, value: handOffOutcome({ state }) }], now);
     });
 }
 

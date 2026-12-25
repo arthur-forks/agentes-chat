@@ -2,10 +2,11 @@
 import {
   type MachineErrorCode,
   type MachineRequest,
-  VISITS_PROTOCOL,
+  VISIT_HANDS_PROTOCOL,
   type VisitAnswer,
   type VisitCommand,
   type VisitFileTo,
+  type VisitHolder,
   type VisitProfile,
   type VisitTarget,
 } from "@agenteschat/adapters";
@@ -19,6 +20,7 @@ import {
   MachineRequestError,
   openFilePull,
   type ReachApproval,
+  type ReachPieceView,
   takeVisitPart,
 } from "../src/index";
 import { type executionsApp as App, executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
@@ -127,6 +129,10 @@ export function standInComputer() {
     /** What was typed there, opened with the key that was given for it. */
     typed: [] as { value: string; hosts: string[]; target: VisitTarget }[],
     atOnce: 4,
+    /** Who its runner was told has each Visit's browser, as it was told. */
+    holds: [] as VisitHolder[],
+    /** What a person pressed and typed there. */
+    handed: [] as unknown[],
     offline: false,
     /** Another Visit has the profile open. */
     inUse: false,
@@ -169,6 +175,20 @@ export function standInComputer() {
     }
     if (request.op === "visit.profiles") return { profiles: it.keeps } as never;
     if (it.refuses) throw new MachineRequestError(it.refuses, "no");
+    if (request.op === "visit.hold") {
+      it.holds.push(request.by);
+      return (open.has(request.visit) ? { held: true } : { held: false, reason: "computer_restarted" }) as never;
+    }
+    if (request.op === "visit.look") {
+      if (!open.has(request.visit)) return { gone: true } as never;
+      const look = { mark: "1", data: "cGljdHVyZQ==", width: 1280, height: 720, host: SHOP, title: "Orders" };
+      return (request.not === look.mark ? { same: true } : { look }) as never;
+    }
+    if (request.op === "visit.hand") {
+      if (!open.has(request.visit)) return { gone: true } as never;
+      it.handed.push(...request.events, ...(request.back ? ["back"] : []));
+      return { did: true } as never;
+    }
     if (request.op === "visit.key") {
       if (!open.has(request.visit)) throw new MachineRequestError("not_found", "no such Visit");
       const { publicKey, privateKey } = await generateSecretKeyPair();
@@ -216,7 +236,7 @@ export async function addComputer(f: Fixture, over: Partial<typeof schema.machin
   const [machine] = await f.db
     .insert(schema.machines)
     .values({
-      ...{ orgId: f.org.id, name: "Studio", pairedByUserId: f.owner.id, protocol: VISITS_PROTOCOL },
+      ...{ orgId: f.org.id, name: "Studio", pairedByUserId: f.owner.id, protocol: VISIT_HANDS_PROTOCOL },
       ...{ access: { folders: [], tools: { claude: false, codex: false, commands: false, apps: true } } },
       ...{ online: true, lastSeenAt: new Date() },
       ...over,
@@ -232,11 +252,14 @@ export async function visitsApp(
     files = visiting(),
     computer = standInComputer(),
     approves = true,
+    binds,
     againMs = 5,
   }: {
     files?: Record<string, string>;
     computer?: Pick<StandIn, "call"> & Partial<StandIn>;
     approves?: boolean;
+    /** What the pieces beside its browser are bound to. */
+    binds?: (f: Fixture, piece: ReachPieceView) => Promise<Partial<ReachApproval>>;
     againMs?: number;
   } = {},
 ) {
@@ -250,15 +273,18 @@ export async function visitsApp(
     approves
       ? async (f, pieces) => {
           machine = await addComputer(f);
-          return pieces.map(
-            ({ id, kind }): ReachApproval => (kind === "browser" ? { id, computer: machine?.id } : { id }),
-          );
+          const said: ReachApproval[] = [];
+          for (const piece of pieces) {
+            const { id, kind } = piece;
+            said.push(kind === "browser" ? { id, computer: machine?.id } : { id, ...(await binds?.(f, piece)) });
+          }
+          return said;
         }
       : null,
     undefined,
     undefined,
     (f, now, parts) => {
-      visits = createAppVisits({ db: f.db, machines: computer, ...parts, now, againMs });
+      visits = createAppVisits({ db: f.db, machines: computer, pubsub: f.pubsub, ...parts, now, againMs });
       const { blobs } = parts;
       const [db, machineId] = [f.db, () => machine?.id ?? ""];
       computer.put = (id, number, bytes) =>

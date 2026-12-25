@@ -282,7 +282,26 @@ export interface Visit {
   download(from: Target | { url: string }, options?: { path?: string; timeout?: Duration }): Promise<FileRef>;
   /** Puts the app's file at `path` in a field of the page that takes files, or in the one its label is for. */
   upload(target: Target, path: string): Promise<void>;
-  handTo: NotServedYet;
+  /**
+   * Asks a person to come to this page and do what only a person can, such as a captcha: `need` is a channel the app posts
+   * in, whose members may come, or a person. `doing` tells them what, in their language. The browser stays open, for at most 24
+   * hours, and the Step's work in it ends here. Hand back what this answers: the body waits for it with `step.waitFor`, and a
+   * later Step goes on with `resume(visit)`.
+   */
+  handTo(need: string, options: { doing: string }): Promise<HandOff>;
+}
+/** A page that waits for a person. */
+export interface HandOff {
+  handOff: string;
+  /** What `resume` takes, once they are done or gave up. */
+  visit: string;
+}
+/**
+ * How it ended. `done`: they finished, and `given_up`: they couldn't. The browser is the app's again in both. In time nobody
+ * came, or whoever did went away, for `out_of_time`. `stopped`: the browser ended under it. In these two it is closed.
+ */
+export interface HandOffOutcome {
+  status: "done" | "given_up" | "out_of_time" | "stopped";
 }
 /** A browser on the computer that whoever approved the app chose, for a Step of a Durable function. */
 export interface BrowserHandle {
@@ -506,6 +525,8 @@ export interface Step {
   sleep(name: string, duration: Duration): Promise<void>;
   sleepUntil(name: string, date: Date | string): Promise<void>;
   /** Null once the time is up. */
+  /** How a page that was handed to a person ended. In no time given, that is 24 hours after it was. */
+  waitFor(what: HandOff, options?: { timeout?: Duration }): Promise<HandOffOutcome>;
   waitFor<A>(what: Assignment<A>, options?: { timeout?: Duration }): Promise<Outcome<A> | null>;
   /** The end of an execution a Step started. */
   waitFor(

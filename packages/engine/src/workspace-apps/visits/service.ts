@@ -4,15 +4,20 @@
  * Visit to its verbs, its sites and its limits by itself (`apps/server/runner/visits.ts`).
  */
 import {
+  APP_HAND_OFF_AWAY_MS,
+  APP_HAND_OFF_LOOK_MS,
   APP_VISIT_IDLE_MS,
   APP_VISIT_MS,
   APP_VISIT_SECRET_LEAST,
   APP_VISIT_WAIT_MS,
   type AppFailure,
   AppRefusal,
+  type PubSub,
   readVisitFile,
   VISIT_ENDS,
+  VISIT_HANDS_PROTOCOL,
   type VisitCommand,
+  type VisitHolder,
   type VisitRefusal,
   type VisitTarget,
   type VisitValue,
@@ -28,6 +33,8 @@ import { type AppFileDeps, doneBefore, oneFileIsAtMost } from "../app-files/reco
 import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
 import { type AskingStep, writeOf } from "../executions/ask";
+import { type GiveOver, givenBefore, giveOver } from "../hand-offs/give";
+import { handOffs, letWait, mayComeSql, stillAsksSql } from "../hand-offs/state";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { requireApproved } from "../tests/reach";
 import { addUse, dayOf } from "../usage/store";
@@ -55,6 +62,9 @@ export interface AppVisitsDeps extends Pick<AppFileDeps, "blobs" | "appDatabases
   machines: Pick<MachineCaller, "call">;
   /** Null, or left out: this server keeps no App accounts, and types nothing of one. */
   accounts?: Pick<AppAccounts, "toType" | "noteUse"> | null;
+  /** Tells whoever looks at a channel of the card posted there, and the workers of what is in the outbox. */
+  pubsub?: PubSub;
+  wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };
   now?: () => Date;
   /** How long until a full computer is asked again. For a test. */
@@ -101,6 +111,16 @@ export interface AppVisits {
   deleteProfile(app: AppRef, key: string): Promise<void>;
   keep(app: AppRef, asking: VisitAsking, visit: string): Promise<void>;
   close(app: AppRef, asking: VisitAsking, visit: string): Promise<void>;
+  /**
+   * Leaves its page to a person (ADR 0411 §10), once for each time a Step asks: the browser waits for them, kept, and the code
+   * has it no more until they are done. Answers what a body waits for, as JSON.
+   */
+  handTo(
+    app: AppRef,
+    asking: VisitAsking,
+    visit: string,
+    asked: { to: GiveOver["to"]; doing: string; nth: number },
+  ): Promise<string>;
   /** The try of a Step is over: whatever it didn't keep closes. */
   stepOver(app: AppRef, step: AskingStep): Promise<void>;
   /** Ends the ones nothing holds or allows any more, and has their computers close them. */
@@ -117,6 +137,9 @@ const expired = (row?: Pick<VisitRow, "ending">) => {
   const says = ending && ending !== "closed" && ending !== "step_ended";
   return refusal("visit_expired", says ? { reason: ending } : {});
 };
+
+/** Somebody else has the browser: the code waits for that to end. */
+const handedOver = () => refusal("no_browser", { reason: "handed_over" });
 
 /** The page may be another by the next time. */
 const RETRYABLE = new Set<VisitRefusal["code"]>(["navigation_stalled", "element_not_found"]);
@@ -148,12 +171,16 @@ export function createAppVisits({
   accounts,
   blobs,
   appDatabases,
+  pubsub,
+  wake,
   log,
   now = () => new Date(),
   againMs = AGAIN_MS,
 }: AppVisitsDeps): AppVisits {
   const files: AppFileDeps = { db, blobs, appDatabases, now };
   const closing = new Map<string, Promise<void>>();
+  /** When this server last asked whether the browser of one that waits is there still. */
+  const lookedAt = new Map<string, number>();
   const removals = createProfileRemovals({ db, machines: hub, log });
 
   /** Has the computer close the browser of one that ended. Away, it is told by a later tick. */
@@ -231,7 +258,7 @@ export function createAppVisits({
     const [row] = await db
       .update(visits)
       .set({ usedAt: now(), commands: sql`${visits.commands} + ${more}` })
-      .where(and(isMine(app, step, id), isOpen, isApprovedSql, itsApp))
+      .where(and(isMine(app, step, id), isOpen, isNull(visits.held), isApprovedSql, itsApp))
       .returning();
     if (row) return row;
     await requireActing(app, step);
@@ -239,6 +266,7 @@ export function createAppVisits({
       .select()
       .from(visits)
       .where(isMine(app, step, id));
+    if (has?.held && !has.endedAt) throw handedOver();
     throw expired(has && has.endedAt === null ? { ending: "taken_back" } : has);
   }
 
@@ -250,6 +278,58 @@ export function createAppVisits({
     log?.warn("a Visit's command had no answer", { visit: id, verb: what, error: String(error) });
     // Whether the page did it nobody knows.
     throw refusal("unreachable", { reason: "computer" });
+  }
+
+  /** Has its computer keep the browser for `by`. One that isn't there any more ends here, and throws. */
+  async function hold({ id, machineId }: VisitRow, by: VisitHolder) {
+    const answer = await hub
+      .call(machineId, { op: "visit.hold", visit: id, by })
+      .catch((error: unknown) => unheard(id, "hold", error));
+    if (answer.held) return;
+    const why = VISIT_ENDS.find((one) => one === answer.reason) ?? "browser_gone";
+    await end(eq(visits.id, id), why);
+    throw expired({ ending: why });
+  }
+
+  /** The ones that somebody else has: whether they are there still, and whether whoever has control went away. */
+  async function lookAfterHeld(at: Date) {
+    const asksNobody = sql`exists (select 1 from ${handOffs} h where h.visit_id = ${visits.id}
+      and h.state in ('waiting', 'held') and not ${stillAsksSql})`;
+    await end(and(isOpen, asksNobody), "taken_back");
+    const since = new Date(at.getTime() - APP_HAND_OFF_AWAY_MS);
+    const left = await db.transaction(async (tx) => {
+      const wentAway = and(
+        eq(handOffs.state, "held"),
+        or(lt(handOffs.seenAt, since), sql`not ${mayComeSql(sql`${handOffs.controllerUserId}`)}`),
+      );
+      const rows = await tx
+        .select({ handOff: handOffs })
+        .from(visits)
+        .innerJoin(handOffs, eq(handOffs.visitId, visits.id))
+        .where(and(isOpen, wentAway))
+        .orderBy(visits.id)
+        .for("update", { skipLocked: true });
+      const gone = rows.map(({ handOff }) => handOff);
+      await letWait(tx, gone);
+      return gone.map(({ visitId }) => visitId);
+    });
+    if (left.length > 0) wake?.();
+    const held = await db
+      .select()
+      .from(visits)
+      .where(and(isOpen, isNotNull(visits.held)));
+    for (const id of lookedAt.keys()) if (!held.some((one) => one.id === id)) lookedAt.delete(id);
+    for (const one of held) {
+      const isDue = (lookedAt.get(one.id) ?? 0) + APP_HAND_OFF_LOOK_MS <= at.getTime();
+      if (!isDue && !left.includes(one.id)) continue;
+      lookedAt.set(one.id, at.getTime());
+      // Away, or its runner starting: it is asked again, and its own time runs out if it stays away.
+      const by = one.held === "waiting" ? "nobody" : (one.held as VisitHolder);
+      const asked = hub.call(one.machineId, { op: "visit.hold", visit: one.id, by }).catch(() => null);
+      const answer = await asked;
+      if (answer && !answer.held)
+        await end(eq(visits.id, one.id), VISIT_ENDS.find((why) => why === answer.reason) ?? "browser_gone");
+    }
   }
 
   /** Its idle time runs from here, as its computer counts it. */
@@ -367,12 +447,17 @@ export function createAppVisits({
         .where(
           and(
             ...[eq(visits.id, id), eq(visits.appId, app.id), eq(visits.need, need), eq(visits.kept, true)],
-            ...[isOpen, isApprovedSql, or(isRestingSql, eq(visits.claim, step.claim))],
+            ...[isOpen, isNull(visits.held), isApprovedSql, or(isRestingSql, eq(visits.claim, step.claim))],
           ),
         )
         .returning();
-      if (taken) return id;
+      if (taken) {
+        // Somebody else had it: its computer hears that the code goes on there.
+        if (taken.heldMs > 0) await hold(taken, "code");
+        return id;
+      }
       const row = await rowOf(app, id);
+      if (row?.need === need && row.held && !row.endedAt) throw handedOver();
       // Another Step has it: for this one it is none.
       throw expired(row?.need === need ? row : undefined);
     },
@@ -482,6 +567,30 @@ export function createAppVisits({
       await end(isMine(app, step, idOf(visit)), "closed");
     },
 
+    async handTo(app, asking, visit, { to, doing, nth }) {
+      const { step } = asking;
+      const whom = "place" in to ? to.place.need : to.person;
+      const once = writeOf(step, ["handTo", whom], nth);
+      const before = await givenBefore(db, once);
+      if (before !== null) return before;
+      const row = await takeUp(app, asking, idOf(visit), 0);
+      const [machine] = await db.select().from(machines).where(eq(machines.id, row.machineId));
+      if (!machine || machine.protocol < VISIT_HANDS_PROTOCOL) throw noBrowser("old_runner");
+      // Before anybody is asked to come: from here on it is the runner that holds it for them.
+      await hold(row, "nobody");
+      try {
+        const by = asking.caller.person?.id;
+        const given = { visit: row.id, to, doing, once, execution: step.execution, by };
+        const answer = await giveOver({ db, pubsub }, app, given, now());
+        lookedAt.set(row.id, now().getTime());
+        wake?.();
+        return answer;
+      } catch (error) {
+        await hold(row, "code").catch(() => {});
+        throw error;
+      }
+    },
+
     stepOver,
 
     async tick() {
@@ -496,10 +605,12 @@ export function createAppVisits({
       await end(and(isOpen, isRestingSql, sql`not ${itsApp}`), "stopped");
       await end(and(isOpen, isRestingSql, eq(visits.kept, false)), "step_ended");
       const isDone = sql`exists (select 1 from ${workspaceAppExecutions} e
-        where e.id = ${visits.executionId} and e.ended_at is not null)`;
+        where e.id = ${visits.executionId} and (e.ended_at is not null
+          or (e.state = 'cancelled' and ${visits.held} is not null)))`;
       await end(and(isOpen, isRestingSql, isDone), "step_ended");
       await end(and(isOpen, outOfTime(at)), "time");
       await end(and(isOpen, isIdle(at)), "idle");
+      await lookAfterHeld(at);
       await db
         .update(visits)
         .set({ isThere: false })

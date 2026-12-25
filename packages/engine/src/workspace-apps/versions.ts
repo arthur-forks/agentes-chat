@@ -43,6 +43,7 @@ import type { AppRef, AppTest } from "./database/records";
 import type { AppDatabases } from "./database/service";
 import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
+import { peopleToApprove } from "./hand-offs/people";
 import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { listenersToApprove } from "./listeners/approved";
 import type { CopyRef } from "./listeners/holds";
@@ -199,6 +200,7 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
     ...Object.entries(needs).flatMap(([name, { need: is, label }]) => {
       const one = { kind: "need" as const, name, need: { is, label } };
       if (is === "agent") return agentsToApprove([{ need: name, label }], approved.agents).length > 0 ? [one] : [];
+      if (is === "person") return peopleToApprove([{ need: name, label }], approved.people).length > 0 ? [one] : [];
       const browser = declaredBrowsers(declaration).filter(({ need }) => need === name);
       if (browser.length > 0) return browsersToApprove(browser, approved.browsers).length > 0 ? [one] : [];
       const place = placeOf(declaration, name);

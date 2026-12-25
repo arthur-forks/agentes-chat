@@ -29,6 +29,8 @@ export interface ReachedOp {
   execution?: string;
   /** The work of an agent whose answer it is for. */
   assignment?: string;
+  /** The page a person was asked to come to, whose end it is for. */
+  handOff?: string;
 }
 /** What is known of a Step, sleep or wait that ended. */
 export interface RecordedOp {
@@ -159,13 +161,18 @@ function stepOf(reached: Map<string, Pending>) {
     },
     sleep: (name: string, duration: Duration) => reach("sleep", name, { ms: milliseconds(duration) }),
     sleepUntil: (name: string, date: Date | string) => reach("sleep", name, { until: moment(date) }),
-    waitFor(what: string | { id?: unknown; assignment?: unknown }, { timeout }: { timeout?: Duration } = {}) {
+    waitFor(
+      what: string | { id?: unknown; assignment?: unknown; handOff?: unknown },
+      { timeout }: { timeout?: Duration } = {},
+    ) {
       if (typeof what === "string") return reach("wait", what, { timeoutMs: inMs(timeout) });
       if (typeof what?.assignment === "string")
         return reach("wait", `assignment ${what.assignment}`, {
           timeoutMs: inMs(timeout),
           assignment: what.assignment,
         });
+      if (typeof what?.handOff === "string")
+        return reach("wait", `hand_off ${what.handOff}`, { timeoutMs: inMs(timeout), handOff: what.handOff });
       if (typeof what?.id !== "string")
         throw new TypeError("a body waits for an event by its name, or for what a Step started");
       return reach("wait", `execution ${what.id}`, { timeoutMs: inMs(timeout), execution: what.id });

@@ -34,6 +34,8 @@ import { executionAccounts } from "../executions/accounts";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
 import type { AppHaltedWhy } from "../executions/halted";
 import { type ExecutionStep, executions, steps, work } from "../executions/state";
+import { handOffs } from "../hand-offs/state";
+import { mayWatch, type OpenVisit, openVisitsOf } from "../hand-offs/watch";
 import type { Asking } from "../requests";
 import { fitWords } from "../said";
 import { firings, schedules } from "../schedules/state";
@@ -109,6 +111,9 @@ export interface AppExecutionPage extends AppExecutionLine {
   /** What its body logged. */
   log: AppLogShown | null;
   steps: { count: number; notDone: number };
+  /** The browsers it has open. `watch`: the reader may see what they show, and `held` who has one in place of its code. */
+  browsers: OpenVisit[];
+  watch: boolean;
   /** What may be decided on it now. `retry`: the Versions it can go on with. */
   acts: { cancel: boolean; retry: { same: number | null; current: number | null; before: number | null } };
 }
@@ -162,39 +167,42 @@ const notPlainlyDone = or(
 export async function appExecution(deps: AppActivityDeps, asking: Asking, which: string): Promise<AppExecutionPage> {
   const { db } = deps;
   const { app, readsAll, isTest, ex, version } = await found(db, asking, which);
-  const [[of], [parent], [webhook], [schedule], [body], acts, [movesTo], notReached] = await Promise.all([
-    db
-      .select({
-        count: sql<number>`count(*)::int`,
-        notDone: sql<number>`(count(*) filter (where ${notPlainlyDone}))::int`,
-      })
-      .from(steps)
-      .where(eq(steps.executionId, ex.id)),
-    db
-      .select({ id: executions.id, function: executions.name, title: executions.title })
-      .from(executions)
-      .where(ex.parentId ? eq(executions.id, ex.parentId) : sql`false`),
-    db
-      .select({ name: webhooks.name })
-      .from(webhookCalls)
-      .innerJoin(webhooks, eq(webhooks.id, webhookCalls.webhookId))
-      .where(ex.webhookCallId ? eq(webhookCalls.id, ex.webhookCallId) : sql`false`),
-    db
-      .select({ name: schedules.name })
-      .from(firings)
-      .innerJoin(schedules, eq(schedules.id, firings.scheduleId))
-      .where(ex.firingId ? eq(firings.id, ex.firingId) : sql`false`),
-    db
-      .select({ lines: logs.lines })
-      .from(logs)
-      .where(readsAll ? eq(logs.id, ex.id) : sql`false`),
-    isTest ? NO_ACTS : actsOn(db, app, ex, version),
-    db
-      .select({ number: workspaceAppVersions.number })
-      .from(workspaceAppVersions)
-      .where(ex.movesToId ? eq(workspaceAppVersions.id, ex.movesToId) : sql`false`),
-    isTest ? notReachedOf(db, { app, readsAll }, ex.id) : [],
-  ]);
+  const [[of], [parent], [webhook], [schedule], [body], acts, [movesTo], notReached, browsers, membership] =
+    await Promise.all([
+      db
+        .select({
+          count: sql<number>`count(*)::int`,
+          notDone: sql<number>`(count(*) filter (where ${notPlainlyDone}))::int`,
+        })
+        .from(steps)
+        .where(eq(steps.executionId, ex.id)),
+      db
+        .select({ id: executions.id, function: executions.name, title: executions.title })
+        .from(executions)
+        .where(ex.parentId ? eq(executions.id, ex.parentId) : sql`false`),
+      db
+        .select({ name: webhooks.name })
+        .from(webhookCalls)
+        .innerJoin(webhooks, eq(webhooks.id, webhookCalls.webhookId))
+        .where(ex.webhookCallId ? eq(webhookCalls.id, ex.webhookCallId) : sql`false`),
+      db
+        .select({ name: schedules.name })
+        .from(firings)
+        .innerJoin(schedules, eq(schedules.id, firings.scheduleId))
+        .where(ex.firingId ? eq(firings.id, ex.firingId) : sql`false`),
+      db
+        .select({ lines: logs.lines })
+        .from(logs)
+        .where(readsAll ? eq(logs.id, ex.id) : sql`false`),
+      isTest ? NO_ACTS : actsOn(db, app, ex, version),
+      db
+        .select({ number: workspaceAppVersions.number })
+        .from(workspaceAppVersions)
+        .where(ex.movesToId ? eq(workspaceAppVersions.id, ex.movesToId) : sql`false`),
+      isTest ? notReachedOf(db, { app, readsAll }, ex.id) : [],
+      openVisitsOf(db, ex.id),
+      requireActiveMembership(db, asking.userId, asking.orgId),
+    ]);
   const { input, result, halt } = ex;
   const [cleanInput, cleanResult] = readsAll
     ? await fitWords(deps, app, executionAccounts(version, ex), [input, result])
@@ -228,6 +236,8 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
     result: textOf(cleanResult),
     log: body ? (withinRoom([body.lines])[0] ?? null) : null,
     steps: of ?? { count: 0, notDone: 0 },
+    browsers,
+    watch: !isTest && mayWatch(membership, asking.userId, app.ownerUserId),
     acts,
   };
 }
@@ -280,13 +290,15 @@ export type AppStepState = "running" | "queued" | "again" | "sleeping" | "waitin
 export interface AppStepLine {
   id: string;
   kind: ExecutionStep["kind"];
-  /** What its code calls it. A wait's is the event's, or null for one that waits for an execution or an agent's work. */
+  /** What its code calls it. A wait's is the event's, or null for one that waits for an execution, an agent's work or a person. */
   name: string | null;
   /** How many of its name came before it. */
   nth: number;
   state: AppStepState;
   /** It waits for an agent's answer. */
   forAgent: boolean;
+  /** It waits for a person to come to a page of its browser. */
+  forPerson: boolean;
   /** A retry took back the failure that brought the body to it, which hasn't come to it again. */
   aside: boolean;
   tries: number;
@@ -298,9 +310,12 @@ export interface AppStepLine {
 const STEP_LINE = {
   ...{ id: steps.id, kind: steps.kind, name: steps.name, nth: steps.nth, state: steps.state, aside: steps.aside },
   ...{
-    dueAt: steps.dueAt,
+    // A page that waits for a person has a time of its own.
+    dueAt: sql<Date | null>`coalesce(${steps.dueAt}, (select h.due_at from ${handOffs} h
+      where h.id = ${steps.waitsForHandOff}))`.mapWith(steps.dueAt),
     waitsFor: steps.waitsFor,
     awaits: steps.waitsForAssignment,
+    handOff: steps.waitsForHandOff,
     createdAt: steps.createdAt,
     endedAt: steps.endedAt,
   },
@@ -314,6 +329,7 @@ type StepRow = Pick<
   "id" | "kind" | "name" | "nth" | "state" | "aside" | "dueAt" | "waitsFor" | "createdAt" | "endedAt"
 > & {
   awaits: string | null;
+  handOff: string | null;
   tries: number;
   runs: boolean | null;
   failures: number | null;
@@ -335,8 +351,9 @@ function stepLine(row: StepRow, name: string | undefined, now: Date): AppStepLin
         : "queued";
   return {
     ...{ id, kind, nth, aside, tries, endedAt },
-    name: row.waitsFor || row.awaits ? null : (name ?? null),
+    name: row.waitsFor || row.awaits || row.handOff ? null : (name ?? null),
     forAgent: row.awaits !== null,
+    forPerson: row.handOff !== null,
     state: row.state === "open" ? open : row.state,
     dueAt: row.state !== "open" ? null : isWork ? (again ? row.nextAt : null) : row.dueAt,
     startedAt: createdAt,

@@ -21,6 +21,9 @@ import { NoSuchFile, NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import type { AskingStep } from "../executions/ask";
+import { weighDoing } from "../hand-offs/give";
+import type { PlaceNeed } from "../places/approved";
+import { fitWords, type SaidDeps } from "../said";
 import type { AppVisits, VisitAsking, VisitOptions } from "./service";
 
 interface Asked extends VisitOptions {
@@ -35,6 +38,8 @@ interface Asked extends VisitOptions {
   timeoutMs: unknown;
   path?: string;
   nth: number;
+  to: string;
+  doing: string;
 }
 const A_KEY = `a browser profile is named by a text of 1 to ${APP_VISIT_PROFILE_KEY_CHARS} characters, such as a client's id`;
 const need = z.string().max(100);
@@ -57,6 +62,7 @@ const ASKS = {
   forget: z.object({ key: z.string().min(1).max(APP_VISIT_PROFILE_KEY_CHARS) }),
   keep: z.object({ visit: id }),
   close: z.object({ visit: id }),
+  hand: z.object({ visit: id, to: need, doing: z.string(), nth: z.number().int().min(0) }),
 };
 type What = keyof typeof ASKS;
 /** The longest text to fill in, written as JSON, whichever letters it has. */
@@ -70,6 +76,9 @@ export interface VisitsAsking extends Omit<VisitAsking, "step" | "endsAt"> {
   readOnly: boolean;
   step?: AskingStep;
   endsAt?: number;
+  /** The channels the Version declares, and the people, who may be asked to come to a page. */
+  places: readonly PlaceNeed[];
+  toCome: readonly string[];
   /** Hears each command it asked for, once it is over. */
   did?: (line: VisitLine) => void;
 }
@@ -92,6 +101,7 @@ const NOT_TAKEN: Record<string, string> = {
   not_a_file_field: "is no field that takes a file",
 };
 
+const HAND_TAKES = "handTo takes the name of a Need, and { doing }: what the person is to do there";
 const A_TARGET = 'a target is a CSS selector, or { role: "button", name: "Its exact name" }';
 /** What a command takes, for one that was given something else. */
 function howOf(command: unknown): string {
@@ -110,7 +120,7 @@ function howOf(command: unknown): string {
 
 /** Null: this is no path of a Visit's. */
 export async function answerVisits(
-  visits: AppVisits | null | undefined,
+  { visits, accounts }: { visits: AppVisits | null | undefined } & SaidDeps,
   app: AppRef,
   asking: VisitsAsking,
   what: string,
@@ -135,7 +145,11 @@ export async function answerVisits(
     const parsed = ASKS[what as What].safeParse(jsonIn(body));
     if (!parsed.success)
       throw new NotTaken(
-        parsed.error.issues.some(({ path }) => path[0] === "profile") ? A_KEY : "that is no Visit of this app's",
+        parsed.error.issues.some(({ path }) => path[0] === "profile")
+          ? A_KEY
+          : what === "hand"
+            ? HAND_TAKES
+            : "that is no Visit of this app's",
       );
     const asked = parsed.data as Asked;
     const of = { ...asking, step, endsAt };
@@ -164,6 +178,19 @@ export async function answerVisits(
     if (what === "keep" || what === "close") {
       await noted(what, undefined, () => visits[what](app, of, asked.visit));
       return Response.json(null);
+    }
+    if (what === "hand") {
+      const { visit, to, doing, nth } = asked;
+      const place = asking.places.find((one) => one.need === to);
+      if (!place && !asking.toCome.includes(to)) throw refusal("not_bound", { what: to });
+      if (place && !place.posts)
+        throw new NotTaken(`the app doesn't post in ${to}: post: true in its Need lets a card go there`);
+      // What may hold a secret of the workspace's is told to nobody.
+      const [fit] = await fitWords({ accounts }, app, asking, [weighDoing(doing)]);
+      if (fit === undefined) throw refusal("unreachable", { reason: "server", retryable: true });
+      const whom = place ? { place } : { person: to };
+      const gives = () => visits.handTo(app, of, visit, { to: whom, doing: weighDoing(fit), nth });
+      return new Response(await noted("handTo", to, gives));
     }
     /** A selector or a field that can't be used is told to the code that names it as its own mistake. */
     const taken = async <T>(target: string, does: () => Promise<T>): Promise<T> => {

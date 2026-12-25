@@ -5,20 +5,14 @@
 import { milliseconds } from "./durable";
 import { answered } from "./files";
 import { PLATFORM_URL } from "./sql";
-import type { BrowserHandle, FileRef, Target, Visit } from "./types";
+import type { BrowserHandle, FileRef, HandOff, Target, Visit } from "./types";
 
 const ask = async <T>(what: string, body: unknown): Promise<T> =>
   (
     await answered(await fetch(`${PLATFORM_URL}/visits/${what}`, { method: "POST", body: JSON.stringify(body) }))
   ).json() as Promise<T>;
 
-/** A verb that a later version of the server has. */
-const notServed = (what: string): never => {
-  throw new Error(`${what} is not served by this server yet`);
-};
-const LATER = ["handTo"] as const;
-
-/** `nthOf`: counts the files a Step has made, so that on its next try each is the one it was. */
+/** `nthOf`: counts the files a Step has made and what it handed over, so that on its next try each is the one it was. */
 type Counted = (what: string) => number;
 
 /** An open one. Its commands run in the order they are asked. */
@@ -29,9 +23,7 @@ function visitOf(visit: string, nthOf: Counted): Visit {
     const nth = nthOf(JSON.stringify(["visits", verb, path ?? null]));
     return ask<FileRef>("file", { visit, verb, path, nth, ...more });
   };
-  const later = Object.fromEntries(LATER.map((verb) => [verb, () => notServed(`a Visit's ${verb}`)]));
   return Object.freeze({
-    ...later,
     goto: (url: string) => act({ verb: "goto", url: String(url) }),
     click: (target: Target) => act({ verb: "click", target }),
     fill: (target: Target, text: string) => act({ verb: "fill", target, text }),
@@ -54,8 +46,12 @@ function visitOf(visit: string, nthOf: Counted): Visit {
       await ask("keep", { visit });
       return visit;
     },
+    handTo: (need: string, options: Parameters<Visit["handTo"]>[1]) => {
+      const nth = nthOf(JSON.stringify(["handTo", need]));
+      return ask<HandOff>("hand", { visit, to: need, doing: options?.doing, nth });
+    },
     close: async () => void (await ask("close", { visit })),
-  }) as unknown as Visit;
+  }) as Visit;
 }
 
 /** `nthOf`: set where a Step asks, which alone opens one: it ends with it. */

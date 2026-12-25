@@ -239,6 +239,7 @@ import { APP_DOWNLOAD_DROP_JOB, APP_DOWNLOAD_JOB, dropAppDownload, writeAppDownl
 import type { AppExecutions } from "./workspace-apps/executions";
 import { APP_HALTED_JOB, tellOfHaltedNow } from "./workspace-apps/executions/halted";
 import { APP_FILES_JOB } from "./workspace-apps/files";
+import { type AppHandOffs, HAND_OFF_JOB } from "./workspace-apps/hand-offs";
 import type { AppMessages } from "./workspace-apps/messages";
 import { deliverAppNotice } from "./workspace-apps/notices/deliver";
 import { APP_NOTICE_JOB } from "./workspace-apps/notices/push";
@@ -282,6 +283,8 @@ export interface JobDeps extends RunExecutorDeps {
   appExecutions?: Pick<AppExecutions, "run" | "goOn"> | null;
   /** The work they give agents; null or absent as above. */
   appAssignments?: Pick<AppAssignments, "run" | "goOn"> | null;
+  /** The pages of their browsers that wait for a person; null or absent as above. */
+  appHandOffs?: Pick<AppHandOffs, "run"> | null;
   /** What ends the code of an app that was deleted. Null: this server runs none. */
   appSandbox?: AppErasureDeps["appSandbox"];
   /** The calls kept for their webhooks (job `WEBHOOK_CALL_JOB`); null or absent where apps are off. */
@@ -1314,6 +1317,7 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
         }
       : {}),
     ...(deps.appAssignments ? { [ASSIGNMENT_JOB]: deps.appAssignments.run } : {}),
+    ...(deps.appHandOffs ? { [HAND_OFF_JOB]: deps.appHandOffs.run } : {}),
     ...(deps.appExecutions ? { [EXECUTION_JOB]: deps.appExecutions.run } : {}),
     ...(deps.appWebhooks ? { [WEBHOOK_CALL_JOB]: deps.appWebhooks.run } : {}),
     ...(deps.appSchedules ? { [FIRING_JOB]: deps.appSchedules.run } : {}),
