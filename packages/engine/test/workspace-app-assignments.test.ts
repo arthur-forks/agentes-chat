@@ -217,3 +217,22 @@ describe("how it is stopped", () => {
     expect(["canceled", "failed"]).toContain((await app.runOf(id)).run.status);
   });
 });
+
+test("the Building guide's own example keeps what the agent read of a lead, and leaves to a person what it couldn't", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/agents.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, tables = ""] = /```sql\n([\s\S]*?)```/.exec(guide) ?? [];
+  await open({ files: { "index.ts": index, "migrations/0001_leads.sql": tables } });
+  app.answer(({ messages }) =>
+    textOf(messages.at(-1)?.content ?? "").includes("forty lamps")
+      ? handIn({ score: 90, why: "They ask for a price." })
+      : { chunks: ["I can't tell."] },
+  );
+  await app.call("add", { text: "What do forty lamps cost?" });
+  await app.call("add", { text: "Hello" });
+  await app.settle();
+  expect(await app.call("leads")).toEqual([
+    expect.objectContaining({ state: "read", score: 90, why: "They ask for a price." }),
+    expect.objectContaining({ text: "Hello", state: "by_hand", score: null, why: "failed" }),
+  ]);
+});

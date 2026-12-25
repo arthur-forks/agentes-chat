@@ -68,7 +68,7 @@ Two people decide, and you can do neither for them. Say both to the person.
 
 1. Whoever manages the workspace's apps picks which agent it is, and whether it may **only look and tell** or **may act**.
    `label` is what they read: say what the agent does there. Until then the Version waits.
-2. Whoever manages that agent switches the app on, in the agent's Work tab, and sets how much of its month the app may
+2. Whoever manages that agent switches the app on, in the agent's Settings, and sets how much of its month the app may
    spend. Until then every Assignment ends as `unavailable`.
 
 ## Giving work
