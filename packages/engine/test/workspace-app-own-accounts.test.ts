@@ -505,12 +505,25 @@ describe("what a person is asked before the app's page", () => {
     await settle();
     expect(await notices()).toEqual([]);
   });
+
+  test("a later Version asks for their view of the workspace: the same, until they answer", async () => {
+    await lend(ana, true);
+    await lend(bia);
+    await approveNext(DRIVE, ["drive.example.com"], 'lentView: { label: "What waits on you" },');
+    expect(await notices()).toMatchObject([{ userId: ana, waiting: true, latest: { reason: "new_view" } }]);
+    expect(await asked(ana)).toEqual({ shows: "card", why: "not_lent", account: null });
+    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(ana), { accounts: [], view: true });
+    expect(await notices()).toEqual([]);
+    await settle();
+    expect(await notices()).toEqual([]);
+  });
 });
 
 /** Another Version, with these accounts, and all it asks for approved. */
-async function approveNext(accounts: string, hosts = ["drive.example.com"]) {
+async function approveNext(accounts: string, hosts = ["drive.example.com"], more = "") {
   const [row] = await a.f.db.select({ last: sql<number>`max(number)::int` }).from(schema.workspaceAppVersions);
-  const kept = await a.submit({ "index.ts": indexOf(hosts, accounts) }, row?.last as number);
+  const index = indexOf(hosts, accounts).replace("accounts: {", `${more} accounts: {`);
+  const kept = await a.submit({ "index.ts": index }, row?.last as number);
   const { request } = await appAccess(a.f.db, a.asking);
   if (request) await approve(request);
   await settle();
