@@ -19,10 +19,19 @@ import { workOffDeletion } from "./deletion-work";
 import { DAY, executionsSandbox, MINUTE } from "./executions-app";
 import { addMember } from "./fixtures";
 import { file as placed } from "./places-app";
-import { answered, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
+import { answered, code, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
 
 setDefaultTimeout(60_000);
 const { artifactVersions: versions, workspaceApps, workspaceAppDatabases, workspaceAppTestRecords } = schema;
+const SIGNS_IN = code(
+  `const { name } = await ctx.accounts.shop.get(); console.log("signed in as " + name); return { name }`,
+);
+const KEEPS = code(`await ctx.sql.exec("insert into notes (what) values ('x')"); await ctx.files.write("a.txt", "x");
+    await ctx.needs.desk.post({ text: "x" }); await ctx.durable.sleeps.start({})`);
+const FAILS = code("throw new Error('no')");
+const STARTS_LINE = code("await ctx.listeners.line.start()");
+const RESTARTS_LINE = code("await ctx.listeners.line.stop(); await ctx.listeners.line.start()");
+
 const sandbox = executionsSandbox();
 const service = outsideService();
 afterAll(async () => {
@@ -151,7 +160,7 @@ test("over 1 GiB its tables grow no more, and can be emptied or begun again", as
 
 test("what it did is kept for 7 days, with no value of an account in it", async () => {
   await t.next();
-  await t.act(`const { name } = await ctx.accounts.shop.get(); console.log("signed in as " + name); return { name }`);
+  await t.act(SIGNS_IN);
   const kept = JSON.stringify(await t.f.db.select().from(workspaceAppTestRecords));
   expect(kept).toContain("signed in as");
   expect(kept).not.toContain("our own name");
@@ -181,7 +190,7 @@ describe("to everybody else there is one app", () => {
     const before = await seen();
     const used = async () => (await getOperatorApp(db, orgId, t.l.app.id))?.used.executions ?? 0;
     const usedBefore = await used();
-    await t.test({ run: "tool", name: "start", input: { name: "steps", input: "throw new Error('no')" } });
+    await t.test({ run: "tool", name: "start", input: { name: "steps", input: FAILS } });
     await t.test({ run: "tool", name: "start", input: { name: "sleeps", input: {} } });
     await t.l.settle();
     expect((await t.test()).content).toContain("halted");
@@ -195,9 +204,7 @@ describe("to everybody else there is one app", () => {
 test("as its app is deleted a test goes first, with all it kept", async () => {
   const { db } = t.f;
   await t.next();
-  const did = `await ctx.sql.exec("insert into notes (what) values ('x')"); await ctx.files.write("a.txt", "x");
-    await ctx.needs.desk.post({ text: "x" }); await ctx.durable.sleeps.start({})`;
-  await t.act(did);
+  await t.act(KEEPS);
   await t.l.settle();
   await t.test({ run: "listener", name: "line", act: "start" });
   const [its] = await tests();
@@ -283,12 +290,12 @@ describe("what others use is never what a test runs on", () => {
 
 test("a test's Listener has its 15 minutes, and its own code gets it no more of them", async () => {
   await t.next();
-  const start = () => t.act("await ctx.listeners.line.start()");
+  const start = () => t.act(STARTS_LINE);
   const ofTest = async () => (await t.l.rows()).find(({ appId }) => appId !== t.l.app.id);
   await start();
   const { endsAt } = (await ofTest()) ?? {};
   await t.l.after(10 * MINUTE);
-  await t.act("await ctx.listeners.line.stop(); await ctx.listeners.line.start()");
+  await t.act(RESTARTS_LINE);
   expect(await ofTest()).toMatchObject({ stoppedAt: null, endsAt });
   await t.l.after(5 * MINUTE + 1000);
   await start();

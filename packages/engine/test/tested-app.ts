@@ -44,9 +44,25 @@ export function outsideService() {
   return { seen, outside, go: slow.resolve, stop: () => service.stop(true) };
 }
 
+const written = new Set<string>();
 /**
- * Its tool `act`, its Step, its webhooks and its message handler run the code they are sent. `fresh`: it also
- * asks for what nobody approved yet, one of each kind.
+ * Code for `act` to run, by its own text: the App sandbox makes no code of a text, so it is in the source of every Version
+ * built from now on. It has `ctx`, what it was `given`, and `LIVE`, which goes with the text (`by`).
+ */
+export function code(text: string): string {
+  written.add(text);
+  return text;
+}
+const BY = "\n//with ";
+export const by = (text: string, live: object) => `${text}${BY}${JSON.stringify(live)}`;
+/** The same, that answers what it gave, or the error it could catch. */
+export const caught = (text: string) =>
+  code(`try { return { gave: await (async () => { ${text} })() }; }
+  catch (error: Any) { return { name: error.name, code: error.code, what: error.what, reason: error.reason, message: error.message }; }`);
+
+/**
+ * Its tool `act`, its Step, its webhooks and its message handler run the `code` they are sent.
+ * `fresh`: it also asks for what nobody approved yet, one of each kind.
  */
 export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.replace(
   "{ AppError,",
@@ -72,7 +88,15 @@ export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.repl
   listeners: { line: listener({}, line)${fresh ? ", spare: listener({}, line)" : ""} },
   on: { message: (ctx: Any, message: Any) => act(message.text)(ctx, message) },`,
 )}
-const act = (code: string) => new (Object.getPrototypeOf(async () => {}).constructor)("ctx", "given", code);
+const acts: Record<string, (ctx: Any, given: Any, LIVE: Any) => Promise<Any>> = {
+${[...written].map((text) => `${JSON.stringify(text)}: async (ctx, given, LIVE) => { ${text} },`).join("\n")}
+};
+function act(sent: string) {
+  const [text = "", live = "null"] = sent.split(${JSON.stringify(BY)});
+  const run = acts[text];
+  if (!run) throw new Error("no such code: " + text);
+  return (ctx: Any, given?: Any) => run(ctx, given, JSON.parse(live));
+}
 const keyed = (host: string): Any =>
   account({ scope: "app", hosts: [host], auth: secrets({ key: secret({ label: "Key" }), name: secret({ label: "Name", readable: true }) }) });
 const called = (ctx: Any, call: Any) => act(new TextDecoder().decode(call.body))(ctx, call);
@@ -99,10 +123,6 @@ export default app({
   waits: durable({ input: any }, (step) => step.waitFor("answer", { timeout: "1 hour" })),
 });
 `;
-
-/** The code around what a test sends: what it gave, or the error it could catch. */
-export const caught = (code: string) => `try { return { gave: await (async () => { ${code} })() }; }
-  catch (error) { return { name: error.name, code: error.code, what: error.what, reason: error.reason, message: error.message }; }`;
 
 export type TestedApp = Awaited<ReturnType<typeof testedApp>>;
 /** Its Version 1 is live, with all it asks for approved. */
@@ -185,9 +205,8 @@ export async function testedApp(
       newest = kept.version.number;
       return kept.version;
     },
-    /** Runs `code` as the page's tool of a Version, and what it gave or was told. */
-    act: (code: string, more: Record<string, unknown> = {}) =>
-      test({ run: "tool", name: "act", input: { code: caught(code) }, ...more }),
+    /** Runs `code` as the page's tool of a Version. */
+    act: (sent: string) => test({ run: "tool", name: "act", input: { code: sent } }),
     close: () => l.close(),
   };
 }

@@ -8,7 +8,7 @@ import { eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
 import { makeVersionLive } from "../src/index";
 import { executionsSandbox } from "./executions-app";
 import { file } from "./places-app";
-import { answered, caught, outsideService, type TestedApp, testedApp } from "./tested-app";
+import { answered, by, caught, code, outsideService, type TestedApp, testedApp } from "./tested-app";
 
 setDefaultTimeout(120_000);
 const sandbox = executionsSandbox();
@@ -23,6 +23,71 @@ beforeEach(async () => {
   t = await testedApp(sandbox, { outside: service.outside });
 });
 afterEach(() => t.close());
+
+/** All that the code of a test asks, by the names and ids of what is LIVE, and what it hears. */
+const ASKS: [string, unknown][] = [
+  // Its tables, by their own names.
+  [`return (await ctx.sql.exec('select what from "' + LIVE.schema + '".notes')).rows`, { code: "sql_refused" }],
+  [`await ctx.sql.exec('delete from "' + LIVE.schema + '".notes')`, { code: "sql_refused" }],
+  [`await ctx.sql.exec("delete from notes"); await ctx.sql.exec("insert into notes (what) values ('test')")`, {}],
+  [`await ctx.sql.exec("set role postgres")`, { code: "sql_refused" }],
+  // Its files, at the same paths.
+  [`return (await ctx.files.list("")).files`, { gave: [] }],
+  [`return ctx.files.stat("kept/a.txt")`, { gave: null }],
+  [`await ctx.files.write("kept/a.txt", "test"); await ctx.files.move("kept/a.txt", "kept/b.txt")`, {}],
+  [`await ctx.files.deletePrefix("kept/")`, {}],
+  [`await ctx.files.pack({ to: "z.zip", from: ["z"] })`, { code: "ENOENT" }],
+  [
+    `await ctx.needs.papers.copy(LIVE.paper, "paper.txt"); return (await ctx.files.read("paper.txt")).text()`,
+    { gave: "bytes" },
+  ],
+  // What it posted, told and made.
+  [`await ctx.needs.desk.edit(LIVE.post, { text: "Mine" })`, { name: "TypeError" }],
+  [`await ctx.needs.desk.delete(LIVE.post)`, { name: "TypeError" }],
+  [`await ctx.needs.desk.post({ text: "Test @everyone" })`, {}],
+  [`await ctx.notifications.resolve("month")`, {}],
+  [`await ctx.notifications.raise({ key: "month", to: "audience", title: "Test", waits: true })`, {}],
+  [`await ctx.makes.pages.update(LIVE.page, { text: "Mine" })`, { name: "TypeError" }],
+  [`await ctx.makes.pages.delete(LIVE.page)`, { name: "TypeError" }],
+  [`await ctx.makes.files.delete(LIVE.made)`, { name: "TypeError" }],
+  [`await ctx.makes.pages.create({ title: "Test page", text: "Test" })`, {}],
+  // What runs by itself.
+  [`return ctx.durable.sleeps.get(LIVE.sleeps)`, { gave: null }],
+  [`return (await ctx.durable.sleeps.list()).executions`, { gave: [] }],
+  [`await ctx.durable.sleeps.cancel(LIVE.sleeps)`, { code: "not_running" }],
+  [`await ctx.durable.waits.send({ id: LIVE.waits }, "answer", 1)`, { code: "not_running" }],
+  [`await ctx.durable.sleeps.start({})`, {}],
+  [`await ctx.listeners.line.stop()`, {}],
+  [`await ctx.listeners.line.send({ mine: true })`, { code: "not_running" }],
+  // The accounts people connected, which it may use and not end.
+  [`await ctx.accounts.shop.get()`, {}],
+  [`await ctx.accounts.shop.needsReconnect()`, {}],
+  [`await ctx.webhooks.hook.url()`, { code: "not_bound", reason: "test" }],
+  // Outside, by a socket that a test can't have more of than the app.
+  [`const socket = await ctx.openSocket("wss://nowhere.example.com/live")`, { code: "host_not_approved" }],
+  [`await fetch("https://api.example.com/pay", { method: "POST", body: "1" })`, {}],
+  [`await ctx.files.write("a.png", "png"); return typeof (await ctx.files.show("a.png")).ref`, { gave: "string" }],
+  // The workspace, as the app reads it.
+  [`return (await ctx.needs.desk.history()).messages.map((one: Any) => one.text)`, { gave: ["Live"] }],
+  [`return (await ctx.workspace.search("Live")).length > 0`, {}],
+  [`return (await ctx.workspace.people()).length`, { gave: 1 }],
+];
+for (const [text] of ASKS) caught(text);
+const ALL = code(ASKS.map(([text]) => `await (async () => { ${caught(text)} })();`).join("\n"));
+const LIVE_THINGS = code(`
+  await ctx.sql.exec("insert into notes (what) values ('live')");
+  await ctx.files.write("kept/a.txt", "live");
+  await ctx.notifications.raise({ key: "month", to: "audience", title: "Live" });
+  await ctx.needs.desk.history();
+  return [await ctx.needs.desk.post({ text: "Live" }), await ctx.makes.pages.create({ title: "Live page", text: "Live" }),
+    await ctx.makes.files.create({ file: "kept/a.txt" })];`);
+const LATE = caught(`await fetch("https://api.example.com/slow");
+  const tries = [() => ctx.sql.exec("insert into notes (what) values ('late')"), () => ctx.files.write("late.txt", "late"),
+    () => ctx.needs.desk.post({ text: "Late" }), () => ctx.notifications.raise({ key: "late", to: "audience", title: "Late" }),
+    () => ctx.durable.sleeps.start({}), () => fetch("https://api.example.com/late", { method: "POST" })];
+  const heard = [];
+  for (const one of tries) heard.push(await one().then(() => "done", (error: Any) => error.code ?? String(error)));
+  return heard`);
 
 type Row = Record<string, unknown>;
 /** Every row of the server's tables and of the live app's own, by its table. */
@@ -60,14 +125,7 @@ function moved(before: Map<string, string[]>, after: Map<string, string[]>) {
 /** What the live app has when the test begins: one of all it can have. */
 async function liveThings() {
   const { l } = t;
-  const act = (code: string) => l.call("act", { code });
-  const [post, page, made] = await act(`
-    await ctx.sql.exec("insert into notes (what) values ('live')");
-    await ctx.files.write("kept/a.txt", "live");
-    await ctx.notifications.raise({ key: "month", to: "audience", title: "Live" });
-    await ctx.needs.desk.history();
-    return [await ctx.needs.desk.post({ text: "Live" }), await ctx.makes.pages.create({ title: "Live page", text: "Live" }),
-      await ctx.makes.files.create({ file: "kept/a.txt" })];`);
+  const [post, page, made] = await l.call("act", { code: LIVE_THINGS });
   const [sleeps, waits] = [await l.start("sleeps"), await l.start("waits")];
   await l.settle();
   await l.tick();
@@ -88,62 +146,13 @@ test("whatever the code of a test asks, nothing of the live app's, the workspace
   await t.l.settle();
   await quiet();
   const [kept, before] = [await blobs(), await everyRow()];
-  const inTest = `const LIVE = ${JSON.stringify({ ...live, schema: liveSchema?.name })};`;
-
-  const asks: [string, unknown][] = [
-    // Its tables, by their own names.
-    [`return (await ctx.sql.exec('select what from "' + LIVE.schema + '".notes')).rows`, { code: "sql_refused" }],
-    [`await ctx.sql.exec('delete from "' + LIVE.schema + '".notes')`, { code: "sql_refused" }],
-    [`await ctx.sql.exec("delete from notes"); await ctx.sql.exec("insert into notes (what) values ('test')")`, {}],
-    [`await ctx.sql.exec("set role postgres")`, { code: "sql_refused" }],
-    // Its files, at the same paths.
-    [`return (await ctx.files.list("")).files`, { gave: [] }],
-    [`return ctx.files.stat("kept/a.txt")`, { gave: null }],
-    [`await ctx.files.write("kept/a.txt", "test"); await ctx.files.move("kept/a.txt", "kept/b.txt")`, {}],
-    [`await ctx.files.deletePrefix("kept/")`, {}],
-    [`await ctx.files.pack({ to: "z.zip", from: ["z"] })`, { code: "ENOENT" }],
-    [
-      `await ctx.needs.papers.copy(LIVE.paper, "paper.txt"); return (await ctx.files.read("paper.txt")).text()`,
-      { gave: "bytes" },
-    ],
-    // What it posted, told and made.
-    [`await ctx.needs.desk.edit(LIVE.post, { text: "Mine" })`, { name: "TypeError" }],
-    [`await ctx.needs.desk.delete(LIVE.post)`, { name: "TypeError" }],
-    [`await ctx.needs.desk.post({ text: "Test @everyone" })`, {}],
-    [`await ctx.notifications.resolve("month")`, {}],
-    [`await ctx.notifications.raise({ key: "month", to: "audience", title: "Test", waits: true })`, {}],
-    [`await ctx.makes.pages.update(LIVE.page, { text: "Mine" })`, { name: "TypeError" }],
-    [`await ctx.makes.pages.delete(LIVE.page)`, { name: "TypeError" }],
-    [`await ctx.makes.files.delete(LIVE.made)`, { name: "TypeError" }],
-    [`await ctx.makes.pages.create({ title: "Test page", text: "Test" })`, {}],
-    // What runs by itself.
-    [`return ctx.durable.sleeps.get(LIVE.sleeps)`, { gave: null }],
-    [`return (await ctx.durable.sleeps.list()).executions`, { gave: [] }],
-    [`await ctx.durable.sleeps.cancel(LIVE.sleeps)`, { code: "not_running" }],
-    [`await ctx.durable.waits.send({ id: LIVE.waits }, "answer", 1)`, { code: "not_running" }],
-    [`await ctx.durable.sleeps.start({})`, {}],
-    [`await ctx.listeners.line.stop()`, {}],
-    [`await ctx.listeners.line.send({ mine: true })`, { code: "not_running" }],
-    // The accounts people connected, which it may use and not end.
-    [`await ctx.accounts.shop.get()`, {}],
-    [`await ctx.accounts.shop.needsReconnect()`, {}],
-    [`await ctx.webhooks.hook.url()`, { code: "not_bound", reason: "test" }],
-    // Outside, by a socket that a test can't have more of than the app.
-    [`const socket = await ctx.openSocket("wss://nowhere.example.com/live")`, { code: "host_not_approved" }],
-    [`await fetch("https://api.example.com/pay", { method: "POST", body: "1" })`, {}],
-    [`await ctx.files.write("a.png", "png"); return typeof (await ctx.files.show("a.png")).ref`, { gave: "string" }],
-    // The workspace, as the app reads it.
-    [`return (await ctx.needs.desk.history()).messages.map(({ text }) => text)`, { gave: ["Live"] }],
-    [`return (await ctx.workspace.search("Live")).length > 0`, {}],
-    [`return (await ctx.workspace.people()).length`, { gave: 1 }],
-  ];
+  const names = { ...live, schema: liveSchema?.name };
   const heard: [string, unknown][] = [];
-  for (const [code] of asks) heard.push([code, answered(await t.act(`${inTest} ${code}`))]);
-  expect(heard).toMatchObject(asks);
+  for (const [text] of ASKS) heard.push([text, answered(await t.act(by(caught(text), names)))]);
+  expect(heard).toMatchObject(ASKS);
   // Run by itself as well, in a Step and in what comes from outside.
-  const all = asks.map(([code]) => `await (async () => { ${caught(code)} })();`).join("\n");
-  await t.test({ run: "tool", name: "start", input: { name: "steps", input: `${inTest} ${all}` } });
-  await t.test({ run: "message", name: "desk", message: { text: `${inTest} ${all}` } });
+  await t.test({ run: "tool", name: "start", input: { name: "steps", input: by(ALL, names) } });
+  await t.test({ run: "message", name: "desk", message: { text: by(ALL, names) } });
   await t.l.settle();
   await t.l.work();
   for (const act of ["start", "restart", "stop"]) await t.test({ run: "listener", name: "line", act });
@@ -189,13 +198,7 @@ test("what still runs as a test ends writes nothing more, neither in it nor in t
   await t.test({ run: "tool", name: "notes" });
   await quiet();
   const kept = await blobs();
-  const late = t.act(`await fetch("https://api.example.com/slow");
-    const tries = [() => ctx.sql.exec("insert into notes (what) values ('late')"), () => ctx.files.write("late.txt", "late"),
-      () => ctx.needs.desk.post({ text: "Late" }), () => ctx.notifications.raise({ key: "late", to: "audience", title: "Late" }),
-      () => ctx.durable.sleeps.start({}), () => fetch("https://api.example.com/late", { method: "POST" })];
-    const heard = [];
-    for (const one of tries) heard.push(await one().then(() => "done", (error) => error.code ?? String(error)));
-    return heard`);
+  const late = t.act(LATE);
   await t.l.until(() => service.seen.some(({ path }) => path === "/slow"), "the call");
   await makeVersionLive(t.deps as never, t.l.asking, { version: 2, live: 1 });
   service.go();

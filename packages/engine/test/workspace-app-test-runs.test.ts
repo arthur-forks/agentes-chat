@@ -5,9 +5,39 @@ import { changeAppState, makeVersionLive, setAppHold, sweepTests } from "../src/
 import { workOffDeletion } from "./deletion-work";
 import { DAY, executionsSandbox, MINUTE } from "./executions-app";
 import { addMember } from "./fixtures";
-import { answered, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
+import { answered, caught, code, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
 
 setDefaultTimeout(60_000);
+const NOTES_CALL = code(
+  `await ctx.sql.exec("insert into notes (what) values ($1)", given.method + " " + given.path + " " + given.headers["x-kind"])`,
+);
+const NOTES_MESSAGE = code(
+  `await ctx.sql.exec("insert into notes (what) values ($1)", given.author.name + " in " + given.ways[0].need)`,
+);
+const NEEDS_A_NOTE = code(
+  `if ((await ctx.sql.exec("select 1 from notes")).rows.length === 0) throw new Error("no note yet"); return "well"`,
+);
+const REACHES_PEOPLE = caught(`
+      const post = await ctx.needs.desk.post({ text: "The month is closed" });
+      await ctx.needs.desk.edit(post.id, { text: "The month is closed now" });
+      await ctx.notifications.raise({ key: "k", to: "audience", title: "Look at the month" });
+      const page = await ctx.makes.pages.create({ title: "March", text: "All of it" });
+      return [typeof post.id, typeof page.id];`);
+const PAYS = caught(`
+      const { key } = await ctx.accounts.shop.get();
+      return (await fetch("https://api.example.com/pay", { method: "POST", headers: { "x-key": key }, body: "10" })).json();`);
+/** What its code asks for that nobody approved, and what the refusal names. */
+const UNAPPROVED: [string, string, string][] = [
+  [caught(`return (await fetch("https://new.example.com/")).status`), "new.example.com", "host"],
+  [caught(`return ctx.accounts.bank.get()`), "bank", "account"],
+  [caught(`return ctx.needs.other.post({ text: "Hi" })`), "other", "need"],
+  [caught(`return ctx.needs.other.history()`), "other", "need"],
+  [caught(`return ctx.makes.tasks.create({ title: "Look", for: "somebody" })`), "tasks", "makes"],
+  [caught(`return ctx.listeners.spare.start()`), "spare", "listener"],
+  [caught(`return ctx.webhooks.open.url()`), "open", "webhook"],
+];
+const FETCHES = caught(`return (await fetch("https://api.example.com/")).status`);
+
 const sandbox = executionsSandbox();
 const service = outsideService();
 afterAll(async () => {
@@ -57,13 +87,12 @@ describe("what it drives", () => {
   test("a webhook takes a made-up call as it takes a service's: its method, its signature, its size", async () => {
     await t.next();
     const call = (more: object) => t.test({ run: "webhook", name: "hook", call: { method: "POST", ...more } });
-    const body = `await ctx.sql.exec("insert into notes (what) values ($1)", given.method + " " + given.path + " " + given.headers["x-kind"])`;
-    const signed = await call({ body, path: "/orders", headers: { "X-Kind": "paid" } });
+    const signed = await call({ body: NOTES_CALL, path: "/orders", headers: { "X-Kind": "paid" } });
     expect(signed.isError).toBeFalsy();
-    expect((await call({ body, signature: "missing" })).content).toContain("answers 401");
-    expect((await call({ body, signature: "invalid" })).content).toContain("answers 401");
+    expect((await call({ body: NOTES_CALL, signature: "missing" })).content).toContain("answers 401");
+    expect((await call({ body: NOTES_CALL, signature: "invalid" })).content).toContain("answers 401");
     expect((await call({ body: "x".repeat(2000) })).content).toContain("answers 413");
-    expect((await call({ method: "PUT", body })).content).toContain("answers 405");
+    expect((await call({ method: "PUT", body: NOTES_CALL })).content).toContain("answers 405");
     expect(await notes()).toEqual(["POST /orders paid"]);
     const read = await call({ method: "GET", query: { who: "Bia" } });
     expect(answered(read)).toMatchObject({ status: 200, body: "hello Bia" });
@@ -72,8 +101,7 @@ describe("what it drives", () => {
 
   test("a message that nobody wrote comes to its handler", async () => {
     await t.next();
-    const text = `await ctx.sql.exec("insert into notes (what) values ($1)", given.author.name + " in " + given.ways[0].need)`;
-    await t.test({ run: "message", name: "desk", message: { text } });
+    await t.test({ run: "message", name: "desk", message: { text: NOTES_MESSAGE } });
     expect(await notes()).toEqual([`${t.f.owner.name} in desk`]);
   });
 
@@ -96,8 +124,7 @@ describe("what it drives", () => {
 
   test("one that Halted is told to the builder alone, and is tried again or cancelled", async () => {
     await t.next();
-    const code = `if ((await ctx.sql.exec("select 1 from notes")).rows.length === 0) throw new Error("no note yet"); return "well"`;
-    const [mended, given] = [await started("steps", code), await started("steps", code)];
+    const [mended, given] = [await started("steps", NEEDS_A_NOTE), await started("steps", NEEDS_A_NOTE)];
     await t.l.settle();
     expect((await t.test({ name: mended })).content).toContain("no note yet");
     await t.l.work();
@@ -143,12 +170,7 @@ describe("what people would get of it", () => {
   test("a post, a notification and what it makes are written down with their content, and reach nobody", async () => {
     await t.next();
     const before = await t.f.db.$count(schema.messages);
-    const ran = await t.act(`
-      const post = await ctx.needs.desk.post({ text: "The month is closed" });
-      await ctx.needs.desk.edit(post.id, { text: "The month is closed now" });
-      await ctx.notifications.raise({ key: "k", to: "audience", title: "Look at the month" });
-      const page = await ctx.makes.pages.create({ title: "March", text: "All of it" });
-      return [typeof post.id, typeof page.id];`);
+    const ran = await t.act(REACHES_PEOPLE);
     expect(answered(ran)).toEqual({ gave: ["string", "string"] });
     for (const said of ["The month is closed now", "Look at the month", "March", "given to nobody"])
       expect(ran.content).toContain(said);
@@ -160,9 +182,7 @@ describe("what people would get of it", () => {
 
   test("a call to an approved service really happens, with the app's account, and the answer says so", async () => {
     await t.next();
-    const ran = await t.act(`
-      const { key } = await ctx.accounts.shop.get();
-      return (await fetch("https://api.example.com/pay", { method: "POST", headers: { "x-key": key }, body: "10" })).json();`);
+    const ran = await t.act(PAYS);
     expect(answered(ran)).toEqual({ gave: { paid: true } });
     expect(service.seen).toEqual([
       { host: "api.example.com", method: "POST", path: "/pay", key: "the key of shop", body: "10" },
@@ -173,23 +193,14 @@ describe("what people would get of it", () => {
 
 test("what nobody approved is refused, by the name of what needs it", async () => {
   await t.next(everything({ fresh: true }));
-  const refusals: [string, string, string][] = [
-    [`return (await fetch("https://new.example.com/")).status`, "new.example.com", "host"],
-    [`return ctx.accounts.bank.get()`, "bank", "account"],
-    [`return ctx.needs.other.post({ text: "Hi" })`, "other", "need"],
-    [`return ctx.needs.other.history()`, "other", "need"],
-    [`return ctx.makes.tasks.create({ title: "Look", for: "${t.f.owner.id}" })`, "tasks", "makes"],
-    [`return ctx.listeners.spare.start()`, "spare", "listener"],
-    [`return ctx.webhooks.open.url()`, "open", "webhook"],
-  ];
-  for (const [code, what, reason] of refusals)
-    expect(answered(await t.act(code))).toMatchObject({ code: "needs_approval", what, reason });
+  for (const [text, what, reason] of UNAPPROVED)
+    expect(answered(await t.act(text))).toMatchObject({ code: "needs_approval", what, reason });
   const start = await t.test({ run: "listener", name: "spare", act: "start" });
   expect(start).toMatchObject({ isError: true, data: { code: "needs_approval" } });
   expect(start.content).toContain("spare (listener), which nobody has approved");
   expect(service.seen).toEqual([]);
   // What is approved goes on beside it.
-  expect(answered(await t.act(`return (await fetch("https://api.example.com/")).status`))).toEqual({ gave: 200 });
+  expect(answered(await t.act(FETCHES))).toEqual({ gave: 200 });
 });
 
 describe("whose it is", () => {
