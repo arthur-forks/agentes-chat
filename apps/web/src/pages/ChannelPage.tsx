@@ -239,7 +239,7 @@ import { micShown, ownText, voiceOf } from "@agenteschat/client/lib/voice";
 import { type ConversationWait, waitingOpen } from "@agenteschat/client/lib/waiting";
 import { barApp, barStep, makingImage, splitCanceled, type ToolLine } from "@agenteschat/client/lib/work";
 import { CodeConversation, useShowsWork } from "@agenteschat/client/lib/work-context";
-import { messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
+import { appConversationOf, messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
 import { isPersonal, modeKey } from "@agenteschat/client/lib/workspace-mode";
 import {
   AffixInput,
@@ -1878,11 +1878,12 @@ function ChannelView({
       // moved messages (written before the root; the context block lists them).
       const mine = (channelMessages.data ?? []).filter((m) => m.local && m.threadId === thread.id);
       // A task's conversation: not its root, which stands for the task beside it (ADR 0145); a live file's and a code
-      // session's the same (ADR 0199, 0215).
+      // session's the same (ADR 0199, 0215), and an app's (ADR 0412).
       const list = mergeTimeline(threadMessages.data ?? [], [mine]).filter(
         (m) =>
           !taskConversationOf(m.meta) &&
           !fileConversationOf(m.meta) &&
+          !appConversationOf(m.meta) &&
           // A code session's root stands for the session, whose page is around it (ADR 0215).
           !(m.meta && "codeSession" in m.meta) &&
           // A code session's range only points at where it came from (ADR 0215 §11): nothing was moved in.

@@ -99,12 +99,15 @@
   position: static;
   flex: 1 1 auto;
 }
+/* A short window scrolls it, its buttons never past the edge. */
 .app-page__state {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  justify-content: center;
+  justify-content: safe center;
+  min-height: 0;
   padding: var(--space-4) var(--page-x);
+  overflow-y: auto;
 }
 /* It broke: what its code said stands right under that, in the middle as one. */
 .app-page__broke {

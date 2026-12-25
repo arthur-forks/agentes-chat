@@ -127,12 +127,24 @@ describe("the app's own conversation", () => {
     await press(/^Conversa/);
     expect(panel()?.getByText("Can it sort by date?")).toBeTruthy();
     expect(panel()?.getByText(/Ada/)).toBeTruthy();
+    // Its first message stands for the app: nobody wrote it.
+    expect(panel()?.queryByText("Orders")).toBeNull();
     expect(panel()?.getByText(/^Lida por João/)).toBeTruthy();
     expect(frame()).not.toBeNull();
     // It was there already: nothing makes it again.
     expect(calls("workspaceApps.openConversation")).toEqual([]);
     await press(/^Conversa/);
     expect(panel()).toBeNull();
+  });
+
+  test("of an archived app only what was written is there to read", async () => {
+    const archived = { page: null, without: "archived" } as const;
+    await open({ app: archived });
+    expect(main().queryByRole("button", { name: /^Conversa/ })).toBeNull();
+    cleanup();
+    const { press } = await open({ app: archived, comments: [{ id: "m-1", body: "Can it sort by date?" }] });
+    await press(/^Conversa/);
+    expect(panel()?.getByText("Can it sort by date?")).toBeTruthy();
   });
 
   test("whoever may only use the app is offered none of it", async () => {

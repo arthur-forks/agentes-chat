@@ -76,6 +76,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   const beside = useAppBeside({
     app: opened?.app ?? null,
     reads: talks,
+    begins: opened?.without !== "archived",
     page:
       opened?.page && !card.shows
         ? { version: opened.page.version, test: false, marks: opened.page.kit.marks === true }
@@ -130,7 +131,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
-            {(talks || ((reads || opened.holds) && !archived)) && (
+            {(beside.buttons || ((reads || opened.holds) && !archived)) && (
               <span className="app-page__acts ac-acts">
                 {opened.holds && !archived && (
                   <Button size="sm" asChild>

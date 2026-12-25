@@ -33,17 +33,19 @@ const REVEAL_TRIES = 20;
 
 /**
  * An app's own conversation beside its page (ADR 0412 §12), for whoever `reads` it: the buttons of the app's header, the
- * panel, and the comments on the page. `page`: the one that is open, live or as a test, `marks` where it can be marked.
+ * panel, and the comments on the page. `begins`: one that nobody wrote in yet can still begin. `page`: the one that is open, live or as a test, `marks` where it can be marked.
  */
 export function useAppBeside({
   app,
   reads,
+  begins = true,
   page,
   route,
   go,
 }: {
   app: { id: string; name: string } | null;
   reads: boolean;
+  begins?: boolean;
   page: { version: number; test: boolean; marks: boolean } | null;
   route: string;
   go: (route: string) => void;
@@ -249,7 +251,7 @@ export function useAppBeside({
     show,
     marks,
     /** In the app's header. "Ask for a change" is about the page that is open. */
-    buttons: reads && (
+    buttons: reads && (begins || at) && (
       <>
         {page && (
           <Button size="sm" icon="edit" onClick={() => ask(null)}>
@@ -261,7 +263,8 @@ export function useAppBeside({
           unread={talk?.unread ?? 0}
           mentions={talk?.mentions ?? 0}
           open={open}
-          compact={compact}
+          // Beside the page there is little room left for the app's name.
+          compact={compact || (open && docked)}
           onToggle={() => (open ? close() : show())}
         />
       </>
