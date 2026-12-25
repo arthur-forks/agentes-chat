@@ -247,6 +247,9 @@ const Version = z
     mayAsk: z.boolean().openapi({
       description: "Whether making it live asks for that: it was live, and an address of it was taken back since.",
     }),
+    tries: z.boolean().openapi({
+      description: "Whether I may open its page as a test (`…/test`): I may have the app changed, and it isn't live.",
+    }),
     built: z.boolean().openapi({ description: "If not, it is built again as it goes live." }),
     description: z.string(),
     tools: z.array(

@@ -4,9 +4,11 @@
  */
 import { and, type Database, desc, eq, sql } from "@agenteschat/db";
 import { isHeld } from "../accounts/approved";
+import { ownNames } from "../accounts/own";
 import type { AppRef } from "../database/records";
 import { isWanted, type ListenerRow, listeners } from "../listeners/state";
 import type { AppVersion } from "../versions";
+import { declaredView } from "../views/approved";
 
 /** Of the accounts its code signs in to by itself. A test begins with none of them connected, whatever the app has. */
 export interface PairingOfTest {
@@ -25,6 +27,11 @@ export interface TestOfPage {
   run: string | null;
   /** Null: the app holds no account itself. */
   pairing: PairingOfTest | null;
+  /**
+   * Something it asks each person to lend it, for its host to play that they didn't: one of their accounts by its name in the
+   * app, or, `account` null, what they see of the workspace. Null: it asks nothing of theirs.
+   */
+  lends: { account: string | null } | null;
 }
 
 type Key = Pick<ListenerRow, "name" | "key" | "declared" | "stoppedAt" | "haltedAt" | "endsAt">;
@@ -55,6 +62,11 @@ export async function pairingOf(
   };
 }
 
+const lendsOf = (declaration: AppVersion["declaration"]): TestOfPage["lends"] => {
+  const [account] = ownNames(declaration.accounts);
+  return account !== undefined ? { account } : declaredView(declaration) ? { account: null } : null;
+};
+
 export async function testOfPage(
   db: Database,
   app: AppRef,
@@ -65,5 +77,6 @@ export async function testOfPage(
   return {
     ...{ of: app.test?.of ?? app.id, version: version.number, run },
     pairing: holds ? await pairingOf(db, app, version) : null,
+    lends: lendsOf(version.declaration),
   };
 }

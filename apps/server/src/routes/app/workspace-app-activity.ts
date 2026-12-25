@@ -12,6 +12,7 @@ import {
   appExecutions,
   joinAppAudience,
   NotFoundError,
+  TEST_NOT_REACHED,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
@@ -225,11 +226,49 @@ const Log = z
 const Other = z.object({ id: z.uuid(), function: z.string(), title: Title }).nullable();
 const Version = z.number().int().nullable();
 
+/** What a test would have given people, as they would have had it. */
+export const AppNotReached = z
+  .object({
+    what: z.enum(TEST_NOT_REACHED).openapi({
+      description: "`notice_resolve`: a notice taken back. `make…`: a file, a wiki page or a task, by `kind`",
+    }),
+    at: z.date(),
+    kind: z.enum(["files", "pages", "tasks"]).nullable(),
+    place: z.string().nullable().openapi({ description: "The place it was for, in the app's own words" }),
+    to: z.enum(["audience", "use", "edit"]).nullable().openapi({
+      description: "Whom it was for by what they may do with the app: everyone in its audience, or those of a level",
+    }),
+    people: z.array(z.string()).openapi({
+      description: "By name: whom it tells, who has the task, whom it is shared with",
+    }),
+    said: z
+      .object({
+        title: z.string(),
+        text: z.string(),
+        link: z.string().openapi({ description: "A path of the app's page" }),
+        waits: z.boolean(),
+        files: z.array(z.object({ name: z.string(), size: z.number().nullable() })),
+        folder: z.string(),
+        labels: z.array(z.string()),
+        due: z.string(),
+        priority: z.string(),
+        status: z.string(),
+      })
+      .partial()
+      .nullable()
+      .openapi({ description: "What the app's code wrote. `null` where `readsAll` is false." }),
+  })
+  .openapi("WorkspaceAppNotReached");
+
 const Execution = z
   .object({
     ...Line,
     app: App,
     readsAll: ReadsAll,
+    isTest: z.boolean().openapi({
+      description: "Of the test of its Version, on data of its own. Then nothing is decided on it here.",
+    }),
+    notReached: z.array(AppNotReached).openapi({ description: "In a test, what people would have got of it" }),
     link: z.string().nullable().openapi({ description: "Where the app's own page shows it" }),
     halted: z
       .object({
@@ -443,6 +482,13 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
           }),
           why: Why.optional(),
           step: z.string().max(200).optional(),
+          tests: z
+            .union([z.literal("all"), z.coerce.number().int().min(1).max(2_147_483_647)])
+            .optional()
+            .openapi({
+              description:
+                "With `app`: those of the tests of its Versions, or of that one's by its number, and none of the app's own. Of one, for whoever may have the app changed too.",
+            }),
           before: z.uuid().optional(),
         }),
       },

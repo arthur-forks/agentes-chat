@@ -13,10 +13,12 @@ import {
   failureShown,
   testReader,
 } from "../activity/reader";
+import type { Makes } from "../made/approved";
 import type { Asking } from "../requests";
+import { type AppVersion, versionOf } from "../versions";
 import { testsOf } from "./end";
-import type { NotDelivered, RealCall } from "./look";
-import type { Recorded } from "./records";
+import type { RealCall } from "./look";
+import { RECORDED, type Recorded } from "./records";
 
 const {
   agents,
@@ -29,6 +31,7 @@ const {
 
 /** What was tried: a page, or a piece of the code by hand (`runs.ts`). */
 export const TEST_RUN_DOES = ["page", "tool", "schedule", "webhook", "message", "listener", "execution"] as const;
+export const TEST_NOT_REACHED = RECORDED;
 export type TestRunDoes = (typeof TEST_RUN_DOES)[number];
 
 export interface AppTestRunLine {
@@ -55,6 +58,36 @@ export interface AppTestRunsPage {
   runs: AppTestRunLine[];
   next: string | null;
 }
+/** What a test would have given people, as they would have had it (ADR 0412 §10). */
+export interface AppNotReached {
+  what: Recorded;
+  at: Date;
+  /** Of something it would have made or changed. */
+  kind: Makes | null;
+  /** The place it was for, in the words of the app's own Need. Null: none, or for a reader of the facts. */
+  place: string | null;
+  /** Whom it was for by what they may do with the app. Null: people by name, or nobody in particular. */
+  to: "audience" | "use" | "edit" | null;
+  /** Their names: whom it tells, who has the task, whom it is shared with. */
+  people: string[];
+  /** What the app's code wrote. Null: the facts alone are read. */
+  said: AppNotReachedSaid | null;
+}
+/** Each where it had one. */
+export interface AppNotReachedSaid {
+  title?: string;
+  text?: string;
+  /** A path of the app's page. */
+  link?: string;
+  /** A notice that waits for whoever it tells. */
+  waits?: boolean;
+  files?: { name: string; size: number | null }[];
+  folder?: string;
+  labels?: string[];
+  due?: string;
+  priority?: string;
+  status?: string;
+}
 /** With what it was given and answered, cut as it was kept. What the app's code wrote is null for a reader of the facts. */
 export interface AppTestRunPage extends AppTestRunLine {
   app: AppTestRunsPage["app"];
@@ -65,7 +98,7 @@ export interface AppTestRunPage extends AppTestRunLine {
   answered: string | null;
   lines: { level: string; text: string; at: string }[] | null;
   /** In the order it happened, with what each would have said. */
-  notReached: (Omit<NotDelivered, "said"> & { said: NotDelivered["said"] | null })[];
+  notReached: AppNotReached[];
   calls: RealCall[];
 }
 
@@ -168,17 +201,63 @@ export async function notReachedOf(
   db: Database,
   { app, readsAll }: Pick<ActivityReader, "app" | "readsAll">,
   run: string,
-): Promise<AppTestRunPage["notReached"]> {
-  const ofTests = db.select({ id: tests.id }).from(tests).where(testsOf(app.id));
+): Promise<AppNotReached[]> {
   const rows = await db
-    .select()
+    .select({ what: records.what, said: records.said, at: records.createdAt, version: versions })
     .from(records)
-    .where(and(eq(records.runId, run), ne(records.what, "run"), inArray(records.appId, ofTests)))
+    .innerJoin(tests, eq(tests.id, records.appId))
+    .innerJoin(versions, eq(versions.id, tests.liveVersionId))
+    .where(and(eq(records.runId, run), ne(records.what, "run"), testsOf(app.id)))
     .orderBy(asc(records.id))
     .limit(APP_TEST_RECORDS_SHOWN);
-  return rows.map(({ what, thing, said, createdAt }) => ({
-    ...{ what: what as Recorded, thing: readsAll ? thing : null, said: readsAll ? said : null, at: createdAt },
+  const told = rows.map(({ said, ...row }) => ({ ...row, said: said as Written, for: peopleIn(said as Written) }));
+  const ids = [...new Set(told.flatMap((row) => row.for))];
+  const named = ids.length
+    ? await db.select({ id: users.id, name: users.name }).from(users).where(inArray(users.id, ids))
+    : [];
+  const names = new Map(named.map(({ id, name }) => [id, name]));
+  return told.map(({ what, said, at, version, for: its }) => ({
+    ...{ what: what as Recorded, at, kind: said.kind ?? null },
+    place: readsAll && said.in ? placeLabel(versionOf(version).declaration, said.in) : null,
+    to:
+      said.to && typeof said.to === "object" && "level" in said.to
+        ? said.to.level
+        : said.to === "audience"
+          ? "audience"
+          : null,
+    people: its.flatMap((id) => names.get(id) ?? []),
+    said: readsAll ? wordsOf(said) : null,
   }));
+}
+
+/** As `records.ts` writes them down. */
+interface Written extends Omit<AppNotReachedSaid, "files"> {
+  kind?: Makes;
+  in?: string;
+  /** A notice's. A post's is the id of the one it answers. */
+  to?: string | { person: string } | { level: "use" | "edit" } | null;
+  for?: string;
+  sharedWith?: string[];
+  name?: string;
+  line?: string;
+  files?: { path: string; size: number }[];
+  description?: string;
+}
+const peopleIn = ({ to, for: taker, sharedWith = [] }: Written): string[] => [
+  ...(to && typeof to === "object" && "person" in to ? [to.person] : []),
+  ...(taker ? [taker] : []),
+  ...sharedWith,
+];
+const placeLabel = ({ needs }: AppVersion["declaration"], need: string): string =>
+  (Object.hasOwn(needs, need) ? needs[need]?.label : undefined) ?? need;
+function wordsOf({ title, name, text, line, description, files, ...said }: Written): AppNotReachedSaid {
+  const { link, waits, folder, labels, due, priority, status } = said;
+  return {
+    ...{ link: link ?? undefined, waits, folder, labels, due, priority, status },
+    title: title ?? name,
+    text: text ?? line ?? description,
+    files: files?.map(({ path, size }) => ({ name: path.slice(path.lastIndexOf("/") + 1), size })),
+  };
 }
 
 /** They were kept as JSON, cut where there were too many: then they are one line, as they stand. */

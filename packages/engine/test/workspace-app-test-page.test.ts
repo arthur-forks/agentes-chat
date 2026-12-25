@@ -3,7 +3,9 @@ import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, t
 import { eq, schema } from "@agenteschat/db";
 import { ForbiddenError, NotFoundError } from "../src/errors";
 import {
+  type AppOutbound,
   type AppPageAsking,
+  type AppWatchers,
   appChanged,
   appExecution,
   appExecutions,
@@ -148,7 +150,7 @@ const tellChanges = () => {
 function hears(page: AppPageAsking, seen: string) {
   let heard = 0;
   const { orgId, userId, app: appId } = page;
-  t.deps.watchers.follow({ orgId, userId, appId }, () => heard++).hold([{ id: 1, seen }]);
+  (t.deps.watchers as AppWatchers).follow({ orgId, userId, appId }, () => heard++).hold([{ id: 1, seen }]);
   return () => t.l.until(async () => heard > 0, "the page to be told");
 }
 
@@ -229,7 +231,7 @@ describe("what a test did is read apart from the app's activity", () => {
     await act(first.on(), TELLS);
     expect(await act(first.on(), PAYS)).toBe(200);
     await act(second.on(), KEEPS);
-    await t.deps.outbound?.settled?.();
+    await (t.deps.outbound as AppOutbound).settled();
 
     const { runs, readsAll } = await appTestRuns(t.f.db, asking(), { version: number });
     expect(readsAll).toBe(true);
@@ -238,9 +240,9 @@ describe("what a test did is read apart from the app's activity", () => {
       { id: first.opened.test?.run, does: "page", agent: null, notDelivered: 2, realCalls: 1 },
     ]);
     const run = await appTestRun(t.f.db, asking(), first.opened.test?.run ?? "");
-    expect(run.notReached.map(({ what, said }) => [what, said?.text ?? said?.title])).toEqual([
-      ["post", "The month is closed"],
-      ["notice", "Look at the month"],
+    expect(run.notReached).toMatchObject([
+      { what: "post", place: "The desk", to: null, said: { text: "The month is closed" } },
+      { what: "notice", place: null, to: "audience", said: { title: "Look at the month" } },
     ]);
     expect(run.calls).toMatchObject([{ host: "api.example.com", method: "POST", status: 200 }]);
   });

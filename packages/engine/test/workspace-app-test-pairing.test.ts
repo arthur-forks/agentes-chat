@@ -34,7 +34,7 @@ afterEach(async () => {
 });
 
 const { index, ...tables } = PHONES;
-const NEXT = { "index.ts": `${index}\n// Another`, "page.tsx": PHONES_PAGE, ...tables };
+const NEXT: Record<string, string> = { "index.ts": `${index}\n// Another`, "page.tsx": PHONES_PAGE, ...tables };
 /** The app's next Version, opened as a test. */
 async function opened(userId = h.f.owner.id, its = NEXT): Promise<{ page: AppPageAsking; pairing: unknown }> {
   const files = source(its);
@@ -66,9 +66,9 @@ test("a phone is paired on the test's own page, for the test alone, and its List
   expect(before).toEqual({ at: ["/phones"], until: null, startable: false });
   await call(page, "pair", { id: "sales" });
   await h.tick();
-  await h.until(async () => (await call(page, "numbers"))[0]?.code, "a code");
+  await h.until(async () => Boolean((await call(page, "numbers"))[0]?.code), "a code");
   service.scan((await call(page, "numbers"))[0]?.code ?? "", "+1 555 0100");
-  await h.until(async () => (await call(page, "numbers"))[0]?.phone, "the sign-in");
+  await h.until(async () => Boolean((await call(page, "numbers"))[0]?.phone), "the sign-in");
   expect(service.signedIn.size).toBe(1);
   expect(await h.call("numbers")).toEqual([]);
 
@@ -86,7 +86,7 @@ test("a phone is paired on the test's own page, for the test alone, and its List
   expect(again.until?.getTime()).toBeGreaterThan(until);
   // The phone is still paired there: nobody scans anything again.
   await h.tick();
-  await h.until(async () => (await lines(page))[0]?.upAt, "it to run");
+  await h.until(async () => Boolean((await lines(page))[0]?.upAt), "it to run");
   expect((await call(page, "numbers"))[0]?.phone).toBe("+1 555 0100");
 });
 

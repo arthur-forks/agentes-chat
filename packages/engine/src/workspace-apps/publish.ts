@@ -417,6 +417,8 @@ export interface AppVersionPage extends AppVersionsHead {
   request: string | null;
   /** Whether the reader may have it asked for: it was live, and a host or an account of it was taken back since. */
   mayAsk: boolean;
+  /** Whether the reader may open its page as a test: they may have the app changed, and people don't use it already. */
+  tries: boolean;
   /** Whether its build is still kept. If not, it is built again as it goes live. */
   built: boolean;
   /** What agents are told of the app: this line of it, its tools and its App skills. */
@@ -483,6 +485,12 @@ export async function appVersionPage(
     waitsFor: waits,
     request: asked?.id ?? null,
     mayAsk: found.manages && !asked && version.liveAt !== null && waits.length > 0 && notAskable(waits).length === 0,
+    tries:
+      found.level === "edit" &&
+      version.id !== live?.id &&
+      version.madeWith.kit !== null &&
+      !app.archivedAt &&
+      !isRowHeld(app),
     built,
     description: declaration.description,
     tools: declaration.tools.map((tool) => {

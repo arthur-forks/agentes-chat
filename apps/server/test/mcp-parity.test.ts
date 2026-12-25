@@ -517,6 +517,10 @@ const APP_ONLY: Record<string, string> = {
     "takes an app's files out of agentes.chat, to the device of who runs the app (ADR 0415 §11)",
   "POST /workspace-apps/:app/deleted-files/restore":
     "a person picks what comes back of what an app's code deleted, in the list they read (ADR 0415 §10)",
+  "POST /workspace-apps/:app/versions/:version/test":
+    "an agent tries a Version with `test_app`; this opens it for a person's own eyes (ADR 0412 §9)",
+  "POST /workspace-apps/:app/page/pairing":
+    "a person pairs their own phone on a test's page, for that test alone (ADR 0412 §9)",
   "POST /workspace-apps/:app/page/call":
     "what the app's own page asks as the person looking at it, with what they alone may do there (ADR 0410)",
   "POST /workspace-apps/:app/page/lookup":

@@ -6,7 +6,6 @@ import {
 } from "@agenteschat/adapters/app-guards";
 import {
   APP_PLACES,
-  type AppPageDeps,
   appPageNow,
   appPageRead,
   arrangeWorkspaceApps,
@@ -15,10 +14,12 @@ import {
   listWorkspaceApps,
   muteApp,
   NotFoundError,
+  type OpenedApp,
   openAppPage,
   pinnedOwner,
   reportPageError,
   type StandingSandbox,
+  type TestPageDeps,
   trackAppUsed,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
@@ -87,6 +88,37 @@ const Seen = z.string().openapi({
     "What it was read from, sealed for this server alone. Held on the realtime socket (`app.watch`), it says when that has changed.",
 });
 
+export const AppTestPairing = z
+  .object({
+    at: z.array(z.string()).openapi({ description: "The routes of its page where a person pairs one" }),
+    until: z.date().nullable().openapi({ description: "It runs until then. `null`: nothing of it runs" }),
+    startable: z.boolean().openapi({ description: "It ran and ended, and can be started for as long again" }),
+  })
+  .openapi("WorkspaceAppTestPairing");
+const TestOfPage = z
+  .object({
+    of: z
+      .uuid()
+      .openapi({ description: "The app itself. `app.id` is the test's own, by which all it keeps is apart." }),
+    version: z.number().int(),
+    run: z.uuid().nullable().openapi({ description: "The Test run this page was opened as" }),
+    pairing: AppTestPairing.nullable().openapi({
+      description: "Of the accounts the app's code signs in to by itself. `null`: it has none",
+    }),
+    lends: z.object({ account: z.string().nullable() }).nullable().openapi({
+      description:
+        "Something it asks each person to lend it, by the account's name in the app. `account` null: what they see of the workspace. `null`: nothing of theirs",
+    }),
+  })
+  .openapi("WorkspaceAppPageTest");
+/** What the host of a test's page plays, and which Test run it was opened as. The app's own page has neither. */
+const Played = z.object({
+  run: z.uuid().optional(),
+  level: z.enum(["use", "edit"]).optional().openapi({
+    description: "Who is looking, as the app's code is told it. What I may really do stays as it is.",
+  }),
+});
+
 /** What stands around an app's page, and may change while it is open. */
 const around = {
   app: z.object({ id: z.string(), handle: z.string(), name: z.string(), draft: z.boolean() }),
@@ -113,9 +145,10 @@ const around = {
   }),
   standing: AppStanding,
   owner: z.object({ id: z.string(), name: z.string() }).nullable().openapi({ description: "`null`: nobody's" }),
+  test: TestOfPage.nullable().openapi({ description: "Of a page opened as a test (`…/versions/{version}/test`)" }),
   seen: Seen,
 };
-const AppPage = z
+export const AppPage = z
   .object({
     ...around,
     page: z
@@ -178,8 +211,15 @@ export const AppParams = z.object({
   app: z.string().min(1).max(64).openapi({ description: "Its handle, or its id" }),
 });
 
+/** A page with the addresses of the App kit it draws with, or why this server draws it no more. */
+export async function withKit(kit: AppKit, opening: Promise<OpenedApp>) {
+  const [{ page, ...opened }, list] = await Promise.all([opening, kit.list()]);
+  if (page && page.kit !== list.major) return { ...opened, page: null, without: "needs_update" as const };
+  return { ...opened, page: page && { ...page, kit: kitOf(list, page.pieces) } };
+}
+
 /** Everything an app's page is served with. */
-export function pageDeps(deps: AppDeps): AppPageDeps & { appSandbox: StandingSandbox } {
+export function pageDeps(deps: AppDeps): TestPageDeps & { appSandbox: StandingSandbox } {
   const { appSandbox, appDatabases, appExecutions, appOutbound: outbound, appWatchers: watchers } = deps.extras ?? {};
   const fileRefs = deps.extras?.appFileRefs;
   const accounts = deps.extras?.appAccounts;
@@ -265,13 +305,11 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
     }),
     async (c) => {
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
-      const [{ page, ...opened }, list] = await Promise.all([openAppPage(pages(), asking), kit.list()]);
-      if (page && page.kit !== list.major)
-        return c.json({ ...opened, page: null, without: "needs_update" as const }, 200);
+      const opened = await withKit(kit, openAppPage(pages(), asking));
       // Nobody waits for it (ADR 0414 §13). Where a card stands before the page, it is used once that is answered.
-      if (page && opened.lending?.shows !== "card")
+      if (opened.page && !opened.test && opened.lending?.shows !== "card")
         trackAppUsed(deps.db, { id: opened.app.id, orgId: asking.orgId }, asking.userId, surfaceOf(c.req.raw.headers));
-      return c.json({ ...opened, page: page && { ...page, kit: kitOf(list, page.pieces) } }, 200);
+      return c.json(opened, 200);
     },
   );
 
@@ -284,10 +322,13 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
         "Which Version of an app is live, whether it is Paused and what I may do with it, while its page is open",
       description: "403 and 404 as its page: whoever could open it no longer may, or it is gone.",
       security,
-      request: { params },
+      request: { params, query: Played },
       responses: { 200: json(AppPageNow), ...errors },
     }),
-    async (c) => c.json(await appPageNow(pages(), { ...c.req.valid("param"), userId: c.get("user").id }), 200),
+    async (c) => {
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id, played: c.req.valid("query") };
+      return c.json(await appPageNow(pages(), asking), 200);
+    },
   );
 
   app.openapi(
@@ -317,6 +358,7 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
                   .max(APP_PAGE_WATCHES)
                   .optional()
                   .openapi({ description: "The page's Watches as they were last answered, for `stale`" }),
+                played: Played.optional().openapi({ description: "Of a page opened as a test, by its host" }),
               }),
             },
           },
@@ -325,8 +367,8 @@ export function workspaceAppsRoutes(deps: AppDeps, kit: AppKit) {
       responses: { 200: json(AppPageAnswer), ...errors },
     }),
     async (c) => {
-      const { watches: held, tool, input, watch, first } = c.req.valid("json");
-      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      const { watches: held, tool, input, watch, first, played } = c.req.valid("json");
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id, played };
       const call = { tool, input, watch, first, held, signal: c.req.raw.signal };
       return c.json(await callFromPage(pages(), asking, call), 200);
     },
