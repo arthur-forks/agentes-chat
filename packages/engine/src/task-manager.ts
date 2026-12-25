@@ -367,6 +367,20 @@ const managesSql = (userId: string) => managesAgentSql("a", sql`${userId}::text`
  */
 const seesWorkSql = (userId: string, orgId: string) =>
   seesRunSql(runColumns(userId), userId, orgId, managesSql(userId));
+/** Of these runs, the ones that person's task manager lists, or did. */
+export async function seenTasks(
+  db: Database,
+  userId: string,
+  orgId: string,
+  runIds: readonly string[],
+): Promise<Set<string>> {
+  if (runIds.length === 0) return new Set();
+  const seen = await db.execute(sql`select r.id from ${agentRuns} r
+    join ${channels} c on c.id = r.channel_id and c.org_id = ${orgId}::uuid and c.kind in ('channel', 'dm')
+    join ${agents} a on a.id = r.agent_id and a.org_id = ${orgId}::uuid
+    where r.org_id = ${orgId}::uuid and r.id = any(${`{${runIds.join(",")}}`}::uuid[]) and ${seesSql(userId, orgId)}`);
+  return new Set(rowsOf<{ id: string }>(seen).map(({ id }) => id));
+}
 /** They own the app that gave a run `r` its work. Never NULL either. */
 const ownsAppSql = (userId: string) =>
   sql<boolean>`(r.background and exists (select 1 from ${appOfRunSql(sql`r.id`)} ga where ga.owner_id = ${userId}))`;
