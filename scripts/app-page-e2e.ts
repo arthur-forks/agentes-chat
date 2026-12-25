@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { seedAppPages } from "../apps/server/test/app-page-seed";
 import { connect, findChrome, launch } from "./geometry/check";
+import { outside } from "./outside-listener";
 
 const flag = (name: string) => {
   const at = process.argv.indexOf(name);
@@ -27,33 +28,6 @@ const slow = { rate: Number(flag("--slow") ?? 1) };
 const web = join(import.meta.dir, "../apps/web/dist");
 assert(await Bun.file(join(web, "index.html")).exists(), "Build apps/web before running check:app-page");
 
-/** Somewhere outside, one for each try. It counts whoever opens a connection, before anything is said on it. */
-async function outside() {
-  const reached: string[] = [];
-  const listener = Bun.listen({
-    hostname: "127.0.0.1",
-    port: 0,
-    socket: {
-      open: () => void reached.push("(a connection)"),
-      data: (socket, data) => {
-        reached.push(data.toString("latin1").split("\r\n")[0] ?? "");
-        socket.end(
-          "HTTP/1.1 200 OK\r\naccess-control-allow-origin: *\r\ncontent-length: 0\r\nconnection: close\r\n\r\n",
-        );
-      },
-    },
-  });
-  const stun = await Bun.udpSocket({
-    hostname: "127.0.0.1",
-    port: listener.port,
-    socket: { data: () => void reached.push("(a datagram)") },
-  });
-  const stop = () => {
-    listener.stop(true);
-    stun.close();
-  };
-  return { port: listener.port, reached, stop };
-}
 const heard = await outside();
 await fetch(`http://127.0.0.1:${heard.port}`);
 assert(heard.reached.length > 0, "Whoever reaches the outside isn't seen");

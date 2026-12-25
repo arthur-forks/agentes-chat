@@ -609,6 +609,7 @@ async function boot(
     siteIcons,
     appSandbox,
     appDatabases,
+    appWatchers,
     db: database.db,
     config,
     adapters,

@@ -29,7 +29,6 @@ import {
   ValidationError,
 } from "../errors";
 import { formatBytes } from "../format";
-import type { MachineCaller } from "../machine-hub";
 import { personBehindCall } from "../requester";
 import { assertCanWork } from "../standing";
 import { cardsUnseen } from "../surfaces/turn";
@@ -61,6 +60,7 @@ import type { AppCardState } from "./card";
 import { folderTools } from "./folder-tools";
 import { inSourceOf } from "./in-source";
 import type { AppHeldBack } from "./live";
+import { type LookToolDeps, lookTool } from "./looks/tool";
 import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
 import { offerVersion, publishVersion } from "./publish";
@@ -114,16 +114,13 @@ export interface Submitting {
 
 /**
  * `publicUrl`: this server's address, for whoever reads a reply where no card shows. `computers`: where an agent on one has
- * an app's source as files.
+ * an app's source as files. `looker`: the browser there, which shows it a page.
  */
 export function createAppToolSource({
   publicUrl,
   computers,
   ...deps
-}: Omit<AppVersionDeps & TestToolDeps, "db"> & {
-  publicUrl?: string;
-  computers?: { hub: MachineCaller };
-}): ToolSource {
+}: Omit<AppVersionDeps & TestToolDeps, "db"> & LookToolDeps): ToolSource {
   const at = (ctx: ToolContext): AppVersionDeps => ({ ...deps, db: ctx.db });
 
   async function asker(ctx: ToolContext): Promise<string> {
@@ -687,6 +684,7 @@ export function createAppToolSource({
     },
     ...testTools({ guarded, named, appRef, deps }),
     activityTool({ guarded, named, appRef, deps }),
+    lookTool({ guarded, named, appRef, deps: { ...deps, publicUrl, computers } }),
   ];
   const onComputer = computers ? folderTools({ guarded, asker, appRef, submitted, at, hub: computers.hub }) : [];
   return {

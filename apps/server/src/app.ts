@@ -134,6 +134,7 @@ import { workspaceAppVisitsRoutes } from "./routes/app/workspace-app-visits";
 import { workspaceAppWebhooksRoutes } from "./routes/app/workspace-app-webhooks";
 import { workspaceAppsRoutes } from "./routes/app/workspace-apps";
 import { registerAppHooks } from "./routes/app-hooks";
+import { registerAppLook } from "./routes/app-look";
 import { browserDeviceRoutes, browserDeviceSettings } from "./routes/browser-devices";
 import {
   createDesktopReleases,
@@ -199,6 +200,7 @@ export interface AppOptions {
  * - `/api/git/*`          git proxy for agents' computers (their own credential, ADR 0024)
  * - `/api/machines/*`     connected computers' runner: device-code connection, uploads, install.sh, a connect link's info (ADR 0025, 0036)
  * - `/api/plugins/token` a plugin's program on an agent's computer: a short-lived token, its install's credential (ADR 0280)
+ * - `/api/app-look/*`     an app's page as an agent looks at it on its computer: a one-time ticket, then that page's key (ADR 0412)
  * - `/api/desktop/*`      public: the desktop app's latest build and its download (ADR 0036)
  * - `/api/native/*`       public: the packages that run agentes.chat without Docker, for the installer (ADR 0060);
  *                         `/api/native/here-id` is answered in front of the app by a native server only (ADR 0265 §4)
@@ -405,6 +407,7 @@ export function createApp(options: AppOptions) {
     registerMachinePublicRoutes(api, deps);
     // A plugin's program asks for its short-lived token here, with its install's credential (ADR 0280).
     registerPluginTokens(api, deps);
+    registerAppLook(api, deps, appKit);
     // A call's hidden recording viewer: its own secret, its own routes.
     registerRecorderRoutes(api, deps);
     // The page an agent plays into an outside meeting as a guest: its own secret, its own routes.

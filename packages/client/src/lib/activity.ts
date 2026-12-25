@@ -317,6 +317,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   publish_app: "publishingApp",
   share_app: "sharingApp",
   test_app: "testingApp",
+  look_at_app: "testingApp",
   query_app_test_data: "testingApp",
   read_app: "readingApp",
   read_app_activity: "readingApp",

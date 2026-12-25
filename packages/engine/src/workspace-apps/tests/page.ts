@@ -35,7 +35,17 @@ export async function requireTester(deps: Pick<AppPageDeps, "db">, asking: AppPa
 export async function openTestPage(
   deps: TestPageDeps,
   asking: Omit<AppPageAsking, "played">,
-  { version: number, anew, signal }: { version: number; anew?: boolean; signal?: AbortSignal },
+  {
+    version: number,
+    agentId = null,
+    ...how
+  }: {
+    version: number;
+    anew?: boolean;
+    signal?: AbortSignal;
+    /** The agent that looks at it for the person (`../looks`). Left out: they open it themselves. */
+    agentId?: string | null;
+  },
 ): Promise<OpenedApp> {
   const { app, standing } = await requireTester(deps, asking);
   requireDrawn(standing);
@@ -43,9 +53,9 @@ export async function openTestPage(
   if (!version) throw noVersion(number);
   await consumeTestRun(deps.rateLimiter, app.id);
   const run = Bun.randomUUIDv7();
-  const { version: tried } = await openTest(deps, version, { run, anew, signal });
+  const { version: tried } = await openTest(deps, version, { run, ...how });
   if (!tried.test) throw isLive(number);
-  await writeDown(deps, tried, run, asking.userId);
+  await writeDown(deps, tried, run, { userId: asking.userId, agentId });
   return openAppPage(deps, { ...asking, app: tried.appId, played: { run } });
 }
 
@@ -84,11 +94,11 @@ export async function runTestPairing(
   return pairingOf(deps.db, app, version, now);
 }
 
-const writeDown = ({ db }: TestPageDeps, version: AppVersion, id: string, userId: string) =>
+const writeDown = ({ db }: TestPageDeps, version: AppVersion, id: string, by: RunSaid["by"]) =>
   db.transaction(async (tx) => {
     const app = refOf(version);
     const its = eq(workspaceApps.id, app.id);
     const [row] = await tx.select({ id: workspaceApps.id }).from(workspaceApps).where(its).for("key share");
-    const said: RunSaid = { does: "page", by: { userId, agentId: null } };
+    const said: RunSaid = { does: "page", by };
     if (row) await recordRow(tx, app, { id, what: "run", said, at: new Date() });
   });

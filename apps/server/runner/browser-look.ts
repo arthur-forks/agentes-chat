@@ -26,6 +26,8 @@ const STANDS = "document.documentElement.dataset.look";
 const LOOK_AGAIN_MS = 100;
 /** Of the time there is, what the picture and the words may take. */
 const PICTURE_MS = 10_000;
+/** A document whose code never stops says nothing: its picture is what there is of it. */
+const WORDS_MS = 4_000;
 /** No scripts of the page's see it, and none can answer for it. */
 const WORLD = { worldName: "agentes-look" };
 
@@ -152,8 +154,14 @@ async function seen(
     state = PAGE_LOOK_STATES.find((one) => isObject(result) && one === result.value) ?? "late";
   }
   const shot = await link.call("Page.captureScreenshot", { format: "jpeg", quality: 75 }, session);
-  const text = [await wordsOf(link, session, null)];
-  for (const [child, frameId] of frames) text.push(await wordsOf(link, child, frameId).catch(() => ""));
+  const text = await Promise.all(
+    [[session, null] as const, ...frames].map(([its, frameId]) =>
+      Promise.race([wordsOf(link, its, frameId), new Promise<null>((late) => setTimeout(late, WORDS_MS, null))]).catch(
+        () => null,
+      ),
+    ),
+  );
+  if (state === "drawn" && text.includes(null)) state = "late";
   const said = text.filter(Boolean).join("\n").slice(0, APP_LOOK_TEXT_CHARS);
   return { look: { picture: String(shot.data), text: said }, state };
 }

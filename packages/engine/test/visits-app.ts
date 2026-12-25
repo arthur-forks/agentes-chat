@@ -1,5 +1,6 @@
 /** A Workspace app that drives a browser on a connected computer (ADR 0411), with a stand-in for that computer. */
 import {
+  MACHINE_PROTOCOL_VERSION,
   type MachineErrorCode,
   type MachineRequest,
   VISITS_PROTOCOL,
@@ -127,6 +128,8 @@ export function standInComputer() {
     /** What was typed there, opened with the key that was given for it. */
     typed: [] as { value: string; hosts: string[]; target: VisitTarget }[],
     atOnce: 4,
+    /** What its runner speaks. */
+    protocol: MACHINE_PROTOCOL_VERSION,
     offline: false,
     /** Another Visit has the profile open. */
     inUse: false,
@@ -206,7 +209,9 @@ export function standInComputer() {
     }
     return answer as never;
   };
-  return Object.assign(it, { call });
+  const status: MachineCaller["status"] = async (id) =>
+    ({ id, name: "studio", kind: "connected", online: !it.offline, protocol: it.protocol }) as never;
+  return Object.assign(it, { call, status });
 }
 
 export type StandIn = ReturnType<typeof standInComputer>;

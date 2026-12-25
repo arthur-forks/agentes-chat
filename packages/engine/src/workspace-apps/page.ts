@@ -66,7 +66,11 @@ export interface AppPageAsking {
     /** Who is looking, as the code is told it. What the person may really do stays as it is. */
     level?: AppLevel;
   };
+  /** An agent's look at it (`looks/state.ts`): of the live app nothing that changes something is run. */
+  isLook?: boolean;
 }
+/** Why a call that changes something wasn't run: nothing is wrong with the tool's code. */
+export const LOOK_ONLY = "look";
 
 /** What the host needs to write an app's page and stand around it. */
 export interface OpenedApp {
@@ -424,6 +428,8 @@ async function runFromPage(
   if (!version || !tool) return not("unknown_tool");
   const isRead = tool.kind === "read";
   if (call.watch && !isRead) return not("not_a_read");
+  // Here, by the Version this very call would run: one that went live since the page was opened may do other things.
+  if (asking.isLook && !opened.app.test && !isRead) return not("read_only", { reason: LOOK_ONLY });
   // Looked at before anything goes down into it: writing or checking what nests too deep can hold the server.
   if (valueNestsPast(call.input, APP_INPUT_DEPTH)) return not("message_too_large", { reason: "depth" });
   const input = call.input ?? {};

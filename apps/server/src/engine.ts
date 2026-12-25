@@ -25,6 +25,7 @@ import {
   APP_FAULT_HINT,
   type AppDatabases,
   type AppSpeech,
+  type AppWatchers,
   type ArtifactDeps,
   agentInCall,
   agentScopeFromDb,
@@ -259,6 +260,8 @@ export interface EngineOptions {
   appSandbox?: StandingSandbox | null;
   /** Whether this server's database can keep apps' data (ADR 0404): while it can't, apps are off. */
   appDatabases?: AppDatabases | null;
+  /** What keeps the pages of apps fresh: an agent that looks at one opens it as anybody does (ADR 0412 §11). */
+  appWatchers?: AppWatchers | null;
   /** Tests: extra tool sources, in-process MCP, fake HTTP, fake embeddings. */
   toolSources?: ToolSource[];
   mcpConnect?: McpConnect;
@@ -906,7 +909,9 @@ export function buildEngine(o: EngineOptions) {
               places: appPlaces,
               speech: appSpeech,
               webhooks: appHooks,
+              watchers: o.appWatchers ?? undefined,
               computers: { hub: machineHub },
+              looker: browserTools.pages,
             }),
             // And the tools of the ones an agent was given (ADR 0409).
             createAppAgentToolSource({

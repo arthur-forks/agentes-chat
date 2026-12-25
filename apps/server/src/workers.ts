@@ -57,6 +57,7 @@ import {
   finishSends,
   fireDueRoutines,
   forgetAppCalls,
+  forgetLooks,
   forgetReads,
   forgetTouched,
   forgetViewReads,
@@ -812,6 +813,7 @@ export function startWorkers(deps: WorkerDeps) {
       if (await sweepsHere(db, deps.role)) {
         await sweepTests(db);
         await forgetAppCalls(db);
+        await forgetLooks(db);
       }
     });
     every("appPlaces", WORKER_INTERVALS_MS.appPlaces, async () => {

@@ -12,6 +12,7 @@ import {
   createAppVisits,
   createToolGateway,
   insertMessage,
+  type PageLooker,
   submitAppVersion,
   type ToolContext,
   takeVisitPart,
@@ -177,7 +178,19 @@ export async function testedApp(
     fields: { token: { value: "the token of north" } },
   });
   await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "apps:build" });
-  const tools = createAppToolSource({ ...deps, appDatabases: databases, executions: l.executions.deps });
+  /** The agent's browser: none, until a test puts one here. */
+  const browser: { looker: PageLooker | null } = { looker: null };
+  const tools = createAppToolSource({
+    ...{ ...deps, appDatabases: databases, executions: l.executions.deps },
+    ...{ publicUrl: "https://chat.example.com", computers: { hub: computer } },
+    looker: {
+      whyNot: async (ctx) => (browser.looker ? browser.looker.whyNot(ctx) : "Your computer studio is offline."),
+      look: (ctx, request) => {
+        if (!browser.looker) throw new Error("asked of no browser");
+        return browser.looker.look(ctx, request);
+      },
+    },
+  });
   const gateway = createToolGateway({ sources: [tools] });
 
   /** A run that `userId` asked for. */
@@ -204,7 +217,7 @@ export async function testedApp(
   const test = (input: Record<string, unknown> = {}) => told("test_app", input);
   let newest = 1;
   return {
-    ...{ l, f, deps, computer, papers: made.papers, invoke, test },
+    ...{ l, f, deps, computer, browser, papers: made.papers, invoke, test },
     /** One of the agent's tools as the gateway has it, and what it calls it with. */
     async tool(name: string) {
       const tool = (await tools.tools(ctx)).find((one) => one.name === name);

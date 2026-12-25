@@ -186,6 +186,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "test_app",
     "query_app_test_data",
     "read_app_activity",
+    "look_at_app",
   ],
 };
 

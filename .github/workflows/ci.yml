@@ -664,6 +664,11 @@ jobs:
         if: matrix.check == 'app-page'
         timeout-minutes: 5
         run: bun run check:app-page --shots app-page-shots
+      # The same pages as an agent looks at them on its own computer (ADR 0412 §11).
+      - name: App pages (an agent's look)
+        if: matrix.check == 'app-page'
+        timeout-minutes: 5
+        run: bun run check:app-look --shots app-page-shots
       - name: Upload the report and the screenshots
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
