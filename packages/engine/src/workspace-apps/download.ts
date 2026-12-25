@@ -18,13 +18,13 @@ import { NotFoundError, ValidationError } from "../errors";
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { enqueue, PermanentJobError } from "../outbox";
 import { readRefusal } from "../standing";
-import { zipStream } from "../zip";
 import { filesUnder, hasFilesUnder, zipFiles } from "./app-files/archive";
 import { noSuchApp } from "./builds";
 import { readingApp } from "./database/read";
 import { namesOf, quoted, schemaNameOf } from "./database/shape";
 import { isThereSql } from "./seen";
 import { keepLooking } from "./while-allowed";
+import { zipOut } from "./zip-out";
 
 const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps, workspaceAppStoredTotals } = schema;
 
@@ -329,10 +329,10 @@ async function partSizeFor(db: Database, app: { id: string; orgId: string }, fol
 async function zipInParts(
   store: BlobStore,
   upload: PartedUpload,
-  fill: (zip: ReturnType<typeof zipStream>) => Promise<void>,
+  fill: (zip: ReturnType<typeof zipOut>) => Promise<void>,
 ): Promise<number> {
   const parts = partsOf(store, upload);
-  const zip = zipStream(parts.write);
+  const zip = zipOut(parts.write);
   await fill(zip);
   const size = await zip.end();
   await parts.end();
@@ -346,7 +346,7 @@ async function zipInParts(
 async function writeTables(
   db: Database,
   name: string,
-  zip: ReturnType<typeof zipStream>,
+  zip: ReturnType<typeof zipOut>,
   refused: () => Promise<Error | null>,
 ): Promise<void> {
   const settings = { statement_timeout: "0", idle_in_transaction_session_timeout: IDLE, timezone: "UTC" };

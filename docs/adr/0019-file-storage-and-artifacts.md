@@ -86,3 +86,12 @@ second kind of file in the store beside artifacts, and they are larger than a `p
    app is deleted.
 7. **Downloads.** An app's file is served as uploads are, always as an attachment. No address of it is given to
    anyone outside the workspace.
+
+## Addendum (2026-12-25): folders and selections download as one zip
+
+`GET /organizations/{orgId}/drive-zip?files=…&folders=…` sends Drive folders, with everything inside them, and files as one zip. A single file still downloads as itself.
+
+- **Written as it is sent.** `zipStream` (`zip.ts`) reads one file at a time from its blob store and waits for the reader, so an archive of any size takes the memory of a few chunks and nothing is kept on the server. It is the writer for every archive that isn't small. Entries are deflated with their sizes after them; what is compressed already is copied at level 0. It is a zip64 past 65,535 files or 4 GiB.
+- **Only what the person sees.** The files are chosen by the Drive list's own rule (`artifactScope`) and each is checked again when the archive reaches it. What they don't see, and a file whose stored bytes are gone or no longer read, is left out without a word, as the Drive's own cards do. Any other failure (a bucket that stops answering) breaks the download off: a cut download, never an archive that looks whole.
+- **Names are the Drive's**, made safe on every system, at most 255 bytes, and unique (`zipPaths`). Live files go in as they download: Word, Excel, PowerPoint. Tables go in as CSV and diffs as patches.
+- **Limits.** 5,000 files, 2 GiB before compression (the pictures of live files included), 200 ids in the address, folder paths of 640 bytes, 20 an hour per person. A longer path can't be extracted on every computer, and thousands of folders one inside the other would each hold the whole path in memory; picking a folder further in starts its path there. A browser saves a refused download as a file, so the apps ask with `check=1` first and say the refusal themselves.

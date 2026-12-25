@@ -11,15 +11,15 @@ import {
   APP_FOLDERS_LISTED,
 } from "@agenteschat/adapters/app-guards";
 import { and, type Database, type Executor, gt, rowsOf, schema, sql } from "@agenteschat/db";
-import type { zipStream } from "../../zip";
 import type { AppRef } from "../database";
+import type { zipOut } from "../zip-out";
 import { bytesOf, isLost } from "./bytes";
 import { archiveNames } from "./names";
 import { type AppFileDeps, under } from "./records";
 
 const { workspaceAppStoredFiles: files } = schema;
 
-type Zip = ReturnType<typeof zipStream>;
+type Zip = ReturnType<typeof zipOut>;
 type ZippedFile = Pick<
   typeof files.$inferSelect,
   "path" | "size" | "crc" | "createdAt" | "orgId" | "storageConfigId" | "blobKey"

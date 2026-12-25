@@ -6538,6 +6538,12 @@
         "draft": "Guardar un borrador"
       },
       "deleteNamed": "Borrar {{target}}",
+      "replaceNamed": "Reemplazar {{target}}",
+      "replaceNamedWith": "Reemplazar {{target}} por {{source}}",
+      "replaceWith": "Reemplazar un archivo por {{source}}",
+      "trashNamed": "Mover {{target}} a la papelera",
+      "trashFolderNamed": "Mover la carpeta {{target}} a la papelera",
+      "restoreNamed": "Restaurar {{target}} de la papelera",
       "vault_make_password": "Crear una contraseña",
       "answer_with_plan": "Responder a {{person}} con el plan de {{owner}}",
       "answer_with_plan_routine": "Ejecutar la rutina «{{routine}}» para {{person}} con el plan de {{owner}}",
@@ -6831,6 +6837,9 @@
       "planModelDropped": "{{model}} salió de {{plan}}. <b>{{name}}</b> usa {{runs}} hasta que elijas otro modelo.",
       "audienceNarrowed": "Ahora solo tú puedes hablar con <b>{{name}}</b>: el plan de otra persona dejó de usarse y el tuyo solo te responde a ti.",
       "routineWaitingPlan": "<b>{{name}}</b> espera que su plan se renueve para ejecutar una rutina",
+      "routineWaitingPlanAt_one": "{{count}} rutina espera a que {{plan}} vuelva {{when}}",
+      "routineWaitingPlanAt_many": "{{count}} rutinas esperan a que {{plan}} vuelva {{when}}",
+      "routineWaitingPlanAt_other": "{{count}} rutinas esperan a que {{plan}} vuelva {{when}}",
       "planResetUnknown": "{{plan}} no dijo cuándo se renueva su límite. El trabajo de <b>{{name}}</b> sigue esperando.",
       "catchUpClosed_one": "<b>{{name}}</b> volvió y omitió {{count}} conversación que no necesitaba respuesta",
       "catchUpClosed_many": "<b>{{name}}</b> volvió y omitió {{count}} conversaciones que no necesitaban respuesta",
@@ -17457,6 +17466,9 @@
       "move_file": "Mover archivo",
       "move_item": "Mover archivo",
       "move_file_or_folder": "Mover archivo",
+      "upload_update_file": "Reemplazar archivo",
+      "trash_file": "Mover a la papelera",
+      "untrash_file": "Restaurar de la papelera",
       "copy_item": "Copiar archivo",
       "copy_file_or_folder": "Copiar archivo",
       "create_permission": "Compartir archivo",
@@ -18091,7 +18103,10 @@
       "picked_other": "{{count}} agentes elegidos",
       "done": "Listo",
       "levelOf": "Acceso de {{name}}",
-      "all": "Seleccionar todos"
+      "all": "Seleccionar todos",
+      "every": "Todos",
+      "allLevel": "Acceso de todos los elegidos",
+      "mixed": "Varios"
     },
     "adjust": "Ajustar",
     "opening": "Abriendo la página de {{name}}…",
@@ -19391,7 +19406,8 @@
       "accessInvalid": "No se pudo guardar este acceso. Revisa quién lo ve y quién lo edita e inténtalo de nuevo."
     },
     "drive": {
-      "folderIntoItself": "Una carpeta no puede ir dentro de sí misma ni de una carpeta que tiene dentro."
+      "folderIntoItself": "Una carpeta no puede ir dentro de sí misma ni de una carpeta que tiene dentro.",
+      "zipTooBig": "Demasiado para una sola descarga. Elige menos."
     },
     "live": {
       "readOnly": "Este archivo ahora es de solo lectura, así que no se puede cambiar.",

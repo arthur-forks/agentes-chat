@@ -7289,6 +7289,13 @@ export const en = {
       },
       /** A deletion whose call names what goes (a key, a file, a page). */
       deleteNamed: "Delete {{target}}",
+      /** What a call does to a file of a connected Google Drive, by the file's own name. */
+      replaceNamed: "Replace {{target}}",
+      replaceNamedWith: "Replace {{target}} with {{source}}",
+      replaceWith: "Replace a file with {{source}}",
+      trashNamed: "Move {{target}} to the trash",
+      trashFolderNamed: "Move the folder {{target}} to the trash",
+      restoreNamed: "Restore {{target}} from the trash",
       vault_make_password: "Make a password",
       /** A plan ask (`answer_with_plan`): the agent's plan doesn't answer `person` yet; `owner`: the plan's owner. */
       answer_with_plan: "Answer {{person}} with {{owner}}'s plan",
@@ -7577,6 +7584,9 @@ export const en = {
       audienceNarrowed:
         "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you.",
       routineWaitingPlan: "<b>{{name}}</b> is waiting for its plan to reset to run a routine",
+      /** Routines waiting on one plan sign-in (`routine_waiting_plan`): `plan` its name ("Claude"), `when` its reset (`usageWhen`: "at 14:30", "Friday at 09:00", "on December 1"). */
+      routineWaitingPlanAt_one: "{{count}} routine is waiting for {{plan}} to come back {{when}}",
+      routineWaitingPlanAt_other: "{{count}} routines are waiting for {{plan}} to come back {{when}}",
       planResetUnknown: "{{plan}} didn't say when its limit resets. <b>{{name}}</b>'s work is still waiting.",
       catchUpClosed_one: "<b>{{name}}</b> is back and skipped {{count}} conversation that didn't need an answer",
       catchUpClosed_other: "<b>{{name}}</b> is back and skipped {{count}} conversations that didn't need an answer",
@@ -18269,6 +18279,9 @@ export const en = {
       move_file: "Move file",
       move_item: "Move file",
       move_file_or_folder: "Move file",
+      upload_update_file: "Replace file",
+      trash_file: "Move to trash",
+      untrash_file: "Restore from the trash",
       copy_item: "Copy file",
       copy_file_or_folder: "Copy file",
       create_permission: "Share file",
@@ -18894,6 +18907,12 @@ export const en = {
       levelOf: "{{name}}'s access",
       /** The check over "Escolher agentes"' list: every agent shown, on or off at once. */
       all: "Select all",
+      /** Over the agents picked: the row whose level is one for all of them. */
+      every: "All",
+      /** The name of that row's level menu. */
+      allLevel: "Access for everyone picked",
+      /** Its words while the agents picked have different levels. */
+      mixed: "Mixed",
     },
     adjust: "Adjust",
     opening: "Opening {{name}}'s page…",
@@ -20269,6 +20288,7 @@ export const en = {
     },
     drive: {
       folderIntoItself: "A folder can't go inside itself or a folder inside it.",
+      zipTooBig: "Too much for one download. Pick fewer.",
     },
     /** Spreadsheets, presentations and canvases people and agents edit together (ADR 0196). */
     live: {

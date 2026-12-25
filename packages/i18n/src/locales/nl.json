@@ -6349,6 +6349,12 @@
         "draft": "Een concept opslaan"
       },
       "deleteNamed": "{{target}} verwijderen",
+      "replaceNamed": "{{target}} vervangen",
+      "replaceNamedWith": "{{target}} vervangen door {{source}}",
+      "replaceWith": "Een bestand vervangen door {{source}}",
+      "trashNamed": "{{target}} naar de prullenbak verplaatsen",
+      "trashFolderNamed": "De map {{target}} naar de prullenbak verplaatsen",
+      "restoreNamed": "{{target}} uit de prullenbak terugzetten",
       "vault_make_password": "Een wachtwoord maken",
       "answer_with_plan": "{{person}} antwoorden met het abonnement van {{owner}}",
       "answer_with_plan_routine": "Routine “{{routine}}” voor {{person}} uitvoeren met het abonnement van {{owner}}",
@@ -6619,6 +6625,8 @@
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
       "routineWaitingPlan": "<b>{{name}}</b> wacht tot zijn abonnement wordt gereset om een routine uit te voeren",
+      "routineWaitingPlanAt_one": "{{count}} routine wacht tot {{plan}} {{when}} terug is",
+      "routineWaitingPlanAt_other": "{{count}} routines wachten tot {{plan}} {{when}} terug is",
       "planResetUnknown": "{{plan}} heeft niet gezegd wanneer de limiet wordt gereset. Het werk van <b>{{name}}</b> wacht nog.",
       "catchUpClosed_one": "<b>{{name}}</b> is terug en heeft {{count}} gesprek overgeslagen dat geen antwoord nodig had",
       "catchUpClosed_other": "<b>{{name}}</b> is terug en heeft {{count}} gesprekken overgeslagen die geen antwoord nodig hadden",
@@ -17009,6 +17017,9 @@
       "move_file": "Bestand verplaatsen",
       "move_item": "Bestand verplaatsen",
       "move_file_or_folder": "Bestand verplaatsen",
+      "upload_update_file": "Bestand vervangen",
+      "trash_file": "Naar prullenbak",
+      "untrash_file": "Uit de prullenbak terugzetten",
       "copy_item": "Bestand kopiëren",
       "copy_file_or_folder": "Bestand kopiëren",
       "create_permission": "Bestand delen",
@@ -17628,7 +17639,10 @@
       "picked_other": "{{count}} agents gekozen",
       "done": "Klaar",
       "levelOf": "Toegang van {{name}}",
-      "all": "Alles selecteren"
+      "all": "Alles selecteren",
+      "every": "Alle",
+      "allLevel": "Toegang van alle gekozen agents",
+      "mixed": "Gemengd"
     },
     "adjust": "Aanpassen",
     "opening": "Pagina van {{name}} wordt geopend…",
@@ -18905,7 +18919,8 @@
       "accessInvalid": "Deze toegang kon niet worden opgeslagen. Controleer wie het ziet en wie het bewerkt en probeer het opnieuw."
     },
     "drive": {
-      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin."
+      "folderIntoItself": "Een map kan niet in zichzelf of in een map daarin.",
+      "zipTooBig": "Te veel voor één download. Kies er minder."
     },
     "live": {
       "readOnly": "Dit bestand is nu alleen-lezen en kan dus niet worden gewijzigd.",

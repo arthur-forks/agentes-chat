@@ -1539,20 +1539,29 @@ export interface ApiClient {
     list(orgId: string, options?: { others?: boolean }): Promise<Connection[]>;
     /**
      * `personal`: the person's own connection, which any member adds. `serverUrl`: a git host at an address of one's
-     * own (a company's GitLab, a git server).
+     * own (a company's GitLab, a git server). `initialAgentIds`: the agents a first connection is for (none with an
+     * empty list), every one when absent.
      */
     connectWithKey(
       orgId: string,
-      input: { connector: string; apiKey: string; label?: string; personal?: boolean; serverUrl?: string },
+      input: {
+        connector: string;
+        apiKey: string;
+        label?: string;
+        personal?: boolean;
+        serverUrl?: string;
+        initialAgentIds?: string[];
+      },
     ): Promise<Connection>;
     /**
      * Returns the provider URL to open; the server redirects back to `returnTo`. `personal`: the person's own.
      * `viaComputer`: an MCP sign-in returns through the person's desktop app (ADR 0299); the answer says when it does.
+     * `initialAgentIds`: as in `connectWithKey`.
      */
     startOAuth(
       orgId: string,
       connector: string,
-      input: { returnTo: string; personal?: boolean; viaComputer?: boolean },
+      input: { returnTo: string; personal?: boolean; viaComputer?: boolean; initialAgentIds?: string[] },
     ): Promise<OAuthStart>;
     /**
      * The desktop app's window listens for a sign-in through the computer (`connector.relay.arm`) on `device`, or its
@@ -2268,6 +2277,7 @@ export interface ApiClient {
         headers?: RequestHeader[];
         /** The person's own connection, which any member adds. */
         personal?: boolean;
+        /** The agents a new account is for (none with an empty list); every one when absent. */
         initialAgentIds?: string[];
         /** Its sign-in returns through the person's desktop app (ADR 0299). */
         viaComputer?: boolean;
@@ -2842,6 +2852,14 @@ export interface ApiClient {
     updateFolder(orgId: string, id: string, patch: { name?: string; parentId?: string | null }): Promise<DriveFolder>;
     /** The folder and its folders go; my files in them to the trash, the rest move up (`kept`). */
     deleteFolder(orgId: string, id: string): Promise<{ trashed: number; kept: number }>;
+    /**
+     * Folders, with all inside them, and files as one zip: asks whether it can be downloaded (400 `drive.zip_too_big`)
+     * and gives the address that does, at most `DRIVE_ZIP_IDS` ids in all.
+     */
+    zip(
+      orgId: string,
+      picked: { files?: string[]; folders?: string[] },
+    ): Promise<{ url: string; name: string; files: number; bytes: number }>;
     trash(orgId: string): Promise<TrashedArtifact[]>;
     /** Back from the trash (409 `artifact.purged` after 30 days). */
     restore(orgId: string, id: string): Promise<ArtifactDetail | undefined>;

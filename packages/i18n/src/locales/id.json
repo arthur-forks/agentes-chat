@@ -6123,6 +6123,12 @@
         "draft": "Menyimpan draf"
       },
       "deleteNamed": "Hapus {{target}}",
+      "replaceNamed": "Ganti {{target}}",
+      "replaceNamedWith": "Ganti {{target}} dengan {{source}}",
+      "replaceWith": "Ganti file dengan {{source}}",
+      "trashNamed": "Pindahkan {{target}} ke sampah",
+      "trashFolderNamed": "Pindahkan folder {{target}} ke sampah",
+      "restoreNamed": "Pulihkan {{target}} dari sampah",
       "vault_make_password": "Buat kata sandi",
       "answer_with_plan": "Menjawab {{person}} dengan paket milik {{owner}}",
       "answer_with_plan_routine": "Menjalankan rutinitas “{{routine}}” untuk {{person}} dengan paket milik {{owner}}",
@@ -6369,6 +6375,7 @@
       "planModelDropped": "{{model}} keluar dari {{plan}}. <b>{{name}}</b> memakai {{runs}} sampai kamu memilih model lain.",
       "audienceNarrowed": "Sekarang hanya kamu yang bisa bicara dengan <b>{{name}}</b>: paket milik orang lain sudah dilepas, dan paketmu sendiri hanya menjawab kamu.",
       "routineWaitingPlan": "<b>{{name}}</b> menunggu paketnya direset untuk menjalankan rutinitas",
+      "routineWaitingPlanAt_other": "{{count}} rutinitas menunggu {{plan}} kembali {{when}}",
       "planResetUnknown": "{{plan}} tidak memberi tahu kapan batasnya direset. Pekerjaan <b>{{name}}</b> masih menunggu.",
       "catchUpClosed_other": "<b>{{name}}</b> kembali dan melewati {{count}} percakapan yang tidak perlu dijawab",
       "catchUpClosedAsker": "<b>{{name}}</b> tidak menjawab di {{label}}: {{who}} sudah menanganinya",
@@ -16356,6 +16363,9 @@
       "move_file": "Pindahkan file",
       "move_item": "Pindahkan file",
       "move_file_or_folder": "Pindahkan file",
+      "upload_update_file": "Ganti file",
+      "trash_file": "Pindahkan ke sampah",
+      "untrash_file": "Pulihkan dari sampah",
       "copy_item": "Salin file",
       "copy_file_or_folder": "Salin file",
       "create_permission": "Bagikan file",
@@ -16960,7 +16970,10 @@
       "picked_other": "{{count}} agen dipilih",
       "done": "Selesai",
       "levelOf": "Akses {{name}}",
-      "all": "Pilih semua"
+      "all": "Pilih semua",
+      "every": "Semua",
+      "allLevel": "Akses semua yang dipilih",
+      "mixed": "Campuran"
     },
     "adjust": "Sesuaikan",
     "opening": "Membuka halaman {{name}}…",
@@ -18212,7 +18225,8 @@
       "accessInvalid": "Akses ini tidak bisa disimpan. Periksa siapa yang melihat dan siapa yang mengedit, lalu coba lagi."
     },
     "drive": {
-      "folderIntoItself": "Folder tidak bisa dimasukkan ke dirinya sendiri atau ke folder di dalamnya."
+      "folderIntoItself": "Folder tidak bisa dimasukkan ke dirinya sendiri atau ke folder di dalamnya.",
+      "zipTooBig": "Terlalu banyak untuk satu unduhan. Pilih lebih sedikit."
     },
     "live": {
       "readOnly": "File ini sekarang hanya bisa dibaca, jadi tidak bisa diubah.",

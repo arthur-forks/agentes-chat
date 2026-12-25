@@ -4200,6 +4200,7 @@ export function useConnectWithKey(orgId: string) {
       label?: string;
       personal?: boolean;
       serverUrl?: string;
+      initialAgentIds?: string[];
     }) => api.connectors.connectWithKey(orgId, input),
     // A new connection is every agent's: their access trees change too, so do the repositories GitHub reaches and what
     // a Telegram routine lacks.
@@ -4221,16 +4222,19 @@ export function useStartOAuth(orgId: string) {
       returnTo,
       personal,
       viaComputer,
+      initialAgentIds,
     }: {
       connector: string;
       returnTo: string;
       personal?: boolean;
       viaComputer?: boolean;
+      initialAgentIds?: string[];
     }) =>
       api.connectors.startOAuth(orgId, connector, {
         returnTo,
         ...(personal ? { personal } : {}),
         ...(viaComputer ? { viaComputer } : {}),
+        ...(initialAgentIds ? { initialAgentIds } : {}),
       }),
   });
 }

@@ -6551,6 +6551,12 @@
         "draft": "Salvare una bozza"
       },
       "deleteNamed": "Elimina {{target}}",
+      "replaceNamed": "Sostituisci {{target}}",
+      "replaceNamedWith": "Sostituisci {{target}} con {{source}}",
+      "replaceWith": "Sostituisci un file con {{source}}",
+      "trashNamed": "Sposta {{target}} nel cestino",
+      "trashFolderNamed": "Sposta la cartella {{target}} nel cestino",
+      "restoreNamed": "Ripristina {{target}} dal cestino",
       "vault_make_password": "Crea una password",
       "answer_with_plan": "Rispondere a {{person}} con il piano di {{owner}}",
       "answer_with_plan_routine": "Eseguire la routine «{{routine}}» per {{person}} con il piano di {{owner}}",
@@ -6845,6 +6851,9 @@
       "planModelDropped": "{{model}} è uscito da {{plan}}. <b>{{name}}</b> usa {{runs}} finché non scegli un altro modello.",
       "audienceNarrowed": "Ora solo tu puoi parlare con <b>{{name}}</b>: il piano di un'altra persona non c'è più e il tuo risponde solo a te.",
       "routineWaitingPlan": "<b>{{name}}</b> aspetta che il suo piano si azzeri per eseguire una routine",
+      "routineWaitingPlanAt_one": "{{count}} routine aspetta che {{plan}} torni {{when}}",
+      "routineWaitingPlanAt_many": "{{count}} routine aspettano che {{plan}} torni {{when}}",
+      "routineWaitingPlanAt_other": "{{count}} routine aspettano che {{plan}} torni {{when}}",
       "planResetUnknown": "{{plan}} non ha detto quando si azzera il limite. Il lavoro di <b>{{name}}</b> è ancora in attesa.",
       "catchUpClosed_one": "<b>{{name}}</b> è tornato e ha saltato {{count}} conversazione che non aveva bisogno di risposta",
       "catchUpClosed_many": "<b>{{name}}</b> è tornato e ha saltato {{count}} conversazioni che non avevano bisogno di risposta",
@@ -17554,6 +17563,9 @@
       "move_file": "Sposta file",
       "move_item": "Sposta file",
       "move_file_or_folder": "Sposta file",
+      "upload_update_file": "Sostituisci file",
+      "trash_file": "Sposta nel cestino",
+      "untrash_file": "Ripristina dal cestino",
       "copy_item": "Copia file",
       "copy_file_or_folder": "Copia file",
       "create_permission": "Condividi file",
@@ -18188,7 +18200,10 @@
       "picked_other": "{{count}} agenti scelti",
       "done": "Fatto",
       "levelOf": "Accesso di {{name}}",
-      "all": "Seleziona tutti"
+      "all": "Seleziona tutti",
+      "every": "Tutti",
+      "allLevel": "Accesso di tutti gli scelti",
+      "mixed": "Misto"
     },
     "adjust": "Regola",
     "opening": "Apertura della pagina di {{name}}…",
@@ -19488,7 +19503,8 @@
       "accessInvalid": "Impossibile salvare questo accesso. Controlla chi lo vede e chi lo modifica e riprova."
     },
     "drive": {
-      "folderIntoItself": "Una cartella non può andare dentro se stessa o in una cartella al suo interno."
+      "folderIntoItself": "Una cartella non può andare dentro se stessa o in una cartella al suo interno.",
+      "zipTooBig": "Troppo per un solo download. Scegli meno elementi."
     },
     "live": {
       "readOnly": "Questo file ora è di sola lettura, quindi non si può modificare.",

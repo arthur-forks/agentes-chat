@@ -70,7 +70,10 @@ export interface PushTextInput {
   reason?: string | null;
   /** The workspace is personal (ADR 0159): the words for one person and their agents, where a team's would differ. */
   personal?: boolean;
-  /** `routine_stalled`: how many of the person's routines wait for this computer now, this one included. */
+  /**
+   * `routine_stalled`: how many of the person's routines wait for this computer now, this one included;
+   * `routine_waiting_plan`: how many wait on the plan.
+   */
   routines?: number | null;
   /** `workspace_app_notice`: how many of the app's own wait on the person, this one included. */
   waits?: number | null;
@@ -90,6 +93,8 @@ export interface PushTextInput {
   takenBack?: boolean;
   /** The same of its Listeners: which kept ending. None with `reason` `memory` or `computing`: all of them are Halted. */
   listener?: string | null;
+  /** `routine_waiting_plan`: the plan's reset came and went, so the push doesn't promise it. */
+  overdue?: boolean;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
   computerIn?: ((locale: PushLocale) => string) | null;
 }
@@ -182,6 +187,8 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
       return out(s.routineStalledTitle, computer ? s.routineStalledBody(computer) : what || s.openBody);
     }
     case "routine_waiting_plan":
+      if (input.routines && input.routines > 1) return out(s.routinesWaitingPlanTitle(input.routines), s.openBody);
+      if (input.overdue) return out(s.routineWaitingPlanTitle, what || s.openBody);
       // The routine's name, then when it runs (the push has no time zone to say the hour in).
       return out(s.routineWaitingPlanTitle, [what, s.routineWaitingPlanBody].filter(Boolean).join(" · "));
     case "plan_reset_unknown":

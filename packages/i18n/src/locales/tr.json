@@ -6324,6 +6324,12 @@
         "draft": "Taslak kaydetme"
       },
       "deleteNamed": "{{target}} silme",
+      "replaceNamed": "{{target}} dosyasını değiştir",
+      "replaceNamedWith": "{{target}} dosyasını {{source}} ile değiştir",
+      "replaceWith": "Bir dosyayı {{source}} ile değiştir",
+      "trashNamed": "{{target}} öğesini çöp kutusuna taşı",
+      "trashFolderNamed": "{{target}} klasörünü çöp kutusuna taşı",
+      "restoreNamed": "{{target}} öğesini çöp kutusundan geri yükle",
       "vault_make_password": "Parola oluştur",
       "answer_with_plan": "{{owner}} adlı kişinin planıyla {{person}} adlı kişiye yanıt ver",
       "answer_with_plan_routine": "“{{routine}}” rutinini {{person}} için {{owner}} adlı kişinin planıyla çalıştır",
@@ -6591,6 +6597,8 @@
       "planModelDropped": "{{model}}, {{plan}} listesinden çıktı. Başka bir model seçene kadar <b>{{name}}</b> {{runs}} kullanıyor.",
       "audienceNarrowed": "Artık <b>{{name}}</b> ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı ve senin planın yalnızca sana yanıt veriyor.",
       "routineWaitingPlan": "<b>{{name}}</b> bir rutini çalıştırmak için planının sıfırlanmasını bekliyor",
+      "routineWaitingPlanAt_one": "{{count}} rutin, {{plan}} planının {{when}} geri gelmesini bekliyor",
+      "routineWaitingPlanAt_other": "{{count}} rutin, {{plan}} planının {{when}} geri gelmesini bekliyor",
       "planResetUnknown": "{{plan}} sınırının ne zaman sıfırlanacağını söylemedi. <b>{{name}}</b> ajanının işi hâlâ bekliyor.",
       "catchUpClosed_one": "<b>{{name}}</b> döndü ve yanıt gerektirmeyen {{count}} konuşmayı atladı",
       "catchUpClosed_other": "<b>{{name}}</b> döndü ve yanıt gerektirmeyen {{count}} konuşmayı atladı",
@@ -16871,6 +16879,9 @@
       "move_file": "Dosyayı taşı",
       "move_item": "Dosyayı taşı",
       "move_file_or_folder": "Dosyayı taşı",
+      "upload_update_file": "Dosyayı değiştir",
+      "trash_file": "Çöp kutusuna taşı",
+      "untrash_file": "Çöp kutusundan geri yükle",
       "copy_item": "Dosyayı kopyala",
       "copy_file_or_folder": "Dosyayı kopyala",
       "create_permission": "Dosyayı paylaş",
@@ -17490,7 +17501,10 @@
       "picked_other": "{{count}} ajan seçildi",
       "done": "Tamam",
       "levelOf": "{{name}} erişimi",
-      "all": "Tümünü seç"
+      "all": "Tümünü seç",
+      "every": "Tümü",
+      "allLevel": "Seçilenlerin hepsinin erişimi",
+      "mixed": "Karışık"
     },
     "adjust": "Ayarla",
     "opening": "{{name}} sayfası açılıyor…",
@@ -18767,7 +18781,8 @@
       "accessInvalid": "Bu erişim kaydedilemedi. Kimin gördüğünü ve kimin düzenlediğini kontrol edip tekrar dene."
     },
     "drive": {
-      "folderIntoItself": "Bir klasör kendi içine ya da içindeki bir klasöre taşınamaz."
+      "folderIntoItself": "Bir klasör kendi içine ya da içindeki bir klasöre taşınamaz.",
+      "zipTooBig": "Tek indirme için çok fazla. Daha az öğe seçin."
     },
     "live": {
       "readOnly": "Bu dosya artık salt okunur, bu yüzden değiştirilemez.",

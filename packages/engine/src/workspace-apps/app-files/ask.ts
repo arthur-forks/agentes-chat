@@ -13,10 +13,10 @@ import { readCapped } from "@agenteschat/adapters/read-capped";
 import { z } from "zod";
 import { formatBytes } from "../../format";
 import { THUMB_WIDTHS, thumbnail } from "../../thumbnail";
-import { storedZip, storedZipBytes } from "../../zip";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { type AskingStep, writeOf } from "../executions/ask";
+import { storedZip, storedZipBytes } from "../zip-out";
 import { bytesOf, FileWrite, readWhole, streamOf, writeWhole } from "./bytes";
 import { NoSuchFile, NotTaken, weighPath, weighPrefix } from "./path";
 import {

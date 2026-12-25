@@ -25,7 +25,7 @@
   hosts share of it is `packages/client/src/lib/app-recorder.ts`. Deleted files, listed and restored, are `deleted.ts` beside
   `bytes.ts`, and their end is in `sweep.ts`. The zip of files is `archive.ts` there, with the names in it in `names.ts`,
   written by the job that writes the tables' (`packages/engine/src/workspace-apps/download.ts`) over
-  `packages/engine/src/zip.ts`. The routes of both are `apps/server/src/routes/app/workspace-app-data.ts`, their words
+  `packages/engine/src/workspace-apps/zip-out.ts`. The routes of both are `apps/server/src/routes/app/workspace-app-data.ts`, their words
   `packages/client/src/lib/{workspace-app-data,workspace-app-manage}.ts`, the web's Data tab
   `apps/web/src/components/workspace-app/manage/{DataTab,FilesKept,DeletedFiles}.tsx`, and the phone's
   `apps/mobile/src/features/workspace-apps/{AppData,AppFiles}.tsx`. Not written yet: an Assignment's and a Visit's files

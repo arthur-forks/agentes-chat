@@ -6105,6 +6105,12 @@
         "draft": "保存草稿"
       },
       "deleteNamed": "删除 {{target}}",
+      "replaceNamed": "替换 {{target}}",
+      "replaceNamedWith": "将 {{target}} 替换为 {{source}}",
+      "replaceWith": "将文件替换为 {{source}}",
+      "trashNamed": "把 {{target}} 移到回收站",
+      "trashFolderNamed": "把文件夹 {{target}} 移到回收站",
+      "restoreNamed": "从回收站恢复 {{target}}",
       "vault_make_password": "创建密码",
       "answer_with_plan": "用 {{owner}} 的套餐回复 {{person}}",
       "answer_with_plan_routine": "用 {{owner}} 的套餐为 {{person}} 运行例行工作“{{routine}}”",
@@ -6350,6 +6356,7 @@
       "planModelDropped": "{{model}} 已从 {{plan}} 下架。在你选择其他模型之前，<b>{{name}}</b> 会使用 {{runs}}。",
       "audienceNarrowed": "现在只有你能和 <b>{{name}}</b> 对话：其他人的套餐已移除，你自己的套餐只回应你。",
       "routineWaitingPlan": "<b>{{name}}</b> 正在等待套餐额度重置后运行例行工作",
+      "routineWaitingPlanAt_other": "{{count}} 项例行工作在等 {{plan}} {{when}} 恢复",
       "planResetUnknown": "{{plan}} 没有说明额度何时重置。<b>{{name}}</b> 的工作仍在等待。",
       "catchUpClosed_other": "<b>{{name}}</b> 已恢复，并跳过了 {{count}} 个无需回复的对话",
       "catchUpClosedAsker": "<b>{{name}}</b> 没有在 {{label}} 中回复：{{who}} 已经处理好了",
@@ -16368,6 +16375,9 @@
       "move_file": "移动文件",
       "move_item": "移动文件",
       "move_file_or_folder": "移动文件",
+      "upload_update_file": "替换文件",
+      "trash_file": "移到回收站",
+      "untrash_file": "从回收站恢复",
       "copy_item": "复制文件",
       "copy_file_or_folder": "复制文件",
       "create_permission": "分享文件",
@@ -16972,7 +16982,10 @@
       "picked_other": "已选 {{count}} 个智能体",
       "done": "完成",
       "levelOf": "{{name}} 的权限",
-      "all": "全选"
+      "all": "全选",
+      "every": "全部",
+      "allLevel": "所有已选智能体的权限",
+      "mixed": "混合"
     },
     "adjust": "调整",
     "opening": "正在打开{{name}}的页面…",
@@ -18224,7 +18237,8 @@
       "accessInvalid": "无法保存此访问设置。请检查谁可以查看、谁可以编辑，然后重试。"
     },
     "drive": {
-      "folderIntoItself": "文件夹不能移入自身或其中的文件夹。"
+      "folderIntoItself": "文件夹不能移入自身或其中的文件夹。",
+      "zipTooBig": "内容太多，无法一次下载。请少选一些。"
     },
     "live": {
       "readOnly": "这个文件现在是只读的，无法更改。",

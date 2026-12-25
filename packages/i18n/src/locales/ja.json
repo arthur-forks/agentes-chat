@@ -6106,6 +6106,12 @@
         "draft": "下書きを保存"
       },
       "deleteNamed": "{{target}}を削除",
+      "replaceNamed": "{{target}}を置換",
+      "replaceNamedWith": "{{target}}を{{source}}に置換",
+      "replaceWith": "ファイルを{{source}}に置換",
+      "trashNamed": "{{target}}をゴミ箱に移動",
+      "trashFolderNamed": "フォルダー「{{target}}」をゴミ箱に移動",
+      "restoreNamed": "{{target}}をゴミ箱から復元",
       "vault_make_password": "パスワードを作成",
       "answer_with_plan": "{{owner}}さんのプランで{{person}}さんに返信",
       "answer_with_plan_routine": "{{owner}}さんのプランで{{person}}さんのルーティン「{{routine}}」を実行",
@@ -6349,6 +6355,7 @@
       "planModelDropped": "{{model}}が{{plan}}から外れました。別のモデルを選ぶまで、<b>{{name}}</b>は{{runs}}を使います。",
       "audienceNarrowed": "<b>{{name}}</b> と話せるのは今はあなただけです。ほかの人のプランが外れ、あなた自身のプランはあなたにだけ応答します。",
       "routineWaitingPlan": "<b>{{name}}</b>はルーティンを実行するため、プランのリセットを待っています",
+      "routineWaitingPlanAt_other": "{{count}}件のルーティンが{{plan}}の再開（{{when}}）を待っています",
       "planResetUnknown": "{{plan}}は上限がいつリセットされるかを伝えませんでした。<b>{{name}}</b>の作業はまだ待機中です。",
       "catchUpClosed_other": "<b>{{name}}</b>が再開し、返信が不要だった会話{{count}}件をスキップしました",
       "catchUpClosedAsker": "<b>{{name}}</b>は{{label}}で返信しませんでした。{{who}}がすでに対応済みです",
@@ -16301,6 +16308,9 @@
       "move_file": "ファイルを移動",
       "move_item": "ファイルを移動",
       "move_file_or_folder": "ファイルを移動",
+      "upload_update_file": "ファイルを置換",
+      "trash_file": "ゴミ箱に移動",
+      "untrash_file": "ゴミ箱から復元",
       "copy_item": "ファイルをコピー",
       "copy_file_or_folder": "ファイルをコピー",
       "create_permission": "ファイルを共有",
@@ -16905,7 +16915,10 @@
       "picked_other": "{{count}} 体を選択中",
       "done": "完了",
       "levelOf": "{{name}} のアクセス",
-      "all": "すべて選択"
+      "all": "すべて選択",
+      "every": "すべて",
+      "allLevel": "選んだエージェント全員のアクセス",
+      "mixed": "混在"
     },
     "adjust": "調整",
     "opening": "{{name}}のページを開いています…",
@@ -18157,7 +18170,8 @@
       "accessInvalid": "このアクセスを保存できませんでした。閲覧できる人と編集できる人を確認して、もう一度お試しください。"
     },
     "drive": {
-      "folderIntoItself": "フォルダを自分自身や中のフォルダに移動することはできません。"
+      "folderIntoItself": "フォルダを自分自身や中のフォルダに移動することはできません。",
+      "zipTooBig": "1回でダウンロードできる量を超えています。選ぶ数を減らしてください。"
     },
     "live": {
       "readOnly": "このファイルは現在読み取り専用のため、変更できません。",

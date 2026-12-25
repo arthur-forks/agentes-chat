@@ -1,127 +1,159 @@
-/** An archive past 4 GiB is told of in zip64's records, which a reader follows from the end; here the limit is lower. */
-import { expect, test } from "bun:test";
-import { inflateRawSync } from "node:zlib";
-import { readZip, zipStream } from "../src/zip";
+import { describe, expect, test } from "bun:test";
+import { mkdtemp, readFile, rm, stat } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { inflateZipEntry, listZip, type ZipStreamEntry, zipPaths, zipStream } from "../src";
 
-async function* once(bytes: Uint8Array) {
-  yield bytes;
-}
-const textOf = (text: string) => new TextEncoder().encode(text);
-const storedOf = (path: string, bytes: Uint8Array) => ({
-  ...{ path, size: bytes.length, crc: Bun.hash.crc32(bytes), at: new Date("2026-12-24T10:20:30Z") },
-});
+const enc = new TextEncoder();
+const dec = new TextDecoder();
 
-test("a file and an archive past the classic format's limit are found by their zip64 records", async () => {
-  const pieces: Uint8Array[] = [];
-  const zip = zipStream(async (piece) => void pieces.push(new Uint8Array(piece)), { max32: 50 });
-  const texts = { "a.jsonl": "short", "b.jsonl": "0123456789".repeat(200) };
-  for (const [name, text] of Object.entries(texts))
-    await zip.file(
-      name,
-      (async function* () {
-        for (let at = 0; at < text.length; at += 700) yield new TextEncoder().encode(text.slice(at, at + 700));
-      })(),
-    );
-  const size = await zip.end();
-  const bytes = Buffer.concat(pieces);
-  expect(bytes.length).toBe(size);
+/** Bytes that arrive in several chunks. */
+const streamOf = (...parts: string[]) => new Blob(parts).stream();
+const collect = async (entries: Parameters<typeof zipStream>[0]) =>
+  new Uint8Array(await new Response(zipStream(entries)).arrayBuffer());
+const contents = (zip: Uint8Array) =>
+  Object.fromEntries(listZip(zip).map((e) => [e.path, dec.decode(inflateZipEntry(zip, e))]));
 
-  const end = bytes.length - 22;
-  expect([bytes.readUInt32LE(end), bytes.readUInt32LE(end + 16)]).toEqual([0x06054b50, 0xffffffff]);
-  expect(bytes.readUInt32LE(end - 20)).toBe(0x07064b50);
-  const record = Number(bytes.readBigUInt64LE(end - 12));
-  expect([bytes.readUInt32LE(record), Number(bytes.readBigUInt64LE(record + 32))]).toEqual([0x06064b50, 2]);
-  const found: Record<string, string> = {};
-  for (let at = Number(bytes.readBigUInt64LE(record + 48)), n = 0; n < 2; n++) {
-    const [nameLength, extraLength] = [bytes.readUInt16LE(at + 28), bytes.readUInt16LE(at + 30)];
-    const name = bytes.toString("utf8", at + 46, at + 46 + nameLength);
-    let [stored, whole, from] = [bytes.readUInt32LE(at + 20), bytes.readUInt32LE(at + 24), bytes.readUInt32LE(at + 42)];
-    if (extraLength > 0)
-      [whole, stored, from] = [4, 12, 20].map((n) => Number(bytes.readBigUInt64LE(at + 46 + nameLength + n))) as [
-        number,
-        number,
-        number,
-      ];
-    const data = from + 30 + bytes.readUInt16LE(from + 26);
-    const text = inflateRawSync(bytes.subarray(data, data + stored)).toString();
-    expect([bytes.readUInt32LE(from), text.length]).toEqual([0x04034b50, whole]);
-    expect(Bun.hash.crc32(text)).toBe(bytes.readUInt32LE(at + 16));
-    found[name] = text;
-    at += 46 + nameLength + extraLength;
-  }
-  expect(found).toEqual(texts);
-});
-
-test("files kept as they are come back whole, beside one that is deflated, each with its time", async () => {
-  const pieces: Uint8Array[] = [];
-  const zip = zipStream(async (piece) => void pieces.push(new Uint8Array(piece)));
-  await zip.stored(storedOf("contas/plano – é.txt", textOf("hello")), once(textOf("hello")));
-  await zip.stored(storedOf("contas/empty", textOf("")), once(textOf("")));
-  await zip.file("a.jsonl", once(textOf("{}")));
-  await zip.end();
-  const bytes = Buffer.concat(pieces);
-  const files = readZip(bytes, { maxFiles: 10, maxBytes: 100 });
-  expect(files.map(({ path, data }) => [path, new TextDecoder().decode(data)])).toEqual([
-    ["contas/plano – é.txt", "hello"],
-    ["contas/empty", ""],
-    ["a.jsonl", "{}"],
-  ]);
-  const [time, date] = [bytes.readUInt16LE(10), bytes.readUInt16LE(12)];
-  expect([time >> 11, (time >> 5) & 63, (time & 31) * 2]).toEqual([10, 20, 30]);
-  expect([(date >> 9) + 1980, (date >> 5) & 15, date & 31]).toEqual([2026, 12, 24]);
-});
-
-test("a file that comes shorter than it was said to be ends the archive there", async () => {
-  const zip = zipStream(async () => {});
-  expect(zip.stored({ ...storedOf("a", textOf("hello")), size: 6 }, once(textOf("hello")))).rejects.toThrow("size");
-});
-
-/** What the end of an archive says of it: nothing of the rest is kept. */
-async function endOf(fill: (zip: ReturnType<typeof zipStream>) => Promise<void>) {
-  let last = Buffer.alloc(0);
-  const zip = zipStream(async (piece) => {
-    last = Buffer.concat([last.subarray(-200), piece.subarray(-200)]);
-  });
-  await fill(zip);
-  const size = await zip.end();
-  const [record, end] = [last.subarray(-98), last.subarray(-22)];
-  return {
-    size,
-    classic: { files: end.readUInt16LE(10), list: end.readUInt32LE(12), from: end.readUInt32LE(16) },
-    zip64:
-      record.readUInt32LE(0) === 0x06064b50
-        ? {
-            files: Number(record.readBigUInt64LE(32)),
-            list: Number(record.readBigUInt64LE(40)),
-            from: Number(record.readBigUInt64LE(48)),
-          }
-        : null,
-  };
-}
-
-test("65,534 files are the most the classic format says, and one more is zip64", async () => {
-  const none = new Uint8Array();
-  const of = (many: number) =>
-    endOf(async (zip) => {
-      for (let i = 0; i < many; i++) await zip.stored(storedOf(String(i).padStart(6, "0"), none), once(none));
+describe("zipStream", () => {
+  test("what goes in comes out: bytes and streams, packed or not, an empty file, names in any script", async () => {
+    const zip = await collect([
+      { path: "Relatórios" },
+      { path: "Relatórios/março.txt", data: streamOf("um ", "dois"), modified: new Date("2026-03-04T05:06:08Z") },
+      { path: "Relatórios/写真.jpg", data: enc.encode("raw".repeat(100_000)), packed: true },
+      { path: "empty.txt", data: new Uint8Array() },
+    ]);
+    expect(contents(zip)).toEqual({
+      "Relatórios/março.txt": "um dois",
+      "Relatórios/写真.jpg": "raw".repeat(100_000),
+      "empty.txt": "",
     });
-  const [under, over] = await Promise.all([of(65_534), of(65_535)]);
-  expect(under).toMatchObject({ classic: { files: 65_534, list: 65_534 * 52, from: 65_534 * 36 }, zip64: null });
-  expect(over).toMatchObject({
-    classic: { files: 0xffff, list: 0xffffffff, from: 0xffffffff },
-    zip64: { files: 65_535, list: 65_535 * 52, from: 65_535 * 36 },
+    // Packed bytes are copied, never deflated again.
+    expect(listZip(zip)[1]?.compressed).toBeGreaterThan(300_000);
+  });
+
+  test("another reader takes it, its empty folders and an entry written as past 4 GiB too", async () => {
+    const dir = await mkdtemp(join(tmpdir(), "zip-stream-"));
+    try {
+      const file = join(dir, "a.zip");
+      const big = { path: "Big/four.txt", data: enc.encode("four"), size: 5 * 1024 ** 3 };
+      await Bun.write(
+        file,
+        await collect([{ path: "Empty" }, { path: "Big" }, big, { path: "last.txt", data: enc.encode("last") }]),
+      );
+      // Python's reader checks every checksum and reads zip64 records, which the big entry has.
+      const run = Bun.spawnSync(["python3", "-m", "zipfile", "-e", file, join(dir, "out")]);
+      expect(run.stderr.toString()).toBe("");
+      expect(await readFile(join(dir, "out/Big/four.txt"), "utf8")).toBe("four");
+      expect(await readFile(join(dir, "out/last.txt"), "utf8")).toBe("last");
+      expect((await stat(join(dir, "out/Empty"))).isDirectory()).toBe(true);
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  test("past 65,535 files the count is in a zip64 record", async () => {
+    const zip = await collect(Array.from({ length: 65_536 }, (_, i) => ({ path: String(i) })));
+    const view = new DataView(zip.buffer);
+    const end = zip.length - 22;
+    expect(view.getUint16(end + 10, true)).toBe(0xffff);
+    const record = Number(view.getBigUint64(end - 20 + 8, true));
+    expect(view.getUint32(record, true)).toBe(0x06064b50);
+    expect(Number(view.getBigUint64(record + 32, true))).toBe(65_536);
+    expect(view.getUint32(Number(view.getBigUint64(record + 48, true)), true)).toBe(0x02014b50);
+  });
+
+  test("an entry is asked for only once the one before it was read, and a cancel stops the file being read", async () => {
+    const asked: string[] = [];
+    let stopped = false;
+    async function* entries(): AsyncGenerator<ZipStreamEntry> {
+      asked.push("a");
+      yield { path: "a", data: enc.encode("a") };
+      asked.push("b");
+      const endless = new ReadableStream<Uint8Array>({
+        pull: (c) => c.enqueue(crypto.getRandomValues(new Uint8Array(65_536))),
+        cancel: () => {
+          stopped = true;
+        },
+      });
+      yield { path: "b", data: endless, packed: true };
+      asked.push("c");
+    }
+    const reader = zipStream(entries()).getReader();
+    expect(asked).toEqual([]);
+    await reader.read();
+    expect(asked).toEqual(["a"]);
+    for (let bytes = 0; bytes < 500_000; ) bytes += (await reader.read()).value?.length ?? 0;
+    await reader.cancel();
+    await Bun.sleep(5);
+    expect(asked).toEqual(["a", "b"]);
+    expect(stopped).toBe(true);
+  });
+
+  test("a cancel reaches a source that stopped answering, whose read would never end by itself", async () => {
+    let stopped = false;
+    const silent = new ReadableStream<Uint8Array>({
+      start: (c) => c.enqueue(crypto.getRandomValues(new Uint8Array(200_000))),
+      pull: () => new Promise(() => {}),
+      cancel: () => {
+        stopped = true;
+      },
+    });
+    const reader = zipStream([{ path: "a", data: silent, packed: true }]).getReader();
+    for (let bytes = 0; bytes < 100_000; ) bytes += (await reader.read()).value?.length ?? 0;
+    // Left waiting for bytes that never come, as a download is.
+    const waiting = (async () => {
+      while (!(await reader.read()).done);
+    })();
+    await Bun.sleep(5);
+    await reader.cancel();
+    await waiting;
+    expect(stopped).toBe(true);
+  });
+
+  test("a path longer than its 16-bit length breaks the download off, never wraps around", async () => {
+    await expect(collect([{ path: "a/".repeat(32_768), data: enc.encode("a") }])).rejects.toThrow("longer than a zip");
+  });
+
+  test("a file that fails halfway breaks the download off instead of ending it", async () => {
+    let n = 0;
+    const failing = new ReadableStream<Uint8Array>({
+      pull: (c) => (n++ < 2 ? c.enqueue(enc.encode("part")) : c.error(new Error("the bucket went away"))),
+    });
+    await expect(collect([{ path: "a", data: failing }])).rejects.toThrow("the bucket went away");
   });
 });
 
-test("an archive past 4 GiB says where its list is in zip64", async () => {
-  // The same piece again and again, for its bytes are thrown away.
-  const piece = new Uint8Array(64 * 1024 * 1024);
-  const size = 20 * piece.length;
-  async function* large() {
-    for (let i = 0; i < 20; i++) yield piece;
-  }
-  const { zip64 } = await endOf(async (zip) => {
-    for (const path of ["a", "b", "c", "d"]) await zip.stored({ path, size, crc: 0, at: new Date() }, large());
-  });
-  expect(zip64).toEqual({ files: 4, list: 4 * 47, from: 4 * (31 + size) });
+test("zipPaths: a title never makes or leaves a folder, and equal names in one folder are told apart", () => {
+  const place = zipPaths();
+  expect(place("", "..")).toBe("-");
+  expect(place("Team/", "../../etc/passwd", ".txt")).toBe("Team/..-..-etc-passwd.txt");
+  expect(place("Team/", 'a\\b:c*"d"\n', ".md")).toBe("Team/a-b-c--d--.md");
+  expect(place("Team/", "Plan", ".docx")).toBe("Team/Plan.docx");
+  expect(place("Team/", "PLAN", ".docx")).toBe("Team/PLAN (2).docx");
+  expect(place("Team/", "Plan", ".docx")).toBe("Team/Plan (3).docx");
+  expect(place("Other/", "Plan", ".docx")).toBe("Other/Plan.docx");
+});
+
+test("zipPaths: names Windows keeps for devices, or cuts the end of, are changed", () => {
+  const place = zipPaths();
+  expect(place("", "CON", ".txt")).toBe("CON-.txt");
+  expect(place("", "nul")).toBe("nul-");
+  expect(place("", "aux.tar", ".gz")).toBe("aux-.tar.gz");
+  expect(place("", "Console", ".txt")).toBe("Console.txt");
+  expect(place("", "report", ".")).toBe("report");
+  expect(place("", "report")).toBe("report (2)");
+  expect(place("", "notes", ".txt. ")).toBe("notes.txt");
+});
+
+test("zipPaths: a name is at most 255 bytes, cut between characters, its extension and number kept", () => {
+  const place = zipPaths();
+  const names = [
+    place("", "写".repeat(200), ".docx"),
+    place("", "写".repeat(200), ".docx"),
+    place("", `a.${"b".repeat(300)}`),
+  ];
+  for (const name of names) expect(enc.encode(name).length).toBeLessThanOrEqual(255);
+  expect(names[0]).toMatch(/^写{80}\.docx$/);
+  expect(names[1]).toMatch(/^写{80} \(2\)\.docx$/);
+  expect(enc.encode(place("", "a", `.${"b".repeat(300)}`)).length).toBeLessThanOrEqual(255);
 });

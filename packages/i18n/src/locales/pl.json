@@ -6787,6 +6787,12 @@
         "draft": "Zapisać wersję roboczą"
       },
       "deleteNamed": "Usuń {{target}}",
+      "replaceNamed": "Zamień {{target}}",
+      "replaceNamedWith": "Zamień {{target}} na {{source}}",
+      "replaceWith": "Zamień plik na {{source}}",
+      "trashNamed": "Przenieś {{target}} do kosza",
+      "trashFolderNamed": "Przenieś folder {{target}} do kosza",
+      "restoreNamed": "Przywróć {{target}} z kosza",
       "vault_make_password": "Utwórz hasło",
       "answer_with_plan": "Odpowiedz {{person}} z planem należącym do {{owner}}",
       "answer_with_plan_routine": "Uruchom rutynę „{{routine}}” dla {{person}} z planem należącym do {{owner}}",
@@ -7102,6 +7108,10 @@
       "planModelDropped": "{{model}} zniknął z {{plan}}. <b>{{name}}</b> używa {{runs}}, dopóki nie wybierzesz innego modelu.",
       "audienceNarrowed": "Teraz tylko ty możesz rozmawiać z <b>{{name}}</b>: plan innej osoby został odłączony, a twój odpowiada tylko tobie.",
       "routineWaitingPlan": "<b>{{name}}</b> czeka na odnowienie limitu planu, by uruchomić rutynę",
+      "routineWaitingPlanAt_one": "{{count}} rutyna czeka, aż {{plan}} wróci {{when}}",
+      "routineWaitingPlanAt_few": "{{count}} rutyny czekają, aż {{plan}} wróci {{when}}",
+      "routineWaitingPlanAt_many": "{{count}} rutyn czeka, aż {{plan}} wróci {{when}}",
+      "routineWaitingPlanAt_other": "{{count}} rutyny czeka, aż {{plan}} wróci {{when}}",
       "planResetUnknown": "{{plan}} nie podaje, kiedy odnowi się limit. Praca <b>{{name}}</b> nadal czeka.",
       "catchUpClosed_one": "<b>{{name}}</b> wrócił i pominął {{count}} rozmowę, która nie wymagała odpowiedzi",
       "catchUpClosed_few": "<b>{{name}}</b> wrócił i pominął {{count}} rozmowy, które nie wymagały odpowiedzi",
@@ -18150,6 +18160,9 @@
       "move_file": "Przenieś plik",
       "move_item": "Przenieś plik",
       "move_file_or_folder": "Przenieś plik",
+      "upload_update_file": "Zamień plik",
+      "trash_file": "Przenieś do kosza",
+      "untrash_file": "Przywróć z kosza",
       "copy_item": "Skopiuj plik",
       "copy_file_or_folder": "Skopiuj plik",
       "create_permission": "Udostępnij plik",
@@ -18799,7 +18812,10 @@
       "picked_other": "Wybrano {{count}} agenta",
       "done": "Gotowe",
       "levelOf": "Dostęp: {{name}}",
-      "all": "Zaznacz wszystkie"
+      "all": "Zaznacz wszystkie",
+      "every": "Wszyscy",
+      "allLevel": "Dostęp: wszyscy wybrani",
+      "mixed": "Różne"
     },
     "adjust": "Dostosuj",
     "opening": "Otwieranie strony {{name}}…",
@@ -20126,7 +20142,8 @@
       "accessInvalid": "Nie udało się zapisać tego dostępu. Sprawdź, kto go widzi i kto go edytuje, i spróbuj ponownie."
     },
     "drive": {
-      "folderIntoItself": "Folder nie może trafić do samego siebie ani do folderu w środku."
+      "folderIntoItself": "Folder nie może trafić do samego siebie ani do folderu w środku.",
+      "zipTooBig": "Za dużo na jedno pobieranie. Wybierz mniej."
     },
     "live": {
       "readOnly": "Ten plik jest teraz tylko do odczytu, więc nie można go zmienić.",
