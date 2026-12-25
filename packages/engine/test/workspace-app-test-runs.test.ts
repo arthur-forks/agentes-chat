@@ -2,22 +2,28 @@
 import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { and, eq, isNotNull, isNull, rowsOf, schema, sql } from "@agenteschat/db";
 import {
+  appAccess,
   appTestRun,
   appTestRuns,
   changeAppAccess,
   changeAppState,
+  connectAppAccount,
   createAppHandOffs,
+  decideReachRequest,
   drainOutbox,
   HAND_OFF_JOB,
   makeVersionLive,
   setAppHold,
   sweepTests,
 } from "../src/index";
+import { askForWaiting } from "../src/workspace-apps/requests";
 import { createProfileRemovals } from "../src/workspace-apps/visits/profiles";
+import { hasOpenssl, makeCertificate, packCertificate } from "./certificate-files";
 import { workOffDeletion } from "./deletion-work";
 import { DAY, executionsSandbox, MINUTE } from "./executions-app";
 import { addMember } from "./fixtures";
 import { answered, caught, code, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
+import { SYSTEM } from "./visits-app";
 
 setDefaultTimeout(60_000);
 const NOTES_CALL = code(
@@ -54,6 +60,7 @@ const OPENS_A_SITE = caught(`const visit = await ctx.needs.site.open({ profile: 
       await visit.click({ role: "button", name: "Search" });
       return (await visit.screenshot({ path: "seen.png" })).path;`);
 const OPENS_ANOTHER = caught(`await ctx.needs.alone.open()`);
+const SHOWS = caught(`await ctx.needs.site.open({ account: "seal" })`);
 const FETCHES = caught(`return (await fetch("https://api.example.com/")).status`);
 
 const sandbox = executionsSandbox();
@@ -200,11 +207,39 @@ describe("what it drives", () => {
     const not = await started("steps", OPENS_ANOTHER);
     await t.l.settle();
     expect((await t.test({ name: not })).content).toContain('"code":"needs_approval","what":"alone","reason":"need"');
+    // Nor is one that was, for what it shows now.
+    const shows = await started("steps", SHOWS);
+    await t.l.settle();
+    expect((await t.test({ name: shows })).content).toContain('"code":"needs_approval","what":"site","reason":"need"');
     await changeAppAccess(t.deps, t.l.asking, { changes: [], browsersOut: ["site"], why: "" });
     const taken = await started("steps", OPENS_A_SITE);
     await t.l.settle();
     expect((await t.test({ name: taken })).content).toContain('"code":"needs_approval","what":"site","reason":"need"');
     expect(t.computer.asked).toBe(0);
+  });
+
+  test.skipIf(!hasOpenssl)("a browser shows the certificate that the app's own would", async () => {
+    const { deps, computer } = t;
+    const { asking } = t.l;
+    await t.f.db.update(schema.machines).set(SYSTEM);
+    await askForWaiting(deps, await t.next(everything({ seal: true })), { userId: asking.userId });
+    const { request } = await appAccess(t.f.db, asking);
+    await decideReachRequest(
+      deps,
+      { ...asking, request: request?.id as string },
+      (request?.pieces ?? []).map(({ id }) => ({ id })),
+    );
+    await makeVersionLive(deps, asking, { version: 2, live: 1 });
+    const file = packCertificate(makeCertificate({ name: "/CN=Ana Example" }), { password: "x" });
+    await connectAppAccount(deps, asking, "seal", {
+      ...{ over: null, unchecked: true },
+      fields: { file: { file, password: "x" } },
+    });
+    await t.next(everything({ seal: true, more: "Version 3" }));
+    const id = await started("steps", SHOWS);
+    await t.l.settle();
+    expect((await t.test({ name: id })).content).toContain("{}");
+    expect(computer.shown).toMatchObject([{ hosts: ["shop.example.com"], name: "Ana Example" }]);
   });
 
   test("a Listener runs for 15 minutes a start, and says what it logged", async () => {

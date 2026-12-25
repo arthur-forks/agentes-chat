@@ -97,6 +97,8 @@ function toldOf({ code, what, reason }: Extract<VisitDriven, { refused: unknown 
     return "The platform typed a secret there: that field can't be read, and nothing but the platform changes it.";
   if (code === "insecure_address")
     return `The app's page goes nowhere but to its own sites, over https${of}. Nothing was opened.`;
+  if (code === "navigation_stalled" && reason === "certificate")
+    return `The page didn't open in time${of}. It may be asking for a certificate, and the app's isn't for that address.`;
   if (code === "navigation_stalled") return `The page didn't open in time${of}.`;
   return `The page didn't take that: ${reason ?? code}${of}.`;
 }
@@ -220,7 +222,7 @@ export function createAgentPages({
 
     async type(runId, at, field, signal) {
       const row = await take(runId);
-      const { id, machineId, account, accountPerson } = row;
+      const { id, machineId, account, accountPerson, accountKey } = row;
       const [its] = await db
         .select({ id: executions.id, appId: executions.appId, startedBy: executions.startedBy, version: versions })
         .from(executions)
@@ -235,7 +237,7 @@ export function createAgentPages({
       const app = refOf(version);
       const person = accountPerson ?? undefined;
       const held = await accounts
-        .toType(app, executionAccounts(version, its), { account, field, person })
+        .toType(app, executionAccounts(version, its), { account, field, person, key: accountKey ?? undefined })
         .catch((error: unknown) => {
           log?.warn("an account's field wasn't typed for an agent", { visit: id, error: String(error) });
           throw new PageRefusal(

@@ -319,7 +319,7 @@ export default defineApp({
 `;
   await app.a.close();
   computer = standInComputer();
-  app = await handOffsApp(sandbox, computer, { "index.ts": index });
+  app = await handOffsApp(sandbox, computer, { files: { "index.ts": index } });
   let captchas = 1;
   computer.does = ({ verb }) => ({
     value: verb === "all" ? { rows: Array(captchas).fill({ text: "", attributes: {} }), cut: false } : "Nothing to pay",

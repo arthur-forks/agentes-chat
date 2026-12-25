@@ -437,23 +437,43 @@ export function createAppAccounts({
   /**
    * A field's value for the platform to type into a page (ADR 0411 §8), which its code never gets, with the hosts whose
    * pages it may be typed on: those the Version declares, a person approved and, of one's own account, its person agreed to.
-   * `person`: whose own account it is; none where the workspace shares it.
+   * `person`: whose own account it is; none where the workspace shares it. `key`: which of a collection.
    */
   async function toType(
     app: AppRef,
     asking: AccountsAsking,
-    { account: name, field, person }: { account: string; field: string; person?: string },
+    { account: name, field, person, key }: { account: string; field: string; person?: string; key?: string },
   ): Promise<{ value: string; hosts: string[]; itemId?: string } | "no_such_field"> {
     const kind = asking.accounts[name]?.fields[field]?.field;
     if (kind !== "secret" && kind !== "plain") return "no_such_field";
-    const { values, own } = await usable(app, asking, name, person);
-    const held = values.find((one) => one.field === field);
+    const account = await usable(app, asking, name, person, key);
+    const held = account.values.find((one) => one.field === field);
     if (!held) throw refusal("needs_reconnect", { what: name, reason: "fields" });
-    const reach = approvedOf(await approvedAccounts(db, app.id), { account: name, own: own !== null });
-    const hosts = (asking.accounts[name]?.hosts ?? []).filter(
+    return { value: held.value, hosts: await hostsFor(app, asking, account), itemId: held.itemId };
+  }
+
+  /** Where the credential of an account that is open may go now, as the Version declares it. */
+  async function hostsFor(app: AppRef, asking: AccountsAsking, { name, own }: OpenAccount): Promise<string[]> {
+    const reach = approvedOf(await approvedAccounts(db, appItself(app).id), { account: name, own: own !== null });
+    return (asking.accounts[name]?.hosts ?? []).filter(
       (host) => agreesTo(reach?.hosts ?? [], host) && (own === null || agreesTo(own.agreed, host)),
     );
-    return { value: held.value, hosts, itemId: held.itemId };
+  }
+
+  /**
+   * An account's certificate for a browser to show (ADR 0411 §9), which its code never gets, with the hosts it may be shown
+   * to: the ones of `toType`. The one its connections show, where it has several.
+   */
+  async function toShow(
+    app: AppRef,
+    asking: AccountsAsking,
+    { account: name, person, key }: { account: string; person?: string; key?: string },
+  ): Promise<{ id: string; kept: KeptCertificate; hosts: string[] }> {
+    const account = await usable(app, asking, name, person, key);
+    const [certificate] = account.certificates;
+    if (!certificate || account.id === null) throw refusal("needs_reconnect", { what: name, reason: "fields" });
+    const hosts = await hostsFor(app, asking, account);
+    return { id: account.id, kept: certificate.kept, hosts };
   }
 
   /** The account, or the refusal its state is. `key`: which of a collection. */
@@ -567,6 +587,21 @@ export function createAppAccounts({
   }
 
   const { connected, list, remove } = held;
-  return { open, get, toType, signs, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
+  return {
+    open,
+    get,
+    toType,
+    toShow,
+    signs,
+    needsReconnect,
+    connected,
+    list,
+    remove,
+    clean,
+    said,
+    noteUse,
+    renew,
+    settled,
+  };
 }
 export type AppAccounts = ReturnType<typeof createAppAccounts>;

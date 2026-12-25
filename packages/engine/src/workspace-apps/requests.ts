@@ -1207,7 +1207,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     }),
     browsersMissing: missing.flatMap((one) =>
       one.kind === "browser"
-        ? [{ need: one.need, label: one.label, sites: one.adds ?? one.sites, asked: isAsked(one.id) }]
+        ? [{ need: one.need, label: one.label, sites: one.adds?.length ? one.adds : one.sites, asked: isAsked(one.id) }]
         : [],
     ),
     people: itsPeople.map((one) => {

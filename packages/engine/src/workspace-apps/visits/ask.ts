@@ -49,6 +49,7 @@ const ASKS = {
     need,
     profile: z.string().min(1).max(APP_VISIT_PROFILE_KEY_CHARS).optional(),
     account: id.optional(),
+    key: z.string().optional(),
     person: id.optional(),
   }),
   resume: z.object({ need, handle: id }),

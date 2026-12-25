@@ -3,8 +3,12 @@ import {
   MACHINE_PROTOCOL_VERSION,
   type MachineErrorCode,
   type MachineRequest,
+  readVisitCertificateFile,
+  VISIT_CERTIFICATES_PROTOCOL,
   VISIT_HANDS_PROTOCOL,
   type VisitAnswer,
+  type VisitCertificate,
+  type VisitCertificateFile,
   type VisitCommand,
   type VisitDrive,
   type VisitDriven,
@@ -15,10 +19,18 @@ import {
   type VisitSpot,
   type VisitTarget,
 } from "@agenteschat/adapters";
-import { generateSecretKeyPair, openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import {
+  generateSecretKeyPair,
+  openSecret,
+  visitCertificateAad,
+  visitSecretAad,
+} from "@agenteschat/adapters/secret-box";
 import { eq, schema } from "@agenteschat/db";
 import {
+  type AccountGiven,
+  type AppAccountDeps,
   type AppVisits,
+  connectAppAccount,
   createAppVisits,
   type MachineCaller,
   MachineOfflineError,
@@ -28,16 +40,25 @@ import {
   type ReachPieceView,
   takeVisitPart,
 } from "../src/index";
+import { type MadeCertificate, packCertificate } from "./certificate-files";
 import { type executionsApp as App, executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 import type { Fixture } from "./fixtures";
 
 export const SHOP = "shop.example.com";
 
 /** An account that the app shares, or each person's own, with the hosts it is for. */
-const accountOf = (
+export const accountOf = (
   scope: "app" | "person",
-) => `accounts: { portal: account({ scope: "${scope}", hosts: ["${SHOP}", "api.example.com"],
-  auth: secrets({ user: plain({ label: "User" }), password: secret({ label: "Password" }) }) }) },`;
+  { hosts = [SHOP, "api.example.com"], certificate = false, many = false }: AccountShape,
+) => `accounts: { portal: account({ scope: "${scope}", ${many ? "many: true, " : ""}hosts: ${JSON.stringify(hosts)},
+  auth: secrets({ user: plain({ label: "User" }), password: secret({ label: "Password" }),
+    ${certificate ? 'company: certificate({ label: "Company certificate" }),' : ""} }) }) },`;
+export interface AccountShape {
+  hosts?: string[];
+  certificate?: boolean;
+  /** One for each client, by a key. */
+  many?: boolean;
+}
 
 /**
  * Its Durable function `work` goes through `steps`: each is a list of commands for one Step, or a time to sleep. `open`,
@@ -54,15 +75,17 @@ export const visiting = ({
   sites = [SHOP],
   more = "",
   portal,
+  shape = {},
 }: {
   sites?: string[];
   more?: string;
   portal?: "app" | "person";
+  shape?: AccountShape;
 } = {}) => ({
-  "index.ts": `${PRELUDE.replace("import { ", "import { account, need, plain, secret, secrets, ")
+  "index.ts": `${PRELUDE.replace("import { ", "import { account, certificate, need, plain, secret, secrets, ")
     .replace(
       'language: "en",',
-      `language: "en", ${portal ? accountOf(portal) : ""} needs: { shop: need.browser({ label: "Reads the orders", sites: ${JSON.stringify(sites)} }) },`,
+      `language: "en", ${portal ? accountOf(portal, shape) : ""} needs: { shop: need.browser({ label: "Reads the orders", sites: ${JSON.stringify(sites)} }) },`,
     )
     .replace(
       "const tools = {",
@@ -137,6 +160,9 @@ export function standInComputer() {
     lets: [] as Extract<MachineRequest, { op: "visit.forget" | "visit.profile.delete" }>[],
     /** Those it keeps, for `visit.profiles`. */
     keeps: [] as VisitProfile[],
+
+    /** The certificate each browser shows, opened as it was asked for with one. */
+    shown: [] as (VisitCertificateFile & { visit: string; hosts: string[] })[],
     /** What was typed there, opened with the key that was given for it. */
     typed: [] as { value: string; hosts: string[]; target: VisitTarget | VisitSpot }[],
     atOnce: 4,
@@ -197,6 +223,13 @@ export function standInComputer() {
     const aad = visitSecretAad({ keyId, visit, hosts });
     it.typed.push({ value: await openSecret(key.privateKey, box, aad), hosts, target });
   }
+  async function show(visit: string, { keyId, hosts, box }: VisitCertificate) {
+    const key = keys.get(keyId);
+    keys.delete(keyId);
+    if (key?.visit !== visit) throw new MachineRequestError("bad_request", "no such key");
+    const file = await openSecret(key.privateKey, box, visitCertificateAad({ keyId, visit, hosts }));
+    it.shown.push({ visit, hosts, ...(readVisitCertificateFile(file) as VisitCertificateFile) });
+  }
   const call: MachineCaller["call"] = async (_machine, asked) => {
     const request: MachineRequest = asked;
     if (it.offline) throw new MachineOfflineError("studio", null);
@@ -236,7 +269,8 @@ export function standInComputer() {
       return { ...did, host: SHOP } as never;
     }
     if (request.op === "visit.key") {
-      if (!open.has(request.visit)) throw new MachineRequestError("not_found", "no such Visit");
+      // By the app it is for, before its browser opens.
+      if (!open.has(request.visit) && !request.app) throw new MachineRequestError("not_found", "no such Visit");
       const { publicKey, privateKey } = await generateSecretKeyPair();
       const keyId = crypto.randomUUID();
       keys.set(keyId, { visit: request.visit, privateKey });
@@ -246,6 +280,7 @@ export function standInComputer() {
       it.asked++;
       if (open.size >= it.atOnce) return { busy: true } as never;
       if (it.inUse) return { busy: true, why: "profile_in_use" } as never;
+      if (request.certificate) await show(request.visit, request.certificate);
       open.set(request.visit, request.sites);
       it.profiles.push(request.key);
       return { opened: true } as never;
@@ -275,6 +310,28 @@ export function standInComputer() {
 
 export type StandIn = ReturnType<typeof standInComputer>;
 
+/** What makes one of those a computer in system mode, which alone shows a certificate. */
+export const SYSTEM = { executors: { mode: "system" as const }, protocol: VISIT_CERTIFICATES_PROTOCOL };
+
+/** Connects the account of an app here, in place of the one there was for `over`: with a certificate where it has one. */
+export function connectPortal(
+  { deps, asking }: { deps: AppAccountDeps; asking: { orgId: string; userId: string; app: string } },
+  {
+    made,
+    chain,
+    password = "Tr0ub4dor and three",
+    ...over
+  }: Partial<AccountGiven> & {
+    made?: MadeCertificate;
+    chain?: string[];
+    password?: string;
+  } = {},
+) {
+  const file = made && { file: packCertificate(made, { password: "x", chain }), password: "x" };
+  const fields = { user: { value: "ana.prado" }, password: { value: password }, ...(file ? { company: file } : {}) };
+  return connectAppAccount(deps, asking, "portal", { over: null, unchecked: true, fields, ...over });
+}
+
 /** A connected computer of the workspace's whose owner lets apps open a browser there, but for what `over` says. */
 export async function addComputer(f: Fixture, over: Partial<typeof schema.machines.$inferInsert> = {}) {
   const [machine] = await f.db
@@ -296,6 +353,7 @@ export async function visitsApp(
     files = visiting(),
     computer = standInComputer(),
     approves = true,
+    on,
     binds,
     workspace,
     againMs = 5,
@@ -303,6 +361,8 @@ export async function visitsApp(
     files?: Record<string, string>;
     computer?: Pick<StandIn, "call"> & Partial<StandIn>;
     approves?: boolean;
+    /** What its computer is, where it isn't as `addComputer` has it. */
+    on?: Parameters<typeof addComputer>[1];
     /** What the pieces beside its browser are bound to. */
     binds?: (f: Fixture, piece: ReachPieceView) => Promise<Partial<ReachApproval>>;
     /** Of the workspace beside the app, as `executionsApp` takes it. */
@@ -319,7 +379,7 @@ export async function visitsApp(
     undefined,
     approves
       ? async (f, pieces) => {
-          machine = await addComputer(f);
+          machine = await addComputer(f, on);
           const said: ReachApproval[] = [];
           for (const piece of pieces) {
             const { id, kind } = piece;

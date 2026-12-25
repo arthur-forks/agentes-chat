@@ -4,15 +4,15 @@ import { createAppHandOffs, drainOutbox, HAND_OFF_JOB, type HandOffShown } from 
 import { type executionsSandbox, MINUTE, PRELUDE, TABLES } from "./executions-app";
 import { addMember } from "./fixtures";
 import { channel, join } from "./places-app";
-import { SHOP, type StandIn, standInComputer, visitsApp } from "./visits-app";
+import { accountOf, SHOP, type StandIn, SYSTEM, standInComputer, visitsApp } from "./visits-app";
 
 export const DOING = "Solve the captcha on the sign-in page";
 
-/** `fills` opens a page, leaves it to `to` and waits; once somebody was there it reads the total. */
-const FILES = {
-  "index.ts": `${PRELUDE.replace("import { ", "import { need, ").replace(
+/** `shows`: its page is opened with an account that holds a certificate. `fills` opens a page, leaves it to `to` and waits; once somebody was there it reads the total. */
+const filesOf = (shows = false) => ({
+  "index.ts": `${PRELUDE.replace("import { ", "import { account, certificate, need, plain, secret, secrets, ").replace(
     'language: "en",',
-    `language: "en", needs: {
+    `language: "en", ${shows ? accountOf("app", { certificate: true }) : ""} needs: {
       shop: need.browser({ label: "Reads the orders", sites: ["${SHOP}"] }),
       desk: need.channel({ label: "The desk", post: true }),
       quiet: need.channel({ label: "Only read", read: "from_now" }),
@@ -23,7 +23,7 @@ const g: Any = globalThis;
 export default app({
   fills: durable({ input: any }, async (step, { to = "desk", timeout, fails, doing = "${DOING}" }: Any) => {
     const handed = await step.do("sign in", { retries: { limit: 1, delay: 1 } }, async (ctx: Any) => {
-      const visit = await ctx.needs.shop.open();
+      const visit = await ctx.needs.shop.open(${shows ? '{ account: "portal" }' : ""});
       await visit.goto("https://${SHOP}/sign-in");
       const given = await visit.handTo(to, { doing });
       const after = await visit.text("#total").catch((error: Any) => error.reason);
@@ -47,7 +47,7 @@ export default app({
 });
 `,
   ...TABLES,
-};
+});
 
 export type HandOffsApp = Awaited<ReturnType<typeof handOffsApp>>;
 
@@ -55,16 +55,18 @@ export type HandOffsApp = Awaited<ReturnType<typeof handOffsApp>>;
 export async function handOffsApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   computer: StandIn = standInComputer(),
-  files: Record<string, string> = FILES,
+  { files, shows }: { files?: Record<string, string>; shows?: boolean } = {},
 ) {
   computer.does = ({ verb }) => ({ value: verb === "text" ? "R$ 912,00" : null });
   const bound = { desk: "", quiet: "", ana: "" };
   const a = await visitsApp(sandbox, {
-    files,
+    files: files ?? filesOf(shows),
     computer,
+    on: shows ? SYSTEM : undefined,
     binds: async (f, { id, kind }) => {
       bound.ana ||= (await addMember(f.db, f.org.id, "member", "Ana")).id;
       if (kind === "person") return { person: bound.ana };
+      if (kind !== "place") return {};
       const its = id === "place:desk" ? "desk" : "quiet";
       bound[its] = (await channel(f, { name: its })).id;
       return { place: { channel: bound[its] } };

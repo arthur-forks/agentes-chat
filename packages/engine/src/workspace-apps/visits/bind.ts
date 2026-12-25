@@ -3,7 +3,7 @@
  * approve it, among those whose owner lets apps. One computer for an app: another one picked is where all of its go from
  * then on.
  */
-import { VISITS_PROTOCOL } from "@agenteschat/adapters";
+import { VISIT_CERTIFICATES_PROTOCOL, VISITS_PROTOCOL } from "@agenteschat/adapters";
 import {
   and,
   asc,
@@ -32,12 +32,19 @@ type Machine = typeof machines.$inferSelect;
 
 /**
  * Why a computer opens no browser for apps. `old_runner`: its agentes.chat has to be updated first. `switched_off`: its
- * owner lets no app. The workspace's own has no owner to ask, and so no switch.
+ * owner lets no app. The workspace's own has no owner to ask, and so no switch. `no_certificates`, asked `toShow` one: it
+ * isn't in system mode, so any program of its owner's could read the key (ADR 0411 §9).
  */
-export type NoAppsWhy = "old_runner" | "switched_off";
-export function whyNoApps({ kind, protocol, access }: Machine): NoAppsWhy | null {
+export type NoAppsWhy = "old_runner" | "switched_off" | "no_certificates";
+export function whyNoApps(
+  { kind, protocol, access, executors }: Machine,
+  { toShow = false }: { toShow?: boolean } = {},
+): NoAppsWhy | null {
   if (protocol < VISITS_PROTOCOL) return "old_runner";
-  return kind === "managed" || access?.tools.apps === true ? null : "switched_off";
+  if (kind !== "managed" && access?.tools.apps !== true) return "switched_off";
+  if (!toShow) return null;
+  if (executors.mode !== "system") return "no_certificates";
+  return protocol < VISIT_CERTIFICATES_PROTOCOL ? "old_runner" : null;
 }
 /** The same of a row `m` of `machines`, for its switch alone. */
 export const switchedOffSql = sql`(m.kind is distinct from 'managed' and m.access is not null
@@ -49,6 +56,8 @@ export interface BrowserComputer {
   name: string;
   online: boolean;
   why: NoAppsWhy | null;
+  /** The same for a browser that shows a certificate. */
+  whyNoCertificate: NoAppsWhy | null;
 }
 
 const its = (orgId: string) => and(eq(machines.orgId, orgId), isNull(machines.deletedAt));
@@ -63,7 +72,10 @@ export async function browserComputers(
     throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
   const rows = await db.select().from(machines).where(its(orgId)).orderBy(asc(machines.name), asc(machines.id));
   return rows
-    .map((row) => ({ id: row.id, name: row.name, online: shownOnline(row), why: whyNoApps(row) }))
+    .map((row) => ({
+      ...{ id: row.id, name: row.name, online: shownOnline(row) },
+      ...{ why: whyNoApps(row), whyNoCertificate: whyNoApps(row, { toShow: true }) },
+    }))
     .sort((a, b) => Number(a.why !== null) - Number(b.why !== null));
 }
 
@@ -71,7 +83,7 @@ export async function browserComputers(
 export async function bindBrowser(
   tx: Executor,
   app: AppRef,
-  { need, sites }: BrowserToApprove,
+  { need, sites, certificates = [] }: BrowserToApprove,
   computer: string | undefined,
   by: string,
 ): Promise<{ id: string; name: string }> {
@@ -87,14 +99,22 @@ export async function bindBrowser(
       : [];
   if (!machine || whyNoApps(machine) !== null)
     throw new ValidationError("Choose a computer that opens browsers for apps", "workspace_app.no_such_computer");
+  // All of an app's are on one computer: one that shows a certificate keeps the others where it may.
+  const canShow = whyNoApps(machine, { toShow: true }) === null;
+  if (!canShow && (certificates.length > 0 || has.some((one) => one.need !== need && one.certificates.length > 0)))
+    throw new ValidationError(
+      "Choose a computer that serves the whole workspace: a certificate's key goes to no other",
+      "workspace_app.computer_no_certificates",
+    );
   const left = has.map(({ machineId }) => machineId).filter((one) => one !== machine.id);
   for (const one of left.length > 0 ? await withTests(tx, app) : []) await oweRemoval(tx, one, left);
   await tx.update(browsers).set({ machineId: machine.id }).where(eq(browsers.appId, app.id));
   // What was approved before goes on: a Version from then may still be gone back to.
-  const before = has.find((one) => one.need === need)?.sites ?? [];
+  const before = has.find((one) => one.need === need);
   const set = {
     machineId: machine.id,
-    sites: [...new Set([...before, ...sites])],
+    sites: [...new Set([...(before?.sites ?? []), ...sites])],
+    certificates: canShow ? [...new Set([...(before?.certificates ?? []), ...certificates])] : [],
     approvedByUserId: by,
     approvedAt: new Date(),
   };
@@ -151,9 +171,12 @@ export async function browsersOfApp(db: Executor, appId: string) {
     .innerJoin(machines, and(eq(machines.id, browsers.machineId), isNull(machines.deletedAt)))
     .where(eq(browsers.appId, appId))
     .orderBy(asc(browsers.need));
-  return rows.map(({ browser: { need, sites, approvedAt, openedAt }, machine }) => ({
-    ...{ need, sites, approvedAt, openedAt },
-    computer: { id: machine.id, name: machine.name, online: shownOnline(machine), why: whyNoApps(machine) },
+  return rows.map(({ browser: { need, sites, certificates, approvedAt, openedAt }, machine }) => ({
+    ...{ need, sites, certificates, approvedAt, openedAt },
+    computer: {
+      ...{ id: machine.id, name: machine.name, online: shownOnline(machine) },
+      why: whyNoApps(machine, { toShow: certificates.length > 0 }),
+    },
   }));
 }
 
