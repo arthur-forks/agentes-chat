@@ -1,6 +1,6 @@
 {
-  "id": "0917f847-0137-48cf-9e47-e344647819b5",
-  "prevId": "f552e82f-8524-4232-a7ef-3ec3ae00f848",
+  "id": "1fcdd1b6-012e-4f27-8cc1-b8ac049811bf",
+  "prevId": "6712a570-7569-4c48-a8d6-efabd6b794f3",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22563,23 +22563,6 @@
           "concurrently": true,
           "method": "btree",
           "with": {}
-        },
-        "notifications_app_put_away_idx": {
-          "name": "notifications_app_put_away_idx",
-          "columns": [
-            {
-              "expression": "group_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"notifications\".\"kind\" = 'workspace_app_notice' and \"notifications\".\"done_by_user\"",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -32061,6 +32044,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_reason": {
+          "name": "ended_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {

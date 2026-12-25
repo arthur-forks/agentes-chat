@@ -1,6 +1,6 @@
 {
-  "id": "2f5970fd-b368-48e1-b748-4403b2adf8ca",
-  "prevId": "0917f847-0137-48cf-9e47-e344647819b5",
+  "id": "b5bf9520-8703-41c4-856a-fb4983706ebe",
+  "prevId": "1fcdd1b6-012e-4f27-8cc1-b8ac049811bf",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -31359,34 +31359,6 @@
           "concurrently": true,
           "method": "btree",
           "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -32089,6 +32061,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "ended_at": {
+          "name": "ended_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ended_reason": {
+          "name": "ended_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
