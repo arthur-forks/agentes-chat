@@ -159,7 +159,8 @@ the first owner as before.
 
 ## Addendum (2026-12-21): the events of Workspace apps
 
-Proposed with ADR 0414, and not built. A Workspace app (ADR 0401) is code a workspace's agents wrote that the
+Proposed with ADR 0414, and built but for `app_deleted` and an app made from an App package, which come with those. A
+Workspace app (ADR 0401) is code a workspace's agents wrote that the
 workspace keeps and uses. Its events are the workspaces' own (§7), sent from the server, and carry ids, counts and
 choices only: never a name, a host or a description.
 
@@ -172,3 +173,10 @@ choices only: never a name, a host or a description.
 - `first_app_created`, `first_app_shared` and `first_app_used`, once per workspace
 
 Page views already come from the apps' tracker, by route template.
+
+How each is told (`packages/engine/src/workspace-apps/product-events.ts`): with the change itself, in its transaction, under
+the person who made it, or whose agent did. Whether it is the workspace's first is read from what lasts: the audit log
+for an app made and shared, the days' counts for one used. `app_used` is told by the server as it gives a page, with the
+screen it came to first (`web` or `phone`). Nobody waits for it, and a process remembers who it told of that day, so
+opening a page again asks the database nothing. A page left open past midnight (UTC) counts for the day it was opened.
+An agent's call of an app's tool is no use by a person.
