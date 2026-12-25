@@ -29,6 +29,11 @@ export const begins = (text: string, chars = 160) => {
   return line.length > chars ? `${line.slice(0, chars).trimEnd()}…` : line;
 };
 
+const openIt = ({ message, page, file }: Pick<Source, "message" | "page" | "file">) => {
+  if (message) open("message", message);
+  else if (page) open("wiki", page);
+  else if (file) open("file", file);
+};
 type Source = ToolOutput<"questions.read">["sources"][number];
 export function Sources({ label, sources }: { label: string; sources: Source[] }) {
   return (
@@ -44,15 +49,7 @@ export function Sources({ label, sources }: { label: string; sources: Source[] }
             </Stack>
           }
           to={note ? `/notes/${note}` : undefined}
-          onPress={
-            message
-              ? () => open("message", message)
-              : page
-                ? () => open("wiki", page)
-                : file
-                  ? () => open("file", file)
-                  : undefined
-          }
+          onPress={note ? undefined : () => openIt({ message, page, file })}
         />
       ))}
     </List>

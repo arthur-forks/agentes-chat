@@ -52,15 +52,19 @@ night and the text of an answer, though not who asked or what. So let somebody o
 
 | What happens | What goes | When |
 | --- | --- | --- |
-| A message is deleted, or edited | Its words, every note that rests on it, every answer made of it or of such a note | Within seconds |
+| A message is deleted, or edited | Its words, every note that rests on it, every note that shares a message with such a note, and every answer made of any of these | Within seconds |
 | Its thread turns confidential | The same | Within 5 minutes |
 | A channel is taken back, archived or deleted | All that came of it | Within seconds, or 5 minutes |
 | A file or a wiki page is changed | Every answer made of it | Within 5 minutes |
 | A file or a page is deleted or closed to somebody | The answer shows to them no more | At once |
+| A channel or a folder is given in place of another | All that came of the first. Until then its notes show to whoever may read the new one | Within seconds |
 | A person takes their own view back | Nothing was kept | |
 
-The rest of what such a note rested on is written up again the next night. A question whose answer went stays, with **Ask
-again**. A message that no note rests on goes after 30 days, and so does an answer.
+The rest of what such notes rested on is written up again the next night. A question whose answer went stays, with **Ask
+again**. A message that no note rests on goes after 30 days, and so does an answer. What was said more than 30 days before the
+app first reads it, because it was paused for that long, is not taken in.
+
+Of each message it keeps the first 4,000 characters, and no agent is given more.
 
 What the agent was given and gave back stays with the platform's record of that work, as above.
 

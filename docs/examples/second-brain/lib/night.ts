@@ -13,7 +13,10 @@ const NeedOfChannel = z.enum(channels as [Channel, ...Channel[]]);
 /** What no night has read yet, in parts that each fit a brief. Their ids alone: a Step's result can be read by others. */
 async function unread(ctx: Ctx, need: Channel): Promise<Told[][]> {
   const { rows } = await ctx.sql.exec<Told & { chars: number }>(
-    `select id, version, least(length(body), $2::int) + 80 as chars from messages
+    // As `quoted` makes it, four characters more for each line, and what stands around it.
+    `select id, version, length(who) + 80 + least(length(body) + 4 * (length(body) - length(replace(body, chr(10), ''))), $2::int)
+      as chars
+    from messages
     where need = $1 and not is_read order by at, id limit 5000`,
     ...[need, MESSAGE_CHARS],
   );
@@ -33,17 +36,17 @@ async function unread(ctx: Ctx, need: Channel): Promise<Told[][]> {
 
 async function handOver(ctx: Ctx, need: Channel, part: Told[]) {
   const { rows } = await ctx.sql.exec<Told & Record<"who" | "body" | "at", string> & { thread: string | null }>(
-    `select m.id, m.version, m.who, left(m.body, $4::int) as body, m.at, m.thread
+    `select m.id, m.version, m.who, m.body, m.at, m.thread
     from messages m join unnest($2::text[], $3::int[]) as t (id, version) on t.id = m.id and t.version = m.version
     where m.need = $1 order by m.at, m.id`,
-    ...[need, part.map(({ id }) => id), part.map(({ version }) => version), MESSAGE_CHARS],
+    ...[need, idsOf(part), versionsOf(part)],
   );
   // Changed or deleted since: another night reads what is there by then.
   if (rows.length === 0) return null;
   const nth = new Map(part.map(({ id }, at) => [id, at + 1]));
   const lines = rows.map(({ id, who, body, at, thread }) => {
     const under = thread && nth.has(thread) ? `, answering [${nth.get(thread)}]` : "";
-    return `[${nth.get(id)}] ${quoted(who)}, ${at}${under}:\n    ${quoted(body)}`;
+    return `[${nth.get(id)}] ${quoted(who, 200)}, ${at}${under}:\n    ${quoted(body, MESSAGE_CHARS)}`;
   });
   return ctx.needs.writer.assign({
     brief: `Below is what a team wrote in one of its channels, "${CHANNELS[need]}". Turn it into notes for whoever wasn't there: what was decided, what somebody promised, what was found out, what is still open. One note for each subject.
@@ -61,31 +64,55 @@ ${lines.join("\n")}`,
   });
 }
 
-/** Keeps each note whose every message still stands as the agent read it. The others' messages wait for another night. */
-async function keepNotes(ctx: Ctx, need: Channel, part: Told[], notes: z.infer<typeof Notes>["notes"]) {
-  const its = notes.flatMap(({ sources, ...note }) => {
-    const told = [...new Set(sources)].map((nth) => part[nth - 1]);
-    // A number that was never given: nobody could look up what the note says.
-    return told.every((one) => one !== undefined) ? [{ ...note, told }] : [];
-  });
-  const cited = its.flatMap(({ told }) => told.map(({ id }) => id));
+type Written = z.infer<typeof Notes>["notes"][number];
+/** Notes that share a message, with every message of theirs. `isSound`: each number of theirs was given. */
+type Group = { notes: (Omit<Written, "sources"> & { told: Told[] })[]; told: Map<string, Told>; isSound: boolean };
+function grouped(part: Told[], notes: Written[]): Group[] {
+  let groups: Group[] = [];
+  for (const { sources, ...note } of notes) {
+    const told = [...new Set(sources)].flatMap((nth) => part[nth - 1] ?? []);
+    const beside = groups.filter((group) => told.some(({ id }) => group.told.has(id)));
+    groups = groups.filter((group) => !beside.includes(group));
+    groups.push({
+      notes: [...beside.flatMap(({ notes }) => notes), { ...note, told }],
+      told: new Map([...beside.flatMap((group) => [...group.told]), ...told.map((one) => [one.id, one] as const)]),
+      // A number that was never given: nobody could look up what the note says.
+      isSound: beside.every(({ isSound }) => isSound) && sources.every((nth) => part[nth - 1] !== undefined),
+    });
+  }
+  return groups;
+}
+const idsOf = (told: Iterable<Told>) => [...told].map(({ id }) => id);
+const versionsOf = (told: Iterable<Told>) => [...told].map(({ version }) => version);
+
+/** Keeps the notes whose every message still stands as the agent read it. What the others rest on waits for another night. */
+async function keepNotes(ctx: Ctx, need: Channel, part: Told[], notes: Written[]) {
+  const groups = grouped(part, notes);
+  const cited = groups.flatMap(({ told }) => [...told.keys()]);
+  const kept = groups.filter(({ isSound }) => isSound);
   const results = await ctx.sql.batch([
-    [HOLD, need, part.map(({ id }) => id)],
-    ...its.map(({ title, text, told }): [string, ...unknown[]] => [
-      `with told as (select * from unnest($4::text[], $5::int[]) as t (id, version)),
-      note as (
-        insert into notes (need, title, body, at)
-        select $1, $2, $3, max(m.at) from messages m join told using (id, version) where m.need = $1
-        having count(*) = cardinality($4::text[]) returning id
-      )
-      insert into note_sources (note, need, message, version) select note.id, $1, told.id, told.version from note, told`,
-      ...[need, title, text, told.map(({ id }) => id), told.map(({ version }) => version)],
-    ]),
+    [HOLD, need, idsOf(part)],
+    ...kept.flatMap((group) =>
+      group.notes.map(({ title, text, told }): [string, ...unknown[]] => [
+        `with told as (select * from unnest($4::text[], $5::int[]) as t (id, version)),
+        note as (
+          insert into notes (need, title, body, at)
+          select $1, $2, $3, max(m.at) from messages m join told using (id, version)
+          where m.need = $1 and not exists (
+            select 1 from unnest($6::text[], $7::int[]) as g (id, version)
+            left join messages o on o.need = $1 and o.id = g.id and o.version = g.version where o.id is null)
+          having count(*) > 0 returning id
+        )
+        insert into note_sources (note, need, message, version) select note.id, $1, told.id, told.version from note, told`,
+        ...[need, title, text, idsOf(told), versionsOf(told)],
+        ...[idsOf(group.told.values()), versionsOf(group.told.values())],
+      ]),
+    ),
     [
       `update messages m set is_read = true from unnest($2::text[], $3::int[]) as t (id, version)
       where m.need = $1 and m.id = t.id and m.version = t.version
         and (m.id <> all($4::text[]) or exists (select 1 from note_sources s where s.need = $1 and s.message = m.id))`,
-      ...[need, part.map(({ id }) => id), part.map(({ version }) => version), cited],
+      ...[need, idsOf(part), versionsOf(part), cited],
     ],
   ]);
   return results.slice(1, -1).filter(({ count }) => count > 0).length;

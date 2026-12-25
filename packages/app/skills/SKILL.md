@@ -30,17 +30,16 @@ The types show the whole product. This server serves a part of it so far:
 - An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
   an app doesn't give you its tools (`tools.md`).
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts`,
-  `ctx.notifications`, `ctx.webhooks`, `ctx.listeners`, `ctx.files`, `ctx.makes`, `ctx.needs` and `ctx.workspace`. What the app has to remember goes in tables of its own, which its
-  migrations make (`data.md`). Work that waits, repeats or takes longer than a call goes in a Durable function (`durable.md`).
+  `ctx.notifications`, `ctx.webhooks`, `ctx.listeners`, `ctx.files`, `ctx.makes`, `ctx.needs` and `ctx.workspace`. What
+  it has to remember goes in tables of its own, which its migrations make (`data.md`). Work that waits, repeats or takes
+  longer than a call goes in a Durable function (`durable.md`).
 - With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
   kept and waits for that (`outside.md`).
 - It signs in to a service with an account it declares, whose password or key a person fills in, or that a person connects
   by signing in at the service. The code never sees the secret, unless the app has to sign in by itself, as with a phone
   paired by a code. One is shared by the workspace, or each person's own (`accounts.md`).
-- `ctx.notifications` tells people in their inbox that something waits on them, or that something happened
-  (`notifications.md`).
-- An app with only tools and an account, and no page, is a connector: agents use a service through it that nothing else
-  connects (`connector.md`).
+- `ctx.notifications` tells people in their inbox what waits on them or what happened (`notifications.md`).
+- An app with tools, an account and no page is a connector to a service that nothing else connects (`connector.md`).
 - An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,
   keeps the call and has the app handle it (`webhooks.md`).
 - The app's code runs by itself at the times its source says, with nobody there (`schedules.md`).
@@ -60,8 +59,8 @@ The types show the whole product. This server serves a part of it so far:
   approved it. It changes and deletes only what it made (`makes.md`).
 - `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs
   (`outside.md`). A Listener keeps one open (`listeners.md`).
-- A Version that declares another Need or an account of another kind is kept and does not go live, because a person has to
-  approve those and can't be asked yet.
+- A Version that declares `need.person`, `need.browser` or `need.directory`, or a kind of account that `accounts.md` says
+  can't be connected yet, is kept and does not go live: nobody can be asked for those yet.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
 

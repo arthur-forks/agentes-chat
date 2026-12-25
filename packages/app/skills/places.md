@@ -110,6 +110,7 @@ the Vault, approvals, routines, the audit log and other apps' data. Say so when 
 - **`gone` is a promise the app keeps**: delete your copy of it. What a person deletes in the channel must not live on in
   the app, nor in what the app made of it: a note, a sum, an answer that rests on it. So keep beside each of those which
   messages it was made of. A thread that turns confidential comes in `gone` too, and nowhere else.
+- A page of long messages may be more than one statement takes (`data.md`). Write it in parts, or keep the start of each.
 - Ask `changes` in a tool or a schedule and not in a Step: a second try takes its next write for the one already made
   (`durable.md`).
 - **`startOver: true` means the app can't be told any more**: it was away over 30 days, or the place was given anew. Read the

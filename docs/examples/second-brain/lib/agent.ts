@@ -1,8 +1,11 @@
 /** What the agent is asked, and what it means for a person when it doesn't answer. */
 import { type Outcome, z } from "@agenteschat/app";
 
-/** What people wrote goes into a brief as lines of their own, so that no line of theirs reads as another's. */
-export const quoted = (text: string) => text.replace(/\s*\n\s*/g, "\n    ");
+/**
+ * What people wrote goes into a brief as lines of their own, so that no line of theirs reads as another's. Cut after that:
+ * a text of many short lines grows by it, and a brief that is too long is refused each time it is tried.
+ */
+export const quoted = (text: string, chars: number) => text.replace(/\s*\n\s*/g, "\n    ").slice(0, chars);
 
 export const Notes = z.object({
   notes: z

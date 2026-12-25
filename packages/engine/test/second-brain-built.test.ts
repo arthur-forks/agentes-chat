@@ -1,6 +1,7 @@
 /**
  * An agent builds the second brain of `docs/examples/second-brain` with what it has for building: the guide's topics and
- * the tools `create_app` and `change_app`. Its model is a stand-in, which writes what the example holds.
+ * the tools `create_app` and `change_app`. Its model is a stand-in, which writes what the example holds: this shows that
+ * the way there is open, and not that a real model would find it from the guide.
  */
 import { afterAll, expect, setDefaultTimeout, test } from "bun:test";
 import { and, eq, schema } from "@agenteschat/db";
@@ -25,7 +26,7 @@ afterAll(() => sandbox.close());
 /** The topics that hold what the example is written with. */
 const TOPICS = ["data", "places", "messages", "schedules", "durable", "agents", "views", "pages", "tools"];
 
-test("an agent reads the guide, sends the app's files, and it is live once a person approved what it reaches", async () => {
+test("an agent can read the guide's topics, sends the app's files, and it is live once a person approved what it reaches", async () => {
   let builder: ToolSource | undefined;
   const calls = [
     use("load_skill", { name: "building-workspace-apps" }),

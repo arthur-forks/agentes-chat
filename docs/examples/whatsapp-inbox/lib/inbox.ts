@@ -129,7 +129,7 @@ async function put(ctx: Ctx, { conversation, parts, seen, attempt, again }: Answ
       update messages m set let_be = true from made
       where m.conversation = made.conversation and m.id <= $3 and m.id is distinct from $6 and ${IS_LOST}
     ), drafted as (
-      delete from drafts d using made where d.conversation = made.conversation and d.person = $4
+      delete from drafts d using made where $6::bigint is null and d.conversation = made.conversation and d.person = $4
     )
     select made.id, open.to_name as to, exists (select 1 from files where message = made.id) as file
     from made join open on open.id = made.conversation order by made.id`,

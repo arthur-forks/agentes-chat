@@ -3,12 +3,15 @@ import { beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import type { ModelRequest } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import { agentAtWork, handIn, use } from "./assignments-app";
+import { MINUTE } from "./executions-app";
 import { eachWithInbox } from "./whatsapp-inbox-app";
 
 setDefaultTimeout(60_000);
 
 let answers: (request: ModelRequest) => FakeReply;
-const { its, read, hears, refusal, answer } = await eachWithInbox(agentAtWork((request) => answers(request)));
+const { its, read, hears, refusal, answer, later, schedules } = await eachWithInbox(
+  agentAtWork((request) => answers(request)),
+);
 beforeEach(async () => {
   answers = () => handIn({ text: "It leaves today.", check: "" });
   await its.a.agent?.share({ isOn: true });
@@ -82,4 +85,36 @@ test("an agent that takes no work leaves the answer to a person, who reads why",
   expect(draft.note).toContain("Whoever manages the agent");
   await answer("Hi!");
   expect(its.meta.taken).toMatchObject([{ text: "Hi!" }]);
+});
+
+test("sending an old answer again leaves the draft where it is", async () => {
+  const { meta, a } = its;
+  await hears(meta.message("Hello?"));
+  meta.next.push("takes it and says nothing");
+  await answer("Hi!");
+  await later(2 * MINUTE);
+  const draft = await ask();
+  const { messages, seen } = await read();
+  await a.call("inbox.again", { message: messages.at(-1).id, seen });
+  expect(meta.taken).toHaveLength(1);
+  await a.settle();
+  expect(meta.taken).toHaveLength(2);
+  expect((await read()).draft).toEqual(draft);
+});
+
+test("a message of nothing but short lines gets its draft", async () => {
+  await hears(its.meta.message("a\n".repeat(2_000)));
+  expect(await ask()).toMatchObject({ state: "ready" });
+});
+
+test("a draft that was asked for and never set off, for the server stopped in between, comes within minutes", async () => {
+  await hears(its.meta.message("Hello?"));
+  const { conversation, seen } = await read();
+  const { pglite, owner } = its.a.f;
+  const found = await pglite?.query<{ of: string }>("select nspname as of from pg_namespace where nspname ~ '^app_'");
+  await pglite?.exec(`insert into ${found?.rows[0]?.of}.drafts (conversation, person, seen)
+    values (${conversation.id}, '${owner.id}', ${seen})`);
+  expect((await read()).draft).toMatchObject({ state: "asked" });
+  await schedules(5 * MINUTE);
+  expect((await read()).draft).toMatchObject({ state: "ready", text: "It leaves today." });
 });

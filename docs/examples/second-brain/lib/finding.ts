@@ -1,10 +1,10 @@
 /** What the brain has on a question, of what whoever asks may read themselves. */
 import { type Ctx, PlatformError } from "@agenteschat/app";
-import { MESSAGE_CHARS, MESSAGES_FOUND, NOTES_FOUND, SHELVED_FOUND } from "./limits";
-import { type Channel, isShelf } from "./places";
+import { MESSAGES_FOUND, NOTES_FOUND, PASSAGE_CHARS, SHELVED_FOUND } from "./limits";
+import { type Asker, type Channel, isShelf, type Shelf } from "./places";
 
 export type Passage = {
-  need: string;
+  need: Channel | Shelf;
   note: string | null;
   message: string | null;
   page: string | null;
@@ -18,7 +18,7 @@ const NONE = { note: null, message: null, page: null, file: null };
 const anyOf = (question: string) =>
   [...new Set(question.toLowerCase().match(/[\p{L}\p{N}]{3,}/gu) ?? [])].slice(0, 30).join(" or ");
 
-export async function find(ctx: Ctx, asker: { id: string; reads: Channel[] }, question: string): Promise<Passage[]> {
+export async function find(ctx: Ctx, asker: Asker, question: string): Promise<Passage[]> {
   const found = await ctx.workspace.search(question, { limit: 30 }).catch((error) => {
     // This server can't search for apps. The brain's own words are still here.
     if (error instanceof PlatformError && error.code === "unreachable") return [];
@@ -44,19 +44,23 @@ export async function find(ctx: Ctx, asker: { id: string; reads: Channel[] }, qu
       order by ts_rank(to_tsvector('simple', m.body), websearch_to_tsquery('simple', $2)) desc,
         array_position($3::text[], m.id), m.at desc
       limit $4::int`,
-      ...[asker.reads, words, said, MESSAGES_FOUND, MESSAGE_CHARS],
+      ...[asker.reads, words, said, MESSAGES_FOUND, PASSAGE_CHARS],
     ],
   ]);
   const passages: Passage[] = [
-    ...((notes?.rows ?? []) as Record<"id" | "need" | "title" | "body", string>[]).map(({ id, ...one }) => ({
-      ...{ ...NONE, ...one, note: id },
-    })),
-    ...((messages?.rows ?? []) as Record<"id" | "need" | "who" | "body", string>[]).map(({ id, who, need, body }) => ({
-      ...{ ...NONE, need, body, message: id, title: who },
-    })),
+    ...((notes?.rows ?? []) as (Record<"id" | "title" | "body", string> & { need: Channel })[]).map(
+      ({ id, ...one }) => ({
+        ...{ ...NONE, ...one, note: id },
+      }),
+    ),
+    ...((messages?.rows ?? []) as (Record<"id" | "who" | "body", string> & { need: Channel })[]).map(
+      ({ id, who, need, body }) => ({
+        ...{ ...NONE, need, body, message: id, title: who },
+      }),
+    ),
   ];
-  const shelved = found.filter(({ need, kind }) => isShelf(need) && (kind === "page" || kind === "file"));
-  for (const { need, kind, id, title, text } of shelved) {
+  for (const { need, kind, id, title, text } of found) {
+    if (!isShelf(need) || (kind !== "page" && kind !== "file")) continue;
     if (passages.filter(({ page, file }) => page ?? file).length === SHELVED_FOUND) break;
     if (kind === "file") {
       if (await ctx.workspace.canSee(asker.id, { file: id }))
@@ -64,7 +68,7 @@ export async function find(ctx: Ctx, asker: { id: string; reads: Channel[] }, qu
       continue;
     }
     const page = (await ctx.workspace.canSee(asker.id, { page: id })) && (await ctx.needs.handbook.read(id));
-    if (page) passages.push({ ...NONE, need, page: id, title, body: page.text.slice(0, MESSAGE_CHARS) });
+    if (page) passages.push({ ...NONE, need, page: id, title, body: page.text.slice(0, PASSAGE_CHARS) });
   }
   return passages;
 }
@@ -72,7 +76,7 @@ export async function find(ctx: Ctx, asker: { id: string; reads: Channel[] }, qu
 /** Whether somebody may still see all of these. What an answer was made of may have closed to them since. */
 export async function seesAll(
   ctx: Ctx,
-  asker: { id: string; reads: Channel[] },
+  asker: Asker,
   passages: Pick<Passage, "need" | "page" | "file">[],
 ): Promise<boolean> {
   const sees = await Promise.all(

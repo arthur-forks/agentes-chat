@@ -36,7 +36,7 @@ async function handOver(ctx: Ctx, draft: string) {
   }>(
     `select incoming, body, at, kind, by from (
       select m.id, m.incoming, m.body, m.at, f.kind, m.by_name as by,
-        sum(length(m.body) + 60) over (order by m.at desc, m.id desc) as so_far
+        sum(length(m.body) + 4 * (length(m.body) - length(replace(m.body, chr(10), ''))) + coalesce(length(m.by_name), 0) + 60) over (order by m.at desc, m.id desc) as so_far
       from drafts d join messages m on m.conversation = d.conversation and m.id <= d.seen left join media f on f.message = m.id
       where d.id = $1 and d.state = 'asked'
     ) newest where so_far <= $2::int order by at, id`,
@@ -84,6 +84,19 @@ export const drafting = durable({ input: z.object({ draft: z.string() }) }, asyn
   });
 });
 
+type Asked = { id: string; to: string; conversation: string };
+const start = (ctx: Ctx, { id, to, conversation }: Asked) =>
+  ctx.durable.drafting.start({ draft: id }, { key: id, title: `Draft for ${to}`, link: `/inbox/${conversation}` });
+
+/** Those that were asked for and never set off. Starting one that runs does nothing. */
+export async function startDrafts(ctx: Ctx) {
+  const { rows } = await ctx.sql.exec<Asked>(
+    `select d.id, d.conversation, coalesce(c.name, c.number, 'someone') as to
+    from drafts d join conversations c on c.id = d.conversation where d.state = 'asked' order by d.id limit 100`,
+  );
+  for (const one of rows) await start(ctx, one);
+}
+
 const personOf = ({ caller: { person } }: Ctx) => {
   if (!person) throw new AppError("nobody_asked", "A draft is for a person, who sends it.");
   return person.id;
@@ -115,10 +128,8 @@ export const draft = {
       ]);
       const [one] = (made?.rows ?? []) as { id: string; to: string }[];
       if (!one) throw new AppError("no_such_conversation", "This conversation is not there");
-      await ctx.durable.drafting.start(
-        { draft: one.id },
-        { key: one.id, title: `Draft for ${one.to}`, link: `/inbox/${conversation}` },
-      );
+      // Kept already. Should this fail, `leftBehind` sets it off within minutes.
+      await start(ctx, { ...one, conversation }).catch((error) => console.warn("a draft wasn't set off yet", error));
     },
   ),
   drop: mutation(

@@ -104,6 +104,20 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
       request.pieces.map(({ id }) => ({ id, knowsPrivate: true })),
     );
   await settle();
+  const schedulesGoOn = async (ms: number) => {
+    a.later(ms);
+    await schedules.tick();
+    await settle();
+  };
+  /** Straight in the app's own tables. */
+  const inTables = async (statement: (schema: string) => string) => {
+    const found = await f.pglite?.query<{ of: string }>(
+      "select nspname as of from pg_namespace where nspname ~ '^app_'",
+    );
+    const of = found?.rows[0]?.of;
+    if (!of) throw new Error("The app has no tables.");
+    await f.pglite?.exec(statement(of));
+  };
   return {
     ...{ ...a, a, owner: f.owner.id, bia, caio, team, decisions, papers, as, settle },
     said: async (body: string, over: Partial<typeof schema.messages.$inferInsert> = {}) =>
@@ -125,14 +139,17 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
       await changeAppAccess(a.deps, as(userId), { changes: [], placesOn: [need] });
       await settle();
     },
-    /** As if all that the app holds had come that many days ago. Its database has the real clock. */
+    /** As if all that the app holds had come that many days ago, and its places the day before. Its database has the real clock. */
     async older(days: number) {
-      const found = await f.pglite?.query<{ of: string }>(
-        "select nspname as of from pg_namespace where nspname ~ '^app_'",
-      );
-      const of = found?.rows[0]?.of;
       for (const table of ["messages", "questions"])
-        await f.pglite?.exec(`update ${of}.${table} set at = at - interval '${days} days'`);
+        await inTables((of) => `update ${of}.${table} set at = at - interval '${days} days'`);
+      const since = new Date(Date.now() - (days + 1) * 24 * 60 * MINUTE);
+      await f.db.update(schema.workspaceAppBoundPlaces).set({ readsFrom: since });
+    },
+    /** As if it had been away for so long that it has to read the whole channel again. */
+    async readsAnew(need: "team" | "decisions") {
+      await inTables((of) => `update ${of}.read_until set is_whole = false where need = '${need}'`);
+      await schedulesGoOn(5 * MINUTE);
     },
     /** Everywhere the app's own tables hold these words. */
     async holds(words: string): Promise<string[]> {
@@ -146,6 +163,17 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
         if (held?.rows.length) found.push(name);
       }
       return found;
+    },
+    /** Has that happen once, right before the app's next statement with these words: between what it read and what it writes. */
+    justBefore(words: string, happens: () => Promise<unknown>) {
+      const { run } = a.databases;
+      a.databases.run = async (...asked) => {
+        if (JSON.stringify(asked).includes(words)) {
+          a.databases.run = run;
+          await happens();
+        }
+        return run(...asked);
+      };
     },
     /** How the agent answers from now on. */
     agent(how: Answers) {
@@ -164,11 +192,7 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
     /** Whether the agent's manager lets it work for this app. */
     allow: (isOn: boolean) => agent.share({ isOn }),
     /** The app's schedules, as time goes on by this much. */
-    async later(ms: number) {
-      a.later(ms);
-      await schedules.tick();
-      await settle();
-    },
+    later: schedulesGoOn,
     /** From now until the night has come and gone, whatever the hour. */
     async night() {
       a.later(24 * 60 * MINUTE);

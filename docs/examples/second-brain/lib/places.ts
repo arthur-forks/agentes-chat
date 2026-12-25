@@ -36,7 +36,8 @@ export async function standing(ctx: Ctx, person: string): Promise<Record<Channel
 }
 
 /** Whoever asks, with the channels they may read themselves. What comes of any other is never shown to them. */
-export async function asker(ctx: Ctx): Promise<{ id: string; reads: Channel[] }> {
+export type Asker = { id: string; reads: Channel[] };
+export async function asker(ctx: Ctx): Promise<Asker> {
   const { person } = ctx.caller;
   // An agent that works for nobody, or a schedule: whose eyes would it be for?
   if (!person) throw new AppError("nobody_asked", "The brain answers a person, or an agent that works for one.");

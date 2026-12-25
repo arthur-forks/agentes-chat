@@ -1,4 +1,5 @@
 /** The WhatsApp inbox of `docs/examples/whatsapp-inbox`, whole and as a person would take it, beside a stand-in for Meta. */
+
 import { afterAll, afterEach, beforeEach, expect } from "bun:test";
 import { isNull, schema } from "@agenteschat/db";
 import { Glob } from "bun";
@@ -11,6 +12,7 @@ import {
   pageUpload,
   startPageUpload,
 } from "../src/index";
+import type { agentAtWork } from "./assignments-app";
 import { executionsSandbox } from "./executions-app";
 import { type WebhooksApp, webhooksApp } from "./webhooks-app";
 import { ACCOUNTS, standInForMeta } from "./whatsapp-meta";
@@ -51,7 +53,7 @@ export function filesOf(its: () => Pick<WebhooksApp, "pages" | "asking">, read: 
 }
 
 /** For a test file: a new inbox for each of its tests, with both accounts connected. */
-export async function eachWithInbox(atWork?: Parameters<typeof webhooksApp>[2]["atWork"]) {
+export async function eachWithInbox(atWork?: ReturnType<typeof agentAtWork>) {
   const registry = await registryWithLibrary();
   const sandbox = executionsSandbox(registry.url);
   afterAll(async () => {

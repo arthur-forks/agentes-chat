@@ -72,7 +72,7 @@ export function NotesPlace() {
 
 function Note({ id }: { id: string }) {
   const { level } = useViewer();
-  const { go } = useRoute();
+  const { back } = useRoute();
   const { date, time } = useLocale();
   const read = useWatch("notes.read", { note: id });
   const drop = useCall("notes.drop");
@@ -123,7 +123,7 @@ function Note({ id }: { id: string }) {
         onPress={() => {
           setAsking(false);
           void drop.run({ note: id }).then(
-            () => go("/notes"),
+            () => back("/notes"),
             () => {},
           );
         }}

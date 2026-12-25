@@ -2,11 +2,11 @@
 import { AppError, type Ctx, durable, mutation, query, z } from "@agenteschat/app";
 import { Answer, quoted, whyNone } from "./agent";
 import { find, type Passage, seesAll } from "./finding";
-import { QUESTION_CHARS, QUESTION_USD, QUESTION_WAIT } from "./limits";
-import { asker, CHANNELS, SHELVES } from "./places";
+import { PASSAGE_CHARS, QUESTION_CHARS, QUESTION_USD, QUESTION_WAIT } from "./limits";
+import { type Asker, asker, CHANNELS, isShelf, SHELVES, shelves } from "./places";
 
 const Id = z.string().regex(/^\d{1,18}$/);
-const LABELS: Record<string, string> = { ...CHANNELS, ...SHELVES };
+const LABELS = { ...CHANNELS, ...SHELVES };
 const State = z
   .enum(["asked", "answered", "nothing", "failed", "changed", "closed"])
   .describe("changed: something it was made of is gone. closed: you may no longer read something it was made of");
@@ -20,7 +20,7 @@ const Source = z.object({
   file: z.string().nullable(),
 });
 const sourceOf = ({ need, body, title, note, message, page, file }: Passage) => ({
-  ...{ place: LABELS[need] ?? need, title, text: body, note, message, page, file },
+  ...{ place: LABELS[need], title, text: body, note, message, page, file },
 });
 
 const start = (ctx: Ctx, question: string) =>
@@ -35,7 +35,8 @@ async function handOver(ctx: Ctx, question: string) {
   const [one] = (asked?.rows ?? []) as { body: string }[];
   if (!one) return null;
   const lines = ((passages?.rows ?? []) as (Passage & { nth: number })[]).map(
-    ({ nth, need, title, body }) => `[${nth}] ${LABELS[need] ?? need}, ${quoted(title)}:\n    ${quoted(body)}`,
+    ({ nth, need, title, body }) =>
+      `[${nth}] ${LABELS[need]}, ${quoted(title, 200)}:\n    ${quoted(body, PASSAGE_CHARS)}`,
   );
   return ctx.needs.writer.assign({
     brief: `Answer a question of somebody in a team, from the passages below and nothing else.
@@ -45,7 +46,7 @@ async function handOver(ctx: Ctx, question: string) {
 - A few plain sentences, in the question's language. Leave the numbers out of the text.
 
 The question:
-    ${quoted(one.body)}
+    ${quoted(one.body, 2 * QUESTION_CHARS)}
 
 The passages, as people wrote them:
 
@@ -86,8 +87,18 @@ export const answer = durable({ input: z.object({ question: z.string() }) }, asy
   });
 });
 
-/** Those that were written down and never set off, because the server stopped in between. */
+/** Those that were written down and never set off, because the server stopped in between. One that began long ago is over. */
 export async function startLeft(ctx: Ctx) {
+  await ctx.sql.batch([
+    [
+      `delete from passages where question in (
+        select id from questions where state = 'asked' and at < now() - interval '3 hours')`,
+    ],
+    [
+      `update questions set state = 'failed', problem = 'It took too long.'
+      where state = 'asked' and at < now() - interval '3 hours'`,
+    ],
+  ]);
   const { rows } = await ctx.sql.exec<{ id: string }>(
     "select id from questions where state = 'asked' and at < now() - interval '1 minute' order by id limit 100",
   );
@@ -95,6 +106,60 @@ export async function startLeft(ctx: Ctx) {
 }
 
 const notThere = () => new AppError("no_such_question", "This question is not there");
+
+/**
+ * Writes a question down with all that will be handed over for it. Null: what it was to be made of changed meanwhile.
+ * The words are taken, and how far each shelf was read is looked at, while nobody can change either. So a deletion or an
+ * edit finds the question, or this finds what it did.
+ */
+async function writeDown(ctx: Ctx, who: Asker, question: string): Promise<{ id: string; state: string } | null> {
+  // From before anything of them is read. One that was never looked through can't tell when a page of it changes.
+  const { rows: marks } = await ctx.sql.exec<{ need: string; since: string }>(
+    "select need, since from read_until where need = any($1::text[])",
+    shelves,
+  );
+  const passages = (await find(ctx, who, question)).filter(
+    ({ need }) => !isShelf(need) || marks.some((mark) => mark.need === need),
+  );
+  const [, , made] = await ctx.sql.batch([
+    [
+      `select 1 from messages m where exists (
+          select 1 from unnest($1::text[], $2::text[]) as p (need, id) where p.need = m.need and p.id = m.id)
+        or exists (select 1 from note_sources s where s.need = m.need and s.message = m.id and s.note = any($3::bigint[]))
+      order by m.need, m.id for share`,
+      ...[
+        passages.flatMap(({ need, message }) => (message ? need : [])),
+        passages.flatMap(({ message }) => message ?? []),
+        passages.flatMap(({ note }) => note ?? []),
+      ],
+    ],
+    ["select 1 from read_until where need = any($1::text[]) order by need for share", shelves],
+    [
+      `with found as (
+        select p.nth, p.need, n.id as note, m.id as message, m.version, p.page, p.file,
+          coalesce(n.title, m.who, p.title) as title, left(coalesce(n.body, m.body, p.body), $5::int) as body
+        from jsonb_to_recordset($3::jsonb)
+          as p (nth int, need text, note bigint, message text, page text, file text, title text, body text)
+        left join notes n on n.id = p.note left join messages m on m.need = p.need and m.id = p.message
+        where num_nonnulls(n.id, m.id, p.page, p.file) = 1
+      ), asked as (
+        insert into questions (person, body, state)
+        select $1, $2, case when exists (select 1 from found) then 'asked' else 'nothing' end
+        where not exists (
+          select 1 from jsonb_to_recordset($4::jsonb) as mark (need text, since text)
+          left join read_until r using (need, since) where r.need is null)
+        returning id, state
+      ), handed as (
+        insert into passages (question, nth, need, note, message, version, page, file, title, body)
+        select asked.id, found.* from asked, found
+      )
+      select id, state from asked`,
+      ...[who.id, question, JSON.stringify(passages.map((passage, at) => ({ nth: at + 1, ...passage })))],
+      ...[JSON.stringify(marks), PASSAGE_CHARS],
+    ],
+  ]);
+  return ((made?.rows ?? []) as { id: string; state: string }[])[0] ?? null;
+}
 
 export const questions = {
   ask: mutation(
@@ -108,42 +173,8 @@ export const questions = {
     },
     async (ctx, { question }) => {
       const who = await asker(ctx);
-      const passages = await find(ctx, who, question);
-      const notes = passages.flatMap(({ note }) => note ?? []);
-      const [, made] = await ctx.sql.batch([
-        [
-          // Their words are taken while nobody can change them, so that a deletion finds the question, or this finds nothing.
-          `select 1 from messages m where exists (
-              select 1 from unnest($1::text[], $2::text[]) as p (need, id) where p.need = m.need and p.id = m.id)
-            or exists (select 1 from note_sources s where s.need = m.need and s.message = m.id and s.note = any($3::bigint[]))
-          order by m.need, m.id for share`,
-          ...[
-            passages.flatMap(({ need, message }) => (message ? need : [])),
-            passages.flatMap(({ message }) => message ?? []),
-            notes,
-          ],
-        ],
-        [
-          `with found as (
-            select p.nth, p.need, n.id as note, m.id as message, m.version, p.page, p.file,
-              coalesce(n.title, m.who, p.title) as title, coalesce(n.body, m.body, p.body) as body
-            from jsonb_to_recordset($3::jsonb)
-              as p (nth int, need text, note bigint, message text, page text, file text, title text, body text)
-            left join notes n on n.id = p.note left join messages m on m.need = p.need and m.id = p.message
-            where num_nonnulls(n.id, m.id, p.page, p.file) = 1
-          ), asked as (
-            insert into questions (person, body, state)
-            select $1, $2, case when exists (select 1 from found) then 'asked' else 'nothing' end returning id, state
-          ), handed as (
-            insert into passages (question, nth, need, note, message, version, page, file, title, body)
-            select asked.id, found.* from asked, found
-          )
-          select id, state from asked`,
-          ...[who.id, question, JSON.stringify(passages.map((passage, at) => ({ nth: at + 1, ...passage })))],
-        ],
-      ]);
-      const [one] = (made?.rows ?? []) as { id: string; state: string }[];
-      if (!one) throw notThere();
+      const one = (await writeDown(ctx, who, question)) ?? (await writeDown(ctx, who, question));
+      if (!one) throw new AppError("changing", "What the brain reads is changing right now. Ask again in a moment.");
       // Kept already. Should this fail, `look` sets it off within minutes.
       if (one.state === "asked") await start(ctx, one.id).catch((error) => console.warn("not set off yet", error));
       return { id: one.id };

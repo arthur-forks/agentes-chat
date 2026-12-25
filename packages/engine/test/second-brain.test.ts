@@ -280,3 +280,129 @@ test("what was said long ago goes once no note rests on it, and old questions to
   expect((await b.call("questions.list")).questions).toEqual([]);
   expect(await titles()).toEqual(["About 4100"]);
 });
+
+test("notes that share a message go together, so the next night writes none of them twice", async () => {
+  const { b } = its;
+  await b.said("The rent is 4100");
+  const kiosk = await b.said("The kiosk opens at nine");
+  await b.settle();
+  b.agent((request) => {
+    const has = (word: string) => (read(request).includes(word) ? [nthOf(request, word)] : []);
+    return handIn({
+      notes: [
+        { title: "Rent", text: "It is 4100", sources: has("4100") },
+        ...(has("nine").length
+          ? [{ title: "Both", text: "4100, nine", sources: [...has("4100"), ...has("nine")] }]
+          : []),
+      ],
+    });
+  });
+  await b.night();
+  expect(await titles()).toEqual(["Both", "Rent"]);
+  await b.change(kiosk, { deletedAt: new Date() });
+  await b.settle();
+  await b.night();
+  expect(await titles()).toEqual(["Rent"]);
+});
+
+test("a note that couldn't be kept leaves all it rests on for the next night, also what another note rests on", async () => {
+  const { b } = its;
+  await b.said("The rent is 4100");
+  const kiosk = await b.said("The kiosk opens at nine");
+  await b.said("The door is green");
+  await b.said("The lamp is broken");
+  await b.settle();
+  b.agent((request) => {
+    const nth = (word: string) => nthOf(request, word);
+    const notes = [
+      { title: "Rent and hours", text: "4100, nine", sources: [nth("4100"), nth("nine")] },
+      { title: "Rent and door", text: "4100, green", sources: [nth("4100"), nth("green")] },
+      { title: "Door", text: "green", sources: [nth("green")] },
+      { title: "Lamp", text: "broken", sources: [nth("broken"), 99] },
+    ];
+    const meanwhile = async () => {
+      await b.change(kiosk, { body: "The kiosk opens at ten" });
+      await b.hears();
+    };
+    return thinking(handIn({ notes }), meanwhile());
+  });
+  await b.night();
+  expect(await titles()).toEqual([]);
+  b.agent((request) =>
+    handIn({
+      notes: ["4100", "ten", "green", "broken"].map((word) => ({
+        ...{ title: word, text: word, sources: [nthOf(request, word)] },
+      })),
+    }),
+  );
+  await b.night();
+  expect(await titles()).toEqual(["4100", "broken", "green", "ten"]);
+});
+
+test("a note somebody deleted isn't written again, also when the channel is read anew long after", async () => {
+  const { b } = its;
+  const id = await b.said("The rent is 4100");
+  await b.settle();
+  about("4100");
+  await b.night();
+  const [note] = await b.notes();
+  await b.call("notes.drop", { note: note?.id });
+  await b.older(31);
+  await b.change(id, { createdAt: new Date(Date.now() - 31 * 24 * 60 * MINUTE) });
+  await b.night();
+  expect(await b.holds("4100")).toEqual([]);
+  await b.readsAnew("team");
+  await b.night();
+  expect(await titles()).toEqual([]);
+  expect((await b.call("notes.places")).places[0]).toMatchObject({ stands: "open", waiting: 0 });
+});
+
+test("messages of the greatest length, of nothing but short lines, are written up and answered from", async () => {
+  const { b } = its;
+  const long = (word: string) => `${word}\n${"a\n".repeat(25_000)}`;
+  for (let i = 0; i < 14; i++) await b.said(long(`The rent of ${i} is 4100`));
+  await b.settle();
+  b.agent((request) =>
+    read(request).includes("Answer a question")
+      ? handIn({ answer: "4100", sources: [nthOf(request, "4100")] })
+      : handIn({ notes: [{ title: "Rent", text: "4100", sources: [nthOf(request, "4100")] }] }),
+  );
+  const asked = await b.ask("What is the rent?");
+  expect(await b.answer(asked)).toMatchObject({ state: "answered", answer: "4100" });
+  await b.night();
+  expect((await b.call("notes.places")).places[0]).toMatchObject({ waiting: 0, night: { problem: null } });
+  expect((await titles()).length).toBeGreaterThan(0);
+});
+
+describe("an answer is never made of a page as it was, when just as the question is written down", () => {
+  const ways: Record<string, (id: string) => Promise<unknown>> = {
+    "the page is edited": (id) =>
+      its.b.a.f.db
+        .update(schema.wikiPages)
+        .set({ body: "The rent changed.", version: 2 })
+        .where(eq(schema.wikiPages.id, id)),
+    "the wiki is taken back": () =>
+      changeAppAccess(its.b.a.deps, its.b.a.asking, { changes: [], placesOut: ["handbook"] }),
+  };
+  for (const [how, goes] of Object.entries(ways))
+    test(how, async () => {
+      const { b } = its;
+      const { id } = await b.page({ title: "Rent", body: "The rent is 4100 a month." });
+      await b.index("wiki", id);
+      await b.later(5 * MINUTE);
+      b.agent((request) => {
+        expect(read(request)).not.toContain("4100");
+        return handIn({ answer: "", sources: [] });
+      });
+      let happened = false;
+      b.justBefore("insert into questions", async () => {
+        await goes(id);
+        await b.later(5 * MINUTE);
+        happened = true;
+      });
+      const asked = await b.ask("How much is the rent?", b.caio);
+      expect(happened).toBe(true);
+      expect(await b.answer(asked, b.caio)).toMatchObject({ state: "nothing", answer: null });
+      expect(await b.holds("4100")).toEqual([]);
+    });
+});

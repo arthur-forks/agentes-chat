@@ -2,6 +2,7 @@ import {
   Alert,
   Button,
   Chip,
+  Confirm,
   Empty,
   Field,
   Form,
@@ -91,25 +92,17 @@ export function QuestionsPlace() {
 }
 
 function Question({ id }: { id: string }) {
-  const { go } = useRoute();
+  const { back } = useRoute();
   const read = useWatch("questions.read", { question: id });
   const drop = useCall("questions.drop");
+  const [isAsking, setAsking] = useState(false);
   const its = read.data?.question;
   return (
     <Page
       title="Question"
       actions={
         read.data && (
-          <Button
-            icon="trash"
-            call={drop}
-            onPress={() =>
-              void drop.run({ question: id }).then(
-                () => go("/questions"),
-                () => {},
-              )
-            }
-          >
+          <Button icon="trash" call={drop} onPress={() => setAsking(true)}>
             Delete
           </Button>
         )
@@ -127,6 +120,22 @@ function Question({ id }: { id: string }) {
         )}
       </WatchView>
       {its && <Yours words={its} />}
+      <Confirm
+        open={isAsking}
+        onClose={() => setAsking(false)}
+        title="Delete this question?"
+        action="Delete question"
+        variant="danger"
+        onPress={() => {
+          setAsking(false);
+          void drop.run({ question: id }).then(
+            () => back("/questions"),
+            () => {},
+          );
+        }}
+      >
+        Its answer goes with it.
+      </Confirm>
     </Page>
   );
 }

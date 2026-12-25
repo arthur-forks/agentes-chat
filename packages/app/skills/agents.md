@@ -94,6 +94,7 @@ Two people decide, and you can do neither for them. Say both to the person.
 - **The agent answers with all that it can read itself**, which may be more than whoever reads the answer may see, or than a
   customer should. The brief may ask it to keep to what you hand it, and nothing makes sure of that. Tell the person to pick
   an agent with few tools and channels for such work.
+- A brief that is too long is refused each time it is tried, so cut each part of it after you laid it out, not before.
 - What the agent was given may change while it works. Read the rows again before you keep its answer, and let go of one
   whose source was deleted meanwhile.
 - `maxCostUsd` stops one that costs more. An agent that thinks on a plan costs nothing by the call, so there it holds
