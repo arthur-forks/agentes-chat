@@ -69,6 +69,7 @@ export * from "./offers";
 export { type AppOutbound, createAppOutbound } from "./outbound";
 export * from "./page";
 export * from "./page-files";
+export * from "./page-lookup";
 export * from "./places";
 export { forgetAppsUsed, trackAppUsed } from "./product-events";
 export * from "./publish";

@@ -188,10 +188,15 @@ export async function removeAvatar(deps: { db: Database; blobs: BlobStore }, use
   await removeStored(deps.blobs, userId, before?.image, null);
 }
 
-async function removeStored(blobs: BlobStore, userId: string, image: string | null | undefined, keep: string | null) {
+/** Where the stored photo behind a person's picture is. Null: they have none, or it is kept somewhere else. */
+export function avatarKey(userId: string, image: string | null): string | null {
   const m = image ? AVATAR_PATH.exec(image) : null;
-  if (!m || decodeURIComponent(m[1] ?? "") !== userId || m[2] === keep) return;
-  await blobs.delete(`avatars/${userId}/${m[2]}`).catch(() => undefined);
+  return m && decodeURIComponent(m[1] ?? "") === userId ? `avatars/${userId}/${m[2]}` : null;
+}
+
+async function removeStored(blobs: BlobStore, userId: string, image: string | null | undefined, keep: string | null) {
+  const key = avatarKey(userId, image ?? null);
+  if (key && key !== `avatars/${userId}/${keep}`) await blobs.delete(key).catch(() => undefined);
 }
 
 /**

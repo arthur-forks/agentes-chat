@@ -11,7 +11,7 @@ import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { type AppPlaceKind, type PlaceNeed, postsThereSql, readsThereSql } from "./approved";
 import { isFileSql, isMessageSql } from "./never";
-import { fileOfViewSql, messageSeenSql, pageOfViewSql, taskOfViewSql, type ViewPlace } from "./view";
+import { channelOfViewSql, fileOfViewSql, messageSeenSql, pageOfViewSql, taskOfViewSql, type ViewPlace } from "./view";
 
 const { artifacts, channels, driveFolders, issues, messages, wikiPages } = schema;
 const { workspaceAppBoundPlaces: places, workspaceAppSharedFiles: sharedFiles } = schema;
@@ -124,6 +124,13 @@ export const KINDS: Record<ItemKind, Kind> = {
       return place.kind === "folder" ? folderFileSql(app, place) : attachedFileSql(app, place);
     },
   },
+};
+
+/** Over `channels` as `c`: the app reads what is said there through this place. */
+export const channelReadSql = (app: AppRef, place: AppPlace): SQL => {
+  if (place.kind === "view") return channelOfViewSql(app, place);
+  return sql`(c.org_id = ${app.orgId}::uuid and c.id = ${place.channelId}::uuid and ${inTime(place, sql`now()`)}
+    and ${standing(place)})`;
 };
 
 /** What each kind of place holds. */
