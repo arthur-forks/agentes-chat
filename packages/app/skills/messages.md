@@ -53,7 +53,8 @@ create table missing (id text primary key, who text not null, what text not null
 - **One message comes once**, even when two Needs are the same channel. `ways` names every Need it came by, as `{ need }`,
   and everybody whose view it came through, as `{ person }`.
 - An edit comes again with `change: "edited"`, a deletion with `change: "deleted"` and no text. **Correct or delete what you
-  kept of it.** They come for whatever the app may have read there, so also for a message it was never told of.
+  kept of it.** They come for whatever the app may have read there, so also for a message it was never told of. One that was
+  deleted and is brought back comes with no `change`, as if it was just said, with the same `id`.
 - It never hears an app's posts, its own among them, nor the platform's notices, confidential threads and empty messages.
 - **It isn't told when a thread it heard turns confidential.** An app that keeps what was said asks `changes(since)` from a
   schedule every few minutes too, and forgets what comes in `gone` (`places.md`).

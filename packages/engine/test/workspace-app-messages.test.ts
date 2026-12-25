@@ -4,7 +4,16 @@
  */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { and, eq, isNull, schema, sql } from "@agenteschat/db";
-import { appActivity, changeAppAccess, changeAppState, markThreadConfidential, postPersonMessage } from "../src/index";
+import {
+  appActivity,
+  changeAppAccess,
+  changeAppState,
+  deleteMessage,
+  editMessage,
+  markThreadConfidential,
+  postPersonMessage,
+  restoreMessage,
+} from "../src/index";
 import { executionsApp, executionsSandbox, MINUTE } from "./executions-app";
 import { channel, message } from "./places-app";
 import { type HearingApp, hearing, hearingApp } from "./posts-app";
@@ -73,6 +82,26 @@ test("an answer that was told is told again as it is edited or deleted, and one 
     { id: kept, text: "The third is wrong", change: undefined },
     { id: kept, text: "The fourth is wrong", change: "edited" },
     { id: kept, text: "", change: "deleted" },
+  ]);
+});
+
+test("a person who edits, deletes and brings back their answer has each told", async () => {
+  const { f } = p;
+  const id = await post();
+  const said = await p.reply(id, "The third is wrong");
+  await p.settle();
+  await editMessage(f, f.owner.id, f.org.id, said, { body: "The fourth is wrong" });
+  await p.settle();
+  await deleteMessage(f, f.owner.id, f.org.id, said);
+  await p.settle();
+  await restoreMessage(f, f.owner.id, f.org.id, said);
+  await p.settle();
+  expect((await p.told()).map(({ id, text, change }) => ({ id, text, change }))).toEqual([
+    { id: said, text: "The third is wrong", change: undefined },
+    { id: said, text: "The fourth is wrong", change: "edited" },
+    { id: said, text: "", change: "deleted" },
+    // Its code let go of it, so it comes back as one that was just said.
+    { id: said, text: "The fourth is wrong", change: undefined },
   ]);
 });
 
