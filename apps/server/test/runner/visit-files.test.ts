@@ -22,7 +22,7 @@ const sites = canVisit
           html(`<a id="invoice" href="/invoice">Invoice</a><a id="guide" href="/guide">Guide</a>
           <a id="tab" target="_blank" href="/guide">Guide</a><a id="told" href="https://big.example.com/told/${400 * MOST}">1</a><a id="untold" href="https://big.example.com/${64 * MOST}">2</a>
           <a id="slow" href="/slow">3</a><a id="inside" download href="https://inside.example.com/router">4</a><a id="router" download href="https://inside.example.com/invoice">8</a>
-          <button id="made" onclick="make()">5</button><button id="two" onclick="invoice.click();setTimeout(()=>guide.click(),50)">6</button>
+          <button id="made" onclick="make()">5</button><button id="two" onclick="invoice.click();setTimeout(()=>guide.click(),600)">6</button>
           <button id="nothing">7</button><p id="p">here</p>
           <script>function make() {
             const to = document.createElement("a");
@@ -191,7 +191,7 @@ describe.skipIf(!canVisit)("a file from a page", () => {
     await waitFor(() => left(home).length === 0);
     const first = await made({ verb: "download", from: "#two", most: MOST });
     expect(first.name).toBe("março.csv");
-    await Bun.sleep(300);
+    await Bun.sleep(1000);
     expect(left(home)).toEqual([first.file]);
     await run({ verb: "text", target: "#p" });
     expect(left(home)).toEqual([]);

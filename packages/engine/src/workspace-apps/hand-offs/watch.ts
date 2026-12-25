@@ -4,8 +4,7 @@ import { UUID } from "../../authority";
 import { ConflictError, NotFoundError } from "../../errors";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
 import { managedApp } from "../requests";
-import { appHeld, isRowHeld } from "../standing";
-import { lookThere, type Seen } from "./control";
+import { assertActs, lookThere, type Seen } from "./control";
 import type { HandOffDeps } from "./index";
 import { workspaceAppVisits as visits } from "./state";
 
@@ -30,7 +29,7 @@ export async function watchVisit(deps: HandOffDeps, asking: Watching, not?: stri
   const app = await managedApp(db, asking, membership);
   if (!mayWatch(membership, asking.userId, app.ownerUserId))
     throw new NotFoundError("The app has no such browser open", "workspace_app.no_visit");
-  if (isRowHeld(app)) throw appHeld();
+  await assertActs(db, app.id);
   const its = and(eq(visits.id, asking.visit), eq(visits.appId, app.id), isNotNull(visits.openedAt));
   const [visit] = UUID.test(asking.visit) ? await db.select().from(visits).where(its) : [];
   if (!visit) throw new NotFoundError("The app has no such browser open", "workspace_app.no_visit");

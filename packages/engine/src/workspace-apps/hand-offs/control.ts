@@ -6,14 +6,14 @@
  * Whatever takes both takes the Visit before the row of what waits there, as `endVisits` does.
  */
 import { type BrowserInputEvent, VISIT_ENDS, type VisitHolder, type VisitLook } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, isNull, type Transaction } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, isNull, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
 import { UUID } from "../../authority";
 import { ConflictError, NotFoundError } from "../../errors";
 import { MachineRequestError } from "../../machine-hub";
 import { MachineOfflineError, MachinePausedError } from "../../machines";
 import { requireActiveMembership } from "../../organizations";
-import { assertAppCanWork } from "../standing";
+import { appHeld, assertAppCanWork, isAppHeld, stateColumns, stateOf } from "../standing";
 import { endVisits, type VisitEnding } from "../visits/state";
 import { type HandOffShown, handOffsShown } from "./card";
 import type { HandOffDeps } from "./index";
@@ -27,6 +27,8 @@ import {
   moved,
   workspaceAppVisits as visits,
 } from "./state";
+
+const { organizations, workspaceApps } = schema;
 
 export interface HandOffAsking {
   orgId: string;
@@ -58,11 +60,24 @@ export async function readHandOff(db: Database, asking: HandOffAsking): Promise<
   return { ...shown, mine: shown.state === "held" && shown.controller?.id === asking.userId };
 }
 
-/** Runs `change` on one that is open, its Visit and then its row held. Nothing it waits for is open any more: `over`. */
+/** Nothing of a browser is shown or pressed whose app doesn't act: it is about to close (`service.ts`). */
+export async function assertActs(db: Executor, appId: string): Promise<void> {
+  const [found] = await db
+    .select(stateColumns())
+    .from(workspaceApps)
+    .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
+    .where(eq(workspaceApps.id, appId));
+  const standing = found && stateOf(found);
+  if (standing && isAppHeld(standing)) throw appHeld();
+  if (standing?.state !== "live") throw new ConflictError("This app is paused", "workspace_app.paused");
+}
+
+/** Runs `change` on one that is open, its Visit and then its row held. `first`: what is asked of one that is over too. */
 async function onOpen<T>(
   db: Database,
   asking: HandOffAsking,
   change: (tx: Transaction, row: HandOff) => Promise<T>,
+  first?: (tx: Transaction, row: HandOff) => Promise<void>,
 ): Promise<T> {
   const { visitId } = await askedOf(db, asking);
   return db.transaction(async (tx) => {
@@ -77,6 +92,7 @@ async function onOpen<T>(
       .where(and(byHandOff(asking.handOff), mayComeSql(asking.userId)))
       .for("update");
     if (!row) throw none();
+    await first?.(tx, row);
     if (!visit || row.endedAt) throw over();
     return change(tx, row);
   });
@@ -117,7 +133,11 @@ export async function holdThere(
 export async function takeControl(deps: HandOffDeps, asking: HandOffAsking): Promise<HandOffPage> {
   const { db } = deps;
   const { orgId, userId } = asking;
-  const row = await onOpen(db, asking, async (tx, row) => {
+  const mayWork = async (tx: Transaction, { appId }: HandOff) => {
+    await assertAppCanWork(tx, { id: appId, orgId });
+    await assertActs(tx, appId);
+  };
+  const take = async (tx: Transaction, row: HandOff) => {
     const now = deps.now?.() ?? new Date();
     if (row.state === "held") {
       if (row.controllerUserId !== userId) throw taken();
@@ -125,7 +145,6 @@ export async function takeControl(deps: HandOffDeps, asking: HandOffAsking): Pro
       return row;
     }
     if (row.dueAt <= now) throw over();
-    await assertAppCanWork(tx, { id: row.appId, orgId });
     const [held] = await tx
       .update(handOffs)
       .set({ state: "held", controllerUserId: userId, takenAt: now, seenAt: now })
@@ -148,7 +167,8 @@ export async function takeControl(deps: HandOffDeps, asking: HandOffAsking): Pro
       },
     });
     return held as HandOff;
-  });
+  };
+  const row = await onOpen(db, asking, take, mayWork);
   deps.wake?.();
   const machineId = await machineOf(db, row.visitId);
   if (machineId) {
@@ -185,8 +205,9 @@ export async function endControl(
   return readHandOff(deps.db, asking);
 }
 
-/** They go, and it waits for somebody again. */
+/** They go, and it waits for somebody again. One that is over by then stays as it is. */
 export async function leaveControl(deps: HandOffDeps, asking: HandOffAsking): Promise<HandOffPage> {
+  if ((await askedOf(deps.db, asking)).endedAt) return readHandOff(deps.db, asking);
   await onOpen(deps.db, asking, async (tx, row) => {
     requireTheirs(row, asking.userId);
     await letWait(tx, [row]);
@@ -203,6 +224,7 @@ export type Seen = { look: VisitLook } | { same: true } | { hidden: true };
 /** What the page shows, for the person who has control, once it is another picture than `not`. */
 export async function lookAt(deps: HandOffDeps, asking: HandOffAsking, not?: string): Promise<Seen> {
   const row = await askedOf(deps.db, asking);
+  await assertActs(deps.db, row.appId);
   requireTheirs(row, asking.userId);
   await deps.db
     .update(handOffs)
@@ -230,6 +252,8 @@ export async function useControl(
 ): Promise<{ kept: boolean }> {
   const { db } = deps;
   const row = await askedOf(db, asking);
+  await assertAppCanWork(db, { id: row.appId, orgId: row.orgId });
+  await assertActs(db, row.appId);
   requireTheirs(row, asking.userId);
   const now = deps.now?.() ?? new Date();
   const [visit] = await db

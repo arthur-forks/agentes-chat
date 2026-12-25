@@ -116,6 +116,7 @@ import { workspaceAppAssignmentsRoutes } from "./routes/app/workspace-app-assign
 import { workspaceAppDataRoutes } from "./routes/app/workspace-app-data";
 import { workspaceAppDeletionRoutes } from "./routes/app/workspace-app-deletion";
 import { workspaceAppExecutionsRoutes } from "./routes/app/workspace-app-executions";
+import { workspaceAppHandOffsRoutes } from "./routes/app/workspace-app-hand-offs";
 import { workspaceAppListenersRoutes } from "./routes/app/workspace-app-listeners";
 import { workspaceAppPageFileRoutes } from "./routes/app/workspace-app-page-files";
 import { workspaceAppPageLookupRoutes } from "./routes/app/workspace-app-page-lookup";
@@ -380,6 +381,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", workspaceAppViewsRoutes(deps));
     api.route("/app", workspaceAppAssignmentsRoutes(deps));
     api.route("/app", workspaceAppVisitsRoutes(deps));
+    api.route("/app", workspaceAppHandOffsRoutes(deps));
     api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));
     api.route("/app", jevRoutes(deps));

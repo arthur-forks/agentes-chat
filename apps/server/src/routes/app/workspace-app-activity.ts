@@ -300,6 +300,20 @@ const Execution = z
       count: z.number().int(),
       notDone: z.number().int().openapi({ description: "Those that aren't plainly done" }),
     }),
+    browsers: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          computer: z.string(),
+          openedAt: z.date(),
+          held: z.enum(["waiting", "person", "agent"]).nullable().openapi({
+            description: "Who has it in place of the app's code. `waiting`: somebody was asked, and nobody came yet",
+          }),
+          heldAt: z.date().nullable(),
+        }),
+      )
+      .openapi({ description: "The browsers it has open" }),
+    watch: z.boolean().openapi({ description: "You may see what those browsers show (`…/visits/{visit}/look`)" }),
     acts: z
       .object({
         cancel: z.boolean(),
@@ -315,12 +329,13 @@ const StepLine = {
   name: z
     .string()
     .nullable()
-    .openapi({ description: "`null`: a wait for another execution to end, or for an agent's answer" }),
+    .openapi({ description: "`null`: a wait for another execution to end, an agent's answer, or a person" }),
   nth: z.number().int().openapi({ description: "How many of its name came before it" }),
   state: z.enum(["running", "queued", "again", "sleeping", "waiting", "done", "failed", "left"]).openapi({
     description: "`again`: it failed and is tried again from `dueAt` on. `left`: the execution ended without it.",
   }),
   forAgent: z.boolean().openapi({ description: "It waits for an agent's answer" }),
+  forPerson: z.boolean().openapi({ description: "It waits for a person to come to a page of its browser" }),
   aside: z.boolean().openapi({ description: "A retry took back what brought the execution to it" }),
   tries: z.number().int(),
   dueAt: z.date().nullable(),

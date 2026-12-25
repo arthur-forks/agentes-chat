@@ -186,6 +186,17 @@ const Piece = z
         description:
           "It drives a browser on a connected computer. Whoever approves it chooses which one (`…/workspace-app-computers`). It is a full browser, and only the page's own address is held to the sites.",
       }),
+    z
+      .object({
+        ...Common,
+        kind: z.literal("person"),
+        need: z.string().openapi({ description: "Its name in the app" }),
+        label: z.string().openapi({ description: "What the app says it is for" }),
+      })
+      .openapi({
+        description:
+          "It asks a person to come to a page of a browser it drives. Whoever approves it chooses whom, and the app learns nothing of who that is.",
+      }),
     z.object({
       ...Common,
       kind: z.literal("makes"),
@@ -362,6 +373,22 @@ const Access = z
       .openapi({
         description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
       }),
+    people: z
+      .array(
+        z.object({
+          need: z.string().openapi({ description: "Its name in the app" }),
+          label: z.string().nullable().openapi({ description: "What the app says it is for" }),
+          person: Named,
+          approvedAt: z.string(),
+          used: z.boolean(),
+        }),
+      )
+      .openapi({
+        description: "The people it may ask to come to a page of its browser. `used`: its live Version does.",
+      }),
+    peopleMissing: z.array(z.object({ need: z.string(), label: z.string(), asked: z.boolean() })).openapi({
+      description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
+    }),
     makes: z
       .array(z.object({ what: AppMakes, label: z.string().nullable(), approvedAt: z.string(), used: z.boolean() }))
       .openapi({ description: "What it may make in the workspace. `used`: its live Version does." }),
@@ -409,6 +436,7 @@ const accessJson = ({
   listeners,
   places,
   browsers,
+  people,
   makes,
   notifies,
   agents,
@@ -434,6 +462,7 @@ const accessJson = ({
     approvedAt: one.approvedAt.toISOString(),
     openedAt: one.openedAt?.toISOString() ?? null,
   })),
+  people: people.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   makes: makes.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   view: view && { ...view, approvedAt: view.approvedAt.toISOString() },
   request: request && requestJson(request),
@@ -542,6 +571,13 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   }),
                   browsersAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description: "Browsers to ask for again, each as `browsersMissing` has it",
+                  }),
+                  peopleOut: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description:
+                      "People it may ask to come no more, by their names in the app: a page that waits for one closes",
+                  }),
+                  peopleAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "People to ask for again, each as `peopleMissing` has it",
                   }),
                   viewOut: z.boolean().optional().openapi({
                     description: "It may ask people to let it read in their name no more: whoever let it, doesn't now",
@@ -679,6 +715,9 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                           .openapi({ description: "Of an agent it gives work to: which one, and how far it may go" }),
                         computer: z.uuid().optional().openapi({
                           description: "Of a browser: which computer it runs on. Left out: the one the app has.",
+                        }),
+                        person: z.string().max(200).optional().openapi({
+                          description: "Of a person it may ask to come to a page: whom, a member of the workspace",
                         }),
                         knowsPrivate: z.boolean().optional().openapi({
                           description:

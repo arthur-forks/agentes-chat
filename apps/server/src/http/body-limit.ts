@@ -51,6 +51,8 @@ const LIMITS: [RegExp, number][] = [
   [/\/organizations\/[^/]+\/wiki\/import$/, 32 * MIB],
   // The accounts of a collection, with their certificates (ADR 0408 §7).
   [/\/workspace-apps\/[^/]+\/accounts\/[^/]+\/several$/, APP_ACCOUNTS_SENT_BYTES],
+  // Keys and presses on a page of an app's browser (ADR 0411 §10).
+  [/\/workspace-app-hand-offs\/[^/]+\/use$/, 256 * KIB],
   // Another server's feedback with its pictures as base64 (ADR 0160 §13).
   [/^\/api\/feedback\/inbox$/, FEEDBACK_INBOX_BYTES],
   // Product analytics' tracker calls (ADR 0274): a view or an event, read before anyone is known.
