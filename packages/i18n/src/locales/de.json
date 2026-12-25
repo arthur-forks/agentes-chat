@@ -28159,7 +28159,7 @@
       "person": "Von {{name}} pausiert. Die App kann gelesen werden. Nichts kann geändert werden, und sie tut nichts von selbst.",
       "personGone": "Pausiert. Die App kann gelesen werden. Nichts kann geändert werden, und sie tut nichts von selbst.",
       "held": "Von agentes.chat pausiert.",
-      "heldTold": "Von agentes.chat pausiert. {{name}} hat als verantwortliche Person Bescheid bekommen.",
+      "heldTold": "Von agentes.chat pausiert. Die Person, der sie gehört, wurde benachrichtigt: {{name}}.",
       "computing": "Von agentes.chat bis morgen pausiert. Die Apps des Workspace haben das heutige Rechenlimit verbraucht.",
       "killed": "Von agentes.chat pausiert. Ihr Code wurde immer wieder beendet, weil er zu viel Speicher oder Rechenzeit brauchte.",
       "outdated": "Von agentes.chat pausiert. Sie braucht ein Update. Sie wurde für eine Version von agentes.chat gebaut, die es nicht mehr gibt. Bitte die Person, die sie gebaut hat, sie neu zu bauen.",
