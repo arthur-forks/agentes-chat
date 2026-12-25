@@ -276,6 +276,6 @@ describe("a place is taken back", () => {
 });
 
 test("what this server can't give yet isn't asked for, and its Version waits", async () => {
-  await open(`${ROOM} helper: need.agent({ label: "Answers" }),`);
+  await open(`${ROOM} helper: need.person({ label: "Answers" }),`);
   expect((await access()).request).toBeNull();
 });

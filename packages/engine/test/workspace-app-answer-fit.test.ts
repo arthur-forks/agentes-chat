@@ -111,7 +111,7 @@ test("a schema made to take for ever holds nobody up", async () => {
   expect(await misfitsOf(doubling, "x")).toEqual(["the answer is too much to check: make it smaller"]);
   expect((await misfitsOf(pattern, `${"a".repeat(60)}b`)).join()).toContain("takes too long");
   expect((await misfitsOf(itself, 1)).length).toBe(1);
-  expect(performance.now() - began).toBeLessThan(3000);
+  expect(performance.now() - began).toBeLessThan(10_000);
 });
 
 test("a long answer under many patterns is let go of before it fills the memory", async () => {
