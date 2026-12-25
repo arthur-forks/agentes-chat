@@ -1,4 +1,10 @@
-import type { CaptchaSolver, PubSub } from "@agenteschat/adapters";
+import type {
+  BrowserCaptchaApplyRequest,
+  CaptchaSolver,
+  MachineReplies,
+  MachineRequest,
+  PubSub,
+} from "@agenteschat/adapters";
 import { and, type Database, eq, schema } from "@agenteschat/db";
 import { NotFoundError } from "../errors";
 import { type CaptchaAttemptView, publishChannelEvent } from "../events";
@@ -15,6 +21,7 @@ import {
 } from "../outbox";
 import { resumeRunWithResult } from "../run-resume";
 import { runWhere } from "../run-tools";
+import { redactCredentials } from "../tool-detail";
 import {
   advanceCaptchaAttempt,
   type CaptchaAttemptRow,
@@ -42,6 +49,14 @@ export const CAPTCHA_POLL_JOB = "captcha.poll";
 export const CAPTCHA_ADVANCE_JOB = "captcha.advance";
 const { captchaAttempts } = schema;
 
+/** A page that isn't the agent's own browser's, and what was asked of the agent there. */
+export interface CaptchaPage {
+  detect(): Promise<MachineReplies["browser.captcha.detect"]>;
+  apply(request: BrowserCaptchaApplyRequest): Promise<MachineReplies["browser.captcha.apply"]>;
+  url(): Promise<string | null>;
+  instruction: string;
+}
+
 export interface CaptchaJobDeps {
   db: Database;
   pubsub?: PubSub;
@@ -49,6 +64,8 @@ export interface CaptchaJobDeps {
   solvers: Record<string, CaptchaSolver>;
   providerOrder(kind: CaptchaAttemptRow["kind"]): string[];
   freshRead(row: CaptchaAttemptRow, scope: Awaited<ReturnType<typeof captchaAgentScope>>): Promise<CaptchaFreshRead>;
+  /** The page an app gave the run with its work, where that is the one the challenge is on (ADR 0411 §10). */
+  pageOf?(runId: string): Promise<CaptchaPage | null>;
   report?(
     provider: string,
     providerAttemptId: string,
@@ -311,9 +328,25 @@ function reported<T>(
   });
 }
 
+/** The two things a verification asks of a browser, asked of an app's page instead. */
+const hubOf = (page: CaptchaPage): Pick<MachineCaller, "call"> => ({
+  async call(_, asked) {
+    const request: MachineRequest = asked;
+    if (request.op === "browser.captcha.detect") return (await page.detect()) as never;
+    if (request.op !== "browser.captcha.apply") throw new Error(`not asked of an app's page: ${request.op}`);
+    const { op: _op, agent: _agent, ...its } = request;
+    return (await page.apply(its as BrowserCaptchaApplyRequest)) as never;
+  },
+});
+
 async function recoveryDeps(deps: CaptchaJobDeps, row: CaptchaAttemptRow): Promise<CaptchaRecoveryDeps> {
   const scope = await captchaAgentScope(deps.db, row.orgId, row.agentId);
-  const runner = captchaRunnerOperations({ hub: deps.hub, freshRead: deps.freshRead });
+  const page = (row.runId && (await deps.pageOf?.(row.runId))) || null;
+  const runner = captchaRunnerOperations(
+    page
+      ? { hub: hubOf(page), freshRead: async () => ({ url: await page.url() }) }
+      : { hub: deps.hub, freshRead: deps.freshRead },
+  );
   return {
     db: deps.db,
     solvers: deps.solvers,
@@ -325,7 +358,10 @@ async function recoveryDeps(deps: CaptchaJobDeps, row: CaptchaAttemptRow): Promi
           agentId: attempt.agentId,
           runId: attempt.runId,
           pageUrl: attempt.pageUrl,
-          instruction: await captchaInstruction(deps.db, attempt.orgId, attempt.agentId, attempt.runId),
+          // What sends the form is the app's own page, so what the app asked is the request behind it.
+          instruction: page
+            ? { from: "routine", typed: redactCredentials(page.instruction) }
+            : await captchaInstruction(deps.db, attempt.orgId, attempt.agentId, attempt.runId),
           form: captchaFormOf(attempt.descriptor.form),
           ...(deps.decisionTimeoutMs ? { timeoutMs: deps.decisionTimeoutMs } : {}),
         }),
