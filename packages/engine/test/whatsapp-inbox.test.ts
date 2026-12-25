@@ -2,12 +2,15 @@
  * The WhatsApp inbox of `docs/examples/whatsapp-inbox`, whole and as a person would take it, against a stand-in for Meta:
  * what the team reads as Meta repeats itself, comes in another order, or never answers.
  */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { schema } from "@agenteschat/db";
 import { decideExecutions } from "../src/index";
 import type { WebhooksApp } from "./webhooks-app";
 import { eachWithInbox, MINUTE } from "./whatsapp-inbox-app";
 import { ACCOUNTS, type standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
+
+// Bun gives a test 5 s but in the first file of a run, and one that is cut off goes on after its database is closed.
+setDefaultTimeout(60_000);
 
 const { its, list, read, hears, refusal, answer, told, schedules } = await eachWithInbox();
 let a: WebhooksApp;

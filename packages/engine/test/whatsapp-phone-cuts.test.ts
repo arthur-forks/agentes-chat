@@ -2,9 +2,12 @@
  * The keys of a paired phone (ADR 0407 §9): its server is lost at each write that its connection makes to the app's tables,
  * made or not, and nothing of it is lost: no message, no sign-in.
  */
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { NUMBER } from "./whatsapp-phone";
 import { ADA, before, eachWithPhone, KEY, LEO, now, withThem } from "./whatsapp-phone-app";
+
+// Bun gives a test 5 s but in the first file of a run, and one that is cut off goes on after its database is closed.
+setDefaultTimeout(60_000);
 
 const { its, call, state, until, read, texts, pairs, moves } = await eachWithPhone();
 

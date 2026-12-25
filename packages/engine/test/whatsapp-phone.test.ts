@@ -1,5 +1,5 @@
 /** The paired phone of the WhatsApp inbox (ADR 0407 §9), against the client library's own stand-in for WhatsApp. */
-import { expect, test } from "bun:test";
+import { expect, setDefaultTimeout, test } from "bun:test";
 import { deflateSync } from "node:zlib";
 import { WaMediaCrypto } from "zapo-js/media";
 import { type Proto, proto } from "zapo-js/proto";
@@ -8,6 +8,9 @@ import { filesOf, PNG, recorded } from "./whatsapp-inbox-app";
 import { ACCOUNTS } from "./whatsapp-meta";
 import { NUMBER } from "./whatsapp-phone";
 import { ADA, before, eachWithPhone, hurried, KEY, LEO, MINUTE, now, withThem } from "./whatsapp-phone-app";
+
+// Bun gives a test 5 s but in the first file of a run, and one that is cut off goes on after its database is closed.
+setDefaultTimeout(60_000);
 
 const { its, call, state, settle, until, list, read, texts, pairs, moves, metaSays, inApp, files, index } =
   await eachWithPhone();

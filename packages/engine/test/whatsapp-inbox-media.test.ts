@@ -1,5 +1,5 @@
 /** Pictures, recordings and files in the WhatsApp inbox of `docs/examples/whatsapp-inbox`, and who is told of what waits. */
-import { beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { changeAppState, connectAppAccount, setOrgLimits, storageUsage } from "../src/index";
@@ -7,6 +7,9 @@ import { addMember } from "./fixtures";
 import type { WebhooksApp } from "./webhooks-app";
 import { eachWithInbox, filesOf, MINUTE, PNG, recorded } from "./whatsapp-inbox-app";
 import { ACCOUNTS, type standInForMeta } from "./whatsapp-meta";
+
+// Bun gives a test 5 s but in the first file of a run, and one that is cut off goes on after its database is closed.
+setDefaultTimeout(60_000);
 
 const { its, list, read, hears, refusal, answer, later, told, schedules } = await eachWithInbox();
 let a: WebhooksApp;
