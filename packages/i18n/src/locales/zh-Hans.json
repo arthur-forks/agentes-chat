@@ -20238,6 +20238,7 @@
         "browserApproved": "允许工作区应用 {{app}} 在浏览器中打开 {{host}}",
         "browserDeclined": "未允许工作区应用 {{app}} 在浏览器中打开 {{host}}",
         "browserTakenBack": "不再允许工作区应用 {{app}} 在浏览器中打开 {{host}}",
+        "profilesDeleted": "删除了 {{app}} 在 {{computer}} 上的浏览器配置文件",
         "browserOpened": "在 {{computer}} 上为 {{host}} 打开了浏览器"
       },
       "workspaceAppFile": {
@@ -22963,6 +22964,11 @@
       "deleteText_other": "在其中登录的账号会从这台电脑上移除，{{count}} 个智能体将失去访问权限。",
       "deleteTextNone": "在其中登录的账号会从这台电脑上移除。",
       "deleted": "已删除配置文件 {{name}}。",
+      "kept_other": "{{count}} 个配置文件",
+      "keptBy": "{{name}} 的浏览器配置文件",
+      "deleteAll": "全部删除",
+      "deleteAllTitle": "删除 {{name}} 的所有浏览器配置文件？",
+      "deleteLater": "{{computer}} 已离线。它重新连接后，配置文件会被删除。",
       "sameUser": "在这台电脑上，智能体以同一用户身份运行，所以任何有终端权限的智能体都能访问这些配置文件。",
       "outdated": "更新这台电脑后即可使用浏览器配置文件。",
       "nameTaken": "已有同名的配置文件。",
@@ -27881,6 +27887,7 @@
       "navigationStalled": "{{host}} 没有加载完成。",
       "insecureAddress": "访问只能打开 https 地址。",
       "elementNotFound": "{{seconds}} 秒后仍未出现。",
+      "fieldMasked": "该字段中有已输入的机密内容，无法读取。",
       "visitExpired": "该访问的浏览器已关闭。",
       "noBrowser": "没有浏览器及时空出来。",
       "schemeRefused": "此证书无法用这种方式签名。",

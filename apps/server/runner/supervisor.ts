@@ -31,8 +31,16 @@ import {
   type WorkerFailure,
 } from "@agenteschat/adapters/machine-protocol";
 import { redactCommon, saysDiskFull } from "@agenteschat/adapters/redact";
+import { VISIT_ENDS, type VisitEnd } from "@agenteschat/adapters/visits";
 import type { AccountGrant } from "./accounts";
-import { type AgentUser, keepContainers, readAgentUsers, rootlessContainers, systemLauncher } from "./agent-users";
+import {
+  type AgentUser,
+  isAppUser,
+  keepContainers,
+  readAgentUsers,
+  rootlessContainers,
+  systemLauncher,
+} from "./agent-users";
 import type { IdleCli } from "./brain-route";
 import { type BindPolicyOptions, ensureBrowserBindPolicy, PREPARE_DEADLINE_MS } from "./browser-bind-policy";
 import type { BrowserViews } from "./browser-views";
@@ -54,6 +62,7 @@ import { type ActivatedSecret, activatedSecret, handedSiteSecret, handleSecret, 
 import { agentCategorySlice, agentSlice, scopeOomPolicy } from "./service";
 import type { RelayCount } from "./streams";
 import type { HostedExit } from "./tasks";
+import { isVisitRequest } from "./visits";
 
 /**
  * System mode (`install.sh --system`): this root process keeps the server's
@@ -113,6 +122,8 @@ export const BROWSER_LEASE_MS = 90_000;
 export const STOPPING = "The runner is stopping. Try again in a minute.";
 /** A worker's `browser.traffic` larger than this (bytes, either way) isn't believed. */
 const TRAFFIC_DELTA_MAX = 1e12;
+/** More than any computer opens: a worker that says so isn't believed. */
+const BROWSERS_MAX = 64;
 /** How many of its processes a worker may have moved a minute (`scope.enter`). */
 const SCOPE_ENTERS_PER_MINUTE = 30;
 /** A moved process shows in its new slice within this, or the worker hears it didn't. */
@@ -121,6 +132,8 @@ const SCOPE_POLL_MS = 20;
 const SECRET_INSTALL_MS = 20_000;
 const NETWORK_SWITCH_MARGIN_S = 30;
 const NETWORK_SWITCH_POLL_MS = 500;
+/** How long the worker of an app that leaves gets to close its browsers. */
+const END_APP_MS = 5000;
 /** How long root waits for a worker's word on a turn it hosts. */
 const WORKER_ASK_MS = 20_000;
 /** Clone slots one worker may hold or wait for at once. */
@@ -339,6 +352,12 @@ export type WorkerLinkFrame =
   | { type: "cache.fill"; fillId: string; connection: string; repo: string; github: string }
   /** To the worker: the cached repository its agent may borrow from, when there is one. */
   | { type: "cache.filled"; fillId: string; dir?: string }
+  /** To an app's worker: this Visit ends, for that reason (`system-visits.ts`). */
+  | { type: "visit.end"; visit: string; reason: VisitEnd }
+  /** From an app's worker: a Visit that had opened ended. */
+  | { type: "visit.ended"; visit: string; reason: VisitEnd | "closed" }
+  /** From an agent's worker: how many browsers it has open or opening. */
+  | { type: "browser.open"; open: number }
   | { type: "secret.install"; installId: string; agent: AgentScope; secret: ActivatedSecret }
   | {
       type: "secret.installed";
@@ -374,6 +393,14 @@ export interface SupervisorOptions {
   networkBusy?: (agentId: string) => boolean;
   /** The agent's OS user, made on its first request (`AgentUsers.ensure`). */
   user: (agent: AgentScope) => AgentUser;
+  /** A Workspace app's (`AgentUsers.ensureApp`), and what its worker says of its Visits; without it no app has one. */
+  apps?: {
+    user(appId: string): AgentUser;
+    ended(appId: string, visit: string, reason: VisitEnd | "closed"): void;
+    workerGone(appId: string): void;
+  };
+  /** An agent's worker opened or closed a browser. */
+  browsersChanged?: () => void;
   /** Starts an agent's worker (`launchWorker`). */
   start: StartWorker;
   /** The machine token, for uploads. */
@@ -506,6 +533,8 @@ interface Worker {
   installs: Map<string, { settle(value: MachineReplies["secret"] | RunnerError): void }>;
   /** Clicks on Browser on its agent's desktop it is answering, by the id this side gave them. */
   shows: Map<string, Show>;
+  /** The browsers it last said it has open. */
+  browsersOpen: number;
   /** When it last said its agent's Chrome is in use on the agent's desktop. */
   browserLeaseAt: number;
   /** The ChatGPT sign-ins root handed it (`codex_auth` grants): only theirs may come back refreshed. */
@@ -634,6 +663,7 @@ export class Supervisor {
   async run(sent: MachineRequest, scope: RequestScope): Promise<unknown> {
     // A grant is root's alone to give: never one the server put in the request.
     const { grant: _forged, ...clean } = sent as MachineRequest & { grant?: unknown };
+    const isApp = isVisitRequest(sent);
     let req = clean as MachineRequest;
     if (!req.agent) throw new RunnerError("bad_request", "This request belongs to an agent");
     if (this.closed) throw new RunnerError("dropped", STOPPING);
@@ -645,10 +675,10 @@ export class Supervisor {
       await this.prepared(String(req.agent.id));
       if (this.closed) throw new RunnerError("dropped", STOPPING);
     }
-    let w = this.entryNow(req.agent);
+    let w = this.entryNow(req.agent, isApp);
     if (!w) {
       const started = Date.now();
-      w = await this.entryAfterNetworkSwitch(req.agent, "dropped", scope.signal);
+      w = await this.entryAfterNetworkSwitch(req.agent, "dropped", scope.signal, isApp);
       // The server's deadline for these is their own timeout plus a fixed slack, so the wait comes out of the
       // command's time rather than getting it cancelled partway through.
       if (req.op === "exec" || req.op === "git.sync") {
@@ -1138,6 +1168,38 @@ export class Supervisor {
     });
   }
 
+  /** The browsers the agents have open, as their workers say. */
+  agentsBrowsers(): number {
+    return [...this.workers.values()].reduce((open, w) => open + w.browsersOpen, 0);
+  }
+
+  /** An app's worker with nothing to do ends; its next Visit starts it again. False while something wants it. */
+  restApp(appId: string): boolean {
+    const w = this.workers.get(appId);
+    if (!w?.proc) return true;
+    if (this.busy(w)) return false;
+    this.retireIdle(w, w.proc, "ends: no browser of its app was wanted for a while");
+    return true;
+  }
+
+  /** The app leaves this computer: its worker is gone, and forgotten, once this answers. */
+  async endApp(appId: string): Promise<void> {
+    const w = this.workers.get(appId);
+    this.canStart(appId);
+    if (!w) return;
+    this.workers.delete(appId);
+    if (w.timer) clearTimeout(w.timer);
+    if (w.networkStopTimer) clearTimeout(w.networkStopTimer);
+    const why = "The app left this computer.";
+    for (const waiter of [...w.waiters]) waiter.reject(new RunnerError("dropped", why));
+    this.endSession(w, why, true);
+    const { proc } = w;
+    w.proc = null;
+    proc?.kill();
+    // One that doesn't end when asked is killed with its user (`AgentUsers.removeApp`).
+    if (proc) await Promise.race([proc.exited, new Promise((resolve) => setTimeout(resolve, END_APP_MS))]);
+  }
+
   /** What the agents' Chromes sent and received since the last call, as their workers said (protocol 23). */
   takeTraffic(): { up: number; down: number } {
     const total = this.traffic;
@@ -1189,10 +1251,17 @@ export class Supervisor {
     return this.entryNow(agent) ?? (await this.entryAfterNetworkSwitch(agent, closedCode, signal));
   }
 
+  /** Its OS user, made on its first request: an agent's, or for a Visit the app's. */
+  private userOf(agent: AgentScope, isApp: boolean): AgentUser {
+    if (!isApp) return this.opts.user(agent);
+    if (!this.opts.apps) throw new RunnerError("unsupported", "This computer has no users for apps");
+    return this.opts.apps.user(agent.id);
+  }
+
   /** The agent's worker, or null while its network is switching (`entryAfterNetworkSwitch`). */
-  private entryNow(agent: AgentScope): Worker | null {
+  private entryNow(agent: AgentScope, isApp = false): Worker | null {
     try {
-      return this.entry(this.opts.user(agent));
+      return this.entry(this.userOf(agent, isApp));
     } catch (error) {
       if (error instanceof NetworkChangingError) return null;
       throw error;
@@ -1207,6 +1276,7 @@ export class Supervisor {
     agent: AgentScope,
     closedCode: "dropped" | "internal",
     signal?: AbortSignal,
+    isApp = false,
   ): Promise<Worker> {
     let until: number | undefined;
     for (;;) {
@@ -1215,7 +1285,7 @@ export class Supervisor {
       // that never starts again.
       if (this.closed) throw new RunnerError(closedCode, STOPPING);
       try {
-        return this.entry(this.opts.user(agent));
+        return this.entry(this.userOf(agent, isApp));
       } catch (error) {
         if (!(error instanceof NetworkChangingError)) throw error;
         until ??= Date.now() + (error.drainSeconds + NETWORK_SWITCH_MARGIN_S) * 1000;
@@ -1244,6 +1314,7 @@ export class Supervisor {
         inflight: new Map(),
         installs: new Map(),
         shows: new Map(),
+        browsersOpen: 0,
         browserLeaseAt: 0,
         codexAuths: new Set(),
         grokAuths: new Set(),
@@ -1390,6 +1461,10 @@ export class Supervisor {
     w.browserStreaming = false;
     this.opts.stopAccountScopes?.(w.user.uid);
     w.browserPaced = false;
+    const had = w.browsersOpen;
+    w.browsersOpen = 0;
+    if (had > 0) this.opts.browsersChanged?.();
+    if (isAppUser(w.user)) this.opts.apps?.workerGone(w.user.id);
     this.endSession(
       w,
       w.diskFull
@@ -1424,13 +1499,19 @@ export class Supervisor {
   }
 
   private cantStart(agentId: string, why: string) {
-    if (this.closed) return;
+    // An app's is told to whoever asked for its Visit: the computer's page lists the agents that can't work.
+    if (this.closed || this.isApp(agentId)) return;
     const error = redactCommon(why).slice(0, WORKER_ERROR_CHARS);
     const before = this.failing.get(agentId);
     this.recheckLater();
     if (before?.error === error) return;
     this.failing.set(agentId, { agentId, since: before?.since ?? new Date().toISOString(), error });
     this.sayFailing();
+  }
+
+  private isApp(id: string): boolean {
+    const w = this.workers.get(id);
+    return w ? isAppUser(w.user) : readAgentUsers(this.opts.home).some((user) => user.id === id && isAppUser(user));
   }
 
   /** The agent's worker can start here again (or the agent is gone). */
@@ -1623,6 +1704,8 @@ export class Supervisor {
     if (w.networkRetiring) return;
     if (f.type === "hello") return this.hello(w);
     if (!w.ready) return;
+    // An app is no agent: nothing goes up in its name but the answers of its Visits.
+    if (isAppUser(w.user) && f.type !== "result") return;
     switch (f.type) {
       case "result": {
         const e = w.inflight.get(f.id);
@@ -1754,6 +1837,14 @@ export class Supervisor {
     try {
       f = JSON.parse(line) as Record<string, unknown> | null;
     } catch {
+      return;
+    }
+    if (isAppUser(w.user)) return this.appFrame(w, f);
+    // Between its sessions too: its browsers outlive them.
+    if (f?.type === "browser.open") {
+      if (!inRange(f.open, [0, BROWSERS_MAX]) || f.open === w.browsersOpen) return;
+      w.browsersOpen = f.open;
+      this.opts.browsersChanged?.();
       return;
     }
     // A click's answer may come between two of the worker's sessions (they follow the server's): its id is this
@@ -1933,6 +2024,19 @@ export class Supervisor {
       if (typeof f.step === "string") e.upload = undefined;
       this.send(w, { type: "upload.reply", uploadId, ...r });
     });
+  }
+
+  /** An app's worker says when a Visit ended, and asks for its browsers' slice: nothing else of it is taken. */
+  private appFrame(w: Worker, f: Record<string, unknown> | null) {
+    if (f?.type === "scope.enter") {
+      const enterId = typeof f.enterId === "string" ? f.enterId.slice(0, 64) : "";
+      void this.enterScope(w, f.pid, f.kind).then((error) =>
+        this.write(w, { type: "scope.entered", enterId, ...(error ? { error } : {}) }),
+      );
+    } else if (f?.type === "visit.ended" && typeof f.visit === "string") {
+      const reason = VISIT_ENDS.find((one) => one === f.reason) ?? "closed";
+      this.opts.apps?.ended(w.user.id, f.visit, reason);
+    }
   }
 
   /** While a turn runs in the worker none of its CLIs is parked: root knows before the worker does. */
@@ -2168,7 +2272,17 @@ export function workerCommand(
 ) {
   const l = systemLauncher(user, systemd, oomPolicy, containers);
   return {
-    argv: [...l.prefix, ...runner, "worker", "--agent", user.id, "--dir", l.home, "--home", home],
+    argv: [
+      ...l.prefix,
+      ...runner,
+      "worker",
+      isAppUser(user) ? "--app" : "--agent",
+      user.id,
+      "--dir",
+      l.home,
+      "--home",
+      home,
+    ],
     cwd: l.home,
     env: l.env,
   };

@@ -86,6 +86,9 @@ export const workspaceAppVisits = pgTable(
     need: text().notNull(),
     machineId: uuid().notNull(),
     sites: jsonb().$type<string[]>().notNull(),
+    /** The app's account whose fields the platform types in it, and whose own it is where each person connects theirs. */
+    account: text(),
+    accountPerson: text(),
     /** Its Step left it open. */
     kept: boolean().notNull().default(false),
     commands: integer().notNull().default(0),
@@ -118,5 +121,36 @@ export const workspaceAppVisits = pgTable(
     index("workspace_app_visits_execution").on(t.executionId),
     index("workspace_app_visits_org").on(t.orgId),
     index("workspace_app_visits_app").on(t.appId),
+  ],
+);
+
+/**
+ * What a computer still has to let go of (ADR 0411 §7): a browser profile that an app's code deleted, or all an app kept
+ * there, once it was deleted or its browser opens elsewhere. A row goes when the computer said that it did, and one that is
+ * away is asked as it is back. It outlives the app, so that it names one by no foreign key.
+ */
+export const workspaceAppBrowserRemovals = pgTable(
+  "workspace_app_browser_removals",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    machineId: uuid().notNull(),
+    appId: uuid().notNull(),
+    /** Which profile, by the digest its computer knows it by. Null: all of the app's. */
+    profile: text(),
+    /** When a server last asked for it: no other asks meanwhile. */
+    askedAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("workspace_app_browser_removals_what").on(t.machineId, t.appId, t.profile).nullsNotDistinct(),
+    foreignKey({
+      name: "workspace_app_browser_removals_machine_fk",
+      columns: [t.orgId, t.machineId],
+      foreignColumns: [machines.orgId, machines.id],
+    }).onDelete("cascade"),
+    index("workspace_app_browser_removals_machine").on(t.orgId, t.machineId),
   ],
 );

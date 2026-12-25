@@ -581,6 +581,8 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | Waiting for a free browser | 5 minutes, then `no_browser` |
 | Commands in one Visit | 1,000 |
 | Kept profiles per app | 500, or 5 GiB in all, the one used longest ago removed first |
+| The key of a profile | 200 characters |
+| An app's process with no browser open on a computer in system mode, before it ends | 10 minutes |
 | Visits waiting for an offline computer before the owner is told | 1 hour, then again each day |
 | A navigation | 30 s, then `navigation_stalled` |
 | Waiting for an element | 10 s, up to 5 minutes with `waitFor`, then `element_not_found` |
@@ -592,7 +594,7 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | A value typed with `fillSecret` | at least 4 characters, a shorter one is refused |
 
 Measured: a Visit types and clicks as a person does, so fifty commands took 22 s. A browser is about 250 MB (636 MB
-for three at once) and is up in 0.2 to 0.4 s. A profile is 2.7, 3.7 and 9.2 MB after 1, 10 and 100 Visits. A list of
+for three at once) and is up in 0.2 to 0.4 s. A profile is 2.7, 3.7 and 9.2 MB after 1, 10 and 100 Visits, and 1.4 MB once what isn't kept of it went. A list of
 1,000 rows is 76 KB. A connected computer's own limit is 1 to 8 browsers by its memory. A page asking for a
 certificate from an address outside the rule never loaded: the navigation failed by itself after 30 s, and each next
 command then hung 20 s unless the navigation was stopped first, which took 5 ms. So the 30 s of a navigation is how

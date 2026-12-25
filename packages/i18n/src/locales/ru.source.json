@@ -51029,6 +51029,9 @@
   "audit.change.workspaceAppReach.browserTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} open {{host}} in a browser"
   },
+  "audit.change.workspaceAppReach.profilesDeleted": {
+    "value": "Deleted browser profiles of {{app}} on {{computer}}"
+  },
   "audit.change.workspaceAppReach.browserOpened": {
     "value": "Opened a browser on {{computer}} for {{host}}"
   },
@@ -57511,6 +57514,24 @@
   },
   "browser.profiles.deleted": {
     "value": "Profile {{name}} deleted."
+  },
+  "browser.profiles.kept": {
+    "value": {
+      "one": "{{count}} profile",
+      "other": "{{count}} profiles"
+    }
+  },
+  "browser.profiles.keptBy": {
+    "value": "Browser profiles of {{name}}"
+  },
+  "browser.profiles.deleteAll": {
+    "value": "Delete all"
+  },
+  "browser.profiles.deleteAllTitle": {
+    "value": "Delete all the browser profiles of {{name}}?"
+  },
+  "browser.profiles.deleteLater": {
+    "value": "{{computer}} is offline. The profiles are deleted once it is back."
   },
   "browser.profiles.sameUser": {
     "value": "On this computer the agents run as the same user, so any agent with a terminal can reach the profiles."
@@ -69383,6 +69404,9 @@
   },
   "workspaceApps.refusals.elementNotFound": {
     "value": "Not there after {{seconds}} s."
+  },
+  "workspaceApps.refusals.fieldMasked": {
+    "value": "That field holds a typed secret and can't be read."
   },
   "workspaceApps.refusals.visitExpired": {
     "value": "The Visit's browser was closed."

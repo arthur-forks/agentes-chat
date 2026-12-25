@@ -24,6 +24,7 @@ import { trackDeleted } from "../product-events";
 import { type Asking, managedApp } from "../requests";
 import { appRefusal } from "../standing";
 import { APP_DELETE_JOB, endTests, testsOf } from "../tests/end";
+import { leaveComputers } from "../visits/profiles";
 import { endVisits, visits } from "../visits/state";
 import { type AppErasureDeps, eraseApp, type MayErase } from "./erase";
 import { logOutsOf, runLogOuts, servicesOf } from "./log-out";
@@ -56,6 +57,7 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
   await endAssignments(tx, eq(assignments.appId, app.id), { state: "stopped", why: "archived" }, new Date());
   await endVisits(tx, eq(visits.appId, app.id), "stopped", new Date());
   await endTests(tx, testsOf(app.id));
+  await leaveComputers(tx, app);
   await enqueueAppChanged(tx, app, { state: true });
 }
 

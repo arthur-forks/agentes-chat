@@ -114,6 +114,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useColors, useDirectory, useMeId, useOrgId, useWhen } from "../shared/hooks";
 import { FocusLive, goBack, successHaptic } from "../shared/parts";
 import { TextArea } from "../shared/TextArea";
+import { AppProfiles } from "../workspace-apps/AppProfiles";
 import { DESKTOP_TURN_ON, grantCommand, osOf, pauseText, type Reduce, reduceTexts } from "./logic";
 import {
   CommandBlock,
@@ -694,6 +695,7 @@ export function MachineBrowserScreen({ machineId }: { machineId: string }) {
         <>
           <BrowserSection machine={m} onTurnOff={() => askReduce({ kind: "tool", tool: "browser" })} />
           <ProfilesSection machine={m} />
+          <AppProfiles machine={m} />
         </>
       )}
     </MachineSubPage>

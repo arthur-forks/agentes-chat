@@ -21892,6 +21892,7 @@ export const ptBR = {
         browserApproved: "Permitiu que o app do workspace {{app}} abra {{host}} em um navegador",
         browserDeclined: "Não permitiu que o app do workspace {{app}} abra {{host}} em um navegador",
         browserTakenBack: "Deixou de permitir que o app do workspace {{app}} abra {{host}} em um navegador",
+        profilesDeleted: "Apagou perfis do navegador de {{app}} em {{computer}}",
         browserOpened: "Abriu um navegador em {{computer}} para {{host}}",
       },
       workspaceAppFile: {
@@ -24897,6 +24898,12 @@ export const ptBR = {
       deleteText_other: "As contas conectadas nele saem deste computador e {{count}} agentes perdem o acesso.",
       deleteTextNone: "As contas conectadas nele saem deste computador.",
       deleted: "Perfil {{name}} apagado.",
+      kept_one: "{{count}} perfil",
+      kept_other: "{{count}} perfis",
+      keptBy: "Perfis do navegador de {{name}}",
+      deleteAll: "Apagar todos",
+      deleteAllTitle: "Apagar todos os perfis do navegador de {{name}}?",
+      deleteLater: "{{computer}} está offline. Os perfis são apagados quando ele voltar.",
       sameUser:
         "Neste computador os agentes rodam como o mesmo usuário, então qualquer agente com terminal consegue chegar aos perfis.",
       outdated: "Atualize o computador para usar perfis do navegador.",
@@ -30090,6 +30097,7 @@ export const ptBR = {
       /** Visita: um uso do navegador pelo código de um app, sempre com maiúscula, como Versão. */
       insecureAddress: "Uma Visita só abre endereços https.",
       elementNotFound: "Não apareceu depois de {{seconds}} s.",
+      fieldMasked: "Esse campo guarda um segredo digitado e não pode ser lido.",
       visitExpired: "O navegador da Visita foi fechado.",
       noBrowser: "Nenhum navegador ficou livre a tempo.",
       schemeRefused: "Este certificado não assina desse jeito.",

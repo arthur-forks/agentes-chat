@@ -22648,6 +22648,8 @@ export const en = {
         browserApproved: "Let the Workspace app {{app}} open {{host}} in a browser",
         browserDeclined: "Did not let the Workspace app {{app}} open {{host}} in a browser",
         browserTakenBack: "Stopped letting the Workspace app {{app}} open {{host}} in a browser",
+        /** `app`: a Workspace app, whose browser profiles somebody deleted from that computer. */
+        profilesDeleted: "Deleted browser profiles of {{app}} on {{computer}}",
         browserOpened: "Opened a browser on {{computer}} for {{host}}",
       },
       /** One file of the Drive that a person shared with an app. */
@@ -25773,6 +25775,13 @@ export const en = {
       deleteText_other: "The accounts signed in there leave this computer and {{count}} agents lose access.",
       deleteTextNone: "The accounts signed in there leave this computer.",
       deleted: "Profile {{name}} deleted.",
+      /** The ones a Workspace app keeps on the computer, one for each client of its own. `name`: the app. */
+      kept_one: "{{count}} profile",
+      kept_other: "{{count}} profiles",
+      keptBy: "Browser profiles of {{name}}",
+      deleteAll: "Delete all",
+      deleteAllTitle: "Delete all the browser profiles of {{name}}?",
+      deleteLater: "{{computer}} is offline. The profiles are deleted once it is back.",
       sameUser:
         "On this computer the agents run as the same user, so any agent with a terminal can reach the profiles.",
       outdated: "Update this computer to use browser profiles.",
@@ -31333,6 +31342,8 @@ export const en = {
       /** A Visit is one use of a browser by an app's code, always with a capital, as Version. */
       insecureAddress: "A Visit opens only https addresses.",
       elementNotFound: "Not there after {{seconds}} s.",
+      /** A field of a page, where agentes.chat typed a password for the app. */
+      fieldMasked: "That field holds a typed secret and can't be read.",
       visitExpired: "The Visit's browser was closed.",
       noBrowser: "No browser was free in time.",
       /** A digital certificate, asked by an app to sign something. */

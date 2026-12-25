@@ -1,6 +1,6 @@
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
-import type { VisitAnswer, VisitCommand } from "./visits";
+import type { VisitAnswer, VisitCommand, VisitOpened, VisitProfile } from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
@@ -9,7 +9,7 @@ import type { VisitAnswer, VisitCommand } from "./visits";
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 127;
+export const MACHINE_PROTOCOL_VERSION = 128;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1171,10 +1171,11 @@ export const VOICE_YIELDS_PROTOCOL = 125;
 export const HELD_EXEC_PROTOCOL = 126;
 /**
  * From this protocol on (ADR 0411): Workspace apps' Visits. The computer's `apps` switch (`access.tools.apps`), and
- * `visit.open`, `visit.do` and `visit.close`: a browser of the Visit's own, held to the verbs of `VisitCommand` and to
- * the sites it was opened with. The server binds no app to an older runner's computer and sends it none of these.
+ * `visit.*`: a browser of the Visit's own, held to the verbs of `VisitCommand` and to the sites it was opened with, on a
+ * profile the app comes back to or on one that goes with it, and in system mode as an OS user of the app's own. The server
+ * binds no app to an older runner's computer and sends it none of these. (127 had no profiles, and was never released.)
  */
-export const VISITS_PROTOCOL = 127;
+export const VISITS_PROTOCOL = 128;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4456,11 +4457,26 @@ export type MachineRequest = (
    * `VISITS_PROTOCOL`: opens the browser of app `app`'s Visit `visit` (ids the server makes), held to `sites`. Answered
    * once it is up, or at once where none is free.
    */
-  | { op: "visit.open"; visit: string; app: string; sites: string[] }
+  | {
+      op: "visit.open";
+      visit: string;
+      app: string;
+      sites: string[];
+      /** Which of the app's profiles it opens, by a digest of the app's key; without one, a new one that goes with it. */
+      key?: string;
+    }
   /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
   | { op: "visit.do"; visit: string; command: VisitCommand }
   /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
   | { op: "visit.close"; visit: string }
+  /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
+  | { op: "visit.key"; visit: string }
+  /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
+  | { op: "visit.profiles"; app: string }
+  /** `VISITS_PROTOCOL`: deletes one, by the digest of the app's key or by its id. A Visit that has it open ends. */
+  | ({ op: "visit.profile.delete"; app: string } & ({ key: string } | { id: string }))
+  /** `VISITS_PROTOCOL`: the app is gone: its Visits end, and all it kept here goes. */
+  | { op: "visit.forget"; app: string }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
   | { op: "desktop.session.start" }
   /** Protocol 18: ends the agent's desktop, and its browser on it. */
@@ -4634,6 +4650,10 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "visit.open",
   "visit.do",
   "visit.close",
+  "visit.key",
+  "visit.profiles",
+  "visit.profile.delete",
+  "visit.forget",
   "desktop.session.start",
   "desktop.session.stop",
   "desktop.session.status",
@@ -4816,11 +4836,16 @@ export interface MachineReplies {
   "browser.snapshot": { snapshot: PageSnapshot };
   /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */
   "browser.picture": { picture: { data: string; width: number; height: number } | null };
-  /** `VISITS_PROTOCOL`. `busy`: no browser is free for it now. */
-  "visit.open": { opened: true } | { busy: true };
+  /** `VISITS_PROTOCOL`. */
+  "visit.open": VisitOpened;
   "visit.do": VisitAnswer;
   /** False: there was none. */
   "visit.close": { closed: boolean };
+  "visit.key": { vaultKey: { keyId: string; publicKey: string; expiresAt: string } };
+  "visit.profiles": { profiles: VisitProfile[] };
+  /** False: there was none. */
+  "visit.profile.delete": { deleted: boolean };
+  "visit.forget": { forgotten: true };
   /** Protocol 114: `unsupported` names only the kind when the page exposes one but its shape isn't supported. */
   "browser.captcha.detect":
     | { status: "detected"; descriptor: BrowserCaptchaDescriptor; form?: CaptchaFormSummary }
@@ -5038,6 +5063,8 @@ export type ServerFrame =
       heartbeatMs: number;
       /** Only the workspace’s managed computer observes its agents’ public route. */
       observeEgress?: boolean;
+      /** `VISITS_PROTOCOL`: this is the workspace's managed computer, which has no switch for apps' browsers. */
+      managed?: boolean;
       /**
        * `EGRESS_SHARE_PROTOCOL`, the workspace's managed computer alone: it offers its network guard a local SOCKS5
        * socket whose connections go out through a computer a person lent (ADR 0237).

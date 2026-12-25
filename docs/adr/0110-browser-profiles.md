@@ -29,7 +29,7 @@ A workspace wants several agents to share one login (five bots on one company Wh
 
 ## Addendum (2026-12-21): a Workspace app's browser profiles
 
-Proposed with ADR 0411, and not built. A Workspace app's code drives a browser in a Visit, and keeps one sign-in for
+Proposed with ADR 0411, whose status says where the code is. A Workspace app's code drives a browser in a Visit, and keeps one sign-in for
 each record of its own. Those are browser profiles too, kept on the runner as this ADR keeps them, and they are not
 the workspace's shared profiles.
 
@@ -39,7 +39,10 @@ the workspace's shared profiles.
    Visit's hand-off or by watching it.
 3. **On the runner (§7).** On a computer not in system mode an app's profile is a session keyed by profile, as here. The
    workspace's list shows it under the app's name, with deleting it as the only action. Its folder is named by an id the
-   runner makes, never by the app's key.
+   runner makes, never by the app's key. The server keeps no list of them: it asks the computer as somebody who looks after
+   it opens its page (`visits/kept.ts`), and one that is away is shown as away. All of an app's can be deleted then too,
+   and go once it is back. As §8 says of the shared ones, an agent with a terminal on such a computer runs as the same OS
+   user and could reach the folders. The page says so.
 4. **System mode (§8).** The runner's refusal is lifted for an app: its profiles are folders in the home of an OS
    user of the app's own (ADR 0057, addendum of 2026-12-21). Phase 2 for the workspace's shared profiles is not
    changed by this.

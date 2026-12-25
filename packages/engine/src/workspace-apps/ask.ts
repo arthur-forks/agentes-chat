@@ -175,7 +175,8 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
       if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
       const asked = { ...asking, browsers: asking.browsers ?? [] };
       return (
-        (await answerVisits(deps.visits, app, asked, visit, request, whole)) ?? new Response(null, { status: 404 })
+        (await answerVisits(deps.visits ?? deps.executions?.visits, app, asked, visit, request, whole)) ??
+        new Response(null, { status: 404 })
       );
     }
     const [, account = ""] = /^\/accounts\/([\w-]+)$/.exec(pathname) ?? [];

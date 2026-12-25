@@ -91,7 +91,7 @@ import type { DataSockets } from "./streams";
 import type { TaskManager } from "./tasks";
 import type { Terminals } from "./terminal";
 import { openExecKeys, parseExecVault, runnerVault, sealMadePassword } from "./vault";
-import type { Visits } from "./visits";
+import { isVisitRequest, type VisitRequest, type VisitsHere } from "./visits";
 import type { PairRequest } from "./wifi-pair";
 
 /**
@@ -296,6 +296,10 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "visit.open": "machine",
   "visit.do": "machine",
   "visit.close": "machine",
+  "visit.key": "machine",
+  "visit.profiles": "machine",
+  "visit.profile.delete": "machine",
+  "visit.forget": "machine",
   // Root's: a stream's data socket needs the machine token, which no worker holds, and a desktop's password file
   // must be one its agent can't rewrite.
   "desktop.session.start": "machine",
@@ -506,7 +510,9 @@ export interface HandlerContext {
   /** Protocol 21: the agents' use of their own desktops (ADR 0062); without it the runner refuses `desktop.look`… */
   desktopUse?: DesktopManager;
   /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411); without it `visit.*` is refused. */
-  visits?: Visits;
+  visits?: VisitsHere;
+  /** The workspace's managed computer, whose tools are fixed: it takes apps' browsers with no switch (ADR 0411 §2). */
+  isManaged?: () => boolean;
   /** `PERSON_APPS_PROTOCOL`: the person's apps through `agent-desktop` (ADR 0258); without it `apps.run` is refused. */
   apps?: AppControl;
   /** A person takes control of the agent's desktop: what the agent's pointer and keys are doing stops. */
@@ -986,7 +992,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
   }
   // Protocol 49: an agent's (or a profile's) live view socket, this process's in every mode (ADR 0040 §7.1).
   if (req.op === "browser.view.open") return openBrowserView(ctx, req);
-  if (req.op === "visit.open" || req.op === "visit.do" || req.op === "visit.close") return doVisit(ctx, req);
+  if (isVisitRequest(req)) return doVisit(ctx, req);
   // Protocol 34: a browser profile's session, never an agent's worker or folder (ADR 0110).
   if (req.profile || req.op === "browser.profile.delete") return handleProfileBrowser(ctx, req, scope);
   if (ctx.systemMode?.() && OP_ROUTES[req.op] !== "machine") {
@@ -2148,15 +2154,33 @@ function handleTask(
   }
 }
 
-export const VISITS_UNSUPPORTED =
-  "This computer runs each agent as its own user, and its runner can't open a browser for apps there yet.";
+export const VISITS_UNSUPPORTED = "This computer's runner can't open a browser for apps.";
 
 /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411). A command of an open one goes on while paused. */
-function doVisit(ctx: HandlerContext, req: Extract<MachineRequest, { op: `visit.${string}` }>) {
-  if (!ctx.visits || ctx.systemMode?.()) throw new RunnerError("unsupported", VISITS_UNSUPPORTED);
-  if (req.op === "visit.close") return ctx.visits.close(req.visit);
-  requireTool(ctx, "apps");
-  return req.op === "visit.open" ? ctx.visits.open(req) : ctx.visits.do(req);
+function doVisit(ctx: HandlerContext, req: VisitRequest) {
+  if (!ctx.visits) throw new RunnerError("unsupported", VISITS_UNSUPPORTED);
+  // What ends or lets go of something is done with the switch off too.
+  const adds = req.op === "visit.open" || req.op === "visit.do" || req.op === "visit.key";
+  if (adds && !ctx.isManaged?.()) requireTool(ctx, "apps");
+  return askVisits(ctx.visits, req);
+}
+export function askVisits(visits: VisitsHere, req: VisitRequest) {
+  switch (req.op) {
+    case "visit.open":
+      return visits.open(req);
+    case "visit.do":
+      return visits.do(req);
+    case "visit.key":
+      return visits.keyFor(req.visit);
+    case "visit.close":
+      return visits.close(req.visit);
+    case "visit.profiles":
+      return visits.listProfiles(req.app);
+    case "visit.profile.delete":
+      return visits.deleteProfile(req);
+    case "visit.forget":
+      return visits.forget(req.app);
+  }
 }
 
 /** One log line per request: the op and the path or the head of the command, never file contents. */

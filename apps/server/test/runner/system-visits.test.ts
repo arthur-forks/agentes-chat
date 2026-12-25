@@ -1,0 +1,321 @@
+import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+import { PassThrough } from "node:stream";
+import type { MachineRequest, RunnerFrame } from "@agenteschat/adapters/machine-protocol";
+import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import type { VisitCommand } from "@agenteschat/adapters/visits";
+import { AGENT_USERS_FILE, type AgentUser, readAgentUsers } from "../../runner/agent-users";
+import type { OwnChrome } from "../../runner/browser";
+import { type HandlerContext, handleRequest } from "../../runner/handlers";
+import { Supervisor, type WorkerProcess, type WorkerState } from "../../runner/supervisor";
+import { SystemVisits } from "../../runner/system-visits";
+import { runAppWorker } from "../../runner/worker";
+import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import { CHROME, canVisit, html, serveSites } from "./visit-sites";
+
+/**
+ * System mode (ADR 0411 §7, ADR 0057), with root's half and each app's worker as they are, joined by pipes: what
+ * a real computer adds is the user each worker runs as, which `agent-users.test.ts` holds.
+ */
+setDefaultTimeout(60_000);
+
+const SHOP = "https://shop.example.com";
+const APP = "0199c0de-0000-7000-8000-00000000a001";
+const OTHER = "0199c0de-0000-7000-8000-00000000a002";
+const ANA = { id: "a1b2c3d4-0000-4000-8000-000000000001", handle: "ana" };
+const client = (n: number) => new Bun.CryptoHasher("sha256").update(String(n)).digest("hex");
+const USERS: AgentUser[] = [
+  { id: ANA.id, user: "ag-a1b2c3d4", uid: 21000 },
+  { id: APP, user: "app-0000a001", uid: 21001 },
+  { id: OTHER, user: "app-0000a002", uid: 21002 },
+];
+
+const sites = canVisit
+  ? serveSites({
+      "/sign-in": () => new Response("<p>in</p>", { headers: { "set-cookie": "session=yes; Secure; Path=/" } }),
+      "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p><input id="pass">`),
+    })
+  : null;
+const dirs: string[] = [];
+const ends: (() => Promise<unknown>)[] = [];
+afterEach(async () => {
+  for (const end of ends.splice(0)) await end();
+  removeDirs(dirs);
+});
+afterAll(() => sites?.stop());
+
+interface Started extends WorkerProcess {
+  user: AgentUser;
+  /** An agent's: what it says to root. */
+  say(frame: Record<string, unknown>): void;
+  chromes: OwnChrome[];
+  isGone: boolean;
+}
+
+interface Setup {
+  atOnce?: number;
+  now?: () => number;
+  sweepMs?: number;
+  /** The look at each user that a runner begins with is over. */
+  checked?: Promise<void>;
+}
+function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Setup = {}) {
+  const home = tempDir("system-visits-");
+  dirs.push(home);
+  writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify(USERS));
+  const up: RunnerFrame[] = [];
+  const started: Started[] = [];
+  const removed: string[] = [];
+  const state: WorkerState = {
+    access: { folders: [], tools: { claude: false, codex: false, commands: false, browser: true, apps: true } },
+    paused: { paused: false },
+    limits: { maxConcurrentTasks: 3, taskMaxSeconds: 3600, brainIdleMinutes: 10, brainMaxProcesses: 3 },
+  };
+  const homeOf = (user: AgentUser) => path.join(home, "homes", user.user);
+
+  const start = (user: AgentUser): Started => {
+    const [stdin, stdout] = [new PassThrough(), new PassThrough()];
+    const chromes: OwnChrome[] = [];
+    const say = (frame: Record<string, unknown>) => void stdout.write(`${JSON.stringify(frame)}\n`);
+    const one: Started = {
+      ...{ user, stdin, stdout, say, chromes, isGone: false },
+      exited: Promise.resolve(),
+      kill: () => void stdin.end(),
+    };
+    started.push(one);
+    if (user.user.startsWith("app-")) {
+      const open = sites?.startChrome();
+      one.exited = runAppWorker({
+        ...{ appId: user.id, home: path.join(home, "workers", user.user), dir: homeOf(user) },
+        ...{ input: stdin, output: stdout, log: () => {} },
+        browser: {
+          chrome: () => CHROME,
+          async startChrome(...asked) {
+            const chrome = await (open?.(asked[0], asked[1], asked[2]) ?? Promise.reject(new Error("no Chrome")));
+            chromes.push(chrome);
+            return chrome;
+          },
+        },
+        visits: { lookup: async () => ["203.0.113.7"], isPublic: () => true },
+      });
+    } else {
+      one.exited = new Promise((resolve) => stdin.on("end", () => resolve(0)));
+      stdin.resume();
+      say({ type: "hello", token: "", version: "0", protocol: 128, os: "linux", arch: "x64" });
+    }
+    void one.exited.then(() => (one.isGone = true));
+    return one;
+  };
+
+  let visits: SystemVisits | null = null;
+  const userOf = (id: string) => {
+    const user = USERS.find((one) => one.id === id);
+    if (!user) throw new Error("nobody");
+    return user;
+  };
+  const supervisor = new Supervisor({
+    ...{ home, token: "agm_x", server: "https://agentes.test", start, log: () => {} },
+    send: (frame) => up.push(frame) > 0,
+    state: () => state,
+    user: (agent) => userOf(agent.id),
+    apps: {
+      user: userOf,
+      ended: (app, visit, reason) => visits?.said(app, visit, reason),
+      workerGone: (app) => visits?.workerGone(app),
+    },
+    browsersChanged: () => visits?.makeWay(),
+    ...(checked ? { prepareExisting: () => () => checked } : {}),
+  });
+  visits = new SystemVisits({
+    ...{ workers: supervisor, atOnce, log: () => {}, now, sweepMs },
+    users: {
+      has: (app) => readAgentUsers(home).some(({ id }) => id === app),
+      async remove(app) {
+        expect(started.filter(({ user }) => user.id === app).every(({ isGone }) => isGone)).toBe(true);
+        removed.push(app);
+        const left = readAgentUsers(home).filter(({ id }) => id !== app);
+        writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify(left));
+        removeDirs([homeOf(userOf(app))]);
+      },
+    },
+  });
+  ends.push(async () => {
+    await visits?.shutDown();
+    await supervisor.close(5000);
+  });
+  if (checked) supervisor.boot();
+  supervisor.attach();
+  let isManaged = false;
+  const context = {
+    ...{ workspaceReal: home, exec: true, token: "agm_x", visits, workers: supervisor },
+    ...{ systemMode: () => true, access: () => state.access, isManaged: () => isManaged },
+  } as unknown as HandlerContext;
+  const ask = (request: unknown) =>
+    handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
+  const open = async (app = APP, key?: string) => {
+    const visit = crypto.randomUUID();
+    const asked = { op: "visit.open", visit, app, sites: ["shop.example.com"], ...(key ? { key } : {}) };
+    const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
+    const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });
+    return { visit, ...opened, run, close: () => ask({ op: "visit.close", visit }) };
+  };
+  const workersOf = (id: string) => started.filter(({ user }) => user.id === id);
+  const agent = async () => {
+    void supervisor.agentReady(ANA, new AbortController().signal).catch(() => {});
+    await waitFor(() => workersOf(ANA.id).length > 0);
+    return workersOf(ANA.id)[0] as Started;
+  };
+  const setManaged = (is: boolean) => (isManaged = is);
+  return { home, up, state, started, removed, supervisor, ask, open, workersOf, agent, homeOf, setManaged };
+}
+/** What root heard from a worker by now may still be in the pipe. */
+async function until(isSo: () => Promise<boolean>) {
+  for (let tries = 0; !(await isSo()); tries++) {
+    if (tries > 200) throw new Error("it never came to be");
+    await Bun.sleep(10);
+  }
+}
+const EXPIRED = (reason?: string) => ({ refused: { code: "visit_expired", ...(reason ? { reason } : {}) } });
+
+describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
+  test("an app's browser runs in the app's worker, on profiles in that user's home alone", async () => {
+    const { home, ask, open, workersOf, homeOf, up } = computer();
+    const first = await open(APP, client(1));
+    expect(first.opened).toBe(true);
+    await first.run({ verb: "goto", url: `${SHOP}/sign-in` });
+    await first.close();
+    const again = await open(APP, client(1));
+    await again.run({ verb: "goto", url: `${SHOP}/who` });
+    expect(await again.run({ verb: "text", target: "p" })).toEqual({ value: "session=yes" });
+    // The same key of another app is another profile, in another home.
+    const theirs = await open(OTHER, client(1));
+    await theirs.run({ verb: "goto", url: `${SHOP}/who` });
+    expect(await theirs.run({ verb: "text", target: "p" })).toEqual({ value: "nobody" });
+    expect(workersOf(APP)).toHaveLength(1);
+    expect(workersOf(OTHER)).toHaveLength(1);
+    for (const { user } of [...workersOf(APP), ...workersOf(OTHER)])
+      expect(readdirSync(path.join(homeOf(user), "visit-profiles")).length).toBeGreaterThan(1);
+    // Root keeps none of it.
+    expect(existsSync(path.join(home, "visit-profiles"))).toBe(false);
+    expect(await ask({ op: "visit.profiles", app: APP })).toMatchObject({ profiles: [{ bytes: expect.any(Number) }] });
+    expect(up.filter(({ type }) => type !== "workers.changed")).toEqual([]);
+  });
+
+  test("a password crosses root sealed, and is typed by the app's worker", async () => {
+    const { ask, open, started } = computer();
+    const { visit, run } = await open();
+    await run({ verb: "goto", url: `${SHOP}/who` });
+    const seen: string[] = [];
+    started[0]?.stdin instanceof PassThrough && started[0].stdin.on("data", (data) => seen.push(String(data)));
+    const { vaultKey } = (await ask({ op: "visit.key", visit })) as { vaultKey: { keyId: string; publicKey: string } };
+    const { keyId, publicKey } = vaultKey;
+    const hosts = ["shop.example.com"];
+    const box = await sealSecret(publicKey, "correct-horse", visitSecretAad({ keyId, visit, hosts }));
+    const typed = await run({ verb: "fillSecret", target: "#pass", hosts, keyId, box } as VisitCommand);
+    expect(typed).not.toHaveProperty("refused");
+    expect(await run({ verb: "attr", target: "#pass", name: "value" })).toMatchObject({
+      refused: { code: "field_masked" },
+    });
+    expect(seen.join("")).toContain(keyId);
+    expect(seen.join("")).not.toContain("correct-horse");
+  });
+
+  test("agents' browsers go first: a Visit closes for theirs, and none opens where they fill the computer", async () => {
+    const { open, agent } = computer({ atOnce: 2 });
+    const first = await open();
+    const second = await open(OTHER);
+    expect([first.opened, second.opened]).toEqual([true, true]);
+    expect(await open(OTHER)).toMatchObject({ busy: true });
+    await second.run({ verb: "goto", url: `${SHOP}/who` });
+    const ana = await agent();
+    ana.say({ type: "browser.open", open: 1 });
+    // The one that waited longest, and its next command is told why.
+    await until(async () => Bun.deepEquals(await first.run({ verb: "text", target: "p" }), EXPIRED("made_way")));
+    expect(await second.run({ verb: "text", target: "p" })).toEqual({ value: "nobody" });
+    expect(await open()).toMatchObject({ busy: true });
+    ana.say({ type: "browser.open", open: 0 });
+    await until(async () => (await open()).opened === true);
+  });
+
+  test("what an app's worker says is taken for its own Visits alone", async () => {
+    const { open, workersOf, up } = computer();
+    const mine = await open();
+    const theirs = await open(OTHER);
+    const [worker] = workersOf(OTHER);
+    worker?.say({ type: "visit.ended", visit: mine.visit, reason: "idle" });
+    worker?.say({ type: "browser.open", open: 9 });
+    worker?.say({ type: "task.done", taskId: "t", exitCode: 0 });
+    worker?.say({ type: "mcp.call", callId: "c", taskId: "t", tool: "x", args: {}, token: "t" });
+    await theirs.run({ verb: "goto", url: `${SHOP}/who` });
+    expect(await mine.run({ verb: "goto", url: `${SHOP}/who` })).not.toHaveProperty("refused");
+    expect(up).toEqual([]);
+  });
+
+  test("a worker that dies takes its Visits, and the next one starts it again", async () => {
+    const { open, workersOf } = computer();
+    const visit = await open(APP, client(1));
+    workersOf(APP)[0]?.kill();
+    await waitFor(() => workersOf(APP)[0]?.isGone === true);
+    expect(await visit.run({ verb: "text", target: "p" })).toEqual(EXPIRED("browser_gone"));
+    expect(await open(APP, client(1))).toMatchObject({ opened: true });
+    expect(workersOf(APP)).toHaveLength(2);
+  });
+
+  test("a worker with no Visit for a while ends", async () => {
+    let at = Date.now();
+    const { open, workersOf } = computer({ now: () => at, sweepMs: 20 });
+    const visit = await open();
+    at += 11 * 60_000;
+    await Bun.sleep(100);
+    expect(workersOf(APP)[0]?.isGone).toBe(false);
+    await visit.close();
+    at += 11 * 60_000;
+    await waitFor(() => workersOf(APP)[0]?.isGone === true);
+    expect(await open()).toMatchObject({ opened: true });
+  });
+
+  test("an app that goes takes its user along, with what it has open, and leaves the others' alone", async () => {
+    const { ask, open, removed, workersOf } = computer();
+    const visit = await open(APP, client(1));
+    const theirs = await open(OTHER, client(1));
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+    expect(removed).toEqual([APP]);
+    for (const { chromes } of workersOf(APP)) for (const { exited } of chromes) await exited;
+    expect(await visit.run({ verb: "text", target: "p" })).toEqual(EXPIRED("browser_gone"));
+    expect(await theirs.run({ verb: "goto", url: `${SHOP}/who` })).not.toHaveProperty("refused");
+    // Asked again of an app with no user here, nobody makes one to say so.
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(removed).toHaveLength(1);
+    expect(workersOf(APP)).toHaveLength(1);
+  });
+
+  test("nothing asked of an app that goes brings its user back", async () => {
+    const { promise: checked, resolve: check } = Promise.withResolvers<void>();
+    const { ask, removed, workersOf } = computer({ checked });
+    const asked = Promise.allSettled([
+      ask({ op: "visit.profile.delete", app: APP, key: client(1) }),
+      ask({ op: "visit.profiles", app: APP }),
+    ]);
+    const going = ask({ op: "visit.forget", app: APP });
+    const later = ask({ op: "visit.profiles", app: APP });
+    await Bun.sleep(20);
+    check();
+    await asked;
+    expect(await going).toEqual({ forgotten: true });
+    expect(await later).toEqual({ profiles: [] });
+    expect(removed).toEqual([APP]);
+    expect(workersOf(APP).every(({ isGone }) => isGone)).toBe(true);
+  });
+
+  test("the owner's switch holds here too, but on the managed computer, which has none", async () => {
+    const { state, ask, open, setManaged } = computer();
+    state.access.tools.apps = false;
+    expect(await errorCode(() => open())).toBe("not_allowed");
+    setManaged(true);
+    const visit = await open();
+    expect(visit.opened).toBe(true);
+    expect(await ask({ op: "visit.close", visit: visit.visit })).toEqual({ closed: true });
+  });
+});

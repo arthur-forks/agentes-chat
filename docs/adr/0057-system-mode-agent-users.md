@@ -91,7 +91,8 @@ What it costs: `/etc/security/limits.conf` no longer applies to the agents' proc
 
 ## Addendum (2026-12-21): an OS user for a Workspace app's browser
 
-Proposed with ADR 0411, and not built. A Workspace app's code drives a browser on a connected computer in a Visit,
+Proposed with ADR 0411. Built in `agent-users.ts` (`ensureApp`, `removeApp`), `worker.ts` (`runAppWorker`),
+`system-visits.ts` and `supervisor.ts`, but for the certificate of item 5. A Workspace app's code drives a browser on a connected computer in a Visit,
 with one browser profile for each record of its own. In system mode a browser belongs to an agent's OS user, and an
 app has none.
 
@@ -105,7 +106,9 @@ app has none.
    and two Visits of one app run side by side.
 4. **An app's user is removed.** "Users are never removed here" (§2) stands for agents. An app's user goes, with
    everything of it, when the app is deleted or its computer is unbound. That takes in what a removal by hand left
-   behind: its row in root's list, its line in `cron.deny`, its worker home, its temporary folder and its slice.
+   behind: its row in root's list, its line in `cron.deny`, its worker home, its temporary folder and its slice. Its uid
+   comes from the agents' range, so that the same rules of the network hold it, and may be given again once nothing of it
+   is left. It is called `app-` and the end of the app's id, since ids made together begin alike.
 5. **A client certificate is allowed only here.** Its key sits in a store in a folder made for one Visit, set on
    that Visit's Chrome alone and removed with it. Root removes a Chrome and a key folder whose starter died, when
    it notices and at its own start.

@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { Machine, WorkspaceAppReachRequest } from "@agenteschat/client";
+import type { AppBrowserProfiles, Machine, WorkspaceAppReachRequest } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, type FakeState, fakeMachinesOf, ORG_ID, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
@@ -199,12 +199,56 @@ describe("Workspace apps on a computer's page", () => {
     expect(within(card() as HTMLElement).queryByRole("button", { name: /^Desligar/ })).toBeNull();
   });
 
-  test("not where the server runs no apps, nor on a computer that can't serve them yet", async () => {
+  test("not where the server runs no apps, nor on the workspace's own computer, which has no switch", async () => {
     await page({ apps: false }, {}, false);
     expect(card()).toBeNull();
     cleanup();
-    await page({ apps: false }, { mode: "system" });
+    await page({ apps: false }, { kind: "managed", mode: "system" });
     expect(card()).toBeNull();
+  });
+});
+
+describe("the browser profiles that apps keep on a computer", () => {
+  const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+  const ORDERS = { id: "app-orders", handle: "orders", name: "Orders" };
+  const each = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({ id: `p${i}`, usedAt: ago(i + 1), bytes: 1_500_000 }));
+  const page = async (profiles: AppBrowserProfiles["profiles"], more: Partial<Machine> = {}) => {
+    const state = seedState({ openedApps: [fakeWorkspaceApp()] });
+    const api = createFakeApi(state);
+    const machine = fakeMachinesOf.get(api)?.pair({ name: "MacBook do Walter", os: "darwin", ...more }) as Machine;
+    state.appComputers = { profiles: { [machine.id]: [{ app: ORDERS, profiles }] } };
+    await renderApp(`/org/${ORG_ID}/settings/computers/${machine.id}`, { api });
+    await settle(8);
+    const sent = () =>
+      state.calls.filter(({ method }) => method === "workspaceApps.deleteBrowserProfiles").map(({ args }) => args[1]);
+    return { sent };
+  };
+  const dialog = () => within(screen().getByRole("dialog"));
+
+  test("stand under the app's name, and one or all are deleted once a person says so", async () => {
+    const { sent } = await page(each(3));
+    expect(screen().getByText(/^3 perfis/)).toBeTruthy();
+    await press("Perfis do navegador de Orders");
+    await act(async () =>
+      fireEvent.click(dialog().getAllByRole("button", { name: /^Apagar perfil/ })[1] as HTMLElement),
+    );
+    await settle(6);
+    expect(sent()).toEqual([]);
+    await press("Apagar perfil", "button", dialog());
+    expect(dialog().getAllByRole("button", { name: /^Apagar perfil/ })).toHaveLength(2);
+    await press("Apagar todos", "button", dialog());
+    await press("Apagar todos", "button", dialog());
+    expect(sent()).toEqual([{ app: "app-orders", profile: "p1" }, { app: "app-orders" }]);
+    expect(screen().queryByRole("button", { name: /Orders$/ })).toBeNull();
+  });
+
+  test("the computer away, all of them can still be deleted, and it says that this waits", async () => {
+    const { sent } = await page(null, { online: false });
+    await press("Apagar todos: Orders");
+    expect(dialog().getByText(/MacBook do Walter está offline/)).toBeTruthy();
+    await press("Apagar todos", "button", dialog());
+    expect(sent()).toEqual([{ app: "app-orders" }]);
   });
 });
 

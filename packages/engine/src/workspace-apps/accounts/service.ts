@@ -37,7 +37,7 @@ import {
 } from "./approved";
 import { isExpired, type KeptCertificate, keptCertificate, signWith } from "./certificates";
 import { createHeldAccounts, heldOf } from "./held";
-import { isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
+import { agreesTo, isLentNowSql, notLent, presentIn, whoseOwn } from "./own";
 import { type HeldValue, maskedOf, maskText } from "./stand-ins";
 import { type AccountBreak, breakAccount, pointerBreakSql, type VaultPart } from "./state";
 
@@ -375,6 +375,28 @@ export function createAppAccounts({
     return signWith(certificate.kept, scheme, bytes);
   }
 
+  /**
+   * A field's value for the platform to type into a page (ADR 0411 §8), which its code never gets, with the hosts whose
+   * pages it may be typed on: those the Version declares, a person approved and, of one's own account, its person agreed to.
+   * `person`: whose own account it is; none where the workspace shares it.
+   */
+  async function toType(
+    app: AppRef,
+    asking: AccountsAsking,
+    { account: name, field, person }: { account: string; field: string; person?: string },
+  ): Promise<{ value: string; hosts: string[]; itemId?: string } | "no_such_field"> {
+    const kind = asking.accounts[name]?.fields[field]?.field;
+    if (kind !== "secret" && kind !== "plain") return "no_such_field";
+    const { values, own } = await usable(app, asking, name, person);
+    const held = values.find((one) => one.field === field);
+    if (!held) throw refusal("needs_reconnect", { what: name, reason: "fields" });
+    const reach = approvedOf(await approvedAccounts(db, app.id), { account: name, own: own !== null });
+    const hosts = (asking.accounts[name]?.hosts ?? []).filter(
+      (host) => agreesTo(reach?.hosts ?? [], host) && (own === null || agreesTo(own.agreed, host)),
+    );
+    return { value: held.value, hosts, itemId: held.itemId };
+  }
+
   /** The account, or the refusal its state is. */
   async function usable(app: AppRef, asking: AccountsAsking, name: string, person?: string): Promise<OpenAccount> {
     const declared = Object.hasOwn(asking.accounts, name) ? asking.accounts[name] : undefined;
@@ -466,6 +488,6 @@ export function createAppAccounts({
   }
 
   const { connected, list, remove } = held;
-  return { open, get, signs, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
+  return { open, get, toType, signs, needsReconnect, connected, list, remove, clean, said, noteUse, renew, settled };
 }
 export type AppAccounts = ReturnType<typeof createAppAccounts>;

@@ -11,8 +11,8 @@ import { eachWithInbox } from "./whatsapp-inbox-app";
  * test below: whoever adds one says whether its rows go with their app, or why they stay, in ADR 0414 §6 too.
  *
  * A test of a Version is an app's row of its own, so all it keeps goes as this says (`workspace-app-test-rules.test.ts`).
- * ADR 0414 §6 says so already of what isn't built yet: Visits stay with the name the app had, and an app's browser
- * profiles go. An App package is a file of its own and stays (ADR 0412).
+ * ADR 0414 §6 says so already of what isn't built yet: Visits stay with the name the app had. An App package is a file of
+ * its own and stays (ADR 0412).
  */
 const GOES = "goes";
 const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }> = {
@@ -24,6 +24,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_accounts: GOES,
   workspace_app_audience: GOES,
   workspace_app_bound_places: GOES,
+  workspace_app_browser_removals: { stays: "what its computer still has to let go of, until it says that it did" },
   workspace_app_browsers: GOES,
   workspace_app_databases: GOES,
   workspace_app_downloads: GOES,

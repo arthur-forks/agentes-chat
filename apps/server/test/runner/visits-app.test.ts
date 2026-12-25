@@ -5,7 +5,8 @@
 import { afterAll, afterEach, expect, setDefaultTimeout, test } from "bun:test";
 import path from "node:path";
 import type { RunnerAccess } from "@agenteschat/adapters/machine-protocol";
-import { type MachineCaller, MachineRequestError } from "@agenteschat/engine";
+import { schema } from "@agenteschat/db";
+import { connectAppAccount, type MachineCaller, MachineRequestError } from "@agenteschat/engine";
 import { executionsSandbox } from "../../../../packages/engine/test/executions-app";
 import { visitsApp } from "../../../../packages/engine/test/visits-app";
 import { BrowserManager } from "../../runner/browser";
@@ -22,6 +23,8 @@ const PAID = [
   { id: "42", what: "Two chairs", total: "R$ 310,00" },
 ];
 const asked: string[] = [];
+/** The password of each sign-in. */
+const signIns: string[] = [];
 const sites = canVisit
   ? serveSites({
       "/": () =>
@@ -31,6 +34,17 @@ const sites = canVisit
         asked.push(new URL(request.url).search);
         const rows = PAID.map(({ id, what, total }) => `<tr data-id="${id}"><td>${what}</td><td>${total}</td></tr>`);
         return html(`<table class="found"><tbody>${rows.join("")}</tbody></table>`);
+      },
+      "/statement": (request) =>
+        request.headers.get("cookie")?.includes("in=ana")
+          ? html(`<p id="statement">Nothing to pay</p>`)
+          : html(`<form method="post" action="/sign-in"><input name="user"><input type="password" name="password">
+              <button>Sign in</button></form>`),
+      "/sign-in": async (request) => {
+        const form = await request.formData();
+        signIns.push(String(form.get("password")));
+        const said = `Hello ${form.get("user")}, your password is ${form.get("password")}`;
+        return html(`<p id="statement">${said}</p>`, { "set-cookie": "in=ana; Path=/; Secure; Max-Age=86400" });
       },
     })
   : null;
@@ -90,3 +104,55 @@ test.skipIf(!canVisit)("the guide's own app fills the shop's form and keeps the 
   await app.visits.settled();
   expect(await app.audited()).toHaveLength(1);
 });
+
+const PASSWORD = "Tr0ub4dor and three";
+
+test.skipIf(!canVisit)(
+  "the guide's sign-in signs each client in once, and its code never reads the password",
+  async () => {
+    const guide = await Bun.file(new URL("../../../../packages/app/skills/visits.md", import.meta.url)).text();
+    const [, read = ""] = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)][1] ?? [];
+    const index = `import { account, defineApp, durable, mutation, need, plain, secret, secrets, z } from "@agenteschat/app";
+${read}
+export default defineApp({
+  name: "Statements", description: "Reads each client's statement.", language: "en",
+  needs: { shop: need.browser({ label: "Reads each client's statement", sites: ["shop.example.com"] }) },
+  accounts: { shop: account({ scope: "app", hosts: ["shop.example.com"],
+    auth: secrets({ user: plain({ label: "User" }), password: secret({ label: "Password" }) }) }) },
+  durable: { read },
+  tools: {
+    read: mutation({ description: "Reads one", input: z.object({ client: z.string() }) }, async (ctx, { client }) => (await ctx.durable.read.start({ client })).id),
+    left: mutation({ description: "A client left", input: z.object({ client: z.string() }) }, (ctx, { client }) => ctx.needs.shop.deleteProfile(client)),
+  },
+});
+`;
+    const app = await visitsApp(sandbox, { files: { "index.ts": index }, computer: computer() });
+    over.push(app.close);
+    await connectAppAccount(app.deps, app.asking, "shop", {
+      ...{ over: null, unchecked: true, fields: { user: { value: "ana.prado" }, password: { value: PASSWORD } } },
+    });
+    const of = async (client: string) => {
+      const id = (await app.call("read", { client })) as string;
+      await app.settle();
+      await app.visits.settled();
+      const { state, result, halt } = await app.row(id);
+      return state === "done" ? result : { state, halt };
+    };
+    const [first, later] = ["Hello •••, your password is •••", "Nothing to pay"];
+    expect(await of("ana")).toBe(first);
+    expect(await of("ana")).toBe(later);
+    expect(signIns).toEqual([PASSWORD]);
+    expect(await of("rui")).toBe(first);
+    // Only that client's sign-in goes.
+    await app.call("left", { client: "ana" });
+    expect(await of("rui")).toBe(later);
+    expect(await of("ana")).toBe(first);
+    expect(signIns).toHaveLength(3);
+    const everything = await Promise.all([
+      app.f.db.select().from(schema.workspaceAppExecutionLogs),
+      app.f.db.select().from(schema.workspaceAppExecutions),
+      app.f.db.select().from(schema.auditLog),
+    ]);
+    expect(JSON.stringify(everything)).not.toContain(PASSWORD);
+  },
+);

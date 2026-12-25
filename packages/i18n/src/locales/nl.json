@@ -20955,6 +20955,7 @@
         "browserApproved": "De werkruimte-app {{app}} mag {{host}} in een browser openen",
         "browserDeclined": "Niet toegestaan dat de werkruimte-app {{app}} {{host}} in een browser opent",
         "browserTakenBack": "De werkruimte-app {{app}} mag {{host}} niet meer in een browser openen",
+        "profilesDeleted": "Browserprofielen van {{app}} op {{computer}} verwijderd",
         "browserOpened": "Heeft op {{computer}} een browser geopend voor {{host}}"
       },
       "workspaceAppFile": {
@@ -23720,6 +23721,12 @@
       "deleteText_other": "De accounts die daar zijn ingelogd, verdwijnen van deze computer en {{count}} agents verliezen toegang.",
       "deleteTextNone": "De accounts die daar zijn ingelogd, verdwijnen van deze computer.",
       "deleted": "Profiel {{name}} verwijderd.",
+      "kept_one": "{{count}} profiel",
+      "kept_other": "{{count}} profielen",
+      "keptBy": "Browserprofielen van {{name}}",
+      "deleteAll": "Alles verwijderen",
+      "deleteAllTitle": "Alle browserprofielen van {{name}} verwijderen?",
+      "deleteLater": "{{computer}} is offline. De profielen worden verwijderd zodra die terug is.",
       "sameUser": "Op deze computer draaien de agents als dezelfde gebruiker, dus elke agent met een terminal kan bij de profielen.",
       "outdated": "Werk deze computer bij om browserprofielen te gebruiken.",
       "nameTaken": "Er bestaat al een profiel met deze naam.",
@@ -28731,6 +28738,7 @@
       "navigationStalled": "{{host}} is niet volledig geladen.",
       "insecureAddress": "Een Bezoek opent alleen https-adressen.",
       "elementNotFound": "Niet verschenen na {{seconds}} s.",
+      "fieldMasked": "Dat veld bevat een getypt geheim en kan niet worden gelezen.",
       "visitExpired": "De browser van het Bezoek is gesloten.",
       "noBrowser": "Er kwam niet op tijd een browser vrij.",
       "schemeRefused": "Dit certificaat kan niet op die manier ondertekenen.",

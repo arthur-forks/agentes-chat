@@ -36,7 +36,7 @@ const UNAPPROVED: [string, string, string][] = [
   [caught(`return ctx.listeners.spare.start()`), "spare", "listener"],
   [caught(`return ctx.webhooks.open.url()`), "open", "webhook"],
 ];
-const OPENS_A_SITE = caught(`await ctx.needs.site.open()`);
+const OPENS_A_SITE = caught(`await ctx.needs.site.open({ profile: "client-1", account: "shop" })`);
 const OPENS_ANOTHER = caught(`await ctx.needs.alone.open()`);
 const FETCHES = caught(`return (await fetch("https://api.example.com/")).status`);
 

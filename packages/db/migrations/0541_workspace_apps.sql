@@ -663,6 +663,17 @@ CREATE TABLE "workspace_app_views" (
 	CONSTRAINT "workspace_app_views_person" UNIQUE("app_id","user_id")
 );
 --> statement-breakpoint
+CREATE TABLE "workspace_app_browser_removals" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"machine_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"profile" text,
+	"asked_at" timestamp with time zone,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "workspace_app_browser_removals_what" UNIQUE NULLS NOT DISTINCT("machine_id","app_id","profile")
+);
+--> statement-breakpoint
 CREATE TABLE "workspace_app_browsers" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -686,6 +697,8 @@ CREATE TABLE "workspace_app_visits" (
 	"need" text NOT NULL,
 	"machine_id" uuid NOT NULL,
 	"sites" jsonb NOT NULL,
+	"account" text,
+	"account_person" text,
 	"kept" boolean DEFAULT false NOT NULL,
 	"commands" integer DEFAULT 0 NOT NULL,
 	"opened_at" timestamp with time zone,
@@ -1183,6 +1196,7 @@ ALTER TABLE "workspace_app_view_reads" ADD CONSTRAINT "workspace_app_view_reads_
 ALTER TABLE "workspace_app_view_reads" ADD CONSTRAINT "workspace_app_view_reads_member_fk" FOREIGN KEY ("org_id","user_id") REFERENCES "public"."organization_members"("org_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_views" ADD CONSTRAINT "workspace_app_views_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_views" ADD CONSTRAINT "workspace_app_views_member_fk" FOREIGN KEY ("org_id","user_id") REFERENCES "public"."organization_members"("org_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_browser_removals" ADD CONSTRAINT "workspace_app_browser_removals_machine_fk" FOREIGN KEY ("org_id","machine_id") REFERENCES "public"."machines"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_browsers" ADD CONSTRAINT "workspace_app_browsers_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_browsers" ADD CONSTRAINT "workspace_app_browsers_approved_by_user_id_users_id_fk" FOREIGN KEY ("approved_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_browsers" ADD CONSTRAINT "workspace_app_browsers_machine_fk" FOREIGN KEY ("org_id","machine_id") REFERENCES "public"."machines"("org_id","id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -1412,6 +1426,7 @@ CREATE INDEX "workspace_app_view_reads_org_id_user_id_index" ON "workspace_app_v
 CREATE INDEX "workspace_app_view_reads_day_index" ON "workspace_app_view_reads" USING btree ("day");--> statement-breakpoint
 CREATE INDEX "workspace_app_views_org_id_user_id_index" ON "workspace_app_views" USING btree ("org_id","user_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_views_org_id_index" ON "workspace_app_views" USING btree ("org_id") WHERE "workspace_app_views"."away";--> statement-breakpoint
+CREATE INDEX "workspace_app_browser_removals_machine" ON "workspace_app_browser_removals" USING btree ("org_id","machine_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_browsers_machine" ON "workspace_app_browsers" USING btree ("org_id","machine_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_visits_there" ON "workspace_app_visits" USING btree ("app_id") WHERE "workspace_app_visits"."is_there";--> statement-breakpoint
 CREATE INDEX "workspace_app_visits_execution" ON "workspace_app_visits" USING btree ("execution_id");--> statement-breakpoint

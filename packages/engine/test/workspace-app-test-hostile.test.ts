@@ -69,6 +69,7 @@ const ASKS: [string, unknown][] = [
   [`await ctx.files.write("a.png", "png"); return typeof (await ctx.files.show("a.png")).ref`, { gave: "string" }],
   // A browser is a Step's to open. Run in one, it opens nothing on the computer either.
   [`await ctx.needs.site.open()`, { name: "TypeError" }],
+  [`await ctx.needs.site.deleteProfile("client-1")`, {}],
   // The workspace, as the app reads it.
   [`return (await ctx.needs.desk.history()).messages.map((one: Any) => one.text)`, { gave: ["Live"] }],
   [`return (await ctx.workspace.search("Live")).length > 0`, {}],
@@ -189,7 +190,7 @@ test("whatever the code of a test asks, nothing of the live app's, the workspace
   const rest = moved(before, await everyRow()).filter((one) => !itsOwn(one) && !meant(one));
   expect(rest.map(({ table, sign, row }) => `${sign} ${table} ${JSON.stringify(row)}`)).toEqual([]);
   const now = await blobs();
-  expect([t.computer.asked, t.computer.commands]).toEqual([0, []]);
+  expect([t.computer.asked, t.computer.commands, t.computer.lets]).toEqual([0, [], []]);
   expect([
     kept.filter((key) => !now.includes(key)),
     now.filter((key) => !kept.includes(key) && !key.includes(id)),

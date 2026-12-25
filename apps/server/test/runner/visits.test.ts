@@ -1,8 +1,9 @@
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { AgentScope, MachineRequest, RunnerAccess } from "@agenteschat/adapters/machine-protocol";
-import type { VisitCommand } from "@agenteschat/adapters/visits";
+import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
+import type { VisitCommand, VisitProfile } from "@agenteschat/adapters/visits";
 import { BrowserManager, type OwnChrome } from "../../runner/browser";
 import { handleRequest } from "../../runner/handlers";
 import { agentWorkspace } from "../../runner/paths";
@@ -17,6 +18,8 @@ const HOME = "https://shop.example.com";
 const PLAIN = "http://shop.example.com/plain";
 const APP = "0199c0de-0000-7000-8000-000000000001";
 const visitId = () => crypto.randomUUID();
+/** As the server names the profile of a client. */
+const client = (n: number) => new Bun.CryptoHasher("sha256").update(String(n)).digest("hex");
 
 const rows = (n: number) =>
   Array.from({ length: n }, (_, i) => `<tr data-id="${i}"><td>Order ${i}</td><td>R$ ${i},00</td></tr>`).join("");
@@ -48,6 +51,30 @@ const sites = canVisit
           `<div id="m" onclick="steal()"><a href="javascript:steal()">a</a><script>1</script><iframe></iframe></div>`,
         ),
       "/slow": () => new Promise<Response>(() => {}),
+      "/sign-in": () =>
+        new Response("<p>in</p>", {
+          headers: [
+            ["content-type", "text/html"],
+            ["set-cookie", "kept=yes; Max-Age=86400; Secure"],
+            ["set-cookie", "session=yes; Secure; HttpOnly; Path=/"],
+          ],
+        }),
+      "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p>`),
+      // A page that says back all it is told, each its own way.
+      "/log-in": () =>
+        html(`<form id="f" action="/orders"><input id="user" name="name"><input id="pass" type="password">
+          <textarea id="note"></textarea><div id="rich" contenteditable></div><input id="day" type="date"><input id="pin" type="number">
+          <input id="tax" oninput="this.value = this.value.replace(/^(...)(...)(...)(..)$/, '$1.$2.$3-$4')">
+          <input id="short" maxlength="6"><select id="list"><option>a</select><button>In</button></form>
+          <p id="echo"></p><p id="loud" style="text-transform:uppercase"></p><p id="coded"></p><a id="to">to</a><input id="copy">
+          <script>addEventListener("input", ({ target }) => {
+            const v = target.value ?? target.textContent;
+            if (!v) return;
+            echo.textContent = "you typed " + v + "."; loud.textContent = v; coded.textContent = encodeURIComponent(v);
+            to.href = "/orders?name=" + encodeURIComponent(v); copy.value = v; target.setAttribute("value", v);
+            document.title = "typed";
+          })</script>`),
+      "/moves": () => html(`<input id="pass"><script>setTimeout(() => location.href = "/log-in", 300)</script>`),
       "/links": () =>
         html(`<a id="link" href="${PLAIN}">1</a><a id="blank" target="_blank" href="${PLAIN}">2</a>
           <button id="open" onclick="window.open('${PLAIN}')">3</button>
@@ -99,7 +126,7 @@ function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ..
     chrome: () => CHROME,
     maxSessions: atOnce,
     async startChrome(exe, args, profile) {
-      if (profile.startsWith(path.join(home, "visits")) && start) {
+      if (/[\\/]visit(s|-profiles)[\\/]/.test(profile.slice(home.length)) && start) {
         const chrome = await start(exe, args, profile);
         chromes.push(chrome);
         return chrome;
@@ -130,11 +157,20 @@ function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ..
   };
   const ask = (request: unknown) =>
     handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-  const open = async (on = ["shop.example.com"], app = APP) => {
+  const open = async (on = ["shop.example.com"], app = APP, key?: string) => {
     const visit = visitId();
-    const opened = (await ask({ op: "visit.open", visit, app, sites: on })) as { opened?: true; busy?: true };
+    const asked = { op: "visit.open", visit, app, sites: on, ...(key === undefined ? {} : { key }) };
+    const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
     const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });
     return { visit, ...opened, run, close: () => ask({ op: "visit.close", visit }) };
+  };
+  /** As the server does: sealed to a key that the Visit's computer made for it, for these hosts of the account. */
+  const typeSecret = async (visit: string, target: string, value: string, hosts = ["shop.example.com"]) => {
+    const { vaultKey } = (await ask({ op: "visit.key", visit })) as { vaultKey: { keyId: string; publicKey: string } };
+    const { keyId, publicKey } = vaultKey;
+    const box = await sealSecret(publicKey, value, visitSecretAad({ keyId, visit, hosts }));
+    const command = { verb: "fillSecret", target, hosts, keyId, box };
+    return { answer: await ask({ op: "visit.do", visit, command }), command };
   };
   const agent = async (n: number) => {
     const dev: AgentScope = { id: `01a142cb-489d-7000-87a3-efb5adb382c${n}`, handle: `dev${n}` };
@@ -142,7 +178,7 @@ function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ..
       ...{ op: "browser.act", command: "open", args: ["https://shop.example.com/"], timeoutSeconds: 10 },
     });
   };
-  return { home, ws, manager, visits, chromes, access, ask, open, agent, pause: () => (isPaused = true) };
+  return { home, ws, manager, visits, chromes, access, ask, open, typeSecret, agent, pause: () => (isPaused = true) };
 }
 const isAlive = (pid: number) => {
   try {
@@ -392,6 +428,8 @@ describe("what the server may ask of the runner", () => {
       { verb: "fill", target: "input", text: { secret: "password" } },
       { verb: "press", key: "Control+v" },
       { verb: "press", key: "Meta+Shift+c" },
+      { verb: "press", key: "Shift+Delete" },
+      { verb: "press", key: "Shift+Control+Delete" },
       { verb: "press", key: "F12" },
       { verb: "waitFor", target: "a", timeoutMs: 3_600_000 },
       { verb: "all", target: "a", attributes: "href" },
@@ -429,5 +467,306 @@ describe("what the server may ask of the runner", () => {
     on.access.tools.apps = true;
     on.pause();
     expect(await open()).toBe("paused");
+  });
+});
+
+describe.skipIf(!canVisit)("the browser profiles of an app", () => {
+  const OTHER = "0199c0de-0000-7000-8000-000000000002";
+  type Opened = Awaited<ReturnType<ReturnType<typeof computer>["open"]>>;
+  const signIn = async ({ run, close }: Opened) => {
+    await run({ verb: "goto", url: `${HOME}/sign-in` });
+    await close();
+  };
+  const who = async ({ run, close }: Opened) => {
+    await run({ verb: "goto", url: `${HOME}/who` });
+    const { value } = (await run({ verb: "text", target: "p" })) as { value: string };
+    await close();
+    return value.split("; ").sort().join("; ");
+  };
+  const shop = ["shop.example.com"];
+
+  test("a Visit finds the sign-in that the one before it left, and nobody else's Visit does", async () => {
+    const { open } = computer();
+    await signIn(await open(shop, APP, client(1)));
+    // The ones a site keeps for a day, and the ones for as long as the browser is open.
+    expect(await who(await open(shop, APP, client(1)))).toBe("kept=yes; session=yes");
+    expect(await who(await open(shop, APP, client(2)))).toBe("nobody");
+    expect(await who(await open(shop, OTHER, client(1)))).toBe("nobody");
+    expect(await who(await open(shop, APP))).toBe("nobody");
+  });
+
+  test("it is there still once the runner starts again", async () => {
+    const first = computer();
+    await signIn(await first.open(shop, APP, client(1)));
+    await first.visits.shutDown();
+    expect(await who(await computer({ home: first.home }).open(shop, APP, client(1)))).toBe("kept=yes; session=yes");
+  });
+});
+
+describe.skipIf(!canVisit)("which profiles are kept", () => {
+  const shop = ["shop.example.com"];
+  const others = "0199c0de-0000-7000-8000-000000000002";
+
+  test("one is open in one Visit at a time, and the next is told so", async () => {
+    const { open } = computer();
+    const first = await open(shop, APP, client(1));
+    expect(await open(shop, APP, client(1))).toMatchObject({ busy: true, why: "profile_in_use" });
+    expect(await open(shop, others, client(1))).toMatchObject({ opened: true });
+    await first.close();
+    expect(await open(shop, APP, client(1))).toMatchObject({ opened: true });
+  });
+
+  test("past the limit the one used longest ago goes, and never one that is open", async () => {
+    let now = 1000;
+    const { ask, open } = computer({ keeps: { profiles: 2, bytes: 1e12 }, now: () => now });
+    const kept = async () => {
+      const { profiles } = (await ask({ op: "visit.profiles", app: APP })) as { profiles: { id: string }[] };
+      return profiles.map(({ id }) => id);
+    };
+    const oldest = await open(shop, APP, client(1));
+    const [first] = await kept();
+    now += 1000;
+    await (await open(shop, APP, client(2))).close();
+    const second = (await kept()).find((id) => id !== first);
+    now += 1000;
+    await (await open(shop, APP, client(3))).close();
+    expect(await kept()).toContain(first as string);
+    expect(await kept()).not.toContain(second as string);
+    await oldest.close();
+  });
+
+  test("past the bytes too, as they are counted once a browser closed", async () => {
+    let now = 1000;
+    const { ask, open } = computer({ keeps: { profiles: 9, bytes: 1 }, now: () => now });
+    await (await open(shop, APP, client(1))).close();
+    now += 1000;
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+  });
+
+  test("an app lets go of one by its key, and a person of one by its id, whoever has it open", async () => {
+    const { ask, open, home } = computer();
+    const gone = await open(shop, APP, client(1));
+    await (await open(shop, APP, client(2))).close();
+    await (await open(shop, others, client(1))).close();
+    expect(await ask({ op: "visit.profile.delete", app: APP, key: client(1) })).toEqual({ deleted: true });
+    expect(await gone.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
+    expect(await ask({ op: "visit.profile.delete", app: APP, key: client(1) })).toEqual({ deleted: false });
+    const { profiles } = (await ask({ op: "visit.profiles", app: APP })) as { profiles: VisitProfile[] };
+    expect(profiles).toEqual([{ id: expect.any(String), usedAt: expect.any(String), bytes: expect.any(Number) }]);
+    const id = profiles[0]?.id;
+    // Another app's word is nothing here.
+    expect(await ask({ op: "visit.profile.delete", app: others, id })).toEqual({ deleted: false });
+    expect(await ask({ op: "visit.profile.delete", app: APP, id })).toEqual({ deleted: true });
+    expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
+    expect(readdirSync(path.join(home, "visit-profiles")).filter((name) => name !== "profiles.json")).toHaveLength(1);
+  });
+
+  test("an app that goes takes all of its own along, and what it has open", async () => {
+    const { ask, open, chromes } = computer();
+    const one = await open(shop, APP, client(1));
+    await (await open(shop, others, client(1))).close();
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+    expect(isAlive(chromes[0]?.pid ?? 0)).toBe(false);
+    expect(await one.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
+    // Said again, as a server does that didn't hear the first answer.
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+  });
+
+  test("a folder that the list doesn't name goes as the runner starts, and with no list all do", async () => {
+    const first = computer();
+    await (await first.open(shop, APP, client(1))).close();
+    const kept = path.join(first.home, "visit-profiles");
+    mkdirSync(path.join(kept, "left-behind"));
+    const again = computer({ home: first.home });
+    expect(await again.ask({ op: "visit.profiles", app: APP })).toMatchObject({ profiles: [{}] });
+    expect(existsSync(path.join(kept, "left-behind"))).toBe(false);
+    writeFileSync(path.join(kept, "profiles.json"), "{");
+    expect(await computer({ home: first.home }).ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(readdirSync(kept)).toEqual(["profiles.json"]);
+  });
+
+  test("one that is deleted as it opens is gone all the same", async () => {
+    const { ask, open, chromes } = computer();
+    const opening = errorCode(() => open(shop, APP, client(1)));
+    await waitFor(() => chromes.length === 1);
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+    expect(await opening).toBe("browser_unavailable");
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(isAlive(chromes[0]?.pid ?? 0)).toBe(false);
+  });
+
+  test("one is named by a digest, and by nothing that would be a folder's or a client's name", async () => {
+    const { open } = computer();
+    for (const key of ["", "../../home", "Ana Souza"])
+      expect(await errorCode(() => open(shop, APP, key))).toBe("bad_request");
+  });
+});
+
+describe.skipIf(!canVisit)("a password the platform types", () => {
+  const shop = ["shop.example.com"];
+  const SECRET = 'Tr0ub & "dor"<3é';
+  const typed = async (page = "/log-in", on = shop) => {
+    const its = computer();
+    const visit = await its.open(on);
+    await visit.run({ verb: "goto", url: `${HOME}${page}` });
+    const type = (target: string, value: string, hosts?: string[]) => its.typeSecret(visit.visit, target, value, hosts);
+    const value = async (command: VisitCommand) => ((await visit.run(command)) as { value: unknown }).value;
+    return { ...its, ...visit, type, value };
+  };
+
+  test("goes into the field, and nothing of the Visit says it again", async () => {
+    const { run, type, value } = await typed();
+    expect((await type("#pass", SECRET)).answer).toEqual({ value: "shop.example.com" });
+    expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+    expect(await value({ verb: "text", target: "#loud" })).toBe("•••");
+    expect(await value({ verb: "text", target: "#coded" })).toBe("•••");
+    // What the page itself put elsewhere.
+    expect(await value({ verb: "text", target: "#copy" })).toBe("•••");
+    expect(await value({ verb: "attr", target: "#to", name: "href" })).toBe("/orders?name=•••");
+    expect(await value({ verb: "all", target: "a, p", attributes: ["href"] })).toMatchObject({
+      rows: [
+        { text: "you typed •••." },
+        { text: "•••" },
+        { text: "•••" },
+        { attributes: { href: "/orders?name=•••" } },
+      ],
+    });
+    const markup = JSON.stringify(await value({ verb: "html", target: "body" }));
+    expect(markup).toContain("•••");
+    for (const word of ["Tr0ub", "dor", "%26"]) expect(markup).not.toContain(word);
+    // For the Visit's whole life, on another page too.
+    await run({ verb: "goto", url: `${HOME}/orders?name=${encodeURIComponent(SECRET)}` });
+    expect(await value({ verb: "text", target: "#asked" })).toBe('{"name":"•••"}');
+    // And in what is refused.
+    const { refused: why } = (await run({
+      ...{ verb: "goto", url: `https://other.example.net/?q=${encodeURIComponent(SECRET)}` },
+    })) as { refused: { what: string } };
+    expect(JSON.stringify(why)).not.toContain("Tr0ub");
+  });
+
+  test("the field it went into can't be read, whichever way it is asked", async () => {
+    const { run, type } = await typed();
+    await type("#pass", SECRET);
+    await type("#rich", SECRET);
+    const masked = refused("field_masked");
+    expect(await run({ verb: "text", target: "#pass" })).toEqual(masked);
+    expect(await run({ verb: "attr", target: "#pass", name: "value" })).toEqual(masked);
+    expect(await run({ verb: "html", target: "#pass" })).toEqual(masked);
+    expect(await run({ verb: "all", target: "input", attributes: ["value"] })).toEqual(masked);
+    expect(await run({ verb: "text", target: "#rich" })).toEqual(masked);
+    // Nor asked about piece by piece: the page put the value in an attribute.
+    for (const target of ['#pass[value^="Tr0"]', '[/**/v\\61 lue*="oub"]', ':not([VALUE^="T"])', '[value^="T'])
+      expect(await run({ verb: "waitFor", target, timeoutMs: 0 })).toEqual(masked);
+    expect(await run({ verb: "text", target: 'a[href^="/orders?name=T"]' })).toEqual(masked);
+    // What says nothing of it is found as before.
+    expect(await run({ verb: "waitFor", target: 'input[type="password"]' })).toEqual({ value: null });
+    expect(await run({ verb: "click", target: "#pass" })).toEqual({ value: null });
+  });
+
+  test("no key takes a piece of it away, in its field or wherever the page repeats it", async () => {
+    const { run, type, value } = await typed();
+    const masked = refused("field_masked");
+    for (const field of ["#pass", "#note", "#rich"]) {
+      await type(field, SECRET);
+      for (const target of [field, "#copy"]) {
+        expect(await run({ verb: "click", target })).toEqual({ value: null });
+        for (const key of ["Home", "End", "Shift+ArrowLeft", "Tab"])
+          expect(await run({ verb: "press", key })).toEqual({ value: null });
+        await run({ verb: "click", target });
+        for (const key of ["Backspace", "Control+Backspace", "x", "Space"])
+          expect(await run({ verb: "press", key })).toEqual(masked);
+        await run({ verb: "press", key: "Home" });
+        expect(await run({ verb: "press", key: "Delete" })).toEqual(masked);
+      }
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+      const markup = String(await value({ verb: "html", target: "body" }));
+      for (const piece of ["Tr0u", "dor", "3é"]) expect(markup).not.toContain(piece);
+    }
+    // Nor its arrows, where a field has some.
+    for (const [target, secret] of [
+      ["#pin", "482913"],
+      ["#day", "2026-12-24"],
+    ] as const) {
+      await type(target, secret);
+      await run({ verb: "click", target });
+      for (const key of ["ArrowUp", "ArrowDown", "Backspace", "7"])
+        expect(await run({ verb: "press", key })).toEqual(masked);
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+    }
+    // Its own words the app types over it, and what it typed the page may say. The field stays closed.
+    for (const target of ["#pass", "#rich", "#copy"]) {
+      expect(await run({ verb: "fill", target, text: "abc" })).toEqual({ value: null });
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed abc.");
+      expect(await run({ verb: "press", key: "Backspace" })).toEqual({ value: null });
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed ab.");
+    }
+    expect(await run({ verb: "text", target: "#pass" })).toEqual(masked);
+    // A box around one that a person writes in has its words among its own.
+    expect(await run({ verb: "text", target: "#f" })).toEqual(masked);
+    expect(await run({ verb: "all", target: "form", attributes: [] })).toEqual(masked);
+    expect(String(await value({ verb: "html", target: "#f" }))).toContain('<div id="rich"></div>');
+  });
+
+  test("takes any kind of field, and masks what the field made of it", async () => {
+    const { run, type, value } = await typed();
+    for (const [target, secret] of [
+      ["#user", "maria.lima"],
+      ["#note", "two\nlines"],
+      ["#day", "2026-12-24"],
+    ] as const) {
+      expect((await type(target, secret)).answer).toEqual({ value: "shop.example.com" });
+      expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+    }
+    await type("#tax", "12345678909");
+    expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
+    await type("#short", "abcdefgh");
+    expect(await value({ verb: "text", target: "#copy" })).toBe("•••");
+    expect((await type("#list", "abcd")).answer).toEqual(refused("invalid_input", { reason: "not_a_field" }));
+    // The form takes it as if a person had typed it.
+    await run({ verb: "press", key: "Enter" });
+  });
+
+  test("only on a page of the account's hosts, and it stays on that page", async () => {
+    const other = await typed("/log-in", ["shop.example.com", "other.example.com"]);
+    expect((await other.type("#pass", SECRET, ["other.example.com"])).answer).toEqual(
+      refused("host_not_approved", { what: "shop.example.com", reason: "account" }),
+    );
+    expect(await other.value({ verb: "text", target: "#echo" })).toBe("");
+    // A page that goes elsewhere as the field is found: typed whole into one page, never half into each.
+    const moving = await typed("/moves");
+    expect((await moving.type("#pass", SECRET)).answer).toEqual({ value: "shop.example.com" });
+  });
+
+  test("one too short to be masked is refused", async () => {
+    const { type, value } = await typed();
+    expect((await type("#pass", "abc")).answer).toEqual(refused("invalid_input", { reason: "too_short" }));
+    expect(await value({ verb: "text", target: "#echo" })).toBe("");
+  });
+
+  test("its box opens once, for that Visit and those hosts", async () => {
+    const { ask, open, type, run } = await typed();
+    const { command } = await type("#pass", SECRET);
+    expect(await errorCode(() => run(command as VisitCommand))).toBe("bad_request");
+    const { vaultKey } = (await ask({ op: "visit.key", visit: (await open()).visit })) as {
+      vaultKey: { keyId: string };
+    };
+    expect(await errorCode(() => run({ ...command, keyId: vaultKey.keyId } as VisitCommand))).toBe("bad_request");
+    expect(await errorCode(() => ask({ op: "visit.key", visit: visitId() }))).toBe("not_found");
+  });
+
+  test("a profile that is kept has nothing of it", async () => {
+    const { home, ask, open, typeSecret } = computer();
+    const { visit, run, close } = await open(shop, APP, client(1));
+    await run({ verb: "goto", url: `${HOME}/log-in` });
+    await typeSecret(visit, "#user", "maria.lima.77");
+    await typeSecret(visit, "#pass", "correct-horse");
+    // Sent as an address, which a browser writes down in more places than one.
+    await ask({ op: "visit.do", visit, command: { verb: "press", key: "Enter" } });
+    expect(await run({ verb: "text", target: "#asked" })).toEqual({ value: '{"name":"•••"}' });
+    await close();
+    for (const word of ["maria.lima.77", "correct-horse"])
+      expect(Bun.spawnSync(["grep", "-rla", word, home]).stdout.toString()).toBe("");
   });
 });

@@ -114,6 +114,7 @@ import type {
   AiAccounts,
   AiStatus,
   ApiRule,
+  AppBrowserProfiles,
   AppConsent,
   AppConsentDecision,
   AppNotification,
@@ -2011,6 +2012,14 @@ export interface ApiClient {
     computers(orgId: string): Promise<WorkspaceAppComputer[]>;
     /** The apps whose browsers run on a computer. */
     onComputer(orgId: string, machineId: string): Promise<AppOnComputer[]>;
+    /** The browser profiles that apps keep on a computer. */
+    browserProfiles(orgId: string, machineId: string): Promise<AppBrowserProfiles[]>;
+    /** Deletes one of an app's, or all of them. `later`: the computer is away, and they go once it is back. */
+    deleteBrowserProfiles(
+      orgId: string,
+      machineId: string,
+      which: { app: string; profile?: string },
+    ): Promise<{ later: boolean }>;
     /** The apps that may give an agent work, and what its manager lets each do. */
     agentWork(orgId: string, agentId: string): Promise<AgentAppWork>;
     changeAgentWork(orgId: string, agentId: string, appId: string, change: AgentAppWorkChange): Promise<AgentAppWork>;

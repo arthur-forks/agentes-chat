@@ -92,6 +92,13 @@ export function vaultAad(input: { keyId: string; agentId: string; use: VaultUse 
   return `agentes-vault|v${SECRET_BOX_VERSION}|${input.keyId}|${input.agentId}|${vaultUsePurpose(input.use)}`;
 }
 
+/**
+ * What binds the value of an app's account to one key of one Visit and to the hosts it may be typed on (ADR 0411 §8):
+ * the runner rebuilds it from the Visit it was asked for and the hosts it checks the page against.
+ */
+export const visitSecretAad = (input: { keyId: string; visit: string; hosts: readonly string[] }) =>
+  `agentes-visit|v${SECRET_BOX_VERSION}|${input.keyId}|${input.visit}|${input.hosts.join(",")}`;
+
 /** What binds a password an agent's computer made to the one request that asked for it (ADR 0144 §8). */
 export const madePasswordAad = (input: { requestId: string; agentId: string }) =>
   `agentes-vault|v${SECRET_BOX_VERSION}|${input.requestId}|${input.agentId}|made`;

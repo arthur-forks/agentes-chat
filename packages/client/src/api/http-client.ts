@@ -86,6 +86,7 @@ import type {
   AgentUsage,
   AiAccounts,
   AiStatus,
+  AppBrowserProfiles,
   AppConsent,
   AppNotification,
   AppOnComputer,
@@ -2144,6 +2145,17 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         (await request<{ computers: WorkspaceAppComputer[] }>(`${org(orgId)}/workspace-app-computers`)).computers,
       onComputer: async (orgId, machineId) =>
         (await request<{ apps: AppOnComputer[] }>(`${org(orgId)}/machines/${enc(machineId)}/workspace-apps`)).apps,
+      browserProfiles: async (orgId, machineId) =>
+        (
+          await request<{ apps: AppBrowserProfiles[] }>(
+            `${org(orgId)}/machines/${enc(machineId)}/workspace-app-profiles`,
+          )
+        ).apps,
+      deleteBrowserProfiles: (orgId, machineId, { app, profile }) =>
+        request<{ later: boolean }>(`${org(orgId)}/machines/${enc(machineId)}/workspace-app-profiles/${enc(app)}`, {
+          method: "DELETE",
+          query: { profile },
+        }),
       agentWork: (orgId, agentId) => request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps`),
       changeAgentWork: (orgId, agentId, appId, change) =>
         request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps/${enc(appId)}`, {

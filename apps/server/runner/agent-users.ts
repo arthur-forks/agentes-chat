@@ -11,6 +11,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
+import { rm } from "node:fs/promises";
 import path from "node:path";
 import { AGENT_WORKER_HOMES, GROK_ACCOUNT_HOMES, PLUGIN_BIN, PLUGIN_RUN } from "@agenteschat/adapters/command-policy";
 import { type AgentScope, isAccountId } from "@agenteschat/adapters/machine-protocol";
@@ -406,12 +407,19 @@ export const adbServerPort = (uid: number) => 30_000 + (uid % 2768);
  */
 const GRADLE_OPTS = "-Dorg.gradle.daemon.idletimeout=300000";
 
-const USER_NAME = /^ag-[a-z0-9]{8}$/;
+const USER_NAME = /^(?:ag|app)-[a-z0-9]{8}$/;
 const AGENT_SHELL = "/bin/bash";
+const NO_SHELL = "/usr/sbin/nologin";
 /** The PATH every agent shares (its own `~/.local/bin` comes after it), and the sign-ins' users' whole PATH. */
 export const AGENT_PATH = "/usr/local/bin:/usr/bin:/bin";
 
 export const agentUserName = (agentId: string) => `ag-${agentId8(agentId)}`;
+/**
+ * A Workspace app's own user, for its Visits (ADR 0411): from the end of its id, since ids made in one moment begin
+ * alike.
+ */
+export const appUserName = (appId: string) => `app-${appId.toLowerCase().replaceAll("-", "").slice(-8)}`;
+export const isAppUser = ({ user }: Pick<AgentUser, "user">) => user.startsWith("app-");
 /** Where each agent's user has its home, and in it its folder: what the agents keep is on this folder's disk. */
 export const AGENT_HOMES = "/home";
 export const agentHome = (user: string) => `${AGENT_HOMES}/${user}`;
@@ -436,11 +444,14 @@ const isAgentUser = (v: unknown): v is AgentUser => {
   );
 };
 
-/** The listed agent users; a row that isn't well formed is left out. */
+/** The listed users, the apps' among them (`isAppUser`); a row that isn't well formed is left out. */
 export function readAgentUsers(home: string): AgentUser[] {
   const v = readJson<unknown>(path.join(home, AGENT_USERS_FILE));
   return Array.isArray(v) ? v.filter(isAgentUser).map(({ id, user, uid }) => ({ id, user, uid })) : [];
 }
+
+/** Without the apps', which join nothing the agents share and run no coding CLI. */
+export const readAgentsOnly = (home: string) => readAgentUsers(home).filter((user) => !isAppUser(user));
 
 interface PasswdEntry {
   name: string;
@@ -453,6 +464,13 @@ const parsePasswd = (text: string): PasswdEntry[] =>
     const [name = "", , uid = "", , comment = ""] = line.split(":");
     return name && /^\d+$/.test(uid) ? [{ name, uid: Number(uid), comment }] : [];
   });
+
+/** Root: an app's temporary folders go, `$1` its uid: its mounts first, and nothing on another filesystem after them. */
+const DROP_TMP = [
+  `r=${AGENT_RAM_ROOT}`,
+  'for p in "$r/$1/tmp" "$r/$1/cgroup" "$r/$1"; do ! mountpoint -q "$p" || umount -l "$p"; done',
+  `rm -rf --one-file-system "$r/$1" "${AGENT_TMP_POOL}/$1" "${AGENT_DISK_TMP_ROOT}/fs/$1" "${AGENT_TMP_ROOT}/$1"`,
+].join("\n");
 
 function freeUid([first, last]: [number, number], used: Set<number>): number {
   for (let uid = first; uid <= last; uid++) if (!used.has(uid)) return uid;
@@ -471,6 +489,9 @@ export class AgentUsers {
       etc?: string;
       /** The computer's shared folder (ADR 0115), which every agent's user joins. */
       shared?: SystemShared;
+      /** Tests: `AGENT_HOMES`, `AGENT_WORKER_HOMES`. */
+      homes?: string;
+      workerHomes?: string;
       log?: (line: string) => void;
     },
   ) {}
@@ -482,6 +503,7 @@ export class AgentUsers {
   ensure(agent: AgentScope): AgentUser {
     const name = passwdComment(agent.name);
     const known = this.ready.get(agent.id);
+    if (known && isAppUser(known.user)) throw new RunnerError("bad_request", "That id is an app's, not an agent's");
     if (known && (!name || name === known.comment)) return known.user;
     const userName = agentUserName(agent.id);
     const passwd = parsePasswd(this.run("getent", ["passwd"]));
@@ -538,11 +560,59 @@ export class AgentUsers {
     return user;
   }
 
+  /** An app's user, made for its first Visit here: no one signs in as it, and it joins none of the agents' folders. */
+  ensureApp(appId: string): AgentUser {
+    const known = this.ready.get(appId);
+    if (known && isAppUser(known.user)) return known.user;
+    const passwd = parsePasswd(this.run("getent", ["passwd"]));
+    const user = this.listed(appId, appUserName(appId), passwd);
+    const entry = passwd.find((e) => e.name === user.user);
+    const home = agentHome(user.user);
+    if (!entry) {
+      const made = ["--uid", String(user.uid), "--user-group", "--create-home", "--home-dir", home];
+      this.run("useradd", [...made, "--shell", NO_SHELL, "--comment", "agentes.chat app", user.user]);
+      this.run("chmod", ["0700", home]);
+    } else if (entry.uid !== user.uid) {
+      const why = `${user.user} has uid ${entry.uid} on this computer, not ${user.uid} as ${AGENT_USERS_FILE} says`;
+      throw new RunnerError("internal", why);
+    }
+    denySchedulers(user.user, this.opts.etc);
+    this.ready.set(appId, { user, comment: "" });
+    return user;
+  }
+
+  /**
+   * The app is gone from here, and everything of its user with it: what it runs, its folders, its line in cron's and
+   * at's files, and its row last, so that what failed is tried again and its uid is nobody else's until then.
+   */
+  async removeApp(appId: string): Promise<void> {
+    const user = readAgentUsers(this.opts.home).find((row) => row.id === appId && isAppUser(row));
+    if (!user) return;
+    this.ready.delete(appId);
+    const run = this.opts.run ?? runSync;
+    const uid = String(user.uid);
+    // Killed first: a slice waits for what doesn't end when asked. Either may have nothing to end, and fails.
+    run("pkill", ["-KILL", "-U", uid]);
+    run("systemctl", ["stop", agentSlice(user.uid)]);
+    this.run("/bin/sh", ["-ec", DROP_TMP, "sh", uid]);
+    // 6: no such user. Forced: a process killed just now may not be gone yet.
+    const gone = run("userdel", ["--force", user.user]);
+    if (gone.code !== 0 && gone.code !== 6)
+      throw new RunnerError("internal", `userdel failed (${gone.code}): ${gone.output.slice(0, 300)}`);
+    allowSchedulers(user.user, this.opts.etc);
+    const { homes = AGENT_HOMES, workerHomes = AGENT_WORKER_HOMES } = this.opts;
+    for (const dir of [homes, workerHomes]) await rm(path.join(dir, user.user), { recursive: true, force: true });
+    const rows = readAgentUsers(this.opts.home).filter(({ id }) => id !== appId);
+    writeJson(path.join(this.opts.home, AGENT_USERS_FILE), rows);
+  }
+
   /** The agent's row in agents.json, added (before its user exists) when it has none. */
   private listed(id: string, user: string, passwd: PasswdEntry[]): AgentUser {
     const file = path.join(this.opts.home, AGENT_USERS_FILE);
     const rows = readAgentUsers(this.opts.home);
     const row = rows.find((r) => r.id === id);
+    if (row && isAppUser(row) !== isAppUser({ user }))
+      throw new RunnerError("bad_request", "That id belongs to an agent and to an app");
     if (row) return row;
     if (rows.some((r) => r.user === user)) {
       throw new RunnerError("internal", `Another agent on this computer already has the user ${user}`);
@@ -598,6 +668,17 @@ export function denySchedulers(user: string, etc = "/etc") {
         `Couldn't keep ${user} from scheduling cron and at jobs (${file}): ${err instanceof Error ? err.message : String(err)}`,
       );
     }
+  }
+}
+
+/** An app's user that goes leaves no line of it in those files. */
+function allowSchedulers(user: string, etc = "/etc") {
+  for (const name of ["cron.deny", "at.deny"]) {
+    const file = path.join(etc, name);
+    if (!existsSync(file)) continue;
+    const lines = readFileSync(file, "utf8").split("\n");
+    if (lines.some((line) => line.trim() === user))
+      writeFileSync(file, lines.filter((line) => line.trim() !== user).join("\n"));
   }
 }
 

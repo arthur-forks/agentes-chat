@@ -141,6 +141,8 @@ export interface ConnectionOptions {
     name: string;
     heartbeatMs: number;
     observeEgress: boolean;
+    /** The workspace's managed computer: its tools are fixed, with no switch for apps' browsers (ADR 0411 §2). */
+    managed: boolean;
     /** `EGRESS_SHARE_PROTOCOL`: the workspace's own computer offers its guard the lent connections' socket. */
     egressRelay: boolean;
     /** `EGRESS_PROXY_PROTOCOL`: this computer borrows a person's internet through its loopback proxy. */
@@ -415,6 +417,7 @@ export class RunnerConnection {
               name: frame.name,
               heartbeatMs,
               observeEgress,
+              managed: frame.managed === true,
               egressRelay: frame.egressRelay === true,
               egressProxy: frame.egressProxy === true,
               proxy: typeof frame.proxy === "string" ? frame.proxy : null,

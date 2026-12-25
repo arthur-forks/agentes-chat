@@ -1,6 +1,7 @@
 /** Test fake: the browsers an app drives on a connected computer (ADR 0411), same shapes as the server's. */
 import type {
   ApiClient,
+  AppBrowserProfiles,
   AppOnComputer,
   WorkspaceAppAccess,
   WorkspaceAppAccessChange,
@@ -13,6 +14,8 @@ import type { FakeAppAccess } from "./workspace-apps";
 export interface FakeAppComputers {
   computers?: WorkspaceAppComputer[];
   apps?: Record<string, AppOnComputer[]>;
+  /** The browser profiles that apps keep on each. */
+  profiles?: Record<string, AppBrowserProfiles[]>;
 }
 
 type BrowserPiece = Extract<WorkspaceAppReachPiece, { kind: "browser" }>;
@@ -55,10 +58,15 @@ export function changeBrowsers(access: FakeAppAccess, change: WorkspaceAppAccess
 export const createFakeAppComputers = (
   log: (method: string, ...args: unknown[]) => void,
   given: () => FakeAppComputers,
-): Pick<ApiClient["workspaceApps"], "computers" | "onComputer"> => ({
+): Pick<ApiClient["workspaceApps"], "computers" | "onComputer" | "browserProfiles" | "deleteBrowserProfiles"> => ({
   computers: async (orgId) => {
     log("workspaceApps.computers", orgId);
     return structuredClone(given().computers ?? []);
   },
   onComputer: async (_orgId, machineId) => structuredClone(given().apps?.[machineId] ?? []),
+  browserProfiles: async (_orgId, machineId) => structuredClone(given().profiles?.[machineId] ?? []),
+  deleteBrowserProfiles: async (_orgId, machineId, which) => {
+    log("workspaceApps.deleteBrowserProfiles", machineId, which);
+    return { later: given().profiles?.[machineId]?.some(({ profiles }) => profiles === null) ?? false };
+  },
 });

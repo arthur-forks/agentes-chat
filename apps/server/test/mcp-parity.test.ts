@@ -494,6 +494,8 @@ const APP_ONLY: Record<string, string> = {
     "ending an account is for who connected it and whoever manages the apps, on the app's page (ADR 0408 §7)",
   "POST /workspace-apps/:app/accounts/:account/changes":
     "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
+  "DELETE /machines/:machineId/workspace-app-profiles/:appId":
+    "nothing brings an app's sign-ins back: whoever looks after the computer deletes them, reading which (ADR 0110)",
   "PUT /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
   "DELETE /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
   "PUT /workspace-apps/:app/view": OWN_ACCOUNT,

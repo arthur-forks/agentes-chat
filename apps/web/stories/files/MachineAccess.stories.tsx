@@ -1,9 +1,11 @@
 import type { ApiClient, Machine } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import type { TFunction } from "i18next";
 import { userEvent, waitFor, within } from "storybook/test";
 import { fakeDevicesOf, fakeMachinesOf, NOW } from "../../test/fake-api";
 import { fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { acmeDevices, acmeState, MAC, ORG_ID } from "../../test/fixtures/devices";
+import { storyI18n } from "../app";
 import { dialogOpen } from "../plays";
 import { filesScreen as screen } from "./page";
 
@@ -12,7 +14,11 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/settings/devices/$deviceId",
-      files: ["components/Machines.tsx", "components/workspace-app/MachineAppsCard.tsx"],
+      files: [
+        "components/Machines.tsx",
+        "components/workspace-app/MachineAppsCard.tsx",
+        "components/workspace-app/AppProfiles.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -100,6 +106,59 @@ const appsOnIt = (apps: boolean | undefined, play?: () => Promise<void>): StoryO
 export const AppsOff = appsOnIt(false);
 export const AppsOn = appsOnIt(true);
 export const AppsOnOldRunner = appsOnIt(undefined);
+type Play = (t: TFunction) => Promise<void>;
+/** The browser profiles that apps keep on it (ADR 0110, its addendum), under the shared ones. */
+const keptProfiles = (count: number | null, play?: Play): StoryObj =>
+  screen(MAC_PAGE, {
+    state: () => {
+      const profiles =
+        count === null
+          ? null
+          : Array.from({ length: count }, (_, i) => ({
+              id: `profile-${i}`,
+              usedAt: new Date(NOW.getTime() - (i + 1) * 7_000_000).toISOString(),
+              bytes: 1_400_000 + i * 2_300_000,
+            }));
+      return {
+        ...acmeState(),
+        openedApps: [fakeWorkspaceApp()],
+        appComputers: {
+          profiles: {
+            [MAC]: [
+              {
+                app: ORDERS.app,
+                profiles: count === null ? null : [{ id: "one", usedAt: NOW.toISOString(), bytes: 900 }],
+              },
+              { app: FILINGS.app, profiles },
+            ],
+          },
+        },
+      };
+    },
+    prepare: (api) => prepare(api, { apps: true }),
+    play: async (context) => {
+      const row = await within(document.body).findByText(FILINGS.app.name, {}, { timeout: 5000 });
+      row.scrollIntoView({ block: "center" });
+      await play?.(storyI18n(context).t);
+    },
+  });
+const seeProfiles: Play = async (t) => {
+  const name = t("browser.profiles.keptBy", { name: FILINGS.app.name });
+  await userEvent.click(await within(document.body).findByRole("button", { name }));
+  await dialogOpen(/Filings/);
+};
+export const AppsProfiles = keptProfiles(500);
+export const AppsProfilesOfOne = keptProfiles(500, seeProfiles);
+export const DeleteAppsProfiles = keptProfiles(3, async (t) => {
+  await seeProfiles(t);
+  const all = t("browser.profiles.deleteAll");
+  await userEvent.click(within(within(document.body).getByRole("dialog")).getByRole("button", { name: all }));
+  await waitFor(() =>
+    within(document.body).getByText(t("browser.profiles.deleteAllTitle", { name: FILINGS.app.name })),
+  );
+});
+/** The computer says nothing: only all of an app's can be deleted, once it is back. */
+export const AppsProfilesAway = keptProfiles(null);
 /** Turning it off: what stops, asked first. */
 export const TurnAppsOff = appsOnIt(true, async () => {
   const off = document.querySelector<HTMLElement>('[aria-labelledby="sec-machine-apps"] .ac-btn');

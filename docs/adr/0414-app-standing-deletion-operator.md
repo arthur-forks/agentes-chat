@@ -211,6 +211,8 @@ is the state that can be undone.
   - the files, wiki pages and tasks it created in the workspace
   - its audit entries, with the name it had
   - its usage totals
+  - what a computer that was off has yet to delete of its browser profiles, until it says that it did (ADR 0411 §7). It
+    outlasts a reset of the workspace too
 - **Its code is killed at once**, Listeners and sockets included.
 - **"For good"** means gone from the live database at once, and from backups when they age out. That is 14 days by
   default for the daily dumps, and 7 for continuous backups (ADR 0321).
@@ -346,7 +348,7 @@ the app where there is one.
   - a download of the app's tables or of its files, and a deleted file restored
   - a Durable execution retried or cancelled by a person, and a Halted call discarded
   - an App hold that is shown
-  - the "Apps" switch on a computer's page (ADR 0411)
+  - the "Apps" switch on a computer's page (ADR 0411), and an app's browser profiles that a person deletes there
   - a person's Stop, Start and Restart of a Listener's key (ADR 0407)
   - each Visit, with the app, who is behind it, the sites, how long it took and how it ended, and each time a
     person takes control of an app's browser (ADR 0411)

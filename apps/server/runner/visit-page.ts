@@ -1,14 +1,23 @@
+import { readFile, writeFile } from "node:fs/promises";
 import {
   APP_VISIT_ELEMENT_MS,
   APP_VISIT_FRAMES,
   APP_VISIT_NAVIGATION_MS,
   APP_VISIT_READ_BYTES,
   APP_VISIT_ROWS,
+  APP_VISIT_SECRET_LEAST,
   APP_VISIT_TABS,
 } from "@agenteschat/adapters/app-guards";
 import { hostOf, hostTakesIn } from "@agenteschat/adapters/app-sandbox/hosts";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
-import type { VisitCommand, VisitRefusal, VisitTarget, VisitValue } from "@agenteschat/adapters/visits";
+import type {
+  VisitAnswer,
+  VisitCommand,
+  VisitRefusal,
+  VisitSecretCommand,
+  VisitTarget,
+  VisitValue,
+} from "@agenteschat/adapters/visits";
 import { type PageCall, pageCalls, type StreamSocket } from "./browser";
 import { type CdpCommand, NO_PASSKEYS } from "./browser-traffic";
 import {
@@ -22,7 +31,8 @@ import {
   startPoint,
   typingDelays,
 } from "./human-input";
-import { VISIT_SCRIPT } from "./visit-script";
+import { MASKED, VISIT_SCRIPT } from "./visit-script";
+import { TypedSecrets } from "./visit-secrets";
 
 /**
  * The browser of one Visit (ADR 0411 §3 to §6), driven over one DevTools connection of its own. Nothing goes through a
@@ -57,6 +67,7 @@ class Refused extends Error {
   }
 }
 
+type PlainCommand = Exclude<VisitCommand, VisitSecretCommand>;
 type Params = Record<string, unknown>;
 interface Tab {
   sessionId: string;
@@ -75,10 +86,24 @@ type Look =
 /** A page that goes on by itself (a script, a refresh, a form just sent) does so within this. */
 const SETTLES_MS = 120;
 const LOOK_EVERY_MS = 100;
+/** Of an address or an element that a refusal names. */
+const WHAT_CHARS = 300;
 /** One DevTools call that isn't a navigation. */
 const CALL_MS = 20_000;
 /** An address that was looked up is taken for the same this long. */
 const LOOKED_UP_MS = 30_000;
+
+/** What a Chrome gets for each of the two things it does as it closes: a tenth of a second is usual. */
+const QUIT_MS = 2000;
+
+/** A cookie as Chrome lists it, as it takes it: without a dot before its domain it is that host's alone. */
+function cookieAgain({ name, value, domain, path, secure, httpOnly, sameSite, partitionKey }: Params): Params {
+  const host = String(domain);
+  return {
+    ...{ name, value, path, secure, httpOnly, sameSite, partitionKey },
+    ...(host.startsWith(".") ? { domain } : { url: `${secure ? "https" : "http"}://${host}${path}` }),
+  };
+}
 
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const urlOf = (raw: string): URL | null => {
@@ -104,6 +129,7 @@ export class VisitPage {
   private readonly lookedUp = new Map<string, { at: number; isPublic: boolean }>();
   private pointer: Point | undefined;
   private readonly random = randomSource();
+  private readonly secrets = new TypedSecrets();
   /** Set once the connection or the page's process is gone. */
   private over = false;
   onOver: () => void = () => {};
@@ -146,6 +172,31 @@ export class VisitPage {
     this.socket.close();
   }
 
+  /**
+   * Has Chrome close by itself, so that it writes down what its profile keeps. A cookie for as long as the browser is
+   * open is what most sites sign a person in with: those go to a file of ours, for the next Visit on the profile.
+   */
+  async quit(file: string) {
+    const ends = this.over ? Promise.resolve() : new Promise<void>((done) => (this.onOver = done));
+    try {
+      const { cookies } = await this.send("Storage.getCookies", {}, undefined, QUIT_MS);
+      const its = (Array.isArray(cookies) ? cookies : []).filter((one) => isObject(one) && one.session === true);
+      await writeFile(file, JSON.stringify(its), { mode: 0o600 });
+    } catch {
+      // A browser that is gone or stuck: the profile stays as it last was.
+    }
+    if (this.over) return;
+    this.tell("Browser.close", {});
+    await Promise.race([ends, sleep(QUIT_MS)]);
+  }
+
+  /** The cookies `quit` kept, before the first page is asked for. */
+  async bringBack(file: string) {
+    const kept: unknown = await readFile(file, "utf8").then(JSON.parse, () => null);
+    const cookies = (Array.isArray(kept) ? kept : []).filter(isObject).map(cookieAgain);
+    if (cookies.length > 0) await this.send("Storage.setCookies", { cookies }).catch(() => {});
+  }
+
   private end() {
     if (this.over) return;
     this.over = true;
@@ -155,26 +206,36 @@ export class VisitPage {
   }
 
   /** Does one command. A refusal is an answer; it throws `VisitOver` alone. */
-  async run(command: VisitCommand): Promise<{ value: VisitValue } | { refused: VisitRefusal }> {
+  run = (command: PlainCommand) => this.answer(() => this.does(command));
+
+  /** Types what an app may never read, only on a page of `hosts`; answers with the page's, for the record of its use. */
+  fillSecret = (target: VisitTarget, hosts: readonly string[], value: string) =>
+    this.answer(() => this.typeSecret(target, hosts, value));
+
+  /** Every answer there is goes out through here, with whatever the platform typed masked in it. */
+  private async answer(does: () => Promise<VisitValue>): Promise<VisitAnswer> {
     this.refused = null;
+    const no = ({ what, ...rest }: VisitRefusal) => ({
+      refused: { ...rest, ...(what === undefined ? {} : { what: this.secrets.mask(what).slice(0, WHAT_CHARS) }) },
+    });
     try {
-      const value = await this.does(command);
-      if (this.refused) return { refused: this.refused };
-      return { value };
+      const value = await does();
+      return this.refused ? no(this.refused) : { value: this.secrets.mask(value) };
     } catch (error) {
       if (error instanceof VisitOver || this.over) throw new VisitOver("closed");
       // What was refused as it ran is why it got no further.
-      if (error instanceof Refused) return { refused: this.refused ?? error.refusal };
+      if (error instanceof Refused) return no(this.refused ?? error.refusal);
       // Chrome's own word that a tab, a frame or an element went away as it was read.
-      return { refused: this.refused ?? { code: "element_not_found", reason: "page_changed" } };
+      return no(this.refused ?? { code: "element_not_found", reason: "page_changed" });
     }
   }
 
-  private async does(command: VisitCommand): Promise<VisitValue> {
+  private async does(command: PlainCommand): Promise<VisitValue> {
     if (command.verb === "goto") return this.goTo(command.url);
     await this.stands();
     if (command.verb === "press") {
-      await this.keys(command.key);
+      const { key } = command;
+      await this.guarded(key, () => this.keys(key));
       return this.settles();
     }
     const { target } = command;
@@ -184,7 +245,7 @@ export class VisitPage {
         return this.settles();
       }
       case "fill":
-        await this.fill(target, command.text);
+        await this.guarded(said(target), () => this.fill(target, command.text));
         return this.settles();
       case "select":
         await this.until(target, async (element) => {
@@ -205,7 +266,7 @@ export class VisitPage {
       case "all": {
         const matches = await this.matches(target);
         const given = [command.attributes, APP_VISIT_ROWS, APP_VISIT_READ_BYTES];
-        return (await this.call("rows", matches, ...given)) as VisitValue;
+        return this.unmasked(await this.call("rows", matches, ...given), target) as VisitValue;
       }
     }
   }
@@ -215,7 +276,7 @@ export class VisitPage {
   /** Why a tab may not go there, or null. */
   private async whyNot(raw: string): Promise<VisitRefusal | null> {
     const url = urlOf(raw);
-    if (url?.protocol !== "https:") return { code: "insecure_address", what: raw.slice(0, 300) };
+    if (url?.protocol !== "https:") return { code: "insecure_address", what: raw };
     const host = hostOf(url);
     if (!this.opts.sites.some((site) => hostTakesIn(site, host))) return { code: "host_not_approved", what: host };
     return (await this.isPublic(url.hostname)) ? null : { code: "host_not_approved", what: host, reason: "private" };
@@ -244,7 +305,7 @@ export class VisitPage {
         if (typeof errorText === "string" || loaderId === undefined) tab.loading = null;
         if (typeof errorText !== "string") return;
         const reason = errorText.replace(/^net::/, "").toLowerCase();
-        failed = new Refused({ code: "navigation_stalled", what: url.slice(0, 300), reason });
+        failed = new Refused({ code: "navigation_stalled", what: url, reason });
       })
       .catch(() => {})
       .finally(() => (isAsked = false));
@@ -266,7 +327,7 @@ export class VisitPage {
       if (tab.loading !== null || isAsked()) {
         quietSince = Date.now();
         if (quietSince > until) {
-          const what = (tab.loading ?? (await this.address())).slice(0, 300);
+          const what = tab.loading ?? (await this.address());
           tab.loading = null;
           await this.send("Page.stopLoading", {}, tab.sessionId);
           throw new Refused({ code: "navigation_stalled", what });
@@ -323,14 +384,15 @@ export class VisitPage {
     }
     const { result } = answer;
     if (!isObject(result)) return undefined;
-    return name === "find" || name === "document" ? (result.objectId ?? null) : result.value;
+    return name === "find" || name === "document" ? (result.objectId ?? result.value ?? null) : result.value;
   }
 
   /** Every element there is of the target, on the page and in its frames of the same site. */
   private async matches(target: VisitTarget): Promise<Element[]> {
     const { sessionId } = this.tab();
     if (typeof target === "string") {
-      const list = await this.call("find", null, target);
+      const list = await this.call("find", null, target, this.secrets.values);
+      if (list === MASKED) throw new Refused({ code: "field_masked", what: target });
       return typeof list === "string" ? [{ objectId: list }] : [];
     }
     const found: Element[] = [];
@@ -390,12 +452,19 @@ export class VisitPage {
   ): Promise<string | null> {
     let value: string | null = null;
     await this.until(target, async (element) => {
-      value = (await this.call(what, element, name ?? null, APP_VISIT_READ_BYTES)) as string | null;
+      const read = await this.call(what, element, name ?? null, APP_VISIT_READ_BYTES);
+      value = this.unmasked(read, target) as string | null;
       return true;
     });
     if (value !== null && bytesOf(value) > APP_VISIT_READ_BYTES)
       throw new Refused({ code: "answer_too_large", what: said(target) });
     return value;
+  }
+
+  /** The page's part says so in place of what is in a field the platform typed into. */
+  private unmasked(read: unknown, target: VisitTarget): unknown {
+    if (isObject(read) && read.masked === true) throw new Refused({ code: "field_masked", what: said(target) });
+    return read;
   }
 
   // ── A person's hands ───────────────────────────────────────────────────────
@@ -412,6 +481,17 @@ export class VisitPage {
       }),
     );
   private keys = (key: string) => this.input(pageCalls({ action: "press", key }));
+
+  /** Keys that would leave a typed value less a piece of it, for the page to say, do nothing and are refused. */
+  private async guarded(what: string, does: () => Promise<unknown>) {
+    const { values } = this.secrets;
+    if (values.length === 0) return void (await does());
+    await this.call("guard", null, values);
+    await does();
+    // A page that is gone took its fields along.
+    const isMet = await this.call("guarded", null).catch(() => false);
+    if (isMet === true) throw new Refused({ code: "field_masked", what });
+  }
 
   /** Moves to the target once it stands still with nothing over it, and presses it. */
   private async press(target: VisitTarget): Promise<Look & { state: "ready" }> {
@@ -460,6 +540,36 @@ export class VisitPage {
       else await this.insert(char);
     }
   }
+  /**
+   * Whole, by one step inside the page that first makes sure of where it is: key by key, a page that moves on or takes
+   * the focus elsewhere halfway would have the rest typed where it can be read.
+   */
+  private async typeSecret(target: VisitTarget, hosts: readonly string[], value: string): Promise<string> {
+    if ([...value].length < APP_VISIT_SECRET_LEAST)
+      throw new Refused({ code: "invalid_input", what: said(target), reason: "too_short" });
+    await this.fieldOf(target);
+    // Before it is typed: from then on the page may say it back.
+    this.secrets.add(value);
+    let host = "";
+    await this.until(target, async (element) => {
+      await this.stands();
+      const url = urlOf(await this.address());
+      host = url ? hostOf(url) : "";
+      if (!url || !hosts.some((one) => hostTakesIn(one, host)))
+        throw new Refused({ code: "host_not_approved", what: host, reason: "account" });
+      const typed = await this.call("secret", element, url.origin, value);
+      if (typed === "not_a_field") throw new Refused({ code: "invalid_input", what: said(target), reason: typed });
+      return typed === "done" || String(typed);
+    });
+    await this.settles();
+    // A field may write it its own way, as a document's number with its dots, or keep only the start of it.
+    await this.matches(target)
+      .then((elements) => this.call("kept", elements))
+      .then((kept) => typeof kept === "string" && this.secrets.add(kept))
+      .catch(() => {});
+    return host;
+  }
+
   private insert = (text: string) => this.input([{ method: "Input.insertText", params: { text } }]);
 
   private async fieldOf(target: VisitTarget): Promise<{ field: "text" | "set" }> {
@@ -534,8 +644,7 @@ export class VisitPage {
       case "Page.frameNavigated": {
         // Chrome's own page about a form that goes to a plain address: it asks before it sends, and nobody answers.
         const url = isObject(params.frame) && params.frame.parentId === undefined ? params.frame.unreachableUrl : null;
-        if (typeof url === "string" && url.startsWith("http:"))
-          this.refused = { code: "insecure_address", what: url.slice(0, 300) };
+        if (typeof url === "string" && url.startsWith("http:")) this.refused = { code: "insecure_address", what: url };
         return;
       }
       case "Page.javascriptDialogOpening":

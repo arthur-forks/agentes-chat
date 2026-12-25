@@ -20892,6 +20892,7 @@
         "browserApproved": "Hat der Workspace-App {{app}} erlaubt, {{host}} in einem Browser zu öffnen",
         "browserDeclined": "Hat der Workspace-App {{app}} nicht erlaubt, {{host}} in einem Browser zu öffnen",
         "browserTakenBack": "Erlaubt der Workspace-App {{app}} nicht mehr, {{host}} in einem Browser zu öffnen",
+        "profilesDeleted": "Hat Browserprofile von {{app}} auf {{computer}} gelöscht",
         "browserOpened": "Hat auf {{computer}} einen Browser für {{host}} geöffnet"
       },
       "workspaceAppFile": {
@@ -23645,6 +23646,12 @@
       "deleteText_other": "Die dort angemeldeten Konten verschwinden von diesem Computer und {{count}} Agenten verlieren den Zugriff.",
       "deleteTextNone": "Die dort angemeldeten Konten verschwinden von diesem Computer.",
       "deleted": "Profil {{name}} gelöscht.",
+      "kept_one": "{{count}} Profil",
+      "kept_other": "{{count}} Profile",
+      "keptBy": "Browserprofile von {{name}}",
+      "deleteAll": "Alle löschen",
+      "deleteAllTitle": "Alle Browserprofile von {{name}} löschen?",
+      "deleteLater": "{{computer}} ist offline. Die Profile werden gelöscht, sobald der Computer zurück ist.",
       "sameUser": "Auf diesem Computer laufen die Agenten als derselbe Benutzer, also kann jeder Agent mit Terminal an die Profile.",
       "outdated": "Aktualisiere diesen Computer, um Browserprofile zu nutzen.",
       "nameTaken": "Es gibt schon ein Profil mit diesem Namen.",
@@ -28553,6 +28560,7 @@
       "navigationStalled": "{{host}} wurde nicht fertig geladen.",
       "insecureAddress": "Ein Besuch öffnet nur https-Adressen.",
       "elementNotFound": "Nach {{seconds}} s nicht da.",
+      "fieldMasked": "Dieses Feld enthält ein eingegebenes Geheimnis und kann nicht gelesen werden.",
       "visitExpired": "Der Browser des Besuchs wurde geschlossen.",
       "noBrowser": "Es wurde nicht rechtzeitig ein Browser frei.",
       "schemeRefused": "Dieses Zertifikat kann so nicht signieren.",

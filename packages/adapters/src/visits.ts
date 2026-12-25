@@ -12,6 +12,8 @@ import {
   APP_VISIT_URL_CHARS,
 } from "./app-guards";
 
+import { parseSecretBox, type SecretBox } from "./secret-box";
+
 /** An element: a CSS selector, or a role with its exact name. */
 export type VisitTarget = string | { role: string; name: string };
 
@@ -19,6 +21,7 @@ export type VisitCommand =
   | { verb: "goto"; url: string }
   | { verb: "click"; target: VisitTarget }
   | { verb: "fill"; target: VisitTarget; text: string }
+  | VisitSecretCommand
   | { verb: "select"; target: VisitTarget; value: string }
   | { verb: "press"; key: string }
   | { verb: "waitFor"; target: VisitTarget; timeoutMs?: number }
@@ -26,6 +29,17 @@ export type VisitCommand =
   | { verb: "attr"; target: VisitTarget; name: string }
   | { verb: "all"; target: VisitTarget; attributes: string[] }
   | { verb: "html"; target: VisitTarget };
+/**
+ * Types a field of an account (ADR 0411 §8), only on a page of `hosts`. The server alone makes one: `box` is the value
+ * sealed to the key `visit.key` gave (`visitSecretAad`), and an app's code names the field, never the value.
+ */
+export interface VisitSecretCommand {
+  verb: "fillSecret";
+  target: VisitTarget;
+  hosts: string[];
+  keyId: string;
+  box: SecretBox;
+}
 export type VisitVerb = VisitCommand["verb"];
 
 /** One match of `all`. An attribute it hasn't is null. */
@@ -47,6 +61,7 @@ export interface VisitRefusal {
     | "insecure_address"
     | "host_not_approved"
     | "element_not_found"
+    | "field_masked"
     | "visit_expired"
     | "invalid_input"
     | "answer_too_large";
@@ -58,11 +73,28 @@ export interface VisitRefusal {
 }
 export type VisitAnswer = { value: VisitValue } | { refused: VisitRefusal };
 
+/** `busy`: no browser is free for it now, or, with `why`, another Visit has its profile open. */
+export type VisitOpened = { opened: true } | { busy: true; why?: "profile_in_use" };
+
+/** A browser profile an app comes back to (ADR 0411 §7). Which client it is for only the app knows. */
+export interface VisitProfile {
+  id: string;
+  /** ISO. */
+  usedAt: string;
+  bytes: number;
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown, most: number, least = 1): string | null =>
   typeof v === "string" && v.length >= least && v.length <= most ? v : null;
 
-function readTarget(v: unknown): VisitTarget | null {
+/**
+ * How a computer knows a profile: a SHA-256 of the app and the key its code gave. The key is often a client's name or
+ * number, and no computer is told it.
+ */
+export const isVisitProfileKey = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+
+export function readVisitTarget(v: unknown): VisitTarget | null {
   if (!isRecord(v)) return text(v, APP_VISIT_TARGET_CHARS);
   const name = text(v.name, APP_VISIT_TARGET_CHARS);
   return typeof v.role === "string" && /^[a-zA-Z]{1,40}$/.test(v.role) && name !== null ? { role: v.role, name } : null;
@@ -72,12 +104,13 @@ const readName = (v: unknown) => (typeof v === "string" && /^[a-zA-Z_:][\w:.-]{0
 const NAMED = "Enter|Tab|Escape|Backspace|Delete|Space|Home|End|PageUp|PageDown|Arrow(?:Up|Down|Left|Right)";
 /**
  * The keys `press` takes: one by name or one character, with Shift, and with Control, Alt or Meta a named one or `a`. None
- * that copies or pastes: on some computers the clipboard is the person's own.
+ * that copies, cuts or pastes: on some computers the clipboard is the person's own.
  */
 const KEY = new RegExp(
   `^(?:(?:Shift\\+)?(?:${NAMED}|[^\\s\\p{C}])|(?:(?:Control|Alt|Meta|Shift)\\+){1,4}(?:${NAMED}|[aA]))$`,
   "u",
 );
+const cuts = (key: string) => key.includes("Shift+") && key.endsWith("Delete");
 
 /** The command, made of its known parts alone, or null: it is none. */
 export function readVisitCommand(v: unknown): VisitCommand | null {
@@ -87,8 +120,9 @@ export function readVisitCommand(v: unknown): VisitCommand | null {
     const url = text(v.url, APP_VISIT_URL_CHARS);
     return url === null ? null : { verb, url };
   }
-  if (verb === "press") return typeof v.key === "string" && KEY.test(v.key) ? { verb, key: v.key } : null;
-  const target = readTarget(v.target);
+  if (verb === "press")
+    return typeof v.key === "string" && KEY.test(v.key) && !cuts(v.key) ? { verb, key: v.key } : null;
+  const target = readVisitTarget(v.target);
   if (target === null) return null;
   switch (verb) {
     case "click":
@@ -98,6 +132,11 @@ export function readVisitCommand(v: unknown): VisitCommand | null {
     case "fill": {
       const filled = text(v.text, APP_VISIT_TEXT_CHARS, 0);
       return filled === null ? null : { verb, target, text: filled };
+    }
+    case "fillSecret": {
+      const [hosts, box] = [readVisitSites(v.hosts), parseSecretBox(v.box)];
+      const isWhole = hosts !== null && box !== null && typeof v.keyId === "string" && v.keyId.length <= 40;
+      return isWhole ? { verb, target, hosts, keyId: String(v.keyId), box } : null;
     }
     case "select": {
       const value = text(v.value, APP_VISIT_TARGET_CHARS, 0);

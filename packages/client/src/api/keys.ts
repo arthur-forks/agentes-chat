@@ -232,6 +232,8 @@ export const keys = {
   workspaceAppComputers: (orgId: string) => ["org", orgId, "workspace-app-reach", "computers"] as const,
   appsOnComputer: (orgId: string, machineId: string) =>
     ["org", orgId, "workspace-app-reach", "computers", machineId] as const,
+  appBrowserProfiles: (orgId: string, machineId: string) =>
+    ["org", orgId, "workspace-app-reach", "computers", machineId, "profiles"] as const,
   agentAppWork: (orgId: string, agentId: string) =>
     ["org", orgId, "workspace-app-reach", "agent-work", agentId] as const,
   workspaceAppSignInClients: (orgId: string) => ["org", orgId, "workspace-app-reach", "sign-in-clients"] as const,

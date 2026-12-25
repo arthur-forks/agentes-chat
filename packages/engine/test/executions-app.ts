@@ -13,6 +13,7 @@ import { and, eq, schema, sql } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
   type AppAccountDeps,
+  type AppAccounts,
   type AppPageDeps,
   type AppSpeech,
   type AppVersionDeps,
@@ -81,7 +82,7 @@ export async function executionsApp(
   /** Of the workspace beside the app: how its agent answers, what tools it has. */
   workspace?: Parameters<typeof setup>[0],
   /** What opens browsers for it, on some computer of the workspace's. */
-  visitsOf?: (f: Fixture, now: () => Date) => AppVisits,
+  visitsOf?: (f: Fixture, now: () => Date, accounts: AppAccounts) => AppVisits,
 ) {
   setAppsOn(true);
   const f = await setup(workspace);
@@ -103,7 +104,7 @@ export async function executionsApp(
   const rateLimiter = createMemoryRateLimiter();
   const outbound =
     outside && createAppOutbound({ db: f.db, rateLimiter, accounts, meter: appSandbox.meter, ...outside });
-  const visits = visitsOf?.(f, () => now) ?? null;
+  const visits = visitsOf?.(f, () => now, accounts) ?? null;
   const executions = createAppExecutions({
     db: f.db,
     blobs,
