@@ -1238,6 +1238,12 @@ beforeAll(async () => {
     .values({ ...ofApp, tool: "tripwire.tool", kind: "read", approval: "ask" } as never);
   await db.insert(schema.workspaceAppBoundPlaces).values({ ...ofApp, need: "tripwireNeed", kind: "folder" } as never);
   await db.insert(schema.workspaceAppNoticeOutsiders).values({ ...ofApp, userId: ownerId });
+  await db.insert(schema.workspaceAppViewReach).values(ofApp);
+  await db.insert(schema.workspaceAppViews).values({ ...ofApp, userId: ownerId, away: true, withHistory: true });
+  await db.insert(schema.workspaceAppViewReads).values({
+    ...{ ...ofApp, userId: ownerId, day: "2026-12-01", kind: "channel", place: channelId, reads: 3, items: 7 },
+    ...{ startedBy: "schedule", startedName: "tripwire schedule", lastAt: new Date() },
+  });
   await db
     .insert(schema.workspaceAppPosts)
     .values({ ...ofApp, messageId: look, channelId, appName: "tripwire app name" });

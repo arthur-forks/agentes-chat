@@ -99,10 +99,12 @@ const around = {
         description: "`card`: before the page, for I was never asked for some of it. `strip`: over the page",
       }),
       why: z.enum(["needs_reconnect", "new_host", "not_lent"]),
-      account: z.string().openapi({ description: "The one `why` is about, by its name in the app" }),
+      account: z.string().nullable().openapi({
+        description: "The one `why` is about, by its name in the app. `null`: what I can see of the workspace",
+      }),
     })
     .nullable()
-    .openapi({ description: "What it asks of my own accounts and wasn't given. `null`: nothing" }),
+    .openapi({ description: "What it asks of mine and wasn't given. `null`: nothing" }),
   holds: z.boolean().openapi({
     description: "Whether it asks people for something of theirs, or holds something of mine: I may look at what",
   }),

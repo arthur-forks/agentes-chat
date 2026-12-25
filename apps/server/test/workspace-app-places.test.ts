@@ -86,6 +86,7 @@ test("each place is chosen as it is approved, shown where people are, and taken 
         messages: true,
         history: true,
         posts: false,
+        lentBy: [],
         paused: false,
       },
     ],

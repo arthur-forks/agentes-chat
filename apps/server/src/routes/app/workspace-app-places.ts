@@ -22,6 +22,9 @@ const ChannelApps = z
         messages: z.boolean().openapi({ description: "It reads what is said there, and does not only post" }),
         history: z.boolean().openapi({ description: "It reads what was said before it was approved too" }),
         posts: z.boolean().openapi({ description: "It posts there" }),
+        lentBy: z.array(z.string()).openapi({
+          description: "Whoever has it read there in their name, also while they are away, by name",
+        }),
         paused: z.boolean(),
       }),
     ),

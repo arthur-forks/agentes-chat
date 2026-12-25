@@ -151,6 +151,15 @@ const Piece = z
         .openapi({ description: "It was given a channel for this already, and asks for these too" }),
       now: z.string().optional().openapi({ description: "The channel it was given for this already" }),
     }),
+    z
+      .object({
+        ...Common,
+        kind: z.literal("view"),
+        label: z.string().openapi({ description: "What the app says it is for" }),
+      })
+      .openapi({
+        description: "It asks each person who uses it to let it read what they can see. Each says yes for themselves.",
+      }),
   ])
   .openapi("WorkspaceAppReachPiece");
 
@@ -271,6 +280,20 @@ const Access = z
       .openapi({
         description: "What its live Version reads and nobody gave it, or not all of, as with `hostsMissing`",
       }),
+    view: z
+      .object({
+        label: z.string().nullable(),
+        approvedAt: z.string(),
+        used: z.boolean(),
+        hears: z.boolean().openapi({ description: "Its code is told of each message in those people's channels" }),
+        lent: z.number().int().openapi({ description: "How many people let it, whom this says to nobody" }),
+      })
+      .nullable()
+      .openapi({ description: "It may ask people to let it read in their name. `used`: its live Version does." }),
+    viewMissing: z
+      .object({ label: z.string(), asked: z.boolean() })
+      .nullable()
+      .openapi({ description: "Its live Version asks for that and nobody approves it any more" }),
     schedules: z.array(AppScheduleLine).openapi({ description: "When its code runs by itself, which nobody approves" }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))
@@ -312,6 +335,7 @@ const accessJson = ({
   listeners,
   places,
   notifies,
+  view,
   request,
   ...access
 }: WorkspaceAppAccess): z.infer<typeof Access> => ({
@@ -327,6 +351,7 @@ const accessJson = ({
   listeners: listeners.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   places: places.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  view: view && { ...view, approvedAt: view.approvedAt.toISOString() },
   request: request && requestJson(request),
 });
 
@@ -421,6 +446,10 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   placesAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description: "Places to ask for again, each as `placesMissing` has it",
                   }),
+                  viewOut: z.boolean().optional().openapi({
+                    description: "It may ask people to let it read in their name no more: whoever let it, doesn't now",
+                  }),
+                  viewAgain: z.boolean().optional().openapi({ description: "Ask for that again (`viewMissing`)" }),
                   placesOn: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description:
                       "Channels that turned private to let it read again: for a member of each who holds `manage_apps`",
