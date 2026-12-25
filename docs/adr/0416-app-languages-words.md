@@ -28,7 +28,9 @@
   what apps use, the limits they meet and the two notices about them (`workspaceApps.usage`, `.limits`, `.limitNotice`,
   `.nearNotice` and `errors.workspaceApps.appsLimit`, ADR 0413), a person's own
   account for an app, on the card before its page, its strip and their settings (`workspaceApps.lending`,
-  `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), the places of the
+  `settings.section.lent` and `audit.change.workspaceAppOwnAccount`, ADR 0408 §7, ADR 0409 §8), what they can see, lent on
+  the same card, with what was read of it (`workspaceApps.lending.view` and `audit.change.workspaceAppOwnView`, §10,
+  ADR 0409 §7), the places of the
   workspace it reads and "Apps here" (`workspaceApps.reads`, `share.app` and `audit.change.workspaceAppFile`, ADR 0409 §6),
   adding files to an app from its page (`workspaceApps.files`, §13),
   its posts in a channel, on the post itself and on what asks to make them (`workspaceApps.posts`,
@@ -170,7 +172,8 @@ This is what a person reads when a call is refused. The list of codes is closed 
 The codes that a page can meet today have their sentences in all fourteen languages, and
 `packages/client/test/workspace-app-page.test.ts` holds the closed list to them. `not_lent` has a second one, for a
 person's own App account (`reason` `account`): "You have not let this app use your account {what}." / "Você não deixou este
-app usar a sua conta {what}." Its first one comes with the Lent view, and 8 more belong to parts that aren't built,
+app usar a sua conta {what}." Its first one, of a Lent view (`reason` `view`), names neither the app nor what was read, for
+a view is lent as a whole and the page says whose it is. 8 more belong to parts that aren't built,
 and get theirs with the part: `scheme_refused`, `step_failed`, `navigation_stalled`, `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
 read as `failed`.
 
@@ -183,7 +186,7 @@ read as `failed`.
 | `too_many_watches` | A page can keep at most 20 reads fresh. | Uma página mantém no máximo 20 leituras atualizadas. |
 | `message_too_large` | This is larger than the app takes at once. | Isto é maior do que o app aceita de uma vez. |
 | `answer_too_large` | The answer was too large to show. | A resposta ficou grande demais para mostrar. |
-| `not_lent` | You have not let {app} read {what} in your name. | Você não deixou {app} ler {what} em seu nome. |
+| `not_lent` | You have not let this app read the workspace in your name. | Você não deixou este app ler o workspace em seu nome. |
 | `paused` | This app is paused. Nothing can be changed until it is resumed. | Este app está pausado. Nada pode ser alterado até ser retomado. |
 | `updating` | This app is being updated. Try again in a moment. | Este app está sendo atualizado. Tente de novo em instantes. |
 | `unreachable` | The app did not answer. Try again. | O app não respondeu. Tente de novo. |
@@ -252,6 +255,11 @@ The card a person sees before an app's page opens, and the dialog in their own s
 | Taking it back, title | Stop {app} reading in your name? | Parar de deixar {app} ler em seu nome? |
 | Taking it back, body | It stops reading at once. Copies it already made may remain in its data. | Ele para de ler na hora. Cópias que ele já fez podem ficar nos dados dele. |
 | Taking it back, buttons | Take it back, Keep it | Retirar, Manter |
+| Its name, on the card and in the settings | What you can see | O que você pode ver |
+| The card's title, when it asks for accounts too | What {app} asks of you | O que {app} pede a você |
+| The list of what was read | What it read in your name. The last 90 days. Only you can see this. | O que ele leu em seu nome. Os últimos 90 dias. Só você vê isto. |
+| Each line of that list | While you used it, While you were away: {what started it} | Enquanto você usava, Sem você por perto: {o que iniciou} |
+| In the inbox of whoever lent something while away | {app} asks to read in your name | {app} pede para ler em seu nome |
 
 ### 11. Deleting
 
@@ -314,8 +322,7 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
 - **A request for Reach** (ADR 0401, with ADR 0408, 0409 and 0411): the piece for a host whose `POST` only reads, for a certificate's key on the computer of a Visit, and for the Sign-in client an account
   will use, with the line for when none is saved yet. Also the count of App skills on
   the piece that offers tools, and the list of npm packages.
-- **What a person lends** (ADR 0408, ADR 0409, ADR 0411): what shows after a
-  view is taken back, and the three statements of a computer's "Apps" switch.
+- **What a person lends** (ADR 0411): the three statements of a computer's "Apps" switch.
 - **Building and testing** (ADR 0412): the build report's words for the three tiers, the test's line that says
   outside calls in a Test run are real, and what a refused Test run names as needing approval.
 - **Versions and App packages** (ADR 0403, ADR 0410): the notices of a failed rebuild and of a protocol number about

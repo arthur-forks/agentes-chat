@@ -53,7 +53,9 @@
   held by `packages/engine/src/workspace-apps/app-files/` and `page-files.ts` beside it, with the two of a page's files
   (`APP_PAGE_PICTURES_A_MINUTE`, `APP_PAGE_FILE_READS_A_MINUTE`). Those of what an app reads of the workspace (`APP_PLACES`,
   `APP_READS_*`, `APP_READ_ITEMS`, `APP_SEARCH_FOUND`, `APP_CHANGED_DAYS`) are held by `packages/engine/src/workspace-apps/places/`, a day's
-  reads counted in the database for each place. Those of its posts (`APP_POST*`) are held by
+  reads counted in the database for each place, and those in people's names among them. The 200 Lent views of an app
+  (`APP_VIEWS`) and the 90 days that what was read in a person's name is kept (`APP_VIEW_READ_DAYS_KEPT`) are held by
+  `views/` beside it. Those of its posts (`APP_POST*`) are held by
   `packages/engine/src/workspace-apps/posts/`, their minute and their day counted over the posts themselves, and those of the
   messages it is told of (`APP_MESSAGE*`, with the tries and the five in a row that every handler has) by
   `packages/engine/src/workspace-apps/messages/`, which tells it of a place it lost with the same tries. The

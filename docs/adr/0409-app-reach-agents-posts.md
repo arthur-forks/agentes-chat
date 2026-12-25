@@ -33,8 +33,8 @@
   manage page (ADR 0401 §5; web `components/workspace-app/manage/NotifiedBeyond.tsx`, phone
   `features/workspace-apps/AppReach.tsx`), where each is taken back, and with them what the app has open in their inbox. Red counts every notification that waits and names an app in `source.workspaceAppId`, so the one of
   Halted executions (ADR 0405 §6) needs no counter of its own. The Building guide's topic is
-  `packages/app/skills/notifications.md`. What a person lends (§8) is written for their own App account (ADR 0408 §7), with
-  the places a Lent view joins. What an app asks of whoever opens it, and whether by a card or a strip, is `lendingAsked` in
+  `packages/app/skills/notifications.md`. What a person lends (§8) is written for their own App account (ADR 0408 §7) and
+  for a Lent view. What an app asks of whoever opens it, and whether by a card or a strip, is `lendingAsked` in
   `packages/engine/src/workspace-apps/accounts/own.ts`, told with the page (`lending`, `holds` in `page.ts`), and what they
   answered table `workspace_app_lending`, by the piece's name. The inbox item of what comes up later is `accounts/tell.ts`, of the
   kind `workspace_app_account`: `new_host` opens the person's settings, and `new_account` the app, whose card asks. What each app holds of a person is `listLentApps`
@@ -43,7 +43,18 @@
   web's `components/workspace-app/Lending.tsx` and `WorkspaceAppPage.tsx`, the tab and an app's own page there, with the
   mute switch of §11, by `LentApps.tsx` and `LentApp.tsx`; the phone's by `features/workspace-apps/{Lending,LentApps,AppScreen}.tsx`.
   No frame is in the page while the card is, so nothing of the app runs yet (`bun run check:app-page` holds it to that).
-  "What it read in your name" and the Lent view (§7) are not written yet.
+- Code of the Lent view (§7, and its part of §8): `packages/engine/src/workspace-apps/views/`. `approved.ts` is that the app
+  may ask, the kind `view` of `reach.ts` (table `workspace_app_view_reach`, whose row is taken with `viewOut` and asked for
+  again with `viewAgain`). `lend.ts` is what a person lends and takes back (table `workspace_app_views`). `reads.ts` counts
+  what is read in their name and lets go of it after 90 days (table `workspace_app_view_reads`), and `read.ts` is that list,
+  for that person alone. What may be read through one is `places/view.ts`: the workspace's own rules of who sees what
+  (`packages/engine/src/task-access.ts`, `wiki-links.ts`), without an administrator's part of them, and what
+  `places/never.ts` keeps from every app. Whether it is still lent is asked in the statement of each read, and again each
+  second of a file on its way. The code's side is `ctx.workspace.as` and `lent` in `packages/app/src/places.ts`, asked for with
+  `lentView` in the Declaration. The routes are `apps/server/src/routes/app/workspace-app-views.ts`. The card, the strip and
+  the settings are those of a person's own account, whose files are named above: the web's list of what was read is
+  `components/workspace-app/ViewReads.tsx`. The Building guide's topic is `packages/app/skills/views.md`, whose example a test
+  builds. Tests: `packages/engine/test/workspace-app-{views,view-lending,view-reads}.test.ts` (their app: `views-app.ts`).
 - Code of the places an app reads (§6): `packages/engine/src/workspace-apps/places/`, the one thing that reads the
   workspace for an app. `readable.ts` says what an app may read there and refuses the rest, in SQL, on every way to read;
   `read.ts`, `changes.ts`, `search.ts` and `people.ts` ask it, `ask.ts` answers the code (`packages/app/src/places.ts`), and
@@ -312,7 +323,7 @@ directly. The promise has to be made when the Reach is approved.
   - "While I use it": the app reads as them only during a call they are behind, from a page or through an agent
     working for them.
   - "Also when I'm away": also from a schedule or a Durable execution, and its handler is called for new messages in
-    their channels.
+    their channels. (Whatever else runs with nobody behind it counts as away too.)
 - **It only reads.** An app never posts, creates or changes anything in a person's name.
 - **It ends** when the person takes it back, leaves the app's audience or leaves the workspace. While an account is
   blocked what it lent is not used (ADR 0401).
@@ -598,13 +609,40 @@ day that inform and 200 that wait are too many or too few. No Assignment has run
 - The word for "unattended, started by an app" in `authority.ts`. The reason `app` there is an Integration app's
   today.
 - How the Declaration names the pieces of Reach that have no Need in the first draft of the Authoring package:
-  reading tasks, "files shared with everyone", creating files, wiki pages and tasks, asking for a Lent view, and
-  notifying people beyond the audience. The Needs drafted are an agent, a channel, a person, a browser, a folder,
+  reading tasks, "files shared with everyone", creating files, wiki pages and tasks, and notifying people beyond the
+  audience. The Needs drafted are an agent, a channel, a person, a browser, a folder,
   the wiki and the directory (ADR 0403).
 - The name of the tool an agent hands its answer in with.
 - How long the ids of what is gone can still be asked for (§6), and what an app that asks later is told.
-- The card that "Change" opens and the app's page after a view is taken back were not drawn. They are left to the
-  build, with the words of every screen here (ADR 0416).
+
+## Decided as the Lent view was built
+
+These are recommendations, still to be confirmed.
+
+- **The Declaration asks with `lentView: { label }`**, once for the whole app: a view is lent as a whole. The label says
+  what the app does with it and stands on the request and on each person's card. Until it is approved the Version waits, and
+  so does an owner's own Draft.
+- **A view is another person's only while they are away.** In a call that somebody is behind, the code reads in that person's
+  name and no other's, also of somebody who lent away. Else one person's press would show them what another sees.
+- **"From now on" begins as the person says yes**, and holds on every way to read: a list, a search, a file by its id. Going
+  from "With its history" to "From now on" begins anew that day.
+- **The messages of a public channel the person isn't in** are not read, for the view covers the channels they are in. Its
+  files, pages and tasks are, for they may see those. An archived channel is not read.
+- **What lives in a direct conversation is not read either**: its files and its tasks. A file that was shared with the person
+  by itself is theirs to see, and is.
+- **There is no `changes` in a view.** What is new comes to the message handler.
+- **One card for all that an app asks of a person.** The view's row comes first, then the accounts. With both, the card's title
+  is "What {app} asks of you".
+- **Taking the piece of Reach back ends every view of the app**, and each is asked for anew if it is approved again. So does an
+  app that closes to a person, or that is deleted. A blocked account keeps what it lent, unused.
+- **Whoever looks after the app reads how many people lend it a view**, and neither who nor what was read. The entries of
+  who lent are in the workspace's audit log, for `view_audit`, and not in the app's own list (ADR 0414 §12).
+- **"Apps here" names whoever has an app read there while they are away**, to the people of that channel. It doesn't name
+  somebody whose view is read only while they use the app.
+- **A read that found nothing is not listed.** A message told to the handler counts in the list of each person it came
+  through, under "A new message".
+- **An app that is closed to a person stays in their settings** while it has a list of theirs to show, with that list alone.
+- **On the phone the list of what was read is on the web at first**, and the app's page there says so.
 
 ## Decided as posts were built
 
