@@ -6,6 +6,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { spawn } from "node:child_process";
 import { X509Certificate } from "node:crypto";
+import type { EventEmitter } from "node:events";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { request as httpsRequest } from "node:https";
 import { tmpdir } from "node:os";
@@ -100,21 +101,17 @@ const service = createServer(
         connection,
       };
       seen.push(one);
-      const key = /^sec-websocket-key: (.*)$/im.exec(head)?.[1];
-      if (key) {
-        const accept = new Bun.CryptoHasher("sha1")
-          .update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`)
-          .digest("base64");
-        socket.write(
-          `HTTP/1.1 101 Yes\r\nupgrade: websocket\r\nconnection: upgrade\r\nsec-websocket-accept: ${accept}\r\n\r\n`,
-        );
-        return;
-      }
+      if (/^upgrade: websocket$/im.test(head)) return void socket.write(upgradedTo(head));
       // It keeps the connection, whatever it is asked: the next call may come on it.
       socket.write(answers(one));
     });
   },
 );
+const upgradedTo = (head: string) => {
+  const key = /^sec-websocket-key: (.*?)\r?$/im.exec(head)?.[1] ?? "";
+  const accept = new Bun.CryptoHasher("sha1").update(`${key}258EAFA5-E914-47DA-95CA-C5AB0DC85B11`).digest("base64");
+  return `HTTP/1.1 101 Yes\r\nupgrade: websocket\r\nconnection: upgrade\r\nsec-websocket-accept: ${accept}\r\n\r\n`;
+};
 const said = (text: string, head = "200 OK") =>
   `HTTP/1.1 ${head}\r\nconnection: keep-alive\r\ncontent-length: ${text.length}\r\n\r\n${text}`;
 
@@ -269,7 +266,7 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
     accounts = createAppAccounts({ db: f.db, keyWrappers: [WRAPPER] });
     outbound = createAppOutbound({
       ...{ db: f.db, rateLimiter: createMemoryRateLimiter(), accounts, request },
-      ...{ reach: () => ({ host: "127.0.0.1", port }), ca: made.cert },
+      ...{ reach: () => ({ host: "127.0.0.1", port: to().port }), ca: made.cert },
       resolve: async () => [{ address: "93.184.216.34", family: 4 }],
     });
     const blobs = singleStoreResolver(createMemoryBlobStore());
@@ -372,7 +369,7 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
         shown.push((await call("call", { url, got: [got] })).text);
       expect(shown).toEqual(["Company", "Another company", "Another company", "Company"]);
       const by = (name: string) => new Set(seen.filter((one) => one.shown === name).map((one) => one.connection));
-      expect(by("Company").intersection(by("Another company")).size).toBe(0);
+      expect([...by("Company")].filter((one) => by("Another company").has(one))).toEqual([]);
       // Which of the two is nobody's to guess.
       for (const got of [[], ["bank", "second"]])
         expect(await call("call", { url, got })).toMatchObject({ code: "not_bound", reason: "several_certificates" });
@@ -398,7 +395,7 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
       }
     });
 
-    test("as a WebSocket opens too", async () => {
+    test("as a WebSocket opens too, also where it is asked for in the middle", async () => {
       const opening = (host: string) =>
         outbound.answer(
           app,
@@ -413,7 +410,15 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
       const declared = (version as NonNullable<typeof version>).declaration.accounts as AccountsAsking["accounts"];
       for (const host of ["tax.example.com", "other.example.com"]) await opening(host);
       expect(seen.map(({ shown }) => shown)).toEqual(["Company", null]);
-      outbound.sockets.stop();
+      const { port, sent, stop } = await renegotiating((head) => upgradedTo(head));
+      try {
+        to = () => ({ port, ca: made.cert });
+        await opening("tax.example.com");
+        expect(sent()).toMatch(/depth=\d+ CN\s*=\s*Company/);
+      } finally {
+        outbound.sockets.stop();
+        stop();
+      }
     });
 
     test("signs, and what signed is the certificate it reads", async () => {
@@ -521,7 +526,7 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
 });
 
 /** A service of openssl's own that asks for a certificate only once it was called, as some of the authorities' do. */
-async function renegotiating() {
+async function renegotiating(answerTo: (head: string) => string = () => said("ok")) {
   const folder = mkdtempSync(join(tmpdir(), "agentes-service-"));
   const [key, cert] = [join(folder, "key"), join(folder, "cert")];
   writeFileSync(key, made.key, { mode: 0o600 });
@@ -534,7 +539,7 @@ async function renegotiating() {
   const answer = () => {
     if (child.exitCode !== null || child.killed) return;
     if (!/depth=\d/.test(all)) return void setTimeout(answer, 20);
-    child.stdin.write(said("ok"));
+    child.stdin.write(answerTo(all));
   };
   const hear = (piece: Buffer) => {
     all += piece;
@@ -547,7 +552,7 @@ async function renegotiating() {
   };
   child.stdout.on("data", hear);
   child.stderr.on("data", hear);
-  child.on("exit", () => reject(new Error(all)));
+  (child as unknown as EventEmitter).on("exit", () => reject(new Error(all)));
   const at = await promise.finally(() => rmSync(folder, { recursive: true, force: true }));
   return { port: at, sent: () => all, stop: () => child.kill("SIGKILL") };
 }

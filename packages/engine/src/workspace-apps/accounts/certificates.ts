@@ -91,7 +91,11 @@ const NAME_CHARS = 200;
 /** Whom one of its names says: the person or company, else the organization, else all of it. */
 function nameOf(distinguished: string): string {
   const parts = distinguished.split("\n");
-  const part = (of: string) => parts.findLast((one) => one.startsWith(`${of}=`))?.slice(of.length + 1);
+  const part = (of: string) =>
+    parts
+      .filter((one) => one.startsWith(`${of}=`))
+      .at(-1)
+      ?.slice(of.length + 1);
   const name = (part("CN") || part("O") || parts.join(", ")).replace(/\\(.)/g, "$1");
   return [...name.replace(/[\p{Cc}\p{Cf}]+/gu, " ").trim()].slice(0, NAME_CHARS).join("");
 }

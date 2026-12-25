@@ -416,7 +416,7 @@ export type WorkspaceAppReachPiece = {
       held?: true;
       /** Each person connects their own and lends it, or doesn't. Absent: the workspace shares one. */
       own?: true;
-      fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
+      fields: { name: string; label: string | null; kind: "secret" | "plain" | "certificate"; readable: boolean }[];
     }
   /** An address outside services may call it at (ADR 0406). `unsigned`: nobody checks who calls. */
   | {
@@ -1206,6 +1206,7 @@ export interface WorkspaceAppAccount {
     | "sign_in"
     | "refused"
     | "ended"
+    | "expired"
     | "client_refused"
     | "client_gone"
     /** I let the app hold one of mine, and haven't signed in on its page yet. */
@@ -1401,22 +1402,40 @@ export interface WorkspaceAppSignInClientGiven {
   of?: { app: string; account: string };
   accounts?: number;
 }
+/** What may be read of a certificate that was given: its key stays with the server. */
+export interface WorkspaceAppCertificate {
+  subject: string;
+  issuer: string;
+  /** The holder's number, of a Brazilian one. */
+  taxId: string | null;
+  from: string;
+  to: string;
+  /** SHA-256. */
+  fingerprint: string;
+}
 export interface WorkspaceAppAccountField {
   name: string;
   /** In the app's own words. */
   label: string | null;
-  kind: "secret" | "plain";
+  /** `certificate`: a file with its password. */
+  kind: "secret" | "plain" | "certificate";
   /** The app's code reads the value itself. */
   readable: boolean;
   /** What of a Vault item it can be. Null: it is typed. */
   takes: "username" | "secret" | null;
   /** That it holds something, never what. `vault`: a Vault item, by its title where I may know of it. */
-  kept: { item: { title: string } | null; vault: boolean; by: { id: string; name: string } | null } | null;
+  kept: {
+    item: { title: string } | null;
+    vault: boolean;
+    by: { id: string; name: string } | null;
+    /** Absent from a server of before there were any. */
+    certificate?: WorkspaceAppCertificate | null;
+  } | null;
 }
 /** What each field is to hold: `over` is the connection I saw. `unchecked`: without the app's own check. */
 export interface WorkspaceAppAccountConnect {
   over: string | null;
-  fields?: Record<string, { value: string } | { item: string } | { keep: true }>;
+  fields?: Record<string, { value: string } | { item: string } | { file: string; password: string } | { keep: true }>;
   /** In place of `fields`: a sign-in at the service that waits, once more. */
   signedIn?: string;
   unchecked?: boolean;

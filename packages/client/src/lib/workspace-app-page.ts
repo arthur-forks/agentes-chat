@@ -179,6 +179,7 @@ const REFUSAL_SENTENCES = {
   too_many_sockets: "tooManySockets",
   redirected: "redirected",
   handshake_failed: "handshakeFailed",
+  scheme_refused: "schemeRefused",
   rate_limited: "rateLimited",
   limit_reached: "limitReached",
   needs_approval: "needsApproval",

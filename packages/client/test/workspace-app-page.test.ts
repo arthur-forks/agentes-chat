@@ -124,7 +124,7 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   needs_reconnect: "met",
   // Connections.
   redirected: "met",
-  scheme_refused: "waits",
+  scheme_refused: "met",
   handshake_failed: "met",
   not_running: "met",
   // What a Durable function's body meets, and no page; and Listeners.

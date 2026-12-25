@@ -26,8 +26,9 @@ FROM scratch AS compiled
 # Everything that doesn't change with each commit, for CI to keep between builds.
 FROM oven/bun:1.4.4 AS base
 WORKDIR /app
-# The wiki sync worker uses Git's smart HTTP transport for connected repositories.
-RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
+# The wiki sync worker uses Git's smart HTTP transport for connected repositories. `openssl` opens the certificate files that
+# people connect an app's account with, and the legacy provider the ones that the authorities' older tools make (ADR 0408 §5).
+RUN apt-get update && apt-get install -y --no-install-recommends git openssl openssl-provider-legacy && rm -rf /var/lib/apt/lists/*
 # A named volume mounted on an empty image directory takes its owner: FILES_DIR in docker-compose.yml, and the App
 # sandbox's folder for builds.
 RUN install -d -o bun -g bun /data/files /data/speech /builds

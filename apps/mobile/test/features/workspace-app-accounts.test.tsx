@@ -9,12 +9,13 @@ import {
   fakeAppAccess,
   fakeAppAccount,
   fakeAppTools,
+  fakeCertificate,
   fakeReachRequest,
   fakeWorkspaceApp,
   READY,
 } from "../../../web/test/fakes/workspace-apps";
 import { message, openChat } from "../chat";
-import { given } from "../native";
+import { files, given } from "../native";
 import {
   ADA_ID,
   actionsOf,
@@ -100,6 +101,35 @@ describe("connecting an account on the phone", () => {
       "shop",
       { over: expect.any(String), fields: { user: { keep: true }, password: { value: "a-new-one" } } },
     ]);
+  });
+
+  test("a certificate goes as its file and the file's password, and one too large is refused before it is read", async () => {
+    const company = { label: "Company certificate", kind: "certificate", takes: null } as const;
+    const form = { over: null, fields: [fakeAccountField("company", company)] };
+    const state = await opened(withAccess(fakeAccounts(fakeAppAccount("shop", { form }))));
+    expect(words()).toContain("never gets its key");
+    phone.picks = [{ uri: "cache/video.mp4", name: "video.mp4", size: 65 * 1024 }];
+    await press("Choose file");
+    expect(words()).toContain("This file is too large for a certificate.");
+    phone.picks = [{ uri: "cache/company.pfx", name: "company.pfx", size: 3 }];
+    files.set("cache/company.pfx", String.fromCharCode(48, 0, 255));
+    await press("Choose file");
+    expect(words()).toContain("company.pfx");
+    await type("File password, if it has one: Company certificate", "s3cret-of-the-file");
+    await press("Connect");
+    expect(sent(state, "connectAccount")).toEqual([
+      ["shop", { over: null, fields: { company: { file: "MAD/", password: "s3cret-of-the-file" } } }],
+    ]);
+  });
+
+  test("a certificate that is kept says whose it is, who issued it and until when", async () => {
+    const kept = { item: null, vault: false, by: null, certificate: fakeCertificate() };
+    const fields = [fakeAccountField("company", { kind: "certificate", takes: null, kept })];
+    await opened(
+      withAccess(fakeAccounts(fakeAppAccount("shop", { state: "connected", form: { over: "c-1", fields } }))),
+    );
+    for (const line of ["Example Company · 11222333000181", "Issued by Example Authority", "Valid until May 4, 2027"])
+      expect(words()).toContain(line);
   });
 
   test("whoever may not connect it asks who may, and is given nothing to fill in", async () => {

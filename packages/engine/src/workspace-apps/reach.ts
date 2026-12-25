@@ -160,7 +160,7 @@ export interface ToolPieceView extends ToolPiece {
 }
 /** What of an account its row shows: every field a person will fill in, the ones the app's code reads marked. */
 export interface AccountPieceView extends AccountPiece {
-  fields: { name: string; label: string | null; kind: "secret" | "plain"; readable: boolean }[];
+  fields: { name: string; label: string | null; kind: "secret" | "plain" | "certificate"; readable: boolean }[];
   /** Where a person signs in at its service: with which of the workspace's Sign-in clients, or that none is saved yet. */
   signsIn?: SignInView;
 }
@@ -291,7 +291,7 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       const fields = fieldsOf(declared).map(([name, field]) => ({
         name,
         label: field.label ?? null,
-        kind: field.field === "plain" ? ("plain" as const) : ("secret" as const),
+        kind: field.field,
         readable: readsField(field),
       }));
       const { signIn } = piece;

@@ -14,12 +14,14 @@ import {
   accountWhy,
   checkText,
   fieldLabel,
-  heldText,
+  heldLines,
   useAccountForm,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
 import { isOwnAccount } from "@agenteschat/client/lib/workspace-app-lending";
 import { signsIn } from "@agenteschat/client/lib/workspace-app-sign-in";
+import * as DocumentPicker from "expo-document-picker";
+import { File } from "expo-file-system";
 import { Fragment, type ReactElement, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -173,7 +175,7 @@ function Look({ app, account }: Shown) {
 }
 
 function Fill({ app, account, then, away }: Shown & Then) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const hand = useAccountForm(t, useOrgId(), app.id, account, away?.includes(account.account));
   const { form, done, failed, busy, count, total, asRows } = hand;
   // What it was opened for: it is connected by the time that worked.
@@ -207,7 +209,7 @@ function Fill({ app, account, then, away }: Shown & Then) {
           <Button
             variant="primary"
             wide
-            label={failed ? t("common.retry") : t(`workspaceApps.accounts.act.${act}`)}
+            label={failed && hand.ready ? t("common.retry") : t(`workspaceApps.accounts.act.${act}`)}
             disabled={busy || !hand.ready}
             loading={busy && !hand.unchecked}
             onPress={() => void press(hand.connect)}
@@ -245,7 +247,9 @@ function Fill({ app, account, then, away }: Shown & Then) {
       {asRows ? (
         <>
           <Gap />
-          <GroupedList>{hand.fields.flatMap((field) => fieldRows({ field, hand, t }))}</GroupedList>
+          <GroupedList>
+            {hand.fields.flatMap((field) => fieldRows({ field, hand, t, locale: i18n.language }))}
+          </GroupedList>
         </>
       ) : (
         hand.fields.map((field) => (
@@ -253,6 +257,7 @@ function Fill({ app, account, then, away }: Shown & Then) {
             <GroupedHeader {...readsHint(t, field)}>{fieldLabel(field)}</GroupedHeader>
             <GroupedList>{fieldBox({ field, hand, t })}</GroupedList>
             {field.readable ? <GroupedFooter>{t("workspaceApps.accounts.readable")}</GroupedFooter> : null}
+            {field.kind === "certificate" ? <GroupedFooter>{t("workspaceApps.accounts.signs")}</GroupedFooter> : null}
           </Fragment>
         ))
       )}
@@ -295,6 +300,7 @@ const readsHint = (t: T, field: AccountFieldInHand) =>
 function fieldBox({ field, hand, t }: FieldPart): ReactElement[] {
   const { name, item, items, value, kind } = field;
   const label = fieldLabel(field);
+  if (kind === "certificate") return certificateBox({ field, hand, t });
   if (item)
     return [
       <GroupedRow
@@ -337,8 +343,50 @@ function fieldBox({ field, hand, t }: FieldPart): ReactElement[] {
   ];
 }
 
+/** A certificate's file, its name once it is picked, and the password that opens it. */
+function certificateBox({ field, hand, t }: FieldPart): ReactElement[] {
+  const { name, file, value } = field;
+  const label = fieldLabel(field);
+  const pick = async () => {
+    const res = await DocumentPicker.getDocumentAsync({ copyToCacheDirectory: true, multiple: false });
+    const picked = res.canceled ? null : res.assets[0];
+    if (!picked) return;
+    const { uri, name: called, size = 0 } = picked;
+    await hand.pickFile(name, { name: called, size, base64: () => new File(uri).base64() });
+  };
+  const change = t("plugins.flow.changeFile");
+  return [
+    file ? (
+      <GroupedRow
+        key={`${name} file`}
+        icon="file"
+        label={file}
+        labelLines={0}
+        action={{ label: change, said: `${change}: ${label}`, onPress: () => void pick() }}
+      />
+    ) : (
+      <GroupedRow
+        key={`${name} file`}
+        icon="file"
+        label={t("plugins.flow.chooseFile")}
+        labelLines={0}
+        accent
+        onPress={() => void pick()}
+      />
+    ),
+    <KeyField
+      key={`${name} password`}
+      label={`${t("workspaceApps.accounts.filePassword")}: ${label}`}
+      placeholder={t("workspaceApps.accounts.filePassword")}
+      value={value}
+      onChange={(now) => hand.typePassword(name, now)}
+      onSubmit={() => {}}
+    />,
+  ];
+}
+
 /** A field of an account filled in before: what it holds, and under it its box once it is to hold something else. */
-function fieldRows({ field, hand, t }: FieldPart): ReactElement[] {
+function fieldRows({ field, hand, t, locale }: FieldPart & { locale: string }): ReactElement[] {
   const { name, kept, readable } = field;
   const label = fieldLabel(field);
   const isOpen = hand.open === name;
@@ -348,7 +396,7 @@ function fieldRows({ field, hand, t }: FieldPart): ReactElement[] {
       key={name}
       label={label}
       labelLines={0}
-      sub={[heldText(t, field), ...(readable ? [t("workspaceApps.accounts.readable")] : [])].join("\n")}
+      sub={[...heldLines(t, locale, field), ...(readable ? [t("workspaceApps.accounts.readable")] : [])].join("\n")}
       subLines={0}
       {...(!isOpen || kept
         ? {

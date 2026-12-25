@@ -3,7 +3,12 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError, type WorkspaceAppAccount, type WorkspaceAppAccountItem } from "@agenteschat/client";
+import {
+  ApiError,
+  type WorkspaceAppAccount,
+  type WorkspaceAppAccountField,
+  type WorkspaceAppAccountItem,
+} from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
@@ -17,6 +22,7 @@ import {
   fakeAppAccount,
   fakeAppHost,
   fakeAppTools,
+  fakeCertificate,
   fakeReachRequest,
   fakeWorkspaceApp,
   READY,
@@ -160,6 +166,73 @@ describe("connecting an account from the app's manage page", () => {
     expect(calls("connectAccount")).toEqual([
       ["shop", { over: null, fields: { key: { value: "line one\nline two" } } }],
     ]);
+  });
+});
+
+describe("a certificate", () => {
+  const field = (over: Partial<WorkspaceAppAccountField> = {}) =>
+    fakeAccountField("company", { label: "Company certificate", kind: "certificate", takes: null, ...over });
+  const choose = async (file: File) => {
+    const input = screen().getByRole("dialog").querySelector<HTMLInputElement>('input[type="file"]');
+    await act(async () => fireEvent.change(input as HTMLInputElement, { target: { files: [file] } }));
+    await settle(4);
+  };
+
+  test("goes as its file and the file's password, and one that fails keeps both", async () => {
+    const { calls, state } = await manage([fakeAppAccount("shop", { form: { over: null, fields: [field()] } })]);
+    await press("Conectar: shop");
+    expect(dialog().getByText(/nunca recebe a chave dele/)).toBeTruthy();
+    // A password with no file is nothing to send.
+    await type("Senha do arquivo, se ele tiver", "s3cret-of-the-file");
+    expect(disabled("Conectar")).toBe(true);
+    await choose(new File([new Uint8Array([48, 0, 255])], "company.pfx"));
+    expect((dialog().getByLabelText("Company certificate", { selector: "[readonly]" }) as HTMLInputElement).value).toBe(
+      "company.pfx",
+    );
+    state.workspaceAppRefusal = new ApiError(400, "workspace_app.certificate_password", "Wrong password");
+    await press("Conectar", dialog());
+    expect(dialog().getByText("Essa senha não abre o arquivo.")).toBeTruthy();
+    state.workspaceAppRefusal = undefined;
+    await type("Senha do arquivo, se ele tiver", "the-right-one");
+    await press("Conectar", dialog());
+    const given = (password: string) => ["shop", { over: null, fields: { company: { file: "MAD/", password } } }];
+    expect(calls("connectAccount")).toEqual([given("s3cret-of-the-file"), given("the-right-one")]);
+  });
+
+  test("a file too large for one is refused before it is read", async () => {
+    await manage([fakeAppAccount("shop", { form: { over: null, fields: [field()] } })]);
+    await press("Conectar: shop");
+    await choose(new File([new Uint8Array(65 * 1024)], "video.mp4"));
+    expect(dialog().getByText("Esse arquivo é grande demais para um certificado.")).toBeTruthy();
+    expect(disabled("Conectar")).toBe(true);
+  });
+
+  test("one that is kept says whose it is, who issued it and until when, and stays unless another is picked", async () => {
+    const certificate = fakeCertificate();
+    const fields = [field({ kept: { ...KEPT, certificate } }), fakeAccountField("password", { kept: KEPT })];
+    const { calls } = await manage([filledIn({ form: { over: "c-1", fields } })]);
+    expect(screen().getByText(/Válido até 4 mai 2027/)).toBeTruthy();
+    await press("Substituir: shop");
+    expect(dialog().getByText(/Example Company · 11222333000181/)).toBeTruthy();
+    expect(dialog().getByText(/Emitido por Example Authority/)).toBeTruthy();
+    await press("Mudar: password", dialog());
+    await type("password", "a-new-one");
+    await press("Substituir", dialog());
+    expect(calls("connectAccount")).toEqual([
+      ["shop", { over: "c-1", fields: { company: { keep: true }, password: { value: "a-new-one" } } }],
+    ]);
+  });
+
+  test("one past its last day says so, and the account is connected again with another", async () => {
+    const certificate = fakeCertificate({ to: "2026-06-04T12:00:00.000Z" });
+    await manage([
+      filledIn({
+        ...{ state: "needs_reconnect", why: "expired" },
+        form: { over: "c-1", fields: [field({ kept: { ...KEPT, certificate } })] },
+      }),
+    ]);
+    expect(screen().getByText(/O certificado dela venceu/)).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Reconectar: shop" })).toBeTruthy();
   });
 });
 

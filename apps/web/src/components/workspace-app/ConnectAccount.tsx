@@ -9,7 +9,7 @@ import {
   accountWhy,
   checkText,
   fieldLabel,
-  heldText,
+  heldLines,
   useAccountForm,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
@@ -31,8 +31,9 @@ import {
   SettingRows,
 } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
-import { useEffect, useId, useRef, useState } from "react";
+import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { useFilePicker } from "@/components/artifacts/Upload";
 import { useOrg } from "@/components/org-context";
 import { useOpenAppPage } from "@/hooks/useOpenAppPage";
 import { softBreaks } from "@/lib/soft-breaks";
@@ -266,7 +267,7 @@ function Fill({ app, account, away, onClose, onDone }: Shown & { onDone: () => v
               loading={busy && !hand.unchecked}
               disabled={busy || !hand.ready}
             >
-              {failed ? t("common.retry") : t(`workspaceApps.accounts.act.${act}`)}
+              {failed && hand.ready ? t("common.retry") : t(`workspaceApps.accounts.act.${act}`)}
             </Button>
           </DialogFooter>
         </>
@@ -382,17 +383,62 @@ function FieldBox({ field, hand, label }: { field: AccountFieldInHand; hand: Acc
   );
 }
 
-/** What there is to know of a field whose value the app's code gets. */
-const readsHint = (t: TFunction, { readable }: AccountFieldInHand, label: string) =>
-  readable ? { name: t("common.about", { label }), text: t("workspaceApps.accounts.readableHint") } : undefined;
+/** A certificate's file, its name once it is picked, and the password that opens it. */
+function CertificateBox({ field, hand, label }: { field: AccountFieldInHand; hand: AccountForm; label: string }) {
+  const { t } = useTranslation();
+  const { name, file, value } = field;
+  const picker = useFilePicker({
+    label,
+    accept: ".pfx,.p12",
+    onFiles: ([one]) => {
+      if (one) void hand.pickFile(name, { name: one.name, size: one.size, base64: () => base64Of(one) });
+    },
+  });
+  return (
+    <>
+      <Field label={softBreaks(label, "._")} example={t("workspaceApps.accounts.signs")} group>
+        {picker.input}
+        <span className="wa-account__box">
+          {file && <Input readOnly value={file} aria-label={label} />}
+          <Button icon={file ? undefined : "upload"} onClick={picker.open}>
+            {t(file ? "plugins.flow.changeFile" : "plugins.flow.chooseFile")}
+          </Button>
+        </span>
+      </Field>
+      <Field label={t("workspaceApps.accounts.filePassword")}>
+        <Input
+          type="password"
+          value={value}
+          autoComplete="new-password"
+          data-1p-ignore
+          onChange={(event) => hand.typePassword(name, event.target.value)}
+        />
+      </Field>
+    </>
+  );
+}
+async function base64Of(file: File): Promise<string> {
+  let bytes = "";
+  for (const byte of new Uint8Array(await file.arrayBuffer())) bytes += String.fromCharCode(byte);
+  return btoa(bytes);
+}
+
+/** What there is to know of a field whose value the app's code gets, and of a certificate what tells it from another. */
+const aboutField = (t: TFunction, { readable, kept }: AccountFieldInHand, label: string) => {
+  const text = readable
+    ? t("workspaceApps.accounts.readableHint")
+    : kept?.certificate && `SHA-256: ${kept.certificate.fingerprint}`;
+  return text ? { name: t("common.about", { label }), text } : undefined;
+};
 
 function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
   const { t } = useTranslation();
   const label = fieldLabel(field);
+  if (field.kind === "certificate") return <CertificateBox field={field} hand={hand} label={label} />;
   return (
     <Field
       label={softBreaks(label, "._")}
-      hint={readsHint(t, field, label)}
+      hint={aboutField(t, field, label)}
       labelAside={field.readable && <span className="wa-account__reads">{t("workspaceApps.accounts.readable")}</span>}
     >
       <FieldBox field={field} hand={hand} />
@@ -402,18 +448,31 @@ function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
 
 /** A field of an account filled in before: what it holds, and its box once it is to hold something else. */
 function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
-  const { t } = useTranslation();
-  const { name, kept, readable } = field;
+  const { t, i18n } = useTranslation();
+  const { name, kind, kept, readable } = field;
   const label = fieldLabel(field);
   const isOpen = hand.open === name;
   const act = isOpen ? "keep" : "change";
+  const box =
+    kind === "certificate" ? (
+      <FormStack>
+        <CertificateBox field={field} hand={hand} label={label} />
+      </FormStack>
+    ) : (
+      <FieldBox field={field} hand={hand} label={label} />
+    );
   return (
     <SettingRow
       title={softBreaks(label, "._")}
-      hint={readsHint(t, field, label)}
+      hint={aboutField(t, field, label)}
       status={
         <>
-          {heldText(t, field)}
+          {heldLines(t, i18n.language, field).map((line, at) => (
+            <Fragment key={line}>
+              {at > 0 && <br />}
+              {line}
+            </Fragment>
+          ))}
           {readable && (
             <>
               <br />
@@ -422,7 +481,7 @@ function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
           )}
         </>
       }
-      under={isOpen ? <FieldBox field={field} hand={hand} label={label} /> : undefined}
+      under={isOpen ? box : undefined}
     >
       {(!isOpen || kept) && (
         <Button

@@ -7,7 +7,7 @@
   renewal lease), ADR 0144 (the Vault), ADR 0019 and ADR 0210 (the outbound guard and the operator's allow-lists),
   ADR 0237 (the lent-internet relay, whose two marks the socket relay starts from), ADR 0194 (registered hosts),
   ADR 0060 (native mode)
-- Code: §4, §6, §9 and §10 are written, with the first four rows and the last two of §12, and of §1 to §3 and §7 the account the
+- Code: §4, §5, §6, §9 and §10 are written, with the first four rows and the last two of §12, and of §1 to §3 and §7 the account the
   workspace shares (`scope: "app"`) and each person's own (`scope: "person"`), whose fields a person types
   (`secrets(...)`) or that they sign in to (`oauth2(...)`), and §8, below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
   `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
@@ -152,12 +152,24 @@
   disconnect it, whatever the service answers, and what the code never took waits on the Activity tab. While the app is
   Paused or Archived its changes wait. Once a person takes the account's approval back, its hosts are closed to the app too,
   so a log-out then fails and waits for a person, who is told that the sign-in may stay listed at the service.
+- Code of a certificate (§5): `openssl.ts` beside the accounts is the one place that runs the program, over pipes, four at
+  once. `certificates.ts` opens a file, seals what is kept of it, reads what may be shown and signs. What is shown is in the
+  field's row (`certificate`), which `form` gives to whoever may connect the account and to nobody else. `presenting` in
+  `outbound.ts` picks which certificate a call shows: of the accounts that name the host, the one whose Stand-in the request
+  holds, else the ones this call got, else the only one there is. Of several left it is refused with `not_bound` (reason
+  `several_certificates`), for none is better than somebody else's. Each such call has a connection of its own, so none is
+  ever used by another. Past its last day an account is broken for `expired`, settled by the workers' minute
+  (`settleCertificates`) and told as any other break. The image names both packages, and a server without the program, or
+  without its older algorithms where a file needs them, says so. Tests: engine `certificates.test.ts` (each packing, each
+  refusal and each scheme, checked by `openssl` itself; its files are made as it runs) and
+  `workspace-app-certificates.test.ts` (calls, redirects, a renegotiation, a WebSocket, signing), and
+  `workspace-app-certificates.test.ts` of the server; client, web and phone with the other accounts'.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with anything but
-  `held()`, or of each person's own, and a certificate) is kept and can't go live; and everything of the other sections. Where
+  `held()`, or of each person's own) is kept and can't go live; a certificate packed anew for a Visit's browser (§5, ADR 0411);
+  and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the Vault's
-  access and uses in `packages/engine/src/vault/` (`vault_uses`), the credential masking (`redactCredentials`), and
-  `openssl` and `openssl-provider-legacy` in the `Dockerfile`.
+  access and uses in `packages/engine/src/vault/` (`vault_uses`), and the credential masking (`redactCredentials`).
 
 ## Context
 
@@ -572,6 +584,8 @@ Each is a Guard, and ADR 0413 holds the tables and what happens at each.
 | App accounts | 5,000 per app, 2,000 in one collection |
 | A field of an account | 16 KB |
 | A certificate file | 64 KB |
+| Certificate files opened at once, and the time each has | 4, 10 s |
+| What one signature signs | 1 MB |
 | Signing calls per app | 600 a minute |
 | Sign-in clients saved for one app alone, one that registered itself apart | 20 |
 | Registration by itself | 5 tries an hour per app and service, 8 an hour per service for the whole server |
@@ -603,8 +617,7 @@ would list them say that apps are off.
   large bodies: today it takes only whole ones, and held 262 MB for a file of 99 MiB.
 - A certificate's key crosses a pipe from another process inside the server's container, and is in the server's
   memory when it signs.
-- Calls with the same key and certificate may share a kept connection where the outside server keeps one open.
-  Calls with another certificate, or none, never do.
+- No call that shows a certificate shares a connection with another, so each one pays for a handshake.
 - The server holds memory for apps' sockets. A silent socket is small. A hostile service can make the relay hold an
   unfinished message on every socket it has, so the limit on sockets is sized against that.
 - A workspace that uses one service through a Connector and through an app keeps two clients for it.

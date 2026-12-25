@@ -1071,6 +1071,10 @@ beforeAll(async () => {
     accountId: appAccountId,
     field: "tripwire app field",
     standIn: "tripwire-stand-in",
+    certificate: {
+      ...{ subject: "tripwire holder", issuer: "tripwire issuer", taxId: "tripwire-tax-id" },
+      ...{ from: "2026-01-01T00:00:00.000Z", to: "2027-01-01T00:00:00.000Z", fingerprint: "tripwire-fingerprint" },
+    },
   });
   // It signs in at its service (ADR 0408 §6): the workspace's client there, what the account holds, a sign-in on its way.
   const signInClientId = crypto.randomUUID();

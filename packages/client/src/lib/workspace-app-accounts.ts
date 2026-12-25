@@ -13,6 +13,7 @@ import type {
   WorkspaceAppAccountField,
   WorkspaceAppAccountItem,
   WorkspaceAppAccountOfKey,
+  WorkspaceAppCertificate,
 } from "../api/types";
 import {
   useConnectAppAccount,
@@ -21,7 +22,7 @@ import {
 } from "../api/workspace-app-accounts";
 import type { VaultItemApp } from "../vault/types";
 import { errorText } from "./errors";
-import { joinNames, joinSentences, relativeTime } from "./format";
+import { formatShortDate, joinNames, joinSentences, relativeTime } from "./format";
 import { accountHeld, signInClientLine } from "./workspace-app-reach";
 
 /* Its words. */
@@ -36,6 +37,7 @@ const WHY = {
   sign_in: "signIn",
   refused: "refused",
   ended: "ended",
+  expired: "expired",
   client_refused: "clientRefused",
   client_gone: "clientGone",
   unpaired: "unpaired",
@@ -105,15 +107,24 @@ function keptText(t: TFunction, kept: NonNullable<WorkspaceAppAccountField["kept
   return kept.by ? t("workspaceApps.accounts.vaultOf", { name: kept.by.name }) : t("workspaceApps.accounts.vaultSome");
 }
 
-/** What a field holds, in words: what the person just gave it, or what it held already. */
-export const heldText = (t: TFunction, { item, isChanged, kept }: AccountFieldInHand) =>
-  item
-    ? t("workspaceApps.accounts.fromVault", { title: item.title })
-    : isChanged
-      ? t("workspaceApps.accounts.new")
-      : kept
-        ? keptText(t, kept)
-        : t("workspaceApps.accounts.empty");
+const validUntil = (t: TFunction, locale: string, { to }: WorkspaceAppCertificate) =>
+  t("workspaceApps.accounts.validUntil", { date: formatShortDate(locale, to, true) });
+/** What may be read of a certificate that is kept: whom it names, who issued it and its last day. */
+const certificateLines = (t: TFunction, locale: string, one: WorkspaceAppCertificate) => [
+  // Many names of Brazil's end with the number already.
+  one.taxId && !one.subject.includes(one.taxId) ? `${one.subject} · ${one.taxId}` : one.subject,
+  t("workspaceApps.accounts.issuedBy", { name: one.issuer }),
+  validUntil(t, locale, one),
+];
+
+/** What a field holds, in words, a line each: what the person just gave it, or what it held already. */
+export function heldLines(t: TFunction, locale: string, { item, file, isChanged, kept }: AccountFieldInHand): string[] {
+  if (item) return [t("workspaceApps.accounts.fromVault", { title: item.title })];
+  if (file) return [file];
+  if (isChanged) return [t("workspaceApps.accounts.new")];
+  if (kept?.certificate) return certificateLines(t, locale, kept.certificate);
+  return [kept ? keptText(t, kept) : t("workspaceApps.accounts.empty")];
+}
 
 /** What a Vault item says of an app that uses it: each field that takes it with who picked it there, and when it last did. */
 export const itemAppLines = (
@@ -138,6 +149,10 @@ export const cardAccounts = (now: readonly WorkspaceAppAccount[] | undefined, na
   // One each person connects for themselves is asked for before the app's page.
   (now ?? []).filter(({ account, approved, used, own }) => names.includes(account) && approved && used && !own);
 
+/** The last day of its certificate, for whoever may put another in its place. */
+const lastDays = (t: TFunction, locale: string, { form }: Pick<WorkspaceAppAccount, "form">) =>
+  (form?.fields ?? []).flatMap(({ kept }) => (kept?.certificate ? [validUntil(t, locale, kept.certificate)] : []));
+
 /** An account as a row of the app's manage page: what it says of itself, and what the reader may do. */
 export interface AccountRow {
   account: string;
@@ -158,6 +173,7 @@ export function accountRows(
   { accounts, accountsMissing }: Pick<WorkspaceAppAccess, "accounts" | "accountsMissing">,
   /** How each stands. Left out: it is being read. */
   now: readonly WorkspaceAppAccount[] | undefined,
+  locale: string,
 ): AccountRow[] {
   const missing = accountsMissing.map(
     ({ account, asked }): AccountRow => ({
@@ -200,6 +216,7 @@ export function accountRows(
         lines: [
           ...(its ? [accountIs(t, its)] : []),
           ...(why ? [why] : []),
+          ...(its?.state === "connected" ? lastDays(t, locale, its) : []),
           accountHosts(t, { hosts, held: its?.held }),
           ...(its?.signIn ? [signInClientLine(t, its.signIn)] : []),
           ...(used ? [] : [t("workspaceApps.accounts.unused")]),
@@ -264,10 +281,24 @@ const holds = (item: WorkspaceAppAccountItem, takes: WorkspaceAppAccountField["t
   takes === "secret" ? item.hasSecret : takes === "username" && !!item.username;
 
 /** What a person gave a field in the dialog. Nothing: what it holds stays, if it holds something. */
-type Given = { value: string } | { item: WorkspaceAppAccountItem };
+type Given =
+  | { value: string }
+  | { item: WorkspaceAppAccountItem }
+  /** A certificate's, in base64, and what opens it. */
+  | { file: { name: string; content: string } | null; password: string };
+/** A file a person picked, on the web or the phone. */
+export interface PickedCertificate {
+  name: string;
+  size: number;
+  base64: () => Promise<string>;
+}
+/** The server's own limit: what is larger is no certificate, and isn't read. */
+const CERTIFICATE_BYTES = 64 * 1024;
 export interface AccountFieldInHand extends WorkspaceAppAccountField {
-  /** What is in its box. */
+  /** What is in its box: of a certificate, its file's password. */
   value: string;
+  /** The name of the certificate's file that was picked. */
+  file: string | null;
   /** The Vault item it is to use. */
   item: WorkspaceAppAccountItem | null;
   /** It holds, or was given, something. */
@@ -276,6 +307,9 @@ export interface AccountFieldInHand extends WorkspaceAppAccountField {
   /** The Vault items that can fill it. */
   items: WorkspaceAppAccountItem[];
 }
+
+const fileOf = (given: Given | undefined) => (given && "file" in given ? given.file : null);
+const passwordOf = (given: Given | undefined) => (given && "file" in given ? given.password : "");
 
 /** An account the app has, with whatever changes of it while it is on screen. */
 export function useAppAccount(orgId: string, app: string, account: string) {
@@ -307,12 +341,16 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
   const items = (vault.data ?? []).toSorted((a, b) => Number(b.personal) - Number(a.personal));
   const fields = (form?.fields ?? []).map((field): AccountFieldInHand => {
     const own = given[field.name];
-    const [value, item] = own === undefined ? ["", null] : "item" in own ? ["", own.item] : [own.value, null];
-    const isChanged = item !== null || value.trim() !== "";
+    const item = own && "item" in own ? own.item : null;
+    const file = own && "file" in own ? own.file : null;
+    const value = !own || "item" in own ? "" : "file" in own ? own.password : own.value;
+    // A file may have no password, and a password without its file is nothing yet.
+    const isChanged = item !== null || file !== null || (field.kind !== "certificate" && value.trim() !== "");
     return {
       ...field,
       value,
       item,
+      file: file?.name ?? null,
       isChanged,
       isSet: isChanged || field.kept !== null,
       items: items.filter((one) => holds(one, field.takes)),
@@ -337,10 +375,11 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
       const answer = await connect.mutateAsync({
         over: form.over,
         fields: Object.fromEntries(
-          fields.map(({ name, item, value, isChanged }) => [
-            name,
-            item ? { item: item.id } : isChanged ? { value } : { keep: true as const },
-          ]),
+          fields.map(({ name, item, value, isChanged }) => {
+            const own = given[name];
+            if (own && "file" in own && own.file) return [name, { file: own.file.content, password: own.password }];
+            return [name, item ? { item: item.id } : isChanged ? { value } : { keep: true as const }];
+          }),
         ),
         ...lendsOf(account, away),
         ...(unchecked && { unchecked }),
@@ -384,6 +423,20 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
     failed,
     done,
     type: (name: string, value: string) => give(name, value === "" ? null : { value }),
+    /** Picks a certificate's file, in place of the one before. Its password stays as it was typed. */
+    pickFile: async (name: string, { name: file, size, base64 }: PickedCertificate) => {
+      const refuse = (why: "certificateTooLarge" | "certificateUnreadable") =>
+        setFailed({ check: null, error: t(`errors.workspaceApps.${why}`) });
+      if (size > CERTIFICATE_BYTES) return refuse("certificateTooLarge");
+      const content = await base64().catch(() => null);
+      if (!content) return refuse("certificateUnreadable");
+      setFailed(null);
+      setGiven((now) => ({ ...now, [name]: { file: { name: file, content }, password: passwordOf(now[name]) } }));
+    },
+    typePassword: (name: string, password: string) => {
+      setFailed(null);
+      setGiven((now) => ({ ...now, [name]: { file: fileOf(now[name]), password } }));
+    },
     use: (name: string, item: WorkspaceAppAccountItem | null) => give(name, item && { item }),
     fill: (item: WorkspaceAppAccountItem) => {
       setFailed(null);

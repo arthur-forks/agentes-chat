@@ -1,4 +1,9 @@
-import { APP_ACCOUNT_KEY_CHARS, APP_ACCOUNTS, APP_HOSTS } from "@agenteschat/adapters/app-guards";
+import {
+  APP_ACCOUNT_KEY_CHARS,
+  APP_ACCOUNTS,
+  APP_CERTIFICATE_BYTES,
+  APP_HOSTS,
+} from "@agenteschat/adapters/app-guards";
 import {
   ACCOUNT_BREAKS,
   ACCOUNT_CHANGE_ACTS,
@@ -66,6 +71,23 @@ export const Lends = z
   })
   .openapi("WorkspaceAppAccountLends");
 
+/** What may be read of a certificate that was given: its key stays with the server (ADR 0408 §5). */
+const Certificate = z
+  .object({
+    subject: z.string().openapi({ description: "Whom it names" }),
+    issuer: z.string(),
+    taxId: z.string().nullable().openapi({ description: "The holder's CNPJ or CPF, of a Brazilian one" }),
+    from: z.string(),
+    to: z.string().openapi({ description: "Its last day. Past it the account needs reconnecting" }),
+    fingerprint: z.string().openapi({ description: "SHA-256" }),
+  })
+  .openapi("WorkspaceAppCertificate");
+/** Its bytes as they come from the file, in base64. A little over the limit is told apart from what is none at all. */
+const CertificateFile = z
+  .base64()
+  .max(2 * APP_CERTIFICATE_BYTES)
+  .transform((text): Uint8Array => Buffer.from(text, "base64"));
+
 const Account = z
   .object({
     account: z.string().openapi({ description: "Its name in the app" }),
@@ -98,7 +120,7 @@ const Account = z
     connectedAt: z.string().nullable(),
     why: z.enum(ACCOUNT_BREAKS).nullable().openapi({
       description:
-        "Why it needs reconnecting. `app`: its code said so, as `said`. `vault_*`: a Vault item it uses was deleted, unshared, had the app taken off its list, or is empty. `unreadable`: this server can't open what was saved. `fields`: the app asks for something else now. `sign_in`: it signs in another way now, or asks for more there. `refused`: the service didn't renew the sign-in, as `said`. `ended`: the sign-in is over and nothing renews it. `client_refused`: the service doesn't take its Sign-in client. `client_gone`: that client was removed or replaced. `unpaired`: I let the app hold one of mine, and haven't signed in on its page yet.",
+        "Why it needs reconnecting. `app`: its code said so, as `said`. `vault_*`: a Vault item it uses was deleted, unshared, had the app taken off its list, or is empty. `unreadable`: this server can't open what was saved. `expired`: its certificate is past its last day. `fields`: the app asks for something else now. `sign_in`: it signs in another way now, or asks for more there. `refused`: the service didn't renew the sign-in, as `said`. `ended`: the sign-in is over and nothing renews it. `client_refused`: the service doesn't take its Sign-in client. `client_gone`: that client was removed or replaced. `unpaired`: I let the app hold one of mine, and haven't signed in on its page yet.",
     }),
     said: z.string().nullable(),
     mayConnect: z.boolean().openapi({ description: "Whether I may connect it, or fill it in anew" }),
@@ -132,7 +154,9 @@ const Account = z
           z.object({
             name: z.string(),
             label: z.string().nullable(),
-            kind: z.enum(["secret", "plain"]),
+            kind: z
+              .enum(["secret", "plain", "certificate"])
+              .openapi({ description: "`certificate`: a file with its password, given together" }),
             readable: z.boolean().openapi({ description: "The app's code reads the value itself" }),
             takes: z
               .enum(["username", "secret"])
@@ -145,6 +169,7 @@ const Account = z
                 }),
                 vault: z.boolean(),
                 by: Named.nullable().openapi({ description: "Who had it use that item" }),
+                certificate: Certificate.nullable().openapi({ description: "Of a certificate, what is no secret" }),
               })
               .nullable()
               .openapi({ description: "That it holds something already, never what" }),
@@ -267,13 +292,21 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
                       z.union([
                         z.strictObject({ value: z.string() }),
                         z.strictObject({ item: z.uuid() }),
+                        z.strictObject({
+                          file: CertificateFile.openapi({
+                            type: "string",
+                            format: "byte",
+                            description: "A certificate file (`.pfx`, `.p12`), in base64",
+                          }),
+                          password: z.string().max(1000).openapi({ description: "The file's. Empty: it has none" }),
+                        }),
                         z.strictObject({ keep: z.literal(true) }),
                       ]),
                     )
                     .optional()
                     .openapi({
                       description:
-                        "Every field by its name: a `value`, a Vault `item` whose value the server uses each time, or `keep` for what it holds",
+                        "Every field by its name: a `value`, a Vault `item` whose value the server uses each time, a certificate's `file` with its `password`, neither of which is kept, or `keep` for what it holds",
                     }),
                   signedIn: z.uuid().optional().openapi({
                     description: "In place of `fields`: a sign-in at the service that waits (`waits`), once more",

@@ -5,6 +5,7 @@
  * every other check, and are taken out of the answer (ADR 0408 §3). Bodies are passed on as they come, both ways: none is
  * held here but a text that Stand-ins may be in.
  */
+import type { IncomingMessage } from "node:http";
 import { request as httpsRequest } from "node:https";
 import {
   APP_OUTSIDE_CALL_DAYS,
@@ -385,7 +386,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
    */
   const guardShowing = (shown: { key: string; cert: string }, internet: boolean) => {
     const send = deps.request ?? httpsRequest;
-    const request = ((options: object, answered: Parameters<typeof httpsRequest>[1]) =>
+    const request = ((options: object, answered: (response: IncomingMessage) => void) =>
       send({ ...options, ...shown, agent: false }, answered)) as typeof httpsRequest;
     return publicHttpsFetch({ resolve: deps.resolve, request, internet });
   };

@@ -75,7 +75,7 @@ describe("an account of my own", () => {
       accounts: [{ account: "mail", hosts: ["mail.example.com"], approvedAt: "", used: true }],
       accountsMissing: [],
     };
-    const [row] = accountRows(t, access, [account({ away: true })]);
+    const [row] = accountRows(t, access, [account({ away: true })], "en");
     expect(row).toMatchObject({ act: null, ask: null, mayDisconnect: false });
     expect(row?.lines.join(" ")).toBe(
       "Each person connects their own, and only if they want to. Its secrets go only to mail.example.com.",

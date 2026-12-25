@@ -4,6 +4,7 @@
  * a log.
  */
 import { spawn } from "node:child_process";
+import type { EventEmitter } from "node:events";
 import type { Writable } from "node:stream";
 import { APP_CERTIFICATE_OPEN_MS, APP_CERTIFICATES_AT_ONCE } from "@agenteschat/adapters";
 
@@ -43,7 +44,9 @@ function run({ args, stdin, password, program = Bun.which("openssl") }: OpensslA
   return new Promise((resolve) => {
     // Nothing of the server's own environment, where its secrets are.
     const child = spawn(program, args, { env: { LC_ALL: "C" }, stdio: ["pipe", "pipe", "pipe", "pipe"] });
-    child.once("error", () => resolve({ failed: "missing" }));
+    // Its own events aren't in its type here.
+    const events = child as unknown as EventEmitter;
+    events.once("error", () => resolve({ failed: "missing" }));
     // It never began, and has no pipes.
     if (child.pid === undefined) return;
     const said = { out: [] as Buffer[], error: [] as Buffer[] };
@@ -63,7 +66,7 @@ function run({ args, stdin, password, program = Bun.which("openssl") }: OpensslA
     const secret = child.stdio[3] as Writable;
     // One that ends before it read them has said why already.
     for (const pipe of [child.stdin, secret]) pipe.on("error", () => {});
-    child.once("close", (code) => {
+    events.once("close", (code: number | null) => {
       clearTimeout(late);
       if (isStopped) resolve({ failed: "stopped" });
       else if (code === 0) resolve({ out: Buffer.concat(said.out) });

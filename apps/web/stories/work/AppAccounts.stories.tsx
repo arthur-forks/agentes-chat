@@ -1,4 +1,9 @@
-import type { WorkspaceAppAccount, WorkspaceAppAccountItem } from "@agenteschat/client";
+import {
+  ApiError,
+  type WorkspaceAppAccount,
+  type WorkspaceAppAccountItem,
+  type WorkspaceAppCertificate,
+} from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fireEvent, userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
@@ -11,6 +16,7 @@ import {
   fakeAppAccount,
   fakeAppHost,
   fakeAppTools,
+  fakeCertificate,
   fakeHeldAccount,
   fakeManyAccounts,
 } from "../../test/fakes/workspace-apps";
@@ -90,6 +96,7 @@ const at = (
     access,
     items = [],
     name = "Orders",
+    refusal,
     play = async () => {
       await found('[role="tabpanel"] .ac-setrow');
     },
@@ -97,6 +104,8 @@ const at = (
     access?: Partial<FakeAppAccess>;
     items?: WorkspaceAppAccountItem[];
     name?: string;
+    /** What the server refuses a change with. */
+    refusal?: ApiError;
     play?: () => Promise<void>;
   } = {},
 ): StoryObj => {
@@ -105,6 +114,7 @@ const at = (
     state: (s: FakeState): FakeState => ({
       ...s,
       accountItems: items,
+      workspaceAppRefusal: refusal,
       appTools: [fakeAppTools({ app })],
       appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...fakeAccounts(...accounts), ...access })],
     }),
@@ -249,6 +259,62 @@ export const ConnectingWorstCase = at(
     },
   ],
   { name: LONG, items: LONG_ITEMS, play: opens },
+);
+
+/** A certificate: its file and the file's password, then what may be read of it. */
+const COMPANY = { label: "Company certificate", kind: "certificate", takes: null } as const;
+const signs = (kept?: WorkspaceAppCertificate, label = COMPANY.label) => ({
+  over: kept ? "c-1" : null,
+  fields: [
+    fakeAccountField("company", { ...COMPANY, label, kept: kept ? { ...KEPT, certificate: kept } : null }),
+    fakeAccountField("password", { label: "Password", kept: kept ? KEPT : null }),
+  ],
+});
+const picks = async (name: string) => {
+  const files = [new File(["not a real certificate"], name)];
+  fireEvent.change(await found('[role="dialog"] input[type="file"]'), { target: { files } });
+  await found('[role="dialog"] input[readonly]');
+};
+export const Certificate = at([fakeAppAccount("bank", { form: signs() })], { play: opens });
+export const CertificateRefused = at([fakeAppAccount("bank", { form: signs() })], {
+  refusal: new ApiError(400, "workspace_app.certificate_password", "Wrong password"),
+  play: async () => {
+    await opens();
+    await picks("example-company-2026.pfx");
+    await type(-1, "not a real password");
+    await connects();
+    await found('[role="dialog"] .ac-notice');
+  },
+});
+export const CertificateKept = at([fakeAppAccount("bank", kept({ form: signs(fakeCertificate()) }))], { play: opens });
+export const CertificateExpired = at([
+  fakeAppAccount("bank", kept({ state: "needs_reconnect", why: "expired", form: signs(fakeCertificate()) })),
+]);
+/** The longest names, and a file of a longer one picked over it. */
+export const CertificateWorstCase = at(
+  [
+    fakeAppAccount(
+      SERVICE,
+      kept({
+        ...{ state: "needs_reconnect", why: "expired", hosts: FAR },
+        form: signs(
+          fakeCertificate({
+            subject: "COMPANHIA DE ENGENHARIA E SANEAMENTO DA REGIAO METROPOLITANA DO LITORAL SUL LTDA:11222333000181",
+            issuer: "Autoridade Certificadora Exemplo da Secretaria dos Registros do Estado do Litoral Sul v5",
+          }),
+          "The certificate of the company that pays, as the accountant of the region exported it",
+        ),
+      }),
+    ),
+  ],
+  {
+    name: LONG,
+    play: async () => {
+      await opens();
+      await press('[role="dialog"] .ac-setrow .ac-btn', 0);
+      await picks("companhia_de_engenharia_e_saneamento_da_regiao_metropolitana_do_litoral_sul_2026_final.pfx");
+    },
+  },
 );
 
 /** Asked before it is disconnected, and before it is taken from the app. */

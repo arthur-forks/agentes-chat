@@ -303,6 +303,7 @@ function accountNotes(t: TFunction, piece: AccountPiece): string[] {
     ...(read.length > 0
       ? [t("workspaceApps.reach.accountReads", { fields: fieldsSaid(t, read), count: read.length })]
       : []),
+    ...(!adds && fields.some(({ kind }) => kind === "certificate") ? [t("workspaceApps.accounts.signs")] : []),
     ...(signsIn ? signInNotes(t, signsIn, adds) : []),
   ];
 }

@@ -46530,6 +46530,30 @@
   "errors.workspaceApps.accountFieldTooLarge": {
     "value": "What you put in {{field}} is too large. A field holds 16 KB."
   },
+  "errors.workspaceApps.certificatePassword": {
+    "value": "This password doesn't open the file."
+  },
+  "errors.workspaceApps.certificateUnreadable": {
+    "value": "This file isn't a certificate that can be used here."
+  },
+  "errors.workspaceApps.certificateNoKey": {
+    "value": "This file has no private key. Export the certificate again, with its key."
+  },
+  "errors.workspaceApps.certificateNoCertificate": {
+    "value": "This file has a key, but not its certificate."
+  },
+  "errors.workspaceApps.certificateManyKeys": {
+    "value": "This file has more than one key. Pick one with a single certificate."
+  },
+  "errors.workspaceApps.certificateDates": {
+    "value": "This certificate expired, or isn't valid yet."
+  },
+  "errors.workspaceApps.certificateTooLarge": {
+    "value": "This file is too large for a certificate."
+  },
+  "errors.workspaceApps.certificateNoProgram": {
+    "value": "This server can't open certificates: openssl isn't installed on it."
+  },
   "errors.workspaceApps.webhookNotLive": {
     "value": "The live Version doesn't have this webhook. Nothing was changed."
   },
@@ -69294,6 +69318,9 @@
   "workspaceApps.refusals.handshakeFailed": {
     "value": "The connection to {{host}} could not be opened."
   },
+  "workspaceApps.refusals.schemeRefused": {
+    "value": "This certificate cannot sign that way."
+  },
   "workspaceApps.refusals.readOnly": {
     "value": "This call may only read."
   },
@@ -69525,6 +69552,9 @@
   "workspaceApps.accounts.why.ended": {
     "value": "Its sign-in ran out and nothing renews it."
   },
+  "workspaceApps.accounts.why.expired": {
+    "value": "Its certificate expired."
+  },
   "workspaceApps.accounts.why.clientRefused": {
     "value": "The service doesn't accept the Sign-in client any more."
   },
@@ -69572,6 +69602,18 @@
   },
   "workspaceApps.accounts.readableHint": {
     "value": "The app's code gets this value itself, and can show it or send it on. It never gets the others."
+  },
+  "workspaceApps.accounts.signs": {
+    "value": "The app calls and signs with this certificate, and never gets its key."
+  },
+  "workspaceApps.accounts.filePassword": {
+    "value": "File password, if it has one"
+  },
+  "workspaceApps.accounts.issuedBy": {
+    "value": "Issued by {{name}}"
+  },
+  "workspaceApps.accounts.validUntil": {
+    "value": "Valid until {{date}}"
   },
   "workspaceApps.accounts.kept": {
     "value": "Saved"
