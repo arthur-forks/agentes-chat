@@ -73,6 +73,7 @@ describe("the agents an app gives work to", () => {
     });
     expect([mine?.settles, theirs?.settles]).toEqual(["a1", null]);
     expect(hidden?.title).toBe("An agent");
+    expect(hidden?.takesBack("Leads").title).toBe("Take an agent away from Leads?");
     expect(mine?.takesBack("Leads")).toMatchObject({
       title: "Take Ada away from Leads?",
       change: { agentsOut: ["reader"] },

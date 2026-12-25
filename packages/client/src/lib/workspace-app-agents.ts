@@ -51,7 +51,7 @@ export const agentRows = (t: TFunction, { agents = [] }: Given): GivenAgentRow[]
       ],
       settles: agent.manages && !isOn ? agent.id : null,
       takesBack: (name) => ({
-        title: t("workspaceApps.reads.asking", { name, place: title }),
+        title: t("workspaceApps.reads.asking", { name, place: agent.name ?? t("audit.change.area.agent") }),
         line: t("workspaceApps.reads.askingLine"),
         change: { agentsOut: [need] },
       }),
@@ -99,8 +99,7 @@ export const appWorkRows = (
     .map(({ app: { id, handle, name }, isOn, share, level, approved, used, cost }) => {
       const spent = t("workspaceApps.work.used", { percent: formatPercent(locale, used) });
       const money =
-        cost &&
-        t("billing.usedOf", { used: usd(locale, cost.spentNanoUsd), limit: usd(locale, cost.limitNanoUsd) });
+        cost && t("billing.usedOf", { used: usd(locale, cost.spentNanoUsd), limit: usd(locale, cost.limitNanoUsd) });
       return {
         ...{ id, handle, name, share, level },
         isOn: isOn === true,

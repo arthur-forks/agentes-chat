@@ -142,7 +142,8 @@ describe("who it is given to", () => {
     await app.assignments.sweep();
     const waits = async () =>
       Promise.all(ids.map(async (id) => (await app.call("peek", { name: "ask", id })).agent?.state));
-    expect(await waits()).toEqual(["working", "working", "working", "waiting", "waiting"]);
+    // Their Steps run beside each other, so which of them asked first is anybody's guess.
+    expect((await waits()).sort()).toEqual(["waiting", "waiting", "working", "working", "working"]);
     await app.settle();
     expect(await app.states(ids)).toEqual(ids.map(() => "done"));
     expect(await waits()).toEqual(ids.map(() => undefined));
@@ -230,6 +231,8 @@ test("the Building guide's own example keeps what the agent read of a lead, and 
   );
   await app.call("add", { text: "What do forty lamps cost?" });
   await app.call("add", { text: "Hello" });
+  // What its page shows meanwhile.
+  expect(await app.call("leads")).toMatchObject([{ state: "reading" }, { state: "reading" }]);
   await app.settle();
   expect(await app.call("leads")).toEqual([
     expect.objectContaining({ state: "read", score: 90, why: "They ask for a price." }),
