@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { WorkspaceAppData } from "@agenteschat/client";
 import {
   ARCHIVED,
   type FakeAppAccess,
@@ -8,11 +9,13 @@ import {
   fakeAppsUsage,
   fakeAppTools,
   fakeComputing,
+  fakeDeletedFile,
 } from "../../../web/test/fakes/workspace-apps";
 import { asked, controls, type FakeState, phone, press, pressAction, seedState, show, words } from "../render";
 
 const { AppsUsage } = await import("../../src/features/workspace-apps/AppUsage");
 const { AppManageScreen, AppManageTabScreen } = await import("../../src/features/workspace-apps/AppManage");
+const { AppFoldersScreen } = await import("../../src/features/workspace-apps/AppFiles");
 const { appLinkFromUrl } = await import("../../src/features/links/app-links");
 
 interface Opened {
@@ -108,20 +111,66 @@ describe("an app's manage page, on the phone (ADR 0401 §5)", () => {
     expect(listed()).toBe(20);
   });
 
-  test("what it keeps is said by table, with the one file of all of it", async () => {
-    const data = { id: "app-orders", name: "Orders", handle: "orders", mine: true, bytes: 1, download: null };
+  const data = (over: Partial<WorkspaceAppData> = {}): WorkspaceAppData => ({
+    ...{ id: "app-orders", name: "Orders", handle: "orders", mine: true },
+    ...{ tables: { bytes: 1, download: null }, files: { count: 1204, bytes: 1, download: null } },
+    ...over,
+  });
+  const prepared = (state: FakeState) => asked(state, "imports.prepareApp").map((args) => args.slice(1));
+
+  test("what it keeps is said by table and in files, each with the file of all of it", async () => {
     const state = await open("data", {
       app: {
         tables: [{ name: "orders", rows: 1240, more: false, bytes: 2 * 1024 ** 2 }],
         files: { count: 1204, bytes: 3 * 1024 ** 3 },
       },
-      more: { workspaceAppData: [data] },
+      more: { workspaceAppData: [data()] },
     });
     expect(words()).toContain("1,240 rows · 2 MB");
     expect(words()).toContain("1,204 files");
     expect(words()).toContain("3 GB");
-    await press(/^Orders/);
-    expect(state.calls.some(({ method, args }) => /prepare/i.test(method) && args.includes("app-orders"))).toBe(true);
+    // None of its files is in a folder.
+    expect(controls()).not.toContain("Choose a folder");
+    await press(/^All tables in a zip file/);
+    await press("Download all files");
+    expect(prepared(state)).toEqual([
+      ["app-orders", { what: "tables" }],
+      ["app-orders", { what: "files" }],
+    ]);
+    expect(row("All files")).toContain("Preparing the file");
+  });
+
+  test("one folder's files are taken out, a screen for each level", async () => {
+    const state = await open("data", {
+      app: { files: { count: 3, bytes: 1 }, folders: ["invoices/2026/", "photos/"] },
+      more: { workspaceAppData: [data()] },
+    });
+    await press("Choose a folder");
+    expect(phone.opened.at(-1)).toBe("/app-manage/app-orders/folders");
+    await show(<AppFoldersScreen app="app-orders" inside={null} />, { state });
+    expect(controls()).not.toContain("Download this folder");
+    await press("invoices");
+    expect(phone.opened.at(-1)).toBe("/app-manage/app-orders/folders?in=invoices%2F");
+    await show(<AppFoldersScreen app="app-orders" inside="invoices/2026/" />, { state });
+    expect(words()).toContain("There are no folders in this one.");
+    await press("Download this folder");
+    expect(prepared(state)).toEqual([["app-orders", { what: "files", folder: "invoices/2026/" }]]);
+  });
+
+  test("a file it deleted is restored, or all of them once a person says so", async () => {
+    const state = await open("data", {
+      app: { deleted: [fakeDeletedFile("plan.pdf", 0.5), fakeDeletedFile("a/b.pdf"), fakeDeletedFile("a/c.pdf")] },
+    });
+    const sent = () => asked(state, "workspaceApps.restoreFiles").map((args) => args[2]);
+    expect(row("plan.pdf")).toContain("Gone today");
+    await pressAction(row("plan.pdf"), "Restore: plan.pdf");
+    expect(sent()).toEqual([{ id: "deleted-plan.pdf" }]);
+    expect(row("plan.pdf")).toBe("");
+    await press("Restore all");
+    expect(sent()).toHaveLength(1);
+    await press("Restore");
+    expect(sent().at(-1)).toMatchObject({ find: "" });
+    expect(words()).toContain("It deleted no file in the last 7 days.");
   });
 
   test("what it used is said in numbers, with what refused it", async () => {

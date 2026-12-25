@@ -195,7 +195,8 @@ for (const [name, make] of Object.entries(STORES))
       expect(await look(`return ctx.files.list("")`)).toEqual({ files: [], cursor: null });
       expect(await filesKept(a.f.db, a.app)).toEqual({ count: 0, bytes: 0 });
 
-      await sweep(2 * HOUR);
+      // Its bytes stay as long as a person can still restore it.
+      await sweep(8 * 24 * HOUR);
       expect(await store.list(`orgs/${a.app.orgId}/workspace-apps/${a.app.id}/files/`)).toEqual([]);
       expect(await a.f.db.$count(workspaceAppStoredFiles)).toBe(0);
     });

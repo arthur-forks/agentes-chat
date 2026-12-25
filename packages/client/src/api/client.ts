@@ -493,6 +493,7 @@ import type {
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
+  WorkspaceAppDeletedFiles,
   WorkspaceAppDownload,
   WorkspaceAppExecution,
   WorkspaceAppExecutions,
@@ -500,6 +501,7 @@ import type {
   WorkspaceAppExecutionsDecision,
   WorkspaceAppFileAbout,
   WorkspaceAppFirings,
+  WorkspaceAppFolders,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppListener,
@@ -511,6 +513,8 @@ import type {
   WorkspaceAppPlace,
   WorkspaceAppReachApproval,
   WorkspaceAppReachRequest,
+  WorkspaceAppRestore,
+  WorkspaceAppRestoredFiles,
   WorkspaceAppSchedule,
   WorkspaceAppScheduleAct,
   WorkspaceAppSignInClientGiven,
@@ -531,6 +535,7 @@ import type {
   WorkspaceAppWebhook,
   WorkspaceAppWebhookCalls,
   WorkspaceAppWentLive,
+  WorkspaceAppZip,
   WorkspaceBoot,
   WorkspaceBootPart,
   WorkspaceEmail,
@@ -1309,10 +1314,10 @@ export interface ApiClient {
     exportUrl(orgId: string): string;
     /** The Workspace apps whose data I may take out (ADR 0404). */
     apps(orgId: string): Promise<WorkspaceAppData[]>;
-    /** Asks for a zip of all of an app's tables: a job writes it. */
-    prepareApp(orgId: string, appId: string): Promise<WorkspaceAppDownload>;
+    /** Asks for a zip of an app's tables, or of its files: a job writes it. */
+    prepareApp(orgId: string, appId: string, zip: WorkspaceAppZip): Promise<WorkspaceAppDownload>;
     /** Same-origin URL of that zip, once ready. */
-    appUrl(orgId: string, appId: string): string;
+    appUrl(orgId: string, appId: string, what: WorkspaceAppZip["what"]): string;
   };
   /**
    * The first agents my own AI proposed (ADR 0264): sent through `propose_first_agents` or pasted, one picked into an
@@ -1885,6 +1890,15 @@ export interface ApiClient {
     access(orgId: string, app: string): Promise<WorkspaceAppAccess>;
     /** What it keeps: each table's name, rows and bytes. For its owner and whoever manages the workspace's apps. */
     tables(orgId: string, app: string): Promise<WorkspaceAppTables>;
+    /** The folders of its files, a level at a time (ADR 0415 §11). */
+    folders(orgId: string, app: string, at: { in?: string; after?: string }): Promise<WorkspaceAppFolders>;
+    /** The files it deleted in the last days, the last one first (ADR 0415 §10). */
+    deletedFiles(
+      orgId: string,
+      app: string,
+      asked: { find?: string; after?: string },
+    ): Promise<WorkspaceAppDeletedFiles>;
+    restoreFiles(orgId: string, app: string, which: WorkspaceAppRestore): Promise<WorkspaceAppRestoredFiles>;
     /** What it used, day by day. For the same. */
     usage(orgId: string, app: string): Promise<WorkspaceAppUsage>;
     /** What all of the workspace's used, and its limits. For whoever manages them. */

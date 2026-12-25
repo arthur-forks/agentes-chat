@@ -19903,6 +19903,11 @@
         "left": "{{outsideOf}}의 외부 협력자로서 워크스페이스를 떠났어요"
       },
       "workspaceAppData": "워크스페이스 앱 {{app}}의 모든 데이터가 담긴 파일을 요청했어요",
+      "workspaceAppFiles": {
+        "all": "워크스페이스 앱 {{app}}의 모든 파일이 담긴 zip을 요청했어요",
+        "folder": "워크스페이스 앱 {{app}}의 파일 중 폴더 하나가 담긴 zip을 요청했어요",
+        "restored_other": "워크스페이스 앱 {{app}}에서 삭제한 파일 {{count}}개를 복원했어요"
+      },
       "workspaceAppTool": {
         "offered": "워크스페이스 앱 {{app}}의 {{tool}}을(를) 에이전트에게 제공했어요",
         "withdrawn": "워크스페이스 앱 {{app}}의 {{tool}}을(를) 에이전트에게 더 이상 제공하지 않아요",
@@ -20521,7 +20526,9 @@
       "whatsIn": "파일에 포함된 내용",
       "apps": {
         "title": "워크스페이스 앱 데이터",
-        "line": "앱의 모든 테이블을 zip 하나에 담아 여기에 하루 동안 보관해요.",
+        "line": "앱이 보관하는 테이블과 파일을 담은 zip이에요. 각각 여기에 하루 동안 보관해요.",
+        "tables": "{{app}}: 테이블",
+        "files": "{{app}}: 파일",
         "prepare": "파일 준비",
         "preparing": "파일 준비 중",
         "ready": "준비 완료, {{size}}. {{date}}까지 여기에 남아 있어요.",
@@ -28135,7 +28142,34 @@
       "moreRows": "{{rows}}행 초과",
       "files": "파일",
       "fileCount_other": "파일 {{files}}개",
-      "takeOut": "데이터 내보내기"
+      "takeOut": "모든 테이블을 zip 하나로",
+      "takeFiles": {
+        "all": "모든 파일 다운로드",
+        "one": "폴더 선택",
+        "title": "폴더 다운로드",
+        "this": "이 폴더 다운로드",
+        "root": "모든 파일",
+        "up": "{{folder}}(으)로 돌아가기",
+        "none": "이 폴더 안에는 폴더가 없어요.",
+        "leftOut_other": "저장소에서 사라진 파일 {{files}}개는 들어 있지 않아요."
+      },
+      "deleted": {
+        "title": "삭제된 파일",
+        "about": "앱이 삭제한 파일은 여기에 7일 동안 남아요. 다른 파일로 바꾼 파일은 남지 않아요.",
+        "none": "지난 7일 동안 삭제한 파일이 없어요.",
+        "find": "이름이나 폴더로 검색",
+        "notFound": "이름에 그 말이 들어간 삭제된 파일이 없어요.",
+        "restore": "복원",
+        "all": "모두 복원",
+        "found": "찾은 파일 복원",
+        "days_other": "{{count}}일 후 사라져요",
+        "today": "오늘 사라져요",
+        "ask_other": "파일 {{files}}개를 복원할까요?",
+        "askLine": "각각 원래 폴더로 돌아가요. 이미 다른 파일이 그 이름을 쓰고 있으면 번호가 붙어요.",
+        "done_other": "파일 {{files}}개를 복원했어요.",
+        "as": "{{path}}(으)로 복원했어요.",
+        "numbered_other": "다른 파일이 이름을 쓰고 있어서 {{files}}개에 번호가 붙었어요."
+      }
     },
     "usage": {
       "computing": "처리 시간",

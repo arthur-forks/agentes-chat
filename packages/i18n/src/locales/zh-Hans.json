@@ -19978,6 +19978,11 @@
         "left": "以 {{outsideOf}} 外部协作者身份离开了工作区"
       },
       "workspaceAppData": "请求了包含工作区应用 {{app}} 全部数据的文件",
+      "workspaceAppFiles": {
+        "all": "请求了包含工作区应用 {{app}} 全部文件的 zip",
+        "folder": "请求了包含工作区应用 {{app}} 一个文件夹的 zip",
+        "restored_other": "恢复了工作区应用 {{app}} 删除的 {{count}} 个文件"
+      },
       "workspaceAppTool": {
         "offered": "将工作区应用 {{app}} 的 {{tool}} 提供给智能体",
         "withdrawn": "不再将工作区应用 {{app}} 的 {{tool}} 提供给智能体",
@@ -20596,7 +20601,9 @@
       "whatsIn": "文件中包含什么",
       "apps": {
         "title": "工作区应用的数据",
-        "line": "包含一个应用全部数据表的 zip 文件，在此保留一天。",
+        "line": "应用所保存内容的 zip 文件，包括数据表和文件，每个在此保留一天。",
+        "tables": "{{app}}：数据表",
+        "files": "{{app}}：文件",
         "prepare": "准备文件",
         "preparing": "正在准备文件",
         "ready": "已就绪，{{size}}。保留至 {{date}}。",
@@ -28326,7 +28333,34 @@
       "moreRows": "超过 {{rows}} 行",
       "files": "文件",
       "fileCount_other": "{{files}} 个文件",
-      "takeOut": "取出它的数据"
+      "takeOut": "全部数据表打包成一个 zip",
+      "takeFiles": {
+        "all": "下载全部文件",
+        "one": "选择文件夹",
+        "title": "下载一个文件夹",
+        "this": "下载此文件夹",
+        "root": "全部文件",
+        "up": "返回 {{folder}}",
+        "none": "这个文件夹里没有文件夹。",
+        "leftOut_other": "有 {{files}} 个文件不在其中，因为存储已将其丢失。"
+      },
+      "deleted": {
+        "title": "已删除的文件",
+        "about": "应用删除的文件会在此保留 7 天。被它用其他文件替换的文件不会保留。",
+        "none": "最近 7 天它没有删除任何文件。",
+        "find": "按名称或文件夹搜索",
+        "notFound": "没有名称包含该内容的已删除文件。",
+        "restore": "恢复",
+        "all": "全部恢复",
+        "found": "恢复找到的文件",
+        "days_other": "{{count}} 天后消失",
+        "today": "今天消失",
+        "ask_other": "恢复 {{files}} 个文件？",
+        "askLine": "每个文件都会回到原来的文件夹。如果名称已被其他文件占用，则会加上编号。",
+        "done_other": "已恢复 {{files}} 个文件。",
+        "as": "已恢复为 {{path}}。",
+        "numbered_other": "有 {{files}} 个文件加上了编号，因为名称已被其他文件占用。"
+      }
     },
     "usage": {
       "computing": "计算",

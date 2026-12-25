@@ -20672,6 +20672,12 @@
         "left": "De werkruimte verlaten, externe medewerker voor {{outsideOf}}"
       },
       "workspaceAppData": "Een bestand met alle gegevens van de werkruimte-app {{app}} aangevraagd",
+      "workspaceAppFiles": {
+        "all": "Een zip met alle bestanden van de werkruimte-app {{app}} aangevraagd",
+        "folder": "Een zip met één map van de bestanden van de werkruimte-app {{app}} aangevraagd",
+        "restored_one": "{{count}} bestand hersteld dat de werkruimte-app {{app}} had verwijderd",
+        "restored_other": "{{count}} bestanden hersteld die de werkruimte-app {{app}} had verwijderd"
+      },
       "workspaceAppTool": {
         "offered": "{{tool}} van de werkruimte-app {{app}} aan agents aangeboden",
         "withdrawn": "{{tool}} van de werkruimte-app {{app}} niet meer aan agents aangeboden",
@@ -21301,7 +21307,9 @@
       "whatsIn": "Wat er in het bestand zit",
       "apps": {
         "title": "Gegevens van werkruimte-apps",
-        "line": "Een zip met alle tabellen van een app, die hier een dag blijft staan.",
+        "line": "Zipbestanden met wat een app bewaart, de tabellen en de bestanden, die hier elk een dag blijven staan.",
+        "tables": "{{app}}: tabellen",
+        "files": "{{app}}: bestanden",
         "prepare": "Het bestand voorbereiden",
         "preparing": "Bestand wordt voorbereid",
         "ready": "Klaar, {{size}}. Het blijft hier tot {{date}}.",
@@ -29193,7 +29201,39 @@
       "files": "Bestanden",
       "fileCount_one": "{{files}} bestand",
       "fileCount_other": "{{files}} bestanden",
-      "takeOut": "De gegevens meenemen"
+      "takeOut": "Alle tabellen in een zipbestand",
+      "takeFiles": {
+        "all": "Alle bestanden downloaden",
+        "one": "Een map kiezen",
+        "title": "Een map downloaden",
+        "this": "Deze map downloaden",
+        "root": "Alle bestanden",
+        "up": "Terug naar {{folder}}",
+        "none": "Er staan geen mappen in deze map.",
+        "leftOut_one": "{{files}} bestand zit er niet in, omdat de opslag het kwijt is.",
+        "leftOut_other": "{{files}} bestanden zitten er niet in, omdat de opslag ze kwijt is."
+      },
+      "deleted": {
+        "title": "Verwijderde bestanden",
+        "about": "Wat de app verwijdert, blijft hier 7 dagen staan. Een bestand dat de app door een ander heeft vervangen niet.",
+        "none": "De app heeft de afgelopen 7 dagen geen bestand verwijderd.",
+        "find": "Zoeken op naam of map",
+        "notFound": "Geen verwijderd bestand heeft dat in de naam.",
+        "restore": "Herstellen",
+        "all": "Alles herstellen",
+        "found": "Gevonden bestanden herstellen",
+        "days_one": "Weg over {{count}} dag",
+        "days_other": "Weg over {{count}} dagen",
+        "today": "Vandaag weg",
+        "ask_one": "{{files}} bestand herstellen?",
+        "ask_other": "{{files}} bestanden herstellen?",
+        "askLine": "Elk bestand gaat terug naar zijn map. Heeft een ander bestand inmiddels die naam, dan krijgt het een nummer.",
+        "done_one": "{{files}} bestand hersteld.",
+        "done_other": "{{files}} bestanden hersteld.",
+        "as": "Hersteld als {{path}}.",
+        "numbered_one": "{{files}} kreeg een nummer, omdat een ander bestand die naam heeft.",
+        "numbered_other": "{{files}} kregen een nummer, omdat andere bestanden die namen hebben."
+      }
     },
     "usage": {
       "computing": "Rekentijd",

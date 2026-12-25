@@ -288,6 +288,9 @@ export const appScheduleHref = (app: string, schedule: string): AppHref =>
 /** One of an app's Listeners, by its row's id (ADR 0407 §10). `app`: its handle or its id. */
 export const appListenerHref = (app: string, listener: string): AppHref =>
   `${appManageHref(app)}/listeners/${encodeURIComponent(listener)}` as AppHref;
+/** The folders of an app's files right inside of another (ADR 0415 §11), for a zip of one of them. `app`: its id. */
+export const appFoldersHref = (app: string, inside?: string): AppHref =>
+  `${appManageHref(app)}/folders${inside ? `?in=${encodeURIComponent(inside)}` : ""}` as AppHref;
 /** An app's executions (ADR 0405 §11), those of a state or all that Halted on the same thing. `app`: its handle or its id. */
 export function appExecutionsHref(
   app: string,

@@ -22281,6 +22281,13 @@ export const en = {
         left: "Left the workspace, an outside collaborator for {{outsideOf}}",
       },
       workspaceAppData: "Asked for a file with all the data of the Workspace app {{app}}",
+      /** A person took out the files an app keeps, or restored ones its code had deleted. */
+      workspaceAppFiles: {
+        all: "Asked for a zip of all the files of the Workspace app {{app}}",
+        folder: "Asked for a zip of one folder of the files of the Workspace app {{app}}",
+        restored_one: "Restored {{count}} file that the Workspace app {{app}} had deleted",
+        restored_other: "Restored {{count}} files that the Workspace app {{app}} had deleted",
+      },
       /** What agents may be given of an app's tools. `tool`: its name in the app's code (`orders.list`). */
       workspaceAppTool: {
         offered: "Offered {{tool}} of the Workspace app {{app}} to agents",
@@ -22973,7 +22980,10 @@ export const en = {
       /** An app's data taken out (ADR 0404): `date` with its time; `size` as "3 MB". */
       apps: {
         title: "Workspace apps' data",
-        line: "A zip of all of an app's tables, kept here for a day.",
+        line: "Zip files of what an app keeps, its tables and its files, each here for a day.",
+        /** Heads a row for one app's tables, then for its files. `app`: its name. */
+        tables: "{{app}}: tables",
+        files: "{{app}}: files",
         prepare: "Prepare the file",
         preparing: "Preparing the file",
         ready: "Ready, {{size}}. It stays here until {{date}}.",
@@ -31863,8 +31873,45 @@ export const en = {
       /** `files`: the number, written for the language. */
       fileCount_one: "{{files}} file",
       fileCount_other: "{{files}} files",
-      /** The row with the button that prepares a file of all its data. */
-      takeOut: "Take its data out",
+      /** The row with the button that prepares a zip of all its tables. */
+      takeOut: "All tables in a zip file",
+      /** Its files, all of them or one folder's, taken out in a zip that is prepared first. */
+      takeFiles: {
+        all: "Download all files",
+        /** Opens the dialog below. */
+        one: "Choose a folder",
+        title: "Download a folder",
+        this: "Download this folder",
+        /** The first level of its folders, and what a zip is of when it isn't of one folder. */
+        root: "All files",
+        up: "Back to {{folder}}",
+        none: "There are no folders in this one.",
+        /** `files`: the number, written for the language. */
+        leftOut_one: "{{files}} file isn't in it, because the storage lost it.",
+        leftOut_other: "{{files}} files aren't in it, because the storage lost them.",
+      },
+      /** Files its code deleted, for as long as a person can restore them. */
+      deleted: {
+        title: "Deleted files",
+        about: "What the app deletes stays here for 7 days. A file it replaced with another one doesn't.",
+        none: "It deleted no file in the last 7 days.",
+        find: "Search by name or folder",
+        notFound: "No deleted file has that in its name.",
+        restore: "Restore",
+        all: "Restore all",
+        found: "Restore what was found",
+        days_one: "Gone in {{count}} day",
+        days_other: "Gone in {{count}} days",
+        today: "Gone today",
+        ask_one: "Restore {{files}} file?",
+        ask_other: "Restore {{files}} files?",
+        askLine: "Each one goes back to its folder. Where another file has its name by now, it gets a number.",
+        done_one: "{{files}} file restored.",
+        done_other: "{{files}} files restored.",
+        as: "Restored as {{path}}.",
+        numbered_one: "{{files}} got a number, because another file has its name.",
+        numbered_other: "{{files}} got a number, because other files have their names.",
+      },
     },
     /**
      * What one app used, on its manage page, and what all of a workspace's used, in Settings › Apps. "Computing" is the

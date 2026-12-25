@@ -18,6 +18,7 @@ import {
   type WorkspaceAppAccountField,
   type WorkspaceAppAccountItem,
   type WorkspaceAppAddedFile,
+  type WorkspaceAppDeletedFile,
   type WorkspaceAppEntry,
   type WorkspaceAppFileAbout,
   type WorkspaceAppLending,
@@ -138,6 +139,10 @@ export interface FakeAppTools extends WorkspaceAppTools {
   /** What it keeps. Left out: no table. Null: its data didn't pass the server's check. */
   tables?: WorkspaceAppTable[] | null;
   files?: { count: number; bytes: number };
+  /** The folders of its files, whole paths that end in a slash. Left out: it has none. */
+  folders?: string[];
+  /** What it deleted in the last days, the last one first. */
+  deleted?: WorkspaceAppDeletedFile[];
   /** What it used. Left out: nothing in 30 days. */
   usage?: Partial<WorkspaceAppUsage>;
   /** What the list of the apps says of it beside its tools. */
@@ -167,6 +172,23 @@ export const fakeAppTools = (over: Partial<FakeAppTools> = {}): FakeAppTools => 
   pageOnly: [{ tool: "orders.tidy", title: "Tidy the list" }],
   ...over,
 });
+
+/** One an app deleted: gone in `days`, from `now`. */
+export const fakeDeletedFile = (path: string, days = 6.5, size = 48_000, now = Date.now()): WorkspaceAppDeletedFile => {
+  const until = now + days * 86_400_000;
+  return {
+    ...{ id: `deleted-${path}`, path, type: "application/pdf", size },
+    ...{ deletedAt: new Date(until - 7 * 86_400_000).toISOString(), until: new Date(until).toISOString() },
+  };
+};
+/** A page of `most`, as the server's. The cursor is where the next one starts. */
+const paged = <T, K extends string>(all: readonly T[], after: string | undefined, name: K, most: number) => {
+  const from = Number(after ?? 0);
+  const to = from + most;
+  return { [name]: all.slice(from, to), next: to < all.length ? String(to) : null } as Record<K, T[]> & {
+    next: string | null;
+  };
+};
 
 /** The last 30 days, today last: `seconds` are the last of them. */
 export const fakeComputing = (seconds: readonly number[] = []) =>
@@ -786,13 +808,53 @@ export function createFakeWorkspaceApps(
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);
-      const { tables: _, files: _files, usage: _usage, listed: __, others: ___, ...tools } = toolsOf(app);
+      const {
+        tables: _,
+        files: _files,
+        folders: _in,
+        deleted: _gone,
+        usage: _usage,
+        listed: __,
+        others: ___,
+        ...tools
+      } = toolsOf(app);
       return structuredClone(tools);
     },
     tables: async (orgId, app) => {
       log("workspaceApps.tables", orgId, app);
-      const { app: about, tables = [], files = { count: 0, bytes: 0 } } = toolsOf(app);
-      return structuredClone({ app: about, tables, files });
+      const { app: about, tables = [], files = { count: 0, bytes: 0 }, folders = [] } = toolsOf(app);
+      return structuredClone({ app: about, tables, files: { ...files, folders: folders.length > 0 } });
+    },
+    folders: async (orgId, app, at) => {
+      log("workspaceApps.folders", orgId, app, at);
+      const inside = at.in ?? "";
+      const under = (toolsOf(app).folders ?? []).flatMap((folder) =>
+        folder.startsWith(inside) && folder !== inside ? [folder.slice(0, folder.indexOf("/", inside.length) + 1)] : [],
+      );
+      return paged([...new Set(under)].sort(), at.after, "folders", 100);
+    },
+    deletedFiles: async (orgId, app, { find = "", after }) => {
+      log("workspaceApps.deletedFiles", orgId, app, { find, after });
+      const { app: about, deleted = [] } = toolsOf(app);
+      const found = deleted.filter(({ path }) => path.toLowerCase().includes(find.toLowerCase()));
+      return structuredClone({
+        ...{ app: about, asOf: new Date().toISOString(), count: found.length },
+        ...paged(found, after, "files", 50),
+      });
+    },
+    restoreFiles: async (orgId, app, which) => {
+      log("workspaceApps.restoreFiles", orgId, app, which);
+      const refused = refusal();
+      if (refused) throw refused;
+      const found = toolsOf(app);
+      const goes = (file: WorkspaceAppDeletedFile) =>
+        "id" in which ? file.id === which.id : file.path.toLowerCase().includes(which.find.toLowerCase());
+      const back = (found.deleted ?? []).filter(goes);
+      if ("id" in which && back.length === 0) throw new ApiError(404, "workspace_app.file_gone", "Gone");
+      found.deleted = found.deleted?.filter((file) => !goes(file));
+      const { count = 0, bytes = 0 } = found.files ?? {};
+      found.files = { count: count + back.length, bytes: bytes + back.reduce((sum, { size }) => sum + size, 0) };
+      return { restored: back.length, numbered: 0, path: "id" in which ? (back[0]?.path ?? null) : null, left: 0 };
     },
     usage: async (orgId, app) => {
       log("workspaceApps.usage", orgId, app);

@@ -288,9 +288,10 @@ export const workspaceAppRevisions = pgTable(
 );
 
 /**
- * A person's download of all of an app's tables (ADR 0404 §12): a zip a job writes, for them alone. One a person and app,
- * the last they asked for, and it goes a day after it was ready.
+ * A person's download of all of an app's tables (ADR 0404 §12), or of its files (ADR 0415 §11): a zip a job writes, for them
+ * alone. One of each a person and app, the last they asked for, and it goes a day after they did.
  */
+export type WorkspaceAppDownloadWhat = "tables" | "files";
 export const workspaceAppDownloads = pgTable(
   "workspace_app_downloads",
   {
@@ -306,6 +307,11 @@ export const workspaceAppDownloads = pgTable(
     userId: text()
       .notNull()
       .references(() => users.id, { onDelete: "cascade" }),
+    what: text().$type<WorkspaceAppDownloadWhat>().notNull().default("tables"),
+    /** Of files, the one folder asked for, which ends in "/". Null: all of them. */
+    folder: text(),
+    /** Files that aren't in it: the storage had lost their bytes. */
+    leftOut: integer().notNull().default(0),
     /** Null: platform storage, as on `artifact_versions`. */
     storageConfigId: uuid(),
     blobKey: text().notNull(),
@@ -318,7 +324,7 @@ export const workspaceAppDownloads = pgTable(
     size: bigint({ mode: "number" }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique().on(t.appId, t.userId), index().on(t.orgId), index().on(t.userId)],
+  (t) => [unique().on(t.appId, t.userId, t.what), index().on(t.orgId), index().on(t.userId)],
 );
 
 /**

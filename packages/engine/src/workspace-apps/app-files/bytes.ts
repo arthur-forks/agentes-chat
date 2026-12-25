@@ -3,7 +3,13 @@
  * holds one part of it at a time, and a read what its reader hasn't taken yet.
  */
 import { crc32 } from "node:zlib";
-import { APP_FILE_PARTS_AT_ONCE, type BlobStore, type PartedUpload } from "@agenteschat/adapters";
+import {
+  APP_FILE_PARTS_AT_ONCE,
+  AppRefusal,
+  type BlobStore,
+  type PartedUpload,
+  StorageError,
+} from "@agenteschat/adapters";
 import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import { imageSize, videoSizeIn } from "../../image-size";
 import type { AppRef, StepWrite } from "../database";
@@ -331,6 +337,11 @@ export async function copyOut(
 
 /** Its bytes aren't where the database says, as after a restore of the one without the other. */
 const lost = () => refusal("unreachable", { reason: "storage" });
+/** Whether that is why it can't be read: no bucket that is away for a moment, which is an error of its own. */
+export const isLost = (error: unknown) =>
+  (error instanceof AppRefusal && error.failure.reason === "storage") ||
+  // A bucket's object that is shorter than its row says.
+  (error instanceof StorageError && error.status === 416);
 
 /** Bytes `start` to `end` of a stored object, both included. */
 async function rangeOf(store: BlobStore, key: string, start: number, end: number): Promise<ReadableStream<Uint8Array>> {

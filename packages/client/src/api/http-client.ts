@@ -361,11 +361,13 @@ import type {
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
+  WorkspaceAppDeletedFiles,
   WorkspaceAppDownload,
   WorkspaceAppExecution,
   WorkspaceAppExecutions,
   WorkspaceAppFileAbout,
   WorkspaceAppFirings,
+  WorkspaceAppFolders,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppListener,
@@ -374,6 +376,7 @@ import type {
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
+  WorkspaceAppRestoredFiles,
   WorkspaceAppSchedule,
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
@@ -390,6 +393,7 @@ import type {
   WorkspaceAppWebhook,
   WorkspaceAppWebhookCalls,
   WorkspaceAppWentLive,
+  WorkspaceAppZip,
   WorkspaceBoot,
   WorkspaceEmail,
   WorkspaceLimits,
@@ -415,6 +419,7 @@ const listenerPath = (orgId: string, app: string, listener: string) =>
 const pagePath = (orgId: string, app: string) => `${org(orgId)}/workspace-apps/${enc(app)}/page`;
 const webhookPath = (orgId: string, app: string, webhook: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
+const zipPath = (what: WorkspaceAppZip["what"]) => (what === "files" ? "files/download" : "download");
 const executionPath = (orgId: string, app: string, id: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/executions/${enc(id)}`;
 /** A view page's secret on its request: the page has no session cookie to send. */
@@ -1407,9 +1412,9 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       },
       exportUrl: (orgId) => `${base}${org(orgId)}/export`,
       apps: async (orgId) => (await request<{ apps: WorkspaceAppData[] }>(`${org(orgId)}/workspace-app-data`)).apps,
-      prepareApp: (orgId, appId) =>
-        request<WorkspaceAppDownload>(`${org(orgId)}/workspace-apps/${enc(appId)}/download`, { json: {} }),
-      appUrl: (orgId, appId) => `${base}${org(orgId)}/workspace-apps/${enc(appId)}/download`,
+      prepareApp: (orgId, appId, { what, ...folder }) =>
+        request<WorkspaceAppDownload>(`${org(orgId)}/workspace-apps/${enc(appId)}/${zipPath(what)}`, { json: folder }),
+      appUrl: (orgId, appId, what) => `${base}${org(orgId)}/workspace-apps/${enc(appId)}/${zipPath(what)}`,
     },
     firstAgents: {
       latest: async (orgId) => (await request<{ proposal: FirstAgents | null }>(`${org(orgId)}/first-agents`)).proposal,
@@ -1974,6 +1979,16 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppStanding>(`${org(orgId)}/workspace-apps/${enc(app)}/state`, { json: { act } }),
       tools: (orgId, app) => request<WorkspaceAppTools>(`${org(orgId)}/workspace-apps/${enc(app)}/tools`),
       tables: (orgId, app) => request<WorkspaceAppTables>(`${org(orgId)}/workspace-apps/${enc(app)}/tables`),
+      folders: (orgId, app, at) =>
+        request<WorkspaceAppFolders>(`${org(orgId)}/workspace-apps/${enc(app)}/folders`, { query: { ...at } }),
+      deletedFiles: (orgId, app, asked) =>
+        request<WorkspaceAppDeletedFiles>(`${org(orgId)}/workspace-apps/${enc(app)}/deleted-files`, {
+          query: { ...asked },
+        }),
+      restoreFiles: (orgId, app, which) =>
+        request<WorkspaceAppRestoredFiles>(`${org(orgId)}/workspace-apps/${enc(app)}/deleted-files/restore`, {
+          json: which,
+        }),
       usage: (orgId, app) => request<WorkspaceAppUsage>(`${org(orgId)}/workspace-apps/${enc(app)}/usage`),
       usageOfAll: (orgId) => request<WorkspaceAppsUsage>(`${org(orgId)}/workspace-app-usage`),
       decideTool: (orgId, app, tool, decision) =>

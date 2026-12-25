@@ -1,6 +1,6 @@
 {
-  "id": "c332b21d-988d-45fb-94f5-510cfb2de360",
-  "prevId": "f2834000-5a10-45b9-8416-e87443ef6b9e",
+  "id": "c7b005a1-93f8-4417-bd40-97cfb9713670",
+  "prevId": "2aded537-3136-4412-990d-d3dd858c612d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -45641,6 +45641,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -45700,6 +45706,56 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_stored_files\".\"state\" = 'dropped'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_stored_files_deleted": {
+          "name": "workspace_app_stored_files_deleted",
+          "columns": [
+            {
+              "expression": "app_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "deleted_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "first"
+            },
+            {
+              "expression": "path",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_stored_files\".\"state\" = 'deleted'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_stored_files_over": {
+          "name": "workspace_app_stored_files_over",
+          "columns": [
+            {
+              "expression": "drop_after",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_stored_files\".\"state\" = 'deleted'",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -45938,6 +45994,13 @@
         "own_bytes": {
           "name": "own_bytes",
           "type": "bigint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "deleted_files": {
+          "name": "deleted_files",
+          "type": "integer",
           "primaryKey": false,
           "notNull": true,
           "default": 0
@@ -47945,6 +48008,26 @@
           "primaryKey": false,
           "notNull": true
         },
+        "what": {
+          "name": "what",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'tables'"
+        },
+        "folder": {
+          "name": "folder",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "left_out": {
+          "name": "left_out",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
         "storage_config_id": {
           "name": "storage_config_id",
           "type": "uuid",
@@ -48064,12 +48147,13 @@
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
-        "workspace_app_downloads_appId_userId_unique": {
-          "name": "workspace_app_downloads_appId_userId_unique",
+        "workspace_app_downloads_appId_userId_what_unique": {
+          "name": "workspace_app_downloads_appId_userId_what_unique",
           "nullsNotDistinct": false,
           "columns": [
             "app_id",
-            "user_id"
+            "user_id",
+            "what"
           ]
         }
       },

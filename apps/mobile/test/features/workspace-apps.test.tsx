@@ -66,15 +66,26 @@ describe("Workspace apps on the phone", () => {
   });
 
   test("an app's data is prepared, and downloads once it is ready", async () => {
-    const app = { id: "app-1", name: "Orders", handle: "orders", mine: true, bytes: 1, download: null };
+    const tables = { bytes: 1, download: null };
+    const app = { id: "app-1", name: "Orders", handle: "orders", mine: true, tables, files: null };
     const state = seedState({ workspaceAppData: [app] });
     await show(<ImportScreen />, { state });
     await press(/^Orders/);
-    expect(state.workspaceAppData?.[0]?.download?.state).toBe("making");
+    expect(state.workspaceAppData?.[0]?.tables?.download?.state).toBe("making");
     const at = new Date().toISOString();
-    const ready = { state: "ready", size: 3 * 1024 ** 2, createdAt: at, expiresAt: at } as const;
-    await show(<ImportScreen />, { state: seedState({ workspaceAppData: [{ ...app, download: ready }] }) });
-    expect(words()).toMatch(/Workspace apps' data.*Orders.*Ready, 3 MB\. It stays here until.*Download the file/s);
+    const ready = {
+      state: "ready",
+      folder: null,
+      leftOut: 2,
+      size: 3 * 1024 ** 2,
+      createdAt: at,
+      expiresAt: at,
+    } as const;
+    const files = { count: 3, bytes: 1, download: ready };
+    await show(<ImportScreen />, { state: seedState({ workspaceAppData: [{ ...app, files }] }) });
+    expect(words()).toMatch(
+      /Workspace apps' data.*Orders: tables.*Orders: files.*Ready, 3 MB\. It stays here until.*2 files aren't in it.*Download the file/s,
+    );
   });
 
   test("a server that runs no Workspace apps lists no guide", async () => {

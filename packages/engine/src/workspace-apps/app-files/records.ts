@@ -4,6 +4,7 @@
  */
 import {
   APP_FILE_DATABASE_BYTES,
+  APP_FILE_DELETED_MS,
   APP_FILE_OLD_BYTES_MS,
   APP_FILES,
   APP_FILES_LISTED,
@@ -19,7 +20,6 @@ import {
   eq,
   gt,
   gte,
-  inArray,
   lt,
   rowsOf,
   schema,
@@ -34,7 +34,7 @@ import type { AppDatabases, AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import { keepReceipt, receiptOf } from "../executions/state";
 import { holdCopy } from "../listeners/holds";
-import { afterPrefix, NoSuchFile, nameOf } from "./path";
+import { afterPrefix, markedPath, NoSuchFile, nameOf } from "./path";
 
 const { workspaceAppStoredFiles: files, workspaceAppStoredHours: hours, workspaceAppStoredTotals: totals } = schema;
 
@@ -88,12 +88,12 @@ export async function keepLength(db: Executor, id: string, ms: number | null): P
 
 /** What a page's Watch over an app's files reads: no table has a name like it. */
 export const FILES_WATCH = "files kept";
-const changed = ({ appDatabases }: AppFileDeps, app: AppRef) => appDatabases?.changed?.(app, [FILES_WATCH]);
+export const changed = ({ appDatabases }: AppFileDeps, app: AppRef) => appDatabases?.changed?.(app, [FILES_WATCH]);
 
 /** Written into the query: PostgreSQL uses an index that holds only these where it sees the word. */
 export const isLive = sql`${files.state} = 'live'`;
 const isWriting = sql`${files.state} = 'writing'`;
-const nowOf = ({ now }: AppFileDeps) => now?.() ?? new Date();
+export const nowOf = ({ now }: Pick<AppFileDeps, "now">) => now?.() ?? new Date();
 
 /** Small where the store is PostgreSQL, which takes a part as a text of its own. */
 export const DATABASE_PART_BYTES = 1024 * 1024;
@@ -116,13 +116,19 @@ export async function lockTotals(tx: Transaction, app: AppRef) {
 }
 
 /** Bytes of one of an app's files that come, or go, by whose storage they are in. */
-const split = ({ storageConfigId }: Pick<StoredFile, "storageConfigId">, bytes: number) =>
+export const split = ({ storageConfigId }: Pick<StoredFile, "storageConfigId">, bytes: number) =>
   storageConfigId === null ? { platform: bytes, own: 0 } : { platform: 0, own: bytes };
 
-export async function count(tx: Transaction, app: AppRef, by: { files: number; platform: number; own: number }) {
+/** `deleted`: ones that can be restored from now on, or no more. */
+export async function count(
+  tx: Transaction,
+  app: AppRef,
+  by: { files: number; platform: number; own: number; deleted?: number },
+) {
   await tx
     .update(totals)
     .set({
+      deletedFiles: sql`${totals.deletedFiles} + ${by.deleted ?? 0}`,
       files: sql`${totals.files} + ${by.files}`,
       platformBytes: sql`${totals.platformBytes} + ${by.platform}`,
       ownBytes: sql`${totals.ownBytes} + ${by.own}`,
@@ -275,31 +281,78 @@ export async function doneBefore(deps: AppFileDeps, once: StepWrite | undefined)
   return once ? deps.db.transaction((tx) => receiptOf(tx, once)) : null;
 }
 
-/** Takes the file at a path out of sight. Its bytes stay for a while, for who had begun to read them. */
-async function dropAt(tx: Transaction, app: AppRef, path: string, now: Date) {
+/** Gone for good, but for its bytes: they stay for a while, for who had begun to read them. */
+const replaced = (now: Date) => ({
+  state: "dropped" as const,
+  dropAfter: new Date(now.getTime() + APP_FILE_OLD_BYTES_MS),
+});
+/** Kept, so that whoever looks after the app may restore it (ADR 0415 §10). */
+const deleted = (now: Date) => ({
+  state: "deleted" as const,
+  deletedAt: now,
+  dropAfter: new Date(now.getTime() + APP_FILE_DELETED_MS),
+});
+
+/** Takes the file at a path out of sight. */
+async function dropAt(tx: Transaction, app: AppRef, path: string, as: ReturnType<typeof replaced | typeof deleted>) {
   const [old] = await tx
     .update(files)
-    .set({ state: "dropped", dropAfter: new Date(now.getTime() + APP_FILE_OLD_BYTES_MS), words: null })
+    .set({ ...as, words: null })
     .where(and(eq(files.appId, app.id), eq(files.path, path), isLive))
     .returning({ size: files.size, storageConfigId: files.storageConfigId });
   if (!old) return false;
-  await count(tx, app, { files: -1, ...split(old, -old.size) });
+  await count(tx, app, { files: -1, ...split(old, -old.size), deleted: as.state === "deleted" ? 1 : 0 });
   return true;
 }
 
-/** Under which of these names tried first a name is still free: more than that many of one name are told apart by letters. */
+/** Under which of these numbers a name is still free: more than that many of one name are told apart by letters. */
 const NAMES_TRIED = 100;
-/** The path, or, where a file is there already, the same with a number to its name: what is there stays. */
-async function freePath(tx: Transaction, app: AppRef, path: string, id: string): Promise<string> {
-  const dot = nameOf(path).lastIndexOf(".") > 0 ? path.lastIndexOf(".") : path.length;
-  const numbered = (mark: string | number) => `${path.slice(0, dot)} (${mark})${path.slice(dot)}`;
-  const names = [path, ...Array.from({ length: NAMES_TRIED }, (_, i) => numbered(i + 2))];
-  const taken = await tx
-    .select({ path: files.path })
-    .from(files)
-    .where(and(eq(files.appId, app.id), inArray(files.path, names), isLive));
-  const there = new Set(taken.map((one) => one.path));
-  return names.find((one) => !there.has(one)) ?? numbered(id.slice(-12));
+/** Paths looked at in one question. */
+const PATHS_ASKED = 10_000;
+/**
+ * A path for each of these that no file is at, by its id: its own, or, where a file is there already, the same with a number
+ * to its name, so what is there stays. Of two that want the same one the first gets it.
+ */
+export async function freePaths(
+  tx: Transaction,
+  app: AppRef,
+  wanted: readonly { id: string; path: string }[],
+): Promise<Map<string, string>> {
+  const given = new Map<string, string>();
+  const taken = new Set<string>();
+  let left = wanted.map((one) => ({ ...one, tried: 0 }));
+  while (left.length > 0) {
+    const wide = Math.max(1, Math.floor(PATHS_ASKED / left.length));
+    const tries = left.map(({ path, tried }) =>
+      Array.from({ length: Math.min(wide, NAMES_TRIED - tried) }, (_, i) =>
+        tried + i === 0 ? path : markedPath(path, tried + i + 1),
+      ),
+    );
+    const there = new Set(
+      (
+        await tx
+          .select({ path: files.path })
+          .from(files)
+          .where(
+            isOneOf(
+              app,
+              tries.flat().filter((path) => path !== null),
+            ),
+          )
+      ).map(({ path }) => path),
+    );
+    left = left.flatMap((one, i) => {
+      const its = tries[i] ?? [];
+      const free = its.find((path) => path !== null && !there.has(path) && !taken.has(path));
+      const tried = one.tried + its.length;
+      if (!free && tried < NAMES_TRIED) return [{ ...one, tried }];
+      const path = free ?? markedPath(one.path, one.id.slice(-12)) ?? one.id;
+      taken.add(path);
+      given.set(one.id, path);
+      return [];
+    });
+  }
+  return given;
 }
 
 /** Everything of a file that is known once all of it came. */
@@ -321,9 +374,9 @@ export async function putInPlace(
     const { files: many } = await lockTotals(tx, app);
     const before = once ? await receiptOf(tx, once) : null;
     if (before !== null) return { before };
-    const path = isFresh ? await freePath(tx, app, row.path, row.id) : row.path;
-    const replaced = await dropAt(tx, app, path, now);
-    if (!replaced && many >= APP_FILES) throw refusal("store_full", { what: "app" });
+    const path = (isFresh && (await freePaths(tx, app, [row])).get(row.id)) || row.path;
+    const isAnother = await dropAt(tx, app, path, replaced(now));
+    if (!isAnother && many >= APP_FILES) throw refusal("store_full", { what: "app" });
     const [live] = await tx
       .update(files)
       .set({ ...written, path, state: "live", createdAt: now })
@@ -374,7 +427,7 @@ export async function fileOrNone(db: Executor, app: AppRef, path: string): Promi
 }
 
 /** Every file whose path begins with `prefix`. */
-const under = (app: AppRef, prefix: string) => {
+export const under = (app: AppRef, prefix: string) => {
   const after = afterPrefix(prefix);
   return and(
     eq(files.appId, app.id),
@@ -420,7 +473,7 @@ async function change(
 }
 
 export const deleteFile = (deps: AppFileDeps, app: AppRef, path: string, once?: StepWrite) =>
-  change(deps, app, once, (tx, now) => dropAt(tx, app, path, now));
+  change(deps, app, once, (tx, now) => dropAt(tx, app, path, deleted(now)));
 
 /** As a write does, it takes the place of a file that is at `to`. */
 export const moveFile = (
@@ -432,7 +485,7 @@ export const moveFile = (
   change(deps, app, once, async (tx, now) => {
     const moved = await fileOrNone(tx, app, from);
     if (from === to) return false;
-    await dropAt(tx, app, to, now);
+    await dropAt(tx, app, to, replaced(now));
     await tx.update(files).set({ path: to }).where(eq(files.id, moved.id));
     return true;
   });
@@ -450,11 +503,12 @@ export async function deleteUnder(deps: AppFileDeps, app: AppRef, prefix: string
         left = false;
         return;
       }
-      const dropAfter = new Date(began.getTime() + APP_FILE_OLD_BYTES_MS).toISOString();
+      const { deletedAt, dropAfter } = deleted(began);
       const [sum] = rowsOf<{ files: number; platform: string; own: string }>(
         await tx.execute(sql`
           with gone as (
-            update ${files} set state = 'dropped', drop_after = ${dropAfter}::timestamptz, words = null
+            update ${files} set state = 'deleted', deleted_at = ${deletedAt.toISOString()}::timestamptz,
+              drop_after = ${dropAfter.toISOString()}::timestamptz, words = null
             where id in (select ${files.id} from ${files}
               where ${under(app, prefix)} and ${files.createdAt} <= ${began.toISOString()}::timestamptz
               limit ${DROPPED_AT_ONCE})
@@ -464,25 +518,23 @@ export async function deleteUnder(deps: AppFileDeps, app: AppRef, prefix: string
             coalesce(sum(size) filter (where storage_config_id is not null), 0)::text as own from gone`),
       );
       const many = sum?.files ?? 0;
-      if (many > 0) await count(tx, app, { files: -many, platform: -Number(sum?.platform), own: -Number(sum?.own) });
+      const [platform, own] = [-Number(sum?.platform), -Number(sum?.own)];
+      if (many > 0) await count(tx, app, { files: -many, platform, own, deleted: many });
       left = many === DROPPED_AT_ONCE;
       if (!left && once) await keepReceipt(tx, app.orgId, once, "null");
     });
   changed(deps, app);
 }
 
+const isOneOf = (app: AppRef, paths: readonly string[]) =>
+  and(
+    eq(files.appId, app.id),
+    isLive,
+    sql`${files.path} in (select jsonb_array_elements_text(${JSON.stringify(paths)}::jsonb))`,
+  );
 /** Of these paths, the ones with a file, in no order. */
 export const filesThere = (db: Executor, app: AppRef, paths: readonly string[]): Promise<StoredFile[]> =>
-  db
-    .select()
-    .from(files)
-    .where(
-      and(
-        eq(files.appId, app.id),
-        isLive,
-        sql`${files.path} in (select jsonb_array_elements_text(${JSON.stringify(paths)}::jsonb))`,
-      ),
-    );
+  db.select().from(files).where(isOneOf(app, paths));
 
 /** The files a pack is made of, in the order asked for. */
 export async function filesAt(db: Executor, app: AppRef, paths: readonly string[]): Promise<StoredFile[]> {

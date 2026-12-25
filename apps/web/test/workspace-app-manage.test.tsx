@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import type { WorkspaceAppAccess } from "@agenteschat/client";
+import type { WorkspaceAppAccess, WorkspaceAppData } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
@@ -15,6 +15,7 @@ import {
   fakeAppHost,
   fakeAppTools,
   fakeComputing,
+  fakeDeletedFile,
 } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -143,6 +144,14 @@ describe("an app's manage page (ADR 0401 §5)", () => {
     expect(router.history.location.search).toBe("");
   });
 
+  const kept = (id: string, over: Partial<WorkspaceAppData> = {}): WorkspaceAppData => ({
+    ...{ id, name: "Orders", handle: "orders", mine: true },
+    ...{ tables: { bytes: 1, download: null }, files: { count: 1204, bytes: 3 * 1024 ** 3, download: null } },
+    ...over,
+  });
+  const asked = (state: FakeState) =>
+    state.calls.filter(({ method }) => method === "imports.prepareApp").map(({ args }) => args.slice(1));
+
   test("what it keeps is said by table, with the one file of all of it", async () => {
     const { state } = await open(`${AT}?tab=data`, {
       app: {
@@ -151,30 +160,82 @@ describe("an app's manage page (ADR 0401 §5)", () => {
           { name: "order_lines", rows: 100_000, more: true, bytes: 40 * 1024 ** 2 },
           { name: "locked", rows: null, more: false, bytes: 8192 },
         ],
-        files: { count: 1204, bytes: 3 * 1024 ** 3 },
       },
-      more: {
-        workspaceAppData: [
-          { id: "app-orders", name: "Orders", handle: "orders", mine: true, bytes: 1, download: null },
-          { id: "app-other", name: "Other", handle: "other", mine: true, bytes: 1, download: null },
-        ],
-      },
+      more: { workspaceAppData: [kept("app-other"), kept("app-orders", { files: null })] },
     });
     expect(screen().getByText("1.240 linhas · 2 MB")).toBeTruthy();
     expect(screen().getByText("Mais de 100.000 linhas · 40 MB")).toBeTruthy();
+    await press(/^Preparar o arquivo/);
+    expect(asked(state)).toEqual([["app-orders", { what: "tables" }]]);
+  });
+
+  test("its files are taken out, all of them or one folder's, a level at a time", async () => {
+    const orders = kept("app-orders", { tables: null });
+    const { state } = await open(`${AT}?tab=data`, {
+      app: {
+        files: { count: 1204, bytes: 3 * 1024 ** 3 },
+        folders: ["invoices/2026/", "invoices/2025/", "photos/"],
+      },
+      more: { workspaceAppData: [orders] },
+    });
     expect(screen().getByText("1.204 arquivos")).toBeTruthy();
     expect(screen().getByText("3 GB")).toBeTruthy();
-    await press(/^Preparar o arquivo/);
-    expect(state.calls.some(({ method, args }) => method.includes("prepare") && args.includes("app-orders"))).toBe(
-      true,
-    );
+    await press("Escolher uma pasta");
+    const take = () => dialog().getByRole<HTMLButtonElement>("button", { name: "Baixar esta pasta" });
+    expect(take().disabled).toBe(true);
+    await press("photos", dialog());
+    expect(dialog().getByText("Não há pastas dentro desta.")).toBeTruthy();
+    await press(/^Voltar para/, dialog());
+    await press("invoices", dialog());
+    await press("2026", dialog());
+    await act(async () => fireEvent.click(take()));
+    await settle(6);
+    expect(asked(state)).toEqual([["app-orders", { what: "files", folder: "invoices/2026/" }]]);
+    expect(screen().queryByRole("dialog")).toBeNull();
+    // One at a time, and it says which.
+    expect(screen().getByText("invoices/2026/")).toBeTruthy();
+    expect(screen().getByRole<HTMLButtonElement>("button", { name: "Baixar todos os arquivos" }).disabled).toBe(true);
+  });
+
+  test("a file it deleted is restored, or all that a search finds once a person says so", async () => {
+    const paths = Array.from({ length: 60 }, (_, n) => `reports/${n + 1}.pdf`);
+    const { state } = await open(`${AT}?tab=data`, {
+      app: {
+        deleted: [fakeDeletedFile("invoices/plan.pdf", 0.5, 2048), ...paths.map((path) => fakeDeletedFile(path))],
+      },
+    });
+    const sent = () =>
+      state.calls.filter(({ method }) => method === "workspaceApps.restoreFiles").map(({ args }) => args[2]);
+    const rows = () => screen().getAllByRole("button", { name: /^Restaurar: / });
+    expect(screen().getByText("2 kB · Some hoje")).toBeTruthy();
+    expect(rows()).toHaveLength(50);
+    await press("Carregar mais");
+    expect(rows()).toHaveLength(61);
+    await press("Restaurar: invoices/plan.pdf");
+    expect(sent()).toEqual([{ id: "deleted-invoices/plan.pdf" }]);
+    expect(screen().getByText("1 arquivo restaurado.")).toBeTruthy();
+    expect(screen().queryByText("invoices/plan.pdf")).toBeNull();
+
+    await act(async () => fireEvent.change(screen().getByRole("searchbox"), { target: { value: "reports/1" } }));
+    await act(async () => new Promise((done) => setTimeout(done, 320)));
+    await settle(6);
+    expect(rows()).toHaveLength(11);
+    await press("Restaurar o que foi encontrado");
+    expect(dialog().getByText("Restaurar 11 arquivos?")).toBeTruthy();
+    await press("Restaurar", dialog());
+    expect(sent().at(-1)).toMatchObject({ find: "reports/1" });
+    expect(screen().getByText("Nenhum arquivo apagado tem isso no nome.")).toBeTruthy();
   });
 
   test("data that didn't pass the server's check isn't read", async () => {
-    await open(`${AT}?tab=data`, { app: { tables: null, files: { count: 1, bytes: 2048 } } });
+    await open(`${AT}?tab=data`, {
+      app: { tables: null, files: { count: 1, bytes: 2048 } },
+      more: { workspaceAppData: [kept("app-orders")] },
+    });
     expect(screen().getByText(/não passaram em uma verificação de segurança/)).toBeTruthy();
-    // Its files are kept apart from its tables, and say how they are.
+    // Its files are kept apart from its tables, and can still be taken out.
     expect(screen().getByText("1 arquivo")).toBeTruthy();
+    expect(screen().getByRole("button", { name: "Baixar todos os arquivos" })).toBeTruthy();
     expect(screen().queryByRole("button", { name: /^Preparar o arquivo/ })).toBeNull();
   });
 

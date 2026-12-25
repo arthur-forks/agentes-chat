@@ -5,7 +5,7 @@
 - Builds on: ADR 0122 (fourteen languages, English as the source), ADR 0016 (what a workspace connects is called an
   app, addendum of 2026-12-13), ADR 0060 (native mode)
 - Code: the first strings are `settings.workspaceApps`, whether apps run on this server (ADR 0402, 0404),
-  `settings.import.apps`, the download of an app's tables (ADR 0404), `errors.workspaceApps`, why a change was not
+  `settings.import.apps`, the download of an app's tables (ADR 0404) and files (ADR 0415), `errors.workspaceApps`, why a change was not
   built (ADR 0412), `chat.workspaceApp`, the card of an app under a reply, `workspaceApps`, an app's page and what
   stands in its place, with a refused call's sentences (§8) and the line that says it has a new Version (ADR 0410 §4),
   the sidebar's section and the page that lists a person's apps, and what is offered of its tools to agents
@@ -14,7 +14,7 @@
   ADR 0408), its accounts (`workspaceApps.accounts` and `audit.change.workspaceAppAccount`, ADR 0408 §7) with
   signing in at a service and the workspace's Sign-in clients (`workspaceApps.signIn`, `workspaceApps.clients` and
   `audit.change.workspaceAppSignInClient`, ADR 0408 §6), the apps on a Vault
-  item (`vault.apps`, ADR 0144), an app's manage page (`workspaceApps.manage`, ADR 0401 §5), an app's Versions, going live and going back (`workspaceApps.versions` and
+  item (`vault.apps`, ADR 0144), an app's manage page (`workspaceApps.manage`, ADR 0401 §5, with its deleted files and the zip of one folder, ADR 0415, and `audit.change.workspaceAppFiles`), an app's Versions, going live and going back (`workspaceApps.versions` and
   `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13), why an app is Paused or that it is Archived
   (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`

@@ -20534,6 +20534,12 @@
         "left": "Çalışma alanından ayrıldı, {{outsideOf}} adına harici çalışan"
       },
       "workspaceAppData": "{{app}} çalışma alanı uygulamasının tüm verilerini içeren bir dosya istedi",
+      "workspaceAppFiles": {
+        "all": "{{app}} çalışma alanı uygulamasının tüm dosyalarını içeren bir zip istedi",
+        "folder": "{{app}} çalışma alanı uygulamasının dosyalarından bir klasörü içeren bir zip istedi",
+        "restored_one": "{{app}} çalışma alanı uygulamasının sildiği {{count}} dosyayı geri yükledi",
+        "restored_other": "{{app}} çalışma alanı uygulamasının sildiği {{count}} dosyayı geri yükledi"
+      },
       "workspaceAppTool": {
         "offered": "{{app}} çalışma alanı uygulamasının {{tool}} aracını ajanlara sundu",
         "withdrawn": "{{app}} çalışma alanı uygulamasının {{tool}} aracını ajanlara sunmayı bıraktı",
@@ -21163,7 +21169,9 @@
       "whatsIn": "Dosyada neler var",
       "apps": {
         "title": "Çalışma alanı uygulamalarının verileri",
-        "line": "Bir uygulamanın tüm tablolarını içeren, burada bir gün kalan bir zip dosyası.",
+        "line": "Bir uygulamanın sakladığı tabloların ve dosyaların zip dosyaları, her biri burada bir gün kalır.",
+        "tables": "{{app}}: tablolar",
+        "files": "{{app}}: dosyalar",
         "prepare": "Dosyayı hazırla",
         "preparing": "Dosya hazırlanıyor",
         "ready": "Hazır, {{size}}. {{date}} tarihine kadar burada kalır.",
@@ -28932,7 +28940,39 @@
       "files": "Dosyalar",
       "fileCount_one": "{{files}} dosya",
       "fileCount_other": "{{files}} dosya",
-      "takeOut": "Verilerini dışarı al"
+      "takeOut": "Tüm tablolar tek zip dosyasında",
+      "takeFiles": {
+        "all": "Tüm dosyaları indir",
+        "one": "Klasör seç",
+        "title": "Bir klasörü indir",
+        "this": "Bu klasörü indir",
+        "root": "Tüm dosyalar",
+        "up": "{{folder}} klasörüne dön",
+        "none": "Bu klasörün içinde klasör yok.",
+        "leftOut_one": "{{files}} dosya içinde yok, çünkü depolama onu kaybetti.",
+        "leftOut_other": "{{files}} dosya içinde yok, çünkü depolama onları kaybetti."
+      },
+      "deleted": {
+        "title": "Silinen dosyalar",
+        "about": "Uygulamanın sildiği dosyalar burada 7 gün kalır. Başka bir dosyayla değiştirdiği dosya kalmaz.",
+        "none": "Son 7 günde hiçbir dosya silmedi.",
+        "find": "Ada veya klasöre göre ara",
+        "notFound": "Adında bu geçen silinmiş dosya yok.",
+        "restore": "Geri yükle",
+        "all": "Tümünü geri yükle",
+        "found": "Bulunanları geri yükle",
+        "days_one": "{{count}} gün içinde yok olacak",
+        "days_other": "{{count}} gün içinde yok olacak",
+        "today": "Bugün yok olacak",
+        "ask_one": "{{files}} dosya geri yüklensin mi?",
+        "ask_other": "{{files}} dosya geri yüklensin mi?",
+        "askLine": "Her biri kendi klasörüne döner. Adını artık başka bir dosya kullanıyorsa bir numara alır.",
+        "done_one": "{{files}} dosya geri yüklendi.",
+        "done_other": "{{files}} dosya geri yüklendi.",
+        "as": "{{path}} olarak geri yüklendi.",
+        "numbered_one": "{{files}} dosya numara aldı, çünkü adını başka bir dosya kullanıyor.",
+        "numbered_other": "{{files}} dosya numara aldı, çünkü adlarını başka dosyalar kullanıyor."
+      }
     },
     "usage": {
       "computing": "İşlem süresi",

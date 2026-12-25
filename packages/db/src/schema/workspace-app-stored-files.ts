@@ -26,10 +26,11 @@ import { workspaceApps } from "./workspace-apps";
 const pathText = customType<{ data: string }>({ dataType: () => 'text collate "C"' });
 
 /**
- * `writing`: its bytes are on their way, and nobody sees it. `live`: the file at its path. `dropped`: nobody finds it any
- * more, and its bytes go once `drop_after` has passed. One whose app is gone is dropped too, whatever it says.
+ * `writing`: its bytes are on their way, and nobody sees it. `live`: the file at its path. `deleted`: the app's code finds
+ * it no more, and until `drop_after` whoever looks after the app may restore it (ADR 0415 §10). `dropped`: nobody finds it
+ * any more, and its bytes go once `drop_after` has passed. One whose app is gone is dropped too, whatever it says.
  */
-export type WorkspaceAppStoredFileState = "writing" | "live" | "dropped";
+export type WorkspaceAppStoredFileState = "writing" | "live" | "deleted" | "dropped";
 
 export const workspaceAppStoredFiles = pgTable(
   "workspace_app_stored_files",
@@ -71,6 +72,7 @@ export const workspaceAppStoredFiles = pgTable(
     /** When the last of its bytes came. */
     beatAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     dropAfter: timestamp({ withTimezone: true }),
+    deletedAt: timestamp({ withTimezone: true }),
   },
   (t) => [
     foreignKey({
@@ -91,13 +93,17 @@ export const workspaceAppStoredFiles = pgTable(
     uniqueIndex("workspace_app_stored_files_path").on(t.appId, t.path).where(sql`${t.state} = 'live'`),
     index("workspace_app_stored_files_writing").on(t.orgId, t.beatAt).where(sql`${t.state} = 'writing'`),
     index("workspace_app_stored_files_dropped").on(t.dropAfter).where(sql`${t.state} = 'dropped'`),
+    index("workspace_app_stored_files_deleted")
+      .on(t.appId, t.deletedAt.desc().nullsFirst(), t.path, t.id)
+      .where(sql`${t.state} = 'deleted'`),
+    index("workspace_app_stored_files_over").on(t.dropAfter).where(sql`${t.state} = 'deleted'`),
     index("workspace_app_stored_files_left").on(t.id).where(sql`${t.appId} is null`),
     index("workspace_app_stored_files_picked").on(t.pickedByUserId).where(sql`${t.pickedByUserId} is not null`),
     index("workspace_app_stored_files_org").on(t.orgId, t.storageConfigId),
   ],
 );
 
-/** How many files an app has and what they take, changed with each, so that nothing counts them. */
+/** How many files an app has and what they take, changed with each, so that nothing counts them. A deleted one is in neither. */
 export const workspaceAppStoredTotals = pgTable(
   "workspace_app_stored_totals",
   {
@@ -107,6 +113,8 @@ export const workspaceAppStoredTotals = pgTable(
     /** On this server's storage, and in the workspace's own buckets. */
     platformBytes: bigint({ mode: "number" }).notNull().default(0),
     ownBytes: bigint({ mode: "number" }).notNull().default(0),
+    /** Deleted ones that can still be restored. */
+    deletedFiles: integer().notNull().default(0),
   },
   (t) => [
     foreignKey({

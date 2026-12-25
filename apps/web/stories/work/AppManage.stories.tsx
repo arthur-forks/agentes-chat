@@ -1,4 +1,4 @@
-import type { ManagedWorkspaceApp, WorkspaceAppAccess } from "@agenteschat/client";
+import type { ManagedWorkspaceApp, WorkspaceAppAccess, WorkspaceAppDownload } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
@@ -17,6 +17,7 @@ import {
   fakeAppTool,
   fakeAppTools,
   fakeComputing,
+  fakeDeletedFile,
   fakePause,
   fakeReachRequest,
   fakeToolPiece,
@@ -35,6 +36,8 @@ const meta = {
         "components/workspace-app/manage/WhoCanUse.tsx",
         "components/workspace-app/manage/NotifiedBeyond.tsx",
         "components/workspace-app/manage/DataTab.tsx",
+        "components/workspace-app/manage/FilesKept.tsx",
+        "components/workspace-app/manage/DeletedFiles.tsx",
         "components/workspace-app/manage/UsageTab.tsx",
         "components/workspace-app/manage/TakeBack.tsx",
         "components/workspace-app/OutsideHosts.tsx",
@@ -67,6 +70,11 @@ const shows = (selector: string) => async () => {
 const asks = (selector: string, nth?: number) => async () => {
   await userEvent.click(await found(selector, nth));
   await found('[role="dialog"]');
+};
+
+/** Brings what matches to the top of the window, for a picture shows no more than that. */
+const scrolls = (selector: string) => async () => {
+  (await found(selector)).scrollIntoView();
 };
 
 const LONG = "Orders and invoices of the shops of the whole south region";
@@ -408,26 +416,47 @@ export const Versions: StoryObj = screen(`/org/${ORG_ID}/app-manage/orders?tab=v
 const day = 86_400_000;
 const download = {
   state: "ready" as const,
+  folder: null,
+  leftOut: 0,
   size: 3_400_000,
   createdAt: NOW.toISOString(),
   expiresAt: new Date(NOW.getTime() + day).toISOString(),
 };
-const data = (over: Partial<NonNullable<FakeState["workspaceAppData"]>[number]> = {}): Partial<FakeState> => ({
-  workspaceAppData: [{ ...ORDERS, mine: true, bytes: 40_000, download: null, ...over }],
+/** What of it I may take out, with the last zip of each I asked for. */
+const data = ({ tables = null, files = null }: { [K in "tables" | "files"]?: WorkspaceAppDownload | null } = {}) => ({
+  workspaceAppData: [
+    {
+      ...{ ...ORDERS, mine: true },
+      ...{ tables: { bytes: 40_000, download: tables }, files: { count: 312, bytes: 840_000_000, download: files } },
+    },
+  ],
 });
-/** What it keeps, by table, and the one file of all of it. */
-export const Data = at({
+const gone = (path: string, days?: number, size?: number) => fakeDeletedFile(path, days, size, NOW.getTime());
+const FOLDERS = ["invoices/2025/", "invoices/2026/", "photos/"];
+const FEW: Partial<FakeAppTools> = {
+  tables: [
+    { name: "orders", rows: 1240, more: false, bytes: 2_400_000 },
+    { name: "order_lines", rows: 100_000, more: true, bytes: 48_000_000 },
+    { name: "suppliers", rows: 1, more: false, bytes: 16_384 },
+  ],
+  files: { count: 312, bytes: 840_000_000 },
+  folders: FOLDERS,
+  deleted: [
+    gone("invoices/2026/plan.pdf", 6.9, 412_000),
+    gone("photos/shop.jpg", 3.2, 2_800_000),
+    gone("old.csv", 0.4),
+  ],
+};
+/** What it keeps, by table and in files, with what takes each out, and what it deleted in the last days. */
+export const Data = at({ tab: "data", app: FEW, more: data() });
+/** One folder's zip on its way: one is made at a time. */
+export const DataFolder = at({
   tab: "data",
-  app: {
-    tables: [
-      { name: "orders", rows: 1240, more: false, bytes: 2_400_000 },
-      { name: "order_lines", rows: 100_000, more: true, bytes: 48_000_000 },
-      { name: "suppliers", rows: 1, more: false, bytes: 16_384 },
-    ],
-    files: { count: 312, bytes: 840_000_000 },
-  },
-  more: data(),
+  app: FEW,
+  more: data({ tables: download, files: { ...download, state: "making", folder: "invoices/2026/", size: null } }),
+  play: scrolls(".ac-section:nth-of-type(2)"),
 });
+/** Thousands of files, thousands deleted, names nobody can break, and a zip the storage had lost some files of. */
 export const DataLong = at({
   tab: "data",
   app: {
@@ -442,14 +471,69 @@ export const DataLong = at({
       ...Array.from({ length: 58 }, (_, n) => ({ name: `region_${n + 1}`, rows: n, more: false, bytes: 8192 * n })),
     ],
     files: { count: 1_000_000, bytes: 9.7e12 },
+    folders: FOLDERS,
+    deleted: [
+      gone(
+        "quarterly reconciliation of every region/2026/ReconciliationOfInvoicesWithTheBankStatementOfTheSouthRegionFinalVersion.xlsx",
+      ),
+      gone("отчёты/2026/сводная таблица по регионам.xlsx", 5),
+      gone("写真/東京本店の外観と入口.jpg", 4),
+      gone("a", 1),
+      ...Array.from({ length: 4000 }, (_, n) => gone(`archive/scan-${n + 1}.tiff`, 2, 19_000_000)),
+    ],
   },
-  more: data({ download }),
+  more: data({
+    tables: { ...download, state: "failed", size: null },
+    files: {
+      ...download,
+      ...{ folder: "quarterly reconciliation of every region/2026/", leftOut: 1204, size: 5.2e12 },
+    },
+  }),
+  play: scrolls(".ac-section:nth-of-type(2)"),
 });
 export const DataNone = at({ tab: "data", more: data() });
+/** Files and no table, nothing deleted yet. */
+export const DataFiles = at({
+  tab: "data",
+  app: { files: { count: 1, bytes: 4096 } },
+  more: data({ files: { ...download, state: "failed", size: null } }),
+});
 export const DataNotRead = at({
   tab: "data",
   app: { tables: null, files: { count: 1, bytes: 4096 } },
   play: shows(".ac-empty"),
+});
+/** The folder a zip is made of: the first level. */
+export const DataPicksFolder = at({
+  tab: "data",
+  app: FEW,
+  more: data(),
+  play: asks(".ac-section:nth-of-type(2) .ac-btn--ghost"),
+});
+/** Inside of one, with more folders than a page holds and names of every length. */
+export const DataPicksFolderLong = at({
+  tab: "data",
+  app: {
+    ...FEW,
+    folders: [
+      "a/ReconciliationOfInvoicesWithTheBankStatementOfTheSouthRegionFinalVersion/",
+      "a/written reports of the field teams of every region, with their approvals and receipts/",
+      ...Array.from({ length: 140 }, (_, n) => `a/${String(n + 1).padStart(4, "0")}/`),
+    ],
+  },
+  more: data(),
+  play: async () => {
+    await asks(".ac-section:nth-of-type(2) .ac-btn--ghost")();
+    await userEvent.click(await found('[role="dialog"] button.ac-setrow'));
+    await found('[role="dialog"] .app-made__all', 1);
+  },
+});
+/** Before all of them are restored. */
+export const DataRestoresAll = at({
+  tab: "data",
+  app: FEW,
+  more: data(),
+  play: asks(".ac-section:nth-of-type(3) .ac-section__action .ac-btn"),
 });
 
 const times = (measure: string, word: string, today: number, total: number) => ({ measure, word, today, total });

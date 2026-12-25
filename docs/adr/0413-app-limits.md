@@ -590,18 +590,23 @@ typing's own today. Chosen and not yet measured: the Visit's time, the idle time
 | Files a person opens or downloads from one app | 300 requests a minute, each part of a video being one |
 | Uploads a person starts for one app | 60 a minute, 30 open at a time, each kept 6 hours to finish |
 | A deleted file | kept 7 days |
+| Deleted files kept of one app | 1,000,000, the oldest go first |
+| Deleted files one restore brings back at once | 10,000, and the page asks again for the rest |
+| A page of the deleted files, of an app's folders | 50, 100 |
+| The download of an app's files | kept a day from when it is asked for, given up after 6 hours of writing |
 | One file on a server that keeps files in PostgreSQL | 8 MiB |
 | Reading a workspace file | a stream, with no limit of its own |
 
 Held for one app beside these: the parts of its files the server stores at once (`APP_FILE_PARTS_AT_ONCE`), 4 of 8 MiB,
 and the rest wait in line, so code that feeds more than four in turn from one loop waits for itself until its call's time
 is over; what a pack names, 16 MiB of paths; the bytes of a replaced file, 1 hour more for whoever reads
-them; and a write that got nothing, 1 hour before it is swept.
+them; a write that got nothing, 1 hour before it is swept; and what a zip of its files reads side by side
+(`APP_FILES_ZIPPED_AT_ONCE`), 8 files of 8 MiB together.
 
 Measured: files of 256 MiB were written and read with the server's memory growing by at most 53 MB, on a folder and on a
 bucket, and a pack near 1 GiB took 2 to 8 s. `bytes()` of a file that large took the process past its limit, and one of
 50 MiB did not. One of 8 MiB in PostgreSQL took 166 ms and 106 MB. Chosen and not yet measured: the 20 GiB, the million
-files, the page of 1,000, the 7 days, and what a page shows and takes in a minute. So are the 2 recordings at once, their 15 minutes, the minute after, and the 300 lengths. The 5 minutes and the 25 MiB are a voice message's own (ADR 0100). A download
+files, the page of 1,000, the 7 days, the 6 hours, the million deleted files, and what a page shows and takes in a minute. So are the 2 recordings at once, their 15 minutes, the minute after, and the 300 lengths. The 5 minutes and the 25 MiB are a voice message's own (ADR 0100). A download
 of 100 MB from a connected computer took 1.2 s as a stream, with the sender near 50 MB of memory.
 
 #### Source, builds and what an agent is told (ADR 0403, ADR 0409)

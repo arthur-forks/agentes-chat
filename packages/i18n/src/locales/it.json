@@ -21268,6 +21268,13 @@
         "left": "È uscito dallo spazio di lavoro, collaboratore esterno per {{outsideOf}}"
       },
       "workspaceAppData": "Ha chiesto un file con tutti i dati dell'app dello spazio di lavoro {{app}}",
+      "workspaceAppFiles": {
+        "all": "Ha chiesto uno zip con tutti i file dell'app dello spazio di lavoro {{app}}",
+        "folder": "Ha chiesto uno zip con una cartella dei file dell'app dello spazio di lavoro {{app}}",
+        "restored_one": "Ha ripristinato {{count}} file che l'app dello spazio di lavoro {{app}} aveva eliminato",
+        "restored_many": "Ha ripristinato {{count}} di file che l'app dello spazio di lavoro {{app}} aveva eliminato",
+        "restored_other": "Ha ripristinato {{count}} file che l'app dello spazio di lavoro {{app}} aveva eliminato"
+      },
       "workspaceAppTool": {
         "offered": "Ha offerto agli agenti {{tool}} dell'app dello spazio di lavoro {{app}}",
         "withdrawn": "Non offre più agli agenti {{tool}} dell'app dello spazio di lavoro {{app}}",
@@ -21907,7 +21914,9 @@
       "whatsIn": "Cosa c'è nel file",
       "apps": {
         "title": "Dati delle app dello spazio di lavoro",
-        "line": "Uno zip con tutte le tabelle di un'app, che resta qui per un giorno.",
+        "line": "Zip di ciò che un'app conserva, le tabelle e i file, ognuno qui per un giorno.",
+        "tables": "{{app}}: tabelle",
+        "files": "{{app}}: file",
         "prepare": "Prepara il file",
         "preparing": "Preparazione del file",
         "ready": "Pronto, {{size}}. Resta qui fino al {{date}}.",
@@ -29949,7 +29958,44 @@
       "fileCount_one": "{{files}} file",
       "fileCount_many": "{{files}} di file",
       "fileCount_other": "{{files}} file",
-      "takeOut": "Porta via i suoi dati"
+      "takeOut": "Tutte le tabelle in uno zip",
+      "takeFiles": {
+        "all": "Scarica tutti i file",
+        "one": "Scegli una cartella",
+        "title": "Scarica una cartella",
+        "this": "Scarica questa cartella",
+        "root": "Tutti i file",
+        "up": "Torna a {{folder}}",
+        "none": "Non ci sono cartelle in questa.",
+        "leftOut_one": "{{files}} file non c'è, perché l'archivio lo ha perso.",
+        "leftOut_many": "{{files}} di file non ci sono, perché l'archivio li ha persi.",
+        "leftOut_other": "{{files}} file non ci sono, perché l'archivio li ha persi."
+      },
+      "deleted": {
+        "title": "File eliminati",
+        "about": "Ciò che l'app elimina resta qui per 7 giorni. Un file che ha sostituito con un altro no.",
+        "none": "Non ha eliminato nessun file negli ultimi 7 giorni.",
+        "find": "Cerca per nome o cartella",
+        "notFound": "Nessun file eliminato ha questo nel nome.",
+        "restore": "Ripristina",
+        "all": "Ripristina tutti",
+        "found": "Ripristina i file trovati",
+        "days_one": "Sparisce tra {{count}} giorno",
+        "days_many": "Sparisce tra {{count}} di giorni",
+        "days_other": "Sparisce tra {{count}} giorni",
+        "today": "Sparisce oggi",
+        "ask_one": "Ripristinare {{files}} file?",
+        "ask_many": "Ripristinare {{files}} di file?",
+        "ask_other": "Ripristinare {{files}} file?",
+        "askLine": "Ognuno torna nella sua cartella. Se un altro file ha ormai il suo nome, riceve un numero.",
+        "done_one": "{{files}} file ripristinato.",
+        "done_many": "{{files}} di file ripristinati.",
+        "done_other": "{{files}} file ripristinati.",
+        "as": "Ripristinato come {{path}}.",
+        "numbered_one": "{{files}} ha ricevuto un numero, perché un altro file ha il suo nome.",
+        "numbered_many": "{{files}} hanno ricevuto un numero, perché altri file hanno i loro nomi.",
+        "numbered_other": "{{files}} hanno ricevuto un numero, perché altri file hanno i loro nomi."
+      }
     },
     "usage": {
       "computing": "Calcolo",

@@ -3,7 +3,13 @@
  * one for the web and the phone. A new tab gets its place in `APP_TABS`, a new kind of Reach its section in the Reach tab.
  */
 import type { TFunction } from "i18next";
-import type { ManagedWorkspaceApp, WorkspaceAppAccess, WorkspaceAppTable } from "../api/types";
+import type {
+  ManagedWorkspaceApp,
+  WorkspaceAppAccess,
+  WorkspaceAppDeletedFile,
+  WorkspaceAppRestoredFiles,
+  WorkspaceAppTable,
+} from "../api/types";
 import { formatBytes } from "./files";
 import { hostTitle, type ReachNames, subjectKey, subjectName } from "./workspace-app-reach";
 
@@ -41,6 +47,31 @@ export const missingHosts = (t: TFunction, { hostsMissing }: Pick<WorkspaceAppAc
 /** How many files it keeps. */
 export const fileCount = (t: TFunction, locale: string, count: number): string =>
   t("workspaceApps.manage.fileCount", { count, files: new Intl.NumberFormat(locale).format(count) });
+
+const DAY_MS = 86_400_000;
+/** What one of its deleted files says under its path: its size, and how long it can still be restored. */
+export function deletedLine(
+  t: TFunction,
+  locale: string,
+  { size, until }: Pick<WorkspaceAppDeletedFile, "size" | "until">,
+  now: Date,
+): string {
+  const days = (new Date(until).getTime() - now.getTime()) / DAY_MS;
+  const gone =
+    days < 1
+      ? t("workspaceApps.manage.deleted.today")
+      : t("workspaceApps.manage.deleted.days", { count: Math.ceil(days) });
+  return `${formatBytes(locale, size)} · ${gone}`;
+}
+/** What a restore came to, said once. `path`: where the one file asked for was. */
+export function restoredLine(t: TFunction, locale: string, done: WorkspaceAppRestoredFiles, path?: string): string {
+  if (path && done.path && done.path !== path) return t("workspaceApps.manage.deleted.as", { path: done.path });
+  const said = (count: number) => ({ count, files: new Intl.NumberFormat(locale).format(count) });
+  const restored = t("workspaceApps.manage.deleted.done", said(done.restored));
+  return done.numbered > 0 && !path
+    ? `${restored} ${t("workspaceApps.manage.deleted.numbered", said(done.numbered))}`
+    : restored;
+}
 
 /** What one of its tables holds: how many rows, unless they couldn't be counted, and its size. */
 export function tableLine(t: TFunction, locale: string, { rows, more, bytes }: WorkspaceAppTable): string {

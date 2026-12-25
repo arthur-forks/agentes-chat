@@ -391,10 +391,12 @@ export const APP_AUDIENCE = 200;
 /** What a request for Reach says it is for. Chosen, not yet measured. */
 export const APP_REACH_WHY_CHARS = 500;
 
-/** How long the zip of an app's tables is kept, from when it was asked for. Chosen, not measured. */
+/** How long the zip of an app's tables, or of its files, is kept, from when it was asked for. Chosen, not measured. */
 export const APP_DOWNLOAD_KEPT_MS = 24 * 60 * MINUTE;
 /** One not written by then never will be, and another may be asked for. Chosen, not yet measured. */
 export const APP_DOWNLOAD_WRITING_MS = 120 * MINUTE;
+/** The same for a zip of files, which may be hundreds of gigabytes: as long as a job may hold its place. */
+export const APP_FILES_DOWNLOAD_WRITING_MS = 360 * MINUTE;
 
 /**
  * A look at an app's tables: each one's rows are counted up to here, and what isn't counted by then goes without a
@@ -627,6 +629,19 @@ export const APP_FILE_PATH_BYTES = 512;
 export const APP_FILE_PARTS_AT_ONCE = 4;
 /** For how long the bytes of a file that was replaced stay, for who had begun to read them. Chosen, not yet measured. */
 export const APP_FILE_OLD_BYTES_MS = 60 * MINUTE;
+/** For how long a deleted file can be restored, outside every count. Chosen, not yet measured. */
+export const APP_FILE_DELETED_MS = 7 * 24 * 60 * MINUTE;
+/** Deleted files kept of one app: past that the oldest go first, so that a loop that writes and deletes has an end. Chosen. */
+export const APP_FILES_DELETED = 1_000_000;
+/** Deleted files that one restore brings back, in one transaction: the app's writes wait for it. */
+export const APP_FILES_RESTORED = 10_000;
+/** Deleted files a page of their list holds. Chosen. */
+export const APP_FILES_DELETED_LISTED = 50;
+/** An app's files that are read side by side into a zip of them, and what they may come to: held until it is their turn. Chosen. */
+export const APP_FILES_ZIPPED_AT_ONCE = 8;
+export const APP_FILES_ZIPPED_AT_ONCE_BYTES = 8 * MiB;
+/** Folders of an app's files in a page, for a person who takes one out. Chosen. */
+export const APP_FOLDERS_LISTED = 100;
 /** A write that got nothing for this long was left by a server that ended: longer than any call but a Listener's. Chosen. */
 export const APP_FILE_WRITING_MS = 60 * MINUTE;
 

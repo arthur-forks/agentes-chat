@@ -1,24 +1,30 @@
 /**
- * A person takes an app's data out (ADR 0404 §12): every table of its database in a zip, one JSON-lines file each, which a
- * job writes. For the app's owner and for whoever manages the workspace's apps, also while the workspace is on hold or
- * waits to be deleted (ADR 0414), and never for a suspended one.
+ * A person takes an app's data out, in a zip that a job writes: every table of its database, one JSON-lines file each (ADR
+ * 0404 §12), or its files, all of them or one folder's (ADR 0415 §11). For the app's owner and for whoever manages the
+ * workspace's apps, also while the workspace is on hold or waits to be deleted (ADR 0414), and never for a suspended one.
  */
 import type { BlobStore, BlobStoreResolver, PartedUpload } from "@agenteschat/adapters";
-import { APP_DOWNLOAD_KEPT_MS, APP_DOWNLOAD_WRITING_MS } from "@agenteschat/adapters/app-guards";
+import {
+  APP_DOWNLOAD_KEPT_MS,
+  APP_DOWNLOAD_WRITING_MS,
+  APP_FILE_PATH_BYTES,
+  APP_FILES_DOWNLOAD_WRITING_MS,
+} from "@agenteschat/adapters/app-guards";
 import { and, type Database, eq, isNull, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
-import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
+import { UPLOAD_PART_BYTES, uploadPartBytes } from "@agenteschat/tokens/files";
 import type { StoredDownload } from "../artifacts";
 import { recordAudit } from "../audit";
-import { NotFoundError } from "../errors";
+import { NotFoundError, ValidationError } from "../errors";
 import { can, getMembership, type Membership, requireActiveMembership } from "../organizations";
 import { enqueue, PermanentJobError } from "../outbox";
 import { readRefusal } from "../standing";
 import { zipStream } from "../zip";
+import { filesUnder, hasFilesUnder, zipFiles } from "./app-files/archive";
 import { noSuchApp } from "./builds";
 import { readingApp } from "./database/read";
 import { namesOf, quoted, schemaNameOf } from "./database/shape";
 
-const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps } = schema;
+const { workspaceAppDatabases, workspaceAppDownloads, workspaceApps, workspaceAppStoredTotals } = schema;
 
 export const APP_DOWNLOAD_JOB = "workspace_app.download";
 export const APP_DOWNLOAD_DROP_JOB = "workspace_app.download_drop";
@@ -29,9 +35,15 @@ const PIECES_AT_ONCE = 500;
 /** How long the read may stand still while a part goes to the storage. */
 const IDLE = "10min";
 
+type What = schema.WorkspaceAppDownloadWhat;
+
 export interface AppDownload {
   id: string;
   state: "making" | "ready" | "failed";
+  /** Of files, the one folder asked for. Null: all there is. */
+  folder: string | null;
+  /** Files the storage had lost, which aren't in it. */
+  leftOut: number;
   /** Bytes of the zip, once ready. */
   size: number | null;
   createdAt: Date;
@@ -44,10 +56,9 @@ export interface AppData {
   name: string;
   handle: string;
   ownerUserId: string | null;
-  /** What its tables take, as last read. */
-  bytes: number;
-  /** The last this person asked for, until it goes. */
-  download: AppDownload | null;
+  /** Null: it has none. `bytes`: what they take, as last read. `download`: the last this person asked for, until it goes. */
+  tables: { bytes: number; download: AppDownload | null } | null;
+  files: { count: number; bytes: number; download: AppDownload | null } | null;
 }
 
 type Row = typeof workspaceAppDownloads.$inferSelect;
@@ -58,58 +69,87 @@ export interface AppDownloadDeps {
 
 const viewOf = (row: Row): AppDownload => ({
   id: row.id,
-  state: row.readyAt
-    ? "ready"
-    : row.failedAt || Date.now() - row.createdAt.getTime() > APP_DOWNLOAD_WRITING_MS
-      ? "failed"
-      : "making",
+  state: row.readyAt ? "ready" : row.failedAt || new Date() > writtenBy(row) ? "failed" : "making",
+  folder: row.folder,
+  leftOut: row.leftOut,
   size: row.size,
   createdAt: row.createdAt,
   expiresAt: expiryOf(row),
 });
 const expiryOf = (row: Row) => new Date(row.createdAt.getTime() + APP_DOWNLOAD_KEPT_MS);
 
+const writtenBy = (row: Row) =>
+  new Date(row.createdAt.getTime() + (row.what === "files" ? APP_FILES_DOWNLOAD_WRITING_MS : APP_DOWNLOAD_WRITING_MS));
+
 const reachesAll = (membership: Membership) => can(membership, "manage_apps");
 
-/** The apps that have tables and whose data the person may take out, by name. */
-export async function appsWithData(db: Database, { orgId, userId }: { orgId: string; userId: string }) {
+/** The apps that have tables or files and whose data the person may take out, by name. */
+export async function appsWithData(
+  db: Database,
+  { orgId, userId }: { orgId: string; userId: string },
+): Promise<AppData[]> {
   const membership = await requireActiveMembership(db, userId, orgId);
-  const rows = await db
-    .select({ app: workspaceApps, bytes: workspaceAppDatabases.bytes, download: workspaceAppDownloads })
-    .from(workspaceApps)
-    .innerJoin(workspaceAppDatabases, eq(workspaceAppDatabases.appId, workspaceApps.id))
-    .leftJoin(
-      workspaceAppDownloads,
-      and(eq(workspaceAppDownloads.appId, workspaceApps.id), eq(workspaceAppDownloads.userId, userId)),
-    )
-    .where(
-      and(
-        eq(workspaceApps.orgId, orgId),
-        reachesAll(membership) ? undefined : eq(workspaceApps.ownerUserId, userId),
-        sql`exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
-          where c.relkind = 'r' and n.nspname = ${schemaNameOf(sql`${workspaceAppDatabases.id}`)})`,
-      ),
-    )
-    .orderBy(workspaceApps.name, workspaceApps.handle);
-  return rows.map(
-    ({ app, bytes, download }): AppData => ({
-      id: app.id,
-      name: app.name,
-      handle: app.handle,
-      ownerUserId: app.ownerUserId,
-      bytes,
-      download: download && expiryOf(download) > new Date() ? viewOf(download) : null,
-    }),
-  );
+  const [apps, downloads] = await Promise.all([
+    db
+      .select({ app: workspaceApps, bytes: workspaceAppDatabases.bytes, kept: workspaceAppStoredTotals })
+      .from(workspaceApps)
+      .leftJoin(
+        workspaceAppDatabases,
+        and(
+          eq(workspaceAppDatabases.appId, workspaceApps.id),
+          sql`exists (select 1 from pg_class c join pg_namespace n on n.oid = c.relnamespace
+            where c.relkind = 'r' and n.nspname = ${schemaNameOf(sql`${workspaceAppDatabases.id}`)})`,
+        ),
+      )
+      .leftJoin(workspaceAppStoredTotals, eq(workspaceAppStoredTotals.appId, workspaceApps.id))
+      .where(
+        and(eq(workspaceApps.orgId, orgId), reachesAll(membership) ? undefined : eq(workspaceApps.ownerUserId, userId)),
+      )
+      .orderBy(workspaceApps.name, workspaceApps.handle),
+    db
+      .select()
+      .from(workspaceAppDownloads)
+      .where(and(eq(workspaceAppDownloads.orgId, orgId), eq(workspaceAppDownloads.userId, userId))),
+  ]);
+  const now = new Date();
+  const downloadOf = (appId: string, what: What) => {
+    const row = downloads.find((one) => one.appId === appId && one.what === what && expiryOf(one) > now);
+    return row ? viewOf(row) : null;
+  };
+  return apps.flatMap(({ app: { id, name, handle, ownerUserId }, bytes, kept }): AppData[] => {
+    const ofFiles = downloadOf(id, "files");
+    const tables = bytes === null ? null : { bytes, download: downloadOf(id, "tables") };
+    // A zip of files that were all deleted since is there to be fetched still.
+    const files =
+      kept?.files || ofFiles
+        ? { count: kept?.files ?? 0, bytes: (kept?.platformBytes ?? 0) + (kept?.ownBytes ?? 0), download: ofFiles }
+        : null;
+    return tables || files ? [{ id, name, handle, ownerUserId, tables, files }] : [];
+  });
 }
 
-/** Asks for the zip of all of an app's tables. While one is being written, that one; else a new one in its place. */
+/** One person's zip of one app: of its tables, or of its files. */
+export interface AskedDownload {
+  orgId: string;
+  userId: string;
+  appId: string;
+  what?: What;
+}
+/**
+ * Asks for the zip of all of an app's tables, or of its files. `folder`: only that one's, which ends in a slash. While one
+ * is being written, that one, whatever its folder; else a new one in the last one's place.
+ */
 export async function askAppDownload(
   { db, blobs }: AppDownloadDeps,
-  { orgId, userId, appId }: { orgId: string; userId: string; appId: string },
+  { orgId, userId, appId, what = "tables", folder = null }: AskedDownload & { folder?: string | null },
 ): Promise<AppDownload> {
   const app = (await appsWithData(db, { orgId, userId })).find(({ id }) => id === appId);
-  if (!app) throw noSuchApp();
+  if (!app?.[what]) throw noSuchApp();
+  if (what === "files") {
+    if (folder !== null && !folder.endsWith("/")) throw new ValidationError("A folder ends in a slash");
+    if (!(await hasFilesUnder(db, { id: appId, orgId }, folder)))
+      throw new NotFoundError("There is no file here any more", "workspace_app.file_gone");
+  }
   const { prefix, storageConfigId } = await blobs.forOrg(orgId);
   return db.transaction(async (tx) => {
     const [there] = await tx
@@ -118,7 +158,11 @@ export async function askAppDownload(
       .where(and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId)))
       .for("update");
     if (!there) throw noSuchApp();
-    const mine = and(eq(workspaceAppDownloads.appId, appId), eq(workspaceAppDownloads.userId, userId));
+    const mine = and(
+      eq(workspaceAppDownloads.appId, appId),
+      eq(workspaceAppDownloads.userId, userId),
+      eq(workspaceAppDownloads.what, what),
+    );
     const [last] = await tx.select().from(workspaceAppDownloads).where(mine);
     if (last && viewOf(last).state === "making") return viewOf(last);
     if (last) {
@@ -129,7 +173,7 @@ export async function askAppDownload(
     const blobKey = `${prefix}workspace-apps/${appId}/downloads/${id}.zip`;
     const [row] = await tx
       .insert(workspaceAppDownloads)
-      .values({ id, orgId, appId, userId, storageConfigId, blobKey })
+      .values({ id, orgId, appId, userId, what, folder, storageConfigId, blobKey })
       .returning();
     const made = row as Row;
     await enqueue(tx, { orgId, kind: APP_DOWNLOAD_JOB, payload: { downloadId: id }, maxAttempts: 4 });
@@ -137,9 +181,10 @@ export async function askAppDownload(
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
-      action: "workspace_app.data_downloaded",
+      action: what === "files" ? "workspace_app.files_downloaded" : "workspace_app.data_downloaded",
       target: { type: "workspace_app", id: appId },
-      details: { app: app.name, handle: app.handle },
+      // Never the folder's name, which is the app's own data.
+      details: { app: app.name, handle: app.handle, ...(folder === null ? {} : { oneFolder: true }) },
     });
     return viewOf(made);
   });
@@ -173,9 +218,9 @@ export async function dropAppDownload(
 /** The person's own zip, ready to be sent, and the name to save it by. */
 export async function appDownloadFile(
   { db, blobs }: AppDownloadDeps,
-  { orgId, userId, appId }: { orgId: string; userId: string; appId: string },
+  { orgId, userId, appId, what = "tables" }: AskedDownload,
 ): Promise<StoredDownload> {
-  const download = (await appsWithData(db, { orgId, userId })).find(({ id }) => id === appId)?.download;
+  const download = (await appsWithData(db, { orgId, userId })).find(({ id }) => id === appId)?.[what]?.download;
   const [row] =
     download?.state === "ready"
       ? await db.select().from(workspaceAppDownloads).where(eq(workspaceAppDownloads.id, download.id))
@@ -191,7 +236,7 @@ export async function appDownloadFile(
     size: row.size ?? 0,
     // It never changes once written, so its own id tells it from any other.
     sha256: row.id,
-    filename: `${app?.handle ?? "app"}-${row.createdAt.toISOString().slice(0, 10)}.zip`,
+    filename: `${app?.handle ?? "app"}${what === "files" ? "-files" : ""}-${row.createdAt.toISOString().slice(0, 10)}.zip`,
     contentType: "application/zip",
   };
 }
@@ -206,36 +251,31 @@ export async function writeAppDownload(
   if (!row || row.readyAt || row.failedAt) return;
   const fail = () =>
     db.update(workspaceAppDownloads).set({ failedAt: new Date() }).where(eq(workspaceAppDownloads.id, row.id));
+  const app = { id: row.appId, orgId: row.orgId };
   // Asked again as it is written: they may have left since, or the workspace been suspended.
-  const membership = await getMembership(db, row.userId, row.orgId);
-  const [app] = await db
-    .select({
-      ownerUserId: workspaceApps.ownerUserId,
-      databaseId: workspaceAppDatabases.id,
-      broken: workspaceAppDatabases.broken,
-    })
-    .from(workspaceApps)
-    .innerJoin(workspaceAppDatabases, eq(workspaceAppDatabases.appId, workspaceApps.id))
-    .where(and(eq(workspaceApps.id, row.appId), eq(workspaceApps.orgId, row.orgId)));
-  // Nobody reads the tables of an app the standing check found a fault with (ADR 0404 §5).
-  const may =
-    app?.broken === null &&
-    membership &&
-    !readRefusal(membership.standing) &&
-    (reachesAll(membership) || app.ownerUserId === row.userId);
-  if (!may) return void (await fail());
+  const databaseId = await mayStillRead(db, row);
+  if (databaseId === null) return void (await fail());
 
   const store = await blobs.forConfig(row.orgId, row.storageConfigId);
   if (row.storeUploadId)
     await store.parts.abort({ key: row.blobKey, id: row.storeUploadId, partSize: UPLOAD_PART_BYTES }).catch(() => {});
+  const partSize = row.what === "files" ? await partSizeFor(db, app, row.folder) : UPLOAD_PART_BYTES;
   const id = await store.parts.start(row.blobKey, { contentType: "application/zip" });
-  const upload = { key: row.blobKey, id, partSize: UPLOAD_PART_BYTES };
+  const upload = { key: row.blobKey, id, partSize };
   try {
     await db.update(workspaceAppDownloads).set({ storeUploadId: id }).where(eq(workspaceAppDownloads.id, row.id));
-    const size = await writeTables(db, namesOf(app.databaseId).schema, store, upload);
+    let leftOut = 0;
+    const size = await zipInParts(store, upload, async (zip) => {
+      if (row.what === "tables") return writeTables(db, namesOf(databaseId).schema, zip);
+      const mayGoOn = async () => {
+        if (new Date() > writtenBy(row)) throw new PermanentJobError("an app's files took too long to zip");
+        if ((await mayStillRead(db, row)) === null) throw new PermanentJobError("nobody may read these files any more");
+      };
+      leftOut = await zipFiles({ db, blobs }, app, zip, { folder: row.folder, mayGoOn });
+    });
     const [kept] = await db
       .update(workspaceAppDownloads)
-      .set({ readyAt: new Date(), size, storeUploadId: null })
+      .set({ readyAt: new Date(), size, leftOut, storeUploadId: null })
       .where(and(eq(workspaceAppDownloads.id, row.id), isNull(workspaceAppDownloads.failedAt)))
       .returning({ id: workspaceAppDownloads.id });
     // Its app went meanwhile, or its person.
@@ -247,18 +287,56 @@ export async function writeAppDownload(
   }
 }
 
-/** All the tables as they stood at one moment. Answers the zip's size. */
-function writeTables(db: Database, name: string, store: BlobStore, upload: PartedUpload): Promise<number> {
+/**
+ * Whether who asked for it may read this of the app now: null where they may not, or the app or the request is gone. Else
+ * the id of the app's database, empty where only its files are read.
+ */
+async function mayStillRead(db: Database, row: Row): Promise<string | null> {
+  const membership = await getMembership(db, row.userId, row.orgId);
+  const [app] = await db
+    .select({
+      ownerUserId: workspaceApps.ownerUserId,
+      databaseId: workspaceAppDatabases.id,
+      broken: workspaceAppDatabases.broken,
+    })
+    .from(workspaceAppDownloads)
+    .innerJoin(workspaceApps, eq(workspaceApps.id, workspaceAppDownloads.appId))
+    .leftJoin(workspaceAppDatabases, eq(workspaceAppDatabases.appId, workspaceApps.id))
+    .where(and(eq(workspaceAppDownloads.id, row.id), eq(workspaceApps.orgId, row.orgId)));
+  if (!app || !membership || readRefusal(membership.standing)) return null;
+  if (!reachesAll(membership) && app.ownerUserId !== row.userId) return null;
+  if (row.what === "files") return "";
+  // Nobody reads the tables of an app the standing check found a fault with (ADR 0404 §5).
+  return app.broken === null ? app.databaseId : null;
+}
+
+/** For all of the files and what the zip says of each, with room for what the app writes meanwhile: a bucket takes 10,000 parts. */
+async function partSizeFor(db: Database, app: { id: string; orgId: string }, folder: string | null): Promise<number> {
+  const { count, bytes } = await filesUnder(db, app, folder);
+  return uploadPartBytes(1.25 * (bytes + count * (2 * APP_FILE_PATH_BYTES + 128)));
+}
+
+/** A zip that goes to the store as `fill` fills it. Answers its size. */
+async function zipInParts(
+  store: BlobStore,
+  upload: PartedUpload,
+  fill: (zip: ReturnType<typeof zipStream>) => Promise<void>,
+): Promise<number> {
+  const parts = partsOf(store, upload);
+  const zip = zipStream(parts.write);
+  await fill(zip);
+  const size = await zip.end();
+  await parts.end();
+  return size;
+}
+
+/** All the tables as they stood at one moment. */
+function writeTables(db: Database, name: string, zip: ReturnType<typeof zipStream>): Promise<void> {
   const settings = { statement_timeout: "0", idle_in_transaction_session_timeout: IDLE, timezone: "UTC" };
   return readingApp(db, name, settings, async (tx, tables) => {
-    const parts = partsOf(store, upload);
-    const zip = zipStream(parts.write);
     const taken = new Set<string>();
     for (const table of tables)
       await zip.file(fileNameOf(table, taken), linesOf(tx, `${quoted(name)}.${quoted(table)}`));
-    const size = await zip.end();
-    await parts.end();
-    return size;
   });
 }
 
@@ -297,7 +375,7 @@ function partsOf(store: BlobStore, upload: PartedUpload) {
   let held = 0;
   let number = 0;
   const send = async () => {
-    await store.parts.put(upload, ++number, part.slice(0, held));
+    await store.parts.put(upload, ++number, part.subarray(0, held));
     held = 0;
   };
   return {

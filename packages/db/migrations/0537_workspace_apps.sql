@@ -431,7 +431,8 @@ CREATE TABLE "workspace_app_stored_files" (
 	"part_size" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"beat_at" timestamp with time zone DEFAULT now() NOT NULL,
-	"drop_after" timestamp with time zone
+	"drop_after" timestamp with time zone,
+	"deleted_at" timestamp with time zone
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_stored_hours" (
@@ -448,7 +449,8 @@ CREATE TABLE "workspace_app_stored_totals" (
 	"org_id" uuid NOT NULL,
 	"files" integer DEFAULT 0 NOT NULL,
 	"platform_bytes" bigint DEFAULT 0 NOT NULL,
-	"own_bytes" bigint DEFAULT 0 NOT NULL
+	"own_bytes" bigint DEFAULT 0 NOT NULL,
+	"deleted_files" integer DEFAULT 0 NOT NULL
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_voice_uses" (
@@ -619,6 +621,9 @@ CREATE TABLE "workspace_app_downloads" (
 	"org_id" uuid NOT NULL,
 	"app_id" uuid NOT NULL,
 	"user_id" text NOT NULL,
+	"what" text DEFAULT 'tables' NOT NULL,
+	"folder" text,
+	"left_out" integer DEFAULT 0 NOT NULL,
 	"storage_config_id" uuid,
 	"blob_key" text NOT NULL,
 	"store_upload_id" text,
@@ -626,7 +631,7 @@ CREATE TABLE "workspace_app_downloads" (
 	"failed_at" timestamp with time zone,
 	"size" bigint,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "workspace_app_downloads_appId_userId_unique" UNIQUE("app_id","user_id")
+	CONSTRAINT "workspace_app_downloads_appId_userId_what_unique" UNIQUE("app_id","user_id","what")
 );
 --> statement-breakpoint
 CREATE TABLE "workspace_app_files" (
@@ -1068,6 +1073,8 @@ CREATE INDEX "workspace_app_sign_in_states_app_id_user_id_index" ON "workspace_a
 CREATE UNIQUE INDEX "workspace_app_stored_files_path" ON "workspace_app_stored_files" USING btree ("app_id","path") WHERE "workspace_app_stored_files"."state" = 'live';--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_files_writing" ON "workspace_app_stored_files" USING btree ("org_id","beat_at") WHERE "workspace_app_stored_files"."state" = 'writing';--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_files_dropped" ON "workspace_app_stored_files" USING btree ("drop_after") WHERE "workspace_app_stored_files"."state" = 'dropped';--> statement-breakpoint
+CREATE INDEX "workspace_app_stored_files_deleted" ON "workspace_app_stored_files" USING btree ("app_id","deleted_at" DESC NULLS FIRST,"path","id") WHERE "workspace_app_stored_files"."state" = 'deleted';--> statement-breakpoint
+CREATE INDEX "workspace_app_stored_files_over" ON "workspace_app_stored_files" USING btree ("drop_after") WHERE "workspace_app_stored_files"."state" = 'deleted';--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_files_left" ON "workspace_app_stored_files" USING btree ("id") WHERE "workspace_app_stored_files"."app_id" is null;--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_files_picked" ON "workspace_app_stored_files" USING btree ("picked_by_user_id") WHERE "workspace_app_stored_files"."picked_by_user_id" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_stored_files_org" ON "workspace_app_stored_files" USING btree ("org_id","storage_config_id");--> statement-breakpoint

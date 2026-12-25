@@ -15,9 +15,11 @@ import type {
   WorkspaceAppExecutionsDecision,
   WorkspaceAppListenerAct,
   WorkspaceAppPage,
+  WorkspaceAppRestore,
   WorkspaceAppScheduleAct,
   WorkspaceAppStateAct,
   WorkspaceAppToolDecision,
+  WorkspaceAppZip,
 } from "./types";
 import { reachChanged } from "./workspace-app-requests";
 
@@ -353,18 +355,74 @@ export const useWorkspaceAppsData = (orgId: string) => {
   return useQuery({
     queryKey: keys.workspaceAppData(orgId),
     queryFn: () => api.imports.apps(orgId),
-    refetchInterval: (q) => (q.state.data?.some(({ download }) => download?.state === "making") ? 3000 : false),
+    refetchInterval: (q) =>
+      q.state.data?.some(({ tables, files }) => [tables, files].some((kept) => kept?.download?.state === "making"))
+        ? 3000
+        : false,
   });
 };
 
-export const usePrepareAppData = (orgId: string) => {
+/** Asks for a zip of one app's data. */
+export const usePrepareAppData = (orgId: string, appId: string) => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (appId: string) => api.imports.prepareApp(orgId, appId),
-    onSuccess: (download, appId) =>
+    mutationFn: (zip: WorkspaceAppZip) => api.imports.prepareApp(orgId, appId, zip),
+    onSuccess: (download, { what }) =>
       qc.setQueryData<WorkspaceAppData[]>(keys.workspaceAppData(orgId), (apps) =>
-        apps?.map((app) => (app.id === appId ? { ...app, download } : app)),
+        apps?.map((app) => (app.id === appId && app[what] ? { ...app, [what]: { ...app[what], download } } : app)),
+      ),
+  });
+};
+
+/** The folders of an app's files right inside of `inside`, null the first level. */
+export const useWorkspaceAppFolders = (orgId: string, app: string, inside: string | null) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppFiles(orgId, app), "folders", inside],
+    queryFn: ({ pageParam }) => api.workspaceApps.folders(orgId, app, { in: inside ?? undefined, after: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** The files an app deleted in the last days, the last one first. `find`: any part of a path. */
+export const useDeletedAppFiles = (orgId: string, app: string, find: string) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...keys.workspaceAppFiles(orgId, app), "deleted", find],
+    queryFn: ({ pageParam }) =>
+      api.workspaceApps.deletedFiles(orgId, app, { find: find || undefined, after: pageParam }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    // What was found stays until what is looked for now is there.
+    placeholderData: keepPreviousData,
+    retry: false,
+  });
+};
+
+/** Restores one deleted file, or all that a search finds, however many requests that takes. */
+export const useRestoreAppFiles = (orgId: string, app: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (which: WorkspaceAppRestore) => {
+      const all = await api.workspaceApps.restoreFiles(orgId, app, which);
+      for (let { left } = all; left > 0; ) {
+        const more = await api.workspaceApps.restoreFiles(orgId, app, which);
+        all.restored += more.restored;
+        all.numbered += more.numbered;
+        // Never again and again for what doesn't get less.
+        left = Math.min(more.left, left - 1);
+      }
+      return all;
+    },
+    onSettled: () =>
+      Promise.all(
+        [keys.workspaceAppFiles(orgId, app), keys.workspaceAppTables(orgId, app), keys.workspaceAppData(orgId)].map(
+          (queryKey) => qc.invalidateQueries({ queryKey }),
+        ),
       ),
   });
 };

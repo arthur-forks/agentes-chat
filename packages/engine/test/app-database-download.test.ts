@@ -161,7 +161,7 @@ test("what it keeps is read by the same people: its tables, their rows and bytes
   const read = (userId: string) => appTables(f.db, { orgId: f.org.id, userId, app: "crm" });
 
   const { tables, files } = await read(ana.id);
-  expect(files).toEqual({ count: 0, bytes: 0 });
+  expect(files).toEqual({ count: 0, bytes: 0, folders: false });
   expect(tables).toMatchObject([
     { name: "Notes", rows: 0, more: false },
     { name: "people", rows: 1200, more: false },
@@ -203,7 +203,7 @@ test("a hold and a deletion on its way leave it open, a suspension doesn't", asy
   expect(askAppDownload(deps, by(f.owner.id, app))).rejects.toMatchObject({ code: "org.suspended" });
   await stands({ standing: "active" });
   const [data] = await appsWithData(f.db, { orgId: f.org.id, userId: f.owner.id });
-  expect(data?.download).toMatchObject({ state: "failed" });
+  expect(data?.tables?.download).toMatchObject({ state: "failed" });
 });
 
 test("a zip goes after a day, when another is asked for, and with its app", async () => {
@@ -241,7 +241,7 @@ test("one cut short is written again, and a table that can't be read says so in 
   await askAppDownload(deps, by(f.owner.id, app));
   for (let hour = 0; hour < 4; hour++) await work(new Date(Date.now() + hour * 3600_000));
   const [data] = await appsWithData(f.db, { orgId: f.org.id, userId: f.owner.id });
-  expect(data?.download).toMatchObject({ state: "failed" });
+  expect(data?.tables?.download).toMatchObject({ state: "failed" });
 });
 
 test("nothing leaves an app whose database isn't as the server made it", async () => {
@@ -250,5 +250,5 @@ test("nothing leaves an app whose database isn't as the server made it", async (
   await askAppDownload(deps, by(f.owner.id, app));
   await work();
   const [data] = await appsWithData(f.db, { orgId: f.org.id, userId: f.owner.id });
-  expect(data?.download).toMatchObject({ state: "failed" });
+  expect(data?.tables?.download).toMatchObject({ state: "failed" });
 });

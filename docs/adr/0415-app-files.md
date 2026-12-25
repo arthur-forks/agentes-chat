@@ -4,7 +4,7 @@
 - Date: 2026-12-21
 - Builds on: ADR 0401 (Workspace apps), ADR 0019 (the file store and a workspace's own bucket), ADR 0079 (stored
   bytes and uploads a day), ADR 0111 (a trash outside the storage count), ADR 0060 (native mode)
-- Code: §1 to §7, and §12 to §14 as far as they reach them, are written:
+- Code: §1 to §7, §10, §11, and §12 to §14 as far as they reach them, are written:
   `packages/engine/src/workspace-apps/app-files/`. `path.ts` weighs every path, `records.ts` says in the database which
   file is at a path and what the app keeps and wrote, `bytes.ts` moves the bytes, `ask.ts` answers what the code asks,
   `send.ts` puts one in a request, `type.ts` says what one is, `sweep.ts` drops the bytes nobody keeps and `relocate.ts`
@@ -22,8 +22,14 @@
   `packages/engine/src/sound-length.ts` reads how long one is. The web plays a page's sound in
   `components/workspace-app/page-sound.ts` and records in `RecordSound.tsx` there, the phone in
   `features/workspace-apps/{page-sound.ts,RecordSound.tsx}`, each with the chat's own player and recorder, and what the two
-  hosts share of it is `packages/client/src/lib/app-recorder.ts`. Not written yet: an Assignment's and a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), the 7 days of a deleted one (§10), the
-  download (§11) and a Test run's own store (§12).
+  hosts share of it is `packages/client/src/lib/app-recorder.ts`. Deleted files, listed and restored, are `deleted.ts` beside
+  `bytes.ts`, and their end is in `sweep.ts`. The zip of files is `archive.ts` there, with the names in it in `names.ts`,
+  written by the job that writes the tables' (`packages/engine/src/workspace-apps/download.ts`) over
+  `packages/engine/src/zip.ts`. The routes of both are `apps/server/src/routes/app/workspace-app-data.ts`, their words
+  `packages/client/src/lib/{workspace-app-data,workspace-app-manage}.ts`, the web's Data tab
+  `apps/web/src/components/workspace-app/manage/{DataTab,FilesKept,DeletedFiles}.tsx`, and the phone's
+  `apps/mobile/src/features/workspace-apps/{AppData,AppFiles}.tsx`. Not written yet: an Assignment's and a Visit's files
+  (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), and a Test run's own store (§12).
 
 ## Context
 
@@ -319,8 +325,6 @@ are chosen values that nothing has tried.
 ## Not decided here
 
 - **The default paths** other than a Visit's `visits/`: an answer's file.
-- **What a restore does** when the path was written again, whether it checks for room as the Drive's does (ADR 0111), and
-  whether kept deletes count among the 1,000,000 files.
 - **Whether a Visit's downloads and answers' files count in the 20 GiB a day.** What code writes, copies and packs does, and
   what a person adds from a page.
 
@@ -491,3 +495,60 @@ lists for audio. WebM is on neither list. MP4 with Opus, which is what Chromium 
 **Not measured:** Safari on a Mac, a real iPhone and a real Android phone, recording or playing; Chrome and Edge as people
 install them, which may record AAC; Firefox's playing; an iPhone playing Ogg; a call that comes in on a phone while it
 records; `words` from a real engine; and whether WhatsApp takes any of these.
+
+## Decided as files were taken out
+
+**A deleted file.**
+
+- **The delete marks its row and moves no byte.** It leaves the app's count and the workspace's storage in the same
+  transaction. The app's own code finds nothing of it: not by its path, not in a list. Only a person brings it back.
+- **A file that was replaced isn't a deleted one.** Its bytes stay an hour for whoever reads them, and nobody restores it.
+  The list says so behind its title.
+- **At most 1,000,000 deleted files are kept of one app,** beside the 1,000,000 it may have. Past that the oldest go first,
+  so a loop that writes and deletes has an end.
+- **What its recording said goes with the delete.** A restored one is heard anew, for minutes.
+- **After the 7 days** the workers' next minute marks it as nobody's, and its bytes go as those of a replaced one do. It
+  can't be restored from the moment its time is over, whether or not that minute came.
+- **A change of the workspace's store leaves deleted files where they are,** as the Drive's trash (ADR 0019). A restored one
+  is read from there.
+
+**A restore.**
+
+- **Nothing is written over.** Where another file has the path by then, the restored one gets a number, "plan (2).pdf", as a
+  file that a person adds does. So do two deleted files of one path, restored together: the last one deleted keeps the
+  name. The person is told where the file went, or how many got a number.
+- **It takes room.** Past the workspace's storage or the app's 1,000,000 files it is refused, and nothing of it is done. It
+  counts in no day's uploads and not in the app's 20 GiB: the bytes come back rather than arrive.
+- **One, or all that a search finds.** All of them goes 10,000 to a transaction, asked again by the page until none is left,
+  and takes only what was deleted before the list was read. One that is refused on the way leaves the ones before it
+  restored, and the list shows what is still deleted.
+- **It is open on a hold, and for a Paused and an Archived app.** The 7 days go on meanwhile, so a restore that waited would
+  often come too late. It is shut while the workspace waits to be deleted, where only taking out is open (ADR 0414 §4), and
+  while it is suspended.
+- **Its audit entry says the app and how many,** never a path, which is the app's own data.
+
+**A zip of files.**
+
+- **It is the tables' download with another content:** asked for, written by a job, kept a day from then, for the person who
+  asked alone. One of a kind is made at a time for each person and app. The entry in the audit is written as it is asked
+  for, and says whether it was of one folder, never which.
+- **Its size counts nowhere,** as the tables' doesn't, though it takes as much room again as the files do for that day.
+- **It holds nothing up.** It takes no lock and none of the app's places for parts. The files are read a page at a time by
+  path, up to 8 small ones side by side, and a large one as it streams.
+- **What is in it is what was at each path when its turn came.** A file written meanwhile may be missing. One that is
+  replaced or deleted meanwhile is still read, for its bytes stay an hour, and the page is read again after 15 minutes.
+- **A store that breaks off** is asked again from where it did, three times, and then the job begins again, four times in
+  all. **A file whose bytes the store has lost is left out,** and the person is told how many are.
+- **Who may read the app's data is asked again at each page,** so somebody who lost the right in the middle gets no zip.
+- **Names are what any computer can open:** a letter that Windows refuses is `_`, a name it keeps for itself gets a `_`, and
+  one over 255 bytes is cut before its ending. Two names that differ only in their letters' case get a number. One
+  folder's zip begins with that folder.
+- **Nothing is compressed,** as in a pack (§3).
+- **Where apps are off** the page that is there instead (ADR 0404 §12) offers all of an app's files. One folder and the
+  deleted list need apps to be on. The 7 days go on.
+
+What was measured, with a store that made the bytes up: 70,017 files of 4.8 GB, 17 of them of 256 MiB, came out as one zip
+that Python's `zipfile` opened and checked whole. The server's process stood at 600 MB as the large ones went through. With
+70,000 deleted files, their list took 43 ms, a search 53 ms and a restore of 10,000 some 390 ms, and an app's folders 10
+ms, on the in-memory database of the tests. **Not measured:** a zip of hundreds of gigabytes, on a real folder and a real
+bucket, and how long one of a million files takes.

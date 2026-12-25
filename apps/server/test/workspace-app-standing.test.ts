@@ -31,6 +31,10 @@ export default defineApp({
     add: mutation({ description: "Adds an order", input: none }, async () => null),
     pack: mutation({ description: "Packs one", input: none }, (ctx) => ctx.durable.pack.start({})),
     keep: mutation({ description: "Keeps a file", input: none }, (ctx) => ctx.files.write("in/a.txt", "a")),
+    lose: mutation({ description: "Deletes files", input: none }, async (ctx) => {
+      for (const name of ["1", "2"]) await ctx.files.write("lost/" + name, "a");
+      await ctx.files.deletePrefix("lost/");
+    }),
     show: query({ description: "Shows a file", input: none }, (ctx) => ctx.files.show("in/a.txt")),
     to: query({ description: "Where to", input: none }, (ctx) => ctx.files.folder("in/")),
   },
@@ -117,6 +121,14 @@ const TABLE: Record<string, Row> = {
   // Taken out.
   [`POST ${ORG}/workspace-apps/{appId}/download`]: { opens: [{}], deleting: true },
   [`GET ${ORG}/workspace-apps/{appId}/download`]: READ,
+  [`POST ${ORG}/workspace-apps/{appId}/files/download`]: { opens: [{}, { json: { folder: "in/" } }], deleting: true },
+  [`GET ${ORG}/workspace-apps/{appId}/files/download`]: READ,
+  [`GET ${APP}/folders`]: READ,
+  // What was deleted: its days go on under a hold, and nothing of the app is there to restore it to once the workspace goes.
+  [`GET ${APP}/deleted-files`]: READ,
+  [`POST ${APP}/deleted-files/restore`]: {
+    opens: [{ json: { id: "$deletedFile" } }, { json: { find: "", before: "$asOf" } }],
+  },
   // A file a person adds.
   [`POST ${APP}/page/uploads`]: { waits: [{ json: { to: "$folder", name: "a.txt", size: 1 } }] },
   [`GET ${APP}/page/uploads/{uploadId}`]: { waits: [{}] },
@@ -294,6 +306,10 @@ async function seed(databases: AppDatabases) {
   at.uploadId = (await did<{ id: string }>("/workspace-apps/shop/page/uploads", file)).id;
   await call("pack");
   await did(`/workspace-apps/${appId}/download`, {});
+  await did(`/workspace-apps/${appId}/files/download`, {});
+  await call("lose");
+  const lost = await ask<{ asOf: string; files: { id: string }[] }>("/deleted-files");
+  Object.assign(at, { deletedFile: lost.files[0]?.id, asOf: lost.asOf });
   await t.drain();
   // A file it reads and one it doesn't, and another app whose request nobody has decided.
   const by = { createdByType: "person", createdById: ownerUserId, updatedByType: "person", updatedById: ownerUserId };

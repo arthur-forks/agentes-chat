@@ -1,6 +1,5 @@
 import { useWorkspaceAppsData, useWorkspaceAppTables } from "@agenteschat/client";
-import { formatBytes } from "@agenteschat/client/lib/files";
-import { fileCount, folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
+import { folded, tableLine } from "@agenteschat/client/lib/workspace-app-manage";
 import { Card, EmptyState, Section, SettingRow, SettingRows } from "@agenteschat/ui";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -8,11 +7,13 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { AppDataRow } from "@/components/WorkspaceAppsData";
 import { softBreaks } from "@/lib/soft-breaks";
+import { DeletedFiles } from "./DeletedFiles";
+import { FilesKept } from "./FilesKept";
 import { SeeAll } from "./SeeAll";
 
 /**
- * What an app keeps (ADR 0404 §12): its tables with their rows and size, never what is in them, and the one way to take
- * all of it out. Under them, how many files it keeps for itself (ADR 0415).
+ * What an app keeps: its tables with their rows and size, never what is in them (ADR 0404 §12), then how many files it
+ * keeps for itself (ADR 0415 §11), each with the way to take it out, and the files it deleted in the last days.
  */
 export function DataTab({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
@@ -28,7 +29,7 @@ export function DataTab({ app }: { app: string }) {
     );
   const { tables, files } = data;
   const { shown, folds } = folded(tables ?? [], all);
-  const mine = tables && taken.data?.find(({ id }) => id === app);
+  const mine = taken.data?.find(({ id }) => id === app);
   return (
     <div className="app-tools">
       <Section title={t("workspaceApps.manage.tables")}>
@@ -48,33 +49,23 @@ export function DataTab({ app }: { app: string }) {
           </Card>
         )}
         {folds && <SeeAll count={tables?.length ?? 0} all={all} onChange={setAll} />}
-      </Section>
-      {files.count > 0 && (
-        <Section title={t("workspaceApps.manage.files")}>
+        {tables && tables.length > 0 && mine?.tables && (
           <Card>
             <SettingRows>
-              <SettingRow
-                title={fileCount(t, i18n.language, files.count)}
-                value={formatBytes(i18n.language, files.bytes)}
+              <AppDataRow
+                orgId={org.id}
+                app={mine}
+                what="tables"
+                title={t("workspaceApps.manage.takeOut")}
+                hint={t("settings.import.apps.line")}
               />
             </SettingRows>
           </Card>
-        </Section>
-      )}
-      {mine ? (
-        <Card>
-          <SettingRows>
-            <AppDataRow
-              orgId={org.id}
-              app={mine}
-              title={t("workspaceApps.manage.takeOut")}
-              hint={t("settings.import.apps.line")}
-            />
-          </SettingRows>
-        </Card>
-      ) : (
-        tables && taken.error && <ErrorState error={taken.error} onRetry={() => void taken.refetch()} />
-      )}
+        )}
+      </Section>
+      <FilesKept app={app} files={files} zip={mine} />
+      {!taken.data && taken.error && <ErrorState error={taken.error} onRetry={() => void taken.refetch()} />}
+      <DeletedFiles app={app} keeps={files.count > 0} />
     </div>
   );
 }

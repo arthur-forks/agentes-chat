@@ -240,6 +240,7 @@ jobs:
             # What app-database runs: the server's own database code beside the apps', and their tables.
             app_database:
               - "packages/engine/src/workspace-apps/database/**"
+              - "packages/engine/src/workspace-apps/app-files/**"
               - "packages/engine/src/workspace-apps/download.ts"
               - "packages/engine/src/workspace-apps/executions/**"
               - "packages/engine/src/workspace-apps/standing*.ts"
@@ -254,6 +255,7 @@ jobs:
               - "packages/db/src/client.ts"
               - "packages/db/src/schema/workspace-apps.ts"
               - "packages/db/src/schema/workspace-app-executions.ts"
+              - "packages/db/src/schema/workspace-app-stored-files.ts"
               - "scripts/app-database-test.sh"
               - "deploy/backup/backup.sh"
               - "packages/db/src/pglite.ts"
