@@ -83,6 +83,15 @@
   `packages/engine/src/workspace-apps/messages/` (ADR 0406 §6). A post is drawn by the web's `components/workspace-app/PostedApp.tsx` and the phone's `features/chat/PostedApp.tsx`, inside the rows of
   every message. The Building guide's topic is `packages/app/skills/posts.md`. Tests:
   `packages/engine/test/workspace-app-{posts,messages}.test.ts` (their app: `posts-app.ts`).
+- Code of what an app makes (§9): `packages/engine/src/workspace-apps/made/`. `ask.ts` answers `ctx.makes`
+  (`packages/app/src/makes.ts`), `files.ts`, `pages.ts` and `tasks.ts` write, `state.ts` holds what the three share (the limits,
+  the receipt of a Step and the row that says whose a thing is), `audience.ts` and `settle.ts` say who sees it,
+  `author.ts` by what name and `named.ts` what a page may call it. It is the kind `makes` of `reach.ts`, one for each of the three
+  (`approved.ts`). The tables are `workspace_app_makes_reach`, `workspace_app_made` and `workspace_app_made_counts`
+  (`packages/db/src/schema/workspace-app-made.ts`). A maker is drawn by the parts that drew people and agents: web
+  `components/actors.tsx`, phone `features/shared/Face.tsx`. The Building guide's topic is `packages/app/skills/makes.md`. Tests:
+  `packages/engine/test/workspace-app-makes{,-shared,-requests}.test.ts` (their app: `makes-app.ts`),
+  `apps/web/test/workspace-app-makers.test.tsx` and its twin of the phone.
 - None of the rest is written. Where the decision already names a place: a new kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
 
 ## Context
@@ -508,6 +517,7 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
   when that code failed. When it is called, and how often, is in ADR 0406.
 - **A channel to post in is taken back.** The app can no longer post there or edit what it posted. Its earlier
   posts stay.
+- **Something it makes is taken back**, files, pages or tasks. What it made stays, and it can no longer change or delete it.
 - **An agent is taken back**, its manager switches the app off, or the agent itself is held or deleted. Assignments
   in flight are stopped and answer `unavailable`, and new ones get the same answer.
 - **The app is Paused.** Assignments in flight go on and their answers are kept for the Durable execution. Open
@@ -609,9 +619,8 @@ day that inform and 200 that wait are too many or too few. No Assignment has run
 - The word for "unattended, started by an app" in `authority.ts`. The reason `app` there is an Integration app's
   today.
 - How the Declaration names the pieces of Reach that have no Need in the first draft of the Authoring package:
-  reading tasks, "files shared with everyone", creating files, wiki pages and tasks, and notifying people beyond the
-  audience. The Needs drafted are an agent, a channel, a person, a browser, a folder,
-  the wiki and the directory (ADR 0403).
+  reading tasks, "files shared with everyone", and notifying people beyond the audience. The Needs drafted are an agent,
+  a channel, a person, a browser, a folder, the wiki and the directory (ADR 0403).
 - The name of the tool an agent hands its answer in with.
 - How long the ids of what is gone can still be asked for (§6), and what an app that asks later is told.
 
@@ -682,3 +691,65 @@ These are recommendations, still to be confirmed.
 - **An agent reads a post as the app's outside text wherever it reads the conversation**, also in the short looks beside
   its task: after a pause, as it answers quickly, as it reacts, and as the router decides who answers.
 - **Taking the approval back closes the channel both ways**: the app hears nothing more there either. What it posted stays.
+
+## Decided as what an app makes was built
+
+These are recommendations, still to be confirmed.
+
+**Asking and naming.**
+
+- **The Declaration asks with `makes: { files, pages, tasks }`**, each with a label that says what the things are for. A
+  person approves and takes back each by itself. Until all that a Version declares are approved it waits.
+- **What an app made is told by a row of its own** (`workspace_app_made`), and the statement that changes or deletes a thing looks
+  for that row with the app's id. An id of anything else is a mistake in the code, said without a word of what it names.
+- **It has the app's name of now, and the last one it had once the app is gone.**
+
+**Who sees it.**
+
+- **The app's audience is written on the thing**, as the workspace's own sharing: the Drive's, the wiki's, a task's. So
+  every list, search and agent that already reads those rules holds to it, and none had to learn of apps.
+- **It follows the audience, both ways.** When the audience changes, a job writes the new one on each thing the app made.
+  Whoever may use the app from then on sees it, and who no longer may loses it, somebody who leaves the workspace too. In
+  the moments before the job runs the old sharing stands.
+- **`sharedWith` names fewer people, as the thing is made and never after.** One of them who leaves the audience loses the
+  thing, and has it again if they come back. If none is left, the app's owner doesn't step in: the thing is seen by nobody but
+  who the workspace's rules always let see it.
+- **What a person shared since is theirs, for good.** A later change of the audience adds nobody to it, also when the two
+  happened to be the same in between. It takes away only the people and roles who had the thing from the app. Whom that person
+  added keeps it, also one who came to the app later and left it. Of a thing the app showed to everyone, those a person named
+  keep it.
+- **A page in a folder that few may read is read by no more than they**, whatever the app's audience. It never follows the
+  folder: when the folder is opened again, the page goes back to the app's audience and not to everyone.
+- **An app's audience of more than 200 people that isn't everyone** can't be written on a task, whose list holds 200. Whoever has
+  the task sees it, and the app's owner.
+
+**Files.**
+
+- **A file is a copy**, from store to store, of the one at that path. The app may change or delete its own and the Drive's
+  stays. It counts once more in the workspace's storage, and what there is no room for isn't copied.
+- **It has no place in a folder of the Drive.** A person may put it in one, and an update leaves it there.
+- **`delete` puts it in the trash**, for the Drive's 30 days. In the trash it is no longer the app's to touch.
+
+**Tasks.**
+
+- **A task is for one person, or in a channel** the app posts in, and then for somebody who reads the channel. One for an agent
+  can't be written: the list of who may have it holds people alone.
+- **Nothing starts from it.** No agent is told, no routine that starts on tasks runs, and a task that waits for one of the
+  app's to be done stays as it is until a person moves it.
+- **Nobody is notified of it.** The app does that itself (§11), so that a task and its notice aren't two.
+- **Who had it from the app and leaves the audience has it no more**, also in a channel, or where a person opened the task to
+  everyone. Whom a person put on it stays, and goes on seeing it.
+- **`delete` removes one that nobody else touched.** One with somebody's words or work in it, a label for one, is canceled and
+  stays.
+
+**What stands against it.**
+
+- **An app that doesn't act makes nothing**: Paused, held, Archived, or in a workspace on hold, suspended or waiting to be
+  deleted. Nor does a call that only reads.
+- **A thing that became confidential** (ADR 0190) is closed to the app, as a post's thread is: a file on a message of such a
+  thread, and a file or a task whose own conversation is one.
+- **Its words pass the check of the app's accounts first**, as a post's do.
+- **An agent reads it as the app's outside text**, and what it learns in a turn that read it is untrusted.
+- **At most 60 of these changes a minute and 2,000 things made a day**, counted for the three together (ADR 0413).
+- **The app's page may show the name of what it made** only while that name is the app's own. Once a person calls it
+  otherwise, the app learns nothing of it.
