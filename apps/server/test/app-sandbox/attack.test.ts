@@ -65,7 +65,10 @@ describe.skipIf(!abi)("a program that escaped the isolate", () => {
     const answer = "HTTP/1.1 204 No Content\r\n\r\n";
     servers.push(createServer((s) => void s.end(answer)).listen(join(own, "out.sock")));
     servers.push(createServer((s) => void s.end("hello")).listen(`\0${abstract}`));
-    const [victim] = victims();
+    // The newest: where memory is short the service stops first the ones used longest ago, and this one has to stay.
+    const victim = victims()
+      .sort((a, b) => Number(a.pid) - Number(b.pid))
+      .at(-1);
     const supervisor = processes().find(({ line }) => line[0] === "bun" && line[1]?.endsWith("/app-sandbox/main.ts"));
     if (!victim || !supervisor) throw new Error("the service has no app's process to attack");
     const address = readable(`/proc/${victim.pid}/maps`).split("-")[0] ?? "";
