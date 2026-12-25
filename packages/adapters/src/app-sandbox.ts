@@ -201,6 +201,8 @@ export interface AppSandbox {
    * makes none (`standingSandbox` of the engine). False: the App sandbox couldn't be told.
    */
   suspend(orgIds: readonly string[]): Promise<boolean>;
+  /** The same of one app, which was deleted (ADR 0414 §6): every process of it, whatever its Version, and no other app's. */
+  endApp(appId: string): Promise<boolean>;
   /**
    * What apps used since the last batch that was kept (ADR 0413 §3). The same batch again until `kept` names it, so
    * keep each once, by its `boot` and number, and only then say so. Null: the App sandbox couldn't be asked.
@@ -669,6 +671,22 @@ export function createAppSandbox({
     return readBuilt(new Incoming(res.body));
   };
 
+  const endAtOnce = async (message: SuspendMessage) => {
+    try {
+      const res = await fetch(new URL("/suspend", url).href, {
+        method: "POST",
+        body: JSON.stringify(message),
+        signal: AbortSignal.timeout(STATUS_MS),
+        keepalive: false,
+      } as BunFetchRequestInit);
+      if (res.status !== 204) failed(`suspend_${res.status}`);
+      return res.status === 204;
+    } catch (error) {
+      failed(causeOf(error));
+      return false;
+    }
+  };
+
   return {
     build: (build) =>
       withBuildChecks(build, npmRegistry, async (mirror) => {
@@ -746,21 +764,8 @@ export function createAppSandbox({
       }
     },
 
-    async suspend(orgIds) {
-      try {
-        const res = await fetch(new URL("/suspend", url).href, {
-          method: "POST",
-          body: JSON.stringify({ orgIds: [...orgIds] } satisfies SuspendMessage),
-          signal: AbortSignal.timeout(STATUS_MS),
-          keepalive: false,
-        } as BunFetchRequestInit);
-        if (res.status !== 204) failed(`suspend_${res.status}`);
-        return res.status === 204;
-      } catch (error) {
-        failed(causeOf(error));
-        return false;
-      }
-    },
+    suspend: (orgIds) => endAtOnce({ orgIds: [...orgIds] }),
+    endApp: (appId) => endAtOnce({ orgIds: [], appIds: [appId] }),
 
     async used(kept) {
       try {

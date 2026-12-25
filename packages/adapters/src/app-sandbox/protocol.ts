@@ -148,7 +148,7 @@ export const APP_COPY_STOPS = ["new_version", "new_process", "paused", "workspac
 export type AppCopyStop = (typeof APP_COPY_STOPS)[number];
 /**
  * Why the platform stops a call: a Listener's copy, or a Step, whose execution was `cancelled` (ADR 0405 §7). Any call, with
- * no word to its code before: `suspended`, its workspace was (ADR 0414 §3).
+ * no word to its code before: `suspended`, its workspace was, or the app alone was ended at once (ADR 0414 §3, §6).
  */
 export type AppStopReason = AppCopyStop | "cancelled" | "suspended";
 
@@ -208,11 +208,13 @@ export interface RetireMessage {
 }
 
 /**
- * `POST /suspend`: every process of these workspaces ends at once, one that is starting too, and their calls answer
- * `stopping` with the reason `suspended`. Answered 204 once they are gone.
+ * `POST /suspend`: every process of these workspaces, and of these apps, ends at once, one that is starting too, and
+ * their calls answer `stopping` with the reason `suspended`. Answered 204 once they are gone.
  */
 export interface SuspendMessage {
   orgIds: string[];
+  /** Left out: none beside the workspaces'. */
+  appIds?: string[];
 }
 
 /** What a call comes to: the body of the answer to `POST /call`, and what the adapter gives. */
