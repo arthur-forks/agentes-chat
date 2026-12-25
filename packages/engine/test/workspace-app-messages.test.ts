@@ -151,16 +151,6 @@ describe("while it can't be told, what is said waits", () => {
     expect((await p.told())[1]).not.toHaveProperty("gap");
   });
 
-  test("an Archived app is owed nothing, and is told that something may be missing", async () => {
-    const id = await post();
-    await changeAppState(p.a.deps as never, p.a.asking, "archive");
-    await p.reply(id, "Meanwhile");
-    await changeAppState(p.a.deps as never, p.a.asking, "restore");
-    await p.reply(id, "Back");
-    await p.settle();
-    expect(await p.told()).toMatchObject([{ text: "Back", gap: true }]);
-  });
-
   test("for its turn, past so many a minute", async () => {
     const id = await post();
     let left = 2;

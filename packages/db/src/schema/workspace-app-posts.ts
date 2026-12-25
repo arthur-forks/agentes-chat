@@ -6,8 +6,8 @@ import type { WorkspaceAppStepError } from "./workspace-app-executions";
 import { workspaceApps } from "./workspace-apps";
 
 /*
- * What a Workspace app posted in channels (ADR 0409 §10), and what was answered there that its code is still to be told
- * (ADR 0406 §6).
+ * What a Workspace app posted in channels (ADR 0409 §10), and what was said where it hears that its code is still to be told
+ * (ADR 0406 §6), with the places that were taken back from it.
  */
 
 /** One message an app posted. It stays when the app goes, and so does this: it says whose the message was. */
@@ -88,6 +88,9 @@ export const workspaceAppHeard = pgTable(
     appId: uuid().notNull(),
     messageId: uuid().notNull(),
     channelId: uuid().notNull(),
+    /** The message its thread is under, and when it was said: with the channel, what says which ways it came. */
+    threadId: uuid(),
+    saidAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     /** Null: it is new to the app. */
     change: text().$type<"edited" | "deleted">(),
     /** When it was said or last changed: too long ago, it is let go of. */
@@ -108,7 +111,7 @@ export const workspaceAppHeard = pgTable(
       columns: [t.appId],
       foreignColumns: [workspaceApps.id],
     }).onDelete("cascade"),
-    index("workspace_app_heard_waiting").on(t.appId, t.at).where(sql`${t.queuedAt} is null`),
+    index("workspace_app_heard_waiting").on(t.appId, t.channelId, t.at).where(sql`${t.queuedAt} is null`),
     index("workspace_app_heard_places").on(t.appId).where(sql`${t.queuedAt} is not null`),
     index("workspace_app_heard_at").on(t.at),
     index("workspace_app_heard_org").on(t.orgId),
@@ -143,5 +146,44 @@ export const workspaceAppHearing = pgTable(
     }).onDelete("cascade"),
     index("workspace_app_hearing_failing").on(t.appId).where(sql`${t.failedAt} is not null`),
     index("workspace_app_hearing_org").on(t.orgId),
+  ],
+);
+
+/**
+ * A place that was taken back from an app whose code has a handler for that (ADR 0409 §13): it is still to be told, or kept
+ * failing on it. Written by whoever takes it back, in the same transaction, and gone once the code took it.
+ */
+export const workspaceAppTakenBack = pgTable(
+  "workspace_app_taken_back",
+  {
+    orgId: uuid().notNull(),
+    appId: uuid().notNull(),
+    /** As the app's code called the place. */
+    need: text().notNull(),
+    takenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    /** Tries that failed, and not before when the next one is. */
+    attempts: integer().notNull().default(0),
+    dueAt: timestamp({ withTimezone: true }),
+    /** Since when it has a job in the outbox, and which try of it runs. */
+    queuedAt: timestamp({ withTimezone: true }),
+    claim: uuid(),
+    /** Its tries ran out, on this Version of the app, with this. Another Version that goes live is told anew. */
+    failedAt: timestamp({ withTimezone: true }),
+    failedOn: uuid(),
+    error: jsonb().$type<WorkspaceAppStepError>(),
+  },
+  (t) => [
+    primaryKey({ name: "workspace_app_taken_back_pk", columns: [t.appId, t.need] }),
+    foreignKey({
+      name: "workspace_app_taken_back_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_taken_back_org_fk",
+      columns: [t.orgId],
+      foreignColumns: [organizations.id],
+    }).onDelete("cascade"),
+    index("workspace_app_taken_back_org").on(t.orgId),
   ],
 );

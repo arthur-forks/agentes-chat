@@ -21,6 +21,7 @@ import { fillMessages } from "./line";
 import {
   type AppMessageDeps,
   type AppMessageWay,
+  dropUnheard,
   heard,
   hearing,
   isIts,
@@ -129,6 +130,7 @@ async function handle(deps: AppMessageDeps, app: AppRef, taken: Taken): Promise<
     if (!held) return false;
     if (!tried || tried.isPaused) {
       await tx.update(heard).set(NO_PLACE).where(its);
+      if (!tried) await dropUnheard(tx, app);
       return false;
     }
     const { answer } = tried;

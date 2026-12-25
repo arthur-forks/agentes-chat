@@ -29,9 +29,14 @@ export const HEARS = `on: { message: async (ctx, message) => {
     await ctx.sql.exec("insert into notes (what) values ($1)", JSON.stringify(message));
   } },`;
 
-/** With no Need that reads: those come with the handler that hears every message. */
+/** It reads nothing, and hears what is answered to its posts alone. */
 const ONLY_POSTS = `
   results: need.channel({ label: "Results", post: true }),`;
+/** It reads one channel by two Needs, in one of which it posts too, and another with its history. */
+export const READS = `
+  results: need.channel({ label: "Results", post: true, read: "from_now" }),
+  again: need.channel({ label: "The same channel", read: "from_now" }),
+  desk: need.channel({ label: "The desk", read: "history" }),`;
 
 export type PostsApp = Awaited<ReturnType<typeof postsApp>>;
 
@@ -146,7 +151,7 @@ export function hearing(a: Awaited<ReturnType<typeof executionsApp>>) {
 export type Told = { id: string; text: string; change?: string; gap?: boolean } & Record<string, unknown>;
 
 const bindAs = ({ id }: ReachPieceView, made: Record<string, string>): ReachApproval => {
-  const channel = made[id.replace(/^place:/, "")];
+  const channel = id === "place:again" ? made.results : made[id.replace(/^place:/, "")];
   return { id, ...(channel ? { place: { channel, ...(id === "place:desk" ? { history: true } : {}) } } : {}) };
 };
 

@@ -8,6 +8,7 @@ import { and, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import type { AppRef } from "../database";
+import { dropUnheard } from "../messages/state";
 import type { PlaceToApprove } from "./approved";
 
 const { channelMembers, channels, driveFolders, workspaceAppBoundPlaces: places, workspaceAppTouched } = schema;
@@ -124,13 +125,13 @@ export async function bindPlace(
 }
 
 /** Takes these places back, whatever Version runs, and answers with them. */
-export const takePlacesBack = async (tx: Executor, app: AppRef, needs: readonly string[]): Promise<BoundPlaceRow[]> =>
-  needs.length === 0
-    ? []
-    : tx
-        .delete(places)
-        .where(and(eq(places.appId, app.id), inArray(places.need, [...needs])))
-        .returning();
+export async function takePlacesBack(tx: Executor, app: AppRef, needs: readonly string[]): Promise<BoundPlaceRow[]> {
+  if (needs.length === 0) return [];
+  const its = and(eq(places.appId, app.id), inArray(places.need, [...needs]));
+  const gone = await tx.delete(places).where(its).returning();
+  if (gone.length > 0) await dropUnheard(tx, app);
+  return gone;
+}
 
 /**
  * Lets an app read a channel again that turned private (ADR 0409 §6), as it was given: with the history it had, or from the

@@ -32,16 +32,14 @@ export interface ApprovedPlace {
 
 /**
  * The Needs of a Declaration that are places. Null for one this server can't serve yet, which keeps its Version from going
- * live: an agent, a person, a browser, the directory, a channel the app hears of each new message in.
+ * live: an agent, a person, a browser, the directory.
  */
-export function placeOf({ needs, messages, takenBack }: Declaration, name: string): PlaceNeed | null {
+export function placeOf({ needs }: Declaration, name: string): PlaceNeed | null {
   const one = Object.hasOwn(needs, name) ? needs[name] : undefined;
-  if (!one || takenBack) return null;
+  if (!one) return null;
   const { need: is, label } = one;
   if (is === "folder" || is === "wiki") return { need: name, is, label };
   if (is !== "channel" || !(one.read || one.post)) return null;
-  // Of a channel it only posts in, the handler hears what is answered to its posts, and that is served.
-  if (one.read && messages.includes(name)) return null;
   return {
     ...{ need: name, is, label },
     ...(one.read === "history" ? { history: true } : {}),
