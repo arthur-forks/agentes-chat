@@ -92,13 +92,13 @@ export function WorkspaceAppPage({ app }: { app: string }) {
   }
 
   const { page, standing, manages, owner, without, ready } = opened;
-  // Whoever may have it changed reads its source too (ADR 0401 §5).
-  const reads = manages || opened.viewer.level === "edit";
   const { id, name: called } = opened.app;
   const here = { workspace: org.name, locale: i18n.language };
   const why = page ? null : appWithoutPage(t, { opened, ...here });
   const archived = without === "archived";
   const closed = isClosed(opened);
+  // Whoever may have it changed reads its source too (ADR 0401 §5), but of one agentes.chat holds.
+  const reads = manages || (opened.viewer.level === "edit" && !closed);
   const paused = saysItsStanding(opened) ? null : appStandingLine(t, opened, here);
   const [act] = appActs(standing);
   const lends = page && !card.shows ? lendingStrip(t, called, opened.lending) : null;

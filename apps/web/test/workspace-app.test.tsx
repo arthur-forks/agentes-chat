@@ -540,9 +540,12 @@ describe("in place of the page", () => {
   test("one paused so while it is open is taken down at once, and opens again once it is let go", async () => {
     const { connect, stale, state } = await opened("/orders", fakeWorkspaceApp());
     await connect();
+    // Whoever may only have it changed reads its source until then.
+    expect(screen().getByRole("link", { name: "Versões" })).toBeTruthy();
     state.openedApps = [fakeWorkspaceApp({ standing: fakePause(["app_hold"]), seen: "v1.held" })];
     await stale("page");
     expect(screen().getByText("Pausado pelo agentes.chat.")).toBeTruthy();
+    expect(screen().queryByRole("link", { name: "Versões" })).toBeNull();
     expect(frame()).toBeNull();
     state.openedApps = [fakeWorkspaceApp({ seen: "v1.again" })];
     await stale("page");

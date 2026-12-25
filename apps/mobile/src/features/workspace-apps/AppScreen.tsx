@@ -120,8 +120,8 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
       headerTitleStyle: barTitleStyle(dim(c.ink)),
     };
   }, [held, tinted, c.bg, c.ink, c.scrim]);
-  // Whoever may have it changed reads its source too (ADR 0401 §5).
-  const reads = opened && (opened.manages || opened.viewer.level === "edit");
+  // Whoever may have it changed reads its source too (ADR 0401 §5), but of one agentes.chat holds.
+  const reads = opened && (opened.manages || (opened.viewer.level === "edit" && !closed));
   const actions: HeaderAction[] = !opened
     ? []
     : [
@@ -146,7 +146,7 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
                 onPress: () => router.push(appManageHref(opened.app.handle)),
               },
             ]
-          : reads && !archived
+          : reads
             ? [
                 {
                   icon: "clock" as const,

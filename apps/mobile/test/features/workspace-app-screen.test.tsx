@@ -349,6 +349,13 @@ describe("a Workspace app on the phone", () => {
     for (const name of ["Resume", "Share", "Try again"]) expect(controls()).not.toContain(name);
   });
 
+  test("nor its Versions, to whoever may only have it changed", async () => {
+    await open(fakeWorkspaceApp());
+    expect(controls()).toContain("Versions");
+    await open(fakeWorkspaceApp({ standing: fakePause(["app_hold"]) }));
+    expect(controls()).not.toContain("Versions");
+  });
+
   test("the kit is downloaded once and kept, the older one it replaces is not", async () => {
     const kit = (hash: string) =>
       fakeWorkspaceApp({
