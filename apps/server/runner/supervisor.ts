@@ -117,6 +117,8 @@ const WORKER_PING_MS = 10_000;
 const WORKER_BACKLOG_MAX = 64 * 1024 * 1024;
 /** A `push`'s or `pull`'s bytes cross the link in pieces of this size. */
 export const UPLOAD_CHUNK_BYTES = 1024 * 1024;
+/** Pieces of a `pull` on their way to a worker that hasn't written them down yet: a slow disk holds up the fetch. */
+const PULL_AHEAD = 8;
 /** A task the server never acknowledged is forgotten after this long. */
 const TASK_OWNER_KEEP_MS = 8 * 24 * 3600_000;
 /**
@@ -275,6 +277,8 @@ export type WorkerLinkFrame =
   | { type: "upload.end"; uploadId: string; contentType: string; name: string; sha256: string; step?: string }
   /** From the worker: fetch the file of its `pull` request of this id, whose URL root takes from the request itself. */
   | { type: "pull.start"; pullId: string }
+  /** From the worker: one more piece of its `pull` was taken, so root sends the next. */
+  | { type: "pull.took"; pullId: string }
   /** To the worker: the server's status for its `pull`; the body's pieces follow. */
   | { type: "pull.head"; pullId: string; status: number }
   /** To the worker: a piece of a `pull`'s bytes (base64). */
@@ -506,7 +510,7 @@ interface Inflight {
   /** `push`, `visit.send`: the bytes the worker sent for it; uploaded once. */
   upload?: { parts: Buffer[]; size: number; sent: boolean };
   /** `pull`, an `upload` of a Visit's: the file was asked for; fetched once. */
-  pulling?: boolean;
+  pulling?: { took: number };
   /**
    * A brain turn or a command whose worker session ended under it: the worker holds it, so it waits for that worker's
    * next welcomed session (`waiting`), which is asked to take it back (`asked`).
@@ -2037,6 +2041,11 @@ export class Supervisor {
       void this.pull(w, typeof f.pullId === "string" ? f.pullId : "");
       return;
     }
+    if (f?.type === "pull.took") {
+      const { pulling } = this.fetching(w, String(f.pullId))?.e ?? {};
+      if (pulling) pulling.took++;
+      return;
+    }
     if (f?.type !== "upload.chunk" && f?.type !== "upload.end") return;
     const uploadId = typeof f.uploadId === "string" ? f.uploadId : "";
     const sending = this.sending(w, uploadId);
@@ -2215,7 +2224,8 @@ export class Supervisor {
    * To the worker's `pull`, the file from the server this computer is paired with, with the machine token. As root,
    * this request takes the host's own route: an agent's goes through whatever its workspace routes agents through.
    * Each piece waits for the one before it to leave for the worker's pipe: under Bun a child's stdin always reports a
-   * `writableLength` of 0, and only a write's callback tells, so the file never piles up here.
+   * `writableLength` of 0, and only a write's callback tells, so the file never piles up here. Nor does it there: no
+   * more than a few pieces go ahead of the ones the worker took (`PULL_AHEAD`).
    */
   private async pull(w: Worker, pullId: string) {
     const { e, url: target } = this.fetching(w, pullId) ?? {};
@@ -2223,7 +2233,9 @@ export class Supervisor {
       this.send(w, { type: "pull.end", pullId, error: "No pull is waiting for this file" });
       return;
     }
-    e.pulling = true;
+    e.pulling = { took: 0 };
+    const { pulling } = e;
+    let sent = 0;
     if (!target) {
       this.send(w, { type: "pull.end", pullId, error: "The file URL must be http(s)" });
       return;
@@ -2240,11 +2252,13 @@ export class Supervisor {
       if (res.body) {
         for await (const piece of res.body) {
           for (let at = 0; at < piece.byteLength; at += UPLOAD_CHUNK_BYTES) {
+            while (sent - pulling.took >= PULL_AHEAD && live() && w.ready) await Bun.sleep(5);
             const data = Buffer.from(piece.subarray(at, at + UPLOAD_CHUNK_BYTES)).toString("base64");
             let flushed = false;
             this.send(w, { type: "pull.chunk", pullId, data }, () => {
               flushed = true;
             });
+            sent++;
             while (!flushed && live() && w.ready) await Bun.sleep(5);
             // It stopped first (the disk filled, the bytes went past the size): leaving the loop closes the fetch.
             if (!live()) return;

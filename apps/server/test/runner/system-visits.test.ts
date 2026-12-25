@@ -244,7 +244,7 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(await run({ verb: "upload", target: "#file", file: offered })).not.toHaveProperty("refused");
     await until(async () => {
       const says = await run({ verb: "text", target: "#has" });
-      return "value" in says && says.value === "list.txt: ten chairs";
+      return Bun.deepEquals(says, { value: "list.txt: ten chairs" });
     });
     expect(server.strangers).toEqual([]);
     const [worker] = workersOf(APP);

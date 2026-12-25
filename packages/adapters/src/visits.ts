@@ -48,7 +48,8 @@ export interface VisitSecretCommand {
  * whatever the Visit does next. The server alone makes one, for `most` is what the store takes.
  */
 export type VisitFileCommand =
-  | { verb: "screenshot" | "pdf"; most: number }
+  | { verb: "screenshot"; most: number }
+  | { verb: "pdf"; most: number }
   /** What a press on `from`, or going to its `url`, has the site send. `timeoutMs`: until it begins to come. */
   | { verb: "download"; from: VisitTarget | { url: string }; most: number; timeoutMs?: number };
 /** Puts a file of the app's in a field of the page. The server alone makes one: `pull` is good for one fetch by this computer. */
