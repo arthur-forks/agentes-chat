@@ -30,7 +30,7 @@
   `apps/web/src/components/workspace-app/manage/{DataTab,FilesKept,DeletedFiles}.tsx`, and the phone's
   `apps/mobile/src/features/workspace-apps/{AppData,AppFiles}.tsx`. The files a brief
   lends and an answer brings (§8) are copied both ways by `packages/engine/src/workspace-apps/assignments/{give,answer}.ts`.
-  Not written yet: a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), and a Test run's own store (§12).
+  Not written yet: a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6). A Test run's own store (§12) is the files of its own row (ADR 0412 §5).
 
 ## Context
 

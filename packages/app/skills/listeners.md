@@ -243,6 +243,8 @@ create table readings (id integer primary key, scale text not null, grams numeri
   starts it.
 - Never write what a message said, or who sent it, to the log or the status.
 
-## What you can't do yet
+## Trying one
 
-- You can't have one run before the Version is live. Say which part nobody has tried.
+- `test_app` starts, stops and restarts one before its Version is live, on data of the test's own, for 15 minutes a start
+  (`testing.md`). It says what the Listener logged, how it ended and what it is connected to. An account the app signs in
+  to by itself has no sign-in there, so what follows the pairing nobody has tried: say so.

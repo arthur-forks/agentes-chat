@@ -18,9 +18,18 @@
   `read_app`, whose answer about an app ends with its page's five newest errors (§7, ADR 0410). An App migration that fails
   answers `workspace_app.data_unchanged`, and one that failed for a reason that passes `workspace_app.data_later`, with
   the Version kept and not live (§4). "Build only" is `build_only` of `change_app`: it asks nobody for the outside hosts the
-  Version adds either, which `publish_app` does. Not built yet: the other tools of §2
+  Version adds either, which `publish_app` does.
+  Test runs are `packages/engine/src/workspace-apps/tests/`: `tools.ts` has `test_app` and `query_app_test_data`,
+  `state.ts` a test's making and its sweep, `runs.ts` what drives each kind of code, `records.ts` what is written down and given to
+  nobody (table `workspace_app_test_records`), `reach.ts` the refusal that names what needs approval, `look.ts` and `data.ts`
+  what the builder reads, and `end.ts` how one ends. A test is a row of `workspace_apps` that names its app (`test_of`), by
+  which all that its code keeps is apart, and a call carries which of the two it is of from its start (`AppRef.test`,
+  `testedAs` in `versions.ts`). What stands for its app's Reach is `appItself` (`database/records.ts`). Tests:
+  `packages/engine/test/workspace-app-test-{runs,rules,hostile}.test.ts` (their app: `tested-app.ts`), on a real PostgreSQL
+  `packages/engine/test/app-database/version-tests.test.ts`. Not built yet: the other tools of §2
   (`ctx.bridge` in `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); of the report (§3), the approval card's words
-  and the retired names; and all of the rest.
+  and the retired names; a page opened as a test and what follows from it (§9), a paired account and a Visit in a test (§6);
+  and all of the rest.
 
 ## Context
 

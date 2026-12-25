@@ -148,11 +148,9 @@ gathers several things in a call says how much it sends at most: Meta says 3 MB.
 
 ## What you can check today
 
-Nothing lets you send a call: you have no address, and there are no test runs yet. So say which parts nobody has tried.
-
 - A build says whether the webhooks are declared right: the name, the methods, the header, the account's field.
-- Move what `handle` does into a function of its own, and offer it as a tool on a made-up payload if the person wants to
-  see it work. Remove that tool after.
+- `test_app` hands it a made-up call, signed as it asks, wrongly or not at all (`testing.md`). What the service itself sends
+  nobody has tried until it called: say so.
 - Read the service's documentation for the exact header, prefix, body and what it does on an error. Don't guess any of
   them, and tell the person what you took from it.
 - Once a person has given the service the address, most services have a button that sends a test. Its record on the

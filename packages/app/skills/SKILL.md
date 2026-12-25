@@ -43,8 +43,7 @@ The types show the whole product. This server serves a part of it so far:
 - An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,
   keeps the call and has the app handle it (`webhooks.md`).
 - The app's code runs by itself at the times its source says, with nobody there (`schedules.md`).
-- A Listener is code of the app that the server keeps running, to stay connected to a service, once a person let it
-  (`listeners.md`).
+- A Listener is code the server keeps running, to stay connected to a service, once a person let it (`listeners.md`).
 - `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
   them on. A page shows them small, opens them in the product's viewer and takes new ones from people. It
   plays and takes recordings too, and `ctx.files.words` tells what one says (`files.md`).
@@ -57,8 +56,7 @@ The types show the whole product. This server serves a part of it so far:
   switched the app on (`agents.md`).
 - `ctx.makes` puts files in the Drive, writes wiki pages and gives people tasks, under the app's name, each once a person
   approved it. It changes and deletes only what it made (`makes.md`).
-- `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs
-  (`outside.md`). A Listener keeps one open (`listeners.md`).
+- `ctx.openSocket` opens a WebSocket to a host the app declares, while the code that opened it runs (`outside.md`).
 - A Version that declares `need.person`, `need.browser` or `need.directory`, or a kind of account that `accounts.md` says
   can't be connected yet, is kept and does not go live: nobody can be asked for those yet.
 
@@ -72,13 +70,15 @@ Tell the person plainly when what they ask for needs one of these. Never write a
 3. Read what comes back. A failed build means nothing was kept: mend what it names and send the call again. Failed
    migrations mean the Version is kept and not live, and the answer says whether to mend the file or to try again as it
    is. A report means the Version is kept, with its number, and says whether it is live.
-4. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
+4. Try it with `test_app` before you say that it works. Calls to outside services are real even in a test, so read
+   `testing.md` first.
+5. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
    Version you read. `replace` takes a text that is in the file exactly once, so give enough of what is around it.
-5. `share_app` when its owner asks for it to be shared: name only whom they named, and `edit` only for someone who should
+6. `share_app` when its owner asks for it to be shared: name only whom they named, and `edit` only for someone who should
    have the app changed too. It opens nothing by itself, so don't say the app is shared. Say that it was asked.
-6. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
+7. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
    Never send your old files over it.
-7. `publish_app` when the person asks for a Version that isn't live, or to go back to an older one. Read `versions.md`
+8. `publish_app` when the person asks for a Version that isn't live, or to go back to an older one. Read `versions.md`
    first.
 
 Start with the smallest app that does the one thing asked. Add to it when the person asks for more.

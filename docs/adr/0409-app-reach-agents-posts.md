@@ -100,8 +100,8 @@
   there, the agent's card by `pages/agent/AppWorkCard.tsx`; on the phone they are `features/workspace-apps/{AppRequest,AppReach}.tsx`
   and `features/agents/AppWorkSection.tsx`. The Building guide's topic is `packages/app/skills/agents.md`, whose example a test
   builds and runs. Tests: `packages/engine/test/workspace-app-{assignments,assignment-rules,assignment-limits,assignment-after,answer-fit}.test.ts`
-  (their app: `assignments-app.ts`), on a real PostgreSQL `packages/engine/test/app-database/assignments.test.ts`. Not
-  written: a kept Visit in a brief (ADR 0411) and a Test run's mark on one (ADR 0412).
+  (their app: `assignments-app.ts`), on a real PostgreSQL `packages/engine/test/app-database/assignments.test.ts`. A Test run's
+  mark on one is in `prompt.ts` (ADR 0412 §6). Not written: a kept Visit in a brief (ADR 0411).
 - Code of what an app makes (§9): `packages/engine/src/workspace-apps/made/`. `ask.ts` answers `ctx.makes`
   (`packages/app/src/makes.ts`), `files.ts`, `pages.ts` and `tasks.ts` write, `state.ts` holds what the three share (the limits,
   the receipt of a Step and the row that says whose a thing is), `audience.ts` and `settle.ts` say who sees it,
@@ -111,7 +111,8 @@
   `components/actors.tsx`, phone `features/shared/Face.tsx`. The Building guide's topic is `packages/app/skills/makes.md`. Tests:
   `packages/engine/test/workspace-app-makes{,-shared,-requests}.test.ts` (their app: `makes-app.ts`),
   `apps/web/test/workspace-app-makers.test.tsx` and its twin of the phone.
-- Not written of the rest: the caller's language in §1, and the Test runs of §14 (ADR 0412).
+- What a Test run (§14, ADR 0412 §6) would post, tell or make is written down by `packages/engine/src/workspace-apps/tests/records.ts`.
+  Not written of the rest: the caller's language in §1.
 
 ## Context
 

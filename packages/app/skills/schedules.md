@@ -110,7 +110,6 @@ choose the time themselves, keep it in a table and have one schedule look at it 
 ## What you can check today
 
 - A build says whether the times are right. It refuses a cron that never comes, such as 31 February.
-- You can't have one run now. Put what it does in a function of its own and call that from a tool too, if the person wants to
-  see it work.
+- `test_app` fires one now, for the moment you say, on data of the test's own (`testing.md`).
 - A person sees each schedule on the app's "Manage" page, under "Activity": when it runs next, each time it ran and what
   became of it. There they switch it off and on, or resume it. Tell them so.

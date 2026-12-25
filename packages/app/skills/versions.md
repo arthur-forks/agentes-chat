@@ -23,7 +23,7 @@ until what paused it is over.
 Whether new ones go live by themselves is the owner's switch, on the app's list of Versions. You can't turn it on.
 
 `change_app` with `build_only` keeps a Version and tells nobody it is ready, a Draft's too. Use it when the person wants
-to look at the code first, or when you still have to go over it yourself. `publish_app` with its number makes it live or,
+to look at the code first, or when you still have to try it (`testing.md`). `publish_app` with its number makes it live or,
 where others use the app, puts it in front of the owner. It asks for no host, account or webhook either: `publish_app` does.
 
 A request for hosts, accounts and webhooks names one Version, and approving makes that one live. Build another meanwhile and it depends on what

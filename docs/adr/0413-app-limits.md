@@ -28,7 +28,8 @@
   day and `read.ts` is what every reader asks, in the tables `workspace_app_usage_days` and `app_sandbox_batches`. The
   two Workspace limits stand beside the others (`packages/engine/src/limits.ts`, `apps/server/src/operator/limits.ts`),
   and people read them in Settings › Apps and on an app's Usage tab (`packages/client/src/lib/workspace-app-usage.ts`).
-  Visits and browser minutes have their place in the counts and nothing that counts them yet. Those of
+  Visits and browser minutes have their place in the counts and nothing that counts them yet. Those of Test runs
+  (`APP_TEST*`) are held by `packages/engine/src/workspace-apps/tests/`, a Test database's size by the database's service. Those of
   outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by
   `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of sockets
