@@ -228,6 +228,7 @@ async function run(
   const over = new AbortController();
   const own = answerApp(deps, app, {
     ...accounts,
+    called: { kind, name },
     readOnly,
     hosts,
     places,

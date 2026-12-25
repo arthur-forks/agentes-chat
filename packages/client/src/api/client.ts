@@ -520,6 +520,8 @@ import type {
   WorkspaceAppSignInClientGiven,
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
+  WorkspaceAppSockets,
+  WorkspaceAppSocketsOf,
   WorkspaceAppStanding,
   WorkspaceAppStateAct,
   WorkspaceAppStep,
@@ -1987,6 +1989,8 @@ export interface ApiClient {
     listenerLog(orgId: string, app: string, listener: string, before?: string): Promise<WorkspaceAppListenerLog>;
     /** Stops it, starts it, or has it start anew. */
     changeListener(orgId: string, app: string, listener: string, act: WorkspaceAppListenerAct): Promise<void>;
+    /** The connections it holds open and the ones that closed. `before`: the last answer's `next`. */
+    sockets(orgId: string, app: string, of: WorkspaceAppSocketsOf & { before?: string }): Promise<WorkspaceAppSockets>;
     /** One of its webhooks, for its owner and whoever manages the workspace's apps: never with its address. */
     webhook(orgId: string, app: string, webhook: string): Promise<WorkspaceAppWebhook>;
     /** The record of its calls, the newest first. `before`: the last answer's `next`. */

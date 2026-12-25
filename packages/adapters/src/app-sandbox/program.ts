@@ -3,8 +3,9 @@ import generateKeyPair from "@agenteschat/app/fixes/generate-key-pair.js" with {
 import rawHeaders from "@agenteschat/app/fixes/raw-headers.js" with { type: "text" };
 import setCookie from "@agenteschat/app/fixes/set-cookie.js" with { type: "text" };
 import runtime from "@agenteschat/app/runtime.js" with { type: "text" };
+import sockets from "@agenteschat/app/sockets.js" with { type: "text" };
 import { PLATFORM_URL } from "@agenteschat/app/sql";
-import { APP_LOG_BYTES, APP_LOG_LINE_BYTES } from "../app-guards";
+import { APP_LOG_BYTES, APP_LOG_LINE_BYTES, APP_SOCKET_MESSAGE_BYTES } from "../app-guards";
 import type { AppProgram } from "./protocol";
 
 /**
@@ -28,6 +29,14 @@ const FIXES: Record<string, string> = {
   "set-cookie.js": setCookie,
 };
 
+/** What the runtime part holds an app to. */
+const LIMITS = {
+  logBytes: APP_LOG_BYTES,
+  lineBytes: APP_LOG_LINE_BYTES,
+  messageBytes: APP_SOCKET_MESSAGE_BYTES,
+  platform: PLATFORM_URL,
+};
+
 /**
  * A program from an app's bundle, an ES module whose default export is `{ call(request: AppRequest, { signal }) }`: the
  * signal fires when a Listener's copy has to stop, its reason an `AppStopReason`. The runtime part and the
@@ -43,10 +52,11 @@ export function appProgram(bundle: string, compatibilityDate = APP_COMPATIBILITY
         .map((name) => `import "./${name}";\n`)
         .join("")}import { serve } from "./runtime.js";
 import app from "./app.js";
-export default serve(app, ${JSON.stringify({ logBytes: APP_LOG_BYTES, lineBytes: APP_LOG_LINE_BYTES, platform: PLATFORM_URL })});
+export default serve(app, ${JSON.stringify(LIMITS)});
 `,
       ...FIXES,
       "runtime.js": runtime,
+      "sockets.js": sockets,
       "app.js": bundle,
     },
   };

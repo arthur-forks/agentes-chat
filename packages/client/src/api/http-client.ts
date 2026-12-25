@@ -380,6 +380,7 @@ import type {
   WorkspaceAppSchedule,
   WorkspaceAppSignInClients,
   WorkspaceAppSignInOutcome,
+  WorkspaceAppSockets,
   WorkspaceAppStanding,
   WorkspaceAppStep,
   WorkspaceAppSteps,
@@ -2088,6 +2089,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppListenerEndings>(`${listenerPath(orgId, app, listener)}/endings`, { query: { before } }),
       listenerLog: (orgId, app, listener, before) =>
         request<WorkspaceAppListenerLog>(`${listenerPath(orgId, app, listener)}/log`, { query: { before } }),
+      sockets: (orgId, app, of) =>
+        request<WorkspaceAppSockets>(`${org(orgId)}/workspace-apps/${enc(app)}/sockets`, { query: { ...of } }),
       changeListener: async (orgId, app, listener, act) => {
         await request(`${listenerPath(orgId, app, listener)}/change`, { json: { act } });
       },

@@ -3,6 +3,7 @@ import {
   useWorkspaceAppListener,
   useWorkspaceAppListenerEndings,
   useWorkspaceAppListenerLog,
+  useWorkspaceAppSockets,
   type WorkspaceAppListener,
   type WorkspaceAppListenerAct,
   type WorkspaceAppListenerState,
@@ -28,6 +29,7 @@ import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { AppText, Outsider } from "./ActivityParts";
 import { AppRecord } from "./AppRecord";
+import { Connections } from "./Connections";
 
 /** How a Listener stands, in the row's own colours: amber for the one state that waits for a person. */
 export const listenerTone = (state: WorkspaceAppListenerState) =>
@@ -42,11 +44,12 @@ export function AppListenerScreen({ app, id }: { app: string; id: string }) {
   const orgId = useOrgId();
   const { data: one, error, refetch } = useWorkspaceAppListener(orgId, app, id);
   const endings = useWorkspaceAppListenerEndings(orgId, app, id);
+  const sockets = useWorkspaceAppSockets(orgId, app, { listener: id });
   return (
     <SettingsPage
       title={one ? listenerTitle(one) : t("workspaceApps.versions.kind.listener")}
       subtitle={one && listenerOf(t, one)}
-      onRefresh={() => Promise.all([refetch(), endings.refetch()])}
+      onRefresh={() => Promise.all([refetch(), endings.refetch(), sockets.refetch()])}
       bottom={one && listenerActs(one).length > 0 ? <Acts one={one} /> : undefined}
     >
       {one ? (
@@ -85,6 +88,7 @@ function Listener({ one }: { one: WorkspaceAppListener }) {
           <GroupedRow key={key} label={title} labelLines={0} sub={value} subLines={0} />
         ))}
       </GroupedList>
+      <Connections app={app.handle} of={{ listener: id }} />
       <AppRecord
         title={t("workspaceApps.listeners.endings")}
         rows={endings?.map((ending) => endingRow(t, i18n.language, ending))}

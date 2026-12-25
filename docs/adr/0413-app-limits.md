@@ -31,7 +31,9 @@
   Visits and browser minutes have their place in the counts and nothing that counts them yet. Those of
   outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by
-  `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of accounts (`APP_ACCOUNT*`,
+  `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of sockets
+  (`APP_SOCKET*`) are held by `packages/engine/src/workspace-apps/sockets/`, and what one message may be also in the app's
+  own process, which refuses to send it. Those of accounts (`APP_ACCOUNT*`,
   `APP_SWAPPED_BYTES`, `APP_MASKED_CHARS`, `APP_VAULT_USE_MS`) are held by the build and by
   `packages/engine/src/workspace-apps/accounts/`, the 5,000 connected for one app (`APP_ACCOUNTS_KEPT`), everybody's own among them,
   with the app's row held. Those of a sign-in at a service and of the clients it is made with
@@ -475,13 +477,15 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | Outside calls written down | the newest 10,000 of an app and of each Step, for 30 days, and a Step's until 30 days after its execution ended |
 | A request's body in which Stand-ins are swapped | 1 MiB. An answer in which an echoed secret is masked has no limit: it is masked as it passes |
 | The shortest secret that is masked in an answer or a log | 6 characters |
-| Sockets open | 50 per app, 4 per Listener copy, 200 per workspace |
+| Sockets open | 50 per app, 4 per Listener copy, 200 per workspace, in each server process, a dial among them |
+| A dial, until the service answered its handshake | 10 s |
 | One message on a socket, either way | 8 MiB |
 | The most the server takes of a service's message over that limit | 16 MiB |
 | The relay stops reading one side | when 2 MiB waits for the other, and starts again at 512 KiB |
 | A socket is closed as too slow | after 60 s in which the service took less than 512 KiB |
 | A closing delivers what waits for the app | for 10 s, with 1 s of grace toward the service |
 | Bytes the relay holds | 128 MiB per workspace, 512 MiB per instance, then it stops reading that workspace's services and its apps, and starts again at a quarter |
+| Closed sockets written down | the newest 10,000 of an app, for 30 days, shown 20 at a time |
 | Listeners one Version declares | 10 |
 | Running Listener keys | 50 per app, 200 per workspace |
 | A key, a copy's own line, why the app's code stopped one | 200 characters each |
@@ -511,9 +515,13 @@ with a count of nothing. Past the sum another workspace's sockets stay open and 
 beside any busy neighbour. The relay's 2 MiB and 512 KiB held as chosen, and the 60 s passed services reading 64 and 100
 KiB a second. The 16 MiB is a requirement and not a measurement: with the `ws` module the relay dials with (ADR 0408), a
 service's message over the limit was refused in 0.06 s with under 2 MB of it taken. A signature with a 2,048-bit key
-takes 0.5 to 0.9 ms, and opening a certificate file 10 to 17 ms, once. Chosen and not yet measured: the rates, the
-counts, the 1 MiB of a swapped body, the 10 s a Listener's copy has to stop, the relay's sum for the instance and more
-than 500 sockets. The lease of a Listener's key is measured (ADR 0407): 200 are renewed in 6 to 9 ms, and
+takes 0.5 to 0.9 ms, and opening a certificate file 10 to 17 ms, once. As built, two apps of one workspace with 50
+sockets each poured messages at a service that read nothing and sent without end or without finishing: over several runs
+the relay held 147 MiB of that workspace at most, the rest being what came between two looks 20 ms apart, and beside it
+another's round trip stayed at 1 ms in the middle and 0.35 s at worst, against 0.03 s alone. Chosen and not yet
+measured: the rates, the counts, the 1 MiB of a swapped body, the 10 s a Listener's copy has to stop, the relay's sum
+for the instance and more than 500 sockets.
+The lease of a Listener's key is measured (ADR 0407): 200 are renewed in 6 to 9 ms, and
 a key of a server that was killed runs elsewhere after 19.6 to 19.9 s. The 8 an hour stay under the one number a service publishes, GitLab's 10 an hour for one address.
 
 #### Reach, agents, posts and notifications (ADR 0409)

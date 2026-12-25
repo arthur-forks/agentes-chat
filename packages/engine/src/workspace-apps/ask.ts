@@ -4,6 +4,7 @@ import {
   APP_NAME_CHARS,
   APP_SQL_BATCH_BYTES,
   type AppCall,
+  type AppCallKind,
   AppRefusal,
   type BlobStoreResolver,
 } from "@agenteschat/adapters";
@@ -60,6 +61,8 @@ const sqlRequest = z.object({
 const SQL_REQUEST_BYTES = 4 * APP_SQL_BATCH_BYTES;
 
 export interface AppAsking extends AccountsAsking {
+  /** What of the app's code asks, by its name in the source. */
+  called: { kind: AppCallKind; name: string };
   /** What was called is declared a read, so nothing it asks for may change anything. */
   readOnly: boolean;
   /** The outside hosts that the Version whose code asks declares. */

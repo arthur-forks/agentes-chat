@@ -1,5 +1,6 @@
 import { Button, EmptyState, Icon, List, Section } from "@agenteschat/ui";
 import type { ReactNode } from "react";
+import { useTranslation } from "react-i18next";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { softBreaks } from "@/lib/soft-breaks";
 import "./record.css";
@@ -20,14 +21,20 @@ export interface RecordRow {
 /** What an app was called for, the newest first: a webhook's calls, the times a schedule ran (ADR 0406 §10). */
 export function AppRecord({
   title,
+  hint,
   note,
+  foot,
   rows,
   list,
   none,
   older,
 }: {
   title: string;
+  /** What the list is of, behind the title's "i". */
+  hint?: string;
   note?: ReactNode;
+  /** Under the rows. */
+  foot?: ReactNode;
   /** Undefined: not read yet, or that failed. */
   rows: RecordRow[] | undefined;
   list: {
@@ -38,12 +45,13 @@ export function AppRecord({
     fetchNextPage: () => unknown;
   };
   /** Said where nothing happened yet. */
-  none: string;
+  none?: string;
   /** The button that lists what is older. */
   older: string;
 }) {
+  const { t } = useTranslation();
   return (
-    <Section title={title}>
+    <Section title={title} info={hint ? { name: t("common.about", { label: title }), text: hint } : undefined}>
       {note}
       {!rows ? (
         list.error ? (
@@ -52,7 +60,7 @@ export function AppRecord({
           <LoadingList count={4} avatar={false} />
         )
       ) : rows.length === 0 ? (
-        <EmptyState size="inline" title={none} />
+        none && <EmptyState size="inline" title={none} />
       ) : (
         <List role="list">
           {rows.map((row) => (
@@ -60,6 +68,7 @@ export function AppRecord({
           ))}
         </List>
       )}
+      {foot}
       {list.hasNextPage && (
         <Button className="app-record__older" loading={list.isFetchingNextPage} onClick={() => list.fetchNextPage()}>
           {older}
@@ -74,9 +83,9 @@ function Row({ row: { state, tone, when, at, facts, why, more } }: { row: Record
   return (
     <li className="ac-list__row app-record__row">
       <span className="app-record__head">
-        <b className="ac-iconline">
+        <b className={sign ? "ac-iconline" : undefined}>
           {sign && <Icon {...sign} size={16} />}
-          <span>{state ?? facts}</span>
+          <span>{softBreaks(state ?? facts, "._/")}</span>
         </b>
         <time className="app-record__quiet" title={at}>
           {when}

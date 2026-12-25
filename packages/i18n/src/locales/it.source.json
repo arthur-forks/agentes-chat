@@ -68793,6 +68793,15 @@
   "workspaceApps.refusals.notRunning": {
     "value": "What this was sent to isn't running."
   },
+  "workspaceApps.refusals.tooManySockets": {
+    "value": "The app has too many connections open."
+  },
+  "workspaceApps.refusals.redirected": {
+    "value": "{{host}} sent the call elsewhere ({{status}}), and it was not followed."
+  },
+  "workspaceApps.refusals.handshakeFailed": {
+    "value": "The connection to {{host}} could not be opened."
+  },
   "workspaceApps.refusals.readOnly": {
     "value": "This call may only read."
   },
@@ -68834,6 +68843,9 @@
   },
   "workspaceApps.limits.listeners": {
     "value": "how many Listeners may run"
+  },
+  "workspaceApps.limits.sockets": {
+    "value": "how many connections it may have open"
   },
   "workspaceApps.limits.input": {
     "value": "how large what it is sent may be"
@@ -69746,6 +69758,69 @@
   },
   "workspaceApps.listeners.all": {
     "value": "All its Listeners"
+  },
+  "workspaceApps.sockets.open": {
+    "value": "Open connections"
+  },
+  "workspaceApps.sockets.closed": {
+    "value": "Closed connections"
+  },
+  "workspaceApps.sockets.hint": {
+    "value": "Connections of this app to outside services that stay open, for messages both ways."
+  },
+  "workspaceApps.sockets.openedBy": {
+    "value": "Opened by {{name}}"
+  },
+  "workspaceApps.sockets.lasted": {
+    "value": "Open for {{time}}"
+  },
+  "workspaceApps.sockets.received": {
+    "value": {
+      "one": "{{count, number}} message received ({{size}})",
+      "other": "{{count, number}} messages received ({{size}})"
+    }
+  },
+  "workspaceApps.sockets.sent": {
+    "value": {
+      "one": "{{count, number}} message sent ({{size}})",
+      "other": "{{count, number}} messages sent ({{size}})"
+    }
+  },
+  "workspaceApps.sockets.code": {
+    "value": "{{why}} (code {{code}})"
+  },
+  "workspaceApps.sockets.why.app": {
+    "value": "The app closed it"
+  },
+  "workspaceApps.sockets.why.service": {
+    "value": "The service ended it"
+  },
+  "workspaceApps.sockets.why.host": {
+    "value": "A person took back the address it was open to"
+  },
+  "workspaceApps.sockets.why.account": {
+    "value": "The account it used was taken away"
+  },
+  "workspaceApps.sockets.why.large": {
+    "value": "A message was too large"
+  },
+  "workspaceApps.sockets.why.slow": {
+    "value": "One side took too long to read its messages"
+  },
+  "workspaceApps.sockets.why.restarted": {
+    "value": "agentes.chat restarted"
+  },
+  "workspaceApps.sockets.why.ended": {
+    "value": "What opened it came to an end"
+  },
+  "workspaceApps.sockets.why.unreadable": {
+    "value": "The service sent something that can't be read"
+  },
+  "workspaceApps.sockets.why.crashed": {
+    "value": "The app's code stopped running"
+  },
+  "workspaceApps.sockets.why.other": {
+    "value": "agentes.chat closed it"
   },
   "workspaceApps.webhooks.hint": {
     "value": "Addresses of this app that outside services call. Each answers once a person approved it."

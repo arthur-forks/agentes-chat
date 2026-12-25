@@ -1366,7 +1366,8 @@
       "share.app",
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
-      "workspaceApps.listeners.title"
+      "workspaceApps.listeners.title",
+      "workspaceApps.sockets.code"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -3222,7 +3223,8 @@
       "share.app",
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
-      "workspaceApps.listeners.title"
+      "workspaceApps.listeners.title",
+      "workspaceApps.sockets.code"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",

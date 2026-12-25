@@ -47,14 +47,12 @@ async function approvalOf({ approval }: Tool, ctx: Ctx, given: unknown): Promise
   throw new Error(`the tool's approval answered neither "approved", "ask" nor "denied"`);
 }
 
-/** What `ctx` holds that this protocol number has no way to ask the server for. */
-const NOT_YET = ["openSocket"] as const;
-
 /** The calls that name a tool. `approval`: only whether the call would ask a person, and nothing of the tool runs. */
 const RUNS_A_TOOL = new Set(["tool", "read", "action", "approval"]);
 
 export function serve(app: App | undefined) {
   let AppError: ReturnType<AppErrors>;
+  let openSocket: Ctx["openSocket"] | undefined;
   const tools = new Map(toolsOf(app?.app?.tools).map(({ path, tool }) => [path.join("."), { path, tool }]));
 
   const run = async (tool: Tool, ctx: Ctx, input: unknown): Promise<unknown> => {
@@ -93,6 +91,7 @@ export function serve(app: App | undefined) {
       webhooks,
       listeners,
       notifications,
+      openSocket,
       needs: needsOf(app?.app?.needs, nthOf),
       workspace,
       ...more,
@@ -105,12 +104,6 @@ export function serve(app: App | undefined) {
       }
       at[path.at(-1) as string] = (input: unknown) => run(tool, ctx as unknown as Ctx, input);
     }
-    for (const what of NOT_YET)
-      Object.defineProperty(ctx, what, {
-        get: () => {
-          throw new Error(`ctx.${what} is not served by this server yet`);
-        },
-      });
     return ctx as unknown as Ctx;
   };
 
@@ -121,9 +114,9 @@ export function serve(app: App | undefined) {
         signal,
         durable: runtime,
         ...own
-      }: { signal: AbortSignal; durable?: DurableRuntime; AppError?: typeof AppError },
+      }: { signal: AbortSignal; durable?: DurableRuntime; AppError?: typeof AppError; openSocket?: typeof openSocket },
     ): Promise<unknown> {
-      AppError = own.AppError;
+      ({ AppError, openSocket } = own);
       if (kind === "declaration") return declarationOf(app);
       if (kind === "body" || kind === "step") {
         const durable = Object.hasOwn(app?.app?.durable ?? {}, name) ? app?.app?.durable?.[name] : undefined;

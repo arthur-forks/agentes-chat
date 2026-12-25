@@ -27674,6 +27674,9 @@
       "needsApproval": "{{what}}尚未获得批准。",
       "stopping": "应用正在停止，不再接受新的内容。",
       "notRunning": "应接收此内容的任务没有在运行。",
+      "tooManySockets": "此应用打开的连接过多。",
+      "redirected": "{{host}} 把调用转到了别处（{{status}}），系统没有跟随。",
+      "handshakeFailed": "无法打开与 {{host}} 的连接。",
       "readOnly": "此调用只能读取。",
       "sqlRefused": "应用的数据拒绝了一条语句：{{what}}。",
       "sqlError": "对应用数据的一条语句失败了。",
@@ -27690,6 +27693,7 @@
       "uploads": "一天内可以存储的数据量",
       "reads": "一天内可以读取工作区的次数",
       "listeners": "可以运行多少个 Listener",
+      "sockets": "可以同时打开多少个连接",
       "input": "发送给它的内容大小",
       "answer": "回复的大小",
       "time": "一次调用可以持续的时间",
@@ -28036,6 +28040,29 @@
       "noLog": "最近 30 天没有内容",
       "olderLog": "显示更早的行",
       "all": "它的所有 Listener"
+    },
+    "sockets": {
+      "open": "打开的连接",
+      "closed": "已关闭的连接",
+      "hint": "此应用与外部服务之间保持打开的连接，用于双向收发消息。",
+      "openedBy": "由 {{name}} 打开",
+      "lasted": "打开时长：{{time}}",
+      "received_other": "收到 {{count, number}} 条消息（{{size}}）",
+      "sent_other": "发送 {{count, number}} 条消息（{{size}}）",
+      "code": "{{why}}（代码 {{code}}）",
+      "why": {
+        "app": "应用关闭了它",
+        "service": "服务结束了它",
+        "host": "有人收回了它所连接的地址",
+        "account": "它使用的账号被收回了",
+        "large": "有一条消息过大",
+        "slow": "其中一方读取消息用时过长",
+        "restarted": "agentes.chat 重启了",
+        "ended": "打开它的任务已结束",
+        "unreadable": "服务发送了无法读取的内容",
+        "crashed": "应用的代码停止了运行",
+        "other": "agentes.chat 关闭了它"
+      }
     },
     "webhooks": {
       "hint": "外部服务调用这个应用的地址。每个地址都要有人批准后才会响应。",

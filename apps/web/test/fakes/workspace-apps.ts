@@ -38,6 +38,7 @@ import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-exec
 import { changeListeners, createFakeListeners, type FakeListener } from "./workspace-app-listeners";
 import { changePlaces, createFakeAppPlaces, type FakeAppPlaces } from "./workspace-app-places";
 import { createFakeSchedules, type FakeSchedule, scheduleLine } from "./workspace-app-schedules";
+import { createFakeSockets, type FakeSocket } from "./workspace-app-sockets";
 import { createFakeAppVersions, type FakeAppVersions } from "./workspace-app-versions";
 import { changeWebhooks, createFakeWebhooks, type FakeWebhook } from "./workspace-app-webhooks";
 
@@ -262,6 +263,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   timed?: FakeSchedule[];
   /** Each of its Listeners that was ever started, as its page has it. */
   runs?: FakeListener[];
+  /** Every connection its code opened, the newest first. */
+  sockets?: FakeSocket[];
   /** What its own check of an account says against what was filled in. */
   check?: (given: WorkspaceAppAccountConnect) => WorkspaceAppAccountConnected["check"];
   /** The accounts of my own I said "Not now" to. */
@@ -453,10 +456,18 @@ function createFakeReach(
   | keyof ReturnType<typeof createFakeWebhooks>
   | keyof ReturnType<typeof createFakeSchedules>
   | keyof ReturnType<typeof createFakeListeners>
+  | keyof ReturnType<typeof createFakeSockets>
 > {
   /** What the server says of it: how an account's check goes is the fake's own. */
-  const said = ({ check: _, hooks: __, answered: ___, runs: ____, timed = [], ...access }: FakeAppAccess) =>
-    structuredClone({ ...access, schedules: timed.map(scheduleLine) });
+  const said = ({
+    check: _,
+    hooks: __,
+    answered: ___,
+    runs: ____,
+    sockets: _____,
+    timed = [],
+    ...access
+  }: FakeAppAccess) => structuredClone({ ...access, schedules: timed.map(scheduleLine) });
   const accessOf = (id: string) => {
     const found = accesses().find(({ app }) => app.id === id || app.handle === id);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
@@ -484,6 +495,7 @@ function createFakeReach(
     ...createFakeWebhooks(log, accessOf, refusal),
     ...createFakeSchedules(log, accessOf, refusal),
     ...createFakeListeners(log, accessOf, refusal),
+    ...createFakeSockets(log, (id) => accesses().find(({ app }) => app.id === id || app.handle === id)),
     access: async (orgId, app) => {
       log("workspaceApps.access", orgId, app);
       return said(accessOf(app));

@@ -238,6 +238,7 @@ const asking = {
   hosts: [{ host: HOST, postReads: false }],
   ...accountsAsked({ accounts: {} }, { via: "agent" }),
   readOnly: false,
+  called: { kind: "tool" as const, name: "call" },
 };
 const outside = (request: Request) => outbound.answer({ id: app.id, orgId: org.id }, asking, request);
 const MiB = (bytes: number) => `${(bytes / 1024 / 1024).toFixed(1)} MiB`;

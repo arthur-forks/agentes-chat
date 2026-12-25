@@ -1,6 +1,7 @@
 import { connect, createServer, type Server } from "node:net";
 import { APP_REQUEST_HEAD_BYTES } from "@agenteschat/adapters/app-guards";
 import { causeOf } from "@agenteschat/adapters/app-sandbox/causes";
+import { pass } from "@agenteschat/adapters/app-sandbox/pass";
 import {
   type AppFailure,
   KEY_HEADER,
@@ -16,15 +17,17 @@ export type Cut = () => void;
 export interface OutboundCall {
   /** Null: nowhere. */
   callback: URL | null;
+  /** The port there that takes its WebSockets. */
+  sockets: number;
   open: Set<Cut>;
   /** What was refused here for want of a server to ask: the server never saw that request. */
   refused?: AppFailure;
 }
 
-/** Time for the server to answer the goodbye of an app's WebSocket and close. */
-const GOODBYE_MS = 1000;
-
 const NO_SERVER: AppFailure = { code: "unreachable", reason: "server", retryable: true };
+const NO_CALL: AppFailure = { code: "failed", reason: "no_call", retryable: false };
+/** Dialled by code that outlived its call. */
+const CALL_OVER: AppFailure = { code: "stopping", retryable: false };
 
 const refusal = (failure: AppFailure) =>
   `HTTP/1.1 403 Forbidden\r\n${REFUSED_HEADER}: ${JSON.stringify(failure)}\r\ncontent-length: 0\r\nconnection: close\r\n\r\n`;
@@ -61,14 +64,15 @@ export function serveOutbound(
       app.pause();
       const text = head.subarray(0, Math.max(end, 0)).toString("latin1");
       const call = callOf(header(text, TICKET_HEADER) ?? "");
+      const isSocket = header(text, "upgrade") !== null;
       // A program is the supervisor's to ask for (`apps.ts`).
       const asksProgram = text.toLowerCase().includes(`\r\n${PROGRAM_HEADER}:`);
       if (!call?.callback || asksProgram || (key !== null && header(text, KEY_HEADER) !== key))
-        return refuse({ code: "failed", reason: "no_call", retryable: false });
+        return refuse(isSocket && !call ? CALL_OVER : NO_CALL);
       const { hostname, port } = call.callback;
       const toServer = connect({
         host: hostname.replace(/^\[|\]$/g, ""),
-        port: Number(port || 80),
+        port: isSocket ? call.sockets : Number(port || 80),
         allowHalfOpen: true,
       });
       const close: Cut = () => {
@@ -81,17 +85,24 @@ export function serveOutbound(
       let connected = false;
       call.open.add(close);
       app.on("close", close);
-      // The app is done, often before the server has closed its side.
-      app.on("end", () => (header(text, "upgrade") === null ? close() : setTimeout(close, GOODBYE_MS)));
+      if (!isSocket) {
+        // The app is done, often before the server has closed its side.
+        app.on("end", close);
+        toServer.on("close", close);
+      }
       toServer.on("connect", () => {
         connected = true;
         toServer.write(head);
+        if (isSocket) {
+          app.off("close", close);
+          return void pass(app, toServer, () => call.open.delete(close));
+        }
         app.pipe(toServer, { end: false });
         toServer.pipe(app);
       });
-      toServer.on("close", close);
       toServer.on("error", (error) => {
-        if (connected) return close();
+        // A joined socket's two ends see to each other.
+        if (connected) return void (isSocket || close());
         onBroke(`server: ${causeOf(error)}`);
         call.open.delete(close);
         app.off("close", close);

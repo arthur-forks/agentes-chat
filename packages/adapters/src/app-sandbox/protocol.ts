@@ -11,6 +11,8 @@
  * - What the code of a call asks for arrives at the calling process's own listener (`CallMessage.callback`) as the
  *   request the code made, whole, with the call's ticket in a header. The supervisor copies its bytes, and reads of it
  *   only the headers that are the platform's own (`INTERNAL_HEADERS`).
+ * - A WebSocket's opening goes to another port of that process (`CallMessage.sockets`), and its bytes the same way: what
+ *   a message that hasn't all come takes can be counted there.
  *
  * - The server has a Version built with `POST /build`: a line of JSON (`BuildMessage`), then the source's files one after the
  *   other. The answer is a line of JSON (`BuildReply`), then the files built, the same way (`build/wire.ts`). The build's
@@ -169,6 +171,8 @@ export interface CallMessage {
   ticket: string;
   /** Where the code's requests go: the calling server's listener, or `:port` for "the address this came from". */
   callback: string;
+  /** The port, at the same address, that takes the code's WebSockets. */
+  sockets: number;
   /** Milliseconds the whole call may take, the start of its process included. Null: no limit. */
   timeoutMs: number | null;
   /** The `AppRequest`, already JSON. */

@@ -224,8 +224,12 @@ jobs:
               - "packages/adapters/test/app-sandbox-contract.ts"
               - "packages/adapters/test/app-build-contract.ts"
               - "packages/adapters/test/app-durable-contract.ts"
+              - "packages/adapters/test/app-socket-contract.ts"
               - "packages/adapters/test/npm-registry.ts"
               - "packages/engine/src/workspace-apps/app-files/**"
+              - "packages/engine/src/workspace-apps/outbound.ts"
+              - "packages/engine/src/workspace-apps/sockets/**"
+              - "packages/engine/test/socket-service.ts"
               - "packages/engine/src/workspace-apps/standing-sandbox.ts"
               - "packages/engine/src/workspace-apps/while-allowed.ts"
               - "packages/engine/test/workspace-app-{standing,suspended}.test.ts"
@@ -1213,6 +1217,7 @@ jobs:
           - { leg: "builds, 2 GB", runner: ubuntu-latest, suite: build 2g }
           - { leg: "apps' files, 2 GB", runner: ubuntu-latest, suite: files 2g }
           - { leg: "Listeners, 2 GB", runner: ubuntu-latest, suite: listeners 2g }
+          - { leg: "apps' sockets, 2 GB", runner: ubuntu-latest, suite: sockets 2g }
           - { leg: "a workspace stopped, 2 GB", runner: ubuntu-latest, suite: standing 2g }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

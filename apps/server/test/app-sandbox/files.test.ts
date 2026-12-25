@@ -108,7 +108,13 @@ describe.skipIf(!LIMITS_URL)("files far larger than what moves them", () => {
         const over = new AbortController();
         const asking = {
           ...accountsAsked({ accounts: {} }, { via: "agent" as const }),
-          ...{ hosts: [{ host: HOST, postReads: false }], places: [], readOnly: false, over: over.signal },
+          ...{
+            hosts: [{ host: HOST, postReads: false }],
+            places: [],
+            readOnly: false,
+            called: { kind: "tool" as const, name: "file" },
+            over: over.signal,
+          },
         };
         const call: AppCall = {
           version: { id: `files-${name}`, appId: app.id, orgId: app.orgId },

@@ -18,6 +18,7 @@ const LIMITS = new Set([
   "limit_reached",
   "sql_refused.size",
   "store_full",
+  "too_many_sockets",
 ]);
 /** The others that say something of how an app is used. Its code's own failures are in its Activity. */
 const OTHERS = new Set([

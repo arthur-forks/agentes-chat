@@ -40,7 +40,10 @@
   own account lent, lent otherwise and taken back is an entry with the app, the account, the level and the hosts, also
   when it ended because its person left or the app closed to them. It isn't used while its person's account is blocked or
   being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6), while what it
-  used stays counted (table `workspace_app_usage_days`, ADR 0413 §3). None of the rest is written yet: the App hold (§10)
+  used stays counted (table `workspace_app_usage_days`, ADR 0413 §3). Its sockets live as long as its code does (§1, §3):
+  a hold leaves a Listener's its signal and grace, and a suspension closes every one at once. What §10 has the operator
+  read of them is counted (`numbers` and `orgs` of `packages/engine/src/workspace-apps/sockets/index.ts`, with no host), and
+  no route reads it yet. None of the rest is written yet: the App hold (§10)
   and the deletion of one app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
   export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in

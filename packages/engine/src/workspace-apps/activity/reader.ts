@@ -61,6 +61,8 @@ const CAUSES: Record<string, AppFailureCause> = {
   invalid_input: "threw",
   timed_out: "timed_out",
   unreachable: "ended",
+  redirected: "outside_call",
+  handshake_failed: "outside_call",
   needs_reconnect: "account",
   no_connection: "account",
   host_not_approved: "not_allowed",
@@ -75,6 +77,7 @@ const CAUSES: Record<string, AppFailureCause> = {
   store_full: "limit",
   limit_reached: "limit",
   rate_limited: "limit",
+  too_many_sockets: "limit",
 };
 /** How a `fetch` that nothing came back to reads in the log of what threw. */
 const NO_ANSWER = /^\s*(?:Uncaught )?TypeError: fetch failed/;

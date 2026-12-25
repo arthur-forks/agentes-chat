@@ -600,12 +600,37 @@ export interface Sql {
   /** All of them or none. */
   batch(statements: [query: string, ...params: unknown[]][]): Promise<{ rows: UntypedRow[]; count: number }[]>;
 }
+export interface AppSocketEvents {
+  message: { data: string | ArrayBuffer };
+  /** `code` and `reason`: the service's own, or one of the platform's. 1006: it was cut. */
+  close: { code: number; reason: string };
+  /** What went wrong on the way. A `close` comes after it. */
+  error: { message: string };
+}
+/** An open socket. Add its listeners at once: a message that comes before them is missed. */
 export interface AppSocket {
+  /** The sub-protocol the service chose. */
   readonly protocol: string;
-  send(data: string | Uint8Array): void;
+  /** Bytes sent that haven't left the app. A slow service leaves them here, where they are the app's own memory. */
+  readonly bufferedAmount: number;
+  /** 1 while it is open, 2 while it closes, 3 once it is closed. */
+  readonly readyState: number;
+  /** Never waits. Throws a `PlatformError` `message_too_large` past 8 MiB, and the socket stays open. */
+  send(data: string | ArrayBuffer | ArrayBufferView): void;
+  /** 1000, or 3000 to 4999. */
   close(code?: number, reason?: string): void;
-  onmessage: ((event: { data: string | ArrayBuffer }) => void) | null;
-  onclose: ((event: { code: number; reason: string }) => void) | null;
+  onmessage: ((event: AppSocketEvents["message"]) => void) | null;
+  onclose: ((event: AppSocketEvents["close"]) => void) | null;
+  onerror: ((event: AppSocketEvents["error"]) => void) | null;
+  addEventListener<Name extends keyof AppSocketEvents>(
+    name: Name,
+    listener: (event: AppSocketEvents[Name]) => void,
+    options?: { once?: boolean; signal?: AbortSignal },
+  ): void;
+  removeEventListener<Name extends keyof AppSocketEvents>(
+    name: Name,
+    listener: (event: AppSocketEvents[Name]) => void,
+  ): void;
 }
 /** Something a search found in one of the app's places. */
 export interface Found {
@@ -761,8 +786,14 @@ export interface Ctx {
   readonly files: AppFiles;
   readonly workspace: Workspace;
   readonly notifications: Notifications;
-  /** Closed when the call is over, so only a Listener keeps one. */
-  openSocket(url: string, options?: { headers?: Record<string, string>; protocols?: string[] }): Promise<AppSocket>;
+  /**
+   * A WebSocket to an approved host, open. It closes as the call is over, so only a Listener keeps one. Throws a
+   * `PlatformError` where it was refused: `handshake_failed` says in its `reason` how.
+   */
+  openSocket(
+    url: string | URL,
+    options?: { headers?: Record<string, string>; protocols?: string[] },
+  ): Promise<AppSocket>;
 }
 
 // The definition.

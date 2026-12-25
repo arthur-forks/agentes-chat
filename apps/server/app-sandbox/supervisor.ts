@@ -55,11 +55,12 @@ export function startSupervisor(confinement: Confinement, say: Say, port = APP_S
     if (confinement.facts.sockets === "none") {
       return failed({ code: "unreachable", reason: "kernel_too_old", retryable: false });
     }
-    const { version, kind, ticket, callback, timeoutMs, request } = message;
+    const { version, kind, ticket, callback, sockets, timeoutMs, request } = message;
     const over = timeoutMs === null ? given : AbortSignal.any([given, AbortSignal.timeout(timeoutMs)]);
     const to = callbackOf(callback, from);
     try {
-      const ran = await apps.call(version, { ticket, listener: kind === "listener", callback: to, request, over });
+      const caller = { ticket, listener: kind === "listener", callback: to, sockets, request, over };
+      const ran = await apps.call(version, caller);
       return answer("process", ran.reply, {
         ...(ran.refused && { [REFUSED_HEADER]: JSON.stringify(ran.refused) }),
         ...(ran.stopped && { [STOP_HEADER]: ran.stopped }),

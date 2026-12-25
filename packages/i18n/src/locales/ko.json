@@ -27483,6 +27483,9 @@
       "needsApproval": "{{what}}: 아직 승인되지 않았어요.",
       "stopping": "앱이 중지되는 중이라 새로운 것을 받지 않아요.",
       "notRunning": "이걸 받을 작업이 실행 중이 아니에요.",
+      "tooManySockets": "앱이 열어 둔 연결이 너무 많아요.",
+      "redirected": "{{host}}에서 호출을 다른 곳으로 보냈고({{status}}), 따라가지 않았어요.",
+      "handshakeFailed": "{{host}}에 연결을 열 수 없었어요.",
       "readOnly": "이 호출은 읽기만 할 수 있어요.",
       "sqlRefused": "앱의 데이터가 명령을 거부했어요: {{what}}.",
       "sqlError": "앱의 데이터에 대한 명령이 실패했어요.",
@@ -27499,6 +27502,7 @@
       "uploads": "하루에 저장할 수 있는 양",
       "reads": "하루에 워크스페이스를 읽을 수 있는 횟수",
       "listeners": "실행할 수 있는 Listener 수",
+      "sockets": "열어 둘 수 있는 연결 수",
       "input": "앱에 보낼 수 있는 데이터의 크기",
       "answer": "답변의 크기",
       "time": "호출 한 번에 걸릴 수 있는 시간",
@@ -27845,6 +27849,29 @@
       "noLog": "지난 30일 동안 없어요",
       "olderLog": "이전 줄 보기",
       "all": "이 앱의 모든 Listener"
+    },
+    "sockets": {
+      "open": "열린 연결",
+      "closed": "닫힌 연결",
+      "hint": "이 앱이 외부 서비스와 양방향으로 메시지를 주고받으려고 계속 열어 두는 연결이에요.",
+      "openedBy": "연 곳: {{name}}",
+      "lasted": "열려 있던 시간: {{time}}",
+      "received_other": "받은 메시지 {{count, number}}개({{size}})",
+      "sent_other": "보낸 메시지 {{count, number}}개({{size}})",
+      "code": "{{why}}(코드 {{code}})",
+      "why": {
+        "app": "앱이 닫았어요",
+        "service": "서비스가 끝냈어요",
+        "host": "누군가 연결된 주소의 허용을 취소했어요",
+        "account": "사용하던 계정이 취소됐어요",
+        "large": "메시지가 너무 컸어요",
+        "slow": "한쪽이 메시지를 읽는 데 너무 오래 걸렸어요",
+        "restarted": "agentes.chat이 다시 시작됐어요",
+        "ended": "연결을 연 작업이 끝났어요",
+        "unreadable": "서비스가 읽을 수 없는 것을 보냈어요",
+        "crashed": "앱의 코드가 더 이상 실행되지 않았어요",
+        "other": "agentes.chat이 닫았어요"
+      }
     },
     "webhooks": {
       "hint": "외부 서비스가 호출하는 이 앱의 주소예요. 사람이 승인한 뒤에만 응답해요.",

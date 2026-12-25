@@ -7,7 +7,7 @@
   renewal lease), ADR 0144 (the Vault), ADR 0019 and ADR 0210 (the outbound guard and the operator's allow-lists),
   ADR 0237 (the lent-internet relay, whose two marks the socket relay starts from), ADR 0194 (registered hosts),
   ADR 0060 (native mode)
-- Code: §4 and §6 are written, with the first two rows and the last two of §12, and of §1 to §3 and §7 the account the
+- Code: §4, §6, §9 and §10 are written, with the first four rows and the last two of §12, and of §1 to §3 and §7 the account the
   workspace shares (`scope: "app"`) and each person's own (`scope: "person"`), whose fields a person types
   (`secrets(...)`) or that they sign in to (`oauth2(...)`), below. How a host is written is `packages/adapters/src/app-sandbox/hosts.ts`, read as the Version is built. The way out is
   `packages/engine/src/workspace-apps/outbound.ts` (`createAppOutbound`, behind `answerApp` in `ask.ts`), over the hosts
@@ -101,13 +101,42 @@
   show in the order the app declares them, kept beside them as `order`: nothing in source names a group yet. An item of
   the team's that somebody pointed at before they left stays in use, also when it is shared with fewer people later:
   whoever manages it reads the app on its list, and who picked it there, and takes it off.
+- Code of the sockets (§9, §10): `packages/engine/src/workspace-apps/sockets/`. `dial.ts` is the one that dials, over the
+  same guard and Stand-ins as a request (`outbound.ts`), `relay.ts` joins the two ends and holds the list of closings
+  (`CLOSINGS`), `room.ts` counts what is open and held for an app, a copy, a workspace and in all, and says who waits,
+  `records.ts` writes `workspace_app_sockets` (host, times, messages and bytes, code, reason and who closed it) and
+  `read.ts` reads it for a person. `outbound.sockets` is the way in, with `numbers()` and `orgs()` for the operator's
+  reads and `stop()` as the server ends (`apps/server/src/start.ts`). The app's side is `packages/app/src/sockets.js`
+  over `packages/adapters/src/app-sandbox/{pass,socket,socket-listener}.ts`. Route
+  `apps/server/src/routes/app/workspace-app-sockets.ts`; words `packages/client/src/lib/workspace-app-sockets.ts`; the
+  list "Connections" on the Activity tab, a key's page and a Step is `components/workspace-app/Connections.tsx` on the
+  web and `features/workspace-apps/Connections.tsx` on the phone. The Building guide's: `outside.md` and `listeners.md`.
+  Tests: engine `workspace-app-sockets.test.ts`, one contract for the fake and the service
+  `packages/adapters/test/app-socket-contract.ts`, the whole way on the real App sandbox
+  `apps/server/test/app-sandbox/sockets.test.ts` (`scripts/app-sandbox-test.sh sockets 2g`).
+- As built, of the sockets: every `new WebSocket` goes through the opener, also one without headers. So its refusals are
+  typed, and `send` throws `message_too_large` there too, which §9 promises only of one with headers. Two words are
+  beside §10's: `broken`, a service that sent what no WebSocket may (the app reads 1006), and `server_ended`, written by
+  another server of one that was gone with its sockets. A socket is refused to code that may only read, as any request
+  but a `GET` is, unless its host was approved to be sent to by reads (`postReads`, §4): what a socket sends can't be
+  told from a read. The limits on open sockets are counted in each server process, as a request's 100 are, a dial counts
+  from its start, and one that is refused leaves no line but the refusal's count. A secret is put in at the handshake
+  alone, and what a service says over the socket afterwards isn't masked. A header's letters past ASCII go out as UTF-8
+  there, and as Latin-1 with a request. A socket that closed makes room for its app and its copy at once, and for its
+  workspace once the service has let go of it too: what it still holds counts meanwhile, so opening and closing again
+  and again gets nobody more than the limits. While a workspace is past its sum the answer to a close isn't read either,
+  and the socket is cut at the end of its time. While a workspace is past its sum, one of its unfinished messages at a
+  time is still read to its end, or two that wait for each other would hold it for good: a service that never finishes
+  can keep that workspace's own sockets waiting until that one closes, and nobody else's. The sum counts what the
+  server's process holds, and not the few MB the kernel keeps of each connection. TLS ends at a connection of the
+  server's own, and Bun's `ws` speaks over a door on this computer that opens once for it: `ws` is given no address, so
+  nothing but the guard decides where a socket goes.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many`,
-  `held`, a certificate, `onChange`) is kept and can't go live; sockets; and everything of the other sections. Where
+  `held`, a certificate, `onChange`) is kept and can't go live; and everything of the other sections. Where
   the decision already names a place: `publicHostAddress` in `packages/engine/src/net-guard.ts`, the envelope encryption in
   `packages/engine/src/crypto.ts`, the Vault's
-  access and uses in `packages/engine/src/vault/` (`vault_uses`), the credential masking (`redactCredentials`), the
-  two marks of `packages/engine/src/egress-share.ts`, `openssl` and `openssl-provider-legacy` in the `Dockerfile`,
-  and the server's stop time in `docker-compose.yml` and `SELF_HOSTING.md`.
+  access and uses in `packages/engine/src/vault/` (`vault_uses`), the credential masking (`redactCredentials`), and
+  `openssl` and `openssl-provider-legacy` in the `Dockerfile`.
 
 ## Context
 

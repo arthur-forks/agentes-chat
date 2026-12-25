@@ -163,6 +163,7 @@ const takeBack = (name: string) => f.db.delete(schema.workspaceAppHosts).where(e
 const asking = (hosts: ReturnType<typeof host>[], readOnly = false): OutsideAsking => ({
   hosts,
   ...accountsAsked({ accounts: {} }, { via: "agent" }),
+  called: { kind: "tool", name: "send" },
   readOnly,
 });
 const API = [host("api.example.com")];

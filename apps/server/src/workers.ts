@@ -201,7 +201,7 @@ export interface WorkerDeps {
   /** What the server keeps running of them; null or absent as above. */
   appListeners?: Pick<AppListeners, "renew" | "tick" | "prune"> | null;
   /** What was written down of their outside calls goes after its days. */
-  appOutbound?: Pick<AppOutbound, "sweep"> | null;
+  appOutbound?: (Pick<AppOutbound, "sweep"> & { sockets: Pick<AppOutbound["sockets"], "sweep"> }) | null;
   /** What they use, counted (ADR 0413); null or absent where apps are off. */
   appUsage?: AppUsageKeeper | null;
   /** Websites' icons (ADR 0278 §9), looked at again once a day, spread over it. */
@@ -407,6 +407,8 @@ export const WORKER_INTERVALS_MS = {
   appListenerLeases: APP_LISTENER_RENEW_MS,
   appListenerRecords: 60 * 60_000,
   appOutsideCalls: 60 * 60_000,
+  /** Apps' sockets that a server which is gone left open. */
+  appSockets: 60_000,
   /** What the App sandbox counted since, and the limits of the workspaces it is of (ADR 0413). */
   appUsage: APP_USAGE_WRITTEN_MS,
   /** What each app keeps, and the days that are too old. */
@@ -716,7 +718,10 @@ export function startWorkers(deps: WorkerDeps) {
   const { appExecutions, appListeners, appMessages, appOutbound, appSandbox, appSchedules, appUsage, appWebhooks } =
     deps;
   if (appSandbox) every("appSandbox", WORKER_INTERVALS_MS.appSandbox, () => appSandbox.tick());
-  if (appOutbound) every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
+  if (appOutbound) {
+    every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
+    every("appSockets", WORKER_INTERVALS_MS.appSockets, () => appOutbound.sockets.sweep());
+  }
   if (appUsage) {
     every("appUsage", WORKER_INTERVALS_MS.appUsage, () => appUsage.tick());
     every(

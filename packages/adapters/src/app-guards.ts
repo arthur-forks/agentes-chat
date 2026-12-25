@@ -263,6 +263,46 @@ export const APP_OUTSIDE_CALLS = 10_000;
 export const APP_OUTSIDE_CALL_DAYS = 30;
 
 /*
+ * Sockets an app opens to outside services (ADR 0408 §9 to §12). Counted in each server process, as open requests are, and
+ * a copy runs in one alone.
+ */
+
+/** One message, either way. */
+export const APP_SOCKET_MESSAGE_BYTES = 8 * MiB;
+/**
+ * One side is read no more while this much waits for the other, until no more than the second waits. 100 MiB reached a slow
+ * service with at most 2.9 MiB waiting.
+ */
+export const APP_SOCKET_WAITING_BYTES = 2 * MiB;
+export const APP_SOCKET_RESUME_BYTES = 512 * KiB;
+/**
+ * A service that takes less than `APP_SOCKET_RESUME_BYTES` in so long, while the app is held for it, is too slow. Services
+ * that read 64 KiB a second passed; one that read 4 KiB a second, and one that paused for 75 s, did not.
+ */
+export const APP_SOCKET_SLOW_MS = MINUTE;
+/** A closing delivers what waits for the app for up to so long. */
+export const APP_SOCKET_DELIVER_MS = 10 * SECOND;
+/** What a side has to answer a close before it is cut. */
+export const APP_SOCKET_GOODBYE_MS = SECOND;
+/** What a service has to answer a handshake. Chosen, not yet measured. */
+export const APP_SOCKET_DIAL_MS = 10 * SECOND;
+/** Open at once. A client may dial two for one account and keep the first. A silent one costs about 16 KiB here. */
+export const APP_SOCKETS_OPEN = 50;
+export const APP_SOCKETS_OPEN_PER_COPY = 4;
+export const APP_SOCKETS_OPEN_PER_ORG = 200;
+/**
+ * What the server holds of messages for them: those that wait, and those that haven't all come. Past it, it reads no more of
+ * the workspace's sockets until a quarter is left; past the second, of the workspaces that hold more than an even share.
+ */
+export const APP_SOCKETS_HELD_PER_ORG = 128 * MiB;
+export const APP_SOCKETS_HELD = 512 * MiB;
+/** What is written down of them: the newest of each app, and for how long. Chosen, not yet measured. */
+export const APP_SOCKETS_KEPT = 10_000;
+export const APP_SOCKET_DAYS = 30;
+/** Closed ones on one page of the list. The open ones are all there. */
+export const APP_SOCKETS_SHOWN = 20;
+
+/*
  * An app's page (ADR 0410). What is held here is held by the host around the frame, never by the page.
  */
 

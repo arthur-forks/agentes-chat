@@ -9,9 +9,12 @@ import { brotliCompressSync, gzipSync } from "node:zlib";
 import {
   APP_SWAPPED_BYTES,
   type AppAnswer,
+  AppSocketAnswer,
+  type AppSocketHeard,
   createMemoryBlobStore,
   createMemoryRateLimiter,
   type PubSub,
+  type SocketEnd,
   singleStoreResolver,
 } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
@@ -57,6 +60,7 @@ import {
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
 import { addMember, type Fixture, setup } from "./fixtures";
+import { socketService } from "./socket-service";
 
 const TOKEN = 'tok/en+with "quotes"&é-1234567890';
 const API = "https://api.example.com";
@@ -347,7 +351,10 @@ describe("connected", () => {
       const headers = { "content-type": "text/plain" };
       const answered = await outbound.answer(
         app,
-        { ...accountsAsked({ accounts }, { via: "agent" }), hosts: [], readOnly: false },
+        {
+          ...accountsAsked({ accounts }, { via: "agent" }),
+          ...{ called: { kind: "tool", name: "send" }, hosts: [], readOnly: false },
+        },
         new Request(API, { method: "POST", headers, body }),
       );
       await answered.text();
@@ -561,7 +568,10 @@ describe("connected", () => {
       const sending = outbound
         .answer(
           app,
-          { ...accountsAsked({ accounts }, { via: "agent" }), hosts: [], readOnly: false },
+          {
+            ...accountsAsked({ accounts }, { via: "agent" }),
+            ...{ called: { kind: "tool", name: "send" }, hosts: [], readOnly: false },
+          },
           new Request(API, { method: "POST", headers, body }),
         )
         .then(
@@ -574,6 +584,59 @@ describe("connected", () => {
       const refused = await sending;
       expect(JSON.stringify(seen.map(({ headers, body }) => [[...headers], body]))).not.toContain("tok/en");
       if (what === "taken back") expect(refused).toBe(code);
+    });
+
+  for (const [what, end] of [
+    ["disconnected", () => disconnectAppAccount(deps, asking(), "shop")],
+    ["taken back", () => changeAppAccess(deps, asking(), { changes: [], accountsOut: ["shop"] })],
+  ] as const)
+    test(`a socket goes out with its secret in the handshake alone, and closes as it is ${what}`, async () => {
+      const secret = 'tok/en+with "quotes"&1234567890';
+      await connect({ ...typed, token: { value: secret } }, { over: (await shop()).form?.over ?? null });
+      const { token } = await call("fields");
+      const [version] = await f.db.select().from(schema.workspaceAppVersions);
+      if (!version) throw new Error("there is no Version");
+      const { accounts: declared } = version.declaration as unknown as AppVersion["declaration"];
+      const talks = await socketService(["api.example.com"]);
+      const dialling = createAppOutbound({
+        ...{ db: f.db, rateLimiter: createMemoryRateLimiter(), accounts },
+        ...{ reach: talks.reach, ca: talks.cert, resolve: async () => [{ address: "93.184.216.34", family: 4 }] },
+      });
+      const said: unknown[] = [];
+      let heard: AppSocketHeard | undefined;
+      const its: SocketEnd = {
+        ...{ waiting: 0, unfinished: 0, pause() {}, resume() {}, cut() {} },
+        send: (message) => said.push(message),
+        close(code = 1005, reason = "") {
+          said.push([code, reason]);
+          heard?.closed(code, reason);
+        },
+      };
+      const joined = await dialling.answer(
+        app,
+        {
+          ...accountsAsked({ accounts: declared }, { via: "agent" }),
+          ...{ called: { kind: "tool", name: "send" }, hosts: [], readOnly: false },
+        },
+        new Request(`${API}/live?key=${token}`, { headers: { upgrade: "websocket", "x-key": token } }),
+      );
+      if (!(joined instanceof AppSocketAnswer)) throw new Error("it isn't a socket");
+      heard = joined.join(its);
+      heard.message(token);
+      const [one] = talks.served;
+      while (one?.messages.length === 0) await Bun.sleep(5);
+      expect([one?.headers.get("x-key"), new URL(one?.path ?? "", API).searchParams.get("key")]).toEqual([
+        secret,
+        secret,
+      ]);
+      expect(one?.messages).toEqual([token]);
+      await end();
+      while (said.length === 0) await Bun.sleep(5);
+      expect(said).toEqual([[4403, "account_removed"]]);
+      while (!one?.closed) await Bun.sleep(5);
+      expect(one.closed).toEqual({ code: 1001, reason: "" });
+      await dialling.settled();
+      talks.stop();
     });
 
   test("replaced while a call is out with it, that call goes on, and what it echoes is still taken out", async () => {
