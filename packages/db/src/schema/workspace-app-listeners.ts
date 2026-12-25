@@ -83,6 +83,8 @@ export const workspaceAppListeners = pgTable(
     stoppedAt: timestamp({ withTimezone: true }),
     stoppedBy: text().$type<"person" | "app">(),
     stopReason: text(),
+    /** Of a test of a Version alone: when the platform stops it, unless somebody starts it again (ADR 0412 §6). */
+    endsAt: timestamp({ withTimezone: true }),
     /** The platform gave it up then: its copies kept ending, or its app's process kept being killed at this limit. */
     haltedAt: timestamp({ withTimezone: true }),
     haltedFor: text().$type<WorkspaceAppListenerHalt>(),
@@ -130,6 +132,7 @@ export const workspaceAppListeners = pgTable(
     index("workspace_app_listeners_due").on(t.dueAt).where(sql`${t.dueAt} is not null`),
     // Without the lease's end, so that a renewal touches no index.
     index("workspace_app_listeners_held").on(t.holder).where(sql`${t.holder} is not null`),
+    index("workspace_app_listeners_ends").on(t.endsAt).where(sql`${t.endsAt} is not null`),
     index("workspace_app_listeners_halted").on(t.appId).where(sql`${t.haltedAt} is not null`),
     index("workspace_app_listeners_org").on(t.orgId),
   ],

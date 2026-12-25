@@ -15,7 +15,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { suspendedOrg } from "../standing";
-import { heldSql } from "./standing";
+import { heldSql, heldWithTestsSql } from "./standing";
 import { type AppMeter, type AppMeterDeps, createAppMeter, meteredSandbox } from "./usage/meter";
 import { keepLooking } from "./while-allowed";
 
@@ -64,19 +64,21 @@ export function standingSandbox(
   const suspendedOf = async (which: SQL | undefined): Promise<string[]> =>
     (await db.select({ id: organizations.id }).from(organizations).where(and(suspendedOrg, which))).map(({ id }) => id);
 
-  /** The apps the operator holds. They are few, and an index holds them alone. */
+  /** The apps the operator holds, and their tests. They are few, and an index holds the held ones alone. */
+  const isHeldSql = sql`(${heldSql} or ${workspaceApps.testOf} in (
+    select held.id from workspace_apps held where held.operator_hold_at is not null))`;
   const heldOf = async (which?: SQL): Promise<string[]> =>
-    (await db.select({ id: workspaceApps.id }).from(workspaceApps).where(and(heldSql, which))).map(({ id }) => id);
+    (await db.select({ id: workspaceApps.id }).from(workspaceApps).where(and(isHeldSql, which))).map(({ id }) => id);
   const isHeld = async (id: string) => (await heldOf(eq(workspaceApps.id, id))).length > 0;
 
   /** Which of these run for an app that may run nothing: held, or deleted, its row gone too. */
   async function closedOf(runs: readonly Run[]): Promise<Run[]> {
-    const { id, deletedAt, eraseFrom } = workspaceApps;
+    const { id, deletedAt, eraseFrom, testOf } = workspaceApps;
     const there = await db
       .select({
-        ...{ id, isHeld: heldSql },
+        ...{ id, isHeld: heldWithTestsSql },
         isDeleted: sql<boolean>`${deletedAt} is not null`,
-        isLeaving: sql<boolean>`${eraseFrom} > now()`,
+        isLeaving: sql<boolean>`${eraseFrom} > now() and ${testOf} is null`,
       })
       .from(workspaceApps)
       .where(inArray(id, [...new Set(runs.map(({ appId }) => appId))]));

@@ -5,6 +5,7 @@
  */
 import { type AppCallKind, AppRefusal, AppSocketAnswer } from "@agenteschat/adapters";
 import type { AppRef } from "../database";
+import { appItself } from "../database/records";
 import { type DialDeps, type Dialling, dialSocket } from "./dial";
 import { createSocketRecords, type SocketRecordDeps } from "./records";
 import { type ClosingReason, createRelay, RELAY_LIMITS, type Relay, type RelayLimits } from "./relay";
@@ -63,7 +64,7 @@ export function createAppSockets(deps: AppSocketsDeps): AppSockets {
   return {
     async connect(app, opener, dialling, whileOpen) {
       if (ending.signal.aborted) throw stopping();
-      const place = room.take(app);
+      const place = room.take({ ...app, id: appItself(app).id });
       try {
         const signal = AbortSignal.any([dialling.signal, ending.signal]);
         const dialled = await dialSocket(deps, { ...dialling, signal });

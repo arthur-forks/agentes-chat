@@ -24,6 +24,7 @@ import type { AppRef } from "../database";
 import { haltedKeys } from "../listeners/halted";
 import { failingMessages, lostPlaceGroups } from "../messages/halted";
 import { failingSchedules } from "../schedules/halted";
+import { isAppSql } from "../seen";
 import { actsSql } from "../standing";
 import { putAwaySince } from "../telling";
 import { haltedCallGroups } from "../webhooks/halted";
@@ -142,6 +143,7 @@ async function haltedExecutions(db: Executor, app?: AppRef): Promise<HaltedGroup
       and(
         eq(executions.state, "halted"),
         isNull(executions.endedAt),
+        isAppSql,
         isNull(workspaceApps.archivedAt),
         app && and(eq(appId, app.id), eq(orgId, app.orgId)),
       ),

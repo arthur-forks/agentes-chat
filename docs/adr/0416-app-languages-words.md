@@ -324,8 +324,8 @@ prototypes drew and under §4 to §7. What is still to be worded, by the ADR tha
   will use, with the line for when none is saved yet. Also the count of App skills on
   the piece that offers tools, and the list of npm packages.
 - **What a person lends** (ADR 0411): the three statements of a computer's "Apps" switch.
-- **Building and testing** (ADR 0412): the build report's words for the three tiers, the test's line that says
-  outside calls in a Test run are real, and what a refused Test run names as needing approval.
+- **Building and testing** (ADR 0412): the build report's words for the three tiers, and the test's line that says
+  outside calls in a Test run are real.
 - **Versions and App packages** (ADR 0403, ADR 0410): the notices of a failed rebuild and of a protocol number about
   to be dropped, the panel that says an app needs an update, the Building guide's row on the Skills screen, and a
   Version refused for text that looks like a secret.

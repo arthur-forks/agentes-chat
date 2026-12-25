@@ -235,6 +235,31 @@ export const APP_DRAFTS = 5;
 export const APP_READ_CHARS = 40_000;
 
 /*
+ * Trying a Version that isn't live, on data of its own (ADR 0412 §5, ADR 0413). Chosen, not yet measured.
+ */
+
+/** Test runs that are started of one app in an hour, whoever builds it. */
+export const APP_TEST_RUNS_AN_HOUR = 120;
+/** Versions of an app that have test data at once: the next one takes the place of the one unused for longest. */
+export const APP_TESTS = 3;
+/** How long the data of a test stays once nobody uses it. */
+export const APP_TEST_UNUSED_MS = 7 * 24 * 60 * MINUTE;
+/** The size past which a Test database takes no more writes. */
+export const APP_TEST_DATABASE_BYTES = 1024 * MiB;
+/** How long a Listener runs in a test from each time somebody starts it. */
+export const APP_TEST_LISTENER_MS = 15 * MINUTE;
+/** How long what a Test run did is kept. */
+export const APP_TEST_RECORD_DAYS = 7;
+/** What the builder's SQL answers at once. */
+export const APP_TEST_ROWS = 200;
+export const APP_TEST_ROWS_CHARS = 50_000;
+/** Things posted, notified and made in a test that one answer shows, the newest. */
+export const APP_TEST_RECORDS_SHOWN = 50;
+/** Of what a test did, the newest are kept, and of a long text its beginning. */
+export const APP_TEST_RECORDS = 2000;
+export const APP_TEST_RECORD_CHARS = 20_000;
+
+/*
  * What an app's code asks of outside services (ADR 0408 §12).
  */
 

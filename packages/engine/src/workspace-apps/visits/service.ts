@@ -22,6 +22,7 @@ import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
 import type { AskingStep } from "../executions/ask";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
+import { requireApproved } from "../tests/reach";
 import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
 import { type NoAppsWhy, whyNoApps } from "./bind";
@@ -169,6 +170,11 @@ export function createAppVisits({
 
   /** Where a Need's browser opens, and what it may open there. */
   async function placeFor(app: AppRef, { browsers: declared }: VisitAsking, need: string) {
+    if (app.test) {
+      await requireApproved(db, app, "need", need);
+      // The computer's profiles are the live app's, and a test has none of its own there yet (ADR 0412 §6).
+      throw refusal("no_browser", { reason: "test" });
+    }
     const asked = declared.find((one) => one.need === need);
     const approved = asked && (await approvedBrowsers(db, app.id)).find((one) => one.need === need);
     const sites = approved ? sitesOf(asked, approved.sites) : [];

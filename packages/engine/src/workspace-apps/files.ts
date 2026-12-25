@@ -23,6 +23,7 @@ import { ConflictError, NotFoundError, TooManyError, UnavailableError } from "..
 import { BusyJobError, enqueue, enqueueBatch } from "../outbox";
 import { ensureBuilt } from "./builds";
 import type { AppRef } from "./database/records";
+import { isAppSql } from "./seen";
 import { notePauses } from "./standing";
 import { versionOf } from "./versions";
 
@@ -94,7 +95,7 @@ export async function checkFilesOfAll(db: Database): Promise<void> {
   const apps = await db
     .select({ id: workspaceApps.id, orgId: workspaceApps.orgId })
     .from(workspaceApps)
-    .where(and(isNotNull(workspaceApps.liveVersionId), isNull(workspaceApps.archivedAt)));
+    .where(and(isNotNull(workspaceApps.liveVersionId), isAppSql, isNull(workspaceApps.archivedAt)));
   await enqueueBatch(
     db,
     apps.map((app) => filesJob(app)),
@@ -110,6 +111,7 @@ export async function sweepLostAppFiles(db: Database): Promise<number> {
     .where(
       and(
         isNotNull(workspaceAppFiles.lostAt),
+        isAppSql,
         isNull(workspaceApps.archivedAt),
         // One look waits while there is no App sandbox to build on.
         sql`not exists (select 1 from outbox waits where waits.kind = ${APP_FILES_JOB}

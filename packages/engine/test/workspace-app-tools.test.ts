@@ -122,7 +122,7 @@ describe("an app whose tables change", () => {
         createAppToolSource({
           blobs: singleStoreResolver(store),
           appSandbox: sandbox,
-          appDatabases: { checkMigrations: appDatabases.checkMigrations, migrate },
+          appDatabases: { ...appDatabases, migrate },
           rateLimiter: createMemoryRateLimiter(),
         }),
       ],
@@ -480,7 +480,10 @@ describe("making a Version live", () => {
 
 describe("on every brain", () => {
   const card = () => ({ name: "Orders", version: 1, state: "live", forUserId: f.owner.id });
-  const TOOLS = ["change_app", "create_app", "publish_app", "read_app", "share_app"];
+  const TOOLS = [
+    ...["change_app", "create_app", "publish_app", "query_app_test_data"],
+    ...["read_app", "share_app", "test_app"],
+  ];
 
   test("a model brain's reply carries the app's card, once, as the last try left it", async () => {
     await f.close();
@@ -895,6 +898,8 @@ describe("an agent that may not work now", () => {
     read_app: { app: "orders" },
     change_app: { app: "orders", handle: "sales" },
     publish_app: { app: "orders" },
+    test_app: { app: "orders", run: "tool", name: "list" },
+    query_app_test_data: { app: "orders" },
     share_app: { app: "orders", why: "For the shop", open_to: [{ who: "everyone", level: "use" }] },
   };
 

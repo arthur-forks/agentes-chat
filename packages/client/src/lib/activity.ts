@@ -76,6 +76,7 @@ export type ActivityKind =
   | "buildingApp"
   | "publishingApp"
   | "sharingApp"
+  | "testingApp"
   | "readingApp"
   | "writingWiki"
   | "readingWiki"
@@ -314,6 +315,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   change_app: "buildingApp",
   publish_app: "publishingApp",
   share_app: "sharingApp",
+  test_app: "testingApp",
+  query_app_test_data: "testingApp",
   read_app: "readingApp",
   create_wiki_page: "writingWiki",
   update_wiki_page: "writingWiki",

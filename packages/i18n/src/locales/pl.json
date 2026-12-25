@@ -18619,6 +18619,8 @@
       "change_app": "Zmień aplikację przestrzeni roboczej",
       "share_app": "Poproś o udostępnienie aplikacji przestrzeni roboczej",
       "publish_app": "Aktywuj Wersję aplikacji przestrzeni roboczej",
+      "test_app": "Wypróbuj aplikację przestrzeni roboczej",
+      "query_app_test_data": "Sprawdź dane testu",
       "update_skill": "Zaktualizuj umiejętność",
       "set_status": "Ustaw status",
       "react": "Zareaguj na wiadomość",
@@ -23991,6 +23993,7 @@
         "buildingApp": "Zbudowano aplikację przestrzeni roboczej",
         "sharingApp": "Poproszono o udostępnienie aplikacji przestrzeni roboczej",
         "publishingApp": "Praca nad aktywowaniem Wersji",
+        "testingApp": "Wypróbowano aplikację przestrzeni roboczej",
         "readingApp": "Sprawdzono aplikację przestrzeni roboczej",
         "linkingWiki": "Podlinkowano stronę wiki",
         "creatingChannel": "Utworzono kanał",
@@ -24143,6 +24146,7 @@
       "buildingApp": "budowanie aplikacji przestrzeni roboczej",
       "sharingApp": "prosi o udostępnienie aplikacji przestrzeni roboczej",
       "publishingApp": "aktywuje Wersję",
+      "testingApp": "testuje aplikację przestrzeni roboczej",
       "readingApp": "przeglądanie aplikacji przestrzeni roboczej",
       "linkingWiki": "linkowanie strony wiki",
       "creatingChannel": "tworzenie kanału",
@@ -24734,6 +24738,14 @@
     "share_app": {
       "label": "Poproś o udostępnienie aplikacji przestrzeni roboczej",
       "description": "Przygotowuje prośbę o otwarcie aplikacji dla innych. Zatwierdza ją osoba, która zarządza aplikacjami."
+    },
+    "test_app": {
+      "label": "Wypróbuj aplikację przestrzeni roboczej",
+      "description": "Uruchamia część Wersji na jej własnych danych. Wywołania zatwierdzonych usług zewnętrznych są prawdziwe."
+    },
+    "query_app_test_data": {
+      "label": "Sprawdź dane testu",
+      "description": "Czyta i wypełnia tabele, na których testowana jest Wersja, nigdy tabele aplikacji."
     },
     "read_skill_file": {
       "label": "Przeczytaj plik umiejętności",

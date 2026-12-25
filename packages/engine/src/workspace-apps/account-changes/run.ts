@@ -14,7 +14,7 @@ import { holdApp } from "../executions/state";
 import { NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { pauseReason, stateColumns, stateOf } from "../standing";
-import { versionOf } from "../versions";
+import { testedAs, versionOf } from "../versions";
 import { fillChanges } from "./line";
 import {
   type AccountChange,
@@ -46,7 +46,7 @@ async function take({ db, appDatabases }: AppAccountChangeDeps, app: AppRef, cha
   if (!found?.change.queuedAt) return leave();
   const standing = stateOf(found);
   if (pauseReason(standing)) return leave((tx) => tx.update(changes).set(NO_PLACE).where(its));
-  const version = found.version && versionOf(found.version);
+  const version = found.version && testedAs(versionOf(found.version), app.id);
   // Another Version is live, whose code asks for no word of it.
   if (!version || !hears(version.declaration, found.change.account))
     return leave((tx) => tx.delete(changes).where(its));

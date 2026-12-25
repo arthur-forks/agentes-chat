@@ -17,7 +17,7 @@ import { forgetAppGrants, renameAppGrants } from "./offers";
 import { feedCreated, feedOrgLimit } from "./operator-feed";
 import { trackCreated } from "./product-events";
 import { appArchived } from "./requests";
-import { editsAppSql, isDraftSql } from "./seen";
+import { editsAppSql, isAppSql, isDraftSql } from "./seen";
 import { appHeld, isRowHeld } from "./standing";
 import { countedApps } from "./usage/sums";
 import {
@@ -225,7 +225,7 @@ export async function editableApp(
     ? await db
         .select()
         .from(workspaceApps)
-        .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.handle, handle), editsAppSql(userId)))
+        .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.handle, handle), isAppSql, editsAppSql(userId)))
     : [];
   if (!row) throw noSuchApp();
   if (row.archivedAt) throw appArchived();
@@ -269,7 +269,7 @@ export async function editableApps(db: Executor, { orgId, userId }: { orgId: str
   const rows = await db
     .select()
     .from(workspaceApps)
-    .where(and(eq(workspaceApps.orgId, orgId), isNull(workspaceApps.archivedAt), editsAppSql(userId)))
+    .where(and(eq(workspaceApps.orgId, orgId), isAppSql, isNull(workspaceApps.archivedAt), editsAppSql(userId)))
     .orderBy(workspaceApps.name, workspaceApps.handle);
   return rows.map(appOf);
 }

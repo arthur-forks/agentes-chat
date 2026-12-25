@@ -27,14 +27,13 @@ The types show the whole product. This server serves a part of it so far:
   someone who manages apps, to make it live. They can also let new ones go live by themselves (`versions.md`).
 - An app is shared, and its tools are offered to agents, once a person who manages the workspace's apps approves it.
   `share_app` prepares that request, and only when the owner asks you to.
-- An agent calls the app's tools once they are offered and the agent was given them. You can't do either, and building
-  an app doesn't give you its tools (`tools.md`).
+- An agent calls the app's tools once they are offered and it was given them, which you can't do (`tools.md`).
 - An app's tools are given `ctx.caller`, `ctx.signal`, `ctx.tools`, `ctx.sql`, `ctx.durable`, `ctx.accounts`,
   `ctx.notifications`, `ctx.webhooks`, `ctx.listeners`, `ctx.files`, `ctx.makes`, `ctx.needs` and `ctx.workspace`. What
   it has to remember goes in tables of its own, which its migrations make (`data.md`). Work that waits, repeats or takes
   longer than a call goes in a Durable function (`durable.md`).
-- With `fetch` an app calls the outside hosts it declares, once a person approved them. A Version that declares a new one is
-  kept and waits for that (`outside.md`).
+- With `fetch` and `ctx.openSocket` an app calls the outside hosts it declares, once a person approved them. A Version that
+  declares a new one is kept and waits for that (`outside.md`).
 - It signs in to a service with an account it declares, whose password or key a person fills in, or that a person connects
   by signing in at the service. The code never sees the secret, unless the app has to sign in by itself, as with a phone
   paired by a code. One is shared by the workspace, or each person's own (`accounts.md`).
@@ -43,11 +42,9 @@ The types show the whole product. This server serves a part of it so far:
 - An outside service calls the app at an App webhook's address, once a person approved it. The server checks who calls,
   keeps the call and has the app handle it (`webhooks.md`).
 - The app's code runs by itself at the times its source says, with nobody there (`schedules.md`).
-- A Listener is code of the app that the server keeps running, to stay connected to a service, once a person let it
-  (`listeners.md`).
-- `ctx.files` keeps files far larger than the app's memory: it takes them from a service, makes a zip of them and sends
-  them on. A page shows them small, opens them in the product's viewer and takes new ones from people. It
-  plays and takes recordings too, and `ctx.files.words` tells what one says (`files.md`).
+- A Listener is code the server keeps running, to stay connected to a service, once a person let it (`listeners.md`).
+- `ctx.files` keeps files far larger than the app's memory: from a service, for one, into a zip, for a page to show and
+  take. A page plays and takes recordings too, and `ctx.files.words` tells what one says (`files.md`).
 - With `ctx.needs` and `ctx.workspace` it reads the channels, folders, wiki and tasks a person gave it, and searches only
   those (`places.md`). Its code runs when somebody writes in one of those channels, and when a place is taken back
   (`messages.md`). A person who uses it may also let it read what they see themselves, in their name (`views.md`).
@@ -57,8 +54,6 @@ The types show the whole product. This server serves a part of it so far:
   switched the app on (`agents.md`).
 - `ctx.makes` puts files in the Drive, writes wiki pages and gives people tasks, under the app's name, each once a person
   approved it. It changes and deletes only what it made (`makes.md`).
-- `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs
-  (`outside.md`). A Listener keeps one open (`listeners.md`).
 - It opens a site that has no API in a browser on a connected computer, fills in a form and reads a table (`visits.md`).
 - A Version with `need.person`, `need.directory` or an account `accounts.md` says can't be connected yet doesn't go live.
 
@@ -72,13 +67,14 @@ Tell the person plainly when what they ask for needs one of these. Never write a
 3. Read what comes back. A failed build means nothing was kept: mend what it names and send the call again. Failed
    migrations mean the Version is kept and not live, and the answer says whether to mend the file or to try again as it
    is. A report means the Version is kept, with its number, and says whether it is live.
-4. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
+4. Read `testing.md`, then try it with `test_app` before you say that it works. Calls outside are real even in a test.
+5. For a later change, `read_app` the files you will touch, then send only what changes, with `base_version` set to the
    Version you read. `replace` takes a text that is in the file exactly once, so give enough of what is around it.
-5. `share_app` when its owner asks for it to be shared: name only whom they named, and `edit` only for someone who should
+6. `share_app` when its owner asks for it to be shared: name only whom they named, and `edit` only for someone who should
    have the app changed too. It opens nothing by itself, so don't say the app is shared. Say that it was asked.
-6. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
+7. When the base is stale, someone changed the app since you read it. Read the newest Version and make the change there.
    Never send your old files over it.
-7. `publish_app` when the person asks for a Version that isn't live, or to go back to an older one. Read `versions.md`
+8. `publish_app` when the person asks for a Version that isn't live, or to go back to an older one. Read `versions.md`
    first.
 
 Start with the smallest app that does the one thing asked. Add to it when the person asks for more.

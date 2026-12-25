@@ -1,6 +1,6 @@
 {
-  "id": "8f14e467-e274-4550-afc0-2a4f36b18ae2",
-  "prevId": "1d638cd0-d714-4e89-aa99-aea254bde069",
+  "id": "26db8418-48bb-41e4-8f2d-62d912e25465",
+  "prevId": "bd953046-b60b-40c9-badf-731146981c01",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -43875,6 +43875,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "ends_at": {
+          "name": "ends_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "halted_at": {
           "name": "halted_at",
           "type": "timestamp with time zone",
@@ -44000,6 +44006,22 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_listeners\".\"holder\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_listeners_ends": {
+          "name": "workspace_app_listeners_ends",
+          "columns": [
+            {
+              "expression": "ends_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_listeners\".\"ends_at\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -48208,6 +48230,153 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.workspace_app_test_records": {
+      "name": "workspace_app_test_records",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "org_id": {
+          "name": "org_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "what": {
+          "name": "what",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "run_id": {
+          "name": "run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "thing": {
+          "name": "thing",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "said": {
+          "name": "said",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "workspace_app_test_records_org": {
+          "name": "workspace_app_test_records_org",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_test_records_app": {
+          "name": "workspace_app_test_records_app",
+          "columns": [
+            {
+              "expression": "app_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_test_records_thing": {
+          "name": "workspace_app_test_records_thing",
+          "columns": [
+            {
+              "expression": "app_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "thing",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "workspace_app_test_records_org_fk": {
+          "name": "workspace_app_test_records_org_fk",
+          "tableFrom": "workspace_app_test_records",
+          "tableTo": "organizations",
+          "columnsFrom": [
+            "org_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "workspace_app_test_records_app_fk": {
+          "name": "workspace_app_test_records_app_fk",
+          "tableFrom": "workspace_app_test_records",
+          "tableTo": "workspace_apps",
+          "columnsFrom": [
+            "app_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },
@@ -53017,6 +53186,18 @@
           "notNull": true,
           "default": "'[]'::jsonb"
         },
+        "test_of": {
+          "name": "test_of",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "test_used_at": {
+          "name": "test_used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
         "created_at": {
           "name": "created_at",
           "type": "timestamp with time zone",
@@ -53066,6 +53247,28 @@
           ],
           "isUnique": false,
           "where": "\"workspace_apps\".\"operator_hold_at\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_apps_test": {
+          "name": "workspace_apps_test",
+          "columns": [
+            {
+              "expression": "test_of",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "live_version_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"workspace_apps\".\"test_of\" is not null and \"workspace_apps\".\"deleted_at\" is null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -53148,6 +53351,19 @@
             "id"
           ],
           "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "workspace_apps_test_of_workspace_apps_id_fk": {
+          "name": "workspace_apps_test_of_workspace_apps_id_fk",
+          "tableFrom": "workspace_apps",
+          "tableTo": "workspace_apps",
+          "columnsFrom": [
+            "test_of"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
           "onUpdate": "no action"
         }
       },

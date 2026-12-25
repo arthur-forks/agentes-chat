@@ -9,7 +9,7 @@ import { UUID } from "../../authority";
 import { requireChannelAccess } from "../../channels";
 import { NotFoundError, ValidationError } from "../../errors";
 import { requirePermission } from "../../organizations";
-import { seesAppSql } from "../seen";
+import { isAppSql, isThereSql, seesAppSql } from "../seen";
 import { actsSql, assertAppCanWork } from "../standing";
 import { postsHereSql, readsHereSql } from "./approved";
 import { isFileSql, isRoomSql } from "./never";
@@ -62,7 +62,7 @@ export async function appsInChannel(
         not ${actsSql()} as paused
       from ${workspaceApps} left join ${places} p on p.app_id = workspace_apps.id
         and p.channel_id = ${channelId}::uuid and ${standsSql}
-      where workspace_apps.org_id = ${orgId}::uuid and workspace_apps.archived_at is null and workspace_apps.deleted_at is null
+      where workspace_apps.org_id = ${orgId}::uuid and workspace_apps.archived_at is null and ${isThereSql}
         and (p.id is not null or exists (${lentHere(sql`1`)}))
       group by workspace_apps.id order by lower(workspace_apps.name), workspace_apps.id`),
   );
@@ -92,7 +92,7 @@ const fileApps = async (db: Database, orgId: string, userId: string, artifactId:
         s.artifact_id is not null as shared
       from ${workspaceApps} left join ${sharedFiles} s
         on s.app_id = workspace_apps.id and s.artifact_id = ${artifactId}::uuid
-      where workspace_apps.org_id = ${orgId}::uuid and workspace_apps.archived_at is null
+      where workspace_apps.org_id = ${orgId}::uuid and workspace_apps.archived_at is null and ${isAppSql}
         and (s.artifact_id is not null or (${seesAppSql(userId)} and ${readsDriveSql}))
       order by lower(workspace_apps.name), workspace_apps.id`),
   );

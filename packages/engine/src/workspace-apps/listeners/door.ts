@@ -10,12 +10,14 @@ import {
   APP_LISTENER_MESSAGE_BYTES,
   APP_LISTENER_MESSAGE_MS,
   APP_LISTENER_ORG_KEYS,
+  APP_TEST_LISTENER_MS,
   type PubSub,
 } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, sql, type Transaction } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { enqueueAppChanged } from "../database/changes";
+import { isOfAppSql } from "../database/records";
 import { holdApp, liveVersion } from "../executions/state";
 import { versionOf } from "../versions";
 import type { CopyRef } from "./holds";
@@ -56,6 +58,11 @@ export interface AppListenerDoor {
    * `by`: the person behind it, whose an account that its copy signs in to is said to be.
    */
   start(app: AppRef, which: KeyRef, by?: string): Promise<void>;
+  /**
+   * Of a test, by whoever tries it (ADR 0412 §6): starts it whatever stopped it, for `APP_TEST_LISTENER_MS` from now on.
+   * One that runs goes on for as long, or with `anew` ends first.
+   */
+  startByHand(test: AppRef, which: KeyRef, by: string, anew: boolean): Promise<void>;
   /** Has it stop, until it is started again. */
   stop(app: AppRef, which: KeyRef): Promise<void>;
   /** Hands `message`, as JSON, to the copy that runs, and gives back what its handler answered. */
@@ -73,7 +80,7 @@ export interface AppListenerDoor {
 export async function noKeyLeft(tx: Transaction, app: AppRef): Promise<"app" | "workspace" | null> {
   await lockCount(tx, app.orgId);
   const started = and(eq(listeners.orgId, app.orgId), eq(listeners.declared, true), isNull(listeners.stoppedAt));
-  if ((await tx.$count(listeners, and(started, eq(listeners.appId, app.id)))) >= APP_LISTENER_KEYS) return "app";
+  if ((await tx.$count(listeners, and(started, isOfAppSql(listeners.appId, app)))) >= APP_LISTENER_KEYS) return "app";
   // An archived app runs nothing, and nobody could stop its keys to make room.
   const kept = sql`exists (select 1 from ${workspaceApps} a where a.id = workspace_app_listeners.app_id and a.archived_at is null)`;
   return (await tx.$count(listeners, and(started, kept))) >= APP_LISTENER_ORG_KEYS ? "workspace" : null;
@@ -106,15 +113,24 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
   const lockKey = async (tx: Transaction, app: AppRef, which: KeyRef) =>
     (await tx.select().from(listeners).where(its(app, which)).for("no key update"))[0];
 
-  const start = (app: AppRef, which: KeyRef, by?: string) =>
+  const start = (app: AppRef, which: KeyRef, by?: string, hand?: { anew: boolean }) =>
     onApp(app, which, async (tx) => {
       const row = await lockKey(tx, app, which);
       if (row && by && row.startedByUserId !== by)
         await tx.update(listeners).set({ startedByUserId: by }).where(eq(listeners.id, row.id));
-      if (row && (isWanted(row) || row.haltedAt || row.stoppedBy === "person")) return;
-      const full = await noKeyLeft(tx, app);
+      const goes = row !== undefined && isWanted(row);
+      if (!hand && row && (goes || row.haltedAt || row.stoppedBy === "person")) return;
+      const now = await clock(deps, tx);
+      // The code of a test gets a Listener going within the time it was given, and never gives it more.
+      const until = app.test && !hand ? row?.endsAt : null;
+      if (until && until <= now) return;
+      const full = goes ? null : await noKeyLeft(tx, app);
       if (full) throw refusal("limit_reached", { what: "listener_keys", reason: full });
-      const fresh = { ...ANEW, endedInARow: 0, startsFor: "started" as const, dueAt: await clock(deps, tx) };
+      const endsAt = app.test ? (until ?? new Date(now.getTime() + APP_TEST_LISTENER_MS)) : null;
+      if (goes && !hand?.anew) return void (await tx.update(listeners).set({ endsAt }).where(eq(listeners.id, row.id)));
+      // The copy that runs, or is on its way out, ends first.
+      const from = hand && row?.holder ? { restarts: true, dueAt: null } : { dueAt: now };
+      const fresh = { ...ANEW, endedInARow: 0, startsFor: "started" as const, ...from, endsAt };
       if (row) await tx.update(listeners).set(fresh).where(eq(listeners.id, row.id));
       else
         await tx.insert(listeners).values({ ...fresh, ...which, startedByUserId: by, orgId: app.orgId, appId: app.id });
@@ -229,7 +245,8 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
     holder,
     logs: createListenerLogs(deps),
     now: deps.now,
-    start,
+    start: (app, which, by) => start(app, which, by),
+    startByHand: (test, which, by, anew) => start(test, which, by, { anew }),
     stop,
     send,
     deliver,

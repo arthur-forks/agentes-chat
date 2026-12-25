@@ -17467,6 +17467,8 @@
       "change_app": "Werkruimte-app wijzigen",
       "share_app": "Vragen om een werkruimte-app te delen",
       "publish_app": "Versie van een werkruimte-app live zetten",
+      "test_app": "Werkruimte-app testen",
+      "query_app_test_data": "Testgegevens bekijken",
       "update_skill": "Skill bijwerken",
       "set_status": "Status instellen",
       "react": "Op een bericht reageren",
@@ -22625,6 +22627,7 @@
         "buildingApp": "Heeft een werkruimte-app gebouwd",
         "sharingApp": "Vroeg om een werkruimte-app te delen",
         "publishingApp": "Werkte aan het live zetten van een Versie",
+        "testingApp": "Heeft een werkruimte-app getest",
         "readingApp": "Heeft een werkruimte-app bekeken",
         "linkingWiki": "Een wikipagina gekoppeld",
         "creatingChannel": "Een kanaal gemaakt",
@@ -22775,6 +22778,7 @@
       "buildingApp": "een werkruimte-app aan het bouwen",
       "sharingApp": "vraagt om een werkruimte-app te delen",
       "publishingApp": "zet een Versie live",
+      "testingApp": "een werkruimte-app aan het testen",
       "readingApp": "een werkruimte-app aan het bekijken",
       "linkingWiki": "een wikipagina aan het koppelen",
       "creatingChannel": "een kanaal aan het maken",
@@ -23360,6 +23364,14 @@
     "share_app": {
       "label": "Vragen om een werkruimte-app te delen",
       "description": "Bereidt het verzoek voor om een app voor anderen te openen. Iemand die apps beheert, keurt het goed."
+    },
+    "test_app": {
+      "label": "Een werkruimte-app testen",
+      "description": "Voert een deel van een Versie uit op eigen gegevens. Aanroepen naar goedgekeurde externe diensten zijn echt."
+    },
+    "query_app_test_data": {
+      "label": "Testgegevens bekijken",
+      "description": "Leest en vult de tabellen waarop een Versie wordt getest, nooit die van de app."
     },
     "read_skill_file": {
       "label": "Skillbestand lezen",

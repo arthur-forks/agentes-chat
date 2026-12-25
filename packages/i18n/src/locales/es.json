@@ -17920,6 +17920,8 @@
       "change_app": "Cambiar app del espacio de trabajo",
       "share_app": "Pedir que se comparta una app del espacio de trabajo",
       "publish_app": "Activar una Versión de una app del espacio de trabajo",
+      "test_app": "Probar app del espacio de trabajo",
+      "query_app_test_data": "Ver los datos de una prueba",
       "update_skill": "Actualizar habilidad",
       "set_status": "Definir estado",
       "react": "Reaccionar a un mensaje",
@@ -23171,6 +23173,7 @@
         "buildingApp": "Creó una app del espacio de trabajo",
         "sharingApp": "Pidió compartir una app del espacio de trabajo",
         "publishingApp": "Trabajó en activar una Versión",
+        "testingApp": "Probó una app del espacio de trabajo",
         "readingApp": "Miró una app del espacio de trabajo",
         "linkingWiki": "Vinculó una página de la wiki",
         "creatingChannel": "Creó un canal",
@@ -23322,6 +23325,7 @@
       "buildingApp": "creando una app del espacio de trabajo",
       "sharingApp": "pidiendo compartir una app del espacio de trabajo",
       "publishingApp": "activando una Versión",
+      "testingApp": "probando una app del espacio de trabajo",
       "readingApp": "mirando una app del espacio de trabajo",
       "linkingWiki": "vinculando una página de la wiki",
       "creatingChannel": "creando un canal",
@@ -23909,6 +23913,14 @@
     "share_app": {
       "label": "Pedir que se comparta una app del espacio de trabajo",
       "description": "Prepara la solicitud para abrir una app a otras personas. La aprueba alguien que gestione apps."
+    },
+    "test_app": {
+      "label": "Probar una app del espacio de trabajo",
+      "description": "Ejecuta una parte de una Versión con datos propios. Las llamadas a servicios externos aprobados son reales."
+    },
+    "query_app_test_data": {
+      "label": "Ver los datos de una prueba",
+      "description": "Lee y llena las tablas con las que se prueba una Versión, nunca las de la app."
     },
     "read_skill_file": {
       "label": "Leer archivo de habilidad",

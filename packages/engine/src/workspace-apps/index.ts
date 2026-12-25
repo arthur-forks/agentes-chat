@@ -130,6 +130,8 @@ export {
 export { type StandingSandbox, standingSandbox } from "./standing-sandbox";
 export * from "./states";
 export { type AppTable, type AppTables, appFolders, appTables } from "./tables";
+export { lookAtTest, type TestExecutionDetail, type TestLook, testExecution } from "./tests/look";
+export { openTest, sweepTests, testOf } from "./tests/state";
 export { createAppToolSource } from "./tools";
 export * from "./usage";
 export * from "./versions";

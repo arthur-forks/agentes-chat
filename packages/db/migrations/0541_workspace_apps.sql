@@ -232,6 +232,7 @@ CREATE TABLE "workspace_app_listeners" (
 	"stopped_at" timestamp with time zone,
 	"stopped_by" text,
 	"stop_reason" text,
+	"ends_at" timestamp with time zone,
 	"halted_at" timestamp with time zone,
 	"halted_for" text,
 	"reminded_at" timestamp with time zone,
@@ -596,6 +597,17 @@ CREATE TABLE "workspace_app_voice_uses" (
 	"duration_ms" integer NOT NULL,
 	"engine" text,
 	"cost_nano_usd" bigint DEFAULT 0 NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "workspace_app_test_records" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"what" text NOT NULL,
+	"run_id" uuid,
+	"thing" text,
+	"said" jsonb NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint
@@ -1029,6 +1041,8 @@ CREATE TABLE "workspace_apps" (
 	"deleted_at" timestamp with time zone,
 	"erase_from" timestamp with time zone,
 	"noted_pauses" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"test_of" uuid,
+	"test_used_at" timestamp with time zone,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "workspace_apps_orgId_handle_unique" UNIQUE("org_id","handle")
@@ -1159,6 +1173,8 @@ ALTER TABLE "workspace_app_stored_totals" ADD CONSTRAINT "workspace_app_stored_t
 ALTER TABLE "workspace_app_stored_totals" ADD CONSTRAINT "workspace_app_stored_totals_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_voice_uses" ADD CONSTRAINT "workspace_app_voice_uses_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_voice_uses" ADD CONSTRAINT "workspace_app_voice_uses_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_test_records" ADD CONSTRAINT "workspace_app_test_records_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_test_records" ADD CONSTRAINT "workspace_app_test_records_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_usage_days" ADD CONSTRAINT "workspace_app_usage_days_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_view_reach" ADD CONSTRAINT "workspace_app_view_reach_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_view_reach" ADD CONSTRAINT "workspace_app_view_reach_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -1246,6 +1262,7 @@ ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_builder_agent_id_age
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_live_version_id_workspace_app_versions_id_fk" FOREIGN KEY ("live_version_id") REFERENCES "public"."workspace_app_versions"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_paused_by_user_id_users_id_fk" FOREIGN KEY ("paused_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_archived_by_user_id_users_id_fk" FOREIGN KEY ("archived_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_apps" ADD CONSTRAINT "workspace_apps_test_of_workspace_apps_id_fk" FOREIGN KEY ("test_of") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "workspace_app_account_changes_key" ON "workspace_app_account_changes" USING btree ("app_id","account","key","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_account_changes_halted" ON "workspace_app_account_changes" USING btree ("halted_at") WHERE "workspace_app_account_changes"."halted_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_account_changes_org" ON "workspace_app_account_changes" USING btree ("org_id");--> statement-breakpoint
@@ -1315,6 +1332,7 @@ CREATE INDEX "workspace_app_listener_sends_made" ON "workspace_app_listener_send
 CREATE INDEX "workspace_app_listener_sends_org" ON "workspace_app_listener_sends" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_listeners_due" ON "workspace_app_listeners" USING btree ("due_at") WHERE "workspace_app_listeners"."due_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_listeners_held" ON "workspace_app_listeners" USING btree ("holder") WHERE "workspace_app_listeners"."holder" is not null;--> statement-breakpoint
+CREATE INDEX "workspace_app_listeners_ends" ON "workspace_app_listeners" USING btree ("ends_at") WHERE "workspace_app_listeners"."ends_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_listeners_halted" ON "workspace_app_listeners" USING btree ("app_id") WHERE "workspace_app_listeners"."halted_at" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_listeners_org" ON "workspace_app_listeners" USING btree ("org_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_app_made_artifact" ON "workspace_app_made" USING btree ("artifact_id") WHERE "workspace_app_made"."artifact_id" is not null;--> statement-breakpoint
@@ -1383,6 +1401,9 @@ CREATE INDEX "workspace_app_stored_hours_org" ON "workspace_app_stored_hours" US
 CREATE INDEX "workspace_app_stored_totals_org" ON "workspace_app_stored_totals" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_voice_uses_org" ON "workspace_app_voice_uses" USING btree ("org_id","created_at");--> statement-breakpoint
 CREATE INDEX "workspace_app_voice_uses_app" ON "workspace_app_voice_uses" USING btree ("app_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_test_records_org" ON "workspace_app_test_records" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_test_records_app" ON "workspace_app_test_records" USING btree ("app_id","id");--> statement-breakpoint
+CREATE INDEX "workspace_app_test_records_thing" ON "workspace_app_test_records" USING btree ("app_id","thing");--> statement-breakpoint
 CREATE INDEX "app_sandbox_batches_kept_at_index" ON "app_sandbox_batches" USING btree ("kept_at");--> statement-breakpoint
 CREATE INDEX "workspace_app_usage_days_org_id_day_measure_index" ON "workspace_app_usage_days" USING btree ("org_id","day","measure");--> statement-breakpoint
 CREATE INDEX "workspace_app_usage_days_day_index" ON "workspace_app_usage_days" USING btree ("day");--> statement-breakpoint
@@ -1447,6 +1468,7 @@ CREATE INDEX "workspace_app_version_files_org_id_index" ON "workspace_app_versio
 CREATE INDEX "workspace_app_versions_org_id_index" ON "workspace_app_versions" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_apps_org_id_owner_user_id_index" ON "workspace_apps" USING btree ("org_id","owner_user_id");--> statement-breakpoint
 CREATE INDEX "workspace_apps_held" ON "workspace_apps" USING btree ("org_id") WHERE "workspace_apps"."operator_hold_at" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "workspace_apps_test" ON "workspace_apps" USING btree ("test_of","live_version_id") WHERE "workspace_apps"."test_of" is not null and "workspace_apps"."deleted_at" is null;--> statement-breakpoint
 ALTER TABLE "vault_uses" ADD CONSTRAINT "vault_uses_workspace_app_id_workspace_apps_id_fk" FOREIGN KEY ("workspace_app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE set null ON UPDATE no action;
 --> statement-breakpoint
 -- `build_apps` is every member's by default (ADR 0401), so the `everyone` role of a workspace that exists gains it.

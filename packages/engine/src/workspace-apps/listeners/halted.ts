@@ -2,6 +2,7 @@
 import { and, type Executor, eq, isNotNull, isNull, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import type { HaltedGroup } from "../executions/halted";
+import { isAppSql } from "../seen";
 import { actsSql } from "../standing";
 import { haltedSql, listeners, workspaceApps } from "./state";
 
@@ -23,7 +24,9 @@ export async function haltedKeys(db: Executor, app?: AppRef): Promise<HaltedGrou
     })
     .from(listeners)
     .innerJoin(workspaceApps, eq(workspaceApps.id, appId))
-    .where(and(haltedSql, isNull(workspaceApps.archivedAt), app && and(eq(appId, app.id), eq(orgId, app.orgId))))
+    .where(
+      and(haltedSql, isAppSql, isNull(workspaceApps.archivedAt), app && and(eq(appId, app.id), eq(orgId, app.orgId))),
+    )
     .groupBy(appId, orgId, haltedFor, sql`listener`, workspaceApps.id);
   return rows.map(({ name, haltedFor, ...group }) => ({
     ...group,

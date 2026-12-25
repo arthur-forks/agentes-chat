@@ -18,6 +18,7 @@ import {
   APP_SQL_STATEMENT_MS,
   APP_SQL_TRIP_MS,
   APP_TABLES,
+  APP_TEST_DATABASE_BYTES,
   type AppConnections,
   AppDatabaseError,
   type AppFailure,
@@ -178,6 +179,8 @@ export interface AppStatementsCall<T> {
    * wrote isn't told again.
    */
   wrote?: (changes: TableChanges) => void;
+  /** A test's alone: how each would run, line by line, and nothing runs (ADR 0404 §3). */
+  explain?: boolean;
   /** A try of a Step asks: what they write is kept once, whichever try gets there, and answers the same after. */
   once?: StepWrite;
 }
@@ -539,7 +542,8 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
 
   /** Refuses what may grow an app's data past its own limit, or past its workspace's. */
   const requireRoom = async (app: AppRef, database: Known) => {
-    if (database.record.bytes >= APP_DATABASE_BYTES) throw refusal("store_full", { what: "app" });
+    if (database.record.bytes >= (app.test ? APP_TEST_DATABASE_BYTES : APP_DATABASE_BYTES))
+      throw refusal("store_full", { what: "app" });
     if (!database.full || performance.now() - database.full.at > KNOWN_MS) {
       const yes = await assertStorageRoom(db, app.orgId, 1, { daily: false }).then(
         () => false,
@@ -624,7 +628,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     async run<T = string>(
       app: AppRef,
       statements: AskedStatement[],
-      { readOnly, signal, whole = (run) => run() as Promise<T>, reads, wrote, once }: AppStatementsCall<T>,
+      { readOnly, signal, whole = (run) => run() as Promise<T>, reads, wrote, once, explain }: AppStatementsCall<T>,
     ) {
       const of = statements.length;
       if (of > APP_SQL_BATCH)
@@ -637,7 +641,8 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
         ready.push(await checked(database, statement, mode, { at, of, readOnly }));
       if (ready.reduce((sum, { text }) => sum + Buffer.byteLength(text), 0) > APP_SQL_BATCH_BYTES)
         throw refusal("sql_refused", { what: `a batch of more than ${APP_SQL_BATCH_BYTES / 1024 / 1024} MB` });
-      if (ready.some(({ grows }) => grows)) await requireRoom(app, database);
+      if (explain && !app.test) throw refusal("sql_refused", { what: "EXPLAIN of an app's own data" });
+      if (!explain && ready.some(({ grows }) => grows)) await requireRoom(app, database);
       reads?.(ready.flatMap((statement) => statement.reads));
       const limits = { statementMs: APP_SQL_STATEMENT_MS, lockMs: APP_SQL_LOCK_MS, tripMs: APP_SQL_TRIP_MS };
       const writes: TableWrite[] = [];
@@ -658,6 +663,12 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
             // The try that wrote it may have ended before anybody was told.
             writes.push(...ready.flatMap((statement) => statement.writes));
             return before;
+          }
+          if (explain) {
+            const plan = `select * from ${FUNCTIONS_SCHEMA}.${quoted(namesOf(database.record.id).plan)}($1)`;
+            const plans: string[][] = [];
+            for (const { text } of ready) plans.push((await query(plan, [text])).map(([line]) => String(line)));
+            return JSON.stringify(plans);
           }
           const left = { rows: APP_SQL_ANSWER_ROWS, bytes: APP_SQL_ANSWER_BYTES };
           const answers: string[] = [];

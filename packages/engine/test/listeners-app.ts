@@ -48,10 +48,22 @@ export async function listenersApp(
     approves?: Parameters<typeof executionsApp>[4];
     deps?: Partial<AppListenerDeps>;
     outside?: Outside;
+    blobsOf?: Parameters<typeof executionsApp>[3];
+    workspace?: Parameters<typeof executionsApp>[6];
+    visitsOf?: Parameters<typeof executionsApp>[7];
   } = {},
 ) {
   const files = { "index.ts": index, ...(more.tables ?? TABLES), ...more.files };
-  const a: ExecutionsApp = await executionsApp(sandbox, files, more.outside, undefined, more.approves);
+  const a: ExecutionsApp = await executionsApp(
+    sandbox,
+    files,
+    more.outside,
+    more.blobsOf,
+    more.approves,
+    undefined,
+    more.workspace,
+    more.visitsOf,
+  );
   const { db, pubsub } = a.f;
   // Its Version went live by the database's own clock, which goes on by itself.
   a.later(60 * SECOND);

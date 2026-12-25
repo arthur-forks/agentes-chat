@@ -19,6 +19,7 @@ import type { AppAsking } from "../ask";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { fitWords } from "../said";
+import { requireApproved } from "../tests/reach";
 import type { AppListenerDoor } from "./door";
 import type { CopyRef } from "./holds";
 import { clock, listeners, oneLine } from "./state";
@@ -68,7 +69,10 @@ export async function answerListeners(
     if (!given.success) return null;
     const key = checkedKey(given.data);
     if (what === "stop") await door.stop(app, key);
-    else await door.start(app, key, asking.caller.person?.id);
+    else {
+      await requireApproved(deps.db, app, "listener", key.name);
+      await door.start(app, key, asking.caller.person?.id);
+    }
     return Response.json(null);
   }
   if (what === "send") {

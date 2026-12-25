@@ -135,14 +135,11 @@ async function beginNext(deps: AssignmentDeps, app: AppRef): Promise<void> {
   if (began.length === 0) return;
   deps.wake?.();
   // What a page says of who waits is another now.
-  const names = await deps.db
-    .selectDistinct({ name: executions.name })
+  const theirs = await deps.db
+    .selectDistinct({ name: executions.name, id: executions.appId, orgId: executions.orgId })
     .from(executions)
     .where(inArray(executions.id, began));
-  deps.appDatabases?.changed(
-    app,
-    names.map(({ name }) => watchName(name)),
-  );
+  for (const { name, ...whose } of theirs) deps.appDatabases?.changed(whose, [watchName(name)]);
 }
 
 /** Answers with the executions whose work began. */

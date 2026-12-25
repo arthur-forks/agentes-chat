@@ -3,7 +3,7 @@
  * there is no App sandbox.
  */
 import { APP_LISTENER_DAYS, APP_LISTENER_ENDINGS } from "@agenteschat/adapters";
-import { and, count, desc, eq, gt, lt, lte } from "@agenteschat/db";
+import { and, count, desc, eq, gt, isNull, lt, lte } from "@agenteschat/db";
 import { type Copies, createCopies } from "./copies";
 import { type AppListenerAct, type AskingListener, changeListener } from "./decide";
 import { forgetSends } from "./door";
@@ -56,6 +56,12 @@ export function createAppListeners(deps: AppListenerDeps): AppListeners {
     },
     change: (asking, act) => changeListener(deps, asking, act),
     async tick() {
+      const now = await clock(deps, db);
+      // A test's own time is up (ADR 0412 §6).
+      await db
+        .update(listeners)
+        .set({ stoppedAt: now, stoppedBy: "app", dueAt: null })
+        .where(and(lte(listeners.endsAt, now), isNull(listeners.stoppedAt)));
       await copies.free();
       await door.deliver();
       await copies.look();

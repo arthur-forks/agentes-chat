@@ -16809,6 +16809,8 @@
       "change_app": "Ubah aplikasi ruang kerja",
       "share_app": "Minta berbagi aplikasi ruang kerja",
       "publish_app": "Aktifkan Versi aplikasi ruang kerja",
+      "test_app": "Coba aplikasi ruang kerja",
+      "query_app_test_data": "Lihat data uji coba",
       "update_skill": "Ubah skill",
       "set_status": "Atur status",
       "react": "Beri reaksi ke pesan",
@@ -21853,6 +21855,7 @@
         "buildingApp": "Membangun aplikasi ruang kerja",
         "sharingApp": "Meminta berbagi aplikasi ruang kerja",
         "publishingApp": "Berupaya mengaktifkan sebuah Versi",
+        "testingApp": "Mencoba aplikasi ruang kerja",
         "readingApp": "Melihat aplikasi ruang kerja",
         "linkingWiki": "Menautkan halaman wiki",
         "creatingChannel": "Membuat kanal",
@@ -22002,6 +22005,7 @@
       "buildingApp": "membangun aplikasi ruang kerja",
       "sharingApp": "meminta berbagi aplikasi ruang kerja",
       "publishingApp": "mengaktifkan sebuah Versi",
+      "testingApp": "mencoba aplikasi ruang kerja",
       "readingApp": "melihat aplikasi ruang kerja",
       "linkingWiki": "menautkan halaman wiki",
       "creatingChannel": "membuat kanal",
@@ -22583,6 +22587,14 @@
     "share_app": {
       "label": "Minta berbagi aplikasi ruang kerja",
       "description": "Menyiapkan permintaan untuk membuka aplikasi bagi orang lain. Seseorang yang mengelola aplikasi menyetujuinya."
+    },
+    "test_app": {
+      "label": "Coba aplikasi ruang kerja",
+      "description": "Menjalankan satu bagian dari sebuah Versi dengan datanya sendiri. Panggilan ke layanan luar yang disetujui benar-benar terjadi."
+    },
+    "query_app_test_data": {
+      "label": "Lihat data uji coba",
+      "description": "Membaca dan mengisi tabel tempat sebuah Versi diuji, tidak pernah tabel milik aplikasi."
     },
     "read_skill_file": {
       "label": "Baca file skill",

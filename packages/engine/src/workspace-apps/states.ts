@@ -33,7 +33,7 @@ import { trackArchived } from "./product-events";
 import { type Asking, appArchived, forgetTold, managedApp, tellOfRequests } from "./requests";
 import type { AppSchedules } from "./schedules";
 import { schedules, startSchedulesAnew } from "./schedules/state";
-import { isDraftSql } from "./seen";
+import { isAppSql, isDraftSql } from "./seen";
 import {
   type AppPlatformPause,
   type AppState,
@@ -44,6 +44,7 @@ import {
   stateOf,
 } from "./standing";
 import { resolveOthers, untold } from "./telling";
+import { endTests, testsOf } from "./tests/end";
 import { sweepComputing } from "./usage/computing";
 import { settleViews } from "./views/lend";
 import type { AppVisits } from "./visits/service";
@@ -94,7 +95,10 @@ export async function changeAppState(
       details: { app: app.name, handle: app.handle },
     });
     if (act === "pause") await feedPaused(tx, app, "person", userId);
-    if (act === "archive") await trackArchived(tx, app, userId);
+    if (act === "archive") {
+      await trackArchived(tx, app, userId);
+      await endTests(tx, testsOf(app.id));
+    }
     if (act === "restore") {
       await haltAll(tx, app, new Date());
       await haltAllCalls(tx, app, new Date());
@@ -174,7 +178,8 @@ export async function pauseKilledApps(
     if (first === undefined || last === undefined) continue;
     const halted = await deps.db.transaction(async (tx) => {
       const its = and(eq(workspaceApps.id, appId), eq(workspaceApps.orgId, orgId));
-      const [app] = await tx.select().from(workspaceApps).where(its).for("no key update");
+      // What a test's code meets is said to whoever tries it, and pauses nothing.
+      const [app] = await tx.select().from(workspaceApps).where(and(its, isAppSql)).for("no key update");
       const counts = (from: Date | null | undefined) => !from || from.getTime() < first;
       if (!app || app.killedAt || app.archivedAt || !counts(app.listenersHaltedAt)) return false;
       if (app.resumedAt && app.resumedAt.getTime() > first) return false;
@@ -261,22 +266,26 @@ export async function passApps(
 
 /* What follows, once it is kept. */
 
+interface ChangedDeps extends AppStateDeps {
+  pubsub: PubSub;
+  appExecutions?: Pick<AppExecutions, "goOn"> | null;
+  appAssignments?: Pick<AppAssignments, "goOn"> | null;
+  appWebhooks?: Pick<AppWebhooks, "goOn"> | null;
+  appSchedules?: Pick<AppSchedules, "goOn"> | null;
+  appVisits?: Pick<AppVisits, "tick"> | null;
+  appMessages?: Pick<AppMessages, "goOn"> | null;
+  appAccountChanges?: Pick<AppAccountChanges, "goOn"> | null;
+}
+
 /** Job `APP_CHANGED_JOB`: tells the pages and the inboxes, and where its state or its owner changed the lists, the inbox and its work. */
-export async function appChanged(
-  deps: AppStateDeps & {
-    pubsub: PubSub;
-    appExecutions?: Pick<AppExecutions, "goOn"> | null;
-    appAssignments?: Pick<AppAssignments, "goOn"> | null;
-    appWebhooks?: Pick<AppWebhooks, "goOn"> | null;
-    appSchedules?: Pick<AppSchedules, "goOn"> | null;
-    appVisits?: Pick<AppVisits, "tick"> | null;
-    appMessages?: Pick<AppMessages, "goOn"> | null;
-    appAccountChanges?: Pick<AppAccountChanges, "goOn"> | null;
-  },
-  app: AppRef,
-  { state, passed }: AppNews,
-): Promise<void> {
+export async function appChanged(deps: ChangedDeps, app: AppRef, { state, passed }: AppNews): Promise<void> {
   await allOfAppChanged(deps.db, deps.pubsub, app);
+  const [row] = await deps.db
+    .select({ testOf: workspaceApps.testOf })
+    .from(workspaceApps)
+    .where(eq(workspaceApps.id, app.id));
+  // Nobody is told anything of a test: only what waits in it goes on.
+  if (row?.testOf) return state ? itsWorkGoesOn(deps, app) : undefined;
   await settleAppNotices(deps, app);
   await settleViews(deps.db, app);
   await settleOwn(deps.db, app);
@@ -288,12 +297,17 @@ export async function appChanged(
   await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });
   await tellOfPauses(deps, app, passed === true);
   await tellOfHaltedNow(deps, app);
-  // Refused by itself where it is Paused.
-  await deps.appExecutions?.goOn(app);
+  await itsWorkGoesOn(deps, app);
   await deps.appAssignments?.goOn(app);
   await deps.appWebhooks?.goOn(app);
   await deps.appSchedules?.goOn(app);
   await deps.appMessages?.goOn(app);
+  const tests = await deps.db.select({ id: workspaceApps.id }).from(workspaceApps).where(testsOf(app.id));
+  for (const { id } of tests) await itsWorkGoesOn(deps, { id, orgId: app.orgId });
+}
+/** What an app and a test of it both have in flight. Refused by itself where it is Paused. */
+async function itsWorkGoesOn(deps: Pick<ChangedDeps, "appExecutions" | "appAccountChanges">, app: AppRef) {
+  await deps.appExecutions?.goOn(app);
   await deps.appAccountChanges?.goOn(app);
 }
 

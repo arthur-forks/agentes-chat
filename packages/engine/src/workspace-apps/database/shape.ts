@@ -1,5 +1,5 @@
 /**
- * How an app's database is made and dropped (ADR 0404 §1, §5): a schema that is one role's, and two functions of that
+ * How an app's database is made and dropped (ADR 0404 §1, §5): a schema that is one role's, and a few functions of that
  * role's in a schema no app's role may look into. The server's user needs to create roles and nothing more; it never
  * inherits an app's role, so it can name no table of an app's without becoming the app.
  *
@@ -54,6 +54,8 @@ export interface AppDatabaseNames {
   run: string;
   /** `rows(q, rows, bytes)`: the types of its columns, their names, then its rows, up to so many of each. */
   rows: string;
+  /** `plan(q)`: the lines of how PostgreSQL would run a statement, which it doesn't. */
+  plan: string;
 }
 
 /** The names of the database whose record has this id. */
@@ -61,7 +63,7 @@ export function namesOf(id: string): AppDatabaseNames {
   const hex = id.replaceAll("-", "");
   if (!/^[0-9a-f]{32}$/.test(hex)) throw new Error("not the id of an app's database");
   const schema = `app_${hex}`;
-  return { schema, run: `${schema}_run`, rows: `${schema}_rows` };
+  return { schema, run: `${schema}_run`, rows: `${schema}_rows`, plan: `${schema}_plan` };
 }
 /** Its schema's name, and its role's, in a statement of the server's: `id` is the record's. */
 export const schemaNameOf = (id: SQL) => sql`'app_' || replace(${id}::text, '-', '')`;
@@ -135,7 +137,18 @@ begin
 end
 `;
 
-/** Both functions of an app, as the server writes them: also what the standing check holds the stored ones to. */
+/**
+ * What a statement would do, and never what it did: its options are written here, without `ANALYZE`, which would run it.
+ * PostgreSQL prepares no `EXPLAIN`, so `rows` can't bring one back.
+ */
+const planSource = (schema: string) => `
+begin
+  ${guard(schema)}
+  return query execute 'explain (analyze false, costs true, format text) ' || q;
+end
+`;
+
+/** The functions of an app, as the server writes them: also what the standing check holds the stored ones to. */
 export const FUNCTIONS = [
   { kind: "run", params: "q text", args: "text", returns: "bigint", source: runSource },
   {
@@ -145,6 +158,7 @@ export const FUNCTIONS = [
     returns: "setof text",
     source: rowsSource,
   },
+  { kind: "plan", params: "q text", args: "text", returns: "setof text", source: planSource },
 ] as const;
 
 /** Raised by `receipt` for a try that isn't the Step's any more. */
@@ -280,7 +294,7 @@ async function takePowers(tx: Transaction, name: string) {
 export const mayBecome = (role: string) => `grant ${quoted(role)} to current_user with set true, inherit false`;
 
 /**
- * Makes both functions and hands them to the app's role. The right this takes, to `create` in the functions' schema, is
+ * Makes its functions and hands them to the app's role. The right this takes, to `create` in the functions' schema, is
  * given and taken back before the commit, so no other session ever sees the role with it.
  */
 async function handOver(tx: Transaction, names: AppDatabaseNames, login: string | null) {

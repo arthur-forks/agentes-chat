@@ -32,8 +32,8 @@
   `workspace_app.message`), `run.ts` is one try, `judge.ts` the five in a row, `halted.ts` and `decide.ts` what the owner is
   told and decides, `forget.ts` the 7 days, and `taken-back.ts` tells the code of a place it lost
   (`on.takenBack`, ADR 0409 §13; table `workspace_app_taken_back`). The Building guide's topic is
-  `packages/app/skills/messages.md`. Not written are the Test runs (§10: a firing out of its slot, a made-up
-  call). The operator's counts by outcome are in `packages/engine/src/operator-apps.ts` (ADR 0414 §9). A paused webhook, one with Halted calls and a paused schedule are among what needs a person on the app's
+  `packages/app/skills/messages.md`. A firing out of its slot, a made-up call and a made-up message
+  (§10) are `packages/engine/src/workspace-apps/tests/runs.ts`. The operator's counts by outcome are in `packages/engine/src/operator-apps.ts` (ADR 0414 §9). A paused webhook, one with Halted calls and a paused schedule are among what needs a person on the app's
   Activity tab, which lists the schedules and the webhooks too (ADR 0405 §11).
   What a call failed with is left out for whoever manages the app and is not in its audience, there and on the
   webhook's page (`readsAll`). Where the decision

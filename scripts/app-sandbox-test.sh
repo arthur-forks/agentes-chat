@@ -19,6 +19,7 @@
 #                                            hostile apps and a hostile service beside another workspace's socket; and a
 #                                            certificate shown to a service and signed with
 #   scripts/app-sandbox-test.sh standing 2g  a hold, a suspension and an App hold that land on work in flight (ADR 0414)
+#   scripts/app-sandbox-test.sh trying 2g    tests of a Version on data of its own, beside the live one (ADR 0412)
 #   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called, by
 #                                            Meta's API and by a phone
 #   scripts/app-sandbox-test.sh brain 2g     by hand alone: the second brain of docs/examples, its nights and its answers
@@ -42,7 +43,7 @@ beside=()
 export LANDLOCK_ABI=${LANDLOCK_ABI:-99}
 case ${1:-} in
   "") ;;
-  limits | together | lasting | build | files | listeners | sockets | standing | inbox | brain | libraries)
+  limits | together | lasting | build | files | listeners | sockets | standing | trying | inbox | brain | libraries)
     suite=$1
     export APP_SANDBOX_MEMORY=${2:?how much memory: 1g or 2g}
     files+=(-f "$tests/limits.yml")
@@ -64,6 +65,10 @@ case ${1:-} in
       AGENTES_MEMORY=2g
       run=(test --timeout 60000 ./packages/engine/test/workspace-app-suspended.test.ts
         ./packages/engine/test/workspace-app-standing.test.ts ./packages/engine/test/workspace-app-held.test.ts)
+    elif [ "$suite" = trying ]; then
+      run=(test --timeout 60000 ./packages/engine/test/workspace-app-test-runs.test.ts
+        ./packages/engine/test/workspace-app-test-rules.test.ts ./packages/engine/test/workspace-app-test-hostile.test.ts)
+      AGENTES_MEMORY=4g
     elif [ "$suite" = inbox ]; then
       run=(test --timeout 60000 ./packages/engine/test/whatsapp-inbox.test.ts
         ./packages/engine/test/whatsapp-inbox-media.test.ts ./packages/engine/test/whatsapp-phone.test.ts

@@ -72,6 +72,7 @@ export interface OperatorApp {
 }
 
 const bytesOf = (what: SQL) => sql<number>`coalesce(${what}, 0)`.mapWith(Number);
+const withTests = sql`(select t.id from workspace_apps t where t.id = ${workspaceApps.id} or t.test_of = ${workspaceApps.id})`;
 const columns = () => ({
   id: workspaceApps.id,
   createdAt: ms(workspaceApps.createdAt),
@@ -84,10 +85,11 @@ const columns = () => ({
   liveVersion: workspaceAppVersions.number,
   versions: sql<number>`(select coalesce(max(v.number), 0) from workspace_app_versions v
     where v.app_id = ${workspaceApps.id})`.mapWith(Number),
-  database: bytesOf(sql`(select ${workspaceAppDatabases.bytes} from ${workspaceAppDatabases}
-    where ${workspaceAppDatabases.appId} = ${workspaceApps.id})`),
-  files: bytesOf(sql`(select ${workspaceAppStoredTotals.platformBytes} + ${workspaceAppStoredTotals.ownBytes}
-    from ${workspaceAppStoredTotals} where ${workspaceAppStoredTotals.appId} = ${workspaceApps.id})`),
+  // With what its tests keep, as its workspace's room counts it (ADR 0404 §8).
+  database: bytesOf(sql`(select sum(${workspaceAppDatabases.bytes}) from ${workspaceAppDatabases}
+    where ${workspaceAppDatabases.appId} in ${withTests})`),
+  files: bytesOf(sql`(select sum(${workspaceAppStoredTotals.platformBytes} + ${workspaceAppStoredTotals.ownBytes})
+    from ${workspaceAppStoredTotals} where ${workspaceAppStoredTotals.appId} in ${withTests})`),
   source: bytesOf(sql`(select sum(${workspaceAppFiles.size}) from ${workspaceAppFiles}
     where ${workspaceAppFiles.appId} = ${workspaceApps.id})`),
 });

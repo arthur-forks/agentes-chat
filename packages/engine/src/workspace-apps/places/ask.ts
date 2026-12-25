@@ -19,8 +19,8 @@ import { bytesOf, streamOf, writeWhole } from "../app-files/bytes";
 import { NoSuchFile, NotTaken, weighPath } from "../app-files/path";
 import { type AppFileDeps, doneBefore } from "../app-files/records";
 import type { RefOf } from "../app-files/refs";
-import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
+import { type AppRef, appItself } from "../database/records";
 import { type AskingStep, writeOf } from "../executions/ask";
 import type { HandlerRef } from "../handlers";
 import { noteViewRead, startedBy, type ViewReadOf } from "../views/reads";
@@ -121,8 +121,10 @@ const OURS = "x-file-error";
 const isId = (given: string) => z.uuid().safeParse(given).success;
 
 /** One for each call. Null: this is no path of `ctx.needs` or `ctx.workspace`. */
-export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRef, asking: PlacesAsking) {
+export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, asks: AppRef, asking: PlacesAsking) {
   const { db } = deps;
+  // What a test reads is what the app may: only where it keeps a copy is its own (ADR 0412 §6).
+  const app = appItself(asks);
   const now = () => deps.now?.() ?? new Date();
   /** The place, once this read of it was counted. A Need the running Version doesn't have is bound to nothing. */
   const placed = async (name: string): Promise<BoundPlace> => {
@@ -233,7 +235,7 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRe
       const file = await fileIn(place, id);
       await note(place, ONE_FILE);
       const written = { path, size: file.size, type: file.type, most: APP_FILE_BYTES };
-      const kept = await writeWhole(files, app, written, bytesIn(place, id, file), once);
+      const kept = await writeWhole(files, asks, written, bytesIn(place, id, file), once);
       return new Response("before" in kept ? kept.before : JSON.stringify(kept));
     },
     async show({ files: ids, ...where }, whole) {

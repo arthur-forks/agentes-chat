@@ -25,8 +25,9 @@
   sockets (§8) are ADR 0408 §9's, held to its generation as everything else it asks, and a key's page lists them with
   the ones that closed. An account held by the app and its `onChange` (§9) are ADR 0408 §8's, and a key remembers who
   started it, so that they are told when its copy says that the sign-in is dead. The operator's counts (§10) are in
-  `packages/engine/src/operator-apps.ts` (ADR 0414 §9). Not written yet: a Test run's Listener (§4) and what the
-  building agent reads of the record (§10), both ADR 0412's.
+  `packages/engine/src/operator-apps.ts` (ADR 0414 §9). A Test run's Listener (§4) is `startByHand` in
+  `door.ts`, whose key says when it ends (`ends_at`), and what the building agent reads of it is
+  `packages/engine/src/workspace-apps/tests/look.ts` (ADR 0412).
 
 ## Context
 

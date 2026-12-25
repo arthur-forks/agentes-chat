@@ -287,18 +287,19 @@ async function settle(
   if (!named || named === versionId) return { mark, versionId };
   await db.transaction(async (tx) => {
     // The app before its database, as everything takes them.
-    await tx
-      .select({ id: workspaceApps.id })
+    const [app] = await tx
+      .select({ testOf: workspaceApps.testOf })
       .from(workspaceApps)
       .where(eq(workspaceApps.id, appId))
       .for("no key update");
+    const testOf = app?.testOf ?? null;
     const [version] = await tx
       .select()
       .from(workspaceAppVersions)
       .where(
         and(
           eq(workspaceAppVersions.id, named),
-          eq(workspaceAppVersions.appId, appId),
+          eq(workspaceAppVersions.appId, testOf ?? appId),
           eq(workspaceAppVersions.orgId, orgId),
         ),
       );
@@ -315,8 +316,8 @@ async function settle(
         ),
       )
       .returning({ id: workspaceAppDatabases.id });
-    // None: someone else settled it meanwhile, and made it live.
-    if (now) await putLive(tx, versionOf(version), { begun: begun?.versionId === named ? begun.by : null });
+    // None: someone else settled it meanwhile, and made it live. A test's is of a Version that isn't, and stays so.
+    if (now && !testOf) await putLive(tx, versionOf(version), { begun: begun?.versionId === named ? begun.by : null });
   });
   forgetAppGrants(orgId);
   return { mark, versionId: named };

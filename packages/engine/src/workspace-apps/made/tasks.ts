@@ -62,7 +62,7 @@ export const sharingOfTask = (task: TaskScope): Sharing => ({
 });
 
 /** Somebody who may be given it: of the audience, and a reader of its channel where it is in one. */
-async function requirePerson(tx: Transaction, app: AppRef, id: string, channelId: string | null): Promise<void> {
+export async function requirePerson(tx: Transaction, app: AppRef, id: string, channelId: string | null): Promise<void> {
   const [person] = await peopleOf(tx, app, [id]);
   if (!person) throw new NotTaken(`${JSON.stringify(id)} is nobody in the app's audience`);
   if (channelId && !(await seesChannel(tx, { channelId }, id)))

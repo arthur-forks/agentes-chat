@@ -19,8 +19,10 @@
   by `scripts/app-database-test.sh`. The revisions (§9) are
   `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
   `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. The deletion in stages (§13) is
-  `packages/engine/src/workspace-apps/deletion/`, its batches of tables `tables.ts` there. Not written
-  yet: Test databases (§8). The operator reads each app's size (`packages/engine/src/operator-apps.ts`, ADR 0414 §9). The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
+  `packages/engine/src/workspace-apps/deletion/`, its batches of tables `tables.ts` there. A
+  Test database (§8) is one like an app's, of the row of `workspace_apps` that a test of a Version is
+  (`packages/engine/src/workspace-apps/tests/state.ts`, ADR 0412 §5); the builder's SQL on it is `data.ts` there, and `EXPLAIN` the
+  function `plan` of `shape.ts`. The operator reads each app's size (`packages/engine/src/operator-apps.ts`, ADR 0414 §9). The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
   in `shape.ts` and `dump_database` in `deploy/backup/backup.sh`; whatever drops an app's schema takes it
   (`takeBackupTurn`), and a job that meets a dump goes back in the line without counting a try. The restores of the guide
   are tried by `packages/engine/test/app-database/restore.test.ts`. The server signs its

@@ -7,7 +7,7 @@
 # are lost or stand still, what an app is told of its accounts (ADR 0408) by two servers, what changed in an app's places
 # (ADR 0409), an app's posts and the answers under them on two servers, its files deleted, restored and written at once
 # (ADR 0415), a large app deleted beside another (ADR 0414), and work for an agent given twice, begun by two servers and
-# paid from one share (ADR 0409).
+# paid from one share (ADR 0409), and tests of a Version, on data of their own, that two servers begin and end (ADR 0412).
 # Starts docker-compose.yml's PostgreSQL, a PgBouncer and the restores' servers in containers that go once they stop, on
 # ports Docker picks. After `bun install`.
 # What follows goes to `bun test` (`-t "a pooler"`).
@@ -78,4 +78,5 @@ APP_DATABASE_TEST_URL="postgres://agentes:$password@127.0.0.1:$(port_of "$prefix
   ./packages/engine/test/app-database/listeners.test.ts ./packages/engine/test/app-database/places.test.ts \
   ./packages/engine/test/app-database/posts.test.ts ./packages/engine/test/app-database/files.test.ts \
   ./packages/engine/test/app-database/assignments.test.ts \
+  ./packages/engine/test/app-database/version-tests.test.ts \
   ./packages/engine/test/app-database/restore.test.ts ./packages/engine/test/app-database/deletion.test.ts "$@"

@@ -21,7 +21,7 @@ import { openSecret, sealSecret } from "../../crypto";
 import { redactCredentials } from "../../tool-detail";
 import { openItemValue } from "../../vault/seal";
 import { refusal } from "../database/answers";
-import type { AppRef } from "../database/records";
+import { type AppRef, appItself } from "../database/records";
 import { createRenewal, type RenewalDeps } from "../sign-in/renew";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import { createSignInWire, type SignInWire } from "../sign-in/wire";
@@ -244,7 +244,7 @@ export function createAppAccounts({
             .innerJoin(workspaceAppAccountFields, eq(workspaceAppAccountFields.accountId, workspaceAppAccounts.id))
             .leftJoin(vaultItems, eq(vaultItems.id, workspaceAppAccountFields.vaultItemId))
             .leftJoin(workspaceAppAccountSignIns, eq(workspaceAppAccountSignIns.accountId, workspaceAppAccounts.id))
-            .where(and(eq(workspaceAppAccounts.appId, app.id), usableBy(asking, kept, known)))
+            .where(and(eq(workspaceAppAccounts.appId, appItself(app).id), usableBy(asking, kept, known)))
             .orderBy(
               asc(workspaceAppAccounts.account),
               asc(workspaceAppAccounts.id),
@@ -298,7 +298,8 @@ export function createAppAccounts({
         if (one.broken) return one;
         if (!why) return { ...one, values: one.known, certificates };
         // Another Version may ask for other fields and still run: the one that goes live says it of the account (`connect.ts`).
-        if (why !== "fields" && !isMisfit)
+        // Nor does a test: the app comes to it by itself.
+        if (why !== "fields" && !isMisfit && !app.test)
           await db.transaction((tx) => breakAccount(tx, app, account, why as AccountBreak));
         return { ...one, broken: why };
       }),
@@ -309,7 +310,8 @@ export function createAppAccounts({
   }
 
   /** An app used these items' values: a line in each one's uses, no more often than anybody would read it. */
-  async function noteUse(app: AppRef, itemIds: readonly string[], host: string | null): Promise<void> {
+  async function noteUse(uses: AppRef, itemIds: readonly string[], host: string | null): Promise<void> {
+    const app = appItself(uses);
     for (const itemId of new Set(itemIds)) {
       const origin = host && `https://${host}`;
       const isNew = sql`not exists (select 1 from ${vaultUses} u where u.item_id = ${itemId}
@@ -365,7 +367,7 @@ export function createAppAccounts({
     bytes: Uint8Array,
   ): Promise<Uint8Array> {
     const rule = { limit: APP_SIGNATURES_A_MINUTE, windowMs: 60_000 };
-    const { allowed, resetAt } = await rateLimiter.consume(`workspace-app-sign:${app.id}`, rule);
+    const { allowed, resetAt } = await rateLimiter.consume(`workspace-app-sign:${appItself(app).id}`, rule);
     if (!allowed) throw refusal("rate_limited", { retryable: true, seconds: retryInSeconds(resetAt) });
     const account = await usable(app, asking, name, person);
     const certificate = account.certificates.find((one) => one.field === field);
@@ -379,7 +381,7 @@ export function createAppAccounts({
     if (!declared) throw refusal("not_bound", { what: name });
     const who = isOwn(declared) && asking.trying?.account !== name ? whoseOwn(asking.caller, person) : null;
     if (who) asking.people.add(who);
-    const opened = await open(app, asking, await approvedAccounts(db, app.id), [name]);
+    const opened = await open(app, asking, await approvedAccounts(db, appItself(app).id), [name]);
     const account = opened.find(({ id, own }) => id === null || (own?.person ?? null) === who);
     if (!account) throw isOwn(declared) ? refusal("not_lent", notLent(name)) : refusal("not_bound", { what: name });
     if (account.broken) throw refusal("needs_reconnect", { what: name, reason: account.broken });
@@ -412,6 +414,8 @@ export function createAppAccounts({
       if (its && !its.broken && (!revision || revision === its.revision)) await say(its);
       return;
     }
+    // The app's own, which people connected: what a Version that isn't live says of it changes nothing for the live one.
+    if (app.test) return;
     const people = new Set(who ? [who] : []);
     const [row] = await db
       .select({ id: workspaceAppAccounts.id, revision: workspaceAppAccounts.revision })
@@ -424,7 +428,7 @@ export function createAppAccounts({
   async function cleaner(app: AppRef, asking: AccountsAsking) {
     const names = Object.keys(asking.accounts);
     if (names.length > 0) {
-      const approved = await approvedAccounts(db, app.id);
+      const approved = await approvedAccounts(db, appItself(app).id);
       await open(app, asking, approved, names);
       // The code may have read a value of anybody's in another call, and say it in this one: only the ones it reads.
       const read = names.filter((name) => {

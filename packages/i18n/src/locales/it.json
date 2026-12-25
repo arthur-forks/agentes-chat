@@ -18017,6 +18017,8 @@
       "change_app": "Modifica app dello spazio di lavoro",
       "share_app": "Chiedi di condividere un'app dello spazio di lavoro",
       "publish_app": "Attiva una Versione di un'app dello spazio di lavoro",
+      "test_app": "Prova app dello spazio di lavoro",
+      "query_app_test_data": "Guarda i dati di una prova",
       "update_skill": "Modifica skill",
       "set_status": "Imposta stato",
       "react": "Reagisci a un messaggio",
@@ -23276,6 +23278,7 @@
         "buildingApp": "Ha creato un'app dello spazio di lavoro",
         "sharingApp": "Ha chiesto di condividere un'app dello spazio di lavoro",
         "publishingApp": "Ha lavorato per attivare una Versione",
+        "testingApp": "Ha provato un'app dello spazio di lavoro",
         "readingApp": "Ha guardato un'app dello spazio di lavoro",
         "linkingWiki": "Ha collegato una pagina wiki",
         "creatingChannel": "Ha creato un canale",
@@ -23427,6 +23430,7 @@
       "buildingApp": "creando un'app dello spazio di lavoro",
       "sharingApp": "sta chiedendo di condividere un'app dello spazio di lavoro",
       "publishingApp": "sta attivando una Versione",
+      "testingApp": "provando un'app dello spazio di lavoro",
       "readingApp": "guardando un'app dello spazio di lavoro",
       "linkingWiki": "collegando una pagina wiki",
       "creatingChannel": "creando un canale",
@@ -24015,6 +24019,14 @@
     "share_app": {
       "label": "Chiedi di condividere un'app dello spazio di lavoro",
       "description": "Prepara la richiesta di aprire un'app ad altri. La approva chi gestisce le app."
+    },
+    "test_app": {
+      "label": "Prova un'app dello spazio di lavoro",
+      "description": "Esegue una parte di una Versione su dati propri. Le chiamate ai servizi esterni approvati sono reali."
+    },
+    "query_app_test_data": {
+      "label": "Guarda i dati di una prova",
+      "description": "Legge e riempie le tabelle su cui si prova una Versione, mai quelle dell'app."
     },
     "read_skill_file": {
       "label": "Leggi file della skill",

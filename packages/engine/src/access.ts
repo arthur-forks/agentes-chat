@@ -175,7 +175,15 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
   "sandbox:files": ["read_file", "write_file", "list_files", "search_files"],
   [BROWSER_SCOPE]: [...BROWSER_TOOLS, PERSONAL_BROWSER],
   [DESKTOP_SCOPE]: Object.keys(DESKTOP_TOOL_INFO),
-  [APPS_BUILD_SCOPE]: ["create_app", "read_app", "change_app", "publish_app", "share_app"],
+  [APPS_BUILD_SCOPE]: [
+    "create_app",
+    "read_app",
+    "change_app",
+    "publish_app",
+    "share_app",
+    "test_app",
+    "query_app_test_data",
+  ],
 };
 
 /** The rows of the access page: building Workspace apps only where this server runs them. */
@@ -358,6 +366,14 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   share_app: {
     label: "Ask to share a Workspace app",
     description: "Prepares the request to open an app to others. Someone who manages apps approves it.",
+  },
+  test_app: {
+    label: "Try a Workspace app",
+    description: "Runs a piece of a Version on data of its own. Calls to approved outside services are real.",
+  },
+  query_app_test_data: {
+    label: "Look into a test's data",
+    description: "Reads and fills the tables a Version is tried on, never the app's own.",
   },
   read_skill_file: { label: "Read skill file", description: "Reads a reference file of a skill." },
   update_skill: { label: "Fix skill", description: "Fixes a skill it loaded. A person's skill becomes a proposal." },

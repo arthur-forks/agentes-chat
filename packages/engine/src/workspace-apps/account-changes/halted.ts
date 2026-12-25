@@ -4,6 +4,7 @@ import { and, type Executor, eq, isNotNull, isNull, lte, sql } from "@agentescha
 import type { AppRef } from "../database/records";
 import type { HaltedGroup } from "../executions/halted";
 import { holdApp } from "../executions/state";
+import { isAppSql } from "../seen";
 import { actsSql } from "../standing";
 import { type AppAccountChangeDeps, changes, workspaceApps } from "./state";
 
@@ -20,7 +21,12 @@ export async function haltedChangeGroups(db: Executor, app?: AppRef): Promise<Ha
     .from(changes)
     .innerJoin(workspaceApps, eq(workspaceApps.id, appId))
     .where(
-      and(isNotNull(haltedAt), isNull(workspaceApps.archivedAt), app && and(eq(appId, app.id), eq(orgId, app.orgId))),
+      and(
+        isNotNull(haltedAt),
+        isAppSql,
+        isNull(workspaceApps.archivedAt),
+        app && and(eq(appId, app.id), eq(orgId, app.orgId)),
+      ),
     )
     .groupBy(appId, orgId, account, workspaceApps.id);
   return rows.map(({ account: name, ...group }) => ({

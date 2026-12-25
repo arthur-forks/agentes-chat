@@ -34,7 +34,7 @@
   deletion of one app, and the notice on an app and on its executions that a suspension cut work of theirs (the Step's own
   page says which try was cut off and that it doesn't count, where that try had written or logged something), the count of starts per day (§4). Of
   §10 who reads from a dialog of their own what was read in their name (ADR 0409), the
-  builder's reads (ADR 0412). The operator's reads and the App hold are ADR 0414's §9 to §11. Of §11 what comes with ADRs 0411 and 0412: a wait for a computer that is off, and Test runs.
+  builder's reads (ADR 0412). The operator's reads and the App hold are ADR 0414's §9 to §11. Of §11 what comes with ADRs 0411 and 0412: a wait for a computer that is off, and a screen that lists a test's executions; the builder reads them in `test_app` (`packages/engine/src/workspace-apps/tests/look.ts`).
 
 ## Context
 

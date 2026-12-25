@@ -8,8 +8,9 @@ import type { AppSandbox, PubSub } from "@agenteschat/adapters";
 import type { Transaction } from "@agenteschat/db";
 import { and, type Database, eq, isNotNull, lt, schema, sql, untimedTransaction } from "@agenteschat/db";
 import { BusyJobError, enqueueBatch } from "../../outbox";
-import { leaveAgents } from "../assignments/leave";
+import { leaveAgents, leaveTestWork } from "../assignments/leave";
 import { type AppRef, appDatabaseOf } from "../database/records";
+import { APP_DELETE_JOB, endTests, testsOf } from "../tests/end";
 import { dropJobs, dropLateGrants, dropNotices } from "./loose";
 import { eraseRows, type Step } from "./rows";
 import { dropNextTables } from "./tables";
@@ -48,12 +49,18 @@ export async function eraseApp(deps: AppErasureDeps, app: AppRef, may?: MayErase
     });
   await deps.appSandbox?.endApp(app.id);
   try {
+    // Its tests' data first (ADR 0404 §8), each as an app's own, also of one that ended just before.
+    await step((tx) => endTests(tx, testsOf(app.id)));
+    const { id, orgId, testOf } = workspaceApps;
+    for (const test of await db.select({ id, orgId }).from(workspaceApps).where(eq(testOf, app.id)))
+      if (!(await eraseApp(deps, test, may))) return false;
     const dropTables = () =>
       step(async (tx) => {
         const record = await appDatabaseOf(tx, app);
         return record !== null && dropNextTables(tx, app, record);
       });
     await leaveAgents(deps, step, app);
+    await leaveTestWork(deps, step, app);
     while (await dropTables());
     await eraseRows(db, step, app);
     await dropLateGrants(step, app);
@@ -69,9 +76,6 @@ export async function eraseApp(deps: AppErasureDeps, app: AppRef, may?: MayErase
     throw error;
   }
 }
-
-/** Job: takes away an app that was deleted, once its own code had its time to log out. */
-export const APP_DELETE_JOB = "workspace_app.delete";
 
 export async function runAppDeletion(deps: AppErasureDeps, app: AppRef): Promise<void> {
   const [row] = await deps.db

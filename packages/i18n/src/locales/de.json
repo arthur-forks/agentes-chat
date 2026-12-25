@@ -17404,6 +17404,8 @@
       "change_app": "Workspace-App ändern",
       "share_app": "Um Freigabe einer Workspace-App bitten",
       "publish_app": "Version einer Workspace-App live schalten",
+      "test_app": "Workspace-App testen",
+      "query_app_test_data": "Testdaten ansehen",
       "update_skill": "Skill ändern",
       "set_status": "Status setzen",
       "react": "Auf eine Nachricht reagieren",
@@ -22554,6 +22556,7 @@
         "buildingApp": "Hat eine Workspace-App gebaut",
         "sharingApp": "Hat darum gebeten, eine Workspace-App zu teilen",
         "publishingApp": "Hat daran gearbeitet, eine Version live zu schalten",
+        "testingApp": "Hat eine Workspace-App getestet",
         "readingApp": "Hat sich eine Workspace-App angesehen",
         "linkingWiki": "Eine Wiki-Seite verlinkt",
         "creatingChannel": "Einen Kanal erstellt",
@@ -22704,6 +22707,7 @@
       "buildingApp": "baut eine Workspace-App",
       "sharingApp": "bittet darum, eine Workspace-App zu teilen",
       "publishingApp": "schaltet eine Version live",
+      "testingApp": "testet eine Workspace-App",
       "readingApp": "sieht sich eine Workspace-App an",
       "linkingWiki": "Verlinken einer Wiki-Seite",
       "creatingChannel": "Erstellen eines Kanals",
@@ -23288,6 +23292,14 @@
     "share_app": {
       "label": "Um das Teilen einer Workspace-App bitten",
       "description": "Bereitet die Anfrage vor, eine App für andere zu öffnen. Jemand, der Apps verwaltet, genehmigt sie."
+    },
+    "test_app": {
+      "label": "Workspace-App testen",
+      "description": "Führt einen Teil einer Version auf eigenen Daten aus. Aufrufe an genehmigte externe Dienste sind echt."
+    },
+    "query_app_test_data": {
+      "label": "Testdaten ansehen",
+      "description": "Liest und füllt die Tabellen, auf denen eine Version getestet wird, nie die der App."
     },
     "read_skill_file": {
       "label": "Skill-Datei lesen",

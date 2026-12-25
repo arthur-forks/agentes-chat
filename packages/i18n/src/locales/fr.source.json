@@ -42444,6 +42444,12 @@
   "toolNames.label.publish_app": {
     "value": "Make Version of Workspace app live"
   },
+  "toolNames.label.test_app": {
+    "value": "Try Workspace app"
+  },
+  "toolNames.label.query_app_test_data": {
+    "value": "Look into a test's data"
+  },
   "toolNames.label.update_skill": {
     "value": "Change skill"
   },
@@ -55102,6 +55108,9 @@
   "chat.work.step.publishingApp": {
     "value": "Worked on making a Version live"
   },
+  "chat.work.step.testingApp": {
+    "value": "Tried a Workspace app"
+  },
   "chat.work.step.readingApp": {
     "value": "Looked at a Workspace app"
   },
@@ -55536,6 +55545,9 @@
   },
   "chat.activity.publishingApp": {
     "value": "making a Version live"
+  },
+  "chat.activity.testingApp": {
+    "value": "trying a Workspace app"
   },
   "chat.activity.readingApp": {
     "value": "looking at a Workspace app"
@@ -56898,6 +56910,18 @@
   },
   "builtinTools.share_app.description": {
     "value": "Prepares the request to open an app to others. Someone who manages apps approves it."
+  },
+  "builtinTools.test_app.label": {
+    "value": "Try a Workspace app"
+  },
+  "builtinTools.test_app.description": {
+    "value": "Runs a piece of a Version on data of its own. Calls to approved outside services are real."
+  },
+  "builtinTools.query_app_test_data.label": {
+    "value": "Look into a test's data"
+  },
+  "builtinTools.query_app_test_data.description": {
+    "value": "Reads and fills the tables a Version is tried on, never the app's own."
   },
   "builtinTools.read_skill_file.label": {
     "value": "Read skill file"

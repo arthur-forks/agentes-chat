@@ -17329,6 +17329,8 @@
       "change_app": "Çalışma alanı uygulamasını değiştir",
       "share_app": "Çalışma alanı uygulamasını paylaşmayı iste",
       "publish_app": "Çalışma alanı uygulamasının Sürümünü yayına al",
+      "test_app": "Çalışma alanı uygulamasını dene",
+      "query_app_test_data": "Test verilerine bak",
       "update_skill": "Beceriyi güncelle",
       "set_status": "Durum ayarla",
       "react": "Mesaja tepki ver",
@@ -22473,6 +22475,7 @@
         "buildingApp": "Çalışma alanı uygulaması geliştirdi",
         "sharingApp": "Bir çalışma alanı uygulamasını paylaşmayı istedi",
         "publishingApp": "Bir Sürümü yayına almak için çalıştı",
+        "testingApp": "Bir çalışma alanı uygulamasını denedi",
         "readingApp": "Bir çalışma alanı uygulamasına baktı",
         "linkingWiki": "Bir wiki sayfasını bağladı",
         "creatingChannel": "Bir kanal oluşturdu",
@@ -22623,6 +22626,7 @@
       "buildingApp": "çalışma alanı uygulaması geliştiriyor",
       "sharingApp": "bir çalışma alanı uygulamasını paylaşmayı istiyor",
       "publishingApp": "bir Sürümü yayına alıyor",
+      "testingApp": "bir çalışma alanı uygulamasını deniyor",
       "readingApp": "bir çalışma alanı uygulamasına bakıyor",
       "linkingWiki": "wiki sayfası bağlıyor",
       "creatingChannel": "kanal oluşturuyor",
@@ -23207,6 +23211,14 @@
     "share_app": {
       "label": "Çalışma alanı uygulamasını paylaşmayı iste",
       "description": "Bir uygulamayı başkalarına açma isteğini hazırlar. Uygulamaları yöneten biri onaylar."
+    },
+    "test_app": {
+      "label": "Bir çalışma alanı uygulamasını dene",
+      "description": "Bir Sürümün bir parçasını kendi verileriyle çalıştırır. Onaylı dış hizmetlere yapılan çağrılar gerçektir."
+    },
+    "query_app_test_data": {
+      "label": "Test verilerine bak",
+      "description": "Bir Sürümün denendiği tabloları okur ve doldurur, uygulamanın tablolarına dokunmaz."
     },
     "read_skill_file": {
       "label": "Beceri dosyası oku",

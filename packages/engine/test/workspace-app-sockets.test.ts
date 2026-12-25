@@ -240,6 +240,9 @@ describe("an opening", () => {
     await open("/", { through: few, of: { ...copy, copy: { ...copy.copy, generation: 2 } } });
     await open("/", { through: few });
     expect(await over()).toEqual(many("app"));
+    // A test of it has no room of its own.
+    const test = { of: app.id, declaration: {} as never };
+    expect(await over({ ...app, id: crypto.randomUUID(), test })).toEqual(many("app"));
     const second = await madeApp(f.org.id, f.owner.id, "second");
     await open("/", { through: few, of: second });
     expect(await over(second)).toEqual(many("workspace"));

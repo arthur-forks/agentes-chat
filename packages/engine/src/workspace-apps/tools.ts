@@ -63,6 +63,7 @@ import { subjectId } from "./reach";
 import { appAccess, askForWaiting, changeAppAccess, requestOf, type WorkspaceAppAccess } from "./requests";
 import type { AppLevel } from "./seen";
 import { clientsOf, signInView } from "./sign-in/clients";
+import { type TestToolDeps, testTools } from "./tests/tools";
 import {
   type AppSubmissionAnswer,
   type AppVersion,
@@ -103,7 +104,7 @@ const refused = ({ message, code }: ReturnType<typeof refusal>, workspaceApp?: A
 export function createAppToolSource({
   publicUrl,
   ...deps
-}: Omit<AppVersionDeps, "db"> & { publicUrl?: string }): ToolSource {
+}: Omit<AppVersionDeps & TestToolDeps, "db"> & { publicUrl?: string }): ToolSource {
   const at = (ctx: ToolContext): AppVersionDeps => ({ ...deps, db: ctx.db });
 
   async function asker(ctx: ToolContext): Promise<string> {
@@ -141,6 +142,19 @@ export function createAppToolSource({
       if (!output.data?.workspaceApp) return output;
       return { ...output, content: `${output.content}\n${(await cardsUnseen(ctx)) ? NO_CARD : CARD}` };
     };
+
+  async function named(input: Record<string, unknown>, ctx: ToolContext) {
+    const userId = await asker(ctx);
+    const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
+    const number = typeof input.version === "number" ? input.version : undefined;
+    const version = await appVersion(ctx.db, app, number);
+    if (!version)
+      throw new NotFoundError(
+        number === undefined ? "The app has no Version yet" : `The app has no Version ${number}`,
+        "workspace_app.no_version",
+      );
+    return { userId, app, version };
+  }
 
   const tools: ToolDefinition[] = [
     {
@@ -313,7 +327,7 @@ export function createAppToolSource({
           build_only: {
             type: "boolean",
             description:
-              "Keep the Version without making it live, a Draft's too, or offering it to anyone. publish_app does that once you have looked at it.",
+              "Keep the Version without making it live, a Draft's too, or offering it to anyone. Try it with test_app, on data of its own, and publish_app makes it live.",
           },
           handle: {
             type: "string",
@@ -460,17 +474,9 @@ export function createAppToolSource({
         detail: "At once in a Draft, and on its owner's word where others use the app",
       }),
       execute: guarded(async (input, ctx) => {
-        const userId = await asker(ctx);
-        const app = await editableApp(ctx.db, { orgId: ctx.orgId, userId, handle: str(input.app) });
-        const number = typeof input.version === "number" ? input.version : undefined;
-        const version = await appVersion(ctx.db, app, number);
-        if (!version)
-          throw new NotFoundError(
-            number === undefined ? "The app has no Version yet" : `The app has no Version ${number}`,
-            "workspace_app.no_version",
-          );
-        const named = `Version ${version.number} of "${version.declaration.name}" (${app.handle})`;
-        if (version.id === app.liveVersionId) return say(`${named} is live already.`);
+        const { userId, app, version } = await named(input, ctx);
+        const title = `Version ${version.number} of "${version.declaration.name}" (${app.handle})`;
+        if (version.id === app.liveVersionId) return say(`${title} is live already.`);
         const made = { id: app.id, handle: app.handle, version: version.number };
         const toConnect = await toConnectOf(ctx, app, version);
         const card = (state: Pick<AppCardState, "state"> & Partial<AppCardState>) => ({
@@ -496,7 +502,7 @@ export function createAppToolSource({
             ? askForWaiting(at(ctx), version, { userId, agentId: ctx.agentId })
             : requestOf(ctx.db, version));
           return {
-            content: `${named} can't go live yet: a person has to approve ${waitsInWords(waits).join(", ")} first${whatAsks(version, waits, asks)}${whoConnects(toConnect)}`,
+            content: `${title} can't go live yet: a person has to approve ${waitsInWords(waits).join(", ")} first${whatAsks(version, waits, asks)}${whoConnects(toConnect)}`,
             isError: !asks,
             data: {
               ...(asks ? {} : { code: "workspace_app.needs_approval" }),
@@ -508,7 +514,7 @@ export function createAppToolSource({
           await offerVersion(at(ctx), version);
           const who = app.ownerUserId === userId ? "They make it live themselves" : "Its owner makes it live";
           return {
-            content: `${named} is not live yet, for others use the app. ${who}, or someone who manages apps does.${await versionLink(ctx, app, version)}${whoConnects(toConnect)}`,
+            content: `${title} is not live yet, for others use the app. ${who}, or someone who manages apps does.${await versionLink(ctx, app, version)}${whoConnects(toConnect)}`,
             data: card({ state: "ready", shared: true }),
           };
         }
@@ -524,7 +530,7 @@ export function createAppToolSource({
         });
         if (!heldBack)
           return {
-            content: `${named} is live. Only its owner can use the app. The next change is still made on the newest Version.${whoConnects(toConnect)}`,
+            content: `${title} is live. Only its owner can use the app. The next change is still made on the newest Version.${whoConnects(toConnect)}`,
             data: card({ state: "live" }),
           };
         const live = await liveNow(ctx, app);
@@ -644,6 +650,7 @@ export function createAppToolSource({
         };
       }),
     },
+    ...testTools({ guarded, named, appRef, deps }),
   ];
   return { name: "workspace-apps", tools: async () => (areAppsOn() ? tools : []) };
 }
@@ -948,7 +955,7 @@ function buildReport(
   const why = {
     approval: `a person has to approve ${waitsInWords(pieces).join(", ")} first${whatAsks(version, pieces, asks)}`,
     owner: `others use the app, so ${owns ? "the person who asked makes it live" : "its owner makes it live"}, from your card or the app's page.`,
-    held: `you asked for the build only. Nobody is offered it until you call publish_app${pieces.length > 0 ? `, which has a person asked to approve ${waitsInWords(pieces).join(", ")}` : ""}.`,
+    held: `you asked for the build only. test_app tries it, on data of its own. Nobody is offered it until you call publish_app${pieces.length > 0 ? `, which has a person asked to approve ${waitsInWords(pieces).join(", ")}` : ""}.`,
   }[heldFor(version, answer.waits)];
   return [
     live

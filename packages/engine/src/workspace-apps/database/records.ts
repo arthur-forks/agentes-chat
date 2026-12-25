@@ -1,9 +1,21 @@
 /** Which app has a database, and the making and dropping of one with its row (ADR 0404 §5, §13). */
-import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  rowsOf,
+  type SQL,
+  type SQLWrapper,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import { noSuchApp } from "../builds";
 import type { CopyRef } from "../listeners/holds";
 import { lockChanges } from "../migrations";
-import { isThereSql } from "../seen";
+import { isKeptSql } from "../seen";
+import type { AppVersion } from "../versions";
 import { findDrift } from "./check";
 import {
   BackupRunning,
@@ -26,7 +38,27 @@ export interface AppRef {
   orgId: string;
   /** The copy of a Listener that asks, which is refused once another has its key (`listeners/holds.ts`). */
   copy?: CopyRef;
+  /**
+   * Set where the call is a test's (ADR 0412 §5): `id` is then the test's own row, by which all it keeps is told apart, and
+   * this is the app itself. Whatever answers its code carries it as it is, and guesses it from nothing else.
+   */
+  test?: AppTest;
 }
+export interface AppTest {
+  /** The app whose Version is tried. */
+  of: string;
+  /** What that Version asks for, for a refusal to say what of it needs somebody's approval. */
+  declaration: AppVersion["declaration"];
+  /** The run, the execution or the key of a Listener whose code asks: what it does is written down with it. */
+  run?: string;
+}
+/** The app itself, where a test of it asks: what a person approved, bound and connected is that one's. */
+export const appItself = ({ id, orgId, test }: AppRef): AppRef => ({ id: test?.of ?? id, orgId });
+
+/** Whether `column` names the app or a test of it: a test has no allowance of its own (ADR 0413 §3). */
+export const isOfAppSql = (column: SQLWrapper, app: AppRef): SQL =>
+  sql`${column} in (select a.id from workspace_apps a
+    where a.org_id = ${app.orgId} and ${appItself(app).id} in (a.id, a.test_of) and a.deleted_at is null)`;
 
 export async function appDatabaseOf(db: Executor, app: AppRef): Promise<AppDatabaseRecord | null> {
   const [row] = await db
@@ -50,7 +82,7 @@ export async function ensureAppDatabase(db: Database, app: AppRef, login: string
     const [there] = await tx
       .select({ id: workspaceApps.id })
       .from(workspaceApps)
-      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId), isThereSql))
+      .where(and(eq(workspaceApps.id, app.id), eq(workspaceApps.orgId, app.orgId), isKeptSql))
       .for("update");
     if (!there) throw noSuchApp();
     const made = await appDatabaseOf(tx, app);

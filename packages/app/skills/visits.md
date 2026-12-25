@@ -107,7 +107,7 @@ A `PlatformError` is thrown, and `code` says which.
 | `code` | Why | What to do |
 | --- | --- | --- |
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
-| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `offline`, `computer_paused`, `switched_off`, `old_runner`, `system` | let the Step retry, with minutes between |
+| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `offline`, `computer_paused`, `switched_off`, `old_runner`, `system`, or `test` in a test of a Version | let the Step retry, with minutes between |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
 | `element_not_found` | it isn't there. `reason`: `hidden`, or `covered` by something else | the page may have changed: read `what`, and mend the app |
 | `host_not_approved` | the page led to a host that isn't in `sites`. `what` is the host | add it, and a person is asked |

@@ -16748,6 +16748,8 @@
       "change_app": "워크스페이스 앱 변경",
       "share_app": "워크스페이스 앱 공유 요청",
       "publish_app": "워크스페이스 앱의 버전 실행",
+      "test_app": "워크스페이스 앱 테스트",
+      "query_app_test_data": "테스트 데이터 보기",
       "update_skill": "스킬 업데이트",
       "set_status": "상태 설정",
       "react": "메시지에 반응 추가",
@@ -21790,6 +21792,7 @@
         "buildingApp": "워크스페이스 앱을 만들었어요",
         "sharingApp": "워크스페이스 앱 공유를 요청했어요",
         "publishingApp": "버전 실행 작업을 했어요",
+        "testingApp": "워크스페이스 앱을 테스트했어요",
         "readingApp": "워크스페이스 앱을 살펴봤어요",
         "linkingWiki": "Wiki 페이지를 연결했어요",
         "creatingChannel": "채널을 만들었어요",
@@ -21939,6 +21942,7 @@
       "buildingApp": "워크스페이스 앱을 만드는 중",
       "sharingApp": "워크스페이스 앱 공유를 요청하는 중",
       "publishingApp": "버전을 실행하는 중",
+      "testingApp": "워크스페이스 앱을 테스트하는 중",
       "readingApp": "워크스페이스 앱을 살펴보는 중",
       "linkingWiki": "Wiki 페이지를 연결하는 중",
       "creatingChannel": "채널을 만드는 중",
@@ -22520,6 +22524,14 @@
     "share_app": {
       "label": "워크스페이스 앱 공유 요청",
       "description": "앱을 다른 사람에게 공개하는 요청을 준비해요. 앱을 관리하는 사람이 승인해요."
+    },
+    "test_app": {
+      "label": "워크스페이스 앱 테스트",
+      "description": "버전의 일부를 별도 데이터로 실행해요. 승인된 외부 서비스 호출은 실제로 이루어져요."
+    },
+    "query_app_test_data": {
+      "label": "테스트 데이터 보기",
+      "description": "버전을 테스트하는 테이블을 읽고 채워요. 앱의 테이블은 건드리지 않아요."
     },
     "read_skill_file": {
       "label": "스킬 파일 읽기",

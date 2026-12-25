@@ -1219,6 +1219,7 @@ jobs:
           - { leg: "Listeners, 2 GB", runner: ubuntu-latest, suite: listeners 2g }
           - { leg: "apps' sockets, 2 GB", runner: ubuntu-latest, suite: sockets 2g }
           - { leg: "a workspace stopped, 2 GB", runner: ubuntu-latest, suite: standing 2g }
+          - { leg: "tests of a Version, 2 GB", runner: ubuntu-latest, suite: trying 2g }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - *setup-bun
