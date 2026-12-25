@@ -135,10 +135,10 @@ async function setOff(ctx: Ctx, need: Channel, when: string): Promise<boolean> {
 
 /** Lets go of what was said long ago and no note rests on, and of old answers. */
 async function tidy(ctx: Ctx) {
-  await ctx.sql.exec("delete from questions where at < now() - make_interval(days => $1)", KEPT_DAYS);
+  await ctx.sql.exec("delete from questions where at < now() - $1::int * interval '1 day'", KEPT_DAYS);
   for (const need of channels) {
     const { rows } = await ctx.sql.exec<{ id: string }>(
-      `select id from messages m where need = $1 and is_read and at < now() - make_interval(days => $2)
+      `select id from messages m where need = $1 and is_read and at < now() - $2::int * interval '1 day'
         and not exists (select 1 from note_sources s where s.need = m.need and s.message = m.id) limit 1000`,
       ...[need, KEPT_DAYS],
     );
