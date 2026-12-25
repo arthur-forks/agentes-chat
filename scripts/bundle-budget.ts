@@ -92,9 +92,10 @@ export const BUDGET = {
    * 435: a browser an app drives on a person's computer: who allows it, where it opens, what it did there and why none
    * opened, ADR 0411; 439: a Version's page opened as a test, its switches, what an app has nobody to ask for in one, and
    * what each of its runs did, ADR 0412 §9 and §10, beside an account for each of a company's clients, hundreds of them
-   * from one file, and why a row of it or the whole file was refused, ADR 0408 §7.
+   * from one file, and why a row of it or the whole file was refused, ADR 0408 §7; 440: an app taken out as a file and
+   * brought in from one, what it declares and why a file was refused, ADR 0403 §11.
    */
-  locale: 439,
+  locale: 440,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
