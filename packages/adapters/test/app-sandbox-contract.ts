@@ -148,6 +148,20 @@ export function appSandboxContract(name: string, sandbox: () => AppSandbox) {
       });
     });
 
+    test("a deleted app's processes end at once with their calls, whatever their Version, and no other app's do", async () => {
+      const busy = toolCall("count").version;
+      const [idle, other] = [{ ...busy, id: `${busy.id}-next` }, { ...toolCall("count").version, orgId: busy.orgId }];
+      for (const version of [busy, idle, other]) await call("count", {}, { version });
+      const cut = call("wait", { ms: 20_000 }, { version: busy });
+      await Bun.sleep(100);
+      const from = performance.now();
+      expect(await sandbox().endApp(busy.appId)).toBe(true);
+      expect(await cut).toMatchObject({ ok: false, error: { code: "stopping", reason: "suspended" } });
+      expect(performance.now() - from).toBeLessThan(2000);
+      for (const version of [busy, idle]) expect(await call("count", {}, { version })).toMatchObject({ value: 1 });
+      expect(await call("count", {}, { version: other })).toMatchObject({ value: 2 });
+    });
+
     test("what apps used comes in batches, each the same until it is kept, and nothing of it comes twice", async () => {
       const [one, other] = [toolCall("count").version, toolCall("count").version];
       const kept = await usedUntilNow(sandbox());

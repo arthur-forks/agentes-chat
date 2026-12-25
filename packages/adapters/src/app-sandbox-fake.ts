@@ -135,7 +135,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
   const processes = new Map<string, FakeProcess>();
   const apps = new Map<string, InFlight>();
   const killed = new Map<string, AppKills>();
-  /** How often each workspace was suspended: a start that began before one comes to nothing. */
+  /** How often each workspace was suspended, and each app ended: a start that began before one comes to nothing. */
   const suspended = new Map<string, number>();
   const inFlightOf = (appId: string) => {
     const known = apps.get(appId) ?? new InFlight();
@@ -239,10 +239,10 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
   }
 
   const start = async (call: AppCall) => {
-    const { orgId } = call.version;
-    const before = suspended.get(orgId);
+    const times = () => [call.version.orgId, call.version.appId].map((id) => suspended.get(id) ?? 0).join();
+    const before = times();
     const program = await call.program();
-    if (suspended.get(orgId) !== before) return null;
+    if (times() !== before) return null;
     const started = processes.get(call.version.id);
     if (started) return started;
     const process = new FakeProcess(call.version);
@@ -250,6 +250,14 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     if (call.kind !== "declaration") used.add(call.version, { starts: 1 });
     process.load(program);
     return process;
+  };
+
+  const endAtOnce = (ids: readonly string[], of: (version: AppCall["version"]) => string) => {
+    if (!running) return false;
+    for (const id of ids) suspended.set(id, (suspended.get(id) ?? 0) + 1);
+    for (const process of [...processes.values()])
+      if (ids.includes(of(process.version))) process.end(stoppedCall("suspended"));
+    return true;
   };
 
   const run = async (call: AppCall, request: string, timeoutMs: number | null): Promise<AppAnswer> => {
@@ -403,13 +411,8 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       for (const process of [...processes.values()])
         if (process.version.appId === appId && !keep.includes(process.version.id)) process.retire("new_version");
     },
-    async suspend(orgIds) {
-      if (!running) return false;
-      for (const orgId of orgIds) suspended.set(orgId, (suspended.get(orgId) ?? 0) + 1);
-      for (const process of [...processes.values()])
-        if (orgIds.includes(process.version.orgId)) process.end(stoppedCall("suspended"));
-      return true;
-    },
+    suspend: async (orgIds) => endAtOnce(orgIds, ({ orgId }) => orgId),
+    endApp: async (id) => endAtOnce([id], ({ appId }) => appId),
     used: async (kept) => (running ? structuredClone(used.take(kept)) : null),
     compute: (app, cpuMs) => used.add(app, { cpuMs }),
     status: async (): Promise<AppSandboxStatus> =>
