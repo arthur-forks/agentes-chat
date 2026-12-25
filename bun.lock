@@ -400,7 +400,9 @@
       },
       "devDependencies": {
         "@electric-sql/pglite": "0.5.8",
+        "@zapo-js/fake-server": "1.5.0",
         "happy-dom": "^21.0.1",
+        "zapo-js": "1.14.0",
       },
     },
     "packages/i18n": {
@@ -1554,6 +1556,8 @@
     "@xterm/addon-fit": ["@xterm/addon-fit@0.10.0", "", { "peerDependencies": { "@xterm/xterm": "^5.0.0" } }, "sha512-UFYkDm4HUahf2lnEyHvio51TNGiLK66mqP2JoATy7hRZeXaGMRDr00JiSF7m63vR5WKATF605yEggJKsw0JpMQ=="],
 
     "@xterm/xterm": ["@xterm/xterm@5.5.0", "", {}, "sha512-hqJHYaQb5OptNunnyAnkHyM8aCjZ1MEIDTQu1iIbbTD/xops91NB5yq1ZK/dC2JDbVWtF23zUtl9JE2NqwT87A=="],
+
+    "@zapo-js/fake-server": ["@zapo-js/fake-server@1.5.0", "", { "dependencies": { "ws": "^8.18.0" }, "peerDependencies": { "zapo-js": "^1.0.0" }, "bin": { "fake-wa-server": "dist/bin.js" } }, "sha512-cgcRB52iNE7kEyFONfOu2p7mgi3XbwZQKgGm4hReVJIsrVMvgh7z3J8KjkhZOKIX4+FBC1xAkKpKwdw3rLJ5UQ=="],
 
     "@zone-eu/mailsplit": ["@zone-eu/mailsplit@5.4.26", "", { "dependencies": { "libbase64": "1.4.1", "libmime": "5.5.1", "libqp": "3.0.1" } }, "sha512-yY8wRjvC5WVbjf4b+3Gms2J/XXS6kFpf9D+rl41s1/VAkk6DNN6hprEqVMQxgZJvsNRxxPdUY9J9bpI4Af7BoA=="],
 
@@ -2978,6 +2982,8 @@
     "yjs": ["yjs@13.6.33", "", { "dependencies": { "lib0": "^0.2.99" } }, "sha512-q/UYvr1gOk4XII+Cu1CW2dINjYqJJFifTzogEaIARznrvX7uOlHsdTEXcnOBMuIsrCGEEKdNxi74kyMLZlKVfw=="],
 
     "yoga-layout": ["yoga-layout@3.2.1", "", {}, "sha512-0LPOt3AxKqMdFBZA3HBAt/t/8vIKq7VaQYbuA8WxCgung+p9TVyKRYdpvCb80HcdTN2NkbIKbhNwKUfm3tQywQ=="],
+
+    "zapo-js": ["zapo-js@1.14.0", "", { "peerDependencies": { "pino": "^9.0.0", "pino-pretty": "^13.0.0", "ws": "^8.20.1" }, "optionalPeers": ["pino", "pino-pretty", "ws"], "hasInstallScript": true }, "sha512-Jj9Ar7041KyXH4/13PPd3xy++2znEmAAOe2udUEtFbEb43Tl41IWVcPCARpofEnq+b2B4psG52np6Opuvw5ZFQ=="],
 
     "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
 

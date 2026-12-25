@@ -11,3 +11,5 @@ export const TRIES = 6;
 export const MOST = 300;
 /** The most files one answer takes: what a person adds at once. */
 export const FILES = 10;
+/** How often a part of a paired phone's history is tried, a minute after another. */
+export const HISTORY_TRIES = 5;

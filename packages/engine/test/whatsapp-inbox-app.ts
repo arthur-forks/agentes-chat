@@ -2,23 +2,62 @@
 import { afterAll, afterEach, beforeEach, expect } from "bun:test";
 import { isNull, schema } from "@agenteschat/db";
 import { Glob } from "bun";
-import { connectAppAccount, createAppSchedules, drainOutbox, FIRING_JOB } from "../src/index";
+import {
+  connectAppAccount,
+  createAppSchedules,
+  drainOutbox,
+  FIRING_JOB,
+  openPageFile,
+  pageUpload,
+  startPageUpload,
+} from "../src/index";
 import { executionsSandbox } from "./executions-app";
 import { type WebhooksApp, webhooksApp } from "./webhooks-app";
 import { ACCOUNTS, standInForMeta } from "./whatsapp-meta";
+import { registryWithLibrary } from "./whatsapp-phone";
 
 const HERE = new URL("../../../docs/examples/whatsapp-inbox/", import.meta.url).pathname;
-const SOURCE: Record<string, string> = {};
+export const SOURCE: Record<string, string> = {};
 for (const path of new Glob("**/*").scanSync(HERE)) SOURCE[path] = await Bun.file(HERE + path).text();
 // Nobody waits 20 seconds for a stand-in that never answers. On a busy computer it takes most of one to answer.
 SOURCE["lib/limits.ts"] = (SOURCE["lib/limits.ts"] as string).replace(/META_MS = [\d_]+/, "META_MS = 2_000");
 
 export const MINUTE = 60_000;
 
+export const recorded = (name: string) => Bun.file(`${import.meta.dir}/fixtures/sounds/${name}`).bytes();
+export const PNG = new Uint8Array(
+  Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNoUBAAIgYIBQAVDgLBZdObVwAAAABJRU5ErkJggg==",
+    "base64",
+  ),
+);
+
+/** Files as a person adds and opens them on the page. */
+export function filesOf(its: () => Pick<WebhooksApp, "pages" | "asking">, read: () => Promise<{ addTo: string }>) {
+  return {
+    /** Answers its path. */
+    async add(name: string, data: Uint8Array): Promise<string> {
+      const { pages, asking } = its();
+      const up = await startPageUpload(pages, asking, { to: (await read()).addTo, name, size: data.length });
+      await pageUpload(pages, asking, up.id).take(1, async () => data);
+      return (await pageUpload(pages, asking, up.id).finish()).path;
+    },
+    /** What a person's viewer is handed for what the page shows. */
+    async opened({ kept }: { kept: { ref: string } }) {
+      const { read, size } = await openPageFile(its().pages, its().asking, kept.ref);
+      return new Uint8Array(await new Response(await read(0, size)).arrayBuffer());
+    },
+  };
+}
+
 /** For a test file: a new inbox for each of its tests, with both accounts connected. */
-export function eachWithInbox() {
-  const sandbox = executionsSandbox();
-  afterAll(() => sandbox.close());
+export async function eachWithInbox() {
+  const registry = await registryWithLibrary();
+  const sandbox = executionsSandbox(registry.url);
+  afterAll(async () => {
+    await sandbox.close();
+    await registry.stop();
+  });
   const its = {} as { a: WebhooksApp; meta: ReturnType<typeof standInForMeta> };
   beforeEach(async () => {
     its.meta = standInForMeta();

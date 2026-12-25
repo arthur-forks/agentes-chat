@@ -1,5 +1,6 @@
 /** Turning the number on, and how far that came. For whoever may change the app: agents are never offered these. */
 import { AppError, mutation, PlatformError, query, z } from "@agenteschat/app";
+import { HISTORY_TRIES } from "./limits";
 import { askMeta, forPerson, readNumber } from "./meta";
 
 const Account = z.enum(["connected", "missing", "broken"]);
@@ -9,6 +10,19 @@ const Setup = z.object({
   name: z.string().nullable(),
   on: z.boolean(),
   heard: z.boolean(),
+  phone: z
+    .object({
+      number: z.string(),
+      name: z.string().nullable(),
+      state: z.enum(["asked", "paired", "over", "leaving"]),
+      wasPaired: z.boolean(),
+      code: z.string().nullable().describe("What to type on the phone. Only for whoever may change this app"),
+      codeUntil: z.string().nullable(),
+      problem: z.string().nullable(),
+      downSince: z.string().nullable().describe("Since when WhatsApp can't be reached"),
+      history: z.object({ left: z.number().int(), lost: z.number().int() }),
+    })
+    .nullable(),
 });
 
 /** What `get` gives of an account, or why it gives nothing. */
@@ -29,9 +43,16 @@ export const setup = {
     async (ctx) => {
       const app = await lookAt(() => ctx.accounts.meta_app.get());
       const number = await lookAt(() => ctx.accounts.number.get());
-      const [on, heard] = await ctx.sql.batch([
+      const [on, heard, phones] = await ctx.sql.batch([
         ["select phone_number_id as id, number, name from setup order by on_since desc limit 1"],
-        ["select exists (select 1 from messages where incoming) as heard"],
+        ["select exists (select 1 from messages where incoming and way = 'meta') as heard"],
+        [
+          `select number, name, state, paired_at is not null as "wasPaired", case when $1 then code end as code, case when $1 then code_until end as "codeUntil", problem,
+            down_since as "downSince", (select jsonb_build_object('left', count(*) filter (where tries < ${HISTORY_TRIES}),
+              'lost', count(*) filter (where tries >= ${HISTORY_TRIES})) from phone_history where phone = p.id and done_at is null) as history
+          from phones p`,
+          ctx.caller.person?.level === "edit",
+        ],
       ]);
       const last = on?.rows[0] as { id: string; number: string; name: string } | undefined;
       // With another number connected since, that one is still to be turned on. One whose token is over stays on.
@@ -40,6 +61,7 @@ export const setup = {
         accounts: { meta_app: app.is, number: number.is },
         ...{ number: its?.number ?? null, name: its?.name ?? null },
         ...{ on: its !== undefined, heard: heard?.rows[0]?.heard === true },
+        phone: (phones?.rows[0] ?? null) as z.infer<typeof Setup>["phone"],
       };
     },
   ),

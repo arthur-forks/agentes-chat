@@ -43,11 +43,12 @@ export const DAY = 24 * 60 * MINUTE;
 
 /**
  * One for a test file: a process of it lasts, and so does what was built. The fake, or the real service where
- * `scripts/app-sandbox-test.sh` runs the file: one that stops the service itself needs the fake.
+ * `scripts/app-sandbox-test.sh` runs the file: one that stops the service itself needs the fake. `npmRegistry`: a
+ * stand-in's address, for an app with packages.
  */
-export function executionsSandbox() {
+export function executionsSandbox(npmRegistry?: string) {
   const url = process.env.APP_SANDBOX_TEST_URL;
-  const sandbox = url ? (createAppSandbox({ url }) as FakeAppSandbox) : createFakeAppSandbox();
+  const sandbox = url ? (createAppSandbox({ url }) as FakeAppSandbox) : createFakeAppSandbox({ npmRegistry });
   const built = new Map<string, ReturnType<typeof sandbox.build>>();
   const build = (asked: AppBuild) => {
     const key = asked.files.map(({ path, data }) => `${path}\n${Buffer.from(data)}`).join("\n");

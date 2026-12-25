@@ -89,7 +89,7 @@ export type HeldApp = Awaited<ReturnType<typeof heldApp>>;
 export async function heldApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   files: { index: string } & Record<string, string>,
-  service: PhoneService,
+  service: { outside: Outside },
   approves?: Parameters<typeof listenersApp>[2] extends infer M
     ? M extends { approves?: infer A }
       ? A

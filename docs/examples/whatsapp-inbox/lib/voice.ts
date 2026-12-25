@@ -19,6 +19,16 @@ export function asVoice(bytes: Uint8Array): Uint8Array | null {
   return sound && sound.packets.length > 0 ? inOgg(sound) : null;
 }
 
+/** How many seconds such a voice message plays: its last page says how many samples came before its end. */
+export function lengthOf(ogg: Uint8Array): number {
+  const last = Buffer.from(ogg.buffer, ogg.byteOffset, ogg.byteLength).lastIndexOf("OggS");
+  if (last < 0 || last + 14 > ogg.length) return 0;
+  return Math.max(
+    1,
+    Math.round(Number(new DataView(ogg.buffer, ogg.byteOffset).getBigUint64(last + 6, true)) / SECOND),
+  );
+}
+
 const ascii = (bytes: Uint8Array, from: number, to: number) => String.fromCharCode(...bytes.subarray(from, to));
 
 /** The boxes that hold others on the way to what is looked for. */

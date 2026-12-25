@@ -61,6 +61,12 @@ const closed = () =>
     "They last wrote more than 24 hours ago. WhatsApp takes no answer until they write again.",
   );
 
+const unpaired = () =>
+  new AppError("not_paired", "They wrote to a phone that this inbox is no longer paired with. Pair it to answer them.");
+/** Whether a conversation `c` can be answered. The 24 hours are a rule of Meta's, and none of the phone's. */
+const IS_OPEN = `case c.way when 'meta' then c.wrote_at > now() - interval '${WINDOW}'
+  else exists (select 1 from phones where state = 'paired') end`;
+
 /** Who answers, as the others read it. */
 const authorOf = ({ caller: { agent, person } }: Ctx) => ({
   person: person?.id ?? null,
@@ -95,8 +101,7 @@ async function put(ctx: Ctx, { conversation, parts, seen, attempt, again }: Answ
   }));
   const { rows } = await ctx.sql.exec<{ id: string; to: string; file: boolean }>(
     `with open as (
-      select id, coalesce(name, number, 'someone') as to_name from conversations
-      where id = $1 and wrote_at > now() - $7::interval
+      select id, way, coalesce(name, number, 'someone') as to_name from conversations c where id = $1 and ${IS_OPEN}
     ), old as (
       update messages set sent_again = true
       where id = $6 and conversation = (select id from open) and state in ('unsure', 'failed') and not sent_again
@@ -104,8 +109,8 @@ async function put(ctx: Ctx, { conversation, parts, seen, attempt, again }: Answ
     ), parts as (
       select * from jsonb_to_recordset($2::jsonb) as p (body text, kind text, name text, path text, nth int, tag text)
     ), made as (
-      insert into messages (conversation, incoming, body, at, state, by_person, by_name, tag)
-      select open.id, false, p.body, now(), 'sending', $4, $5, p.tag from open cross join parts p
+      insert into messages (conversation, incoming, body, at, state, by_person, by_name, tag, way)
+      select open.id, false, p.body, now(), 'sending', $4, $5, p.tag, open.way from open cross join parts p
       where $6::bigint is null or exists (select 1 from old) order by p.nth
       on conflict (tag) do nothing returning id, conversation, at, tag
     ), files as (
@@ -114,7 +119,7 @@ async function put(ctx: Ctx, { conversation, parts, seen, attempt, again }: Answ
       returning message
     ), turn as (
       update conversations c set last_at = greatest(c.last_at, made.at), answered = greatest(c.answered, ${upTo("$3", "$1")}),
-        has_person = coalesce(c.has_person, $8), has_name = case when c.has_person is null and $8 is not null then $5 else c.has_name end
+        has_person = coalesce(c.has_person, $7), has_name = case when c.has_person is null and $7 is not null then $5 else c.has_name end
       from made where c.id = made.conversation
     ), past as (
       update messages m set let_be = true from made
@@ -122,7 +127,7 @@ async function put(ctx: Ctx, { conversation, parts, seen, attempt, again }: Answ
     )
     select made.id, open.to_name as to, exists (select 1 from files where message = made.id) as file
     from made join open on open.id = made.conversation order by made.id`,
-    ...[conversation, JSON.stringify(given), seen, by.person, by.name, again ?? null, WINDOW],
+    ...[conversation, JSON.stringify(given), seen, by.person, by.name, again ?? null],
     // An agent answers for somebody and has no conversation of its own.
     ctx.caller.agent ? null : by.person,
   );
@@ -150,12 +155,14 @@ function partsOf(text: string, files: NonNullable<Part["file"]>[]): Part[] {
 
 /** Why nothing was written down for a conversation, where the conversation is why. */
 async function whyNot(ctx: Ctx, conversation: string): Promise<AppError | null> {
-  const { rows } = await ctx.sql.exec<{ open: boolean }>(
-    "select coalesce(wrote_at > now() - $2::interval, false) as open from conversations where id = $1",
-    ...[conversation, WINDOW],
+  const { rows } = await ctx.sql.exec<{ open: boolean; way: string }>(
+    `select coalesce(${IS_OPEN}, false) as open, way from conversations c where id = $1`,
+    conversation,
   );
-  if (rows.length === 0) return nobody();
-  return rows[0]?.open ? null : closed();
+  const [its] = rows;
+  if (!its) return nobody();
+  if (its.open) return null;
+  return its.way === "meta" ? closed() : unpaired();
 }
 
 export const inbox = {
@@ -207,7 +214,7 @@ export const inbox = {
     {
       title: "Read a conversation",
       description:
-        "One conversation, its newest messages last. Until `until` it can be answered: WhatsApp allows it for 24 hours after the person last wrote.",
+        "One conversation, its newest messages last. By Meta's API it can be answered until `until`, 24 hours after the person last wrote. By a paired phone it can be at any time.",
       input: z.object({
         conversation: Id,
         before: Id.optional().describe("The messages written before this one, by its id"),
@@ -219,7 +226,11 @@ export const inbox = {
           number: z.string().nullable(),
           waiting: z.boolean(),
           has: Holder,
+          way: z
+            .enum(["meta", "phone"])
+            .describe("meta: Meta's API, with its 24 hours. phone: the paired phone, without them"),
           until: z.string().nullable(),
+          paired: z.boolean().describe("Whether a phone is paired"),
         }),
         messages: z.array(Message),
         earlier: z.boolean(),
@@ -230,7 +241,8 @@ export const inbox = {
     async (ctx, { conversation, before }) => {
       const [head, found] = await ctx.sql.batch([
         [
-          `select id, name, number, ${WAITS} as waiting, wrote_at + $2::interval as until,
+          `select id, name, number, ${WAITS} as waiting, way, case when way = 'meta' then wrote_at + $2::interval end as until,
+            exists (select 1 from phones where state = 'paired') as paired,
             case when has_person is not null then jsonb_build_object('id', has_person, 'name', has_name) end as has,
             (select max(id) from messages where conversation = c.id) as seen
           from conversations c where id = $1`,
@@ -240,7 +252,8 @@ export const inbox = {
         [
           `select id, incoming, body as text, at, case when came_at > at + interval '5 minutes' and incoming then came_at end as late,
             state, m.problem, by_name as by, sent_again as "sentAgain", weight,
-            f.kind, f.name as called, f.path, f.problem as missing
+            f.kind, f.name as called, f.path, f.problem as missing,
+            (f.meta_id is not null or f.source is not null) as "canCome"
           from (
             select *, sum(octet_length(body)) over (order by at desc, id desc) - octet_length(body) as weight
             from (
@@ -258,7 +271,9 @@ export const inbox = {
         number: string | null;
         waiting: boolean;
         has: z.infer<typeof Holder>;
+        way: "meta" | "phone";
         until: string | null;
+        paired: boolean;
         seen: string;
       }[];
       if (!one) throw nobody();
@@ -269,14 +284,15 @@ export const inbox = {
         called: string;
         path: string | null;
         missing: string | null;
+        canCome: boolean | null;
       })[];
       const kept = rows.slice(0, PAGE).filter(({ weight }, at) => at === 0 || Number(weight) < PAGE_BYTES);
       const paths = kept.flatMap(({ path }) => path ?? []);
       const shown = paths.length > 0 ? await ctx.files.show(paths) : [];
-      const messages = kept.map(({ weight: _, kind, called: name, path, missing, ...message }) => {
+      const messages = kept.map(({ weight: _, kind, called: name, path, missing, canCome, ...message }) => {
         const keptFile = path === null ? null : (shown[paths.indexOf(path)] ?? null);
         const problem = path !== null && !keptFile ? "It was deleted from this app's files" : missing;
-        const again = message.incoming && path === null && missing !== null;
+        const again = canCome === true && path === null && missing !== null;
         return { ...message, file: kind && { kind, name, kept: keptFile, problem, again } };
       });
       return {
@@ -319,7 +335,7 @@ export const inbox = {
     {
       title: "Answer on WhatsApp",
       description:
-        "Sends an answer to the person on WhatsApp. It answers once that is on its way: read the conversation again to see how far it came. Only within 24 hours after they last wrote.",
+        "Sends an answer to the person on WhatsApp. It answers once that is on its way: read the conversation again to see how far it came. By Meta's API only within 24 hours after they last wrote.",
       input: z.object({
         conversation: Id,
         text: z.string().trim().max(TEXT_CHARS),
@@ -435,7 +451,8 @@ export const inbox = {
     async (ctx, { message }) => {
       const { rows } = await ctx.sql.exec<{ wamid: string }>(
         `update media f set problem = null, asked_again = asked_again + 1 from messages m
-        where f.message = $1 and m.id = f.message and m.incoming and f.path is null and f.problem is not null returning m.wamid`,
+        where f.message = $1 and m.id = f.message and coalesce(f.meta_id, f.source) is not null
+          and f.path is null and f.problem is not null returning m.wamid`,
         message,
       );
       const [one] = rows;
