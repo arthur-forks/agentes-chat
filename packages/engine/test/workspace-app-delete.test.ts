@@ -193,7 +193,7 @@ export default defineApp({ name: "Long work", description: "Work that lasts", la
     expect(await remove()).toEqual({ notLoggedOut: [] });
   });
 
-  test("with the App sandbox out of reach, or the workspace on hold, it is deleted all the same and says so", async () => {
+  test("with the workspace on hold it is deleted all the same, and says so", async () => {
     await connect("phone");
     const { db, pubsub, org } = a.f;
     await setOrgStanding({ db, pubsub }, org.id, { state: "hold", reason: null, notice: "silent" });
@@ -209,6 +209,20 @@ export default defineApp({ name: "Long work", description: "Work that lasts", la
       notLoggedOut: ["phone.example.com"],
     });
     expect(calls).toBe(0);
+    await work();
+    expect(await isGone()).toBe(true);
+  });
+
+  test("with the App sandbox out of reach, or turned off, it is deleted all the same, and says so", async () => {
+    await connect("phone");
+    const down = async () => ({ ok: false, error: { code: "unreachable", retryable: true }, logs: [] });
+    const outOfReach = { ...a.appSandbox, call: down, endApp: async () => false };
+    const first = await deleteWorkspaceApp({ ...a.deps, appSandbox: outOfReach } as never, a.asking);
+    expect(first).toEqual({ notLoggedOut: ["phone.example.com"] });
+    // As an app of a server that has turned its App sandbox off meanwhile.
+    await a.f.db.update(workspaceApps).set({ deletedAt: null, eraseFrom: null, handle: "long-work" });
+    const { db, pubsub } = a.f;
+    expect(await deleteWorkspaceApp({ db, pubsub }, a.asking)).toEqual({ notLoggedOut: ["phone.example.com"] });
     await work();
     expect(await isGone()).toBe(true);
   });

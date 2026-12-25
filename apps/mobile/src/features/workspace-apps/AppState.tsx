@@ -64,7 +64,7 @@ function useDeleting() {
         void mutateAsync(app).then(
           ({ notLoggedOut }) => {
             const { text, all } = deletedLine(t, app, notLoggedOut);
-            toast({ title: text, ...(all ? { icon: "check" } : { icon: "alert", tone: "warning" }) });
+            toast({ title: text, ...(all ? { icon: "check" } : { icon: "info", tone: "warning" }) });
           },
           (error) => toast({ title: errorText(t, error), icon: "x" }),
         );

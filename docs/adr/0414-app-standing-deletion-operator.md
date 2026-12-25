@@ -7,7 +7,7 @@
   limits), ADR 0055 (the workspace's export), ADR 0274 (product analytics), ADR 0321 (backups), ADR 0060 (native mode)
 - Code: the App sandbox's kernel case is in `GET /health` (`appSandbox`, `apps/server/src/operator/orgs.ts`), and beside
   it why the database keeps no apps (`appDatabase`). The tables download and the files' zip are open on a hold and before a purge (§2, §4:
-  `packages/engine/src/workspace-apps/download.ts`), a deleted file is restored on a hold and not before a purge (ADR 0415), and a purge drops every app's tables, in its own transaction. Of §12,
+  `packages/engine/src/workspace-apps/download.ts`), a deleted file is restored on a hold and not before a purge (ADR 0415), and a purge deletes each app as §6 does. Of §12,
   each piece of Reach asked, approved, declined and taken back is an entry (`auditReach` in
   `packages/engine/src/workspace-apps/reach.ts`), and so are a Version made live, by whom or by itself, and the owner's
   switch (`publish.ts`). On a hold a piece may be declined and none approved (§2, `decideReachRequest`). Of §1 to §5,
@@ -43,8 +43,17 @@
   used stays counted (table `workspace_app_usage_days`, ADR 0413 §3). Its sockets live as long as its code does (§1, §3):
   a hold leaves a Listener's its signal and grace, and a suspension closes every one at once. What §10 has the operator
   read of them is counted (`numbers` and `orgs` of `packages/engine/src/workspace-apps/sockets/index.ts`, with no host), and
-  no route reads it yet. None of the rest is written yet: the App hold (§10)
-  and the deletion of one app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
+  no route reads it yet. The deletion of one app (§6) is
+  `packages/engine/src/workspace-apps/deletion/`: `deleteWorkspaceApp` marks it in one transaction, from which nobody
+  finds it and its handle is free, has the App sandbox end its processes (`AppSandbox.endApp`) and gives its log-out its
+  60 s (`log-out.ts`), and the job `workspace_app.delete` takes the rest away step by step (`erase.ts`): its tables
+  (`tables.ts`), every row that is its own, found by their keys in the catalog (`rows.ts`), and what names it with no key
+  (`loose.ts`). The bytes of its files are the minute's sweep's. Whatever is left with no job is taken up again each hour
+  (`enqueueLeftAppDeletions`), a schema with no app too. What goes and what stays is a list in
+  `packages/engine/test/workspace-app-deletion.test.ts`, which reads every table and fails for a new one that isn't on it. A purge
+  and a reset (§7) go through `removeOrgApps`, with none of an app's code run. Of its log-out, the handlers wait for the
+  Versions that may declare one to go live (ADR 0408), and for a sign-in that a person's own account holds the handler gets
+  that person's id as its key. None of the rest is written yet: the App hold (§10) is among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
   export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract

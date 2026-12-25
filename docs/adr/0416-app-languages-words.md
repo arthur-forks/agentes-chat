@@ -16,7 +16,8 @@
   `audit.change.workspaceAppSignInClient`, ADR 0408 §6), the apps on a Vault
   item (`vault.apps`, ADR 0144), an app's manage page (`workspaceApps.manage`, ADR 0401 §5, with its deleted files and the zip of one folder, ADR 0415, and `audit.change.workspaceAppFiles`), an app's Versions, going live and going back (`workspaceApps.versions` and
   `audit.change.workspaceAppVersion`, ADR 0403 §6 and §13), why an app is Paused or that it is Archived
-  (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`),
+  (`workspaceApps.standing`, `.act`, `.pausedNotice`, `audit.change.workspaceAppState` and `.workspaceAppPaused`), what goes and stays as one is deleted
+  (`workspaceApps.deleting`, §11),
   what an app notifies, its mute and the row past a day's limit (`workspaceApps.notices`, `workspaceApps.share.notifies`
   and `audit.change.workspaceAppNotified`, ADR 0409 §11), its Halted executions and what is in flight as a Version goes
   live (`workspaceApps.halted`, `workspaceApps.versions.flight` and `audit.change.workspaceAppExecutions`, ADR 0405),

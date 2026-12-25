@@ -89,17 +89,19 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
         }
         meta={managedAppLine(t, app)}
         actions={
-          <>
-            <AppActs app={app} acts={appActs(standing)} size="md" />
-            {hasPage && level && !archived && (
-              <Button asChild>
-                <Link to="/org/$orgId/apps/$app/$" params={{ orgId: org.id, app: app.handle, _splat: "" }}>
-                  {t("workspaceApps.openApp")}
-                </Link>
-              </Button>
-            )}
+          <div className="app-manage__acts">
+            <div>
+              <AppActs app={app} acts={appActs(standing)} size="md" />
+              {hasPage && level && !archived && (
+                <Button asChild>
+                  <Link to="/org/$orgId/apps/$app/$" params={{ orgId: org.id, app: app.handle, _splat: "" }}>
+                    {t("workspaceApps.openApp")}
+                  </Link>
+                </Button>
+              )}
+            </div>
             {canDeleteApp(standing) && <DeleteApp app={app} onDeleted={leave} />}
-          </>
+          </div>
         }
       />
       {stands && <Notice icon={archived ? "archiveBox" : "pause"}>{stands}</Notice>}

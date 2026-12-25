@@ -65,3 +65,29 @@
 .app-made__all {
   align-self: flex-start;
 }
+/* What is done to an app at its page's head: the buttons wrap among themselves, and ⋯ stays at their first row's end,
+   never on a row of its own. */
+.app-manage__acts {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: flex-start;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.app-manage__acts > :first-child {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: var(--space-2);
+  min-width: 0;
+}
+/* A small button beside taller ones: on their middle. */
+.app-manage__acts > .ac-btn {
+  margin-block-start: calc((var(--control-h-md) - var(--control-h-sm)) / 2);
+}
+@media (max-width: 640px) {
+  .app-manage__acts > :first-child > .ac-btn {
+    flex: 1 1 auto;
+  }
+}

@@ -231,7 +231,8 @@ mailbox, then reset the password from there.
 
 ## Addendum (2026-12-21): Workspace apps in a deletion
 
-Proposed with ADR 0414, and not built. A Workspace app (ADR 0401) keeps its rows in a schema and under a role of its
+Proposed with ADR 0414, and built (`removeOrgApps` in `packages/engine/src/workspace-apps/deletion/index.ts`), but for the
+export of an App package. A Workspace app (ADR 0401) keeps its rows in a schema and under a role of its
 own (ADR 0404), which the workspace's cascade does not reach, and it runs code with nobody watching.
 
 1. **The 7 days (§1, §3).** In a workspace being deleted, people's reads on an app's page still answer, as under a
