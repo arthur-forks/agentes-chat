@@ -589,6 +589,10 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | A Visit's time | 15 minutes |
 | A kept Visit's idle time | 10 minutes, 2 with a certificate |
 | A kept Visit while a hand-off waits for a person | 24 hours, 10 minutes with a certificate |
+| What a hand-off's card says to do | 500 characters |
+| Whoever has control and doesn't look at the page, before another may come | 2 minutes |
+| Between two looks at whether a browser that waits is still open | 30 s |
+| An agent in a Visit: presses of a key at once, a button held, lines read of a page | 100, 30 s, 5,000 |
 | Waiting for a free browser | 5 minutes, then `no_browser` |
 | Commands in one Visit | 1,000 |
 | Kept profiles per app | 500, or 5 GiB in all, the one used longest ago removed first |
@@ -614,7 +618,7 @@ command then hung 20 s unless the navigation was stopped first, which took 5 ms.
 long the stall itself took, and no real portal has tried it. The four characters of a typed secret are the Vault's
 typing's own today. A file of 256 MiB took at
 most 12 s each way on one computer. Chosen and not yet measured: the Visit's time, the idle times, the waits, a file's 5
-minutes over a slow link, the lengths and the counts.
+minutes over a slow link, a hand-off's times, the lengths and the counts.
 
 #### App files (ADR 0415)
 

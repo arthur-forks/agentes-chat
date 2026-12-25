@@ -463,7 +463,6 @@ Steps that fail. The other numbers of this ADR are chosen values that nothing ha
 
 - What a Step's slot is sized as, since the long lane's slots are sized for an agent's run.
 - Whether more than one may run at a time for a key of `atOnce.per`. One does today.
-- What a body hands `step.waitFor` for a Visit handed to a person (ADR 0411).
 - The full list of the platform's words for why a Step failed. They are written with the screens, under the rules of ADR
   0416.
 - Whether an app's own `retry` may have an execution go on with the live Version, as a person's can. Today it goes on with
