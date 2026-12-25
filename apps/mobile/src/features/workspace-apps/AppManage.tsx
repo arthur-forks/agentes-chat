@@ -133,6 +133,7 @@ function Looked({
           keys.workspaceAppFiles(orgId, made.id),
           keys.workspaceAppUsage(orgId, made.id),
           keys.workspaceAppActivity(orgId),
+          keys.workspaceAppAudit(orgId, made.handle),
         ]
       : [];
     return Promise.all([refetch(), ...shown.map((queryKey) => qc.refetchQueries({ queryKey, type: "active" }))]);
