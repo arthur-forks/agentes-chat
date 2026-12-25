@@ -15,9 +15,9 @@ import type {
   VaultUse,
 } from "@agenteschat/client";
 import { ApiError } from "@agenteschat/client";
+import { defaultAccess } from "@agenteschat/client/lib/vault";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { generateSecretKeyPair } from "../../../packages/adapters/src/secret-box";
-import { defaultAccess } from "../src/components/vault/lib";
 import { ADA_ID, createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { afterSealing, renderApp, screen, settle } from "./render";
 

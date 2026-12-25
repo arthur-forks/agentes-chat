@@ -2217,6 +2217,12 @@ export const en = {
     moveUp: "Move up",
     moveDown: "Move down",
     restoreOrder: "Restore default order",
+    /** An agent's row in the sidebar: off this person's own list only. */
+    hideFromList: "Hide from this list",
+    /** A hidden agent's menu wherever they are reached (their conversation, their card). */
+    showInList: "Show in my list",
+    /** After hiding, with Undo: "They" is the agent. */
+    hiddenFromList: "Hidden from your list. They stay in Team and in search.",
   },
   /** Installing the desktop app the first time (ADR 0036 §10): the steps under every download and the `/download` page. */
   install: {
@@ -2545,6 +2551,9 @@ export const en = {
       orderHint: "Drag or use the arrows. Agents first, for example.",
       moveSection: "Drag to move the {{name}} section, or click for options",
       moveTool: "Drag to move {{name}}",
+      /** Over the agents this person hid from their list, each with the button that brings it back. */
+      hiddenAgents: "Hidden agents",
+      showAgent: "Show",
     },
     profileHint: "Name, photo and @",
     email: {
@@ -3192,6 +3201,8 @@ export const en = {
     restore: "Restore",
     restoreAction: "Restore {{name}}",
     restored: "{{name}} is back on the team.",
+    restoredMany_one: "{{count}} agent is back on the team.",
+    restoredMany_other: "{{count}} agents are back on the team.",
     emptyTitle: "Build your team of agents",
     empty: "Each agent has a role and works alongside people, in the same channels.",
     emptyViewerTitle: "Your team of agents shows up here",
@@ -4863,10 +4874,14 @@ export const en = {
     title: "This looks like an API key",
     titleSecret: "This looks like a key or password",
     line: "It wasn't sent yet. Everyone in this conversation would read it.",
+    /** In place of `line`, before a skill with a key or a password in its text is saved. */
+    skillLine: "It isn't saved yet. Everyone who can open this skill would read it.",
     vault: "Save in the Vault",
     useAsAi: "Use as AI key",
     remove: "Remove it",
     send: "Send anyway",
+    /** In place of `send`, for a skill. */
+    saveAnyway: "Save anyway",
     /** After "Save in the Vault", under the toast's "Saved in the Vault". */
     saved: "Agents with access use it by the name {{name}}.",
   },
@@ -11160,6 +11175,16 @@ export const en = {
       due_date_set: "set the due date to {{date}}",
       due_date_removed: "removed the due date",
       pr_linked: "linked PR #{{number}}",
+      pr_merged: "merged PR #{{number}}",
+      /** The merge didn't finish the task. `status`: In review, in the board's words. */
+      pr_merged_open: "merged PR #{{number}}. The work isn't finished, so the task stays {{status}}",
+      pr_merged_open_criteria_one:
+        "merged PR #{{number}}. {{count}} criterion is still open, so the task stays {{status}}",
+      pr_merged_open_criteria_other:
+        "merged PR #{{number}}. {{count}} criteria are still open, so the task stays {{status}}",
+      pr_merged_open_steps_one: "merged PR #{{number}}. {{count}} sub-task is still open, so the task stays {{status}}",
+      pr_merged_open_steps_other:
+        "merged PR #{{number}}. {{count}} sub-tasks are still open, so the task stays {{status}}",
       github_linked: "linked it to GitHub",
       github_unlinked: "removed the GitHub link",
       after_set: "set it to start after #{{number}}",
@@ -11715,11 +11740,13 @@ export const en = {
         schedule: "On a schedule",
         event: "When an event happens",
         email: "When an email arrives",
+        telegram: "When a Telegram message arrives",
       },
       example: {
         schedule: "For example, every Monday at 9 AM.",
         event: "For example, when someone opens a pull request on GitHub.",
         email: "Filter by folder, sender or subject.",
+        telegram: "A private chat with your bot, or a message that mentions it.",
         connector: "Filter by recipient, sender or subject.",
         webhook: "Another service sends data to the routine’s URL.",
       },
@@ -11731,6 +11758,7 @@ export const en = {
       created: "Routine created.",
       required: "Say what the agent should do.",
       noAgents: "Create an agent before creating a routine.",
+      noTelegram: "Connect a Telegram bot first.",
       parseError: {
         schedule_unreadable: "Couldn't read the period. Try “every 2 weeks on Monday at 9am”.",
         schedule_never: "This schedule never happens.",
@@ -11891,6 +11919,35 @@ export const en = {
     openInChat: "Open in the conversation",
     stop: "Stop",
     stoppedToast: "Run stopped.",
+    /** Asked before a routine's run stops, wherever it can be stopped. */
+    stopTitle: "Stop “{{title}}”?",
+    /** The same where the routine's name isn't known (a computer's line). */
+    stopTitleUnnamed: "Stop this routine's run?",
+    /** Asked before one is paused while it runs, which ends that run. */
+    pauseRunningTitle: "Pause “{{title}}”?",
+    pauseRunningBody: "The run in progress stops too, and can't be continued.",
+    /** `name`: the agent. */
+    stopBody: "{{name}} stops now. This run can't be continued.",
+    /** Routines picked together in the list. */
+    bulk: {
+      deleteTitle_one: "Delete {{count}} routine?",
+      deleteTitle_other: "Delete {{count}} routines?",
+      deleteBody: "They stop running and leave the list. Past runs stay in the history.",
+      pauseTitle_one: "Pause {{count}} routine?",
+      pauseTitle_other: "Pause {{count}} routines?",
+      /** In the question before they are paused or deleted, when some are running. */
+      runsStop: "Runs in progress stop too, and can't be continued.",
+      paused_one: "{{count}} routine paused.",
+      paused_other: "{{count}} routines paused.",
+      resumed_one: "{{count}} routine resumed.",
+      resumed_other: "{{count}} routines resumed.",
+      deleted_one: "{{count}} routine deleted.",
+      deleted_other: "{{count}} routines deleted.",
+      failed_one: "{{count}} routine didn't change.",
+      failed_other: "{{count}} routines didn't change.",
+      /** After "3 routines paused.", when some were running. */
+      runsStopped: "Runs in progress stopped too.",
+    },
     /** A run paused near its plan's or budget's limit (state `usage_paused`). */
     usagePause: {
       line: "It picks up by itself when the limit resets. Nothing is posted in the conversation.",
@@ -15646,6 +15703,8 @@ export const en = {
     audienceRoles: "Roles",
     audienceRoleDetail: "Role",
     audienceAgentDetail: "Agent",
+    /** An agent, on a folder's access list. */
+    audienceWriter: "Wrote most of these pages",
     audiencePeople: "People",
     audienceSaved: "Access updated.",
     audienceOpened: "Everyone can see and edit it.",
@@ -20159,7 +20218,7 @@ export const en = {
       tooFrequent: "A routine runs at most every 15 minutes. Pick a longer interval.",
       tooMany: "This agent already has 20 active routines. Pause or delete one first.",
       creatorCannotPost: "Whoever creates the routine must be in the conversation and able to post there.",
-      actTakeOver: "Take the routine over before changing its instructions or agent.",
+      actTakeOver: "Take the routine over before changing this.",
       trustCreatorOnly:
         'Only the routine\'s creator can turn on "Comes from one of our systems". Ask them, or take the routine over first.',
       takeOverNoAccess: "Join the routine's conversation before taking it over.",
@@ -23355,6 +23414,7 @@ export const en = {
       label: "Tokens by day and model",
       byAccount: "Tokens by day and account",
       byAgent: "Tokens by day and agent",
+      byDepartment: "Tokens by day and department",
       today: "today",
       soFar: "so far",
     },
@@ -23398,10 +23458,8 @@ export const en = {
       night: "Midnight to 7 AM",
       each: "Per response",
       tokens: "{{n}} tokens",
-      price: "API price",
-      billed: "Charged by the API",
-      /** Beside the price: what the API keys charged of it. */
-      keys: "{{billed}} paid through the key",
+      /** What the API keys charged: plans have no amount. */
+      billed: "Paid through the key",
     },
     /** The week by hour. */
     when: {
@@ -23479,7 +23537,6 @@ export const en = {
     view: { usage: "Usage", limits: "Limits" },
     title: "Usage by person",
     about: "You see how much each person uses and with which agents. What private conversations say never shows here.",
-    plansAbout: "The plan is already paid for. This amount only compares use between people.",
     sub_one: "{{month}} · {{count}} person · {{amount}} of AI",
     sub_other: "{{month}} · {{count}} people · {{amount}} of AI",
     subPlans_one: "{{month}} · {{count}} person · {{amount}}",
@@ -23519,6 +23576,9 @@ export const en = {
     meter: {
       of: "of {{limit}}",
       noLimit: "· no limit",
+      /** Someone who used a plan, which has no amount: their part of their monthly limit, else of everyone's use. */
+      ofLimit: "<b>{{percent}}</b> of the limit",
+      ofTotal: "<b>{{percent}}</b> of the total",
       estimate: "≈ {{amount}} at API prices",
       approx: "≈ {{amount}}",
     },
@@ -23583,7 +23643,6 @@ export const en = {
       renews: "It renews on {{date}}.",
       near: "Close to the limit, ask an admin for more.",
       recent: "What you did lately",
-      ofLimit: "{{percent}}% of the limit",
     },
     card: {
       title: "You've reached your usage limit for this month",

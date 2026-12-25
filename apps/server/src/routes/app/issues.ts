@@ -122,7 +122,16 @@ const Issue = z
         description:
           'The task this one waits on ("Depois de"): its first agent starts on its own when that one is done or its PR merges. `title` is null when that task reaches fewer people than this one.',
       }),
-    pullRequests: z.array(z.object({ number: z.number(), url: z.string(), openedBy: Actor.nullable() })),
+    pullRequests: z.array(
+      z.object({
+        number: z.number(),
+        url: z.string(),
+        openedBy: Actor.nullable(),
+        state: z.enum(["merged", "closed"]).optional().openapi({
+          description: "How it ended on GitHub, once the server heard; none while it is open.",
+        }),
+      }),
+    ),
     githubUrl: z.string().nullable(),
     artifacts: z.array(z.object({ id: z.uuid(), title: z.string(), createdBy: Actor })),
     work: z
@@ -130,6 +139,10 @@ const Issue = z
         agentId: z.uuid(),
         runId: z.uuid().nullable(),
         state: z.enum(["running", "waiting_approval", "waiting_input", "stalled"]),
+        background: z
+          .boolean()
+          .optional()
+          .openapi({ description: "The live run is a routine's: stopped, it can't be continued." }),
         since: z.string(),
         steps: z.array(
           z.object({

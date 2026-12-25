@@ -132,6 +132,12 @@
 .pu-meter__line > b {
   white-space: nowrap;
 }
+.pu-meter__share {
+  color: var(--muted);
+}
+.pu-meter__share > b {
+  color: var(--ink);
+}
 .pu-meter__at {
   color: var(--danger);
   font-weight: 650;

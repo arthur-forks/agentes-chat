@@ -121,7 +121,8 @@ import type { GitHubAppAccess } from "./git/github-call";
 import { GITHUB_EVENT_JOB, type GitHubAppEvent, handleGitHubAppEvent } from "./git/github-events";
 import { GITHUB_ROUTINE_JOB, type GitHubPrEvent, handleGitHubRoutineEvent } from "./git/github-routines";
 import { FILE_JOIN_REQUEST_JOB, fileJoinRequest } from "./invite-requests";
-import { announceTaskConversation, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
+import { TASK_WORK_ENDED_JOB } from "./issue-work";
+import { announceTaskConversation, closeHeldTask, startWaitingTasks, TASK_AFTER_JOB } from "./issues";
 import type { JevKey, JevKeySource } from "./jev-key";
 import { DEEP_MENTION_THRESHOLD, DEEP_WAKE_HOP, MENTION_WAKE_THRESHOLD, mentionNeedsNothing } from "./judge";
 import { platformCapReached, platformCapRouter } from "./limits";
@@ -155,6 +156,7 @@ import { ORG_FILES_PURGE_ATTEMPTS, ORG_FILES_PURGE_JOB, USER_FILES_PURGE_JOB } f
 import { outOfOfficeIds } from "./out-of-office";
 import {
   ACCOUNT_CHANGE_JOB,
+  completeJob,
   EXECUTION_JOB,
   enqueue,
   FIRING_JOB,
@@ -1149,10 +1151,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       });
     },
     "context.feedback": async (job) => {
-      await applyReactionFeedback(deps.db, {
-        orgId: orgOf(job),
-        messageId: String(job.payload.messageId),
-        reaction: String(job.payload.reaction),
+      // Feedback and completion commit together: a retry must not apply the same reaction twice.
+      // The fenced completion also locks the row and refuses a superseded worker's claim.
+      await deps.db.transaction(async (tx) => {
+        if (!(await completeJob(tx, job))) return;
+        await applyReactionFeedback(tx, {
+          orgId: orgOf(job),
+          messageId: String(job.payload.messageId),
+          reaction: String(job.payload.reaction),
+        });
       });
     },
     "routine.run": async (job) => {
@@ -1732,6 +1739,15 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
     // A task done or its pull request merged: the tasks waiting on it start ("Depois de").
     [TASK_AFTER_JOB]: async (job) => {
       await startWaitingTasks({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), String(job.payload.issueId));
+    },
+    // A run on a task in review ended: the task closes when a merge had left it open only for that.
+    [TASK_WORK_ENDED_JOB]: async (job) => {
+      const { issueId, agentId, runId } = job.payload as { issueId: string; agentId: string; runId: string };
+      await closeHeldTask({ db: deps.db, pubsub: deps.pubsub }, orgOf(job), issueId, {
+        type: "agent",
+        id: agentId,
+        runId,
+      });
     },
     // What happened on GitHub to an item an agent worked on, or naming the app (ADR 0156).
     [GITHUB_EVENT_JOB]: async (job) => {

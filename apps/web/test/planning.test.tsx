@@ -3,7 +3,7 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 
 setupDom();
 
-import { ApiError, type Issue, type IssueWork } from "@agenteschat/client";
+import { ApiError, type Issue, type IssueActivity, type IssueWork } from "@agenteschat/client";
 import { browserTimezone } from "@agenteschat/client/lib/routines";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { splitCriteria } from "@/pages/IssuesPage";
@@ -739,6 +739,35 @@ describe("Issue detail", () => {
     expect(screen().getByRole("region", { name: "Histórico" }).textContent).toContain("mudou o status para Em revisão");
   });
 
+  test("the history of a merge: a GitHub account of nobody here by its name, and what keeps the task in review", async () => {
+    const api = createFakeApi(seedState());
+    const ada = { type: "agent" as const, id: ADA_ID };
+    const row = { kind: "event" as const, author: ada, text: "", createdAt: new Date().toISOString() };
+    api.issues.activity = async (): Promise<IssueActivity[]> => [
+      { ...row, id: "m1", textCode: "pr_merged", textParams: { number: "40", login: "octocat" } },
+      {
+        ...row,
+        id: "m2",
+        textCode: "pr_merged_open_criteria",
+        textParams: { number: "41", count: "1", status: "in_review" },
+      },
+      {
+        ...row,
+        id: "m3",
+        textCode: "pr_merged_open_steps",
+        textParams: { number: "42", count: "2", status: "in_review" },
+      },
+    ];
+    await go("issues/129", api);
+    await tab("Histórico");
+    const history = screen().getByRole("region", { name: "Histórico" }).textContent ?? "";
+    expect(history).toContain("octocat fez o merge do PR #40");
+    expect(history).toContain(
+      "Ada fez o merge do PR #41. Ainda há 1 critério em aberto, então a tarefa continua Em revisão",
+    );
+    expect(history).toContain("Ainda há 2 subtarefas em aberto");
+  });
+
   test("the conversation (variant B): Conversa in the bar's ⋯ opens the thread panel beside the details, chat's own box", async () => {
     const { api } = await go("issues?open=131");
     const dialog = screen().getByRole("dialog", { name: "Confirmação do agendamento por WhatsApp" });
@@ -845,6 +874,33 @@ describe("Issue detail", () => {
     ]);
   });
 
+  test("Parar on a task's work asks first only when the run is a routine's", async () => {
+    const page = async (background: boolean) => {
+      const api = createFakeApi(seedState());
+      const get = api.issues.get;
+      api.issues.get = async (orgId, number) => {
+        const issue = await get(orgId, number);
+        return issue.work
+          ? { ...issue, work: { ...issue.work, state: "running", runId: "r-work", background } }
+          : issue;
+      };
+      const cancel = spyOn(api.agents, "cancelRun");
+      await go("issues/129", api);
+      const work = document.querySelector(".issue-work") as HTMLElement;
+      await click(within(work).getByRole("button", { name: "Parar" }));
+      return cancel;
+    };
+    const chat = await page(false);
+    expect(screen().queryByRole("dialog", { name: "Parar a execução desta rotina?" })).toBeNull();
+    expect(chat).toHaveBeenCalledTimes(1);
+    cleanup();
+    const routine = await page(true);
+    const ask = screen().getByRole("dialog", { name: "Parar a execução desta rotina?" });
+    expect(routine).not.toHaveBeenCalled();
+    await click(within(ask).getByRole("button", { name: "Parar" }));
+    expect(routine).toHaveBeenCalledTimes(1);
+  });
+
   test("the agent's work never names the task's own number; another task's stays", async () => {
     const api = createFakeApi(seedState());
     const get = api.issues.get;
@@ -911,6 +967,10 @@ describe("Rotinas", () => {
     await menu("Rodar agora");
     expect(weekly().dataset.state).toBe("running");
     await menu("Parar");
+    expect(weekly().dataset.state).toBe("running");
+    const ask = screen().getByRole("dialog", { name: "Parar “Resumo da semana”?" });
+    await click(within(ask).getByRole("button", { name: "Parar" }));
+    await settle(5);
     expect(screen().getByText("Execução parada.")).toBeTruthy();
     expect(weekly().dataset.state).toBe("active");
     // Straight to its runs, in plain words.

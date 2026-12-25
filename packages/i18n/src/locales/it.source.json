@@ -4827,6 +4827,15 @@
   "contextMenu.restoreOrder": {
     "value": "Restore default order"
   },
+  "contextMenu.hideFromList": {
+    "value": "Hide from this list"
+  },
+  "contextMenu.showInList": {
+    "value": "Show in my list"
+  },
+  "contextMenu.hiddenFromList": {
+    "value": "Hidden from your list. They stay in Team and in search."
+  },
   "install.frames": {
     "value": "How to install on {{system}}"
   },
@@ -5576,6 +5585,12 @@
   },
   "shell.sidebarSetup.moveTool": {
     "value": "Drag to move {{name}}"
+  },
+  "shell.sidebarSetup.hiddenAgents": {
+    "value": "Hidden agents"
+  },
+  "shell.sidebarSetup.showAgent": {
+    "value": "Show"
   },
   "shell.profileHint": {
     "value": "Name, photo and @"
@@ -6767,6 +6782,12 @@
   },
   "team.restored": {
     "value": "{{name}} is back on the team."
+  },
+  "team.restoredMany": {
+    "value": {
+      "one": "{{count}} agent is back on the team.",
+      "other": "{{count}} agents are back on the team."
+    }
   },
   "team.emptyTitle": {
     "value": "Build your team of agents"
@@ -10296,6 +10317,9 @@
   "keyGuard.line": {
     "value": "It wasn't sent yet. Everyone in this conversation would read it."
   },
+  "keyGuard.skillLine": {
+    "value": "It isn't saved yet. Everyone who can open this skill would read it."
+  },
   "keyGuard.vault": {
     "value": "Save in the Vault"
   },
@@ -10307,6 +10331,9 @@
   },
   "keyGuard.send": {
     "value": "Send anyway"
+  },
+  "keyGuard.saveAnyway": {
+    "value": "Save anyway"
   },
   "keyGuard.saved": {
     "value": "Agents with access use it by the name {{name}}."
@@ -24237,6 +24264,24 @@
   "issues.event.pr_linked": {
     "value": "linked PR #{{number}}"
   },
+  "issues.event.pr_merged": {
+    "value": "merged PR #{{number}}"
+  },
+  "issues.event.pr_merged_open": {
+    "value": "merged PR #{{number}}. The work isn't finished, so the task stays {{status}}"
+  },
+  "issues.event.pr_merged_open_criteria": {
+    "value": {
+      "one": "merged PR #{{number}}. {{count}} criterion is still open, so the task stays {{status}}",
+      "other": "merged PR #{{number}}. {{count}} criteria are still open, so the task stays {{status}}"
+    }
+  },
+  "issues.event.pr_merged_open_steps": {
+    "value": {
+      "one": "merged PR #{{number}}. {{count}} sub-task is still open, so the task stays {{status}}",
+      "other": "merged PR #{{number}}. {{count}} sub-tasks are still open, so the task stays {{status}}"
+    }
+  },
   "issues.event.github_linked": {
     "value": "linked it to GitHub"
   },
@@ -25467,6 +25512,9 @@
   "routines.form.start.email": {
     "value": "When an email arrives"
   },
+  "routines.form.start.telegram": {
+    "value": "When a Telegram message arrives"
+  },
   "routines.form.example.schedule": {
     "value": "For example, every Monday at 9 AM."
   },
@@ -25475,6 +25523,9 @@
   },
   "routines.form.example.email": {
     "value": "Filter by folder, sender or subject."
+  },
+  "routines.form.example.telegram": {
+    "value": "A private chat with your bot, or a message that mentions it."
   },
   "routines.form.example.connector": {
     "value": "Filter by recipient, sender or subject."
@@ -25505,6 +25556,9 @@
   },
   "routines.form.noAgents": {
     "value": "Create an agent before creating a routine."
+  },
+  "routines.form.noTelegram": {
+    "value": "Connect a Telegram bot first."
   },
   "routines.form.parseError.schedule_unreadable": {
     "value": "Couldn't read the period. Try “every 2 weeks on Monday at 9am”."
@@ -25899,6 +25953,66 @@
   },
   "routines.stoppedToast": {
     "value": "Run stopped."
+  },
+  "routines.stopTitle": {
+    "value": "Stop “{{title}}”?"
+  },
+  "routines.stopTitleUnnamed": {
+    "value": "Stop this routine's run?"
+  },
+  "routines.pauseRunningTitle": {
+    "value": "Pause “{{title}}”?"
+  },
+  "routines.pauseRunningBody": {
+    "value": "The run in progress stops too, and can't be continued."
+  },
+  "routines.stopBody": {
+    "value": "{{name}} stops now. This run can't be continued."
+  },
+  "routines.bulk.deleteTitle": {
+    "value": {
+      "one": "Delete {{count}} routine?",
+      "other": "Delete {{count}} routines?"
+    }
+  },
+  "routines.bulk.deleteBody": {
+    "value": "They stop running and leave the list. Past runs stay in the history."
+  },
+  "routines.bulk.pauseTitle": {
+    "value": {
+      "one": "Pause {{count}} routine?",
+      "other": "Pause {{count}} routines?"
+    }
+  },
+  "routines.bulk.runsStop": {
+    "value": "Runs in progress stop too, and can't be continued."
+  },
+  "routines.bulk.paused": {
+    "value": {
+      "one": "{{count}} routine paused.",
+      "other": "{{count}} routines paused."
+    }
+  },
+  "routines.bulk.resumed": {
+    "value": {
+      "one": "{{count}} routine resumed.",
+      "other": "{{count}} routines resumed."
+    }
+  },
+  "routines.bulk.deleted": {
+    "value": {
+      "one": "{{count}} routine deleted.",
+      "other": "{{count}} routines deleted."
+    }
+  },
+  "routines.bulk.failed": {
+    "value": {
+      "one": "{{count}} routine didn't change.",
+      "other": "{{count}} routines didn't change."
+    }
+  },
+  "routines.bulk.runsStopped": {
+    "value": "Runs in progress stopped too."
   },
   "routines.usagePause.line": {
     "value": "It picks up by itself when the limit resets. Nothing is posted in the conversation."
@@ -34594,6 +34708,9 @@
   },
   "wiki.audienceAgentDetail": {
     "value": "Agent"
+  },
+  "wiki.audienceWriter": {
+    "value": "Wrote most of these pages"
   },
   "wiki.audiencePeople": {
     "value": "People"
@@ -45667,7 +45784,7 @@
     "value": "Whoever creates the routine must be in the conversation and able to post there."
   },
   "errors.routine.actTakeOver": {
-    "value": "Take the routine over before changing its instructions or agent."
+    "value": "Take the routine over before changing this."
   },
   "errors.routine.trustCreatorOnly": {
     "value": "Only the routine's creator can turn on \"Comes from one of our systems\". Ask them, or take the routine over first."
@@ -52706,6 +52823,9 @@
   "usageOverview.days.byAgent": {
     "value": "Tokens by day and agent"
   },
+  "usageOverview.days.byDepartment": {
+    "value": "Tokens by day and department"
+  },
   "usageOverview.days.today": {
     "value": "today"
   },
@@ -52802,14 +52922,8 @@
   "usageOverview.facts.tokens": {
     "value": "{{n}} tokens"
   },
-  "usageOverview.facts.price": {
-    "value": "API price"
-  },
   "usageOverview.facts.billed": {
-    "value": "Charged by the API"
-  },
-  "usageOverview.facts.keys": {
-    "value": "{{billed}} paid through the key"
+    "value": "Paid through the key"
   },
   "usageOverview.when.title": {
     "value": "When the team works"
@@ -52991,9 +53105,6 @@
   "peopleUsage.about": {
     "value": "You see how much each person uses and with which agents. What private conversations say never shows here."
   },
-  "peopleUsage.plansAbout": {
-    "value": "The plan is already paid for. This amount only compares use between people."
-  },
   "peopleUsage.sub": {
     "value": {
       "one": "{{month}} · {{count}} person · {{amount}} of AI",
@@ -53107,6 +53218,12 @@
   },
   "peopleUsage.meter.noLimit": {
     "value": "· no limit"
+  },
+  "peopleUsage.meter.ofLimit": {
+    "value": "<b>{{percent}}</b> of the limit"
+  },
+  "peopleUsage.meter.ofTotal": {
+    "value": "<b>{{percent}}</b> of the total"
   },
   "peopleUsage.meter.estimate": {
     "value": "≈ {{amount}} at API prices"
@@ -53275,9 +53392,6 @@
   },
   "peopleUsage.mine.recent": {
     "value": "What you did lately"
-  },
-  "peopleUsage.mine.ofLimit": {
-    "value": "{{percent}}% of the limit"
   },
   "peopleUsage.card.title": {
     "value": "You've reached your usage limit for this month"

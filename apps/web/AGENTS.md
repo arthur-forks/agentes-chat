@@ -66,6 +66,7 @@ exists; a job that isn't here gets its line when it gets its first dialog. [`tes
 | An agent asks for something in the chat | `RequestCard`; an offer or a note, `RequestNote`: the main button first, the quiet one after |
 | Give files to an app, open one of its files | `usePageFiles()`: `AddFiles`, `AppFileView`; what a page asks for never draws a picker of its own |
 | Ask before something that can't be undone | the kit's `Dialog size="sm"`, Cancel and a `danger` button named by its verb |
+| Stop a routine's run | `useStopRoutine()`, which asks first; an answer in a chat stops at once |
 | Say what happened | a toast with Undo where it can be undone, never a second question |
 
 `bun scripts/ui-check.ts <files>` prints what a change adds against these rules. To run it after each edit, put this in

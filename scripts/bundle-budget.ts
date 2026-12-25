@@ -85,9 +85,11 @@ export const BUDGET = {
    * and what stays as an app is deleted, and where its sign-ins may stay listed, ADR 0414 §6, and an app that agentes.chat
    * paused itself, who was told, and what of an app was read, in the audit, ADR 0414 §10 and §11; 430: an account an app
    * signs in to by itself, what its code can read, its list by key and what became of one, ADR 0408 §8; 431: the folders
-   * of an agent's email, why one is in Spam and the way out, and where a domain's records go, ADR 0333.
+   * of an agent's email, why one is in Spam and the way out, and where a domain's records go, ADR 0333; 439: what a
+   * person sees, lent to an app: the card, what it read in their name and how each is taken back, ADR 0409 §7 and §8, beside
+   * the questions before a run stops, who sees a new dashboard, and the choices the message box and the Vault gained.
    */
-  locale: 431,
+  locale: 439,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);

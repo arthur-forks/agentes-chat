@@ -1976,7 +1976,10 @@
     "openPage": "Tam sayfa aç",
     "moveUp": "Yukarı taşı",
     "moveDown": "Aşağı taşı",
-    "restoreOrder": "Varsayılan sırayı geri yükle"
+    "restoreOrder": "Varsayılan sırayı geri yükle",
+    "hideFromList": "Bu listeden gizle",
+    "showInList": "Listemde göster",
+    "hiddenFromList": "Listenizden gizlendi. Ekip'te ve aramada görünmeye devam eder."
   },
   "install": {
     "frames": "{{system}} için kurulum",
@@ -2295,7 +2298,9 @@
       "order": "Bölüm sırası",
       "orderHint": "Sürükleyin ya da okları kullanın. Örneğin önce ajanlar.",
       "moveSection": "{{name}} bölümünü taşımak için sürükleyin veya seçenekler için tıklayın",
-      "moveTool": "{{name}} öğesini taşımak için sürükleyin"
+      "moveTool": "{{name}} öğesini taşımak için sürükleyin",
+      "hiddenAgents": "Gizlenen ajanlar",
+      "showAgent": "Göster"
     },
     "profileHint": "Ad, fotoğraf ve @",
     "email": {
@@ -2778,6 +2783,8 @@
     "restore": "Geri getir",
     "restoreAction": "{{name}} ajanını geri getir",
     "restored": "{{name}} ekibe geri döndü.",
+    "restoredMany_one": "{{count}} ajan ekibe geri döndü.",
+    "restoredMany_other": "{{count}} ajan ekibe geri döndü.",
     "emptyTitle": "Ajan ekibinizi kurun",
     "empty": "Her ajanın bir rolü vardır ve kişilerle aynı kanallarda birlikte çalışır.",
     "emptyViewerTitle": "Ajan ekibiniz burada görünür",
@@ -4200,10 +4207,12 @@
     "title": "Bu bir API anahtarına benziyor",
     "titleSecret": "Bu bir anahtar ya da şifreye benziyor",
     "line": "Henüz gönderilmedi. Bu konuşmadaki herkes okurdu.",
+    "skillLine": "Henüz kaydedilmedi. Bu beceriyi açabilen herkes okurdu.",
     "vault": "Vault'a kaydet",
     "useAsAi": "Yapay zekâ anahtarı olarak kullan",
     "remove": "Kaldır",
     "send": "Yine de gönder",
+    "saveAnyway": "Yine de kaydet",
     "saved": "Erişimi olan ajanlar onu {{name}} adıyla kullanır."
   },
   "costlyCard": {
@@ -9937,6 +9946,12 @@
       "due_date_set": "son tarihi {{date}} olarak ayarladı",
       "due_date_removed": "son tarihi kaldırdı",
       "pr_linked": "PR #{{number}} bağladı",
+      "pr_merged": "PR #{{number}} birleştirdi",
+      "pr_merged_open": "PR #{{number}} birleştirdi. İş bitmediği için görev {{status}} durumunda kalıyor",
+      "pr_merged_open_criteria_one": "PR #{{number}} birleştirdi. {{count}} kriter hâlâ açık olduğu için görev {{status}} durumunda kalıyor",
+      "pr_merged_open_criteria_other": "PR #{{number}} birleştirdi. {{count}} kriter hâlâ açık olduğu için görev {{status}} durumunda kalıyor",
+      "pr_merged_open_steps_one": "PR #{{number}} birleştirdi. {{count}} alt görev hâlâ açık olduğu için görev {{status}} durumunda kalıyor",
+      "pr_merged_open_steps_other": "PR #{{number}} birleştirdi. {{count}} alt görev hâlâ açık olduğu için görev {{status}} durumunda kalıyor",
       "github_linked": "GitHub'a bağladı",
       "github_unlinked": "GitHub bağlantısını kaldırdı",
       "after_set": "#{{number}} sonrasına koydu",
@@ -10473,12 +10488,14 @@
       "start": {
         "schedule": "Belirli bir zamanda",
         "event": "Bir olay gerçekleştiğinde",
-        "email": "E-posta geldiğinde"
+        "email": "E-posta geldiğinde",
+        "telegram": "Telegram mesajı geldiğinde"
       },
       "example": {
         "schedule": "Örneğin her pazartesi saat 09.00’da.",
         "event": "Örneğin birisi GitHub’da bir pull request açtığında.",
         "email": "Klasöre, gönderene veya konuya göre filtreleyin.",
+        "telegram": "Botunuzla özel bir sohbet veya ondan bahseden bir mesaj.",
         "connector": "Alıcıya, gönderene veya konuya göre filtreleyin.",
         "webhook": "Başka bir hizmet rutinin URL’sine veri gönderir."
       },
@@ -10490,6 +10507,7 @@
       "created": "Rutin oluşturuldu.",
       "required": "Ajanın ne yapması gerektiğini yazın.",
       "noAgents": "Rutin oluşturmadan önce bir ajan oluşturun.",
+      "noTelegram": "Önce bir Telegram botu bağlayın.",
       "parseError": {
         "schedule_unreadable": "Süre okunamadı. “2 haftada bir pazartesi saat 9'da” gibi deneyin.",
         "schedule_never": "Bu zamanlama hiçbir zaman gerçekleşmiyor.",
@@ -10643,6 +10661,28 @@
     "openInChat": "Konuşmada aç",
     "stop": "Durdur",
     "stoppedToast": "Çalıştırma durduruldu.",
+    "stopTitle": "“{{title}}” durdurulsun mu?",
+    "stopTitleUnnamed": "Bu rutinin çalıştırması durdurulsun mu?",
+    "pauseRunningTitle": "“{{title}}” duraklatılsın mı?",
+    "pauseRunningBody": "Süren çalıştırma da durur ve sürdürülemez.",
+    "stopBody": "{{name}} hemen durur. Bu çalıştırma sürdürülemez.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} rutin silinsin mi?",
+      "deleteTitle_other": "{{count}} rutin silinsin mi?",
+      "deleteBody": "Çalışmayı bırakır ve listeden çıkarlar. Geçmiş çalıştırmalar geçmişte kalır.",
+      "pauseTitle_one": "{{count}} rutin duraklatılsın mı?",
+      "pauseTitle_other": "{{count}} rutin duraklatılsın mı?",
+      "runsStop": "Süren çalıştırmalar da durur ve sürdürülemez.",
+      "paused_one": "{{count}} rutin duraklatıldı.",
+      "paused_other": "{{count}} rutin duraklatıldı.",
+      "resumed_one": "{{count}} rutin sürdürüldü.",
+      "resumed_other": "{{count}} rutin sürdürüldü.",
+      "deleted_one": "{{count}} rutin silindi.",
+      "deleted_other": "{{count}} rutin silindi.",
+      "failed_one": "{{count}} rutin değişmedi.",
+      "failed_other": "{{count}} rutin değişmedi.",
+      "runsStopped": "Süren çalıştırmalar da durdu."
+    },
     "usagePause": {
       "line": "Sınır sıfırlanınca kendi kendine devam eder. Konuşmaya hiçbir şey yazılmaz.",
       "lineLimit": "Sınır sıfırlanınca kendi kendine çalışır. Konuşmaya hiçbir şey yazılmaz.",
@@ -14187,6 +14227,7 @@
     "audienceRoles": "Roller",
     "audienceRoleDetail": "Rol",
     "audienceAgentDetail": "Ajan",
+    "audienceWriter": "Bu sayfaların çoğunu yazdı",
     "audiencePeople": "Kişiler",
     "audienceSaved": "Erişim güncellendi.",
     "audienceOpened": "Artık herkes görebilir ve düzenleyebilir.",
@@ -18683,7 +18724,7 @@
       "tooFrequent": "Bir rutin en sık 15 dakikada bir çalışır. Daha uzun bir aralık seçin.",
       "tooMany": "Bu ajanın zaten 20 etkin rutini var. Önce birini duraklatın veya silin.",
       "creatorCannotPost": "Rutini oluşturan kişi konuşmada olmalı ve oraya yazabilmeli.",
-      "actTakeOver": "Talimatlarını veya ajanını değiştirmeden önce rutini devralın.",
+      "actTakeOver": "Bunu değiştirmeden önce rutini devralın.",
       "trustCreatorOnly": "\"Kendi sistemlerimizden geliyor\" seçeneğini yalnızca rutini oluşturan kişi açabilir. O kişiden isteyin ya da önce rutini devralın.",
       "takeOverNoAccess": "Rutini devralmadan önce onun konuşmasına katılın.",
       "agentNotInChannel": "Önce ajanı konuşmaya ekleyin.",
@@ -21504,6 +21545,7 @@
       "label": "Güne ve modele göre token",
       "byAccount": "Güne ve hesaba göre token",
       "byAgent": "Güne ve ajana göre token",
+      "byDepartment": "Güne ve departmana göre token",
       "today": "bugün",
       "soFar": "şimdiye kadar"
     },
@@ -21544,9 +21586,7 @@
       "night": "Gece yarısından 7'ye",
       "each": "Yanıt başına",
       "tokens": "{{n}} token",
-      "price": "API fiyatı",
-      "billed": "API ücreti",
-      "keys": "{{billed}} anahtarla ödendi"
+      "billed": "Anahtarla ödenen"
     },
     "when": {
       "title": "Takım ne zaman çalışıyor",
@@ -21628,7 +21668,6 @@
     },
     "title": "Kişi başına kullanım",
     "about": "Her kişinin ne kadar ve hangi ajanlarla kullandığını görürsün. Özel konuşmaların içeriği burada asla görünmez.",
-    "plansAbout": "Plan zaten ödendi. Bu tutar yalnızca kişiler arasındaki kullanımı karşılaştırır.",
     "sub_one": "{{month}} · {{count}} kişi · {{amount}} yapay zekâ",
     "sub_other": "{{month}} · {{count}} kişi · {{amount}} yapay zekâ",
     "subPlans_one": "{{month}} · {{count}} kişi · {{amount}}",
@@ -21676,6 +21715,8 @@
     "meter": {
       "of": "/ {{limit}}",
       "noLimit": "· limitsiz",
+      "ofLimit": "Limitin <b>{{percent}}</b> kadarı",
+      "ofTotal": "Toplamın <b>{{percent}}</b> kadarı",
       "estimate": "API fiyatıyla ≈ {{amount}}",
       "approx": "≈ {{amount}}"
     },
@@ -21741,8 +21782,7 @@
       "noLimit": "Bu ay kullanım limitin yok",
       "renews": "{{date}} tarihinde yenilenir.",
       "near": "Limite yakınsın, bir yöneticiden daha fazlasını iste.",
-      "recent": "Son yaptıkların",
-      "ofLimit": "Limitin %{{percent}} kadarı"
+      "recent": "Son yaptıkların"
     },
     "card": {
       "title": "Bu ayki kullanım limitine ulaştın",

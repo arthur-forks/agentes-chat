@@ -49,6 +49,65 @@ export const AiCannotRun: StoryObj = screen(path, {
 
 type Context = { loaded: Record<string, unknown> };
 
+/** Two picked: the bar pauses or deletes them together. */
+export const BulkSelection: StoryObj = screen(path, {
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    const boxes = await page().findAllByRole("checkbox", {}, { timeout: 5000 });
+    for (const box of boxes.slice(0, 2)) await userEvent.click(box);
+    await expect(
+      await page().findByRole("button", { name: t("drive.clearSelection") }, { timeout: 5000 }),
+    ).toBeVisible();
+  },
+});
+
+/** Delete pressed on the ones picked: asked once for all of them. */
+export const BulkDelete: StoryObj = screen(path, {
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    const boxes = await page().findAllByRole("checkbox", {}, { timeout: 5000 });
+    for (const box of boxes.slice(0, 2)) await userEvent.click(box);
+    await userEvent.click(await page().findByRole("button", { name: t("routines.delete") }, { timeout: 5000 }));
+    await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
+  },
+});
+
+const running: NonNullable<Parameters<typeof screen>[1]>["prepare"] = (api) => {
+  const list = api.routines.list;
+  api.routines.list = async (orgId) => (await list(orgId)).map((r) => ({ ...r, state: "running" as const }));
+};
+
+/** Pause pressed on some at work: asked first, their runs end too. */
+export const BulkPauseAsks: StoryObj = screen(path, {
+  prepare: running,
+  play: async (context) => {
+    const { t } = storyI18n(context);
+    const boxes = await page().findAllByRole("checkbox", {}, { timeout: 5000 });
+    for (const box of boxes.slice(0, 2)) await userEvent.click(box);
+    await userEvent.click(await page().findByRole("button", { name: t("routines.pause") }, { timeout: 5000 }));
+    await expect(await page().findByRole("dialog", {}, { timeout: 5000 })).toBeVisible();
+  },
+});
+
+/** Stop on a run at work, asked first: that run can't be continued. */
+export const StopAsks: StoryObj = {
+  ...screen(path, {
+    prepare: running,
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      await openWeekly();
+      await userEvent.click(await page().findByRole("button", { name: t("routines.stop") }));
+      await expect(
+        await page().findByRole("dialog", { name: t("routines.stopTitle", { title: "Weekly summary" }) }),
+      ).toBeVisible();
+    },
+  }),
+  parameters: {
+    layout: "fullscreen",
+    covers: { route: "/org/$orgId/routines", files: ["pages/RoutinesPage.tsx", "components/StopRoutineDialog.tsx"] },
+  },
+};
+
 /** The list by what each routine used this week, a failing one's state beside its tokens. */
 export const MostUsed: StoryObj = screen(path, {
   prepare: (api) => {
@@ -87,6 +146,50 @@ export const TriggerChoices: StoryObj = screen(path, {
     await expect(await page().findByRole("option", { name: t("routines.form.start.event") })).toBeVisible();
   },
 });
+
+/** Saved Telegram routines that hear no bot: each row says what is missing, and the open one has the way out. */
+export const TelegramNotHeard: StoryObj = {
+  ...screen(path, {
+    prepare: (api) => {
+      const list = api.routines.list;
+      api.routines.list = async (orgId) =>
+        (await list(orgId)).map((r, i) => ({
+          ...r,
+          active: true,
+          state: "active",
+          trigger: { type: "event", event: "telegram.message", lacks: i % 2 ? "bot" : "access" },
+        }));
+    },
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      await openWeekly();
+      await expect(await page().findByRole("dialog")).toHaveTextContent(t("routines.form.start.telegram"));
+    },
+  }),
+  parameters: {
+    layout: "fullscreen",
+    covers: { route: "/org/$orgId/routines", files: ["pages/RoutinesPage.tsx", "components/TelegramTrigger.tsx"] },
+  },
+};
+
+/** Telegram picked with no bot connected, back from the app store: what is missing and the way to it. */
+export const TelegramWithoutABot: StoryObj = {
+  ...screen(path, {
+    play: async (context) => {
+      const { t } = storyI18n(context);
+      await openNew(context);
+      await userEvent.click(await page().findByRole("combobox", { name: t("routines.form.when") }));
+      await userEvent.click(await page().findByRole("option", { name: t("routines.form.start.telegram") }));
+      const store = await page().findByRole("dialog", { name: t("appStore.title") }, { timeout: 5000 });
+      await userEvent.click(within(store).getByRole("button", { name: t("common.close") }));
+      await expect(await page().findByText(t("routines.form.noTelegram"))).toBeVisible();
+    },
+  }),
+  parameters: {
+    layout: "fullscreen",
+    covers: { route: "/org/$orgId/routines", files: ["pages/RoutinesPage.tsx", "components/TelegramTrigger.tsx"] },
+  },
+};
 
 async function openWeekly() {
   const row = await page().findByText("Weekly summary", {}, { timeout: 5000 });

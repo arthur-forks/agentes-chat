@@ -2120,7 +2120,10 @@
     "openPage": "Otwórz na pełnej stronie",
     "moveUp": "Przenieś wyżej",
     "moveDown": "Przenieś niżej",
-    "restoreOrder": "Przywróć domyślną kolejność"
+    "restoreOrder": "Przywróć domyślną kolejność",
+    "hideFromList": "Ukryj na tej liście",
+    "showInList": "Pokaż na mojej liście",
+    "hiddenFromList": "Ukryto na Twojej liście. Nadal widać w Zespole i w wyszukiwaniu."
   },
   "install": {
     "frames": "Jak zainstalować na {{system}}",
@@ -2439,7 +2442,9 @@
       "order": "Kolejność sekcji",
       "orderHint": "Przeciągnij albo użyj strzałek. Na przykład agenci na początku.",
       "moveSection": "Przeciągnij, aby przenieść sekcję {{name}}, lub kliknij, aby zobaczyć opcje",
-      "moveTool": "Przeciągnij, aby przenieść: {{name}}"
+      "moveTool": "Przeciągnij, aby przenieść: {{name}}",
+      "hiddenAgents": "Ukryci agenci",
+      "showAgent": "Pokaż"
     },
     "profileHint": "Imię, zdjęcie i @",
     "email": {
@@ -2964,6 +2969,10 @@
     "restoreAction_female": "Przywróć agentkę {{name}}",
     "restored": "{{name}} wrócił do zespołu.",
     "restored_female": "{{name}} wróciła do zespołu.",
+    "restoredMany_one": "{{count}} agent wrócił do zespołu.",
+    "restoredMany_few": "{{count}} agentów wróciło do zespołu.",
+    "restoredMany_many": "{{count}} agentów wróciło do zespołu.",
+    "restoredMany_other": "{{count}} agenta wróciło do zespołu.",
     "emptyTitle": "Zbuduj swój zespół agentów",
     "empty": "Każdy agent ma swoją rolę i pracuje razem z ludźmi, na tych samych kanałach.",
     "emptyViewerTitle": "Tu pojawi się twój zespół agentów",
@@ -4537,10 +4546,12 @@
     "title": "To wygląda na klucz API",
     "titleSecret": "To wygląda na klucz lub hasło",
     "line": "Nie został jeszcze wysłany. Przeczytaliby go wszyscy w tej rozmowie.",
+    "skillLine": "Jeszcze nie zapisano. Przeczytaliby to wszyscy, którzy mogą otworzyć tę umiejętność.",
     "vault": "Zapisz w Vault",
     "useAsAi": "Użyj jako klucza AI",
     "remove": "Usuń",
     "send": "Wyślij mimo to",
+    "saveAnyway": "Zapisz mimo to",
     "saved": "Agenci z dostępem używają go pod nazwą {{name}}."
   },
   "costlyCard": {
@@ -10673,6 +10684,16 @@
       "due_date_set": "ustawił(a) termin na {{date}}",
       "due_date_removed": "usunął(ęła) termin",
       "pr_linked": "powiązał(a) PR #{{number}}",
+      "pr_merged": "scalił(a) PR #{{number}}",
+      "pr_merged_open": "scalił(a) PR #{{number}}. Praca nie jest skończona, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_criteria_one": "scalił(a) PR #{{number}}. {{count}} kryterium jest wciąż otwarte, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_criteria_few": "scalił(a) PR #{{number}}. {{count}} kryteria są wciąż otwarte, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_criteria_many": "scalił(a) PR #{{number}}. {{count}} kryteriów jest wciąż otwartych, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_criteria_other": "scalił(a) PR #{{number}}. {{count}} kryterium jest wciąż otwarte, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_steps_one": "scalił(a) PR #{{number}}. {{count}} podzadanie jest wciąż otwarte, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_steps_few": "scalił(a) PR #{{number}}. {{count}} podzadania są wciąż otwarte, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_steps_many": "scalił(a) PR #{{number}}. {{count}} podzadań jest wciąż otwartych, więc zadanie zostaje w stanie „{{status}}”",
+      "pr_merged_open_steps_other": "scalił(a) PR #{{number}}. {{count}} podzadania jest wciąż otwarte, więc zadanie zostaje w stanie „{{status}}”",
       "github_linked": "połączono z GitHub",
       "github_unlinked": "usunięto link do GitHub",
       "after_set": "ustawił(a) je po #{{number}}",
@@ -11219,12 +11240,14 @@
       "start": {
         "schedule": "Zgodnie z harmonogramem",
         "event": "Gdy wystąpi zdarzenie",
-        "email": "Gdy nadejdzie e-mail"
+        "email": "Gdy nadejdzie e-mail",
+        "telegram": "Gdy nadejdzie wiadomość na Telegramie"
       },
       "example": {
         "schedule": "Na przykład w każdy poniedziałek o 9:00.",
         "event": "Na przykład gdy ktoś otworzy pull request w serwisie GitHub.",
         "email": "Filtruj według folderu, nadawcy lub tematu.",
+        "telegram": "Prywatny czat z Twoim botem albo wiadomość, która o nim wspomina.",
         "connector": "Filtruj według odbiorcy, nadawcy lub tematu.",
         "webhook": "Inna usługa wysyła dane na adres URL rutyny."
       },
@@ -11236,6 +11259,7 @@
       "created": "Rutyna utworzona.",
       "required": "Napisz, co agent ma zrobić.",
       "noAgents": "Utwórz agenta, zanim utworzysz rutynę.",
+      "noTelegram": "Najpierw podłącz bota Telegrama.",
       "parseError": {
         "schedule_unreadable": "Nie udało się odczytać okresu. Spróbuj „co 2 tygodnie w poniedziałek o 9:00”.",
         "schedule_never": "Ten harmonogram nigdy nie wypada.",
@@ -11401,6 +11425,40 @@
     "openInChat": "Otwórz w rozmowie",
     "stop": "Zatrzymaj",
     "stoppedToast": "Uruchomienie zatrzymane.",
+    "stopTitle": "Zatrzymać „{{title}}”?",
+    "stopTitleUnnamed": "Zatrzymać uruchomienie tej rutyny?",
+    "pauseRunningTitle": "Wstrzymać „{{title}}”?",
+    "pauseRunningBody": "Trwające uruchomienie też się zatrzyma i nie da się go wznowić.",
+    "stopBody": "{{name}} zatrzymuje się teraz. Tego uruchomienia nie da się wznowić.",
+    "bulk": {
+      "deleteTitle_one": "Usunąć {{count}} rutynę?",
+      "deleteTitle_few": "Usunąć {{count}} rutyny?",
+      "deleteTitle_many": "Usunąć {{count}} rutyn?",
+      "deleteTitle_other": "Usunąć {{count}} rutyny?",
+      "deleteBody": "Przestaną działać i znikną z listy. Wcześniejsze uruchomienia zostaną w historii.",
+      "pauseTitle_one": "Wstrzymać {{count}} rutynę?",
+      "pauseTitle_few": "Wstrzymać {{count}} rutyny?",
+      "pauseTitle_many": "Wstrzymać {{count}} rutyn?",
+      "pauseTitle_other": "Wstrzymać {{count}} rutyny?",
+      "runsStop": "Trwające uruchomienia też się zatrzymają i nie da się ich wznowić.",
+      "paused_one": "Wstrzymano {{count}} rutynę.",
+      "paused_few": "Wstrzymano {{count}} rutyny.",
+      "paused_many": "Wstrzymano {{count}} rutyn.",
+      "paused_other": "Wstrzymano {{count}} rutyny.",
+      "resumed_one": "Wznowiono {{count}} rutynę.",
+      "resumed_few": "Wznowiono {{count}} rutyny.",
+      "resumed_many": "Wznowiono {{count}} rutyn.",
+      "resumed_other": "Wznowiono {{count}} rutyny.",
+      "deleted_one": "Usunięto {{count}} rutynę.",
+      "deleted_few": "Usunięto {{count}} rutyny.",
+      "deleted_many": "Usunięto {{count}} rutyn.",
+      "deleted_other": "Usunięto {{count}} rutyny.",
+      "failed_one": "Nie zmieniono {{count}} rutyny.",
+      "failed_few": "Nie zmieniono {{count}} rutyn.",
+      "failed_many": "Nie zmieniono {{count}} rutyn.",
+      "failed_other": "Nie zmieniono {{count}} rutyny.",
+      "runsStopped": "Trwające uruchomienia też zostały zatrzymane."
+    },
     "usagePause": {
       "line": "Wznowi się samo, gdy limit się odnowi. W rozmowie nic się nie pojawi.",
       "lineLimit": "Uruchomi się sama, gdy limit się odnowi. W rozmowie nic się nie pojawi.",
@@ -15288,6 +15346,7 @@
     "audienceRoles": "Role",
     "audienceRoleDetail": "Rola",
     "audienceAgentDetail": "Agent",
+    "audienceWriter": "Autor większości tych stron",
     "audiencePeople": "Osoby",
     "audienceSaved": "Zaktualizowano dostęp.",
     "audienceOpened": "Wszyscy mogą ją zobaczyć i edytować.",
@@ -20024,7 +20083,7 @@
       "tooFrequent": "Rutyna uruchamia się najczęściej co 15 minut. Wybierz dłuższy odstęp.",
       "tooMany": "Ten agent ma już 20 aktywnych rutyn. Najpierw wstrzymaj lub usuń jedną.",
       "creatorCannotPost": "Osoba, która tworzy rutynę, musi być w rozmowie i móc w niej pisać.",
-      "actTakeOver": "Przejmij rutynę, zanim zmienisz jej instrukcje lub agenta.",
+      "actTakeOver": "Przejmij rutynę, zanim to zmienisz.",
       "trustCreatorOnly": "Tylko osoba, która utworzyła rutynę, może włączyć „Pochodzi z naszego systemu”. Poproś ją o to albo najpierw przejmij rutynę.",
       "takeOverNoAccess": "Dołącz do rozmowy rutyny, zanim ją przejmiesz.",
       "agentNotInChannel": "Najpierw dodaj agenta do rozmowy.",
@@ -22940,6 +22999,7 @@
       "label": "Tokeny według dnia i modelu",
       "byAccount": "Tokeny według dnia i konta",
       "byAgent": "Tokeny według dnia i agenta",
+      "byDepartment": "Tokeny według dnia i działu",
       "today": "dziś",
       "soFar": "do tej pory"
     },
@@ -22984,9 +23044,7 @@
       "night": "Od północy do 7:00",
       "each": "Na odpowiedź",
       "tokens": "{{n}} tokenów",
-      "price": "Cena w API",
-      "billed": "Naliczone przez API",
-      "keys": "{{billed}} zapłacone kluczem"
+      "billed": "Zapłacone kluczem"
     },
     "when": {
       "title": "Kiedy pracuje zespół",
@@ -23072,7 +23130,6 @@
     },
     "title": "Użycie według osób",
     "about": "Widzisz, ile używa każda osoba i z którymi agentami. Treść prywatnych rozmów nigdy się tu nie pojawia.",
-    "plansAbout": "Plan jest już opłacony. Ta kwota służy tylko do porównania użycia między osobami.",
     "sub_one": "{{month}} · {{count}} osoba · {{amount}} na AI",
     "sub_few": "{{month}} · {{count}} osoby · {{amount}} na AI",
     "sub_many": "{{month}} · {{count}} osób · {{amount}} na AI",
@@ -23124,6 +23181,8 @@
     "meter": {
       "of": "z {{limit}}",
       "noLimit": "· bez limitu",
+      "ofLimit": "<b>{{percent}}</b> limitu",
+      "ofTotal": "<b>{{percent}}</b> całości",
       "estimate": "≈ {{amount}} po cenach API",
       "approx": "≈ {{amount}}"
     },
@@ -23191,8 +23250,7 @@
       "noLimit": "Nie masz limitu użycia w tym miesiącu",
       "renews": "Odnawia się {{date}}.",
       "near": "Blisko limitu, poproś admina o więcej.",
-      "recent": "Co ostatnio zrobiono",
-      "ofLimit": "{{percent}}% limitu"
+      "recent": "Co ostatnio zrobiono"
     },
     "card": {
       "title": "Osiągnięto Twój limit użycia w tym miesiącu",

@@ -1980,7 +1980,10 @@
     "openPage": "Ganze Seite öffnen",
     "moveUp": "Nach oben",
     "moveDown": "Nach unten",
-    "restoreOrder": "Standardreihenfolge wiederherstellen"
+    "restoreOrder": "Standardreihenfolge wiederherstellen",
+    "hideFromList": "Aus dieser Liste ausblenden",
+    "showInList": "In meiner Liste anzeigen",
+    "hiddenFromList": "Aus deiner Liste ausgeblendet. Im Team und in der Suche weiterhin zu finden."
   },
   "install": {
     "frames": "So installierst du es auf {{system}}",
@@ -2299,7 +2302,9 @@
       "order": "Reihenfolge der Bereiche",
       "orderHint": "Zieh oder nutze die Pfeile. Zum Beispiel Agenten zuerst.",
       "moveSection": "Ziehen, um den Bereich {{name}} zu verschieben, oder klicken für Optionen",
-      "moveTool": "Ziehen, um {{name}} zu verschieben"
+      "moveTool": "Ziehen, um {{name}} zu verschieben",
+      "hiddenAgents": "Ausgeblendete Agenten",
+      "showAgent": "Anzeigen"
     },
     "profileHint": "Name, Foto und @",
     "email": {
@@ -2782,6 +2787,8 @@
     "restore": "Wiederherstellen",
     "restoreAction": "{{name}} wiederherstellen",
     "restored": "{{name}} ist wieder im Team.",
+    "restoredMany_one": "{{count}} Agent ist wieder im Team.",
+    "restoredMany_other": "{{count}} Agenten sind wieder im Team.",
     "emptyTitle": "Stell dein Team aus Agenten zusammen",
     "empty": "Jeder Agent hat eine Rolle und arbeitet mit den Personen zusammen, in denselben Kanälen.",
     "emptyViewerTitle": "Dein Team aus Agenten erscheint hier",
@@ -4224,10 +4231,12 @@
     "title": "Das sieht nach einem API-Schlüssel aus",
     "titleSecret": "Das sieht nach einem Schlüssel oder Passwort aus",
     "line": "Er wurde noch nicht gesendet. Alle in dieser Unterhaltung würden ihn lesen.",
+    "skillLine": "Es ist noch nicht gespeichert. Alle, die diesen Skill öffnen können, würden es lesen.",
     "vault": "Im Vault speichern",
     "useAsAi": "Als KI-Schlüssel verwenden",
     "remove": "Entfernen",
     "send": "Trotzdem senden",
+    "saveAnyway": "Trotzdem speichern",
     "saved": "Agenten mit Zugriff verwenden ihn unter dem Namen {{name}}."
   },
   "costlyCard": {
@@ -9990,6 +9999,12 @@
       "due_date_set": "hat das Fälligkeitsdatum auf {{date}} gesetzt",
       "due_date_removed": "hat das Fälligkeitsdatum entfernt",
       "pr_linked": "hat PR #{{number}} verknüpft",
+      "pr_merged": "hat PR #{{number}} gemergt",
+      "pr_merged_open": "hat PR #{{number}} gemergt. Die Arbeit ist noch nicht fertig, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_criteria_one": "hat PR #{{number}} gemergt. {{count}} Kriterium ist noch offen, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_criteria_other": "hat PR #{{number}} gemergt. {{count}} Kriterien sind noch offen, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_steps_one": "hat PR #{{number}} gemergt. {{count}} Unteraufgabe ist noch offen, deshalb bleibt die Aufgabe {{status}}",
+      "pr_merged_open_steps_other": "hat PR #{{number}} gemergt. {{count}} Unteraufgaben sind noch offen, deshalb bleibt die Aufgabe {{status}}",
       "github_linked": "hat es mit GitHub verknüpft",
       "github_unlinked": "hat den GitHub-Link entfernt",
       "after_set": "hat sie nach #{{number}} eingeplant",
@@ -10528,12 +10543,14 @@
       "start": {
         "schedule": "Nach Zeitplan",
         "event": "Bei einem Ereignis",
-        "email": "Beim Eingang einer E-Mail"
+        "email": "Beim Eingang einer E-Mail",
+        "telegram": "Beim Eingang einer Telegram-Nachricht"
       },
       "example": {
         "schedule": "Zum Beispiel jeden Montag um 9 Uhr.",
         "event": "Zum Beispiel, wenn jemand einen Pull Request auf GitHub öffnet.",
         "email": "Nach Ordner, Absender oder Betreff filtern.",
+        "telegram": "Ein privater Chat mit deinem Bot oder eine Nachricht, die ihn erwähnt.",
         "connector": "Nach Empfänger, Absender oder Betreff filtern.",
         "webhook": "Ein anderer Dienst sendet Daten an die URL der Routine."
       },
@@ -10545,6 +10562,7 @@
       "created": "Routine erstellt.",
       "required": "Sag, was der Agent tun soll.",
       "noAgents": "Erstelle einen Agenten, bevor du eine Routine erstellst.",
+      "noTelegram": "Verbinde zuerst einen Telegram-Bot.",
       "parseError": {
         "schedule_unreadable": "Der Zeitraum ließ sich nicht lesen. Versuch „alle 2 Wochen montags um 9 Uhr“.",
         "schedule_never": "Dieser Zeitplan tritt nie ein.",
@@ -10698,6 +10716,28 @@
     "openInChat": "In der Unterhaltung öffnen",
     "stop": "Stoppen",
     "stoppedToast": "Ausführung gestoppt.",
+    "stopTitle": "„{{title}}“ stoppen?",
+    "stopTitleUnnamed": "Diese Ausführung der Routine stoppen?",
+    "pauseRunningTitle": "„{{title}}“ pausieren?",
+    "pauseRunningBody": "Die laufende Ausführung stoppt auch und kann nicht fortgesetzt werden.",
+    "stopBody": "{{name}} stoppt sofort. Diese Ausführung lässt sich nicht fortsetzen.",
+    "bulk": {
+      "deleteTitle_one": "{{count}} Routine löschen?",
+      "deleteTitle_other": "{{count}} Routinen löschen?",
+      "deleteBody": "Sie laufen nicht mehr und verschwinden aus der Liste. Frühere Ausführungen bleiben im Verlauf.",
+      "pauseTitle_one": "{{count}} Routine pausieren?",
+      "pauseTitle_other": "{{count}} Routinen pausieren?",
+      "runsStop": "Laufende Ausführungen stoppen auch und lassen sich nicht fortsetzen.",
+      "paused_one": "{{count}} Routine pausiert.",
+      "paused_other": "{{count}} Routinen pausiert.",
+      "resumed_one": "{{count}} Routine fortgesetzt.",
+      "resumed_other": "{{count}} Routinen fortgesetzt.",
+      "deleted_one": "{{count}} Routine gelöscht.",
+      "deleted_other": "{{count}} Routinen gelöscht.",
+      "failed_one": "{{count}} Routine ist unverändert.",
+      "failed_other": "{{count}} Routinen sind unverändert.",
+      "runsStopped": "Laufende Ausführungen wurden auch gestoppt."
+    },
     "usagePause": {
       "line": "Sie macht von selbst weiter, wenn sich das Limit zurücksetzt. In der Unterhaltung wird nichts gepostet.",
       "lineLimit": "Sie läuft von selbst, wenn das Limit zurückgesetzt ist. In der Unterhaltung wird nichts gepostet.",
@@ -14256,6 +14296,7 @@
     "audienceRoles": "Rollen",
     "audienceRoleDetail": "Rolle",
     "audienceAgentDetail": "Agent",
+    "audienceWriter": "Hat die meisten dieser Seiten geschrieben",
     "audiencePeople": "Personen",
     "audienceSaved": "Zugriff aktualisiert.",
     "audienceOpened": "Alle können sie sehen und bearbeiten.",
@@ -18758,7 +18799,7 @@
       "tooFrequent": "Eine Routine läuft höchstens alle 15 Minuten. Wähl ein längeres Intervall.",
       "tooMany": "Dieser Agent hat schon 20 aktive Routinen. Pausier oder lösch zuerst eine.",
       "creatorCannotPost": "Wer die Routine erstellt, muss in der Unterhaltung sein und dort posten dürfen.",
-      "actTakeOver": "Übernimm die Routine, bevor du ihre Anweisungen oder ihren Agent änderst.",
+      "actTakeOver": "Übernimm die Routine, bevor du das änderst.",
       "trustCreatorOnly": "Nur wer die Routine erstellt hat, kann „Kommt aus einem unserer Systeme“ einschalten. Bitte diese Person darum oder übernimm die Routine zuerst.",
       "takeOverNoAccess": "Tritt der Unterhaltung der Routine bei, bevor du sie übernimmst.",
       "agentNotInChannel": "Füg den Agent zuerst zur Unterhaltung hinzu.",
@@ -21579,6 +21620,7 @@
       "label": "Tokens nach Tag und Modell",
       "byAccount": "Tokens nach Tag und Konto",
       "byAgent": "Tokens nach Tag und Agent",
+      "byDepartment": "Tokens nach Tag und Abteilung",
       "today": "heute",
       "soFar": "bisher"
     },
@@ -21619,9 +21661,7 @@
       "night": "Mitternacht bis 7 Uhr",
       "each": "Pro Antwort",
       "tokens": "{{n}} Tokens",
-      "price": "API-Preis",
-      "billed": "Von der API berechnet",
-      "keys": "{{billed}} über den Schlüssel bezahlt"
+      "billed": "Über den Schlüssel bezahlt"
     },
     "when": {
       "title": "Wann das Team arbeitet",
@@ -21703,7 +21743,6 @@
     },
     "title": "Nutzung pro Person",
     "about": "Du siehst, wie viel jede Person nutzt und mit welchen Agenten. Was in privaten Unterhaltungen steht, erscheint hier nie.",
-    "plansAbout": "Der Plan ist schon bezahlt. Dieser Betrag vergleicht nur die Nutzung zwischen Personen.",
     "sub_one": "{{month}} · {{count}} Person · {{amount}} für KI",
     "sub_other": "{{month}} · {{count}} Personen · {{amount}} für KI",
     "subPlans_one": "{{month}} · {{count}} Person · {{amount}}",
@@ -21751,6 +21790,8 @@
     "meter": {
       "of": "von {{limit}}",
       "noLimit": "· ohne Limit",
+      "ofLimit": "<b>{{percent}}</b> des Limits",
+      "ofTotal": "<b>{{percent}}</b> des Gesamtverbrauchs",
       "estimate": "≈ {{amount}} zu API-Preisen",
       "approx": "≈ {{amount}}"
     },
@@ -21816,8 +21857,7 @@
       "noLimit": "Du hast in diesem Monat kein Nutzungslimit",
       "renews": "Es erneuert sich am {{date}}.",
       "near": "Nah am Limit, bitte einen Admin um mehr.",
-      "recent": "Was du zuletzt gemacht hast",
-      "ofLimit": "{{percent}} % des Limits"
+      "recent": "Was du zuletzt gemacht hast"
     },
     "card": {
       "title": "Du hast dein Nutzungslimit für diesen Monat erreicht",
