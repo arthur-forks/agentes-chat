@@ -166,7 +166,11 @@ export class SystemVisits implements VisitsHere {
   look = ({ visit, not }: Asked) => this.toOpen<VisitSeen>(visit, "visit.look", { not });
   hand = ({ visit, events, back }: Asked) => this.toOpen<VisitHanded>(visit, "visit.hand", { events, back });
   drive = ({ visit, drive }: Asked) => this.toOpen<VisitDriven>(visit, "visit.drive", { drive });
-  private async toOpen<T>(id: unknown, op: "visit.look" | "visit.hand" | "visit.drive", rest: Asked): Promise<T | { gone: true }> {
+  private async toOpen<T>(
+    id: unknown,
+    op: "visit.look" | "visit.hand" | "visit.drive",
+    rest: Asked,
+  ): Promise<T | { gone: true }> {
     const its = typeof id === "string" ? this.live.get(id) : undefined;
     if (!its?.isUp) return { gone: true };
     return this.asks<T | { gone: true }>(
