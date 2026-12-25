@@ -121,7 +121,8 @@ export async function eachWithInbox(atWork?: ReturnType<typeof agentAtWork>) {
         appDatabases: its.a.databases,
         now: its.a.now,
       } as never);
-      its.a.later(ms);
+      // A slot is fired for within a minute, by what each schedule drew.
+      its.a.later(ms + MINUTE);
       await schedules.tick();
       await drainOutbox(its.a.f.db, { [FIRING_JOB]: schedules.run }, { now: its.a.now() });
       await settle();

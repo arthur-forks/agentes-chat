@@ -104,8 +104,9 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
       request.pieces.map(({ id }) => ({ id, knowsPrivate: true })),
     );
   await settle();
+  /** And the minute within which a slot is fired for, by what its schedule drew. */
   const schedulesGoOn = async (ms: number) => {
-    a.later(ms);
+    a.later(ms + MINUTE);
     await schedules.tick();
     await settle();
   };
@@ -195,9 +196,7 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
     later: schedulesGoOn,
     /** From now until the night has come and gone, whatever the hour. */
     async night() {
-      a.later(24 * 60 * MINUTE);
-      await schedules.tick();
-      await settle();
+      await schedulesGoOn(24 * 60 * MINUTE);
     },
     lend: (userId: string) => lendView(a.deps, as(userId), { away: false, history: true }),
     notes: async (userId = f.owner.id): Promise<{ id: string; title: string; place: string }[]> =>
