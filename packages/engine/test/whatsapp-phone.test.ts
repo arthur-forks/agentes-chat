@@ -87,10 +87,13 @@ test("both names in one part of the history are one conversation, whichever come
   const byBoth = { id: mapping.pnJid, ...mapping, messages: [filedMessage(mapping.pnJid, "N2", "Two", 50)] };
   await filed({ conversations: [byLid, byBoth] });
   await until(list, (found) => found.length > 0);
-  await filed({ conversations: [byBoth], phoneNumberToLidMappings: [mapping] });
+  // With one message more, which says that this part came too.
+  const again = { ...byBoth, messages: [...byBoth.messages, filedMessage(mapping.pnJid, "N3", "Three", 40)] };
+  await filed({ conversations: [again], phoneNumberToLidMappings: [mapping] });
+  await until(texts, (all) => all.includes("Three"));
   await until(state, ({ history }) => history.left === 0);
   expect(await list()).toHaveLength(1);
-  expect(await texts()).toEqual(["One", "Two"]);
+  expect(await texts()).toEqual(["One", "Two", "Three"]);
   expect((await state()).history).toEqual({ left: 0, lost: 0 });
 });
 

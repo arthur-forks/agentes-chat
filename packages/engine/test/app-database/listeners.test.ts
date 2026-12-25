@@ -81,18 +81,17 @@ const rowsIn = async <T>(app: App, text: string) =>
   JSON.parse(await first().databases.run(app, [{ text, values: [] }], { readOnly: true }))[0].rows as T[];
 /** Every copy there was of each key, by when it began, with its first and last beat in ms and how often another came between. */
 const copiesOf = async (app: App) => {
-  const rows = await rowsIn<[string, string, string, number, number]>(
+  // Both in one statement: a beat that comes between two would be in one alone.
+  const rows = await rowsIn<[string, string, string, number, number, string]>(
     app,
     `select key, copy, min(reason) reason, (extract(epoch from min(at)) * 1000)::float8 began,
-      (extract(epoch from max(at)) * 1000)::float8 ended from beats group by key, copy order by key, min(id)`,
-  );
-  const [turns] = await rowsIn<[string]>(
-    app,
-    `select count(*)::int from (select copy, lag(copy) over (partition by key order by id) before from beats) b
-      where before is distinct from copy`,
+      (extract(epoch from max(at)) * 1000)::float8 ended,
+      (select count(*)::int from (select copy, lag(copy) over (partition by key order by id) before from beats) b
+        where before is distinct from copy) turns
+      from beats group by key, copy order by key, min(id)`,
   );
   // One turn for each copy: none of a key's ever wrote again once another had.
-  expect(Number(turns?.[0])).toBe(rows.length);
+  expect(Number(rows[0]?.[5] ?? 0)).toBe(rows.length);
   const byKey = new Map<string, typeof rows>();
   for (const row of rows) byKey.set(row[0], [...(byKey.get(row[0]) ?? []), row]);
   return byKey;
