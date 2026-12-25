@@ -10,18 +10,20 @@ import {
   APP_VISIT_TABS,
 } from "@agenteschat/adapters/app-guards";
 import { hostOf, hostTakesIn } from "@agenteschat/adapters/app-sandbox/hosts";
+import type { BrowserInputEvent } from "@agenteschat/adapters/machine-protocol";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
 import type {
   VisitAnswer,
   VisitCommand,
   VisitFile,
+  VisitLook,
   VisitRefusal,
   VisitSecretCommand,
   VisitTarget,
   VisitUploadCommand,
   VisitValue,
 } from "@agenteschat/adapters/visits";
-import { type PageCall, pageCalls, type StreamSocket } from "./browser";
+import { type InputState, type PageCall, pageCalls, type StreamSocket } from "./browser";
 import { type CdpCommand, NO_PASSKEYS } from "./browser-traffic";
 import { RunnerError } from "./errors";
 import {
@@ -37,6 +39,7 @@ import {
 } from "./human-input";
 import { Downloads, Refused } from "./visit-downloads";
 import type { VisitFiles } from "./visit-files";
+import { handCalls } from "./visit-hands";
 import { MASKED, VISIT_SCRIPT } from "./visit-script";
 import { TypedSecrets } from "./visit-secrets";
 
@@ -100,6 +103,9 @@ const MAKES: Record<"screenshot" | "pdf", [method: string, params: Params]> = {
   screenshot: ["Page.captureScreenshot", { format: "png" }],
   pdf: ["Page.printToPDF", PRINT],
 };
+
+/** For a person's eyes: small, and as often as it changes. */
+const LOOKS = { format: "jpeg", quality: 60, optimizeForSpeed: true };
 
 /** A page that goes on by itself (a script, a refresh, a form just sent) does so within this. */
 const SETTLES_MS = 120;
@@ -422,10 +428,18 @@ export class VisitPage {
       coming.drop();
     }
   }
+  /** Does it to a page that shows dots where a typed value would be. */
+  private async covered<T>(does: () => Promise<T>): Promise<T> {
+    const { values } = this.secrets;
+    if (values.length === 0) return does();
+    await this.call("cover", null, values);
+    return does().finally(async () => {
+      if ((await this.call("uncover", null).catch(() => false)) !== true) throw new Error("the page changed");
+    });
+  }
   /** What shows now, or the whole page as it prints, with dots where a typed value would be. */
   private async pictureOf({ verb, most }: PictureCommand): Promise<VisitFile> {
     const { file, at } = this.opts.files.newOne();
-    const { values } = this.secrets;
     const { sessionId } = this.tab();
     const disk = await open(at, "wx", 0o600);
     let size = 0;
@@ -436,11 +450,7 @@ export class VisitPage {
       await disk.write(bytes);
     };
     try {
-      if (values.length > 0) await this.call("cover", null, values);
-      const made = await this.send(...MAKES[verb], sessionId, APP_VISIT_FILE_MS).finally(async () => {
-        if (values.length === 0) return;
-        if ((await this.call("uncover", null).catch(() => false)) !== true) throw new Error("the page changed");
-      });
+      const made = await this.covered(() => this.send(...MAKES[verb], sessionId, APP_VISIT_FILE_MS));
       if (verb === "screenshot") await keep(made.data);
       else
         for (let isOver = false; !isOver; ) {
@@ -728,6 +738,61 @@ export class VisitPage {
     });
     if (!field) throw new Error("no field");
     return { field };
+  }
+
+  // ── Whoever has it in place of the app's code (ADR 0411 §10) ───────────────
+
+  /** What the page shows. Null: it went on to another as it was looked at. */
+  async show(): Promise<VisitLook | null> {
+    try {
+      await this.stands();
+      const { sessionId } = this.tab();
+      const taken = await this.covered(() => this.send("Page.captureScreenshot", LOOKS, sessionId));
+      const about = await this.call("about", null);
+      if (typeof taken.data !== "string" || !isObject(about)) return null;
+      const url = urlOf(await this.address());
+      return {
+        ...{ mark: new Bun.CryptoHasher("sha256").update(taken.data).digest("hex"), data: taken.data },
+        ...{ width: Number(about.width), height: Number(about.height), host: url ? hostOf(url) : "" },
+        title: this.secrets.mask(String(about.title)).slice(0, WHAT_CHARS),
+      };
+    } catch (error) {
+      if (error instanceof VisitOver || this.over) throw new VisitOver("closed");
+      return null;
+    }
+  }
+
+  private readonly hands: InputState = { held: new Set() };
+  /** A person's presses and keys, one after the other. `kept`: some would have changed what the platform typed. */
+  async takeHands(events: readonly BrowserInputEvent[], back: boolean): Promise<{ kept: boolean }> {
+    const started = Date.now();
+    let kept = false;
+    for (const event of events) {
+      const its = handCalls(event, this.hands, Date.now(), started);
+      if (!its) continue;
+      if (its.waitMs > 0) await sleep(its.waitMs);
+      try {
+        await this.stands();
+        if (its.acts) await this.call("guard", null, this.secrets.values, true);
+        await this.input(its.calls);
+        if (its.acts && (await this.call("guarded", null)) === true) kept = true;
+      } catch (error) {
+        if (error instanceof VisitOver || this.over) throw new VisitOver("closed");
+        // The page went away under it: what comes next is for the one that is there then.
+      }
+    }
+    if (back) await this.goBack().catch(() => {});
+    if (this.over) throw new VisitOver("closed");
+    return { kept };
+  }
+  /** The page before, or the tab before where this one began here. */
+  private async goBack() {
+    const { sessionId, targetId } = this.tab();
+    const { entries, currentIndex } = await this.send("Page.getNavigationHistory", {}, sessionId);
+    const before = Array.isArray(entries) ? entries[Number(currentIndex) - 1] : undefined;
+    if (isObject(before) && before.url !== "about:blank")
+      await this.send("Page.navigateToHistoryEntry", { entryId: before.id }, sessionId);
+    else if (this.tabs.size > 1) await this.send("Target.closeTarget", { targetId });
   }
 
   // ── The connection ─────────────────────────────────────────────────────────
