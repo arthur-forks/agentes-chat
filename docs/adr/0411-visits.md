@@ -77,8 +77,8 @@
   `packages/engine/src/browser/handoff.ts`, since a run's and a Visit's share neither their people nor their ending. Every
   member of the channel may take control, or the one person of a `need.person`, with no key beside: approving the app's Need
   is the yes. Whoever has control and doesn't look for 2 minutes loses it, and another may come. No key of theirs copies,
-  cuts or pastes there, what they paste from their own computer is typed, and no button but the first is pressed. While a person has the page, watchers are told
-  who has it and see nothing of it. For the person, a typed field shows dots and the exact value is covered wherever the page
+  cuts or pastes there, what they paste from their own computer is typed, and no button but the first is pressed. While a
+  person has the page, watchers are told who has it and see nothing of it. For the person, a typed field shows dots and the exact value is covered wherever the page
   shows it. An agent names an element by its number alone, never a place on a picture, so nothing it asks for is judged by a
   model on a picture of the page. It has no tab, file, profile, computer or Vault login there, and its own browser is not
   its tool in that run. One with the level "look" reads and presses nothing. An automatic verification is refused where the
