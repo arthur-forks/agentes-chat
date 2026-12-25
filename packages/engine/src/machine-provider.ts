@@ -1,5 +1,6 @@
 import {
   type AgentScope,
+  APP_FOLDER_PROTOCOL,
   type ExecRequest,
   type ExecResult,
   FILE_PULL_PROTOCOL,
@@ -23,7 +24,7 @@ import {
 } from "@agenteschat/adapters";
 import { UPLOAD_PART_BYTES } from "@agenteschat/tokens/files";
 import { ARTIFACT_LIMITS } from "./artifacts";
-import { ToolOffError } from "./errors";
+import { ToolOffError, UnavailableError } from "./errors";
 import { callCommandThroughDrops, type MachineCaller, MachineRequestError, type MachineStatus } from "./machine-hub";
 import { MachineOfflineError, MachinePausedError } from "./machines";
 import { personAtComputerWay, runnerUpdateWay } from "./runner-update";
@@ -296,6 +297,15 @@ export function createMachineSandboxProvider(
       const status = await hub.status(id);
       if (status && status.protocol < SEARCH_PROTOCOL) throw new Error(vaultUpdateText(status, "search files"));
       return guard(id, () => hub.call(id, { agent, op: "search", ...request }), request.path);
+    },
+    async appFolder(id, folder, request, signal) {
+      const status = await hub.status(id);
+      if (status && status.protocol < APP_FOLDER_PROTOCOL)
+        throw new UnavailableError(
+          vaultUpdateText(status, "keep an app's source as files for you to edit"),
+          "workspace_app.old_computer",
+        );
+      return guard(id, () => hub.call(id, { agent, op: "app.folder", folder, ...request }, { signal }));
     },
     async secret(id, request) {
       const status = await hub.status(id);

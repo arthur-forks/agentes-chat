@@ -42507,6 +42507,12 @@
   "toolNames.label.change_app": {
     "value": "Change Workspace app"
   },
+  "toolNames.label.fetch_app": {
+    "value": "Put Workspace app's code on computer"
+  },
+  "toolNames.label.submit_app": {
+    "value": "Send in Workspace app's code"
+  },
   "toolNames.label.share_app": {
     "value": "Ask to share Workspace app"
   },
@@ -57111,6 +57117,18 @@
   },
   "builtinTools.change_app.description": {
     "value": "Changes the code of an app the person who asked owns or may have changed, and builds it."
+  },
+  "builtinTools.fetch_app.label": {
+    "value": "Put an app's code on its computer"
+  },
+  "builtinTools.fetch_app.description": {
+    "value": "Lays the code of an app in a folder there, for an agent that edits files itself."
+  },
+  "builtinTools.submit_app.label": {
+    "value": "Send in an app's code from its computer"
+  },
+  "builtinTools.submit_app.description": {
+    "value": "Builds what the agent changed in that folder. The rest is as when it changes an app."
   },
   "builtinTools.publish_app.label": {
     "value": "Make a Workspace app's Version live"

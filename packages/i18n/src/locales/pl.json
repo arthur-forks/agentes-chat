@@ -18640,6 +18640,8 @@
       "create_app": "Rozpocznij aplikację przestrzeni roboczej",
       "read_app": "Przeczytaj aplikację przestrzeni roboczej",
       "change_app": "Zmień aplikację przestrzeni roboczej",
+      "fetch_app": "Umieść kod aplikacji na komputerze",
+      "submit_app": "Wyślij kod aplikacji przestrzeni roboczej",
       "share_app": "Poproś o udostępnienie aplikacji przestrzeni roboczej",
       "publish_app": "Aktywuj Wersję aplikacji przestrzeni roboczej",
       "test_app": "Wypróbuj aplikację przestrzeni roboczej",
@@ -24805,6 +24807,14 @@
     "change_app": {
       "label": "Zmień aplikację przestrzeni roboczej",
       "description": "Zmienia kod aplikacji, która należy do osoby, która prosiła, lub którą ta osoba może zlecić do zmiany, i ją buduje."
+    },
+    "fetch_app": {
+      "label": "Umieść kod aplikacji na swoim komputerze",
+      "description": "Umieszcza kod aplikacji w folderze na nim, dla agenta, który sam edytuje pliki."
+    },
+    "submit_app": {
+      "label": "Wyślij kod aplikacji ze swojego komputera",
+      "description": "Buduje to, co agent zmienił w tym folderze. Reszta jest jak przy zmianie aplikacji."
     },
     "publish_app": {
       "label": "Aktywuj Wersję aplikacji przestrzeni roboczej",

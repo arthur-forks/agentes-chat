@@ -34,8 +34,15 @@
   `components/workspace-app/tests/*`, phone `features/workspace-apps/{AppTestScreen,TestSwitches,AppTestRuns}.tsx`. An account the
   app holds itself signs in to a test of its own (§6, `accounts/held.ts`), a person's own once they lend the app one. Tests:
   `packages/engine/test/workspace-app-test-{page,pairing}.test.ts`, `apps/{server,web,mobile}/test/**/workspace-app-test*.test.ts*`.
-  Not built yet: the other tools of §2
-  (`ctx.bridge` in `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); of the report (§3), the approval card's words
+  The two that are a computer brain's alone are `packages/engine/src/workspace-apps/folder-tools.ts`, listed where
+  `ctx.bridge` says that the call came from a computer. `folder.ts` beside it lays a Version down and reads the folder back,
+  `packages/adapters/src/app-sandbox/editor.ts` is what stands beside the source, with the compiler settings the build has
+  (`build/compiler.ts`), and the runner keeps the folder (`apps/server/runner/app-folder.ts`, `app.folder` on protocol 129,
+  `packages/adapters/src/app-folder.ts`). It is `workspace-apps/<handle>-<8 of the app's id>/` of the agent's own folder there,
+  with the source in `source/`; what was fetched is in `reference/app.json`, by which an edit is told from a file as it was. Every
+  write names the file it takes the place of, so nobody's edit is ever written over: a folder that can't be submitted any more
+  gets another name (`set_aside`). Both tools end as `change_app` does. Tests: `apps/server/test/runner/app-folder*.test.ts`.
+  Not built yet: the other tools of §2; of the report (§3), the approval card's words
   and the retired names; of §9, asking the builder in the app's own conversation (it goes to the agent that made the Version, in
   a message that says to read the page's errors with `read_app` and holds none of them, since its person sends it as their own); a Visit in a test (§6);
   and all of the rest.

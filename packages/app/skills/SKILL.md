@@ -3,7 +3,7 @@ name: building-workspace-apps
 description: How to write a Workspace app on agentes.chat and change it later. Read it before create_app or change_app.
 ---
 A Workspace app is a small tool a workspace has for itself, written by you for the person who asked. Its code lives on
-the server, not on your computer: you read it with `read_app` and change it with `change_app`, and the server builds it.
+the server: you read it with `read_app`, change it with `change_app`, or as files if you have `fetch_app` (`folder.md`).
 
 ## Before you write
 

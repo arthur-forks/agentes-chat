@@ -18775,6 +18775,8 @@ export const en = {
       create_app: "Start a Workspace app",
       read_app: "Read Workspace app",
       change_app: "Change Workspace app",
+      fetch_app: "Put Workspace app's code on computer",
+      submit_app: "Send in Workspace app's code",
       share_app: "Ask to share Workspace app",
       publish_app: "Make Version of Workspace app live",
       test_app: "Try Workspace app",
@@ -25499,6 +25501,14 @@ export const en = {
     change_app: {
       label: "Change a Workspace app",
       description: "Changes the code of an app the person who asked owns or may have changed, and builds it.",
+    },
+    fetch_app: {
+      label: "Put an app's code on its computer",
+      description: "Lays the code of an app in a folder there, for an agent that edits files itself.",
+    },
+    submit_app: {
+      label: "Send in an app's code from its computer",
+      description: "Builds what the agent changed in that folder. The rest is as when it changes an app.",
     },
     publish_app: {
       label: "Make a Workspace app's Version live",

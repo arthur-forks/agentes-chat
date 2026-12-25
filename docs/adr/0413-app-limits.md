@@ -68,7 +68,9 @@
   `packages/engine/src/workspace-apps/messages/`, which tells it of a place it lost with the same tries. The
   operator's read of one app (§9) is `packages/engine/src/operator-apps.ts`, with the most memory its processes held in a
   day (`workspace_app_usage_days`), and its event at a limit is `feedLimitMet` in
-  `packages/engine/src/workspace-apps/operator-feed.ts`. None of the rest is written yet. ADRs 0402 to
+  `packages/engine/src/workspace-apps/operator-feed.ts`. Those of an app's folder on a computer (`APP_FOLDER_LIMITS`) are in
+  `packages/adapters/src/app-folder.ts`, which the runner holds; what is submitted from one is held to a source's own.
+  None of the rest is written yet. ADRs 0402 to
   0416 name what each limit guards.
 
 ## Context
@@ -665,6 +667,7 @@ of 100 MB from a connected computer took 1.2 s as a stream, with the sender near
 | --- | --- |
 | Files, source bytes, bytes a file per Version | 4,096, 16 MiB, 2,000,000 |
 | TypeScript source per Version | 4 MiB |
+| An app's folder on a computer: entries a listing tells, bytes read to tell files apart, bytes in one request | 6,000, 64 MiB, 4 MiB |
 | npm packages per app, unpacked, as the registry packs them | 100, 512 MiB, 128 MiB |
 | The server bundle, in plain ASCII | 12 MiB |
 | One page's script, besides the App kit | 2 MiB |

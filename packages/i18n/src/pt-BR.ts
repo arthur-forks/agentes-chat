@@ -18294,6 +18294,8 @@ export const ptBR = {
       create_app: "Começar um app do workspace",
       read_app: "Ler app do workspace",
       change_app: "Alterar app do workspace",
+      fetch_app: "Colocar código de app no computador",
+      submit_app: "Enviar código de app do workspace",
       share_app: "Pedir para compartilhar app do workspace",
       publish_app: "Colocar no ar Versão de app do workspace",
       test_app: "Testar app do workspace",
@@ -24604,6 +24606,14 @@ export const ptBR = {
     change_app: {
       label: "Alterar um app do workspace",
       description: "Altera o código de um app que quem pediu tem ou pode mandar alterar, e constrói de novo.",
+    },
+    fetch_app: {
+      label: "Colocar o código de um app no computador dele",
+      description: "Deixa o código de um app numa pasta de lá, para o agente que edita arquivos por conta própria.",
+    },
+    submit_app: {
+      label: "Enviar o código de um app do computador dele",
+      description: "Constrói o que o agente alterou nessa pasta. O resto é como quando ele altera um app.",
     },
     publish_app: {
       label: "Colocar no ar uma Versão de um app do workspace",

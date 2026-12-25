@@ -17941,6 +17941,8 @@
       "create_app": "Empezar una app del espacio de trabajo",
       "read_app": "Leer app del espacio de trabajo",
       "change_app": "Cambiar app del espacio de trabajo",
+      "fetch_app": "Poner el código de una app en el ordenador",
+      "submit_app": "Enviar el código de una app del espacio de trabajo",
       "share_app": "Pedir que se comparta una app del espacio de trabajo",
       "publish_app": "Activar una Versión de una app del espacio de trabajo",
       "test_app": "Probar app del espacio de trabajo",
@@ -23979,6 +23981,14 @@
     "change_app": {
       "label": "Cambiar una app del espacio de trabajo",
       "description": "Cambia el código de una app de quien lo pidió, o que esa persona puede mandar cambiar, y la compila."
+    },
+    "fetch_app": {
+      "label": "Poner el código de una app en su ordenador",
+      "description": "Deja el código de una app en una carpeta de allí, para un agente que edita archivos por sí mismo."
+    },
+    "submit_app": {
+      "label": "Enviar el código de una app desde su ordenador",
+      "description": "Compila lo que el agente cambió en esa carpeta. Lo demás es como cuando cambia una app."
     },
     "publish_app": {
       "label": "Activar una Versión de una app del espacio de trabajo",

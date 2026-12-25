@@ -268,3 +268,17 @@ test("put aside, the folder keeps all it held under a name no app has, and the a
   expect(readFileSync(path.join(first.path, "source/index.ts"), "utf8")).toBe("mine");
   expect(await errorCode(() => ask({ action: "aside" }))).toBe("not_found");
 });
+
+test("where each agent is its own user, the agent's own worker keeps it", async () => {
+  const asked: string[] = [];
+  const run = async (req: MachineRequest) => {
+    asked.push(`${req.op} ${req.agent?.handle}`);
+    return { path: "/home/dev/x", exists: false };
+  };
+  const { ctx } = setup();
+  const system = { ...ctx, systemMode: () => true, workers: { run } } as HandlerContext;
+  const request = { op: "app.folder", folder: ORDERS, agent: ANA, action: "list" } as const;
+  await handleRequest(system, request, scope());
+  expect(asked).toEqual(["app.folder dev"]);
+  expect(readdirSync(ctx.workspaceReal)).toEqual([]);
+});

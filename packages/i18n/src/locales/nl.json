@@ -17488,6 +17488,8 @@
       "create_app": "Werkruimte-app beginnen",
       "read_app": "Werkruimte-app lezen",
       "change_app": "Werkruimte-app wijzigen",
+      "fetch_app": "Code van een werkruimte-app op de computer zetten",
+      "submit_app": "Code van een werkruimte-app insturen",
       "share_app": "Vragen om een werkruimte-app te delen",
       "publish_app": "Versie van een werkruimte-app live zetten",
       "test_app": "Werkruimte-app testen",
@@ -23429,6 +23431,14 @@
     "change_app": {
       "label": "Een werkruimte-app wijzigen",
       "description": "Wijzigt de code van een app van wie erom vroeg, of die diegene mag laten wijzigen, en bouwt hem."
+    },
+    "fetch_app": {
+      "label": "De code van een app op zijn computer zetten",
+      "description": "Zet de code van een app daar in een map, voor een agent die zelf bestanden bewerkt."
+    },
+    "submit_app": {
+      "label": "De code van een app vanaf zijn computer insturen",
+      "description": "Bouwt wat de agent in die map heeft gewijzigd. De rest is zoals wanneer hij een app wijzigt."
     },
     "publish_app": {
       "label": "Een Versie van een werkruimte-app live zetten",

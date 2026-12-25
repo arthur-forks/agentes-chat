@@ -14,6 +14,7 @@ import { appProgram } from "../program";
 import type { AppAnswer, AppBuildProblem, AppProgram, BuildFacts, ReplacedPackage } from "../protocol";
 import { isAscii } from "./ascii";
 import { BUNDLE_FILES, type BundleJob, type BundleReport } from "./bundle";
+import { COMPILER, checksOf } from "./compiler";
 import { type AppDeclaration, checkDeclaration } from "./declaration";
 import {
   askedPackages,
@@ -275,28 +276,10 @@ export async function buildApp(
 
   // 4. The type check: the app's code and its page apart, each with the names of the place it runs in.
   const types = typesOf(declaration);
-  const paths = { "@agenteschat/app": [tools.app.entry], "@agenteschat/app-kit": [join(tools.kit, "index.d.ts")] };
+  const settings = checksOf({ app: tools.app.entry, kit: tools.kit, react: tools.react });
   const checks: [name: string, text: string, entry: string, options: object][] = [
-    ["code", types.code, "index.ts", { lib: ["es2024", "webworker"], paths }],
-    ...(page
-      ? [
-          [
-            "page",
-            types.page,
-            "page.tsx",
-            {
-              lib: ["es2023", "dom", "dom.iterable"],
-              jsx: "react-jsx",
-              paths: {
-                ...paths,
-                "@agenteschat/app-kit/*": [join(tools.kit, "*.d.ts")],
-                react: [join(tools.react, "index.d.ts")],
-                "react/*": [join(tools.react, "*.d.ts")],
-              },
-            },
-          ] satisfies [string, string, string, object],
-        ]
-      : []),
+    ["code", types.code, "index.ts", settings.code],
+    ...(page ? [["page", types.page, "page.tsx", settings.page] satisfies [string, string, string, object]] : []),
   ];
   const wrong: AppBuildProblem[] = [];
   for (const [name, text, entry, options] of checks) {
@@ -376,21 +359,6 @@ const isReplaced = (given: unknown): given is ReplacedPackage => {
     Array.isArray(askedBy) &&
     askedBy.every((by) => typeof by === "string" && (by === "the app" || NAMED.test(by)))
   );
-};
-
-/** The compiler's settings, the build's own: a source brings none. */
-const COMPILER = {
-  noEmit: true,
-  strict: true,
-  noUncheckedIndexedAccess: true,
-  skipLibCheck: true,
-  isolatedModules: true,
-  resolveJsonModule: true,
-  allowImportingTsExtensions: true,
-  target: "es2023",
-  module: "esnext",
-  moduleResolution: "bundler",
-  types: [],
 };
 
 /** The stage's files opened, and its command's standard streams with them: `Bun.spawn`'s `stdio`. */

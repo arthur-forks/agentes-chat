@@ -352,6 +352,7 @@ const READS = new Set([
   "wait_for_code",
   // Their scope builds: these read an app's source, the types it is written against, or the Building guide.
   "read_app",
+  "fetch_app",
   "load_skill",
   "read_skill_file",
   "read_coding_session",

@@ -16830,6 +16830,8 @@
       "create_app": "Mulai aplikasi ruang kerja",
       "read_app": "Baca aplikasi ruang kerja",
       "change_app": "Ubah aplikasi ruang kerja",
+      "fetch_app": "Taruh kode aplikasi ruang kerja di komputer",
+      "submit_app": "Kirim kode aplikasi ruang kerja",
       "share_app": "Minta berbagi aplikasi ruang kerja",
       "publish_app": "Aktifkan Versi aplikasi ruang kerja",
       "test_app": "Coba aplikasi ruang kerja",
@@ -22651,6 +22653,14 @@
     "change_app": {
       "label": "Ubah aplikasi ruang kerja",
       "description": "Mengubah kode aplikasi milik orang yang meminta, atau yang boleh ia minta ubah, lalu membangunnya."
+    },
+    "fetch_app": {
+      "label": "Taruh kode aplikasi di komputernya",
+      "description": "Menaruh kode aplikasi di sebuah folder di sana, untuk agen yang mengedit file sendiri."
+    },
+    "submit_app": {
+      "label": "Kirim kode aplikasi dari komputernya",
+      "description": "Membangun apa yang diubah agen di folder itu. Selebihnya sama seperti saat ia mengubah aplikasi."
     },
     "publish_app": {
       "label": "Aktifkan Versi aplikasi ruang kerja",
