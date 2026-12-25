@@ -30,10 +30,13 @@ export interface AccountReach {
   readable: string[];
   /** How a person signs in at its service. None: they type what it holds. */
   signIn?: AppSignIn;
+  /** The app's own code signs in, keeps the sign-in and reads it. */
+  held?: true;
 }
 /** What a person approved of one. `signIns`: every way to sign in there, for a Version may be gone back to. */
-export interface ApprovedAccount extends Omit<AccountReach, "signIn" | "own"> {
+export interface ApprovedAccount extends Omit<AccountReach, "signIn" | "own" | "held"> {
   own: boolean;
+  held: boolean;
   signIns: AppSignIn[];
 }
 export const isOwn = ({ scope }: Pick<DeclaredAccount, "scope">) => scope === "person";
@@ -59,18 +62,21 @@ export const declaredAccounts = ({ accounts }: Pick<Declaration, "accounts">): A
     hosts: one.hosts,
     readable: Object.entries(one.fields).flatMap(([name, field]) => (readsField(field) ? [name] : [])),
     ...(one.signIn ? { signIn: one.signIn } : {}),
+    ...(one.auth === "held" ? { held: true as const } : {}),
   }));
 
 /**
  * Whether this server connects an account of this kind: one the workspace shares or each person's own, whose fields a
- * person types or which signs in at its service. No other is asked for yet, and so no Version that declares one goes live:
- * one the app holds itself, a certificate, a collection, and a handler that hears what becomes of it.
+ * person types, which signs in at its service, or which the app's own code signs in to and holds. A collection is served
+ * of the last alone, where the workspace shares it. No other is asked for yet, and so no Version that declares one goes
+ * live: a certificate, a collection that people fill in, and one of each person's own.
  */
-export const isServed = ({ many, auth, signIn, fields, onChange }: DeclaredAccount) =>
-  !many &&
-  (auth === "secrets" || (auth === "oauth2" && signIn !== undefined)) &&
-  !onChange &&
-  Object.values(fields).every(({ field }) => field !== "certificate");
+export const isServed = ({ scope, many, auth, signIn, fields }: DeclaredAccount) =>
+  auth === "held"
+    ? !many || scope === "app"
+    : !many &&
+      (auth === "secrets" || signIn !== undefined) &&
+      Object.values(fields).every(({ field }) => field !== "certificate");
 
 export const approvedAccounts = (db: Executor, appId: string): Promise<ApprovedAccount[]> =>
   db
@@ -80,6 +86,7 @@ export const approvedAccounts = (db: Executor, appId: string): Promise<ApprovedA
       hosts: workspaceAppAccountReach.hosts,
       readable: workspaceAppAccountReach.readable,
       signIns: workspaceAppAccountReach.signIns,
+      held: workspaceAppAccountReach.held,
     })
     .from(workspaceAppAccountReach)
     .where(eq(workspaceAppAccountReach.appId, appId))
@@ -108,7 +115,7 @@ export async function approvedReach(db: Executor, appId: string): Promise<Approv
 
 /** An account nobody approved as it is declared. `adds`: what is new of one that was approved for less. */
 export interface AccountToApprove extends AccountReach {
-  adds?: { hosts: string[]; readable: string[]; signIn?: "elsewhere" | { scopes: string[] } };
+  adds?: { hosts: string[]; readable: string[]; signIn?: "elsewhere" | { scopes: string[] }; held?: true };
 }
 /** What is new of how one signs in: the addresses, or what it asks for there. Null: nothing. */
 function newSignIn({ signIn }: AccountReach, { signIns }: ApprovedAccount) {
@@ -126,8 +133,10 @@ export const accountsToApprove = (
     const hosts = one.hosts.filter((host) => !has.hosts.some((mine) => hostTakesIn(mine, host)));
     const readable = one.readable.filter((field) => !has.readable.includes(field));
     const signIn = newSignIn(one, has);
-    if (hosts.length + readable.length === 0 && !signIn) return [];
-    return [{ ...one, adds: { hosts, readable, ...(signIn ? { signIn } : {}) } }];
+    // The platform kept its secret from the app's code, and now the code has it.
+    const held: { held?: true } = one.held && !has.held ? { held: true } : {};
+    if (hosts.length + readable.length === 0 && !signIn && !held.held) return [];
+    return [{ ...one, adds: { hosts, readable, ...(signIn ? { signIn } : {}), ...held } }];
   });
 
 /** Every host these reach by name: the ones called with an account may be called without it too. */
@@ -143,9 +152,9 @@ const goesTo = (url: URL, one: Pick<AccountReach, "hosts"> | undefined) => {
   const host = hostOf(url);
   return !host.includes("*") && one !== undefined && one.hosts.some((mine) => hostTakesIn(mine, host));
 };
-/** The accounts an app would send to an address, whether or not it may by now. */
+/** The accounts an app would send to an address, whether or not it may by now. The ones its own code holds go as it writes them. */
 export const declaredToward = (url: URL, declared: readonly AccountReach[]) =>
-  declared.filter((one) => goesTo(url, one));
+  declared.filter((one) => !one.held && goesTo(url, one));
 /** The accounts whose credential may go to an address: declared for it, and approved for it. */
 export const accountsToward = (url: URL, declared: readonly AccountReach[], approved: readonly ApprovedAccount[]) =>
   declaredToward(url, declared).filter((one) => goesTo(url, approvedOf(approved, one)));

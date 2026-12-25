@@ -1,18 +1,20 @@
 /** `ctx.accounts`: an app's accounts as the server hears of them. What `get` gives of a secret is its Stand-in. */
 import { PLATFORM_URL } from "./sql";
-import type { Account, OneAccount, PersonAccount } from "./types";
+import type { Account, ManyAccounts, OneAccount, PersonAccount } from "./types";
 
 const ask = async (what: string, body: unknown): Promise<unknown> => {
   const response = await fetch(`${PLATFORM_URL}/accounts/${what}`, { method: "POST", body: JSON.stringify(body) });
   return response.json();
 };
 
-/** Whether the server keeps an account of this kind yet: shared or a person's own, typed in or signed in at its service. */
-const isServed = ({ many, auth, onChange }: Account) =>
-  !many &&
-  !onChange &&
-  auth.auth !== "held" &&
-  Object.values(auth.fields).every(({ field }) => field !== "certificate");
+/**
+ * Whether the server keeps an account of this kind yet: shared or a person's own, typed in, signed in at its service or held
+ * by the app's own code, and a collection only of the last, shared.
+ */
+const isServed = ({ scope, many, auth }: Account) =>
+  auth.auth === "held"
+    ? !many || scope === "app"
+    : !many && Object.values(auth.fields).every(({ field }) => field !== "certificate");
 const notYet = (what: string) => async () => {
   throw new Error(`${what} is not served by this server yet`);
 };
@@ -24,14 +26,60 @@ function named(own: string, who: unknown): { person?: string } {
   if (typeof person !== "string" || !person) throw new TypeError(`${own} takes { person }, with the person's id`);
   return { person };
 }
+/** Which of a collection. */
+function keyed(own: string, key: unknown): { key: string } {
+  if (typeof key !== "string" || !key.trim()) throw new TypeError(`${own} takes the account's key first, a string`);
+  return { key };
+}
+function signedInAs(own: string, who: unknown): { as: string } {
+  const as = (who as { as?: unknown } | null | undefined)?.as;
+  if (typeof as !== "string" || !as.trim())
+    throw new TypeError(`${own} takes { as }, the name people know the account by`);
+  return { as };
+}
 
-function one(name: string, account: Account): OneAccount<unknown> | PersonAccount<unknown> {
+function one(name: string, account: Account): OneAccount<unknown> | PersonAccount<unknown> | ManyAccounts<unknown> {
   const own = `ctx.accounts.${name}`;
-  if (!isServed(account))
-    return { get: notYet(own), needsReconnect: notYet(own), connected: notYet(`${own}.connected`) };
+  if (!isServed(account)) {
+    const not = (what: string) => notYet(`${own}.${what}`);
+    return {
+      get: notYet(own),
+      needsReconnect: notYet(own),
+      connected: not("connected"),
+      list: not("list"),
+      remove: not("remove"),
+    };
+  }
+  /** Only the app's own code can say so, of a sign-in it made. */
+  const connected = async (body: () => { as: string }) => {
+    if (account.auth.auth !== "held")
+      throw new TypeError(`${own}.connected is for an account with auth: held(), and people connect this one`);
+    await ask("connected", { account: name, ...body() });
+  };
+  if (account.many) {
+    const many: ManyAccounts<unknown> = {
+      get: async (key) => ask("get", { account: name, ...keyed(`${own}.get`, key) }),
+      list: () => ask("list", { account: name }) as ReturnType<ManyAccounts<unknown>["list"]>,
+      async remove(key) {
+        await ask("remove", { account: name, ...keyed(`${own}.remove`, key) });
+      },
+      connected: (key, who) =>
+        connected(() => ({ ...keyed(`${own}.connected`, key), ...signedInAs(`${own}.connected`, who) })),
+      async needsReconnect(key, reason) {
+        await ask("needs-reconnect", {
+          account: name,
+          reason: String(reason),
+          ...keyed(`${own}.needsReconnect`, key),
+        });
+      },
+    };
+    return many;
+  }
   if (account.scope === "person") {
     const theirs: PersonAccount<unknown> = {
       get: async (who) => ask("get", { account: name, ...named(`${own}.get`, who) }),
+      connected: (as, who) =>
+        connected(() => ({ ...signedInAs(`${own}.connected`, as), ...named(`${own}.connected`, who) })),
       async needsReconnect(reason, who) {
         const whose = named(`${own}.needsReconnect`, who);
         await ask("needs-reconnect", { account: name, reason: String(reason), ...whose });
@@ -41,10 +89,10 @@ function one(name: string, account: Account): OneAccount<unknown> | PersonAccoun
   }
   const shared: OneAccount<unknown> = {
     get: () => ask("get", { account: name }),
+    connected: (who) => connected(() => signedInAs(`${own}.connected`, who)),
     async needsReconnect(reason) {
       await ask("needs-reconnect", { account: name, reason: String(reason) });
     },
-    connected: notYet(`${own}.connected`),
   };
   return shared;
 }

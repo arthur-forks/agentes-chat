@@ -4,6 +4,7 @@
  * calls `settlePointers` too, so that whoever connected the account hears of it at once and not from a call that fails.
  */
 import { and, type Executor, eq, isNotNull, isNull, type SQL, schema, sql } from "@agenteschat/db";
+import { noteChange } from "../account-changes/state";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { holdCopy } from "../listeners/holds";
@@ -35,6 +36,8 @@ export const ACCOUNT_BREAKS = [
   "client_refused",
   /** Its Sign-in client was removed, or replaced by another. */
   "client_gone",
+  /** Its person let the app hold one of theirs, and the sign-in on the app's page isn't done yet. */
+  "unpaired",
 ] as const;
 /** What a service, or the app's own code, says of an account: a request that went out before isn't the platform's to end. */
 export const SAID_OUTSIDE: ReadonlySet<string> = new Set(["app", "refused", "ended", "client_refused"]);
@@ -83,15 +86,21 @@ export async function breakAccount(
     .update(accounts)
     .set({ broken: why, brokenAt: new Date(), brokenSaid: said })
     .where(and(eq(accounts.id, id), eq(accounts.revision, revision), isNull(accounts.broken)))
-    .returning({ id: accounts.id });
+    .returning();
   if (!broken) return false;
+  await noteChange(tx, app, broken, "needs_reconnect");
   await enqueueAppChanged(tx, app, { state: true });
   return true;
 }
 
 /** What was wrong is over by itself: the account works again as it was connected. */
 export async function mendAccount(tx: Executor, app: AppRef, { id }: { id: string }): Promise<void> {
-  await tx.update(accounts).set({ broken: null, brokenAt: null, brokenSaid: null }).where(eq(accounts.id, id));
+  const [mended] = await tx
+    .update(accounts)
+    .set({ broken: null, brokenAt: null, brokenSaid: null })
+    .where(eq(accounts.id, id))
+    .returning();
+  if (mended) await noteChange(tx, app, mended, "connected");
   await enqueueAppChanged(tx, app, { state: true });
 }
 

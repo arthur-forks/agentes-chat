@@ -18,6 +18,7 @@ import {
   sql,
   type Transaction,
 } from "@agenteschat/db";
+import type { AskedAccounts } from "../accounts/ask";
 import type { AppAccounts } from "../accounts/service";
 import type { AppCallDeps, CountsRefusals } from "../call";
 import type { AppDatabases, AppRef } from "../database";
@@ -43,7 +44,7 @@ export interface AppWebhookDeps
   appSandbox: Pick<AppSandbox, "call" | "status"> & CountsRefusals;
   /** Null, or left out: this server's database keeps no apps' data. */
   appDatabases?: Pick<AppDatabases, "run" | "status"> | null;
-  accounts: Pick<AppAccounts, "open" | "get" | "needsReconnect" | "clean" | "said">;
+  accounts: AskedAccounts & Pick<AppAccounts, "open" | "clean" | "said">;
   webhooks: WebhookAddresses;
   /** The first seals a secret the platform makes; any of them opens one. */
   keyWrappers: KeyWrapper[];

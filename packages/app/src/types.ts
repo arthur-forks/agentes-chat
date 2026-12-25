@@ -294,7 +294,10 @@ export type Auth<F extends Fields> =
   | { auth: "oauth2"; signIn: SignIn; fields: F }
   | { auth: "held"; fields: F };
 export type AccountState = "connected" | "replaced" | "disconnected" | "removed" | "needs_reconnect";
-/** What became of an account. `key`: the app's own, of one of many. Empty for the one the workspace shares. */
+/**
+ * What became of an account. `key`: the app's own, of one of many; of each person's own, that person's id. Empty for the one
+ * the workspace shares.
+ */
 export interface AccountChange {
   key: string;
   state: AccountState;
@@ -306,10 +309,11 @@ export interface AccountOptions<S extends "app" | "person", M extends boolean, F
   many?: M;
   hosts: string[];
   auth: Auth<F>;
-  /** With `held()`: the app's page a person signs in again on. */
+  /** With `held()`, and needed there: the page of the app a person signs in on, such as "/phones". */
   reconnectAt?: string;
-  /** Run after connecting, to say who it is connected as. */
+  /** Run after connecting, to say who it is connected as. With `held()` the code says so itself. */
   check?: (ctx: Ctx, key: string) => Promise<{ as: string }>;
+  /** Told of each change, one after another for a key, with nobody there. One that throws is told again. */
   onChange?: (ctx: Ctx, change: AccountChange) => Promise<void> | void;
 }
 export type Account<
@@ -319,12 +323,14 @@ export type Account<
 > = Omit<AccountOptions<S, M, F>, "many"> & { many: M };
 export interface OneAccount<V> {
   get(): Promise<V>;
+  /** With `held()`: the app signed in, `as` the name people know the account by. */
   connected(who: { as: string }): Promise<void>;
   needsReconnect(reason: string): Promise<void>;
 }
 export interface ManyAccounts<V> {
   get(key: string): Promise<V>;
-  list(): Promise<{ key: string; state: AccountState }[]>;
+  list(): Promise<{ key: string; state: "connected" | "needs_reconnect" }[]>;
+  /** The app has no more use for it. Its `onChange` hears `removed`. */
   remove(key: string): Promise<void>;
   connected(key: string, who: { as: string }): Promise<void>;
   needsReconnect(key: string, reason: string): Promise<void>;
@@ -335,6 +341,8 @@ export interface PersonAccount<V> {
    * Refused with `not_lent` where they didn't, and where a call names anyone but the person behind it.
    */
   get(who?: { person: string }): Promise<V>;
+  /** With `held()`: the app signed in as this person, who said it may hold their account. */
+  connected(as: { as: string }, who?: { person: string }): Promise<void>;
   needsReconnect(reason: string, who?: { person: string }): Promise<void>;
 }
 

@@ -66,7 +66,9 @@ export async function answerListeners(
     if (asking.readOnly) throw refusal("read_only");
     const given = which.safeParse(await asked(request, WORD_BYTES + AROUND_BYTES));
     if (!given.success) return null;
-    await door[what](app, checkedKey(given.data));
+    const key = checkedKey(given.data);
+    if (what === "stop") await door.stop(app, key);
+    else await door.start(app, key, asking.caller.person?.id);
     return Response.json(null);
   }
   if (what === "send") {

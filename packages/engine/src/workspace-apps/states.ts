@@ -11,6 +11,7 @@ import { adminsOf } from "../notification-producers";
 import { notify } from "../notifications";
 import { getMembership, requireActiveMembership } from "../organizations";
 import { assertCanWork } from "../standing";
+import type { AppAccountChanges } from "./account-changes";
 import { settleOwn } from "./accounts/own";
 import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
@@ -253,6 +254,7 @@ export async function appChanged(
     appWebhooks?: Pick<AppWebhooks, "goOn"> | null;
     appSchedules?: Pick<AppSchedules, "goOn"> | null;
     appMessages?: Pick<AppMessages, "goOn"> | null;
+    appAccountChanges?: Pick<AppAccountChanges, "goOn"> | null;
   },
   app: AppRef,
   { state, passed }: AppNews,
@@ -271,6 +273,7 @@ export async function appChanged(
   await deps.appWebhooks?.goOn(app);
   await deps.appSchedules?.goOn(app);
   await deps.appMessages?.goOn(app);
+  await deps.appAccountChanges?.goOn(app);
 }
 
 const pauseGroup = (appId: string, rest = "") => `app-paused:${appId}:${rest}`;

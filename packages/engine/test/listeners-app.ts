@@ -43,12 +43,14 @@ export async function listenersApp(
   index: string,
   more: {
     files?: Record<string, string>;
+    /** In place of `TABLES`. */
+    tables?: Record<string, string>;
     approves?: Parameters<typeof executionsApp>[4];
     deps?: Partial<AppListenerDeps>;
     outside?: Outside;
   } = {},
 ) {
-  const files = { "index.ts": index, ...TABLES, ...more.files };
+  const files = { "index.ts": index, ...(more.tables ?? TABLES), ...more.files };
   const a: ExecutionsApp = await executionsApp(sandbox, files, more.outside, undefined, more.approves);
   const { db, pubsub } = a.f;
   // Its Version went live by the database's own clock, which goes on by itself.

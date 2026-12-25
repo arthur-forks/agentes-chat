@@ -1,7 +1,7 @@
 /**
  * Who is told of what is Halted, and what becomes of it where nobody decides (ADR 0405 §6, ADR 0406 §5): executions, and the
  * calls kept for a webhook. So are a schedule's failed firings
- * (§2) and the messages an app's code was never told of (§6), with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
+ * (§2), the changes of its accounts it never took (ADR 0408 §7) and the messages an app's code was never told of (§6), with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
  * it is. It says how many are left, and goes with the last of them.
  */
 import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
@@ -18,6 +18,7 @@ import {
 } from "../../notifications";
 import { getMembership } from "../../organizations";
 import { enqueue } from "../../outbox";
+import { haltedChangeGroups } from "../account-changes/halted";
 import type { AppRef } from "../database";
 import { haltedKeys } from "../listeners/halted";
 import { failingMessages } from "../messages/halted";
@@ -113,6 +114,7 @@ const isToRemind = ({ acts, unreminded }: HaltedGroup, now: Date) =>
 const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> => [
   ...(await haltedExecutions(db, app)),
   ...(await haltedCallGroups(db, app)),
+  ...(await haltedChangeGroups(db, app)),
   ...(await failingSchedules(db, app)),
   ...(await haltedKeys(db, app)),
   ...(await failingMessages(db, app)),
@@ -164,6 +166,9 @@ export interface HaltedOver {
   webhook?: string | null;
   /** They are calls to webhooks, one's or several's. */
   calls?: boolean;
+  /** They are changes of accounts that the app's code never took, of `account` or of several. */
+  changes?: boolean;
+  account?: string | null;
   at: string;
 }
 
@@ -195,12 +200,13 @@ export async function tellOfHaltedNow(
       orgId: app.orgId,
       userIds: people,
       kind: "workspace_app_halted_over",
-      groupKey: `app-halted-over:${app.id}:${over.calls ? "calls:" : ""}${over.at}`,
+      groupKey: `app-halted-over:${app.id}:${over.calls ? "calls:" : over.changes ? "changes:" : ""}${over.at}`,
       source,
       latest: {
         halted: over.cancelled,
         ...(over.function ? { function: over.function } : {}),
         ...(over.calls ? { webhook: over.webhook ?? "" } : {}),
+        ...(over.changes ? { account: over.account ?? "" } : {}),
       },
     });
 }

@@ -203,6 +203,11 @@ export const APP_ACCOUNT_FIELDS = 30;
 export const APP_ACCOUNT_FIELD_BYTES = 16 * KiB;
 /** Accounts connected for one app, everybody's own among them. Chosen, not yet measured. */
 export const APP_ACCOUNTS_KEPT = 5000;
+/** Accounts in one collection (`many`), and the characters of the key each goes by. Chosen, not yet measured. */
+export const APP_ACCOUNTS_IN_ONE = 2000;
+export const APP_ACCOUNT_KEY_CHARS = 200;
+/** Changes of an app's accounts that its code is told of at once, one at a time for each key. Chosen, not yet measured. */
+export const APP_ACCOUNT_CHANGES_AT_ONCE = 10;
 /** The skills an app carries, and one's body. */
 export const APP_SKILLS = 20;
 export const APP_SKILL_CHARS = 50_000;

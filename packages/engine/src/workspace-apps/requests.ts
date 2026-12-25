@@ -358,15 +358,16 @@ export async function changeAppAccess(
           .returning()
       : [];
     for (const one of accountsOut) {
-      const { account, own, hosts, readable } = one;
-      const piece = { account, ...(own ? { own } : {}), hosts, readable };
+      const { account, own, hosts, readable, held } = one;
+      const piece = { account, ...(own ? { own } : {}), hosts, readable, ...(held ? { held } : {}) };
       await auditReach(tx, app, "taken_back", accountPiece(piece), by);
       const its = and(eq(workspaceAppAccounts.appId, app.id), eq(workspaceAppAccounts.account, account));
-      const [shared] = await tx
+      const shared = await tx
         .select()
         .from(workspaceAppAccounts)
-        .where(and(its, isNull(workspaceAppAccounts.personUserId)));
-      if (shared) await dropAccount(tx, app, shared, userId);
+        .where(and(its, isNull(workspaceAppAccounts.personUserId)))
+        .orderBy(workspaceAppAccounts.key);
+      for (const one of shared) await dropAccount(tx, app, one, userId);
       await dropOwn(tx, its, userId, "reach");
     }
     const webhooksOut = await takeWebhooksBack(tx, app, change.webhooksOut ?? [], by);

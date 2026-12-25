@@ -499,6 +499,8 @@ export const workspaceAppAccountReach = pgTable(
     readable: text().array().notNull(),
     /** The ways to sign in at its service that were approved: a Version from before one changed may be gone back to. */
     signIns: jsonb().$type<AppSignIn[]>().notNull().default([]),
+    /** The app's own code keeps the sign-in, and reads it (ADR 0408 §8): approved as that. */
+    held: boolean().notNull().default(false),
     approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
     approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -519,6 +521,8 @@ export const workspaceAppAccounts = pgTable(
       .notNull()
       .references(() => workspaceApps.id, { onDelete: "cascade" }),
     account: text().notNull(),
+    /** The app's own key of one of a collection. Empty: there is no more than one. */
+    key: text().notNull().default(""),
     /** Whose own it is (ADR 0408 §7): used for them alone, and gone as they leave. Null: the workspace shares it. */
     personUserId: text(),
     /** Of a person's own: they lent it "also when I'm away", not only while they are behind the call. */
@@ -538,7 +542,7 @@ export const workspaceAppAccounts = pgTable(
     brokenSaid: text(),
   },
   (t) => [
-    unique("workspace_app_accounts_same").on(t.appId, t.account, t.personUserId).nullsNotDistinct(),
+    unique("workspace_app_accounts_same").on(t.appId, t.account, t.key, t.personUserId).nullsNotDistinct(),
     foreignKey({
       name: "workspace_app_accounts_member_fk",
       columns: [t.orgId, t.personUserId],
