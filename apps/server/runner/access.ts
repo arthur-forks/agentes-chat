@@ -49,6 +49,7 @@ export const TOOL_NAMES: readonly (keyof RunnerTools)[] = [
   "browser",
   "desktop",
   "terminal",
+  "apps",
 ];
 
 /** What each tool is, as the CLI names it (`tools list`, `doctor`). */
@@ -64,6 +65,7 @@ export const TOOL_LABELS: Record<keyof RunnerTools, string> = {
   browser: "Browser",
   desktop: "Desktops (each agent's own screen, watched and controlled from the app)",
   terminal: "Terminal (a shell as the agent, opened from the app)",
+  apps: "Workspace apps (the apps your workspace approves open a browser here)",
 };
 
 const caseless = process.platform === "win32" || process.platform === "darwin";

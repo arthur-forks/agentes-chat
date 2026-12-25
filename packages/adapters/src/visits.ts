@@ -1,0 +1,135 @@
+/**
+ * What an app's Visit asks of the browser on a connected computer (ADR 0411 §3, §4), as it goes to the runner. Every verb
+ * there is stands here, and `readVisitCommand` is the gate: the runner does what it gives back and nothing else, whatever
+ * the server sent, and the server asks it of an app's code first.
+ */
+import {
+  APP_VISIT_ATTRIBUTES,
+  APP_VISIT_ELEMENT_MAX_MS,
+  APP_VISIT_SITES,
+  APP_VISIT_TARGET_CHARS,
+  APP_VISIT_TEXT_CHARS,
+  APP_VISIT_URL_CHARS,
+} from "./app-guards";
+
+/** An element: a CSS selector, or a role with its exact name. */
+export type VisitTarget = string | { role: string; name: string };
+
+export type VisitCommand =
+  | { verb: "goto"; url: string }
+  | { verb: "click"; target: VisitTarget }
+  | { verb: "fill"; target: VisitTarget; text: string }
+  | { verb: "select"; target: VisitTarget; value: string }
+  | { verb: "press"; key: string }
+  | { verb: "waitFor"; target: VisitTarget; timeoutMs?: number }
+  | { verb: "text"; target: VisitTarget }
+  | { verb: "attr"; target: VisitTarget; name: string }
+  | { verb: "all"; target: VisitTarget; attributes: string[] }
+  | { verb: "html"; target: VisitTarget };
+export type VisitVerb = VisitCommand["verb"];
+
+/** One match of `all`. An attribute it hasn't is null. */
+export interface VisitRow {
+  text: string;
+  attributes: Record<string, string | null>;
+}
+/** What a command answers: the text or attribute it read, the rows of `all`, null for one that only acts. */
+export type VisitValue = string | null | { rows: VisitRow[]; cut: boolean };
+
+/** Why the computer closed a Visit's browser: what `visit_expired` says in its `reason`. */
+export const VISIT_ENDS = ["idle", "time", "commands", "made_way", "browser_gone", "computer_restarted"] as const;
+export type VisitEnd = (typeof VISIT_ENDS)[number];
+
+/** Of the closed list of codes that an app's code meets (ADR 0403 §3), those a command of a Visit can be refused with. */
+export interface VisitRefusal {
+  code:
+    | "navigation_stalled"
+    | "insecure_address"
+    | "host_not_approved"
+    | "element_not_found"
+    | "visit_expired"
+    | "invalid_input"
+    | "answer_too_large";
+  /** The address, the host or the element. */
+  what?: string;
+  reason?: string;
+  /** With `element_not_found`: how long it was waited for. */
+  seconds?: number;
+}
+export type VisitAnswer = { value: VisitValue } | { refused: VisitRefusal };
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
+const text = (v: unknown, most: number, least = 1): string | null =>
+  typeof v === "string" && v.length >= least && v.length <= most ? v : null;
+
+function readTarget(v: unknown): VisitTarget | null {
+  if (!isRecord(v)) return text(v, APP_VISIT_TARGET_CHARS);
+  const name = text(v.name, APP_VISIT_TARGET_CHARS);
+  return typeof v.role === "string" && /^[a-zA-Z]{1,40}$/.test(v.role) && name !== null ? { role: v.role, name } : null;
+}
+const readName = (v: unknown) => (typeof v === "string" && /^[a-zA-Z_:][\w:.-]{0,99}$/.test(v) ? v : null);
+
+const NAMED = "Enter|Tab|Escape|Backspace|Delete|Space|Home|End|PageUp|PageDown|Arrow(?:Up|Down|Left|Right)";
+/**
+ * The keys `press` takes: one by name or one character, with Shift, and with Control, Alt or Meta a named one or `a`. None
+ * that copies or pastes: on some computers the clipboard is the person's own.
+ */
+const KEY = new RegExp(
+  `^(?:(?:Shift\\+)?(?:${NAMED}|[^\\s\\p{C}])|(?:(?:Control|Alt|Meta|Shift)\\+){1,4}(?:${NAMED}|[aA]))$`,
+  "u",
+);
+
+/** The command, made of its known parts alone, or null: it is none. */
+export function readVisitCommand(v: unknown): VisitCommand | null {
+  if (!isRecord(v)) return null;
+  const { verb } = v;
+  if (verb === "goto") {
+    const url = text(v.url, APP_VISIT_URL_CHARS);
+    return url === null ? null : { verb, url };
+  }
+  if (verb === "press") return typeof v.key === "string" && KEY.test(v.key) ? { verb, key: v.key } : null;
+  const target = readTarget(v.target);
+  if (target === null) return null;
+  switch (verb) {
+    case "click":
+    case "text":
+    case "html":
+      return { verb, target };
+    case "fill": {
+      const filled = text(v.text, APP_VISIT_TEXT_CHARS, 0);
+      return filled === null ? null : { verb, target, text: filled };
+    }
+    case "select": {
+      const value = text(v.value, APP_VISIT_TARGET_CHARS, 0);
+      return value === null ? null : { verb, target, value };
+    }
+    case "waitFor": {
+      const { timeoutMs } = v;
+      if (timeoutMs === undefined) return { verb, target };
+      const fits =
+        Number.isInteger(timeoutMs) && Number(timeoutMs) >= 0 && Number(timeoutMs) <= APP_VISIT_ELEMENT_MAX_MS;
+      return fits ? { verb, target, timeoutMs: Number(timeoutMs) } : null;
+    }
+    case "attr": {
+      const name = readName(v.name);
+      return name === null ? null : { verb, target, name };
+    }
+    case "all": {
+      if (!Array.isArray(v.attributes) || v.attributes.length > APP_VISIT_ATTRIBUTES) return null;
+      const attributes = v.attributes.map(readName);
+      return attributes.every((name) => name !== null) ? { verb, target, attributes } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** A name of two labels and more, `*.` before it or a port after it as `readAppHost` writes them: never an address or a bare name. */
+const SITE = /^(?:\*\.)?(?:[a-z0-9_-]{1,63}\.)+(?=[a-z0-9-]*[a-z])[a-z0-9-]{1,63}(?::[1-9]\d{0,4})?$/;
+const OWN = /(?:^|\.)(?:localhost|local|internal|home\.arpa|lan)(?::\d+)?$/;
+export const isVisitSite = (site: unknown): site is string =>
+  typeof site === "string" && site.length <= 270 && SITE.test(site) && !OWN.test(site);
+
+/** The sites a Visit is held to, or null: without a list of them no browser opens. */
+export const readVisitSites = (v: unknown): string[] | null =>
+  Array.isArray(v) && v.length > 0 && v.length <= APP_VISIT_SITES && v.every(isVisitSite) ? v : null;

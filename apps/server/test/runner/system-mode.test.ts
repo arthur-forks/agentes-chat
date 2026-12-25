@@ -483,6 +483,9 @@ test("a system-mode runner (root) without workers does no agent work; machine-le
   expect(await errorCode(() => handleRequest(ctx, account, scope))).toBe("bad_request");
   const reduce = { op: "access.reduce", folders: [] } as unknown as MachineRequest;
   expect(await errorCode(() => handleRequest(ctx, reduce, scope))).toBe("bad_request");
+  // A Visit's Chrome would run as root, whatever the switch says.
+  const visit = { op: "visit.open", visit: crypto.randomUUID(), app: crypto.randomUUID(), sites: ["shop.example.com"] };
+  expect(await errorCode(() => handleRequest(ctx, visit as unknown as MachineRequest, scope))).toBe("unsupported");
   const desktop = { op: "desktop.session.status", agent: exec.agent } as unknown as MachineRequest;
   expect(await errorCode(() => handleRequest(ctx, desktop, scope))).toBe("desktop_unavailable");
   const stream = {
@@ -508,6 +511,10 @@ test("a system-mode runner (root) without workers does no agent work; machine-le
     "access.pick",
     // Root refuses it, and every op with a browser profile, until profiles have OS users of their own (ADR 0110).
     "browser.profile.delete",
+    // Of no agent: root refuses them until an app has an OS user of its own (ADR 0411).
+    "visit.open",
+    "visit.do",
+    "visit.close",
     "desktop.session.start",
     "desktop.session.stop",
     "desktop.session.status",

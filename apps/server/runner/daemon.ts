@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { lookup } from "node:dns/promises";
 import type { EventEmitter } from "node:events";
 import { mkdirSync, realpathSync } from "node:fs";
 import os from "node:os";
@@ -151,7 +152,7 @@ import { type ConnectionOutcome, type Dial, RunnerConnection } from "./connectio
 import { DesktopManager } from "./desktop";
 import { DesktopSessions, type DesktopUser, runnerUser, systemDesktopUser } from "./desktop-session";
 import { agentsDisk, type DiskMeasure, diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
-import { EgressObservation, probeEgress } from "./egress";
+import { EgressObservation, onOwnNetwork, probeEgress, publicAddress } from "./egress";
 import {
   EGRESS_RELAY_SOCKET,
   egressProxyState,
@@ -233,6 +234,7 @@ import {
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
+import { Visits } from "./visits";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
 /**
@@ -460,6 +462,8 @@ interface Session {
   codexApp: CodexAppServers;
   mcp: McpBridge;
   browser: BrowserManager;
+  /** The browsers of the workspace's apps (ADR 0411); never in system mode. */
+  visits: Visits | null;
   /** Desktop and terminal streams (ADR 0058): they end with the session. */
   streams: DataSockets;
   /** The agents' use of their desktops (ADR 0062): its helpers end with the session, the desktops don't. */
@@ -1453,6 +1457,7 @@ export class RunnerDaemon implements RequestObserver {
       ) {
         void this.session?.browser.prepareInBackground();
       }
+      if (prevAccess.tools.apps === true && nextAccess.tools.apps !== true) void this.session?.visits?.closeAll();
       if (prevAccess.tools.desktop === true && nextAccess.tools.desktop !== true) void this.desktops.stopAll();
       if (prevAccess.tools.terminal === true && nextAccess.tools.terminal !== true) this.terminals.closeAll();
       // Desktop use needs both: its helpers stop with either.
@@ -1566,6 +1571,7 @@ export class RunnerDaemon implements RequestObserver {
       browser: "the browser",
       desktop: "the agents' desktops",
       terminal: "the terminal",
+      apps: "the browser of Workspace apps",
     };
     for (const t of TOOL_NAMES)
       if ((a.tools[t] === true) !== (b.tools[t] === true)) {
@@ -1787,6 +1793,15 @@ export class RunnerDaemon implements RequestObserver {
     });
     // Browsers a previous run of this runner left open (a crash, a kill) close now.
     void browser.closeAll();
+    const visits =
+      config.mode === "system"
+        ? null
+        : new Visits({
+            ...{ home, log, browsers: browser },
+            lookup: async (host) => (await lookup(host, { all: true })).map(({ address }) => address),
+            isPublic: (address) => publicAddress(address) && !onOwnNetwork(address),
+          });
+    browser.visits = visits;
     // Single-user: every agent works as this runner's own user, so no `uids` and desktop use stays off (ADR 0062
     // §3). System mode: each agent's worker serves it as the agent's own user.
     // The person's apps (ADR 0258): only where agents work as the person's own user.
@@ -2111,6 +2126,7 @@ export class RunnerDaemon implements RequestObserver {
         pick: (req) => this.accessPick(req),
       },
       browser,
+      ...(visits ? { visits } : {}),
       accounts: this.accounts,
       desktops: this.desktops,
       terminals: this.terminals,
@@ -2272,6 +2288,7 @@ export class RunnerDaemon implements RequestObserver {
       codexApp,
       mcp,
       browser,
+      visits,
       streams,
       desktopUse,
       apps,
@@ -2647,7 +2664,7 @@ export class RunnerDaemon implements RequestObserver {
     s.accountBrains?.close();
     this.parkedClis?.clear();
     s.codexApp.close();
-    await s.browser.close().catch(() => undefined);
+    await Promise.all([s.visits?.shutDown(), s.browser.close()].map((one) => one?.catch(() => undefined)));
     await s.mcp.close().catch(() => undefined);
   }
 
