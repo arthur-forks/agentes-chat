@@ -18,7 +18,8 @@
 #   scripts/app-sandbox-test.sh sockets 2g   sockets to an outside service (ADR 0408): each closing read from both ends, and
 #                                            hostile apps and a hostile service beside another workspace's socket
 #   scripts/app-sandbox-test.sh standing 2g  a hold, a suspension and an App hold that land on work in flight (ADR 0414)
-#   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called
+#   scripts/app-sandbox-test.sh inbox 2g     by hand alone: the WhatsApp inbox of docs/examples, built and called, by
+#                                            Meta's API and by a phone
 #   scripts/app-sandbox-test.sh libraries 2g by hand alone: real npm packages, from the public registry (libraries.ts)
 #
 # What follows a container's memory goes to `bun test` (`-t "a loop"`), or says which libraries.
@@ -63,9 +64,10 @@ case ${1:-} in
         ./packages/engine/test/workspace-app-standing.test.ts ./packages/engine/test/workspace-app-held.test.ts)
     elif [ "$suite" = inbox ]; then
       run=(test --timeout 60000 ./packages/engine/test/whatsapp-inbox.test.ts
-        ./packages/engine/test/whatsapp-inbox-media.test.ts)
+        ./packages/engine/test/whatsapp-inbox-media.test.ts ./packages/engine/test/whatsapp-phone.test.ts
+        ./packages/engine/test/whatsapp-phone-cuts.test.ts)
       # Each of its tests has a database of its own in the tests' process.
-      AGENTES_MEMORY=3g
+      AGENTES_MEMORY=4g
     fi
     if [ "$suite" = build ] || [ "$suite" = libraries ]; then
       files+=(-f "$tests/node.yml")

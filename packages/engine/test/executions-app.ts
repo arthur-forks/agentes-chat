@@ -48,7 +48,9 @@ export const DAY = 24 * 60 * MINUTE;
  */
 export function executionsSandbox(npmRegistry?: string) {
   const url = process.env.APP_SANDBOX_TEST_URL;
-  const sandbox = url ? (createAppSandbox({ url }) as FakeAppSandbox) : createFakeAppSandbox({ npmRegistry });
+  const sandbox = url
+    ? (createAppSandbox({ url, npmRegistry }) as FakeAppSandbox)
+    : createFakeAppSandbox({ npmRegistry });
   const built = new Map<string, ReturnType<typeof sandbox.build>>();
   const build = (asked: AppBuild) => {
     const key = asked.files.map(({ path, data }) => `${path}\n${Buffer.from(data)}`).join("\n");
