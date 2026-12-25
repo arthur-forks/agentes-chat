@@ -23,11 +23,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/app-manage/$app",
-      files: [
-        "components/workspace-app/AppAccounts.tsx",
-        "components/workspace-app/ConnectAccount.tsx",
-        "components/workspace-app/AccountKeysPage.tsx",
-      ],
+      files: ["components/workspace-app/AppAccounts.tsx", "components/workspace-app/ConnectAccount.tsx"],
     },
   },
 } satisfies Meta;
@@ -293,14 +289,23 @@ const listed = (
   { name = "Orders", over = {}, play }: { name?: string; over?: Partial<WorkspaceAppAccount>; play?: Play } = {},
 ): StoryObj => {
   const app = { id: "app-orders", handle: "orders", name };
-  return screen(`/org/${ORG_ID}/app-manage/orders/accounts/${over.account ?? "phone"}`, {
-    state: (s: FakeState): FakeState => ({
-      ...s,
-      appTools: [fakeAppTools({ app })],
-      appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...fakeManyAccounts(keys, over) })],
+  return {
+    ...screen(`/org/${ORG_ID}/app-manage/orders/accounts/${over.account ?? "phone"}`, {
+      state: (s: FakeState): FakeState => ({
+        ...s,
+        appTools: [fakeAppTools({ app })],
+        appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...fakeManyAccounts(keys, over) })],
+      }),
+      play: play ?? (async () => void (await found(".page .ac-setrow"))),
     }),
-    play: play ?? (async () => void (await found(".page .ac-setrow"))),
-  });
+    parameters: {
+      layout: "fullscreen",
+      covers: {
+        route: "/org/$orgId/app-manage/$app/accounts/$account",
+        files: ["components/workspace-app/AccountKeysPage.tsx"],
+      },
+    },
+  };
 };
 type Play = () => Promise<void>;
 export const Many = at([], { access: fakeManyAccounts(PHONES) });

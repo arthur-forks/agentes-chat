@@ -26,7 +26,13 @@ import { fakeListener } from "./fakes/workspace-app-listeners";
 import { fakeSchedule } from "./fakes/workspace-app-schedules";
 import { fakeAppVersions } from "./fakes/workspace-app-versions";
 import { fakeWebhook, fakeWebhooks } from "./fakes/workspace-app-webhooks";
-import { fakeAppAccess, fakeAppTools, fakeWorkspaceApp } from "./fakes/workspace-apps";
+import {
+  fakeAccountOfKey,
+  fakeAppAccess,
+  fakeAppTools,
+  fakeManyAccounts,
+  fakeWorkspaceApp,
+} from "./fakes/workspace-apps";
 import { renderApp, settle, showIn } from "./render";
 
 /**
@@ -113,6 +119,15 @@ const PAGES: Record<string, Titled | Keeps | Elsewhere> = {
     path: at("app-manage/orders"),
     state: () => seedState({ appTools: [fakeAppTools()], appAccesses: [fakeAppAccess()] }),
     title: "Alcance · Orders · Acme",
+  },
+  "/org/$orgId/app-manage/$app_/accounts/$account": {
+    path: at("app-manage/orders/accounts/phone"),
+    state: () =>
+      seedState({
+        appTools: [fakeAppTools()],
+        appAccesses: [fakeAppAccess(fakeManyAccounts([fakeAccountOfKey("shop")]))],
+      }),
+    title: "phone · Orders · Acme",
   },
   "/org/$orgId/app-manage/$app_/executions/": {
     path: at("app-manage/orders/executions"),
