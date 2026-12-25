@@ -119,6 +119,8 @@ async function addAgent(handle: string, name: string) {
   const values = { orgId: f.org.id, name, handle, role: "", instructions: "", model: "claude-sonnet-5-5" };
   const [made] = await f.db.insert(schema.agents).values(values).returning();
   if (!made) throw new Error("no agent");
+  // Asked in a channel it isn't in, an agent is offered nothing that comes back later.
+  await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: f.general.id, agentId: made.id });
   return made.id;
 }
 const letBuild = (agentId: string) =>
