@@ -168,6 +168,7 @@ const stepLineOf = (step: WorkspaceAppStep): WorkspaceAppStepLine => ({
   nth: step.nth,
   state: step.state,
   aside: step.aside,
+  forAgent: step.forAgent,
   tries: step.tries,
   dueAt: step.dueAt,
   startedAt: step.startedAt,

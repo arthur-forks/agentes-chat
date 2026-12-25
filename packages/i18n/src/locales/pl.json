@@ -30999,7 +30999,7 @@
       "again": "Pozwól wrócić",
       "againAsk": "Czy {{name}} może wrócić do {{place}}?",
       "againLine": "Czyta też to, co ją tam w tym czasie ominęło.",
-      "asking": "Odebrać {{name}} miejsce {{place}}?",
+      "asking": "Odebrać aplikacji {{name}}: {{place}}?",
       "askingLine": "To kończy się od razu. Kopie, które już zrobiła, mogą zostać w jej danych.",
       "askingPosts": "Jej wcześniejsze posty zostają i nie może ich już edytować ani usuwać.",
       "missing": "Aktywna Wersja tego potrzebuje, a nikt na to nie pozwolił.",

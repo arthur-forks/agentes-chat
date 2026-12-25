@@ -66,6 +66,7 @@ import {
   ownsOrManages,
 } from "@/lib/agent-edit";
 import { BLANK_LOOK, cleanHandle } from "@/lib/new-agent";
+import { AppWorkCard } from "./AppWorkCard";
 import { BrakesCard } from "./BrakesCard";
 import { CodingSettings } from "./CodingSettings";
 import { CardHead, useAgentEdit, WasLine } from "./context";
@@ -395,6 +396,7 @@ export function SettingsTab({
           )}
 
           {has("brakes") && <BrakesCard />}
+          {has("brakes") && <AppWorkCard />}
 
           {has("channels") && (
             <Section

@@ -7,6 +7,7 @@ import {
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import {
+  agentWorkRows,
   executionTitle,
   logText,
   outsideRows,
@@ -166,6 +167,7 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
   const limits = stepLimits(t, step);
   const tries = tryRows(t, i18n.language, step);
   const calls = outsideRows(t, i18n.language, step);
+  const work = agentWorkRows(t, step);
   const { result, waitsFor, outside } = step;
   return (
     <>
@@ -202,6 +204,38 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
             )}
           </SettingRows>
         </Card>
+      )}
+      {work.length > 0 && (
+        <Section title={t("workspaceApps.reach.groups.tool")}>
+          <Card>
+            <SettingRows>
+              {work.map(({ id, title, state, task }) => (
+                <SettingRow
+                  key={id}
+                  title={title}
+                  sub={
+                    <>
+                      {state}
+                      {task && (
+                        <>
+                          {" · "}
+                          <Link
+                            to="/org/$orgId/task-manager"
+                            params={{ orgId: org.id }}
+                            search={{ task }}
+                            className="ac-link"
+                          >
+                            {t("taskManager.actions.openManager")}
+                          </Link>
+                        </>
+                      )}
+                    </>
+                  }
+                />
+              ))}
+            </SettingRows>
+          </Card>
+        </Section>
       )}
       {tries.length > 0 && (
         <Section title={t("workspaceApps.activity.step.tried")}>

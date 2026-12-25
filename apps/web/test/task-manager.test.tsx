@@ -471,7 +471,7 @@ describe("the task manager page", () => {
     expect(document.querySelector(".tm-cell--where")).toBeNull();
     const asked = screen().getByRole("region", { name: "Pedidas por pessoas" });
     expect(asked.querySelector(".tm-sec")?.textContent).toBe("Pedidas por pessoas3");
-    const background = screen().getByRole("region", { name: "Rotinas em segundo plano" });
+    const background = screen().getByRole("region", { name: "Em segundo plano" });
     expect(within(background).getByRole("button", { name: "Backups" })).toBeTruthy();
     expect(rowOf("Backups").textContent).toContain("Ada · Rotina «Backups»");
 
