@@ -6,10 +6,13 @@ import {
   changeAppState,
   createAppAssignments,
   deleteAgent,
+  deleteWorkspaceApp,
   postPersonMessage,
+  purgeDeletedArtifacts,
   setOrgStanding,
 } from "../src/index";
 import { assignmentsApp, handIn, use } from "./assignments-app";
+import { workOffDeletion } from "./deletion-work";
 import { executionsSandbox, MINUTE } from "./executions-app";
 
 const sandbox = executionsSandbox();
@@ -138,6 +141,28 @@ describe("a stop in the middle", () => {
     await app.assignments.sweep();
     await app.settle();
     expect((await app.row(id)).result).toEqual({ status: "unavailable" });
+  });
+
+  test("the app is deleted: the agent's run is stopped, and its room is closed with what it was lent", async () => {
+    await open();
+    const id = await begun({ code: 'await ctx.files.write("in/a.txt", "Hi")', work: { files: ["in/a.txt"] } });
+    const { runId } = await app.given(id);
+    await deleteWorkspaceApp(app.deps as never, app.asking);
+    await workOffDeletion({ ...app.f, appSandbox: app.appSandbox, blobs: app.deps.blobs });
+    expect(app.f.provider.calls).toHaveLength(0);
+    const [run] = await app.f.db
+      .select()
+      .from(schema.agentRuns)
+      .where(eq(schema.agentRuns.id, runId as string));
+    expect(run).toMatchObject({ status: "canceled" });
+    const [room] = await app.f.db
+      .select()
+      .from(schema.channels)
+      .where(eq(schema.channels.id, run?.channelId as string));
+    expect(room?.archivedAt).not.toBeNull();
+    await purgeDeletedArtifacts(app.f.artifactDeps);
+    expect(await app.f.db.$count(schema.artifactVersions)).toBe(0);
+    expect(await app.f.db.$count(schema.workspaceAppAssignments)).toBe(0);
   });
 
   test("a Step that is repeated gives its work once", async () => {

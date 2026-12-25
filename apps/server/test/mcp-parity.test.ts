@@ -455,6 +455,8 @@ const APP_ONLY: Record<string, string> = {
     "which of an app's tools agents may be given is a person's own decision, on the app's list (ADR 0409 §2)",
   "POST /workspace-apps/:app/versions/:version/live":
     "where others use an app its owner's own click makes a Version live, and an agent prepares it with publish_app (ADR 0401 §6)",
+  "PUT /agents/:agentId/workspace-apps/:appId":
+    "whether an agent takes an app's work, and what of its month, is its manager's own hand (ADR 0409 §12)",
   "POST /workspace-apps/:app/audience/me":
     "whoever manages the apps lets themself read what an app's code writes, by their own hand (ADR 0405 §10)",
   "POST /workspace-apps/:app/executions/decide":

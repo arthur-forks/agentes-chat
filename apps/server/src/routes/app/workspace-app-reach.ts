@@ -320,11 +320,9 @@ const Access = z
         }),
       )
       .openapi({ description: "The agents it may give work to. `used`: its live Version does." }),
-    agentsMissing: z
-      .array(z.object({ need: z.string(), label: z.string(), asked: z.boolean() }))
-      .openapi({
-        description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
-      }),
+    agentsMissing: z.array(z.object({ need: z.string(), label: z.string(), asked: z.boolean() })).openapi({
+      description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
+    }),
     schedules: z.array(AppScheduleLine).openapi({ description: "When its code runs by itself, which nobody approves" }),
     notifies: z
       .array(Named.extend({ approvedAt: z.string() }))

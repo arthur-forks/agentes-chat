@@ -13,6 +13,7 @@ import { publishListChanged } from "../../events";
 import { requireActiveMembership } from "../../organizations";
 import { BusyJobError, enqueue } from "../../outbox";
 import { closedRefusal, orgStanding } from "../../standing";
+import { assignments, endAssignments } from "../assignments/state";
 import type { AppCallDeps } from "../call";
 import { allOfAppChanged, enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
@@ -49,6 +50,7 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
       eraseFrom: sql`now() + make_interval(secs => ${logsOutMs / 1000})`,
     })
     .where(eq(workspaceApps.id, app.id));
+  await endAssignments(tx, eq(assignments.appId, app.id), { state: "stopped", why: "archived" }, new Date());
   await enqueueAppChanged(tx, app, { state: true });
 }
 

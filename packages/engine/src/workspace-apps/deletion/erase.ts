@@ -8,6 +8,7 @@ import type { AppSandbox, PubSub } from "@agenteschat/adapters";
 import type { Transaction } from "@agenteschat/db";
 import { and, type Database, eq, isNotNull, lt, schema, sql, untimedTransaction } from "@agenteschat/db";
 import { BusyJobError, enqueueBatch } from "../../outbox";
+import { leaveAgents } from "../assignments/leave";
 import { type AppRef, appDatabaseOf } from "../database/records";
 import { dropJobs, dropLateGrants, dropNotices } from "./loose";
 import { eraseRows, type Step } from "./rows";
@@ -52,6 +53,7 @@ export async function eraseApp(deps: AppErasureDeps, app: AppRef, may?: MayErase
         const record = await appDatabaseOf(tx, app);
         return record !== null && dropNextTables(tx, app, record);
       });
+    await leaveAgents(deps, step, app);
     while (await dropTables());
     await eraseRows(db, step, app);
     await dropLateGrants(step, app);

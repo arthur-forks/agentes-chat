@@ -167,6 +167,9 @@ export const ASSIGNMENT_ROOM_PREFIX = "assignment|";
 /** The key of the room where an agent does the work one Workspace app gives it (ADR 0409 §12): the agent alone. */
 export const assignmentRoomKey = (agentId: string, appId: string) => `${ASSIGNMENT_ROOM_PREFIX}a:${agentId}|p:${appId}`;
 
+/** Every such room of an app, whichever agent's, as a pattern of `like`. */
+export const assignmentRoomsOfApp = (appId: string) => `${ASSIGNMENT_ROOM_PREFIX}a:%|p:${appId}`;
+
 export const isAssignmentRoomKey = (dmKey: string | null | undefined) =>
   Boolean(dmKey?.startsWith(ASSIGNMENT_ROOM_PREFIX));
 

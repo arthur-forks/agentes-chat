@@ -27,7 +27,7 @@ export default defineApp({
     box: account({ scope: "app", hosts: ["files.example.com"], auth: oauth2({
       authorizationUrl: "https://login.example.com/authorize", tokenUrl: "https://login.example.com/token", scopes: ["read"] }) }),
   },
-  lentView: { label: "What waits on you" }, needs: { papers: need.folder({ label: "The papers" }) },
+  lentView: { label: "What waits on you" }, needs: { papers: need.folder({ label: "The papers" }), reader: need.agent({ label: "Reads them" }) },
   tools: {
     list: query({ description: "Lists the orders", input: none }, async () => []),
     add: mutation({ description: "Adds an order", input: none }, async () => null),
@@ -94,6 +94,11 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/page/files/{ref}/length`]: { ...READ, held: "shut" },
   [`GET ${APP}/accounts`]: READ,
   [`GET ${APP}/accounts/{account}/keys`]: { opens: [{ at: { account: "phones" } }] },
+  [`GET ${ORG}/agents/{agentId}/workspace-apps`]: READ,
+  [`PUT ${ORG}/agents/{agentId}/workspace-apps/{appId}`]: {
+    waits: [{ json: { share: 100 } }, { json: { isOn: true } }],
+    opens: [{ json: { share: 5, isOn: false } }],
+  },
   [`GET ${APP}/view`]: READ,
   [`GET ${APP}/view/reads`]: READ,
   [`GET ${APP}/access`]: READ,
@@ -244,7 +249,9 @@ beforeAll(async () => {
   const databases = await start(t);
   owner = browser(t);
   await signUp(owner, "owner@example.com");
-  ({ orgId } = await seedOrg(owner));
+  const seeded = await seedOrg(owner);
+  ({ orgId } = seeded);
+  at.agentId = seeded.agentId;
   await seed(databases);
 }, 60_000);
 afterAll(async () => {
@@ -291,7 +298,11 @@ async function seed(databases: AppDatabases) {
   const first = await ask<{ request: { id: string; pieces: { id: string; kind: string }[] } }>("/access");
   await did(`/workspace-app-requests/${first.request.id}/decide`, {
     approve: first.request.pieces.map(({ id, kind }) =>
-      kind === "place" ? { id, place: { folder: "everyone" } } : { id },
+      kind === "place"
+        ? { id, place: { folder: "everyone" } }
+        : kind === "agent"
+          ? { id, agent: { id: at.agentId } }
+          : { id },
     ),
   });
   await db.insert(schema.workspaceAppAudience).values({ orgId, appId, level: "use" }).onConflictDoNothing();

@@ -1148,7 +1148,9 @@ beforeAll(async () => {
     state: "halted",
     halt: { why: "step_failed", op: "tripwire step", error: { code: "failed", message: "tripwire failure" } },
   });
+  const stepId = crypto.randomUUID();
   await db.insert(schema.workspaceAppExecutionSteps).values({
+    id: stepId,
     orgId,
     executionId,
     kind: "do",
@@ -1238,6 +1240,19 @@ beforeAll(async () => {
     .values({ ...ofApp, tool: "tripwire.tool", kind: "read", approval: "ask" } as never);
   await db.insert(schema.workspaceAppBoundPlaces).values({ ...ofApp, need: "tripwireNeed", kind: "folder" } as never);
   await db.insert(schema.workspaceAppNoticeOutsiders).values({ ...ofApp, userId: ownerId });
+  await db.insert(schema.workspaceAppAgents).values({ ...ofApp, need: "tripwireAgent", agentId, level: "act" });
+  await db
+    .insert(schema.workspaceAppAgentShares)
+    .values({ ...ofApp, agentId, isOn: true, share: 10, level: "act", changedByUserId: ownerId });
+  await db
+    .insert(schema.workspaceAppAgentSpends)
+    .values({ ...ofApp, agentId, periodStart: "2026-12-01", spentNanoUsd: 1 });
+  await db.insert(schema.workspaceAppAssignments).values({
+    ...{ ...ofApp, executionId, stepId, need: "tripwireAgent", agentId },
+    ...{ personUserId: ownerId, brief: "tripwire brief", answerSchema: '{"title":"tripwire schema"}' },
+    ...{ state: "answered", answer: '"tripwire answer"', runId: crypto.randomUUID() },
+    files: [{ path: "tripwire/lent.txt", name: "tripwire-lent.txt", type: "text/plain", size: 1, sha256: "tripwire" }],
+  });
   await db.insert(schema.workspaceAppViewReach).values(ofApp);
   await db.insert(schema.workspaceAppViews).values({ ...ofApp, userId: ownerId, away: true, withHistory: true });
   await db.insert(schema.workspaceAppViewReads).values({
