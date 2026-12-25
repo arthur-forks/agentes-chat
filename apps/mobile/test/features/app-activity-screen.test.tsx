@@ -11,6 +11,7 @@ import {
 import { fakeWebhook, fakeWebhooks } from "../../../web/test/fakes/workspace-app-webhooks";
 import { type FakeAppAccess, fakeAppAccess, fakeAppTools } from "../../../web/test/fakes/workspace-apps";
 import {
+  actionsOf,
   asked,
   controls,
   type FakeState,
@@ -69,12 +70,16 @@ describe("the Activity screen", () => {
     ]);
   });
 
-  test("one that stopped hearing the answers to its posts hears them again on a press", async () => {
+  test("one whose code kept failing on what it was told is told again on a press", async () => {
     const failure = fakeFailure("No order in it");
-    const state = stateOf({ messages: { since: "2026-12-23T12:00:00.000Z", skipped: 5, failure } });
+    const since = "2026-12-23T12:00:00.000Z";
+    const lost = [{ need: "orders_room", since, failure }];
+    const state = stateOf({ messages: { since, skipped: 5, failure }, lost });
     await show(<AppManageTabScreen app="orders" tab="activity" />, { state });
     expect(words()).toContain("No order in it");
-    await pressAction(controls().find((name) => name.startsWith("Answers to its posts")) ?? "", "Resume");
+    expect(actionsOf(controls().find((name) => name.startsWith("orders_room")) ?? "")).toEqual(["Try again"]);
+    await pressAction(controls().find((name) => name.startsWith("Messages it hears")) ?? "", "Resume");
+    expect(words()).not.toContain("Taken back, but");
     expect(calls(state, "resumeMessages")).toHaveLength(1);
     expect(words()).not.toContain("No order in it");
     const push = { orgId: "o", kind: "workspace_app_paused", workspaceAppId: "app-orders", messages: "true" };

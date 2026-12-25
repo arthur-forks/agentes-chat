@@ -170,6 +170,7 @@ const FAR_PLACES: Partial<FakeAppAccess> = {
     ...Array.from({ length: 30 }, (_, n) =>
       fakeReadPlace(`region_${n + 1}`, {
         place: { id: `ch-${n}`, name: `region-${n + 1}` },
+        ...{ posts: n % 2 === 0, hears: true },
         reads: Array.from({ length: 14 }, (_, day) => (day * 3571 * (n + 1)) % 50_000),
       }),
     ),
@@ -314,7 +315,7 @@ export const TakingANotifiedBack = at({
 /** The places of the workspace it reads, how often, and what is asked before one is taken back or read again. */
 const reads: Partial<FakeAppAccess> = {
   places: [
-    fakeReadPlace("room", { history: true }),
+    fakeReadPlace("room", { history: true, hears: true }),
     fakeReadPlace("notes", { is: "folder", label: "Delivery notes", place: null, everywhere: true }),
     fakeReadPlace("rules", { is: "wiki", label: "The shop's rules", place: null, reads: Array(14).fill(0) }),
     fakeReadPlace("eng", { ...stopped, place: { id: "ch-eng", name: "eng" }, again: true }),
@@ -327,7 +328,7 @@ export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpane
 /** Channels it posts in: beside reading one, by itself, and one that turned private. */
 const posts: Partial<FakeAppAccess> = {
   places: [
-    fakeReadPlace("room", { posts: true, history: true }),
+    fakeReadPlace("room", { posts: true, history: true, hears: true }),
     fakeReadPlace("results", { posts: true, messages: false, place: { id: "ch-eng", name: "eng" } }),
     fakeReadPlace("far", {
       ...stopped,

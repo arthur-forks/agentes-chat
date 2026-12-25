@@ -20069,8 +20069,8 @@
         "post_deleted": "删除了自己的一条消息"
       },
       "workspaceAppMessages": {
-        "paused": "不再把帖子收到的回复告诉工作区应用 {{app}}：它一直失败",
-        "resumed": "重新把帖子收到的回复告诉工作区应用 {{app}}"
+        "paused": "不再把消息告诉工作区应用 {{app}}：它一直失败",
+        "resumed": "重新把代码处理失败的内容告诉工作区应用 {{app}}"
       },
       "workspaceAppReach": {
         "everyone": "工作区所有成员",
@@ -27593,7 +27593,7 @@
       "ownerLeft": "{{name}} 的所有者已离开，因此已暂停",
       "webhook": "{{name}} 的 Webhook {{webhook}} 因调用一直失败，已暂停",
       "schedule": "{{name}} 的定时计划 {{schedule}} 因一直失败，已暂停",
-      "messages": "{{name}} 不再收到对其帖子的回复，因为它的代码一直失败",
+      "messages": "{{name}} 不再收到消息，因为它的代码一直失败",
       "computing": "工作区的应用已达到今天的计算上限，暂停到明天",
       "other": "{{name}} 已暂停"
     },
@@ -27619,7 +27619,8 @@
       "callsOver_other": "{{app}} 的 {{count}} 个已停止的调用因 30 天内无人决定，已被丢弃",
       "scheduleOnce": "{{app}} 的定时计划 {{schedule}} 失败了",
       "schedule_other": "{{app}} 的定时计划 {{schedule}} 连续失败了 {{count}} 次",
-      "messages_other": "{{app}} 跳过了对其帖子的 {{count}} 条回复，因为它的代码失败了",
+      "messages_other": "{{app}} 跳过了 {{count}} 条消息，因为它的代码失败了",
+      "takenBack": "{{app}} 可能仍保留着已收回位置的副本，因为它的代码失败了",
       "listener_other": "{{app}} 的 {{count}} 个 Listener 已停止：{{listener}} 连续结束了 {{times}} 次",
       "listenersMemory": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次占用内存过多。",
       "listenersComputing": "{{app}} 的 Listener 已停止。它的代码连续 {{times}} 次计算时间过长。",
@@ -28251,7 +28252,8 @@
         "halted_other": "{{count}} 个已停止",
         "paused": "已暂停，因为调用一直失败",
         "failing": "已暂停，因为一直失败",
-        "messages": "对其帖子的回复",
+        "messages": "它收到的消息",
+        "takenBack": "已收回，但它可能仍保留副本",
         "skipped_other": "已跳过 {{count}} 条",
         "changes_other": "应用未能处理此账号的 {{count}} 项变更",
         "askingChanges": "要丢弃 {{account}} 的变更吗？",
@@ -28386,6 +28388,7 @@
       "searches": "在这些位置中的搜索",
       "posts": "会发帖",
       "onlyPosts": "发帖并读取回复",
+      "hears": "会收到每条新消息",
       "private": "该频道已变为私密，因此应用已不在其中。负责管理应用的成员可以让它回来。",
       "goneLine": "应用在那里不再做任何事。",
       "again": "允许回来",
@@ -28474,7 +28477,7 @@
       "webhook": "来自其 webhook 的调用",
       "execution": "其执行的步骤",
       "listener": "其 Listener 的运行次数",
-      "event": "对其帖子的回复",
+      "event": "收到的消息",
       "outside": "外部调用",
       "executions": "已开始的执行",
       "recordings": "转为文字的录音",

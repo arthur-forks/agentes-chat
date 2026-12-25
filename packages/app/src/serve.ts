@@ -134,10 +134,15 @@ export function serve(app: App | undefined) {
         return { as: String(answer?.as ?? "") };
       }
       if (kind === "handler" || kind === "respond") {
-        // `on.message`, `webhooks.<name>`, `schedules.<name>` or `accounts.<name>`: what starts code unattended.
+        // `on.message`, `on.takenBack`, `webhooks.<name>`, `schedules.<name>` or `accounts.<name>`: what starts code unattended.
         if (kind === "handler" && name === "on.message") {
           if (!app?.app?.on?.message) throw new Error("the app has no message handler");
           await app.app.on.message(ctxOf(caller, signal), input as Message);
+          return null;
+        }
+        if (kind === "handler" && name === "on.takenBack") {
+          if (!app?.app?.on?.takenBack) throw new Error("the app has no handler for what is taken back");
+          await app.app.on.takenBack(ctxOf(caller, signal), input as { need: string });
           return null;
         }
         const [, of, its = ""] = /^(webhooks|schedules|accounts)\.(\w+)$/.exec(name) ?? [];

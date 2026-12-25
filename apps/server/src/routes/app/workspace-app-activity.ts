@@ -140,7 +140,7 @@ const Activity = z
             }),
             z.object({ kind: z.literal("schedule"), schedule: z.string(), since: z.date() }),
             z.object({
-              kind: z.literal("messages").openapi({ description: "The answers to its posts, paused: it kept failing" }),
+              kind: z.literal("messages").openapi({ description: "The messages it hears, paused: it kept failing" }),
               since: z.date(),
               skipped: z.number().int().openapi({ description: "Messages its code was never told of" }),
               failure: AppFailure.nullable(),
@@ -149,6 +149,14 @@ const Activity = z
               kind: z.literal("account").openapi({ description: "What became of an account, and the app never took" }),
               account: z.string(),
               count: z.number().int(),
+              since: z.date(),
+              failure: AppFailure.nullable(),
+            }),
+            z.object({
+              kind: z
+                .literal("taken_back")
+                .openapi({ description: "A place taken back: its code failed as it was told, so it may keep copies" }),
+              need: z.string().openapi({ description: "Its name in the app" }),
               since: z.date(),
               failure: AppFailure.nullable(),
             }),
@@ -369,9 +377,9 @@ export function workspaceAppActivityRoutes(deps: AppDeps) {
   app.openapi(
     createRoute({
       ...{ method: "post", path: `${path}/messages/resume`, ...common, request: { params } },
-      summary: "Have an app told of the answers to its posts again, once its failing code paused that",
+      summary: "Have an app told again of what its code kept failing on: messages, and the places it lost",
       description:
-        "It is told of what was said meanwhile, up to 7 days back, and never of the ones it was skipped for. Nothing where they go on already. An audit entry.",
+        "It is told of what was said meanwhile, up to 7 days back, and never of the ones it was skipped for, and once more of each place that was taken back. Nothing where nothing stopped. An audit entry.",
       responses: { 200: json(z.object({ ok: z.literal(true) })), ...errors },
     }),
     async (c) => {

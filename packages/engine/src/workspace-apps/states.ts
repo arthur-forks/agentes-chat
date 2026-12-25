@@ -23,7 +23,6 @@ import { haltAll } from "./executions/state";
 import { lockHandles } from "./handles";
 import { clock, haltListeners } from "./listeners/state";
 import type { AppMessages } from "./messages";
-import { hearAnew } from "./messages/forget";
 import { pausedMessages } from "./messages/halted";
 import { settleAppNotices } from "./notices/deliver";
 import { forgetAppGrants } from "./offers";
@@ -97,7 +96,6 @@ export async function changeAppState(
       await haltAllCalls(tx, app, new Date());
       await waitAnew(tx, app, new Date());
       await startSchedulesAnew(tx, app, new Date());
-      await hearAnew(tx, app);
       await forgetTold(tx, app);
       await notePauses(tx, eq(workspaceApps.id, app.id));
     }

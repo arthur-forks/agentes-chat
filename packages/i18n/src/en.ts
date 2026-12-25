@@ -22396,10 +22396,10 @@ export const en = {
         post_edited: "Edited a message of its own",
         post_deleted: "Deleted a message of its own",
       },
-      /** What people answer to an app's posts, which its code is told of. */
+      /** Messages of the channels an app reads and answers to its posts, which its code is told of. */
       workspaceAppMessages: {
-        paused: "Stopped telling the Workspace app {{app}} of the answers to its posts: it kept failing",
-        resumed: "Had the Workspace app {{app}} hear the answers to its posts again",
+        paused: "Stopped telling the Workspace app {{app}} of messages: it kept failing",
+        resumed: "Had the Workspace app {{app}} told again of what its code failed on",
       },
       /** Whom an app is open to, and tools asked for. `who`: a person's name, a role's, or `everyone`. */
       workspaceAppReach: {
@@ -30908,8 +30908,8 @@ export const en = {
       webhook: "The webhook {{webhook}} of {{name}} was paused because its calls kept failing",
       /** One of its schedules (code of it that runs by itself at set times), not the whole app. */
       schedule: "The schedule {{schedule}} of {{name}} was paused because it kept failing",
-      /** People answered posts of the app in a channel, and its code failed on that. */
-      messages: "{{name}} no longer hears the answers to its posts, because its code kept failing on them",
+      /** Messages were posted where the app reads, and its code failed on them. */
+      messages: "{{name}} no longer hears messages, because its code kept failing on them",
       computing: "The workspace's apps reached today's computing limit and are paused until tomorrow",
       other: "{{name}} was paused",
     },
@@ -30949,9 +30949,11 @@ export const en = {
       scheduleOnce: "The schedule {{schedule}} of {{app}} failed",
       schedule_one: "The schedule {{schedule}} of {{app}} failed {{count}} time in a row",
       schedule_other: "The schedule {{schedule}} of {{app}} failed {{count}} times in a row",
-      /** Answers of people to posts of the app, which its code failed on. The app is never told of them again. */
-      messages_one: "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
-      messages_other: "{{app}} skipped {{count}} answers to its posts in a row, because its code failed on them",
+      /** Messages posted where the app reads, which its code failed on. The app is never told of them again. */
+      messages_one: "{{app}} skipped {{count}} message, because its code failed on it",
+      messages_other: "{{app}} skipped {{count}} messages in a row, because its code failed on them",
+      /** A person took a channel or a folder back from the app, and its code failed as it was told to delete its copies. */
+      takenBack: "{{app}} may still keep copies of a place taken back from it, because its code failed",
       /** Code of the app that kept ending by itself (`listener`: its name), then all of it at once at a limit. */
       listener_one: "{{listener}} of {{app}} is halted: it ended {{times}} times in a row",
       listener_other: "{{count}} Listeners of {{app}} are halted: {{listener}} ended {{times}} times in a row",
@@ -31802,8 +31804,10 @@ export const en = {
         paused: "Paused, for its calls kept failing",
         /** A schedule (code of the app that runs by itself at set times). */
         failing: "Paused, for it kept failing",
-        /** What people answered under the app's own posts, that its code is told of. `skipped`: what it never was. */
-        messages: "Answers to its posts",
+        /** What is posted where the app reads, that its code is told of. `skipped`: what it never was. */
+        messages: "Messages it hears",
+        /** Of a channel or a folder that a person took back from the app, whose code failed as it was told. */
+        takenBack: "Taken back, but it may still keep copies",
         skipped_one: "{{count}} skipped",
         skipped_other: "{{count}} skipped",
         /** An account was connected or disconnected, and the app's code failed as it was told. */
@@ -31969,6 +31973,8 @@ export const en = {
       /** Under a channel the app posts in: beside how much of it is read, and by itself where it reads nothing else. */
       posts: "Posts",
       onlyPosts: "Posts and reads the answers",
+      /** Beside how much of a channel is read: the app's code runs on every message there. */
+      hears: "Hears each new message",
       private: "The channel turned private, so the app is out of it. A member who manages apps can let it back in.",
       goneLine: "The app does nothing there any more.",
       again: "Let it back in",
@@ -32091,7 +32097,7 @@ export const en = {
       webhook: "Calls from its webhooks",
       execution: "Steps of its executions",
       listener: "Runs of its Listeners",
-      event: "Answers to its posts",
+      event: "Messages it heard",
       outside: "Outside calls",
       executions: "Executions started",
       recordings: "Recordings turned into text",

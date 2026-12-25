@@ -5,7 +5,7 @@
 import { APP_HANDLER_WAITS_MS } from "@agenteschat/adapters";
 import { and, eq, inArray, isNotNull, type Transaction } from "@agenteschat/db";
 import type { OutboxJob } from "../../outbox";
-import { callAppMessage } from "../call";
+import { callAppEvent } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
@@ -21,6 +21,7 @@ import { fillMessages } from "./line";
 import {
   type AppMessageDeps,
   type AppMessageWay,
+  dropUnheard,
   heard,
   hearing,
   isIts,
@@ -59,9 +60,8 @@ async function take({ db, appDatabases }: AppMessageDeps, app: AppRef, messageId
   if (!found?.heard.queuedAt) return leave();
   const standing = stateOf(found);
   const version = found.version && versionOf(found.version);
-  const ways = await waysOf(db, app, messageId);
-  if (pauseReason(standing) || found.stopped || !version || ways.length === 0)
-    return leave((tx) => tx.update(heard).set(NO_PLACE).where(its));
+  const wait = () => leave((tx) => tx.update(heard).set(NO_PLACE).where(its));
+  if (pauseReason(standing) || found.stopped || !version) return wait();
   requireReady(found.updating, appDatabases);
   const [mine] = await db
     .update(heard)
@@ -69,7 +69,10 @@ async function take({ db, appDatabases }: AppMessageDeps, app: AppRef, messageId
     .where(and(its, isNotNull(heard.queuedAt)))
     .returning();
   if (!mine?.claim) return null;
-  // Read once it is claimed: what changes from here on is told again.
+  // Read once it is claimed: a place that is taken back from here on is told of after this try, and none before is a way.
+  const ways = await waysOf(db, app, messageId);
+  if (ways.length === 0) return wait();
+  // What changes from here on is told again.
   const said = await saidMessage(db, app, mine, messageId);
   if (said?.sealed || (!said?.stands && !mine.change)) return leave((tx) => tx.delete(heard).where(its));
   return { heard: { ...mine, claim: mine.claim }, said, ways, version, standing, jobId };
@@ -114,8 +117,8 @@ async function handle(deps: AppMessageDeps, app: AppRef, taken: Taken): Promise<
       (await waysOf(db, app, messageId)).length > 0,
     letGo: () => db.update(heard).set({ claim: null }).where(isHeld(taken)),
     call: (signal, ask) =>
-      callAppMessage(deps, taken.version, taken.standing, {
-        ...{ signal, ask },
+      callAppEvent(deps, taken.version, taken.standing, {
+        ...{ on: "message", signal, ask },
         input: given(taken.heard, taken.said, taken.ways),
       }),
   });
@@ -129,6 +132,7 @@ async function handle(deps: AppMessageDeps, app: AppRef, taken: Taken): Promise<
     if (!held) return false;
     if (!tried || tried.isPaused) {
       await tx.update(heard).set(NO_PLACE).where(its);
+      if (!tried) await dropUnheard(tx, app);
       return false;
     }
     const { answer } = tried;

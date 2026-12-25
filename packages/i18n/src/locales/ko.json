@@ -19994,8 +19994,8 @@
         "post_deleted": "자기 메시지를 삭제했어요"
       },
       "workspaceAppMessages": {
-        "paused": "워크스페이스 앱 {{app}}에 게시물 답글을 더 이상 전하지 않아요: 계속 실패했어요",
-        "resumed": "워크스페이스 앱 {{app}}에 게시물 답글을 다시 전해요"
+        "paused": "워크스페이스 앱 {{app}}에 메시지를 더 이상 전하지 않아요: 계속 실패했어요",
+        "resumed": "워크스페이스 앱 {{app}}에 코드가 실패한 내용을 다시 전해요"
       },
       "workspaceAppReach": {
         "everyone": "워크스페이스의 모든 사람",
@@ -27402,7 +27402,7 @@
       "ownerLeft": "{{name}} 앱은 소유자가 나가서 일시중지됐어요",
       "webhook": "{{name}}의 웹훅 {{webhook}}은(는) 호출이 계속 실패해 일시중지됐어요",
       "schedule": "{{name}}의 스케줄 {{schedule}}은(는) 계속 실패해 일시중지됐어요",
-      "messages": "코드가 계속 실패해서 {{name}}은(는) 이제 게시물 답글을 받지 않아요",
+      "messages": "코드가 계속 실패해서 {{name}}은(는) 이제 메시지를 받지 않아요",
       "computing": "워크스페이스의 앱들이 오늘의 처리 한도에 도달해 내일까지 일시중지돼요",
       "other": "{{name}} 앱이 일시중지됐어요"
     },
@@ -27428,7 +27428,8 @@
       "callsOver_other": "30일 동안 아무도 결정하지 않아 {{app}}의 멈춘 호출 {{count}}건이 삭제됐어요",
       "scheduleOnce": "{{app}}의 스케줄 {{schedule}}이(가) 실패했어요",
       "schedule_other": "{{app}}의 스케줄 {{schedule}}이(가) {{count}}번 연속 실패했어요",
-      "messages_other": "코드가 실패해서 {{app}}이(가) 게시물 답글 {{count}}개를 건너뛰었어요",
+      "messages_other": "코드가 실패해서 {{app}}이(가) 메시지 {{count}}개를 건너뛰었어요",
+      "takenBack": "코드가 실패해서 {{app}}에 회수한 곳의 사본이 아직 남아 있을 수 있어요",
       "listener_other": "{{app}}의 Listener {{count}}개가 멈췄어요: {{listener}}이(가) {{times}}번 연속으로 끝났어요",
       "listenersMemory": "{{app}}의 Listener가 멈췄어요. 코드가 {{times}}번 연속으로 메모리를 너무 많이 썼어요.",
       "listenersComputing": "{{app}}의 Listener가 멈췄어요. 코드가 {{times}}번 연속으로 너무 오래 계산했어요.",
@@ -28060,7 +28061,8 @@
         "halted_other": "{{count}}건 멈춤",
         "paused": "호출이 계속 실패해서 일시중지됨",
         "failing": "계속 실패해서 일시중지됨",
-        "messages": "게시물 답글",
+        "messages": "받는 메시지",
+        "takenBack": "회수했지만 사본이 남아 있을 수 있어요",
         "skipped_other": "{{count}}개 건너뜀",
         "changes_other": "앱이 이 계정의 변경 {{count}}건을 처리하지 못했어요",
         "askingChanges": "{{account}}에서 바뀐 내용을 삭제할까요?",
@@ -28195,6 +28197,7 @@
       "searches": "이 장소들에서의 검색",
       "posts": "게시해요",
       "onlyPosts": "게시하고 답글을 읽어요",
+      "hears": "새 메시지를 모두 받아요",
       "private": "채널이 비공개로 바뀌어서 앱이 빠졌어요. 앱을 관리하는 멤버가 다시 들어오게 할 수 있어요.",
       "goneLine": "앱은 그곳에서 더 이상 아무것도 하지 않아요.",
       "again": "다시 들어오게 허용",
@@ -28283,7 +28286,7 @@
       "webhook": "웹훅의 호출",
       "execution": "실행의 단계",
       "listener": "Listener가 실행된 횟수",
-      "event": "게시물에 달린 답글",
+      "event": "받은 메시지",
       "outside": "외부 호출",
       "executions": "시작한 실행",
       "recordings": "텍스트로 바꾼 녹음",

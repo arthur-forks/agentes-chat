@@ -842,9 +842,10 @@ export interface WorkspaceAppAccess {
   webhooksMissing: { webhook: string; methods: string[]; unsigned: boolean; asked: boolean }[];
   /**
    * The places of the workspace it was given to read or to post in, and how often it read each of the last fourteen days (UTC), today
-   * last. `used`: its live Version has it. `again`: the reader may let it read there again, now that its channel is private.
+   * last. `used`: its live Version has it. `hears`: and its code is told of each message, or of the answers where it only
+   * posts. `again`: the reader may let it read there again, now that its channel is private.
    */
-  places: (HeldPlace & { label: string | null; used: boolean; again: boolean; reads: number[] })[];
+  places: (HeldPlace & { label: string | null; used: boolean; hears: boolean; again: boolean; reads: number[] })[];
   /** How often it searched, or asked who sees something: reads of no one place. */
   otherReads: number[];
   /** What its live Version reads and nobody gave it, or that is gone, or not all of. */
@@ -982,6 +983,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       ...one,
       label: declaredHere.find(({ need, is }) => need === one.need && is === one.is)?.label ?? null,
       used: declaredHere.some(({ need, is }) => need === one.need && is === one.is),
+      hears: version?.declaration.messages.includes(one.need) ?? false,
       again: one.stopped === "private" && one.member && can(viewer.membership, "manage_apps"),
       reads: readsIn(reads, one.need),
     })),

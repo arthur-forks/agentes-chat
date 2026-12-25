@@ -143,10 +143,13 @@ describe("Steps", () => {
   });
 });
 
-test("the answers an app is told of no more say why, how many it missed, and are resumed in their row", () => {
+test("the messages an app is told of no more say why, how many it missed, and are resumed in their row", () => {
   const failure = { cause: "threw", error: null };
   const row = needRow(t, "en", { kind: "messages", since: AT, skipped: 5, failure }, NOW);
-  expect(row).toMatchObject({ title: "Answers to its posts", opens: "resume" });
+  expect(row).toMatchObject({ title: "Messages it hears", opens: { again: "Resume" } });
   expect(row.why).toHaveLength(2);
   expect(row.line).toStartWith("5 skipped · since ");
+  const lost = needRow(t, "en", { kind: "taken_back", need: "orders", since: AT, failure }, NOW);
+  expect(lost).toMatchObject({ title: "orders", opens: { again: "Try again" } });
+  expect(lost.why).toEqual(["Taken back, but it may still keep copies", row.why[1] as string]);
 });

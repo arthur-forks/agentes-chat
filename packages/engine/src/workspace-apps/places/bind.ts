@@ -8,6 +8,7 @@ import { and, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import type { AppRef } from "../database";
+import { dropUnheard, losePlaces } from "../messages/state";
 import type { PlaceToApprove } from "./approved";
 
 const { channelMembers, channels, driveFolders, workspaceAppBoundPlaces: places, workspaceAppTouched } = schema;
@@ -118,19 +119,33 @@ export async function bindPlace(
       more = { folderId: folder.id };
     }
   }
-  await tx.delete(places).where(its);
+  const [had] = await tx.delete(places).where(its).returning();
   await tx.insert(places).values({ ...values, ...more });
+  if (had) {
+    // What it copied from another one before is of no place it has any more.
+    const isSame =
+      had.kind === piece.is &&
+      had.channelId === (more.channelId ?? null) &&
+      had.folderId === (more.folderId ?? null) &&
+      had.everywhere === (more.everywhere ?? false);
+    await (isSame ? dropUnheard(tx, app) : losePlaces(tx, app, [piece.need]));
+  }
   return { name, channelId, history: more.withHistory === true };
 }
 
 /** Takes these places back, whatever Version runs, and answers with them. */
-export const takePlacesBack = async (tx: Executor, app: AppRef, needs: readonly string[]): Promise<BoundPlaceRow[]> =>
-  needs.length === 0
-    ? []
-    : tx
-        .delete(places)
-        .where(and(eq(places.appId, app.id), inArray(places.need, [...needs])))
-        .returning();
+export async function takePlacesBack(tx: Executor, app: AppRef, needs: readonly string[]): Promise<BoundPlaceRow[]> {
+  if (needs.length === 0) return [];
+  const its = and(eq(places.appId, app.id), inArray(places.need, [...needs]));
+  const gone = await tx.delete(places).where(its).returning();
+  if (gone.length > 0)
+    await losePlaces(
+      tx,
+      app,
+      gone.map(({ need }) => need),
+    );
+  return gone;
+}
 
 /**
  * Lets an app read a channel again that turned private (ADR 0409 §6), as it was given: with the history it had, or from the

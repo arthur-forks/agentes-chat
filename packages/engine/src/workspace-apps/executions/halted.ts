@@ -1,7 +1,8 @@
 /**
  * Who is told of what is Halted, and what becomes of it where nobody decides (ADR 0405 §6, ADR 0406 §5): executions, and the
  * calls kept for a webhook. So are a schedule's failed firings
- * (§2), the changes of its accounts it never took (ADR 0408 §7) and the messages an app's code was never told of (§6), with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
+ * (§2), the changes of its accounts it never took (ADR 0408 §7), the messages an app's code was never told of (§6) and the
+ * places it never took were taken back, with nothing to decide. What Halted on one thing is one notice in the inbox of whoever looks after the app, however many
  * it is. It says how many are left, and goes with the last of them.
  */
 import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
@@ -21,7 +22,7 @@ import { enqueue } from "../../outbox";
 import { haltedChangeGroups } from "../account-changes/halted";
 import type { AppRef } from "../database";
 import { haltedKeys } from "../listeners/halted";
-import { failingMessages } from "../messages/halted";
+import { failingMessages, lostPlaceGroups } from "../messages/halted";
 import { failingSchedules } from "../schedules/halted";
 import { actsSql } from "../standing";
 import { putAwaySince } from "../telling";
@@ -119,6 +120,7 @@ const haltedGroups = async (db: Executor, app?: AppRef): Promise<HaltedGroup[]> 
   ...(await failingSchedules(db, app)),
   ...(await haltedKeys(db, app)),
   ...(await failingMessages(db, app)),
+  ...(await lostPlaceGroups(db, app)),
 ];
 
 /** Of an Archived app nothing waits for anybody. */

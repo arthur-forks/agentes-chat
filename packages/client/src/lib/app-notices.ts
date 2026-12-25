@@ -120,6 +120,7 @@ function haltedTitle(t: TFunction, n: Pick<AppNotification, "kind" | "latest" | 
   if (!isHaltedNotice(n)) return null;
   if (n.latest.webhook !== undefined) return haltedCallsTitle(t, n);
   if (n.latest.account !== undefined) return haltedChangesTitle(t, n);
+  if (n.latest.takenBack) return t("workspaceApps.halted.takenBack", { app: n.source.label ?? "" });
   if (n.latest.messages)
     return t("workspaceApps.halted.messages", { app: n.source.label ?? "", count: n.latest.halted ?? 1 });
   if (isHaltedListener(n)) return haltedListenersTitle(t, n);

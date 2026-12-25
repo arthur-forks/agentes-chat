@@ -486,7 +486,7 @@ const APP_PAUSED: Partial<
   files: "files",
   owner_left: "ownerLeft",
   computing: "computing",
-  // One webhook or schedule of it, or the answers to its posts, not the app.
+  // One webhook or schedule of it, or what it hears, not the app.
   webhook: "webhook",
   schedule: "schedule",
   messages: "messages",
@@ -932,7 +932,7 @@ export function appStateTarget(
   app: string | undefined,
   about: Pick<
     NotificationLatest,
-    "webhook" | "schedule" | "messages" | "account" | "execution" | "function" | "reason" | "step"
+    "webhook" | "schedule" | "messages" | "takenBack" | "account" | "execution" | "function" | "reason" | "step"
   > = {},
   kind?: string,
 ): OpenTarget {
@@ -940,8 +940,8 @@ export function appStateTarget(
   const { webhook, schedule, execution, function: name, reason, step } = about;
   if (webhook) return { to: "/org/$orgId/app-manage/$app/webhooks/$webhook", params: { app, webhook } };
   if (schedule) return { to: "/org/$orgId/app-manage/$app/schedules/$schedule", params: { app, schedule } };
-  // Where its answers are resumed, and what its code failed on is said.
-  if (about.messages || about.account)
+  // Where its code is told again, and what it failed on is said.
+  if (about.messages || about.takenBack || about.account)
     return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "activity" } };
   if (kind === "workspace_app_limit")
     return { to: "/org/$orgId/app-manage/$app", params: { app }, search: { tab: "usage" } };

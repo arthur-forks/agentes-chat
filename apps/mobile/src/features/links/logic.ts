@@ -190,7 +190,7 @@ export interface PushPayload {
   webhook?: unknown;
   /** One of its schedules, by its name in the app. */
   schedule?: unknown;
-  /** About the answers to its posts (ADR 0406 §7). */
+  /** About the messages it hears or a place it lost (ADR 0406 §7, ADR 0409 §13). */
   messages?: unknown;
   own?: unknown;
   /** The one execution of it that Halted (ADR 0405 §6). */

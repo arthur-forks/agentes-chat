@@ -93,9 +93,11 @@ export interface PushStrings {
   appListenerHaltedTitle: (app: string, listener: string | null) => string;
   /** What a schedule started failed, so many times since it last went well. */
   appScheduleFailedTitle: (app: string, schedule: string, count: number) => string;
-  /** It no longer hears the answers to its posts, or skipped so many of them in a row (ADR 0406 §7). */
+  /** It no longer hears messages, or skipped so many of them in a row (ADR 0406 §7). */
   appMessagesPausedTitle: (app: string) => string;
   appMessagesSkippedTitle: (app: string, count: number) => string;
+  /** Its code failed as it was told that a place was taken back from it (ADR 0409 §13). */
+  appPlaceLostTitle: (app: string) => string;
   appAccountTitle: (account: string, app: string) => string;
   /** More than one of many of a kind. */
   appAccountsTitle: (app: string, count: number) => string;
@@ -298,9 +300,9 @@ export const en: PushStrings = {
     n === 1
       ? `The schedule ${schedule} of ${app} failed`
       : `The schedule ${schedule} of ${app} failed ${n} times in a row`,
-  appMessagesPausedTitle: (app) => `${app} no longer hears the answers to its posts`,
-  appMessagesSkippedTitle: (app, n) =>
-    n === 1 ? `${app} skipped an answer to its posts` : `${app} skipped ${n} answers to its posts in a row`,
+  appMessagesPausedTitle: (app) => `${app} no longer hears messages`,
+  appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} skipped a message` : `${app} skipped ${n} messages in a row`),
+  appPlaceLostTitle: (app) => `${app} may still keep copies of a place taken back from it`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
   appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,

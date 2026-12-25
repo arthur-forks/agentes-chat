@@ -8,7 +8,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { whenAt } from "@agenteschat/client/lib/format";
-import { needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
+import { type NeedRow, needRow, stateCounts } from "@agenteschat/client/lib/workspace-app-activity";
 import { listenerRow } from "@agenteschat/client/lib/workspace-app-listeners";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
@@ -59,10 +59,9 @@ export function AppActivity({ app }: { app: string }) {
           ) : (
             <GroupedList>
               {needs.rows.map((need) => {
-                const { key, title, why, line, opens } = needRow(t, i18n.language, need);
+                const row = needRow(t, i18n.language, need);
+                const { key, title, why, line, opens } = row;
                 // It has no page: what is said of it is said here.
-                if (opens === "resume")
-                  return <MessagesRow key={key} app={handle} title={title} why={why.join(" · ")} line={line} />;
                 if ("changes" in opens)
                   return (
                     <ChangesRow
@@ -74,6 +73,7 @@ export function AppActivity({ app }: { app: string }) {
                       line={line}
                     />
                   );
+                if ("again" in opens) return <TellAgainRow key={key} app={handle} row={row} label={opens.again} />;
                 return (
                   <GroupedRow
                     key={key}
@@ -219,8 +219,11 @@ function Audit({ app }: { app: string }) {
   );
 }
 
-/** The app stopped hearing the answers to its posts (ADR 0406 §7): it hears them again, from the first it didn't. */
-function MessagesRow({ app, title, why, line }: { app: string; title: string; why: string; line: string }) {
+/**
+ * What its code failed on until it was told no more: messages, which it hears again from the first it didn't, and the places
+ * it lost (ADR 0406 §7, ADR 0409 §13).
+ */
+function TellAgainRow({ app, row: { title, why, line }, label }: { app: string; row: NeedRow; label: string }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { mutate, isPending } = useResumeAppMessages(useOrgId(), app);
@@ -228,11 +231,11 @@ function MessagesRow({ app, title, why, line }: { app: string; title: string; wh
     <GroupedRow
       label={title}
       labelLines={0}
-      sub={why}
+      sub={why.join(" · ")}
       subLines={0}
       belowText={line}
       action={{
-        label: t("workspaceApps.act.resume"),
+        label,
         disabled: isPending,
         onPress: () => mutate(undefined, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
       }}

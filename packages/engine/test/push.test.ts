@@ -232,11 +232,13 @@ describe("push text", () => {
     expect(renderPush("pt-BR", { ...dropped, accounts: 4 }).title).toBe("4 contas de Orders precisam reconectar");
     const answers = { waiting: false, actorName: null, label: "Orders", messages: true };
     expect(renderPush("en", { ...answers, kind: "workspace_app_halted", halted: 3 }).title).toBe(
-      "Orders skipped 3 answers to its posts in a row",
+      "Orders skipped 3 messages in a row",
     );
     expect(renderPush("pt-BR", { ...answers, kind: "workspace_app_paused", reason: "messages" }).title).toBe(
-      "Orders não ouve mais as respostas aos seus posts",
+      "Orders não ouve mais mensagens",
     );
+    const lost = { ...answers, messages: false, takenBack: true, kind: "workspace_app_halted", halted: 1 };
+    expect(renderPush("en", lost).title).toBe("Orders may still keep copies of a place taken back from it");
     const risky = renderPush("pt-BR", {
       kind: "approval",
       waiting: true,

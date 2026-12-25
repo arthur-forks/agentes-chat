@@ -1,7 +1,8 @@
 /**
- * Messages (ADR 0406 §6): an app's code is told of what is answered under its own posts, what was edited or deleted of it
- * too. The triggers note each as it is written (the migration `workspace_apps`), so nothing here is asked to. Off where
- * there is no App sandbox.
+ * Messages (ADR 0406 §6): an app's code is told of what is said in the channels it reads and answered under its own posts,
+ * what was edited or deleted of it too. The triggers note each as it is written (the migration `workspace_apps`), so nothing
+ * here is asked to. It is told of the places it loses as well (`taken-back.ts`). Off
+ * where there is no App sandbox.
  */
 import type { OutboxJob } from "../../outbox";
 import type { AppRef } from "../database";
@@ -10,6 +11,7 @@ import { forgetMessages } from "./forget";
 import { appsWithMessages, feedMessages, freeMessagePlaces } from "./line";
 import { runMessage } from "./run";
 import type { AppMessageDeps } from "./state";
+import { appsThatLostPlaces, feedTakenBack, forgetTakenBack, freeTakenBack, runTakenBack } from "./taken-back";
 
 export type { AskingMessages } from "./decide";
 export type { AppMessageDeps } from "./state";
@@ -32,21 +34,27 @@ export function createAppMessages(deps: AppMessageDeps): AppMessages {
   const clock = () => deps.now?.() ?? new Date();
   const isOn = async () => (await deps.appSandbox.status()).state === "on";
   const goOn = async (app: AppRef) => {
-    if (await isOn()) await feedMessages(deps, app);
+    if (!(await isOn())) return;
+    await feedTakenBack(deps, app);
+    await feedMessages(deps, app);
   };
   return {
     deps,
-    run: (job) => runMessage(deps, job),
+    run: (job) => ("need" in job.payload ? runTakenBack : runMessage)(deps, job),
     goOn,
     resume: async (asking) => goOn(await resumeMessages(deps, asking)),
     async tick() {
-      const apps = await appsWithMessages(deps, clock());
-      if (apps.length === 0 || !(await isOn())) return;
+      const now = clock();
+      const [lost, apps] = [await appsThatLostPlaces(deps, now), await appsWithMessages(deps, now)];
+      if (lost.length + apps.length === 0 || !(await isOn())) return;
+      for (const app of lost) await feedTakenBack(deps, app);
       for (const app of apps) await feedMessages(deps, app);
     },
     async sweep() {
       await freeMessagePlaces(deps, clock());
+      await freeTakenBack(deps, clock());
       await forgetMessages(deps, clock());
+      await forgetTakenBack(deps, clock());
     },
   };
 }

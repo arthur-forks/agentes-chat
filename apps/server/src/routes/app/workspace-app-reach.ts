@@ -249,6 +249,10 @@ const Access = z
           messages: z.boolean().openapi({ description: "Of a channel: it reads it, and does not only post there" }),
           history: z.boolean().openapi({ description: "Of a channel: what was said before it was approved too" }),
           posts: z.boolean().openapi({ description: "Of a channel: it posts there" }),
+          hears: z.boolean().openapi({
+            description:
+              "Of a channel: its live Version is told of each message, or of the answers where it only posts",
+          }),
           private: z.boolean(),
           member: z.boolean().openapi({ description: "You are a member of that channel" }),
           stopped: z.enum(["private", "gone"]).nullable().openapi({

@@ -94,6 +94,8 @@ export function placeRows(t: TFunction, locale: string, { places = [] }: Given) 
         ...(one.is === "channel" && !one.stopped
           ? channelUse(t, one, { now: t("workspaceApps.reach.fromNow"), history: t("workspaceApps.reach.history") })
           : []),
+        // Of one where it only posts, that it reads the answers says so.
+        ...(one.hears && one.messages !== false && !one.stopped ? [t("workspaceApps.reads.hears")] : []),
         ...(one.used ? [] : [t("workspaceApps.reads.unused")]),
         // Where it only posts it reads nothing by itself.
         ...(one.messages === false ? [] : [readsLine(t, locale, one.reads)]),

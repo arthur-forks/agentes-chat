@@ -15,6 +15,7 @@ import { filesAt, type StoredFile } from "../app-files/records";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import { holdApp, keepReceipt, receiptOf } from "../executions/state";
+import { dropUnheard } from "../messages/state";
 import type { PlaceNeed } from "../places/approved";
 import type { AppPlacesDeps } from "../places/ask";
 import { AS_ITSELF, type BoundPlace, placeFor } from "../places/readable";
@@ -24,7 +25,6 @@ const {
   confidentialThreads,
   messages,
   workspaceAppBoundPlaces: places,
-  workspaceAppHeard: heard,
   workspaceAppPostedFiles: postedFiles,
   workspaceAppPosts: posts,
   workspaceApps,
@@ -373,10 +373,8 @@ export async function deletePost(
       .where(and(eq(messages.id, id), eq(messages.orgId, app.orgId)))
       .returning();
     await tx.update(posts).set({ deletedAt }).where(eq(posts.messageId, id));
-    // What was answered there is told to nobody any more. One that somebody else holds is on its way out already.
-    await tx.execute(sql`delete from ${heard} where (app_id, message_id) in (select h.app_id, h.message_id
-      from ${heard} h join ${messages} m on m.id = h.message_id and m.thread_id = ${id}::uuid
-      where h.app_id = ${app.id}::uuid and h.claim is null for update of h skip locked)`);
+    // What was answered there comes no more as an answer to it.
+    await dropUnheard(tx, app, id);
     await enqueueIndex(tx, { orgId: app.orgId, kind: "message", sourceId: id });
     await auditPost(tx, its, "post_deleted", { id, channelId, by });
     if (once) await keepReceipt(tx, app.orgId, once, "null");

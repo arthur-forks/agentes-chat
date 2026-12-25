@@ -63,6 +63,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_stored_files: GOES,
   workspace_app_stored_hours: GOES,
   workspace_app_stored_totals: GOES,
+  workspace_app_taken_back: GOES,
   workspace_app_tools: GOES,
   workspace_app_touched: GOES,
   workspace_app_usage_days: { stays: "what the workspace's apps used, in its totals" },

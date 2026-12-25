@@ -21372,8 +21372,8 @@
         "post_deleted": "Ha eliminato un suo messaggio"
       },
       "workspaceAppMessages": {
-        "paused": "Non riferisce più all'app dello spazio di lavoro {{app}} le risposte ai suoi post: continuava a fallire",
-        "resumed": "Riferisce di nuovo all'app dello spazio di lavoro {{app}} le risposte ai suoi post"
+        "paused": "Non riferisce più i messaggi all'app dello spazio di lavoro {{app}}: continuava a fallire",
+        "resumed": "Riferisce di nuovo all'app dello spazio di lavoro {{app}} ciò su cui il suo codice è fallito"
       },
       "workspaceAppReach": {
         "everyone": "tutti nello spazio di lavoro",
@@ -29123,7 +29123,7 @@
       "ownerLeft": "{{name}} è stata messa in pausa perché chi la possedeva se n'è andato",
       "webhook": "Il webhook {{webhook}} di {{name}} è stato messo in pausa perché le sue chiamate continuavano a fallire",
       "schedule": "La pianificazione {{schedule}} di {{name}} è stata messa in pausa perché continuava a fallire",
-      "messages": "{{name}} non riceve più le risposte ai suoi post, perché il suo codice continuava a fallire",
+      "messages": "{{name}} non riceve più messaggi, perché il suo codice continuava a fallire",
       "computing": "Le app dello spazio di lavoro hanno raggiunto il limite di calcolo di oggi e sono in pausa fino a domani",
       "other": "{{name}} è stata messa in pausa"
     },
@@ -29161,9 +29161,10 @@
       "schedule_one": "La pianificazione {{schedule}} di {{app}} non è riuscita {{count}} volta di fila",
       "schedule_many": "La pianificazione {{schedule}} di {{app}} non è riuscita {{count}} di volte di fila",
       "schedule_other": "La pianificazione {{schedule}} di {{app}} non è riuscita {{count}} volte di fila",
-      "messages_one": "{{app}} ha saltato {{count}} risposta ai suoi post, perché il suo codice non è riuscito a gestirla",
-      "messages_many": "{{app}} ha saltato {{count}} di risposte di fila ai suoi post, perché il suo codice non è riuscito a gestirle",
-      "messages_other": "{{app}} ha saltato {{count}} risposte di fila ai suoi post, perché il suo codice non è riuscito a gestirle",
+      "messages_one": "{{app}} ha saltato {{count}} messaggio, perché il suo codice non è riuscito a gestirlo",
+      "messages_many": "{{app}} ha saltato {{count}} di messaggi di fila, perché il suo codice non è riuscito a gestirli",
+      "messages_other": "{{app}} ha saltato {{count}} messaggi di fila, perché il suo codice non è riuscito a gestirli",
+      "takenBack": "{{app}} potrebbe avere ancora copie di un luogo che le è stato tolto, perché il suo codice è fallito",
       "listener_one": "{{listener}} di {{app}} è fermo: è terminato {{times}} volte di fila",
       "listener_many": "{{count}} di Listener di {{app}} sono fermi: {{listener}} è terminato {{times}} volte di fila",
       "listener_other": "{{count}} Listener di {{app}} sono fermi: {{listener}} è terminato {{times}} volte di fila",
@@ -29872,7 +29873,8 @@
         "halted_other": "{{count}} ferme",
         "paused": "In pausa, perché le sue chiamate continuavano a non riuscire",
         "failing": "In pausa, perché continuava a non riuscire",
-        "messages": "Risposte ai suoi post",
+        "messages": "Messaggi che riceve",
+        "takenBack": "Tolto, ma potrebbe averne ancora copie",
         "skipped_one": "{{count}} saltata",
         "skipped_many": "{{count}} saltate",
         "skipped_other": "{{count}} saltate",
@@ -30023,6 +30025,7 @@
       "searches": "Ricerche in questi luoghi",
       "posts": "Pubblica",
       "onlyPosts": "Pubblica e legge le risposte",
+      "hears": "Riceve ogni nuovo messaggio",
       "private": "Il canale è diventato privato, quindi l'app ne è fuori. Un membro che gestisce le app può lasciarla tornare.",
       "goneLine": "L'app lì non fa più nulla.",
       "again": "Lascia tornare",
@@ -30125,7 +30128,7 @@
       "webhook": "Chiamate dei suoi webhook",
       "execution": "Passaggi delle sue esecuzioni",
       "listener": "Volte in cui i suoi Listener sono partiti",
-      "event": "Risposte ai suoi post",
+      "event": "Messaggi ricevuti",
       "outside": "Chiamate esterne",
       "executions": "Esecuzioni avviate",
       "recordings": "Registrazioni trascritte",

@@ -120,8 +120,8 @@ export type NeedOpens =
   | { listener: string }
   | { execution: string }
   | { on: WorkspaceAppHaltedOn }
-  /** Nothing opens: the row's own button has the app told of the answers to its posts again. */
-  | "resume"
+  /** Nothing opens: the row's own button, which says this, has its code told again of what it failed on. */
+  | { again: string }
   /** Nor here: the app is told again what became of this account, or that is let go of (`useDecideAccountChanges`). */
   | { changes: string };
 export interface NeedRow {
@@ -154,16 +154,23 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       line: since,
       opens: { schedule: need.schedule },
     };
+  const failed = (failure: WorkspaceAppFailure | null) =>
+    failure ? [upperFirst(failureLine(t, failure), locale)] : [];
+  if (need.kind === "taken_back")
+    return {
+      key: `taken back ${need.need}`,
+      title: need.need,
+      why: [t("workspaceApps.activity.needs.takenBack"), ...failed(need.failure)],
+      line: since,
+      opens: { again: t("workspaceApps.activity.execution.retry") },
+    };
   if (need.kind === "messages")
     return {
       key: "messages",
       title: t("workspaceApps.activity.needs.messages"),
-      why: [
-        t("workspaceApps.activity.needs.failing"),
-        ...(need.failure ? [upperFirst(failureLine(t, need.failure), locale)] : []),
-      ],
+      why: [t("workspaceApps.activity.needs.failing"), ...failed(need.failure)],
       line: `${t("workspaceApps.activity.needs.skipped", { count: need.skipped })} · ${since}`,
-      opens: "resume",
+      opens: { again: t("workspaceApps.act.resume") },
     };
   if (need.kind === "listener")
     return {
@@ -177,10 +184,7 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
     return {
       key: `account ${need.account}`,
       title: need.account,
-      why: [
-        t("workspaceApps.activity.needs.changes", { count: need.count }),
-        ...(need.failure ? [upperFirst(failureLine(t, need.failure), locale)] : []),
-      ],
+      why: [t("workspaceApps.activity.needs.changes", { count: need.count }), ...failed(need.failure)],
       line: since,
       opens: { changes: need.account },
     };

@@ -21275,8 +21275,8 @@
         "post_deleted": "Eliminó un mensaje suyo"
       },
       "workspaceAppMessages": {
-        "paused": "Dejó de contar a la app del espacio de trabajo {{app}} las respuestas a sus publicaciones: fallaba una y otra vez",
-        "resumed": "Hizo que la app del espacio de trabajo {{app}} vuelva a oír las respuestas a sus publicaciones"
+        "paused": "Dejó de contar mensajes a la app del espacio de trabajo {{app}}: fallaba una y otra vez",
+        "resumed": "Volvió a contar a la app del espacio de trabajo {{app}} aquello en lo que falló su código"
       },
       "workspaceAppReach": {
         "everyone": "todos en el espacio de trabajo",
@@ -28954,7 +28954,7 @@
       "ownerLeft": "{{name}} se pausó porque quien la tenía a su nombre se fue",
       "webhook": "El webhook {{webhook}} de {{name}} se pausó porque sus llamadas fallaban una y otra vez",
       "schedule": "La programación {{schedule}} de {{name}} se pausó porque fallaba una y otra vez",
-      "messages": "{{name}} ya no oye las respuestas a sus publicaciones, porque su código fallaba una y otra vez con ellas",
+      "messages": "{{name}} ya no oye mensajes, porque su código fallaba una y otra vez con ellos",
       "computing": "Las apps del espacio de trabajo llegaron al límite de procesamiento de hoy y están en pausa hasta mañana",
       "other": "{{name}} se pausó"
     },
@@ -28992,9 +28992,10 @@
       "schedule_one": "La programación {{schedule}} de {{app}} falló {{count}} vez seguida",
       "schedule_many": "La programación {{schedule}} de {{app}} falló {{count}} de veces seguidas",
       "schedule_other": "La programación {{schedule}} de {{app}} falló {{count}} veces seguidas",
-      "messages_one": "{{app}} se saltó {{count}} respuesta a sus publicaciones, porque su código falló con ella",
-      "messages_many": "{{app}} se saltó {{count}} de respuestas seguidas a sus publicaciones, porque su código falló con ellas",
-      "messages_other": "{{app}} se saltó {{count}} respuestas seguidas a sus publicaciones, porque su código falló con ellas",
+      "messages_one": "{{app}} se saltó {{count}} mensaje, porque su código falló con él",
+      "messages_many": "{{app}} se saltó {{count}} de mensajes seguidos, porque su código falló con ellos",
+      "messages_other": "{{app}} se saltó {{count}} mensajes seguidos, porque su código falló con ellos",
+      "takenBack": "{{app}} quizá aún guarda copias de un lugar que se le quitó, porque su código falló",
       "listener_one": "{{listener}} de {{app}} está detenido: terminó {{times}} veces seguidas",
       "listener_many": "{{count}} de Listeners de {{app}} están detenidos: {{listener}} terminó {{times}} veces seguidas",
       "listener_other": "{{count}} Listeners de {{app}} están detenidos: {{listener}} terminó {{times}} veces seguidas",
@@ -29703,7 +29704,8 @@
         "halted_other": "{{count}} detenidas",
         "paused": "En pausa, porque sus llamadas fallaban una y otra vez",
         "failing": "En pausa, porque fallaba una y otra vez",
-        "messages": "Respuestas a sus publicaciones",
+        "messages": "Mensajes que oye",
+        "takenBack": "Se le quitó, pero quizá aún guarda copias",
         "skipped_one": "{{count}} omitida",
         "skipped_many": "{{count}} omitidas",
         "skipped_other": "{{count}} omitidas",
@@ -29854,6 +29856,7 @@
       "searches": "Búsquedas en estos lugares",
       "posts": "Publica",
       "onlyPosts": "Publica y lee las respuestas",
+      "hears": "Oye cada mensaje nuevo",
       "private": "El canal pasó a ser privado, así que la app está fuera. Un miembro que gestione apps puede dejar que vuelva.",
       "goneLine": "La app ya no hace nada ahí.",
       "again": "Dejar que vuelva",
@@ -29956,7 +29959,7 @@
       "webhook": "Llamadas de sus webhooks",
       "execution": "Pasos de sus ejecuciones",
       "listener": "Veces que se ejecutaron sus Listeners",
-      "event": "Respuestas a sus publicaciones",
+      "event": "Mensajes que oyó",
       "outside": "Llamadas externas",
       "executions": "Ejecuciones iniciadas",
       "recordings": "Grabaciones pasadas a texto",

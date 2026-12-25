@@ -103,11 +103,10 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `La planification ${schedule} de ${app} a échoué`
       : `La planification ${schedule} de ${app} a échoué ${n} fois de suite`,
-  appMessagesPausedTitle: (app) => `${app} ne reçoit plus les réponses à ses publications`,
+  appMessagesPausedTitle: (app) => `${app} ne reçoit plus de messages`,
   appMessagesSkippedTitle: (app, n) =>
-    n === 1
-      ? `${app} a sauté une réponse à ses publications`
-      : `${app} a sauté ${n} réponses de suite à ses publications`,
+    n === 1 ? `${app} a sauté un message` : `${app} a sauté ${n} messages de suite`,
+  appPlaceLostTitle: (app) => `${app} garde peut-être encore des copies d'un lieu qui lui a été retiré`,
   appAccountTitle: (account, app) => `Le compte ${account} de ${app} est à reconnecter`,
   appAccountsTitle: (app, n) => `${n} comptes de ${app} sont à reconnecter`,
   appAccountHostTitle: (account, app) => `${app} demande à utiliser votre compte ${account} à une nouvelle adresse`,

@@ -1990,7 +1990,7 @@ export interface ApiClient {
     firings(orgId: string, app: string, schedule: string, before?: string): Promise<WorkspaceAppFirings>;
     /** Switches it off or on, or lets one go on that its failing firings paused. */
     changeSchedule(orgId: string, app: string, schedule: string, act: WorkspaceAppScheduleAct): Promise<void>;
-    /** Has its code told of the answers to its posts again, which it failed on until agentes.chat stopped that. */
+    /** Has its code told of messages again, and of the places it lost, which it failed on until agentes.chat stopped. */
     resumeMessages(orgId: string, app: string): Promise<void>;
     /** One of its Listeners by its id, for its owner and whoever manages the workspace's apps. */
     listener(orgId: string, app: string, listener: string): Promise<WorkspaceAppListener>;

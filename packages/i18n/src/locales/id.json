@@ -20057,8 +20057,8 @@
         "post_deleted": "Menghapus pesannya sendiri"
       },
       "workspaceAppMessages": {
-        "paused": "Berhenti memberi tahu aplikasi ruang kerja {{app}} tentang balasan ke postingannya: terus gagal",
-        "resumed": "Membuat aplikasi ruang kerja {{app}} menerima lagi balasan ke postingannya"
+        "paused": "Berhenti memberi tahu aplikasi ruang kerja {{app}} tentang pesan: terus gagal",
+        "resumed": "Memberi tahu lagi aplikasi ruang kerja {{app}} tentang hal yang membuat kodenya gagal"
       },
       "workspaceAppReach": {
         "everyone": "semua orang di ruang kerja",
@@ -27512,7 +27512,7 @@
       "ownerLeft": "{{name}} dijeda karena pemiliknya keluar",
       "webhook": "Webhook {{webhook}} dari {{name}} dijeda karena panggilannya terus gagal",
       "schedule": "Jadwal {{schedule}} dari {{name}} dijeda karena terus gagal",
-      "messages": "{{name}} tidak lagi menerima balasan ke postingannya karena kodenya terus gagal",
+      "messages": "{{name}} tidak lagi menerima pesan karena kodenya terus gagal",
       "computing": "Aplikasi di ruang kerja mencapai batas komputasi hari ini dan dijeda sampai besok",
       "other": "{{name}} dijeda"
     },
@@ -27538,7 +27538,8 @@
       "callsOver_other": "{{count}} panggilan ke {{app}} yang terhenti dibuang karena tidak ada yang memutuskan dalam 30 hari",
       "scheduleOnce": "Jadwal {{schedule}} dari {{app}} gagal",
       "schedule_other": "Jadwal {{schedule}} dari {{app}} gagal {{count}} kali berturut-turut",
-      "messages_other": "{{app}} melewati {{count}} balasan ke postingannya karena kodenya gagal",
+      "messages_other": "{{app}} melewati {{count}} pesan karena kodenya gagal",
+      "takenBack": "{{app}} mungkin masih menyimpan salinan dari tempat yang sudah diambil darinya, karena kodenya gagal",
       "listener_other": "{{count}} Listener {{app}} terhenti: {{listener}} berakhir {{times}} kali berturut-turut",
       "listenersMemory": "Listener {{app}} terhenti. Kodenya memakai terlalu banyak memori {{times}} kali berturut-turut.",
       "listenersComputing": "Listener {{app}} terhenti. Kodenya menghitung terlalu lama {{times}} kali berturut-turut.",
@@ -28170,7 +28171,8 @@
         "halted_other": "{{count}} terhenti",
         "paused": "Dijeda karena panggilannya terus gagal",
         "failing": "Dijeda karena terus gagal",
-        "messages": "Balasan ke postingannya",
+        "messages": "Pesan yang diterimanya",
+        "takenBack": "Sudah diambil, tetapi salinannya mungkin masih ada",
         "skipped_other": "{{count}} dilewati",
         "changes_other": "Aplikasi gagal memproses {{count}} perubahan pada akun ini",
         "askingChanges": "Buang yang berubah pada {{account}}?",
@@ -28305,6 +28307,7 @@
       "searches": "Pencarian di tempat-tempat ini",
       "posts": "Memposting",
       "onlyPosts": "Memposting dan membaca balasannya",
+      "hears": "Menerima setiap pesan baru",
       "private": "Kanal ini menjadi privat, jadi aplikasi berada di luarnya. Anggota yang mengelola aplikasi bisa mengizinkannya kembali.",
       "goneLine": "Aplikasi tidak melakukan apa pun lagi di sana.",
       "again": "Izinkan kembali",
@@ -28393,7 +28396,7 @@
       "webhook": "Panggilan dari webhook-nya",
       "execution": "Langkah eksekusinya",
       "listener": "Berapa kali Listener-nya berjalan",
-      "event": "Balasan ke postingannya",
+      "event": "Pesan yang diterima",
       "outside": "Panggilan ke luar",
       "executions": "Eksekusi yang dimulai",
       "recordings": "Rekaman yang diubah menjadi teks",

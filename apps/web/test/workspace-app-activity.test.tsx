@@ -104,13 +104,17 @@ describe("the Activity tab", () => {
     expect(at()).toBe(`${APP}/schedules/shelves`);
   });
 
-  test("one that stopped hearing the answers to its posts says how many it missed, and hears them again on a press", async () => {
+  test("one whose code kept failing on what it was told says so, and it is told again on a press", async () => {
     const failure = fakeFailure("No order in it");
-    const { state } = await open(TAB, { messages: { since: "2026-12-23T12:00:00.000Z", skipped: 5, failure } });
-    const row = region("Precisa de alguém").getByRole("listitem");
-    expect(row.textContent).toContain("No order in it");
-    expect(row.textContent).toContain("5");
-    await press("Retomar", "button", within(row));
+    const since = "2026-12-23T12:00:00.000Z";
+    const lost = [{ need: "orders_room", since, failure }];
+    const { state } = await open(TAB, { messages: { since, skipped: 5, failure }, lost });
+    const [row, place] = region("Precisa de alguém").getAllByRole("listitem");
+    expect(row?.textContent).toContain("No order in it");
+    expect(row?.textContent).toContain("5");
+    expect(place?.textContent).toMatch(/^orders_roomFoi tirado dele.*No order in it/);
+    expect(within(place as HTMLElement).getByRole("button", { name: "Tentar de novo: orders_room" })).toBeTruthy();
+    await press(/^Retomar/, "button", within(row as HTMLElement));
     expect(asked(state, "resumeMessages")).toEqual([[ORG_ID, "orders"]]);
     expect(screen().queryByRole("region", { name: "Precisa de alguém" })).toBeNull();
   });

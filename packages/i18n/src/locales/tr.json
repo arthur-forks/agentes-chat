@@ -20632,8 +20632,8 @@
         "post_deleted": "Kendi mesajını sildi"
       },
       "workspaceAppMessages": {
-        "paused": "{{app}} çalışma alanı uygulamasına paylaşımlarına gelen yanıtları iletmeyi bıraktı: sürekli başarısız oluyordu",
-        "resumed": "{{app}} çalışma alanı uygulamasına paylaşımlarına gelen yanıtları yeniden iletmeye başladı"
+        "paused": "{{app}} çalışma alanı uygulamasına mesajları iletmeyi bıraktı: sürekli başarısız oluyordu",
+        "resumed": "{{app}} çalışma alanı uygulamasına, kodunun başarısız olduğu şeyleri yeniden iletmeye başladı"
       },
       "workspaceAppReach": {
         "everyone": "çalışma alanındaki herkes",
@@ -28151,7 +28151,7 @@
       "ownerLeft": "{{name}}, sahibi ayrıldığı için duraklatıldı",
       "webhook": "{{name}} uygulamasının {{webhook}} webhook'u, çağrıları sürekli başarısız olduğu için duraklatıldı",
       "schedule": "{{name}} uygulamasının {{schedule}} zamanlaması, sürekli başarısız olduğu için duraklatıldı",
-      "messages": "{{name}}, kodu sürekli başarısız olduğu için paylaşımlarına gelen yanıtları artık almıyor",
+      "messages": "{{name}}, kodu sürekli başarısız olduğu için mesajları artık almıyor",
       "computing": "Çalışma alanının uygulamaları bugünkü işlem sınırına ulaştı ve yarına kadar duraklatıldı",
       "other": "{{name}} duraklatıldı"
     },
@@ -28183,8 +28183,9 @@
       "scheduleOnce": "{{app}} uygulamasının {{schedule}} zamanlaması başarısız oldu",
       "schedule_one": "{{app}} uygulamasının {{schedule}} zamanlaması art arda {{count}} kez başarısız oldu",
       "schedule_other": "{{app}} uygulamasının {{schedule}} zamanlaması art arda {{count}} kez başarısız oldu",
-      "messages_one": "{{app}}, kodu başarısız olduğu için paylaşımlarına gelen {{count}} yanıtı atladı",
-      "messages_other": "{{app}}, kodu başarısız olduğu için paylaşımlarına art arda gelen {{count}} yanıtı atladı",
+      "messages_one": "{{app}}, kodu başarısız olduğu için {{count}} mesajı atladı",
+      "messages_other": "{{app}}, kodu başarısız olduğu için art arda {{count}} mesajı atladı",
+      "takenBack": "{{app}}, kodu başarısız olduğu için geri alınan bir yerin kopyalarını hâlâ tutuyor olabilir",
       "listener_one": "{{app}} uygulamasının {{listener}} Listener'ı durdu: art arda {{times}} kez sona erdi",
       "listener_other": "{{app}} uygulamasının {{count}} Listener'ı durdu: {{listener}} art arda {{times}} kez sona erdi",
       "listenersMemory": "{{app}} uygulamasının Listener'ları durdu. Kodu art arda {{times}} kez çok fazla bellek kullandı.",
@@ -28856,7 +28857,8 @@
         "halted_other": "{{count}} durdu",
         "paused": "Çağrıları sürekli başarısız olduğu için duraklatıldı",
         "failing": "Sürekli başarısız olduğu için duraklatıldı",
-        "messages": "Paylaşımlarına gelen yanıtlar",
+        "messages": "Aldığı mesajlar",
+        "takenBack": "Geri alındı, ama kopyaları hâlâ tutuyor olabilir",
         "skipped_one": "{{count}} atlandı",
         "skipped_other": "{{count}} atlandı",
         "changes_one": "Uygulama bu hesaptaki {{count}} değişikliği işleyemedi",
@@ -28999,6 +29001,7 @@
       "searches": "Bu yerlerdeki aramalar",
       "posts": "Paylaşım yapar",
       "onlyPosts": "Paylaşım yapar, yanıtları okur",
+      "hears": "Her yeni mesajı alır",
       "private": "Kanal özel oldu, bu yüzden uygulama artık orada değil. Uygulamaları yöneten bir üye dönmesine izin verebilir.",
       "goneLine": "Uygulama artık orada hiçbir şey yapmıyor.",
       "again": "Dönmesine izin ver",
@@ -29094,7 +29097,7 @@
       "webhook": "Webhook'larından gelen çağrılar",
       "execution": "Yürütmelerinin adımları",
       "listener": "Listener'larının çalışma sayısı",
-      "event": "Paylaşımlarına gelen yanıtlar",
+      "event": "Alınan mesajlar",
       "outside": "Dış çağrılar",
       "executions": "Başlatılan yürütmeler",
       "recordings": "Metne dönüştürülen kayıtlar",
