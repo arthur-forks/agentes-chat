@@ -2,6 +2,7 @@
 import { APP_SANDBOX_BATCH_DAYS, APP_USAGE_DAYS_KEPT } from "@agenteschat/adapters";
 import { type Database, type Executor, inArray, lt, schema, sql } from "@agenteschat/db";
 import { enqueue } from "../../outbox";
+import { feedLimitMet } from "../operator-feed";
 import { isLimitWord } from "./words";
 
 const { appSandboxBatches, organizations, workspaceAppUsageDays: days } = schema;
@@ -29,14 +30,17 @@ const nameOf = (use: AppUse) => [use.appId, use.day, use.measure, use.word ?? ""
 
 /**
  * Adds uses to their days, in whichever transaction they are part of. Of an app that is gone too, for its workspace's day
- * still holds them, but of no workspace that is. In one order whoever adds, so that two who do never wait for each other.
+ * still holds them, but of no workspace that is. Of `memory` a day keeps the most, not the sum. In one order whoever adds,
+ * so that two who do never wait for each other.
  */
 export async function addUse(tx: Executor, uses: readonly AppUse[]): Promise<void> {
   const byName = new Map<string, AppUse>();
   for (const use of uses) {
     if (!(use.amount > 0) || !Number.isSafeInteger(use.amount)) continue;
     const name = nameOf(use);
-    byName.set(name, { ...use, amount: use.amount + (byName.get(name)?.amount ?? 0) });
+    const before = byName.get(name)?.amount ?? 0;
+    const amount = use.measure === "memory" ? Math.max(before, use.amount) : before + use.amount;
+    byName.set(name, { ...use, amount });
   }
   if (byName.size === 0) return;
   const its = [...new Set([...byName.values()].map(({ orgId }) => orgId))].sort();
@@ -54,20 +58,25 @@ export async function addUse(tx: Executor, uses: readonly AppUse[]): Promise<voi
       .values(rows.slice(i, i + ROWS_AT_ONCE))
       .onConflictDoUpdate({
         target: [days.appId, days.day, days.measure, days.word],
-        set: { amount: sql`${days.amount} + excluded.amount` },
+        set: {
+          amount: sql`case when ${days.measure} = 'memory' then greatest(${days.amount}, excluded.amount)
+            else ${days.amount} + excluded.amount end`,
+        },
       })
       .returning({
         ...{ orgId: days.orgId, appId: days.appId, day: days.day, measure: days.measure, word: days.word },
         isFirst: sql<boolean>`xmax = 0`,
       });
     for (const { orgId, appId, day, measure, word, isFirst } of kept)
-      if (isFirst && measure === "refusals" && isLimitWord(word))
+      if (isFirst && measure === "refusals" && isLimitWord(word)) {
+        await feedLimitMet(tx, { id: appId, orgId }, word);
         await enqueue(tx, {
           orgId,
           kind: APP_LIMIT_JOB,
           payload: { appId, word, day },
           dedupeKey: `${APP_LIMIT_JOB}:${appId}:${word}:${day}`,
         });
+      }
   }
 }
 

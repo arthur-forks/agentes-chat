@@ -22241,6 +22241,11 @@ export const en = {
         channel: "a channel's name",
         connection: "a connection's details",
         support_request: "a support request",
+        /** What a Workspace app is called and says it does, or a service it calls. */
+        app: "a Workspace app's details",
+        app_version: "a Workspace app's code",
+        /** What one execution of its code, or one call an outside service made to it, left written. */
+        app_work: "a record of what a Workspace app did",
         direct: "something in a private conversation",
         other: "something in the workspace",
       },
@@ -22363,6 +22368,8 @@ export const en = {
         created: "Made the Workspace app {{app}}",
         paused: "Paused the Workspace app {{app}}",
         resumed: "Resumed the Workspace app {{app}}",
+        /** agentes.chat stopped it itself, until agentes.chat lets it go. `over` says when it does. */
+        held: "agentes.chat paused the Workspace app {{app}}",
         archived: "Archived the Workspace app {{app}}",
         restored: "Restored the Workspace app {{app}}",
         deleted: "Deleted the Workspace app {{app}}",
@@ -30840,6 +30847,10 @@ export const en = {
       person: "Paused by {{name}}. People can read it. Nothing can be changed and it does nothing by itself.",
       /** The account of whoever paused it is gone. */
       personGone: "Paused. People can read it. Nothing can be changed and it does nothing by itself.",
+      /** agentes.chat stopped it and shows nothing of it to anyone. */
+      held: "Paused by agentes.chat.",
+      /** The same, where its owner was told. `name`: the owner's. */
+      heldTold: "Paused by agentes.chat. Its owner, {{name}}, was told.",
       computing: "Paused by agentes.chat until tomorrow. The workspace's apps used today's computing limit.",
       killed: "Paused by agentes.chat. Its code kept being ended for using too much memory or computing.",
       outdated:

@@ -2,7 +2,7 @@
  * What apps used, read (ADR 0413 §3, §9): the one module that reads the counts, for an app's owner, for whoever manages a
  * workspace's apps and for the server's operator. Numbers and words of lists in the code, never content.
  */
-import { and, type Database, desc, type Executor, eq, gte, lte, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, gte, lte, notInArray, schema, sql } from "@agenteschat/db";
 import { ForbiddenError } from "../../errors";
 import { can, requireActiveMembership } from "../../organizations";
 import { type Asking, managedApp } from "../requests";
@@ -58,6 +58,9 @@ async function computingByDay(db: Executor, span: UsageSpan, today: string) {
   return shownDays(today).map((day) => ({ day, seconds: byDay.get(day) ?? 0 }));
 }
 
+/** What isn't added up from day to day: what an app kept, and the most memory a process of it held. */
+const NO_SUMS: readonly AppMeasure[] = ["bytes", "memory"];
+
 /** Each count of a span added up, with what of it is of its last day. */
 export async function countsOf(db: Executor, span: UsageSpan): Promise<AppCount[]> {
   const rows = await db
@@ -68,10 +71,20 @@ export async function countsOf(db: Executor, span: UsageSpan): Promise<AppCount[
       total: sql<string>`sum(${days.amount})`,
     })
     .from(days)
-    .where(and(within(span), sql`${days.measure} <> 'bytes'`))
+    .where(and(within(span), notInArray(days.measure, [...NO_SUMS])))
     .groupBy(days.measure, days.word)
     .orderBy(days.measure, desc(sql`sum(${days.amount})`), days.word);
   return rows.map(({ today, total, ...one }) => ({ ...one, today: Number(today), total: Number(total) }));
+}
+
+/** The most memory, in bytes, that one process of an app held in a span's days. Zero: none of it ran. */
+export async function mostMemoryOf(db: Executor, span: UsageSpan): Promise<number> {
+  const most = sql<number>`coalesce(max(${days.amount}), 0)`.mapWith(Number);
+  const [found] = await db
+    .select({ most })
+    .from(days)
+    .where(and(within(span), eq(days.measure, "memory")));
+  return found?.most ?? 0;
 }
 
 /** An app's counts, for its owner and whoever manages the workspace's apps. */

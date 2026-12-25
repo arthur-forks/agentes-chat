@@ -6,18 +6,21 @@
 import { type Database, eq, type schema } from "@agenteschat/db";
 import { ForbiddenError } from "../../errors";
 import { can, requireActiveMembership } from "../../organizations";
-import { assertCanWork } from "../../standing";
 import { enqueueAppChanged } from "../database/changes";
 import { workspaceApps } from "../executions/state";
 import { answersForPrivate } from "../places/held";
 import { audiencePiece, auditReach, openTo } from "../reach";
 import { type Asking, appArchived, managedApp, type ReachDeps, reachChanged } from "../requests";
-import { appLevelSql } from "../seen";
+import { type AppLevel, appLevelSql } from "../seen";
+import { assertAppCanWork } from "../standing";
 
 type App = Awaited<ReturnType<typeof managedApp>>;
 
 export const notManager = () =>
   new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
+
+/** Whether whoever looks after an app reads what its code wrote too: at the level they have, of its audience. */
+export const readsAllOf = (who: { manages: boolean; level: AppLevel | null }) => who.manages && who.level !== null;
 
 export interface ActivityReader {
   app: App;
@@ -35,7 +38,9 @@ export async function activityReader(db: Database, asking: Asking): Promise<Acti
     .select({ level: appLevelSql(asking.userId) })
     .from(workspaceApps)
     .where(eq(workspaceApps.id, app.id));
-  return { app, readsAll: !!found?.level, manages: can(membership, "manage_apps") };
+  const level = (found?.level ?? null) as AppLevel | null;
+  // `managedApp` lets in nobody else.
+  return { app, readsAll: readsAllOf({ manages: true, level }), manages: can(membership, "manage_apps") };
 }
 
 /**
@@ -80,14 +85,14 @@ const CAUSES: Record<string, AppFailureCause> = {
   too_many_sockets: "limit",
 };
 /** How a `fetch` that nothing came back to reads in the log of what threw. */
-const NO_ANSWER = /^\s*(?:Uncaught )?TypeError: fetch failed/;
+export const NO_ANSWER = /^\s*(?:Uncaught )?TypeError: fetch failed/;
 
 export interface AppFailureShown {
   cause: AppFailureCause;
   /** What it failed with, the app's own words among it. Null: for the reader to be let in first. */
   error: schema.WorkspaceAppStepError | null;
 }
-function causeOf({ code, reason, message }: schema.WorkspaceAppStepError): AppFailureCause {
+export function causeOf({ code, reason, message }: schema.WorkspaceAppStepError): AppFailureCause {
   if (code === "failed" && NO_ANSWER.test(message ?? "")) return "outside_call";
   if (code === "unreachable" && reason === "database") return "database";
   return Object.hasOwn(CAUSES, code) ? (CAUSES[code] as AppFailureCause) : "platform";
@@ -107,7 +112,7 @@ export async function joinAppAudience(deps: ReachDeps, asking: Asking): Promise<
     const app = await managedApp(tx, asking, membership, true);
     if (!can(membership, "manage_apps")) throw notManager();
     if (app.archivedAt) throw appArchived();
-    await assertCanWork(tx, orgId);
+    await assertAppCanWork(tx, app);
     const who = { type: "person", id: userId } as const;
     const [found] = await tx
       .select({ level: appLevelSql(userId) })

@@ -1,6 +1,6 @@
 # 0056. Operator API and external provisioning
 
-- Status: Accepted (2026-10-24). Amended 2026-10-25 by ADR 0065 (§10: the ready time and when the wait began, the ready email, no pairing with external provisioning, no approval step), 2026-10-26 (§10: a workspace on hold or suspended waits for no computer), 2026-10-27 by ADR 0079 (§4: limits and meters; §5: `platform_ai.threshold`; §8: billing holds, limits and the create refusal) and ADR 0076 (§5, §6: screened sessions), 2026-10-29 by ADR 0078 (the sign-up mode, the waiting list and early-access invitations), 2026-10-30 by ADR 0082 (§5: `agent.deleted`) and ADR 0088 (§4: a workspace's deletion and deletion hold; §5: the deletion's events; §8: a deletion is no standing; §9: the deletion hold; §10: a workspace being deleted waits for no computer), and 2026-10-31 by ADR 0089 (§5: `run.hop_limit`) and ADR 0103 (§4: the analytics reads), and 2026-11-02 by ADR 0127 (§4: the work analytics reads), and 2026-11-05 by ADR 0150 (§4: the Claude sign-in policy and the AI-accounts reads; §5: `account.failure` and a failed `run.finished`'s `failure`), and 2026-11-09 by ADR 0161 (§5: `machine.wake_wanted`; §10: the workspace's computer in standby, `busy` and `lastUsedAt`), and 2026-11-13 (§2: a second, read-only token; §4: the lookups, runs and conversations, and jobs and usage; §10: what is on a computer; the addenda below), and 2026-11-16 (§2: a third token for the reveal door alone; §5: `support.requested`, and what a `content.viewed` of that door holds; the addendum on the reveal door and support requests), and 2026-11-18 (§5: `support.replied`; in that addendum, the answer to a support request; §4: where a run's time went and an AI account's plan readings, the last addendum), and 2026-11-21 (the reveal door's investigation reads, the last addendum), and 2026-11-19 (§5: what a `content.viewed` of a safety review holds; in the addendum on the reveal door, the third purpose, its cap and the disclosure)
+- Status: Accepted (2026-10-24). Amended 2026-10-25 by ADR 0065 (§10: the ready time and when the wait began, the ready email, no pairing with external provisioning, no approval step), 2026-10-26 (§10: a workspace on hold or suspended waits for no computer), 2026-10-27 by ADR 0079 (§4: limits and meters; §5: `platform_ai.threshold`; §8: billing holds, limits and the create refusal) and ADR 0076 (§5, §6: screened sessions), 2026-10-29 by ADR 0078 (the sign-up mode, the waiting list and early-access invitations), 2026-10-30 by ADR 0082 (§5: `agent.deleted`) and ADR 0088 (§4: a workspace's deletion and deletion hold; §5: the deletion's events; §8: a deletion is no standing; §9: the deletion hold; §10: a workspace being deleted waits for no computer), and 2026-10-31 by ADR 0089 (§5: `run.hop_limit`) and ADR 0103 (§4: the analytics reads), and 2026-11-02 by ADR 0127 (§4: the work analytics reads), and 2026-11-05 by ADR 0150 (§4: the Claude sign-in policy and the AI-accounts reads; §5: `account.failure` and a failed `run.finished`'s `failure`), and 2026-11-09 by ADR 0161 (§5: `machine.wake_wanted`; §10: the workspace's computer in standby, `busy` and `lastUsedAt`), and 2026-11-13 (§2: a second, read-only token; §4: the lookups, runs and conversations, and jobs and usage; §10: what is on a computer; the addenda below), and 2026-11-16 (§2: a third token for the reveal door alone; §5: `support.requested`, and what a `content.viewed` of that door holds; the addendum on the reveal door and support requests), and 2026-11-18 (§5: `support.replied`; in that addendum, the answer to a support request; §4: where a run's time went and an AI account's plan readings, the last addendum), and 2026-11-21 (the reveal door's investigation reads, the last addendum), and 2026-11-19 (§5: what a `content.viewed` of a safety review holds; in the addendum on the reveal door, the third purpose, its cap and the disclosure), and 2026-12-21 (Workspace apps: §4, their reads; §5, their events; §9, the App hold; the reveal door's fields of an app, the last addendum)
 - Date: 2026-10-24
 - Extends: ADR 0002 (nothing private runs in the server process), ADR 0004 (configuration), ADR 0025 (connected computers)
 
@@ -82,6 +82,12 @@ The reads live in `packages/engine/src/operator.ts` and pick every field by name
 | `support.requested` | a member asked whoever runs the server for help, or the operator recorded that one did (the addendum of 2026-11-16); `userId` is that member | `requestId`, `source` (`form`, `offer`, `email`, `operator`) |
 | `support.replied` | the operator answered a member's support request by email (the addendum of 2026-11-16); `userId` is that member | `requestId`, `template` (`received`, `need_more`, `resolved` or `handed_over`, or `text` for the operator's own words), `chars` (how long those words were, 0 for a template), `assistedByAi`, `operator` |
 | `platform_ai.threshold` | a workspace's usage billed to the platform this UTC month first reaches 50%, and first reaches 100%, of its `platformUsdPerMonth` limit (ADR 0079) | `month`, `percent` (50 or 100), `spentUsd`, `limitUsd` |
+| `workspace_app.created` | an agent makes a Workspace app (ADR 0414 §9); `userId` is the person it was made for, its owner | `appId`, `agentId` |
+| `workspace_app.version_live` | a Version of an app goes live, a person's return to an earlier one too; `userId` is who made it live, null when it did so by itself | `appId`, `version`, `before` (the numbers; `before` null for the first) |
+| `workspace_app.reach_changed` | people let an app reach something more, or take it back | `appId`, `change` (`approved` or `taken_back`), `kind` (of `reach`, in the read of one app) |
+| `workspace_app.paused` | an app is paused, by a person or by the server; never for the operator's own App hold, nor one by one for the day's computing, which is `limit_reached` | `appId`, `reason` (of `reasons`, in the read of one app) |
+| `workspace_app.deleted` | a person deletes an app, before its tables and its files have gone; not one by one as its workspace is deleted or reset | `appId` |
+| `workspace_app.limit_reached` | an app is refused something at a limit, the first time in a UTC day; or, with `appId` null, its workspace has as many apps as it may (`apps`) or its apps used the day's computing (`computing`) | `appId`, `limit`, `which` (which one, where the word has several) |
 
 - **Metadata only.** Ids, counts, domains and where a sign-in came from: never a message, prompt, subject, address list, file, credential or token. Content leaves only through §6.
 - **Off by default.** Events are recorded only while the operator API is on (`OPERATOR_API_TOKEN` set); without it the table stays empty. `content.viewed` is always recorded, since neither a review block nor the reveal door can be read without the API, and so is `support.replied`, which the replies' limits are counted from.
@@ -621,9 +627,27 @@ Never its title, command, prompt, output lines, files or result: those are what 
 
 ## Addendum (2026-12-21): Workspace apps: facts, the App hold and the reveal door's new fields
 
-Proposed with ADR 0414, and not built. A Workspace app (ADR 0401) is code a workspace's agents wrote that the
-workspace keeps and uses. The reads above say nothing of one, no hold stops one alone, and the reveal door's closed
-table has no field of one. The paths and the field names are written with the contract.
+Decided with ADR 0414. A Workspace app (ADR 0401) is code a workspace's agents wrote that the workspace keeps and uses.
+Until here the reads above said nothing of one, no hold stopped one alone, and the reveal door's closed table had no
+field of one.
+
+Code: the reads are `packages/engine/src/operator-apps.ts` behind `apps/server/src/operator/apps.ts`, the hold
+`packages/engine/src/workspace-apps/app-hold.ts`, the events `packages/engine/src/workspace-apps/operator-feed.ts` and
+the door's fields `packages/engine/src/operator-reveal-apps.ts`. The contract is
+`apps/server/test/operator-openapi.json`.
+
+| Read or act | What it gives |
+| --- | --- |
+| `GET /orgs/{orgId}/workspace-apps?state` | The workspace's apps, newest first, in keyset pages: point 2's first facts of each |
+| `GET /orgs/{orgId}/workspace-apps/{appId}?days` | All of point 2, of the last `days` UTC days (30, at most 400) |
+| `PUT /orgs/{orgId}/workspace-apps/{appId}/hold` | The App hold on, shown or silent, and off (point 6) |
+| `GET /orgs/{orgId}/workspace-apps/{appId}/executions?state` | Its Durable executions, newest first: id, state, Version's number, the call that started it, why it is Halted and which Steps failed (each by its number, with a listed class and a status), how many log lines, times |
+| `GET /orgs/{orgId}/workspace-apps/{appId}/webhook-calls?state` | The calls its webhooks got: id, state, why as a listed word, status, tries, bytes, times. Never which webhook, for its name is the app's |
+| `GET /workspace-app-sockets`, `GET /orgs/{orgId}/workspace-app-sockets` | Point 3's sockets, of the instance and of a workspace |
+| `GET /orgs/{orgId}` | Point 3's Sign-in clients, and the two limits with their meters |
+| `GET /health` | Whether this server runs and keeps apps, and how many of their processes vanished (`appSandbox`, `appDatabase`) |
+| `GET /orgs/{orgId}/tool-calls`, a run's trace, asks, the audit log | A call of an app's tool reads `workspace_app`, for its tool's name is its people's (`packages/engine/src/operator-app-tools.ts`) |
+| `GET /db-health` | A table or an index of an app is its app's id; a statement on one has no text and no fingerprint of it, only that id |
 
 1. **Standing (§8).** A workspace on hold has every app Paused: people's reads on an app's page still answer, and
    everything else is refused with the reason. Suspended, all app code is killed at once and nothing of an app is
@@ -653,5 +677,15 @@ table has no field of one. The paths and the field names are written with the co
    file by a range of lines. The purposes are `fault`, for a Durable execution that failed or is Halted in its
    last 14 days, `member_request`, when the member's request names the app, and `trust_safety`.
    **Never** a row of an App database, a field of an App account, the body of a kept call, or what a Visit saw.
+
+   As built, the kinds are `app`, `app_tool`, `app_skill`, `app_host`, `app_execution`, `app_webhook_call` and
+   `app_version`. What has no id of its own is asked for by its number (`seq` of a tool, a skill, a host, a line or a
+   Step, `file` of a Version's file, `fromLine` and `toLine`), so neither a name nor a path is in a request or in an
+   event. A `fault` names its Durable execution with `executionId`, and opens what hangs on it: its log and errors, the
+   app's name, description and hosts, the source of the Version it runs on, and the webhook's call that started it. One
+   that went on past a failed Step opens that Step's error alone. A `member_request` opens an app's records only when
+   the request names the app (`reveal.not_named`): the page it was sent from says which (`support_requests.app_id`),
+   and the operator may say it for a request that came by mail. The member still has to be able to read each one in the
+   app today.
 8. **The audit log** gains the actor type `app`, beside `person`, `agent` and `system` (ADR 0414 §12).
 9. **Where apps are off** (ADR 0401 §10), every list here is empty.

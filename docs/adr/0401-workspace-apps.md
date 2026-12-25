@@ -30,7 +30,7 @@
   app's name. On the phone it is one row of the home, `apps/mobile/src/features/chats/HomeApps.tsx`, over the list in
   `features/workspace-apps/AppsScreen.tsx` (`/apps`), with search by an app's name too. Its counts are
   what the app's notifications come to (ADR 0409 §11). The key `manage_apps` is written beside
-  `build_apps`. The states of §7 are written but for deleting and the App hold: whether an app acts and why not is one
+  `build_apps`. The states of §7 are written but for deleting: whether an app acts and why not is one
   rule in SQL, `standing.ts` in `packages/engine/src/workspace-apps/`, which works every pause out from where its cause
   is kept, and everything that runs, starts, lists or shows an app asks it. What a person does to a state, what the
   platform pauses an app for, who is told, and an owner who leaves (§9: `passApps`, from `organizations.ts`) are

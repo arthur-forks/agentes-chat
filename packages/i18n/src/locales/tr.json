@@ -20505,6 +20505,9 @@
         "channel": "bir kanalın adını",
         "connection": "bir bağlantının bilgilerini",
         "support_request": "bir destek talebini",
+        "app": "bir çalışma alanı uygulamasının bilgilerini",
+        "app_version": "bir çalışma alanı uygulamasının kodunu",
+        "app_work": "bir çalışma alanı uygulamasının yaptıklarının kaydını",
         "direct": "özel bir sohbetteki bir içeriği",
         "other": "çalışma alanındaki bir içeriği"
       },
@@ -20604,6 +20607,7 @@
         "created": "{{app}} çalışma alanı uygulamasını oluşturdu",
         "paused": "{{app}} çalışma alanı uygulamasını duraklattı",
         "resumed": "{{app}} çalışma alanı uygulamasını sürdürdü",
+        "held": "agentes.chat, {{app}} çalışma alanı uygulamasını duraklattı",
         "archived": "{{app}} çalışma alanı uygulamasını arşivledi",
         "restored": "{{app}} çalışma alanı uygulamasını geri yükledi",
         "deleted": "{{app}} çalışma alanı uygulamasını sildi",
@@ -28100,6 +28104,8 @@
     "standing": {
       "person": "{{name}} tarafından duraklatıldı. Okunabilir. Hiçbir şey değiştirilemez ve kendi başına bir şey yapmaz.",
       "personGone": "Duraklatıldı. Okunabilir. Hiçbir şey değiştirilemez ve kendi başına bir şey yapmaz.",
+      "held": "agentes.chat tarafından duraklatıldı.",
+      "heldTold": "agentes.chat tarafından duraklatıldı. Sahibi {{name}} bilgilendirildi.",
       "computing": "agentes.chat tarafından yarına kadar duraklatıldı. Çalışma alanının uygulamaları bugünkü işlem sınırını kullandı.",
       "killed": "agentes.chat tarafından duraklatıldı. Kodu, çok fazla bellek veya işlem gücü kullandığı için sürekli sonlandırılıyordu.",
       "outdated": "agentes.chat tarafından duraklatıldı. Güncelleme gerekiyor. Artık tutulmayan bir agentes.chat sürümü için yapılmış. Yapan kişiden yeniden derlemesini isteyin.",

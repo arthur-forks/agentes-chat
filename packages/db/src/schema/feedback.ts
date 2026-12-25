@@ -56,6 +56,8 @@ export const supportRequests = pgTable(
     aboutKind: text(),
     /** The reported message, when it is one of this workspace's. No foreign key: `messages` is partitioned. */
     messageId: uuid(),
+    /** The Workspace app whose page it was reported from, or that the operator says it names. It may be gone since. */
+    appId: uuid(),
     text: text(),
     about: text(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),

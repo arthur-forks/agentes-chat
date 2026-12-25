@@ -84,6 +84,8 @@ export class AppProcess implements MemoryHolder, Sharer {
   /** What is resident, and what of it is its own, in bytes. As last read, like `thread`. */
   resident = 0;
   own = 0;
+  /** The most that was resident since `mostHeld` was last asked. */
+  private most = 0;
   thread: ThreadTime = { ran: 0, waited: 0 };
   /** What was its own as this second began, and as the one before did. */
   private second = { from: performance.now(), own: 0, before: 0 };
@@ -178,6 +180,7 @@ export class AppProcess implements MemoryHolder, Sharer {
     // What has just ended holds nothing, and what it held is still to be told.
     if (!read?.resident) return false;
     Object.assign(this, read);
+    this.most = Math.max(this.most, read.resident);
     const now = performance.now();
     if (now - this.second.from >= 1000) this.second = { from: now, own: this.own, before: this.second.own };
     const { letRun } = this;
@@ -192,6 +195,13 @@ export class AppProcess implements MemoryHolder, Sharer {
     const more = Math.max(0, all - this.toldMs);
     this.toldMs += more;
     return more;
+  }
+
+  /** The most memory it held since this was last asked, in bytes. */
+  mostHeld(): number {
+    const { most } = this;
+    this.most = this.exited ? 0 : this.resident;
+    return most;
   }
 
   /** Runs one call and gives its reply as the process wrote it. */

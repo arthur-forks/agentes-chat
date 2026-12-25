@@ -18,11 +18,12 @@ import { appsNamed } from "./workspace-apps";
 /** Why it is Paused, or that it is Archived. Null while it acts, and where the workspace's own line says it. */
 export function appStandingLine(
   t: TFunction,
-  { standing: { state, reason, by }, owner }: Pick<ManagedWorkspaceApp, "standing" | "owner">,
+  { standing: { state, reason, by, ownerTold }, owner }: Pick<ManagedWorkspaceApp, "standing" | "owner">,
   { workspace, locale }: { workspace: string; locale: string },
 ): string | null {
   const name = by?.name;
-  if (state === "archived") {
+  // An App hold outlasts an archive, and is what closes it.
+  if (state === "archived" && reason !== "app_hold") {
     const at = by?.at ?? new Date().toISOString();
     const date = formatShortDate(locale, at, new Date(at).getFullYear() !== new Date().getFullYear());
     return name
@@ -33,6 +34,10 @@ export function appStandingLine(
     case undefined:
     case "deleting":
       return null;
+    case "app_hold":
+      return ownerTold && owner?.name
+        ? t("workspaceApps.standing.heldTold", { name: owner.name })
+        : t("workspaceApps.standing.held");
     case "workspace_hold":
       return t("workspaceApps.onHold", { workspace });
     case "person":
@@ -48,25 +53,27 @@ export function appStandingLine(
   }
 }
 
-/** Whether the whole workspace waits, on hold or being deleted. */
-const workspaceWaits = ({ reasons }: WorkspaceAppStanding) =>
-  reasons.some((reason) => reason === "workspace_hold" || reason === "deleting");
+/** Whether nobody may add to the app: agentes.chat holds it, or the whole workspace waits, on hold or being deleted. */
+const waits = ({ reasons }: WorkspaceAppStanding) =>
+  reasons.some((reason) => reason === "app_hold" || reason === "workspace_hold" || reason === "deleting");
+
+/** Whether a page of it that is open goes away: nobody sees one of an Archived app, nor of one agentes.chat holds. */
+export const closesPage = ({ state, reason }: WorkspaceAppStanding) => state === "archived" || reason === "app_hold";
 
 /** Whether a Version may go live on it: an app Paused by itself takes one, which is what ends some of its pauses. */
-export const takesVersions = (standing: WorkspaceAppStanding) =>
-  standing.state !== "archived" && !workspaceWaits(standing);
+export const takesVersions = (standing: WorkspaceAppStanding) => standing.state !== "archived" && !waits(standing);
 
 /**
  * What whoever looks after the app may do to it now, the first the one its page offers. A pause of their own can stand
- * beside one of agentes.chat's, and nothing resumes while the whole workspace waits. None while it is being deleted: it
- * takes no change then.
+ * beside one of agentes.chat's, and nothing resumes or is restored while it or the whole workspace is held. None while it
+ * is being deleted: it takes no change then.
  */
 export function appActs(standing: WorkspaceAppStanding): WorkspaceAppStateAct[] {
   const { state, reasons, resumable } = standing;
   if (reasons.includes("deleting")) return [];
-  if (state === "archived") return ["restore"];
+  if (state === "archived") return waits(standing) ? [] : ["restore"];
   if (!resumable) return ["pause", "archive"];
-  return workspaceWaits(standing) ? ["archive"] : ["resume", "archive"];
+  return waits(standing) ? ["archive"] : ["resume", "archive"];
 }
 
 /** Whether whoever looks after it may delete it: under a hold too, but not once its workspace goes with all of its apps. */

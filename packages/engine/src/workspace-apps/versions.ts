@@ -21,7 +21,6 @@ import { recordAudit } from "../audit";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError } from "../errors";
 import { publishListChanged } from "../events";
-import { assertCanWork } from "../standing";
 import { type ApprovedReach, accountsToApprove, approvedReach, declaredAccounts, isServed } from "./accounts/approved";
 import { settleAccountFields } from "./accounts/connect";
 import { editsApp } from "./apps";
@@ -55,6 +54,7 @@ import {
   settleShape,
 } from "./migrations";
 import { forgetAppGrants, offeredTools, settleAppOffers } from "./offers";
+import { feedLive } from "./operator-feed";
 import { placeOf, placesToApprove } from "./places/approved";
 import { trackLive } from "./product-events";
 import { auditedAs, type ReachActor } from "./reach";
@@ -63,7 +63,7 @@ import { settleSchedules } from "./schedules/state";
 import { secretProblems } from "./secrets";
 import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
-import { notePauses } from "./standing";
+import { assertAppCanWork, notePauses } from "./standing";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
 import { haltUndeclared } from "./webhooks/state";
 
@@ -239,7 +239,7 @@ export const staleBase = (newest: number | null) =>
 export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmission): Promise<AppSubmissionAnswer> {
   const { db } = deps;
   const { orgId, appId, base, by } = change;
-  await assertCanWork(db, orgId, by.agentId);
+  await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
   const newest = await newestNumber(db, orgId, appId);
   if (newest !== base) throw staleBase(newest);
 
@@ -252,9 +252,9 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   await consumeBuild(deps.rateLimiter, { orgId, id: appId });
   const answer = await deps.appSandbox.build({ orgId, appId, files: change.files, signal: change.signal });
   if (!answer.ok && !("error" in answer)) return answer;
-  // A build and its wait take minutes, and in them the workspace may have been stopped, the app deleted or the asker have
-  // left it: what ended the build, too.
-  await assertCanWork(db, orgId, by.agentId);
+  // A build and its wait take minutes, and in them the workspace or the app may have been stopped, the app deleted or the
+  // asker have left it: what ended the build, too.
+  await assertAppCanWork(db, { id: appId, orgId }, by.agentId);
   if (by.userId !== null && !(await editsApp(db, { orgId, userId: by.userId, app: appId }))) throw noSuchApp();
   if (!answer.ok) throw notBuilt(answer.error);
   const { version, sizes, stands } = await keep(deps, change, answer.built, skills, tables.shape);
@@ -464,6 +464,7 @@ export async function putLive(
     },
   });
   await trackLive(tx, live, by.userId, before === null);
+  await feedLive(tx, live, by.userId, version.number, before?.number ?? null);
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const halts = await haltUndeclared(tx, version, now);
   const settled = await settleSchedules(tx, version, now);

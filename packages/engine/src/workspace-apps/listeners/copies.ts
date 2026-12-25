@@ -25,7 +25,7 @@ import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { holdApp } from "../executions/state";
 import { isUpdating } from "../migrations";
-import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
+import { actsSql, isAppHeld, pauseReason, stateColumns, stateOf } from "../standing";
 import { pauseKilledApps } from "../states";
 import { type AppVersion, versionOf } from "../versions";
 import type { Mailbox } from "./mailbox";
@@ -60,7 +60,7 @@ interface Copy {
 }
 
 /** Why a copy is cut off with no word to its code. */
-type Cut = "lease" | "workspace_hold" | AppKillReason;
+type Cut = "lease" | "workspace_hold" | "paused" | AppKillReason;
 
 /** Keys that one look reads: of servers that are gone, and due. */
 const LOOKED_AT = 200;
@@ -274,6 +274,7 @@ export function createCopies(deps: AppListenerDeps): Copies {
       if (!row || row.generation !== copy.generation || row.holder !== holder) cut(copy, "lease");
       // Killed with no word to its code, as whatever else of the workspace runs (ADR 0407 §7).
       else if (row.suspended) cut(copy, "workspace_hold");
+      else if (isAppHeld(stateOf(row))) cut(copy, "paused");
       else if (row.haltedAt) cut(copy, row.haltedFor === "computing" ? "computing" : "memory");
       else {
         const pause = pauseReason(stateOf(row));

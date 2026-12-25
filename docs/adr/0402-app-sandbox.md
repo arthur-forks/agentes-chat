@@ -25,7 +25,7 @@
 - Built: §1 to §11 and §13 to §15, but for what follows. The kills in a row are counted and told (`GET /status`), and
   after `APP_KILLS_IN_A_ROW` of them the server halts the app's Listeners, or pauses an app that runs none, and one whose
   kills go on after that (`pauseKilledApps` in `packages/engine/src/workspace-apps/states.ts`). Not
-  built yet: ending an app's processes at a deletion or an App hold (§7; a suspension's, `AppSandbox.suspend` and
+  built yet: ending an app's processes at a deletion (§7; an App hold's, `AppSandbox.endApp`, a suspension's, `AppSandbox.suspend`, both by
   `POST /suspend`, an old Version's end once another is live, `AppSandbox.retire` and `POST /retire`, and a cancelled
   Step's, `AppCall.stop` and `POST /stop`, are there), and the reports upstream of the gaps nobody had reported (§12).
 - As built, of a WebSocket (§6, §12, ADR 0408): the opener is `packages/app/src/sockets.js`, and every `new WebSocket`

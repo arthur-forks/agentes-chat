@@ -14,6 +14,7 @@ import {
   deletedLine,
   deletingLines,
   managedAppLine,
+  takesVersions,
 } from "../src/lib/workspace-app-states";
 
 const i18n = i18next.createInstance();
@@ -102,6 +103,17 @@ describe("why an app doesn't act", () => {
     expect(line(LIVE)).toBeNull();
   });
 
+  test("one agentes.chat holds says who was told, where its owner was and is still there", () => {
+    const told = paused("app_hold", { ownerTold: true });
+    expect(line(told)).toBe("Paused by agentes.chat. Its owner, Ana Souza, was told.");
+    for (const said of [line(told, null), line(paused("app_hold", { ownerTold: false })), line(paused("app_hold"))])
+      expect(said).toBe("Paused by agentes.chat.");
+    // Archived meanwhile, it is still what nobody but agentes.chat ends.
+    const archived = { ...told, state: "archived" as const, by: by("Bruno") };
+    expect(line(archived)).toBe("Paused by agentes.chat. Its owner, Ana Souza, was told.");
+    expect(appActs(archived)).toEqual([]);
+  });
+
   test("an Archived app says by whom and when, with the year of another one", () => {
     expect(line({ ...LIVE, state: "archived", by: by("Bruno") })).toStartWith("Archived by Bruno on Mar 9, 2025.");
     expect(line({ ...LIVE, state: "archived", by: by(null) })).toStartWith("Archived on Mar 9, 2025.");
@@ -123,6 +135,12 @@ describe("what whoever looks after it may do", () => {
   test("nothing resumes while the whole workspace waits", () => {
     const held = paused("workspace_hold", { reasons: ["workspace_hold", "person"], resumable: true });
     expect(appActs(held)).toEqual(["archive"]);
+  });
+
+  test("nor while agentes.chat holds the app, which people may still pause and archive", () => {
+    expect(appActs(paused("app_hold"))).toEqual(["pause", "archive"]);
+    const theirs = paused("app_hold", { reasons: ["app_hold", "person"], resumable: true });
+    expect([appActs(theirs), takesVersions(theirs)]).toEqual([["archive"], false]);
   });
 
   test("nothing at all while the workspace is being deleted, which takes no change", () => {
@@ -346,6 +364,8 @@ test("the audit log says who stopped an app, and why where agentes.chat did", ()
       actor: { type: reason ? "system" : "person", id: null, name: null },
     } as unknown as AuditRow);
   expect(says("paused")).toBe("Paused the Workspace app Orders");
+  expect(says("held")).toBe("agentes.chat paused the Workspace app Orders");
+  expect(says("released")).toBe("Ended agentes.chat's pause of the Workspace app Orders");
   expect(says("paused", "killed")).toBe("Paused the Workspace app Orders: its code kept being ended");
   expect(says("paused", "files")).toEndWith("some of its files are missing from the storage");
   expect(says("resumed")).toBe("Resumed the Workspace app Orders");

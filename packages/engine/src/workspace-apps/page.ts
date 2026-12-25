@@ -30,7 +30,7 @@ import { AppFilesLostError } from "./files";
 import { isUpdating, onceUpdated } from "./migrations";
 import { readyVersion } from "./publish";
 import { type AppLevel, appLevelSql, appNamed, asksSql, isDraftSql, managesApp } from "./seen";
-import { type AppState, stateColumns, stateOf } from "./standing";
+import { type AppState, isAppHeld, stateColumns, stateOf } from "./standing";
 import { appVersionFiles, versionOf } from "./versions";
 import type { AppWatchers, HeldWatch } from "./watchers";
 import { whileAllowed } from "./while-allowed";
@@ -82,7 +82,7 @@ export interface OpenedApp {
     pieces: string[];
     script: string;
   } | null;
-  without: "archived" | "nothing_live" | "no_page" | "files_lost" | null;
+  without: "archived" | "held" | "nothing_live" | "no_page" | "files_lost" | null;
 }
 
 /** The app and its live Version, for a person it is open to. Throws where it isn't, or is gone. */
@@ -142,13 +142,14 @@ async function around(deps: AppPageDeps, asking: AppPageAsking) {
   const { app, version, viewer, draft, manages, asks, revision, standing, owner } = await openAppTo(deps.db, asking);
   const { id, handle, name } = app;
   const seen = sealPage(deps, app, viewer.id, revision);
-  const ready = manages || viewer.level === "edit" ? await readyVersion(deps.db, app, version) : null;
+  const isHeld = isAppHeld(standing);
+  const ready = !isHeld && (manages || viewer.level === "edit") ? await readyVersion(deps.db, app, version) : null;
   const declared = version?.declaration.accounts ?? {};
   const [lending, holds] = await Promise.all([
     lendingAsked(deps.db, app, declared, viewer.id, standing),
     ownNames(declared).length > 0 ? true : holdsOf(deps.db, app, viewer.id),
   ]);
-  const around = { viewer, manages, asks: manages && asks, lending, holds, ready, standing, owner, seen };
+  const around = { viewer, manages, asks: manages && asks && !isHeld, lending, holds, ready, standing, owner, seen };
   const opened = { app: { id, handle, name, draft }, ...around };
   return { opened, version };
 }
@@ -156,6 +157,8 @@ async function around(deps: AppPageDeps, asking: AppPageAsking) {
 /** Opens an app's page for one person. Throws `workspace_app.not_found` and, outside its audience, `.not_open`. */
 export async function openAppPage(deps: AppPageDeps, asking: AppPageAsking): Promise<OpenedApp> {
   const { opened, version } = await around(deps, asking);
+  // Its host draws the notice and nothing of the app's: the page itself may be the harm (ADR 0410 §2).
+  if (isAppHeld(opened.standing)) return { ...opened, page: null, without: "held" };
   if (opened.standing.state === "archived") return { ...opened, page: null, without: "archived" };
   if (!version) return { ...opened, page: null, without: "nothing_live" };
   const read = await appVersionFiles(deps, version, "page").catch((error) => {

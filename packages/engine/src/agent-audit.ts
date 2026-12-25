@@ -131,6 +131,8 @@ export async function recordToolCall(
     /** `toolKind`'s kind (`external`, `internal`, `computer`…). */
     kind: string;
     connector?: string | null;
+    /** The Workspace app whose tool it is: the operator is told no name of one (`operator-app-tools.ts`). */
+    workspaceAppId?: string | null;
     /** `callTitle`, or an approval's title. */
     title?: string | null;
     input: Record<string, unknown>;
@@ -175,6 +177,7 @@ export async function recordToolCall(
     details: {
       kind: call.kind,
       ...(call.connector ? { connector: call.connector } : {}),
+      ...(call.workspaceAppId ? { workspaceAppId: call.workspaceAppId } : {}),
       ...(call.title && !call.confidential ? { title: cutText(masked(call.title), MAX_TITLE) } : {}),
       ...(call.confidential ? { confidential: true } : {}),
       behind: call.authority?.kind ?? null,

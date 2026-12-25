@@ -52,7 +52,13 @@ export type OperatorEventType =
   | "surface.cap_reached"
   | "outside_access.granted"
   | "outside_access.denied"
-  | "outside_access.ended";
+  | "outside_access.ended"
+  | "workspace_app.created"
+  | "workspace_app.version_live"
+  | "workspace_app.reach_changed"
+  | "workspace_app.paused"
+  | "workspace_app.deleted"
+  | "workspace_app.limit_reached";
 
 export interface OperatorEvent {
   type: OperatorEventType;

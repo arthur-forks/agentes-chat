@@ -27,11 +27,13 @@ import { type AppPageAsking, type AppPageDeps, appClosedTo, openAppTo } from "./
 import { declaredPlaces } from "./places/approved";
 import { readsItem } from "./places/read";
 import { AS_ITSELF, placeFor } from "./places/readable";
+import { type AppStanding, appHeld, isAppHeld } from "./standing";
 import { piecesWhile } from "./while-allowed";
 
-/** Nobody opens or adds a file there: an Archived app's own page isn't drawn either. */
-function notArchived({ state }: { state: string }) {
-  if (state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
+/** Nobody opens or adds a file there: the page itself isn't drawn either. */
+function isDrawn(standing: AppStanding) {
+  if (standing.state === "archived") throw new ConflictError("This app is archived", "workspace_app.archived");
+  if (isAppHeld(standing)) throw appHeld();
 }
 const gone = () => new NotFoundError("This file isn't here any more", "workspace_app.file_gone");
 
@@ -49,7 +51,7 @@ async function counted(
 async function opened(deps: AppPageDeps, asking: AppPageAsking, ref: string, rate: [string, number]) {
   const { app, version, standing, viewer } = await openAppTo(deps.db, asking);
   await counted(deps, { appId: app.id, userId: viewer.id }, rate);
-  notArchived(standing);
+  isDrawn(standing);
   const found = deps.fileRefs?.open({ orgId: app.orgId, appId: app.id, userId: viewer.id }, ref);
   if (!found) throw gone();
   if (found.isOver)
@@ -105,8 +107,10 @@ export async function openPageFile(deps: AppPageDeps, asking: AppPageAsking, ref
   const { of } = its;
   const refused = async () => {
     const closed = await appClosedTo(deps.db, asking);
-    if (closed || !("need" in of)) return closed;
+    if (closed) return closed;
     const { app, version, standing } = await openAppTo(deps.db, asking);
+    if (isAppHeld(standing)) return appHeld();
+    if (!("need" in of)) return null;
     return standing.state === "live" && (await readsPlace(deps, { app, version }, of)) ? null : gone();
   };
   const { name, type, size } = file;
@@ -172,7 +176,7 @@ function asPerson(error: unknown): never {
 /** Where a person may add files now: an app that acts, and that they may use. */
 async function taking(deps: AppPageDeps, asking: AppPageAsking) {
   const { app, standing, viewer } = await openAppTo(deps.db, asking);
-  notArchived(standing);
+  isDrawn(standing);
   if (standing.state === "paused") throw paused();
   return { app, userId: viewer.id };
 }

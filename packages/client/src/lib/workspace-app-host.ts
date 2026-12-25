@@ -25,6 +25,7 @@ import {
   type KitTexts,
   standingForPage,
 } from "./workspace-app-page";
+import { closesPage } from "./workspace-app-states";
 
 export type { AppPages };
 
@@ -70,8 +71,8 @@ export const useWorkspaceAppPage = (orgId: string, app: string, pages: AppPages 
         return true;
       }
       const { version, ...news } = await api.workspaceApps.now(orgId, app);
-      // Nobody sees an Archived app's page: asked for again, it says so in its place.
-      if (news.standing.state === "archived") {
+      // Nobody sees the page of an Archived app or of one agentes.chat holds: asked for again, it says so in its place.
+      if (closesPage(news.standing)) {
         await cache.resetQueries({ queryKey, exact: true });
         return true;
       }

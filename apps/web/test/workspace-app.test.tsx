@@ -517,6 +517,42 @@ describe("in place of the page", () => {
     expect(frame()).toBeNull();
   });
 
+  test("one that agentes.chat paused shows nothing but that, and offers nothing that would add to it", async () => {
+    const app = { id: "app-orders", handle: "orders", name: "Orders", draft: false };
+    const told = fakePause(["app_hold", "person"], { resumable: true, ownerTold: true });
+    const { calls } = await open("/orders", fakeWorkspaceApp({ app, manages: true, asks: true, standing: told }));
+    expect(
+      screen()
+        .getAllByText(/agentes\.chat/)
+        .map((one) => one.textContent),
+    ).toEqual(["Pausado pelo agentes.chat. O dono dele, Walter Neto, foi avisado."]);
+    expect(frame()).toBeNull();
+    expect(screen().getByRole("link", { name: "Gerenciar" })).toBeTruthy();
+    for (const name of ["Retomar", "Compartilhar", "Tentar de novo"])
+      expect(screen().queryByRole("button", { name })).toBeNull();
+    expect(calls("pageOpened")).toEqual([]);
+    cleanup();
+    // Silent, it says no more, to its owner too.
+    await open("/orders", fakeWorkspaceApp({ manages: true, standing: fakePause(["app_hold"]) }));
+    expect(screen().getByText("Pausado pelo agentes.chat.")).toBeTruthy();
+  });
+
+  test("one paused so while it is open is taken down at once, and opens again once it is let go", async () => {
+    const { connect, stale, state } = await opened("/orders", fakeWorkspaceApp());
+    await connect();
+    // Whoever may only have it changed reads its source until then.
+    expect(screen().getByRole("link", { name: "Versões" })).toBeTruthy();
+    state.openedApps = [fakeWorkspaceApp({ standing: fakePause(["app_hold"]), seen: "v1.held" })];
+    await stale("page");
+    expect(screen().getByText("Pausado pelo agentes.chat.")).toBeTruthy();
+    expect(screen().queryByRole("link", { name: "Versões" })).toBeNull();
+    expect(frame()).toBeNull();
+    state.openedApps = [fakeWorkspaceApp({ seen: "v1.again" })];
+    await stale("page");
+    expect(screen().queryByText(/Pausado pelo/)).toBeNull();
+    expect(frame()).toBeTruthy();
+  });
+
   test("a workspace on hold says why nothing can be changed, over a page that still opens", async () => {
     await opened("/orders", fakeWorkspaceApp({ standing: fakePause(["workspace_hold"]) }));
     expect(screen().getByText(/está em espera, então todos os apps estão pausados/)).toBeTruthy();

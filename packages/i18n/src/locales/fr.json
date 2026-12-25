@@ -21215,6 +21215,9 @@
         "channel": "le nom d'un canal",
         "connection": "les détails d'une connexion",
         "support_request": "une demande d'assistance",
+        "app": "les détails d'une app de l'espace de travail",
+        "app_version": "le code d'une app de l'espace de travail",
+        "app_work": "une trace de ce qu'a fait une app de l'espace de travail",
         "direct": "un élément d'une conversation privée",
         "other": "un élément de l'espace de travail"
       },
@@ -21321,6 +21324,7 @@
         "created": "A créé l'app de l'espace de travail {{app}}",
         "paused": "A mis en pause l'app de l'espace de travail {{app}}",
         "resumed": "A repris l'app de l'espace de travail {{app}}",
+        "held": "agentes.chat a mis en pause l'app de l'espace de travail {{app}}",
         "archived": "A archivé l'app de l'espace de travail {{app}}",
         "restored": "A restauré l'app de l'espace de travail {{app}}",
         "deleted": "A supprimé l'app de l'espace de travail {{app}}",
@@ -29053,6 +29057,8 @@
     "standing": {
       "person": "En pause, par {{name}}. On peut la lire. Rien ne peut être modifié et elle ne fait rien d'elle-même.",
       "personGone": "En pause. On peut la lire. Rien ne peut être modifié et elle ne fait rien d'elle-même.",
+      "held": "En pause, par agentes.chat.",
+      "heldTold": "En pause, par agentes.chat. {{name}}, à qui elle appartient, a reçu un avis.",
       "computing": "En pause jusqu'à demain, par agentes.chat. Les apps de l'espace de travail ont utilisé la limite de calcul du jour.",
       "killed": "En pause, par agentes.chat. Son code était sans cesse interrompu parce qu'il utilisait trop de mémoire ou de calcul.",
       "outdated": "En pause, par agentes.chat. Elle a besoin d'une mise à jour. Elle a été construite pour une version d'agentes.chat qui n'est plus conservée. Demandez à la personne qui l'a construite de la refaire.",

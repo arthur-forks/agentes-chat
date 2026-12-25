@@ -232,6 +232,7 @@ test("the person sends it: one email in their name with the agent's text, the ro
       ref: view.id,
       aboutKind: "agent_message",
       messageId: message.id,
+      appId: null,
       text: null,
       about: null,
     },

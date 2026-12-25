@@ -19,6 +19,7 @@ import {
 import { recordAudit } from "../../audit";
 import { adminsOf } from "../../notification-producers";
 import { notify, resolveNotifications } from "../../notifications";
+import { feedOrgLimit } from "../operator-feed";
 import { notePauses } from "../standing";
 import { resolveOthers, untold } from "../telling";
 import { dayAfter, dayOf } from "./store";
@@ -74,6 +75,7 @@ export async function pauseForComputing(
         action: next ? "workspace_app.computing_reached" : "workspace_app.computing_over",
         target: { type: "organization", id: orgId },
       });
+    if (next && !org.until) await feedOrgLimit(tx, orgId, "computing");
     await notePauses(tx, eq(workspaceApps.orgId, orgId));
     return { until: next };
   });

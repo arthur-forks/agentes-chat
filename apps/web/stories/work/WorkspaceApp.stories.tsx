@@ -115,6 +115,17 @@ export const FilesMissing: StoryObj = screen(at, {
   play: says("workspaceApps.standing.files"),
 });
 
+/** agentes.chat stopped it: its page is this notice, for who looks after it and for everyone else. */
+export const PausedByAgentesChat: StoryObj = screen(at, {
+  ...app({ app: ORDERS, manages: true, asks: true, standing: fakePause(["app_hold"], { ownerTold: true }) }),
+  play: says("workspaceApps.standing.heldTold"),
+});
+/** With nobody told why. */
+export const PausedByAgentesChatInSilence: StoryObj = screen(at, {
+  ...app({ app: ORDERS, standing: fakePause(["app_hold"]) }),
+  play: says("workspaceApps.standing.held"),
+});
+
 /** For who may restore it, and for who could see it. */
 export const Archived: StoryObj = screen(at, {
   ...app({ app: ORDERS, manages: true, standing: ARCHIVED }),
@@ -211,6 +222,16 @@ export const LongNamePaused: StoryObj = screen(at, {
     standing: fakePause(["owner_left", "killed"]),
   }),
   play: says("workspaceApps.standing.ownerLeft"),
+});
+
+export const LongNamePausedByAgentesChat: StoryObj = screen(at, {
+  ...app({
+    app: { ...ORDERS, name: LONG },
+    manages: true,
+    owner: { id: "u-ana", name: LONG },
+    standing: fakePause(["app_hold"], { ownerTold: true }),
+  }),
+  play: says("workspaceApps.standing.heldTold"),
 });
 
 export const LongNameArchived: StoryObj = screen(at, {

@@ -19,6 +19,7 @@ import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, declaredHosts, hostsToApprove } from "./hosts";
 import { listenerOf } from "./listeners/approved";
 import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow } from "./offers";
+import { feedReach } from "./operator-feed";
 import type { PlaceToApprove } from "./places/approved";
 import { bindPlace, type PlaceChoice } from "./places/bind";
 import { answersForPrivate } from "./places/held";
@@ -552,6 +553,7 @@ export async function auditReach(
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, ...asked, ...(await nameOf(tx, piece)), ...more },
   });
+  if (what === "approved" || what === "taken_back") await feedReach(tx, app, by.userId, what, piece.kind);
   // A tool's is told as it is offered (`offerTool`).
   if (what === "approved" && by.userId) await trackReachApproved(tx, app, by.userId, piece.kind);
 }

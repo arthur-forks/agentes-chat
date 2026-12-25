@@ -1,6 +1,6 @@
 {
-  "id": "db190b91-cb3c-4357-a94c-71e0ecde9049",
-  "prevId": "cb5ce17d-9ca9-4294-a9b9-faa6353f24a8",
+  "id": "da2ab7fe-6d90-4e95-a312-5459d0f370ec",
+  "prevId": "32df3b04-011d-4352-ad5b-7211c5bc03fd",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -15391,6 +15391,12 @@
         },
         "message_id": {
           "name": "message_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "app_id": {
+          "name": "app_id",
           "type": "uuid",
           "primaryKey": false,
           "notNull": false
@@ -50220,6 +50226,24 @@
           "primaryKey": false,
           "notNull": false
         },
+        "operator_hold_at": {
+          "name": "operator_hold_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "operator_hold_reason": {
+          "name": "operator_hold_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "operator_hold_notice": {
+          "name": "operator_hold_notice",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
@@ -50272,6 +50296,22 @@
             }
           ],
           "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_apps_held": {
+          "name": "workspace_apps_held",
+          "columns": [
+            {
+              "expression": "org_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_apps\".\"operator_hold_at\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

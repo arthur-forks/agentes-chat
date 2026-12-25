@@ -1,12 +1,13 @@
 /**
- * What of Workspace apps stays open while their workspace is on hold, suspended or being deleted (ADR 0414 §2 to §4), at
- * every route there is of them. A new route fails here until it is on the table with what a hold lets it do.
+ * What of Workspace apps stays open while their workspace is on hold, suspended or being deleted (ADR 0414 §2 to §4), or
+ * while the operator holds the app (§10), at every route there is of them. A new route fails here until it is on the table
+ * with what a hold lets it do.
  */
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
 import { singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema } from "@agenteschat/db";
-import { type AppDatabases, setOrgStanding, submitAppVersion } from "@agenteschat/engine";
+import { type AppDatabases, setAppHold, setOrgStanding, submitAppVersion } from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
 import { fakeAppDatabases } from "./fake-app-databases";
 import { type Browser, browser, createTestServer, seedOrg, signUp, type TestServer } from "./harness";
@@ -57,6 +58,8 @@ interface Row {
   waits?: Try[];
   /** Also taken while the workspace is being deleted, where every other change is refused. */
   deleting?: true;
+  /** While the operator holds the app. `shut`: this read shows something of it. `not_its`: what waits isn't the app's. */
+  held?: "shut" | "not_its";
 }
 const READ: Row = { opens: [{}] };
 
@@ -84,10 +87,10 @@ const TABLE: Record<string, Row> = {
   [`GET ${ORG}/me/workspace-apps`]: READ,
   [`GET ${APP}/page`]: READ,
   [`GET ${APP}/page/now`]: READ,
-  [`GET ${APP}/page/files/{ref}`]: READ,
-  [`GET ${APP}/page/files/{ref}/about`]: READ,
-  [`GET ${APP}/page/files/{ref}/picture`]: READ,
-  [`GET ${APP}/page/files/{ref}/length`]: READ,
+  [`GET ${APP}/page/files/{ref}`]: { ...READ, held: "shut" },
+  [`GET ${APP}/page/files/{ref}/about`]: { ...READ, held: "shut" },
+  [`GET ${APP}/page/files/{ref}/picture`]: { ...READ, held: "shut" },
+  [`GET ${APP}/page/files/{ref}/length`]: { ...READ, held: "shut" },
   [`GET ${APP}/accounts`]: READ,
   [`GET ${APP}/access`]: READ,
   [`GET ${APP}/activity`]: READ,
@@ -145,6 +148,7 @@ const TABLE: Record<string, Row> = {
   [`POST ${APP}/accounts/{account}/sign-in`]: { waits: [{ json: { over: null }, at: { account: "drive" } }] },
   [`POST ${ORG}/workspace-app-sign-ins/complete`]: { waits: [{ json: { state: "$state", code: "code" } }] },
   [`PUT ${ORG}/workspace-app-sign-in-clients/{id}`]: {
+    held: "not_its",
     waits: [
       { json: { clientId: "another", secret: "s", of: { app: "shop", account: "drive" } }, at: { id: "client" } },
     ],
@@ -287,16 +291,7 @@ async function seed(databases: AppDatabases) {
   at.client = (await accounts()).drive?.signIn?.paste?.workspace.id as string;
   const of = { app: "shop", account: "drive" };
   await did(`/workspace-app-sign-in-clients/${at.client}`, { clientId: "client", secret: "a secret", of }, "PUT");
-  // One comes back with a no, and one waits for the app it was started in.
-  for (const [account, brings] of [
-    ["box", "error=access_denied"],
-    ["drive", "code=code"],
-  ]) {
-    const start = { over: null, returnTo: "app:connectors" };
-    const { url } = await did<{ url: string }>(`/workspace-apps/shop/accounts/${account}/sign-in`, start);
-    at.state = new URL(url).searchParams.get("state") as string;
-    await owner(`${base}/workspace-app-sign-in/${at.client}?state=${at.state}&${brings}`);
-  }
+  await goSignIn();
   const connected = await accounts();
   Object.assign(at, { over: connected.till?.form?.over, own: connected.mine?.form?.over });
   // What its page shows and takes, and one it works on.
@@ -345,17 +340,28 @@ async function seed(databases: AppDatabases) {
   const [execution] = await db.select().from(schema.workspaceAppExecutions);
   const [step] = await db.select().from(schema.workspaceAppExecutionSteps);
   const [listener] = await db.select().from(schema.workspaceAppListeners);
-  const [signIn] = await db
-    .select()
-    .from(schema.workspaceAppSignInStates)
-    .where(eq(schema.workspaceAppSignInStates.ended, "denied"));
   Object.assign(at, {
     listener: listener?.id,
     channelId: channel?.id,
     execution: execution?.id,
     step: step?.id,
-    signIn: signIn?.id,
   });
+}
+
+/** Two go and sign in at a service: one comes back with a no, and one waits for the app it was started in. */
+async function goSignIn() {
+  for (const [account, brings] of [
+    ["box", "error=access_denied"],
+    ["drive", "code=code"],
+  ]) {
+    const start = { over: null, returnTo: "app:connectors" };
+    const { url } = await did<{ url: string }>(`/workspace-apps/shop/accounts/${account}/sign-in`, start);
+    at.state = new URL(url).searchParams.get("state") as string;
+    await owner(`${base}/workspace-app-sign-in/${at.client}?state=${at.state}&${brings}`);
+  }
+  const { workspaceAppSignInStates: states } = schema;
+  const [signIn] = await t.db.select().from(states).where(eq(states.ended, "denied"));
+  at.signIn = signIn?.id as string;
 }
 
 interface Account {
@@ -442,6 +448,35 @@ test("while it is being deleted people read on and take an app's data out, and c
   const waits = await unlike(tries("waits"), (route, code) => code === (isRead(route) ? PAUSED : "org.deleting"));
   await deleting(null);
   expect([...opens, ...waits]).toEqual([]);
+}, 60_000);
+
+test("held by the operator, nothing adds to an app or shows it, and whoever looks after it reads on and takes its data out", async () => {
+  const hold = (held: boolean) => {
+    const deps = { db: t.db, pubsub: t.adapters.pubsub };
+    return setAppHold(deps, orgId, at.appId as string, { held, reason: "a report", notice: "silent" });
+  };
+  await hold(true);
+  const HELD = "workspace_app.held";
+  const opens = await unlike(
+    tries("opens").filter(([route]) => isRead(route) || route.endsWith("/download")),
+    (route, code) => code === (TABLE[route]?.held ? HELD : null),
+  );
+  // After the reads: another client at a service ends the sign-ins under way there.
+  const waits = await unlike(tries("waits"), (route, code) =>
+    // A sign-in on its way back is taken once, and brings nothing.
+    route.endsWith("/complete") ? code === "not_allowed" : code === (TABLE[route]?.held ? null : HELD),
+  );
+  const page = await ask("/page");
+  await hold(false);
+  await goSignIn();
+  expect([...waits, ...opens]).toEqual([]);
+  // Of its page, what its place in people's lists says of it and nothing that its people wrote or it runs on.
+  expect(page).toMatchObject({
+    ...{ without: "held", page: null, ready: null, lending: null },
+    standing: { state: "paused", reason: "app_hold", ownerTold: false },
+  });
+  expect(JSON.stringify(page)).not.toMatch(/Keeps the orders|sha256|script/);
+  expect(await ask("/page")).not.toMatchObject({ without: "held" });
 }, 60_000);
 
 test("on hold, whatever adds to an app waits, and people read on, take away and take its data out", async () => {

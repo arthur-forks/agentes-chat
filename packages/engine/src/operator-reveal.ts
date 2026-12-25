@@ -1,3 +1,4 @@
+import type { BlobStoreResolver } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, gt, isNull, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { othersPersonalTools } from "./agent-audit";
 import { requireAgentDetails } from "./audience";
@@ -9,6 +10,7 @@ import { cutText, pgSafeText } from "./format";
 import { requireUsageAccess } from "./management";
 import { recordContentViewed } from "./operator-events";
 import { listedOf, orgExists } from "./operator-paging";
+import { APP_FIND, type FaultExecution, faultExecution } from "./operator-reveal-apps";
 import { inputLines, keptText, taskRunSql } from "./operator-review";
 import { runShownSql } from "./operator-runs";
 import { getMembership, requirePermission } from "./organizations";
@@ -55,6 +57,13 @@ export const REVEAL_FIELDS = {
   channel: ["name"],
   connection: ["label", "host", "last_error"],
   support_request: ["text", "about"],
+  app: ["name", "description"],
+  app_tool: ["name", "description"],
+  app_skill: ["text"],
+  app_host: ["host"],
+  app_execution: ["log", "error"],
+  app_webhook_call: ["record"],
+  app_version: ["files", "source"],
 } as const;
 export type RevealKind = keyof typeof REVEAL_FIELDS;
 export const REVEAL_KINDS = Object.keys(REVEAL_FIELDS) as [RevealKind, ...RevealKind[]];
@@ -92,8 +101,17 @@ const CONTENT_REVIEW_DISCLOSED = "operator.content_review_disclosed";
 export interface RevealInput {
   kind: RevealKind;
   id: string;
-  /** A run's step: its number in the run's trace. */
+  /**
+   * Which of several, where `id` names what has them. A run's step: its number in the run's trace. Of an app, from 0: a
+   * tool or an App skill of its live Version, or an approved host. Of an execution, from 0: a line of its log, or the Step
+   * whose error is read; without it, the error the execution is Halted for. Of an app's Version: its number.
+   */
   seq?: number;
+  /** A file of a Version's source: its number in the Version's `files`. */
+  file?: number;
+  /** Of that file: only these lines, the first being 1. */
+  fromLine?: number;
+  toLine?: number;
   field: string;
   offset: number;
   limit: number;
@@ -105,8 +123,10 @@ export interface RevealInput {
   assistedByAi: boolean;
   /** The support request: the proof of `member_request`; with `fault`, the report the run's days count back from. */
   requestId?: string;
-  /** The run: the proof of `fault`. `trust_safety` names neither: no call may look like it had a proof. */
+  /** The run: the proof of `fault`. `trust_safety` names none: no call may look like it had a proof. */
   runId?: string;
+  /** Or an app's Durable execution, for `fault`. */
+  executionId?: string;
 }
 
 export interface Revealed {
@@ -135,6 +155,9 @@ export function checkRevealReason(reason: string) {
   }
 }
 
+/** The kinds whose `id` names what has several of them, so that `seq` says which. */
+const NUMBERED: ReadonlySet<RevealKind> = new Set(["run_step", "app_tool", "app_skill", "app_host", "app_version"]);
+
 /** What a request's shape must also hold, beyond its types. */
 function checkShape(input: RevealInput) {
   const refuse = (message: string) => {
@@ -143,14 +166,27 @@ function checkShape(input: RevealInput) {
   if (!(REVEAL_FIELDS[input.kind] as readonly string[]).includes(input.field)) {
     refuse(`field: a ${input.kind} has ${REVEAL_FIELDS[input.kind].join(", ")}`);
   }
-  if ((input.kind === "run_step") !== (input.seq !== undefined)) refuse("seq: a run's step has one, nothing else does");
-  checkRevealReason(input.reason);
-  if (input.purpose === "member_request" && (!input.requestId || input.runId)) {
-    refuse("requestId: member_request takes the support request, and no run");
+  const { kind, field, seq, file, fromLine, toLine } = input;
+  const numbered = NUMBERED.has(kind) || (kind === "app_execution" && field === "log");
+  if (numbered !== (seq !== undefined) && !(kind === "app_execution" && field === "error")) {
+    refuse(
+      "seq: a run's step, a tool, a skill or a host of an app, a line of a log and an app's Version have one, nothing else does",
+    );
   }
-  if (input.purpose === "fault" && !input.runId) refuse("runId: fault takes the run");
-  if (input.purpose === "trust_safety" && (input.requestId || input.runId)) {
-    refuse("requestId, runId: trust_safety takes neither");
+  const isSource = kind === "app_version" && field === "source";
+  if (isSource !== (file !== undefined)) refuse("file: a Version's source has one, nothing else does");
+  if (!isSource && (fromLine ?? toLine) !== undefined) refuse("fromLine, toLine: of a Version's source");
+  if (fromLine !== undefined && toLine !== undefined && toLine < fromLine) refuse("toLine: not before fromLine");
+  checkRevealReason(input.reason);
+  const { purpose, requestId, runId, executionId } = input;
+  if (purpose === "member_request" && (!requestId || runId || executionId)) {
+    refuse("requestId: member_request takes the support request, and no run or execution");
+  }
+  if (purpose === "fault" && !runId === !executionId) {
+    refuse("runId, executionId: fault takes the run, or an app's execution");
+  }
+  if (purpose === "trust_safety" && (requestId || runId || executionId)) {
+    refuse("requestId, runId, executionId: trust_safety takes none");
   }
 }
 
@@ -189,7 +225,9 @@ interface FaultRun {
 }
 
 /** One record of the workspace, found without reading its text. */
-interface Found {
+export interface Found {
+  /** The Workspace app it is of, which a member's request must name. */
+  appId?: string;
   /** It is of a direct conversation. */
   direct: boolean;
   /** A message no agent wrote and that started no run: in a direct conversation, what people said to each other. */
@@ -205,13 +243,22 @@ interface Found {
   seenBy(userId: string): Promise<boolean>;
   /** Whether it hangs on the run: its step, a message that started it or that it wrote, its agent, its routine, a task it started. */
   ofRun(run: FaultRun): boolean | Promise<boolean>;
-  /** A run's step that is the failure itself: an error step, a failed result, or the call whose result failed. */
+  /** Whether it hangs on an app's execution. Absent: nothing of the kind does. */
+  ofExecution?(execution: FaultExecution): boolean;
+  /**
+   * It is the failure itself: a run's step that is an error, a failed result or the call whose result failed; or how a Step
+   * of an app's execution failed.
+   */
   failure: boolean;
   /** The field's text. Called only once the read is on record. */
   text(): Promise<string | null>;
 }
 
-type Find = (db: Database, orgId: string, input: RevealInput) => Promise<Found | null>;
+/** Where files that hold text are kept: an app's source. */
+export interface RevealDeps {
+  blobs?: BlobStoreResolver;
+}
+export type Find = (db: Database, orgId: string, input: RevealInput, deps: RevealDeps) => Promise<Found | null>;
 
 /**
  * Whether a conversation is a direct one. A routine's own room is stored as one, of its agent alone, and no person
@@ -520,6 +567,7 @@ const FIND: Record<RevealKind, Find> = {
   channel: findChannel,
   connection: findConnection,
   support_request: findSupportRequest,
+  ...APP_FIND,
 };
 
 /** A support request of this workspace young enough to open anything, or null. */
@@ -529,6 +577,7 @@ async function openRequest(db: Database, orgId: string, requestId: string, now: 
       id: supportRequests.id,
       userId: supportRequests.userId,
       source: supportRequests.source,
+      appId: supportRequests.appId,
       createdAt: supportRequests.createdAt,
     })
     .from(supportRequests)
@@ -587,32 +636,57 @@ async function faultRun(db: Database, orgId: string, runId: string, now: Date): 
   return { ...run, open: run.status === "failed" || stuck };
 }
 
-/** `fault`: the run failed or stands still, in its days, and the record hangs on it. Returns what the record names. */
+/**
+ * `fault`: the run failed or stands still, or the app's execution is Halted or had a Step that failed, in its days, and the
+ * record hangs on it. Returns what the record names.
+ */
 async function checkFault(db: Database, orgId: string, input: RevealInput, found: Found, now: Date) {
   const request = input.requestId ? await openRequest(db, orgId, input.requestId, now) : null;
-  const run = await faultRun(db, orgId, input.runId ?? "", now);
   const days = REVEAL_FAULT_DAYS * DAY_MS;
-  const age = (until: Date) => until.getTime() - (run?.createdAt.getTime() ?? 0);
-  // A member's report must not outlive the run it is about: the days count back from a report made after the run.
-  // One made before it is about something else, and moves nothing.
-  const reported = request ? age(request.createdAt) : -1;
-  const inDays = run && (age(now) <= days || (reported >= 0 && reported <= days));
-  if (!run || !inDays || !(run.open || run.failedStep)) {
-    throw revealRefused("no_fault", "No run of this workspace by this id failed or got stuck in its 14 days");
+  // A member's report must not outlive what it is about: the days count back from a report made after it. One made
+  // before it is about something else, and moves nothing.
+  const inDays = (at: Date) => {
+    const age = (until: Date) => until.getTime() - at.getTime();
+    const reported = request ? age(request.createdAt) : -1;
+    return age(now) <= days || (reported >= 0 && reported <= days);
+  };
+  const proof = input.executionId
+    ? await executionFault(db, orgId, input.executionId, found)
+    : await runFault(db, orgId, input.runId ?? "", found, now);
+  if (!proof || !inDays(proof.at)) {
+    throw revealRefused(
+      "no_fault",
+      input.executionId
+        ? "No execution of this workspace by this id Halted or had a Step that failed in its last 14 days"
+        : "No run of this workspace by this id failed or got stuck in its 14 days",
+    );
   }
-  const itsOwn = await found.ofRun(run);
-  // A run that went on past one failure opens that failure, never the rest of itself.
-  if (!itsOwn || !(run.open || found.failure)) {
-    throw revealRefused("not_the_fault", "This is not something the failed or stuck run is about");
+  // What went on past one failure opens that failure, never the rest of itself.
+  if (!proof.itsOwn || !(proof.open || found.failure)) {
+    throw revealRefused("not_the_fault", "This is not something the failed or stuck run, or the execution, is about");
   }
   if (found.direct) throw revealRefused("direct_conversation", "A direct conversation is not read to diagnose a run");
-  return { member: null, facts: { runId: run.id, ...(request ? { requestId: request.id } : {}) } };
+  return { member: null, facts: { ...proof.names, ...(request ? { requestId: request.id } : {}) } };
+}
+async function runFault(db: Database, orgId: string, id: string, found: Found, now: Date) {
+  const run = await faultRun(db, orgId, id, now);
+  if (!run || !(run.open || run.failedStep)) return null;
+  return { at: run.createdAt, open: run.open, itsOwn: await found.ofRun(run), names: { runId: run.id } };
+}
+async function executionFault(db: Database, orgId: string, id: string, found: Found) {
+  const execution = await faultExecution(db, orgId, id);
+  if (!execution) return null;
+  const { at, open } = execution;
+  return { at, open, itsOwn: found.ofExecution?.(execution) ?? false, names: { executionId: execution.id } };
 }
 
 /** `member_request`: the request is this workspace's and young, its member is still one, and reads the record now. */
 async function checkMemberRequest(db: Database, orgId: string, input: RevealInput, found: Found, now: Date) {
   const request = await openRequest(db, orgId, input.requestId ?? "", now);
   await requireRequester(db, orgId, request.userId);
+  if (found.appId && request.appId !== found.appId) {
+    throw revealRefused("not_named", "Who asked didn't name this app");
+  }
   if (!(await found.seenBy(request.userId))) {
     throw revealRefused("not_visible", "Who asked can't read this in the app");
   }
@@ -661,7 +735,7 @@ export async function operatorReveal(
   db: Database,
   orgId: string,
   input: RevealInput,
-  now = new Date(),
+  { now = new Date(), ...deps }: RevealDeps & { now?: Date } = {},
 ): Promise<Revealed> {
   checkShape(input);
   // ponytail: two reads at the same instant can pass one over the day's count; a lock on the workspace if it matters.
@@ -680,7 +754,7 @@ export async function operatorReveal(
     );
   }
   const [org] = await db.select({ id: organizations.id }).from(organizations).where(eq(organizations.id, orgId));
-  const found = org ? await FIND[input.kind](db, orgId, input) : null;
+  const found = org ? await FIND[input.kind](db, orgId, input, deps) : null;
   const anError = input.field === "error" || input.field === "last_error";
   if (found && !found.has && anError) {
     throw new ConflictError("Nothing failed there: it holds no error", "reveal.no_error");
@@ -698,11 +772,17 @@ export async function operatorReveal(
     throw revealRefused("confidential", "What a run of a confidential thread holds is read only in that thread");
   }
 
-  const { kind, id, seq, field, offset, limit, purpose, assistedByAi } = input;
+  const { kind, id, seq, file, fromLine, toLine, field, offset, limit, purpose, assistedByAi } = input;
+  const which = {
+    ...(seq === undefined ? {} : { seq }),
+    ...(file === undefined ? {} : { file }),
+    ...(fromLine === undefined ? {} : { fromLine }),
+    ...(toLine === undefined ? {} : { toLine }),
+  };
   await db.transaction(async (tx) => {
     await recordContentViewed(tx, {
       orgId,
-      ref: `reveal:${kind}:${id}${seq === undefined ? "" : `:${seq}`}`,
+      ref: ["reveal", kind, id, ...[seq, file].filter((n) => n !== undefined)].join(":"),
       reason: pgSafeText(input.reason).trim(),
       operator: pgSafeText(input.operator),
       purpose,
@@ -721,7 +801,7 @@ export async function operatorReveal(
       target: { type: kind, id: found.direct ? null : id },
       details: {
         field,
-        ...(found.direct ? { direct: true } : seq === undefined ? {} : { seq }),
+        ...(found.direct ? { direct: true } : which),
         offset,
         limit,
         purpose,
@@ -731,10 +811,19 @@ export async function operatorReveal(
         ...cloudNotice(),
       },
       onBehalfOfUserId: member,
+      appId: found.appId,
     });
   });
 
-  const whole = neutralizeUntrusted(redactCredentials((await found.text()) ?? ""));
+  // Masked before its lines are counted: a credential may go over several.
+  const masked = neutralizeUntrusted(redactCredentials((await found.text()) ?? ""));
+  const whole =
+    (fromLine ?? toLine) === undefined
+      ? masked
+      : masked
+          .split("\n")
+          .slice((fromLine ?? 1) - 1, toLine)
+          .join("\n");
   const rest = whole.slice(offset);
   // A window of one that would stop before a pair gives the pair: the next read starts past what this one gave.
   const text = cutText(rest, limit) || rest.slice(0, 2);

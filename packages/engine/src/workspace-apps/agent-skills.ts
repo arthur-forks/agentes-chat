@@ -8,7 +8,7 @@ import { parseSkillMarkdown } from "../skills";
 import { areAppsOn, grantedScopeKeys, isAllowed, toolAccess } from "../tools/scopes";
 import type { ToolContext } from "../tools/types";
 import { readAppFile, type StoredAppFile } from "./files";
-import { type AppOffering, appOfferings, appToolScope, heldConnections } from "./offers";
+import { type AppOffering, appsForPrompt, appToolScope, heldConnections } from "./offers";
 import { agentSkillName, isAppSkill } from "./told";
 import { type AppVersionDeps, storedAppFiles } from "./versions";
 
@@ -16,7 +16,7 @@ import { type AppVersionDeps, storedAppFiles } from "./versions";
 async function usableApps(db: Database, orgId: string, agentId: string): Promise<AppOffering[]> {
   if (!areAppsOn()) return [];
   const granted = await grantedScopeKeys(db, orgId, agentId);
-  const offerings = await appOfferings(db, orgId, heldConnections(granted));
+  const offerings = await appsForPrompt(db, orgId, heldConnections(granted));
   return offerings.filter(({ app, tools }) =>
     tools.some(({ name, kind }) =>
       isAllowed(toolAccess(granted, { name, scope: appToolScope(kind), connectionId: app.id })),

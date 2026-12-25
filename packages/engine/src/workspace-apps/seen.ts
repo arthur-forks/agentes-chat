@@ -2,7 +2,7 @@
  * Whom a Workspace app is open to (ADR 0401 §5, §7): the one rule for every list of apps, for opening a page, for having
  * one changed and for what a call is told of its caller.
  */
-import { and, eq, isNull, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Executor, eq, isNull, type SQL, schema, sql } from "@agenteschat/db";
 import { UUID } from "../authority";
 import { can, type Membership } from "../organizations";
 
@@ -25,6 +25,12 @@ export const appLevelSql = (userId: string | SQL): SQL<AppLevel | null> => sql<A
         or exists (select 1 from organization_member_roles held
           where held.org_id = aud.org_id and held.role_id = aud.role_id and held.user_id = ${userId})))
   end`;
+
+/** Whether the workspace has the app. */
+export const isAppOfOrg = async (db: Executor, orgId: string, id: string): Promise<boolean> => {
+  const its = and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, id), isThereSql);
+  return (await db.select({ id: workspaceApps.id }).from(workspaceApps).where(its)).length > 0;
+};
 
 /** Over a row of `workspace_apps`: whether the app is there at all for the person. */
 export const seesAppSql = (userId: string): SQL<boolean> => sql<boolean>`(${appLevelSql(userId)}) is not null`;

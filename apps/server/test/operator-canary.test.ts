@@ -59,6 +59,9 @@ const KEPT: Record<string, string[]> = {
   organization_invitations: ["email"],
   organization_join_requests: ["email", "name", "status", "outside_of"],
   channels: ["name"],
+  // Of a Workspace app (ADR 0414) nothing its people or its code wrote: only this API's own words on its hold of one.
+  // The handle is never returned: it is what tells an app's tool from another, and has the mark from the start.
+  workspace_apps: ["operator_hold_reason", "operator_hold_notice", "handle"],
   agents: [
     "name",
     "handle",
@@ -107,7 +110,8 @@ const KEPT: Record<string, string[]> = {
     "data.data.refusal",
   ],
   // The people an ask is for and who answered it, by their ids.
-  approvals: ["tool", "decided_by_user_id", "owner_user_id", "approvers.userIds"],
+  // `scope` is not returned: it says whether the tool is an app's.
+  approvals: ["tool", "scope", "decided_by_user_id", "owner_user_id", "approvers.userIds"],
   agent_questions: ["answered_by_user_id", "requested_for_user_id"],
   secret_requests: ["requested_for_user_id"],
   browser_handoffs: ["kind", "status"],
@@ -191,6 +195,22 @@ const PLACES: [what: string, table: string, value: string, where?: string][] = [
   ["why a copy's code ended it", "workspace_app_listener_endings", "said"],
   ["what a copy logged", "workspace_app_listener_logs", "lines::text"],
   ["a message to a copy", "workspace_app_listener_sends", "message"],
+  ["what an app is called", "workspace_apps", "name"],
+  ["the host an app may call", "workspace_app_hosts", "host"],
+  ["a tool that agents were given", "workspace_app_tools", "tool"],
+  ["a place an app reads", "workspace_app_bound_places", "need"],
+  ["a file of an app's source", "workspace_app_version_files", "path"],
+  ["a file an app keeps", "workspace_app_stored_files", "path"],
+  ["the words of one", "workspace_app_stored_files", "words"],
+  ["who posted as an app", "workspace_app_posts", "app_name"],
+  ["a file an app posted", "workspace_app_posted_files", "path"],
+  ["what an app failed at as it heard an answer", "workspace_app_hearing", "error::text"],
+  ["what an app notified of", "workspace_app_notices", "notice::text"],
+  ["whom an app called", "workspace_app_outside_calls", "host"],
+  ["whom an app keeps a socket to", "workspace_app_sockets", "host"],
+  ["what of an app opened it", "workspace_app_sockets", "opened_by"],
+  ["what an execution logged", "workspace_app_execution_logs", "lines::text"],
+  ["why an execution stands still", "workspace_app_executions", "halt::text"],
   ["a push token", "push_devices", "token"],
   ["a notification's words", "notifications", "latest::text"],
   ["what a member wrote to ask for help", "support_requests", "text"],
@@ -286,7 +306,14 @@ beforeAll(async () => {
   // A server that provisions computers lists the workspaces waiting for one: the only read its setting changes.
   const config = { ...t.config, MACHINE_PROVISIONING: "external" as const };
   const app = createOperatorApp(
-    { db: t.db, config, version: "test", log: createLogger("error"), emails: true },
+    {
+      ...{ db: t.db, config, version: "test", log: createLogger("error"), emails: true },
+      // A reason that no list has, as a socket's own service may give one: it is counted, and not said.
+      appSockets: {
+        orgs: () => [org.orgId],
+        numbers: () => ({ open: 1, ending: 0, held: 10, closed: { "tripwire-closing": 1 } as never }),
+      },
+    },
     TOKEN,
     READ,
     REVEAL,
@@ -361,6 +388,15 @@ beforeAll(async () => {
     connector: "GitHub",
     service: "github",
   });
+  // An app's tool (ADR 0409), which its people named: also of an app that is gone.
+  await addRunStep(db, run, "tool_call", {
+    toolUseId: "call-app",
+    name: "tripwire-gone_tripwire-refund",
+    input: {},
+    connector: "tripwire app title",
+    service: "workspace_app:tripwire-gone",
+  });
+  await addRunStep(db, run, "tool_call", { toolUseId: "call-app-2", name: "tripwire-app_refund", input: {} });
   await addRunStep(db, run, "tool_result", {
     toolUseId: "call-1",
     name: "get_issue",
@@ -532,6 +568,21 @@ beforeAll(async () => {
     targetType: "tool",
     targetId: "lookup",
     details: { input: { q: "tripwire audit details" } },
+  });
+  await db.insert(schema.auditLog).values([
+    {
+      ...{ orgId, actorType: "agent", actorId: agentId, action: "tool.call", targetType: "tool" },
+      ...{ targetId: "tripwire-app_refund", details: {} },
+    },
+    {
+      ...{ orgId, actorType: "agent", actorId: agentId, action: "tool.call", targetType: "tool" },
+      ...{ targetId: "tripwire-gone_refund", details: { workspaceAppId: UNKNOWN } },
+    },
+  ]);
+  await db.insert(schema.approvals).values({
+    ...{ orgId, agentId, runId: run.id, toolUseId: "call-app", tool: "tripwire-gone_refund", scope: "app:write" },
+    ...{ channelId, threadRootId: UNKNOWN, params: {}, actionHash: "app-refund", title: "tripwire-title" },
+    expiresAt: new Date(Date.now() + 86_400_000),
   });
   // The three actions whose details the audit read looks into: words in every place it reads, and beside them.
   const changed = { orgId, actorType: "system" as const, targetType: "agent", targetId: agentId };
@@ -927,12 +978,14 @@ beforeAll(async () => {
     status: "stored",
     blobKey: "tripwire-skill-blob",
   });
-  // A Workspace app (ADR 0401), a file of its Version (ADR 0403) and its database (ADR 0404): the meters read their sizes
-  // alone, and nothing reads the app or its Versions.
+  // A Workspace app (ADR 0401), a file of its Version (ADR 0403) and its database (ADR 0404): the reads say their sizes
+  // and count what is there, each beside a word of a list in the code.
   const [appId, appFileId] = [crypto.randomUUID(), crypto.randomUUID()];
-  await db
-    .insert(schema.workspaceApps)
-    .values({ id: appId, orgId, handle: "tripwire-app", name: "tripwire app name", ownerUserId: ownerId });
+  await db.insert(schema.workspaceApps).values({
+    ...{ id: appId, orgId, handle: "tripwire-app", name: "tripwire app name", ownerUserId: ownerId },
+    ...{ operatorHoldAt: new Date(), operatorHoldReason: "a report" },
+    operatorHoldNotice: "silent",
+  });
   await db.insert(schema.workspaceAppFiles).values({
     id: appFileId,
     orgId,
@@ -1174,6 +1227,38 @@ beforeAll(async () => {
     ...{ ...ofListener, holder: crypto.randomUUID(), message: '"tripwire message"' },
   });
   await db.insert(schema.workspaceAppWebhookRoom).values({ orgId, appId, calls: 1, bytes: 30 });
+  // What people approved it for, a file of its source, and what it said and called outside.
+  const ofApp = { orgId, appId };
+  await db.insert(schema.workspaceAppVersionFiles).values({
+    ...{ orgId, versionId: appVersionId, role: "source", path: "tripwire/index.ts", fileId: appFileId },
+  });
+  await db.insert(schema.workspaceAppHosts).values({ ...ofApp, host: "tripwire-host.example.com" });
+  await db
+    .insert(schema.workspaceAppTools)
+    .values({ ...ofApp, tool: "tripwire.tool", kind: "read", approval: "ask" } as never);
+  await db.insert(schema.workspaceAppBoundPlaces).values({ ...ofApp, need: "tripwireNeed", kind: "folder" } as never);
+  await db.insert(schema.workspaceAppNoticeOutsiders).values({ ...ofApp, userId: ownerId });
+  await db
+    .insert(schema.workspaceAppPosts)
+    .values({ ...ofApp, messageId: look, channelId, appName: "tripwire app name" });
+  await db.insert(schema.workspaceAppPostedFiles).values({
+    ...{ artifactId: file?.id as string, orgId, messageId: look, path: "tripwire/posted.txt", sha256: "tripwire-sha" },
+  });
+  await db
+    .insert(schema.workspaceAppHearing)
+    .values({ ...ofApp, error: { code: "failed", message: "tripwire hearing failure" } });
+  await db.insert(schema.workspaceAppNotices).values({
+    ...{ ...ofApp, key: "tripwire-notice-key", asked: crypto.randomUUID(), at: new Date() },
+    notice: { title: "tripwire notice title" } as never,
+  });
+  await db.insert(schema.workspaceAppOutsideCalls).values({
+    ...{ ...ofApp, host: "tripwire-host.example.com", method: "GET", error: "tripwire outside failure" },
+    ...{ sentBytes: 1, receivedBytes: 1, ms: 1 },
+  });
+  await db.insert(schema.workspaceAppSockets).values({
+    ...{ ...ofApp, host: "tripwire-host.example.com", openedIn: "listener", openedBy: "tripwireListener" },
+    ...{ closedAt: new Date(), reason: "tripwire closing", closedBy: "service" },
+  });
   await db.insert(schema.storageConfigs).values({
     ...sealed,
     orgId,
@@ -1403,9 +1488,10 @@ beforeAll(async () => {
       `/orgs/${id}/runs?groupBy=error`,
       `/orgs/${id}/tool-calls?limit=200`,
       ...["tool", "agent", "outcome"].map((by) => `/orgs/${id}/tool-calls?groupBy=${by}`),
-      ...["connections", "audit", "asks", "routines", "unanswered", "support-requests", "tasks"].map(
+      ...["connections", "audit", "asks", "routines", "unanswered", "support-requests", "tasks", "workspace-apps"].map(
         (list) => `/orgs/${id}/${list}?limit=200`,
       ),
+      `/orgs/${id}/workspace-app-sockets`,
       `/orgs/${id}/unanswered?summary=true`,
       `/analytics/work/orgs/${id}?${days}`,
     ]),
@@ -1421,6 +1507,11 @@ beforeAll(async () => {
       }).map(([kind, target]) => `/orgs/${orgId}/access?userId=${id}&targetKind=${kind}&targetId=${target}`),
     ]),
     `/orgs/${orgId}/notifications?userId=${ownerId}&kind=mention&from=2020-01-01T00:00:00Z`,
+    ...["", "?days=400", "/executions", "/webhook-calls"].map(
+      (what) => `/orgs/${orgId}/workspace-apps/${appId}${what}`,
+    ),
+    ...["live", "paused", "archived"].map((state) => `/orgs/${orgId}/workspace-apps?state=${state}`),
+    "/workspace-app-sockets",
     `/orgs/${orgId}/unanswered?channelId=${channelId}&outcome=nobody_picked`,
     ...users.flatMap((id) => [`/users/${id}`, ref(id, false)]),
     ...agents.map((id) => `/agents/${id}`),
@@ -1462,9 +1553,15 @@ beforeAll(async () => {
     [`/orgs/${orgId}/timeline`, 400],
     [`/orgs/${orgId}/tool-calls?runId=${UNKNOWN}`, 404],
     [`/orgs/${orgId}/tool-calls?outcome=maybe`, 400],
-    ...["connections", "audit", "asks", "routines", "support-requests", "outside-access", "tasks"].map(
-      (list): Call => [`/orgs/${UNKNOWN}/${list}`, 404],
-    ),
+    ...["", "/executions", "/webhook-calls"].map((what): [string, number] => [
+      `/orgs/${orgId}/workspace-apps/${UNKNOWN}${what}`,
+      404,
+    ]),
+    [`/orgs/${orgId}/workspace-apps?cursor=nope`, 400],
+    ...[
+      ...["connections", "audit", "asks", "routines", "support-requests", "outside-access", "tasks"],
+      ...["workspace-apps", "workspace-app-sockets"],
+    ].map((list): Call => [`/orgs/${UNKNOWN}/${list}`, 404]),
     [`/orgs/${orgId}/support-requests?cursor=nope`, 400],
     [`/orgs/${orgId}/connections?cursor=nope`, 400],
     [`/orgs/${orgId}/audit?from=yesterday`, 400],

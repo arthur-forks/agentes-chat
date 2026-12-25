@@ -735,8 +735,9 @@ export function createFakeWorkspaceApps(
       if (refused) throw refused;
       const { answer: _, newer: __, files: ___, takes: ____, ...opened } = find(app);
       const page = { ...opened, ...lent(opened) };
-      const archived = page.standing.state === "archived";
-      return structuredClone(archived ? { ...page, page: null, without: "archived" as const } : page);
+      const { state, reason } = page.standing;
+      const without = state === "archived" ? ("archived" as const) : reason === "app_hold" ? ("held" as const) : null;
+      return structuredClone(without ? { ...page, page: null, without } : page);
     },
     now: async (orgId, app) => {
       log("workspaceApps.now", orgId, app);

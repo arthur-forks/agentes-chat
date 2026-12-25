@@ -17,6 +17,7 @@ import { recordOperatorEvent } from "./operator-events";
 import { listedOf, ms, olderThan, orgExists, type PageQuery, pageOf, UuidCursor, uuidOf } from "./operator-paging";
 import { getMembership } from "./organizations";
 import type { OutboxJob } from "./outbox";
+import { appLevelSql, appNamed, isAppOfOrg, managesApp } from "./workspace-apps/seen";
 
 /*
  * Support requests (ADR 0160, ADR 0056): the record that a member asked whoever runs the server for help. It is what
@@ -25,7 +26,7 @@ import type { OutboxJob } from "./outbox";
  * way. Never an agent's send: an agent can be steered.
  */
 
-const { supportRequests, messages, outbox } = schema;
+const { supportRequests, messages, outbox, workspaceApps } = schema;
 
 export const SUPPORT_SOURCES = ["form", "offer", "email", "operator"] as const;
 export type SupportSource = (typeof SUPPORT_SOURCES)[number];
@@ -63,6 +64,24 @@ export async function reportedMessageId(db: Executor, orgId: string, facts: read
   return row?.id ?? null;
 }
 
+const APP_PAGE = /^\/org\/([^/]+)\/(?:apps|app-manage|app-versions)\/([^/?#]+)/;
+/**
+ * The Workspace app whose page the form was sent from (`where`: the screen's path), when it is one of this workspace that
+ * its sender opens or looks after; else null.
+ */
+export async function reportedAppId(db: Executor, orgId: string, userId: string, where: string | undefined) {
+  const [, org, app] = APP_PAGE.exec(where ?? "") ?? [];
+  if (org !== orgId || !app) return null;
+  const membership = await getMembership(db, userId, orgId);
+  const [found] = membership
+    ? await db
+        .select({ id: workspaceApps.id, ownerUserId: workspaceApps.ownerUserId, level: appLevelSql(userId) })
+        .from(workspaceApps)
+        .where(appNamed(orgId, app))
+    : [];
+  return found && membership && (found.level || managesApp(membership, userId, found.ownerUserId)) ? found.id : null;
+}
+
 export interface NewSupportRequest {
   orgId: string;
   userId: string;
@@ -71,6 +90,8 @@ export interface NewSupportRequest {
   ref?: string | null;
   aboutKind?: SupportAboutKind | null;
   messageId?: string | null;
+  /** The Workspace app it names: what the door reads of an app for this member rests on it. */
+  appId?: string | null;
   text?: string | null;
   about?: string | null;
   /** Whether this server keeps the words (its operator set the reveal token): without it the row holds ids alone. */
@@ -93,6 +114,7 @@ export async function recordSupportRequest(tx: Executor, input: NewSupportReques
       userId: input.userId,
       aboutKind: input.aboutKind ?? null,
       messageId: input.messageId ?? null,
+      appId: input.appId ?? null,
       text: input.keepWords ? cut(input.text) : null,
       about: input.keepWords ? cut(input.about) : null,
     })
@@ -129,6 +151,7 @@ const listed = {
   source: supportRequests.source,
   aboutKind: supportRequests.aboutKind,
   messageId: supportRequests.messageId,
+  appId: supportRequests.appId,
   // Measured in the database: the words are never read out to say whether there are any.
   hasWords: sql<boolean>`(${supportRequests.text} is not null or ${supportRequests.about} is not null)`,
   createdAt: ms(supportRequests.createdAt),
@@ -163,15 +186,23 @@ export async function operatorSupportRequests(db: Database, orgId: string, query
 
 /**
  * The operator records that a member asked for help another way (a mail, a call). The account must be a member the
- * app would let in now (not blocked, not being deleted), else null. The same `ref` again answers the first request.
+ * app would let in now (not blocked, not being deleted), and an app it names one of the workspace's, else null. The same
+ * `ref` again answers the first request.
  */
 export async function operatorRecordSupportRequest(
   db: Database,
   orgId: string,
-  input: { userId: string; source: (typeof SUPPORT_OPERATOR_SOURCES)[number]; ref: string; text?: string },
+  input: {
+    userId: string;
+    source: (typeof SUPPORT_OPERATOR_SOURCES)[number];
+    ref: string;
+    appId?: string;
+    text?: string;
+  },
   keepWords: boolean,
 ): Promise<OperatorSupportRequest | null> {
   if (!(await getMembership(db, input.userId, orgId))) return null;
+  if (input.appId && !(await isAppOfOrg(db, orgId, input.appId))) return null;
   return db.transaction(async (tx) => {
     const id = await recordSupportRequest(tx, { orgId, ...input, keepWords });
     const [row] = await selectListed(tx).where(eq(supportRequests.id, id));

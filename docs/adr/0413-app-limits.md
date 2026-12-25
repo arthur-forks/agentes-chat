@@ -54,8 +54,10 @@
   reads counted in the database for each place. Those of its posts (`APP_POST*`) are held by
   `packages/engine/src/workspace-apps/posts/`, their minute and their day counted over the posts themselves, and those of the
   messages it is told of (`APP_MESSAGE*`, with the tries and the five in a row that every handler has) by
-  `packages/engine/src/workspace-apps/messages/`. None
-  of the rest is written yet: the operator's read of one app and its event at a limit (§9) are among it. ADRs 0402 to
+  `packages/engine/src/workspace-apps/messages/`. The
+  operator's read of one app (§9) is `packages/engine/src/operator-apps.ts`, with the most memory its processes held in a
+  day (`workspace_app_usage_days`), and its event at a limit is `feedLimitMet` in
+  `packages/engine/src/workspace-apps/operator-feed.ts`. None of the rest is written yet. ADRs 0402 to
   0416 name what each limit guards.
 
 ## Context

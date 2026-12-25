@@ -7,11 +7,11 @@ import { and, type Executor, eq, inArray, isNull, or, sql, type Transaction } fr
 import { recordAudit } from "../../audit";
 import { ConflictError, NotFoundError } from "../../errors";
 import { requireActiveMembership } from "../../organizations";
-import { assertCanWork } from "../../standing";
 import { isBuilt } from "../builds";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import { type Asking, appArchived, managedApp } from "../requests";
+import { assertAppCanWork } from "../standing";
 import { versionOf } from "../versions";
 import { cancelThese } from "./cancel";
 import { tellEnds } from "./events";
@@ -77,7 +77,7 @@ export async function decideExecutions(
     const membership = await requireActiveMembership(tx, userId, orgId);
     const app = await managedApp(tx, asking, membership);
     // Under a hold people take away and do not add (ADR 0414 §2).
-    if (act === "retry") await assertCanWork(tx, orgId);
+    if (act === "retry") await assertAppCanWork(tx, app);
     const held = await holdApp(tx, app);
     if (!held || held.pause === "archived") throw appArchived();
     await lockStarts(tx, app.id);

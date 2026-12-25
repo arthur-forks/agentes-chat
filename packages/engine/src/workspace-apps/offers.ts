@@ -10,16 +10,16 @@ import { recordAudit } from "../audit";
 import { caches } from "../cache";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../errors";
 import { can, type Membership, requireActiveMembership } from "../organizations";
-import { assertCanWork } from "../standing";
 import { areAppsOn, grantKey, isAllowed, toolAccess, toolAllowScope, toolDenyScope } from "../tools/scopes";
 import type { WorkspaceApp } from "./apps";
 import { appToolName } from "./call";
 import { isUpdating } from "./migrations";
+import { feedReach } from "./operator-feed";
 import { trackReachApproved } from "./product-events";
 import { auditedAs, type ReachApp, toolPieceId } from "./reach";
 import { appArchived, dropAsked } from "./requests";
 import { appNamed, managesApp } from "./seen";
-import { type AppPauseReason, type AppStanding, pausesSql } from "./standing";
+import { type AppPauseReason, type AppStanding, assertAppCanWork, heldSql, isAppHeld, pausesSql } from "./standing";
 import { type AppVersion, versionOf } from "./versions";
 
 const {
@@ -60,11 +60,12 @@ export const appToolScope = (kind: AppToolKind) => (kind === "read" ? APP_READ_S
 
 /** What a Workspace app goes by among the connectors an agent may be given (the apps' `WORKSPACE_APP`). */
 export const WORKSPACE_APP = "workspace_app";
-/** On a join of an agent's grants: the app one names for its connection. None where apps are off. */
+/** On a join of an agent's grants: the app one names for its connection, but one the operator holds. None where apps are off. */
 export const grantedApp = () =>
   and(
     eq(workspaceApps.id, agentScopes.connectionId),
     isNull(workspaceApps.archivedAt),
+    sql`not ${heldSql}`,
     areAppsOn() ? undefined : sql`false`,
   );
 
@@ -122,6 +123,10 @@ export async function appOfferings(db: Executor, orgId: string, ids?: readonly s
   if (!areAppsOn() || ids?.length === 0) return [];
   return offeringsOf(await offersIn(db, orgId, ids));
 }
+
+/** The same for what an agent reads: nothing of an app the operator holds is in a prompt (ADR 0414 §10). */
+export const appsForPrompt = async (db: Executor, orgId: string, ids: readonly string[]): Promise<AppOffering[]> =>
+  (await appOfferings(db, orgId, ids)).filter(({ standing }) => !isAppHeld(standing));
 
 /**
  * One of them as it is now, for a call: null where agents are offered nothing of it any more. `updating`: its tables are
@@ -318,7 +323,8 @@ export async function settleAppOffers(
       .delete(workspaceAppTools)
       .where(and(eq(workspaceAppTools.appId, app.id), inArray(workspaceAppTools.tool, ended)));
     await takeBack(tx, app, ended);
-    for (const tool of ended)
+    for (const tool of ended) {
+      await feedReach(tx, app, by.userId, "taken_back", "tool");
       await recordAudit(tx, {
         orgId: app.orgId,
         ...auditedAs(by),
@@ -326,6 +332,7 @@ export async function settleAppOffers(
         target: { type: "workspace_app", id: app.id },
         details: { app: app.name, handle: app.handle, tool, reason: "version" },
       });
+    }
   }
   // One that came to do less is held to that from now on.
   for (const { tool, kind } of offers) {
@@ -571,20 +578,23 @@ export interface AppToolDecision {
 const offerRow = (appId: string, tool: string) =>
   and(eq(workspaceAppTools.appId, appId), eq(workspaceAppTools.tool, tool));
 
-const auditTool = (
+const auditTool = async (
   tx: Executor,
   app: ReachApp,
   userId: string,
   action: "tool_offered" | "tool_withdrawn" | "tool_approval_set",
   details: { tool: string } & Record<string, unknown>,
-) =>
-  recordAudit(tx, {
+) => {
+  await recordAudit(tx, {
     orgId: app.orgId,
     actor: { type: "person", id: userId },
     action: `workspace_app.${action}`,
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, ...details },
   });
+  if (action !== "tool_approval_set")
+    await feedReach(tx, app, userId, action === "tool_offered" ? "approved" : "taken_back", "tool");
+};
 
 const toolChanged = () =>
   new ConflictError(
@@ -688,7 +698,7 @@ export async function decideAppTool(db: Database, asking: Asking, decision: AppT
     if (app.archivedAt) throw appArchived();
     // Under a hold people take away and do not add (ADR 0414 §2): one that is offered may be made to ask each time.
     const tightens = decision.approval === "ask" && (await offeredIn(tx, app, declaration)).has(decision.tool);
-    if (!tightens) await assertCanWork(tx, orgId);
+    if (!tightens) await assertAppCanWork(tx, app);
     await offerTool(tx, app, declaration, decision, userId);
     await dropAsked(tx, app.id, toolPieceId(decision.tool));
   });

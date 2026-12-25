@@ -12,14 +12,16 @@ import { recordAudit } from "../../audit";
 import { publishListChanged } from "../../events";
 import { requireActiveMembership } from "../../organizations";
 import { BusyJobError, enqueue } from "../../outbox";
-import { closedRefusal, orgStanding, standingRefusal } from "../../standing";
+import { closedRefusal, orgStanding } from "../../standing";
 import type { AppCallDeps } from "../call";
 import { allOfAppChanged, enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { lockHandles } from "../handles";
 import { dropAppGrants, forgetAppGrants } from "../offers";
+import { feedDeleted } from "../operator-feed";
 import { trackDeleted } from "../product-events";
 import { type Asking, managedApp } from "../requests";
+import { appRefusal } from "../standing";
 import { APP_DELETE_JOB, type AppErasureDeps, eraseApp, type MayErase } from "./erase";
 import { logOutsOf, runLogOuts, servicesOf } from "./log-out";
 
@@ -59,7 +61,7 @@ export interface AppDeletionDeps extends AppCallDeps {
 /**
  * Deletes an app for its owner or whoever manages the workspace's apps, also under a hold. `notLoggedOut`: the services
  * that its own code should have logged out of and didn't, for there was no time, the App sandbox was out of reach, or the
- * workspace is on hold.
+ * workspace or the app is on hold.
  */
 export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking): Promise<{ notLoggedOut: string[] }> {
   const { db, appSandbox } = deps;
@@ -71,7 +73,7 @@ export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking):
     await lockHandles(tx, orgId);
     const app = await managedApp(tx, asking, membership, true);
     const leaving = await logOutsOf(tx, app);
-    const isHeld = (await standingRefusal(tx, orgId)) !== null;
+    const isHeld = (await appRefusal(tx, app)) !== null;
     await markDeleted(tx, app, leaving && !isHeld ? APP_LOG_OUT_MS + AFTER_LOG_OUT_MS : 0);
     await recordAudit(tx, {
       orgId,
@@ -81,6 +83,7 @@ export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking):
       details: { app: app.name, handle: app.handle },
     });
     await trackDeleted(tx, app, userId);
+    await feedDeleted(tx, app, userId);
     await enqueue(tx, {
       orgId,
       kind: APP_DELETE_JOB,

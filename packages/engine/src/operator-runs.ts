@@ -30,6 +30,7 @@ import { PLATFORM_CAP } from "./limits";
 import { machineOnline } from "./machines";
 import { type Message, parseMentionHandles, receiptsFor } from "./messages";
 import { NO_AI_CARD_REASONS } from "./no-ai";
+import { approvalTool, appServiceSql, isAppToolSql, toolWordSql } from "./operator-app-tools";
 import { jobOf, OPERATOR_JOB_ERROR_MAX, selectJobs, spentColumns, spentOf } from "./operator-jobs";
 import {
   CODE,
@@ -371,7 +372,7 @@ async function asksWhere(db: Database, where: (t: AskTable, at: SQL<Date>) => SQ
         runId: approvals.runId,
         agentId: approvals.agentId,
         threadRootId: sql<string | null>`${approvals.threadRootId}`,
-        tool: sql<string | null>`${approvals.tool}`,
+        tool: approvalTool,
         status: sql<string>`${approvals.status}::text`,
         createdAt: approvalAt,
         expiresAt: approvals.expiresAt,
@@ -555,6 +556,22 @@ function scriptStepCode(mode: string | null, result: string | null) {
   return phase && reason ? `script.${phase}.${reason.replace(/^script\./, "")}` : null;
 }
 
+const TOOL = sql<string | null>`${DATA}->>'name'`;
+/** Whether a call is of a Workspace app's tool, whose name and app's name stay here. */
+const IS_APPS = isAppToolSql(TOOL, sql`${STEP}.org_id`, appServiceSql(sql`${DATA}`));
+const STEP_TOOL = sql<string | null>`(case when ${KIND} in ('tool_call', 'tool_result') then ${TOOL}
+  when ${STALLED} or ${REFUSED} then ${DATA}->>'tool' end)`;
+/** A result's step has the name alone: whose tool it was is on the call it answers. */
+const STEP_IS_APPS = isAppToolSql(
+  STEP_TOOL,
+  sql`${STEP}.org_id`,
+  sql`case when ${KIND} = 'tool_call' then ${appServiceSql(sql`${DATA}`)}
+    when ${KIND} = 'tool_result' then (select ${appServiceSql(sql`c.data`)} from ${agentRunSteps} c
+      where c.run_id = ${STEP}.run_id and c.kind = 'tool_call' and c.seq < ${STEP}.seq
+        and c.data->>'toolUseId' = ${STEP}.data->>'toolUseId'
+      order by c.seq desc limit 1) end`,
+);
+
 // Each fact is read only from the kind of step that writes it: on another kind the same name may hold text.
 const stepColumns = {
   seq: agentRunSteps.seq,
@@ -562,15 +579,14 @@ const stepColumns = {
   at: agentRunSteps.createdAt,
   toolUseId: sql<string | null>`case when ${KIND} in ('tool_call', 'tool_result') then ${DATA}->>'toolUseId' end`,
   // And the CLI's own tool a stalled turn hung in, or the one it refused.
-  tool: sql<string | null>`case when ${KIND} in ('tool_call', 'tool_result') then ${DATA}->>'name'
-    when ${STALLED} or ${REFUSED} then ${DATA}->>'tool' end`,
+  tool: toolWordSql(STEP_TOOL, STEP_IS_APPS),
   // Only the call's step holds the mark: a result reads it from the call it answers.
   builtIn: sql<boolean | null>`case when ${KIND} = 'tool_call' then ${builtInSql(sql`${DATA}`)}
     when ${KIND} = 'tool_result' then coalesce((select ${builtInSql(sql`c.data`)} from ${agentRunSteps} c
       where c.run_id = ${STEP}.run_id and c.kind = 'tool_call' and c.seq < ${STEP}.seq
         and c.data->>'toolUseId' = ${STEP}.data->>'toolUseId'
       order by c.seq desc limit 1), false) end`,
-  connector: sql<string | null>`case when ${KIND} = 'tool_call' then ${DATA}->>'connector' end`,
+  connector: sql<string | null>`case when ${KIND} = 'tool_call' and not ${IS_APPS} then ${DATA}->>'connector' end`,
   isError: sql<
     boolean | null
   >`case when ${KIND} = 'tool_result' then coalesce(${DATA}->'isError' = 'true'::jsonb, false) end`,
@@ -800,7 +816,7 @@ const OUTCOME = sql<ToolOutcome>`(case when res.data is null then 'pending'
   when res.data->'data'->>'refusal' is not null then 'refused'
   when res.data->'isError' = 'true'::jsonb then 'error' else 'ok' end)`;
 const BUILT_IN = builtInSql(sql`${DATA}`);
-const TOOL_NAME = sql<string | null>`${DATA}->>'name'`;
+const TOOL_NAME = toolWordSql(TOOL, IS_APPS);
 
 // Never `input` nor a result's `content`: how long each is, measured in the database.
 const toolCallColumns = {
@@ -811,8 +827,8 @@ const toolCallColumns = {
   seq: agentRunSteps.seq,
   tool: TOOL_NAME,
   builtIn: BUILT_IN,
-  connector: sql<string | null>`${DATA}->>'connector'`,
-  connectorKind: sql<string | null>`${DATA}->>'service'`,
+  connector: sql<string | null>`case when not ${IS_APPS} then ${DATA}->>'connector' end`,
+  connectorKind: toolWordSql(sql`${DATA}->>'service'`, IS_APPS),
   outcome: OUTCOME,
   refusal: sql<string | null>`res.data->'data'->>'refusal'`,
   code: sql<string | null>`res.data->'data'->>'code'`,

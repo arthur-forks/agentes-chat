@@ -896,7 +896,7 @@ test("a page of the audit log continues from the stored time itself, in an order
   );
   expect(read).toEqual([...close].reverse());
   expect(plan).toMatch(
-    /^Limit\s+->\s+Incremental Sort\s+Sort Key: created_at DESC, id DESC\s+Presorted Key: created_at\s+->\s+Index Scan Backward using audit_log_org_id_created_at_index on audit_log/,
+    /^Limit\s+->\s+Result\s+->\s+Incremental Sort\s+Sort Key: audit_log.created_at DESC, audit_log.id DESC\s+Presorted Key: audit_log.created_at\s+->\s+Index Scan Backward using audit_log_org_id_created_at_index on audit_log/,
   );
 });
 

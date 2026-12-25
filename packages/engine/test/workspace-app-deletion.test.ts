@@ -78,6 +78,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   notifications: GOES,
   outbox: GOES,
   outbox_dedupe: GOES,
+  support_requests: { stays: "that a member asked for help, and about which app" },
   approvals: { stays: "what an agent asked in a conversation, and who answered" },
   audit_log: { stays: "the audit log outlives what it is about" },
   messages: { stays: "what the app posted, marked as from a deleted app" },

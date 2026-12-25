@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, expect, test } from "bun:test";
 import { eq, schema } from "@agenteschat/db";
-import { enableOperatorEvents, sweepSupportRequests } from "@agenteschat/engine";
+import { enableOperatorEvents, setAppsOn, sweepSupportRequests } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { createOperatorApp } from "../src/operator/app";
 import { type Browser, browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
@@ -23,6 +23,7 @@ type Listed = {
   source: string | null;
   aboutKind: string | null;
   messageId: string | null;
+  appId: string | null;
   hasWords: boolean;
   createdAt: string;
 };
@@ -105,6 +106,7 @@ test("the form records a member's request: who, where, what kind of thing and wh
       ref: id(1),
       aboutKind: "agent_message",
       messageId,
+      appId: null,
       text: "The export button does nothing",
       about: "I exported it for you.",
       createdAt: expect.any(Date),
@@ -117,6 +119,7 @@ test("the form records a member's request: who, where, what kind of thing and wh
     source: "form",
     aboutKind: "agent_message",
     messageId,
+    appId: null,
     hasWords: true,
     createdAt: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
   });
@@ -167,6 +170,45 @@ test("the two facts: the form's own kinds, any other word as `other`, and a mess
   expect(rows.map((r) => [r.aboutKind, r.messageId])).toEqual(cases.map(([, , kind, message]) => [kind, message]));
   // The word the browser sent is in no column.
   expect(JSON.stringify(rows)).not.toContain("canary");
+});
+
+test("a request sent from an app's page names the app, by whichever address, and only one its sender has", async () => {
+  const w = await world({ OPERATOR_API_REVEAL_TOKEN: REVEAL });
+  setAppsOn(true);
+  try {
+    const app = async (handle: string, over: Partial<typeof schema.workspaceApps.$inferInsert> = {}) => {
+      const row = { id: crypto.randomUUID(), orgId: w.orgId, handle, name: handle, ownerUserId: w.ownerId, ...over };
+      await t.db.insert(schema.workspaceApps).values(row);
+      return row.id;
+    };
+    const [mine, others] = [await app("orders"), await app("payroll")];
+    const bia = await joinByInvitation(t, w.owner, w.orgId, "bia@example.com");
+    let n = 10;
+    const named = async (where: string, by = w.owner) => {
+      const ref = id(n++);
+      const sent = await feedback(by, { id: ref, text: "It shows no orders", orgId: w.orgId, where });
+      expect(sent.status).toBe(204);
+      return (await w.stored()).find((row) => row.ref === ref)?.appId;
+    };
+    for (const path of ["apps/orders", "apps/orders/late/12", `app-manage/${mine}`, `app-versions/${mine}`])
+      expect({ path, app: await named(`/org/${w.orgId}/${path}`) }).toEqual({ path, app: mine });
+    for (const path of ["apps", "apps/nothing", "c/orders"])
+      expect({ path, app: await named(`/org/${w.orgId}/${path}`) }).toEqual({ path, app: null });
+    expect(await named(`/org/${UNKNOWN}/apps/orders`)).toBeNull();
+    // Nobody opened it to her, so for her it isn't there; and then somebody does.
+    expect(await named(`/org/${w.orgId}/apps/orders`, bia)).toBeNull();
+    await t.db.insert(schema.workspaceAppAudience).values({ orgId: w.orgId, appId: mine, level: "use" });
+    expect(await named(`/org/${w.orgId}/apps/orders`, bia)).toBe(mine);
+    expect((await w.listed()).filter(({ appId }) => appId === mine)).toHaveLength(5);
+
+    // Recorded by the operator: one of the workspace's, or it is refused.
+    const mail = { userId: w.ownerId, source: "email", ref: "mail-9" };
+    const path = `/orgs/${w.orgId}/support-requests`;
+    expect(await (await w.full(path, { ...mail, appId: others })).json()).toMatchObject({ appId: others });
+    expect((await w.full(path, { ...mail, ref: "mail-10", appId: UNKNOWN })).status).toBe(404);
+  } finally {
+    setAppsOn(false);
+  }
 });
 
 test("nobody's request: a person who is no member of the workspace they named, and a form that names none", async () => {
@@ -248,6 +290,7 @@ test("a person's own send of a report an agent offered is their request; putting
       ref: id(2),
       aboutKind: "agent_message",
       messageId: sent,
+      appId: null,
       text: "The agent's browser closed twice (2).",
       about: null,
     },
@@ -267,6 +310,7 @@ test("the operator records a request that came another way: an open member's, on
     source: "email",
     aboutKind: null,
     messageId: null,
+    appId: null,
     hasWords: true,
     createdAt: expect.any(String),
   });

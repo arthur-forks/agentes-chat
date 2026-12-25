@@ -21141,6 +21141,9 @@
         "channel": "el nombre de un canal",
         "connection": "los datos de una conexión",
         "support_request": "una solicitud de soporte",
+        "app": "los datos de una app del espacio de trabajo",
+        "app_version": "el código de una app del espacio de trabajo",
+        "app_work": "un registro de lo que hizo una app del espacio de trabajo",
         "direct": "algo en una conversación privada",
         "other": "algo del espacio de trabajo"
       },
@@ -21247,6 +21250,7 @@
         "created": "Creó la app del espacio de trabajo {{app}}",
         "paused": "Pausó la app del espacio de trabajo {{app}}",
         "resumed": "Reanudó la app del espacio de trabajo {{app}}",
+        "held": "agentes.chat pausó la app del espacio de trabajo {{app}}",
         "archived": "Archivó la app del espacio de trabajo {{app}}",
         "restored": "Restauró la app del espacio de trabajo {{app}}",
         "deleted": "Eliminó la app del espacio de trabajo {{app}}",
@@ -28903,6 +28907,8 @@
     "standing": {
       "person": "En pausa por {{name}}. Se puede leer. Nada se puede cambiar y no hace nada por su cuenta.",
       "personGone": "En pausa. Se puede leer. Nada se puede cambiar y no hace nada por su cuenta.",
+      "held": "En pausa por agentes.chat.",
+      "heldTold": "En pausa por agentes.chat. Se avisó a {{name}}, que la tiene a su nombre.",
       "computing": "En pausa por agentes.chat hasta mañana. Las apps del espacio de trabajo usaron el límite de procesamiento de hoy.",
       "killed": "En pausa por agentes.chat. Su código se cerraba una y otra vez por usar demasiada memoria o procesamiento.",
       "outdated": "En pausa por agentes.chat. Necesita una actualización. Se hizo para una versión de agentes.chat que ya no se mantiene. Pide a quien la construyó que la rehaga.",

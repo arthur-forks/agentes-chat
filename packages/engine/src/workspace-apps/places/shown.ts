@@ -9,9 +9,8 @@ import { UUID } from "../../authority";
 import { requireChannelAccess } from "../../channels";
 import { NotFoundError, ValidationError } from "../../errors";
 import { requirePermission } from "../../organizations";
-import { assertCanWork } from "../../standing";
 import { seesAppSql } from "../seen";
-import { actsSql } from "../standing";
+import { actsSql, assertAppCanWork } from "../standing";
 import { postsHereSql, readsHereSql } from "./approved";
 import { isFileSql, standsSql } from "./readable";
 
@@ -108,7 +107,7 @@ export async function shareFileWithApps(
     );
   await db.transaction(async (tx) => {
     // Under a hold people take away and do not add (ADR 0414 §2).
-    if (known.some(({ id, shared }) => !shared && wanted.has(id))) await assertCanWork(tx, orgId);
+    for (const { id, shared } of known) if (!shared && wanted.has(id)) await assertAppCanWork(tx, { id, orgId });
     const added: string[] = [];
     if (wanted.size > 0) {
       const [ok] = rowsOf<{ ok: boolean }>(

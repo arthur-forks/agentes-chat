@@ -816,6 +816,9 @@ CREATE TABLE "workspace_apps" (
 	"owner_left_at" timestamp with time zone,
 	"archived_at" timestamp with time zone,
 	"archived_by_user_id" text,
+	"operator_hold_at" timestamp with time zone,
+	"operator_hold_reason" text,
+	"operator_hold_notice" text,
 	"deleted_at" timestamp with time zone,
 	"erase_from" timestamp with time zone,
 	"noted_pauses" jsonb DEFAULT '[]'::jsonb NOT NULL,
@@ -827,6 +830,7 @@ CREATE TABLE "workspace_apps" (
 -- deploy-safe: nothing deletes a connection's row but its workspace going, which takes its rules with its agents
 ALTER TABLE "approval_rules" DROP CONSTRAINT "approval_rules_connection_id_connector_connections_id_fk";
 --> statement-breakpoint
+ALTER TABLE "support_requests" ADD COLUMN "app_id" uuid;--> statement-breakpoint
 ALTER TABLE "audit_log" ADD COLUMN "app_id" uuid;--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "apps_paused_until" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "limit_apps" integer;--> statement-breakpoint
@@ -1161,6 +1165,7 @@ CREATE INDEX "workspace_app_version_files_file_id_index" ON "workspace_app_versi
 CREATE INDEX "workspace_app_version_files_org_id_index" ON "workspace_app_version_files" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_versions_org_id_index" ON "workspace_app_versions" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_apps_org_id_owner_user_id_index" ON "workspace_apps" USING btree ("org_id","owner_user_id");--> statement-breakpoint
+CREATE INDEX "workspace_apps_held" ON "workspace_apps" USING btree ("org_id") WHERE "workspace_apps"."operator_hold_at" is not null;--> statement-breakpoint
 ALTER TABLE "vault_uses" ADD CONSTRAINT "vault_uses_workspace_app_id_workspace_apps_id_fk" FOREIGN KEY ("workspace_app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE set null ON UPDATE no action;
 --> statement-breakpoint
 -- `build_apps` is every member's by default (ADR 0401), so the `everyone` role of a workspace that exists gains it.

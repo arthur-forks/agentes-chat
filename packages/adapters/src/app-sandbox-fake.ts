@@ -47,8 +47,8 @@ export interface FakeAppSandbox extends AppSandbox {
   up(): void;
   /** Kills an app's processes, as at a limit it passed: with every call they hold, and one more kill in a row. */
   kill(appId: string, reason: AppKillReason): void;
-  /** An app's processes computed for so long: what a worker computes can't be read. */
-  compute(app: Pick<AppUsed, "appId" | "orgId">, cpuMs: number): void;
+  /** An app's processes computed for so long, one holding so much: neither can be read of a worker. */
+  compute(app: Pick<AppUsed, "appId" | "orgId">, cpuMs: number, memoryBytes?: number): void;
   /** While `none`, a build answers as one that found no memory for 5 minutes. */
   noMemoryForBuilds(none: boolean): void;
 }
@@ -414,7 +414,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     suspend: async (orgIds) => endAtOnce(orgIds, ({ orgId }) => orgId),
     endApp: async (id) => endAtOnce([id], ({ appId }) => appId),
     used: async (kept) => (running ? structuredClone(used.take(kept)) : null),
-    compute: (app, cpuMs) => used.add(app, { cpuMs }),
+    compute: (app, cpuMs, memoryBytes) => used.add(app, { cpuMs, memoryBytes }),
     status: async (): Promise<AppSandboxStatus> =>
       running
         ? {

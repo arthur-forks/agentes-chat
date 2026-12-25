@@ -12,12 +12,14 @@ import {
   REVEAL_PER_WORKSPACE_DAY,
   REVEAL_UNTOLD_PER_DAY,
   routineRoomKey,
+  setAppsOn,
   setRestrictionNotices,
 } from "@agenteschat/engine";
 import { createLogger } from "../src/logger";
 import { createOperatorApp, type OperatorDeps } from "../src/operator/app";
 import { poison } from "./canary";
 import { browser, createTestServer, joinByInvitation, seedOrg, signUp, type TestServer } from "./harness";
+import { type RevealedApp, revealedApp } from "./revealed-app";
 import { SECRET_SHAPES, shownIn, UNOPENED } from "./secret-shapes";
 
 /**
@@ -97,6 +99,15 @@ const requests = {} as Record<
   string
 >;
 
+/** A Workspace app of the owner's, which the owner's request names. */
+let its: RevealedApp;
+/** A read of each field that an app has. */
+const ofApp = (proof: Record<string, unknown>) =>
+  Object.entries(its.fields).map(([name, { id, which, text }]): [json: Record<string, unknown>, text: string] => {
+    const [kind = "", field = ""] = name.split(".");
+    return [{ ...ask(kind, id, field, proof), ...which }, text];
+  });
+
 /** The message each run answers. */
 const asking = new Map<string, string>();
 
@@ -113,13 +124,14 @@ const ask = (kind: string, id: string, field: string, proof: Record<string, unkn
   reason: REASON,
   operator: "call:7",
   assistedByAi: true,
-  ...("runId" in proof ? { purpose: "fault" } : { purpose: "member_request" }),
+  ...("runId" in proof || "executionId" in proof ? { purpose: "fault" } : { purpose: "member_request" }),
   ...proof,
 });
 /** A safety review where a helper takes a proof: the purpose, and no request where the helper would name its own. */
 const UNTOLD = { purpose: "trust_safety", requestId: undefined };
+type Answered = number | (string | number)[];
 /** The answer's status and, for a refusal, its code. */
-async function outcome(json: unknown, options?: Parameters<typeof call>[1]) {
+async function outcome(json: unknown, options?: Parameters<typeof call>[1]): Promise<Answered> {
   const res = await call(json, options);
   return res.status === 200 ? 200 : [res.status, ((await res.json()) as Refusal).error.code];
 }
@@ -621,9 +633,20 @@ beforeAll(async () => {
   requests.yesterday = await request(w.ownerId, "form", { createdAt: ago(DAY) });
   requests.before = await request(w.ownerId, "form", { createdAt: ago(25 * DAY) });
   requests.foreign = await request(zedId, "form", { orgId: other.orgId });
+
+  setAppsOn(true);
+  its = await revealedApp(db, { orgId, ownerId: w.ownerId });
+  await db
+    .update(schema.supportRequests)
+    .set({ appId: its.ids.app })
+    .where(eq(schema.supportRequests.id, requests.owner));
+  app = createOperatorApp({ ...deps, fileStores: its.fileStores }, TOKEN, READ, REVEAL);
 });
 
-afterAll(() => t.close());
+afterAll(() => {
+  setAppsOn(false);
+  return t.close();
+});
 // Each test starts with nothing read: the day's count is the events themselves.
 beforeEach(() => forget());
 
@@ -684,6 +707,7 @@ test("each kind and field gives its own text; another workspace's record, a dele
     [ask("connection", w.connectionId, "last_error", mine), "canary-connection-error"],
     [ask("support_request", requests.owner, "text", mine), "canary-request-text"],
     [ask("support_request", requests.owner, "about", mine), "canary-request-about"],
+    ...ofApp(mine),
   ];
   // The table is closed, and this list is all of it.
   const fields = new Set(given.map(([json]) => `${json.kind}.${json.field}`));
@@ -1000,6 +1024,124 @@ test("a conversation deleted for good: what its runs kept is the same 404 as nob
   expect([await events(), await auditLines()]).toEqual([[], []]);
 });
 
+test("member_request of an app: the one the request names, and what its member reads of it now", async () => {
+  await forget();
+  const all = (requestId: string) =>
+    Promise.all(
+      ofApp({ requestId }).map(async ([json]) => [`${json.kind}.${json.field}`, await outcome(json)] as const),
+    ).then((list) => Object.fromEntries(list));
+  const same = (what: Answered, but: Record<string, Answered> = {}) =>
+    Object.fromEntries(Object.keys(its.fields).map((field) => [field, but[field] ?? what]));
+  // The owner's other request, of the same day, names no app.
+  expect(await all(requests.yesterday)).toEqual(same([403, "reveal.not_named"]));
+  const names = (id: string) =>
+    db.update(schema.supportRequests).set({ appId: its.ids.app }).where(eq(schema.supportRequests.id, id));
+  await names(requests.bia);
+  await names(requests.ada);
+  const hidden = [403, "reveal.not_visible"];
+  // Nobody opened it to her; then she may use it, and then change it.
+  expect(await all(requests.bia)).toEqual(same(hidden));
+  const opened = { orgId: w.orgId, appId: its.ids.app, userId: w.biaId };
+  await db.insert(schema.workspaceAppAudience).values({ ...opened, level: "use" });
+  const front = { "app.name": 200, "app.description": 200 };
+  expect(await all(requests.bia)).toEqual(same(hidden, front));
+  await db.update(schema.workspaceAppAudience).set({ level: "edit" });
+  const source = { "app_skill.text": 200, "app_version.files": 200, "app_version.source": 200 };
+  expect(await all(requests.bia)).toEqual(same(hidden, { ...front, ...source }));
+  // Who manages the apps and isn't in its audience reads the facts of its work, never its words.
+  const work = { "app_execution.log": hidden, "app_execution.error": hidden, "app_webhook_call.record": hidden };
+  expect(await all(requests.ada)).toEqual(same(200, work));
+  // Held by the operator, what it says of itself is shown to nobody, and its source to who looks after it alone.
+  const held = (at: Date | null) =>
+    db.update(schema.workspaceApps).set({ operatorHoldAt: at }).where(eq(schema.workspaceApps.id, its.ids.app));
+  await held(new Date());
+  expect(await all(requests.bia)).toEqual(same(hidden, { "app.name": 200 }));
+  expect(await all(requests.ada)).toEqual(same(200, { ...work, "app.description": hidden }));
+  await held(null);
+  await db.delete(schema.workspaceAppAudience);
+});
+
+test("fault: an app's execution that is Halted opens what hangs on it, one that went on its failure alone", async () => {
+  await forget();
+  const { ids } = its;
+  const none = [403, "reveal.no_fault"];
+  const other = [403, "reveal.not_the_fault"];
+  const by = async (executionId: string) =>
+    Object.fromEntries(
+      await Promise.all(
+        ofApp({ executionId }).map(async ([json]) => [`${json.kind}.${json.field}`, await outcome(json)] as const),
+      ),
+    );
+  // What the app tells agents is no part of it.
+  const told = { "app_tool.name": other, "app_tool.description": other, "app_skill.text": other };
+  const every = (what: Answered) => Object.fromEntries(Object.keys(its.fields).map((field) => [field, what]));
+  expect(await by(ids.halted)).toEqual({ ...every(200), ...told });
+  const halt = ask("app_execution", ids.halted, "error", { executionId: ids.halted });
+  expect(await text(halt)).toBe("failed: canary-halt-error");
+  expect(await by(ids.clean)).toEqual(every(none));
+  expect(await by(UNKNOWN)).toEqual(every(none));
+  // Another call than the one that started it, and another execution's words.
+  const proof = { executionId: ids.halted };
+  expect(await outcome(ask("app_webhook_call", ids.other, "record", proof))).toEqual(other);
+  expect(await outcome({ ...ask("app_execution", ids.wentOn, "error", proof), seq: 0 })).toEqual(other);
+  expect(await outcome(ask("message", messages.asked, "text", proof))).toEqual(other);
+  // It went on past a Step that failed: that failure, and not a line it logged nor its app.
+  expect(await by(ids.wentOn)).toEqual(every(other));
+  const wentOn = { executionId: ids.wentOn };
+  expect(await text({ ...ask("app_execution", ids.wentOn, "error", wentOn), seq: 0 })).toBe(
+    "app_error: no_money: canary-went-on",
+  );
+  expect(await outcome({ ...ask("app_execution", ids.wentOn, "log", wentOn), seq: 0 })).toEqual(other);
+
+  // Its days count from when it Halted; a report made since keeps them.
+  const since = (haltedAt: Date) =>
+    db.update(schema.workspaceAppExecutions).set({ haltedAt }).where(eq(schema.workspaceAppExecutions.id, ids.halted));
+  await since(ago(15 * DAY));
+  expect(await outcome(halt)).toEqual(none);
+  expect(await outcome({ ...halt, requestId: requests.tenDays })).toBe(200);
+  await since(new Date());
+
+  // One that still runs past the Step that failed: they count from that failure, whenever it is read.
+  const stands = (endedAt: Date | null, failedAt: Date) =>
+    Promise.all([
+      db
+        .update(schema.workspaceAppExecutions)
+        .set({ state: endedAt ? "done" : "running", endedAt })
+        .where(eq(schema.workspaceAppExecutions.id, ids.wentOn)),
+      db
+        .update(schema.workspaceAppExecutionSteps)
+        .set({ endedAt: failedAt })
+        .where(eq(schema.workspaceAppExecutionSteps.executionId, ids.wentOn)),
+    ]);
+  const step = { ...ask("app_execution", ids.wentOn, "error", wentOn), seq: 0 };
+  await stands(null, ago(DAY));
+  expect(await outcome(step)).toBe(200);
+  await stands(null, ago(15 * DAY));
+  expect(await outcome(step)).toEqual(none);
+  await stands(new Date(), new Date());
+
+  // One of the two proofs, and a request's shape.
+  expect((await call({ ...halt, runId: runs.failed })).status).toBe(400);
+  expect((await call({ ...halt, purpose: "trust_safety" })).status).toBe(400);
+  const [source] = ofApp(proof).filter(([json]) => json.field === "source");
+  for (const wrong of [{ file: undefined }, { seq: undefined }, { fromLine: 3, toLine: 2 }])
+    expect((await call({ ...source?.[0], ...wrong })).status).toBe(400);
+  expect((await call({ ...halt, field: "log" })).status).toBe(400);
+  expect((await call({ ...ask("app", ids.app, "name", proof), fromLine: 1 })).status).toBe(400);
+
+  // On record in the app's own list too, with which of its records it was and never a word of it.
+  await forget();
+  expect(await outcome(source?.[0])).toBe(200);
+  const [event] = await events();
+  expect(event?.data).toMatchObject({ ref: `reveal:app_version:${ids.app}:1:0`, purpose: "fault", ...proof });
+  const [entry] = await auditLines();
+  expect(entry).toMatchObject({ appId: ids.app, targetType: "app_version", targetId: ids.app });
+  expect(entry?.details).toEqual({
+    ...{ field: "source", seq: 1, file: 0, fromLine: 2, toLine: 2, offset: 0, limit: 2000 },
+    ...{ purpose: "fault", assistedByAi: true, ...proof },
+  });
+});
+
 test("the record first: an event with the reason, an audit entry with what was read and its proof, never the text or the reason", async () => {
   await forget();
   expect(await outcome(step(runs.failed, 1, "input", { requestId: requests.ada, offset: 2, limit: 9 }))).toBe(200);
@@ -1253,6 +1395,7 @@ test("trust_safety: every kind but a support request's words opens, with no requ
     [review("connection", w.connectionId, "label"), "canary-connection-label"],
     [review("connection", w.connectionId, "host"), "mcp.example.com"],
     [review("connection", w.connectionId, "last_error"), "canary-connection-error"],
+    ...ofApp({}).map(([json, text]): [Record<string, unknown>, string] => [{ ...json, purpose: "trust_safety" }, text]),
   ];
   // Every field of the door's table but a support request's.
   expect(given.map(([json]) => `${json.kind}.${json.field}`).sort()).toEqual(
@@ -1692,6 +1835,10 @@ test("masking before the cut: in every field the door reads, credentials are gon
     "support_request.text": [ask("support_request", requests.owner, "text", mine), () => request({ text: secret })],
     "support_request.about": [ask("support_request", requests.owner, "about", mine), () => request({ about: secret })],
   };
+  for (const [name, { put }] of Object.entries(its.fields)) {
+    const json = ofApp(mine).find(([json]) => `${json.kind}.${json.field}` === name)?.[0] ?? {};
+    places[name] = [{ ...json, fromLine: undefined, toLine: undefined }, () => put(secret)];
+  }
   // A field added to the table and not here fails this test.
   expect(Object.keys(places).sort()).toEqual(
     Object.entries(REVEAL_FIELDS)
@@ -1996,6 +2143,8 @@ test("a confidential thread: its run's steps and the task it started open under 
     "support_request.text": (proof) => ask("support_request", requests.owner, "text", { ...mine, ...proof }),
     "support_request.about": (proof) => ask("support_request", requests.owner, "about", { ...mine, ...proof }),
   };
+  for (const name of Object.keys(its.fields))
+    places[name] = (proof) => ofApp(proof).find(([json]) => `${json.kind}.${json.field}` === name)?.[0] ?? {};
   // A field added to the table and not here fails this test.
   expect(Object.keys(places).sort()).toEqual(
     Object.entries(REVEAL_FIELDS)
@@ -2133,6 +2282,26 @@ test("a message of a confidential thread that is not sealed yet reads as the stu
   );
 });
 
+const version = "canary.workspace_app_versions.declaration";
+const call_ = "canary.workspace_app_webhook_calls";
+/** Which columns each field of an app is read from. Its files are in the storage, not in the database. */
+const APP_CANARIES: Record<string, string[]> = {
+  "app.name": ["canary.workspace_apps.name"],
+  "app.description": [`${version}.description`],
+  "app_tool.name": [`${version}.tools`],
+  "app_tool.description": [`${version}.tools`],
+  "app_skill.text": [],
+  "app_host.host": ["canary.workspace_app_hosts.host"],
+  "app_execution.log": ["canary.workspace_app_execution_logs.lines"],
+  "app_execution.error": ["canary.workspace_app_execution_steps.error"],
+  "app_webhook_call.record": [
+    "canary.workspace_app_webhooks.name",
+    ...["method", "state", "why", "error"].map((column) => `${call_}.${column}`),
+  ],
+  "app_version.files": [],
+  "app_version.source": [],
+};
+
 test("a canary in every text column of the database: each answer holds its own field's and no other", async () => {
   await forget();
   // Kept as they are: what makes the owner an owner, and an address a host can be read from.
@@ -2142,6 +2311,11 @@ test("a canary in every text column of the database: each answer holds its own f
     connector_connections: ["server_url"],
     // The database holds each to three words.
     agents: ["call_look", "call_pace"],
+    // Where an app's source is kept, and what says that something of it failed.
+    workspace_app_files: ["blob_key", "sha256"],
+    workspace_app_version_files: ["role", "path"],
+    workspace_app_executions: ["state"],
+    workspace_app_execution_steps: ["state"],
   };
   expect(await poison(db, kept)).toBeGreaterThan(500);
   const mine = { requestId: requests.owner };
@@ -2165,6 +2339,19 @@ test("a canary in every text column of the database: each answer holds its own f
     [ask("connection", w.connectionId, "last_error", mine), ["canary.connector_connections.last_error"]],
     [ask("support_request", requests.owner, "text", mine), ["canary.support_requests.text"]],
     [ask("support_request", requests.owner, "about", mine), ["canary.support_requests.about"]],
+    ...ofApp({ executionId: its.ids.halted }).flatMap(([json]): [Record<string, unknown>, string[]][] => {
+      const own = APP_CANARIES[`${json.kind}.${json.field}`] ?? ["not listed"];
+      // What an execution is about, and what the app tells agents, which is no part of its failure.
+      const known = !["app_tool", "app_skill"].includes(String(json.kind));
+      return [
+        [
+          known
+            ? json
+            : { ...json, ...ask(String(json.kind), String(json.id), String(json.field), mine), executionId: undefined },
+          own,
+        ],
+      ];
+    }),
   ];
   expect(new Set(reads.map(([json]) => `${json.kind}.${json.field}`)).size).toBe(
     Object.values(REVEAL_FIELDS).flat().length,

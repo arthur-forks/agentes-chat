@@ -21582,6 +21582,9 @@ export const ptBR = {
         channel: "o nome de um canal",
         connection: "os dados de uma conexão",
         support_request: "um pedido de suporte",
+        app: "os dados de um app do workspace",
+        app_version: "o código de um app do workspace",
+        app_work: "um registro do que um app do workspace fez",
         direct: "algo em uma conversa privada",
         other: "algo no workspace",
       },
@@ -21681,6 +21684,7 @@ export const ptBR = {
         created: "Criou o app do workspace {{app}}",
         paused: "Pausou o app do workspace {{app}}",
         resumed: "Retomou o app do workspace {{app}}",
+        held: "O agentes.chat pausou o app do workspace {{app}}",
         archived: "Arquivou o app do workspace {{app}}",
         restored: "Restaurou o app do workspace {{app}}",
         deleted: "Apagou o app do workspace {{app}}",
@@ -29719,6 +29723,8 @@ export const ptBR = {
     standing: {
       person: "Pausado por {{name}}. Dá para ler. Nada pode ser alterado e ele não faz nada sozinho.",
       personGone: "Pausado. Dá para ler. Nada pode ser alterado e ele não faz nada sozinho.",
+      held: "Pausado pelo agentes.chat.",
+      heldTold: "Pausado pelo agentes.chat. O dono dele, {{name}}, foi avisado.",
       computing: "Pausado pelo agentes.chat até amanhã. Os apps do workspace usaram o limite de processamento de hoje.",
       killed:
         "Pausado pelo agentes.chat. O código dele era encerrado toda vez por usar memória ou processamento demais.",

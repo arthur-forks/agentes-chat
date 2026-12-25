@@ -31,10 +31,12 @@ import { noticeOn, readNoticePrefs } from "../../notice-prefs";
 import { adminsOf } from "../../notification-producers";
 import { escapeLike, notificationView, notify, publishCounts } from "../../notifications";
 import { getMembership } from "../../organizations";
+import { enqueue } from "../../outbox";
 import { enqueuePush } from "../../push";
 import type { AppRef } from "../database";
+import { isRowHeld } from "../standing";
 import { type AppReader, appReaders } from "./people";
-import { APP_NOTICE_KIND } from "./push";
+import { APP_NOTICE_KIND, noticeJob } from "./push";
 
 const {
   notifications,
@@ -110,7 +112,8 @@ export async function deliverAppNotice(deps: AppNoticeDeps, app: AppRef, key: st
   const its = and(eq(workspaceAppNotices.appId, app.id), eq(workspaceAppNotices.key, key));
   const [asked] = await db.select().from(workspaceAppNotices).where(its);
   const [found] = asked ? await db.select().from(workspaceApps).where(eq(workspaceApps.id, app.id)) : [];
-  if (!asked || !found) return;
+  // Of one the operator holds it waits, as asked, until the operator lets the app go (`tellWaitingNotices`).
+  if (!asked || !found || isRowHeld(found)) return;
   const { notice } = asked;
   // Archived since: what it left open was cleared, and nothing more comes.
   const to = notice && !found.archivedAt ? await readersOf(db, app, notice) : [];
@@ -525,4 +528,30 @@ export async function settleAppNotices(deps: AppNoticeDeps, app: AppRef, key?: s
       notification: notificationView(row),
       alert: false,
     });
+}
+
+/**
+ * The operator holds the app, or let it go: what it notified is out of every inbox meanwhile, by the inbox's own rule
+ * (`noticeShownSql`), and nothing of it is over. Whoever has theirs open is told.
+ */
+export async function appNoticesShown(deps: AppNoticeDeps, app: AppRef, shown: boolean): Promise<void> {
+  const open = and(ofApp(app), isNull(notifications.doneAt));
+  const rows = await deps.db.select().from(notifications).where(open);
+  if (!shown) return tellCleared(deps, app.orgId, rows);
+  for (const row of rows)
+    await publishUserEvent(deps.pubsub, app.orgId, row.userId, {
+      type: "notification.upserted",
+      notification: notificationView(row),
+      alert: false,
+    });
+  for (const userId of new Set(rows.map((row) => row.userId))) await publishCounts(deps, app.orgId, userId);
+}
+
+/** What a held app had asked in the calls that were ending is told once it is let go. */
+export async function tellWaitingNotices(tx: Transaction, app: AppRef): Promise<void> {
+  const waits = await tx
+    .select({ key: workspaceAppNotices.key })
+    .from(workspaceAppNotices)
+    .where(eq(workspaceAppNotices.appId, app.id));
+  for (const { key } of waits) await enqueue(tx, noticeJob(app, key));
 }

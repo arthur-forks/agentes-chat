@@ -59,6 +59,12 @@ export const workspaceApps = pgTable(
     ownerLeftAt: timestamp({ withTimezone: true }),
     archivedAt: timestamp({ withTimezone: true }),
     archivedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    /** An App hold (ADR 0414 §10): the operator stopped it, and nobody in the workspace lets it go. */
+    operatorHoldAt: timestamp({ withTimezone: true }),
+    /** The operator's own: the workspace never reads it. */
+    operatorHoldReason: text(),
+    /** Whether the app's owner and whoever manages the workspace's apps were told. Null while it isn't held. */
+    operatorHoldNotice: text().$type<"shown" | "silent">(),
     /**
      * A person deleted it (ADR 0414 §6). It is Archived from then on, nobody finds it, and the row stays until all of the
      * app is gone, in steps (`workspace-apps/deletion`).
@@ -71,7 +77,11 @@ export const workspaceApps = pgTable(
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
-  (t) => [unique().on(t.orgId, t.handle), index().on(t.orgId, t.ownerUserId)],
+  (t) => [
+    unique().on(t.orgId, t.handle),
+    index().on(t.orgId, t.ownerUserId),
+    index("workspace_apps_held").on(t.orgId).where(sql`${t.operatorHoldAt} is not null`),
+  ],
 );
 
 /**

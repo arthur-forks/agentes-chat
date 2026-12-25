@@ -252,6 +252,8 @@ export interface AppUsed {
   /** Processes started for it. */
   starts: number;
   kills: Partial<Record<AppKillReason, number>>;
+  /** The most memory that one process of it held meanwhile. */
+  memoryBytes: number;
 }
 /** The answer of `POST /used`. A batch is given again, the same, until it is said to be kept. */
 export interface UsedBatch {

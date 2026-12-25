@@ -131,7 +131,7 @@ export interface AppLendingAsk {
   account: string;
 }
 /** While one of these holds nobody can connect an account (ADR 0414 §2). */
-const CLOSED: ReadonlySet<string> = new Set(["deleting", "workspace_hold"] satisfies AppPauseReason[]);
+const CLOSED: ReadonlySet<string> = new Set(["app_hold", "deleting", "workspace_hold"] satisfies AppPauseReason[]);
 
 /** The own accounts a Version asks people for now: this server connects them, and a person approved them as they are. */
 async function askedOf(db: Executor, appId: string, declared: Declared): Promise<string[]> {

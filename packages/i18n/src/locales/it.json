@@ -21238,6 +21238,9 @@
         "channel": "il nome di un canale",
         "connection": "i dati di una connessione",
         "support_request": "una richiesta di supporto",
+        "app": "i dati di un'app dello spazio di lavoro",
+        "app_version": "il codice di un'app dello spazio di lavoro",
+        "app_work": "una registrazione di ciò che ha fatto un'app dello spazio di lavoro",
         "direct": "qualcosa in una conversazione privata",
         "other": "qualcosa nello spazio di lavoro"
       },
@@ -21344,6 +21347,7 @@
         "created": "Ha creato l'app dello spazio di lavoro {{app}}",
         "paused": "Ha messo in pausa l'app dello spazio di lavoro {{app}}",
         "resumed": "Ha ripreso l'app dello spazio di lavoro {{app}}",
+        "held": "agentes.chat ha messo in pausa l'app dello spazio di lavoro {{app}}",
         "archived": "Ha archiviato l'app dello spazio di lavoro {{app}}",
         "restored": "Ha ripristinato l'app dello spazio di lavoro {{app}}",
         "deleted": "Ha eliminato l'app dello spazio di lavoro {{app}}",
@@ -29072,6 +29076,8 @@
     "standing": {
       "person": "Messa in pausa da {{name}}. Si può leggere. Nulla può essere modificato e non fa nulla da sola.",
       "personGone": "In pausa. Si può leggere. Nulla può essere modificato e non fa nulla da sola.",
+      "held": "Messa in pausa da agentes.chat.",
+      "heldTold": "Messa in pausa da agentes.chat. {{name}}, che la possiede, ha ricevuto un avviso.",
       "computing": "Messa in pausa da agentes.chat fino a domani. Le app dello spazio di lavoro hanno usato il limite di calcolo di oggi.",
       "killed": "Messa in pausa da agentes.chat. Il suo codice veniva sempre interrotto perché usava troppa memoria o troppo calcolo.",
       "outdated": "Messa in pausa da agentes.chat. Ha bisogno di un aggiornamento. È stata costruita per una versione di agentes.chat che non viene più mantenuta. Chiedi a chi l'ha costruita di rifarla.",

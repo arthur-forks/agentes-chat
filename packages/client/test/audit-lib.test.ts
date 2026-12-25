@@ -212,6 +212,12 @@ describe("Auditoria in words (web and phone)", () => {
     expect([auditSubLine(t, asked), auditReason(t, asked)]).toEqual([why, why]);
     expect(auditOutcome(t, asked)).toBeNull();
 
+    // What of a Workspace app was read, by the kind its target names; one this app doesn't know stays general.
+    const ofApp = (type: string) => auditSentence(t, read({}, { target: { type, id: "a1" } }), "en").text;
+    expect(
+      ["app_host", "app_version", "app_execution", "app_later"].map((type) => ofApp(type).split(".").at(-1)),
+    ).toEqual(["app)", "app_version)", "app_work)", "other)"]);
+
     // How the request arrived, and who recorded one that came another way.
     const how = (source: unknown, cloud?: true) =>
       auditSubLine(t, read({ purpose: "member_request", source, ...(cloud ? { cloud } : {}) }, bia));

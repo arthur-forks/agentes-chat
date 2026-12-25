@@ -10,6 +10,7 @@ import {
   enqueueLeftAppDeletions,
   managedApps,
   restoreAppFiles,
+  setAppHold,
   setOrgStanding,
   writeAppDownload,
 } from "../src/index";
@@ -193,10 +194,15 @@ export default defineApp({ name: "Long work", description: "Work that lasts", la
     expect(await remove()).toEqual({ notLoggedOut: [] });
   });
 
-  test("with the workspace on hold it is deleted all the same, and says so", async () => {
+  // The operator's hold of the app alone lets none of its code run either (ADR 0414 §10).
+  const change = { reason: null, notice: "silent" } as const;
+  const HOLDS = {
+    "the workspace": () => setOrgStanding(a.f, a.f.org.id, { state: "hold", ...change }),
+    "the app": () => setAppHold(a.f, a.f.org.id, a.app.id, { held: true, ...change }),
+  };
+  test.each(Object.entries(HOLDS))("with %s on hold it is deleted all the same, and says so", async (_, hold) => {
     await connect("phone");
-    const { db, pubsub, org } = a.f;
-    await setOrgStanding({ db, pubsub }, org.id, { state: "hold", reason: null, notice: "silent" });
+    await hold();
     let calls = 0;
     const counted = {
       ...a.appSandbox,

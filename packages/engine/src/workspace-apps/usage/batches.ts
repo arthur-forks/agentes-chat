@@ -14,12 +14,13 @@ const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/;
 
 /** It runs what apps wrote, so what it says is weighed: a row that is none can't hold up the others. */
 function usesOf({ apps }: UsedBatch, day: string): AppUse[] {
-  return apps.flatMap(({ appId, orgId, cpuMs, starts, kills }) => {
+  return apps.flatMap(({ appId, orgId, cpuMs, starts, kills, memoryBytes }) => {
     if (!UUID.test(appId) || !UUID.test(orgId)) return [];
     const one = { orgId, appId, day };
     return [
       { ...one, measure: "cpu_ms" as const, amount: cpuMs },
       { ...one, measure: "starts" as const, amount: starts },
+      { ...one, measure: "memory" as const, amount: memoryBytes },
       ...APP_KILL_REASONS.map((word) => ({ ...one, measure: "kills" as const, word, amount: kills[word] ?? 0 })),
     ];
   });
