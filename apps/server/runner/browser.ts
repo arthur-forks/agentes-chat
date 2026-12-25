@@ -117,6 +117,7 @@ import {
   vaultFieldScript,
   vaultFrameScript,
 } from "./vault";
+import { type CertificateStore, type ShownCertificate, withCertificateRules } from "./visit-certificates";
 import { visitChromeArgs } from "./visit-chrome";
 
 /**
@@ -828,7 +829,13 @@ const OLD_START_PAGE_ID = "mbgkclemiokgppkieijlfaoehgdjlhbl";
  * A Preferences file that isn't JSON is Chrome's to deal with, and neither is
  * worth failing a start for.
  */
-export function prepareProfile(profile: string, downloads?: string, lang?: string, { savesPdfs = false } = {}) {
+export function prepareProfile(
+  profile: string,
+  downloads?: string,
+  lang?: string,
+  /** `certificate`: what it shows (`withCertificateRules`), null for a profile that is to show none. */
+  { savesPdfs = false, certificate }: { savesPdfs?: boolean; certificate?: ShownCertificate | null } = {},
+) {
   const file = path.join(profile, "Default", "Preferences");
   try {
     const prefs = existsSync(file) ? readJson<unknown>(file) : {};
@@ -839,7 +846,7 @@ export function prepareProfile(profile: string, downloads?: string, lang?: strin
     const profilePrefs = isRecord(prefs.profile) ? prefs.profile : {};
     const autofill = isRecord(prefs.autofill) ? prefs.autofill : {};
     const translate = isRecord(prefs.translate) ? prefs.translate : {};
-    const next: Record<string, unknown> = {
+    let next: Record<string, unknown> = {
       ...prefs,
       browser: { ...browser, custom_chrome_frame: true },
       signin: { ...signin, allowed_on_next_startup: false },
@@ -873,6 +880,7 @@ export function prepareProfile(profile: string, downloads?: string, lang?: strin
       const newtab = overrides.newtab.filter((e) => !JSON.stringify(e).includes(OLD_START_PAGE_ID));
       next.extensions = { ...extensions, chrome_url_overrides: { ...overrides, newtab } };
     }
+    if (certificate !== undefined) next = withCertificateRules(next, certificate);
     if (JSON.stringify(next) === JSON.stringify(prefs)) return;
     mkdirSync(path.dirname(file), { recursive: true, mode: 0o700 });
     writeJson(file, next);
@@ -4744,8 +4752,14 @@ export class BrowserManager {
   /** Once what an earlier run left is closed. */
   settled = () => this.closing;
 
-  /** A Chrome for a Visit on a profile of its own: an agent's, but for `visitChromeArgs`. Never on a desktop. */
-  async startVisitChrome(profile: string): Promise<{
+  /**
+   * A Chrome for a Visit on a profile of its own: an agent's, but for `visitChromeArgs`. Never on a desktop. With `shows` it
+   * finds a certificate in that store, and without one it is told of none.
+   */
+  async startVisitChrome(
+    profile: string,
+    shows?: { store: CertificateStore; certificate: ShownCertificate },
+  ): Promise<{
     chrome: OwnChrome;
     identity: readonly CdpCommand[] | null;
     proxied: boolean;
@@ -4753,21 +4767,24 @@ export class BrowserManager {
     const exe = this.chrome() ?? (await this.installChrome());
     if (!exe) throw new RunnerError("browser_unavailable", CHROME_FAILURES.missing);
     const version = this.diskVersion();
-    prepareProfile(profile, undefined, undefined, { savesPdfs: true });
+    prepareProfile(profile, undefined, undefined, { savesPdfs: true, certificate: shows?.certificate ?? null });
     const proxy = egressProxyChromeArgs();
     const args = chromeLaunchArgs(
       ...([version, profile, process.platform, undefined, false, "about:blank", 0] as const),
       this.opts.privateNetwork?.(),
       proxy,
     );
-    const chrome = await (this.opts.startChrome ?? launchChrome)(exe, visitChromeArgs(args), profile).catch(
-      (error: unknown) => {
-        const said = error instanceof ChromeStartError ? `${error.message} ${error.detail}` : error;
-        this.opts.log(`the browser of a Visit didn't start: ${said}`);
-        const why = error instanceof ChromeStartError ? error.why : "";
-        throw new RunnerError("browser_unavailable", `${CHROME_FAILURES.start} ${why}`.trim());
-      },
-    );
+    const chrome = await (this.opts.startChrome ?? launchChrome)(
+      exe,
+      visitChromeArgs(args),
+      profile,
+      shows?.store.env,
+    ).catch((error: unknown) => {
+      const said = error instanceof ChromeStartError ? `${error.message} ${error.detail}` : error;
+      this.opts.log(`the browser of a Visit didn't start: ${said}`);
+      const why = error instanceof ChromeStartError ? error.why : "";
+      throw new RunnerError("browser_unavailable", `${CHROME_FAILURES.start} ${why}`.trim());
+    });
     await this.rememberChrome(chrome.pid, profile);
     void chrome.exited.then(() => this.forgetChrome(chrome.pid));
     return { chrome, identity: headlessIdentity(chromeUserAgent(version), version), proxied: proxy.length > 0 };

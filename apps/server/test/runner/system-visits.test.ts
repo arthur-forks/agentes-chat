@@ -1,19 +1,24 @@
-import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { spawn, spawnSync } from "node:child_process";
+import type { EventEmitter } from "node:events";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import type { MachineRequest, RunnerFrame } from "@agenteschat/adapters/machine-protocol";
 import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import type { VisitCommand } from "@agenteschat/adapters/visits";
+import { makeCertificate } from "../../../../packages/engine/test/certificate-files";
 import { AGENT_USERS_FILE, type AgentUser, readAgentUsers } from "../../runner/agent-users";
 import type { OwnChrome } from "../../runner/browser";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import { Supervisor, type WorkerProcess, type WorkerState } from "../../runner/supervisor";
 import { appsWithLeft, SystemVisits } from "../../runner/system-visits";
+import { CertificateStores } from "../../runner/visit-certificates";
 import { runAppWorker } from "../../runner/worker";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import { type Shown, sealShown } from "./visit-computer";
 import { serveFiles } from "./visit-server";
-import { CHROME, canVisit, html, serveSites } from "./visit-sites";
+import { CHROME, canShowCertificates, canVisit, html, serveCertificateSites, serveSites } from "./visit-sites";
 
 /**
  * System mode (ADR 0411 §7, ADR 0057), with root's half and each app's worker as they are, joined by pipes: what
@@ -32,26 +37,37 @@ const USERS: AgentUser[] = [
   { id: OTHER, user: "app-0000a002", uid: 21002 },
 ];
 
+const signed = canShowCertificates ? serveCertificateSites() : undefined;
 const sites = canVisit
-  ? serveSites({
-      "/sign-in": () => new Response("<p>in</p>", { headers: { "set-cookie": "session=yes; Secure; Path=/" } }),
-      "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p><input id="pass">`),
-      "/files": () =>
-        html(`<a href="/invoice">Invoice</a><input id="file" type="file"><p id="has"></p>
+  ? serveSites(
+      {
+        "/sign-in": () => new Response("<p>in</p>", { headers: { "set-cookie": "session=yes; Secure; Path=/" } }),
+        "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p><input id="pass">`),
+        "/files": () =>
+          html(`<a href="/invoice">Invoice</a><input id="file" type="file"><p id="has"></p>
           <script>file.onchange = async () => { has.textContent = file.files[0].name + ": " + (await file.files[0].text()); }</script>`),
-      "/invoice": () =>
-        new Response("Forty lamps", { headers: { "content-disposition": "attachment; filename=may.csv" } }),
-      "/never": () => new Promise<Response>(() => {}),
-    })
+        "/invoice": () =>
+          new Response("Forty lamps", { headers: { "content-disposition": "attachment; filename=may.csv" } }),
+        "/never": () => new Promise<Response>(() => {}),
+      },
+      undefined,
+      signed,
+    )
   : null;
 const server = serveFiles();
+const NAME = "EXAMPLE LTDA:00000000000191";
+let shown: Shown;
+beforeAll(() => {
+  if (canShowCertificates)
+    shown = { made: makeCertificate({ name: `/CN=${NAME}` }), name: NAME, hosts: ["tax.example.gov"] };
+});
 const dirs: string[] = [];
 const ends: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
   for (const end of ends.splice(0)) await end();
   removeDirs(dirs);
 });
-afterAll(() => Promise.all([sites?.stop(), server.stop()]));
+afterAll(() => Promise.all([sites?.stop(), signed?.stop(), server.stop()]));
 
 interface Started extends WorkerProcess {
   user: AgentUser;
@@ -59,6 +75,8 @@ interface Started extends WorkerProcess {
   say(frame: Record<string, unknown>): void;
   chromes: OwnChrome[];
   isGone: boolean;
+  /** `asProcesses`. */
+  pid?: number;
 }
 
 interface Setup {
@@ -67,6 +85,8 @@ interface Setup {
   sweepMs?: number;
   /** Another run of the runner on this one. */
   home?: string;
+  /** Each app's worker is a process, which can be killed. */
+  asProcesses?: true;
   /** The look at each user that a runner begins with is over. */
   checked?: Promise<void>;
 }
@@ -75,6 +95,7 @@ function computer({
   now = Date.now,
   sweepMs = 60_000,
   checked,
+  asProcesses,
   home = tempDir("system-visits-"),
 }: Setup = {}) {
   dirs.push(home);
@@ -99,7 +120,26 @@ function computer({
       kill: () => void stdin.end(),
     };
     started.push(one);
-    if (user.user.startsWith("app-")) {
+    if (user.user.startsWith("app-") && asProcesses) {
+      const its = {
+        appId: user.id,
+        home: path.join(home, "workers", user.user),
+        dir: homeOf(user),
+        ports: sites?.ports(),
+      };
+      const worker = spawn(
+        process.execPath,
+        [path.join(import.meta.dir, "visit-worker-process.ts"), JSON.stringify(its)],
+        {
+          stdio: ["pipe", "pipe", "ignore"],
+        },
+      );
+      stdin.pipe(worker.stdin);
+      worker.stdout.pipe(stdout);
+      worker.stdin.on("error", () => {});
+      one.pid = worker.pid;
+      one.exited = new Promise((done) => (worker as unknown as EventEmitter).once("exit", () => done(0)));
+    } else if (user.user.startsWith("app-")) {
       const open = sites?.startChrome();
       one.exited = runAppWorker({
         ...{ appId: user.id, home: path.join(home, "workers", user.user), dir: homeOf(user) },
@@ -107,7 +147,8 @@ function computer({
         browser: {
           chrome: () => CHROME,
           async startChrome(...asked) {
-            const chrome = await (open?.(asked[0], asked[1], asked[2]) ?? Promise.reject(new Error("no Chrome")));
+            const chrome = await (open?.(asked[0], asked[1], asked[2], asked[3]) ??
+              Promise.reject(new Error("no Chrome")));
             chromes.push(chrome);
             return chrome;
           },
@@ -169,9 +210,13 @@ function computer({
   } as unknown as HandlerContext;
   const ask = (request: unknown) =>
     handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-  const open = async (app = APP, key?: string) => {
+  const open = async (app = APP, key?: string, shown?: Shown) => {
     const visit = crypto.randomUUID();
-    const asked = { op: "visit.open", visit, app, sites: ["shop.example.com"], ...(key ? { key } : {}) };
+    const certificate = shown && (await sealShown(ask, { visit, app }, shown));
+    const asked = {
+      ...{ op: "visit.open", visit, app, sites: ["shop.example.com", "*.example.gov"], ...(key ? { key } : {}) },
+      ...(certificate ? { certificate } : {}),
+    };
     const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
     const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });
     return { visit, ...opened, run, close: () => ask({ op: "visit.close", visit }) };
@@ -439,5 +484,66 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     const visit = await open();
     expect(visit.opened).toBe(true);
     expect(await ask({ op: "visit.close", visit: visit.visit })).toEqual({ closed: true });
+  });
+});
+
+describe.skipIf(!canShowCertificates)("a certificate's key on a computer in system mode", () => {
+  const user = USERS.find(({ id }) => id === APP) as AgentUser;
+  /** What is anywhere of the keys of this app's Visits. */
+  const keysIn = (home: string) =>
+    new CertificateStores({ home: path.join(home, "homes", user.user), log: () => {} })
+      .all()
+      .flatMap((folder) => readdirSync(folder, { recursive: true }).map(String))
+      .filter((one) => /key4\.db$|\.p12$/.test(one));
+  /** The Chromes on this computer's homes, by the profile in their command line. */
+  const chromesOf = (home: string) =>
+    spawnSync("ps", ["-eo", "pid=,args="], { encoding: "utf8" })
+      .stdout.split("\n")
+      .filter((line) => line.includes(`--user-data-dir=${home}`) && !line.includes("--type="))
+      .map((line) => Number.parseInt(line, 10));
+
+  test("crosses root sealed, and is there for as long as the Visit is", async () => {
+    const { home, open, workersOf } = computer();
+    const heard: string[] = [];
+    const visit = await open(APP, client(1));
+    workersOf(APP)[0]?.stdin.on?.("data", (piece: Buffer) => heard.push(piece.toString()));
+    await visit.close();
+    const { run, close } = await open(APP, client(1), shown);
+    await run({ verb: "goto", url: "https://tax.example.gov/" });
+    expect(await run({ verb: "text", target: "h1" })).toEqual({ value: NAME });
+    expect(keysIn(home)).toEqual([expect.stringContaining("key4.db")]);
+    expect(heard.join("")).toContain("tax.example.gov");
+    expect(heard.join("")).not.toContain(NAME);
+    await close();
+    expect(keysIn(home)).toEqual([]);
+  });
+
+  test("is gone once its Chrome is killed, its worker is, or the runner with both", async () => {
+    const { home, open, workersOf, visits, supervisor } = computer({ asProcesses: true });
+    const isThere = () => expect([keysIn(home).length, chromesOf(home).length]).toEqual([1, 1]);
+    const isGone = () => keysIn(home).length + chromesOf(home).length === 0;
+
+    const first = await open(APP, client(1), shown);
+    isThere();
+    process.kill(chromesOf(home)[0] as number, "SIGKILL");
+    await waitFor(isGone, 10_000);
+    expect(await first.run({ verb: "text", target: "p" })).toEqual(EXPIRED("browser_gone"));
+
+    await open(APP, client(1), shown);
+    isThere();
+    process.kill(workersOf(APP)[0]?.pid as number, "SIGKILL");
+    await waitFor(isGone, 15_000);
+    expect(workersOf(APP)).toHaveLength(2);
+
+    await open(APP, client(1), shown);
+    isThere();
+    // Nobody is there to clean up after this one.
+    await visits.shutDown();
+    process.kill(workersOf(APP)[1]?.pid as number, "SIGKILL");
+    await waitFor(() => workersOf(APP)[1]?.isGone === true);
+    isThere();
+    await supervisor.close(5000);
+    computer({ home, asProcesses: true }).visits.start();
+    await waitFor(isGone, 15_000);
   });
 });

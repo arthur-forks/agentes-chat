@@ -239,6 +239,7 @@ import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from ".
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
 import { sweepCertificates } from "./vault";
+import { certificateTools } from "./visit-certificates";
 import { OUTSIDE, Visits, type VisitsHere } from "./visits";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
@@ -2028,6 +2029,7 @@ export class RunnerDaemon implements RequestObserver {
       });
       appVisits = new SystemVisits({
         ...{ workers: supervisor, atOnce: browser.atOnce, log },
+        certificateTools: certificateTools({ log }),
         users: {
           has: (app) => readAgentUsers(home).some((user) => user.id === app && isAppUser(user)),
           withLeft: () => appsWithLeft(readAgentUsers(home)),

@@ -60,6 +60,8 @@ export interface SystemVisitsOptions {
   };
   /** The browsers this computer takes at once. */
   atOnce: number;
+  /** Has this computer the programs that a certificate's store is made with, installed now where they aren't. */
+  certificateTools?: () => Promise<void>;
   log: (line: string) => void;
   now?: () => number;
   sweepMs?: number;
@@ -129,9 +131,11 @@ export class SystemVisits implements VisitsHere {
     this.live.set(id, held);
     try {
       for (let going = this.leaving.get(app); going; going = this.leaving.get(app)) await going.catch(() => {});
-      const { visit, sites, key } = asked;
+      const { visit, sites, key, certificate } = asked;
+      if (certificate !== undefined) await this.opts.certificateTools?.();
       this.opened.add(app);
-      const answer = (await this.ask(app, "visit.open", { visit, app, sites, key })) as VisitOpened;
+      const its = { visit, app, sites, key, ...(certificate === undefined ? {} : { certificate }) };
+      const answer = (await this.ask(app, "visit.open", its)) as VisitOpened;
       held.isUp = "opened" in answer;
       if (held.isUp) held.lastUsed = this.now();
       return answer;
@@ -212,7 +216,15 @@ export class SystemVisits implements VisitsHere {
     }
   }
 
-  async keyFor(id: unknown): Promise<MachineReplies["visit.key"]> {
+  /** Sealed to it goes past root unread, before its Visit is open too: then `app` says whose worker makes it. */
+  async keyFor(asked: { visit: unknown; app?: unknown }): Promise<MachineReplies["visit.key"]> {
+    if (asked.app !== undefined) {
+      const { visit, app } = visitIds({ ...asked });
+      if (this.isClosed) throw new RunnerError("browser_unavailable", "The runner is stopping");
+      for (let going = this.leaving.get(app); going; going = this.leaving.get(app)) await going.catch(() => {});
+      return (await this.ask(app, "visit.key", { visit, app })) as MachineReplies["visit.key"];
+    }
+    const id = asked.visit;
     const held = typeof id === "string" ? this.live.get(id) : undefined;
     if (!held?.isUp) throw new RunnerError("not_found", "That Visit isn't open here");
     return (await this.ask(held.app, "visit.key", { visit: id })) as MachineReplies["visit.key"];

@@ -4,6 +4,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
 import type { PageLook, PageLookRequest, PageLookState } from "./page-look";
 import type {
   VisitAnswer,
+  VisitCertificate,
   VisitCommand,
   VisitDrive,
   VisitDriven,
@@ -23,7 +24,7 @@ import type {
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 131;
+export const MACHINE_PROTOCOL_VERSION = 132;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1211,6 +1212,11 @@ export const APP_LOOK_PROTOCOL = 130;
  * at (ADR 0411 §10). An older runner opens Visits still, and none of them can be handed over or seen.
  */
 export const VISIT_HANDS_PROTOCOL = 131;
+/**
+ * `visit.open` with a `certificate`, and `visit.key` before the Visit is open, for that to be sealed to (ADR 0411 §9). Only a
+ * computer in system mode takes one. The server sends an older runner none, and says that its computer needs an update.
+ */
+export const VISIT_CERTIFICATES_PROTOCOL = 132;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4510,6 +4516,8 @@ export type MachineRequest = (
       sites: string[];
       /** Which of the app's profiles it opens, by a digest of the app's key; without one, a new one that goes with it. */
       key?: string;
+      /** `VISIT_CERTIFICATES_PROTOCOL`: what its Chrome shows to the hosts it names. */
+      certificate?: VisitCertificate;
     }
   /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
   | { op: "visit.do"; visit: string; command: VisitCommand }
@@ -4529,7 +4537,8 @@ export type MachineRequest = (
   /** `VISIT_HANDS_PROTOCOL`: one thing an agent who has it does or reads. The runner reads it anew (`readVisitDrive`). */
   | { op: "visit.drive"; visit: string; drive: VisitDrive }
   /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
-  | { op: "visit.key"; visit: string }
+  /** `app` (`VISIT_CERTIFICATES_PROTOCOL`): whose Visit it is, for what goes with its `visit.open`. */
+  | { op: "visit.key"; visit: string; app?: string }
   /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
   | { op: "visit.profiles"; app: string }
   /** `VISITS_PROTOCOL`: deletes one, by the digest of the app's key or by its id. A Visit that has it open ends. */
