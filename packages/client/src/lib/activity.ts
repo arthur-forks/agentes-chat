@@ -340,6 +340,8 @@ const BUILTIN: Record<string, ActivityKind> = {
   wait_for_code: "updatingCode",
   open_pull_request: "openingPullRequest",
   hand_off: "handingOff",
+  // The one answer to work a Workspace app gave.
+  hand_in_answer: "handingOff",
   record_findings: "recordingFindings",
   complete_mission: "deliveringMission",
   request_permission: "requestingAccess",

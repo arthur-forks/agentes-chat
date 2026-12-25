@@ -348,7 +348,10 @@ const working: Partial<FakeAppAccess> = {
     { need: "sorter", label: "Sorting the returns", asked: true },
   ],
 };
-export const GivesWork = at({ access: working });
+export const GivesWork = at({
+  access: working,
+  play: async () => (await found('[role="tabpanel"] .ac-setrow .ac-btn', -1)).scrollIntoView(),
+});
 export const TakingAnAgentBack = at({ access: working, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 
 /** It asks people to let it read in their name: how many do, over its places, and before all of that is taken back. */

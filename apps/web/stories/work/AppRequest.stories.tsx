@@ -218,7 +218,7 @@ export const ItsAgents: StoryObj = inbox(WORK, shows('.wa-reach__picks [role="co
 export const AnAgentPicked: StoryObj = inbox(WORK, async () => {
   await press('.wa-reach__picks [role="combobox"]');
   await press('[role="option"]');
-  await press('.wa-reach__picks [role="combobox"]:not([disabled]):not(.wa-reach__place)');
+  await press('.wa-reach__picks [role="combobox"]', 1);
   await press('[role="option"]', -1);
 });
 

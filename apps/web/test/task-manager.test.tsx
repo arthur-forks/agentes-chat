@@ -651,7 +651,7 @@ describe("the task manager page", () => {
         work: { ...(view.tasks[1]?.work as NonNullable<ManagedTask["work"]>), state: "approval", card: "m-ask" },
       }),
     );
-    const state = seedState({ taskManager: view });
+    const state = seedState({ taskManager: structuredClone(view) });
     await open(state, "task-manager");
     const title = "App do workspace Orders";
     const background = screen().getByRole("region", { name: "Em segundo plano" });
