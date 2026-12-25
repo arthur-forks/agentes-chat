@@ -5,6 +5,7 @@
 import { describe, expect, test } from "bun:test";
 import type { AppBuildAnswer, AppCall, AppCaller, AppSandbox, BuiltApp } from "../src/app-sandbox";
 import { AppRefusal } from "../src/app-sandbox";
+import { placesInSource } from "../src/app-sandbox/build/source-map";
 import { usedUntilNow } from "./app-sandbox-contract";
 import type { StandInPackage } from "./npm-registry";
 
@@ -87,6 +88,16 @@ export const PACKAGES: StandInPackage[] = [
         ["a", "b", "c"].map((name) => [`${name}.js`, `module.exports = "${name.repeat(24 * MiB)}";`]),
       ),
       "index.d.ts": "export const text: string;",
+    },
+    more: { types: "index.d.ts" },
+  },
+  {
+    // As a library ships itself: some MiB on one line, with letters of every language in its data, and what it calls last.
+    name: "one-line",
+    files: {
+      "index.js": `exports.words=${JSON.stringify("ação 日本 é".repeat(40_000))};exports.call=(run)=>run(exports.words.length);exports.fail=()=>{throw new Error("the library's own")};`,
+      "index.d.ts":
+        "export const words: string;\nexport function call<T>(run: (size: number) => T): T;\nexport function fail(): never;",
     },
     more: { types: "index.d.ts" },
   },
@@ -214,6 +225,42 @@ export function appBuildContract(name: string, sandbox: () => AppSandbox) {
       expect(two.program).toEqual(one.program);
       expect(two.page).toEqual(one.page);
       expect(two.maps).toEqual(one.maps);
+    });
+
+    test("where an error was thrown is a file and a line of the source, past a library on one line and other languages' letters", async () => {
+      const files = {
+        "index.ts": running(
+          'try { fail(); } catch (error) { console.log((error as Error).stack); }\nconst what = "ação"; if (what.length === 4) call((size) => explode(what, size));',
+          'import { call, fail } from "one-line";\nimport { explode } from "./lib/explode";',
+        ),
+        "lib/explode.ts": `/** Não. */
+export function explode(what: string, size: number): void {
+  const [é, ç] = ["é", "ç"]; if (size > 1) {
+    console.log(é + ç, "日本"); throw new Error(\`\${what} \${size}\`);
+  }
+}
+`,
+        "package.json": JSON.stringify({ dependencies: { "one-line": "1.0.0" } }),
+      };
+      const app = built(await build(files));
+      const answer = (await call(app, "run")) as { code: string; logs: { level: string; text: string }[] };
+      expect(answer.code).toBe("failed");
+      const placesOf = ({ text }: { text: string }) =>
+        placesInSource(
+          app.maps.app,
+          [...text.matchAll(/\bat [^\n]*?\(?file:\/\/\/bundle\/app\.js:(\d+):(\d+)\)?/g)].map(([, line, column]) => ({
+            line: Number(line),
+            column: Number(column),
+          })),
+        );
+      const [library, own] = answer.logs.filter(({ text }) => text.startsWith("Error: ")).map(placesOf);
+      expect(library?.[0]).toMatchObject({
+        file: expect.stringMatching(/node_modules\/one-line\/index\.js$/),
+        line: 1,
+      });
+      expect(library?.[1]).toMatchObject({ file: "index.ts", line: 4 });
+      expect(own?.[0]).toMatchObject({ file: "lib/explode.ts", line: 4 });
+      expect(own?.[1]).toMatchObject({ file: "index.ts", line: 5 });
     });
 
     test("a type error refuses it in the compiler's words, with the line, in the code and in the page", async () => {

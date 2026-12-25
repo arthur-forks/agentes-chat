@@ -6,6 +6,7 @@
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { PLATFORM_URL } from "@agenteschat/app/sql";
 import { APP_KILLS_IN_A_ROW } from "./app-guards";
 import {
   type AppAnswer,
@@ -148,12 +149,16 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     private readonly unread = new Map<number, AbortController>();
     private old = false;
     private readonly worker = new Worker(new URL("./app-sandbox/fake-worker.ts", import.meta.url).href);
+    private dir = "";
+
+    /** What its code says of itself, as the service's says it: it knows nothing of a folder here. */
+    private asThere = (text: string) => (this.dir ? text.replaceAll(`${this.dir}/`, "file:///bundle/") : text);
 
     constructor(readonly version: AppCall["version"]) {
       this.worker.onmessage = ({ data }: MessageEvent<FromWorker>) => {
         const call = this.inFlight.get(data.call);
         if (!call) return;
-        if ("reply" in data) call.done(processReply(data.reply, call.refusals));
+        if ("reply" in data) call.done(processReply(this.asThere(data.reply), call.refusals));
         else if ("broken" in data)
           this.end({
             ...appFailed("failed", false, { reason: "did_not_load" }),
@@ -170,7 +175,9 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
       const unread = new AbortController();
       this.unread.set(ask, unread);
       const signal = AbortSignal.any([call.over.signal, unread.signal]);
-      const request = new Request(url, { method, headers, body, redirect: "manual", signal });
+      const isLog = url === `${PLATFORM_URL}/listeners/log` && body !== null;
+      const given = isLog ? this.asThere(new TextDecoder().decode(body)) : body;
+      const request = new Request(url, { method, headers, body: given, redirect: "manual", signal });
       const whole = answerWhole(
         () => {
           const refused = call.held.nextAnswer();
@@ -214,6 +221,7 @@ export function createFakeAppSandbox({ npmRegistry = null }: { npmRegistry?: str
     load(program: AppProgram) {
       root ??= mkdtempSync(join(tmpdir(), "agentes-fake-apps-"));
       const dir = join(root, String(++next));
+      this.dir = dir;
       mkdirSync(dir);
       for (const [name, source] of Object.entries(program.modules)) writeFileSync(join(dir, name), source);
       this.post({ load: join(dir, program.main) });
