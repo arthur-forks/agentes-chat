@@ -52,13 +52,15 @@
   `packages/engine/test/workspace-app-visit-files.test.ts`, `apps/server/test/visit-files.test.ts`.
   What was chosen as files were written: the command that makes a file answers with its name and size and leaves it in
   the Visit's folder, and the server, once it has made room for it, asks for it by an id of its own. So the computer never
-  names a file or a path of the app's. The next command removes what is still there, and so do the Visit's end and the
-  runner's start. A file with no path given goes to `visits/<execution's id>/<name>`, with a number where the name is
+  names a file or a path of the app's, and what it says of a file is weighed. The next command removes what is still there,
+  and so do the Visit's end and the runner's start: in system mode, where an app's worker removes its own, root starts one
+  for each app that left something, and again after a worker that was killed. A file with no path given goes to `visits/<execution's id>/<name>`, with a number where the name is
   taken; a path that is given is written over, as `ctx.files.write` does. A download that never begins is
   `element_not_found` with the `reason` `no_download`; one that the site cuts is `navigation_stalled` with
   `download_failed`, and one past its time, or a `goto` that turns out to be a file, with `download`. A download nobody
-  asked for is stopped. An upload goes into the field as a copy, so the file is off the computer's disk before the page's
-  form is sent. While a picture or a PDF is made, the fields that the platform typed in show dots; what else the page
+  asked for is stopped. An upload goes into the field as a copy that Chrome holds, in memory, until the page
+  is done with it: Chrome reads a file given by its path only as the form is sent, which would keep it on the disk past its
+  command. While a picture or a PDF is made, the fields that the platform typed in show dots; what else the page
   shows is in it.
   Not written yet: a certificate (§9); handing a Visit over and watching it (§10); and waiting for a computer that is off
   or asleep, which fails today with `no_browser` (§12). A Version that asks for one of those is told so as it is built or
@@ -393,7 +395,8 @@ between runs and yes-or-no results did not.
 - **Files, as they were built,** of 256 MiB from a stand-in site to an app's files in a folder, and back into a page's
   field, with the server, the runner and the app's worker each a process of its own on one computer. A download took 2.8
   to 3.8 s to reach the computer and 2.1 to 8.8 s more to reach the app's files; an upload 5.4 to 11.6 s. The runner by
-  itself grew by 72 MB at the most. In system mode root grew by at most 109 MB and the app's worker reached 161 MB in
+  itself grew by 72 MB at the most. Chrome grew by nothing for a download and by about 300 MB for an upload, whose copy it
+  holds. In system mode root grew by at most 109 MB and the app's worker reached 161 MB in
   all. The server, with its garbage collected, didn't grow as the 32 parts came; left alone it grew by about 400 MB for a
   file of 128 MiB as for one of 256 (ADR 0415 says why). Of 400 MiB with its size told, 1 to 5 MiB had been sent when it
   was stopped, and with none told 260 to 315 MiB.
