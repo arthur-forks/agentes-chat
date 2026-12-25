@@ -489,6 +489,7 @@ const WORK_WHY = {
   answer_does_not_fit: "workspaceApps.activity.step.work.unfit",
   no_answer: "workspaceApps.activity.step.noAnswer",
   confidential: "workspaceApps.activity.step.work.confidential",
+  visit_expired: "workspaceApps.refusals.visitExpired",
 } as const;
 const WORK_STATES = {
   waiting: "workspaceApps.activity.step.state.queued",
@@ -505,7 +506,11 @@ export const agentWorkRows = (t: TFunction, { work = [] }: Pick<WorkspaceAppStep
     id,
     // One I may not know of goes by what the app calls it.
     title: agent ?? need,
-    state: t((state === "failed" && WORK_WHY[why as keyof typeof WORK_WHY]) || WORK_STATES[state]),
+    // A refusal's own sentence among them, here a few words beside a name.
+    state: t((state === "failed" && WORK_WHY[why as keyof typeof WORK_WHY]) || WORK_STATES[state]).replace(
+      /[.。]$/,
+      "",
+    ),
     task,
   }));
 

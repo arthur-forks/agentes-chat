@@ -375,7 +375,7 @@ const Step = z
             .openapi({ description: "`waiting`: in line, for the agent works on others of the app's first" }),
           why: z
             .enum([
-              ...(["answer_does_not_fit", "no_answer", "run_failed", "confidential"] as const),
+              ...(["answer_does_not_fit", "no_answer", "run_failed", "confidential", "visit_expired"] as const),
               ...(["person", "timed_out", "cancelled", "ended", "archived"] as const),
             ])
             .nullable()

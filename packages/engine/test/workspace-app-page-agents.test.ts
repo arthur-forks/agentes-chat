@@ -7,8 +7,10 @@ import {
   changeAppAccess,
   changeAppState,
   createAppVisits,
+  createRole,
   decideApproval,
   type PageRefusal,
+  setMemberRoles,
 } from "../src/index";
 import { handIn, use } from "./assignments-app";
 import { executionsSandbox, MINUTE } from "./executions-app";
@@ -89,14 +91,19 @@ describe("a page given to an agent with the work", () => {
   test("the execution's page says whom it waits for and who has it, to whoever may know of the agent", async () => {
     await open();
     const { deps, asking, app: its } = app.a;
-    const browsers = async (id: string) => (await appExecution(deps as never, { ...asking, app: its.id }, id)).browsers;
+    const browsers = async (id: string, userId = asking.userId) =>
+      (await appExecution(deps as never, { ...asking, userId, app: its.id }, id)).browsers;
     const id = await app.gives();
     expect(await browsers(id)).toMatchObject([{ held: "waiting", waitsFor: "agent", heldBy: null }]);
     await app.assignments.sweep();
     expect(await browsers(id)).toMatchObject([{ held: "agent", waitsFor: null, heldBy: app.f.agent.name }]);
-    const other = await addMember(app.f.db, app.f.org.id, "member", "Rui");
-    await app.f.db.update(schema.agents).set({ audienceMode: "owner", ownerUserId: other.id });
-    expect(await browsers(id)).toMatchObject([{ held: "agent", heldBy: null }]);
+    // Somebody who looks after apps, and may not know of a private agent, reads that some agent has it.
+    const { db, org, owner } = app.f;
+    const leo = await addMember(db, org.id, "member", "leo");
+    const keepers = await createRole(db, owner.id, org.id, { name: "Keepers", permissions: ["manage_apps"] });
+    await setMemberRoles(db, owner.id, org.id, leo.id, [keepers.id]);
+    await db.update(schema.agents).set({ audienceMode: "owner", ownerUserId: owner.id });
+    expect(await browsers(id, leo.id)).toMatchObject([{ held: "agent", heldBy: null }]);
   });
 
   test("a page that is out goes to nobody else", async () => {
