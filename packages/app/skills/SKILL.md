@@ -54,7 +54,7 @@ The types show the whole product. This server serves a part of it so far:
   switched the app on (`agents.md`).
 - `ctx.makes` puts files in the Drive, writes wiki pages and gives people tasks, under the app's name, each once a person
   approved it. It changes and deletes only what it made (`makes.md`).
-- It opens a site that has no API in a browser on a connected computer, fills in a form and reads a table (`visits.md`).
+- It opens a site with no API in a browser on a connected computer, fills in forms, reads and moves files (`visits.md`).
 - A Version with `need.person`, `need.directory` or an account `accounts.md` says can't be connected yet doesn't go live.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.

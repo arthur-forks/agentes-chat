@@ -65,6 +65,12 @@ export function executionsSandbox(npmRegistry?: string) {
 
 /** What stands for the services outside, where one of these apps calls some. */
 export type Outside = Pick<Parameters<typeof createAppOutbound>[0], "request" | "resolve" | "reach" | "ca">;
+/** What an app's Visits are made with beside the database. */
+export interface AppVisitParts {
+  accounts: AppAccounts;
+  blobs: BlobStoreResolver;
+  appDatabases: ReturnType<typeof createAppDatabases>;
+}
 export type ExecutionsApp = Awaited<ReturnType<typeof executionsApp>>;
 
 /** `files`: its first Version, live. Its tools `start` and `notes` are what `start` and `notes` here call. */
@@ -82,7 +88,7 @@ export async function executionsApp(
   /** Of the workspace beside the app: how its agent answers, what tools it has. */
   workspace?: Parameters<typeof setup>[0],
   /** What opens browsers for it, on some computer of the workspace's. */
-  visitsOf?: (f: Fixture, now: () => Date, accounts: AppAccounts) => AppVisits,
+  visitsOf?: (f: Fixture, now: () => Date, more: AppVisitParts) => AppVisits,
 ) {
   setAppsOn(true);
   const f = await setup(workspace);
@@ -104,7 +110,7 @@ export async function executionsApp(
   const rateLimiter = createMemoryRateLimiter();
   const outbound =
     outside && createAppOutbound({ db: f.db, rateLimiter, accounts, meter: appSandbox.meter, ...outside });
-  const visits = visitsOf?.(f, () => now, accounts) ?? null;
+  const visits = visitsOf?.(f, () => now, { accounts, blobs, appDatabases: databases }) ?? null;
   const executions = createAppExecutions({
     db: f.db,
     blobs,

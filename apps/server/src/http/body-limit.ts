@@ -28,6 +28,7 @@ const OWN_LIMIT = [
   /\/organizations\/[^/]+\/imports$/,
   /\/organizations\/[^/]+\/vault\/import$/,
   /^\/api\/machines\/uploads\//,
+  /^\/api\/machines\/visit-files\//,
   /^\/api\/webhooks\//,
   /^\/api\/hooks\//,
   /^\/api\/app-hooks\//,

@@ -646,7 +646,10 @@ export function buildEngine(o: EngineOptions) {
   const appListenerDoor = createAppListenerDoor({ db, pubsub: adapters.pubsub, log: o.log });
   // The browsers their code drives on connected computers (ADR 0411).
   const appVisits = o.appSandbox
-    ? createAppVisits({ db, machines: machineHub, accounts: appAccounts, log: o.log })
+    ? createAppVisits({
+        ...{ db, blobs: artifacts.blobs, appDatabases: o.appDatabases },
+        ...{ machines: machineHub, accounts: appAccounts, log: o.log },
+      })
     : null;
   // Work of theirs that lasts days (ADR 0405).
   const appExecutions = o.appSandbox

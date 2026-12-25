@@ -594,6 +594,8 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | An app's process with no browser open on a computer in system mode, before it ends | 10 minutes |
 | Visits waiting for an offline computer before the owner is told | 1 hour, then again each day |
 | A navigation | 30 s, then `navigation_stalled` |
+| A download to begin | 30 s, up to 5 minutes with its `timeout`, then `element_not_found` |
+| A file, for the site to send it, and again between the computer and the server | 5 minutes, then `navigation_stalled` or `unreachable` |
 | Waiting for an element | 10 s, up to 5 minutes with `waitFor`, then `element_not_found` |
 | A target, an address, a value filled in | 2,000, 8,000, 100,000 characters |
 | Attributes one `all` asks for, sites of one browser | 20, 50 |
@@ -608,7 +610,9 @@ for three at once) and is up in 0.2 to 0.4 s. A profile is 2.7, 3.7 and 9.2 MB a
 certificate from an address outside the rule never loaded: the navigation failed by itself after 30 s, and each next
 command then hung 20 s unless the navigation was stopped first, which took 5 ms. So the 30 s of a navigation is how
 long the stall itself took, and no real portal has tried it. The four characters of a typed secret are the Vault's
-typing's own today. Chosen and not yet measured: the Visit's time, the idle times, the waits, the lengths and the counts.
+typing's own today. A file of 256 MiB took at
+most 12 s each way on one computer. Chosen and not yet measured: the Visit's time, the idle times, the waits, a file's 5
+minutes over a slow link, the lengths and the counts.
 
 #### App files (ADR 0415)
 

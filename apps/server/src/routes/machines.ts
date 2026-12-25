@@ -55,6 +55,7 @@ import {
   startLinkedDeviceCode,
   startMachineParts,
   syncHostComputer,
+  takeVisitPart,
   UUID,
   ValidationError,
 } from "@agenteschat/engine";
@@ -1730,6 +1731,16 @@ export function registerMachinePublicRoutes(api: OpenAPIHono, deps: AppDeps) {
       const body = await stepBody(c, UploadPartsFinish);
       if (!body) return badStep(c);
       return c.json({ ok: true, ...(await finishMachineParts(uploadDeps(), { ...id, ...body })) }, 200);
+    }),
+  );
+
+  // A file that a page had an app's Visit download on this computer, or a picture of the page (ADR 0411 §11), which the
+  // server asked it for by this id (`visit.send`).
+  api.put("/machines/visit-files/:uploadId/parts/:number", (c) =>
+    uploadStep(c, async ({ uploadId, machineId }) => {
+      const part = { machineId, id: uploadId, number: Number(c.req.param("number")) };
+      await takeVisitPart({ db, blobs: uploadDeps().artifacts.blobs }, part, (bytes) => readBytes(c.req.raw, bytes));
+      return c.body(null, 204);
     }),
   );
 

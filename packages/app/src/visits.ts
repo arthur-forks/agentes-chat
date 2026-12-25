@@ -5,7 +5,7 @@
 import { milliseconds } from "./durable";
 import { answered } from "./files";
 import { PLATFORM_URL } from "./sql";
-import type { BrowserHandle, Target, Visit } from "./types";
+import type { BrowserHandle, FileRef, Target, Visit } from "./types";
 
 const ask = async <T>(what: string, body: unknown): Promise<T> =>
   (
@@ -16,12 +16,19 @@ const ask = async <T>(what: string, body: unknown): Promise<T> =>
 const notServed = (what: string): never => {
   throw new Error(`${what} is not served by this server yet`);
 };
-const LATER = ["screenshot", "pdf", "upload", "download", "handTo"] as const;
+const LATER = ["handTo"] as const;
+
+/** `nthOf`: counts the files a Step has made, so that on its next try each is the one it was. */
+type Counted = (what: string) => number;
 
 /** An open one. Its commands run in the order they are asked. */
-function visitOf(visit: string): Visit {
+function visitOf(visit: string, nthOf: Counted): Visit {
   const send = <T>(command: object) => ask<T>("do", { visit, command });
   const act = async (command: object) => void (await send(command));
+  const make = (verb: "screenshot" | "pdf" | "download", path: string | undefined, more?: object) => {
+    const nth = nthOf(JSON.stringify(["visits", verb, path ?? null]));
+    return ask<FileRef>("file", { visit, verb, path, nth, ...more });
+  };
   const later = Object.fromEntries(LATER.map((verb) => [verb, () => notServed(`a Visit's ${verb}`)]));
   return Object.freeze({
     ...later,
@@ -38,6 +45,11 @@ function visitOf(visit: string): Visit {
     all: (target: Target, { attributes = [] }: Parameters<Visit["all"]>[1] = {}) =>
       send({ verb: "all", target, attributes }),
     html: (target: Target) => send<string>({ verb: "html", target }),
+    screenshot: ({ path }: { path?: string } = {}) => make("screenshot", path),
+    pdf: ({ path }: { path?: string } = {}) => make("pdf", path),
+    download: (from: Parameters<Visit["download"]>[0], { path, timeout }: Parameters<Visit["download"]>[1] = {}) =>
+      make("download", path, { from, timeoutMs: timeout === undefined ? undefined : milliseconds(timeout) }),
+    upload: async (target: Target, path: string) => void (await ask("upload", { visit, target, path: String(path) })),
     async keep() {
       await ask("keep", { visit });
       return visit;
@@ -46,19 +58,20 @@ function visitOf(visit: string): Visit {
   }) as unknown as Visit;
 }
 
-/** `isStep`: a Step asks, which alone opens one: it ends with it. */
-export const browserOf = (need: string, isStep: boolean): BrowserHandle => {
-  const inStep = () => {
-    if (!isStep) throw new TypeError("a browser is opened in a Step of a Durable function: it closes as the Step ends");
+/** `nthOf`: set where a Step asks, which alone opens one: it ends with it. */
+export const browserOf = (need: string, nthOf: Counted | undefined): BrowserHandle => {
+  const inStep = (): Counted => {
+    if (nthOf) return nthOf;
+    throw new TypeError("a browser is opened in a Step of a Durable function: it closes as the Step ends");
   };
   return {
     async open({ profile, account, person } = {}) {
-      inStep();
-      return visitOf((await ask<{ visit: string }>("open", { need, profile, account, person })).visit);
+      const counted = inStep();
+      return visitOf((await ask<{ visit: string }>("open", { need, profile, account, person })).visit, counted);
     },
     async resume(handle) {
-      inStep();
-      return visitOf((await ask<{ visit: string }>("resume", { need, handle: String(handle) })).visit);
+      const counted = inStep();
+      return visitOf((await ask<{ visit: string }>("resume", { need, handle: String(handle) })).visit, counted);
     },
     deleteProfile: async (key) => void (await ask("forget", { key })),
   };

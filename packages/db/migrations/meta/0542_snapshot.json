@@ -1,6 +1,6 @@
 {
-  "id": "f27d8a20-09d5-42f0-9407-1f1e5649213c",
-  "prevId": "18577d8a-638c-4925-b6c2-f3e3b9c68721",
+  "id": "3f7a5a82-ca5d-44c1-909a-9869d34e1fd7",
+  "prevId": "72078de1-7440-45fc-bf09-b1ee38690a99",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -47643,6 +47643,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "visit_id": {
+          "name": "visit_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "store_upload_id": {
           "name": "store_upload_id",
           "type": "text",
@@ -47825,6 +47831,22 @@
           "method": "btree",
           "with": {}
         },
+        "workspace_app_stored_files_visit": {
+          "name": "workspace_app_stored_files_visit",
+          "columns": [
+            {
+              "expression": "visit_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_stored_files\".\"visit_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "workspace_app_stored_files_org": {
           "name": "workspace_app_stored_files_org",
           "columns": [
@@ -47880,6 +47902,19 @@
           "tableTo": "users",
           "columnsFrom": [
             "picked_by_user_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "set null",
+          "onUpdate": "no action"
+        },
+        "workspace_app_stored_files_visit_fk": {
+          "name": "workspace_app_stored_files_visit_fk",
+          "tableFrom": "workspace_app_stored_files",
+          "tableTo": "workspace_app_visits",
+          "columnsFrom": [
+            "visit_id"
           ],
           "columnsTo": [
             "id"

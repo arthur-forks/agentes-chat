@@ -514,6 +514,7 @@ test("a system-mode runner (root) without workers does no agent work; machine-le
     // Of no agent: root hands them to the app's worker, which is another user (`system-visits.ts`, ADR 0411).
     "visit.open",
     "visit.do",
+    "visit.send",
     "visit.close",
     "visit.key",
     "visit.profiles",

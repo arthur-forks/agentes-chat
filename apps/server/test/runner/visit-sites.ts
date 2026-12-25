@@ -2,6 +2,9 @@
  * Stand-in sites for a Visit's Chrome (ADR 0411): `https://*.example.com` and every other name lead here, over a
  * certificate made as the test runs, and so does plain HTTP, where every request that arrives is written down.
  */
+import { once } from "node:events";
+import { createServer } from "node:https";
+import type { AddressInfo } from "node:net";
 import { join } from "node:path";
 import { hasOpenssl, makeCertificate } from "../../../../packages/engine/test/certificate-files";
 import { launchChrome, type OwnChrome } from "../../runner/browser";
@@ -32,9 +35,46 @@ export const html = (body: string, headers: Record<string, string> = {}) =>
     headers: { "content-type": "text/html; charset=utf-8", ...headers },
   });
 
+/**
+ * `https://big.example.com/<bytes>`: a file of so many zeros, `/told/<bytes>` one that says so first, which `Bun.serve`
+ * says of no stream. At 200 MB a second, and no faster than it is taken.
+ */
+export function serveLarge() {
+  const { key, certificate } = makeCertificate({ name: "/CN=big.example.com" });
+  /** Of the last one. */
+  let sent = 0;
+  const server = createServer({ key, cert: certificate }, async ({ url = "" }, to) => {
+    const size = Number(url.split("/").at(-1));
+    to.writeHead(200, {
+      ...{ "content-type": "application/octet-stream", "content-disposition": "attachment; filename=big.bin" },
+      ...(url.startsWith("/told/") ? { "content-length": size } : {}),
+    });
+    sent = 0;
+    const closed = once(to, "close");
+    const piece = new Uint8Array(1 << 20);
+    while (sent < size && !to.destroyed) {
+      const its = piece.subarray(0, size - sent);
+      const isTaken = to.write(its);
+      sent += its.byteLength;
+      if (!isTaken) await Promise.race([new Promise((go) => to.once("drain", go)), closed]);
+      await Bun.sleep(5);
+    }
+    to.end();
+  });
+  server.listen(0, "127.0.0.1");
+  return {
+    port: () => (server.address() as AddressInfo).port,
+    sent: () => sent,
+    async stop() {
+      server.closeAllConnections();
+      server.close();
+    },
+  };
+}
+
 export type Page = (request: Request) => Response | Promise<Response>;
 
-export function serveSites(pages: Record<string, Page>) {
+export function serveSites(pages: Record<string, Page>, large?: ReturnType<typeof serveLarge>) {
   const { key, certificate } = makeCertificate({ name: "/CN=example.com" });
   /** What went out over plain HTTP, and what asked a host other than `shop.example.com`. */
   const plain: string[] = [];
@@ -69,7 +109,8 @@ export function serveSites(pages: Record<string, Page>) {
       // Its own come first: what they turn away leads nowhere.
       const RULES = "--host-resolver-rules=";
       const own = its.filter((arg) => arg.startsWith(RULES)).map((arg) => arg.slice(RULES.length));
-      const rules = [...own, `MAP *:443 127.0.0.1:${secure.port}`, `MAP *:80 127.0.0.1:${open.port}`];
+      const big = large ? [`MAP big.example.com:443 127.0.0.1:${large.port()}`] : [];
+      const rules = [...own, ...big, `MAP *:443 127.0.0.1:${secure.port}`, `MAP *:80 127.0.0.1:${open.port}`];
       const sandbox = process.env.CI ? ["--no-sandbox"] : [];
       return launchChrome(
         exe,

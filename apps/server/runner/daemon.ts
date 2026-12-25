@@ -233,7 +233,7 @@ import {
   type WorkerDesktopUse,
   type WorkerState,
 } from "./supervisor";
-import { SystemVisits } from "./system-visits";
+import { appsWithLeft, SystemVisits } from "./system-visits";
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
@@ -1813,6 +1813,7 @@ export class RunnerDaemon implements RequestObserver {
         ? null
         : new Visits({
             ...{ home, log, browsers: browser, ...OUTSIDE },
+            server: { url: config.server, token: config.token },
           });
     browser.visits = visits;
     // Single-user: every agent works as this runner's own user, so no `uids` and desktop use stays off (ADR 0062
@@ -2026,6 +2027,7 @@ export class RunnerDaemon implements RequestObserver {
         ...{ workers: supervisor, atOnce: browser.atOnce, log },
         users: {
           has: (app) => readAgentUsers(home).some((user) => user.id === app && isAppUser(user)),
+          withLeft: () => appsWithLeft(readAgentUsers(home)),
           remove: async (app) => {
             const gone = readAgentUsers(home).find(({ id }) => id === app);
             await users.removeApp(app);
@@ -2347,6 +2349,7 @@ export class RunnerDaemon implements RequestObserver {
     // Asked before this session started (a runner started again mid-standby): it stays off the server.
     if (this.standby) connection.standby();
     supervisor?.boot();
+    appVisits?.start();
     this.observeNetwork();
     log(
       `agentes-runner ${RUNNER_VERSION}: connecting to ${config.server} (workspace ${workspaceReal}${this.access().tools.commands ? "" : ", commands off"})`,

@@ -40,33 +40,41 @@ export async function copyToComputer(
     if (!object) throw new NotFoundError("The stored file is missing");
     return computer.provider.writeFile(computer.id, path, object.body);
   }
-  const [pull] = await deps.db
+  await offerPull(deps, { ...ctx, machineId: computer.machineId }, file, (pullId) =>
+    computer.provider.pullFile(computer.id, path, {
+      url: `${(deps.publicUrl ?? "").replace(/\/$/, "")}/api/machines/pulls/${pullId}`,
+      pullId,
+      size: file.size,
+      ...(file.sha256 ? { sha256: file.sha256 } : {}),
+      ...(ctx.signal ? { signal: ctx.signal } : {}),
+    }),
+  );
+}
+
+/** A stored file that this computer may fetch once, for as long as `use` takes and at most `lastsMs`. */
+export async function offerPull<T>(
+  { db }: Pick<FilePullDeps, "db">,
+  { orgId, machineId, lastsMs = FILE_PULL_TTL_MS }: { orgId: string; machineId: string; lastsMs?: number },
+  { storageConfigId, blobKey, size }: StoredFile,
+  use: (pullId: string) => Promise<T>,
+): Promise<T> {
+  const [pull] = await db
     .insert(machineFilePulls)
     .values({
-      orgId: ctx.orgId,
-      machineId: computer.machineId,
-      storageConfigId: file.storageConfigId,
-      blobKey: file.blobKey,
-      size: file.size,
-      expiresAt: new Date(Date.now() + FILE_PULL_TTL_MS),
+      ...{ orgId, machineId, storageConfigId, blobKey, size },
+      expiresAt: new Date(Date.now() + lastsMs),
     })
     .returning({ id: machineFilePulls.id });
   if (!pull) throw new Error("file pull insert returned nothing");
   try {
-    await computer.provider.pullFile(computer.id, path, {
-      url: `${(deps.publicUrl ?? "").replace(/\/$/, "")}/api/machines/pulls/${pull.id}`,
-      pullId: pull.id,
-      size: file.size,
-      ...(file.sha256 ? { sha256: file.sha256 } : {}),
-      ...(ctx.signal ? { signal: ctx.signal } : {}),
-    });
+    return await use(pull.id);
   } finally {
     // Also what a restart left behind on this machine: only this ever clears a pull that was never fetched.
-    await deps.db
+    await db
       .delete(machineFilePulls)
       .where(
         and(
-          eq(machineFilePulls.machineId, computer.machineId),
+          eq(machineFilePulls.machineId, machineId),
           or(eq(machineFilePulls.id, pull.id), lt(machineFilePulls.expiresAt, new Date())),
         ),
       );

@@ -2045,6 +2045,38 @@ test("pull: a piece waits for the one before it to leave for the worker's pipe",
   await pull;
 });
 
+test("pull: root sends no more than a few pieces ahead of what the worker wrote down", async () => {
+  const bytes = new Uint8Array(12 * 1024 * 1024);
+  const t = setup({ fetch: async () => new Response(bytes), server: "http://127.0.0.1:3000" });
+  t.sup.boot();
+  t.sup.attach();
+  const pullId = "11111111-1111-4111-8111-111111111111";
+  const url = "https://agentes.test/api/machines/pulls/1";
+  const req: MachineRequest = { op: "pull", path: "base.zip", url, pullId, size: bytes.length, agent: ANA };
+  const pull = handleRequest(t.ctx, req, scope().scope);
+  await waitFor(() => t.workers.length === 1);
+  const ana = t.last(ANA.id);
+  ana.hello();
+  const q = await requestOn(ana);
+  const came = () => ana.of("pull.chunk").length;
+  ana.send({ type: "pull.start", pullId });
+  await waitFor(() => came() === 8);
+  await Bun.sleep(100);
+  expect(came()).toBe(8);
+  ana.send({ type: "pull.took", pullId });
+  await waitFor(() => came() === 9);
+  await waitFor(() => {
+    ana.send({ type: "pull.took", pullId });
+    return ana.of("pull.end").length === 1;
+  });
+  const sizes = (ana.of("pull.chunk") as unknown as { data: string }[]).map(
+    (c) => Buffer.from(c.data, "base64").length,
+  );
+  expect(sizes.reduce((all, one) => all + one)).toBe(bytes.length);
+  ana.send({ type: "result", id: q.id, ok: true, data: { size: bytes.length, sha256: "x" } });
+  await pull;
+});
+
 test("pull: the worker's end reads root's frames as a fetch, and a cut stream as a failure", async () => {
   const fromRoot = new PassThrough();
   const toRoot = new PassThrough();
@@ -2066,7 +2098,13 @@ test("pull: the worker's end reads root's frames as a fetch, and a cut stream as
   frame({ type: "pull.chunk", pullId: "p1", data: Buffer.from("olá ").toString("base64") });
   frame({ type: "pull.chunk", pullId: "p1", data: Buffer.from("mundo").toString("base64") });
   frame({ type: "pull.end", pullId: "p1" });
-  expect(await (await whole).text()).toBe("olá mundo");
+  // Root is told of a piece as it is taken: the second waits in line until somebody reads.
+  const took = () => said.filter(({ type }) => type === "pull.took").length;
+  const res = await whole;
+  await Bun.sleep(20);
+  expect(took()).toBeLessThan(2);
+  expect(await res.text()).toBe("olá mundo");
+  await waitFor(() => took() === 2);
 
   const cut = link.fetch("ignored", { method: "GET", headers: headers("p2") });
   frame({ type: "pull.head", pullId: "p2", status: 200 });

@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, readdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { PassThrough } from "node:stream";
 import type { MachineRequest, RunnerFrame } from "@agenteschat/adapters/machine-protocol";
@@ -9,9 +9,10 @@ import { AGENT_USERS_FILE, type AgentUser, readAgentUsers } from "../../runner/a
 import type { OwnChrome } from "../../runner/browser";
 import { type HandlerContext, handleRequest } from "../../runner/handlers";
 import { Supervisor, type WorkerProcess, type WorkerState } from "../../runner/supervisor";
-import { SystemVisits } from "../../runner/system-visits";
+import { appsWithLeft, SystemVisits } from "../../runner/system-visits";
 import { runAppWorker } from "../../runner/worker";
 import { errorCode, removeDirs, tempDir, waitFor } from "./helpers";
+import { serveFiles } from "./visit-server";
 import { CHROME, canVisit, html, serveSites } from "./visit-sites";
 
 /**
@@ -35,15 +36,22 @@ const sites = canVisit
   ? serveSites({
       "/sign-in": () => new Response("<p>in</p>", { headers: { "set-cookie": "session=yes; Secure; Path=/" } }),
       "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p><input id="pass">`),
+      "/files": () =>
+        html(`<a href="/invoice">Invoice</a><input id="file" type="file"><p id="has"></p>
+          <script>file.onchange = async () => { has.textContent = file.files[0].name + ": " + (await file.files[0].text()); }</script>`),
+      "/invoice": () =>
+        new Response("Forty lamps", { headers: { "content-disposition": "attachment; filename=may.csv" } }),
+      "/never": () => new Promise<Response>(() => {}),
     })
   : null;
+const server = serveFiles();
 const dirs: string[] = [];
 const ends: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
   for (const end of ends.splice(0)) await end();
   removeDirs(dirs);
 });
-afterAll(() => sites?.stop());
+afterAll(() => Promise.all([sites?.stop(), server.stop()]));
 
 interface Started extends WorkerProcess {
   user: AgentUser;
@@ -57,11 +65,18 @@ interface Setup {
   atOnce?: number;
   now?: () => number;
   sweepMs?: number;
+  /** Another run of the runner on this one. */
+  home?: string;
   /** The look at each user that a runner begins with is over. */
   checked?: Promise<void>;
 }
-function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Setup = {}) {
-  const home = tempDir("system-visits-");
+function computer({
+  atOnce = 4,
+  now = Date.now,
+  sweepMs = 60_000,
+  checked,
+  home = tempDir("system-visits-"),
+}: Setup = {}) {
   dirs.push(home);
   writeFileSync(path.join(home, AGENT_USERS_FILE), JSON.stringify(USERS));
   const up: RunnerFrame[] = [];
@@ -115,7 +130,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Set
     return user;
   };
   const supervisor = new Supervisor({
-    ...{ home, token: "agm_x", server: "https://agentes.test", start, log: () => {} },
+    ...{ home, token: "agm_x", server: server.url, start, log: () => {} },
     send: (frame) => up.push(frame) > 0,
     state: () => state,
     user: (agent) => userOf(agent.id),
@@ -131,6 +146,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Set
     ...{ workers: supervisor, atOnce, log: () => {}, now, sweepMs },
     users: {
       has: (app) => readAgentUsers(home).some(({ id }) => id === app),
+      withLeft: () => appsWithLeft(readAgentUsers(home), homeOf),
       async remove(app) {
         expect(started.filter(({ user }) => user.id === app).every(({ isGone }) => isGone)).toBe(true);
         removed.push(app);
@@ -167,7 +183,7 @@ function computer({ atOnce = 4, now = Date.now, sweepMs = 60_000, checked }: Set
     return workersOf(ANA.id)[0] as Started;
   };
   const setManaged = (is: boolean) => (isManaged = is);
-  return { home, up, state, started, removed, supervisor, ask, open, workersOf, agent, homeOf, setManaged };
+  return { home, up, state, started, removed, supervisor, ask, open, workersOf, agent, homeOf, setManaged, visits };
 }
 /** What root heard from a worker by now may still be in the pipe. */
 async function until(isSo: () => Promise<boolean>) {
@@ -221,6 +237,71 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(seen.join("")).not.toContain("correct-horse");
   });
 
+  test("a file goes through root, which alone has the computer's token, and nothing of it stays", async () => {
+    const { ask, open, homeOf, workersOf } = computer();
+    const { visit, run } = await open();
+    await run({ verb: "goto", url: `${SHOP}/files` });
+    const made = await run({ verb: "download", from: "a", most: 1000 });
+    expect(made).toEqual({ value: { file: expect.any(String), name: "may.csv", size: 11 } });
+    const { file } = (made as { value: { file: string } }).value;
+    const to = server.waits(4);
+    expect(await ask({ op: "visit.send", visit, file, to })).toEqual({ sent: true });
+    expect(String(server.whatCame(to.id))).toBe("Forty lamps");
+    expect(server.partsOf(to.id)).toEqual([4, 4, 3]);
+    const offered = await server.offers("list.txt", new TextEncoder().encode("ten chairs"));
+    expect(await run({ verb: "upload", target: "#file", file: offered })).not.toHaveProperty("refused");
+    await until(async () => {
+      const says = await run({ verb: "text", target: "#has" });
+      return Bun.deepEquals(says, { value: "list.txt: ten chairs" });
+    });
+    expect(server.strangers).toEqual([]);
+    const [worker] = workersOf(APP);
+    const left = readdirSync(homeOf(worker?.user as AgentUser), { recursive: true }).map(String);
+    expect(left.filter((one) => /may\.csv|list\.txt/.test(one) || one.endsWith(file))).toEqual([]);
+  });
+
+  test("root sends and fetches for an app's worker only what the server asked of that worker", async () => {
+    const { ask, open, workersOf } = computer();
+    const [mine, theirs] = [await open(), await open(OTHER)];
+    const worker = workersOf(OTHER)[0] as Started;
+    // Both wait for their pages, with the server's requests in flight.
+    const waits = [mine, theirs].map(({ run }) => run({ verb: "goto", url: `${SHOP}/never` }));
+    const [toMine, toTheirs] = [server.waits(4), server.waits(4)];
+    const offered = await server.offers("list.txt", new TextEncoder().encode("mine"));
+    const asked = [
+      ask({ op: "visit.send", visit: mine.visit, file: crypto.randomUUID(), to: toMine }),
+      ask({ op: "visit.send", visit: theirs.visit, file: crypto.randomUUID(), to: toTheirs }),
+      mine.run({ verb: "upload", target: "#file", file: offered }),
+    ];
+    await Bun.sleep(50);
+    const before = server.asked.length;
+    const heard: string[] = [];
+    (worker.stdin as PassThrough).on("data", (data) => heard.push(String(data)));
+    const says = (uploadId: string, step: string, data = "abcd") => {
+      worker.say({ type: "upload.chunk", uploadId, data: Buffer.from(data).toString("base64") });
+      worker.say({ type: "upload.end", uploadId, contentType: "", name: "", sha256: "", step });
+    };
+    says(toMine.id, "1");
+    says(crypto.randomUUID(), "1");
+    says(toTheirs.id, "../../../pulls");
+    worker.say({ type: "pull.start", pullId: offered.pull });
+    await until(
+      async () =>
+        heard
+          .join("")
+          .split("\n")
+          .filter((line) => /upload\.reply|pull\.end/.test(line)).length === 4,
+    );
+    says(toTheirs.id, "1", "too much for a part");
+    await until(async () => heard.join("").includes("larger than 4 bytes"));
+    expect(server.asked.slice(before)).toEqual([]);
+    says(toTheirs.id, "1");
+    await until(async () => server.asked.length > before);
+    expect(server.asked.slice(before)).toEqual([`PUT /api/machines/visit-files/${toTheirs.id}/parts/1`]);
+    await Promise.all([mine.close(), theirs.close()]);
+    await Promise.allSettled([...waits, ...asked]);
+  });
+
   test("agents' browsers go first: a Visit closes for theirs, and none opens where they fill the computer", async () => {
     const { open, agent } = computer({ atOnce: 2 });
     const first = await open();
@@ -260,6 +341,27 @@ describe.skipIf(!canVisit)("Visits where each app is a user of its own", () => {
     expect(await visit.run({ verb: "text", target: "p" })).toEqual(EXPIRED("browser_gone"));
     expect(await open(APP, client(1))).toMatchObject({ opened: true });
     expect(workersOf(APP)).toHaveLength(2);
+  });
+
+  test("what a Visit left on the computer goes when its worker dies, and when the runner starts again", async () => {
+    const { home, open, supervisor, workersOf, homeOf } = computer();
+    const user = USERS.find(({ id }) => id === APP) as AgentUser;
+    const folder = path.join(homeOf(user), "visits");
+    const leaves = () => {
+      mkdirSync(path.join(folder, "gone", "files"), { recursive: true });
+      writeFileSync(path.join(folder, "gone", "files", "may.csv"), "Forty lamps");
+    };
+    await open();
+    leaves();
+    workersOf(APP)[0]?.kill();
+    await waitFor(() => workersOf(APP).length === 2 && !existsSync(path.join(folder, "gone")), 15_000);
+    await supervisor.close(5000);
+    leaves();
+    const next = computer({ home });
+    next.visits.start();
+    await waitFor(() => !existsSync(path.join(folder, "gone")));
+    // An app that left nothing gets no worker for it.
+    expect(next.started.map(({ user }) => user.id)).toEqual([APP]);
   });
 
   test("a worker with no Visit for a while ends", async () => {

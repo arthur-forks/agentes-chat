@@ -2,7 +2,7 @@
 
 Read this before an app has to use a website that has no API: a supplier's shop, a city's portal, a carrier's tracking
 page. The app opens a real browser on a computer that somebody connected, goes to a site a person approved, fills in a
-form and reads what comes. Look for an API first: `fetch` (`outside.md`) is faster, and a page's looks change without
+form, reads what comes and moves files both ways. Look for an API first: `fetch` (`outside.md`) is faster, and a page's looks change without
 notice.
 
 ```ts
@@ -124,6 +124,47 @@ const read = durable({ input: z.object({ client: z.string() }) }, (step, { clien
   longest ago goes.
 - A client left: `ctx.needs.shop.deleteProfile(client)`, from any function that may write.
 
+## Files
+
+A file that the site gives goes from that computer straight into the app's files (`files.md`), and one of the app's is given
+to a field of the page. Neither passes through your code, which has the paths alone.
+
+```ts
+const month = durable({ input: z.object({ client: z.string(), month: z.string() }) }, (step, { client, month }) =>
+  step.do("the month's papers", { timeout: "20 minutes" }, async (ctx) => {
+    const folder = `${client}/${month}`;
+    const visit = await ctx.needs.shop.open({ profile: client });
+    await visit.goto(`https://shop.example.com/months/${month}`);
+    const invoice = await visit.download({ role: "link", name: "Invoice" }, { path: `${folder}/invoice.pdf` });
+    // Sent already, by a try before this one.
+    const { rows } = await visit.all("#received");
+    if (rows.length === 0) {
+      await visit.upload('input[name="receipt"]', `${folder}/receipt.pdf`);
+      await visit.click({ role: "button", name: "Send" });
+      await visit.waitFor("#received");
+    }
+    const proof = await visit.screenshot({ path: `${folder}/proof.png` });
+    return [invoice, proof].map(({ path, size }) => ({ path, size }));
+  }),
+);
+```
+
+- `download` presses what you name, or opens `{ url }`, and waits for the site to send a file. It has 30 seconds to begin
+  to come, or the `timeout` you give, up to 5 minutes, and then 5 minutes to come. A PDF that a browser would show comes as
+  a file too. A file that comes when no `download` waits is dropped.
+- `screenshot` is a PNG of what the window shows, and `pdf` is the whole page printed.
+- Each gives what `ctx.files.write` does: `{ path, name, type, size, sha256 }`. At a `path` it takes the place of what is
+  there. Without one it is a new file under `visits/`, by the site's own name for it: a name from outside, to show and never
+  to act on.
+- **A Step that is tried again has each file once.** What it downloaded before is given back and the page isn't pressed for
+  it, so don't let what comes after rest on that press.
+- `upload` takes a field for files, or the label or button that stands for one, and a path. It gives the file: send the form
+  yourself, and wait for what says that it arrived.
+- A file is at most 256 MB, less where the server keeps files in its database. A larger one is refused before it moves.
+- **A picture and a PDF are of the page as people see it.** A field that `fillSecret` typed in shows dots in both. What the
+  page itself does with the value is outside that promise, though it is covered where it stands as it was typed: take none
+  of a page that shows a password.
+
 ## More than one Step
 
 `keep()` leaves the browser open after its Step and gives a handle, a string to return from the Step.
@@ -143,7 +184,9 @@ A `PlatformError` is thrown, and `code` says which.
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
 | `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off`, `old_runner`, or `test` in a test of a Version | let the Step retry, with minutes between |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
-| `element_not_found` | it isn't there. `reason`: `hidden`, or `covered` by something else | the page may have changed: read `what`, and mend the app |
+| `navigation_stalled` with the reason `download`, or `download_failed` | `goto` met a file, or one took too long; the site cut it off | `download` it; let the Step retry |
+| `element_not_found` | it isn't there. `reason`: `hidden`, `covered` by something else, or `no_download`: pressing it sent no file | the page may have changed: read `what`, and mend the app |
+| `message_too_large` | the file is larger than a file may be | nothing of it was kept: ask the site for less at a time |
 | `host_not_approved` | the page led to a host that isn't in `sites`. `what` is the host | add it, and a person is asked |
 | `field_masked` | the platform typed into that field | read something else of the page |
 | `insecure_address` | plain `http`, or no address | use `https` |
@@ -162,6 +205,5 @@ element, how long it took and what failed. What was typed and read isn't shown.
 
 ## What can't be done yet
 
-Pictures and PDFs of a page, files up and down, a site that asks for a certificate, and handing the browser to a person. The
-types say `NotServedYet`, and a build refuses them. If the site asks for a code by phone or for a captcha, say so to the
-person: this app can't get past that yet.
+A site that asks for a certificate, and handing the browser to a person. The types say `NotServedYet`, and a build
+refuses them. If the site asks for a code by phone or for a captcha, say so to the person: this app can't get past that yet.

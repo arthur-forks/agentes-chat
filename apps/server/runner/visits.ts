@@ -8,8 +8,10 @@ import { openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   isVisitProfileKey,
   readVisitCommand,
+  readVisitFileTo,
   readVisitSites,
   type VisitAnswer,
+  type VisitCommand,
   type VisitEnd,
   type VisitOpened,
   type VisitProfile,
@@ -19,6 +21,7 @@ import type { BrowserManager, OwnChrome } from "./browser";
 import { onOwnNetwork, publicAddress } from "./egress";
 import { RunnerError } from "./errors";
 import { RunnerVault } from "./vault";
+import { VisitFiles, type VisitServer } from "./visit-files";
 import { VisitOver, VisitPage, type VisitPageOptions } from "./visit-page";
 import { type KeptProfile, VisitProfiles, type VisitProfilesOptions } from "./visit-profiles";
 
@@ -97,6 +100,10 @@ interface OpenVisit {
   /** Its folder, named here: the profile's own, or one that goes with the Visit. */
   folder: string;
   profile?: KeptProfile;
+  /** Its files' folder, which goes with it whatever becomes of its profile. */
+  files: VisitFiles;
+  /** Fires as it ends: a file on its way stops. */
+  over: AbortController;
   /** It opened: from then on whatever ends it lets go of what it holds. */
   isUp?: true;
   /** Once its browser is gone and its profile is free. */
@@ -115,6 +122,8 @@ interface OpenVisit {
 export interface VisitsOptions extends Pick<VisitPageOptions, "lookup" | "isPublic" | "navigationMs" | "elementMs"> {
   home: string;
   log: (line: string) => void;
+  /** Without one it moves no files. */
+  server?: VisitServer;
   keeps?: VisitProfilesOptions["keeps"];
   browsers: Pick<BrowserManager, "startVisitChrome" | "stopVisitChrome" | "agentsOpen" | "atOnce" | "settled">;
   now?: () => number;
@@ -126,8 +135,11 @@ export interface VisitsOptions extends Pick<VisitPageOptions, "lookup" | "isPubl
 /** What the server may ask of Visits: this process's own, or in system mode the apps' workers' (`system-visits.ts`). */
 export type VisitsHere = Pick<
   Visits,
-  "open" | "do" | "keyFor" | "close" | "listProfiles" | "deleteProfile" | "forget" | "closeAll" | "shutDown"
+  "open" | "do" | "send" | "keyFor" | "close" | "listProfiles" | "deleteProfile" | "forget" | "closeAll" | "shutDown"
 >;
+
+/** Where the browser and the files of each open Visit are. */
+export const visitsFolder = (home: string) => path.join(home, "visits");
 
 export class Visits {
   private readonly live = new Map<string, OpenVisit>();
@@ -146,7 +158,7 @@ export class Visits {
   constructor(private readonly opts: VisitsOptions) {
     this.now = opts.now ?? Date.now;
     this.ended = new EndedVisits(this.now);
-    this.folder = path.join(opts.home, "visits");
+    this.folder = visitsFolder(opts.home);
     const kept = path.join(opts.home, "visit-profiles");
     this.profiles = new VisitProfiles({ folder: kept, log: opts.log, now: this.now, keeps: opts.keeps });
     this.timer = setInterval(() => this.sweep(), opts.sweepMs ?? SWEEP_MS);
@@ -185,6 +197,8 @@ export class Visits {
     const at = this.now();
     const visit: OpenVisit = {
       ...{ id, app, folder: path.join(this.folder, randomUUID()) },
+      files: new VisitFiles(path.join(this.folder, randomUUID()), this.opts.server),
+      over: new AbortController(),
       ...{ openedAt: at, lastUsed: at, commands: 0, asked: 0, queue: Promise.resolve() },
       released: Promise.withResolvers<void>(),
     };
@@ -202,6 +216,7 @@ export class Visits {
       }
       const profile = path.join(visit.folder, "profile");
       await mkdir(profile, { recursive: true, mode: 0o700 });
+      await visit.files.make();
       if (!visit.end) await this.start(visit, profile, sites);
     } catch (error) {
       failed = error;
@@ -230,7 +245,7 @@ export class Visits {
     void chrome.exited.then(() => this.end(visit, "browser_gone"));
     const { lookup, isPublic, navigationMs, elementMs } = this.opts;
     visit.page = await VisitPage.open(`ws://127.0.0.1:${chrome.port}${chrome.wsPath ?? ""}`, {
-      ...{ sites, identity, proxied, lookup, isPublic, navigationMs, elementMs },
+      ...{ sites, identity, proxied, lookup, isPublic, navigationMs, elementMs, files: visit.files },
     });
     visit.page.onOver = () => this.end(visit, "browser_gone");
     if (visit.profile) await visit.page.bringBack(path.join(visit.folder, SESSION));
@@ -253,23 +268,50 @@ export class Visits {
     const secret = command.verb === "fillSecret" ? this.unseal(visit, command) : null;
     secret?.catch(() => {});
     visit.commands++;
-    visit.asked++;
-    const run = visit.queue.then(async (): Promise<VisitAnswer> => {
+    return this.inTurn(visit, async (): Promise<VisitAnswer> => {
       if (visit.end) return this.ended.expired(visit.id);
       try {
-        if (command.verb !== "fillSecret") return await page.run(command);
-        return await page.fillSecret(command.target, command.hosts, (await secret) ?? "");
+        // A file nobody had sent goes as the next command comes.
+        await visit.files.clear();
+        const answer = await this.does(visit, page, command, secret);
+        if ("refused" in answer) await visit.files.clear();
+        return answer;
       } catch (error) {
+        await visit.files.clear();
         if (!(error instanceof VisitOver)) throw error;
         this.end(visit, "browser_gone");
         return this.ended.expired(visit.id);
-      } finally {
-        visit.asked--;
-        visit.lastUsed = this.now();
       }
+    });
+  }
+  private async does(visit: OpenVisit, page: VisitPage, command: VisitCommand, secret: Promise<string> | null) {
+    if (command.verb === "fillSecret") return page.fillSecret(command.target, command.hosts, (await secret) ?? "");
+    if (command.verb !== "upload") return page.run(command);
+    const { target, file } = command;
+    return page.upload(target, (use) => visit.files.lend(file, visit.over.signal, use));
+  }
+  /** One thing at a time in each Visit, in the order they came. */
+  private inTurn<T>(visit: OpenVisit, does: () => Promise<T>): Promise<T> {
+    visit.asked++;
+    const run = visit.queue.then(does).finally(() => {
+      visit.asked--;
+      visit.lastUsed = this.now();
     });
     visit.queue = run.catch(() => undefined);
     return run;
+  }
+
+  /** `visit.send`: one of its files goes to the server, or only goes. */
+  async send(asked: { visit: unknown; file: unknown; to?: unknown }): Promise<{ sent: boolean }> {
+    const to = asked.to === undefined ? null : readVisitFileTo(asked.to);
+    if (asked.to !== undefined && !to) throw new RunnerError("bad_request", "That is no place for a Visit's file");
+    const visit = typeof asked.visit === "string" ? this.live.get(asked.visit) : undefined;
+    if (!visit) return { sent: false };
+    return this.inTurn(visit, async () => {
+      const sent = to !== null && !visit.end && (await visit.files.send(asked.file, to, visit.over.signal));
+      if (!to) await visit.files.clear();
+      return { sent };
+    });
   }
 
   /** `visit.key`: for one value that is typed in this Visit. Its other half stays in this process's memory. */
@@ -321,6 +363,7 @@ export class Visits {
   private end(visit: OpenVisit, reason: VisitEnd | "closed"): Promise<void> {
     if (visit.end) return Promise.resolve();
     visit.end = reason;
+    visit.over.abort();
     this.live.delete(visit.id);
     this.ended.add(visit.id, reason);
     if (visit.isUp) this.opts.onEnd?.(visit.id, reason);
@@ -366,14 +409,14 @@ export class Visits {
     return visit.released.promise;
   }
 
-  private async stop({ page, chrome, folder, profile }: OpenVisit) {
+  private async stop({ page, chrome, folder, profile, files }: OpenVisit) {
     if (profile && page) await page.quit(path.join(folder, SESSION));
     page?.close();
     if (chrome) await this.opts.browsers.stopVisitChrome(chrome);
-    if (profile) return;
-    await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch((error: unknown) =>
-      this.opts.log(`a Visit's folder stayed: ${error instanceof Error ? error.message : error}`),
-    );
+    for (const one of profile ? [files.folder] : [files.folder, folder])
+      await rm(one, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch((error: unknown) =>
+        this.opts.log(`a Visit's folder stayed: ${error instanceof Error ? error.message : error}`),
+      );
   }
 
   /** The switch went off, or the runner stops. */

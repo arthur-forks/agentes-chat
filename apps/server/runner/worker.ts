@@ -548,7 +548,9 @@ export class WorkerLink {
 
   private pull(pullId: string, signal?: AbortSignal) {
     return new Promise<Response>((resolve, reject) => {
-      let sink: ReadableStreamDefaultController<Uint8Array> | undefined;
+      // A piece passes once the one before it was read, and root is told.
+      const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();
+      const sink = writable.getWriter();
       const done = () => {
         this.pulls.delete(pullId);
         signal?.removeEventListener("abort", abort);
@@ -556,21 +558,18 @@ export class WorkerLink {
       const fail = (error: Error) => {
         done();
         reject(error);
-        sink?.error(error);
+        void sink.abort(error).catch(() => {});
       };
       const abort = () => fail(signal?.reason instanceof Error ? signal.reason : new Error("Canceled"));
-      const body = new ReadableStream<Uint8Array>({
-        start: (controller) => {
-          sink = controller;
-        },
-        cancel: done,
-      });
+      // Whoever reads it stopped.
+      sink.closed.catch(done);
+      const took = () => this.write(JSON.stringify({ type: "pull.took", pullId } satisfies WorkerLinkFrame));
       this.pulls.set(pullId, (f) => {
-        if (f.type === "pull.head") resolve(new Response(body, { status: f.status }));
-        else if (f.type === "pull.chunk") sink?.enqueue(Buffer.from(f.data, "base64"));
+        if (f.type === "pull.head") resolve(new Response(readable, { status: f.status }));
+        else if (f.type === "pull.chunk") void sink.write(Buffer.from(f.data, "base64")).then(took, () => {});
         else if (f.error === undefined) {
           done();
-          sink?.close();
+          void sink.close().catch(() => {});
         } else fail(new Error(f.error));
       });
       signal?.addEventListener("abort", abort, { once: true });
@@ -984,6 +983,8 @@ export async function runAppWorker(o: AppWorkerOptions): Promise<number> {
   void browser.closeAll();
   const visits = new Visits({
     ...{ home: o.dir, log, browsers: browser, ...OUTSIDE },
+    // Root knows the server's address and holds the token.
+    server: { url: "http://supervisor", token: "", fetch: link.fetch },
     onEnd: (visit, reason) => link.visitEnded(visit, reason),
     ...o.visits,
   });

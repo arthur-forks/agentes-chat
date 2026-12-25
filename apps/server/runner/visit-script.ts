@@ -56,7 +56,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
   // Of these, full are the ones an app's own words haven't taken the place of since.
   const { typed, full, guard } = (globalThis.agentesTyped ??= {
     ...{ typed: new Set(), full: new Set() },
-    guard: { on: new WeakSet(), secrets: [], own: null, isMet: false },
+    guard: { on: new WeakSet(), secrets: [], own: null, isMet: false, covered: null },
   });
   const isUnder = (e, some) => {
     for (let up = e; up; up = up.parentElement ?? up.getRootNode().host ?? null) if (some(up)) return true;
@@ -106,7 +106,93 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       ),
     );
   };
+  // For a picture or a print: whatever shows a typed value shows dots, and what can't is left out. A PDF keeps a link's
+  // address and the page's title too.
+  const cover = (secrets) => {
+    const undo = (guard.covered = []);
+    const has = (text) => typeof text === "string" && secrets.some((secret) => text.toLowerCase().includes(secret));
+    const styled = (e, name, value) => {
+      const [old, how] = [e.style.getPropertyValue(name), e.style.getPropertyPriority(name)];
+      const whole = e.getAttribute("style");
+      e.style.setProperty(name, value, "important");
+      undo.push(() => (whole === null ? e.removeAttribute("style") : e.style.setProperty(name, old, how)));
+    };
+    const hide = (e) => {
+      const isDrawn = e.namespaceURI !== "http://www.w3.org/1999/xhtml" || e.tagName === "SELECT";
+      const isButton = e.tagName === "INPUT" && !/^(text|search|email|url|tel|password|number)$/.test(e.type);
+      if (isDrawn || isButton) styled(e, "visibility", "hidden");
+      else styled(e, "-webkit-text-security", "disc");
+    };
+    // The innermost of what holds it whole: a value may lie over several elements.
+    const under = (e) => {
+      if (!has(e.textContent)) return false;
+      if ([...e.children].filter(under).length === 0 || [...e.childNodes].some((one) => one.nodeType === 3 && has(one.data))) hide(e);
+      return true;
+    };
+    for (const one of documents()) {
+      if (has(one.title)) {
+        const title = one.title;
+        one.title = "";
+        undo.push(() => (one.title = title));
+      }
+      const roots = [one];
+      for (const root of roots)
+        for (const e of root.querySelectorAll("*")) {
+          if (e.shadowRoot) {
+            roots.push(e.shadowRoot);
+            // A text of its own there is in no element of it.
+            if (has(e.shadowRoot.textContent) && ![...e.shadowRoot.children].some((its) => has(its.textContent))) hide(e);
+          }
+          if (e.parentNode === root) under(e);
+          if (fieldOf(e) || e.tagName === "INPUT" ? isTyped(e) || has(e.value) || has(e.placeholder) : typed.has(e)) hide(e);
+          for (const { name, value } of [...e.attributes]) {
+            if (!has(value)) continue;
+            if (name !== "href" && name !== "xlink:href") {
+              // A style may write any other on the page.
+              if (!/^(value|src|action|style|placeholder)$/.test(name)) hide(e);
+              continue;
+            }
+            e.removeAttribute(name);
+            undo.push(() => e.setAttribute(name, value));
+          }
+        }
+    }
+  };
   switch (part) {
+    case "cover":
+      cover(given[0]);
+      return null;
+    case "uncover": {
+      // None: another page came in between.
+      const undo = guard.covered;
+      guard.covered = null;
+      for (const one of (undo ?? []).reverse()) one();
+      return undo != null;
+    }
+    case "holder": {
+      const holder = document.createElement("input");
+      holder.type = "file";
+      return holder;
+    }
+    case "takes": {
+      const its = elements.map((e) => (e.tagName === "LABEL" ? e.control : e)).filter((e) => e?.tagName === "INPUT" && e.type === "file");
+      if (its.length === 0) return "not_a_file_field";
+      return its.some((e) => !isDisabled(e)) || "disabled";
+    }
+    case "attach": {
+      const [holder, ...others] = elements;
+      const field = others.map((e) => (e.tagName === "LABEL" ? e.control : e)).find((e) => e?.type === "file" && !isDisabled(e));
+      const file = holder.files[0];
+      if (!field || !file) return "disabled";
+      // The browser's own copy of it, for the one on the disk goes now, and a form reads its file when it is sent.
+      const pieces = [];
+      for await (const piece of file.stream()) pieces.push(new Blob([piece]));
+      const transfer = new DataTransfer();
+      transfer.items.add(new File(pieces, file.name, { type: file.type, lastModified: file.lastModified }));
+      field.files = transfer.files;
+      tellOf(field);
+      return true;
+    }
     case "document":
       return documents()[given[0]] ?? null;
     case "find": {

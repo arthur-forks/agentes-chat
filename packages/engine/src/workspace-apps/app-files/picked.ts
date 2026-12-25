@@ -3,58 +3,16 @@
  * and in any order, through this server or straight to the bucket. It is the uploads of ADR 0328 over a row of the app's
  * files, so an app takes a file as the Drive does. Whoever calls has seen that the person may use the app now.
  */
-import { crc32 } from "node:zlib";
-import { APP_FILE_BYTES, AppRefusal, type BlobStore, type StoredPart } from "@agenteschat/adapters";
-import { APP_FILE_PATH_BYTES } from "@agenteschat/adapters/app-guards";
+import { APP_FILE_BYTES, AppRefusal, type BlobStore } from "@agenteschat/adapters";
 import { and, eq, schema, sql } from "@agenteschat/db";
-import { cleanFileName } from "../../artifacts";
-import { ConflictError, NotFoundError, ValidationError } from "../../errors";
+import { NotFoundError } from "../../errors";
 import type { FileUploadView } from "../../file-uploads";
-import {
-  atStore,
-  checkPart,
-  isDirect,
-  isStored,
-  partCount,
-  partLength,
-  partLinks,
-  storeGone,
-} from "../../upload-parts";
+import { checkPart, isDirect, partCount, partLinks } from "../../upload-parts";
 import type { AppRef } from "../database";
-import { bytesOf, factsOf, filmSize, HEAD_BYTES, isFilm, withPlace } from "./bytes";
-import { nameOf, weighPath } from "./path";
-import {
-  type AppFileDeps,
-  type AppFileValue,
-  fileValue,
-  giveUp,
-  grow,
-  inParts,
-  putInPlace,
-  type Reserved,
-  reserve,
-  type StoredFile,
-} from "./records";
-import { dropBytes } from "./sweep";
+import { arrived, closed, drop, joinParts, pathIn, reservedOf, startParts, takePart, whatCame } from "./in-parts";
+import { type AppFileDeps, type AppFileValue, fileValue, grow, putInPlace, type StoredFile } from "./records";
 
 const { workspaceAppStoredFiles: files } = schema;
-
-/** Room in a path for the number that tells one name from another. */
-const MARK_BYTES = 20;
-
-/** The person's own name for it, in the app's folder: no longer than a path may be, and with its ending whole. */
-function pathIn(folder: string, given: string): string {
-  // Half of a letter's pair comes out as a mark that says so.
-  const name = cleanFileName(Buffer.from(given).toString());
-  const dot = name.lastIndexOf(".") > 0 ? name.lastIndexOf(".") : name.length;
-  const letters = [...name.slice(0, dot)];
-  const path = () => `${folder}${letters.join("")}${name.slice(dot)}`;
-  while (letters.length > 1 && Buffer.byteLength(path()) > APP_FILE_PATH_BYTES - MARK_BYTES) letters.pop();
-  return weighPath(path());
-}
-
-const reservedOf = (row: StoredFile): Reserved => ({ row, most: row.size, isSized: true });
-const closed = () => new ConflictError("This upload no longer takes parts", "upload.closed");
 
 const viewOf = async (store: BlobStore, row: StoredFile, received: number[]): Promise<FileUploadView> => ({
   ...{ id: row.id, size: row.size, partSize: row.partSize, parts: partCount(row), received },
@@ -69,24 +27,8 @@ export async function startPicked(
 ): Promise<FileUploadView> {
   // What it is called by its sender is kept as it came until its bytes say what it is: nobody finds the row before.
   const file = { path: pathIn(folder, name), size, type: type ?? "", most: APP_FILE_BYTES, pickedBy: userId };
-  const { row } = await reserve(deps, app, file);
-  try {
-    const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
-    if (size === 0) return await viewOf(store, row, []);
-    const { contentType } = factsOf(nameOf(row.path), row.contentType, new Uint8Array());
-    const storeUploadId = await store.parts.start(row.blobKey, { contentType });
-    await inParts(deps, reservedOf(row), storeUploadId);
-    return await viewOf(store, { ...row, storeUploadId }, []);
-  } catch (error) {
-    await drop(deps, app, row, 0);
-    throw error;
-  }
-}
-
-async function drop(deps: AppFileDeps, app: AppRef, row: StoredFile, came: number) {
-  // What isn't gone by itself now is swept.
-  const dropped = await giveUp(deps, app, reservedOf(row), came).catch(() => null);
-  if (dropped) await dropBytes(deps, dropped).catch(() => {});
+  const row = await startParts(deps, app, file);
+  return viewOf(await deps.blobs.forConfig(app.orgId, row.storageConfigId), row, []);
 }
 
 /** The person's own, on its way or arrived; nothing about it for anyone else. */
@@ -109,18 +51,6 @@ async function onItsWay(deps: AppFileDeps, app: AppRef, userId: string, id: stri
   const row = await theirs(deps, app, userId, id);
   if (row.state !== "writing") throw closed();
   return row;
-}
-
-const whole = (row: StoredFile, parts: StoredPart[]) => parts.filter((one) => one.size === partLength(row, one.number));
-/** Null: they were put together already, by a finish whose process ended before it said so. */
-async function arrived(store: BlobStore, row: StoredFile): Promise<StoredPart[] | null> {
-  try {
-    return whole(row, await store.parts.list(atStore(row)));
-  } catch (error) {
-    if (!storeGone(error)) throw error;
-    if (await isStored(store, row.blobKey)) return null;
-    throw new NotFoundError("Upload not found", "upload.not_found");
-  }
 }
 
 /** What came of it so far, to go on after the connection was cut. */
@@ -147,20 +77,7 @@ export async function takePicked(
   userId: string,
   { id, number, read }: { id: string; number: number; read: (bytes: number) => Promise<Uint8Array> },
 ): Promise<void> {
-  const row = await onItsWay(deps, app, userId, id);
-  checkPart(row, number);
-  const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
-  await withPlace(app.id, async () => {
-    const bytes = await read(partLength(row, number));
-    if (bytes.byteLength !== partLength(row, number))
-      throw new ValidationError(`part ${number} is ${partLength(row, number)} bytes`, "upload.part_size");
-    await grow(deps, app, reservedOf(row), 0);
-    try {
-      await store.parts.put(atStore(row), number, bytes);
-    } catch (error) {
-      throw storeGone(error) ? closed() : error;
-    }
-  });
+  return takePart(deps, app, await onItsWay(deps, app, userId, id), number, read);
 }
 
 /** One finish at a time of each here: another request for the same gets the same answer. */
@@ -176,18 +93,8 @@ export async function finishPicked(deps: AppFileDeps, app: AppRef, userId: strin
 }
 
 async function finish(deps: AppFileDeps, app: AppRef, row: StoredFile): Promise<AppFileValue> {
-  await grow(deps, app, reservedOf(row), 0);
-  const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
-  if (row.size > 0) {
-    const parts = await arrived(store, row);
-    const missing = parts ? partCount(row) - parts.length : 0;
-    if (missing > 0) throw new ConflictError("Some parts of this file didn't arrive", "upload.incomplete", { missing });
-    if (parts) await store.parts.complete(atStore(row), parts);
-  } else await store.put(row.blobKey, new Uint8Array(), { contentType: row.contentType });
-  const said = await saidByItsBytes(deps, row);
-  const { width, height } = isFilm(said.contentType) ? await filmSize(store, row.blobKey, row.size) : said;
+  const written = await joinParts(deps, app, row);
   try {
-    const written = { ...said, size: row.size, width, height };
     // No Step asks, so there is nothing it did before.
     return (await putInPlace(deps, app, reservedOf(row), written, { isFresh: true })) as AppFileValue;
   } catch (error) {
@@ -200,26 +107,9 @@ async function finish(deps: AppFileDeps, app: AppRef, row: StoredFile): Promise<
   }
 }
 
-/** Read once from the store, for parts may have come to it past this server. */
-async function saidByItsBytes(deps: AppFileDeps, row: StoredFile) {
-  const sha256 = new Bun.CryptoHasher("sha256");
-  const head: Uint8Array[] = [];
-  let [crc, held] = [0, 0];
-  for await (const piece of bytesOf(deps, row)) {
-    sha256.update(piece);
-    crc = crc32(piece, crc);
-    if (held < HEAD_BYTES) head.push(piece.slice(0, HEAD_BYTES - held));
-    held += piece.byteLength;
-  }
-  const facts = factsOf(nameOf(row.path), row.contentType || null, Buffer.concat(head));
-  return { ...facts, sha256: sha256.digest("hex"), crc };
-}
-
 /** Gives it up. One that is the app's already stays. */
 export async function cancelPicked(deps: AppFileDeps, app: AppRef, userId: string, id: string): Promise<void> {
   const row = await theirs(deps, app, userId, id);
   if (row.state !== "writing") return;
-  const store = await deps.blobs.forConfig(app.orgId, row.storageConfigId);
-  const parts = row.size > 0 ? await arrived(store, row).catch(() => null) : null;
-  await drop(deps, app, row, parts?.reduce((sum, { size }) => sum + size, 0) ?? row.size);
+  await drop(deps, app, row, await whatCame(deps, app, row));
 }

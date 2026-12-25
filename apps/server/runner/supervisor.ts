@@ -31,7 +31,13 @@ import {
   type WorkerFailure,
 } from "@agenteschat/adapters/machine-protocol";
 import { redactCommon, saysDiskFull } from "@agenteschat/adapters/redact";
-import { VISIT_ENDS, type VisitEnd } from "@agenteschat/adapters/visits";
+import {
+  readVisitCommand,
+  readVisitFileTo,
+  VISIT_ENDS,
+  type VisitEnd,
+  visitFilePart,
+} from "@agenteschat/adapters/visits";
 import type { AccountGrant } from "./accounts";
 import {
   type AgentUser,
@@ -111,6 +117,8 @@ const WORKER_PING_MS = 10_000;
 const WORKER_BACKLOG_MAX = 64 * 1024 * 1024;
 /** A `push`'s or `pull`'s bytes cross the link in pieces of this size. */
 export const UPLOAD_CHUNK_BYTES = 1024 * 1024;
+/** Pieces of a `pull` on their way to a worker that hasn't written them down yet: a slow disk holds up the fetch. */
+const PULL_AHEAD = 8;
 /** A task the server never acknowledged is forgotten after this long. */
 const TASK_OWNER_KEEP_MS = 8 * 24 * 3600_000;
 /**
@@ -269,6 +277,8 @@ export type WorkerLinkFrame =
   | { type: "upload.end"; uploadId: string; contentType: string; name: string; sha256: string; step?: string }
   /** From the worker: fetch the file of its `pull` request of this id, whose URL root takes from the request itself. */
   | { type: "pull.start"; pullId: string }
+  /** From the worker: one more piece of its `pull` was taken, so root sends the next. */
+  | { type: "pull.took"; pullId: string }
   /** To the worker: the server's status for its `pull`; the body's pieces follow. */
   | { type: "pull.head"; pullId: string; status: number }
   /** To the worker: a piece of a `pull`'s bytes (base64). */
@@ -490,8 +500,6 @@ export interface SupervisorOptions {
 }
 
 type Outcome = { ok: true; data: unknown } | { ok: false; error: RunnerError };
-type Push = Extract<MachineRequest, { op: "push" }>;
-type Pull = Extract<MachineRequest, { op: "pull" }>;
 type ByCall = Extract<ServerFrame, { type: "mcp.result" | "mcp.tools" }>;
 type Handoff = Extract<ServerFrame, { type: "browser.handoff" }>;
 
@@ -499,15 +507,24 @@ interface Inflight {
   req: MachineRequest;
   scope: RequestScope;
   settle(outcome: Outcome): void;
-  /** `push`: the bytes the worker sent for it; uploaded once. */
+  /** `push`, `visit.send`: the bytes the worker sent for it; uploaded once. */
   upload?: { parts: Buffer[]; size: number; sent: boolean };
-  /** `pull`: the file was asked for; fetched once. */
-  pulling?: boolean;
+  /** `pull`, an `upload` of a Visit's: the file was asked for; fetched once. */
+  pulling?: { took: number };
   /**
    * A brain turn or a command whose worker session ended under it: the worker holds it, so it waits for that worker's
    * next welcomed session (`waiting`), which is asked to take it back (`asked`).
    */
   held?: "waiting" | "asked";
+}
+/** A request with a file to send. `to`: where a body of it goes, by the step the worker names; null: there is no such step. */
+interface Sending {
+  e: Inflight;
+  /** The largest body. */
+  most: number;
+  /** Why none may go anywhere. */
+  why?: string;
+  to(step: string | null): { method: string; url: string } | null;
 }
 
 interface Worker {
@@ -1982,25 +1999,71 @@ export class Supervisor {
       if (typeof f.taskId === "string") this.opts.taskStop?.(w.user.id, f.taskId);
       return;
     }
+    this.fileFrame(w, f);
+  }
+
+  /** The request of this worker's that sends a file under this id, and where each of its bodies goes. */
+  private sending(w: Worker, uploadId: string): Sending | null {
+    for (const e of w.inflight.values()) {
+      const { req } = e;
+      if (req.op === "push" && req.uploadId === uploadId) {
+        const base = uploadUrl(this.opts.server, req.url);
+        const to = (step: string | null) => {
+          const at = step === null ? { method: "PUT", path: "" } : pushStep(step);
+          return at && { method: at.method, url: `${base}${at.path}` };
+        };
+        const why = base ? undefined : "The upload URL must be http(s)";
+        return { e, most: Math.max(0, Math.floor(Number(req.maxBytes) || 0)), to, why };
+      }
+      if (req.op !== "visit.send") continue;
+      const file = readVisitFileTo(req.to);
+      if (file?.id !== uploadId) continue;
+      const to = (step: string | null) => {
+        const url = new URL(visitFilePart(uploadId, Number(step)), this.opts.server).href;
+        return step && /^[1-9]\d{0,5}$/.test(step) ? { method: "PUT", url } : null;
+      };
+      return { e, most: file.partSize, to };
+    }
+    return null;
+  }
+  /** The request of this worker's that needs this file, and its address. */
+  private fetching(w: Worker, pullId: string) {
+    for (const e of w.inflight.values()) {
+      const { req } = e;
+      if (req.op === "pull" && req.pullId === pullId) return { e, url: uploadUrl(this.opts.server, req.url) };
+      const command = req.op === "visit.do" ? readVisitCommand(req.command) : null;
+      if (command?.verb === "upload" && command.file.pull === pullId)
+        return { e, url: new URL(`/api/machines/pulls/${pullId}`, this.opts.server).href };
+    }
+    return null;
+  }
+
+  /** A worker's frames of a file that a request of the server's sends or fetches. */
+  private fileFrame(w: Worker, f: Record<string, unknown> | null) {
     if (f?.type === "pull.start") {
       void this.pull(w, typeof f.pullId === "string" ? f.pullId : "");
       return;
     }
+    if (f?.type === "pull.took") {
+      const { pulling } = this.fetching(w, String(f.pullId))?.e ?? {};
+      if (pulling) pulling.took++;
+      return;
+    }
     if (f?.type !== "upload.chunk" && f?.type !== "upload.end") return;
     const uploadId = typeof f.uploadId === "string" ? f.uploadId : "";
-    const e = [...w.inflight.values()].find((x) => x.req.op === "push" && x.req.uploadId === uploadId);
-    if (!e) {
+    const sending = this.sending(w, uploadId);
+    if (!sending) {
       if (f.type === "upload.end") {
         this.send(w, { type: "upload.reply", uploadId, error: "No upload is waiting for these bytes" });
       }
       return;
     }
-    const req = e.req as Push;
+    const { e } = sending;
     e.upload ??= { parts: [], size: 0, sent: false };
     const u = e.upload;
     if (u.sent) return;
     // One request's body: a whole small file, a folder's .zip or one part. Root holds it, so no worker makes it larger.
-    const max = Math.min(FOLDER_ZIP_BYTES, Math.max(0, Math.floor(Number(req.maxBytes) || 0)));
+    const max = Math.min(FOLDER_ZIP_BYTES, sending.most);
     if (f.type === "upload.chunk") {
       const bytes = typeof f.data === "string" ? Buffer.from(f.data, "base64") : Buffer.alloc(0);
       u.size += bytes.length;
@@ -2018,7 +2081,7 @@ export class Supervisor {
             status: 413,
             body: JSON.stringify({ error: { message: `The file is larger than ${max} bytes` } }),
           })
-        : this.upload(req, body, f, e.scope.signal);
+        : this.upload(sending, uploadId, body, f);
     void reply.then((r) => {
       // A step of an upload in parts: the next one's bytes come after its answer.
       if (typeof f.step === "string") e.upload = undefined;
@@ -2026,7 +2089,7 @@ export class Supervisor {
     });
   }
 
-  /** An app's worker says when a Visit ended, and asks for its browsers' slice: nothing else of it is taken. */
+  /** An app's worker says when a Visit ended, asks for its browsers' slice, and moves a Visit's file: nothing else of it is taken. */
   private appFrame(w: Worker, f: Record<string, unknown> | null) {
     if (f?.type === "scope.enter") {
       const enterId = typeof f.enterId === "string" ? f.enterId.slice(0, 64) : "";
@@ -2036,7 +2099,7 @@ export class Supervisor {
     } else if (f?.type === "visit.ended" && typeof f.visit === "string") {
       const reason = VISIT_ENDS.find((one) => one === f.reason) ?? "closed";
       this.opts.apps?.ended(w.user.id, f.visit, reason);
-    }
+    } else this.fileFrame(w, f);
   }
 
   /** While a turn runs in the worker none of its CLIs is parked: root knows before the worker does. */
@@ -2164,17 +2227,18 @@ export class Supervisor {
    * To the worker's `pull`, the file from the server this computer is paired with, with the machine token. As root,
    * this request takes the host's own route: an agent's goes through whatever its workspace routes agents through.
    * Each piece waits for the one before it to leave for the worker's pipe: under Bun a child's stdin always reports a
-   * `writableLength` of 0, and only a write's callback tells, so the file never piles up here.
+   * `writableLength` of 0, and only a write's callback tells, so the file never piles up here. Nor does it there: no
+   * more than a few pieces go ahead of the ones the worker took (`PULL_AHEAD`).
    */
   private async pull(w: Worker, pullId: string) {
-    const e = [...w.inflight.values()].find((x) => x.req.op === "pull" && x.req.pullId === pullId);
+    const { e, url: target } = this.fetching(w, pullId) ?? {};
     if (!e || e.pulling) {
       this.send(w, { type: "pull.end", pullId, error: "No pull is waiting for this file" });
       return;
     }
-    e.pulling = true;
-    const req = e.req as Pull;
-    const target = uploadUrl(this.opts.server, req.url);
+    e.pulling = { took: 0 };
+    const { pulling } = e;
+    let sent = 0;
     if (!target) {
       this.send(w, { type: "pull.end", pullId, error: "The file URL must be http(s)" });
       return;
@@ -2191,11 +2255,13 @@ export class Supervisor {
       if (res.body) {
         for await (const piece of res.body) {
           for (let at = 0; at < piece.byteLength; at += UPLOAD_CHUNK_BYTES) {
+            while (sent - pulling.took >= PULL_AHEAD && live() && w.ready) await Bun.sleep(5);
             const data = Buffer.from(piece.subarray(at, at + UPLOAD_CHUNK_BYTES)).toString("base64");
             let flushed = false;
             this.send(w, { type: "pull.chunk", pullId, data }, () => {
               flushed = true;
             });
+            sent++;
             while (!flushed && live() && w.ready) await Bun.sleep(5);
             // It stopped first (the disk filled, the bytes went past the size): leaving the loop closes the fetch.
             if (!live()) return;
@@ -2209,18 +2275,16 @@ export class Supervisor {
   }
 
   /** To the request's upload on the server this computer is paired with, with the machine token; from the worker only the file's name, type and hash. */
-  private async upload(req: Push, body: Buffer, end: Record<string, unknown>, signal: AbortSignal) {
-    const base = uploadUrl(this.opts.server, req.url);
-    if (!base) return { error: "The upload URL must be http(s)" };
+  private async upload({ e, to, why }: Sending, uploadId: string, body: Buffer, end: Record<string, unknown>) {
+    if (why) return { error: why };
     // Only the steps an upload has: from the worker comes which one, never an address.
-    const step = typeof end.step === "string" ? pushStep(end.step) : { method: "PUT", path: "" };
-    if (!step) return { error: "Unknown upload step" };
-    const target = `${base}${step.path}`;
+    const target = to(typeof end.step === "string" ? end.step : null);
+    if (!target) return { error: "Unknown upload step" };
     const doFetch: FetchLike = this.opts.fetch ?? ((url, init) => fetch(url, init));
     const sha256 = typeof end.sha256 === "string" && /^[0-9a-f]{64}$/.test(end.sha256) ? end.sha256 : "";
     try {
-      const res = await doFetch(target, {
-        method: step.method,
+      const res = await doFetch(target.url, {
+        method: target.method,
         body: body as unknown as RequestInit["body"],
         headers: {
           authorization: `Bearer ${this.opts.token}`,
@@ -2228,9 +2292,9 @@ export class Supervisor {
             typeof end.contentType === "string" && end.contentType ? end.contentType : "application/octet-stream",
           "x-agentes-file-name": typeof end.name === "string" ? end.name : "",
           "x-agentes-sha256": sha256,
-          "x-agentes-upload-id": req.uploadId,
+          "x-agentes-upload-id": uploadId,
         },
-        signal: AbortSignal.any([AbortSignal.timeout(UPLOAD_TIMEOUT_MS), signal]),
+        signal: AbortSignal.any([AbortSignal.timeout(UPLOAD_TIMEOUT_MS), e.scope.signal]),
       });
       return { status: res.status, body: (await res.text().catch(() => "")).slice(0, 4000) };
     } catch (err) {

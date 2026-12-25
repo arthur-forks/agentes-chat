@@ -1,6 +1,7 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { open, readFile, writeFile } from "node:fs/promises";
 import {
   APP_VISIT_ELEMENT_MS,
+  APP_VISIT_FILE_MS,
   APP_VISIT_FRAMES,
   APP_VISIT_NAVIGATION_MS,
   APP_VISIT_READ_BYTES,
@@ -13,13 +14,16 @@ import { isObject } from "@agenteschat/adapters/machine-protocol";
 import type {
   VisitAnswer,
   VisitCommand,
+  VisitFile,
   VisitRefusal,
   VisitSecretCommand,
   VisitTarget,
+  VisitUploadCommand,
   VisitValue,
 } from "@agenteschat/adapters/visits";
 import { type PageCall, pageCalls, type StreamSocket } from "./browser";
 import { type CdpCommand, NO_PASSKEYS } from "./browser-traffic";
+import { RunnerError } from "./errors";
 import {
   type Box,
   HUMAN,
@@ -31,6 +35,8 @@ import {
   startPoint,
   typingDelays,
 } from "./human-input";
+import { Downloads, Refused } from "./visit-downloads";
+import type { VisitFiles } from "./visit-files";
 import { MASKED, VISIT_SCRIPT } from "./visit-script";
 import { TypedSecrets } from "./visit-secrets";
 
@@ -53,6 +59,8 @@ export interface VisitPageOptions {
   /** Chrome goes out through a proxy: the address it reports is the proxy's. */
   proxied?: boolean;
   identity?: readonly CdpCommand[] | null;
+  /** Where Chrome writes what a page has it download, and we what it makes of one. */
+  files: VisitFiles;
   /** Tests: opens the DevTools connection. */
   connect?: (url: string) => StreamSocket;
   navigationMs?: number;
@@ -61,13 +69,13 @@ export interface VisitPageOptions {
 
 /** The Visit's browser is gone, or was closed under the command. */
 export class VisitOver extends Error {}
-class Refused extends Error {
-  constructor(readonly refusal: VisitRefusal) {
-    super(refusal.code);
-  }
-}
 
-type PlainCommand = Exclude<VisitCommand, VisitSecretCommand>;
+/** `error`: Chrome's own word for why it didn't get there. */
+const stalled = (url: string, error: string) =>
+  new Refused({ code: "navigation_stalled", what: url, reason: error.replace(/^net::/, "").toLowerCase() });
+type PlainCommand = Exclude<VisitCommand, VisitSecretCommand | VisitUploadCommand>;
+type DownloadCommand = Extract<VisitCommand, { verb: "download" }>;
+type PictureCommand = Extract<VisitCommand, { verb: "screenshot" | "pdf" }>;
 type Params = Record<string, unknown>;
 interface Tab {
   sessionId: string;
@@ -82,6 +90,16 @@ interface Element {
 type Look =
   | { state: "missing" | "hidden" | "disabled" | "covered" }
   | { state: "ready"; box: Box; view: { width: number; height: number }; field: "text" | "set" | null };
+
+/** On A4, unless the page says another. No tags: they would say again what is covered. */
+const PRINT = {
+  ...{ transferMode: "ReturnAsStream", printBackground: true, preferCSSPageSize: true },
+  ...{ paperWidth: 8.27, paperHeight: 11.69, generateTaggedPDF: false },
+};
+const MAKES: Record<"screenshot" | "pdf", [method: string, params: Params]> = {
+  screenshot: ["Page.captureScreenshot", { format: "png" }],
+  pdf: ["Page.printToPDF", PRINT],
+};
 
 /** A page that goes on by itself (a script, a refresh, a form just sent) does so within this. */
 const SETTLES_MS = 120;
@@ -130,14 +148,25 @@ export class VisitPage {
   private pointer: Point | undefined;
   private readonly random = randomSource();
   private readonly secrets = new TypedSecrets();
+  private readonly downloads: Downloads;
   /** Set once the connection or the page's process is gone. */
   private over = false;
+  private readonly closing = Promise.withResolvers<never>();
+  /** Fails with it, for what waits on Chrome's word. */
+  private readonly closed = this.closing.promise;
   onOver: () => void = () => {};
 
   private constructor(
     private readonly socket: StreamSocket,
     private readonly opts: VisitPageOptions,
-  ) {}
+  ) {
+    this.closed.catch(() => {});
+    this.downloads = new Downloads({
+      folder: opts.files.folder,
+      cancel: (guid) => this.tell("Browser.cancelDownload", { guid }),
+      whyNot: (url) => this.whyNoFile(url),
+    });
+  }
 
   /** Connects to a Chrome that shows nothing yet, and holds what it opens to the sites from its first request on. */
   static async open(wsUrl: string, opts: VisitPageOptions): Promise<VisitPage> {
@@ -152,7 +181,8 @@ export class VisitPage {
       };
     });
     socket.onmessage = ({ data }) => page.hear(String(data));
-    await page.send("Browser.setDownloadBehavior", { behavior: "deny" });
+    const downloadPath = opts.files.folder;
+    await page.send("Browser.setDownloadBehavior", { behavior: "allowAndName", downloadPath, eventsEnabled: true });
     await page.send("Target.setAutoAttach", {
       autoAttach: true,
       waitForDebuggerOnStart: true,
@@ -200,6 +230,7 @@ export class VisitPage {
   private end() {
     if (this.over) return;
     this.over = true;
+    this.closing.reject(new VisitOver("closed"));
     for (const { fail } of this.waiting.values()) fail(new VisitOver("closed"));
     this.waiting.clear();
     this.onOver();
@@ -223,6 +254,8 @@ export class VisitPage {
       return this.refused ? no(this.refused) : { value: this.secrets.mask(value) };
     } catch (error) {
       if (error instanceof VisitOver || this.over) throw new VisitOver("closed");
+      // The computer's own trouble with a file, and nothing of the page's.
+      if (error instanceof RunnerError) throw error;
       // What was refused as it ran is why it got no further.
       if (error instanceof Refused) return no(this.refused ?? error.refusal);
       // Chrome's own word that a tab, a frame or an element went away as it was read.
@@ -238,6 +271,8 @@ export class VisitPage {
       await this.guarded(key, () => this.keys(key));
       return this.settles();
     }
+    if (command.verb === "download") return this.download(command);
+    if (command.verb === "screenshot" || command.verb === "pdf") return this.pictureOf(command);
     const { target } = command;
     switch (command.verb) {
       case "click": {
@@ -300,12 +335,12 @@ export class VisitPage {
     let failed: Refused | null = null;
     let isAsked = true;
     this.send("Page.navigate", { url }, tab.sessionId, this.navigationMs + CALL_MS)
-      .then(({ errorText, loaderId }) => {
+      .then(({ errorText, loaderId, isDownload }) => {
         // To another place of the same page, nothing loads.
         if (typeof errorText === "string" || loaderId === undefined) tab.loading = null;
         if (typeof errorText !== "string") return;
-        const reason = errorText.replace(/^net::/, "").toLowerCase();
-        failed = new Refused({ code: "navigation_stalled", what: url, reason });
+        // An address that answers with a file has no page to show.
+        failed = stalled(url, isDownload === true ? "download" : errorText);
       })
       .catch(() => {})
       .finally(() => (isAsked = false));
@@ -352,6 +387,113 @@ export class VisitPage {
     return String(frame.url ?? "");
   }
 
+  // ── Files ──────────────────────────────────────────────────────────────────
+
+  /** What a file's address may not be: where it goes on to was looked at as any page's, but a script may fetch by itself. */
+  private async whyNoFile(raw: string): Promise<VisitRefusal | null> {
+    const url = urlOf(raw.replace(/^blob:/, ""));
+    if (!url?.hostname || url.origin === "null") return null;
+    if (url.protocol !== "https:") return { code: "insecure_address", what: raw };
+    return (await this.isPublic(url.hostname))
+      ? null
+      : { code: "host_not_approved", what: hostOf(url), reason: "private" };
+  }
+
+  private async download({ from, most, timeoutMs = this.navigationMs }: DownloadCommand): Promise<VisitValue> {
+    const coming = this.downloads.next(most);
+    try {
+      const started = Date.now();
+      if (typeof from === "string" || "role" in from) await this.press(from);
+      else await this.asksFor(from.url);
+      while (!coming.hasBegun) {
+        if (this.refused) throw new Refused(this.refused);
+        if (Date.now() - started >= timeoutMs) {
+          const what = typeof from === "object" && "url" in from ? from.url : said(from);
+          const seconds = Math.round(timeoutMs / 1000);
+          throw new Refused({ code: "element_not_found", what, seconds, reason: "no_download" });
+        }
+        this.tab();
+        await sleep(20);
+      }
+      const late = setTimeout(() => coming.drop({ code: "navigation_stalled", reason: "download" }), APP_VISIT_FILE_MS);
+      const { file, name } = await Promise.race([coming.done, this.closed]).finally(() => clearTimeout(late));
+      return await this.opts.files.told(file, name);
+    } finally {
+      coming.drop();
+    }
+  }
+  /** What shows now, or the whole page as it prints, with dots where a typed value would be. */
+  private async pictureOf({ verb, most }: PictureCommand): Promise<VisitFile> {
+    const { file, at } = this.opts.files.newOne();
+    const { values } = this.secrets;
+    const { sessionId } = this.tab();
+    const disk = await open(at, "wx", 0o600);
+    let size = 0;
+    const keep = async (data: unknown) => {
+      const bytes = Buffer.from(String(data), "base64");
+      size += bytes.byteLength;
+      if (size > most) throw new Refused({ code: "message_too_large" });
+      await disk.write(bytes);
+    };
+    try {
+      if (values.length > 0) await this.call("cover", null, values);
+      const made = await this.send(...MAKES[verb], sessionId, APP_VISIT_FILE_MS).finally(async () => {
+        if (values.length === 0) return;
+        if ((await this.call("uncover", null).catch(() => false)) !== true) throw new Error("the page changed");
+      });
+      if (verb === "screenshot") await keep(made.data);
+      else
+        for (let isOver = false; !isOver; ) {
+          const piece = await this.send("IO.read", { handle: made.stream, size: 1 << 20 }, sessionId);
+          await keep(piece.data);
+          isOver = piece.eof === true;
+        }
+    } finally {
+      await disk.close();
+    }
+    return { file, name: verb === "pdf" ? "page.pdf" : "screenshot.png", size };
+  }
+
+  /** Where a file may be put: its own field, which a page often hides, or that field's label. */
+  private takesFile = (target: VisitTarget) =>
+    this.until(target, async (elements) => {
+      const state = await this.call("takes", elements);
+      if (state === "not_a_file_field") throw new Refused({ code: "invalid_input", what: said(target), reason: state });
+      return state === true || String(state);
+    });
+  /** `lent`: has the file on this computer while it is given to the page. */
+  upload = (target: VisitTarget, lent: (use: (at: string) => Promise<void>) => Promise<void>) =>
+    this.answer(async () => {
+      await this.stands();
+      await this.takesFile(target);
+      await lent(async (at) => {
+        await this.stands();
+        const holder = await this.call("holder", null);
+        if (typeof holder !== "string") throw new Error("the page changed");
+        const { sessionId } = this.tab();
+        await this.send("DOM.setFileInputFiles", { files: [at], objectId: holder }, sessionId);
+        await this.until(target, async (elements) => {
+          const state = await this.call("attach", [{ objectId: holder }, ...elements]);
+          return state === true || String(state);
+        });
+      });
+      return this.settles();
+    });
+
+  /** Goes to an address that answers with a file: the tab stays where it is. */
+  private async asksFor(url: string) {
+    const why = await this.whyNot(url);
+    if (why) throw new Refused(why);
+    const { errorText, isDownload } = await this.send(
+      "Page.navigate",
+      { url },
+      this.tab().sessionId,
+      this.navigationMs,
+    );
+    if (typeof errorText !== "string" || isDownload === true) return;
+    throw stalled(url, errorText);
+  }
+
   // ── Elements ───────────────────────────────────────────────────────────────
 
   private async world(): Promise<unknown> {
@@ -364,6 +506,8 @@ export class VisitPage {
   private async call(name: string, on: Element[] | Element | null, ...given: unknown[]): Promise<unknown> {
     const { sessionId } = this.tab();
     const executionContextId = await this.world();
+    // What it finds or makes stays in the page, and is named by its id.
+    const isKept = name === "find" || name === "document" || name === "holder";
     const elements = on === null ? [] : Array.isArray(on) ? on : [on];
     const answer = await this.send(
       "Runtime.callFunctionOn",
@@ -371,10 +515,11 @@ export class VisitPage {
         functionDeclaration: VISIT_SCRIPT,
         executionContextId,
         arguments: [{ value: name }, { value: given }, ...elements.map(({ objectId }) => ({ objectId }))],
-        returnByValue: name !== "find" && name !== "document",
+        returnByValue: !isKept,
         awaitPromise: true,
       },
       sessionId,
+      name === "attach" ? APP_VISIT_FILE_MS : undefined,
     );
     if (isObject(answer.exceptionDetails)) {
       const { exception } = answer.exceptionDetails;
@@ -384,7 +529,7 @@ export class VisitPage {
     }
     const { result } = answer;
     if (!isObject(result)) return undefined;
-    return name === "find" || name === "document" ? (result.objectId ?? result.value ?? null) : result.value;
+    return isKept ? (result.objectId ?? result.value ?? null) : result.value;
   }
 
   /** Every element there is of the target, on the page and in its frames of the same site. */
@@ -635,6 +780,12 @@ export class VisitPage {
       case "Fetch.requestPaused":
         if (tab) void this.paused(tab, params);
         return;
+      case "Browser.downloadWillBegin":
+        // The tab that asked for it goes nowhere.
+        for (const one of this.tabs.values()) if (one.targetId === params.frameId) one.loading = null;
+        return this.downloads.begins(params);
+      case "Browser.downloadProgress":
+        return this.downloads.goesOn(params);
       case "Page.domContentEventFired":
         if (tab) tab.loading = null;
         return;
