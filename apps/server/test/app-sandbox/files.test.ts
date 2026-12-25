@@ -112,6 +112,7 @@ describe.skipIf(!LIMITS_URL)("files far larger than what moves them", () => {
             hosts: [{ host: HOST, postReads: false }],
             places: [],
             asksViews: false,
+            makes: [],
             readOnly: false,
             called: { kind: "tool" as const, name: "file" },
             over: over.signal,

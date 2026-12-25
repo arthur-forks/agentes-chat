@@ -324,5 +324,5 @@ place of **is gone for everybody**: write to a new path when the old file may st
 ## What can't be done yet
 
 - Nothing turns a recording into another kind, or cuts one.
-- An app can't put a file of its own in the Drive or in a message. It reads the workspace's files, and copies them, only
-  from a place it was given (`places.md`).
+- An app reads the workspace's files, and copies them, only from a place it was given (`places.md`). A file of its own
+  goes in the Drive with `ctx.makes.files` (`makes.md`) and in a channel with a post (`posts.md`).

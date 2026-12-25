@@ -40,6 +40,9 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_listener_reach: GOES,
   workspace_app_listener_sends: GOES,
   workspace_app_listeners: GOES,
+  workspace_app_made: { stays: "whose a file, a page or a task is, by the name the app had", names: "nothing" },
+  workspace_app_made_counts: GOES,
+  workspace_app_makes_reach: GOES,
   workspace_app_notice_more: GOES,
   workspace_app_notice_outsiders: GOES,
   workspace_app_notice_people: GOES,
@@ -123,6 +126,8 @@ async function tablesWith(text: string): Promise<string[]> {
   return found.flat();
 }
 
+/** A column that may be empty, and that a row there has none without. */
+const ONE_OF: Record<string, string> = { workspace_app_made: "artifact_id" };
 /** A row in a table that has none yet: its keys name rows there are, and in one that knows of apps its words are the app's id. */
 async function fill(table: string) {
   type Column = {
@@ -153,7 +158,7 @@ async function fill(table: string) {
     const isKeyOfIts = of?.startsWith("workspace_app") && of !== table;
     // By no foreign key, a loose table names the app in one of these.
     const isItsId = [...ITS_ID, "connection_id"].includes(name) && !of;
-    if (!needed && !isKeyOfIts && !isItsId && name !== "org_id") return [];
+    if (!needed && !isKeyOfIts && !isItsId && name !== "org_id" && name !== ONE_OF[table]) return [];
     const value = of
       ? sql`(select ${sql.identifier(ofColumn)} from ${sql.identifier(of)} limit 1)`
       : isItsId
