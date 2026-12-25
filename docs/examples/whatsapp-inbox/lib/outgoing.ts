@@ -1,6 +1,7 @@
 /** An answer on its way, once, though Meta has no way to say "you sent me this already". */
 import { type Ctx, durable, PlatformError, schedule, z } from "@agenteschat/app";
 import { folderOf } from "./added";
+import { startDrafts } from "./drafts";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
 import type { Way } from "./incoming";
@@ -266,6 +267,7 @@ export const leftBehind = schedule({ every: "5 minutes" }, async (ctx) => {
   );
   for (const one of rows) await start(ctx, one);
   await startFetching(ctx, null);
+  await startDrafts(ctx);
   // One whose code somebody asked for and that never set off. Starting one that runs does nothing.
   const asked = await ctx.sql.exec<{ number: string }>("select number from phones where state = 'asked'");
   for (const { number } of asked.rows) await ctx.listeners.phone.start(phoneKey(number));

@@ -89,6 +89,14 @@ Two people decide, and you can do neither for them. Say both to the person.
 - Where it may act, a person approves each write to a connected app and whatever else is sensitive. The card goes to
   whoever started the execution, or to the app's owner, so give the wait time for that. Tasks it never touches, since
   their people would hear of it: take what is to be done from the answer.
+- The app's owner, and whoever manages the workspace's apps and has the app, reads the answer in the execution for 30 days,
+  as every Step's (`durable.md`). Say so to people before an agent answers from what only some of them may see.
+- **The agent answers with all that it can read itself**, which may be more than whoever reads the answer may see, or than a
+  customer should. The brief may ask it to keep to what you hand it, and nothing makes sure of that. Tell the person to pick
+  an agent with few tools and channels for such work.
+- A brief that is too long is refused each time it is tried, so cut each part of it after you laid it out, not before.
+- What the agent was given may change while it works. Read the rows again before you keep its answer, and let go of one
+  whose source was deleted meanwhile.
 - `maxCostUsd` stops one that costs more. An agent that thinks on a plan costs nothing by the call, so there it holds
   nothing: its plan's own limits do.
 

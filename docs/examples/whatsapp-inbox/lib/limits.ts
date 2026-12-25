@@ -13,3 +13,8 @@ export const MOST = 300;
 export const FILES = 10;
 /** How often a part of a paired phone's history is tried, a minute after another. */
 export const HISTORY_TRIES = 5;
+/** How much of a conversation an agent is given for a draft, in characters, how long it has, and what it may spend. One
+    message of nothing but line breaks takes 20,000 of them, and the last one always has to fit. */
+export const DRAFT_CHARS = 40_000;
+export const DRAFT_WAIT = "15 minutes";
+export const DRAFT_USD = 0.2;

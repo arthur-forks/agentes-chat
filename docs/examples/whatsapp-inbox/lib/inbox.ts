@@ -1,6 +1,7 @@
 /** What the team does with the conversations: the tools behind the page, which agents may be given too. */
 import { AppError, type Ctx, mutation, query, shownFile, z } from "@agenteschat/app";
 import { addedTo, folderOf } from "./added";
+import { Draft } from "./drafts";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
 import type { Way } from "./incoming";
@@ -127,6 +128,8 @@ async function put(ctx: Ctx, { conversation, parts, seen, attempt, again }: Answ
     ), past as (
       update messages m set let_be = true from made
       where m.conversation = made.conversation and m.id <= $3 and m.id is distinct from $6 and ${IS_LOST}
+    ), drafted as (
+      delete from drafts d using made where $6::bigint is null and d.conversation = made.conversation and d.person = $4
     )
     select made.id, open.to_name as to, exists (select 1 from files where message = made.id) as file
     from made join open on open.id = made.conversation order by made.id`,
@@ -239,10 +242,13 @@ export const inbox = {
         earlier: z.boolean(),
         seen: Id.describe("What to give when you answer it or let it be: how far you have read"),
         addTo: z.string().nullable().describe("Where a person's files for an answer go. Null for an agent"),
+        draft: Draft.nullable().describe(
+          "What an agent drafted for whoever reads this. A person sends it, or lets it go",
+        ),
       }),
     },
     async (ctx, { conversation, before }) => {
-      const [head, found] = await ctx.sql.batch([
+      const [head, found, drafted] = await ctx.sql.batch([
         [
           `select id, name, number, ${WAITS} as waiting, way, case when way = 'meta' then wrote_at + $2::interval end as until,
             ${IS_PAIRED} as paired,
@@ -266,6 +272,12 @@ export const inbox = {
             ) newest
           ) m left join media f on f.message = m.id order by at desc, id desc`,
           ...[conversation, before ?? null],
+        ],
+        [
+          `select id, state, body as text, note,
+            exists (select 1 from messages m where m.conversation = d.conversation and m.id > d.seen and m.incoming) as old
+          from drafts d where conversation = $1 and person = $2`,
+          ...[conversation, ctx.caller.person?.id ?? null],
         ],
       ]);
       const [one] = (head?.rows ?? []) as {
@@ -304,6 +316,7 @@ export const inbox = {
         earlier: rows.length > kept.length,
         seen,
         addTo: await ctx.files.folder(folderOf(conversation)),
+        draft: ((drafted?.rows ?? []) as z.infer<typeof Draft>[])[0] ?? null,
       };
     },
   ),

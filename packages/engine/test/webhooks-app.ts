@@ -17,6 +17,7 @@ import {
   webhookAddress,
 } from "../src/index";
 import { APP_CHANGED_JOB } from "../src/workspace-apps/database/changes";
+import type { agentAtWork } from "./assignments-app";
 import {
   type ExecutionsApp,
   executionsApp,
@@ -44,10 +45,26 @@ export type WebhooksApp = Awaited<ReturnType<typeof webhooksApp>>;
 export async function webhooksApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   source: string | Record<string, string>,
-  more: { deps?: Partial<AppWebhookDeps>; files?: Record<string, string>; outside?: Outside } = {},
+  more: {
+    deps?: Partial<AppWebhookDeps>;
+    files?: Record<string, string>;
+    outside?: Outside;
+    /** The agent that works for it, where it gives one work. */
+    atWork?: ReturnType<typeof agentAtWork>;
+  } = {},
 ) {
   const files = typeof source === "string" ? { "index.ts": source, ...TABLES, ...more.files } : source;
-  const a: ExecutionsApp = await executionsApp(sandbox, files, more.outside);
+  const { atWork } = more;
+  const a: ExecutionsApp = await executionsApp(
+    sandbox,
+    files,
+    more.outside,
+    atWork && ((f) => f.artifactDeps.blobs),
+    undefined,
+    undefined,
+    atWork?.workspace,
+  );
+  const agent = atWork?.of(a);
   const deps: AppWebhookDeps = { ...a.deps, ...hooksOf(a), now: a.now, ...more.deps };
   const hooks = createAppWebhooks(deps);
   const inbox = { db: a.f.db, pubsub: a.f.pubsub, now: a.now, appWebhooks: hooks, appExecutions: a.executions };
@@ -56,6 +73,7 @@ export async function webhooksApp(
     orgId: String(orgId),
   });
   const jobs = {
+    ...agent?.jobs,
     [EXECUTION_JOB]: a.executions.run,
     [WEBHOOK_CALL_JOB]: hooks.run,
     [APP_HALTED_JOB]: ({ payload, orgId }: { payload: Record<string, unknown>; orgId: string | null }) =>
@@ -78,7 +96,7 @@ export async function webhooksApp(
   };
   return {
     ...a,
-    ...{ deps, hooks, addressed, at },
+    ...{ deps, hooks, addressed, at, agent },
     /** What its pages are opened and called with. */
     pages: a.deps,
     /** A call to a webhook's address as it is now, that nobody signed but whoever wrote the headers. */
@@ -108,7 +126,9 @@ export async function webhooksApp(
         await hooks.settled();
         await a.executions.tick();
         await hooks.tick();
-        if ((await drainOutbox(a.f.db, jobs, { now: a.now() })) === 0) return;
+        // The app's clock stands still, and what its agent does is dated by the database's.
+        const now = agent ? new Date(Math.max(a.now().getTime(), Date.now() + 1000)) : a.now();
+        if ((await drainOutbox(a.f.db, jobs, { now })) === 0) return;
       }
       throw new Error("it never came to rest");
     },

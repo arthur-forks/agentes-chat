@@ -87,7 +87,8 @@ await ctx.sql.batch([
 
 `select`, `insert`, `update`, `delete`, `merge` and `truncate`, with joins, `with`, window functions, full-text search and
 JSON. The rest is refused with `sql_refused`, which names it: `begin` and the like, `set`, the catalog's tables, functions
-that reach outside the database, that wait or that lock, and every extension's.
+that reach outside the database, that wait or that lock, and every extension's. So is an argument given by its name: write
+`$1::int * interval '1 day'`, not `make_interval(days => $1)`.
 
 ## Limits
 

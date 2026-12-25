@@ -108,7 +108,11 @@ the Vault, approvals, routines, the audit log and other apps' data. Say so when 
   thing as it is now, `gone` the ids of what was deleted or left the place. Then keep the new `since`. While `more` is
   true, ask again at once.
 - **`gone` is a promise the app keeps**: delete your copy of it. What a person deletes in the channel must not live on in
-  the app.
+  the app, nor in what the app made of it: a note, a sum, an answer that rests on it. So keep beside each of those which
+  messages it was made of. A thread that turns confidential comes in `gone` too, and nowhere else.
+- A page of long messages may be more than one statement takes (`data.md`). Write it in parts, or keep the start of each.
+- Ask `changes` in a tool or a schedule and not in a Step: a second try takes its next write for the one already made
+  (`durable.md`).
 - **`startOver: true` means the app can't be told any more**: it was away over 30 days, or the place was given anew. Read the
   whole list again and let go of what isn't in it.
 - An app that has to act as soon as somebody writes has a message handler instead (`messages.md`). `changes` is for what is
@@ -126,6 +130,11 @@ the Vault, approvals, routines, the audit log and other apps' data. Say so when 
 The app reads as itself, so **whatever it shows is seen by everyone who uses the app**. Where that matters, ask
 `ctx.workspace.canSee(ctx.caller.person.id, …)` first, with `{ need }`, `{ file }`, `{ page }` or `{ task }`. It says
 whether that person may see it in the workspace themselves. `ctx.workspace.people()` lists whom the app is open to.
+
+- Ask at every read, and keep no list of who may: people join and leave a channel any day.
+- What was made of two places is for whoever may see both. Making each thing of one place alone keeps it simple.
+- Of a channel that turned private or is gone, `canSee(id, { need })` throws `not_bound`, as every read does. Catch it and
+  show nothing of that channel, with a word on why, so that the rest of the page stays.
 
 What one person sees and the app was given no place for is read in their name, once they let it (`views.md`).
 
@@ -147,4 +156,4 @@ sentence for each in their language.
 
 ## What can't be done yet
 
-- `need.agent`, `need.person`, `need.browser` and `need.directory` keep a Version from going live too.
+- `need.person`, `need.browser` and `need.directory` keep a Version from going live too.

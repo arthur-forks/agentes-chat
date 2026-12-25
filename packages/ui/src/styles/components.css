@@ -8496,6 +8496,8 @@ html:not([data-pointer]) .ac-seg__item:focus-visible {
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  /* A name with no space in it breaks: its title is a flex line, which would run past the card. */
+  overflow-wrap: anywhere;
 }
 .ac-card__heading h2,
 .ac-card__heading h3 {

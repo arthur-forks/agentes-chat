@@ -7,6 +7,7 @@ import {
   Icon,
   LongText,
   Page,
+  Row,
   Skeleton,
   Stack,
   type ToolOutput,
@@ -30,8 +31,10 @@ type Message = Read["messages"][number];
 export interface Draft {
   text: string;
   files: AddedFile[];
+  /** The agent's draft that was put in, by its id: it goes in once, whatever becomes of its words. */
+  from: string | null;
 }
-export const NOTHING: Draft = { text: "", files: [] };
+export const NOTHING: Draft = { text: "", files: [], from: null };
 /** By what it was: a file is added when its upload ends, whatever was written meanwhile. */
 type OnDraft = (change: (draft: Draft) => Draft) => void;
 
@@ -108,7 +111,7 @@ export function Conversation(props: { id: string; before?: string; draft: Draft;
 }
 
 function Thread({
-  data: { conversation, messages, earlier, seen, addTo },
+  data: { conversation, messages, earlier, seen, addTo, draft: drafted },
   id,
   before,
   draft,
@@ -142,7 +145,14 @@ function Thread({
       {before ? (
         <Button onPress={() => back(`/inbox/${id}`)}>Newer messages</Button>
       ) : (
-        <Answer conversation={conversation} seen={seen} addTo={addTo} draft={draft} onDraft={onDraft} />
+        <Answer
+          conversation={conversation}
+          seen={seen}
+          addTo={addTo}
+          drafted={drafted}
+          draft={draft}
+          onDraft={onDraft}
+        />
       )}
     </Stack>
   );
@@ -228,9 +238,13 @@ function Answer({
   conversation,
   seen,
   addTo,
+  drafted,
   draft,
   onDraft,
-}: Pick<Read, "conversation" | "seen" | "addTo"> & Pick<Parameters<typeof Conversation>[0], "draft" | "onDraft">) {
+}: Pick<Read, "conversation" | "seen" | "addTo"> & { drafted: Read["draft"] } & Pick<
+    Parameters<typeof Conversation>[0],
+    "draft" | "onDraft"
+  >) {
   const { date, time } = useLocale();
   const now = useNow();
   const answer = useCall("inbox.answer");
@@ -264,10 +278,11 @@ function Answer({
     await answer.run({ conversation: conversation.id, text, files, seen, attempt });
     attempts.current = { of: "", is: "" };
     // What was still on its way as it went is the next answer's.
-    onDraft((now) => ({ text: "", files: now.files.filter(({ path }) => !files.includes(path)) }));
+    onDraft((now) => ({ ...now, text: "", files: now.files.filter(({ path }) => !files.includes(path)) }));
   };
   return (
     <Stack gap={2}>
+      <FromAgent conversation={conversation.id} drafted={drafted} draft={draft} onDraft={onDraft} />
       <Form
         submit="Send"
         call={answer}
@@ -305,5 +320,93 @@ function Answer({
         </span>
       )}
     </Stack>
+  );
+}
+
+/** What an agent drafts goes into an empty field by itself, and beside words of the person's own only as they say so. */
+function FromAgent({
+  conversation,
+  drafted,
+  draft,
+  onDraft,
+}: { conversation: string; drafted: Read["draft"] } & Pick<Parameters<typeof Conversation>[0], "draft" | "onDraft">) {
+  const ask = useCall("draft.ask");
+  const drop = useCall("draft.drop");
+  const isIn = drafted !== null && draft.from === drafted.id;
+  const isEmpty = draft.text === "";
+  const put = () => drafted && onDraft((now) => ({ ...now, text: drafted.text, from: drafted.id }));
+  useEffect(() => {
+    if (drafted?.state === "ready" && !isIn && isEmpty) put();
+  });
+  const again = () => void ask.run({ conversation }).catch(() => {});
+  // Its words go too, as long as they are still the agent's.
+  const letGo = () =>
+    void drop.run({ conversation }).then(
+      () => onDraft((now) => (now.text === drafted?.text ? { ...now, text: "" } : now)),
+      () => {},
+    );
+  const wrong = ask.error ?? drop.error;
+  const problem = wrong && <Alert tone="danger">{wrong.message}</Alert>;
+  if (!drafted)
+    return (
+      <Row>
+        {problem}
+        <Button size="sm" icon="agent" call={ask} onPress={again}>
+          Draft an answer
+        </Button>
+      </Row>
+    );
+  if (drafted.state === "asked")
+    return (
+      <>
+        {problem}
+        <Alert
+          title="An agent is drafting an answer"
+          actions={
+            <Button size="sm" call={drop} onPress={letGo}>
+              Stop waiting
+            </Button>
+          }
+        >
+          It takes a minute or more, and nothing is sent. You can write your own meanwhile.
+        </Alert>
+      </>
+    );
+  const isReady = drafted.state === "ready";
+  const old = drafted.old ? " They wrote again since." : "";
+  return (
+    <>
+      {problem}
+      <Alert
+        tone={isReady && !drafted.note && !drafted.old ? "neutral" : "warn"}
+        title={
+          isReady
+            ? isIn
+              ? "An agent drafted this. Read it before you send it."
+              : "An agent's draft is ready"
+            : "No draft came"
+        }
+        actions={
+          <>
+            <Button size="sm" call={drop} onPress={letGo}>
+              {isReady ? "Discard it" : "Close"}
+            </Button>
+            {(!isReady || drafted.old) && (
+              <Button size="sm" call={ask} onPress={again}>
+                Draft again
+              </Button>
+            )}
+            {isReady && !isIn && (
+              <Button size="sm" onPress={put}>
+                Put it in place of yours
+              </Button>
+            )}
+          </>
+        }
+      >
+        {`${isReady ? (drafted.note ? `Check first: ${sentence(drafted.note)}` : "") : sentence(drafted.note ?? "The agent gave none")}${old}`.trim() ||
+          undefined}
+      </Alert>
+    </>
   );
 }

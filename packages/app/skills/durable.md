@@ -137,6 +137,8 @@ was recorded. So the body has to go the same way every time, and everything it d
 - `console.log` in a Step and in the body goes there, `console.warn` and `console.error` with their level. An execution's
   log is for whoever mends the app. The secrets of accounts are taken out of it, and nothing else is: log an id, not a
   person's data.
+- **Its input, its result and what each Step and wait answered are read there as well, for 30 days.** Where people see
+  different things in the app, pass ids and keep the words in tables: a title is "A question", not the question.
 - An error's message is read there too. Say what was wrong and what to do: `throw new AppError("card_refused", "The card was refused")`.
 - **30 days after it ended** its input, result, Steps and log are gone, and `.get(id)` answers a `result` of `null`. A year
   after, so is the rest. Its `key` can be used again then. What the app needs for longer goes in its own tables.
