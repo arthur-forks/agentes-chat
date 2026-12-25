@@ -2,6 +2,9 @@
  * Giving an agent work (ADR 0409 §12): one Assignment for one time a Step asks, with the files it lends copied for the agent
  * alone. Where no agent takes it now, it is given all the same and has ended already, so that the app's code hears that where
  * it hears every other answer.
+ *
+ * What a test gives (ADR 0412 §6) is the app's Assignment as any other, in the one line it has with that agent and out of the
+ * one share. Its execution is the test's, and that alone tells it apart.
  */
 import { APP_ASSIGNMENTS_IN_LINE, type BlobStoreResolver } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, schema, type Transaction } from "@agenteschat/db";
@@ -12,6 +15,7 @@ import { openHiddenRoom } from "../../routine-room";
 import { type AppFileDeps, filesAt, fileValue } from "../app-files/records";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
+import { appItself } from "../database/records";
 import { holdApp, keepReceipt, receiptOf } from "../executions/state";
 import { type Copy, keepCopies, withCopies } from "../posts/copies";
 import { addUse, dayOf } from "../usage/store";
@@ -73,8 +77,15 @@ async function takerOf(tx: Executor, app: AppRef, need: string): Promise<Agent |
   return said?.isOn && agent && isAround(agent) ? agent : null;
 }
 
+/** A test says of a Need that nobody approved that it isn't: in the app itself no code runs that has one. */
+async function requireGiven(tx: Executor, app: AppRef, need: string): Promise<void> {
+  const its = and(eq(given.appId, app.id), eq(given.need, need));
+  if ((await tx.$count(given, its)) === 0) throw refusal("not_bound", { what: need });
+}
+
 /** Answers with the Assignment's id. Throws the `AppRefusal` the app's code meets. */
-export async function giveWork(deps: GiveDeps, app: AppRef, work: WorkAsked, giving: Giving): Promise<string> {
+export async function giveWork(deps: GiveDeps, asks: AppRef, work: WorkAsked, giving: Giving): Promise<string> {
+  const app = appItself(asks);
   const { db } = deps;
   const { once, over } = giving;
   const now = () => deps.now?.() ?? new Date();
@@ -83,7 +94,8 @@ export async function giveWork(deps: GiveDeps, app: AppRef, work: WorkAsked, giv
   const asked = await db.transaction(async (tx) => {
     const before = await receiptOf(tx, once);
     if (before !== null) return { before };
-    const lent = await filesAt(tx, app, work.files);
+    if (asks.test) await requireGiven(tx, app, work.need);
+    const lent = await filesAt(tx, asks, work.files);
     const agent = await takerOf(tx, app, work.need);
     if (agent) await assertRoomInLine(tx, app, agent.id);
     const key = agent && assignmentRoomKey(agent.id, app.id);
@@ -94,9 +106,9 @@ export async function giveWork(deps: GiveDeps, app: AppRef, work: WorkAsked, giv
   if (asked.before !== undefined) return asked.before;
   const { lent, roomId } = asked;
   // `before`: nobody reads the copies, since the work was given before, or nobody takes it.
-  const written = await withCopies(files, app, roomId ? lent : [], { channelId: roomId, over }, (copies) =>
+  const written = await withCopies(files, asks, roomId ? lent : [], { channelId: roomId, over }, (copies) =>
     db.transaction(async (tx): Promise<{ before: string } | { id: string }> => {
-      const held = await holdApp(tx, app);
+      const held = await holdApp(tx, asks);
       if (!held || held.pause) throw refusal("paused", held?.pause ? { reason: held.pause } : {});
       const before = await receiptOf(tx, once);
       if (before !== null) return { before };
@@ -120,7 +132,14 @@ export async function giveWork(deps: GiveDeps, app: AppRef, work: WorkAsked, giv
       if (takes) await lend(tx, app, copies, roomId);
       await addUse(tx, [{ orgId: app.orgId, appId: app.id, day: dayOf(at), measure: "assignments", amount: 1 }]);
       if (takes) await assignmentsMoved(tx, [app]);
-      await auditGiven(tx, app, agent, { id, need: work.need, files: lent.length, by: giving.personId, takes });
+      await auditGiven(tx, app, agent, {
+        id,
+        need: work.need,
+        files: lent.length,
+        by: giving.personId,
+        takes,
+        test: asks.test,
+      });
       await keepReceipt(tx, app.orgId, once, id);
       return takes ? { id } : { before: id };
     }),
@@ -161,7 +180,14 @@ async function auditGiven(
   tx: Transaction,
   app: AppRef,
   agent: Agent | null,
-  { id, need, files, by, takes }: { id: string; need: string; files: number; by: string | null; takes: boolean },
+  {
+    id,
+    need,
+    files,
+    by,
+    takes,
+    test,
+  }: { id: string; need: string; files: number; by: string | null; takes: boolean; test?: object },
 ) {
   // Nothing was given to anybody.
   if (!agent || !takes) return;
@@ -182,6 +208,7 @@ async function auditGiven(
       need,
       assignment: id,
       ...(files ? { files } : {}),
+      ...(test ? { test: true } : {}),
     },
   });
 }

@@ -1,0 +1,313 @@
+/** Test runs (ADR 0412 §5, §6): a Version's code on data of its own, driven by whoever builds it. */
+import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
+import { and, eq, isNotNull, isNull, rowsOf, schema, sql } from "@agenteschat/db";
+import { changeAppState, makeVersionLive, setAppHold, sweepTests } from "../src/index";
+import { workOffDeletion } from "./deletion-work";
+import { DAY, executionsSandbox, MINUTE } from "./executions-app";
+import { addMember } from "./fixtures";
+import { answered, everything, outsideService, type TestedApp, testedApp } from "./tested-app";
+
+setDefaultTimeout(60_000);
+const sandbox = executionsSandbox();
+const service = outsideService();
+afterAll(async () => {
+  await sandbox.close();
+  await service.stop();
+});
+let t: TestedApp;
+beforeEach(async () => {
+  service.seen.length = 0;
+  t = await testedApp(sandbox, { outside: service.outside });
+});
+afterEach(() => t.close());
+
+const notes = async () => answered(await t.test({ run: "tool", name: "notes" }));
+const started = async (name: string, input: unknown = {}): Promise<string> =>
+  answered(await t.test({ run: "tool", name: "start", input: { name, input } })).id;
+
+test("a tool of a Version that isn't live works on tables of its own", async () => {
+  await t.l.call("note", { what: "the app's" });
+  await t.next();
+  expect(await t.test({ run: "tool", name: "note", input: { what: "the test's" } })).toMatchObject({
+    content: expect.stringContaining("on data of its own, begun now and empty"),
+  });
+  expect(await notes()).toEqual(["the test's"]);
+  expect(await t.l.notes()).toEqual(["the app's"]);
+  // And begins again when asked to.
+  await t.test({ start_over: true });
+  expect(await notes()).toEqual([]);
+});
+
+test("of the live Version it is a use of the app itself, and says so", async () => {
+  const ran = await t.test({ run: "tool", name: "note", input: { what: "by the agent" } });
+  expect(ran.content).toContain("on the app itself and its data");
+  expect(await t.l.notes()).toEqual(["by the agent"]);
+  expect(await t.f.db.$count(schema.workspaceApps, isNotNull(schema.workspaceApps.testOf))).toBe(0);
+});
+
+describe("what it drives", () => {
+  test("a schedule is fired at once, for the slot it is told", async () => {
+    await t.next();
+    const slot = "2027-01-05T09:00:00.000Z";
+    await t.test({ run: "schedule", name: "nightly", firing: { slot, missed: 2 } });
+    expect(await notes()).toEqual([`fired ${JSON.stringify({ slot, missed: 2 })}`]);
+    expect(await t.f.db.$count(schema.workspaceAppScheduleFirings)).toBe(0);
+  });
+
+  test("a webhook takes a made-up call as it takes a service's: its method, its signature, its size", async () => {
+    await t.next();
+    const call = (more: object) => t.test({ run: "webhook", name: "hook", call: { method: "POST", ...more } });
+    const body = `await ctx.sql.exec("insert into notes (what) values ($1)", given.method + " " + given.path + " " + given.headers["x-kind"])`;
+    const signed = await call({ body, path: "/orders", headers: { "X-Kind": "paid" } });
+    expect(signed.isError).toBeFalsy();
+    expect((await call({ body, signature: "missing" })).content).toContain("answers 401");
+    expect((await call({ body, signature: "invalid" })).content).toContain("answers 401");
+    expect((await call({ body: "x".repeat(2000) })).content).toContain("answers 413");
+    expect((await call({ method: "PUT", body })).content).toContain("answers 405");
+    expect(await notes()).toEqual(["POST /orders paid"]);
+    const read = await call({ method: "GET", query: { who: "Bia" } });
+    expect(answered(read)).toMatchObject({ status: 200, body: "hello Bia" });
+    expect(await t.f.db.$count(schema.workspaceAppWebhookCalls)).toBe(0);
+  });
+
+  test("a message that nobody wrote comes to its handler", async () => {
+    await t.next();
+    const text = `await ctx.sql.exec("insert into notes (what) values ($1)", given.author.name + " in " + given.ways[0].need)`;
+    await t.test({ run: "message", name: "desk", message: { text } });
+    expect(await notes()).toEqual([`${t.f.owner.name} in desk`]);
+  });
+
+  test("a sleeping execution is woken, and one that waits is answered", async () => {
+    await t.next();
+    const [sleeps, waits] = [await started("sleeps"), await started("waits")];
+    await t.l.settle();
+    expect((await t.test()).content).toMatch(new RegExp(`sleeps ${sleeps}: sleeping, sleep "a while" until `));
+    await t.test({ run: "execution", name: sleeps, act: "wake" });
+    await t.test({ run: "execution", name: waits, act: "answer", event: { name: "answer", payload: { yes: 1 } } });
+    await t.l.settle();
+    expect(await t.l.states([sleeps, waits])).toEqual(["done", "done"]);
+    expect(await notes()).toEqual(["slept"]);
+    expect((await t.test({ name: waits })).content).toContain('Result: {"yes":1}');
+    expect(await t.test({ run: "execution", name: sleeps, act: "wake" })).toMatchObject({
+      isError: true,
+      data: { code: "not_running" },
+    });
+  });
+
+  test("one that Halted is told to the builder alone, and is tried again or cancelled", async () => {
+    await t.next();
+    const code = `if ((await ctx.sql.exec("select 1 from notes")).rows.length === 0) throw new Error("no note yet"); return "well"`;
+    const [mended, given] = [await started("steps", code), await started("steps", code)];
+    await t.l.settle();
+    expect((await t.test({ name: mended })).content).toContain("no note yet");
+    await t.l.work();
+    expect(await t.f.db.$count(schema.notifications, eq(schema.notifications.kind, "workspace_app_halted"))).toBe(0);
+    await t.test({ run: "tool", name: "note", input: { what: "now" } });
+    await t.test({ run: "execution", name: mended, act: "retry" });
+    await t.test({ run: "execution", name: given, act: "cancel" });
+    await t.l.settle();
+    expect(await t.l.states([mended, given])).toEqual(["done", "cancelled"]);
+  });
+
+  test("a Listener runs for 15 minutes a start, and says what it logged", async () => {
+    await t.next();
+    await t.l.tick();
+    expect(await t.l.rows()).toHaveLength(1);
+    const act = (what: string) => t.test({ run: "listener", name: "line", act: what });
+    const ofTest = async () => (await t.l.rows()).find(({ appId }) => appId !== t.l.app.id);
+    await act("start");
+    await t.l.tick();
+    await t.l.until(async () => (await ofTest())?.upAt != null);
+    await t.l.until(async () => (await t.test()).content.includes("[info] up"));
+    // Asked for again, it goes on for as long from then.
+    await t.l.after(10 * MINUTE);
+    await act("start");
+    await t.l.after(10 * MINUTE);
+    expect((await ofTest())?.stoppedAt).toBeNull();
+    await t.l.after(5 * MINUTE + 1000);
+    await t.l.until(async () => (await ofTest())?.holder === null);
+    expect(await ofTest()).toMatchObject({ stoppedBy: "app" });
+    expect((await t.test()).content).toContain("line: stopped");
+    // The app's own went on all along.
+    expect((await t.l.rows()).find(({ appId }) => appId === t.l.app.id)?.stoppedAt).toBeNull();
+    await act("restart");
+    await t.l.tick();
+    await t.l.until(async () => (await ofTest())?.upAt != null);
+    await act("stop");
+    await t.l.tick();
+    await t.l.until(async () => (await ofTest())?.holder === null);
+  });
+});
+
+describe("what people would get of it", () => {
+  test("a post, a notification and what it makes are written down with their content, and reach nobody", async () => {
+    await t.next();
+    const before = await t.f.db.$count(schema.messages);
+    const ran = await t.act(`
+      const post = await ctx.needs.desk.post({ text: "The month is closed" });
+      await ctx.needs.desk.edit(post.id, { text: "The month is closed now" });
+      await ctx.notifications.raise({ key: "k", to: "audience", title: "Look at the month" });
+      const page = await ctx.makes.pages.create({ title: "March", text: "All of it" });
+      return [typeof post.id, typeof page.id];`);
+    expect(answered(ran)).toEqual({ gave: ["string", "string"] });
+    for (const said of ["The month is closed now", "Look at the month", "March", "given to nobody"])
+      expect(ran.content).toContain(said);
+    await t.l.work();
+    expect(await t.f.db.$count(schema.messages)).toBe(before);
+    expect(await t.f.db.$count(schema.wikiPages)).toBe(0);
+    expect(await t.f.db.$count(schema.notifications)).toBe(0);
+  });
+
+  test("a call to an approved service really happens, with the app's account, and the answer says so", async () => {
+    await t.next();
+    const ran = await t.act(`
+      const { key } = await ctx.accounts.shop.get();
+      return (await fetch("https://api.example.com/pay", { method: "POST", headers: { "x-key": key }, body: "10" })).json();`);
+    expect(answered(ran)).toEqual({ gave: { paid: true } });
+    expect(service.seen).toEqual([
+      { host: "api.example.com", method: "POST", path: "/pay", key: "the key of shop", body: "10" },
+    ]);
+    expect(ran.content).toContain("were real, and what they did there happened:\n- POST api.example.com: 200");
+  });
+});
+
+test("what nobody approved is refused, by the name of what needs it", async () => {
+  await t.next(everything({ fresh: true }));
+  const refusals: [string, string, string][] = [
+    [`return (await fetch("https://new.example.com/")).status`, "new.example.com", "host"],
+    [`return ctx.accounts.bank.get()`, "bank", "account"],
+    [`return ctx.needs.other.post({ text: "Hi" })`, "other", "need"],
+    [`return ctx.needs.other.history()`, "other", "need"],
+    [`return ctx.makes.tasks.create({ title: "Look", for: "${t.f.owner.id}" })`, "tasks", "makes"],
+    [`return ctx.listeners.spare.start()`, "spare", "listener"],
+    [`return ctx.webhooks.open.url()`, "open", "webhook"],
+  ];
+  for (const [code, what, reason] of refusals)
+    expect(answered(await t.act(code))).toMatchObject({ code: "needs_approval", what, reason });
+  const start = await t.test({ run: "listener", name: "spare", act: "start" });
+  expect(start).toMatchObject({ isError: true, data: { code: "needs_approval" } });
+  expect(start.content).toContain("spare (listener), which nobody has approved");
+  expect(service.seen).toEqual([]);
+  // What is approved goes on beside it.
+  expect(answered(await t.act(`return (await fetch("https://api.example.com/")).status`))).toEqual({ gave: 200 });
+});
+
+describe("whose it is", () => {
+  test("nobody tries an app they may not have changed", async () => {
+    await t.next();
+    await t.as((await addMember(t.f.db, t.f.org.id, "member", "bia")).id);
+    expect(await t.test({ run: "tool", name: "notes" })).toMatchObject({ isError: true });
+    expect(await t.query()).toMatchObject({ isError: true });
+  });
+
+  test("an app has 120 of them an hour, whichever Version they are of", async () => {
+    await t.next();
+    for (let i = 0; i < 120; i++)
+      await t.deps.rateLimiter.consume(`workspace-app-test:${t.l.app.id}`, { limit: 120, windowMs: 3600_000 });
+    expect(await t.test({ run: "tool", name: "notes" })).toMatchObject({
+      isError: true,
+      data: { code: "rate_limited" },
+    });
+    expect((await t.test({ version: 1, run: "tool", name: "notes" })).data).toMatchObject({ code: "rate_limited" });
+  });
+});
+
+describe("its data, for whoever builds the app", () => {
+  test("its tables are read and filled with SQL, and cut to what fits an answer", async () => {
+    await t.next();
+    expect((await t.query()).content).toMatch(/- notes, 0 rows, .*: id bigint, what text/);
+    const filled = await t.query(
+      "insert into notes (what) select 'n' || g from generate_series(1, 300) g; select count(*) from notes",
+    );
+    expect(filled.content).toContain("300 rows changed");
+    expect(filled.content).toContain('["300"]');
+    const all = await t.query("select id, what from notes order by id");
+    expect(all.content).toContain('["200","n200"]');
+    expect(all.content).not.toContain("n201");
+    expect(all.content).toContain("[200 of 300 rows");
+    expect(await notes()).toHaveLength(300);
+    expect(await t.l.notes()).toEqual([]);
+  });
+
+  test("no statement changes its shape, runs EXPLAIN ANALYZE, leaves its schema or is kept beside one that fails", async () => {
+    await t.next();
+    for (const sql of [
+      "alter table notes add column n int",
+      "drop table notes",
+      "explain analyze select * from notes",
+      "explain (analyze) select * from notes",
+      "explain select 1; delete from notes",
+      "select * from public.users",
+      "insert into notes (what) values ('kept?'); select * from nothing",
+    ])
+      expect([sql, (await t.query(sql)).isError]).toEqual([sql, true]);
+    expect((await t.query("explain select * from notes where what = 'a'")).content).toContain("Scan on");
+    expect(await notes()).toEqual([]);
+  });
+
+  test("the live app's is never read or written so", async () => {
+    expect(await t.query("select * from notes")).toMatchObject({
+      isError: true,
+      data: { code: "workspace_app.is_live" },
+    });
+  });
+});
+
+describe("it ends", () => {
+  const { workspaceApps } = schema;
+  const tests = () =>
+    t.f.db
+      .select()
+      .from(workspaceApps)
+      .where(and(isNotNull(workspaceApps.testOf), isNull(workspaceApps.deletedAt)));
+  /** The schemas of apps and tests that PostgreSQL has. */
+  const schemas = async () =>
+    rowsOf(await t.f.db.execute(sql`select nspname from pg_namespace where nspname like 'app\\_%'`)).length;
+
+  test("as its Version goes live, with nothing of it in the app", async () => {
+    const version = await t.next();
+    await t.test({ run: "tool", name: "note", input: { what: "the test's" } });
+    const id = await started("sleeps");
+    await makeVersionLive(t.deps as never, t.l.asking, { version: version.number, live: 1 });
+    expect(await tests()).toEqual([]);
+    expect(await t.l.notes()).toEqual([]);
+    expect(await t.test({ run: "execution", name: id, act: "wake" })).toMatchObject({ isError: true });
+    expect(await schemas()).toBe(2);
+    // The workers take away what it had, once its last calls were counted.
+    await t.f.db.update(workspaceApps).set({ eraseFrom: sql`now()` }).where(isNotNull(workspaceApps.testOf));
+    await workOffDeletion({ ...t.f, appSandbox: t.l.appSandbox, blobs: t.deps.blobs }, 5 * MINUTE);
+    expect(await schemas()).toBe(1);
+    expect(await t.f.db.$count(workspaceApps)).toBe(1);
+    expect(await t.f.db.$count(schema.workspaceAppExecutions)).toBe(0);
+    expect(await t.l.notes()).toEqual([]);
+  });
+
+  test("once nobody used it for 7 days", async () => {
+    await t.next();
+    await t.test({ run: "tool", name: "notes" });
+    await sweepTests(t.f.db, new Date(Date.now() + 7 * DAY - MINUTE));
+    expect(await tests()).toHaveLength(1);
+    await sweepTests(t.f.db, new Date(Date.now() + 7 * DAY + MINUTE));
+    expect(await tests()).toEqual([]);
+  });
+
+  test("the one unused for longest, as a fourth begins", async () => {
+    const versions = [await t.next(), await t.next(), await t.next(), await t.next()];
+    const run = (at: number) => t.test({ version: versions[at]?.number, run: "tool", name: "notes" });
+    for (const at of [0, 1, 2, 0, 3]) await run(at);
+    expect((await tests()).map(({ liveVersionId }) => liveVersionId).sort()).toEqual(
+      [versions[0], versions[2], versions[3]].map((one) => one?.id as string).sort(),
+    );
+  });
+
+  test("as the app is archived, and none begins while it is held", async () => {
+    await t.next();
+    await t.test({ run: "tool", name: "notes" });
+    await setAppHold({ db: t.f.db }, t.f.org.id, t.l.app.id, { held: true, reason: null, notice: "silent" });
+    expect(await t.test({ run: "tool", name: "notes" })).toMatchObject({ data: { code: "workspace_app.held" } });
+    expect(await tests()).toHaveLength(1);
+    await setAppHold({ db: t.f.db }, t.f.org.id, t.l.app.id, { held: false, reason: null, notice: "silent" });
+    await changeAppState(t.deps as never, t.l.asking, "archive");
+    expect(await tests()).toEqual([]);
+  });
+});

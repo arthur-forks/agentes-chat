@@ -14,6 +14,7 @@ import { refusal } from "../database/answers";
 import { writeOf } from "../executions/ask";
 import type { AppPlacesDeps, PlacesAsking } from "../places/ask";
 import { fitWords, type SaidDeps } from "../said";
+import { recordedMakes } from "../tests/records";
 import type { MakesAsk } from "./approved";
 import { deleteFile, makeFile, updateFile } from "./files";
 import { deletePage, makePage, updatePage } from "./pages";
@@ -81,12 +82,19 @@ export interface MakesAsking {
   makes: readonly MakesAsk[];
 }
 
+const MAKING = { makeFile, updateFile, deleteFile, makePage, updatePage, deletePage, makeTask, updateTask, deleteTask };
+
 /** One for each call. Null: this is no path of what an app makes. */
 export function answerMakes(
   deps: AppPlacesDeps & SaidDeps,
   app: AppRef,
   asking: PlacesAsking & AccountsAsking & MakesAsking,
 ): (what: string, request: Request, whole: AnswerWhole) => Promise<Response | null> {
+  // What a test makes is written down, and is in no list of the workspace's (ADR 0412 §6).
+  const making = app.test ? recordedMakes : MAKING;
+  const settle = async (id: string) => {
+    if (!app.test) await settleNew(deps, app, id);
+  };
   /** Every text of what is asked with no secret of the app's accounts in it. */
   const fit = async <T extends object>(asked: T): Promise<T> => {
     const words = Object.entries(asked).flatMap(([key, value]) =>
@@ -134,35 +142,35 @@ export function answerMakes(
       const acts: Record<What, () => Promise<unknown>> = {
         "files-create": async () => {
           const given = await fit(as("files-create"));
-          return makeFile(deps, app, { ...given, file: await fileOf(given) }, how);
+          return making.makeFile(deps, app, { ...given, file: await fileOf(given) }, how);
         },
         "files-update": async () => {
           const given = await fit(as("files-update"));
-          return updateFile(deps, app, its, { ...given, file: weighPath(given.file) }, how);
+          return making.updateFile(deps, app, its, { ...given, file: weighPath(given.file) }, how);
         },
-        "files-delete": () => deleteFile(deps, app, its, how),
-        "pages-create": async () => makePage(deps, app, await fit(as("pages-create")), how),
-        "pages-update": async () => updatePage(deps, app, its, await fit(as("pages-update")), how),
-        "pages-delete": () => deletePage(deps, app, its, how),
+        "files-delete": () => making.deleteFile(deps, app, its, how),
+        "pages-create": async () => making.makePage(deps, app, await fit(as("pages-create")), how),
+        "pages-update": async () => making.updatePage(deps, app, its, await fit(as("pages-update")), how),
+        "pages-delete": () => making.deletePage(deps, app, its, how),
         "tasks-create": async () => {
           const given = as("tasks-create");
           const place = given.in === undefined ? undefined : asking.places.find(({ need }) => need === given.in);
           if (given.in !== undefined && !place) throw refusal("not_bound", { what: given.in });
           if (place && !place.posts)
             throw new NotTaken(`the app doesn't post in ${given.in}: post: true in its Need asks to`);
-          return makeTask(deps, app, { ...(await fit(given)), place }, how);
+          return making.makeTask(deps, app, { ...(await fit(given)), place }, how);
         },
         "tasks-update": async () => {
-          await updateTask(deps, app, its, await fit(as("tasks-update")), how);
-          await settleNew(deps, app, its);
+          await making.updateTask(deps, app, its, await fit(as("tasks-update")), how);
+          await settle(its);
         },
-        "tasks-delete": () => deleteTask(deps, app, its, how),
+        "tasks-delete": () => making.deleteTask(deps, app, its, how),
       };
       const act = acts[what as What];
       if (target === null)
         return await whole(async () => {
           const answer = (await act()) as string;
-          await settleNew(deps, app, (JSON.parse(answer) as { id: string }).id);
+          await settle((JSON.parse(answer) as { id: string }).id);
           return answer;
         });
       await act();

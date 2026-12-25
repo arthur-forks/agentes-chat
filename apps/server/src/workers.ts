@@ -123,6 +123,7 @@ import {
   sweepPlugins,
   sweepStoredFiles,
   sweepSupportRequests,
+  sweepTests,
   sweepWidgetDrafts,
   sweptBefore,
   type VoiceDeps,
@@ -428,6 +429,8 @@ export const WORKER_INTERVALS_MS = {
   appUsageSweep: 60 * 60_000,
   /** Apps' pauses that began or ended by the clock (ADR 0414 §1): the day turned, or a server that keeps less started. */
   appPauses: 60_000,
+  /** The tests of Versions that nobody used for 7 days, and what is too old of what the others did (ADR 0412 §5, §7). */
+  appTests: 60_000,
   /** Apps' accounts whose Vault item was lost in a way that says nothing to them (ADR 0408 §7), as when a role goes. */
   appAccounts: 60_000,
   /** Whether what the storage lost of apps is back (ADR 0404 §13), as after a restore of the database alone. */
@@ -796,6 +799,9 @@ export function startWorkers(deps: WorkerDeps) {
     });
     every("appAccounts", WORKER_INTERVALS_MS.appAccounts, () => sweepAppAccounts({ db }));
     every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
+    every("appTests", WORKER_INTERVALS_MS.appTests, async () => {
+      if (await sweepsHere(db, deps.role)) await sweepTests(db);
+    });
     every("appPlaces", WORKER_INTERVALS_MS.appPlaces, async () => {
       if (!(await sweepsHere(db, deps.role))) return;
       await forgetTouched(db);

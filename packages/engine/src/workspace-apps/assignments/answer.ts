@@ -9,7 +9,7 @@ import {
   APP_ASSIGNMENT_MISFITS,
   AppRefusal,
 } from "@agenteschat/adapters";
-import { and, eq, sql } from "@agenteschat/db";
+import { and, eq, schema, sql } from "@agenteschat/db";
 import { type ArtifactActor, fileForAnswer } from "../../artifacts";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import { formatBytes } from "../../format";
@@ -25,6 +25,8 @@ import { assignmentIdOf } from "./share";
 import { type Assignment, assignments, byId, endAssignments } from "./state";
 
 export type AnswerDeps = Omit<AppFileDeps, "db">;
+
+const { workspaceAppExecutions: executions } = schema;
 
 const refused = (content: string): ToolOutput => ({ content, isError: true });
 const over = () => refused(ASSIGNED_REFUSALS.over);
@@ -67,7 +69,13 @@ export function createAssignmentToolSource(deps: AnswerDeps): ToolSource {
       if (!row || !ctx.runId) return over();
       const weighed = await weigh(ctx, row, input.answer);
       if ("said" in weighed) return weighed.said;
-      const app: AppRef = { id: row.appId, orgId: row.orgId };
+      // Whose files they become: of work that a test gave, the test's.
+      const [asks] = await ctx.db
+        .select({ id: executions.appId, orgId: executions.orgId })
+        .from(executions)
+        .where(eq(executions.id, row.executionId));
+      if (!asks) return over();
+      const app: AppRef = asks;
       const files: AppFileDeps = { ...deps, db: ctx.db };
       const actor: ArtifactActor = {
         type: "agent",

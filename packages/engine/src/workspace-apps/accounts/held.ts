@@ -26,10 +26,10 @@ import { recordAudit } from "../../audit";
 import { noteChange } from "../account-changes/state";
 import { refusal } from "../database/answers";
 import { enqueueAppChanged } from "../database/changes";
-import type { AppRef } from "../database/records";
+import { type AppRef, appItself } from "../database/records";
 import { holdApp, lockAccounts } from "../executions/state";
 import { listeners, oneLine } from "../listeners/state";
-import { isThereSql } from "../seen";
+import { isKeptSql } from "../seen";
 import {
   accountsToApprove,
   approvedAccounts,
@@ -75,7 +75,7 @@ const isKey = (key: string | undefined): key is string =>
   key !== undefined && key.trim() !== "" && key.length <= APP_ACCOUNT_KEY_CHARS && !key.includes("\0");
 
 /** Over the accounts: a deleted app has none, though its code still runs once to log out of them. */
-const isKeptSql = sql`exists (select 1 from ${workspaceApps} where ${workspaceApps.id} = ${accounts.appId} and ${isThereSql})`;
+const isOfKeptSql = sql`exists (select 1 from ${workspaceApps} where ${workspaceApps.id} = ${accounts.appId} and ${isKeptSql})`;
 /** Over them: the person lent it, and for a call like this one. */
 const isLentFor = (caller: AppCaller) => and(isLentNowSql, presentIn(caller) ? undefined : eq(accounts.away, true));
 
@@ -152,7 +152,8 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
     });
   };
   const isApproved = async (tx: Executor, app: AppRef, name: string, one: DeclaredAccount) =>
-    accountsToApprove(declaredAccounts({ accounts: { [name]: one } }), await approvedAccounts(tx, app.id)).length === 0;
+    accountsToApprove(declaredAccounts({ accounts: { [name]: one } }), await approvedAccounts(tx, appItself(app).id))
+      .length === 0;
   const appNamed = async (tx: Executor, { id }: AppRef) => {
     const [app] = await tx.select().from(workspaceApps).where(eq(workspaceApps.id, id));
     if (!app) throw refusal("paused", { reason: "archived" });
@@ -165,6 +166,8 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
     what: "connected" | "replaced" | "removed",
     { account, key, by }: { account: string; key: string; by: string | null },
   ) => {
+    // A test's sign-in is the test's alone: nobody's account changed.
+    if (app.test) return;
     const { name, handle } = await appNamed(tx, app);
     await recordAudit(tx, {
       orgId: app.orgId,
@@ -187,7 +190,7 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
         ? await db
             .select()
             .from(accounts)
-            .where(and(its, isKeptSql, person ? isLentFor(asking.caller) : undefined))
+            .where(and(its, isOfKeptSql, person ? isLentFor(asking.caller) : undefined))
         : [];
       if (!row) throw person ? refusal("not_lent", notLent(account)) : refusal("not_bound", { what: account });
       if (row.broken) throw refusal("needs_reconnect", { what: account, reason: row.broken });
@@ -240,7 +243,9 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       const rows = await db
         .select({ key: accounts.key, broken: accounts.broken })
         .from(accounts)
-        .where(and(eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId), isKeptSql))
+        .where(
+          and(eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId), isOfKeptSql),
+        )
         .orderBy(asc(accounts.key))
         .limit(APP_ACCOUNTS_IN_ONE);
       return rows.map(({ key, broken }) => ({ key, state: broken ? "needs_reconnect" : "connected" }));

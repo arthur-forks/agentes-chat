@@ -23,10 +23,12 @@ import { feedDeleted } from "../operator-feed";
 import { trackDeleted } from "../product-events";
 import { type Asking, managedApp } from "../requests";
 import { appRefusal } from "../standing";
-import { APP_DELETE_JOB, type AppErasureDeps, eraseApp, type MayErase } from "./erase";
+import { APP_DELETE_JOB, endTests, testsOf } from "../tests/end";
+import { type AppErasureDeps, eraseApp, type MayErase } from "./erase";
 import { logOutsOf, runLogOuts, servicesOf } from "./log-out";
 
-export { APP_DELETE_JOB, type AppErasureDeps, enqueueLeftAppDeletions, eraseApp, runAppDeletion } from "./erase";
+export { APP_DELETE_JOB } from "../tests/end";
+export { type AppErasureDeps, enqueueLeftAppDeletions, eraseApp, runAppDeletion } from "./erase";
 
 const { outbox, workspaceApps } = schema;
 
@@ -51,6 +53,7 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
     })
     .where(eq(workspaceApps.id, app.id));
   await endAssignments(tx, eq(assignments.appId, app.id), { state: "stopped", why: "archived" }, new Date());
+  await endTests(tx, testsOf(app.id));
   await enqueueAppChanged(tx, app, { state: true });
 }
 

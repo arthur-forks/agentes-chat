@@ -3,21 +3,20 @@
  * raises or resolves is checked and kept here, and a job then makes the inboxes say so (`deliver.ts`).
  */
 import { createHash, randomUUID } from "node:crypto";
-import {
-  APP_NOTICE_KEY_CHARS,
-  APP_NOTICE_LINE_CHARS,
-  APP_NOTICE_TITLE_CHARS,
-  type AppCaller,
-} from "@agenteschat/adapters";
+import { APP_NOTICE_KEY_CHARS, APP_NOTICE_LINE_CHARS, APP_NOTICE_TITLE_CHARS } from "@agenteschat/adapters";
 import { and, eq, schema, sql, type Transaction } from "@agenteschat/db";
 import { z } from "zod";
 import { cutMarked } from "../../format";
 import { enqueue } from "../../outbox";
+import type { AccountsAsking } from "../accounts/service";
 import { isKept, link, nth, word } from "../asked";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
+import { appItself } from "../database/records";
 import { type AskingStep, writeOf } from "../executions/ask";
 import { type AppExecutionDeps, holdApp, keepReceipt, receiptOf } from "../executions/state";
+import { fitWords, type SaidDeps } from "../said";
+import { recordNotice } from "../tests/records";
 import { mayNotify } from "./people";
 import { noticeJob } from "./push";
 
@@ -66,12 +65,13 @@ export const NOTICE_ASK_BYTES = 64 * 1024;
 
 /** The answer as JSON. Null: the app's own code wrote what no `ctx` of ours asks. */
 export async function answerNotice(
-  deps: Pick<AppExecutionDeps, "db" | "wake" | "now">,
+  deps: Pick<AppExecutionDeps, "db" | "wake" | "now" | "accounts">,
   app: AppRef,
-  { readOnly, caller, step }: { readOnly: boolean; caller: AppCaller; step?: AskingStep },
+  asking: AccountsAsking & { readOnly: boolean; step?: AskingStep },
   what: NoticeAsk,
   body: unknown,
 ): Promise<string | null> {
+  const { readOnly, caller, step } = asking;
   const asked = NOTICE_ASKS[what].safeParse(body);
   if (!asked.success) return null;
   if (readOnly) throw refusal("read_only");
@@ -79,13 +79,20 @@ export async function answerNotice(
   // Which time it is of the same thing in a Step tells it from the next one on a later try.
   if (step && nth === undefined) return null;
   const once = step && writeOf(step, ["notifications", what, key], nth ?? 0);
+  const recorded = app.test && notice ? await fitNotice(deps, app, asking, notice) : notice;
   await deps.db.transaction(async (tx) => {
     const held = await holdApp(tx, app);
     if (!held) throw refusal("paused");
     if (held.pause) throw refusal("paused", { reason: held.pause });
     if (once && (await receiptOf(tx, once)) !== null) return;
     if (notice && typeof notice.to === "object" && "person" in notice.to)
-      await requireReachable(tx, app, notice.to.person);
+      await requireReachable(tx, appItself(app), notice.to.person);
+    if (app.test) {
+      // Raised by a test, nobody is told (ADR 0412 §6).
+      await recordNotice(tx, app, { key: noticeKey(key), notice: recorded, at: deps.now?.() ?? new Date() });
+      if (once) await keepReceipt(tx, app.orgId, once, "null");
+      return;
+    }
     const by = caller.person?.id;
     const now = {
       asked: randomUUID(),
@@ -107,8 +114,20 @@ export async function answerNotice(
     await enqueue(tx, noticeJob(app, noticeKey(key)));
     if (once) await keepReceipt(tx, app.orgId, once, "null");
   });
-  deps.wake?.();
+  if (!app.test) deps.wake?.();
   return "null";
+}
+
+/** What an agent may read of one that a test raised: its words with no secret of the app's accounts in them. */
+async function fitNotice<T extends { title: string; line?: string; link?: string }>(
+  deps: SaidDeps,
+  app: AppRef,
+  asking: AccountsAsking,
+  notice: T,
+): Promise<T> {
+  const [title, line, link] = await fitWords(deps, app, asking, [notice.title, notice.line, notice.link]);
+  if (title === undefined) throw refusal("unreachable", { reason: "server", retryable: true });
+  return { ...notice, title, line, link };
 }
 
 /** One person by id: of the audience, or approved beyond it. Anyone else is a widening nobody approved (ADR 0401 §3). */

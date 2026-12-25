@@ -18,7 +18,7 @@ import { feedReach } from "./operator-feed";
 import { trackReachApproved } from "./product-events";
 import { auditedAs, type ReachApp, toolPieceId } from "./reach";
 import { appArchived, dropAsked } from "./requests";
-import { appNamed, managesApp } from "./seen";
+import { appNamed, isAppSql, managesApp } from "./seen";
 import { type AppPauseReason, type AppStanding, assertAppCanWork, heldSql, isAppHeld, pausesSql } from "./standing";
 import { type AppVersion, versionOf } from "./versions";
 
@@ -219,7 +219,10 @@ function offeringsOf(
 
 /** The workspace's apps, whatever they offer: what a grant may name for a connection. */
 export async function workspaceAppIds(db: Executor, orgId: string): Promise<string[]> {
-  const rows = await db.select({ id: workspaceApps.id }).from(workspaceApps).where(eq(workspaceApps.orgId, orgId));
+  const rows = await db
+    .select({ id: workspaceApps.id })
+    .from(workspaceApps)
+    .where(and(eq(workspaceApps.orgId, orgId), isAppSql));
   return rows.map(({ id }) => id);
 }
 

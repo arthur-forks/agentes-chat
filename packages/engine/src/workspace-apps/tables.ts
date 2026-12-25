@@ -60,7 +60,8 @@ export async function appFolders(
 /** What one table may keep another waiting for: an App migration can hold its lock for minutes. */
 const LOCK_WAIT = "200ms";
 
-function look(db: Database, name: string): Promise<AppTable[]> {
+/** `name`: the schema of an app, or of a test. */
+export function look(db: Database, name: string): Promise<AppTable[]> {
   return readingApp(db, name, { lock_timeout: LOCK_WAIT }, async (tx, names) => {
     // What the catalog says of their size waits for no lock, and is as old as the last time each was tended.
     const known = new Map(

@@ -7104,10 +7104,10 @@
       "browserProfileRequest": "<b>{{name}}</b> prosi o kolejny profil przeglądarki dla <b>{{agent}}</b>",
       "desktopTaken": "Ekran komputera <b>{{agent}}</b> przejęty przez <b>{{name}}</b>",
       "planLent": "<b>{{name}}</b> połączył(a) twój plan {{plan}} z agentem <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b>: wykorzystano {{percent}}% limitu tygodniowego",
-      "planNearMonthly": "<b>{{plan}}</b>: wykorzystano {{percent}}% limitu miesięcznego",
       "planServes": "Twój {{plan}} obsługuje teraz cały workspace",
       "planModelDropped": "{{model}} zniknął z {{plan}}. <b>{{name}}</b> używa {{runs}}, dopóki nie wybierzesz innego modelu.",
+      "planNearWeekly": "<b>{{plan}}</b>: wykorzystano {{percent}}% limitu tygodniowego",
+      "planNearMonthly": "<b>{{plan}}</b>: wykorzystano {{percent}}% limitu miesięcznego",
       "audienceNarrowed": "Teraz tylko ty możesz rozmawiać z <b>{{name}}</b>: plan innej osoby został odłączony, a twój odpowiada tylko tobie.",
       "routineWaitingPlan": "<b>{{name}}</b> czeka na odnowienie limitu planu, by uruchomić rutynę",
       "routineWaitingPlanAt_one": "{{count}} rutyna czeka, aż {{plan}} wróci {{when}}",
@@ -18619,6 +18619,8 @@
       "change_app": "Zmień aplikację przestrzeni roboczej",
       "share_app": "Poproś o udostępnienie aplikacji przestrzeni roboczej",
       "publish_app": "Aktywuj Wersję aplikacji przestrzeni roboczej",
+      "test_app": "Wypróbuj aplikację przestrzeni roboczej",
+      "query_app_test_data": "Sprawdź dane testu",
       "update_skill": "Zaktualizuj umiejętność",
       "set_status": "Ustaw status",
       "react": "Zareaguj na wiadomość",
@@ -23982,6 +23984,7 @@
         "buildingApp": "Zbudowano aplikację przestrzeni roboczej",
         "sharingApp": "Poproszono o udostępnienie aplikacji przestrzeni roboczej",
         "publishingApp": "Praca nad aktywowaniem Wersji",
+        "testingApp": "Wypróbowano aplikację przestrzeni roboczej",
         "readingApp": "Sprawdzono aplikację przestrzeni roboczej",
         "linkingWiki": "Podlinkowano stronę wiki",
         "creatingChannel": "Utworzono kanał",
@@ -24134,6 +24137,7 @@
       "buildingApp": "budowanie aplikacji przestrzeni roboczej",
       "sharingApp": "prosi o udostępnienie aplikacji przestrzeni roboczej",
       "publishingApp": "aktywuje Wersję",
+      "testingApp": "testuje aplikację przestrzeni roboczej",
       "readingApp": "przeglądanie aplikacji przestrzeni roboczej",
       "linkingWiki": "linkowanie strony wiki",
       "creatingChannel": "tworzenie kanału",
@@ -24725,6 +24729,14 @@
     "share_app": {
       "label": "Poproś o udostępnienie aplikacji przestrzeni roboczej",
       "description": "Przygotowuje prośbę o otwarcie aplikacji dla innych. Zatwierdza ją osoba, która zarządza aplikacjami."
+    },
+    "test_app": {
+      "label": "Wypróbuj aplikację przestrzeni roboczej",
+      "description": "Uruchamia część Wersji na jej własnych danych. Wywołania zatwierdzonych usług zewnętrznych są prawdziwe."
+    },
+    "query_app_test_data": {
+      "label": "Sprawdź dane testu",
+      "description": "Czyta i wypełnia tabele, na których testowana jest Wersja, nigdy tabele aplikacji."
     },
     "read_skill_file": {
       "label": "Przeczytaj plik umiejętności",

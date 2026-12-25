@@ -32,6 +32,7 @@ import type { AppOutbound } from "./outbound";
 import type { PlaceNeed } from "./places/approved";
 import { type AppPlacesDeps, answerPlaces } from "./places/ask";
 import { answerPosts } from "./posts/ask";
+import { askedInTest } from "./tests/reach";
 import { addressForCode, type WebhookAddresses } from "./webhooks/address";
 
 export interface AppAskDeps {
@@ -127,7 +128,7 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
     posts: writes && answerPosts(writes, app, asking),
     makes: writes && answerMakes(writes, app, asking),
   };
-  return async (request, whole) => {
+  return askedInTest(db, app, async (request, whole) => {
     const { origin, pathname } = new URL(request.url);
     if (app.copy && db) await requireCopy(db, app);
     if (origin !== PLATFORM_URL) return outside(request);
@@ -173,7 +174,7 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
       );
     }
     return new Response(null, { status: 404 });
-  };
+  });
 }
 
 async function answerSql(

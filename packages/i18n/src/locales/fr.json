@@ -6839,10 +6839,10 @@
       "browserProfileRequest": "<b>{{name}}</b> demande un profil de navigateur de plus pour <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> a pris le contrôle de l'écran de l'ordinateur de <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> a connecté votre forfait {{plan}} à <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite hebdomadaire",
-      "planNearMonthly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite mensuelle",
       "planServes": "Votre {{plan}} sert désormais tout le workspace",
       "planModelDropped": "{{model}} a quitté {{plan}}. <b>{{name}}</b> utilise {{runs}} jusqu’à ce que tu choisisses un autre modèle.",
+      "planNearWeekly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite hebdomadaire",
+      "planNearMonthly": "<b>{{plan}}</b> a utilisé {{percent}} % de sa limite mensuelle",
       "audienceNarrowed": "Vous êtes désormais seul à pouvoir parler à <b>{{name}}</b> : le forfait d'une autre personne lui a été retiré, et le vôtre ne répond qu'à vous.",
       "routineWaitingPlan": "<b>{{name}}</b> attend la réinitialisation de son abonnement pour exécuter une routine",
       "routineWaitingPlanAt_one": "{{count}} routine attend le retour de {{plan}} {{when}}",
@@ -17994,6 +17994,8 @@
       "change_app": "Modifier une app de l'espace de travail",
       "share_app": "Demander le partage d'une app de l'espace de travail",
       "publish_app": "Mettre en ligne une Version d'une app de l'espace de travail",
+      "test_app": "Tester une app de l'espace de travail",
+      "query_app_test_data": "Consulter les données d'un test",
       "update_skill": "Modifier une compétence",
       "set_status": "Définir un statut",
       "react": "Réagir à un message",
@@ -23250,6 +23252,7 @@
         "buildingApp": "A construit une app de l'espace de travail",
         "sharingApp": "A demandé de partager une app de l'espace de travail",
         "publishingApp": "A travaillé à la mise en ligne d'une Version",
+        "testingApp": "A testé une app de l'espace de travail",
         "readingApp": "A regardé une app de l'espace de travail",
         "linkingWiki": "A lié une page wiki",
         "creatingChannel": "A créé un canal",
@@ -23401,6 +23404,7 @@
       "buildingApp": "construction d'une app de l'espace de travail",
       "sharingApp": "demande de partager une app de l'espace de travail",
       "publishingApp": "met une Version en ligne",
+      "testingApp": "teste une app de l'espace de travail",
       "readingApp": "lecture d'une app de l'espace de travail",
       "linkingWiki": "liaison d'une page wiki",
       "creatingChannel": "création d'un canal",
@@ -23989,6 +23993,14 @@
     "share_app": {
       "label": "Demander le partage d'une app de l'espace de travail",
       "description": "Prépare la demande d'ouvrir une app à d'autres. Une personne qui gère les apps l'approuve."
+    },
+    "test_app": {
+      "label": "Tester une app de l'espace de travail",
+      "description": "Exécute une partie d'une Version sur des données à part. Les appels aux services externes approuvés sont réels."
+    },
+    "query_app_test_data": {
+      "label": "Consulter les données d'un test",
+      "description": "Lit et remplit les tables sur lesquelles une Version est testée, jamais celles de l'app."
     },
     "read_skill_file": {
       "label": "Lire un fichier de compétence",

@@ -74,6 +74,13 @@ export const workspaceApps = pgTable(
     eraseFrom: timestamp({ withTimezone: true }),
     /** The platform's reasons it is paused for that were written down and told already (`notePauses`). */
     notedPauses: jsonb().$type<string[]>().notNull().default([]),
+    /**
+     * This row is no app but a Version of that one being tried (ADR 0412 §5): `live_version_id` is the Version, and all that
+     * hangs on this row is the test's own data. Nobody finds it as an app (`isThereSql`), and it goes as an app does.
+     */
+    testOf: uuid().references((): AnyPgColumn => workspaceApps.id, { onDelete: "cascade" }),
+    /** Of a test: when a run of it last began. */
+    testUsedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -81,6 +88,10 @@ export const workspaceApps = pgTable(
     unique().on(t.orgId, t.handle),
     index().on(t.orgId, t.ownerUserId),
     index("workspace_apps_held").on(t.orgId).where(sql`${t.operatorHoldAt} is not null`),
+    // One test for each Version. One that is on its way out is none any more.
+    uniqueIndex("workspace_apps_test")
+      .on(t.testOf, t.liveVersionId)
+      .where(sql`${t.testOf} is not null and ${t.deletedAt} is null`),
   ],
 );
 

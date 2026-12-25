@@ -6352,10 +6352,10 @@
       "browserProfileRequest": "<b>{{name}}</b> 申请为 <b>{{agent}}</b> 再添加一个浏览器配置文件",
       "desktopTaken": "<b>{{name}}</b> 接管了 <b>{{agent}}</b> 的电脑屏幕",
       "planLent": "<b>{{name}}</b> 把你的 {{plan}} 套餐连接到了 <b>{{agent}}</b>",
-      "planNearWeekly": "<b>{{plan}}</b> 已用掉每周额度的 {{percent}}%",
-      "planNearMonthly": "<b>{{plan}}</b> 已用掉每月额度的 {{percent}}%",
       "planServes": "你的 {{plan}} 现在服务整个 workspace",
       "planModelDropped": "{{model}} 已从 {{plan}} 下架。在你选择其他模型之前，<b>{{name}}</b> 会使用 {{runs}}。",
+      "planNearWeekly": "<b>{{plan}}</b> 已用掉每周额度的 {{percent}}%",
+      "planNearMonthly": "<b>{{plan}}</b> 已用掉每月额度的 {{percent}}%",
       "audienceNarrowed": "现在只有你能和 <b>{{name}}</b> 对话：其他人的套餐已移除，你自己的套餐只回应你。",
       "routineWaitingPlan": "<b>{{name}}</b> 正在等待套餐额度重置后运行例行工作",
       "routineWaitingPlanAt_other": "{{count}} 项例行工作在等 {{plan}} {{when}} 恢复",
@@ -16821,6 +16821,8 @@
       "change_app": "修改工作区应用",
       "share_app": "请求共享工作区应用",
       "publish_app": "将工作区应用的版本上线",
+      "test_app": "试用工作区应用",
+      "query_app_test_data": "查看测试数据",
       "update_skill": "更新技能",
       "set_status": "设置状态",
       "react": "回应消息",
@@ -21864,6 +21866,7 @@
         "buildingApp": "构建了工作区应用",
         "sharingApp": "请求共享一个工作区应用",
         "publishingApp": "处理了版本上线",
+        "testingApp": "试用了工作区应用",
         "readingApp": "查看了工作区应用",
         "linkingWiki": "链接了 Wiki 页面",
         "creatingChannel": "创建了频道",
@@ -22013,6 +22016,7 @@
       "buildingApp": "正在构建工作区应用",
       "sharingApp": "正在请求共享一个工作区应用",
       "publishingApp": "正在将一个版本上线",
+      "testingApp": "正在试用工作区应用",
       "readingApp": "正在查看工作区应用",
       "linkingWiki": "链接 Wiki 页面",
       "creatingChannel": "创建频道",
@@ -22595,6 +22599,14 @@
     "share_app": {
       "label": "请求共享工作区应用",
       "description": "准备把应用开放给其他人的请求。由管理应用的人批准。"
+    },
+    "test_app": {
+      "label": "试用工作区应用",
+      "description": "用独立的数据运行某个版本的一部分。对已批准的外部服务的调用是真实的。"
+    },
+    "query_app_test_data": {
+      "label": "查看测试数据",
+      "description": "读取并填写用来测试版本的数据表，不会碰应用自己的数据表。"
     },
     "read_skill_file": {
       "label": "读取技能文件",

@@ -18744,6 +18744,8 @@ export const en = {
       change_app: "Change Workspace app",
       share_app: "Ask to share Workspace app",
       publish_app: "Make Version of Workspace app live",
+      test_app: "Try Workspace app",
+      query_app_test_data: "Look into a test's data",
       update_skill: "Change skill",
       set_status: "Set status",
       react: "React to a message",
@@ -24504,6 +24506,7 @@ export const en = {
         buildingApp: "Built a Workspace app",
         sharingApp: "Asked to share a Workspace app",
         publishingApp: "Worked on making a Version live",
+        testingApp: "Tried a Workspace app",
         readingApp: "Looked at a Workspace app",
         linkingWiki: "Linked a wiki page",
         creatingChannel: "Created a channel",
@@ -24658,6 +24661,7 @@ export const en = {
       buildingApp: "building a Workspace app",
       sharingApp: "asking to share a Workspace app",
       publishingApp: "making a Version live",
+      testingApp: "trying a Workspace app",
       readingApp: "looking at a Workspace app",
       linkingWiki: "linking a wiki page",
       creatingChannel: "creating a channel",
@@ -25390,6 +25394,14 @@ export const en = {
     share_app: {
       label: "Ask to share a Workspace app",
       description: "Prepares the request to open an app to others. Someone who manages apps approves it.",
+    },
+    test_app: {
+      label: "Try a Workspace app",
+      description: "Runs a piece of a Version on data of its own. Calls to approved outside services are real.",
+    },
+    query_app_test_data: {
+      label: "Look into a test's data",
+      description: "Reads and fills the tables a Version is tried on, never the app's own.",
     },
     read_skill_file: {
       label: "Read skill file",

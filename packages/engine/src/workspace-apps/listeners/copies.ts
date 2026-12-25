@@ -27,7 +27,7 @@ import { holdApp } from "../executions/state";
 import { isUpdating } from "../migrations";
 import { actsSql, isAppHeld, pauseReason, stateColumns, stateOf } from "../standing";
 import { pauseKilledApps } from "../states";
-import { type AppVersion, versionOf } from "../versions";
+import { type AppVersion, testedAs, versionOf } from "../versions";
 import type { Mailbox } from "./mailbox";
 import { type CopyEnd, endOf, LONGEST_WAIT_MS, settleCopy } from "./settle";
 import {
@@ -156,7 +156,7 @@ export function createCopies(deps: AppListenerDeps): Copies {
           ),
         )
         .returning();
-      return row ? { row, version: versionOf(app.version), standing: stateOf(app) } : null;
+      return row ? { row, version: testedAs(versionOf(app.version), appId, id), standing: stateOf(app) } : null;
     });
 
   function run({ row, version, standing }: NonNullable<Awaited<ReturnType<typeof claim>>>, renewedAt: number) {

@@ -39,7 +39,7 @@ import { declaredMakes } from "../made/approved";
 import { isUpdating } from "../migrations";
 import { declaredPlaces } from "../places/approved";
 import { actsSql } from "../standing";
-import { appVersionProgram, versionOf } from "../versions";
+import { appVersionProgram, processOf, refOf, testedAs, versionOf } from "../versions";
 import { declaredView } from "../views/approved";
 import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
@@ -152,7 +152,7 @@ async function take(deps: AppExecutionDeps, workId: string, jobId: string): Prom
     .leftJoin(steps, eq(steps.id, mine.stepId ?? sql`null`))
     .where(eq(executions.id, mine.executionId));
   if (!row) return null;
-  const version = versionOf(row.version);
+  const version = testedAs(versionOf(row.version), row.ex.appId, row.ex.id);
   const accounts = executionAccounts(version, row.ex);
   return { ex: row.ex, step: row.step, jobId, version, accounts, work: { ...mine, claim: mine.claim } };
 }
@@ -217,7 +217,7 @@ async function call(
   taken: Taken,
 ): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean; changes: TableChanges }> {
   const { ex, step, version, work, accounts } = taken;
-  const app = { id: ex.appId, orgId: ex.orgId };
+  const app = refOf(version);
   const begun: Begun = { step: false, refused: [] };
   const { caller } = accounts;
   const changes: TableChanges = {};
@@ -263,7 +263,7 @@ async function call(
   const cancelled = step?.kind === "do" ? whenCancelled(deps, ex) : null;
   const answer = await deps.appSandbox
     .call({
-      version: { id: version.id, appId: ex.appId, orgId: ex.orgId },
+      version: processOf(version),
       program: () => appVersionProgram(deps, version),
       kind: step ? "step" : "body",
       name: ex.name,
@@ -342,7 +342,7 @@ export function errorOf({ code, what, reason, appCode, message }: AppFailure, lo
 
 /** A Step's name, which its code wrote, as an execution that Halted on it says it to people. */
 async function toldName({ accounts }: AppExecutionDeps, taken: Taken, name: string): Promise<string | undefined> {
-  const app = { id: taken.ex.appId, orgId: taken.ex.orgId };
+  const app = refOf(taken.version);
   return accounts ? accounts.said(app, taken.accounts, name) : name;
 }
 

@@ -18270,6 +18270,8 @@ export const ptBR = {
       change_app: "Alterar app do workspace",
       share_app: "Pedir para compartilhar app do workspace",
       publish_app: "Colocar no ar Versão de app do workspace",
+      test_app: "Testar app do workspace",
+      query_app_test_data: "Olhar os dados de um teste",
       update_skill: "Alterar skill",
       set_status: "Definir status",
       react: "Reagir a uma mensagem",
@@ -23701,6 +23703,7 @@ export const ptBR = {
         buildingApp: "Construiu um app do workspace",
         sharingApp: "Pediu para compartilhar um app do workspace",
         publishingApp: "Trabalhou em colocar uma Versão no ar",
+        testingApp: "Testou um app do workspace",
         readingApp: "Olhou um app do workspace",
         linkingWiki: "Ligou a uma página da wiki",
         creatingChannel: "Criou um canal",
@@ -23854,6 +23857,7 @@ export const ptBR = {
       buildingApp: "construindo um app do workspace",
       sharingApp: "pedindo para compartilhar um app do workspace",
       publishingApp: "colocando uma Versão no ar",
+      testingApp: "testando um app do workspace",
       readingApp: "olhando um app do workspace",
       linkingWiki: "ligando a uma página da wiki",
       creatingChannel: "criando um canal",
@@ -24514,6 +24518,15 @@ export const ptBR = {
     share_app: {
       label: "Pedir para compartilhar um app do workspace",
       description: "Prepara o pedido para abrir um app a outras pessoas. Quem gerencia apps aprova.",
+    },
+    test_app: {
+      label: "Testar um app do workspace",
+      description:
+        "Roda uma parte de uma Versão com dados só dela. As chamadas a serviços externos aprovados são reais.",
+    },
+    query_app_test_data: {
+      label: "Olhar os dados de um teste",
+      description: "Lê e preenche as tabelas em que uma Versão é testada, nunca as do app.",
     },
     read_skill_file: {
       label: "Ler arquivo de skill",

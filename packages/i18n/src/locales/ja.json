@@ -6351,10 +6351,10 @@
       "browserProfileRequest": "<b>{{name}}</b>が<b>{{agent}}</b>用のブラウザプロファイルの追加を求めています",
       "desktopTaken": "<b>{{name}}</b>が<b>{{agent}}</b>のコンピューターの画面の操作を引き継ぎました",
       "planLent": "<b>{{name}}</b>さんがあなたの {{plan}} プランを<b>{{agent}}</b>に接続しました",
-      "planNearWeekly": "<b>{{plan}}</b>が週の上限の{{percent}}%を使いました",
-      "planNearMonthly": "<b>{{plan}}</b>が月の上限の{{percent}}%を使いました",
       "planServes": "あなたの{{plan}}は workspace 全体で使えるようになりました",
       "planModelDropped": "{{model}}が{{plan}}から外れました。別のモデルを選ぶまで、<b>{{name}}</b>は{{runs}}を使います。",
+      "planNearWeekly": "<b>{{plan}}</b>が週の上限の{{percent}}%を使いました",
+      "planNearMonthly": "<b>{{plan}}</b>が月の上限の{{percent}}%を使いました",
       "audienceNarrowed": "<b>{{name}}</b> と話せるのは今はあなただけです。ほかの人のプランが外れ、あなた自身のプランはあなたにだけ応答します。",
       "routineWaitingPlan": "<b>{{name}}</b>はルーティンを実行するため、プランのリセットを待っています",
       "routineWaitingPlanAt_other": "{{count}}件のルーティンが{{plan}}の再開（{{when}}）を待っています",
@@ -16754,6 +16754,8 @@
       "change_app": "ワークスペースのアプリを変更",
       "share_app": "ワークスペースのアプリの共有を依頼",
       "publish_app": "ワークスペースのアプリのバージョンを稼働",
+      "test_app": "ワークスペースのアプリを試す",
+      "query_app_test_data": "テストデータを確認",
       "update_skill": "スキルを更新",
       "set_status": "ステータスを設定",
       "react": "メッセージにリアクション",
@@ -21789,6 +21791,7 @@
         "buildingApp": "ワークスペースのアプリを作りました",
         "sharingApp": "ワークスペースのアプリの共有を依頼",
         "publishingApp": "バージョンの稼働に取り組みました",
+        "testingApp": "ワークスペースのアプリを試しました",
         "readingApp": "ワークスペースのアプリを確認しました",
         "linkingWiki": "Wikiページをリンクしました",
         "creatingChannel": "チャンネルを作成しました",
@@ -21938,6 +21941,7 @@
       "buildingApp": "ワークスペースのアプリを作成中",
       "sharingApp": "ワークスペースのアプリの共有を依頼中",
       "publishingApp": "バージョンを稼働中の状態に切り替え中",
+      "testingApp": "ワークスペースのアプリを試しています",
       "readingApp": "ワークスペースのアプリを確認中",
       "linkingWiki": "Wikiページをリンク中",
       "creatingChannel": "チャンネルを作成中",
@@ -22519,6 +22523,14 @@
     "share_app": {
       "label": "ワークスペースのアプリの共有を依頼",
       "description": "アプリをほかの人に公開するリクエストを用意します。アプリを管理している人が承認します。"
+    },
+    "test_app": {
+      "label": "ワークスペースのアプリを試す",
+      "description": "バージョンの一部を専用のデータで実行します。承認済みの外部サービスへの呼び出しは実際に行われます。"
+    },
+    "query_app_test_data": {
+      "label": "テストデータを確認",
+      "description": "バージョンを試すためのテーブルを読み書きします。アプリ本体のテーブルには触れません。"
     },
     "read_skill_file": {
       "label": "スキルのファイルを読む",

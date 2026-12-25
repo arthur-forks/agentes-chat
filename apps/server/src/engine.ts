@@ -880,6 +880,13 @@ export function buildEngine(o: EngineOptions) {
               pubsub: adapters.pubsub,
               log: o.log,
               publicUrl: config.PUBLIC_URL,
+              // What a Version's code asks for as it is tried.
+              executions: appExecutions?.deps,
+              outbound: appOutbound,
+              accounts: appAccounts,
+              places: appPlaces,
+              speech: appSpeech,
+              webhooks: appHooks,
             }),
             // And the tools of the ones an agent was given (ADR 0409).
             createAppAgentToolSource({

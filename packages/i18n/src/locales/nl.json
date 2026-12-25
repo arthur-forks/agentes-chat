@@ -6621,10 +6621,10 @@
       "browserProfileRequest": "<b>{{name}}</b> vraagt om nog een browserprofiel voor <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> heeft het scherm van de computer van <b>{{agent}}</b> overgenomen",
       "planLent": "<b>{{name}}</b> heeft je {{plan}}-abonnement aan <b>{{agent}}</b> gekoppeld",
-      "planNearWeekly": "<b>{{plan}}</b> heeft {{percent}}% van de weeklimiet gebruikt",
-      "planNearMonthly": "<b>{{plan}}</b> heeft {{percent}}% van de maandlimiet gebruikt",
       "planServes": "Je {{plan}} bedient nu de hele workspace",
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
+      "planNearWeekly": "<b>{{plan}}</b> heeft {{percent}}% van de weeklimiet gebruikt",
+      "planNearMonthly": "<b>{{plan}}</b> heeft {{percent}}% van de maandlimiet gebruikt",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
       "routineWaitingPlan": "<b>{{name}}</b> wacht tot zijn abonnement wordt gereset om een routine uit te voeren",
       "routineWaitingPlanAt_one": "{{count}} routine wacht tot {{plan}} {{when}} terug is",
@@ -17467,6 +17467,8 @@
       "change_app": "Werkruimte-app wijzigen",
       "share_app": "Vragen om een werkruimte-app te delen",
       "publish_app": "Versie van een werkruimte-app live zetten",
+      "test_app": "Werkruimte-app testen",
+      "query_app_test_data": "Testgegevens bekijken",
       "update_skill": "Skill bijwerken",
       "set_status": "Status instellen",
       "react": "Op een bericht reageren",
@@ -22616,6 +22618,7 @@
         "buildingApp": "Heeft een werkruimte-app gebouwd",
         "sharingApp": "Vroeg om een werkruimte-app te delen",
         "publishingApp": "Werkte aan het live zetten van een Versie",
+        "testingApp": "Heeft een werkruimte-app getest",
         "readingApp": "Heeft een werkruimte-app bekeken",
         "linkingWiki": "Een wikipagina gekoppeld",
         "creatingChannel": "Een kanaal gemaakt",
@@ -22766,6 +22769,7 @@
       "buildingApp": "een werkruimte-app aan het bouwen",
       "sharingApp": "vraagt om een werkruimte-app te delen",
       "publishingApp": "zet een Versie live",
+      "testingApp": "een werkruimte-app aan het testen",
       "readingApp": "een werkruimte-app aan het bekijken",
       "linkingWiki": "een wikipagina aan het koppelen",
       "creatingChannel": "een kanaal aan het maken",
@@ -23351,6 +23355,14 @@
     "share_app": {
       "label": "Vragen om een werkruimte-app te delen",
       "description": "Bereidt het verzoek voor om een app voor anderen te openen. Iemand die apps beheert, keurt het goed."
+    },
+    "test_app": {
+      "label": "Een werkruimte-app testen",
+      "description": "Voert een deel van een Versie uit op eigen gegevens. Aanroepen naar goedgekeurde externe diensten zijn echt."
+    },
+    "query_app_test_data": {
+      "label": "Testgegevens bekijken",
+      "description": "Leest en vult de tabellen waarop een Versie wordt getest, nooit die van de app."
     },
     "read_skill_file": {
       "label": "Skillbestand lezen",

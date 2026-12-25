@@ -14,7 +14,7 @@ import { fitWords } from "./said";
 import { type AppStanding, isAppHeld, pauseReason } from "./standing";
 import { ACCOUNT_CHANGED } from "./standing-sandbox";
 import type { AppMeter } from "./usage/meter";
-import { type AppVersion, appVersionProgram } from "./versions";
+import { type AppVersion, appVersionProgram, processOf, refOf } from "./versions";
 import { declaredView } from "./views/approved";
 
 export interface AppCallDeps extends AppAskDeps {
@@ -125,14 +125,14 @@ export const callAppWebhook = (
   });
 };
 
-/** Runs a schedule's handler for one firing: `id` is its row's, for what it starts. */
+/** Runs a schedule's handler for one firing: `id` is its row's, for what it starts. A made-up one has none. */
 export const callAppSchedule = (
   deps: AppCallDeps,
   version: AppVersion,
   standing: AppStanding,
   call: {
     schedule: string;
-    id: string;
+    id?: string;
     input: { slot: string; missed: number };
     signal: AbortSignal;
     ask: (own: AppCall["ask"]) => AppCall["ask"];
@@ -145,7 +145,7 @@ export const callAppSchedule = (
     name: `schedules.${schedule}`,
     caller: { via: "schedule" },
     readOnly: false,
-    handling: { firingId: id },
+    handling: id ? { firingId: id } : undefined,
   });
 };
 
@@ -257,8 +257,7 @@ async function run(
 ): Promise<AppAnswer> {
   const { kind, name, input, caller, signal, stop, readOnly, trying, reads, shows, handling, copy } = call;
   const pause = pauseReason(standing);
-  const { id, appId, orgId } = version;
-  const app = { id: appId, orgId, copy };
+  const app = refOf(version, copy);
   if (pause && !answersStill(standing, kind, caller)) {
     deps.appSandbox.meter?.refused(app, { code: "paused" });
     return { ok: false, error: { code: "paused", reason: pause, retryable: false }, logs: [] };
@@ -283,7 +282,7 @@ async function run(
   });
   const answer = deps.appSandbox
     .call({
-      version: { id, appId, orgId },
+      version: processOf(version),
       program: () => appVersionProgram(deps, version),
       kind,
       name,

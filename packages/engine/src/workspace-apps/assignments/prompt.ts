@@ -3,12 +3,14 @@
  * it was lent and the form of the answer. All the app wrote is outside text, whoever wrote it there.
  */
 import { APP_ASSIGNMENT_BRIEF_CHARS, APP_ASSIGNMENT_MISFITS, APP_ASSIGNMENT_SCHEMA_BYTES } from "@agenteschat/adapters";
-import { type Executor, eq, schema } from "@agenteschat/db";
+import { type Executor, eq, schema, sql } from "@agenteschat/db";
 import { formatBytes } from "../../format";
 import { ANSWER_TOOL } from "../../tools/assigned-policy";
 import { neutralizeUntrusted, untrustedBlock } from "../../untrusted";
 import type { AssignmentMark } from "./behind";
 import { assignments, byId } from "./state";
+
+const { workspaceAppExecutions: executions } = schema;
 
 /** In place of "How you work" and "How to reply": nobody reads what it writes here, and there is nobody to ask. */
 export const ASSIGNED_RULES = [
@@ -42,14 +44,22 @@ export async function assignedAsk(db: Executor, { id, appId }: AssignmentMark): 
       answerSchema: assignments.answerSchema,
       begun: assignments.begun,
       app: schema.workspaceApps.name,
+      // Its execution is of the row a test keeps its data by, and not of the app's own.
+      isTest: sql<boolean>`${executions.appId} <> ${assignments.appId}`,
     })
     .from(assignments)
     .innerJoin(schema.workspaceApps, eq(schema.workspaceApps.id, assignments.appId))
+    .innerJoin(executions, eq(executions.id, assignments.executionId))
     .where(byId(id));
   if (!row) return null;
-  const { brief, files, answerSchema, begun, app } = row;
+  const { brief, files, answerSchema, begun, app, isTest } = row;
   const text = [
     `# The work\nThe Workspace app ${JSON.stringify(neutralizeUntrusted(app))} asks this of you.`,
+    ...(isTest
+      ? [
+          "# This is a test\nSomebody is trying a change of the app that nobody uses yet, and your answer goes to that test alone. The work is real all the same: whatever you change is changed.",
+        ]
+      : []),
     untrustedBlock(`brief from the app ${appId}`, brief, APP_ASSIGNMENT_BRIEF_CHARS),
     ...(files.length === 0
       ? []

@@ -211,6 +211,7 @@ export const roomSql = sql<boolean>`((select count(*) from workspace_app_listene
     where h.app_id = workspace_app_listeners.app_id and h.holder is not null) < ${APP_LISTENER_KEYS}
   and (select count(*) from workspace_app_listeners h
     where h.org_id = workspace_app_listeners.org_id and h.holder is not null) < ${APP_LISTENER_ORG_KEYS})`;
-/** A person lets it be kept running (ADR 0407 §2). */
+/** A person lets it be kept running (ADR 0407 §2): in a test, what they let the app itself. */
 export const approvedSql = sql<boolean>`exists (select 1 from workspace_app_listener_reach r
-  where r.app_id = workspace_app_listeners.app_id and r.name = workspace_app_listeners.name)`;
+  where r.name = workspace_app_listeners.name and r.app_id = coalesce(
+    (select a.test_of from workspace_apps a where a.id = workspace_app_listeners.app_id), workspace_app_listeners.app_id))`;

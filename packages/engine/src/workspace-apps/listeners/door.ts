@@ -10,6 +10,7 @@ import {
   APP_LISTENER_MESSAGE_BYTES,
   APP_LISTENER_MESSAGE_MS,
   APP_LISTENER_ORG_KEYS,
+  APP_TEST_LISTENER_MS,
   type PubSub,
 } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, isNull, sql, type Transaction } from "@agenteschat/db";
@@ -56,6 +57,11 @@ export interface AppListenerDoor {
    * `by`: the person behind it, whose an account that its copy signs in to is said to be.
    */
   start(app: AppRef, which: KeyRef, by?: string): Promise<void>;
+  /**
+   * Of a test, by whoever tries it (ADR 0412 §6): starts it whatever stopped it, for `APP_TEST_LISTENER_MS` from now on.
+   * One that runs goes on for as long, or with `anew` ends first.
+   */
+  startByHand(test: AppRef, which: KeyRef, by: string, anew: boolean): Promise<void>;
   /** Has it stop, until it is started again. */
   stop(app: AppRef, which: KeyRef): Promise<void>;
   /** Hands `message`, as JSON, to the copy that runs, and gives back what its handler answered. */
@@ -106,15 +112,21 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
   const lockKey = async (tx: Transaction, app: AppRef, which: KeyRef) =>
     (await tx.select().from(listeners).where(its(app, which)).for("no key update"))[0];
 
-  const start = (app: AppRef, which: KeyRef, by?: string) =>
+  const start = (app: AppRef, which: KeyRef, by?: string, hand?: { anew: boolean }) =>
     onApp(app, which, async (tx) => {
       const row = await lockKey(tx, app, which);
       if (row && by && row.startedByUserId !== by)
         await tx.update(listeners).set({ startedByUserId: by }).where(eq(listeners.id, row.id));
-      if (row && (isWanted(row) || row.haltedAt || row.stoppedBy === "person")) return;
-      const full = await noKeyLeft(tx, app);
+      const goes = row !== undefined && isWanted(row);
+      if (!hand && row && (goes || row.haltedAt || row.stoppedBy === "person")) return;
+      const full = goes ? null : await noKeyLeft(tx, app);
       if (full) throw refusal("limit_reached", { what: "listener_keys", reason: full });
-      const fresh = { ...ANEW, endedInARow: 0, startsFor: "started" as const, dueAt: await clock(deps, tx) };
+      const now = await clock(deps, tx);
+      const endsAt = app.test ? new Date(now.getTime() + APP_TEST_LISTENER_MS) : null;
+      if (goes && !hand?.anew) return void (await tx.update(listeners).set({ endsAt }).where(eq(listeners.id, row.id)));
+      // The copy that runs, or is on its way out, ends first.
+      const from = hand && row?.holder ? { restarts: true, dueAt: null } : { dueAt: now };
+      const fresh = { ...ANEW, endedInARow: 0, startsFor: "started" as const, ...from, endsAt };
       if (row) await tx.update(listeners).set(fresh).where(eq(listeners.id, row.id));
       else
         await tx.insert(listeners).values({ ...fresh, ...which, startedByUserId: by, orgId: app.orgId, appId: app.id });
@@ -229,7 +241,8 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
     holder,
     logs: createListenerLogs(deps),
     now: deps.now,
-    start,
+    start: (app, which, by) => start(app, which, by),
+    startByHand: (test, which, by, anew) => start(test, which, by, { anew }),
     stop,
     send,
     deliver,

@@ -5,6 +5,7 @@
 import {
   APP_BUILD_NEEDED_MS,
   type AppBuildProblem,
+  type AppCall,
   type AppDeclaration,
   type AppMadeWith,
   type AppProgram,
@@ -16,7 +17,7 @@ import {
   type RateLimiter,
   type ReplacedPackage,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, type Executor, eq, schema, sql, type Transaction } from "@agenteschat/db";
+import { and, type Database, desc, type Executor, eq, type SQL, schema, sql, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
 import { mapInBatches } from "../batches";
 import { ConflictError, NotFoundError } from "../errors";
@@ -38,11 +39,13 @@ import {
 import { type Compared, toldCounts, versionChanges } from "./compare";
 import { away } from "./database/answers";
 import { enqueueAppChanged } from "./database/changes";
+import type { AppRef, AppTest } from "./database/records";
 import type { AppDatabases } from "./database/service";
 import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
 import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { listenersToApprove } from "./listeners/approved";
+import type { CopyRef } from "./listeners/holds";
 import { settleListeners } from "./listeners/state";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
 import { makesToApprove } from "./made/approved";
@@ -66,6 +69,7 @@ import { secretProblems } from "./secrets";
 import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { assertAppCanWork, notePauses } from "./standing";
+import { endTests, testsOf } from "./tests/end";
 import { viewToApprove } from "./views/approved";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
 import { haltUndeclared } from "./webhooks/state";
@@ -122,6 +126,8 @@ export interface AppVersion {
   liveAt: Date | null;
   by: { userId: string | null; agentId: string | null };
   createdAt: Date;
+  /** Set where a test of it runs its code (`testedAs`): `appId` is then the test's own row. */
+  test?: AppTest;
 }
 
 /** What a Version came to, for the limits on it (ADR 0403 §14). */
@@ -473,6 +479,8 @@ export async function putLive(
   });
   await trackLive(tx, live, by.userId, before === null);
   await feedLive(tx, live, by.userId, version.number, before?.number ?? null);
+  // Nobody tries it any more: it is the app from now on, with the app's own data (ADR 0412 §5).
+  await endTests(tx, and(testsOf(appId), eq(workspaceApps.liveVersionId, id)) as SQL);
   await moveExecutions(tx, version, chosen?.moving ?? null);
   const halts = await haltUndeclared(tx, version, now);
   const settled = await settleSchedules(tx, version, now);
@@ -595,6 +603,28 @@ export const versionOf = (row: typeof workspaceAppVersions.$inferSelect): AppVer
   liveAt: row.liveAt,
   by: { userId: row.userId, agentId: row.agentId },
   createdAt: row.createdAt,
+});
+
+/**
+ * A Version as its code runs for the row `appId`: its app, or a test of it (ADR 0412 §5), whose data is apart. `run`: what
+ * the test's record names for what the code does.
+ */
+export const testedAs = (version: AppVersion, appId: string, run?: string): AppVersion =>
+  appId === version.appId
+    ? version
+    : { ...version, appId, test: { of: version.appId, declaration: version.declaration, run } };
+/** Whose a call of the Version's code is, from its start to the last it asks. */
+export const refOf = ({ appId: id, orgId, test }: AppVersion, copy?: CopyRef): AppRef => ({
+  id,
+  orgId,
+  ...(copy && { copy }),
+  ...(test && { test }),
+});
+/** The process its code runs in: a test's is its own, also where the app still has executions on that Version. */
+export const processOf = ({ id, appId, orgId, test }: AppVersion): AppCall["version"] => ({
+  id: test ? appId : id,
+  appId,
+  orgId,
 });
 
 type ReadDeps = Pick<AppVersionDeps, "db" | "blobs">;

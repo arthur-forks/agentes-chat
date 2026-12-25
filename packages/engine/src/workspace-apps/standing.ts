@@ -10,12 +10,20 @@ import { ForbiddenError } from "../errors";
 import { appsPauseSql, standingRefusal } from "../standing";
 import { enqueueAppChanged } from "./database/changes";
 import { feedPaused } from "./operator-feed";
-import { isDraftSql } from "./seen";
+import { isAppSql, isDraftSql } from "./seen";
 
 const { workspaceApps } = schema;
 
 /** Over a row of `workspace_apps`: whether the operator holds it. */
 export const heldSql = sql<boolean>`(workspace_apps.operator_hold_at is not null)`;
+/**
+ * Over a row of `workspace_apps`: what `what` says of the app whose Version it tests, over that app's own row. Null where
+ * the row is no test's. The first `from` still means the row outside, whose name the second one has from there on.
+ */
+export const ofTested = <T>(what: SQL<T>): SQL<T | null> => sql<T | null>`(select ${what}
+  from (select workspace_apps.test_of as id) tested join workspace_apps on workspace_apps.id = tested.id)`;
+/** `heldSql`, of a test's row too, which is held with its app. */
+export const heldWithTestsSql = sql<boolean>`(${heldSql} or coalesce(${ofTested(heldSql)}, false))`;
 
 const ofOrg = (what: SQL) => sql`(select ${what} from organizations where organizations.id = workspace_apps.org_id)`;
 const when = (is: SQL, reason: string) => sql`case when ${is} then ${sql.raw(`'${reason}'`)} end`;
@@ -24,7 +32,18 @@ const when = (is: SQL, reason: string) => sql`case when ${is} then ${sql.raw(`'$
  * Each word of the list with where it comes from. A page says the first that holds, in this order. Made as it is asked
  * for, here and below: the modules it is made of load this one.
  */
-const pauses = () =>
+const pauses = () => {
+  const own = itsPauses();
+  // A test of a Version does nothing that its app doesn't, for the same reason (ADR 0412 §5).
+  const tested = ofTested(
+    sql`coalesce(${sql.join(
+      own.map(([, why]) => why),
+      sql`, `,
+    )})`,
+  );
+  return [["tested", sql`case when workspace_apps.test_of is not null then ${tested} end`] as const, ...own] as const;
+};
+const itsPauses = () =>
   [
     // The operator's stop, before all else: with it nothing of the app is shown (ADR 0414 §10). Until the operator lets it go.
     ["app_hold", when(heldSql, "app_hold")],
@@ -213,7 +232,7 @@ export async function notePauses(tx: Executor, which: SQL | undefined): Promise<
       now: notedSql(),
     })
     .from(workspaceApps)
-    .where(and(which, isNull(workspaceApps.archivedAt), sql`${workspaceApps.notedPauses} <> ${notedSql()}`))
+    .where(and(which, isAppSql, isNull(workspaceApps.archivedAt), sql`${workspaceApps.notedPauses} <> ${notedSql()}`))
     .orderBy(workspaceApps.id)
     .for("no key update");
   for (const { noted, now, name, handle, ...app } of changed) {

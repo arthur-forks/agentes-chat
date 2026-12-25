@@ -65,8 +65,8 @@ import {
   maskText,
 } from "./accounts/stand-ins";
 import { SAID_OUTSIDE } from "./accounts/state";
-import type { AppRef } from "./database";
 import { refusal } from "./database/answers";
+import { type AppRef, appItself } from "./database/records";
 import { type AppHost, letOut } from "./hosts";
 import { isDue } from "./sign-in/renew";
 import { ServiceAway } from "./sign-in/wire";
@@ -439,8 +439,10 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
   }
 
   async function answer(app: AppRef, asking: OutsideAsking, request: Request): Promise<Response> {
+    // A test's calls are real (ADR 0412 §6): what lets them out, and what they count against, is the app's.
+    const itself = appItself(app);
     const rule = { limit: APP_REQUESTS_A_MINUTE, windowMs: 60_000 };
-    const { allowed, resetAt } = await rateLimiter.consume(`workspace-app-out:${app.id}`, rule);
+    const { allowed, resetAt } = await rateLimiter.consume(`workspace-app-out:${itself.id}`, rule);
     // Not written down, as nothing past it is: an app that goes on asking would write without end.
     if (!allowed) throw refusal("rate_limited", { retryable: true, seconds: retryInSeconds(resetAt) });
 
@@ -478,14 +480,14 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     const declared = declaredAccounts(asking);
     const mayGo = (reach: ApprovedReach) =>
       letOut(url, everyHost({ hosts: asking.hosts, accounts: declared }), everyHost(reach));
-    const reach = await approvedReach(db, app.id);
+    const reach = await approvedReach(db, itself.id);
     let may = mayGo(reach);
     if (!may) throw hostRefused();
     // What a socket will say isn't known as it opens: a read opens one where it may also `POST`.
     const isRead = READS.has(request.method) && !isSocket;
     if (asking.readOnly && !isRead && !((request.method === "POST" || isSocket) && may.postReads))
       throw refused("read_only", { what: host });
-    const requests = [...(open.get(app.id) ?? [])].filter((one) => !one.isSocket);
+    const requests = [...(open.get(itself.id) ?? [])].filter((one) => !one.isSocket);
     if (!isSocket && requests.length >= APP_REQUESTS_OPEN)
       throw refused("limit_reached", { what: "requests_open", retryable: true });
     const tooLarge = () => refused("message_too_large", { what: host });
@@ -505,7 +507,7 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
     let wasCut: AppFailure | null = null;
     let [isTooLarge, isOver] = [false, false];
     let endSocket: ((why: "host_removed" | "account_removed") => void) | undefined;
-    const away = comeOut(app.id, {
+    const away = comeOut(itself.id, {
       isSocket,
       refused: (now) => {
         if (!mayGo(now)) return { code: "host_not_approved", what: host, retryable: false };
@@ -549,12 +551,12 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
       if (deps.accounts && toward(reach).length + handed().length > 0) {
         going = await readOut(url, request, asking.isBodyAFile);
         // As they are now: writing it may have taken a while, in which a person took one back.
-        let now = await approvedReach(db, app.id);
+        let now = await approvedReach(db, itself.id);
         let its = await deps.accounts.open(app, asking, now.accounts, toward(now));
         const due = heldIn(going, its).filter(({ broken, expiresAt }) => !broken && isDue(expiresAt));
         if (due.length > 0) {
-          for (const { id } of due) if (id) await orAborted(deps.accounts.renew(app, id), signal);
-          now = await approvedReach(db, app.id);
+          for (const { id } of due) if (id) await orAborted(deps.accounts.renew(itself, id), signal);
+          now = await approvedReach(db, itself.id);
           its = await deps.accounts.open(app, asking, now.accounts, toward(now));
         }
         may = mayGo(now);

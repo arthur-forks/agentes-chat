@@ -6349,10 +6349,10 @@
       "browserProfileRequest": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 브라우저 프로필을 하나 더 요청해요",
       "desktopTaken": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 컴퓨터 화면 제어를 넘겨받았어요",
       "planLent": "<b>{{name}}</b> 님이 내 {{plan}} 플랜을 <b>{{agent}}</b>에 연결했어요",
-      "planNearWeekly": "<b>{{plan}}</b>이(가) 주간 한도의 {{percent}}%를 사용했어요",
-      "planNearMonthly": "<b>{{plan}}</b>이(가) 월간 한도의 {{percent}}%를 사용했어요",
       "planServes": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
       "planModelDropped": "{{model}} 모델이 {{plan}}에서 빠졌어요. 다른 모델을 고를 때까지 <b>{{name}}</b>은(는) {{runs}}을(를) 써요.",
+      "planNearWeekly": "<b>{{plan}}</b>이(가) 주간 한도의 {{percent}}%를 사용했어요",
+      "planNearMonthly": "<b>{{plan}}</b>이(가) 월간 한도의 {{percent}}%를 사용했어요",
       "audienceNarrowed": "이제 <b>{{name}}</b>와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌고, 내 플랜은 나에게만 응답해요.",
       "routineWaitingPlan": "<b>{{name}}</b>이(가) 루틴을 실행하려고 요금제 한도가 초기화되기를 기다리고 있어요",
       "routineWaitingPlanAt_other": "루틴 {{count}}개가 {{plan}}이(가) {{when}}에 돌아오기를 기다리고 있어요",
@@ -16748,6 +16748,8 @@
       "change_app": "워크스페이스 앱 변경",
       "share_app": "워크스페이스 앱 공유 요청",
       "publish_app": "워크스페이스 앱의 버전 실행",
+      "test_app": "워크스페이스 앱 테스트",
+      "query_app_test_data": "테스트 데이터 보기",
       "update_skill": "스킬 업데이트",
       "set_status": "상태 설정",
       "react": "메시지에 반응 추가",
@@ -21781,6 +21783,7 @@
         "buildingApp": "워크스페이스 앱을 만들었어요",
         "sharingApp": "워크스페이스 앱 공유를 요청했어요",
         "publishingApp": "버전 실행 작업을 했어요",
+        "testingApp": "워크스페이스 앱을 테스트했어요",
         "readingApp": "워크스페이스 앱을 살펴봤어요",
         "linkingWiki": "Wiki 페이지를 연결했어요",
         "creatingChannel": "채널을 만들었어요",
@@ -21930,6 +21933,7 @@
       "buildingApp": "워크스페이스 앱을 만드는 중",
       "sharingApp": "워크스페이스 앱 공유를 요청하는 중",
       "publishingApp": "버전을 실행하는 중",
+      "testingApp": "워크스페이스 앱을 테스트하는 중",
       "readingApp": "워크스페이스 앱을 살펴보는 중",
       "linkingWiki": "Wiki 페이지를 연결하는 중",
       "creatingChannel": "채널을 만드는 중",
@@ -22511,6 +22515,14 @@
     "share_app": {
       "label": "워크스페이스 앱 공유 요청",
       "description": "앱을 다른 사람에게 공개하는 요청을 준비해요. 앱을 관리하는 사람이 승인해요."
+    },
+    "test_app": {
+      "label": "워크스페이스 앱 테스트",
+      "description": "버전의 일부를 별도 데이터로 실행해요. 승인된 외부 서비스 호출은 실제로 이루어져요."
+    },
+    "query_app_test_data": {
+      "label": "테스트 데이터 보기",
+      "description": "버전을 테스트하는 테이블을 읽고 채워요. 앱의 테이블은 건드리지 않아요."
     },
     "read_skill_file": {
       "label": "스킬 파일 읽기",

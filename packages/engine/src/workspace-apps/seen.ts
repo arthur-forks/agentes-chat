@@ -58,11 +58,12 @@ export const asksSql: SQL<boolean> = sql<boolean>`exists (
 export const managesApp = (membership: Membership, userId: string, ownerUserId: string | null): boolean =>
   can(membership, "manage_apps") || ownerUserId === userId;
 
-/**
- * Over a row of `workspace_apps`: it wasn't deleted. The row of one that was stays until all of it is gone (ADR 0414 §6),
- * and whatever lists apps or finds one asks this, or that it isn't Archived, which such a one is.
- */
-export const isThereSql: SQL = isNull(workspaceApps.deletedAt);
+/** Over a row of `workspace_apps`: it wasn't deleted. The row of one that was stays until all of it is gone (ADR 0414 §6). */
+export const isKeptSql: SQL = isNull(workspaceApps.deletedAt);
+/** Over one: it is an app, and not the row that a test of a Version keeps its data by (`tests/state.ts`). */
+export const isAppSql: SQL = isNull(workspaceApps.testOf);
+/** Over one: the workspace has the app. Whatever lists apps or finds one asks this, or `isAppSql` and that it isn't Archived. */
+export const isThereSql: SQL = sql`(${isKeptSql} and ${isAppSql})`;
 
 /** The workspace's app by its handle or its id. */
 export const appNamed = (orgId: string, app: string) =>

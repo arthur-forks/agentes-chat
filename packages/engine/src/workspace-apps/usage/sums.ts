@@ -1,5 +1,6 @@
 /** What a workspace's two limits for its apps are held against (ADR 0413 §2). */
 import { and, count, type Executor, eq, isNull, schema, sql } from "@agenteschat/db";
+import { isAppSql } from "../seen";
 
 const { workspaceApps, workspaceAppUsageDays: days } = schema;
 
@@ -8,7 +9,7 @@ export async function countedApps(db: Executor, orgId: string): Promise<number> 
   const [row] = await db
     .select({ n: count() })
     .from(workspaceApps)
-    .where(and(eq(workspaceApps.orgId, orgId), isNull(workspaceApps.archivedAt)));
+    .where(and(eq(workspaceApps.orgId, orgId), isAppSql, isNull(workspaceApps.archivedAt)));
   return row?.n ?? 0;
 }
 

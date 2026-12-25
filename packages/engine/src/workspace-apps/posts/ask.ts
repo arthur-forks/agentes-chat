@@ -10,6 +10,7 @@ import { refusal } from "../database/answers";
 import { writeOf } from "../executions/ask";
 import type { AppPlacesDeps, PlacesAsking } from "../places/ask";
 import { fitWords, type SaidDeps } from "../said";
+import { recordedPosts } from "../tests/records";
 import { deletePost, editPost, makePost, NoSuchPost, type PostGiven } from "./post";
 
 const need = z.string().max(100);
@@ -40,6 +41,8 @@ export function answerPosts(
   app: AppRef,
   asking: PlacesAsking & AccountsAsking,
 ): (what: string, request: Request, whole: AnswerWhole) => Promise<Response | null> {
+  // What a test posts nobody gets (ADR 0412 §6).
+  const posts = app.test ? recordedPosts : { makePost, editPost, deletePost };
   /** Its words with no secret of the app's accounts in them, and its files' paths. */
   const givenOf = async (asked: { text: string; link?: string; files?: string[] }): Promise<PostGiven> => {
     const files = (asked.files ?? []).map(weighPath);
@@ -76,15 +79,15 @@ export function answerPosts(
       const once = asking.step && writeOf(asking.step, texts, asked.nth ?? 0);
       const how = { place, once, over: asking.over, by: asking.caller.person?.id };
       if (what === "delete") {
-        await deletePost(deps, app, target, how);
+        await posts.deletePost(deps, app, target, how);
         return Response.json(null);
       }
       const given = await givenOf(asked);
       if (what === "edit") {
-        await editPost(deps, app, target, given, how);
+        await posts.editPost(deps, app, target, given, how);
         return Response.json(null);
       }
-      return await whole(() => makePost(deps, app, given, how, what === "reply" ? target : undefined));
+      return await whole(() => posts.makePost(deps, app, given, how, what === "reply" ? target : undefined));
     } catch (error) {
       if (error instanceof NotTaken || error instanceof NoSuchPost)
         return Response.json({ why: error.message }, { status: 400, headers: { [OURS]: "1" } });

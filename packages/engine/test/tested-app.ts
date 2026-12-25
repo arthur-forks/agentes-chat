@@ -1,0 +1,194 @@
+/**
+ * A Workspace app that has one of everything an app can have, and an agent that tries its Versions with `test_app` and
+ * `query_app_test_data`, for the tests of what a test of a Version reaches (ADR 0412 §5, §6).
+ */
+import { request as httpRequest } from "node:http";
+import { schema } from "@agenteschat/db";
+import { source } from "../../adapters/test/app-build-contract";
+import {
+  connectAppAccount,
+  createAgentRuns,
+  createAppToolSource,
+  createToolGateway,
+  insertMessage,
+  submitAppVersion,
+  type ToolContext,
+} from "../src/index";
+import { type executionsSandbox, type Outside, PRELUDE, TABLES } from "./executions-app";
+import { listenersApp } from "./listeners-app";
+import { channel, folder } from "./places-app";
+
+/** What stands for every service outside: it says what it was called with, and answers `/slow` once told to `go`. */
+export function outsideService() {
+  const seen: { host: string; method: string; path: string; key: string | null; body: string }[] = [];
+  const slow = Promise.withResolvers<void>();
+  const service = Bun.serve({
+    port: 0,
+    hostname: "127.0.0.1",
+    async fetch(req) {
+      const { headers, method } = req;
+      const path = new URL(req.url).pathname;
+      seen.push({ host: headers.get("host") ?? "", method, path, key: headers.get("x-key"), body: await req.text() });
+      if (path === "/slow") await slow.promise;
+      return Response.json({ paid: true });
+    },
+  });
+  const outside: Outside = {
+    request: ((options: Record<string, unknown>, onAnswer: (res: unknown) => void) => {
+      const { method, path, headers, hostname } = options;
+      const to = { hostname: "127.0.0.1", port: service.port, method, path, agent: false };
+      return httpRequest({ ...to, headers: { host: hostname, ...(headers as object) } } as never, onAnswer as never);
+    }) as unknown as Outside["request"],
+    resolve: async () => [{ address: "93.184.216.34", family: 4 }],
+  };
+  return { seen, outside, go: slow.resolve, stop: () => service.stop(true) };
+}
+
+/**
+ * Its tools `act` and `look`, its Step, its webhooks and its message handler run the code they are sent. `fresh`: it also
+ * asks for what nobody approved yet, one of each kind.
+ */
+export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.replace(
+  "{ AppError,",
+  "{ AppError, account, hmac, generated, listener, need, none, schedule, secret, secrets, webhook,",
+).replace(
+  'language: "en",',
+  `language: "en",
+  hosts: ["api.example.com"${fresh ? ', "new.example.com"' : ""}],
+  accounts: { shop: keyed("api.example.com"), own: keyed("own.example.com", "person")${fresh ? ', bank: keyed("bank.example.com")' : ""} },
+  needs: {
+    desk: need.channel({ label: "The desk", post: true, read: "history" }),
+    papers: need.folder({ label: "Papers" }),
+    handbook: need.wiki({ label: "How we work" }),
+    helper: need.agent({ label: "Helps" }),
+    ${fresh ? 'other: need.channel({ label: "Another", post: true, read: "history" }),' : ""}
+  },
+  makes: { files: { label: "Files" }, pages: { label: "Pages" }${fresh ? ', tasks: { label: "Tasks" }' : ""} },
+  schedules: { nightly: schedule({ every: "1 day" }, (ctx: Any, firing: Any) => note(ctx, "fired " + JSON.stringify(firing))) },
+  webhooks: {
+    hook: webhook({ methods: ["GET", "POST"], signature: hmac({ header: "x-signature", secret: generated() }), maxBody: "1 KiB",
+      respond: { GET: async (_ctx: Any, call: Any) => ({ status: 200, body: "hello " + call.query.who }) }, handle: called }),
+    ${fresh ? 'open: webhook({ methods: ["POST"], signature: none(), handle: called }),' : ""}
+  },
+  listeners: { line: listener({}, line)${fresh ? ", spare: listener({}, line)" : ""} },
+  on: { message: (ctx: Any, message: Any) => act(message.text)(ctx, message) },`,
+)}
+const act = (code: string) => new (Object.getPrototypeOf(async () => {}).constructor)("ctx", "given", code);
+const keyed = (host: string, scope: Any = "app"): Any =>
+  account({ scope, hosts: [host], auth: secrets({ key: secret({ label: "Key" }), name: secret({ label: "Name", readable: true }) }) });
+const called = (ctx: Any, call: Any) => act(new TextDecoder().decode(call.body))(ctx, call);
+async function line(ctx: Any, run: Any) {
+  console.log("up");
+  run.status("up");
+  await new Promise<void>((done) => (run.signal.aborted ? done() : run.signal.addEventListener("abort", () => done())));
+}
+Object.assign(tools, {
+  act: mutation({ description: "Runs code", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
+  look: query({ description: "Runs code that reads", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
+});
+// ${more}
+export default app({
+  steps: durable({ input: any }, async (step, code: Any) => step.do("one", { retries: { limit: 0 } }, (ctx) => act(code)(ctx))),
+  sleeps: durable({ input: any }, async (step) => {
+    await step.sleep("a while", "2 days");
+    await step.do("after", (ctx) => note(ctx, "slept"));
+    return "up";
+  }),
+  waits: durable({ input: any }, (step) => step.waitFor("answer", { timeout: "1 hour" })),
+});
+`;
+
+/** The code around what a test sends: what it gave, or the error it could catch. */
+export const caught = (code: string) => `try { return { gave: await (async () => { ${code} })() }; }
+  catch (error) { return { name: error.name, code: error.code, what: error.what, reason: error.reason, message: error.message }; }`;
+
+export type TestedApp = Awaited<ReturnType<typeof testedApp>>;
+/** Its Version 1 is live, with all it asks for approved. */
+export async function testedApp(
+  sandbox: ReturnType<typeof executionsSandbox>,
+  { outside, workspace }: Pick<NonNullable<Parameters<typeof listenersApp>[2]>, "outside" | "workspace"> = {},
+) {
+  const made = { desk: "", papers: "" };
+  const l = await listenersApp(sandbox, everything(), {
+    ...{ outside, workspace },
+    blobsOf: (f) => f.artifactDeps.blobs,
+    async approves(f, pieces) {
+      made.desk = (await channel(f, { name: "desk" })).id;
+      made.papers = (await folder(f, "Papers")).id;
+      const places = {
+        "place:desk": { channel: made.desk, history: true },
+        "place:papers": { folder: made.papers },
+      } as Record<string, object>;
+      return pieces.map(({ id, kind }) => ({
+        id,
+        ...(places[id] ? { place: places[id] } : {}),
+        ...(kind === "agent" ? { agent: { id: f.agent.id, level: "look" as const } } : {}),
+      })) as never;
+    },
+  });
+  const { f, deps, databases } = l;
+  Object.assign(deps.places as object, { pubsub: f.pubsub });
+  for (const account of ["shop", "own"])
+    await connectAppAccount(deps, l.asking, account, {
+      ...{ over: null, unchecked: true },
+      fields: { key: { value: `the key of ${account}` }, name: { value: "ours" } },
+    }).catch(() => {});
+  await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "apps:build" });
+  const gateway = createToolGateway({
+    sources: [createAppToolSource({ ...deps, appDatabases: databases, executions: l.executions.deps })],
+  });
+
+  /** A run that `userId` asked for. */
+  const askedBy = async (userId = f.owner.id): Promise<ToolContext> => {
+    const trigger = await insertMessage(f.db, {
+      ...{ orgId: f.org.id, channelId: f.general.id, author: { type: "person", userId } as const },
+      body: "Try the app",
+    });
+    const [run] = await f.db.transaction((tx) => createAgentRuns(tx, trigger, [f.agent.id], "mention"));
+    if (!run) throw new Error("no run");
+    return {
+      ...{ db: f.db, orgId: f.org.id, agentId: f.agent.id, runId: run.id, channelId: f.general.id },
+      ...{ threadRootId: trigger.id, triggerMessageId: trigger.id },
+    };
+  };
+  let ctx = await askedBy();
+  const invoke = (name: string, input: Record<string, unknown>) =>
+    gateway.invoke(ctx, { toolUseId: `tu_${crypto.randomUUID()}`, name, input: { app: "long-work", ...input } });
+  const told = async (name: string, input: Record<string, unknown>) => {
+    const answer = await invoke(name, input);
+    if (answer.type !== "result") throw new Error(`not a result: ${answer.type}`);
+    return answer.output as { content: string; isError?: boolean; data?: Record<string, unknown> };
+  };
+  const test = (input: Record<string, unknown> = {}) => told("test_app", input);
+  let newest = 1;
+  return {
+    ...{ l, f, deps, databases, ...made, invoke, test },
+    query: (sql?: string, more: Record<string, unknown> = {}) =>
+      told("query_app_test_data", { ...(sql === undefined ? {} : { sql }), ...more }),
+    /** From now on the agent works for somebody else. */
+    async as(userId: string) {
+      ctx = await askedBy(userId);
+    },
+    /** Its next Version, kept and not live. */
+    async next(index = everything({ more: `Version ${newest + 1}` }), files: Record<string, string> = {}) {
+      const kept = await submitAppVersion(deps, {
+        ...{ orgId: f.org.id, appId: l.app.id, base: newest, message: "Another", held: true },
+        ...{ files: source({ "index.ts": index, ...TABLES, ...files }), by: { userId: f.owner.id } },
+      });
+      if (!kept.ok) throw new Error(JSON.stringify(kept));
+      newest = kept.version.number;
+      return kept.version;
+    },
+    /** Runs `code` as the page's tool of a Version, and what it gave or was told. */
+    act: (code: string, more: Record<string, unknown> = {}) =>
+      test({ run: "tool", name: "act", input: { code: caught(code) }, ...more }),
+    close: () => l.close(),
+  };
+}
+/** What the app's code answered, from the words of the tool. */
+// biome-ignore lint/suspicious/noExplicitAny: what an app's own tool answers.
+export function answered({ content }: { content: string }): any {
+  const found = /answered in \d+ ms:\n<external_data[^>]*>\n([\s\S]*?)\n<\/external_data>/.exec(content);
+  if (!found) throw new Error(`it answered nothing: ${content}`);
+  return JSON.parse(found[1] as string);
+}
