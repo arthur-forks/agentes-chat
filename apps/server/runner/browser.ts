@@ -54,6 +54,7 @@ import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout
 import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
 import {
+  type CdpCommand,
   type CrashedPage,
   countChromeTraffic,
   emulationCommands,
@@ -107,6 +108,7 @@ import {
   vaultFieldScript,
   vaultFrameScript,
 } from "./vault";
+import { visitChromeArgs } from "./visit-chrome";
 
 /**
  * The agent browser (protocol 12, ADR 0040). The runner drives the pinned
@@ -640,7 +642,8 @@ export function chromeVersion(exe: string, platform: string = process.platform):
  * itself, which Chrome reads at its next start as a crash and asks to restore
  * its pages in a bubble people watching the agent's screen see: that bubble
  * stays off (`--hide-crash-restore-bubble`, and a clean exit written in the
- * profile before each start, `prepareProfile`).
+ * profile before each start, `prepareProfile`). `OptimizationHints` off: with
+ * it Chrome asks Google about the pages it opens, by itself.
  */
 export const CHROME_ARGS = [
   "--no-first-run",
@@ -650,7 +653,7 @@ export const CHROME_ARGS = [
   "--disable-updater-scheduler",
   "--disable-search-engine-choice-screen",
   "--force-prefers-reduced-motion",
-  "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone",
+  "--disable-features=SigninPromoOnAvatarPill,MacAppCodeSignClone,OptimizationHints",
   "--restore-last-session",
   "--enable-unsafe-swiftshader",
   "--hide-crash-restore-bubble",
@@ -1780,6 +1783,14 @@ export interface StreamSocket {
   onerror: (() => void) | null;
 }
 
+/** What of the Visits of the workspace's apps counts beside the agents' browsers (`Visits`, ADR 0411 §2). */
+export interface VisitBrowsers {
+  count(): number;
+  pids(): number[];
+  /** Closes one, for an agent's or a person's browser to take its place. */
+  giveWay(): boolean;
+}
+
 export interface BrowserManagerOptions {
   /** The runner's home: `bin/` for the downloaded binary, `browser/` for our config. */
   home: string;
@@ -2228,6 +2239,8 @@ export const isProfileKey = (key: string) => key.startsWith("profile:");
 
 export class BrowserManager {
   private readonly sessions = new Map<string, Session>();
+  /** The apps' Visits, which count among this computer's browsers and give way to any other. */
+  visits: VisitBrowsers | null = null;
   /** A person's turn in each agent's browser, as the server last told (`browser.handoff`). */
   private readonly handoffs = new Map<string, BrowserHandoffInfo>();
   /** Handoffs forgotten when the server connection dropped: their browsers stay open until it says again, or a while. */
@@ -2854,7 +2867,11 @@ export class BrowserManager {
     const busy = (s?: Session) => !!s?.chrome || !!s?.chromeStarting || this.handoffs.has(agentId);
     const open = this.sessions.get(agentId);
     if (busy(open)) return { started: false };
-    if (!open && !this.opening.has(agentId) && this.liveSessions().length >= this.maxSessions - 1) {
+    if (
+      !open &&
+      !this.opening.has(agentId) &&
+      this.agentsOpen() + (this.visits?.count() ?? 0) >= this.maxSessions - 1
+    ) {
       return { started: false };
     }
     const setup: BrowserSetup = {};
@@ -3921,6 +3938,7 @@ export class BrowserManager {
         `This computer already has ${live.length} browsers open (its limit). Try again in a few minutes.`,
       );
     }
+    if (this.agentsOpen() + (this.visits?.count() ?? 0) >= this.maxSessions) this.visits?.giveWay();
     for (const [id, s] of this.sessions) {
       if (live.includes(s)) continue;
       this.sessions.delete(id);
@@ -4590,7 +4608,67 @@ export class BrowserManager {
   }
 
   private livePids() {
-    return new Set([...this.sessions.values()].map((s) => s.chrome?.pid).filter((p) => p !== undefined));
+    const agents = [...this.sessions.values()].map((s) => s.chrome?.pid).filter((p) => p !== undefined);
+    return new Set([...agents, ...(this.visits?.pids() ?? [])]);
+  }
+
+  // ── Visits (ADR 0411) ──────────────────────────────────────────────────────
+
+  /** The browsers this computer takes at once, Visits among them. */
+  get atOnce() {
+    return this.maxSessions;
+  }
+
+  /** Browsers of agents, people's profiles among them: open, or opening now. */
+  agentsOpen(): number {
+    const live = this.liveSessions().map(({ agentId }) => agentId);
+    return new Set([...live, ...this.opening.keys()]).size;
+  }
+
+  /** Once what an earlier run left is closed. */
+  settled = () => this.closing;
+
+  /** A Chrome for a Visit on a profile of its own: an agent's, but for `visitChromeArgs`. Never on a desktop. */
+  async startVisitChrome(profile: string): Promise<{
+    chrome: OwnChrome;
+    identity: readonly CdpCommand[] | null;
+    proxied: boolean;
+  }> {
+    const exe = this.chrome() ?? (await this.installChrome());
+    if (!exe) throw new RunnerError("browser_unavailable", CHROME_FAILURES.missing);
+    const version = this.diskVersion();
+    prepareProfile(profile);
+    const proxy = egressProxyChromeArgs();
+    const args = chromeLaunchArgs(
+      ...([version, profile, process.platform, undefined, false, "about:blank", 0] as const),
+      this.opts.privateNetwork?.(),
+      proxy,
+    );
+    const chrome = await (this.opts.startChrome ?? launchChrome)(exe, visitChromeArgs(args), profile).catch(
+      (error: unknown) => {
+        const said = error instanceof ChromeStartError ? `${error.message} ${error.detail}` : error;
+        this.opts.log(`the browser of a Visit didn't start: ${said}`);
+        const why = error instanceof ChromeStartError ? error.why : "";
+        throw new RunnerError("browser_unavailable", `${CHROME_FAILURES.start} ${why}`.trim());
+      },
+    );
+    await this.rememberChrome(chrome.pid, profile);
+    void chrome.exited.then(() => this.forgetChrome(chrome.pid));
+    return { chrome, identity: headlessIdentity(chromeUserAgent(version), version), proxied: proxy.length > 0 };
+  }
+
+  /** At once: nothing of its profile is kept, so it has nothing to finish. */
+  async stopVisitChrome(chrome: OwnChrome) {
+    const isGone = await Promise.race([chrome.exited.then(() => true), Promise.resolve(false)]);
+    if (!isGone)
+      try {
+        process.kill(chrome.pid, "SIGKILL");
+      } catch {
+        // gone
+      }
+    chrome.kill();
+    await chrome.exited;
+    await this.forgetChrome(chrome.pid);
   }
 
   /** A browser profile's folder: under the runner's home, outside every agent's folder. */

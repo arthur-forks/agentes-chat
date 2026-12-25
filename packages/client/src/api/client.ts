@@ -117,6 +117,7 @@ import type {
   AppConsent,
   AppConsentDecision,
   AppNotification,
+  AppOnComputer,
   AppPageAnswer,
   AppPageAsk,
   AppPageName,
@@ -498,6 +499,7 @@ import type {
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
   WorkspaceAppCallsDecision,
+  WorkspaceAppComputer,
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
@@ -1995,6 +1997,10 @@ export interface ApiClient {
       app: string,
       asked: { kind?: WorkspaceAppViewReadKind; search?: string; after?: string },
     ): Promise<WorkspaceAppViewReads>;
+    /** The computers an app's browser may run on, for whoever manages the workspace's apps. */
+    computers(orgId: string): Promise<WorkspaceAppComputer[]>;
+    /** The apps whose browsers run on a computer. */
+    onComputer(orgId: string, machineId: string): Promise<AppOnComputer[]>;
     /** The apps that may give an agent work, and what its manager lets each do. */
     agentWork(orgId: string, agentId: string): Promise<AgentAppWork>;
     changeAgentWork(orgId: string, agentId: string, appId: string, change: AgentAppWorkChange): Promise<AgentAppWork>;

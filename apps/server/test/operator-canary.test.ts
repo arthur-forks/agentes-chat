@@ -1246,6 +1246,9 @@ beforeAll(async () => {
   await db.insert(schema.workspaceAppNoticeOutsiders).values({ ...ofApp, userId: ownerId });
   await db.insert(schema.workspaceAppAgents).values({ ...ofApp, need: "tripwireAgent", agentId, level: "act" });
   await db
+    .insert(schema.workspaceAppBrowsers)
+    .values({ ...ofApp, need: "tripwireBrowser", machineId, sites: ["tripwire-site.example.com"] });
+  await db
     .insert(schema.workspaceAppAgentShares)
     .values({ ...ofApp, agentId, isOn: true, share: 10, level: "act", changedByUserId: ownerId });
   await db

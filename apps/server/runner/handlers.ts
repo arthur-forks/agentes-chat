@@ -91,6 +91,7 @@ import type { DataSockets } from "./streams";
 import type { TaskManager } from "./tasks";
 import type { Terminals } from "./terminal";
 import { openExecKeys, parseExecVault, runnerVault, sealMadePassword } from "./vault";
+import type { Visits } from "./visits";
 import type { PairRequest } from "./wifi-pair";
 
 /**
@@ -228,6 +229,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "desktop.capture",
   "desktop.apps",
   "apps.run",
+  "visit.open",
   "vault.key",
   "vault.password",
   "phone.claim",
@@ -290,6 +292,10 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "browser.captcha.apply": "agent",
   // Root answers it, and refuses it (and every op with `profile`) in system mode until profiles have their own users.
   "browser.profile.delete": "machine",
+  // Of no agent. Root answers them, and refuses them in system mode until an app has a user of its own.
+  "visit.open": "machine",
+  "visit.do": "machine",
+  "visit.close": "machine",
   // Root's: a stream's data socket needs the machine token, which no worker holds, and a desktop's password file
   // must be one its agent can't rewrite.
   "desktop.session.start": "machine",
@@ -499,6 +505,8 @@ export interface HandlerContext {
   browserViews?: BrowserViews;
   /** Protocol 21: the agents' use of their own desktops (ADR 0062); without it the runner refuses `desktop.look`… */
   desktopUse?: DesktopManager;
+  /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411); without it `visit.*` is refused. */
+  visits?: Visits;
   /** `PERSON_APPS_PROTOCOL`: the person's apps through `agent-desktop` (ADR 0258); without it `apps.run` is refused. */
   apps?: AppControl;
   /** A person takes control of the agent's desktop: what the agent's pointer and keys are doing stops. */
@@ -567,6 +575,7 @@ const TOOL_LABEL: Record<keyof RunnerTools, string> = {
   browser: "Browser",
   desktop: "The desktop",
   terminal: "The terminal",
+  apps: "Workspace apps",
 };
 
 /** Whether a tool is on: from the machine's access (protocol 10), or `exec` for a runner without it. */
@@ -977,6 +986,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
   }
   // Protocol 49: an agent's (or a profile's) live view socket, this process's in every mode (ADR 0040 §7.1).
   if (req.op === "browser.view.open") return openBrowserView(ctx, req);
+  if (req.op === "visit.open" || req.op === "visit.do" || req.op === "visit.close") return doVisit(ctx, req);
   // Protocol 34: a browser profile's session, never an agent's worker or folder (ADR 0110).
   if (req.profile || req.op === "browser.profile.delete") return handleProfileBrowser(ctx, req, scope);
   if (ctx.systemMode?.() && OP_ROUTES[req.op] !== "machine") {
@@ -2138,6 +2148,17 @@ function handleTask(
   }
 }
 
+export const VISITS_UNSUPPORTED =
+  "This computer runs each agent as its own user, and its runner can't open a browser for apps there yet.";
+
+/** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411). A command of an open one goes on while paused. */
+function doVisit(ctx: HandlerContext, req: Extract<MachineRequest, { op: `visit.${string}` }>) {
+  if (!ctx.visits || ctx.systemMode?.()) throw new RunnerError("unsupported", VISITS_UNSUPPORTED);
+  if (req.op === "visit.close") return ctx.visits.close(req.visit);
+  requireTool(ctx, "apps");
+  return req.op === "visit.open" ? ctx.visits.open(req) : ctx.visits.do(req);
+}
+
 /** One log line per request: the op and the path or the head of the command, never file contents. */
 export function describeRequest(req: MachineRequest): string {
   const who = req.agent ? `[${String(req.agent.handle ?? "")}] ` : "";
@@ -2171,6 +2192,9 @@ function describeOp(req: MachineRequest): string {
       const id = "loginId" in req ? req.loginId : "accountId" in req ? req.accountId : "";
       return `account ${String(req.action ?? "")}${kind}${id ? ` ${String(id).slice(0, 8)}` : ""}`;
     }
+    case "visit.do":
+      // The verb alone: never what it types, nor where.
+      return `visit.do ${String(isRecordLike(req.command) ? req.command.verb : "")}`.slice(0, 40);
     case "task.start":
       return `task.start ${String(req.taskId ?? "")} (${String(req.executor ?? "")})`;
     case "task.status":

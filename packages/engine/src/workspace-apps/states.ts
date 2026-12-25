@@ -46,6 +46,7 @@ import {
 import { resolveOthers, untold } from "./telling";
 import { sweepComputing } from "./usage/computing";
 import { settleViews } from "./views/lend";
+import type { AppVisits } from "./visits/service";
 import type { AppWebhooks } from "./webhooks";
 import { haltAllCalls, webhooks } from "./webhooks/state";
 
@@ -268,6 +269,7 @@ export async function appChanged(
     appAssignments?: Pick<AppAssignments, "goOn"> | null;
     appWebhooks?: Pick<AppWebhooks, "goOn"> | null;
     appSchedules?: Pick<AppSchedules, "goOn"> | null;
+    appVisits?: Pick<AppVisits, "tick"> | null;
     appMessages?: Pick<AppMessages, "goOn"> | null;
     appAccountChanges?: Pick<AppAccountChanges, "goOn"> | null;
   },
@@ -280,6 +282,7 @@ export async function appChanged(
   await settleOwn(deps.db, app);
   await settleMade(deps, app);
   await tellOfAccounts(deps, app);
+  await deps.appVisits?.tick();
   if (!state) return;
   await listsChanged(deps, app.orgId);
   await tellOfRequests(deps, { orgId: app.orgId, appId: app.id });

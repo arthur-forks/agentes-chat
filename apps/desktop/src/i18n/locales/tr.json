@@ -1032,7 +1032,8 @@
           "commands": "komutlar",
           "browser": "ajan tarayıcısı",
           "desktop": "ajanların ekranları",
-          "terminal": "terminal özelliği"
+          "terminal": "terminal özelliği",
+          "apps": "uygulamalar için tarayıcıyı"
         },
         "folderAllowed": "{{path}} için {{agents}} izni verdi",
         "folderAgents": "{{path}} artık {{agents}} için",

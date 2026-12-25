@@ -156,4 +156,4 @@ sentence for each in their language.
 
 ## What can't be done yet
 
-- `need.person`, `need.browser` and `need.directory` keep a Version from going live too.
+- `need.person` and `need.directory` keep a Version from going live too.

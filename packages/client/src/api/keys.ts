@@ -229,6 +229,9 @@ export const keys = {
   workspaceAppView: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "view", app] as const,
   workspaceAppViewReads: (orgId: string, app: string, kind: string | null, search: string) =>
     ["org", orgId, "workspace-app-reach", "view", app, "reads", kind, search] as const,
+  workspaceAppComputers: (orgId: string) => ["org", orgId, "workspace-app-reach", "computers"] as const,
+  appsOnComputer: (orgId: string, machineId: string) =>
+    ["org", orgId, "workspace-app-reach", "computers", machineId] as const,
   agentAppWork: (orgId: string, agentId: string) =>
     ["org", orgId, "workspace-app-reach", "agent-work", agentId] as const,
   workspaceAppSignInClients: (orgId: string) => ["org", orgId, "workspace-app-reach", "sign-in-clients"] as const,

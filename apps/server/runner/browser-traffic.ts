@@ -101,7 +101,7 @@ const AUTO_ATTACH_RELATED = {
 /** Bodies never cross the socket, and Chrome buffers none of them for this client. */
 const NETWORK = { maxPostDataSize: 1, maxResourceBufferSize: 1, maxTotalBufferSize: 1 };
 /** A virtual authenticator that refuses every request (`isUserConsenting: false`), with Chrome's own UI off. */
-const NO_PASSKEYS: CdpCommand[] = [
+export const NO_PASSKEYS: CdpCommand[] = [
   { method: "WebAuthn.enable", params: { enableUI: false } },
   {
     method: "WebAuthn.addVirtualAuthenticator",

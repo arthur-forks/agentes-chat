@@ -6,7 +6,7 @@ import { APP_EXECUTION_DETAIL_DAYS, APP_EXECUTION_ROW_DAYS } from "@agenteschat/
 import { and, type Database, inArray, isNotNull, lt, schema, sql } from "@agenteschat/db";
 import { executions, steps } from "./state";
 
-const { workspaceAppExecutionLogs: logs } = schema;
+const { workspaceAppExecutionLogs: logs, workspaceAppVisits: visits } = schema;
 
 /** Executions, and rows of theirs, that one statement takes on. */
 const EXECUTIONS_AT_ONCE = 500;
@@ -22,7 +22,7 @@ async function drain(once: () => Promise<number>): Promise<void> {
 
 export async function forgetExecutions(db: Database, now: Date): Promise<void> {
   const before = (days: number) => new Date(now.getTime() - days * 24 * 60 * 60_000);
-  const its = (some: string[], table: typeof steps | typeof logs) => async () => {
+  const its = (some: string[], table: typeof steps | typeof logs | typeof visits) => async () => {
     const batch = db.select({ id: table.id }).from(table).where(inArray(table.executionId, some)).limit(ROWS_AT_ONCE);
     return (await db.delete(table).where(inArray(table.id, batch)).returning({ id: table.id })).length;
   };
@@ -36,6 +36,7 @@ export async function forgetExecutions(db: Database, now: Date): Promise<void> {
     const ids = old.map(({ id }) => id);
     if (ids.length === 0) return 0;
     await drain(its(ids, logs));
+    await drain(its(ids, visits));
     await drain(its(ids, steps));
     // Last, for it says that the rest is gone.
     await db

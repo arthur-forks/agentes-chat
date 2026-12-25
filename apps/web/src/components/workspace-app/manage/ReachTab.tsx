@@ -10,6 +10,7 @@ import { ReadPlaces } from "../ReadPlaces";
 import { AppSchedules } from "../schedules/AppSchedules";
 import { AppWebhooks } from "../webhooks/AppWebhooks";
 import { AppAgents } from "./AppAgents";
+import { AppBrowsers } from "./AppBrowsers";
 import { NotifiedBeyond } from "./NotifiedBeyond";
 import { WhoCanUse } from "./WhoCanUse";
 
@@ -28,6 +29,7 @@ export function ReachTab({ app, onTab }: { app: ManagedWorkspaceApp; onTab: (tab
       {access.request && !archived && <ReachRequest id={access.request.id} wide />}
       <AppAccounts access={access} archived={archived} />
       <OutsideHosts access={access} archived={archived} />
+      <AppBrowsers access={access} archived={archived} />
       <AppWebhooks access={access} />
       <AppListeners access={access} archived={archived} />
       <AppSchedules access={access} />

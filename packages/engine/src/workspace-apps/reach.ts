@@ -32,6 +32,8 @@ import { type SignInClient, type SignInView, signInView } from "./sign-in/client
 import { withSignIn } from "./sign-in/service";
 import type { AppVersion } from "./versions";
 import type { ViewAsk } from "./views/approved";
+import type { BrowserToApprove } from "./visits/approved";
+import { bindBrowser } from "./visits/bind";
 import { approvedWebhooks, type WebhookToApprove, webhookOf } from "./webhooks/approved";
 import { type AppWebhookCheck, checkOf } from "./webhooks/check";
 
@@ -129,6 +131,14 @@ export interface MakesPiece extends MakesAsk {
   id: string;
   kind: "makes";
 }
+/**
+ * The app may drive a browser on a connected computer, held to these sites (ADR 0411 §2): which computer, whoever approves
+ * it chooses. It is a full browser, and only the page's own address is checked. `adds`: the sites that are new.
+ */
+export interface BrowserPiece extends BrowserToApprove {
+  id: string;
+  kind: "browser";
+}
 /** The app may read any public site. */
 export interface WebPiece {
   id: string;
@@ -151,6 +161,7 @@ export type ReachPiece = (
   | ListenerPiece
   | ViewPiece
   | AgentPiece
+  | BrowserPiece
   | MakesPiece
 ) & {
   anywhere?: true;
@@ -188,6 +199,10 @@ export interface AudiencePieceView extends AudiencePiece {
 export interface PlacePieceView extends PlacePiece {
   now?: string;
 }
+/** What of a browser its row shows. `now`: the id of the computer the app has already, which all of its browsers share. */
+export interface BrowserPieceView extends BrowserPiece {
+  now?: string;
+}
 /** What of a Listener its row shows: the hosts it may hold connections open to. `*`: any public site. */
 export interface ListenerPieceView extends ListenerPiece {
   hosts: string[];
@@ -204,6 +219,7 @@ export type ReachPieceView = (
   | ListenerPieceView
   | ViewPiece
   | AgentPiece
+  | BrowserPieceView
   | MakesPiece
 ) & {
   anywhere?: true;
@@ -216,6 +232,8 @@ export interface ReachChoice {
   place?: PlaceChoice;
   /** Of an agent it gives work to: which one, and how far that may go. */
   agent?: AgentChoice;
+  /** Of a browser: the id of the computer it runs on. Left out: the one the app has. */
+  computer?: string;
   /** Of whom it opens to: they were told of the private channels the app reads. Of a place: that the channel is private. */
   knowsPrivate?: boolean;
 }
@@ -239,6 +257,8 @@ export interface ReachViewedFrom {
   privately: ReadonlyMap<string, AudiencePieceView["privately"]>;
   /** The channel each of its Needs is bound to, of those the reader may know. */
   places: ReadonlyMap<string, string>;
+  /** The computer the app's browsers run on. */
+  computer: string | null;
 }
 
 interface ReachKind<P extends ReachPiece> {
@@ -413,6 +433,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return { agentId: id, agentName: name, level };
     },
   },
+  browser: {
+    view: (piece, _, { computer }) => (computer ? { ...piece, now: computer } : piece),
+    async approve(tx, piece, { app, by, choice }) {
+      const { id, name } = await bindBrowser(tx, app, piece, choice.computer, by);
+      return { machineId: id, computer: name };
+    },
+  },
   makes: {
     view: (piece) => piece,
     async approve(tx, { what }, { app, by }) {
@@ -538,6 +565,14 @@ export const listenerPiece = (listener: string): ListenerPiece => ({
 /* The agents it gives work to. */
 
 export const agentPiece = (one: AgentToApprove): AgentPiece => ({ id: `agent:${one.need}`, kind: "agent", ...one });
+
+/* The browsers it drives. */
+
+export const browserPiece = (one: BrowserToApprove): BrowserPiece => ({
+  id: `browser:${one.need}`,
+  kind: "browser",
+  ...one,
+});
 
 /* What people see of the workspace. */
 

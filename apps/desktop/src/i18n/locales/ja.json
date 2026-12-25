@@ -1028,7 +1028,8 @@
           "commands": "コマンド",
           "browser": "ブラウザ",
           "desktop": "エージェントの画面",
-          "terminal": "ターミナル"
+          "terminal": "ターミナル",
+          "apps": "アプリ用のブラウザ"
         },
         "folderAllowed": "{{path}}を{{agents}}に許可しました",
         "folderAgents": "{{path}}は今後{{agents}}用",

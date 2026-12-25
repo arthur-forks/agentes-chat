@@ -246,6 +246,7 @@ import type { AppSchedules } from "./workspace-apps/schedules";
 import { appChanged } from "./workspace-apps/states";
 import { APP_LIMIT_JOB } from "./workspace-apps/usage/store";
 import { tellOfLimit } from "./workspace-apps/usage/told";
+import type { AppVisits } from "./workspace-apps/visits/service";
 import type { AppWebhooks } from "./workspace-apps/webhooks";
 import {
   ACCOUNT_DELETE_JOB,
@@ -287,6 +288,7 @@ export interface JobDeps extends RunExecutorDeps {
   appWebhooks?: Pick<AppWebhooks, "run" | "goOn"> | null;
   /** The firings of their schedules (job `FIRING_JOB`); null or absent where apps are off. */
   appSchedules?: Pick<AppSchedules, "run" | "goOn"> | null;
+  appVisits?: Pick<AppVisits, "tick"> | null;
   /** The messages their code is told of (job `MESSAGE_JOB`); null or absent where apps are off. */
   appMessages?: Pick<AppMessages, "run" | "goOn"> | null;
   /** What their code is told became of their accounts (job `ACCOUNT_CHANGE_JOB`); null or absent where apps are off. */

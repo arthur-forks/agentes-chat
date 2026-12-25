@@ -1032,7 +1032,8 @@
           "commands": "de opdrachten",
           "browser": "de browser",
           "desktop": "de schermen van de agents",
-          "terminal": "de terminal"
+          "terminal": "de terminal",
+          "apps": "browsers voor apps"
         },
         "folderAllowed": "stond {{path}} toe voor {{agents}}",
         "folderAgents": "{{path}} nu voor {{agents}}",

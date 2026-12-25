@@ -639,6 +639,9 @@ export function requestTimeoutMs(request: MachineRequest) {
   // A simulator's first boot after an Xcode update migrates its data.
   if (request.op === "phone.power") return 180_000;
   if (request.op.startsWith("phone.")) return 60_000;
+  // An app's Visit (ADR 0411): the element it waits for has a time of its own.
+  if (request.op === "visit.do" && request.command.verb === "waitFor")
+    return (request.command.timeoutMs ?? 0) + 120_000;
   return 120_000;
 }
 
@@ -696,6 +699,9 @@ export function isNewWork(request: MachineRequest) {
     case "phone.pair.code":
     case "phone.pair.status":
     case "phone.pair.cancel":
+    // A Visit that is open goes on until its Step ends, and closing one is no work (ADR 0411).
+    case "visit.do":
+    case "visit.close":
     // Pausing or resuming the computer itself: a resume must reach a paused one.
     case "pause.set":
     case "limits.set":

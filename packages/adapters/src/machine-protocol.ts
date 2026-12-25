@@ -1,5 +1,6 @@
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
+import type { VisitAnswer, VisitCommand } from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
@@ -8,7 +9,7 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 126;
+export const MACHINE_PROTOCOL_VERSION = 127;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1168,6 +1169,12 @@ export const VOICE_YIELDS_PROTOCOL = 125;
  * and would run the command again, so the server sends it no `reattach`.
  */
 export const HELD_EXEC_PROTOCOL = 126;
+/**
+ * From this protocol on (ADR 0411): Workspace apps' Visits. The computer's `apps` switch (`access.tools.apps`), and
+ * `visit.open`, `visit.do` and `visit.close`: a browser of the Visit's own, held to the verbs of `VisitCommand` and to
+ * the sites it was opened with. The server binds no app to an older runner's computer and sends it none of these.
+ */
+export const VISITS_PROTOCOL = 127;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -3999,6 +4006,8 @@ export interface RunnerTools {
   desktop?: boolean;
   /** Protocol 18: terminals people open as an agent (ADR 0058). Absent = off. */
   terminal?: boolean;
+  /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411 §2). Absent = off. */
+  apps?: boolean;
 }
 
 /** A folder allowed on the machine beyond the agents' own folders, and which agents use it (protocol 10). */
@@ -4443,6 +4452,15 @@ export type MachineRequest = (
   | ({ op: "browser.captcha.apply" } & BrowserCaptchaApplyRequest)
   /** Protocol 34: stops a browser profile's Chrome and removes its folder (the profile was deleted). */
   | { op: "browser.profile.delete" }
+  /**
+   * `VISITS_PROTOCOL`: opens the browser of app `app`'s Visit `visit` (ids the server makes), held to `sites`. Answered
+   * once it is up, or at once where none is free.
+   */
+  | { op: "visit.open"; visit: string; app: string; sites: string[] }
+  /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
+  | { op: "visit.do"; visit: string; command: VisitCommand }
+  /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
+  | { op: "visit.close"; visit: string }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
   | { op: "desktop.session.start" }
   /** Protocol 18: ends the agent's desktop, and its browser on it. */
@@ -4613,6 +4631,9 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "browser.captcha.detect",
   "browser.captcha.apply",
   "browser.profile.delete",
+  "visit.open",
+  "visit.do",
+  "visit.close",
   "desktop.session.start",
   "desktop.session.stop",
   "desktop.session.status",
@@ -4795,6 +4816,11 @@ export interface MachineReplies {
   "browser.snapshot": { snapshot: PageSnapshot };
   /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */
   "browser.picture": { picture: { data: string; width: number; height: number } | null };
+  /** `VISITS_PROTOCOL`. `busy`: no browser is free for it now. */
+  "visit.open": { opened: true } | { busy: true };
+  "visit.do": VisitAnswer;
+  /** False: there was none. */
+  "visit.close": { closed: boolean };
   /** Protocol 114: `unsupported` names only the kind when the page exposes one but its shape isn't supported. */
   "browser.captcha.detect":
     | { status: "detected"; descriptor: BrowserCaptchaDescriptor; form?: CaptchaFormSummary }

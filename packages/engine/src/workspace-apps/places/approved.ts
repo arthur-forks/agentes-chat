@@ -31,8 +31,8 @@ export interface ApprovedPlace {
 }
 
 /**
- * The Needs of a Declaration that are places. Null for an agent, which is given work (`assignments/`), and for one this
- * server can't serve yet, which keeps its Version from going live: a person, a browser, the directory.
+ * The Needs of a Declaration that are places. Null for an agent, which is given work (`assignments/`), for a browser
+ * (`visits/`), and for one this server can't serve yet, which keeps its Version from going live: a person, the directory.
  */
 export function placeOf({ needs }: Declaration, name: string): PlaceNeed | null {
   const one = Object.hasOwn(needs, name) ? needs[name] : undefined;

@@ -232,7 +232,7 @@ test("one app: whom it is open to, what it may reach, what its work came to and 
   });
   expect(app.used).toEqual({
     ...{ days: 30, computingSeconds: 61.5, memoryBytes: 90_000_000, starts: 5, builds: 0 },
-    ...{ executions: 0, assignments: 0, outsideCalls: 6 },
+    ...{ executions: 0, assignments: 0, visits: 0, browserSeconds: 0, outsideCalls: 6 },
     calls: [
       { word: "page", count: 9 },
       { word: "webhook", count: 1 },

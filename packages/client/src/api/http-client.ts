@@ -88,6 +88,7 @@ import type {
   AiStatus,
   AppConsent,
   AppNotification,
+  AppOnComputer,
   AppPageAnswer,
   AppPageName,
   AppPageNews,
@@ -366,6 +367,7 @@ import type {
   WorkspaceAppAccountKeys,
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
+  WorkspaceAppComputer,
   WorkspaceAppConnector,
   WorkspaceAppCount,
   WorkspaceAppData,
@@ -2128,6 +2130,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`, { method: "DELETE" }),
       viewReads: (orgId, app, asked) =>
         request<WorkspaceAppViewReads>(`${org(orgId)}/workspace-apps/${enc(app)}/view/reads`, { query: { ...asked } }),
+      computers: async (orgId) =>
+        (await request<{ computers: WorkspaceAppComputer[] }>(`${org(orgId)}/workspace-app-computers`)).computers,
+      onComputer: async (orgId, machineId) =>
+        (await request<{ apps: AppOnComputer[] }>(`${org(orgId)}/machines/${enc(machineId)}/workspace-apps`)).apps,
       agentWork: (orgId, agentId) => request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps`),
       changeAgentWork: (orgId, agentId, appId, change) =>
         request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps/${enc(appId)}`, {

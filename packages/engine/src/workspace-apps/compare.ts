@@ -16,6 +16,7 @@ import { scheduleOf } from "./schedules/state";
 import { hostsOf } from "./sign-in/service";
 import type { AppVersion } from "./versions";
 import { declaredView } from "./views/approved";
+import { declaredBrowsers } from "./visits/approved";
 import type { DeclaredWebhook } from "./webhooks/approved";
 
 type Declaration = AppVersion["declaration"];
@@ -32,7 +33,7 @@ export interface Turned<T> {
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
  * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
- * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `agent`: one it gives work to. `place`: one of the workspace that it reads, by the name its code has for it. `makes`: a kind of thing it makes there.
+ * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `agent`: one it gives work to. `browser`: one it drives, changed where its sites did. `place`: one of the workspace that it reads, by the name its code has for it. `makes`: a kind of thing it makes there.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -96,6 +97,7 @@ export type AppVersionChange =
   | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
   | { what: "view"; change: "added" | "removed" }
   | { what: "agent"; change: "added" | "removed"; name: string }
+  | { what: "browser"; change: "added" | "removed" | "changed"; name: string }
   /** `name`: which kind of thing it makes in the workspace. */
   | { what: "makes"; change: "added" | "removed"; name: Makes }
   /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. */
@@ -292,6 +294,12 @@ function agentChanges(from: Declaration, to: Declaration): AppVersionChange[] {
     these.filter((name) => !those.includes(name)).map((name) => ({ what: "agent" as const, change, name }));
   return [...only(now, was, "added"), ...only(was, now, "removed")];
 }
+function browserChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const [before, now] = [from, to].map((one) => {
+    return new Map(declaredBrowsers(one).map(({ need, sites }) => [need, [...sites].sort().join(" ")]));
+  }) as [Map<string, string>, Map<string, string>];
+  return namedChanges("browser", [...before.keys()], [...now.keys()], (name) => before.get(name) === now.get(name));
+}
 function makesChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   const [before, now] = [declaredMakes(from), declaredMakes(to)].map((list) => list.map(({ what }) => what));
   const missing = (list: Makes[] = [], other: Makes[] = []) => list.filter((what) => !other.includes(what));
@@ -303,7 +311,7 @@ function makesChanges(from: Declaration, to: Declaration): AppVersionChange[] {
 
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
-  what: "skill" | "durable",
+  what: "skill" | "durable" | "browser",
   before: readonly string[],
   now: readonly string[],
   same: (name: string) => boolean,
@@ -345,6 +353,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...placeChanges(before, now),
     ...viewChanges(before, now),
     ...agentChanges(before, now),
+    ...browserChanges(before, now),
     ...makesChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {

@@ -17,6 +17,8 @@ import {
   APP_STEP_RETRY_MAX_MS,
   APP_STEP_RETRY_MS,
   APP_STEP_TRIES_KEPT,
+  APP_VISIT_LINE_CHARS,
+  APP_VISIT_LINES,
   type AppAnswer,
   type AppCall,
   type AppFailure,
@@ -32,15 +34,18 @@ import type { AccountsAsking } from "../accounts/service";
 import { answerApp } from "../ask";
 import { declaredAgents } from "../assignments/approved";
 import { answerIsDue, assignments } from "../assignments/state";
-import { addChanges, type TableChanges } from "../database";
+import { type AppRef, addChanges, type TableChanges } from "../database";
 import { refusal } from "../database/answers";
 import { declaredHosts } from "../hosts";
 import { declaredMakes } from "../made/approved";
 import { isUpdating } from "../migrations";
 import { declaredPlaces } from "../places/approved";
+import { fitWords } from "../said";
 import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
 import { declaredView } from "../views/approved";
+import { declaredBrowsers } from "../visits/approved";
+import type { VisitLine } from "../visits/ask";
 import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
@@ -171,11 +176,11 @@ export async function runWork(deps: AppExecutionDeps, logs: ExecutionLogs, job: 
   const { workId, appId } = job.payload as { workId: string; appId: string };
   const taken = await take(deps, workId, job.id);
   if (taken) {
-    const { answer, begun, wasTold, changes } = await call(deps, taken);
+    const { answer, begun, wasTold, changes, visits } = await call(deps, taken);
     const { ex, step, work: mine } = taken;
     const app = { id: ex.appId, orgId: ex.orgId };
     const at = mine.claimedAt ?? new Date();
-    logs.note({ app, executionId: ex.id, stepId: step?.id ?? null, at, lines: answer.logs, changes });
+    logs.note({ app, executionId: ex.id, stepId: step?.id ?? null, at, lines: answer.logs, changes, visits });
     // One that was told to stop has ended, whatever it was that ended it.
     const fault = answer.ok || wasTold ? null : await faultOf(deps, answer.error, begun);
     if (fault === "away") {
@@ -215,13 +220,16 @@ function whenCancelled({ db }: AppExecutionDeps, { id }: Execution): { signal: A
 async function call(
   deps: AppExecutionDeps,
   taken: Taken,
-): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean; changes: TableChanges }> {
+): Promise<{ answer: AppAnswer; begun: Begun; wasTold: boolean; changes: TableChanges; visits: VisitLine[] }> {
   const { ex, step, version, work, accounts } = taken;
   const app = { id: ex.appId, orgId: ex.orgId };
   const begun: Begun = { step: false, refused: [] };
   const { caller } = accounts;
   const changes: TableChanges = {};
+  const visits: VisitLine[] = [];
   const over = new AbortController();
+  const timeoutMs = step?.options?.timeoutMs;
+  const asked = step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined;
   const asStep = answerApp({ ...deps, executions: deps }, app, {
     readOnly: false,
     ...accounts,
@@ -231,7 +239,13 @@ async function call(
     asksViews: declaredView(version.declaration) !== null,
     agents: declaredAgents(version.declaration).map(({ need }) => need),
     makes: declaredMakes(version.declaration),
-    step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
+    step: asked,
+    browsers: declaredBrowsers(version.declaration),
+    endsAt: Date.now() + (timeoutMs ?? APP_CALL_MS.step),
+    did: (line) => {
+      visits.push(line);
+      if (visits.length > APP_VISIT_LINES) visits.shift();
+    },
     wrote: (more) => addChanges(changes, more),
     over: over.signal,
   });
@@ -268,7 +282,7 @@ async function call(
       kind: step ? "step" : "body",
       name: ex.name,
       caller,
-      timeoutMs: step?.options?.timeoutMs,
+      timeoutMs,
       stop: cancelled?.signal,
       ask,
     })
@@ -281,12 +295,30 @@ async function call(
       cancelled?.end();
       over.abort();
     });
+  if (asked && Object.values(version.declaration.needs).some(({ need }) => need === "browser"))
+    // Before the next Step begins, which may want the computer's place for a browser of its own.
+    await deps.visits?.stepOver(app, asked).catch((error) => {
+      deps.log?.warn("a Step's Visits weren't closed yet", { executionId: ex.id, error: String(error) });
+    });
   return {
     answer: (await deps.accounts?.clean(app, accounts, answer)) ?? answer,
     begun,
     wasTold: cancelled?.signal.aborted === true,
     changes,
+    visits: await fitTargets(deps, app, accounts, visits),
   };
+}
+
+/** What the log tells of its commands: an element is what its code named it, whose secrets are taken out. */
+async function fitTargets(deps: AppExecutionDeps, app: AppRef, accounts: AccountsAsking, lines: VisitLine[]) {
+  if (lines.length === 0) return lines;
+  const fit = await fitWords(
+    deps,
+    app,
+    accounts,
+    lines.map(({ target }) => target && cutText(target, APP_VISIT_LINE_CHARS)),
+  );
+  return lines.map((line, i) => ({ ...line, target: fit[i] === undefined ? undefined : pgSafeText(fit[i]) }));
 }
 
 const IN_FLIGHT: AppLimitInFlight[] = ["calls_in_flight", "bytes_in_flight"];

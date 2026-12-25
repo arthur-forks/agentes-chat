@@ -131,12 +131,12 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   step_failed: "waits",
   too_many_sockets: "met",
   // Visits.
-  navigation_stalled: "waits",
-  insecure_address: "waits",
-  element_not_found: "waits",
+  navigation_stalled: "met",
+  insecure_address: "met",
+  element_not_found: "met",
   field_masked: "waits",
-  visit_expired: "waits",
-  no_browser: "waits",
+  visit_expired: "met",
+  no_browser: "met",
 };
 
 test("every code that can be met reads as a sentence of its own, in all fourteen languages", async () => {

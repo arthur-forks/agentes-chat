@@ -19,6 +19,8 @@ export interface ExecutionCall {
   /** Of an answer whose secrets were taken out (`AppAccounts.clean`). */
   lines: AppAnswer["logs"];
   changes: TableChanges;
+  /** What it did in a browser (ADR 0411 §13). */
+  visits?: schema.WorkspaceAppVisitLine[];
 }
 
 export interface ExecutionLogs {
@@ -44,14 +46,15 @@ export function createExecutionLogs({
   /** Of each app, what was written since the last look. One that isn't in it hasn't been looked at yet. */
   const written = new Map<string, number>();
 
-  async function write({ app, executionId, stepId, at, lines, changes }: ExecutionCall) {
+  async function write({ app, executionId, stepId, at, lines, changes, visits = [] }: ExecutionCall) {
     const kept = lines.map((line) => ({
       level: line.level,
       text: pgSafeText(withoutAddresses(line.text)),
       at: new Date(line.at).toISOString(),
     }));
-    const bytes = kept.reduce((sum, { text }) => sum + Buffer.byteLength(text) + LINE_BYTES, ROW_BYTES);
-    const row = { orgId: app.orgId, appId: app.id, executionId, stepId, at, lines: kept, changes, bytes };
+    const ofVisits = visits.reduce((sum, { target = "" }) => sum + Buffer.byteLength(target) + LINE_BYTES, 0);
+    const bytes = kept.reduce((sum, { text }) => sum + Buffer.byteLength(text) + LINE_BYTES, ROW_BYTES + ofVisits);
+    const row = { orgId: app.orgId, appId: app.id, executionId, stepId, at, lines: kept, changes, visits, bytes };
     if (stepId) await db.insert(logs).values(row);
     else
       await db
@@ -75,7 +78,7 @@ export function createExecutionLogs({
 
   return {
     note(call) {
-      if (call.lines.length === 0 && Object.keys(call.changes).length === 0) return;
+      if (call.lines.length === 0 && Object.keys(call.changes).length === 0 && !call.visits?.length) return;
       const done = write(call)
         // The app may have been deleted meanwhile, and the work is no worse for a line that is missing.
         .catch((error: unknown) =>

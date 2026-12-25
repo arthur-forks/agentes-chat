@@ -1036,7 +1036,8 @@
           "commands": "les commandes",
           "browser": "le navigateur",
           "desktop": "les écrans des agents",
-          "terminal": "le terminal"
+          "terminal": "le terminal",
+          "apps": "les navigateurs pour les apps"
         },
         "folderAllowed": "a autorisé {{path}} pour {{agents}}",
         "folderAgents": "{{path}} maintenant pour {{agents}}",

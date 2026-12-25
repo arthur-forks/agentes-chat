@@ -25,6 +25,7 @@ import { AppScheduleLine } from "./workspace-app-activity";
 import { AgentWorkLevel, AgentWorkShare } from "./workspace-app-assignments";
 import { AppMakes, AppPlaceKind } from "./workspace-app-places";
 import { AppToolApproval, AppToolKind } from "./workspace-app-tools";
+import { AppComputer } from "./workspace-app-visits";
 import { AppWebhookCheck } from "./workspace-app-webhooks";
 
 const Level = z.enum(["use", "edit"]).openapi({
@@ -170,6 +171,20 @@ const Piece = z
       })
       .openapi({
         description: "It gives an agent work. Whoever approves it chooses which one, and how far it may go.",
+      }),
+    z
+      .object({
+        ...Common,
+        kind: z.literal("browser"),
+        need: z.string().openapi({ description: "Its name in the app" }),
+        label: z.string().openapi({ description: "What the app says it is for" }),
+        sites: z.array(z.string()).openapi({ description: "The sites it opens, and no other" }),
+        adds: z.array(z.string()).optional().openapi({ description: "The new ones, where fewer were approved before" }),
+        now: z.string().optional().openapi({ description: "The id of the computer the app has already" }),
+      })
+      .openapi({
+        description:
+          "It drives a browser on a connected computer. Whoever approves it chooses which one (`…/workspace-app-computers`). It is a full browser, and only the page's own address is held to the sites.",
       }),
     z.object({
       ...Common,
@@ -329,6 +344,24 @@ const Access = z
     agentsMissing: z.array(z.object({ need: z.string(), label: z.string(), asked: z.boolean() })).openapi({
       description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
     }),
+    browsers: z
+      .array(
+        z.object({
+          need: z.string().openapi({ description: "Its name in the app" }),
+          label: z.string().nullable().openapi({ description: "What the app says it is for" }),
+          sites: z.array(z.string()),
+          computer: AppComputer,
+          approvedAt: z.string(),
+          openedAt: z.string().nullable().openapi({ description: "When it last opened one" }),
+          used: z.boolean(),
+        }),
+      )
+      .openapi({ description: "The browsers it may drive on a connected computer. `used`: its live Version does." }),
+    browsersMissing: z
+      .array(z.object({ need: z.string(), label: z.string(), sites: z.array(z.string()), asked: z.boolean() }))
+      .openapi({
+        description: "What its live Version has of those and nobody approves any more, as with `hostsMissing`",
+      }),
     makes: z
       .array(z.object({ what: AppMakes, label: z.string().nullable(), approvedAt: z.string(), used: z.boolean() }))
       .openapi({ description: "What it may make in the workspace. `used`: its live Version does." }),
@@ -375,6 +408,7 @@ const accessJson = ({
   webhooks,
   listeners,
   places,
+  browsers,
   makes,
   notifies,
   agents,
@@ -395,6 +429,11 @@ const accessJson = ({
   places: places.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   notifies: notifies.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   agents: agents.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
+  browsers: browsers.map((one) => ({
+    ...one,
+    approvedAt: one.approvedAt.toISOString(),
+    openedAt: one.openedAt?.toISOString() ?? null,
+  })),
   makes: makes.map((one) => ({ ...one, approvedAt: one.approvedAt.toISOString() })),
   view: view && { ...view, approvedAt: view.approvedAt.toISOString() },
   request: request && requestJson(request),
@@ -497,6 +536,12 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                   }),
                   agentsAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
                     description: "Agents to ask for again, each as `agentsMissing` has it",
+                  }),
+                  browsersOut: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "Browsers it may drive no more, by their names in the app: one that is open closes",
+                  }),
+                  browsersAgain: z.array(z.string().max(200)).max(APP_PLACES).optional().openapi({
+                    description: "Browsers to ask for again, each as `browsersMissing` has it",
                   }),
                   viewOut: z.boolean().optional().openapi({
                     description: "It may ask people to let it read in their name no more: whoever let it, doesn't now",
@@ -632,6 +677,9 @@ export function workspaceAppReachRoutes(deps: AppDeps) {
                           })
                           .optional()
                           .openapi({ description: "Of an agent it gives work to: which one, and how far it may go" }),
+                        computer: z.uuid().optional().openapi({
+                          description: "Of a browser: which computer it runs on. Left out: the one the app has.",
+                        }),
                         knowsPrivate: z.boolean().optional().openapi({
                           description:
                             "Of whom it opens to, where `privately` is there: you know that they may come to see those channels. Of a place that is a private channel: you know that it is, and that whoever uses the app may come to see what it shows from there",

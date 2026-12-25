@@ -59,8 +59,8 @@ The types show the whole product. This server serves a part of it so far:
   approved it. It changes and deletes only what it made (`makes.md`).
 - `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs
   (`outside.md`). A Listener keeps one open (`listeners.md`).
-- A Version that declares `need.person`, `need.browser` or `need.directory`, or a kind of account that `accounts.md` says
-  can't be connected yet, is kept and does not go live: nobody can be asked for those yet.
+- It opens a site that has no API in a browser on a connected computer, fills in a form and reads a table (`visits.md`).
+- A Version with `need.person`, `need.directory` or an account `accounts.md` says can't be connected yet doesn't go live.
 
 Tell the person plainly when what they ask for needs one of these. Never write a stand-in that looks as if it worked.
 

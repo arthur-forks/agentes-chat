@@ -28,7 +28,8 @@
   day and `read.ts` is what every reader asks, in the tables `workspace_app_usage_days` and `app_sandbox_batches`. The
   two Workspace limits stand beside the others (`packages/engine/src/limits.ts`, `apps/server/src/operator/limits.ts`),
   and people read them in Settings › Apps and on an app's Usage tab (`packages/client/src/lib/workspace-app-usage.ts`).
-  Visits and browser minutes have their place in the counts and nothing that counts them yet. Those of
+  Visits and browser minutes are counted by `packages/engine/src/workspace-apps/visits/`, which with the runner
+  (`apps/server/runner/visits.ts`) holds what a Visit may take (`APP_VISIT*`). Those of
   outside calls (`APP_HOSTS`, `APP_REQUEST*`, `APP_REACH_LOOK_MS`,
   `APP_OUTSIDE_CALL*`) are held by `packages/engine/src/workspace-apps/outbound.ts`, the last of them also by
   `while-allowed.ts` for a page's and an agent's calls, the count of hosts by the build. Those of sockets
@@ -581,6 +582,11 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | Kept profiles per app | 500, or 5 GiB in all, the one used longest ago removed first |
 | Visits waiting for an offline computer before the owner is told | 1 hour, then again each day |
 | A navigation | 30 s, then `navigation_stalled` |
+| Waiting for an element | 10 s, up to 5 minutes with `waitFor`, then `element_not_found` |
+| A target, an address, a value filled in | 2,000, 8,000, 100,000 characters |
+| Attributes one `all` asks for, sites of one browser | 20, 50 |
+| Tabs a page may have open, frames of it looked in | 10, 50 |
+| Commands kept in a try's log, of each element's name | the last 1,000, 200 characters |
 | One `all` | 1,000 rows and 256 KB |
 | A value typed with `fillSecret` | at least 4 characters, a shorter one is refused |
 
@@ -590,7 +596,7 @@ for three at once) and is up in 0.2 to 0.4 s. A profile is 2.7, 3.7 and 9.2 MB a
 certificate from an address outside the rule never loaded: the navigation failed by itself after 30 s, and each next
 command then hung 20 s unless the navigation was stopped first, which took 5 ms. So the 30 s of a navigation is how
 long the stall itself took, and no real portal has tried it. The four characters of a typed secret are the Vault's
-typing's own today. Chosen and not yet measured: the Visit's time, the idle times, the wait and the counts.
+typing's own today. Chosen and not yet measured: the Visit's time, the idle times, the waits, the lengths and the counts.
 
 #### App files (ADR 0415)
 

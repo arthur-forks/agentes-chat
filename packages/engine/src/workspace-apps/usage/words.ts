@@ -35,6 +35,12 @@ const OTHER_CODES = [
   "read_only",
   "sql_refused",
   "paused",
+  // Of a Visit (ADR 0411).
+  "navigation_stalled",
+  "insecure_address",
+  "element_not_found",
+  "visit_expired",
+  "no_browser",
 ] as const;
 /** Which limit it was, where the code alone doesn't say. */
 const WHICH_LIMIT = [

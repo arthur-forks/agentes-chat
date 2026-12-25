@@ -19,6 +19,7 @@ import type {
   Post,
   Workspace,
 } from "./types";
+import { browserOf } from "./visits";
 
 const send = async (path: string, body: unknown): Promise<Response> =>
   answered(await fetch(`${PLATFORM_URL}${path}`, { method: "POST", body: JSON.stringify(body) }));
@@ -91,7 +92,7 @@ const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = 
   folder: (need, nthOf) => ({ ...listed(need, "files"), ...files({ need }, nthOf) }),
   wiki: (need) => ({ ...listed(need, "pages"), read: (page: string) => ask("page", { need, page }) }),
   agent: assigning,
-  browser: (need) => ({ visit: notServed(`ctx.needs.${need}.visit`) }),
+  browser: (need, nthOf) => browserOf(need, nthOf !== undefined),
   directory: (need) => ({ list: notServed(`ctx.needs.${need}.list`) }),
   person: (need) => Object.defineProperty({}, "id", { get: notServed(`ctx.needs.${need}.id`), enumerable: false }),
 };

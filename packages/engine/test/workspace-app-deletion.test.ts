@@ -23,6 +23,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_accounts: GOES,
   workspace_app_audience: GOES,
   workspace_app_bound_places: GOES,
+  workspace_app_browsers: GOES,
   workspace_app_databases: GOES,
   workspace_app_downloads: GOES,
   workspace_app_execution_events: GOES,
@@ -79,6 +80,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   workspace_app_usage_days: { stays: "what the workspace's apps used, in its totals" },
   workspace_app_version_files: GOES,
   workspace_app_versions: GOES,
+  workspace_app_visits: GOES,
   workspace_app_voice_uses: { stays: "minutes of the workspace's that were used", names: "nothing" },
   workspace_app_webhook_bodies: GOES,
   workspace_app_webhook_calls: GOES,
@@ -196,7 +198,7 @@ describe("what goes and what stays", () => {
     const unsaid = tables.filter(({ name, isApps }) => isApps && !(name in TABLES)).map(({ name }) => name);
     expect(unsaid, "say in this file what becomes of each when its app is deleted").toEqual([]);
     // Parents first, so that a row has what to belong to.
-    for (let left = ["artifacts", "vault_items", ...Object.keys(TABLES)]; left.length > 0; ) {
+    for (let left = ["artifacts", "vault_items", "machines", ...Object.keys(TABLES)]; left.length > 0; ) {
       const waiting: string[] = [];
       for (const name of left) {
         const [some] = await rows(sql`select 1 from ${sql.identifier(name)} limit 1`);

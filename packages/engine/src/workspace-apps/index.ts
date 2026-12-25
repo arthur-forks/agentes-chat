@@ -142,5 +142,13 @@ export {
   viewReads,
 } from "./views/read";
 export { forgetViewReads } from "./views/reads";
+export {
+  type AppOnComputer,
+  appsOnComputer,
+  type BrowserComputer,
+  browserComputers,
+  type NoAppsWhy,
+} from "./visits/bind";
+export { type AppVisits, createAppVisits } from "./visits/service";
 export { type AppWatchers, createAppWatchers, type FollowedPage, type HeldWatch } from "./watchers";
 export * from "./webhooks";

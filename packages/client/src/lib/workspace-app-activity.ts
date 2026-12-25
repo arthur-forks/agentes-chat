@@ -37,6 +37,7 @@ import {
   upperFirst,
   whenAt,
 } from "./format";
+import { visitRows } from "./workspace-app-browsers";
 import { appRefusalText } from "./workspace-app-page";
 
 /** In the order their counts and their filter have them: what a person has to look at first. */
@@ -539,6 +540,7 @@ export function tryRows(t: TFunction, locale: string, step: WorkspaceAppStep, no
       failure: failure && failureSaid(t, failure),
       log,
       changes: changeLines(t, call),
+      visits: visitRows(t, locale, call),
     };
   });
 }

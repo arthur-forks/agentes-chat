@@ -299,6 +299,7 @@ export interface MachineAccess {
     browser?: boolean;
     desktop?: boolean;
     terminal?: boolean;
+    apps?: boolean;
   };
 }
 

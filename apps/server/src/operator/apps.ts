@@ -173,6 +173,8 @@ const AppDetail = App.extend({
       builds: Count,
       executions: Count.openapi({ description: "Durable executions started." }),
       assignments: Count.openapi({ description: "Work it gave agents." }),
+      visits: Count.openapi({ description: "Browsers it opened on a connected computer." }),
+      browserSeconds: Count.openapi({ description: "How long they were open, in all." }),
       outsideCalls: Count.openapi({ description: "Requests and sockets of its code to outside services." }),
       calls: counts(APP_WAYS, "Runs of its code, by what asked for each."),
       kills: counts(APP_KILL_REASONS, "Processes of it that were ended at a limit, by which."),

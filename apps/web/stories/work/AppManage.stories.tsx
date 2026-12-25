@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
 import { fakeGivenAgent } from "../../test/fakes/workspace-app-agents";
+import { fakeAppComputer, fakeGivenBrowser } from "../../test/fakes/workspace-app-browsers";
 import { fakeMakes, fakeReadPlace } from "../../test/fakes/workspace-app-places";
 import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
 import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
@@ -35,6 +36,7 @@ const meta = {
         "components/workspace-app/manage/AppManagePage.tsx",
         "components/workspace-app/manage/ReachTab.tsx",
         "components/workspace-app/manage/AppAgents.tsx",
+        "components/workspace-app/manage/AppBrowsers.tsx",
         "components/workspace-app/manage/WhoCanUse.tsx",
         "components/workspace-app/manage/NotifiedBeyond.tsx",
         "components/workspace-app/manage/DataTab.tsx",
@@ -353,6 +355,30 @@ export const GivesWork = at({
   play: async () => (await found('[role="tabpanel"] .ac-setrow .ac-btn', -1)).scrollIntoView(),
 });
 export const TakingAnAgentBack = at({ access: working, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
+
+/** Browsers on a connected computer: one it opens, one whose computer lets no app any more, and one it was never given. */
+const drives: Partial<FakeAppAccess> = {
+  browsers: [
+    fakeGivenBrowser("portal", { openedAt: new Date(NOW.getTime() - 3_600_000).toISOString() }),
+    fakeGivenBrowser("bank", {
+      label: LONG_WORK,
+      sites: ["bank.example.com", "*.quarterly-statements-with-the-bank-of-the-south-region.accounting.example.com"],
+      computer: fakeAppComputer("The old laptop in the stock room of the shop of Porto Alegre", {
+        why: "switched_off",
+      }),
+      used: false,
+    }),
+  ],
+  browsersMissing: [
+    { need: "forms", label: LONG_WORK, sites: ["forms.example.com"], asked: false },
+    { need: "maps", label: "Finding the shops", sites: ["maps.example.com"], asked: true },
+  ],
+};
+export const DrivesABrowser = at({
+  access: drives,
+  play: async () => (await found('[role="tabpanel"] .ac-setrow .ac-btn', -1)).scrollIntoView({ block: "center" }),
+});
+export const TakingABrowserBack = at({ access: drives, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 
 /** It asks people to let it read in their name: how many do, over its places, and before all of that is taken back. */
 const inNames: Partial<FakeAppAccess> = {

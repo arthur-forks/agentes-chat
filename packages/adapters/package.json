@@ -8,6 +8,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./app-database-fake": "./src/app-database-fake.ts",
+    "./app-sandbox/hosts": "./src/app-sandbox/hosts.ts",
     "./app-guards": "./src/app-guards.ts",
     "./app-sandbox": "./src/app-sandbox.ts",
     "./app-sandbox-fake": "./src/app-sandbox-fake.ts",
@@ -38,7 +39,8 @@
     "./page-layout": "./src/page-layout.ts",
     "./vault/site": "./src/vault/site.ts",
     "./site-domain": "./src/site-domain.ts",
-    "./ip-address": "./src/ip-address.ts"
+    "./ip-address": "./src/ip-address.ts",
+    "./visits": "./src/visits.ts"
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json"

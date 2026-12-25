@@ -16,6 +16,7 @@ import {
   type AppPageDeps,
   type AppSpeech,
   type AppVersionDeps,
+  type AppVisits,
   appAccess,
   callFromPage,
   createAppAccounts,
@@ -79,6 +80,8 @@ export async function executionsApp(
   speech?: AppSpeech,
   /** Of the workspace beside the app: how its agent answers, what tools it has. */
   workspace?: Parameters<typeof setup>[0],
+  /** What opens browsers for it, on some computer of the workspace's. */
+  visitsOf?: (f: Fixture, now: () => Date) => AppVisits,
 ) {
   setAppsOn(true);
   const f = await setup(workspace);
@@ -100,6 +103,7 @@ export async function executionsApp(
   const rateLimiter = createMemoryRateLimiter();
   const outbound =
     outside && createAppOutbound({ db: f.db, rateLimiter, accounts, meter: appSandbox.meter, ...outside });
+  const visits = visitsOf?.(f, () => now) ?? null;
   const executions = createAppExecutions({
     db: f.db,
     blobs,
@@ -110,11 +114,12 @@ export async function executionsApp(
     accounts,
     places: { db: f.db, blobs, rateLimiter, search: f.search, gateway: f.gateway },
     speech,
+    visits,
     now: () => now,
   });
   const watchers = createAppWatchers({ db: f.db, pubsub: f.pubsub, masterSecret: "a stand-in for the server's key" });
   const fileRefs = createAppFileRefs({ masterSecret: "a stand-in for the server's key", now: () => now });
-  const deps: AppPageDeps & AppVersionDeps & AppAccountDeps = {
+  const deps: AppPageDeps & AppVersionDeps & AppAccountDeps & { appVisits: AppVisits | null } = {
     db: f.db,
     blobs,
     appSandbox,
@@ -122,6 +127,7 @@ export async function executionsApp(
     executions: executions.deps,
     places: executions.deps.places,
     speech,
+    appVisits: visits,
     accounts,
     webhooks,
     keyWrapper,

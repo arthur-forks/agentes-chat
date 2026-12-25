@@ -262,6 +262,19 @@ export interface WorkspaceAppLogLine {
 }
 
 /**
+ * One command of a Visit, as its app's log tells it (ADR 0411 §13): never what was typed, nor anything of the page. `target`:
+ * the element, which its code named and may carry a client's name.
+ */
+export interface WorkspaceAppVisitLine {
+  at: string;
+  ms: number;
+  verb: string;
+  target?: string;
+  /** The code of what it failed with. */
+  error?: string;
+}
+
+/**
  * What one call of an execution logged and changed (ADR 0405 §10): a try of a Step, or the newest pass of the body, which
  * says again all that the ones before it did. It is written beside the work and never holds it up, so a server that ends
  * may leave one out.
@@ -283,6 +296,8 @@ export const workspaceAppExecutionLogs = pgTable(
     lines: jsonb().$type<WorkspaceAppLogLine[]>().notNull(),
     /** How many rows it changed in each table of the App database. Null: it changed some, and nothing counted them. */
     changes: jsonb().$type<Record<string, number | null>>().notNull(),
+    /** What it did in a browser. */
+    visits: jsonb().$type<WorkspaceAppVisitLine[]>().notNull().default([]),
     /** What it takes, for an app to keep no more than its share. */
     bytes: integer().notNull(),
   },

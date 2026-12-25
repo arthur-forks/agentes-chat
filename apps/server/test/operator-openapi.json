@@ -1247,6 +1247,7 @@
                         "listener",
                         "view",
                         "agent",
+                        "browser",
                         "makes",
                         "other"
                       ]
@@ -1485,6 +1486,16 @@
                     "minimum": 0,
                     "description": "Work it gave agents."
                   },
+                  "visits": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Browsers it opened on a connected computer."
+                  },
+                  "browserSeconds": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "How long they were open, in all."
+                  },
                   "outsideCalls": {
                     "type": "integer",
                     "minimum": 0,
@@ -1549,7 +1560,12 @@
                             "needs_reconnect",
                             "read_only",
                             "sql_refused",
-                            "paused"
+                            "paused",
+                            "navigation_stalled",
+                            "insecure_address",
+                            "element_not_found",
+                            "visit_expired",
+                            "no_browser"
                           ]
                         },
                         "limit": {
@@ -1595,6 +1611,8 @@
                   "builds",
                   "executions",
                   "assignments",
+                  "visits",
+                  "browserSeconds",
                   "outsideCalls",
                   "calls",
                   "kills",
