@@ -75,6 +75,7 @@ import {
   createBrowserLive,
   createBrowserToolSource,
   createCalendarToolSource,
+  createCallPersonToolSource,
   createCallVoiceToolSource,
   createCaptchaReports,
   createChatToolSource,
@@ -478,6 +479,7 @@ export function buildEngine(o: EngineOptions) {
     errors: o.errors,
     keyWrappers,
     cliReleases,
+    handsOver: config.SHUTDOWN_HANDOVER_MS > 0,
   });
   // The plans signed in on people's computers check a change where no key or judge can.
   context.plans = machineHub;
@@ -750,6 +752,8 @@ export function buildEngine(o: EngineOptions) {
         : []),
       // The right hand in meetings held elsewhere: `calls` is made below, from the same parts as these tools.
       ...(adapters.voice ? [createMeetingToolSource(() => calls)] : []),
+      // An agent rings a person, in the workspaces the voice service lists for it (ADR 0298).
+      ...(adapters.voice ? [createCallPersonToolSource(() => calls)] : []),
       // The agents' own line on their commits, off or on again when a person asks any agent (ADR 0156).
       createCoAuthorToolSource(),
       // A person's feedback, sent by the agent they asked or offered by it when the app fails, where the server takes
@@ -1042,6 +1046,7 @@ export function buildEngine(o: EngineOptions) {
       browserLive.hubHooks.closed(machineId);
       desktopPointers.closed(machineId);
     },
+    watched: (machineId) => browserLive.watchingOn(machineId) || streams.some((s) => s.machineId === machineId),
   });
   // agentes.chat Cloud reads the screen's text while a person is in control (ADR 0076); a self-hosted server never.
   const sessions = config.SESSION_SCREENING ? createSessionScreening({ db, hub: machineHub, log: o.log }) : null;
@@ -1273,6 +1278,7 @@ export function buildEngine(o: EngineOptions) {
         db,
         pubsub: adapters.pubsub,
         voice: adapters.voice,
+        presence: adapters.presence,
         hub: machineHub,
         gateway,
         replyModel: (orgId) => smallModelFor({ db, gateway }, orgId, smallModels),

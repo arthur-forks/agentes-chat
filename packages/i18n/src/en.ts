@@ -2471,6 +2471,10 @@ export const en = {
         title: "Agents' mentions and messages",
         help: "When an agent mentions you or writes to you first, reminders included",
       },
+      agentCalls: {
+        title: "Agents can call me when it's urgent",
+        help: "Off: they call you only when you ask",
+      },
       threads: { title: "Threads you follow", help: "Replies in threads you wrote in or follow" },
       tasks: { title: "Tasks", help: "Tasks for you, comments and when one changes stage" },
       routines: {
@@ -4103,6 +4107,9 @@ export const en = {
       app_state_restore: "Restore the app <b>{{app}}</b>",
       set_notifications_on: "Turn on your notifications for <b>{{category}}</b>",
       set_notifications_off: "Turn off your notifications for <b>{{category}}</b>",
+      /** The switch "Agents can call me when it's urgent" (`noticePrefs.category.agentCalls`). */
+      set_notifications_calls_on: "Let agents call you <b>when it's urgent</b>",
+      set_notifications_calls_off: "Let agents call you <b>only when you ask</b>",
       set_my_timezone: "Set your time zone to <b>{{timezone}}</b>",
       set_my_timezone_workspace: "Follow the workspace's time zone again",
       set_computer_help: "Let <b>{{computer}}</b> help when your agents' computer is full or away",
@@ -4526,6 +4533,8 @@ export const en = {
         "{{name}} didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       runner_outdated: "{{name}} can't answer now: the program on the plan's computer needs an update.",
       plan_tools: "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat.",
+      /** The same, with the tool it reached for (`why`: its name in the plan's program, never translated). */
+      plan_toolsWhy: "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat ({{why}}).",
       /** `model`: the model whose own limit it is (not the plan's); the plan's other models still work. */
       model_limit:
         "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work.",
@@ -5028,6 +5037,8 @@ export const en = {
       undeliverable: "Answers to this address keep coming back",
       senderLeft: "The sender left {{org}}",
       noApproval: "Nobody approved the answer in time",
+      /** A person here said no to the agent's answer. */
+      refused: "The answer was refused",
       notSent: "The approved answer couldn't be sent",
       /** The agent read it and ended its turn with no answer. */
       notNeeded: "No answer needed",
@@ -5102,9 +5113,10 @@ export const en = {
       whoHelp: "Spam and suspicious email are held back before {{name}} reads them.",
       /** What it does by itself, after how much it asks before acting (`approvalsLevel`). */
       asks: {
-        risky: "Answers whoever wrote to it by itself. Asks you before writing to someone new.",
+        risky:
+          "Answers by itself. Asks you before an answer to a stranger that uses something from inside the workspace, and before writing to someone new.",
         never:
-          "Writes to anyone without asking. When a stranger's email starts the work, it asks you before anything but the answer.",
+          "Writes to anyone without asking. When a stranger's email starts the work, it still asks you before an answer that uses something from inside the workspace, and before anything else it does.",
         always: "Asks you before every email.",
       },
       strangers: "Answers to strangers can use what is in {{name}}'s instructions and {{org}}'s description.",
@@ -5249,6 +5261,9 @@ export const en = {
     projectHelp: "Agents of different projects don't call each other.",
     projectPlaceholder: "Mobile app",
     otherProjects: "May call agents of other projects",
+    /** A voice call, on the person's devices. */
+    callPeople: "Can call people when it's urgent",
+    callPeopleHelp: "Off: it calls someone only when asked to.",
     peopleNote: "These limits never hold what a person asks for.",
     failed: "Couldn't save. Try again.",
   },
@@ -5629,6 +5644,8 @@ export const en = {
       changed_app_state_restore: "Restored the app <b>{{app}}</b>",
       changed_set_notifications_on: "Turned on your notifications for <b>{{category}}</b>",
       changed_set_notifications_off: "Turned off your notifications for <b>{{category}}</b>",
+      changed_set_notifications_calls_on: "Agents can now call you <b>when it's urgent</b>",
+      changed_set_notifications_calls_off: "Agents now call you <b>only when you ask</b>",
       changed_set_my_timezone: "Set your time zone to <b>{{timezone}}</b>",
       changed_set_my_timezone_workspace: "Your time zone follows the workspace's again",
       changed_set_computer_help: "<b>{{computer}}</b> now helps when your agents' computer is full or away",
@@ -6985,7 +7002,13 @@ export const en = {
       /** Its author has no name to show (an app, or someone no longer here). */
       plain: "In reply to a message",
       open: "Open in conversation",
+      /** `from`: who wrote the email an answer goes to, name and address. */
+      email: "{{from}} wrote",
     },
+    /** In the Approve button's place where the whole request isn't shown: opens it, to be read and decided there. */
+    readIt: "Read it",
+    /** Over an answer to someone outside, or a page to open, that may hold what the agent read in the workspace. */
+    mayHoldInside: "This may use something from inside {{org}}. Read it before you approve.",
     /** Over the command a request runs, in its details. */
     command: "Command",
     commandIn: "Command in {{language}}",
@@ -7162,11 +7185,6 @@ export const en = {
     asksYou: "<b>{{name}}</b> asks for your approval",
     asksAny: "<b>{{name}}</b> asks for an approval",
     openIn: "Open in {{service}}",
-    /**
-     * On a request to look something up that an outsider's email led to, before it is decided. {{address}}: who the
-     * agent's answer goes to.
-     */
-    answersTo: "What this finds can go into the answer to {{address}}, which is sent without asking again.",
     /** Where an email goes out from, under its title. */
     from: "from {{mailbox}}",
     nextTime: "Next time",
@@ -7702,6 +7720,8 @@ export const en = {
     refuseLabel: "Why not?",
     refusePlaceholder: "Optional",
     refuseLearn: "Becomes a lesson in {{name}}'s memory",
+    /** The same place, on the agent's answer to an email from outside, which teaches nothing: what the note does. */
+    refuseEmailHelp: "{{name}} writes it again and asks you. With no note, nothing is sent.",
     back: "Back",
     refuseConfirm: "Refuse and tell",
     refused: "Refused. {{name}} knows why.",
@@ -18494,6 +18514,7 @@ export const en = {
       screenshot: "Take a screenshot",
       // agentes.chat's own tools
       send_dm: "Send direct message",
+      call_person: "Call a person",
       read_conversation: "Read conversation",
       read_call_transcript: "Read a call's transcript",
       add_agent_to_channel: "Add agent to a channel",
@@ -24332,6 +24353,7 @@ export const en = {
         deletingBranches: "Deleted branches",
         postingMessage: "Posted a message",
         sendingDm: "Sent a direct message",
+        callingPerson: "Called a person",
         settingStatus: "Updated its status",
         settingReplyStyle: "Adjusted how it replies",
         settingVoice: "Changed its voice",
@@ -24486,6 +24508,7 @@ export const en = {
       deletingBranches: "deleting branches",
       postingMessage: "posting a message",
       sendingDm: "sending a direct message",
+      callingPerson: "calling a person",
       settingStatus: "updating its status",
       settingReplyStyle: "adjusting how it replies",
       settingVoice: "changing its voice",
@@ -24654,6 +24677,8 @@ export const en = {
        * reads it. The caller reads `call.missed.noAnswer` in its place.
        */
       call_missed: "Missed call",
+      /** A call an agent placed that the person answered, when too little was said for a recap. */
+      call_answered: "Answered call",
       /**
        * The agent, under the card asking to run a routine on someone's plan, once that person said No: only this firing
        * is skipped. {{when}}: when it runs next ("at 15:40", "Friday at 10:00", "on December 1").
@@ -24817,6 +24842,7 @@ export const en = {
         "I didn't answer: the request didn't come from a person, and the workspace's plan serves only its owner.",
       no_ai_runner_outdated: "I can't answer now: the program on my plan's computer needs an update.",
       no_ai_plan_tools: "I stopped: my plan's AI tried to use a tool outside agentes.chat.",
+      no_ai_plan_toolsWhy: "I stopped: my plan's AI tried to use a tool outside agentes.chat ({{why}}).",
       no_ai_model_limit: "I can't answer now: {{model}} reached its own limit on my plan.",
       no_ai_model_region:
         "I can't answer: {{model}} needs the Global region on in OpenCode (Settings\u00a0›\u00a0Privacy).",
@@ -30492,6 +30518,19 @@ export const en = {
       noAnswer: "No answer",
       /** The link of whoever missed the call: calls who called them. */
       callBack: "Call back",
+      /** A call an agent placed that I declined, in place of `chat.body.call_missed`. */
+      declined: "Declined call",
+      /** {{said}}: "Missed call", "Declined call" or "Answered call". {{reason}}: why the agent called, one line it wrote. */
+      why: "{{said}}. {{reason}}",
+      /** Over what the agent left: my own words that asked it to call. */
+      asked: "You asked: “{{words}}”",
+    },
+    /** On what a call an agent placed left in the conversation: no agent calls me about that again. */
+    dontCall: {
+      ask: "Don't call me for this",
+      /** Once pressed, with Undo after it. */
+      done: "No more calls about this",
+      undo: "Undo",
     },
     problem: {
       micBlocked: "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again.",

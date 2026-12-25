@@ -2216,6 +2216,10 @@
         "title": "Ajanların bahsetmeleri ve mesajları",
         "help": "Bir ajan sizden bahsettiğinde veya size ilk o yazdığında, hatırlatmalar dahil"
       },
+      "agentCalls": {
+        "title": "Acil durumlarda ajanlar beni arayabilir",
+        "help": "Kapalı: yalnızca siz istediğinizde ararlar"
+      },
       "threads": {
         "title": "Takip ettiğiniz ileti dizileri",
         "help": "Yazdığınız veya takip ettiğiniz ileti dizilerindeki yanıtlar"
@@ -3550,6 +3554,8 @@
       "app_state_restore": "<b>{{app}}</b> uygulamasını geri yükle",
       "set_notifications_on": "<b>{{category}}</b> bildirimlerini aç",
       "set_notifications_off": "<b>{{category}}</b> bildirimlerini kapat",
+      "set_notifications_calls_on": "Ajanların seni <b>acil durumlarda</b> aramasına izin ver",
+      "set_notifications_calls_off": "Ajanların seni <b>yalnızca sen istediğinde</b> aramasına izin ver",
       "set_my_timezone": "Saat dilimini <b>{{timezone}}</b> yap",
       "set_my_timezone_workspace": "Yeniden çalışma alanının saat dilimini izle",
       "set_computer_help": "Ajanlarının bilgisayarı dolu ya da kapalıyken <b>{{computer}}</b> yardım etsin",
@@ -3914,6 +3920,7 @@
       "plan_unattended": "{{name}} yanıt vermedi: istek bir kişiden gelmedi ve çalışma alanının planı yalnızca sahibine yanıt verir.",
       "runner_outdated": "{{name}} şu an yanıt veremiyor: planın bilgisayarındaki programın güncellenmesi gerekiyor.",
       "plan_tools": "{{name}} durdu: planın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı.",
+      "plan_toolsWhy": "{{name}} durdu: planın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı ({{why}}).",
       "model_limit": "{{name}} şu an yanıt veremiyor: {{model}} plandaki kendi sınırına ulaştı. Planın diğer modelleri çalışmaya devam ediyor.",
       "model_region": "{{name}} yanıt veremiyor: {{model}} için OpenCode'da Global bölgesinin açık olması gerekiyor (Settings › Privacy).",
       "model_off": "{{name}} yanıt veremiyor: OpenCode bu anahtarla {{model}} modelini reddetti. Modeli ya da hesabı OpenCode'da açın veya başka bir model seçin.",
@@ -4338,6 +4345,7 @@
       "undeliverable": "Bu adrese verilen yanıtlar hep geri dönüyor",
       "senderLeft": "Gönderen {{org}} alanından ayrıldı",
       "noApproval": "Yanıtı zamanında kimse onaylamadı",
+      "refused": "Yanıt reddedildi",
       "notSent": "Onaylanan yanıt gönderilemedi",
       "notNeeded": "Yanıt gerekmiyordu"
     },
@@ -4397,8 +4405,8 @@
       "listLabel": "Listede kimler var",
       "whoHelp": "Spam ve şüpheli e-postalar, {{name}} okumadan önce alıkonur.",
       "asks": {
-        "risky": "Kendisine yazanlara kendi başına yanıt verir. Yeni birine yazmadan önce size sorar.",
-        "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, yanıt dışındaki her şeyden önce size sorar.",
+        "risky": "Kendi başına yanıt verir. Bir yabancıya, çalışma alanının içinden bir bilgi kullanan yanıt vermeden ve yeni birine yazmadan önce size sorar.",
+        "never": "Sormadan herkese yazar. İşi bir yabancının e-postası başlattıysa, çalışma alanının içinden bir bilgi kullanan yanıttan ve yapacağı diğer her şeyden önce yine size sorar.",
         "always": "Her e-postadan önce size sorar."
       },
       "strangers": "Yabancılara verilen yanıtlarda {{name}} yönergelerinde ve {{org}} açıklamasında yazanlar kullanılabilir.",
@@ -4529,6 +4537,8 @@
     "projectHelp": "Farklı projelerin ajanları birbirini çağırmaz.",
     "projectPlaceholder": "Mobil uygulama",
     "otherProjects": "Diğer projelerin ajanlarını çağırabilir",
+    "callPeople": "Acil durumlarda kişileri arayabilir",
+    "callPeopleHelp": "Kapalı: yalnızca istendiğinde birini arar.",
     "peopleNote": "Bu sınırlar bir kişinin istediğini asla bekletmez.",
     "failed": "Kaydedilemedi. Tekrar dene."
   },
@@ -4850,6 +4860,8 @@
       "changed_app_state_restore": "<b>{{app}}</b> uygulamasını geri yükledim",
       "changed_set_notifications_on": "<b>{{category}}</b> bildirimlerini açtım",
       "changed_set_notifications_off": "<b>{{category}}</b> bildirimlerini kapattım",
+      "changed_set_notifications_calls_on": "Ajanlar artık seni <b>acil durumlarda</b> arayabilir",
+      "changed_set_notifications_calls_off": "Ajanlar artık seni <b>yalnızca sen istediğinde</b> arıyor",
       "changed_set_my_timezone": "Saat dilimini <b>{{timezone}}</b> yaptım",
       "changed_set_my_timezone_workspace": "Saat dilimin yeniden çalışma alanınınkini izliyor",
       "changed_set_computer_help": "<b>{{computer}}</b> artık ajanlarının bilgisayarı dolu ya da kapalıyken yardım ediyor",
@@ -6086,8 +6098,11 @@
     "trigger": {
       "from": "{{name}} adlı kişiye yanıt",
       "plain": "Bir mesaja yanıt",
-      "open": "Konuşmada aç"
+      "open": "Konuşmada aç",
+      "email": "{{from}} yazdı"
     },
+    "readIt": "Oku",
+    "mayHoldInside": "Bu, {{org}} içinden bir bilgi kullanıyor olabilir. Onaylamadan önce okuyun.",
     "command": "Komut",
     "commandIn": "{{language}} komutu",
     "notNow": "Şimdi değil",
@@ -6230,7 +6245,6 @@
     "asksYou": "<b>{{name}}</b> onayınızı istiyor",
     "asksAny": "<b>{{name}}</b> onay istiyor",
     "openIn": "{{service}} içinde aç",
-    "answersTo": "Bulunanlar {{address}} adresine verilen yanıtta yer alabilir. Bu yanıt yeniden sorulmadan gönderilir.",
     "from": "gönderen: {{mailbox}}",
     "nextTime": "Bir dahaki sefere",
     "ahead": {
@@ -6733,6 +6747,7 @@
     "refuseLabel": "Neden olmasın?",
     "refusePlaceholder": "İsteğe bağlı",
     "refuseLearn": "{{name}} ajanının belleğinde bir ders olur",
+    "refuseEmailHelp": "{{name}} yeniden yazar ve size sorar. Not yoksa hiçbir şey gönderilmez.",
     "back": "Geri",
     "refuseConfirm": "Reddet ve bildir",
     "refused": "Reddedildi. {{name}} nedenini biliyor.",
@@ -17125,6 +17140,7 @@
       "mouse_move": "Fareyi taşı",
       "screenshot": "Ekran görüntüsü al",
       "send_dm": "Doğrudan mesaj gönder",
+      "call_person": "Birini ara",
       "read_conversation": "Sohbeti oku",
       "read_call_transcript": "Arama dökümünü oku",
       "add_agent_to_channel": "Kanala ajan ekle",
@@ -22362,6 +22378,7 @@
         "deletingBranches": "Dalları sildi",
         "postingMessage": "Bir mesaj paylaştı",
         "sendingDm": "Doğrudan mesaj gönderdi",
+        "callingPerson": "Birini aradı",
         "settingStatus": "Kendi durumunu güncelledi",
         "settingReplyStyle": "Yanıtlama biçimini ayarladı",
         "settingVoice": "Sesini değiştirdi",
@@ -22512,6 +22529,7 @@
       "deletingBranches": "dalları siliyor",
       "postingMessage": "bir mesaj paylaşıyor",
       "sendingDm": "doğrudan mesaj gönderiyor",
+      "callingPerson": "birini arıyor",
       "settingStatus": "kendi durumunu güncelliyor",
       "settingReplyStyle": "yanıtlama biçimini ayarlıyor",
       "settingVoice": "sesini değiştiriyor",
@@ -22641,6 +22659,7 @@
       "meeting_invite": "{{name}}: toplantı daveti",
       "call_voice_capped": "Bu ayın ses süresi doldu. Bu aramadaki ajanlar dinlemeye, not almaya ve burada sohbette yanıt vermeye devam ediyor. Ses {{date}} tarihinde geri gelir.",
       "call_missed": "Cevapsız arama",
+      "call_answered": "Cevaplanan arama",
       "routine_declined": "Tamam, bu sefer çalıştırmıyorum. Bir sonraki çalışma {{when}}.",
       "routine_declinedNoNext": "Tamam, bu sefer çalıştırmıyorum.",
       "lodi_slowed": "Günlük özetlerin sana yardımcı olmadığını fark ettim, bu yüzden daha seyrek yazacağım. Sana ihtiyaç duyan bir şey olursa yine aynı gün söylerim.",
@@ -22744,6 +22763,7 @@
       "no_ai_plan_unattended": "Yanıt vermedim: istek bir kişiden gelmedi ve çalışma alanının planı yalnızca sahibine yanıt verir.",
       "no_ai_runner_outdated": "Şu an yanıt veremiyorum: planımın bilgisayarındaki programın güncellenmesi gerekiyor.",
       "no_ai_plan_tools": "Durdum: planımın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı.",
+      "no_ai_plan_toolsWhy": "Durdum: planımın yapay zekâsı agentes.chat dışında bir araç kullanmaya çalıştı ({{why}}).",
       "no_ai_model_limit": "Şu an yanıt veremiyorum: {{model}} planımdaki kendi sınırına ulaştı.",
       "no_ai_model_region": "Yanıt veremiyorum: {{model}} için OpenCode'da Global bölgesinin açık olması gerekiyor (Settings › Privacy).",
       "no_ai_model_off": "Yanıt veremiyorum: OpenCode benim anahtarımla {{model}} modelini reddetti. Modeli ya da hesabı OpenCode'da açın veya modelimi değiştirin.",
@@ -27852,7 +27872,15 @@
     },
     "missed": {
       "noAnswer": "Yanıt yok",
-      "callBack": "Geri ara"
+      "callBack": "Geri ara",
+      "declined": "Reddedilen arama",
+      "why": "{{said}}. {{reason}}",
+      "asked": "İsteğin: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "Bunun için beni arama",
+      "done": "Bu konuda artık arama yok",
+      "undo": "Geri al"
     },
     "problem": {
       "micBlocked": "Mikrofonunuz bu site için engelli. Tarayıcının site ayarlarından izin verin ve tekrar deneyin.",

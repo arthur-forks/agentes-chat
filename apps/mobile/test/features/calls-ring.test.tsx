@@ -13,7 +13,7 @@ import type { CallsApi } from "../../src/features/calls/routes";
 import type { CallView } from "../../src/features/calls/types";
 import { moveTo, pass, push, sockets, toMe } from "../chat";
 import { tell } from "../native";
-import { controls, ORG_ID, phone, press, pressable, Stacked, seedState, show, words } from "../render";
+import { ADA_ID, controls, ORG_ID, phone, press, pressable, Stacked, seedState, show, words } from "../render";
 
 /**
  * A call that rings in the open app, whichever workspace it is in and however the phone hears of it: over the real
@@ -29,12 +29,30 @@ mock.module("../../src/features/calls/call-service", () => ({
   startCallService: () => undefined,
   stopCallService: () => undefined,
 }));
+/** What the app told the system's own ring (Android), and how that one tells the app a ring ended. */
+let told: string[] = [];
+let ringEnded: (ring: { ringId: string; callId: string; orgId: string }) => void = () => undefined;
+mock.module("../../src/features/calls/system-ring", () => ({
+  ringIsHere: (id: string) => void told.push(`here ${id}`),
+  ringIsOver: (id: string) => void told.push(`over ${id}`),
+  onRingOver: (hear: typeof ringEnded) => {
+    ringEnded = hear;
+    return () => undefined;
+  },
+}));
 mock.module("expo-audio", () => ({
   setAudioModeAsync: async () => undefined,
   requestRecordingPermissionsAsync: async () => ({ granted: true }),
   createAudioPlayer: () => ({ volume: 1, play: () => undefined, seekTo: async () => undefined }),
 }));
 mock.module("expo-network", () => ({ addNetworkStateListener: () => ({ remove: () => undefined }) }));
+/** The looks of the agents' faces drawn, the latest last. */
+const faces: unknown[] = [];
+const avatar = await import("../../src/agent/AgentAvatar");
+mock.module("../../src/agent/AgentAvatar", () => ({
+  ...avatar,
+  AgentAvatar: ({ agent }: { agent: unknown }) => void faces.push(agent),
+}));
 const { CallScreen } = await import("../../src/features/calls/CallScreen");
 const { useCallRings } = await import("../../src/features/calls/entry");
 const { forgetRings, isRinging, pushRings } = await import("../../src/features/calls/rings");
@@ -117,6 +135,7 @@ function Form() {
 
 beforeEach(() => {
   asked = [];
+  told = [];
   now = { rings: [], over: null };
   myState = "ringing";
   sounds = [];
@@ -198,6 +217,22 @@ test("a call in another workspace rings by the names its event carries, and Decl
   await pass();
   expect(asked).toEqual([["decline", NORTH, CALL]]);
   expect(words()).toBe("Home");
+});
+
+test("an agent rings: why it calls in place of the ring's own words, its own face and workspace from another", async () => {
+  await open();
+  const reason = "Urgent: payments have been failing since 14:10";
+  const ada = { kind: "agent" as const, id: ADA_ID, name: "Ada", image: null };
+  await says(ring({ orgId: ORG_ID, orgName: "Acme", channelId: "dm-1", from: ada, reason }));
+  expect(words()).toContain(`Ada${reason}`);
+  expect(words()).not.toContain("Calling you");
+  await press("Decline");
+  await pass(620);
+  act(forgetRings);
+  const look = { color: "rose", eyes: "happy", accessory: "crown" };
+  await says(ring({ from: { kind: "agent", id: "a-rei", name: "Rei", image: null, appearance: look }, reason }));
+  expect(words()).toContain(`Rei${reason}A call in Northwind`);
+  expect(faces.at(-1)).toEqual(look);
 });
 
 test("Answer moves to the call's workspace first, then joins that very call on that workspace's connection", async () => {
@@ -566,4 +601,49 @@ test("back with two rings up, each is asked about: neither rings on after its en
   expect([isRinging(under), isRinging(front)]).toEqual([false, false]);
   await pass(620);
   expect(words()).toBe("Home");
+});
+
+test("the system's ring gives way as the screen sounds, and ends for good at the first press of Decline or Answer", async () => {
+  await open();
+  const declined = ring();
+  await says(declined);
+  // Its screen sounds: the notification goes, the ring doesn't.
+  expect(told).toEqual([`here ${declined.ringId}`]);
+  let done: () => void = () => undefined;
+  api.decline = () => new Promise<void>((r) => (done = r));
+  await press("Decline");
+  // Not once the server knows: the app may go behind meanwhile, and would ring again.
+  expect(told.at(-1)).toBe(`over ${declined.ringId}`);
+  await act(async () => done());
+  await pass(620);
+
+  told = [];
+  const answered = ring({ orgId: ORG_ID, channelId: "dm-1" });
+  await says(answered);
+  token = () => new Promise(() => undefined);
+  await press("Answer");
+  expect(told).toEqual([`here ${answered.ringId}`, `over ${answered.ringId}`]);
+});
+
+test("away, the ring isn't the screen's; back in front it is again", async () => {
+  await open();
+  const r = ring();
+  await says(r);
+  told = [];
+  await moveTo({ app: "background" });
+  expect(told).toEqual([]);
+  await moveTo({ app: "active" });
+  expect(told).toEqual([`here ${r.ringId}`]);
+});
+
+test("a ring whose end came as a push, or that was answered over the lock screen, closes here", async () => {
+  await open();
+  const r = ring();
+  await says(r);
+  expect(controls()).toEqual(RINGING);
+  await act(async () => ringEnded({ ringId: r.ringId, callId: r.callId, orgId: r.orgId }));
+  await pass();
+  expect(words()).toBe("Home");
+  await says(r);
+  expect(opened()).toHaveLength(1);
 });

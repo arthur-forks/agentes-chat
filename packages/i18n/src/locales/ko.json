@@ -2146,6 +2146,10 @@
         "title": "에이전트의 멘션과 메시지",
         "help": "에이전트가 나를 멘션하거나 먼저 메시지를 보낼 때, 알림 메시지 포함"
       },
+      "agentCalls": {
+        "title": "급한 일이면 에이전트가 나에게 전화할 수 있음",
+        "help": "끄면 내가 요청할 때만 전화해요"
+      },
       "threads": {
         "title": "팔로우하는 스레드",
         "help": "내가 글을 썼거나 팔로우하는 스레드의 답장"
@@ -3413,6 +3417,8 @@
       "app_state_restore": "<b>{{app}}</b> 앱 복원",
       "set_notifications_on": "<b>{{category}}</b> 알림 켜기",
       "set_notifications_off": "<b>{{category}}</b> 알림 끄기",
+      "set_notifications_calls_on": "<b>급한 일이면</b> 에이전트가 전화할 수 있게 하기",
+      "set_notifications_calls_off": "<b>내가 요청할 때만</b> 에이전트가 전화하게 하기",
       "set_my_timezone": "시간대를 <b>{{timezone}}</b>(으)로 설정",
       "set_my_timezone_workspace": "다시 워크스페이스 시간대 따르기",
       "set_computer_help": "에이전트의 컴퓨터가 꽉 찼거나 꺼져 있을 때 <b>{{computer}}</b>이(가) 돕게 하기",
@@ -3759,6 +3765,7 @@
       "plan_unattended": "{{name}}은(는) 답하지 않았어요. 사람이 보낸 요청이 아니고, 워크스페이스 플랜은 소유자에게만 답해요.",
       "runner_outdated": "{{name}}은(는) 지금 답할 수 없어요: 요금제 컴퓨터의 프로그램을 업데이트해야 해요.",
       "plan_tools": "{{name}}이(가) 멈췄어요: 요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요.",
+      "plan_toolsWhy": "{{name}}이(가) 멈췄어요: 요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요({{why}}).",
       "model_limit": "{{name}}은(는) 지금 답할 수 없어요: {{model}}이(가) 요금제에서 자체 한도에 도달했어요. 요금제의 다른 모델은 계속 작동해요.",
       "model_region": "{{name}}은(는) 답할 수 없어요: {{model}}은(는) OpenCode에서 Global 리전을 켜야 해요(Settings › Privacy).",
       "model_off": "{{name}}이(가) 답할 수 없어요. OpenCode가 이 키로 {{model}}을(를) 거부했어요. OpenCode에서 모델이나 계정을 켜거나 다른 모델을 고르세요.",
@@ -4176,6 +4183,7 @@
       "undeliverable": "이 주소로 보낸 답장이 계속 반송돼요",
       "senderLeft": "보낸 사람이 {{org}}을(를) 떠났어요",
       "noApproval": "제때 답장을 승인한 사람이 없어요",
+      "refused": "답장이 거절됐어요",
       "notSent": "승인된 답장을 보낼 수 없었어요",
       "notNeeded": "답장이 필요 없음"
     },
@@ -4235,8 +4243,8 @@
       "listLabel": "목록에 있는 상대",
       "whoHelp": "스팸과 의심스러운 이메일은 {{name}}이(가) 읽기 전에 보류돼요.",
       "asks": {
-        "risky": "이메일을 보낸 사람에게는 스스로 답장해요. 새로운 사람에게 쓰기 전에는 물어봐요.",
-        "never": "묻지 않고 누구에게나 써요. 모르는 사람의 이메일로 작업이 시작되면 답장 외의 일을 하기 전에 물어봐요.",
+        "risky": "스스로 답장해요. 워크스페이스 내부 내용을 쓴 답장을 모르는 사람에게 보내기 전과 새로운 사람에게 쓰기 전에는 물어봐요.",
+        "never": "묻지 않고 누구에게나 써요. 모르는 사람의 이메일로 작업이 시작되면 워크스페이스 내부 내용을 쓴 답장을 보내기 전과 그 밖의 일을 하기 전에는 그래도 물어봐요.",
         "always": "이메일을 보낼 때마다 먼저 물어봐요."
       },
       "strangers": "모르는 사람에게 보내는 답장에는 {{name}}의 지침과 {{org}} 설명에 있는 내용이 쓰일 수 있어요.",
@@ -4365,6 +4373,8 @@
     "projectHelp": "다른 프로젝트의 에이전트끼리는 서로 부르지 않습니다.",
     "projectPlaceholder": "모바일 앱",
     "otherProjects": "다른 프로젝트의 에이전트도 부를 수 있음",
+    "callPeople": "급한 일이면 사람에게 전화할 수 있음",
+    "callPeopleHelp": "끄면 요청받았을 때만 전화해요.",
     "peopleNote": "이 한도는 사람이 요청한 일을 절대 멈추지 않습니다.",
     "failed": "저장하지 못했습니다. 다시 시도하세요."
   },
@@ -4681,6 +4691,8 @@
       "changed_app_state_restore": "<b>{{app}}</b> 앱을 복원했어요",
       "changed_set_notifications_on": "<b>{{category}}</b> 알림을 켰어요",
       "changed_set_notifications_off": "<b>{{category}}</b> 알림을 껐어요",
+      "changed_set_notifications_calls_on": "이제 <b>급한 일이면</b> 에이전트가 전화할 수 있어요",
+      "changed_set_notifications_calls_off": "이제 에이전트는 <b>요청하실 때만</b> 전화해요",
       "changed_set_my_timezone": "시간대를 <b>{{timezone}}</b>(으)로 설정했어요",
       "changed_set_my_timezone_workspace": "시간대가 다시 워크스페이스를 따라요",
       "changed_set_computer_help": "이제 에이전트의 컴퓨터가 꽉 찼거나 꺼져 있을 때 <b>{{computer}}</b>이(가) 돕습니다",
@@ -5881,8 +5893,11 @@
     "trigger": {
       "from": "{{name}}님에게 답장",
       "plain": "메시지에 대한 답장",
-      "open": "대화에서 열기"
+      "open": "대화에서 열기",
+      "email": "{{from}}의 이메일"
     },
+    "readIt": "읽기",
+    "mayHoldInside": "{{org}} 내부의 내용이 쓰였을 수 있어요. 승인하기 전에 읽어 보세요.",
     "command": "명령",
     "commandIn": "{{language}} 명령",
     "notNow": "나중에",
@@ -6019,7 +6034,6 @@
     "asksYou": "<b>{{name}}</b>이(가) 승인을 요청해요",
     "asksAny": "<b>{{name}}</b>이(가) 승인 요청을 보냈어요",
     "openIn": "{{service}}에서 열기",
-    "answersTo": "찾은 내용이 {{address}}에 보내는 답장에 들어갈 수 있어요. 답장은 다시 묻지 않고 전송돼요.",
     "from": "{{mailbox}}에서 보냄",
     "nextTime": "다음부터",
     "ahead": {
@@ -6484,6 +6498,7 @@
     "refuseLabel": "거절 이유",
     "refusePlaceholder": "선택 사항",
     "refuseLearn": "{{name}}의 메모리에 교훈으로 남아요",
+    "refuseEmailHelp": "{{name}}이(가) 다시 쓰고 물어봐요. 메모가 없으면 아무것도 보내지 않아요.",
     "back": "뒤로",
     "refuseConfirm": "거절하고 알리기",
     "refused": "거절했어요. {{name}}에게 이유를 알렸어요.",
@@ -16562,6 +16577,7 @@
       "mouse_move": "마우스 이동",
       "screenshot": "스크린샷 찍기",
       "send_dm": "다이렉트 메시지 보내기",
+      "call_person": "사람에게 전화 걸기",
       "read_conversation": "대화 읽기",
       "read_call_transcript": "통화 기록 읽기",
       "add_agent_to_channel": "채널에 에이전트 추가",
@@ -21696,6 +21712,7 @@
         "deletingBranches": "브랜치를 삭제했어요",
         "postingMessage": "메시지를 올렸어요",
         "sendingDm": "다이렉트 메시지를 보냈어요",
+        "callingPerson": "사람에게 전화를 걸었어요",
         "settingStatus": "자기 상태를 업데이트했어요",
         "settingReplyStyle": "답변 방식을 조정했어요",
         "settingVoice": "목소리를 바꿨어요",
@@ -21845,6 +21862,7 @@
       "deletingBranches": "브랜치를 삭제하는 중",
       "postingMessage": "메시지를 올리는 중",
       "sendingDm": "다이렉트 메시지를 보내는 중",
+      "callingPerson": "사람에게 전화를 거는 중",
       "settingStatus": "자기 상태를 업데이트하는 중",
       "settingReplyStyle": "답변 방식을 조정하는 중",
       "settingVoice": "목소리를 바꾸는 중",
@@ -21973,6 +21991,7 @@
       "meeting_invite": "{{name}}: 회의 초대",
       "call_voice_capped": "이번 달 음성 시간을 모두 사용했어요. 이 통화의 에이전트는 계속 듣고, 메모하고, 여기 채팅에서 답해요. 음성은 {{date}}에 돌아와요.",
       "call_missed": "부재중 전화",
+      "call_answered": "받은 전화",
       "routine_declined": "알겠어요, 이번에는 실행하지 않을게요. 다음 실행은 {{when}}이에요.",
       "routine_declinedNoNext": "알겠어요, 이번에는 실행하지 않을게요.",
       "lodi_slowed": "일일 요약이 도움이 되지 않는 것 같아서 덜 자주 보낼게요. 당신이 필요한 일이 생기면 그날 바로 알려 드릴게요.",
@@ -22076,6 +22095,7 @@
       "no_ai_plan_unattended": "답하지 않았어요. 사람이 보낸 요청이 아니고, 워크스페이스 플랜은 소유자에게만 답해요.",
       "no_ai_runner_outdated": "지금은 답할 수 없어요: 제 요금제 컴퓨터의 프로그램을 업데이트해야 해요.",
       "no_ai_plan_tools": "멈췄어요: 내 요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요.",
+      "no_ai_plan_toolsWhy": "멈췄어요: 내 요금제의 AI가 agentes.chat 밖의 도구를 쓰려고 했어요({{why}}).",
       "no_ai_model_limit": "지금은 답할 수 없어요: {{model}}이(가) 내 요금제에서 자체 한도에 도달했어요.",
       "no_ai_model_region": "답할 수 없어요: {{model}}은(는) OpenCode에서 Global 리전을 켜야 해요(Settings › Privacy).",
       "no_ai_model_off": "답할 수 없어요. OpenCode가 제 키로 {{model}}을(를) 거부했어요. OpenCode에서 모델이나 계정을 켜거나 제 모델을 바꾸세요.",
@@ -27106,7 +27126,15 @@
     },
     "missed": {
       "noAnswer": "응답 없음",
-      "callBack": "전화 걸기"
+      "callBack": "전화 걸기",
+      "declined": "거절한 전화",
+      "why": "{{said}}. {{reason}}",
+      "asked": "요청하신 말: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "이 일로는 전화하지 마세요",
+      "done": "이 일로는 더 전화하지 않아요",
+      "undo": "실행 취소"
     },
     "problem": {
       "micBlocked": "이 사이트에서 마이크가 차단되어 있어요. 브라우저의 사이트 설정에서 허용한 뒤 다시 시도해 주세요.",

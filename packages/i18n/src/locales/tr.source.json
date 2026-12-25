@@ -5415,6 +5415,12 @@
   "noticePrefs.category.agentMentions.help": {
     "value": "When an agent mentions you or writes to you first, reminders included"
   },
+  "noticePrefs.category.agentCalls.title": {
+    "value": "Agents can call me when it's urgent"
+  },
+  "noticePrefs.category.agentCalls.help": {
+    "value": "Off: they call you only when you ask"
+  },
   "noticePrefs.category.threads.title": {
     "value": "Threads you follow"
   },
@@ -9665,6 +9671,9 @@
   "noAi.rightHand.plan_tools": {
     "value": "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat."
   },
+  "noAi.rightHand.plan_toolsWhy": {
+    "value": "{{name}} stopped: the plan's AI tried to use a tool outside agentes.chat ({{why}})."
+  },
   "noAi.rightHand.model_limit": {
     "value": "{{name}} can't answer now: {{model}} reached its own limit on the plan. The plan's other models still work."
   },
@@ -10611,6 +10620,9 @@
   "agentEmail.reason.noApproval": {
     "value": "Nobody approved the answer in time"
   },
+  "agentEmail.reason.refused": {
+    "value": "The answer was refused"
+  },
   "agentEmail.reason.notSent": {
     "value": "The approved answer couldn't be sent"
   },
@@ -10762,10 +10774,10 @@
     "value": "Spam and suspicious email are held back before {{name}} reads them."
   },
   "agentEmail.dialog.asks.risky": {
-    "value": "Answers whoever wrote to it by itself. Asks you before writing to someone new."
+    "value": "Answers by itself. Asks you before an answer to a stranger that uses something from inside the workspace, and before writing to someone new."
   },
   "agentEmail.dialog.asks.never": {
-    "value": "Writes to anyone without asking. When a stranger's email starts the work, it asks you before anything but the answer."
+    "value": "Writes to anyone without asking. When a stranger's email starts the work, it still asks you before an answer that uses something from inside the workspace, and before anything else it does."
   },
   "agentEmail.dialog.asks.always": {
     "value": "Asks you before every email."
@@ -14948,6 +14960,15 @@
   "approval.trigger.open": {
     "value": "Open in conversation"
   },
+  "approval.trigger.email": {
+    "value": "{{from}} wrote"
+  },
+  "approval.readIt": {
+    "value": "Read it"
+  },
+  "approval.mayHoldInside": {
+    "value": "This may use something from inside {{org}}. Read it before you approve."
+  },
   "approval.command": {
     "value": "Command"
   },
@@ -15325,9 +15346,6 @@
   },
   "approval.openIn": {
     "value": "Open in {{service}}"
-  },
-  "approval.answersTo": {
-    "value": "What this finds can go into the answer to {{address}}, which is sent without asking again."
   },
   "approval.from": {
     "value": "from {{mailbox}}"
@@ -16576,6 +16594,9 @@
   },
   "approvals.refuseLearn": {
     "value": "Becomes a lesson in {{name}}'s memory"
+  },
+  "approvals.refuseEmailHelp": {
+    "value": "{{name}} writes it again and asks you. With no note, nothing is sent."
   },
   "approvals.back": {
     "value": "Back"
@@ -41850,6 +41871,9 @@
   "toolNames.label.send_dm": {
     "value": "Send direct message"
   },
+  "toolNames.label.call_person": {
+    "value": "Call a person"
+  },
   "toolNames.label.read_conversation": {
     "value": "Read conversation"
   },
@@ -54823,6 +54847,9 @@
   "chat.work.step.sendingDm": {
     "value": "Sent a direct message"
   },
+  "chat.work.step.callingPerson": {
+    "value": "Called a person"
+  },
   "chat.work.step.settingStatus": {
     "value": "Updated its status"
   },
@@ -55257,6 +55284,9 @@
   },
   "chat.activity.sendingDm": {
     "value": "sending a direct message"
+  },
+  "chat.activity.callingPerson": {
+    "value": "calling a person"
   },
   "chat.activity.settingStatus": {
     "value": "updating its status"
@@ -55917,6 +55947,9 @@
   },
   "chat.body.no_ai_plan_tools": {
     "value": "I stopped: my plan's AI tried to use a tool outside agentes.chat."
+  },
+  "chat.body.no_ai_plan_toolsWhy": {
+    "value": "I stopped: my plan's AI tried to use a tool outside agentes.chat ({{why}})."
   },
   "chat.body.no_ai_model_limit": {
     "value": "I can't answer now: {{model}} reached its own limit on my plan."
@@ -68381,6 +68414,45 @@
   },
   "callRecap.handDown": {
     "value": "(lowered their hand)"
+  },
+  "rightHand.action.set_notifications_calls_on": {
+    "value": "Let agents call you <b>when it's urgent</b>"
+  },
+  "rightHand.action.set_notifications_calls_off": {
+    "value": "Let agents call you <b>only when you ask</b>"
+  },
+  "brakes.callPeople": {
+    "value": "Can call people when it's urgent"
+  },
+  "brakes.callPeopleHelp": {
+    "value": "Off: it calls someone only when asked to."
+  },
+  "agentActions.workspace.changed_set_notifications_calls_on": {
+    "value": "Agents can now call you <b>when it's urgent</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_off": {
+    "value": "Agents now call you <b>only when you ask</b>"
+  },
+  "call.missed.declined": {
+    "value": "Declined call"
+  },
+  "call.missed.why": {
+    "value": "{{said}}. {{reason}}"
+  },
+  "call.missed.asked": {
+    "value": "You asked: “{{words}}”"
+  },
+  "call.dontCall.ask": {
+    "value": "Don't call me for this"
+  },
+  "call.dontCall.done": {
+    "value": "No more calls about this"
+  },
+  "call.dontCall.undo": {
+    "value": "Undo"
+  },
+  "chat.body.call_answered": {
+    "value": "Answered call"
   },
   "workspaceApps.page": {
     "value": "Page of {{name}}"

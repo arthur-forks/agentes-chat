@@ -1,6 +1,6 @@
 {
-  "id": "a3d06d2c-ad66-4a42-bd44-9b14b07df344",
-  "prevId": "0dcf5c6b-1791-4340-9020-bf01ec9037fc",
+  "id": "eb7c088d-4a9e-429d-9b95-25daebb464c4",
+  "prevId": "01db86ea-0e90-429a-9e65-49579e73a71d",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6046,6 +6046,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "agent_ring": {
+          "name": "agent_ring",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6061,6 +6067,28 @@
           ],
           "isUnique": true,
           "where": "\"calls\".\"state\" = 'live'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "calls_agent_ring": {
+          "name": "calls_agent_ring",
+          "columns": [
+            {
+              "expression": "(\"agent_ring\"->>'personId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "started_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"calls\".\"agent_ring\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -22178,23 +22206,6 @@
           ],
           "isUnique": false,
           "where": "\"notifications\".\"done_at\" is null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "notifications_app_put_away_idx": {
-          "name": "notifications_app_put_away_idx",
-          "columns": [
-            {
-              "expression": "group_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"notifications\".\"kind\" = 'workspace_app_notice' and \"notifications\".\"done_by_user\"",
           "concurrently": true,
           "method": "btree",
           "with": {}

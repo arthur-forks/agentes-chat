@@ -2146,6 +2146,10 @@
         "title": "エージェントからのメンションとメッセージ",
         "help": "エージェントがあなたをメンションしたり、先にメッセージを送ったりしたとき（リマインダーを含む）"
       },
+      "agentCalls": {
+        "title": "緊急のときはエージェントが電話してもよい",
+        "help": "オフの場合は、あなたが頼んだときだけ電話します"
+      },
       "threads": {
         "title": "フォローしているスレッド",
         "help": "書き込んだスレッドやフォローしているスレッドへの返信"
@@ -3413,6 +3417,8 @@
       "app_state_restore": "アプリ<b>{{app}}</b>を復元",
       "set_notifications_on": "<b>{{category}}</b>の通知をオンにする",
       "set_notifications_off": "<b>{{category}}</b>の通知をオフにする",
+      "set_notifications_calls_on": "<b>緊急のとき</b>にエージェントがあなたに電話できるようにする",
+      "set_notifications_calls_off": "<b>あなたが頼んだときだけ</b>エージェントが電話するようにする",
       "set_my_timezone": "タイムゾーンを<b>{{timezone}}</b>にする",
       "set_my_timezone_workspace": "ワークスペースのタイムゾーンに合わせる",
       "set_computer_help": "エージェントのコンピューターが満杯か不在のとき、<b>{{computer}}</b> に手伝わせる",
@@ -3761,6 +3767,7 @@
       "plan_unattended": "{{name}}は返信しませんでした。この依頼は人からのものではなく、ワークスペースのプランは持ち主にしか応えません。",
       "runner_outdated": "{{name}}は今は返信できません。プランのコンピューターのプログラムを更新する必要があります。",
       "plan_tools": "{{name}}は止まりました。プランのAIがagentes.chatの外のツールを使おうとしました。",
+      "plan_toolsWhy": "{{name}}は止まりました。プランのAIがagentes.chatの外のツールを使おうとしました（{{why}}）。",
       "model_limit": "{{name}}は今は返信できません。{{model}}がプランでの独自の上限に達しました。プランのほかのモデルは引き続き使えます。",
       "model_region": "{{name}}は返信できません。{{model}}にはOpenCodeでGlobalリージョンをオンにする必要があります（Settings › Privacy）。",
       "model_off": "{{name}}は返信できません。OpenCodeがこのキーでの{{model}}を拒否しました。OpenCodeでモデルかアカウントをオンにするか、別のモデルを選んでください。",
@@ -4178,6 +4185,7 @@
       "undeliverable": "このアドレスへの返信が毎回戻ってきます",
       "senderLeft": "送信者は{{org}}を離れました",
       "noApproval": "返信が時間内に承認されませんでした",
+      "refused": "返信が却下されました",
       "notSent": "承認された返信を送信できませんでした",
       "notNeeded": "返信は不要"
     },
@@ -4237,8 +4245,8 @@
       "listLabel": "リストにある相手",
       "whoHelp": "迷惑メールや不審なメールは、{{name}}が読む前に保留されます。",
       "asks": {
-        "risky": "メールをくれた相手には自分で返信します。新しい相手に書く前には、あなたに確認します。",
-        "never": "確認せずに誰にでも書きます。知らない人のメールで始まった作業では、返信以外のことをする前にあなたに確認します。",
+        "risky": "自分で返信します。ワークスペース内の情報を使った知らない人への返信の前と、新しい相手に書く前には、あなたに確認します。",
+        "never": "確認せずに誰にでも書きます。知らない人のメールで始まった作業では、ワークスペース内の情報を使った返信の前と、それ以外のことをする前に、あなたに確認します。",
         "always": "メールを送る前に毎回あなたに確認します。"
       },
       "strangers": "知らない人への返信には、{{name}}の指示と{{org}}の説明にある内容が使われることがあります。",
@@ -4367,6 +4375,8 @@
     "projectHelp": "別のプロジェクトのエージェント同士は呼び合いません。",
     "projectPlaceholder": "モバイルアプリ",
     "otherProjects": "ほかのプロジェクトのエージェントも呼び出せる",
+    "callPeople": "緊急のときは人に電話できる",
+    "callPeopleHelp": "オフの場合は、頼まれたときだけ電話します。",
     "peopleNote": "これらの上限が、人の頼んだことを止めることはありません。",
     "failed": "保存できませんでした。もう一度お試しください。"
   },
@@ -4683,6 +4693,8 @@
       "changed_app_state_restore": "アプリ<b>{{app}}</b>を復元しました",
       "changed_set_notifications_on": "<b>{{category}}</b>の通知をオンにしました",
       "changed_set_notifications_off": "<b>{{category}}</b>の通知をオフにしました",
+      "changed_set_notifications_calls_on": "<b>緊急のとき</b>にエージェントがあなたに電話できるようになりました",
+      "changed_set_notifications_calls_off": "エージェントは<b>あなたが頼んだときだけ</b>電話するようになりました",
       "changed_set_my_timezone": "タイムゾーンを<b>{{timezone}}</b>にしました",
       "changed_set_my_timezone_workspace": "タイムゾーンをワークスペースに合わせる設定に戻しました",
       "changed_set_computer_help": "エージェントのコンピューターが満杯か不在のとき、<b>{{computer}}</b> が手伝うようになりました",
@@ -5883,8 +5895,11 @@
     "trigger": {
       "from": "{{name}}への返信",
       "plain": "メッセージへの返信",
-      "open": "会話で開く"
+      "open": "会話で開く",
+      "email": "{{from}}からのメール"
     },
+    "readIt": "読む",
+    "mayHoldInside": "{{org}}の内部の情報が使われている可能性があります。承認する前に読んでください。",
     "command": "コマンド",
     "commandIn": "{{language}} のコマンド",
     "notNow": "今はしない",
@@ -6021,7 +6036,6 @@
     "asksYou": "<b>{{name}}</b>があなたの承認を求めています",
     "asksAny": "<b>{{name}}</b>が承認を求めています",
     "openIn": "{{service}}で開く",
-    "answersTo": "見つかった内容は{{address}}への返信に含まれることがあります。返信は再度確認せずに送信されます。",
     "from": "{{mailbox}}から",
     "nextTime": "次回から",
     "ahead": {
@@ -6486,6 +6500,7 @@
     "refuseLabel": "理由は？",
     "refusePlaceholder": "任意",
     "refuseLearn": "{{name}}のメモリに教訓として残ります",
+    "refuseEmailHelp": "{{name}}が書き直して、もう一度あなたに確認します。メモがなければ何も送信されません。",
     "back": "戻る",
     "refuseConfirm": "却下して伝える",
     "refused": "却下しました。{{name}}に理由が伝わっています。",
@@ -16568,6 +16583,7 @@
       "mouse_move": "マウスを移動",
       "screenshot": "スクリーンショットを撮影",
       "send_dm": "ダイレクトメッセージを送信",
+      "call_person": "人に電話する",
       "read_conversation": "会話を読み取り",
       "read_call_transcript": "通話の文字起こしを読む",
       "add_agent_to_channel": "チャンネルにエージェントを追加",
@@ -21704,6 +21720,7 @@
         "deletingBranches": "ブランチを削除しました",
         "postingMessage": "メッセージを投稿しました",
         "sendingDm": "ダイレクトメッセージを送りました",
+        "callingPerson": "人に電話しました",
         "settingStatus": "自分のステータスを更新しました",
         "settingReplyStyle": "返信のしかたを調整しました",
         "settingVoice": "声を変えました",
@@ -21853,6 +21870,7 @@
       "deletingBranches": "ブランチを削除中",
       "postingMessage": "メッセージを投稿中",
       "sendingDm": "ダイレクトメッセージを送信中",
+      "callingPerson": "人に電話しています",
       "settingStatus": "自分のステータスを更新中",
       "settingReplyStyle": "返信のしかたを調整中",
       "settingVoice": "声を変えています",
@@ -21981,6 +21999,7 @@
       "meeting_invite": "{{name}}: 会議への招待",
       "call_voice_capped": "今月の音声時間を使い切りました。この通話のエージェントは引き続き聞き取り、メモを取り、このチャットで返信します。音声は{{date}}に戻ります。",
       "call_missed": "不在着信",
+      "call_answered": "応答した通話",
       "routine_declined": "わかりました、今回は実行しません。次回は{{when}}に実行されます。",
       "routine_declinedNoNext": "わかりました、今回は実行しません。",
       "lodi_slowed": "毎日のまとめがあまり役に立っていないようなので、送る回数を減らします。あなたの対応が必要なことがあれば、その日のうちにお知らせします。",
@@ -22084,6 +22103,7 @@
       "no_ai_plan_unattended": "返信しませんでした。この依頼は人からのものではなく、ワークスペースのプランは持ち主にしか応えません。",
       "no_ai_runner_outdated": "今は返信できません。私のプランのコンピューターのプログラムを更新する必要があります。",
       "no_ai_plan_tools": "止まりました。私のプランのAIがagentes.chatの外のツールを使おうとしました。",
+      "no_ai_plan_toolsWhy": "止まりました。私のプランのAIがagentes.chatの外のツールを使おうとしました（{{why}}）。",
       "no_ai_model_limit": "今は返信できません。{{model}}が私のプランでの独自の上限に達しました。",
       "no_ai_model_region": "返信できません。{{model}}にはOpenCodeでGlobalリージョンをオンにする必要があります（Settings › Privacy）。",
       "no_ai_model_off": "返信できません。OpenCodeが私のキーでの{{model}}を拒否しました。OpenCodeでモデルかアカウントをオンにするか、私のモデルを変えてください。",
@@ -27114,7 +27134,15 @@
     },
     "missed": {
       "noAnswer": "応答なし",
-      "callBack": "折り返す"
+      "callBack": "折り返す",
+      "declined": "拒否した通話",
+      "why": "{{said}}。{{reason}}",
+      "asked": "あなたの依頼：「{{words}}」"
+    },
+    "dontCall": {
+      "ask": "この件では電話しない",
+      "done": "この件の電話はもうありません",
+      "undo": "元に戻す"
     },
     "problem": {
       "micBlocked": "このサイトではマイクがブロックされています。ブラウザのサイト設定で許可してから、もう一度お試しください。",

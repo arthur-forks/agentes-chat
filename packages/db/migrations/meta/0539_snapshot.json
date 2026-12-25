@@ -1,6 +1,6 @@
 {
-  "id": "c868059e-ce79-44c1-a562-dd9688888f3c",
-  "prevId": "a3d06d2c-ad66-4a42-bd44-9b14b07df344",
+  "id": "cb5ce17d-9ca9-4294-a9b9-faa6353f24a8",
+  "prevId": "eb7c088d-4a9e-429d-9b95-25daebb464c4",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6046,6 +6046,12 @@
           "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
+        },
+        "agent_ring": {
+          "name": "agent_ring",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -6061,6 +6067,28 @@
           ],
           "isUnique": true,
           "where": "\"calls\".\"state\" = 'live'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "calls_agent_ring": {
+          "name": "calls_agent_ring",
+          "columns": [
+            {
+              "expression": "(\"agent_ring\"->>'personId')",
+              "asc": true,
+              "isExpression": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "started_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"calls\".\"agent_ring\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -30955,34 +30983,6 @@
           ],
           "isUnique": false,
           "where": "\"audit_log\".\"run_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
           "concurrently": true,
           "method": "btree",
           "with": {}

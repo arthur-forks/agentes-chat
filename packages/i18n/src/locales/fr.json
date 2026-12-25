@@ -2289,6 +2289,10 @@
         "title": "Mentions et messages des agents",
         "help": "Quand un agent vous mentionne ou vous écrit en premier, rappels compris"
       },
+      "agentCalls": {
+        "title": "Les agents peuvent m'appeler en cas d'urgence",
+        "help": "Désactivé : ils vous appellent seulement quand vous le demandez"
+      },
       "threads": {
         "title": "Fils que vous suivez",
         "help": "Réponses dans les fils où vous avez écrit ou que vous suivez"
@@ -3700,6 +3704,8 @@
       "app_state_restore": "Restaurer l'app <b>{{app}}</b>",
       "set_notifications_on": "Activer vos notifications pour <b>{{category}}</b>",
       "set_notifications_off": "Désactiver vos notifications pour <b>{{category}}</b>",
+      "set_notifications_calls_on": "Laisser les agents vous appeler <b>en cas d'urgence</b>",
+      "set_notifications_calls_off": "Laisser les agents vous appeler <b>seulement quand vous le demandez</b>",
       "set_my_timezone": "Mettre votre fuseau horaire sur <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "Suivre à nouveau le fuseau horaire de l'espace de travail",
       "set_computer_help": "Laisser <b>{{computer}}</b> aider quand l'ordinateur de vos agents est plein ou absent",
@@ -4080,6 +4086,7 @@
       "plan_unattended": "{{name}} n'a pas répondu : la demande ne venait pas d'une personne, et le forfait du workspace ne répond qu'à son propriétaire.",
       "runner_outdated": "{{name}} ne peut pas répondre pour l'instant : le programme sur l'ordinateur de l'abonnement doit être mis à jour.",
       "plan_tools": "{{name}} s'est arrêté : l'IA de l'abonnement a tenté d'utiliser un outil hors d'agentes.chat.",
+      "plan_toolsWhy": "{{name}} s'est arrêté : l'IA de l'abonnement a tenté d'utiliser un outil hors d'agentes.chat ({{why}}).",
       "model_limit": "{{name}} ne peut pas répondre maintenant : {{model}} a atteint sa propre limite sur l'abonnement. Les autres modèles de l'abonnement fonctionnent toujours.",
       "model_region": "{{name}} ne peut pas répondre : {{model}} a besoin de la région Global activée dans OpenCode (Settings › Privacy).",
       "model_off": "{{name}} ne peut pas répondre : OpenCode a refusé {{model}} avec cette clé. Activez le modèle ou le compte dans OpenCode, ou choisissez un autre modèle.",
@@ -4513,6 +4520,7 @@
       "undeliverable": "Les réponses à cette adresse reviennent toujours",
       "senderLeft": "L'expéditeur a quitté {{org}}",
       "noApproval": "Personne n'a approuvé la réponse à temps",
+      "refused": "La réponse a été refusée",
       "notSent": "La réponse approuvée n'a pas pu partir",
       "notNeeded": "Aucune réponse nécessaire"
     },
@@ -4572,8 +4580,8 @@
       "listLabel": "Qui est dans la liste",
       "whoHelp": "Le spam et les e-mails suspects sont retenus avant que {{name}} les lise.",
       "asks": {
-        "risky": "Répond de lui-même à qui lui a écrit. Vous demande avant d'écrire à quelqu'un de nouveau.",
-        "never": "Écrit à tout le monde sans demander. Quand l'e-mail d'un inconnu lance le travail, il vous demande avant toute chose autre que la réponse.",
+        "risky": "Répond de lui-même. Vous demande avant une réponse à un inconnu qui utilise quelque chose d'interne à l'espace de travail, et avant d'écrire à quelqu'un de nouveau.",
+        "never": "Écrit à tout le monde sans demander. Quand l'e-mail d'un inconnu lance le travail, il vous demande quand même avant une réponse qui utilise quelque chose d'interne à l'espace de travail, et avant tout ce qu'il fait d'autre.",
         "always": "Vous demande avant chaque e-mail."
       },
       "strangers": "Les réponses aux inconnus peuvent utiliser ce qui est dans les instructions de {{name}} et la description de {{org}}.",
@@ -4706,6 +4714,8 @@
     "projectHelp": "Les agents de projets différents ne s'appellent pas entre eux.",
     "projectPlaceholder": "App mobile",
     "otherProjects": "Peut appeler des agents d'autres projets",
+    "callPeople": "Peut appeler les personnes en cas d'urgence",
+    "callPeopleHelp": "Désactivé : il appelle quelqu'un seulement quand on le lui demande.",
     "peopleNote": "Ces limites ne retiennent jamais ce qu'une personne demande.",
     "failed": "Impossible d'enregistrer. Réessayez."
   },
@@ -5036,6 +5046,8 @@
       "changed_app_state_restore": "J'ai restauré l'app <b>{{app}}</b>",
       "changed_set_notifications_on": "J'ai activé vos notifications pour <b>{{category}}</b>",
       "changed_set_notifications_off": "J'ai désactivé vos notifications pour <b>{{category}}</b>",
+      "changed_set_notifications_calls_on": "Les agents peuvent maintenant vous appeler <b>en cas d'urgence</b>",
+      "changed_set_notifications_calls_off": "Les agents vous appellent maintenant <b>seulement quand vous le demandez</b>",
       "changed_set_my_timezone": "J'ai mis votre fuseau horaire sur <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "Votre fuseau horaire suit à nouveau celui de l'espace de travail",
       "changed_set_computer_help": "<b>{{computer}}</b> aide désormais quand l'ordinateur de vos agents est plein ou absent",
@@ -6291,8 +6303,11 @@
     "trigger": {
       "from": "En réponse à {{name}}",
       "plain": "En réponse à un message",
-      "open": "Ouvrir dans la conversation"
+      "open": "Ouvrir dans la conversation",
+      "email": "{{from}} a écrit"
     },
+    "readIt": "Lire",
+    "mayHoldInside": "Ceci peut utiliser quelque chose d'interne à {{org}}. Lisez-le avant d'approuver.",
     "command": "Commande",
     "commandIn": "Commande en {{language}}",
     "notNow": "Pas maintenant",
@@ -6441,7 +6456,6 @@
     "asksYou": "<b>{{name}}</b> demande votre approbation",
     "asksAny": "<b>{{name}}</b> demande une approbation",
     "openIn": "Ouvrir dans {{service}}",
-    "answersTo": "Ce qui sera trouvé peut figurer dans la réponse à {{address}}, envoyée sans redemander.",
     "from": "depuis {{mailbox}}",
     "nextTime": "La prochaine fois",
     "ahead": {
@@ -6986,6 +7000,7 @@
     "refusePlaceholder": "Facultatif",
     "refuseLearn": "Devient une leçon dans la mémoire de {{name}}",
     "refuseLearn_female": "Devient une leçon dans la mémoire de {{name}}",
+    "refuseEmailHelp": "{{name}} réécrit la réponse et vous demande. Sans note, rien n'est envoyé.",
     "back": "Retour",
     "refuseConfirm": "Refuser et expliquer",
     "refused": "Refusée. {{name}} sait pourquoi.",
@@ -17772,6 +17787,7 @@
       "mouse_move": "Déplacer la souris",
       "screenshot": "Prendre une capture d'écran",
       "send_dm": "Envoyer un message direct",
+      "call_person": "Appeler une personne",
       "read_conversation": "Lire une conversation",
       "read_call_transcript": "Lire la transcription d'un appel",
       "add_agent_to_channel": "Ajouter un agent à un canal",
@@ -23131,6 +23147,7 @@
         "deletingBranches": "A supprimé des branches",
         "postingMessage": "A publié un message",
         "sendingDm": "A envoyé un message direct",
+        "callingPerson": "A appelé une personne",
         "settingStatus": "A mis à jour son statut",
         "settingReplyStyle": "A ajusté sa façon de répondre",
         "settingVoice": "A changé de voix",
@@ -23282,6 +23299,7 @@
       "deletingBranches": "suppression de branches",
       "postingMessage": "publication d'un message",
       "sendingDm": "envoi d'un message direct",
+      "callingPerson": "appelle une personne",
       "settingStatus": "mise à jour de son statut",
       "settingReplyStyle": "réglage de sa façon de répondre",
       "settingVoice": "change de voix",
@@ -23413,6 +23431,7 @@
       "meeting_invite": "{{name}} : invitation à une réunion",
       "call_voice_capped": "Le temps de voix de ce mois est épuisé. Les agents de cet appel continuent d'écouter, de prendre des notes et de répondre ici dans le chat. La voix revient le {{date}}.",
       "call_missed": "Appel manqué",
+      "call_answered": "Appel accepté",
       "routine_declined": "D’accord, je ne la lance pas cette fois. Elle repart {{when}}.",
       "routine_declinedNoNext": "D’accord, je ne la lance pas cette fois.",
       "lodi_slowed": "J’ai remarqué que les résumés quotidiens ne vous aident pas, alors j’écrirai moins souvent. Quand quelque chose a besoin de vous, je vous le dis quand même le jour même.",
@@ -23516,6 +23535,7 @@
       "no_ai_plan_unattended": "Je n'ai pas répondu : la demande ne venait pas d'une personne, et le forfait du workspace ne répond qu'à son propriétaire.",
       "no_ai_runner_outdated": "Je ne peux pas répondre pour l'instant : le programme sur l'ordinateur de mon abonnement doit être mis à jour.",
       "no_ai_plan_tools": "Je me suis arrêté : l'IA de mon abonnement a tenté d'utiliser un outil hors d'agentes.chat.",
+      "no_ai_plan_toolsWhy": "Je me suis arrêté : l'IA de mon abonnement a tenté d'utiliser un outil hors d'agentes.chat ({{why}}).",
       "no_ai_model_limit": "Je ne peux pas répondre maintenant : {{model}} a atteint sa propre limite sur mon abonnement.",
       "no_ai_model_region": "Je ne peux pas répondre : {{model}} a besoin de la région Global activée dans OpenCode (Settings › Privacy).",
       "no_ai_model_off": "Je ne peux pas répondre : OpenCode a refusé {{model}} avec ma clé. Activez le modèle ou le compte dans OpenCode, ou changez mon modèle.",
@@ -28802,7 +28822,15 @@
     },
     "missed": {
       "noAnswer": "Pas de réponse",
-      "callBack": "Rappeler"
+      "callBack": "Rappeler",
+      "declined": "Appel refusé",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Vous avez demandé : « {{words}} »"
+    },
+    "dontCall": {
+      "ask": "Ne plus m'appeler pour ça",
+      "done": "Plus d'appels à ce sujet",
+      "undo": "Annuler"
     },
     "problem": {
       "micBlocked": "Votre micro est bloqué pour ce site. Autorisez-le dans les paramètres du site de votre navigateur, puis réessayez.",

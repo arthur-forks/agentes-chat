@@ -79,7 +79,7 @@ import { voiceOf } from "./message-preview";
 import { type Message, type QuoteRef, type ReplyRef, unreachedNote } from "./messages";
 import { missionBrief } from "./mission-brief";
 import { notebookPrompt } from "./notebook";
-import { handoffGuidance, noticeForOthers, noticeText } from "./notices";
+import { handoffGuidance, missedCallText, noticeForOthers, noticeText } from "./notices";
 import { openApprovalsOf, openRequestsBlock, openRequestsOf } from "./open-requests";
 import { parkedOnBlock } from "./parked-asks";
 import { peopleHere, peoplePrompt } from "./people-here";
@@ -1056,9 +1056,10 @@ const NO_ROLE =
  * What a run a stranger's email is behind reads (`strangerMail`). Its answer leaves with no card, so whatever is in its
  * prompt can be asked out of it: it is built from this short list, never from `buildRunContext`'s blocks nor the ones
  * the executor adds, and a block added there stays out until it is put here. Its history is what strangers wrote in that
- * email thread and what the agent answered them: never an email that came from a member, also of someone who has since
- * left, nor what they were answered, nor the lines the server wrote for people in the agent's name (`bodyCode`: they
- * name computers, plans and whose they are), nor, asked by another agent, what else passed between the two.
+ * email thread: never an email that came from a member, also of someone who has since left, nor a line of the agent's
+ * own there, which its room keeps from people and which may come from a run that looked inside (what was sent is in its
+ * email tools). Asked by another agent, it is that exchange alone, without the lines the server wrote for people in an
+ * agent's name (`bodyCode`: they name computers, plans and whose they are).
  */
 async function strangerContext(
   db: Database,
@@ -1099,7 +1100,7 @@ async function strangerContext(
   const its = await Promise.all(
     rows.map(async (m) => {
       if (m.id === trigger.id) return true;
-      if (m.meta.bodyCode) return false;
+      if (m.meta.bodyCode || (inMailRoom && m.authorType === "agent")) return false;
       const made = await messageRoot(db, run.orgId, m.id);
       return thread !== null && made.kind === "app" && made.conversation === thread;
     }),
@@ -1145,9 +1146,9 @@ async function strangerContext(
       earlierCut: false,
     },
     issueId: null,
-    // Never the session of a run that read the workspace, a member's in the same room, nor another email thread's: a
-    // teammate asked about both answers in one DM.
-    sessionPrompt: [...settled.map(withoutRunLines), `stranger's email ${thread}`],
+    // No other run's session: a member's read the workspace, an earlier one of the same email thread may have looked
+    // inside, and a teammate asked about two threads answers both in one DM. Its own waits come back to its own.
+    sessionPrompt: [...settled.map(withoutRunLines), `stranger's email ${thread} ${run.id}`],
     personal,
     appLocale: "en",
     confidential: false,
@@ -3678,8 +3679,9 @@ export function toTurns(
     if (!ownWords) cutIds.add(m.id);
   });
   for (const m of history) {
-    // A notice is its agent's own (its author): another agent reads a neutral line or nothing (ADR 0053 §9).
-    if (m.meta?.notice && m.authorAgentId !== agentId) {
+    // A notice is its agent's own (its author): another agent reads a neutral line or nothing (ADR 0053 §9). A call's
+    // line is nobody's words, its author's neither.
+    if (m.meta?.notice && (m.authorAgentId !== agentId || missedCallText(m.meta))) {
       const neutral = noticeForOthers(m.meta, (m.authorAgentId && names.get(m.authorAgentId)) || "another agent");
       if (neutral) {
         const last = turns.at(-1);

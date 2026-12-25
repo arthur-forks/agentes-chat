@@ -138,7 +138,7 @@ import type {
   WorkspaceAppsUsage,
   WorkspaceLimits,
 } from "@agenteschat/client";
-import { ApiError, codeSuggestionOf } from "@agenteschat/client";
+import { ApiError, BRAKES_DEFAULTS, codeSuggestionOf } from "@agenteschat/client";
 import { moveInGroups } from "@agenteschat/client/lib/agent-groups";
 import { answersOthers, audienceOf, listsAllAgents } from "@agenteschat/client/lib/audience";
 import type { ChatPrefs } from "@agenteschat/client/lib/chat-look";
@@ -3786,6 +3786,7 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         }
         // As the backend: a mailbox given since the person was asked refuses the save.
         const { mailLossSeen, approvalsLevel, editors, ...fields } = input;
+        if (fields.brakes) fields.brakes = { ...BRAKES_DEFAULTS, ...agent.brakes, ...fields.brakes };
         // As the backend: a level is the agent's own choice; null follows the workspace's again.
         if (approvalsLevel !== undefined)
           Object.assign(agent, {
@@ -4981,8 +4982,10 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         if (!a) throw new ApiError(404, "not_found", "Approval not found");
         return offNow(structuredClone(a));
       },
-      approve: async (orgId, approvalId, reason, always, via) => {
+      approve: async (orgId, approvalId, reason, always, via, read) => {
         if (via) log("via", via);
+        if (state.approvals.find((x) => x.id === approvalId)?.readFirst && !read)
+          throw new ApiError(409, "approval.read_first", "Open this request in agentes.chat and read all of it");
         if (!always) return decide(orgId, approvalId, "approved", reason);
         const a = state.approvals.find((x) => x.id === approvalId);
         const kind = a?.approveAlways;
@@ -5041,7 +5044,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         const skipped: string[] = [];
         for (const approvalId of input.ids) {
           const a = state.approvals.find((x) => x.id === approvalId);
-          if (a?.status !== "pending" || !a.canDecide || (input.only === "routine" && !a.routine))
+          if (
+            a?.status !== "pending" ||
+            !a.canDecide ||
+            (input.only === "routine" && !a.routine) ||
+            (input.decision === "approve" && a.readFirst)
+          )
             skipped.push(approvalId);
           else {
             Object.assign(a, {

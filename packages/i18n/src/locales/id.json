@@ -2146,6 +2146,10 @@
         "title": "Sebutan dan pesan dari agen",
         "help": "Saat agen menyebutmu atau menulis lebih dulu, termasuk pengingat"
       },
+      "agentCalls": {
+        "title": "Agen boleh menelepon saya jika mendesak",
+        "help": "Mati: mereka menelepon hanya saat kamu minta"
+      },
       "threads": {
         "title": "Utas yang kamu ikuti",
         "help": "Balasan di utas tempat kamu menulis atau yang kamu ikuti"
@@ -3413,6 +3417,8 @@
       "app_state_restore": "Pulihkan aplikasi <b>{{app}}</b>",
       "set_notifications_on": "Nyalakan notifikasimu untuk <b>{{category}}</b>",
       "set_notifications_off": "Matikan notifikasimu untuk <b>{{category}}</b>",
+      "set_notifications_calls_on": "Izinkan agen meneleponmu <b>jika mendesak</b>",
+      "set_notifications_calls_off": "Izinkan agen meneleponmu <b>hanya saat kamu minta</b>",
       "set_my_timezone": "Atur zona waktumu ke <b>{{timezone}}</b>",
       "set_my_timezone_workspace": "Kembali ikuti zona waktu ruang kerja",
       "set_computer_help": "Biarkan <b>{{computer}}</b> membantu saat komputer agenmu penuh atau tidak ada",
@@ -3775,6 +3781,7 @@
       "plan_unattended": "{{name}} tidak menjawab: permintaannya tidak datang dari seseorang, dan paket workspace hanya menjawab pemiliknya.",
       "runner_outdated": "{{name}} belum bisa menjawab sekarang: program di komputer paket perlu diperbarui.",
       "plan_tools": "{{name}} berhenti: AI paket mencoba memakai alat di luar agentes.chat.",
+      "plan_toolsWhy": "{{name}} berhenti: AI paket mencoba memakai alat di luar agentes.chat ({{why}}).",
       "model_limit": "{{name}} tidak bisa menjawab sekarang: {{model}} sudah mencapai batasnya sendiri di paket. Model lain di paket itu tetap berjalan.",
       "model_region": "{{name}} tidak bisa menjawab: {{model}} butuh wilayah Global dinyalakan di OpenCode (Settings › Privacy).",
       "model_off": "{{name}} tidak bisa menjawab: OpenCode menolak {{model}} dengan kunci ini. Aktifkan model atau akunnya di OpenCode, atau pilih model lain.",
@@ -4194,6 +4201,7 @@
       "undeliverable": "Balasan ke alamat ini selalu kembali",
       "senderLeft": "Pengirimnya sudah keluar dari {{org}}",
       "noApproval": "Tidak ada yang menyetujui balasannya tepat waktu",
+      "refused": "Balasannya ditolak",
       "notSent": "Balasan yang disetujui tidak bisa dikirim",
       "notNeeded": "Tidak perlu dijawab"
     },
@@ -4253,8 +4261,8 @@
       "listLabel": "Siapa yang ada di daftar",
       "whoHelp": "Spam dan email mencurigakan ditahan sebelum {{name}} membacanya.",
       "asks": {
-        "risky": "Menjawab sendiri siapa pun yang menulis. Bertanya kepadamu sebelum menulis ke orang baru.",
-        "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu ditanya sebelum apa pun selain jawabannya.",
+        "risky": "Menjawab sendiri. Bertanya kepadamu sebelum jawaban untuk orang asing yang memakai sesuatu dari dalam ruang kerja, dan sebelum menulis ke orang baru.",
+        "never": "Menulis ke siapa saja tanpa bertanya. Jika email orang asing yang memulai pekerjaan, kamu tetap ditanya sebelum jawaban yang memakai sesuatu dari dalam ruang kerja, dan sebelum hal lain apa pun.",
         "always": "Bertanya kepadamu sebelum setiap email."
       },
       "strangers": "Jawaban untuk orang asing bisa memakai isi instruksi {{name}} dan deskripsi {{org}}.",
@@ -4383,6 +4391,8 @@
     "projectHelp": "Agen dari proyek berbeda tidak saling memanggil.",
     "projectPlaceholder": "Aplikasi seluler",
     "otherProjects": "Boleh memanggil agen dari proyek lain",
+    "callPeople": "Boleh menelepon orang jika mendesak",
+    "callPeopleHelp": "Mati: agen ini menelepon seseorang hanya saat diminta.",
     "peopleNote": "Batas ini tidak pernah menahan apa yang diminta seseorang.",
     "failed": "Tidak bisa menyimpan. Coba lagi."
   },
@@ -4700,6 +4710,8 @@
       "changed_app_state_restore": "Memulihkan aplikasi <b>{{app}}</b>",
       "changed_set_notifications_on": "Menyalakan notifikasimu untuk <b>{{category}}</b>",
       "changed_set_notifications_off": "Mematikan notifikasimu untuk <b>{{category}}</b>",
+      "changed_set_notifications_calls_on": "Sekarang agen boleh meneleponmu <b>jika mendesak</b>",
+      "changed_set_notifications_calls_off": "Sekarang agen meneleponmu <b>hanya saat kamu minta</b>",
       "changed_set_my_timezone": "Mengatur zona waktumu ke <b>{{timezone}}</b>",
       "changed_set_my_timezone_workspace": "Zona waktumu kembali mengikuti ruang kerja",
       "changed_set_computer_help": "<b>{{computer}}</b> kini membantu saat komputer agenmu penuh atau tidak ada",
@@ -5900,8 +5912,11 @@
     "trigger": {
       "from": "Membalas {{name}}",
       "plain": "Membalas sebuah pesan",
-      "open": "Buka di percakapan"
+      "open": "Buka di percakapan",
+      "email": "{{from}} menulis"
     },
+    "readIt": "Baca",
+    "mayHoldInside": "Ini mungkin memakai sesuatu dari dalam {{org}}. Baca dulu sebelum menyetujui.",
     "command": "Perintah",
     "commandIn": "Perintah {{language}}",
     "notNow": "Jangan sekarang",
@@ -6038,7 +6053,6 @@
     "asksYou": "<b>{{name}}</b> meminta persetujuanmu",
     "asksAny": "<b>{{name}}</b> meminta persetujuan",
     "openIn": "Buka di {{service}}",
-    "answersTo": "Yang ditemukan bisa masuk ke balasan untuk {{address}}, yang dikirim tanpa bertanya lagi.",
     "from": "dari {{mailbox}}",
     "nextTime": "Lain kali",
     "ahead": {
@@ -6507,6 +6521,7 @@
     "refuseLabel": "Kenapa tidak?",
     "refusePlaceholder": "Opsional",
     "refuseLearn": "Menjadi pelajaran di memori {{name}}",
+    "refuseEmailHelp": "{{name}} menulisnya lagi dan bertanya kepadamu. Tanpa catatan, tidak ada yang dikirim.",
     "back": "Kembali",
     "refuseConfirm": "Tolak dan beri tahu",
     "refused": "Ditolak. {{name}} tahu alasannya.",
@@ -16623,6 +16638,7 @@
       "mouse_move": "Gerakkan mouse",
       "screenshot": "Ambil tangkapan layar",
       "send_dm": "Kirim pesan langsung",
+      "call_person": "Telepon seseorang",
       "read_conversation": "Baca percakapan",
       "read_call_transcript": "Baca transkrip panggilan",
       "add_agent_to_channel": "Tambah agen ke kanal",
@@ -21759,6 +21775,7 @@
         "deletingBranches": "Menghapus branch",
         "postingMessage": "Memposting pesan",
         "sendingDm": "Mengirim pesan langsung",
+        "callingPerson": "Menelepon seseorang",
         "settingStatus": "Memperbarui statusnya",
         "settingReplyStyle": "Menyesuaikan cara menjawab",
         "settingVoice": "Mengganti suaranya",
@@ -21908,6 +21925,7 @@
       "deletingBranches": "menghapus branch",
       "postingMessage": "memposting pesan",
       "sendingDm": "mengirim pesan langsung",
+      "callingPerson": "menelepon seseorang",
       "settingStatus": "memperbarui statusnya",
       "settingReplyStyle": "menyesuaikan cara menjawab",
       "settingVoice": "mengganti suaranya",
@@ -22036,6 +22054,7 @@
       "meeting_invite": "{{name}}: undangan rapat",
       "call_voice_capped": "Waktu suara bulan ini sudah habis. Agen dalam panggilan ini tetap mendengarkan, mencatat, dan menjawab di chat ini. Suara kembali pada {{date}}.",
       "call_missed": "Panggilan tak terjawab",
+      "call_answered": "Panggilan dijawab",
       "routine_declined": "Oke, kali ini tidak saya jalankan. Rutinitas ini berjalan lagi {{when}}.",
       "routine_declinedNoNext": "Oke, kali ini tidak saya jalankan.",
       "lodi_slowed": "Saya perhatikan ringkasan harian tidak membantumu, jadi saya akan lebih jarang menulis. Jika ada yang butuh kamu, saya tetap memberi tahu di hari yang sama.",
@@ -22139,6 +22158,7 @@
       "no_ai_plan_unattended": "Aku tidak menjawab: permintaannya tidak datang dari seseorang, dan paket workspace hanya menjawab pemiliknya.",
       "no_ai_runner_outdated": "Aku belum bisa menjawab sekarang: program di komputer paketku perlu diperbarui.",
       "no_ai_plan_tools": "Saya berhenti: AI paket saya mencoba memakai alat di luar agentes.chat.",
+      "no_ai_plan_toolsWhy": "Saya berhenti: AI paket saya mencoba memakai alat di luar agentes.chat ({{why}}).",
       "no_ai_model_limit": "Aku tidak bisa menjawab sekarang: {{model}} sudah mencapai batasnya sendiri di paketku.",
       "no_ai_model_region": "Aku tidak bisa menjawab: {{model}} butuh wilayah Global dinyalakan di OpenCode (Settings › Privacy).",
       "no_ai_model_off": "Saya tidak bisa menjawab: OpenCode menolak {{model}} dengan kunci saya. Aktifkan model atau akunnya di OpenCode, atau ganti model saya.",
@@ -27216,7 +27236,15 @@
     },
     "missed": {
       "noAnswer": "Tidak dijawab",
-      "callBack": "Telepon balik"
+      "callBack": "Telepon balik",
+      "declined": "Panggilan ditolak",
+      "why": "{{said}}. {{reason}}",
+      "asked": "Kamu meminta: “{{words}}”"
+    },
+    "dontCall": {
+      "ask": "Jangan telepon saya lagi soal ini",
+      "done": "Tidak ada telepon lagi soal ini",
+      "undo": "Urungkan"
     },
     "problem": {
       "micBlocked": "Mikrofon kamu diblokir untuk situs ini. Izinkan di pengaturan situs browser, lalu coba lagi.",
