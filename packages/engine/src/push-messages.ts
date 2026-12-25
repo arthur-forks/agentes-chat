@@ -80,8 +80,10 @@ export interface PushTextInput {
   webhook?: string | null;
   /** The same of its schedules: which is paused, or failed `halted` times. */
   schedule?: string | null;
-  /** It is about the answers to the app's posts, which it no longer hears or skipped (`halted` of them). */
+  /** It is about messages, which the app no longer hears or skipped (`halted` of them). */
   messages?: boolean;
+  /** Its code failed as it was told that a place was taken back from the app. */
+  takenBack?: boolean;
   /** The same of its Listeners: which kept ending. None with `reason` `memory` or `computing`: all of them are Halted. */
   listener?: string | null;
   /** `routine_stalled`: the computer's name in a device's language (`machineNameIn`), over the one in `text`. */
@@ -248,6 +250,7 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "workspace_app_passed":
       return out(s.appPassedTitle(what), s.appPausedBody);
     case "workspace_app_halted":
+      if (input.takenBack) return out(s.appPlaceLostTitle(what), s.appPausedBody);
       if (input.messages) return out(s.appMessagesSkippedTitle(what, input.halted ?? 1), s.appPausedBody);
       if (input.schedule)
         return out(s.appScheduleFailedTitle(what, input.schedule, input.halted ?? 1), s.appPausedBody);

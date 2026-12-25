@@ -27,7 +27,9 @@ export interface FakeAppActivity {
   executions?: FakeExecution[];
   /** Handles of the apps whose audience I am not in, though I manage them. */
   outside?: string[];
-  /** The apps' code kept failing on the answers to its posts: it hears them no more. */
+  /** The apps' code kept failing as it was told that these places were taken back. */
+  lost?: Omit<Extract<WorkspaceAppNeed, { kind: "taken_back" }>, "kind">[];
+  /** The apps' code kept failing on messages: it hears them no more. */
   messages?: Omit<Extract<WorkspaceAppNeed, { kind: "messages" }>, "kind"> | undefined;
   /** The apps' own entries of the audit log, the newest first: those about `orders`. */
   audit?: AuditRow[];
@@ -272,8 +274,12 @@ export function createFakeExecutions(
       const starts = startsOf(which);
       const { timed = [], hooks = [], runs = [] } = starts;
       const all = of(app);
-      const { messages } = activity();
-      const needs = [...needsOf(all, starts), ...(messages ? [{ kind: "messages" as const, ...messages }] : [])];
+      const { messages, lost = [] } = activity();
+      const needs = [
+        ...needsOf(all, starts),
+        ...(messages ? [{ kind: "messages" as const, ...messages }] : []),
+        ...lost.map((one) => ({ kind: "taken_back" as const, ...one })),
+      ];
       const count = (state: WorkspaceAppExecutionState) => all.filter((one) => one.execution.state === state).length;
       return structuredClone({
         app,

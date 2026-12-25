@@ -104,11 +104,10 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `Der Zeitplan ${schedule} von ${app} ist fehlgeschlagen`
       : `Der Zeitplan ${schedule} von ${app} ist ${n}-mal in Folge fehlgeschlagen`,
-  appMessagesPausedTitle: (app) => `${app} hört die Antworten auf seine Posts nicht mehr`,
+  appMessagesPausedTitle: (app) => `${app} hört keine Nachrichten mehr`,
   appMessagesSkippedTitle: (app, n) =>
-    n === 1
-      ? `${app} hat eine Antwort auf eigene Posts übersprungen`
-      : `${app} hat ${n} Antworten in Folge auf eigene Posts übersprungen`,
+    n === 1 ? `${app} hat eine Nachricht übersprungen` : `${app} hat ${n} Nachrichten in Folge übersprungen`,
+  appPlaceLostTitle: (app) => `${app} hat vielleicht noch Kopien von einem entzogenen Ort`,
   appAccountTitle: (account, app) => `Das Konto ${account} von ${app} muss neu verbunden werden`,
   appAccountHostTitle: (account, app) => `${app} möchte dein Konto ${account} an einer neuen Adresse nutzen`,
   appAccountNewTitle: (account, app) => `${app} möchte auch dein Konto ${account} nutzen`,

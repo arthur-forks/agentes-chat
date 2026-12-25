@@ -164,11 +164,17 @@ async function tell(deps: AppMessageDeps, app: AppRef, need: string, jobId: stri
   });
 }
 
-/** The apps whose code kept failing as it was told, for their owner's inbox, and why, for the Activity tab. */
+/**
+ * The apps whose code kept failing as it was told, for their owner's inbox, and why, for the Activity tab. `isSpent`: it is
+ * told no more by itself.
+ */
 export async function failingTakenBack(db: Executor, app?: AppRef) {
-  const { appId, orgId, need, error, failedAt } = takenBack;
+  const { appId, orgId, need, error, failedAt, failedOn } = takenBack;
   return db
-    .select({ appId, orgId, need, error, failedAt: sql<Date>`${failedAt}`.mapWith(failedAt), acts: actsSql() })
+    .select({
+      ...{ appId, orgId, need, error, failedAt: sql<Date>`${failedAt}`.mapWith(failedAt), acts: actsSql() },
+      isSpent: sql<boolean>`coalesce(${failedOn} = ${workspaceApps.liveVersionId}, false)`,
+    })
     .from(takenBack)
     .innerJoin(workspaceApps, eq(workspaceApps.id, appId))
     .where(

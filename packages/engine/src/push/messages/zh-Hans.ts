@@ -95,8 +95,9 @@ export const strings: Partial<PushStrings> = {
     listener ? `${app} 的 Listener ${listener} 已停止` : `${app} 的所有 Listener 已停止`,
   appScheduleFailedTitle: (app, schedule, n) =>
     n === 1 ? `${app} 的定时计划 ${schedule} 失败了` : `${app} 的定时计划 ${schedule} 连续失败了 ${n} 次`,
-  appMessagesPausedTitle: (app) => `${app} 不再收到对其帖子的回复`,
-  appMessagesSkippedTitle: (app, n) => `${app} 跳过了对其帖子的 ${n} 条回复`,
+  appMessagesPausedTitle: (app) => `${app} 不再收到消息`,
+  appMessagesSkippedTitle: (app, n) => `${app} 跳过了 ${n} 条消息`,
+  appPlaceLostTitle: (app) => `${app} 可能仍保留着已收回位置的副本`,
   appAccountTitle: (account, app) => `${app} 的账号 ${account} 需要重新连接`,
   appAccountHostTitle: (account, app) => `${app} 请求在新地址使用你的账号 ${account}`,
   appAccountNewTitle: (account, app) => `${app} 请求同时使用你的账号 ${account}`,

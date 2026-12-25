@@ -192,7 +192,7 @@ export const useChangeSchedule = (orgId: string, app: string, schedule: string) 
   });
 };
 
-/** Has an app's code told of the answers to its posts again, which it kept failing on. */
+/** Has an app's code told again of what it kept failing on: messages, and places it lost. */
 export const useResumeAppMessages = (orgId: string, app: string) => {
   const api = useApi();
   const qc = useQueryClient();

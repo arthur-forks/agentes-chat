@@ -97,11 +97,10 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `Harmonogram ${schedule} aplikacji ${app}: nieudane uruchomienie`
       : `Harmonogram ${schedule} aplikacji ${app}: nieudane uruchomienia z rzędu: ${n}`,
-  appMessagesPausedTitle: (app) => `${app} nie dostaje już odpowiedzi na swoje posty`,
+  appMessagesPausedTitle: (app) => `${app} nie dostaje już wiadomości`,
   appMessagesSkippedTitle: (app, n) =>
-    n === 1
-      ? `Pominięto odpowiedź na posty aplikacji ${app}`
-      : `Pominięte z rzędu odpowiedzi na posty aplikacji ${app}: ${n}`,
+    n === 1 ? `Pominięto wiadomość dla aplikacji ${app}` : `Pominięte z rzędu wiadomości dla aplikacji ${app}: ${n}`,
+  appPlaceLostTitle: (app) => `Aplikacja ${app} może nadal mieć kopie z odebranego jej miejsca`,
   appAccountTitle: (account, app) => `Konto ${account} aplikacji ${app} wymaga ponownego połączenia`,
   appAccountHostTitle: (account, app) => `${app} prosi o użycie Twojego konta ${account} pod nowym adresem`,
   appAccountNewTitle: (account, app) => `${app} prosi o użycie także Twojego konta ${account}`,

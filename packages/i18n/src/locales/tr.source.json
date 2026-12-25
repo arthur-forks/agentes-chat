@@ -8751,6 +8751,12 @@
   "rightHand.action.set_notifications_off": {
     "value": "Turn off your notifications for <b>{{category}}</b>"
   },
+  "rightHand.action.set_notifications_calls_on": {
+    "value": "Let agents call you <b>when it's urgent</b>"
+  },
+  "rightHand.action.set_notifications_calls_off": {
+    "value": "Let agents call you <b>only when you ask</b>"
+  },
   "rightHand.action.set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
   },
@@ -11097,6 +11103,12 @@
   "brakes.otherProjects": {
     "value": "May call agents of other projects"
   },
+  "brakes.callPeople": {
+    "value": "Can call people when it's urgent"
+  },
+  "brakes.callPeopleHelp": {
+    "value": "Off: it calls someone only when asked to."
+  },
   "brakes.peopleNote": {
     "value": "These limits never hold what a person asks for."
   },
@@ -11864,6 +11876,12 @@
   },
   "agentActions.workspace.changed_set_notifications_off": {
     "value": "Turned off your notifications for <b>{{category}}</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_on": {
+    "value": "Agents can now call you <b>when it's urgent</b>"
+  },
+  "agentActions.workspace.changed_set_notifications_calls_off": {
+    "value": "Agents now call you <b>only when you ask</b>"
   },
   "agentActions.workspace.changed_set_my_timezone": {
     "value": "Set your time zone to <b>{{timezone}}</b>"
@@ -50505,10 +50523,10 @@
     "value": "Deleted a message of its own"
   },
   "audit.change.workspaceAppMessages.paused": {
-    "value": "Stopped telling the Workspace app {{app}} of the answers to its posts: it kept failing"
+    "value": "Stopped telling the Workspace app {{app}} of messages: it kept failing"
   },
   "audit.change.workspaceAppMessages.resumed": {
-    "value": "Had the Workspace app {{app}} hear the answers to its posts again"
+    "value": "Had the Workspace app {{app}} told again of what its code failed on"
   },
   "audit.change.workspaceAppReach.everyone": {
     "value": "everyone in the workspace"
@@ -55650,6 +55668,9 @@
   },
   "chat.body.call_missed": {
     "value": "Missed call"
+  },
+  "chat.body.call_answered": {
+    "value": "Answered call"
   },
   "chat.body.routine_declined": {
     "value": "Ok, I won't run it this time. It runs again {{when}}."
@@ -67914,6 +67935,24 @@
   "call.missed.callBack": {
     "value": "Call back"
   },
+  "call.missed.declined": {
+    "value": "Declined call"
+  },
+  "call.missed.why": {
+    "value": "{{said}}. {{reason}}"
+  },
+  "call.missed.asked": {
+    "value": "You asked: “{{words}}”"
+  },
+  "call.dontCall.ask": {
+    "value": "Don't call me for this"
+  },
+  "call.dontCall.done": {
+    "value": "No more calls about this"
+  },
+  "call.dontCall.undo": {
+    "value": "Undo"
+  },
   "call.problem.micBlocked": {
     "value": "Your microphone is blocked for this site. Allow it in the browser's site settings, then try again."
   },
@@ -68427,45 +68466,6 @@
   "callRecap.handDown": {
     "value": "(lowered their hand)"
   },
-  "rightHand.action.set_notifications_calls_on": {
-    "value": "Let agents call you <b>when it's urgent</b>"
-  },
-  "rightHand.action.set_notifications_calls_off": {
-    "value": "Let agents call you <b>only when you ask</b>"
-  },
-  "brakes.callPeople": {
-    "value": "Can call people when it's urgent"
-  },
-  "brakes.callPeopleHelp": {
-    "value": "Off: it calls someone only when asked to."
-  },
-  "agentActions.workspace.changed_set_notifications_calls_on": {
-    "value": "Agents can now call you <b>when it's urgent</b>"
-  },
-  "agentActions.workspace.changed_set_notifications_calls_off": {
-    "value": "Agents now call you <b>only when you ask</b>"
-  },
-  "call.missed.declined": {
-    "value": "Declined call"
-  },
-  "call.missed.why": {
-    "value": "{{said}}. {{reason}}"
-  },
-  "call.missed.asked": {
-    "value": "You asked: “{{words}}”"
-  },
-  "call.dontCall.ask": {
-    "value": "Don't call me for this"
-  },
-  "call.dontCall.done": {
-    "value": "No more calls about this"
-  },
-  "call.dontCall.undo": {
-    "value": "Undo"
-  },
-  "chat.body.call_answered": {
-    "value": "Answered call"
-  },
   "workspaceApps.page": {
     "value": "Page of {{name}}"
   },
@@ -68587,7 +68587,7 @@
     "value": "The schedule {{schedule}} of {{name}} was paused because it kept failing"
   },
   "workspaceApps.pausedNotice.messages": {
-    "value": "{{name}} no longer hears the answers to its posts, because its code kept failing on them"
+    "value": "{{name}} no longer hears messages, because its code kept failing on them"
   },
   "workspaceApps.pausedNotice.computing": {
     "value": "The workspace's apps reached today's computing limit and are paused until tomorrow"
@@ -68672,9 +68672,12 @@
   },
   "workspaceApps.halted.messages": {
     "value": {
-      "one": "{{app}} skipped {{count}} answer to its posts, because its code failed on it",
-      "other": "{{app}} skipped {{count}} answers to its posts in a row, because its code failed on them"
+      "one": "{{app}} skipped {{count}} message, because its code failed on it",
+      "other": "{{app}} skipped {{count}} messages in a row, because its code failed on them"
     }
+  },
+  "workspaceApps.halted.takenBack": {
+    "value": "{{app}} may still keep copies of a place taken back from it, because its code failed"
   },
   "workspaceApps.halted.listener": {
     "value": {
@@ -70273,7 +70276,10 @@
     "value": "Paused, for it kept failing"
   },
   "workspaceApps.activity.needs.messages": {
-    "value": "Answers to its posts"
+    "value": "Messages it hears"
+  },
+  "workspaceApps.activity.needs.takenBack": {
+    "value": "Taken back, but it may still keep copies"
   },
   "workspaceApps.activity.needs.skipped": {
     "value": {
@@ -70644,6 +70650,9 @@
   "workspaceApps.reads.onlyPosts": {
     "value": "Posts and reads the answers"
   },
+  "workspaceApps.reads.hears": {
+    "value": "Hears each new message"
+  },
   "workspaceApps.reads.private": {
     "value": "The channel turned private, so the app is out of it. A member who manages apps can let it back in."
   },
@@ -70891,7 +70900,7 @@
     "value": "Runs of its Listeners"
   },
   "workspaceApps.usage.event": {
-    "value": "Answers to its posts"
+    "value": "Messages it heard"
   },
   "workspaceApps.usage.outside": {
     "value": "Outside calls"

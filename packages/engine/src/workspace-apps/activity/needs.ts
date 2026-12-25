@@ -6,6 +6,7 @@ import type { AppHaltedWhy } from "../executions/halted";
 import { executions } from "../executions/state";
 import { haltedSql, listeners } from "../listeners/state";
 import { pausedMessages } from "../messages/halted";
+import { failingTakenBack } from "../messages/taken-back";
 import { schedules } from "../schedules/state";
 import { calls, webhooks } from "../webhooks/state";
 import { type AppFailureShown, failureShown } from "./reader";
@@ -34,6 +35,16 @@ export interface AppScheduleNeed {
   schedule: string;
   since: Date;
 }
+/**
+ * A place was taken back and the app's code never took that, so it may keep what it copied of it: it is told no more until
+ * a person has it told again or another Version goes live. `need`: its name in the app.
+ */
+export interface AppTakenBackNeed {
+  kind: "taken_back";
+  need: string;
+  since: Date;
+  failure: AppFailureShown | null;
+}
 /** The app's code is told of no more messages, for it kept failing on them. `skipped`: all it was never told of. */
 export interface AppMessagesNeed {
   kind: "messages";
@@ -54,7 +65,13 @@ export interface AppListenerNeed {
   /** The one that has waited longest. */
   first: string;
 }
-export type AppNeed = AppHaltedNeed | AppWebhookNeed | AppScheduleNeed | AppListenerNeed | AppMessagesNeed;
+export type AppNeed =
+  | AppHaltedNeed
+  | AppWebhookNeed
+  | AppScheduleNeed
+  | AppListenerNeed
+  | AppMessagesNeed
+  | AppTakenBackNeed;
 
 /** All there are are counted, however many are listed: the names of an app's Steps are its own, and may be many. */
 interface Found {
@@ -127,6 +144,18 @@ async function messagesPaused(db: Database, app: AppRef, readsAll: boolean): Pro
   const failure = error && failureShown(error, readsAll);
   return { rows: [{ kind: "messages", since, skipped, failure }], count: 1 };
 }
+
+async function lostPlaces(db: Database, app: AppRef, readsAll: boolean): Promise<Found> {
+  const rows = (await failingTakenBack(db, app)).filter(({ isSpent }) => isSpent);
+  return {
+    rows: rows.map(({ need, failedAt: since, error }) => ({
+      ...{ kind: "taken_back", need, since },
+      failure: error && failureShown(error, readsAll),
+    })),
+    count: rows.length,
+  };
+}
+
 async function haltedListeners(db: Database, app: AppRef): Promise<Found> {
   const listener = sql<string | null>`case when ${listeners.haltedFor} = 'endings' then ${listeners.name} end`;
   const why = sql<AppListenerNeed["why"]>`${listeners.haltedFor}`;
@@ -148,6 +177,7 @@ const KINDS: ((db: Database, app: AppRef, readsAll: boolean) => Promise<Found>)[
   stoppedWebhooks,
   pausedSchedules,
   messagesPaused,
+  lostPlaces,
 ];
 
 /** What has waited longest comes first. Of an Archived app nothing waits for anybody. */

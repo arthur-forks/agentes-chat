@@ -20002,8 +20002,8 @@
         "post_deleted": "自分のメッセージを削除"
       },
       "workspaceAppMessages": {
-        "paused": "ワークスペースのアプリ「{{app}}」への、投稿に付いた返信の通知を停止：失敗が続いたため",
-        "resumed": "ワークスペースのアプリ「{{app}}」への、投稿に付いた返信の通知を再開"
+        "paused": "ワークスペースのアプリ「{{app}}」へのメッセージの通知を停止：失敗が続いたため",
+        "resumed": "ワークスペースのアプリ「{{app}}」へ、コードが失敗した内容の通知を再開"
       },
       "workspaceAppReach": {
         "everyone": "ワークスペースの全員",
@@ -27403,7 +27403,7 @@
       "ownerLeft": "{{name}}は所有者が退出したため、一時停止しました",
       "webhook": "{{name}}のWebhook「{{webhook}}」は呼び出しの失敗が続いたため、一時停止しました",
       "schedule": "{{name}}のスケジュール「{{schedule}}」は失敗が続いたため、一時停止しました",
-      "messages": "{{name}}はコードの失敗が続いたため、投稿への返信を受け取らなくなりました",
+      "messages": "{{name}}はコードの失敗が続いたため、メッセージを受け取らなくなりました",
       "computing": "ワークスペースのアプリが今日の処理量の上限に達し、明日まで一時停止しています",
       "other": "{{name}}を一時停止しました"
     },
@@ -27429,7 +27429,8 @@
       "callsOver_other": "{{app}}の停止した呼び出し{{count}}件は、30日間だれも判断しなかったため破棄されました",
       "scheduleOnce": "{{app}}のスケジュール「{{schedule}}」が失敗しました",
       "schedule_other": "{{app}}のスケジュール「{{schedule}}」が{{count}}回続けて失敗しました",
-      "messages_other": "{{app}}はコードが失敗したため、投稿への返信{{count}}件をスキップしました",
+      "messages_other": "{{app}}はコードが失敗したため、メッセージ{{count}}件をスキップしました",
+      "takenBack": "{{app}}はコードが失敗したため、取り上げられた場所のコピーをまだ持っている可能性があります",
       "listener_other": "{{app}}のListener {{count}}個が停止しています：{{listener}}が{{times}}回続けて終了しました",
       "listenersMemory": "{{app}}のListenerが停止しています。コードがメモリを使いすぎることが{{times}}回続きました。",
       "listenersComputing": "{{app}}のListenerが停止しています。コードの処理が長すぎることが{{times}}回続きました。",
@@ -28048,7 +28049,8 @@
         "halted_other": "停止{{count}}件",
         "paused": "呼び出しの失敗が続いたため一時停止中",
         "failing": "失敗が続いたため一時停止中",
-        "messages": "投稿への返信",
+        "messages": "受け取るメッセージ",
+        "takenBack": "取り上げ済みですが、コピーが残っている可能性があります",
         "skipped_other": "{{count}}件スキップ",
         "more": "これらを判断すると残りが表示されます。"
       },
@@ -28180,6 +28182,7 @@
       "searches": "これらの場所での検索",
       "posts": "投稿します",
       "onlyPosts": "投稿し、返信を読み取ります",
+      "hears": "新しいメッセージをすべて受け取ります",
       "private": "チャンネルが非公開になったため、アプリは外れています。アプリを管理するメンバーが再び許可できます。",
       "goneLine": "アプリはそこでは何もしなくなりました。",
       "again": "戻ることを許可",
@@ -28268,7 +28271,7 @@
       "webhook": "Webhookからの呼び出し",
       "execution": "実行のステップ",
       "listener": "Listenerが動いた回数",
-      "event": "投稿への返信",
+      "event": "受け取ったメッセージ",
       "outside": "外部への呼び出し",
       "executions": "開始した実行",
       "recordings": "テキストにした録音",

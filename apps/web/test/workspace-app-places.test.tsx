@@ -143,7 +143,8 @@ describe("the places an app was given, on its manage page (ADR 0409 §14)", () =
   const section = () => within(screen().getByRole("region", { name: "Lugares no workspace" }));
 
   test("one is taken back after a warning, and asked for again", async () => {
-    const { calls } = await manage({ places: [fakeReadPlace("room")] });
+    const { calls } = await manage({ places: [fakeReadPlace("room", { hears: true })] });
+    expect(section().getByText(/Ouve cada mensagem nova/)).toBeTruthy();
     expect(section().getByText(/Leituras hoje: 17/)).toBeTruthy();
     await press(/#general/, section());
     const dialog = within(screen().getByRole("dialog"));
@@ -159,6 +160,7 @@ describe("the places an app was given, on its manage page (ADR 0409 §14)", () =
   test("one it posts in says so, and what becomes of its posts before it is taken back", async () => {
     await manage({ places: [fakeReadPlace("room", { posts: true, messages: false, reads: Array(14).fill(0) })] });
     expect(section().getByText(/Posta e lê as respostas/)).toBeTruthy();
+    expect(section().queryByText(/Ouve/)).toBeNull();
     expect(section().queryByText(/Leituras/)).toBeNull();
     await press(/#general/, section());
     expect(screen().getByRole("dialog").textContent).toContain("não pode mais editar nem excluir");

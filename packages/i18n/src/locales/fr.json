@@ -21349,8 +21349,8 @@
         "post_deleted": "A supprimé un de ses messages"
       },
       "workspaceAppMessages": {
-        "paused": "Ne transmet plus à l'app de l'espace de travail {{app}} les réponses à ses publications : elle échouait sans cesse",
-        "resumed": "Transmet de nouveau à l'app de l'espace de travail {{app}} les réponses à ses publications"
+        "paused": "Ne transmet plus de messages à l'app de l'espace de travail {{app}} : elle échouait sans cesse",
+        "resumed": "Transmet de nouveau à l'app de l'espace de travail {{app}} ce sur quoi son code a échoué"
       },
       "workspaceAppReach": {
         "everyone": "tout l'espace de travail",
@@ -29097,7 +29097,7 @@
       "ownerLeft": "{{name}} a été mise en pause car la personne à qui elle appartenait est partie",
       "webhook": "Le webhook {{webhook}} de {{name}} a été mis en pause car ses appels échouaient sans cesse",
       "schedule": "La planification {{schedule}} de {{name}} a été mise en pause car elle échouait sans cesse",
-      "messages": "{{name}} ne reçoit plus les réponses à ses publications, car son code échouait sans cesse",
+      "messages": "{{name}} ne reçoit plus de messages, car son code échouait sans cesse",
       "computing": "Les apps de l'espace de travail ont atteint la limite de calcul du jour et sont en pause jusqu'à demain",
       "other": "{{name}} a été mise en pause"
     },
@@ -29135,9 +29135,10 @@
       "schedule_one": "La planification {{schedule}} de {{app}} a échoué {{count}} fois de suite",
       "schedule_many": "La planification {{schedule}} de {{app}} a échoué {{count}} de fois de suite",
       "schedule_other": "La planification {{schedule}} de {{app}} a échoué {{count}} fois de suite",
-      "messages_one": "{{app}} a sauté {{count}} réponse à ses publications, car son code a échoué",
-      "messages_many": "{{app}} a sauté {{count}} de réponses de suite à ses publications, car son code a échoué",
-      "messages_other": "{{app}} a sauté {{count}} réponses de suite à ses publications, car son code a échoué",
+      "messages_one": "{{app}} a sauté {{count}} message, car son code a échoué",
+      "messages_many": "{{app}} a sauté {{count}} de messages de suite, car son code a échoué",
+      "messages_other": "{{app}} a sauté {{count}} messages de suite, car son code a échoué",
+      "takenBack": "{{app}} garde peut-être encore des copies d'un lieu qui lui a été retiré, car son code a échoué",
       "listener_one": "{{count}} Listener de {{app}} est arrêté : {{listener}} s'est terminé {{times}} fois de suite",
       "listener_many": "{{count}} de Listeners de {{app}} sont arrêtés : {{listener}} s'est terminé {{times}} fois de suite",
       "listener_other": "{{count}} Listeners de {{app}} sont arrêtés : {{listener}} s'est terminé {{times}} fois de suite",
@@ -29823,7 +29824,8 @@
         "halted_other": "{{count}} arrêtées",
         "paused": "En pause, car ses appels échouaient sans cesse",
         "failing": "En pause, car elle échouait sans cesse",
-        "messages": "Réponses à ses publications",
+        "messages": "Messages qu'elle reçoit",
+        "takenBack": "Retiré, mais elle en garde peut-être des copies",
         "skipped_one": "{{count}} sautée",
         "skipped_many": "{{count}} sautées",
         "skipped_other": "{{count}} sautées",
@@ -29969,6 +29971,7 @@
       "searches": "Recherches dans ces lieux",
       "posts": "Publie",
       "onlyPosts": "Publie et lit les réponses",
+      "hears": "Reçoit chaque nouveau message",
       "private": "Le canal est devenu privé, l'app n'y est donc plus. Un membre qui gère les apps peut la laisser revenir.",
       "goneLine": "L'app n'y fait plus rien.",
       "again": "Laisser revenir",
@@ -30071,7 +30074,7 @@
       "webhook": "Appels de ses webhooks",
       "execution": "Étapes de ses exécutions",
       "listener": "Lancements de ses Listeners",
-      "event": "Réponses à ses publications",
+      "event": "Messages reçus",
       "outside": "Appels externes",
       "executions": "Exécutions démarrées",
       "recordings": "Enregistrements mis en texte",

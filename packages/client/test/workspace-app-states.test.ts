@@ -271,18 +271,20 @@ test("a schedule's notices name it, count its failures only once there are more,
   }
 });
 
-test("a notice about the answers to an app's posts says what became of them, and opens where they are resumed", () => {
+test("a notice about what an app hears, or a place it lost, says what became of it, and opens where its code is told again", () => {
   const told = (kind: AppNotification["kind"], latest: object) =>
     ({ ...notice(kind, undefined, "app-1"), latest: { messages: true, ...latest } }) as AppNotification;
   const skipped = told("workspace_app_halted", { halted: 2, reason: "failed" });
-  expect(appToldTitle(t, skipped, "u-ana")).toBe(
-    "Orders skipped 2 answers to its posts in a row, because its code failed on them",
-  );
+  expect(appToldTitle(t, skipped, "u-ana")).toBe("Orders skipped 2 messages in a row, because its code failed on them");
   const paused = told("workspace_app_paused", { reason: "messages" });
   expect(t(workspaceHeadline(paused) as never, { name: "Orders" }) as string).toBe(
-    "Orders no longer hears the answers to its posts, because its code kept failing on them",
+    "Orders no longer hears messages, because its code kept failing on them",
   );
-  for (const n of [skipped, paused]) {
+  const lost = told("workspace_app_halted", { messages: undefined, takenBack: true, halted: 1, reason: "failed" });
+  expect(appToldTitle(t, lost, "u-ana")).toBe(
+    "Orders may still keep copies of a place taken back from it, because its code failed",
+  );
+  for (const n of [skipped, paused, lost]) {
     const target = openTarget(n);
     expect(target && targetPath("o1", target)).toBe("/org/o1/app-manage/app-1?tab=activity");
   }

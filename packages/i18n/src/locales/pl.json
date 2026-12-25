@@ -22032,8 +22032,8 @@
         "post_deleted": "Usunięto własną wiadomość"
       },
       "workspaceAppMessages": {
-        "paused": "Aplikacja przestrzeni roboczej {{app}} nie dostaje już odpowiedzi na swoje posty: ciągle zawodziła",
-        "resumed": "Aplikacja przestrzeni roboczej {{app}} znów dostaje odpowiedzi na swoje posty"
+        "paused": "Aplikacja przestrzeni roboczej {{app}} nie dostaje już wiadomości: ciągle zawodziła",
+        "resumed": "Aplikacja przestrzeni roboczej {{app}} znów dostaje to, na czym zawiódł jej kod"
       },
       "workspaceAppReach": {
         "everyone": "wszyscy w przestrzeni roboczej",
@@ -29871,7 +29871,7 @@
       "ownerLeft": "Wstrzymano aplikację {{name}}, bo jej właściciel odszedł",
       "webhook": "Wstrzymano webhook {{webhook}} aplikacji {{name}}, bo jego wywołania ciągle zawodziły",
       "schedule": "Wstrzymano harmonogram {{schedule}} aplikacji {{name}}, bo ciągle zawodził",
-      "messages": "{{name}} nie dostaje już odpowiedzi na swoje posty, bo kod aplikacji ciągle na nich zawodził",
+      "messages": "{{name}} nie dostaje już wiadomości, bo kod aplikacji ciągle na nich zawodził",
       "computing": "Aplikacje przestrzeni roboczej osiągnęły dzisiejszy limit obliczeń i są wstrzymane do jutra",
       "other": "Wstrzymano aplikację {{name}}"
     },
@@ -29915,10 +29915,11 @@
       "schedule_few": "Harmonogram {{schedule}} aplikacji {{app}}: {{count}} nieudane uruchomienia z rzędu",
       "schedule_many": "Harmonogram {{schedule}} aplikacji {{app}}: {{count}} nieudanych uruchomień z rzędu",
       "schedule_other": "Harmonogram {{schedule}} aplikacji {{app}}: {{count}} nieudanego uruchomienia z rzędu",
-      "messages_one": "Pominięto {{count}} odpowiedź na posty aplikacji {{app}}, bo jej kod zawiódł",
-      "messages_few": "Pominięto {{count}} odpowiedzi z rzędu na posty aplikacji {{app}}, bo jej kod zawiódł",
-      "messages_many": "Pominięto {{count}} odpowiedzi z rzędu na posty aplikacji {{app}}, bo jej kod zawiódł",
-      "messages_other": "Pominięto {{count}} odpowiedzi z rzędu na posty aplikacji {{app}}, bo jej kod zawiódł",
+      "messages_one": "Pominięto {{count}} wiadomość dla aplikacji {{app}}, bo jej kod zawiódł",
+      "messages_few": "Pominięto {{count}} wiadomości z rzędu dla aplikacji {{app}}, bo jej kod zawiódł",
+      "messages_many": "Pominięto {{count}} wiadomości z rzędu dla aplikacji {{app}}, bo jej kod zawiódł",
+      "messages_other": "Pominięto {{count}} wiadomości z rzędu dla aplikacji {{app}}, bo jej kod zawiódł",
+      "takenBack": "Aplikacja {{app}} może nadal mieć kopie z odebranego jej miejsca, bo jej kod zawiódł",
       "listener_one": "{{listener}} aplikacji {{app}} jest zatrzymany: liczba zakończeń z rzędu to {{times}}",
       "listener_few": "{{count}} Listenery aplikacji {{app}} są zatrzymane: liczba zakończeń {{listener}} z rzędu to {{times}}",
       "listener_many": "{{count}} Listenerów aplikacji {{app}} jest zatrzymanych: liczba zakończeń {{listener}} z rzędu to {{times}}",
@@ -30642,7 +30643,8 @@
         "halted_other": "{{count}} zatrzymanego",
         "paused": "Wstrzymany, bo wywołania ciągle zawodziły",
         "failing": "Wstrzymany, bo ciągle zawodził",
-        "messages": "Odpowiedzi na jej posty",
+        "messages": "Wiadomości, które dostaje",
+        "takenBack": "Odebrano, ale aplikacja może nadal mieć kopie",
         "skipped_one": "{{count}} pominięta",
         "skipped_few": "{{count}} pominięte",
         "skipped_many": "{{count}} pominiętych",
@@ -30795,6 +30797,7 @@
       "searches": "Wyszukiwania w tych miejscach",
       "posts": "Publikuje",
       "onlyPosts": "Publikuje i czyta odpowiedzi",
+      "hears": "Dostaje każdą nową wiadomość",
       "private": "Kanał stał się prywatny, więc aplikacji już w nim nie ma. Członek, który zarządza aplikacjami, może pozwolić jej wrócić.",
       "goneLine": "Aplikacja nic już tam nie robi.",
       "again": "Pozwól wrócić",
@@ -30904,7 +30907,7 @@
       "webhook": "Wywołania z jej webhooków",
       "execution": "Kroki jej wykonań",
       "listener": "Uruchomienia jej Listenerów",
-      "event": "Odpowiedzi na jej posty",
+      "event": "Otrzymane wiadomości",
       "outside": "Wywołania na zewnątrz",
       "executions": "Rozpoczęte wykonania",
       "recordings": "Nagrania zamienione na tekst",

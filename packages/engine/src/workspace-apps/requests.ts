@@ -981,6 +981,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
       ...one,
       label: declaredHere.find(({ need, is }) => need === one.need && is === one.is)?.label ?? null,
       used: declaredHere.some(({ need, is }) => need === one.need && is === one.is),
+      hears: version?.declaration.messages.includes(one.need) ?? false,
       again: one.stopped === "private" && one.member && can(viewer.membership, "manage_apps"),
       reads: readsIn(reads, one.need),
     })),

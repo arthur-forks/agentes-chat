@@ -97,11 +97,10 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `Расписание ${schedule} приложения ${app}: сбой при запуске`
       : `Расписание ${schedule} приложения ${app}: сбоев подряд: ${n}`,
-  appMessagesPausedTitle: (app) => `${app} больше не получает ответы на свои сообщения`,
+  appMessagesPausedTitle: (app) => `${app} больше не получает сообщения`,
   appMessagesSkippedTitle: (app, n) =>
-    n === 1
-      ? `${app}: пропущен ответ на сообщения приложения`
-      : `${app}: пропущено подряд ответов на сообщения приложения: ${n}`,
+    n === 1 ? `${app}: пропущено сообщение` : `${app}: пропущено подряд сообщений: ${n}`,
+  appPlaceLostTitle: (app) => `У ${app} могли остаться копии из места, доступ к которому забрали`,
   appAccountTitle: (account, app) => `Аккаунт ${account} приложения ${app} нужно переподключить`,
   appAccountHostTitle: (account, app) => `${app} просит использовать ваш аккаунт ${account} по новому адресу`,
   appAccountNewTitle: (account, app) => `${app} просит использовать и ваш аккаунт ${account}`,

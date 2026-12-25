@@ -829,7 +829,7 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.resumeMessages", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      activity().messages = undefined;
+      Object.assign(activity(), { messages: undefined, lost: [] });
     },
     tools: async (orgId, app) => {
       log("workspaceApps.tools", orgId, app);

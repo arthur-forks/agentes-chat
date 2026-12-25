@@ -40,7 +40,7 @@ export interface PushOpenData {
   webhook?: string;
   /** One of its schedules, by its name in the app. */
   schedule?: string;
-  /** About the answers to its posts (ADR 0406 §7). */
+  /** About the messages it hears or a place it lost (ADR 0406 §7, ADR 0409 §13). */
   messages?: boolean;
   /** What it says is of an account of the reader's own in that app (ADR 0409 §8). */
   own?: boolean;

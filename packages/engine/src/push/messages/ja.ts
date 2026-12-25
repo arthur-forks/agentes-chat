@@ -98,8 +98,9 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `${app} のスケジュール ${schedule} が失敗しました`
       : `${app} のスケジュール ${schedule} が ${n} 回続けて失敗しました`,
-  appMessagesPausedTitle: (app) => `${app} は投稿への返信を受け取らなくなりました`,
-  appMessagesSkippedTitle: (app, n) => `${app} は投稿への返信 ${n} 件をスキップしました`,
+  appMessagesPausedTitle: (app) => `${app} はメッセージを受け取らなくなりました`,
+  appMessagesSkippedTitle: (app, n) => `${app} はメッセージ ${n} 件をスキップしました`,
+  appPlaceLostTitle: (app) => `${app} は取り上げられた場所のコピーをまだ持っている可能性があります`,
   appAccountTitle: (account, app) => `${app} のアカウント ${account} は再接続が必要です`,
   appAccountHostTitle: (account, app) =>
     `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,

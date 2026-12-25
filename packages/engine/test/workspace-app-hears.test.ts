@@ -6,6 +6,8 @@ import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:tes
 import { CARD_META_KEYS } from "@agenteschat/adapters";
 import { and, eq, isNull, schema } from "@agenteschat/db";
 import {
+  appAccess,
+  appActivity,
   changeAppAccess,
   changeAppState,
   decideReachRequest,
@@ -31,6 +33,10 @@ const change = (id: string, set: Partial<typeof messages.$inferInsert>) =>
 
 test("a message of a channel it reads is told once, with every way it came", async () => {
   const { f } = p;
+  const { places } = await appAccess(f.db, p.a.asking);
+  expect(places.map(({ need, hears }) => [need, hears]).sort()).toEqual(
+    ["again", "desk", "results"].map((need) => [need, true]),
+  );
   const said = await postPersonMessage(f, f.owner.id, f.org.id, p.results, { body: "Two lamps are missing" });
   const { id: post } = await p.act(`return ctx.needs.results.post({ text: "14 invoices are ready" })`);
   await p.settle();
@@ -175,6 +181,16 @@ describe("a place that is taken back", () => {
     await p.settle();
     expect(await p.lost()).toEqual([{ need: "again" }]);
     expect(await p.told()).toHaveLength(1);
+    // Whoever looks after it reads why, and has its code told once more.
+    const needs = async () => (await appActivity(p.a.deps, p.a.asking)).needs;
+    const failure = { cause: "threw", error: { message: expect.stringContaining("It has no such table") } };
+    expect(await needs()).toMatchObject({ rows: [{ kind: "taken_back", need: "desk", failure }], count: 1 });
+    await p.messages.resume(p.a.asking);
+    await p.settle();
+    expect(await p.lost()).toEqual([{ need: "again" }, { need: "desk" }]);
+    expect(await needs()).toEqual({ rows: [], count: 0 });
+    await p.later(3000);
+    expect(await inbox()).toEqual([]);
   });
 });
 

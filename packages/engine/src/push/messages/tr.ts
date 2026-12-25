@@ -98,11 +98,9 @@ export const strings: Partial<PushStrings> = {
     n === 1
       ? `${app} uygulamasının ${schedule} zamanlaması başarısız oldu`
       : `${app} uygulamasının ${schedule} zamanlaması art arda ${n} kez başarısız oldu`,
-  appMessagesPausedTitle: (app) => `${app} paylaşımlarına gelen yanıtları artık almıyor`,
-  appMessagesSkippedTitle: (app, n) =>
-    n === 1
-      ? `${app} paylaşımlarına gelen bir yanıtı atladı`
-      : `${app} paylaşımlarına art arda gelen ${n} yanıtı atladı`,
+  appMessagesPausedTitle: (app) => `${app} mesajları artık almıyor`,
+  appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} bir mesajı atladı` : `${app} art arda ${n} mesajı atladı`),
+  appPlaceLostTitle: (app) => `${app} geri alınan bir yerin kopyalarını hâlâ tutuyor olabilir`,
   appAccountTitle: (account, app) => `${app} uygulamasının ${account} hesabının yeniden bağlanması gerekiyor`,
   appAccountHostTitle: (account, app) => `${app} ${account} hesabını yeni bir adreste kullanmak istiyor`,
   appAccountNewTitle: (account, app) => `${app} ${account} hesabını da kullanmak istiyor`,

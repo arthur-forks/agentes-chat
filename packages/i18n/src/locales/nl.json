@@ -20770,8 +20770,8 @@
         "post_deleted": "Heeft een eigen bericht verwijderd"
       },
       "workspaceAppMessages": {
-        "paused": "De werkruimte-app {{app}} hoort de antwoorden op zijn posts niet meer: hij bleef mislukken",
-        "resumed": "De werkruimte-app {{app}} hoort de antwoorden op zijn posts weer"
+        "paused": "De werkruimte-app {{app}} hoort geen berichten meer: hij bleef mislukken",
+        "resumed": "De werkruimte-app {{app}} hoort weer waar zijn code op mislukte"
       },
       "workspaceAppReach": {
         "everyone": "iedereen in de werkruimte",
@@ -28405,7 +28405,7 @@
       "ownerLeft": "{{name}} is gepauzeerd omdat de eigenaar is vertrokken",
       "webhook": "De webhook {{webhook}} van {{name}} is gepauzeerd omdat de aanroepen bleven mislukken",
       "schedule": "De planning {{schedule}} van {{name}} is gepauzeerd omdat hij bleef mislukken",
-      "messages": "{{name}} hoort de antwoorden op zijn posts niet meer, omdat de code daarop bleef mislukken",
+      "messages": "{{name}} hoort geen berichten meer, omdat de code daarop bleef mislukken",
       "computing": "De apps van de werkruimte hebben de rekenlimiet van vandaag bereikt en zijn gepauzeerd tot morgen",
       "other": "{{name}} is gepauzeerd"
     },
@@ -28437,8 +28437,9 @@
       "scheduleOnce": "De planning {{schedule}} van {{app}} is mislukt",
       "schedule_one": "De planning {{schedule}} van {{app}} is {{count}} keer op rij mislukt",
       "schedule_other": "De planning {{schedule}} van {{app}} is {{count}} keer op rij mislukt",
-      "messages_one": "{{app}} heeft {{count}} antwoord op eigen posts overgeslagen, omdat de code daarop mislukte",
-      "messages_other": "{{app}} heeft {{count}} antwoorden op rij op eigen posts overgeslagen, omdat de code daarop mislukte",
+      "messages_one": "{{app}} heeft {{count}} bericht overgeslagen, omdat de code daarop mislukte",
+      "messages_other": "{{app}} heeft {{count}} berichten op rij overgeslagen, omdat de code daarop mislukte",
+      "takenBack": "{{app}} heeft misschien nog kopieën van een plek die ervan is afgenomen, omdat de code mislukte",
       "listener_one": "{{listener}} van {{app}} is gestopt: hij eindigde {{times}} keer op rij",
       "listener_other": "{{count}} Listeners van {{app}} zijn gestopt: {{listener}} eindigde {{times}} keer op rij",
       "listenersMemory": "De Listeners van {{app}} zijn gestopt. De code gebruikte {{times}} keer op rij te veel geheugen.",
@@ -29092,7 +29093,8 @@
         "halted_other": "{{count}} gestopt",
         "paused": "Gepauzeerd, omdat de aanroepen bleven mislukken",
         "failing": "Gepauzeerd, omdat hij bleef mislukken",
-        "messages": "Antwoorden op zijn posts",
+        "messages": "Berichten die hij hoort",
+        "takenBack": "Afgenomen, maar hij heeft misschien nog kopieën",
         "skipped_one": "{{count}} overgeslagen",
         "skipped_other": "{{count}} overgeslagen",
         "more": "De rest verschijnt zodra hierover is beslist."
@@ -29231,6 +29233,7 @@
       "searches": "Zoekopdrachten op deze plekken",
       "posts": "Post",
       "onlyPosts": "Post en leest de antwoorden",
+      "hears": "Hoort elk nieuw bericht",
       "private": "Het kanaal is privé geworden, dus de app zit er niet meer in. Een lid dat apps beheert, kan hem weer toelaten.",
       "goneLine": "De app doet daar niets meer.",
       "again": "Weer toelaten",
@@ -29326,7 +29329,7 @@
       "webhook": "Aanroepen van zijn webhooks",
       "execution": "Stappen van zijn uitvoeringen",
       "listener": "Keren dat zijn Listeners draaiden",
-      "event": "Antwoorden op zijn posts",
+      "event": "Gehoorde berichten",
       "outside": "Aanroepen naar buiten",
       "executions": "Gestarte uitvoeringen",
       "recordings": "Opnamen omgezet in tekst",

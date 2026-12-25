@@ -539,6 +539,8 @@ export interface WorkspaceAppReadPlace {
   history: boolean;
   /** Of a channel: it posts there, and reads the answers to that. */
   posts?: boolean;
+  /** Of a channel: its code is told of each message. Absent from a server of before it could be. */
+  hears?: boolean;
   private: boolean;
   member: boolean;
   /** Why it reads nothing there: the channel turned private since, or the place is gone. */
@@ -917,8 +919,10 @@ export type WorkspaceAppNeed =
     })
   | { kind: "webhook"; webhook: string; halted: number; pausedAt: string | null; since: string }
   | { kind: "schedule"; schedule: string; since: string }
-  /** The answers to its posts, of which its code is told no more. `skipped`: all it was never told of. */
+  /** The messages of its channels, of which its code is told no more. `skipped`: all it was never told of. */
   | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null }
+  /** A place was taken back, and the app's code failed as it was told. `need`: its name in the app. */
+  | { kind: "taken_back"; need: string; since: string; failure: WorkspaceAppFailure | null }
   /** `count` of one Listener that kept ending, or every one of the app's, `listener` null. `first`: the one Halted first. */
   | {
       kind: "listener";
@@ -10816,8 +10820,10 @@ export interface NotificationLatest {
   webhook?: string;
   /** Of an app: which of its schedules is paused, or failed `halted` times in a row. */
   schedule?: string;
-  /** Of an app: the answers to its posts, of which `halted` in a row were skipped, or that it is told of no more. */
+  /** Of an app: the messages it hears, of which `halted` in a row were skipped, or that it is told of no more. */
   messages?: boolean;
+  /** Of an app: a place was taken back from it, and its code failed as it was told. */
+  takenBack?: boolean;
   /** Of an app: of which of its Listeners `halted` are. Absent with `reason` `memory` or `computing`: all of them. */
   listener?: string;
   /** `workspace_app_noisy`: how many a day the app went past. */

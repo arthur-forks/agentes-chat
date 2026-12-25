@@ -41,7 +41,7 @@ const FIELDS = [
   "webhook",
   // One of its schedules (ADR 0406 §7): the one that failed or was paused.
   "schedule",
-  // The answers to its posts (ADR 0406 §7).
+  // The messages it hears, or a place it lost (ADR 0406 §7, ADR 0409 §13).
   "messages",
   // The one execution of it that Halted (ADR 0405 §6).
   "execution",

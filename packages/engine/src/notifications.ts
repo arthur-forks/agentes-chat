@@ -619,7 +619,7 @@ export interface NotificationLatest {
   webhook?: string;
   /** Which of its schedules is paused, or failed `halted` times in a row. */
   schedule?: string;
-  /** It is about what its code is told of the answers to its posts: `halted` in a row were skipped. */
+  /** It is about the messages its code is told of: `halted` in a row were skipped. */
   messages?: boolean;
   /** Places were taken back from the app, and its code failed as it was told. */
   takenBack?: boolean;

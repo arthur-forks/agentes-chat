@@ -95,8 +95,9 @@ export const strings: Partial<PushStrings> = {
     listener ? `Listener ${listener} dari ${app} terhenti` : `Semua Listener dari ${app} terhenti`,
   appScheduleFailedTitle: (app, schedule, n) =>
     n === 1 ? `Jadwal ${schedule} dari ${app} gagal` : `Jadwal ${schedule} dari ${app} gagal ${n} kali berturut-turut`,
-  appMessagesPausedTitle: (app) => `${app} tidak lagi menerima balasan ke postingannya`,
-  appMessagesSkippedTitle: (app, n) => `${app} melewati ${n} balasan ke postingannya`,
+  appMessagesPausedTitle: (app) => `${app} tidak lagi menerima pesan`,
+  appMessagesSkippedTitle: (app, n) => `${app} melewati ${n} pesan`,
+  appPlaceLostTitle: (app) => `${app} mungkin masih menyimpan salinan dari tempat yang sudah diambil darinya`,
   appAccountTitle: (account, app) => `Akun ${account} di ${app} perlu dihubungkan ulang`,
   appAccountHostTitle: (account, app) => `${app} meminta memakai akun ${account} kamu di alamat baru`,
   appAccountNewTitle: (account, app) => `${app} meminta memakai akun ${account} kamu juga`,

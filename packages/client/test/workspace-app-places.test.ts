@@ -148,12 +148,15 @@ describe("the places an app was given", () => {
     expect(rows[0]?.lines[1]).toContain("turned private");
   });
 
-  test("a channel it only posts in says so, with no count of reads, and one it reads too says both", () => {
+  test("a channel it only posts in says so, with no count of reads, and one it reads too says all it does there", () => {
     const [only, both] = placeRows(t, "en", {
-      places: [held("news", { posts: true, messages: false, reads: days(0) }), held("room", { posts: true })],
+      places: [
+        held("news", { posts: true, messages: false, hears: true, reads: days(0) }),
+        held("room", { posts: true, hears: true }),
+      ],
     });
     expect(only?.lines).toEqual(["For “Orders”", "Posts and reads the answers"]);
-    expect(both?.lines.slice(1, 3)).toEqual(["From now on", "Posts"]);
+    expect(both?.lines.slice(1, 4)).toEqual(["From now on", "Posts", "Hears each new message"]);
   });
 
   test("a server of before it could says nothing of places", () => {

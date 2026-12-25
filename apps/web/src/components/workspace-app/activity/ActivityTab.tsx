@@ -215,8 +215,8 @@ function Need({ app, row }: { app: string; row: NeedRow }) {
   const { title, why, line, opens } = row;
   const at = { orgId: org.id, app };
   // It has no page: what is said of it is said here.
-  if (opens === "resume")
-    return <Row name={title} why={why.join(" · ")} quiet={line} act={<ResumeMessages app={app} />} />;
+  if (opens === "resume" || opens === "retry")
+    return <Row name={title} why={why.join(" · ")} quiet={line} act={<TellAgain app={app} row={row} />} />;
   const link = { className: "app-listed__name", children: named(title) };
   return (
     <Row
@@ -260,20 +260,22 @@ function Need({ app, row }: { app: string; row: NeedRow }) {
   );
 }
 
-/** Has the app hear the answers to its posts again, from the first it didn't hear (ADR 0406 §7). */
-function ResumeMessages({ app }: { app: string }) {
+/** Has its code told again: of messages, from the first it didn't hear, and of the places it lost (ADR 0406 §7, ADR 0409 §13). */
+function TellAgain({ app, row: { title, opens } }: { app: string; row: NeedRow }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const { mutate, isPending } = useResumeAppMessages(org.id, app);
+  const label = t(opens === "retry" ? "workspaceApps.activity.execution.retry" : "workspaceApps.act.resume");
   return (
     <Button
       size="sm"
+      aria-label={`${label}: ${title}`}
       loading={isPending}
       className="app-ver__more"
       onClick={() => mutate(undefined, { onError: (error) => toast.show(errorText(t, error), "error") })}
     >
-      {t("workspaceApps.act.resume")}
+      {label}
     </Button>
   );
 }

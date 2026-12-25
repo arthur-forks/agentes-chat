@@ -120,8 +120,9 @@ export type NeedOpens =
   | { listener: string }
   | { execution: string }
   | { on: WorkspaceAppHaltedOn }
-  /** Nothing opens: the row's own button has the app told of the answers to its posts again. */
-  | "resume";
+  /** Nothing opens: the row's own button has its code told again of what it failed on. */
+  | "resume"
+  | "retry";
 export interface NeedRow {
   key: string;
   title: string;
@@ -152,14 +153,21 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       line: since,
       opens: { schedule: need.schedule },
     };
+  const failed = (failure: WorkspaceAppFailure | null) =>
+    failure ? [upperFirst(failureLine(t, failure), locale)] : [];
+  if (need.kind === "taken_back")
+    return {
+      key: `taken back ${need.need}`,
+      title: need.need,
+      why: [t("workspaceApps.activity.needs.takenBack"), ...failed(need.failure)],
+      line: since,
+      opens: "retry",
+    };
   if (need.kind === "messages")
     return {
       key: "messages",
       title: t("workspaceApps.activity.needs.messages"),
-      why: [
-        t("workspaceApps.activity.needs.failing"),
-        ...(need.failure ? [upperFirst(failureLine(t, need.failure), locale)] : []),
-      ],
+      why: [t("workspaceApps.activity.needs.failing"), ...failed(need.failure)],
       line: `${t("workspaceApps.activity.needs.skipped", { count: need.skipped })} · ${since}`,
       opens: "resume",
     };

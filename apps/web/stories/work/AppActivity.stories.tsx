@@ -208,13 +208,19 @@ const TAB = `${APP}?tab=activity`;
  * schedules and the webhooks.
  */
 export const Tab = at(TAB, { executions: MIXED }, { access: { ...STARTS, runs: NUMBERS } });
-/** Nothing waits for anybody. */
-/** Its code failed on what people answered to its posts: it is told of no more until somebody resumes it. */
-const answers = { since: ago(3), skipped: 1284, failure: fakeFailure(REFUSED) };
-export const AnswersStopped = at(TAB, { messages: answers });
-export const AnswersStoppedWorstCase = at(TAB, {
-  messages: { ...answers, failure: fakeFailure(LONG_ERROR) },
+/** Its code failed on messages it was told of: it is told of no more until somebody resumes it. */
+const heard = { since: ago(3), skipped: 1284, failure: fakeFailure(REFUSED) };
+export const MessagesStopped = at(TAB, { messages: heard });
+/** And as it was told that a place was taken back, so it may keep what it copied there. */
+export const LostPlaces = at(TAB, { lost: [{ need: "orders_room", since: ago(3), failure: fakeFailure(REFUSED) }] });
+export const MessagesStoppedWorstCase = at(TAB, {
+  messages: { ...heard, failure: fakeFailure(LONG_ERROR) },
+  lost: [1, 2].map((n) => ({
+    ...{ need: `messages_of_every_shop_of_the_whole_south_region_${n}`, since: ago(400) },
+    failure: fakeFailure(LONG_ERROR),
+  })),
 });
+/** Nothing waits for anybody. */
 export const NothingWaits = at(TAB, { executions: MIXED.slice(2) });
 /** One that only runs at its times, and never did yet. */
 export const OnlySchedules = at(TAB, {}, { access: { timed: [fakeSchedule("morning", { last: null })] } });

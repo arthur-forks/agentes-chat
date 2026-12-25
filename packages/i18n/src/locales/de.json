@@ -20707,8 +20707,8 @@
         "post_deleted": "Hat eine eigene Nachricht gelöscht"
       },
       "workspaceAppMessages": {
-        "paused": "Teilt der Workspace-App {{app}} die Antworten auf ihre Posts nicht mehr mit: Sie ist immer wieder fehlgeschlagen",
-        "resumed": "Lässt die Workspace-App {{app}} die Antworten auf ihre Posts wieder hören"
+        "paused": "Teilt der Workspace-App {{app}} keine Nachrichten mehr mit: Sie ist immer wieder fehlgeschlagen",
+        "resumed": "Teilt der Workspace-App {{app}} wieder mit, woran ihr Code gescheitert ist"
       },
       "workspaceAppReach": {
         "everyone": "alle im Workspace",
@@ -28227,7 +28227,7 @@
       "ownerLeft": "{{name}} wurde pausiert, weil die Person, der sie gehörte, gegangen ist",
       "webhook": "Der Webhook {{webhook}} von {{name}} wurde pausiert, weil seine Aufrufe immer wieder fehlgeschlagen sind",
       "schedule": "Der Zeitplan {{schedule}} von {{name}} wurde pausiert, weil er immer wieder fehlgeschlagen ist",
-      "messages": "{{name}} hört die Antworten auf seine Posts nicht mehr, weil der Code dabei immer wieder fehlgeschlagen ist",
+      "messages": "{{name}} hört keine Nachrichten mehr, weil der Code dabei immer wieder fehlgeschlagen ist",
       "computing": "Die Apps des Workspace haben das heutige Rechenlimit erreicht und sind bis morgen pausiert",
       "other": "{{name}} wurde pausiert"
     },
@@ -28259,8 +28259,9 @@
       "scheduleOnce": "Der Zeitplan {{schedule}} von {{app}} ist fehlgeschlagen",
       "schedule_one": "Der Zeitplan {{schedule}} von {{app}} ist {{count}} Mal in Folge fehlgeschlagen",
       "schedule_other": "Der Zeitplan {{schedule}} von {{app}} ist {{count}} Mal in Folge fehlgeschlagen",
-      "messages_one": "{{app}} hat {{count}} Antwort auf eigene Posts übersprungen, weil der Code daran gescheitert ist",
-      "messages_other": "{{app}} hat {{count}} Antworten in Folge auf eigene Posts übersprungen, weil der Code daran gescheitert ist",
+      "messages_one": "{{app}} hat {{count}} Nachricht übersprungen, weil der Code daran gescheitert ist",
+      "messages_other": "{{app}} hat {{count}} Nachrichten in Folge übersprungen, weil der Code daran gescheitert ist",
+      "takenBack": "{{app}} hat vielleicht noch Kopien von einem entzogenen Ort, weil der Code gescheitert ist",
       "listener_one": "{{listener}} von {{app}} ist angehalten: Er endete {{times}} Mal in Folge",
       "listener_other": "{{count}} Listener von {{app}} sind angehalten: {{listener}} endete {{times}} Mal in Folge",
       "listenersMemory": "Die Listener von {{app}} sind angehalten. Der Code hat {{times}} Mal in Folge zu viel Speicher verbraucht.",
@@ -28914,7 +28915,8 @@
         "halted_other": "{{count}} angehalten",
         "paused": "Pausiert, weil die Aufrufe immer wieder fehlschlugen",
         "failing": "Pausiert, weil er immer wieder fehlschlug",
-        "messages": "Antworten auf ihre Posts",
+        "messages": "Nachrichten, die sie hört",
+        "takenBack": "Entzogen, aber vielleicht hat sie noch Kopien",
         "skipped_one": "{{count}} übersprungen",
         "skipped_other": "{{count}} übersprungen",
         "more": "Der Rest erscheint, sobald diese entschieden sind."
@@ -29053,6 +29055,7 @@
       "searches": "Suchen an diesen Orten",
       "posts": "Postet",
       "onlyPosts": "Postet und liest die Antworten",
+      "hears": "Hört jede neue Nachricht",
       "private": "Der Kanal ist jetzt privat, deshalb ist die App nicht mehr darin. Ein Mitglied, das Apps verwaltet, kann sie wieder zulassen.",
       "goneLine": "Die App tut dort nichts mehr.",
       "again": "Wieder zulassen",
@@ -29148,7 +29151,7 @@
       "webhook": "Aufrufe von ihren Webhooks",
       "execution": "Schritte ihrer Ausführungen",
       "listener": "Läufe ihrer Listener",
-      "event": "Antworten auf ihre Posts",
+      "event": "Gehörte Nachrichten",
       "outside": "Aufrufe nach außen",
       "executions": "Gestartete Ausführungen",
       "recordings": "In Text umgewandelte Aufnahmen",
