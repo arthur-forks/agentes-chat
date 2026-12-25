@@ -56,7 +56,8 @@ case ${1:-} in
       run=(test --timeout 60000 ./packages/engine/test/workspace-app-suspended.test.ts
         ./packages/engine/test/workspace-app-standing.test.ts)
     elif [ "$suite" = inbox ]; then
-      run=(test --timeout 60000 ./packages/engine/test/whatsapp-inbox.test.ts)
+      run=(test --timeout 60000 ./packages/engine/test/whatsapp-inbox.test.ts
+        ./packages/engine/test/whatsapp-inbox-media.test.ts)
     fi
     if [ "$suite" = build ] || [ "$suite" = libraries ]; then
       files+=(-f "$tests/node.yml")
