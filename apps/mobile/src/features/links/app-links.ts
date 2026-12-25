@@ -1,4 +1,5 @@
 import type { ApiClient, MessageCard } from "@agenteschat/client";
+import { emailFolder } from "@agenteschat/client/lib/agent-email";
 import { pushedNotice } from "@agenteschat/client/lib/app-notices";
 import { messagePath } from "@agenteschat/client/lib/message-links";
 import { isSurfaceLinkResult } from "@agenteschat/client/lib/surface-links";
@@ -100,6 +101,9 @@ function queryOf(query: string): Record<string, string> {
   return out;
 }
 
+/** The folder an email conversation was opened from, when its link says one. */
+const mailFolder = (q: Record<string, string>) => (emailFolder(q.folder) ? `&folder=${q.folder}` : "");
+
 /** Inside a workspace (`/org/<id>/…`): the app's screen, or null when the app has none. `raw`: the address as it came. */
 function workspaceScreen(
   rest: string[],
@@ -136,7 +140,7 @@ function workspaceScreen(
       if (!sub && q.tab === "usage") return `/agent-usage/${id}`;
       // Its email, or one conversation of it (`mail`, ADR 0333).
       if (!sub && q.tab === "email")
-        return isSafeId(q.mail) ? `/agent-email-thread/${id}?thread=${q.mail}` : `/agent-email/${id}`;
+        return isSafeId(q.mail) ? `/agent-email-thread/${id}?thread=${q.mail}${mailFolder(q)}` : `/agent-email/${id}`;
       return sub === "memory" ? `/memory?agent=${id}` : `/agent/${id}`;
     case "approvals":
       return open ? `/approval/${open}` : "/activity";

@@ -3418,21 +3418,11 @@
     }
   },
   "rightHand": {
-    "brain": {
-      "unusable": {
-        "title": "Besoin d'un ordinateur",
-        "computerOnly": "De {{owner}}, connecté seulement sur {{computer}}. Lodi réfléchit avec un forfait connecté en tant que compte.",
-        "noComputer": "De {{owner}}. Il faut un ordinateur, et l'espace de travail n'en a aucun de connecté.",
-        "away": "De {{owner}}, sur {{computer}}, qui est absent.",
-        "connect": "Connecter un ordinateur",
-        "plans": "Voir les forfaits"
-      }
-    },
     "label": "votre bras droit",
     "labelCapitalized": "Votre bras droit",
     "unusable": {
       "title": "Ne peut pas penser pour {{name}} pour l'instant",
-      "computerOnly": "Connecté sur {{computer}} uniquement. {{name}} pense avec un forfait connecté en tant que compte.",
+      "computerOnly": "Connecté sur {{computer}} uniquement. Connectez-le en tant que compte pour l'utiliser ici.",
       "away": "À {{owner}}, sur {{computer}}, qui est absent.",
       "awayYours": "À vous, sur {{computer}}, qui est absent.",
       "connect": "Connecter un ordinateur"
@@ -4448,24 +4438,39 @@
     "settings": "Paramètres de l'e-mail",
     "search": "Rechercher un e-mail",
     "show": "Afficher",
-    "filter": {
-      "all": "Tous",
-      "waiting": "En attente",
-      "held": "Retenus"
+    "folder": {
+      "inbox": "Réception",
+      "sent": "Envoyés",
+      "spam": "Spam"
+    },
+    "searchIn": {
+      "inbox": "Rechercher dans la réception",
+      "sent": "Rechercher dans les envoyés",
+      "spam": "Rechercher dans le spam"
+    },
+    "unread": "Non lu",
+    "asksOne": "{{name}} a besoin de votre approbation : {{subject}}",
+    "asks_one": "{{name}} a besoin de votre approbation sur {{count}} e-mail",
+    "asks_many": "{{name}} a besoin de votre approbation sur {{count}} e-mails",
+    "asks_other": "{{name}} a besoin de votre approbation sur {{count}} e-mails",
+    "sentTo": "À : {{name}}",
+    "notFound": {
+      "inbox": "Rien dans la réception pour « {{q}} »",
+      "sent": "Rien dans les envoyés pour « {{q}} »",
+      "spam": "Rien dans le spam pour « {{q}} »"
     },
     "empty": {
       "title": "Aucun e-mail pour l'instant",
-      "text": "Tout le monde peut écrire à {{name}} à {{address}}.",
-      "textTeam": "Les personnes de {{org}} peuvent écrire à {{name}} à {{address}}.",
-      "textList": "Les personnes de votre liste peuvent écrire à {{name}} à {{address}}.",
-      "waiting": "Rien n'attend d'approbation",
-      "held": "Rien n'est retenu",
-      "heldText": "Les e-mails suspects restent ici, et {{name}} ne les lit jamais."
+      "text": "Tout le monde peut écrire à {{name}} à cette adresse.",
+      "textTeam": "Les personnes de {{org}} peuvent écrire à {{name}} à cette adresse.",
+      "textList": "Les personnes de votre liste peuvent écrire à {{name}} à cette adresse.",
+      "inbox": "Rien dans la réception",
+      "sent": "Rien d'envoyé pour l'instant",
+      "spam": "Aucun spam"
     },
     "nobody": "Personne ne peut écrire à {{name}} tant que vous n'avez ajouté personne à la liste.",
     "off": {
       "title": "L'e-mail de {{name}} est désactivé",
-      "text": "Activez-le pour que des personnes et des services puissent écrire à {{address}}.",
       "textNew": "Activez-le pour que des personnes et des services puissent écrire à {{name}}.",
       "turnOn": "Activer l'e-mail"
     },
@@ -4478,14 +4483,13 @@
       "text": "Nous continuons d'essayer. Vous pouvez aussi essayer maintenant."
     },
     "waitingYou": "Vous attend",
-    "notAnswered": "Sans réponse",
-    "notDelivered": "Non remis",
     "runFailed": "Un problème est survenu pendant que {{name}} répondait.",
     "ask": "Interroger {{name}} à ce sujet",
     "askDraft": "À propos des e-mails avec {{address}} ({{date}}) : ",
-    "waits": "{{name}} a besoin de votre réponse pour continuer.",
+    "askAnswer": "Demander à {{name}} de répondre",
+    "answerDraft": "Réponds à l'e-mail de {{address}} ({{date}}).",
+    "waits": "{{name}} a besoin de votre approbation pour continuer",
     "waitsOther": "{{name}} attend une approbation pour continuer.",
-    "seeRequest": "Voir la demande",
     "pausedNotice": {
       "bounce": "Les agents ne peuvent pas envoyer d'e-mails pour l'instant : trop de leurs e-mails sont revenus",
       "complaint": "Les agents ne peuvent pas envoyer d'e-mails pour l'instant : des destinataires les ont marqués comme spam"
@@ -4500,14 +4504,7 @@
       "failed": "Pas encore prêt"
     },
     "reason": {
-      "phishing": "Ressemble à du phishing",
-      "orders": "Tente de donner des ordres à l'agent",
-      "virus": "Contient un virus",
-      "file": "Contient un fichier à risque",
       "sender": "Nous n'avons pas pu confirmer l'expéditeur",
-      "unchecked": "Nous n'avons pas pu vérifier s'il est sûr",
-      "allowlist": "Pas dans la liste des expéditeurs autorisés",
-      "unsafe": "Semble dangereux",
       "automatic": "E-mail automatique",
       "team": "Seule votre équipe peut écrire à {{name}}",
       "list": "Pas dans la liste de {{name}}",
@@ -4521,15 +4518,35 @@
       "senderLeft": "L'expéditeur a quitté {{org}}",
       "noApproval": "Personne n'a approuvé la réponse à temps",
       "refused": "La réponse a été refusée",
+      "requestCanceled": "La demande d'approbation de la réponse a été annulée",
       "notSent": "La réponse approuvée n'a pas pu partir",
       "notNeeded": "Aucune réponse nécessaire"
     },
-    "heldBack": "Retenu. {{reason}}. {{name}} ne le lit jamais.",
+    "spam": {
+      "phishing": "Cet e-mail ressemble à du phishing, donc {{name}} ne l'a pas lu.",
+      "orders": "Cet e-mail essaie de donner des ordres à votre agent, donc {{name}} ne l'a pas lu.",
+      "virus": "Cet e-mail contient un virus, donc {{name}} ne l'a pas lu.",
+      "file": "Cet e-mail contient un fichier à risque, donc {{name}} ne l'a pas lu.",
+      "sender": "Nous n'avons pas pu confirmer l'expéditeur de cet e-mail, donc {{name}} ne l'a pas lu.",
+      "unchecked": "Nous n'avons pas pu vérifier si cet e-mail est sûr, donc {{name}} ne l'a pas lu.",
+      "allowlist": "L'expéditeur n'est pas dans la liste des expéditeurs autorisés, donc {{name}} ne l'a pas lu.",
+      "unsafe": "Cet e-mail semble dangereux, donc {{name}} ne l'a pas lu.",
+      "person": "Quelqu'un d'ici a mis les e-mails de cet expéditeur dans le spam, donc {{name}} ne les lit pas.",
+      "show": "Afficher le texte",
+      "not": "Pas un spam, laisser {{name}} le lire",
+      "textLabel": "Ce que dit l'e-mail",
+      "noText": "Il n'a pas de texte.",
+      "moved": "Placé dans la réception, où {{name}} peut le lire",
+      "move": "Mettre dans le spam",
+      "done": "Mis dans le spam"
+    },
     "unanswered": "Sans réponse. {{reason}}.",
-    "back": "Tous les e-mails",
     "earlier": "Les e-mails plus anciens ne sont pas affichés.",
+    "showEarlier_one": "Afficher {{count}} e-mail précédent",
+    "showEarlier_many": "Afficher {{count}} e-mails précédents",
+    "showEarlier_other": "Afficher {{count}} e-mails précédents",
+    "date": "Date",
     "to": "à {{people}}",
-    "cc": "cc {{people}}",
     "approvedBy": "Approuvé par {{person}}",
     "approvedByGone": "Approuvé par quelqu'un qui est parti",
     "answeredItself": "Réponse envoyée sans approbation",
@@ -4556,7 +4573,9 @@
       "service": "Non envoyé. Le service d'e-mail a abandonné."
     },
     "notice": {
-      "plan": "{{name}} ne peut pas répondre aux personnes extérieures à l'équipe. Le forfait d'IA utilisé ne répond qu'à certaines personnes.",
+      "outside": "{{name}} ne peut pas répondre aux personnes extérieures à l'équipe.",
+      "outsideWhy": "Le forfait d'IA utilisé ne répond qu'à certaines personnes.",
+      "why": "Pourquoi ?",
       "changePlan": "Changer de forfait d'IA",
       "workspacePaused": "Le travail de {{name}} est en pause, donc les e-mails restent sans réponse."
     },
@@ -4578,7 +4597,7 @@
       "team": "Les personnes de {{org}}",
       "list": "Seulement ma liste",
       "listLabel": "Qui est dans la liste",
-      "whoHelp": "Le spam et les e-mails suspects sont retenus avant que {{name}} les lise.",
+      "whoHelp": "Les e-mails suspects vont dans le spam, et {{name}} ne les lit pas.",
       "asks": {
         "risky": "Répond de lui-même. Vous demande avant une réponse à un inconnu qui utilise quelque chose d'interne à l'espace de travail, et avant d'écrire à quelqu'un de nouveau.",
         "never": "Écrit à tout le monde sans demander. Quand l'e-mail d'un inconnu lance le travail, il vous demande quand même avant une réponse qui utilise quelque chose d'interne à l'espace de travail, et avant tout ce qu'il fait d'autre.",
@@ -4589,11 +4608,11 @@
     },
     "addressStays": "L'adresse e-mail de {{name}} reste {{address}}.",
     "workspace": {
-      "domain": "Domaine",
+      "domain": "Domaine e-mail des agents",
       "ready": "Prêt",
       "included": "Fonctionne tout de suite, rien à configurer",
       "oldStill": "Les anciennes adresses ici reçoivent toujours",
-      "agents": "Agents",
+      "agents": "Adresses e-mail des agents",
       "newAgents": "Les nouveaux agents reçoivent une adresse",
       "settingUp": "Préparation de son adresse",
       "notReady": "Son adresse n'est pas encore prête",
@@ -4627,18 +4646,33 @@
       "attention": "A besoin de vous",
       "records": {
         "title": "Ajoutez ces enregistrements pour {{domain}}",
-        "text": "Collez-les là où vous gérez {{zone}}. Nous continuons de vérifier, vous pouvez donc fermer cet écran.",
+        "text": "Collez-les là où vous gérez {{zone}}, souvent le site où vous l'avez acheté, dans la partie DNS. Nous continuons de vérifier, vous pouvez donc fermer cet écran.",
+        "textAt": "{{zone}} est géré chez {{host}}. Nous continuons de vérifier, vous pouvez donc fermer cet écran.",
+        "toAdd_one": "{{count}} enregistrement à ajouter",
+        "toAdd_many": "{{count}} enregistrements à ajouter",
+        "toAdd_other": "{{count}} enregistrements à ajouter",
+        "there_one": "{{count}} enregistrement trouvé",
+        "there_many": "{{count}} enregistrements trouvés",
+        "there_other": "{{count}} enregistrements trouvés",
+        "file": "Obtenez les enregistrements dans un fichier",
+        "download": "Télécharger",
+        "importAt": "Importez-le chez {{host}}",
+        "copyText": "Copiez les enregistrements",
+        "pasteAt": "Collez-les chez {{host}}",
+        "open": "Ouvrir {{host}}",
+        "byHand": "Les ajouter à la main",
         "conflictTitle": "Supprimez l'autre enregistrement MX de {{domain}}",
         "conflictText": "Tant qu'il est là, les e-mails de ce domaine n'arrivent pas à vos agents. Supprimez-le là où vous gérez {{zone}}. Nous continuons de vérifier, vous pouvez donc fermer cet écran.",
         "makingTitle": "Récupération des enregistrements de {{domain}}",
         "makingText": "Cela prend environ une minute. Vous pouvez fermer cet écran.",
         "brokenTitle": "{{domain}} ne fonctionne plus",
         "brokenText": "Remettez ce qui manque là où vous gérez {{zone}}, et les agents pourront de nouveau envoyer depuis ce domaine. Ils reçoivent toujours les e-mails.",
-        "brokenReceiveText": "Corrigez ceci là où vous gérez {{zone}}. D'ici là, les nouveaux e-mails vers ce domaine n'arrivent pas et les agents ne peuvent pas envoyer depuis celui-ci.",
+        "brokenReceiveText": "Il manque un enregistrement. Ajoutez-le de nouveau là où vous gérez {{zone}}. D'ici là, les nouveaux e-mails vers ce domaine n'arrivent pas et les agents ne peuvent pas envoyer depuis celui-ci.",
         "type": "Type",
         "name": "Nom",
         "value": "Valeur",
         "priority": "Priorité {{number}}",
+        "priorityName": "Priorité",
         "found": "Trouvé",
         "waiting": "En attente",
         "missing": "Manquant",
@@ -4873,6 +4907,7 @@
     "subtitleNoOwner": "{{role}} · géré par les administrateurs",
     "emptyAgent": "Demandez-lui de retenir, d'oublier ou de travailler autrement.",
     "emptyAgent_female": "Demandez-lui de retenir, d'oublier ou de travailler autrement.",
+    "onlyYou": "Vous seul voyez cette discussion.",
     "opening": "Ouverture de la conversation…",
     "title": "Message direct avec {{name}}"
   },
@@ -6332,12 +6367,13 @@
     "always": {
       "button": "Toujours approuver",
       "reads": "Toujours approuver les lectures",
-      "note": "Couvre {{actions}} à partir de maintenant, avec n'importe quelles valeurs. Pour l'annuler : Applications, sur la page de {{name}}.",
-      "noteTarget": "Couvre {{actions}} à partir de maintenant. Pour l'annuler : Applications, sur la page de {{name}}.",
-      "noteCommand": "Couvre {{actions}} sur l'ordinateur à partir de maintenant, avec n'importe quels arguments. Pour l'annuler : Applications, sur la page de {{name}}.",
+      "note": "Couvre {{actions}} à partir de maintenant, avec n'importe quelles valeurs.",
+      "noteTarget": "Couvre {{actions}} à partir de maintenant.",
+      "noteCommand": "Couvre {{actions}} sur l'ordinateur à partir de maintenant, avec n'importe quels arguments.",
       "computer": "Commandes sur l'ordinateur",
-      "noteReads": "Couvre seulement les lectures de {{actions}} dans ce projet ({{target}}) à partir de maintenant. Ce qui modifie des données demande toujours. Pour l'annuler : Applications, sur la page de {{name}}.",
-      "noteReadsAll": "Couvre seulement les lectures de {{actions}} sur cette connexion à partir de maintenant. Ce qui modifie des données demande toujours. Pour l'annuler : Applications, sur la page de {{name}}.",
+      "noteReads": "Couvre seulement les lectures de {{actions}} dans ce projet ({{target}}) à partir de maintenant. Ce qui modifie des données demande toujours.",
+      "noteReadsAll": "Couvre seulement les lectures de {{actions}} sur cette connexion à partir de maintenant. Ce qui modifie des données demande toujours.",
+      "andWaiting": "{{note}} Approuve aussi les demandes couvertes déjà en attente.",
       "readsRule": "Lectures de {{tool}}",
       "pushTo": "push vers {{branch}} dans {{repo}}",
       "done": "Approuvé. {{name}} ne demandera plus pour ceci.",
@@ -6346,7 +6382,7 @@
       "open": "Ouvrir",
       "routine": "Toujours dans cette routine",
       "thisRoutine": "Cette routine",
-      "noteRoutine": "{{routine}} fait {{actions}} toute seule à partir de maintenant, avec n'importe quelle valeur. En dehors de cette routine, l'approbation reste demandée. Pour annuler : les paramètres de la routine.",
+      "noteRoutine": "{{routine}} fait {{actions}} toute seule à partir de maintenant, avec n'importe quelle valeur. En dehors de cette routine, l'approbation reste demandée.",
       "doneRoutine": "Approuvé. {{routine}} ne demandera plus cela.",
       "undoRoutine": "Pour l'annuler, allez dans les paramètres de la routine.",
       "several_one": "Approuve celle-ci et les suivantes, avec n'importe quelles valeurs.",
@@ -11377,7 +11413,7 @@
       "deniedBy": "Refusée par {{name}} · {{time}}",
       "alwaysBy": "Autorisé dans cette mission par {{name}} · {{time}} : {{rules}}",
       "alwaysAgent": "Toujours approuver pour cet agent",
-      "alwaysAgentHint": "Toujours approuver pour cet agent autorise {{kind}} avec n'importe quels arguments, dans chaque mission et conversation. Pour l'annuler : Applications, sur la page de l'agent.",
+      "alwaysAgentHint": "Toujours approuver pour cet agent autorise {{kind}} avec n'importe quels arguments, dans chaque mission et conversation.",
       "alwaysAgentBy": "Autorisé pour cet agent par {{name}} · {{time}} : {{kind}}",
       "state": {
         "allowed": "Approuvée",
@@ -15019,6 +15055,7 @@
     "elapsedMinutes": "{{m}} min {{s}} s",
     "stopAgent": "Arrêter {{name}}",
     "stopAgent_female": "Arrêter {{name}}",
+    "escAgain": "Appuyez encore sur Échap pour arrêter {{name}}",
     "stopped": "Arrêté ici",
     "continueRun": "Continuer",
     "steer": {
@@ -15274,7 +15311,7 @@
       "private": "une conversation privée"
     },
     "waiting": "Dans la file · démarre bientôt",
-    "waitingAfter": "Dans la file, après {{name}}",
+    "waitingPlace": "Dans la file · {{place}}",
     "nth": {
       "one": "{{n}}er",
       "two": "{{n}}e",
@@ -19098,6 +19135,11 @@
       "conflict": "Ce n'est pas possible pour le moment. Actualisez et réessayez.",
       "computer": "L'ordinateur n'a pas pu faire ceci pour le moment. Vérifiez qu'il est allumé et réessayez."
     },
+    "agentEmail": {
+      "stillHeld": "Il reste dans le spam. Il n'est toujours pas assez sûr.",
+      "releaseOff": "Cet agent ne reçoit pas d'e-mails en ce moment. Activez d'abord son e-mail.",
+      "heldGone": "Cet e-mail n'est plus conservé, il ne peut donc pas être ouvert."
+    },
     "emailDomain": {
       "invalid": "Saisissez un domaine à vous, comme example.com.",
       "taken": "Ce domaine ne peut pas être utilisé ici.",
@@ -21636,7 +21678,7 @@
       "import": "Importer et exporter",
       "billing": "Abonnement et facturation",
       "media": "GIF et stickers",
-      "email": "E-mail",
+      "email": "E-mail des agents",
       "voice": "Voix",
       "integrations": "Intégrations",
       "apps": "Applications d'IA",

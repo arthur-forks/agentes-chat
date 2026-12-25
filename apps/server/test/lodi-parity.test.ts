@@ -34,6 +34,7 @@ const PUBLIC_LINK = "the person changes or revokes an existing public URL in Sha
 const OWN_ACCOUNT = "whether an app may use a person's own account is theirs alone to say (ADR 0408 §7)";
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
+const HELD_EMAIL = "Spam of an agent's email: a person alone looks at an email held there and lets it out (ADR 0333)";
 const PLUMBING = "the app's own plumbing: telemetry, vitals, previews, problem reports, parsing helpers";
 const UPLOAD = "takes a file the person uploads from their device";
 const INSTALL = "install-level settings of the server (self-hosted), not a workspace's";
@@ -117,6 +118,12 @@ const LODI_APP_ONLY: Record<string, string> = {
   "PUT /uploads/:uploadId/parts/:number": "bytes from a device, in parts",
   "POST /uploads/:uploadId/finish": "bytes from a device, in parts",
   "DELETE /uploads/:uploadId": "bytes from a device, in parts",
+  "POST /agents/:agentId/email/read": SCREEN_STATE,
+  "POST /agents/:agentId/email/threads/:threadId/read": SCREEN_STATE,
+  "DELETE /agents/:agentId/email/threads/:threadId/read": SCREEN_STATE,
+  "POST /agents/:agentId/email/threads/:threadId/spam": HELD_EMAIL,
+  "DELETE /agents/:agentId/email/threads/:threadId/spam": HELD_EMAIL,
+  "POST /agents/:agentId/email/threads/:threadId/items/:itemId/release": HELD_EMAIL,
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   "POST /api/app/account/email": PROVES_WHO,

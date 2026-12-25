@@ -437,6 +437,8 @@ type ActionRow = {
 /** At most this many lines of "Recent actions" and of "Your recent work", after repeats are folded. */
 const RECENT_ACTIONS_MAX = 12;
 const WORK_ELSEWHERE_MAX = 10;
+/** Tools that answer with what was said, not with what was done. */
+const RECALLS = new Set(["search_context", "get_summary", "expand", "read_conversation"]);
 /** Of "Recent actions" and of "Your recent work", the steps of at most this many latest runs are read. */
 export const RECENT_RUNS_READ = 50;
 
@@ -1603,10 +1605,12 @@ export async function buildRunContext(
     ]);
   // A result read from outside never shows here (ADR 0117): only that the tool read it. Nor does anything a run of
   // a confidential thread did (ADR 0190): what it called next may repeat what it read.
-  const firstLine = (d: { content?: unknown; data?: { outside?: unknown } }, confidential: boolean) =>
+  // In an email room what a run recalled is what others wrote there, and may have gone to Spam since.
+  const emailRoom = isMailRoomKey(channel.dmKey);
+  const firstLine = (d: { name?: string; content?: unknown; data?: { outside?: unknown } }, confidential: boolean) =>
     confidential
       ? CONFIDENTIAL_NOT_SHOWN
-      : d.data?.outside === true
+      : d.data?.outside === true || (emailRoom && RECALLS.has(d.name ?? ""))
         ? "(read outside text, not shown)"
         : neutralizeUntrusted(
             cutText(
@@ -2435,9 +2439,6 @@ async function routineContext(
     last ? { runId: last.runId, recordGiven: Boolean(record?.summary.trim()) } : null,
     said,
   );
-  // A person ran it now and it never ran before (one made on connecting an app starts so, ADR 0242): they wait to see
-  // what it does, so this run speaks even when nothing is news.
-  const speaks = brief.report === "always" || (brief.trigger === "manual" && !last);
   const lastAt = last ? (last.startedAt ?? last.at) : null;
   const event = current?.event && Object.keys(current.event).length > 0 ? current.event : null;
   const name = brief.name || row?.name || "routine";
@@ -2454,8 +2455,8 @@ async function routineContext(
       ? `Prepared for this run but not approved in time: do each with run_approved_action and its id. ${agent.approvalsLevel === "never" ? "It runs when you call it." : "It asks a person first if that change asks."}\n${listed("other")}`
       : "",
     `When it speaks: ${
-      speaks
-        ? `${brief.report === "always" ? "every run" : "this run"}. Call hand_off once with the message, even when nothing changed: then say so in a line. If you end without it, your final record is handed to you in ${place} instead, to tell the people from.`
+      brief.report === "always"
+        ? `${brief.trigger === "manual" ? "this run" : "every run"}. Call hand_off once with the message, even when nothing changed: then say so in a line. If you end without it, your final record is handed to you in ${place} instead, to tell the people from.`
         : "only when there is news. When there is something the people need to know or act on, call hand_off once with the message; when the instructions ask for a message every time (a greeting, a digest, a reminder), there always is one. Otherwise just finish: nothing is posted. Something you already reported or proposed (your last record, what was said there) is not news: don't hand it off again unless it changed."
     }`,
     `What hand_off posts: its message, as-is, as your own message in ${place}. Write the message itself, to the people, in their language: what its instructions ask them to be told (the greeting, the digest, the reminder, or what you found, why it matters and what you recommend or already did). Never talk about this routine or its runs (that it ran, that it is the first run, that there is nothing earlier to compare with) and never bring in matters from other conversations its instructions don't ask for. Set wake_me only when what you found needs you to act or decide in ${place} (its instructions say so, or there is work you can only do there): then your message is a note to yourself there, and you tell the people when you wake.`,

@@ -1138,14 +1138,14 @@ export const publishChannelsChanged = (pubsub: PubSub | undefined, orgId: string
 
 /**
  * A list any member may have open changed: the Drive's files (saved, changed, moved, deleted, restored), the calendar,
- * the routines, agents' memories learned in the background, the live calls (ADR 0298: one started, ended, or someone
- * came or went), or the Workspace apps with a page (ADR 0401 §8). Same contract as the agents': no ids, each app reads
+ * the routines, agents' memories learned in the background, the agents' own email (ADR 0333), the live calls (ADR 0298: one
+ * started, ended, or someone came or went), or the Workspace apps with a page (ADR 0401 §8). Same contract as the agents': no ids, each app reads
  * again what its person may see.
  */
 export const publishListChanged = (
   pubsub: PubSub | undefined,
   orgId: string,
-  list: "artifacts" | "calendar" | "routines" | "memory" | "calls" | "workspace_apps",
+  list: "artifacts" | "calendar" | "routines" | "memory" | "calls" | "email" | "workspace_apps",
 ) => publishOrgEvent(pubsub, { type: "org.broadcast", orgId, event: { type: `${list}.changed` } });
 
 /** An event for one person (forwarded to every connection they have open in that organization). */

@@ -395,7 +395,6 @@
       "workspaceApps.versions.waitsFor.listener",
       "workspaceApps.reach.groups.webhook",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc",
       "agentPage.tabs.email",
       "settings.section.email",
       "workspaceApps.activity.list.app",
@@ -403,7 +402,8 @@
       "share.groupApps",
       "share.app",
       "workspaceApps.posts.badge",
-      "workspaceApps.listeners.title"
+      "workspaceApps.listeners.title",
+      "agentEmail.folder.spam"
     ],
     "es": [
       "settings.workspaceApps.sandbox",
@@ -742,13 +742,13 @@
       "agentPage.voice.paces.normal",
       "workspaceApps.clients.scopes",
       "workspaceApps.reach.groups.webhook",
-      "agentEmail.cc",
       "workspaceApps.activity.list.app",
       "share.groupApps",
       "share.app",
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
-      "workspaceApps.listeners.title"
+      "workspaceApps.listeners.title",
+      "agentEmail.folder.spam"
     ],
     "fr": [
       "settings.workspaceApps.sandbox",
@@ -1357,8 +1357,6 @@
       "agentPage.voice.paces.normal",
       "workspaceApps.clients.scopes",
       "workspaceApps.reach.groups.webhook",
-      "agentEmail.cc",
-      "agentEmail.workspace.agents",
       "agentEmail.domain.records.type",
       "workspaceApps.activity.list.app",
       "workspaceApps.activity.execution.version",
@@ -1367,7 +1365,9 @@
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
       "workspaceApps.listeners.title",
-      "workspaceApps.sockets.code"
+      "workspaceApps.sockets.code",
+      "agentEmail.folder.spam",
+      "agentEmail.date"
     ],
     "de": [
       "settings.workspaceApps.sandbox",
@@ -1955,8 +1955,6 @@
       "agentPage.voice.paces.normal",
       "workspaceApps.clients.scopes",
       "workspaceApps.reach.groups.webhook",
-      "agentEmail.cc",
-      "agentEmail.workspace.domain",
       "agentEmail.domain.field",
       "agentEmail.domain.records.name",
       "agentEmail.domain.records.optional",
@@ -1966,7 +1964,8 @@
       "share.groupApps",
       "share.app",
       "workspaceApps.versions.kind.wiki",
-      "workspaceApps.posts.badge"
+      "workspaceApps.posts.badge",
+      "agentEmail.folder.spam"
     ],
     "it": [
       "settings.workspaceApps.sandbox",
@@ -2430,14 +2429,14 @@
       "workspaceApps.versions.waitsFor.listener",
       "agentPage.tabs.email",
       "settings.section.email",
-      "agentEmail.cc",
       "workspaceApps.activity.list.app",
       "workspaceApps.activity.execution.input",
       "workspaceApps.manage.fileCount",
       "coding.session.files",
       "share.app",
       "workspaceApps.versions.kind.wiki",
-      "workspaceApps.posts.badge"
+      "workspaceApps.posts.badge",
+      "agentEmail.folder.spam"
     ],
     "nl": [
       "settings.workspaceApps.sandbox",
@@ -3214,8 +3213,6 @@
       "workspaceApps.manage.tabs.tools",
       "workspaceApps.clients.scopes",
       "workspaceApps.reach.groups.webhook",
-      "agentEmail.cc",
-      "agentEmail.workspace.agents",
       "agentEmail.domain.records.type",
       "workspaceApps.activity.list.app",
       "agentPackage.apps",
@@ -3224,7 +3221,9 @@
       "workspaceApps.versions.kind.wiki",
       "workspaceApps.posts.badge",
       "workspaceApps.listeners.title",
-      "workspaceApps.sockets.code"
+      "workspaceApps.sockets.code",
+      "agentEmail.folder.spam",
+      "agentEmail.folder.inbox"
     ],
     "ja": [
       "settings.workspaceApps.sandbox",
@@ -4173,11 +4172,10 @@
       "workspaceApps.clients.id",
       "agentPage.tabs.email",
       "settings.section.email",
-      "agentEmail.cc",
-      "agentEmail.workspace.domain",
       "agentEmail.domain.field",
       "workspaceApps.versions.kind.folder",
-      "workspaceApps.versions.kind.wiki"
+      "workspaceApps.versions.kind.wiki",
+      "agentEmail.folder.spam"
     ],
     "tr": [
       "settings.workspaceApps.sandbox",
@@ -4418,8 +4416,8 @@
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
       "agentPage.voice.paces.normal",
-      "agentEmail.cc",
-      "workspaceApps.versions.kind.wiki"
+      "workspaceApps.versions.kind.wiki",
+      "agentEmail.folder.spam"
     ],
     "pl": [
       "settings.workspaceApps.sandbox",
@@ -4788,9 +4786,9 @@
       "routines.panel.model",
       "workspaceApps.versions.waitsFor.webhook",
       "workspaceApps.versions.waitsFor.listener",
-      "agentEmail.cc",
       "workspaceApps.versions.kind.folder",
-      "workspaceApps.versions.kind.wiki"
+      "workspaceApps.versions.kind.wiki",
+      "agentEmail.folder.spam"
     ],
     "ru": [
       "settings.workspaceApps.sandbox",
