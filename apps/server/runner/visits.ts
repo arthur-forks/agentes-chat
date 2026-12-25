@@ -2,28 +2,44 @@ import { randomUUID } from "node:crypto";
 import { mkdir, rm } from "node:fs/promises";
 import path from "node:path";
 import { APP_VISIT_COMMANDS, APP_VISIT_IDLE_MS, APP_VISIT_MS, appVisitsAtOnce } from "@agenteschat/adapters/app-guards";
-import { readVisitCommand, readVisitSites, type VisitAnswer, type VisitEnd } from "@agenteschat/adapters/visits";
+import {
+  isVisitProfileKey,
+  readVisitCommand,
+  readVisitSites,
+  type VisitAnswer,
+  type VisitEnd,
+  type VisitOpened,
+  type VisitProfile,
+} from "@agenteschat/adapters/visits";
 import type { BrowserManager, OwnChrome } from "./browser";
 import { RunnerError } from "./errors";
 import { VisitOver, VisitPage, type VisitPageOptions } from "./visit-page";
+import { type KeptProfile, VisitProfiles, type VisitProfilesOptions } from "./visit-profiles";
 
 /**
- * The Visits of the workspace's apps on this computer (ADR 0411): each a Chrome of its own on a new profile, which goes
- * with it. The limits are held here, whatever the server asks, and every browser an agent or a person wants comes first:
+ * The Visits of the workspace's apps on this computer (ADR 0411): each a Chrome of its own, on a new profile that goes
+ * with it or on one the app comes back to (`visit-profiles.ts`). The limits are held here, whatever the server asks, and every browser an agent or a person wants comes first:
  * a Visit opens only where one is free, and closes when theirs needs its place.
  */
 
 /** A closed Visit's reason is kept this long, for the command that comes after. */
 const TOLD_MS = 60 * 60_000;
 const SWEEP_MS = 5000;
+/** In a kept profile's folder, beside Chrome's own: the cookies Chrome forgets as it closes. */
+const SESSION = "session.json";
 /** The server's own ids, of a Visit and of an app. */
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 interface OpenVisit {
   id: string;
   app: string;
-  /** Its folder, named here. */
+  /** Its folder, named here: the profile's own, or one that goes with the Visit. */
   folder: string;
+  profile?: KeptProfile;
+  /** It opened: from then on whatever ends it lets go of what it holds. */
+  isUp?: true;
+  /** Once its browser is gone and its profile is free. */
+  released: PromiseWithResolvers<void>;
   openedAt: number;
   lastUsed: number;
   commands: number;
@@ -38,6 +54,7 @@ interface OpenVisit {
 export interface VisitsOptions extends Pick<VisitPageOptions, "lookup" | "isPublic" | "navigationMs" | "elementMs"> {
   home: string;
   log: (line: string) => void;
+  keeps?: VisitProfilesOptions["keeps"];
   browsers: Pick<BrowserManager, "startVisitChrome" | "stopVisitChrome" | "agentsOpen" | "atOnce" | "settled">;
   now?: () => number;
   sweepMs?: number;
@@ -46,7 +63,10 @@ export interface VisitsOptions extends Pick<VisitPageOptions, "lookup" | "isPubl
 export class Visits {
   private readonly live = new Map<string, OpenVisit>();
   private readonly ended = new Map<string, { at: number; reason: VisitEnd | "closed" }>();
+  /** Whose browser isn't gone yet, those that opened, open or end now. */
+  private readonly holding = new Set<OpenVisit>();
   private readonly folder: string;
+  private readonly profiles: VisitProfiles;
   private readonly now: () => number;
   private readonly timer: ReturnType<typeof setInterval>;
   /** What an earlier run left goes before the first one opens. */
@@ -56,6 +76,8 @@ export class Visits {
   constructor(private readonly opts: VisitsOptions) {
     this.now = opts.now ?? Date.now;
     this.folder = path.join(opts.home, "visits");
+    const kept = path.join(opts.home, "visit-profiles");
+    this.profiles = new VisitProfiles({ folder: kept, log: opts.log, now: this.now, keeps: opts.keeps });
     this.timer = setInterval(() => this.sweep(), opts.sweepMs ?? SWEEP_MS);
     (this.timer as { unref?: () => void }).unref?.();
     this.ready = this.clear();
@@ -67,6 +89,7 @@ export class Visits {
     await rm(this.folder, { recursive: true, force: true }).catch((error: unknown) =>
       this.opts.log(`the folders of earlier Visits stayed: ${error instanceof Error ? error.message : error}`),
     );
+    await this.profiles.load();
   }
 
   count() {
@@ -77,11 +100,13 @@ export class Visits {
   }
 
   /** `visit.open`. It takes its place at once and gives it back if its Chrome doesn't start. */
-  async open(asked: { visit: unknown; app: unknown; sites: unknown }): Promise<{ opened: true } | { busy: true }> {
-    const { visit: id, app } = asked;
+  async open(asked: { visit: unknown; app: unknown; sites: unknown; profile?: unknown }): Promise<VisitOpened> {
+    const { visit: id, app, profile: key } = asked;
     const sites = readVisitSites(asked.sites);
     if (typeof id !== "string" || !ID.test(id) || typeof app !== "string" || !ID.test(app) || !sites)
       throw new RunnerError("bad_request", "A Visit has an id, an app and the sites it may open");
+    if (key !== undefined && !isVisitProfileKey(key))
+      throw new RunnerError("bad_request", "The key of a browser profile is a text");
     if (this.isClosed) throw new RunnerError("browser_unavailable", "The runner is stopping");
     if (this.live.has(id) || this.ended.has(id)) throw new RunnerError("bad_request", "That Visit was opened before");
     const { browsers } = this.opts;
@@ -92,11 +117,20 @@ export class Visits {
     const visit: OpenVisit = {
       ...{ id, app, folder: path.join(this.folder, randomUUID()) },
       ...{ openedAt: at, lastUsed: at, commands: 0, asked: 0, queue: Promise.resolve() },
+      released: Promise.withResolvers(),
     };
     this.live.set(id, visit);
+    this.holding.add(visit);
     let failed: unknown = null;
+    let isInUse = false;
     try {
       await this.ready;
+      if (key !== undefined) {
+        const kept = await this.profiles.take(app, key);
+        isInUse = !kept;
+        if (kept) Object.assign(visit, { profile: kept, folder: this.profiles.folderOf(kept) });
+        else visit.end ??= "closed";
+      }
       const profile = path.join(visit.folder, "profile");
       await mkdir(profile, { recursive: true, mode: 0o700 });
       if (!visit.end) await this.start(visit, profile, sites);
@@ -104,15 +138,21 @@ export class Visits {
       failed = error;
     }
     visit.lastUsed = this.now();
-    if (!failed && !visit.end) return { opened: true };
+    if (!failed && !visit.end) {
+      visit.isUp = true;
+      return { opened: true };
+    }
     // Closed while it opened, for an agent that needed its place: it may be asked for again.
     const madeWay = visit.end === "made_way";
     this.live.delete(id);
     this.ended.delete(id);
     visit.end ??= "browser_gone";
     await this.stop(visit);
+    await this.release(visit);
+    if (isInUse) return { busy: true, why: "profile_in_use" };
     if (madeWay) return { busy: true };
-    throw failed ?? new RunnerError("browser_unavailable", "The browser was closed while it opened. Try again.");
+    if (failed && !(failed instanceof VisitOver)) throw failed;
+    throw new RunnerError("browser_unavailable", "The browser was closed while it opened. Try again.");
   }
 
   private async start(visit: OpenVisit, profile: string, sites: string[]) {
@@ -124,6 +164,7 @@ export class Visits {
       ...{ sites, identity, proxied, lookup, isPublic, navigationMs, elementMs },
     });
     visit.page.onOver = () => this.end(visit, "browser_gone");
+    if (visit.profile) await visit.page.bringBack(path.join(visit.folder, SESSION));
   }
 
   /** `visit.do`: one command at a time in each Visit, in the order they came. */
@@ -199,12 +240,53 @@ export class Visits {
     visit.end = reason;
     this.live.delete(visit.id);
     this.ended.set(visit.id, { at: this.now(), reason });
-    return this.stop(visit);
+    const stopped = this.stop(visit);
+    return visit.isUp ? stopped.then(() => this.release(visit)) : stopped;
   }
 
-  private async stop({ page, chrome, folder }: OpenVisit) {
+  private async release(visit: OpenVisit) {
+    if (visit.profile) await this.profiles.free(visit.profile).catch((error: unknown) => this.opts.log(String(error)));
+    this.holding.delete(visit);
+    visit.released.resolve();
+  }
+
+  // ── The profiles apps come back to (ADR 0411 §7) ───────────────────────────
+
+  async listProfiles(app: unknown): Promise<{ profiles: VisitProfile[] }> {
+    await this.ready;
+    return { profiles: this.profiles.listed(String(app)) };
+  }
+
+  async deleteProfile({ app, key, profile }: Record<string, unknown>): Promise<{ deleted: boolean }> {
+    await this.ready;
+    const its = this.profiles.find(String(app), typeof key === "string" ? { key } : { id: String(profile) });
+    if (its) await this.drop(its);
+    return { deleted: its !== undefined };
+  }
+
+  /** The app is gone from here, and whatever it has open. */
+  async forget(app: unknown): Promise<{ forgotten: true }> {
+    await this.ready;
+    await Promise.all([...this.holding].filter((one) => one.app === app).map((visit) => this.finish(visit)));
+    await Promise.all(this.profiles.of(String(app)).map((one) => this.drop(one)));
+    return { forgotten: true };
+  }
+
+  private drop(profile: KeptProfile) {
+    const open = [...this.holding].filter((visit) => visit.profile?.id === profile.id);
+    return this.profiles.delete(profile, Promise.all(open.map((visit) => this.finish(visit))));
+  }
+  /** Ends it, and answers once its browser is gone, though it was opening. */
+  private finish(visit: OpenVisit) {
+    void this.end(visit, "browser_gone");
+    return visit.released.promise;
+  }
+
+  private async stop({ page, chrome, folder, profile }: OpenVisit) {
+    if (profile && page) await page.quit(path.join(folder, SESSION));
     page?.close();
     if (chrome) await this.opts.browsers.stopVisitChrome(chrome);
+    if (profile) return;
     await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }).catch((error: unknown) =>
       this.opts.log(`a Visit's folder stayed: ${error instanceof Error ? error.message : error}`),
     );

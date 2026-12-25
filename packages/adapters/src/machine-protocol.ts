@@ -1,6 +1,6 @@
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
-import type { VisitAnswer, VisitCommand } from "./visits";
+import type { VisitAnswer, VisitCommand, VisitOpened, VisitProfile } from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
@@ -9,7 +9,7 @@ import type { VisitAnswer, VisitCommand } from "./visits";
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 127;
+export const MACHINE_PROTOCOL_VERSION = 128;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1175,6 +1175,12 @@ export const HELD_EXEC_PROTOCOL = 126;
  * the sites it was opened with. The server binds no app to an older runner's computer and sends it none of these.
  */
 export const VISITS_PROTOCOL = 127;
+/**
+ * From this protocol on (ADR 0411 §7, §8): the browser profiles that apps keep (`visit.open`'s `profile`,
+ * `visit.profiles`, `visit.profile.delete`, `visit.forget`) and a password the platform types (`visit.key` and the
+ * command `fillSecret`). A runner in system mode opens Visits from here on too, as an OS user of the app's own.
+ */
+export const VISIT_PROFILES_PROTOCOL = 128;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4456,11 +4462,24 @@ export type MachineRequest = (
    * `VISITS_PROTOCOL`: opens the browser of app `app`'s Visit `visit` (ids the server makes), held to `sites`. Answered
    * once it is up, or at once where none is free.
    */
-  | { op: "visit.open"; visit: string; app: string; sites: string[] }
+  | {
+      op: "visit.open";
+      visit: string;
+      app: string;
+      sites: string[];
+      /** `VISIT_PROFILES_PROTOCOL`: the app's own key of the profile it opens; without one, a new one that goes with it. */
+      profile?: string;
+    }
   /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
   | { op: "visit.do"; visit: string; command: VisitCommand }
   /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
   | { op: "visit.close"; visit: string }
+  /** `VISIT_PROFILES_PROTOCOL`: the profiles an app keeps here, the last used first. */
+  | { op: "visit.profiles"; app: string }
+  /** `VISIT_PROFILES_PROTOCOL`: deletes one, by the app's key or by its id. A Visit that has it open ends. */
+  | ({ op: "visit.profile.delete"; app: string } & ({ key: string } | { profile: string }))
+  /** `VISIT_PROFILES_PROTOCOL`: the app is gone: its Visits end, and all it kept here goes. */
+  | { op: "visit.forget"; app: string }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
   | { op: "desktop.session.start" }
   /** Protocol 18: ends the agent's desktop, and its browser on it. */
@@ -4634,6 +4653,9 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "visit.open",
   "visit.do",
   "visit.close",
+  "visit.profiles",
+  "visit.profile.delete",
+  "visit.forget",
   "desktop.session.start",
   "desktop.session.stop",
   "desktop.session.status",
@@ -4816,11 +4838,15 @@ export interface MachineReplies {
   "browser.snapshot": { snapshot: PageSnapshot };
   /** Protocol 107: base64. Null when there is nothing to show, or nothing that may be kept (ADR 0040 §22). */
   "browser.picture": { picture: { data: string; width: number; height: number } | null };
-  /** `VISITS_PROTOCOL`. `busy`: no browser is free for it now. */
-  "visit.open": { opened: true } | { busy: true };
+  /** `VISITS_PROTOCOL`. */
+  "visit.open": VisitOpened;
   "visit.do": VisitAnswer;
   /** False: there was none. */
   "visit.close": { closed: boolean };
+  "visit.profiles": { profiles: VisitProfile[] };
+  /** False: there was none. */
+  "visit.profile.delete": { deleted: boolean };
+  "visit.forget": { forgotten: true };
   /** Protocol 114: `unsupported` names only the kind when the page exposes one but its shape isn't supported. */
   "browser.captcha.detect":
     | { status: "detected"; descriptor: BrowserCaptchaDescriptor; form?: CaptchaFormSummary }

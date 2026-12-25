@@ -877,5 +877,10 @@ export const APP_VISIT_FRAMES = 50;
  */
 export const APP_VISIT_LINES = 1000;
 export const APP_VISIT_LINE_CHARS = 200;
+/** The browser profiles an app keeps on one computer: past either, the one used longest ago goes. Chosen, not yet measured. */
+export const APP_VISIT_PROFILES = 500;
+export const APP_VISIT_PROFILE_BYTES = 5 * 1024 * MiB;
+/** The key by which an app's code knows a profile, in characters. Chosen, not yet measured. */
+export const APP_VISIT_PROFILE_KEY_CHARS = 200;
 /** Of the browsers a computer takes at once, what one app's Visits may have: half, and 2 where it takes 2. */
 export const appVisitsAtOnce = (browsers: number) => Math.min(browsers, Math.max(2, Math.floor(browsers / 2)));

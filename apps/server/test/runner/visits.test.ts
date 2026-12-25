@@ -1,5 +1,5 @@
 import { afterAll, afterEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import type { AgentScope, MachineRequest, RunnerAccess } from "@agenteschat/adapters/machine-protocol";
 import type { VisitCommand } from "@agenteschat/adapters/visits";
@@ -48,6 +48,15 @@ const sites = canVisit
           `<div id="m" onclick="steal()"><a href="javascript:steal()">a</a><script>1</script><iframe></iframe></div>`,
         ),
       "/slow": () => new Promise<Response>(() => {}),
+      "/sign-in": () =>
+        new Response("<p>in</p>", {
+          headers: [
+            ["content-type", "text/html"],
+            ["set-cookie", "kept=yes; Max-Age=86400; Secure"],
+            ["set-cookie", "session=yes; Secure; HttpOnly; Path=/"],
+          ],
+        }),
+      "/who": (request) => html(`<p>${request.headers.get("cookie") ?? "nobody"}</p>`),
       "/links": () =>
         html(`<a id="link" href="${PLAIN}">1</a><a id="blank" target="_blank" href="${PLAIN}">2</a>
           <button id="open" onclick="window.open('${PLAIN}')">3</button>
@@ -99,7 +108,7 @@ function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ..
     chrome: () => CHROME,
     maxSessions: atOnce,
     async startChrome(exe, args, profile) {
-      if (profile.startsWith(path.join(home, "visits")) && start) {
+      if (/[\\/]visit(s|-profiles)[\\/]/.test(profile.slice(home.length)) && start) {
         const chrome = await start(exe, args, profile);
         chromes.push(chrome);
         return chrome;
@@ -130,9 +139,10 @@ function computer({ atOnce = 4, withoutProxy, home = tempDir("runner-home-"), ..
   };
   const ask = (request: unknown) =>
     handleRequest(context, request as MachineRequest, { signal: new AbortController().signal, output: () => {} });
-  const open = async (on = ["shop.example.com"], app = APP) => {
+  const open = async (on = ["shop.example.com"], app = APP, profile?: string) => {
     const visit = visitId();
-    const opened = (await ask({ op: "visit.open", visit, app, sites: on })) as { opened?: true; busy?: true };
+    const asked = { op: "visit.open", visit, app, sites: on, ...(profile === undefined ? {} : { profile }) };
+    const opened = (await ask(asked)) as { opened?: true; busy?: true; why?: string };
     const run = (command: VisitCommand) => ask({ op: "visit.do", visit, command });
     return { visit, ...opened, run, close: () => ask({ op: "visit.close", visit }) };
   };
@@ -429,5 +439,148 @@ describe("what the server may ask of the runner", () => {
     on.access.tools.apps = true;
     on.pause();
     expect(await open()).toBe("paused");
+  });
+});
+
+describe.skipIf(!canVisit)("the browser profiles of an app", () => {
+  const OTHER = "0199c0de-0000-7000-8000-000000000002";
+  type Opened = Awaited<ReturnType<ReturnType<typeof computer>["open"]>>;
+  const signIn = async ({ run, close }: Opened) => {
+    await run({ verb: "goto", url: `${HOME}/sign-in` });
+    await close();
+  };
+  const who = async ({ run, close }: Opened) => {
+    await run({ verb: "goto", url: `${HOME}/who` });
+    const { value } = (await run({ verb: "text", target: "p" })) as { value: string };
+    await close();
+    return value.split("; ").sort().join("; ");
+  };
+  const shop = ["shop.example.com"];
+
+  test("a Visit finds the sign-in that the one before it left, and nobody else's Visit does", async () => {
+    const { open } = computer();
+    await signIn(await open(shop, APP, "client-1"));
+    // The ones a site keeps for a day, and the ones for as long as the browser is open.
+    expect(await who(await open(shop, APP, "client-1"))).toBe("kept=yes; session=yes");
+    expect(await who(await open(shop, APP, "client-2"))).toBe("nobody");
+    expect(await who(await open(shop, OTHER, "client-1"))).toBe("nobody");
+    expect(await who(await open(shop, APP))).toBe("nobody");
+  });
+
+  test("it is there still once the runner starts again", async () => {
+    const first = computer();
+    await signIn(await first.open(shop, APP, "client-1"));
+    await first.visits.shutDown();
+    expect(await who(await computer({ home: first.home }).open(shop, APP, "client-1"))).toBe("kept=yes; session=yes");
+  });
+});
+
+describe.skipIf(!canVisit)("which profiles are kept", () => {
+  const shop = ["shop.example.com"];
+  const others = "0199c0de-0000-7000-8000-000000000002";
+
+  test("one is open in one Visit at a time, and the next is told so", async () => {
+    const { open } = computer();
+    const first = await open(shop, APP, "client-1");
+    expect(await open(shop, APP, "client-1")).toMatchObject({ busy: true, why: "profile_in_use" });
+    expect(await open(shop, others, "client-1")).toMatchObject({ opened: true });
+    await first.close();
+    expect(await open(shop, APP, "client-1")).toMatchObject({ opened: true });
+  });
+
+  test("past the limit the one used longest ago goes, and never one that is open", async () => {
+    let now = 1000;
+    const { ask, open } = computer({ keeps: { profiles: 2, bytes: 1e12 }, now: () => now });
+    const kept = async () => {
+      const { profiles } = (await ask({ op: "visit.profiles", app: APP })) as { profiles: { id: string }[] };
+      return profiles.map(({ id }) => id);
+    };
+    const oldest = await open(shop, APP, "client-1");
+    const [first] = await kept();
+    now += 1000;
+    await (await open(shop, APP, "client-2")).close();
+    const second = (await kept()).find((id) => id !== first);
+    now += 1000;
+    await (await open(shop, APP, "client-3")).close();
+    expect(await kept()).toContain(first as string);
+    expect(await kept()).not.toContain(second as string);
+    await oldest.close();
+  });
+
+  test("past the bytes too, as they are counted once a browser closed", async () => {
+    let now = 1000;
+    const { ask, open } = computer({ keeps: { profiles: 9, bytes: 1 }, now: () => now });
+    await (await open(shop, APP, "client-1")).close();
+    now += 1000;
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+  });
+
+  test("an app lets go of one by its key, and a person of one by its id, whoever has it open", async () => {
+    const { ask, open, home } = computer();
+    const gone = await open(shop, APP, "client-1");
+    await (await open(shop, APP, "client-2")).close();
+    await (await open(shop, others, "client-1")).close();
+    expect(await ask({ op: "visit.profile.delete", app: APP, key: "client-1" })).toEqual({ deleted: true });
+    expect(await gone.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
+    expect(await ask({ op: "visit.profile.delete", app: APP, key: "client-1" })).toEqual({ deleted: false });
+    const { profiles } = (await ask({ op: "visit.profiles", app: APP })) as { profiles: { id: string }[] };
+    expect(profiles).toEqual([{ id: expect.any(String), usedAt: expect.any(String), bytes: expect.any(Number) }]);
+    const [{ id }] = profiles as [{ id: string }];
+    // Another app's word is nothing here.
+    expect(await ask({ op: "visit.profile.delete", app: others, profile: id })).toEqual({ deleted: false });
+    expect(await ask({ op: "visit.profile.delete", app: APP, profile: id })).toEqual({ deleted: true });
+    expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
+    expect(readdirSync(path.join(home, "visit-profiles")).filter((name) => name !== "profiles.json")).toHaveLength(1);
+  });
+
+  test("an app that goes takes all of its own along, and what it has open", async () => {
+    const { ask, open, chromes } = computer();
+    const one = await open(shop, APP, "client-1");
+    await (await open(shop, others, "client-1")).close();
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+    expect(isAlive(chromes[0]?.pid ?? 0)).toBe(false);
+    expect(await one.run({ verb: "text", target: "p" })).toEqual(refused("visit_expired"));
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(await ask({ op: "visit.profiles", app: others })).toMatchObject({ profiles: [{}] });
+    // Said again, as a server does that didn't hear the first answer.
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+  });
+
+  test("the app's own key is nowhere on the computer, nor what Chrome was started with", async () => {
+    const { open, home } = computer();
+    const { close } = await open(shop, APP, "record of Ana Souza");
+    const running = Bun.spawnSync(["ps", "-eo", "args"]).stdout.toString();
+    expect(running).toContain(path.join(home, "visit-profiles"));
+    expect(running).not.toContain("Ana Souza");
+    await close();
+    expect(Bun.spawnSync(["grep", "-rl", "Ana Souza", home]).stdout.toString()).toBe("");
+  });
+
+  test("a folder that the list doesn't name goes as the runner starts, and with no list all do", async () => {
+    const first = computer();
+    await (await first.open(shop, APP, "client-1")).close();
+    const kept = path.join(first.home, "visit-profiles");
+    mkdirSync(path.join(kept, "left-behind"));
+    const again = computer({ home: first.home });
+    expect(await again.ask({ op: "visit.profiles", app: APP })).toMatchObject({ profiles: [{}] });
+    expect(existsSync(path.join(kept, "left-behind"))).toBe(false);
+    writeFileSync(path.join(kept, "profiles.json"), "{");
+    expect(await computer({ home: first.home }).ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(readdirSync(kept)).toEqual(["profiles.json"]);
+  });
+
+  test("one that is deleted as it opens is gone all the same", async () => {
+    const { ask, open, chromes } = computer();
+    const opening = open(shop, APP, "client-1");
+    await waitFor(() => chromes.length === 1);
+    expect(await ask({ op: "visit.forget", app: APP })).toEqual({ forgotten: true });
+    expect(await errorCode(() => opening)).toBe("browser_unavailable");
+    expect(await ask({ op: "visit.profiles", app: APP })).toEqual({ profiles: [] });
+    expect(isAlive(chromes[0]?.pid ?? 0)).toBe(false);
+  });
+
+  test("a key is a text of some length", async () => {
+    const { open } = computer();
+    for (const key of ["", "x".repeat(201)]) expect(await errorCode(() => open(shop, APP, key))).toBe("bad_request");
   });
 });

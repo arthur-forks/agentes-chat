@@ -6,6 +6,7 @@
 import {
   APP_VISIT_ATTRIBUTES,
   APP_VISIT_ELEMENT_MAX_MS,
+  APP_VISIT_PROFILE_KEY_CHARS,
   APP_VISIT_SITES,
   APP_VISIT_TARGET_CHARS,
   APP_VISIT_TEXT_CHARS,
@@ -58,9 +59,23 @@ export interface VisitRefusal {
 }
 export type VisitAnswer = { value: VisitValue } | { refused: VisitRefusal };
 
+/** `busy`: no browser is free for it now, or, with `why`, another Visit has its profile open. */
+export type VisitOpened = { opened: true } | { busy: true; why?: "profile_in_use" };
+
+/** A browser profile an app comes back to (ADR 0411 §7). Which client it is for only the app knows. */
+export interface VisitProfile {
+  id: string;
+  /** ISO. */
+  usedAt: string;
+  bytes: number;
+}
+
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null && !Array.isArray(v);
 const text = (v: unknown, most: number, least = 1): string | null =>
   typeof v === "string" && v.length >= least && v.length <= most ? v : null;
+
+/** The key by which an app's code knows a profile of its own. */
+export const isVisitProfileKey = (v: unknown): v is string => text(v, APP_VISIT_PROFILE_KEY_CHARS) !== null;
 
 function readTarget(v: unknown): VisitTarget | null {
   if (!isRecord(v)) return text(v, APP_VISIT_TARGET_CHARS);

@@ -1,3 +1,4 @@
+import { readFile, writeFile } from "node:fs/promises";
 import {
   APP_VISIT_ELEMENT_MS,
   APP_VISIT_FRAMES,
@@ -80,6 +81,18 @@ const CALL_MS = 20_000;
 /** An address that was looked up is taken for the same this long. */
 const LOOKED_UP_MS = 30_000;
 
+/** What a Chrome gets for each of the two things it does as it closes: a tenth of a second is usual. */
+const QUIT_MS = 2000;
+
+/** A cookie as Chrome lists it, as it takes it: without a dot before its domain it is that host's alone. */
+function cookieAgain({ name, value, domain, path, secure, httpOnly, sameSite, partitionKey }: Params): Params {
+  const host = String(domain);
+  return {
+    ...{ name, value, path, secure, httpOnly, sameSite, partitionKey },
+    ...(host.startsWith(".") ? { domain } : { url: `${secure ? "https" : "http"}://${host}${path}` }),
+  };
+}
+
 const sleep = (ms: number) => new Promise<void>((done) => setTimeout(done, ms));
 const urlOf = (raw: string): URL | null => {
   try {
@@ -144,6 +157,31 @@ export class VisitPage {
   close() {
     this.end();
     this.socket.close();
+  }
+
+  /**
+   * Has Chrome close by itself, so that it writes down what its profile keeps. A cookie for as long as the browser is
+   * open is what most sites sign a person in with: those go to a file of ours, for the next Visit on the profile.
+   */
+  async quit(file: string) {
+    const ends = this.over ? Promise.resolve() : new Promise<void>((done) => (this.onOver = done));
+    try {
+      const { cookies } = await this.send("Storage.getCookies", {}, undefined, QUIT_MS);
+      const its = (Array.isArray(cookies) ? cookies : []).filter((one) => isObject(one) && one.session === true);
+      await writeFile(file, JSON.stringify(its), { mode: 0o600 });
+    } catch {
+      // A browser that is gone or stuck: the profile stays as it last was.
+    }
+    if (this.over) return;
+    this.tell("Browser.close", {});
+    await Promise.race([ends, sleep(QUIT_MS)]);
+  }
+
+  /** The cookies `quit` kept, before the first page is asked for. */
+  async bringBack(file: string) {
+    const kept: unknown = await readFile(file, "utf8").then(JSON.parse, () => null);
+    const cookies = (Array.isArray(kept) ? kept : []).filter(isObject).map(cookieAgain);
+    if (cookies.length > 0) await this.send("Storage.setCookies", { cookies }).catch(() => {});
   }
 
   private end() {

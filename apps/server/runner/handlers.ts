@@ -296,6 +296,9 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "visit.open": "machine",
   "visit.do": "machine",
   "visit.close": "machine",
+  "visit.profiles": "machine",
+  "visit.profile.delete": "machine",
+  "visit.forget": "machine",
   // Root's: a stream's data socket needs the machine token, which no worker holds, and a desktop's password file
   // must be one its agent can't rewrite.
   "desktop.session.start": "machine",
@@ -986,7 +989,7 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
   }
   // Protocol 49: an agent's (or a profile's) live view socket, this process's in every mode (ADR 0040 §7.1).
   if (req.op === "browser.view.open") return openBrowserView(ctx, req);
-  if (req.op === "visit.open" || req.op === "visit.do" || req.op === "visit.close") return doVisit(ctx, req);
+  if (isVisitRequest(req)) return doVisit(ctx, req);
   // Protocol 34: a browser profile's session, never an agent's worker or folder (ADR 0110).
   if (req.profile || req.op === "browser.profile.delete") return handleProfileBrowser(ctx, req, scope);
   if (ctx.systemMode?.() && OP_ROUTES[req.op] !== "machine") {
@@ -2152,9 +2155,21 @@ export const VISITS_UNSUPPORTED =
   "This computer runs each agent as its own user, and its runner can't open a browser for apps there yet.";
 
 /** `VISITS_PROTOCOL`: the browsers of the workspace's apps (ADR 0411). A command of an open one goes on while paused. */
-function doVisit(ctx: HandlerContext, req: Extract<MachineRequest, { op: `visit.${string}` }>) {
+type VisitRequest = Extract<MachineRequest, { op: `visit.${string}` }>;
+const isVisitRequest = (req: MachineRequest): req is VisitRequest => String(req.op).startsWith("visit.");
+function doVisit(ctx: HandlerContext, req: VisitRequest) {
   if (!ctx.visits || ctx.systemMode?.()) throw new RunnerError("unsupported", VISITS_UNSUPPORTED);
-  if (req.op === "visit.close") return ctx.visits.close(req.visit);
+  // What ends or lets go of something is done with the switch off too.
+  switch (req.op) {
+    case "visit.close":
+      return ctx.visits.close(req.visit);
+    case "visit.profiles":
+      return ctx.visits.listProfiles(req.app);
+    case "visit.profile.delete":
+      return ctx.visits.deleteProfile(req);
+    case "visit.forget":
+      return ctx.visits.forget(req.app);
+  }
   requireTool(ctx, "apps");
   return req.op === "visit.open" ? ctx.visits.open(req) : ctx.visits.do(req);
 }
