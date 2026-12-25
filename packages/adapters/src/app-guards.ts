@@ -904,7 +904,7 @@ export const APP_VISIT_LINES = 1000;
 export const APP_VISIT_LINE_CHARS = 200;
 /**
  * One file between a page and the app's files, `APP_FILE_BYTES` at most: for the site to send all of it, and again for it to
- * go between the computer and the server. Chosen, not yet measured.
+ * go between the computer and the server. The largest took at most 12 s each way on one computer; a slow link is not measured.
  */
 export const APP_VISIT_FILE_MS = 5 * MINUTE;
 /** The browser profiles an app keeps on one computer: past either, the one used longest ago goes. Chosen, not yet measured. */

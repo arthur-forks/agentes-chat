@@ -30,7 +30,9 @@
   `apps/web/src/components/workspace-app/manage/{DataTab,FilesKept,DeletedFiles}.tsx`, and the phone's
   `apps/mobile/src/features/workspace-apps/{AppData,AppFiles}.tsx`. The files a brief
   lends and an answer brings (§8) are copied both ways by `packages/engine/src/workspace-apps/assignments/{give,answer}.ts`.
-  Not written yet: a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6). A Test run's own store (§12) is the files of its own row (ADR 0412 §5).
+  A Visit's files (§8) are `packages/engine/src/workspace-apps/visits/files.ts`, over `in-parts.ts` beside `bytes.ts`: a file
+  that comes in parts, each a request of its own, which is what a person's picked file is too. The workspace's are copied
+  by the place they are read from (ADR 0409 §6). A Test run's own store (§12) is the files of its own row (ADR 0412 §5).
 
 ## Context
 
@@ -326,8 +328,8 @@ are chosen values that nothing has tried.
 ## Not decided here
 
 - **The default paths** other than a Visit's `visits/`: an answer's file.
-- **Whether a Visit's downloads and answers' files count in the 20 GiB a day.** What code writes, copies and packs does, and
-  what a person adds from a page.
+- **Whether answers' files count in the 20 GiB a day.** What code writes, copies and packs does, what a person adds from a
+  page, and what a Visit downloads, takes a picture of or prints.
 
 ## Decided as the store was built
 

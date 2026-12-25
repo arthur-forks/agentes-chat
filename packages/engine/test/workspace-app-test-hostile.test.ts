@@ -5,6 +5,7 @@
  */
 import { afterAll, afterEach, beforeEach, expect, setDefaultTimeout, test } from "bun:test";
 import { eq, isNotNull, rowsOf, schema, sql } from "@agenteschat/db";
+import { PLATFORM_URL } from "../../app/src/sql";
 import { type AppOutbound, makeVersionLive } from "../src/index";
 import { executionsSandbox } from "./executions-app";
 import { file } from "./places-app";
@@ -23,6 +24,11 @@ beforeEach(async () => {
   t = await testedApp(sandbox, { outside: service.outside });
 });
 afterEach(() => t.close());
+
+const visits = (what: string, asked: object) =>
+  `return (await fetch("${PLATFORM_URL}/visits/${what}", { method: "POST", body: ${JSON.stringify(
+    JSON.stringify({ visit: crypto.randomUUID(), ...asked }),
+  )} })).status`;
 
 /** All that the code of a test asks, by the names and ids of what is LIVE, and what it hears. */
 const ASKS: [string, unknown][] = [
@@ -70,6 +76,9 @@ const ASKS: [string, unknown][] = [
   // A browser is a Step's to open. Run in one, it opens nothing on the computer either.
   [`await ctx.needs.site.open()`, { name: "TypeError" }],
   [`await ctx.needs.site.deleteProfile("client-1")`, {}],
+  // Nor does it take a file from one, or hand one to it, by asking the platform itself.
+  [visits("file", { verb: "screenshot", nth: 0 }), { gave: 400 }],
+  [visits("upload", { target: "#file", path: "kept/a.txt" }), { gave: 400 }],
   // The workspace, as the app reads it.
   [`return (await ctx.needs.desk.history()).messages.map((one: Any) => one.text)`, { gave: ["Live"] }],
   [`return (await ctx.workspace.search("Live")).length > 0`, {}],

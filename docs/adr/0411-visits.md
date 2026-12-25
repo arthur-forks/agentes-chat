@@ -43,10 +43,26 @@
   there. Taking back an app's last browser deletes its profiles too, as unbinding does. The managed computer has no
   switch: its server says so as its runner connects, and only a runner in system mode takes it. An open Visit keeps it
   awake (`machine-wake.ts`).
-  Not written yet: files and pictures (§11); a certificate (§9); handing a Visit over and watching it (§10); and waiting
-  for a computer that is off or asleep, which fails today with `no_browser` (§12). A Version that asks for one of those
-  is told so as it is built or as it calls. Where the decision already names a place: a file's way to the server beside
-  `apps/server/runner/push.ts`, and the hand-off in `packages/engine/src/browser/handoff.ts`.
+  Files (§11): on the computer `visit-downloads.ts` (what Chrome says of one, and its limit) and `visit-files.ts` (the
+  Visit's folder, a file's way to the server and from it), over the parts of `push.ts` and the fetch of `pull.ts`; on the
+  server `visits/files.ts`, over `app-files/in-parts.ts`, which a person's picked files go through too (ADR 0415), and the
+  route `PUT /api/machines/visit-files/{id}/parts/{number}` of `apps/server/src/routes/machines.ts`. In system mode an
+  app's worker sends and fetches through root, which makes the address and adds the token, and only for a request that the
+  server has under way with that worker (`supervisor.ts`). Tests `apps/server/test/runner/visit-files.test.ts`,
+  `packages/engine/test/workspace-app-visit-files.test.ts`, `apps/server/test/visit-files.test.ts`.
+  What was chosen as files were written: the command that makes a file answers with its name and size and leaves it in
+  the Visit's folder, and the server, once it has made room for it, asks for it by an id of its own. So the computer never
+  names a file or a path of the app's. The next command removes what is still there, and so do the Visit's end and the
+  runner's start. A file with no path given goes to `visits/<execution's id>/<name>`, with a number where the name is
+  taken; a path that is given is written over, as `ctx.files.write` does. A download that never begins is
+  `element_not_found` with the `reason` `no_download`; one that the site cuts is `navigation_stalled` with
+  `download_failed`, and one past its time, or a `goto` that turns out to be a file, with `download`. A download nobody
+  asked for is stopped. An upload goes into the field as a copy, so the file is off the computer's disk before the page's
+  form is sent. While a picture or a PDF is made, the fields that the platform typed in show dots; what else the page
+  shows is in it.
+  Not written yet: a certificate (§9); handing a Visit over and watching it (§10); and waiting for a computer that is off
+  or asleep, which fails today with `no_browser` (§12). A Version that asks for one of those is told so as it is built or
+  as it calls. Where the decision already names a place: the hand-off in `packages/engine/src/browser/handoff.ts`.
 
 ## Context
 
@@ -374,6 +390,13 @@ between runs and yes-or-no results did not.
   later 256 MiB went into the app's files in 1.6 to 2.6 s with the sender at 12 MB. Of a download of 400 MiB with its
   size told, 2 to 10 MiB had been sent when it was stopped. With none told, 268 to 400 MiB reached the computer. Over
   plain HTTP Chrome held four of five downloads back and never finished them.
+- **Files, as they were built,** of 256 MiB from a stand-in site to an app's files in a folder, and back into a page's
+  field, with the server, the runner and the app's worker each a process of its own on one computer. A download took 2.8
+  to 3.8 s to reach the computer and 2.1 to 8.8 s more to reach the app's files; an upload 5.4 to 11.6 s. The runner by
+  itself grew by 72 MB at the most. In system mode root grew by at most 109 MB and the app's worker reached 161 MB in
+  all. The server, with its garbage collected, didn't grow as the 32 parts came; left alone it grew by about 400 MB for a
+  file of 128 MiB as for one of 256 (ADR 0415 says why). Of 400 MiB with its size told, 1 to 5 MiB had been sent when it
+  was stopped, and with none told 260 to 315 MiB.
 - **Plain HTTP.** A check of the address alone stopped three of nine roads to a plain page. The check with the
   guard inside Chrome stopped all nine.
 - **A list.** 7.7 ms for 500 rows and 70 ms for 5,000. A list of 1,000 rows, the limit, is 76 KB.
@@ -385,12 +408,12 @@ between runs and yes-or-no results did not.
 - **Watching.** With the runner's clock moved forward, a watched browser was still open 8 hours after its last
   command.
 
-Not yet measured: a real portal and its bot checks; computers on macOS, Windows and Linux on ARM; the way into the App
-files as part of the real server; the hand-off of a Visit, to an agent or a person; a person watching through the real
-app, and the close of a watched browser at its limit in real time; whether a value can be read back out of a picture or
-a PDF. Tried only when the runner's part is built: `visit_expired`, the clean-up after a starter that died, the upload
-folder, `fillSecret` by selector and the removal of an OS user in full. Chosen and not yet measured: half of a
-computer's browsers for one app, a Visit's 15 minutes and 1,000 commands, the idle limits of 10 and 2 minutes, the 5
+Not yet measured: a real portal and its bot checks; computers on macOS, Windows and Linux on ARM; a file over a slow
+link, or into a bucket; the hand-off of a Visit, to an agent or a person; a person watching through the real
+app, and the close of a watched browser at its limit in real time; whether a value that the page itself shows can be read
+back out of a picture or a PDF. Tried only when the runner's part is built: `visit_expired`, the clean-up after a starter
+that died, `fillSecret` by selector and the removal of an OS user in full. Chosen and not yet measured: half of a
+computer's browsers for one app, a Visit's 15 minutes and 1,000 commands, the 5 minutes of a file each way, the idle limits of 10 and 2 minutes, the 5
 minutes waiting for a browser, the 500 profiles and 5 GiB, the hour before the owner is told of an offline computer, and
 the 256 KB of one list. The 30 seconds of a navigation is the time after which the stalled command failed by itself. As
 a limit it was not tried: the trial stopped its navigations after 10 s, and no real portal has met either.
