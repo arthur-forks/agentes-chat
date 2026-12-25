@@ -41,8 +41,14 @@ export type { AppSpeech } from "./app-files/words";
 export { type AppHold, type AppHoldChange, setAppHold } from "./app-hold";
 export * from "./apps";
 export { type AppAskDeps, answerApp } from "./ask";
-export { type AppAssignments, createAppAssignments } from "./assignments";
+export { type AppAssignments, ASSIGNMENT_JOB, createAppAssignments } from "./assignments";
 export { createAssignmentToolSource } from "./assignments/answer";
+export {
+  type AgentAppWork,
+  type AgentAppWorks,
+  agentAppWorks,
+  changeAgentAppWork,
+} from "./assignments/switch";
 export { listAppAudit } from "./audit-list";
 export { pruneBuilds } from "./builds";
 export type { AppCardState } from "./card";

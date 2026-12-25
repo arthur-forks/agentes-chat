@@ -1,0 +1,144 @@
+/** A Workspace app that gives the workspace's agent work, on the fakes, for the tests of Assignments (ADR 0409 §12). */
+
+import { and, eq, schema } from "@agenteschat/db";
+import type { ModelRequest } from "@agenteschat/providers";
+import type { FakeReply } from "@agenteschat/providers/testing";
+import {
+  type AppAgentLevel,
+  ASSIGNMENT_JOB,
+  changeAgentAppWork,
+  createAppAssignments,
+  createAssignmentToolSource,
+  drainOutbox,
+  EXECUTION_JOB,
+  type ToolSource,
+} from "../src/index";
+import { executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
+import type { setup } from "./fixtures";
+
+const { workspaceAppAssignments } = schema;
+
+/**
+ * Its Durable function `ask` gives the agent `work` in a Step, waits for how it ends, and writes that down. `code` is run
+ * in the Step before that. `answer`: the name of a form.
+ */
+export const ASSIGNING = {
+  "index.ts": `${PRELUDE.replace("import { ", "import { need, ").replace(
+    'language: "en",',
+    'language: "en", needs: { reader: need.agent({ label: "Reads the leads" }), other: need.agent({ label: "Reads the rest" }) },',
+  )}
+const FORMS: Any = {
+  score: z.object({ score: z.number().int().min(0).max(100), why: z.string().max(200) }),
+  count: z.number(),
+};
+const act = (code: string) => new (Object.getPrototypeOf(async () => {}).constructor)("ctx", code);
+Object.assign(tools, {
+  act: mutation({ description: "Runs code", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
+});
+export default app({
+  ask: durable({ input: any }, async (step, { work = {}, answer, timeout = "10 minutes", code, who = "reader", after }: Any) => {
+    const given = await step.do("give it", { retries: { limit: 0 } }, async (ctx: Any) => {
+      if (code) await act(code)(ctx);
+      return ctx.needs[who].assign({ brief: "Read the lead.", ...work, ...(answer ? { answer: FORMS[answer] } : {}) });
+    });
+    const said = await step.waitFor(given, { timeout });
+    if (after) return step.do("after", (ctx: Any) => act(after)(ctx));
+    return said;
+  }),
+  forget: durable({ input: any }, async (step) => {
+    await step.do("give it", (ctx: Any) => ctx.needs.reader.assign({ brief: "Nobody waits for this." }));
+    return "gone on";
+  }),
+});
+`,
+  ...TABLES,
+};
+
+type Answers = (request: ModelRequest) => FakeReply;
+type Workspace = NonNullable<Parameters<typeof setup>[0]>;
+export const handIn = (answer: unknown, more: object = {}): FakeReply => ({
+  chunks: [],
+  toolUses: [{ name: "hand_in_answer", input: { answer, ...more } }],
+});
+
+export async function assignmentsApp(
+  sandbox: ReturnType<typeof executionsSandbox>,
+  {
+    level = "look",
+    isOn = true,
+    toolSources = [],
+    files = ASSIGNING,
+    ...workspace
+  }: Omit<Workspace, "reply"> & { level?: AppAgentLevel; isOn?: boolean; files?: Record<string, string> } = {},
+) {
+  /** What the agent's model answers, each call. */
+  let answers: Answers = () => handIn("Done.");
+  const blobs = (f: { artifactDeps: { blobs: Parameters<typeof createAssignmentToolSource>[0]["blobs"] } }) =>
+    f.artifactDeps.blobs;
+  let source: ToolSource | undefined;
+  const late: ToolSource = {
+    name: "assignment",
+    tools: async (ctx, brief) => (await source?.tools(ctx, brief)) ?? [],
+  };
+  const app = await executionsApp(
+    sandbox,
+    files,
+    undefined,
+    blobs,
+    (f, pieces) => pieces.map(({ id, kind }) => (kind === "agent" ? { id, agent: { id: f.agent.id, level } } : { id })),
+    undefined,
+    { artifactTools: true, ...workspace, toolSources: [late, ...toolSources], reply: (request) => answers(request) },
+  );
+  const { f, executions } = app;
+  source = createAssignmentToolSource({ blobs: f.artifactDeps.blobs });
+  const assignments = createAppAssignments({ ...executions.deps, pubsub: f.pubsub });
+  const share = (change: Parameters<typeof changeAgentAppWork>[2]) =>
+    changeAgentAppWork(
+      { db: f.db, pubsub: f.pubsub },
+      { orgId: f.org.id, userId: f.owner.id, agentId: f.agent.id, appId: app.app.id },
+      change,
+    );
+  if (isOn) await share({ isOn: true, ...(level === "act" ? { level } : {}) });
+  const jobs = {
+    ...f.handlers,
+    [EXECUTION_JOB]: executions.run,
+    [ASSIGNMENT_JOB]: assignments.run,
+  };
+  return {
+    ...app,
+    assignments,
+    share,
+    answer(how: Answers) {
+      answers = how;
+    },
+    /** Everything there is to do now, the agent's runs among it. */
+    async settle() {
+      for (let i = 0; i < 50; i++) {
+        await executions.tick();
+        // The app's clock stands still, and what else the server does is dated by the database's.
+        const now = new Date(Math.max(app.now().getTime(), Date.now() + 1000));
+        if ((await drainOutbox(f.db, jobs, { now })) === 0) return;
+      }
+      throw new Error("it never came to rest");
+    },
+    /** An Assignment's row, of one of its executions. */
+    async given(executionId: string) {
+      const [row] = await f.db
+        .select()
+        .from(workspaceAppAssignments)
+        .where(eq(workspaceAppAssignments.executionId, executionId));
+      if (!row) throw new Error("it gave no work");
+      return row;
+    },
+    runOf: async (executionId: string) => {
+      const [row] = await f.db
+        .select({ run: schema.agentRuns, channel: schema.channels })
+        .from(workspaceAppAssignments)
+        .innerJoin(schema.agentRuns, eq(schema.agentRuns.id, workspaceAppAssignments.runId))
+        .innerJoin(schema.channels, eq(schema.channels.id, schema.agentRuns.channelId))
+        .where(and(eq(workspaceAppAssignments.executionId, executionId)));
+      if (!row) throw new Error("no run works on it");
+      return row;
+    },
+  };
+}

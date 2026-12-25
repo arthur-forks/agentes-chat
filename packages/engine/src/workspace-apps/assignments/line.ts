@@ -206,8 +206,7 @@ async function clearFiles(deps: AssignmentDeps, app: AppRef): Promise<void> {
               where m.org_id = ${app.orgId}::uuid and m.created_at >= ${at.toISOString()}::timestamptz - interval '1 day'
                 and m.meta->'appAssignment'->>'id' = ${id}`),
           );
-    await discardRoomFiles(
-      deps,
+    await discardRoomFiles({ db: deps.db, blobs: deps.blobs },
       app.orgId,
       [...files, ...made].flatMap((file) => file.id ?? []),
     );

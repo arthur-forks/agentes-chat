@@ -71,6 +71,7 @@ import {
   createAskAgentToolSource,
   createAskLocationToolSource,
   createAskUserToolSource,
+  createAssignmentToolSource,
   createBlobStoreResolver,
   createBlockToolSource,
   createBrowserHandoffToolSource,
@@ -890,6 +891,8 @@ export function buildEngine(o: EngineOptions) {
               speech: appSpeech,
               webhooks: appHooks,
             }),
+            // And how it hands in what an app asked of it.
+            createAssignmentToolSource({ blobs: artifacts.blobs }),
           ]
         : []),
       createContextToolSource(context),

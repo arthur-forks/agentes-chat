@@ -2714,9 +2714,9 @@ async function executeRunInner(
   };
   // Work a Workspace app gave its agent (ADR 0409 §12): its message holds no words, so the brief stands in for them.
   const assigned = run.background ? assignmentMarkOf(claimedTrigger?.meta) : null;
-  const work = assigned && (await assignedAsk(db, assigned));
-  if (assigned && !work) return fail(APP_WORK_OVER);
-  const trigger = triggerRows[0] && { ...triggerRows[0], body: work?.text ?? triggerRows[0].body };
+  const appWork = assigned && (await assignedAsk(db, assigned));
+  if (assigned && !appWork) return fail(APP_WORK_OVER);
+  const trigger = triggerRows[0] && { ...triggerRows[0], body: appWork?.text ?? triggerRows[0].body };
   // A welcome to a newcomer (`member_joined`): a light turn, words or a pass, no tools.
   const welcoming =
     (trigger?.meta as { notice?: { kind?: unknown } } | null | undefined)?.notice?.kind === "member_joined";
@@ -4935,7 +4935,7 @@ async function executeRunInner(
     toolGroups: Transcript["toolGroups"];
     loadedGroups: ToolContext["loadedGroups"];
   } | null = null;
-  let triggerText = work?.text ?? trigger?.body ?? topTrigger?.body ?? "";
+  let triggerText = appWork?.text ?? trigger?.body ?? topTrigger?.body ?? "";
   if (plan.kind !== "model" && !triggerText) {
     triggerText = (await getMessage(db, run.orgId, run.triggerMessageId))?.body ?? "";
   }
@@ -8479,7 +8479,7 @@ async function executeRunInner(
         const record = wantsQuiet ? "" : said;
         if (assigned) {
           const isOver = (await assignedWork(db, run.orgId, assigned)).level === null;
-          const ends = isOver || transcript.answerNudged || run.turns + 1 >= maxTurns || (work?.takesText && record);
+          const ends = isOver || transcript.answerNudged || run.turns + 1 >= maxTurns || (appWork?.takesText && record);
           if (ends) return finishBackground(isOver ? "" : record);
           transcript.answerNudged = true;
           appendUserText(transcript, ANSWER_OWED);
