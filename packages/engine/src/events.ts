@@ -1079,6 +1079,8 @@ export type OrgEvent =
   | { type: "membership.revoked"; orgId: string; userId: string; channelId?: string; quiet?: true }
   /** The channel is gone for everyone. */
   | { type: "channel.archived"; orgId: string; channelId: string }
+  /** Who reads a conversation nobody is a member of may have changed: whoever listens to it is looked at again. */
+  | { type: "channel.readers_changed"; orgId: string; channelId: string }
   /** Something every member of the org may see (org-wide issues, calendar): forwarded as `scope: "org"`. */
   | { type: "org.broadcast"; orgId: string; event: { type: string; [key: string]: unknown } };
 

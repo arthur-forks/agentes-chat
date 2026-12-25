@@ -2,6 +2,7 @@
 import { type Database, type Executor, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { ForbiddenError } from "../../errors";
 import { quietNoticeSql } from "../../notices";
+import { closedRefusal, orgStanding } from "../../standing";
 import { appConversationReaders } from "../../task-access";
 import { unreadOfThread } from "../../threads";
 import { agentsThatBuild } from "../guide";
@@ -76,6 +77,8 @@ export async function openAppConversation(
   db: Database,
   asking: Pick<AppPageAsking, "orgId" | "userId" | "app">,
 ): Promise<AppConversation> {
+  const closed = closedRefusal(await orgStanding(db, asking.orgId));
+  if (closed) throw closed;
   const { id } = await talkingOf(db, asking);
   await ensureAppConversation(db, id);
   return appConversation(db, asking);

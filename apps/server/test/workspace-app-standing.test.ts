@@ -111,6 +111,10 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/view`]: READ,
   [`GET ${APP}/view/reads`]: READ,
   [`GET ${APP}/access`]: READ,
+  [`GET ${APP}/conversation`]: { ...READ, held: "shut" },
+  // What is said there is a message as any other: it adds nothing to the app, and agents answer once a hold lifts.
+  [`POST ${APP}/conversation`]: { opens: [{}], held: "shut" },
+  [`POST ${APP}/conversation/fix`]: { opens: [{ json: { page: { version: 1 } } }], held: "shut" },
   [`GET ${APP}/activity`]: READ,
   [`GET ${APP}/audit`]: READ,
   [`GET ${APP}/executions/{execution}`]: READ,
@@ -297,9 +301,10 @@ async function seed(databases: AppDatabases) {
   const ownerUserId = user?.id as string;
   const [app] = await db
     .insert(schema.workspaceApps)
-    .values({ orgId, handle: "shop", name: "Shop", ownerUserId })
+    .values({ orgId, handle: "shop", name: "Shop", ownerUserId, builderAgentId: at.agentId })
     .returning();
   const appId = app?.id as string;
+  await db.insert(schema.agentScopes).values({ orgId, agentId: at.agentId as string, scope: "apps:build" });
   Object.assign(at, { orgId, app: "shop", appId, account: "till", webhook: "orders", schedule: "closing" });
   Object.assign(at, {
     version: "1",

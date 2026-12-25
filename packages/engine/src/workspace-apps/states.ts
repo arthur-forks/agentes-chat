@@ -6,7 +6,7 @@
 import { APP_KILLS_IN_A_ROW, type AppKills, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, type Executor, eq, inArray, isNotNull, schema, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../audit";
-import { publishListChanged } from "../events";
+import { publishListChanged, publishOrgEvent } from "../events";
 import { adminsOf } from "../notification-producers";
 import { notify } from "../notifications";
 import { getMembership, requireActiveMembership } from "../organizations";
@@ -281,9 +281,15 @@ interface ChangedDeps extends AppStateDeps {
 export async function appChanged(deps: ChangedDeps, app: AppRef, { state, passed }: AppNews): Promise<void> {
   await allOfAppChanged(deps.db, deps.pubsub, app);
   const [row] = await deps.db
-    .select({ testOf: workspaceApps.testOf })
+    .select({ testOf: workspaceApps.testOf, channelId: workspaceApps.conversationChannelId })
     .from(workspaceApps)
     .where(eq(workspaceApps.id, app.id));
+  if (row?.channelId)
+    await publishOrgEvent(deps.pubsub, {
+      type: "channel.readers_changed",
+      orgId: app.orgId,
+      channelId: row.channelId,
+    });
   // Nobody is told anything of a test: only what waits in it goes on.
   if (row?.testOf) return state ? itsWorkGoesOn(deps, app) : undefined;
   // Who may open a test, and whether it acts, is as its app has it.

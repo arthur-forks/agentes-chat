@@ -13,6 +13,7 @@ import {
   joinChannel,
   listChannels,
   listMembers,
+  listNotifications,
   listRecents,
   markThreadRead,
   messageCard,
@@ -116,12 +117,19 @@ describe("who is in it", () => {
   test("whoever loses the level reads, writes and hears nothing more from that moment", async () => {
     const { channelId } = await placeOf();
     await say("The total is wrong", {}, bia.id);
+    await say("@bia which total?");
+    await answered();
+    const told = async () => (await listNotifications(deps(), bia.id, a.f.org.id, { filter: "all" })).items;
+    expect(await told()).not.toEqual([]);
+    const kept = () => a.f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id));
+    const before = await kept();
     await a.f.db.delete(schema.workspaceAppAudience).where(eq(schema.workspaceAppAudience.userId, bia.id));
     expect(await refused(requireChannelAccess(a.f.db, bia.id, a.f.org.id, channelId))).toBe("forbidden");
     expect(await refused(say("And the tax", {}, bia.id))).toBe("forbidden");
+    expect(await told()).toEqual([]);
     await say("@bia what did you see?");
     await answered();
-    expect(await a.f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id))).toEqual([]);
+    expect(await kept()).toEqual(before);
   });
 
   test("it is in no list of conversations, and nobody joins it or is added to it", async () => {
@@ -212,7 +220,7 @@ describe("what is said in it", () => {
     await answered();
     const [notice] = await a.f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id));
     expect(notice?.source).toMatchObject({ workspaceAppId: a.app.id, appHandle: "long-work", label: "Long work" });
-    expect(await appConversation(a.f.db, as(bia.id))).toMatchObject({ unread: 2, mentions: 1 });
+    expect(await appConversation(a.f.db, as(bia.id))).toMatchObject({ unread: 1, mentions: 1 });
     const { rootId } = await placeOf();
     await markThreadRead(deps(), bia.id, a.f.org.id, rootId, new Date(Date.now() + 1000));
     expect(await appConversation(a.f.db, as(bia.id))).toMatchObject({ unread: 0, mentions: 0 });

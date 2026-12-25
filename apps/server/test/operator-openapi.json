@@ -6235,6 +6235,7 @@
                     "dm",
                     "task_conversation",
                     "file_conversation",
+                    "app_conversation",
                     "message",
                     "run",
                     "task",
@@ -10293,6 +10294,7 @@
               "administrator",
               "task_reader",
               "file_reader",
+              "app_editor",
               "shared_everyone",
               "shared_person",
               "shared_role",
@@ -10308,6 +10310,7 @@
               "not_channel_member",
               "not_task_reader",
               "not_file_reader",
+              "not_app_editor",
               "not_shared",
               "unknown"
             ],
@@ -17133,7 +17136,7 @@
           {
             "schema": {
               "type": "string",
-              "enum": ["channel", "dm", "task", "file"],
+              "enum": ["channel", "dm", "task", "file", "app"],
               "description": "`channel`, `dm` (a direct conversation), `task` (a task's conversation) or `file` (a live file's conversation). Absent: all of them."
             },
             "required": false,
