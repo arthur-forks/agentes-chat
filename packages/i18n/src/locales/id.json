@@ -20176,7 +20176,11 @@
         "notifyRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memberi tahu {{who}}",
         "notifyApproved": "Mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
         "notifyDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
-        "notifyTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}"
+        "notifyTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
+        "agentRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memberi pekerjaan kepada {{agent}}",
+        "agentApproved": "Mengizinkan aplikasi ruang kerja {{app}} memberi pekerjaan kepada {{agent}}",
+        "agentDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memberi pekerjaan kepada {{agent}}",
+        "agentTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memberi pekerjaan kepada {{agent}}"
       },
       "workspaceAppFile": {
         "shared": "Membagikan {{file}} ke aplikasi ruang kerja {{app}}",
@@ -20210,6 +20214,11 @@
         "away": "Mengizinkan aplikasi ruang kerja {{app}} membaca atas namanya, juga saat tidak ada",
         "takenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} membaca atas namanya",
         "ended": "Menghentikan aplikasi ruang kerja {{app}} membaca atas nama seseorang"
+      },
+      "workspaceAppAgent": {
+        "gave": "Memberi pekerjaan kepada {{agent}}",
+        "on": "Mengizinkan {{agent}} menerima pekerjaan dari aplikasi ruang kerja {{app}}, hingga {{share}}% anggaran",
+        "off": "Tidak lagi membiarkan {{agent}} menerima pekerjaan dari aplikasi ruang kerja {{app}}"
       },
       "workspaceAppSignInClient": {
         "saved": "Menyimpan Klien login untuk {{host}}",
@@ -23910,7 +23919,6 @@
     "sections": {
       "asked": "Diminta oleh orang",
       "delegated": "Diminta agen",
-      "background": "Rutinitas di latar belakang",
       "returns": "Tindak lanjut"
     },
     "state": {
@@ -27750,6 +27758,7 @@
       "rate": "terlalu banyak dalam waktu singkat",
       "posts": "seberapa sering ia bisa memposting dalam sehari",
       "executions": "berapa banyak eksekusi yang boleh berjalan bersamaan",
+      "assignments": "berapa banyak pekerjaan yang boleh menunggu agen",
       "statement": "seberapa besar sebuah perintah pada datanya",
       "data": "seberapa banyak data yang boleh ia simpan",
       "other": "yang boleh dipakai satu aplikasi"
@@ -28353,6 +28362,13 @@
         "gone": "Eksekusi ini tidak punya langkah itu.",
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Akhir eksekusi lain",
+        "waitsForAgent": "Jawaban agen",
+        "work": {
+          "unfit": "Jawabannya tidak sesuai dengan yang diminta aplikasi",
+          "confidential": "Ia membaca sesuatu yang rahasia, jadi aplikasi tidak menerima apa pun",
+          "outOfBudget": "Bagian aplikasi dalam anggaran agen sudah habis",
+          "unavailable": "Agen tidak menerima pekerjaan dari aplikasi ini"
+        },
         "cleanup": "Pembersihan",
         "state": {
           "running": "Berjalan",
@@ -28423,6 +28439,18 @@
       "hereLent": "Atas nama {{names}}",
       "lent": "Orang yang mengizinkan: {{total}}",
       "lentAsk": "Hentikan {{name}} membaca atas nama orang?"
+    },
+    "work": {
+      "hint": "Aplikasi yang boleh memberi agen ini pekerjaan dan menerima satu jawaban. Jika satu dimatikan, pekerjaan agen untuk aplikasi itu berhenti.",
+      "waits": "Menunggu pengelola agen menyalakannya",
+      "share": "Bagian dari anggaran bulanan",
+      "upTo": "Hingga {{share}}% anggaran bulanan agen",
+      "used": "{{percent}} dari bagian itu terpakai bulan ini",
+      "onPlan": "Agen berpikir dengan paket, jadi batas paket itu yang berlaku.",
+      "level": "Yang boleh dilakukan agen",
+      "look": "Hanya melihat dan memberi tahu",
+      "act": "Boleh bertindak",
+      "actLine": "Perubahan di aplikasi yang terhubung dan hal sensitif tetap meminta izin orang setiap kali."
     },
     "posts": {
       "badge": "Aplikasi",
@@ -28502,6 +28530,7 @@
       "event": "Pesan yang diterima",
       "outside": "Panggilan ke luar",
       "executions": "Eksekusi yang dimulai",
+      "assignments": "Pekerjaan yang diberikan kepada agen",
       "recordings": "Rekaman yang diubah menjadi teks",
       "builds": "Pembuatan Versi",
       "starts": "Berapa kali kodenya dimulai",
@@ -28593,6 +28622,9 @@
       "wikiLine": "Halaman yang bisa dibuka semua orang di ruang kerja.",
       "view": "Bisa meminta orang mengizinkannya membaca atas nama mereka",
       "viewLine": "Yang bisa dilihat masing-masing, kecuali pesan langsungnya. Setiap orang memutuskan sendiri.",
+      "agent": "Bisa memberi pekerjaan kepada agen untuk {{label}}",
+      "agentLine": "Agen membaca yang ditulis aplikasi dan menyerahkan satu jawaban. Pengelola agenlah yang menyalakannya.",
+      "pickAgent": "Pilih agen",
       "pickChannel": "Pilih kanal",
       "pickFolder": "Pilih folder",
       "everyoneFiles": "File yang dibagikan ke semua orang",
@@ -28617,7 +28649,7 @@
         "webhook": "Webhook",
         "place": "Tempat di ruang kerja",
         "audience": "Di ruang kerja",
-        "tool": "Untuk agen"
+        "tool": "Agen"
       },
       "tickAll": "Centang semua",
       "untickAll": "Hapus semua centang",
@@ -28689,6 +28721,7 @@
         "folder": "Folder",
         "wiki": "Wiki",
         "view": "Membaca atas nama orang",
+        "agent": "Agen",
         "name": "Nama",
         "description": "Deskripsi",
         "language": "Bahasa"

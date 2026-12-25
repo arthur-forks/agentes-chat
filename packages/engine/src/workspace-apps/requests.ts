@@ -421,10 +421,11 @@ export async function changeAppAccess(
         kind === "channel" ? { history: withHistory, posts: !!postsFrom } : {},
       );
     const agentsOut = await takeAgentsBack(tx, app, change.agentsOut ?? []);
-    for (const { need, agentId, level } of agentsOut)
+    for (const { need, agentId, agentName, level } of agentsOut)
       await auditReach(tx, app, "taken_back", agentPiece({ need, label: "" }), by, {
         label: undefined,
         agentId,
+        agentName,
         level,
       });
     if (change.placesOn?.length) {

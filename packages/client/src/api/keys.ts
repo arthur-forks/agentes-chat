@@ -229,6 +229,8 @@ export const keys = {
   workspaceAppView: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "view", app] as const,
   workspaceAppViewReads: (orgId: string, app: string, kind: string | null, search: string) =>
     ["org", orgId, "workspace-app-reach", "view", app, "reads", kind, search] as const,
+  agentAppWork: (orgId: string, agentId: string) =>
+    ["org", orgId, "workspace-app-reach", "agent-work", agentId] as const,
   workspaceAppSignInClients: (orgId: string) => ["org", orgId, "workspace-app-reach", "sign-in-clients"] as const,
   workspaceAppSignIn: (orgId: string, id: string) => ["org", orgId, "workspace-app-sign-in", id] as const,
   /** One of its webhooks, and under it the record of its calls. */

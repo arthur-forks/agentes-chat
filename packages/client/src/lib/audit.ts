@@ -169,6 +169,17 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   if (post) return t(`audit.change.workspaceAppPost.${post}`);
   const messages = MESSAGE_CHANGES[row.action];
   if (messages) return t(`audit.change.workspaceAppMessages.${messages}`, { app: auditStr(row.details.app) ?? "" });
+  // Work it gave an agent (ADR 0409 §12), and what the agent's manager lets it give.
+  if (row.action === "workspace_app.work_given")
+    return t("audit.change.workspaceAppAgent.gave", {
+      agent: auditStr(row.details.agent) ?? t("audit.change.area.agent"),
+    });
+  if (row.action === "workspace_app.agent_work_changed")
+    return t(`audit.change.workspaceAppAgent.${row.details.isOn === true ? "on" : "off"}`, {
+      app: auditStr(row.details.app) ?? "",
+      agent: auditStr(row.details.agent) ?? t("audit.change.area.agent"),
+      share: Number(row.details.share) || 0,
+    });
   // One of its Listeners (ADR 0407 §10). Which key of it is the app's own data, which no entry has.
   const listening = LISTENER_CHANGES[row.action];
   if (listening) {
@@ -182,7 +193,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   }
   const appReach = appReachChange(row);
   if (appReach) {
-    const { app, tool, name, host, account, webhook, listener, place } = row.details;
+    const { app, tool, name, host, account, webhook, listener, place, agentName } = row.details;
     const is = row.details.kind === "view" ? "view" : (APP_PLACES.find((one) => one === row.details.is) ?? "folder");
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
@@ -191,6 +202,8 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       account: auditStr(account) ?? "",
       webhook: auditStr(webhook) ?? "",
       listener: auditStr(listener) ?? "",
+      // Asked for, none is chosen yet. One the reader may not know of isn't named.
+      agent: auditStr(agentName) ?? t("audit.change.area.agent"),
       place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
       who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
     });
@@ -364,6 +377,8 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(WEBHOOK_REACH, action) ? WEBHOOK_REACH[action as keyof typeof WEBHOOK_REACH] : null;
   if (details.kind === "listener")
     return Object.hasOwn(LISTENER_REACH, action) ? LISTENER_REACH[action as keyof typeof LISTENER_REACH] : null;
+  if (details.kind === "agent")
+    return Object.hasOwn(AGENT_CHANGES, action) ? AGENT_CHANGES[action as keyof typeof AGENT_CHANGES] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   // What it may ask of people reads as a place it is given: see `is` where the entry is said.
@@ -396,6 +411,13 @@ const HOST_CHANGES = {
   "workspace_app.reach_approved": "hostApproved",
   "workspace_app.reach_declined": "hostDeclined",
   "workspace_app.reach_taken_back": "hostTakenBack",
+} as const;
+/** An agent it gives work to (ADR 0409 §12). */
+const AGENT_CHANGES = {
+  "workspace_app.reach_requested": "agentRequested",
+  "workspace_app.reach_approved": "agentApproved",
+  "workspace_app.reach_declined": "agentDeclined",
+  "workspace_app.reach_taken_back": "agentTakenBack",
 } as const;
 /** An address outside services call it at (ADR 0406 §9). */
 const WEBHOOK_REACH = {

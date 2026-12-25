@@ -6,6 +6,7 @@
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import type {
+  AppAgentLevel,
   WorkspaceAppAccess,
   WorkspaceAppAccessChange,
   WorkspaceAppLevel,
@@ -27,6 +28,8 @@ export type PlacePiece = Extract<WorkspaceAppReachPiece, { kind: "place" }>;
 /** A place a person picks: which channel, or which folder. The wiki is one. */
 export const isPicked = (piece: WorkspaceAppReachPiece): piece is PlacePiece =>
   piece.kind === "place" && piece.is !== "wiki";
+/** An agent it gives work to: a person picks which, and how far that may go (ADR 0409 §12). */
+export type AgentPiece = Extract<WorkspaceAppReachPiece, { kind: "agent" }>;
 /**
  * Of a channel, whether whoever approves it says how far back it reads. Not where that is all it asks for, nor where the
  * channel picked is the one it reads already and only posting there is new: it goes on reading as it does.
@@ -39,7 +42,7 @@ export const choosesHistory = ({ history, adds, now }: PlacePiece, picked: strin
 const isPrivately = (piece: WorkspaceAppReachPiece) => piece.kind === "audience" && piece.privately !== undefined;
 /** What a person ticks by itself: it reaches anywhere, opens private channels to people, or waits for a place. */
 const byItself = (piece: WorkspaceAppReachPiece) =>
-  Boolean(piece.anywhere) || isPrivately(piece) || (isPicked(piece) && !piece.now);
+  Boolean(piece.anywhere) || isPrivately(piece) || piece.kind === "agent" || (isPicked(piece) && !piece.now);
 
 /** What starts ticked, and what "Tick all" ticks: everything but what a person ticks by itself. */
 export const ticksOf = (pieces: Pieces): Set<string> =>
@@ -70,6 +73,7 @@ const GROUPS = {
   audience: "audience",
   notify: "audience",
   tool: "tool",
+  agent: "tool",
 } as const satisfies Record<WorkspaceAppReachPiece["kind"], string>;
 /** Past this many a request is read under headings. */
 const FLAT = 6;
@@ -92,6 +96,7 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     later: new Set<string>(),
     picks: {} as Record<string, string>,
     history: new Set<string>(),
+    act: new Set<string>(),
   };
   const [state, setState] = useState(start);
   // Another request in the same place starts over.
@@ -99,14 +104,18 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
   const choiceOf = (piece: ToolPiece): Choice => now.choices[piece.id] ?? piece.choice;
   // Only with its box can it be left out: one thing alone has none, unless a person has to mean it.
   const boxed = pieces.length > 1 || pieces.some((piece) => piece.anywhere || isPrivately(piece));
-  /** Of a place, which one: picked, or the one it reads already. */
-  const pickOf = (piece: PlacePiece) => now.picks[piece.id] ?? piece.now;
+  /** Of a place, which one: picked, or the one it reads already. Of an agent, the one picked. */
+  const pickOf = (piece: PlacePiece | AgentPiece) =>
+    now.picks[piece.id] ?? (piece.kind === "place" ? piece.now : undefined);
+  /** How far an agent may go in its work: it only looks, until a person says more. */
+  const levelOf = (piece: AgentPiece): AppAgentLevel => (now.act.has(piece.id) ? "act" : "look");
   /** Of a channel, whether it reads what was said before. One that asks for that alone does. */
   const readsHistory = (piece: PlacePiece) => !choosesHistory(piece, pickOf(piece)) || now.history.has(piece.id);
   const approvalOf = (piece: WorkspaceAppReachPiece, isPrivate: ReadonlySet<string>): WorkspaceAppReachApproval => {
     const { id } = piece;
     if (piece.kind === "tool") return { id, approval: choiceOf(piece) };
     if (isPrivately(piece)) return { id, knowsPrivate: true };
+    if (piece.kind === "agent") return { id, agent: { id: pickOf(piece) ?? "", level: levelOf(piece) } };
     if (!isPicked(piece)) return { id };
     if (piece.is === "folder") return { id, place: { folder: pickOf(piece) } };
     const channel = pickOf(piece);
@@ -130,9 +139,16 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
     sweep: (some: Pieces) => setState({ ...now, ticks: sweep(some, now.ticks) }),
     choose: (piece: string, choice: Choice) => setState({ ...now, choices: { ...now.choices, [piece]: choice } }),
     pickOf,
-    /** Which one a place is. Picking it ticks it. */
+    /** Which one a place or an agent is. Picking it ticks it. */
     pick: (piece: string, place: string) =>
       setState({ ...now, picks: { ...now.picks, [piece]: place }, ticks: new Set([...now.ticks, piece]) }),
+    levelOf,
+    setLevel: (piece: string, level: AppAgentLevel) => {
+      const act = new Set(now.act);
+      if (level === "act") act.add(piece);
+      else act.delete(piece);
+      setState({ ...now, act });
+    },
     readsHistory,
     readHistory: (piece: string, yes: boolean) => {
       const history = new Set(now.history);
@@ -140,9 +156,10 @@ export function useReachTicks({ id, pieces }: Pick<WorkspaceAppReachRequest, "id
       else history.delete(piece);
       setState({ ...now, history });
     },
-    /** Why its box can't be ticked: no place is picked yet, or only a member of the private channels may. */
+    /** Why its box can't be ticked: no place or agent is picked yet, or only a member of the private channels may. */
     held: (piece: WorkspaceAppReachPiece) =>
-      (isPicked(piece) && !pickOf(piece)) || (piece.kind === "audience" && piece.privately?.member === false),
+      ((isPicked(piece) || piece.kind === "agent") && !pickOf(piece)) ||
+      (piece.kind === "audience" && piece.privately?.member === false),
     /** Whether an account's own dialog comes right after the approval, or it is connected later. */
     connectsNow: (piece: string) => !now.later.has(piece),
     connectNow: (piece: string, yes: boolean) => {
@@ -196,6 +213,7 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
   if (piece.kind === "listener") return t("workspaceApps.reach.listener", { listener: piece.listener });
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
   if (piece.kind === "view") return t("workspaceApps.reach.view");
+  if (piece.kind === "agent") return t("workspaceApps.reach.agent", { label: fieldsSaid(t, [piece.label]) });
   if (piece.kind === "place")
     return t(`workspaceApps.reach.${placeAsks(piece)}`, { label: fieldsSaid(t, [piece.label]) });
   const who = subjectName(t, piece.who, names);
@@ -225,6 +243,7 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "webhook") return webhookNotes(t, piece);
   if (piece.kind === "listener") return listenerNotes(t, piece);
   if (piece.kind === "place") return placeNotes(t, piece);
+  if (piece.kind === "agent") return [t("workspaceApps.reach.agentLine")];
   if (piece.kind === "view")
     return [t("workspaceApps.reads.for", { label: fieldsSaid(t, [piece.label]) }), t("workspaceApps.reach.viewLine")];
   if (piece.kind === "audience") return piece.privately ? privatelyNotes(t, piece.privately) : [];

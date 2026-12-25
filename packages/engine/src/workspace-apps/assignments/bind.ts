@@ -55,7 +55,11 @@ export type GivenAgent = typeof given.$inferSelect;
  * Takes these Needs' agents back, whatever Version runs, and answers with them. What they work on for them ends, and what an
  * agent's manager had said of the app is forgotten once no Need stands for that agent: given again, it starts off.
  */
-export async function takeAgentsBack(tx: Executor, app: AppRef, needs: readonly string[]): Promise<GivenAgent[]> {
+export async function takeAgentsBack(
+  tx: Executor,
+  app: AppRef,
+  needs: readonly string[],
+): Promise<(GivenAgent & { agentName?: string })[]> {
   if (needs.length === 0) return [];
   const gone = await tx
     .delete(given)
@@ -74,5 +78,17 @@ export async function takeAgentsBack(tx: Executor, app: AppRef, needs: readonly 
     .from(given)
     .where(and(eq(given.appId, shares.appId), eq(given.agentId, shares.agentId)));
   await tx.delete(shares).where(and(eq(shares.appId, app.id), sql`not exists ${still}`));
-  return gone;
+  const names = await tx
+    .select({ id: agents.id, name: agents.name })
+    .from(agents)
+    .where(
+      and(
+        eq(agents.orgId, app.orgId),
+        inArray(
+          agents.id,
+          gone.map(({ agentId }) => agentId),
+        ),
+      ),
+    );
+  return gone.map((one) => ({ ...one, agentName: names.find(({ id }) => id === one.agentId)?.name }));
 }

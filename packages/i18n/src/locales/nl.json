@@ -20902,7 +20902,11 @@
         "notifyRequested": "Gevraagd of de werkruimte-app {{app}} meldingen mag sturen aan {{who}}",
         "notifyApproved": "De werkruimte-app {{app}} mag meldingen sturen aan {{who}}",
         "notifyDeclined": "Niet toegestaan dat de werkruimte-app {{app}} meldingen stuurt aan {{who}}",
-        "notifyTakenBack": "De werkruimte-app {{app}} mag geen meldingen meer sturen aan {{who}}"
+        "notifyTakenBack": "De werkruimte-app {{app}} mag geen meldingen meer sturen aan {{who}}",
+        "agentRequested": "Gevraagd of de werkruimte-app {{app}} werk aan {{agent}} mag geven",
+        "agentApproved": "De werkruimte-app {{app}} mag werk aan {{agent}} geven",
+        "agentDeclined": "Niet toegestaan dat de werkruimte-app {{app}} werk aan {{agent}} geeft",
+        "agentTakenBack": "De werkruimte-app {{app}} mag geen werk meer aan {{agent}} geven"
       },
       "workspaceAppFile": {
         "shared": "{{file}} gedeeld met de werkruimte-app {{app}}",
@@ -20936,6 +20940,11 @@
         "away": "De werkruimte-app {{app}} namens zichzelf laten lezen, ook bij afwezigheid",
         "takenBack": "De werkruimte-app {{app}} niet meer namens zichzelf laten lezen",
         "ended": "De werkruimte-app {{app}} niet meer namens iemand laten lezen"
+      },
+      "workspaceAppAgent": {
+        "gave": "Heeft werk aan {{agent}} gegeven",
+        "on": "{{agent}} mag werk aannemen van de werkruimte-app {{app}}, tot {{share}}% van het budget",
+        "off": "{{agent}} mag geen werk meer aannemen van de werkruimte-app {{app}}"
       },
       "workspaceAppSignInClient": {
         "saved": "Heeft de Inlogclient voor {{host}} opgeslagen",
@@ -24768,7 +24777,6 @@
     "sections": {
       "asked": "Gevraagd door mensen",
       "delegated": "Gevraagd door agents",
-      "background": "Routines op de achtergrond",
       "returns": "Opvolgingen"
     },
     "state": {
@@ -28678,6 +28686,7 @@
       "rate": "te veel in korte tijd",
       "posts": "hoe vaak hij op een dag kan posten",
       "executions": "hoeveel uitvoeringen tegelijk bezig mogen zijn",
+      "assignments": "hoeveel werk op een agent mag wachten",
       "statement": "hoe groot een opdracht op zijn gegevens mag zijn",
       "data": "hoeveel gegevens hij mag bewaren",
       "other": "wat één app mag gebruiken"
@@ -29318,6 +29327,13 @@
         "gone": "Deze uitvoering heeft die stap niet.",
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Het einde van een andere uitvoering",
+        "waitsForAgent": "Het antwoord van een agent",
+        "work": {
+          "unfit": "Het antwoord paste niet bij wat de app vroeg",
+          "confidential": "De agent las iets vertrouwelijks, dus de app krijgt niets",
+          "outOfBudget": "Het deel van de app in het budget van de agent is op",
+          "unavailable": "De agent neemt geen werk aan van de app"
+        },
         "cleanup": "Opruimen",
         "state": {
           "running": "Actief",
@@ -29391,6 +29407,18 @@
       "hereLent": "Namens {{names}}",
       "lent": "Mensen die het toestaan: {{total}}",
       "lentAsk": "{{name}} niet meer namens mensen laten lezen?"
+    },
+    "work": {
+      "hint": "Apps die deze agent werk mogen geven en één antwoord terugkrijgen. Zet je er een uit, dan stopt waar de agent voor die app aan werkt.",
+      "waits": "Wacht tot wie de agent beheert het aanzet",
+      "share": "Deel van het maandbudget",
+      "upTo": "Tot {{share}}% van het maandbudget van de agent",
+      "used": "{{percent}} van dat deel gebruikt deze maand",
+      "onPlan": "De agent denkt met een abonnement, dus de limieten daarvan gelden.",
+      "level": "Wat de agent mag doen",
+      "look": "Alleen kijken en vertellen",
+      "act": "Mag handelen",
+      "actLine": "Bij een wijziging in een gekoppelde app en bij alles wat gevoelig ligt, wordt nog steeds elke keer een persoon gevraagd."
     },
     "posts": {
       "badge": "App",
@@ -29477,6 +29505,7 @@
       "event": "Gehoorde berichten",
       "outside": "Aanroepen naar buiten",
       "executions": "Gestarte uitvoeringen",
+      "assignments": "Werk aan agents gegeven",
       "recordings": "Opnamen omgezet in tekst",
       "builds": "Gebouwde Versies",
       "starts": "Starts van zijn code",
@@ -29571,6 +29600,9 @@
       "wikiLine": "De pagina's die iedereen in de werkruimte kan openen.",
       "view": "De app kan mensen vragen namens hen te mogen lezen",
       "viewLine": "Wat ieder van hen kan zien, behalve hun directe berichten. Iedereen beslist zelf.",
+      "agent": "Hij kan een agent werk geven voor {{label}}",
+      "agentLine": "De agent leest wat de app schrijft en levert één antwoord in. Wie de agent beheert, zet dit aan.",
+      "pickAgent": "Kies een agent",
       "pickChannel": "Kies een kanaal",
       "pickFolder": "Kies een map",
       "everyoneFiles": "Bestanden gedeeld met iedereen",
@@ -29596,7 +29628,7 @@
         "webhook": "Webhooks",
         "place": "Plekken in de werkruimte",
         "audience": "In de werkruimte",
-        "tool": "Voor agents"
+        "tool": "Agents"
       },
       "tickAll": "Alles aanvinken",
       "untickAll": "Alles uitvinken",
@@ -29669,6 +29701,7 @@
         "folder": "Map",
         "wiki": "Wiki",
         "view": "Leest namens mensen",
+        "agent": "Agent",
         "name": "Naam",
         "description": "Beschrijving",
         "language": "Taal"

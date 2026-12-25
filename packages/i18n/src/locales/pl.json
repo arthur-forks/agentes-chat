@@ -22190,7 +22190,11 @@
         "notifyRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} powiadamiała: {{who}}",
         "notifyApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} powiadamiać: {{who}}",
         "notifyDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} powiadamiać: {{who}}",
-        "notifyTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na powiadamianie: {{who}}"
+        "notifyTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na powiadamianie: {{who}}",
+        "agentRequested": "Poproszono o zgodę, by aplikacja przestrzeni roboczej {{app}} zlecała pracę agentowi: {{agent}}",
+        "agentApproved": "Pozwolono aplikacji przestrzeni roboczej {{app}} zlecać pracę agentowi: {{agent}}",
+        "agentDeclined": "Nie pozwolono aplikacji przestrzeni roboczej {{app}} zlecać pracy agentowi: {{agent}}",
+        "agentTakenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na zlecanie pracy agentowi: {{agent}}"
       },
       "workspaceAppFile": {
         "shared": "Udostępniono aplikacji przestrzeni roboczej {{app}} plik {{file}}",
@@ -22224,6 +22228,11 @@
         "away": "Zezwolono aplikacji przestrzeni roboczej {{app}} na czytanie we własnym imieniu, także pod nieobecność",
         "takenBack": "Cofnięto aplikacji przestrzeni roboczej {{app}} zgodę na czytanie we własnym imieniu",
         "ended": "Zatrzymano czytanie przez aplikację przestrzeni roboczej {{app}} w czyimś imieniu"
+      },
+      "workspaceAppAgent": {
+        "gave": "Zlecono pracę agentowi: {{agent}}",
+        "on": "Pozwolono przyjmować pracę od aplikacji przestrzeni roboczej {{app}}, do {{share}}% budżetu, agent: {{agent}}",
+        "off": "Wyłączono przyjmowanie pracy od aplikacji przestrzeni roboczej {{app}}, agent: {{agent}}"
       },
       "workspaceAppSignInClient": {
         "saved": "Zapisano Klienta logowania dla {{host}}",
@@ -26145,7 +26154,6 @@
     "sections": {
       "asked": "Zlecone przez osoby",
       "delegated": "Zlecone przez agentów",
-      "background": "Rutyny w tle",
       "returns": "Follow-upy"
     },
     "state": {
@@ -30200,6 +30208,7 @@
       "rate": "za dużo w krótkim czasie",
       "posts": "ile razy dziennie może publikować",
       "executions": "ile wykonań może trwać jednocześnie",
+      "assignments": "ile pracy może czekać na agenta",
       "statement": "rozmiar polecenia na jej danych",
       "data": "ile danych może przechowywać",
       "other": "tyle, ile może użyć jedna aplikacja"
@@ -30914,6 +30923,13 @@
         "gone": "To wykonanie nie ma takiego kroku.",
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Koniec innego wykonania",
+        "waitsForAgent": "Odpowiedź agenta",
+        "work": {
+          "unfit": "Odpowiedź nie pasowała do tego, o co prosiła aplikacja",
+          "confidential": "Agent przeczytał coś poufnego, więc aplikacja nic nie dostaje",
+          "outOfBudget": "Skończyła się część budżetu agenta dla aplikacji",
+          "unavailable": "Agent nie przyjmuje pracy od aplikacji"
+        },
         "cleanup": "Sprzątanie",
         "state": {
           "running": "W toku",
@@ -30993,6 +31009,18 @@
       "hereLent": "W imieniu: {{names}}",
       "lent": "Osoby, które zezwalają: {{total}}",
       "lentAsk": "Nie pozwalać już {{name}} czytać w imieniu ludzi?"
+    },
+    "work": {
+      "hint": "Aplikacje, które mogą zlecić temu agentowi pracę i dostać jedną odpowiedź. Gdy którąś wyłączysz, praca agenta dla niej się zatrzyma.",
+      "waits": "Czeka, aż włączy to osoba, która zarządza agentem",
+      "share": "Część miesięcznego budżetu",
+      "upTo": "Do {{share}}% miesięcznego budżetu agenta",
+      "used": "Wykorzystano {{percent}} tej części w tym miesiącu",
+      "onPlan": "Agent myśli w ramach planu, więc obowiązują limity tego planu.",
+      "level": "Co może robić agent",
+      "look": "Tylko patrzy i informuje",
+      "act": "Może działać",
+      "actLine": "Zmiana w połączonej aplikacji i wszystko, co wrażliwe, nadal za każdym razem wymaga zgody człowieka."
     },
     "posts": {
       "badge": "Aplikacja",
@@ -31093,6 +31121,7 @@
       "event": "Otrzymane wiadomości",
       "outside": "Wywołania na zewnątrz",
       "executions": "Rozpoczęte wykonania",
+      "assignments": "Praca zlecona agentom",
       "recordings": "Nagrania zamienione na tekst",
       "builds": "Kompilacje",
       "starts": "Uruchomienia jej kodu",
@@ -31193,6 +31222,9 @@
       "wikiLine": "Strony, które może otworzyć każdy w przestrzeni roboczej.",
       "view": "Może prosić ludzi o zgodę na czytanie w ich imieniu",
       "viewLine": "To, co widzi każda z tych osób, oprócz jej wiadomości bezpośrednich. Każda osoba decyduje sama.",
+      "agent": "Może zlecać pracę agentowi, do czego: {{label}}",
+      "agentLine": "Agent czyta to, co pisze aplikacja, i oddaje jedną odpowiedź. Włącza to osoba, która zarządza agentem.",
+      "pickAgent": "Wybierz agenta",
       "pickChannel": "Wybierz kanał",
       "pickFolder": "Wybierz folder",
       "everyoneFiles": "Pliki udostępnione wszystkim",
@@ -31220,7 +31252,7 @@
         "webhook": "Webhooki",
         "place": "Miejsca w przestrzeni roboczej",
         "audience": "W przestrzeni roboczej",
-        "tool": "Dla agentów"
+        "tool": "Agenci"
       },
       "tickAll": "Zaznacz wszystko",
       "untickAll": "Odznacz wszystko",
@@ -31295,6 +31327,7 @@
         "folder": "Folder",
         "wiki": "Wiki",
         "view": "Czyta w imieniu ludzi",
+        "agent": "Agent",
         "name": "Nazwa",
         "description": "Opis",
         "language": "Język"

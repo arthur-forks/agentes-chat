@@ -70,6 +70,8 @@ import type {
   Agent,
   AgentAccess,
   AgentAction,
+  AgentAppWork,
+  AgentAppWorkChange,
   AgentAudience,
   AgentBrain,
   AgentBrainInput,
@@ -1963,6 +1965,9 @@ export interface ApiClient {
       app: string,
       asked: { kind?: WorkspaceAppViewReadKind; search?: string; after?: string },
     ): Promise<WorkspaceAppViewReads>;
+    /** The apps that may give an agent work, and what its manager lets each do. */
+    agentWork(orgId: string, agentId: string): Promise<AgentAppWork>;
+    changeAgentWork(orgId: string, agentId: string, appId: string, change: AgentAppWorkChange): Promise<AgentAppWork>;
     /** What each app that is open to me holds of mine. */
     lent(orgId: string): Promise<WorkspaceAppLent[]>;
     /** Finishes one that came back to the phone's or the desktop app. */

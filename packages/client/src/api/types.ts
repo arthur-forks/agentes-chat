@@ -432,7 +432,11 @@ export type WorkspaceAppReachPiece = {
       adds?: ("read" | "history" | "post")[];
       now?: string;
     }
+  /** It may give work to an agent (ADR 0409 §12), which whoever approves it picks. `label`: what the app says it is for. */
+  | { kind: "agent"; need: string; label: string }
 );
+/** How far an agent may go in an app's work: it looks and tells, or it may act too. */
+export type AppAgentLevel = "look" | "act";
 /** `channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the pages open to everyone. */
 export type WorkspaceAppPlaceKind = "channel" | "folder" | "wiki";
 
@@ -469,13 +473,14 @@ export interface WorkspaceAppReachRequest {
 /**
  * A piece to approve. `approval`: of a tool, whether an agent's call asks. `place`: of one that is picked, which it is.
  * `knowsPrivate`: of whom it opens to, that I know of the private channels they may come to see (`privately`), and of a
- * channel, that I know it is private.
+ * channel, that I know it is private. `agent`: which one it gives work to, and how far that may go.
  */
 export interface WorkspaceAppReachApproval {
   id: string;
   approval?: WorkspaceAppTool["choice"];
   place?: { channel?: string; folder?: string; history?: boolean };
   knowsPrivate?: true;
+  agent?: { id: string; level: AppAgentLevel };
 }
 
 /** Who may use an app, and what it asks (`GET …/workspace-apps/{app}/access`). */
@@ -529,11 +534,55 @@ export interface WorkspaceAppAccess {
   view?: { label: string | null; approvedAt: string; used: boolean; hears: boolean; lent: number } | null;
   /** Its live Version asks people for that and nobody approves it any more. */
   viewMissing?: { label: string; asked: boolean } | null;
+  /** The agents it may give work to. Absent from a server of before it could. */
+  agents?: WorkspaceAppGivenAgent[];
+  /** What its live Version gives work to and nobody chose an agent for. */
+  agentsMissing?: { need: string; label: string; asked: boolean }[];
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   /** What it asks now. */
   request: WorkspaceAppReachRequest | null;
 }
+/** What an agent's manager says of an app that may give it work (ADR 0409 §12). */
+export interface AppWorkShare {
+  /** Null: its manager said nothing yet, and it takes no work until they do. */
+  isOn: boolean | null;
+  /** The most of the agent's month it may spend, of a hundred. */
+  share: number;
+  level: AppAgentLevel;
+  /** How far it was approved to go. `level` is never further. */
+  approved: AppAgentLevel;
+}
+export interface WorkspaceAppGivenAgent extends AppWorkShare {
+  /** Its name in the app. */
+  need: string;
+  /** What the app says it is for. Null: its live Version doesn't have it. */
+  label: string | null;
+  /** `name` null: a private one I may not know of. `manages`: I decide whether it takes the app's work. */
+  agent: { id: string; name: string | null; manages: boolean };
+  approvedAt: string;
+  used: boolean;
+}
+/** The apps that may give an agent work, as whoever sees how it works reads them (`GET …/agents/{agent}/workspace-apps`). */
+export interface AgentAppWork {
+  /** Whether I decide. */
+  manages: boolean;
+  /** It thinks on a plan, whose own limits hold: an app spends none of the budget. */
+  onPlan: boolean;
+  apps: (AppWorkShare & {
+    app: { id: string; handle: string; name: string };
+    /** How much of what it may spend it did this month, of a hundred. */
+    used: number;
+    /** The same as money, for whoever sees what the workspace spends. */
+    cost: { spentNanoUsd: number; limitNanoUsd: number } | null;
+    /** What the agent works on for it now, and what stands in line behind that. */
+    working: number;
+    waiting: number;
+  })[];
+}
+/** What isn't named stays. Switched off, what the agent works on for the app is stopped. */
+export type AgentAppWorkChange = Partial<{ isOn: boolean; share: number; level: AppAgentLevel }>;
+
 /** A place of the workspace an app reads, or a channel it posts in. */
 export interface WorkspaceAppReadPlace {
   /** Its name in the app. */
@@ -595,7 +644,8 @@ export interface FileWorkspaceApp {
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
  * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
- * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name. `notify`: people it isn't open to that it may notify, or no more.
+ * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name.
+ * `agentsOut` and `agentsAgain`: the agents it gives work to. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -613,6 +663,8 @@ export interface WorkspaceAppAccessChange {
   placesOn?: string[];
   viewOut?: boolean;
   viewAgain?: boolean;
+  agentsOut?: string[];
+  agentsAgain?: string[];
   notify?: { person: string; on: boolean }[];
   why?: string;
 }
@@ -1039,8 +1091,10 @@ export interface WorkspaceAppExecution extends Omit<WorkspaceAppExecutionLine, "
 export interface WorkspaceAppStepLine {
   id: string;
   kind: "do" | "sleep" | "wait" | "cleanup";
-  /** Null: a wait for another execution to end. */
+  /** Null: a wait for another execution to end, or for an agent's answer. */
   name: string | null;
+  /** It waits for an agent's answer. Absent from a server of before it could. */
+  forAgent?: boolean;
   /** How many of its name came before it. */
   nth: number;
   state: "running" | "queued" | "again" | "sleeping" | "waiting" | "done" | "failed" | "left";
@@ -1073,12 +1127,28 @@ export interface WorkspaceAppStep extends WorkspaceAppStepLine {
     timeoutMs: number;
   } | null;
   waitsFor: OtherExecution;
+  /** The work it gave to agents, or the one whose answer it waits for. Absent from a server of before it could. */
+  work?: WorkspaceAppAgentWork[];
   /** The newest first. */
   calls: WorkspaceAppStepTry[];
   outside: {
     calls: { host: string; method: string; status: number | null; error: string | null; ms: number; at: string }[];
     more: boolean;
   };
+}
+/** One piece of work an app gave an agent. */
+export interface WorkspaceAppAgentWork {
+  id: string;
+  /** What the app calls the agent. */
+  need: string;
+  /** Null: gone, or a private one I may not know of. */
+  agent: string | null;
+  /** `waiting`: in line, for the agent works on others of the app's first. */
+  state: "waiting" | "running" | "answered" | "failed" | "stopped" | "out_of_budget" | "unavailable";
+  /** Why it failed or was stopped, in a word of the server's. */
+  why: string | null;
+  /** The run, for whoever sees it in the task manager. */
+  task: string | null;
 }
 /** What is decided on executions. `on`: with `retry`, the Version it goes on with, else its own. */
 export interface WorkspaceAppExecutionsDecision {
@@ -1448,7 +1518,9 @@ export type WorkspaceAppVersionChange =
       reads?: false;
     }
   /** Whether it asks people to let it read in their name. */
-  | { what: "view"; change: "added" | "removed" };
+  | { what: "view"; change: "added" | "removed" }
+  /** An agent it gives work to, by its name in the app. */
+  | { what: "agent"; change: "added" | "removed"; name: string };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
@@ -11328,9 +11400,11 @@ export interface ManagedTask {
   createdAt: string;
   /** What it works on (≤ 80): its work's title, else its thread's, never its first message's words; null: say where. */
   label: string | null;
-  /** A routine's background run. */
+  /** A routine's background run, or work a Workspace app gave the agent. */
   background: boolean;
   routine: { id: string; name: string } | null;
+  /** The Workspace app that gave it. Absent on an older server. */
+  app?: { id: string; name: string } | null;
   /** Long work (ADR 0121): its plan's progress. */
   plan: { done: number; total: number } | null;
   /** Who asked (a person); null for another agent, a routine or an event. */
@@ -11425,6 +11499,7 @@ export interface EndedTask {
   label: string | null;
   background: boolean;
   routine: { id: string; name: string } | null;
+  app?: { id: string; name: string } | null;
   startedAt: string | null;
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */

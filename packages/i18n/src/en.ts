@@ -22575,6 +22575,11 @@ export const en = {
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
         notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
         notifyTakenBack: "Stopped letting the Workspace app {{app}} notify {{who}}",
+        /** Work the app gives an agent. `agent`: its name, or "an agent". */
+        agentRequested: "Asked to let the Workspace app {{app}} give work to {{agent}}",
+        agentApproved: "Let the Workspace app {{app}} give work to {{agent}}",
+        agentDeclined: "Did not let the Workspace app {{app}} give work to {{agent}}",
+        agentTakenBack: "Stopped letting the Workspace app {{app}} give work to {{agent}}",
       },
       /** One file of the Drive that a person shared with an app. */
       workspaceAppFile: {
@@ -22616,6 +22621,12 @@ export const en = {
         away: "Let the Workspace app {{app}} read in their name, also when they're away",
         takenBack: "Stopped the Workspace app {{app}} reading in their name",
         ended: "Stopped the Workspace app {{app}} reading in a person's name",
+      },
+      /** Work a Workspace app gives an agent: the agent's manager's word on it, and that it gave some. */
+      workspaceAppAgent: {
+        gave: "Gave work to {{agent}}",
+        on: "Let {{agent}} take work from the Workspace app {{app}}, up to {{share}}% of the budget",
+        off: "Stopped {{agent}} taking work from the Workspace app {{app}}",
       },
       /** What an outside service knows the workspace by ("Cliente de login" in Portuguese). `host`: that service. */
       workspaceAppSignInClient: {
@@ -26891,7 +26902,6 @@ export const en = {
     sections: {
       asked: "Asked by people",
       delegated: "Asked by agents",
-      background: "Routines in the background",
       returns: "Follow-ups",
     },
     state: {
@@ -31262,6 +31272,8 @@ export const en = {
       rate: "too much in a short time",
       posts: "how often it can post in a day",
       executions: "how many executions may go on at the same time",
+      /** Work it gave an agent of the workspace and that stands in line. */
+      assignments: "how much work may wait for an agent",
       /** "Statement": a command to a database. */
       statement: "how large a statement on its data may be",
       data: "how much data it may keep",
@@ -32070,6 +32082,15 @@ export const en = {
         /** `nth`: the third of one name reads "asks (3)". */
         nth: "{{name}} ({{nth}})",
         waitsFor: "The end of another execution",
+        /** In place of a wait's name: what it waits for. */
+        waitsForAgent: "An agent's answer",
+        /** How work the app gave an agent stands, beside the agent's name, where a Step's own words don't say it. */
+        work: {
+          unfit: "Its answer didn't fit what the app asked for",
+          confidential: "It read something confidential, so the app gets nothing",
+          outOfBudget: "The app's share of the agent's budget ran out",
+          unavailable: "The agent takes no work from the app",
+        },
         cleanup: "Clean-up",
         state: {
           running: "Running",
@@ -32164,6 +32185,26 @@ export const en = {
       /** The app may ask people to let it read as themselves. `total`: how many do. */
       lent: "People who let it: {{total}}",
       lentAsk: "Stop {{name}} reading in people's names?",
+    },
+    /**
+     * What an agent's manager lets an app that gives it work do: a card in the agent's settings, with a switch for each app.
+     * "It": the agent.
+     */
+    work: {
+      hint: "Apps that may give this agent work and get one answer back. Switch one off and what it works on for that app stops.",
+      /** On an app nobody switched on or off yet. */
+      waits: "Waits for whoever manages the agent to switch it on",
+      share: "Share of the monthly budget",
+      /** The same as a line of its own. */
+      upTo: "Up to {{share}}% of the agent's monthly budget",
+      /** Beside a bar. `percent`: such as 42%. */
+      used: "{{percent}} of that share used this month",
+      onPlan: "The agent thinks on a plan, so the plan's own limits hold.",
+      /** A choice of the two below it. */
+      level: "What the agent may do",
+      look: "Only look and tell",
+      act: "May act",
+      actLine: "A change in a connected app and anything sensitive still ask a person every time.",
     },
     /** A message that an app of the workspace posted in a channel by itself. `name`: the app's. */
     posts: {
@@ -32272,6 +32313,7 @@ export const en = {
       event: "Messages it heard",
       outside: "Outside calls",
       executions: "Executions started",
+      assignments: "Work given to agents",
       recordings: "Recordings turned into text",
       builds: "Builds",
       starts: "Starts of its code",
@@ -32396,6 +32438,12 @@ export const en = {
       wikiLine: "The pages everyone in the workspace can open.",
       view: "It can ask people to let it read in their name",
       viewLine: "What each of them can see, short of their direct conversations. Each person decides for themselves.",
+      /** An agent of the workspace it gives work to. `label`: what the work is, in the app's own words and in quotation marks. */
+      agent: "It can give work to an agent for {{label}}",
+      /** Under that. The agent's manager has the last word, in the agent's settings. */
+      agentLine:
+        "The agent reads what the app writes and hands in one answer. Whoever manages the agent switches this on.",
+      pickAgent: "Pick an agent",
       pickChannel: "Pick a channel",
       pickFolder: "Pick a folder",
       everyoneFiles: "Files shared with everyone",
@@ -32435,7 +32483,7 @@ export const en = {
         webhook: "Webhooks",
         place: "Places in the workspace",
         audience: "In the workspace",
-        tool: "For agents",
+        tool: "Agents",
       },
       tickAll: "Tick all",
       untickAll: "Untick all",
@@ -32517,6 +32565,7 @@ export const en = {
         folder: "Folder",
         wiki: "Wiki",
         view: "Reads in people's names",
+        agent: "Agent",
         name: "Name",
         description: "Description",
         language: "Language",
