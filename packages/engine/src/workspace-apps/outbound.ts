@@ -310,29 +310,28 @@ function heldIn<T extends Pick<OpenAccount, "standIns">>(
 const hasCertificate = ({ accounts }: Pick<AccountsAsking, "accounts">, name: string) =>
   Object.values(accounts[name]?.fields ?? {}).some(({ field }) => field === "certificate");
 
+const isIn = (all: readonly { id: string | null }[], id: string | null) => all.some((one) => one.id === id);
 /**
- * Whose certificate a request toward its account's hosts is made with (ADR 0408 §5): the account it holds a Stand-in of,
- * else the one its code got in the call, else the only one there is. `several`: which of them is anybody's guess, and
- * nobody's is shown.
+ * Whose certificate a request toward its account's hosts is made with (ADR 0408 §5), of the accounts that hold one: the
+ * one it holds a Stand-in of, else the one its code got in the call, else the only one there is. `several`: which of them
+ * is anybody's guess, and nobody's is shown. `gone`: the code got it, and may not use it any more.
  */
 function presenting(
   going: Outgoing,
   asking: Pick<AccountsAsking, "accounts" | "trying">,
   accounts: readonly OpenAccount[],
   handed: readonly (Handed & { id: string })[],
-): { account: OpenAccount } | { gone: Handed } | "several" | null {
+): { kind: "shown"; account: OpenAccount } | { kind: "gone"; account: Handed } | { kind: "several" } | null {
   const having = accounts.filter(({ name }) => hasCertificate(asking, name));
   const tried = having.find(({ id }) => id === null);
-  if (tried) return { account: tried };
-  const named = heldIn(going, accounts);
+  if (tried) return { kind: "shown", account: tried };
+  const named = heldIn(going, having);
   const got = handed.filter(({ name }) => hasCertificate(asking, name));
-  // Of a request that is another account's, none is.
-  const which = named.length > 0 ? having.filter((one) => named.includes(one)) : got.length > 0 ? got : having;
-  if (which.length > 1) return "several";
-  const [one] = which;
-  if (!one) return null;
-  const account = having.find(({ id }) => id === one.id);
-  return account ? { account } : { gone: one as Handed };
+  const [first, second] = named.length > 0 ? named : having.filter(({ id }) => got.length === 0 || isIn(got, id));
+  const [gone] = named.length > 0 ? [] : got.filter(({ id }) => !isIn(having, id));
+  if (second || (first && gone)) return { kind: "several" };
+  if (first) return { kind: "shown", account: first };
+  return gone ? { kind: "gone", account: gone } : null;
 }
 
 /**
@@ -565,17 +564,16 @@ export function createAppOutbound(deps: AppOutboundDeps): AppOutbound {
           going,
           handed().filter(({ standIns }) => !its.some((one) => one.standIns.some((now) => standIns.includes(now)))),
         );
-        if (gone)
-          throw gone.isOwn ? refused("not_lent", notLent(gone.name)) : refused("not_bound", { what: gone.name });
+        const goneRefused = ({ name, isOwn }: Handed) =>
+          isOwn ? refused("not_lent", notLent(name)) : refused("not_bound", { what: name });
+        if (gone) throw goneRefused(gone);
         const isAgreed = ({ own }: OpenAccount) => own === null || agreesTo(own.agreed, host);
         const kept = heldIn(going, its).find((one) => !isAgreed(one));
         if (kept) throw refused("not_lent", notLent(kept.name));
         const presented = presenting(going, asking, its, handed());
-        if (presented === "several") throw refused("not_bound", { what: host, reason: "several_certificates" });
-        const lost = presented && "gone" in presented ? presented.gone : null;
-        if (lost)
-          throw lost.isOwn ? refused("not_lent", notLent(lost.name)) : refused("not_bound", { what: lost.name });
-        const whose = presented && "account" in presented ? presented.account : null;
+        if (presented?.kind === "several") throw refused("not_bound", { what: host, reason: "several_certificates" });
+        if (presented?.kind === "gone") throw goneRefused(presented.account);
+        const whose = presented?.account;
         if (whose && !isAgreed(whose)) throw refused("not_lent", notLent(whose.name));
         if (whose?.broken) throw refused("needs_reconnect", { what: whose.name, reason: whose.broken });
         const out = withSecrets(going, its.filter(isAgreed));

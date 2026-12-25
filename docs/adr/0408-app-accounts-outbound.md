@@ -152,16 +152,18 @@
   disconnect it, whatever the service answers, and what the code never took waits on the Activity tab. While the app is
   Paused or Archived its changes wait. Once a person takes the account's approval back, its hosts are closed to the app too,
   so a log-out then fails and waits for a person, who is told that the sign-in may stay listed at the service.
-- Code of a certificate (§5): `openssl.ts` beside the accounts is the one place that runs the program, over pipes, four at
-  once. `certificates.ts` opens a file, seals what is kept of it, reads what may be shown and signs. What is shown is in the
-  field's row (`certificate`), which `form` gives to whoever may connect the account and to nobody else. `presenting` in
-  `outbound.ts` picks which certificate a call shows: of the accounts that name the host, the one whose Stand-in the request
-  holds, else the ones this call got, else the only one there is. Of several left it is refused with `not_bound` (reason
-  `several_certificates`), for none is better than somebody else's. Each such call has a connection of its own, so none is
-  ever used by another. Past its last day an account is broken for `expired`, settled by the workers' minute
-  (`settleCertificates`) and told as any other break. The image names both packages, and a server without the program, or
-  without its older algorithms where a file needs them, says so. Tests: engine `certificates.test.ts` (each packing, each
-  refusal and each scheme, checked by `openssl` itself; its files are made as it runs) and
+- Code of a certificate (§5): `openssl.ts` beside the accounts is the one place that runs the program, over pipes, four
+  at once and one of each workspace. `certificates.ts` opens a file, seals what is kept of it, reads what may be shown
+  and signs. What is shown is in the field's row (`certificate`), which `form` gives to whoever may connect the account
+  and to nobody else. `presenting` in `outbound.ts` picks which certificate a call shows: of the accounts with one that
+  name the host, the one whose Stand-in the request holds, else the ones this call got, else the only one there is. Of
+  several left it is refused with `not_bound` (reason `several_certificates`), for none is better than somebody else's.
+  Of two certificates in one account the first declared is shown. A signature is refused with `not_bound` once the
+  account holds another certificate than its code got. Each such call has a connection of its own, so none is ever used
+  by another. Past its last day an account is broken for `expired`, settled by the workers' minute
+  (`settleCertificates`) and told as any other break. The image names both packages, and a server without the program,
+  or without its older algorithms where a file needs them, says so. Tests: engine `certificates.test.ts` (each packing,
+  each refusal and each scheme, checked by `openssl` itself; its files are made as it runs) and
   `workspace-app-certificates.test.ts` (calls, redirects, a renegotiation, a WebSocket, signing), and
   `workspace-app-certificates.test.ts` of the server; client, web and phone with the other accounts'.
 - Not written: a Version that declares an account of any other kind (`isServed` in `approved.ts`: `many` with anything but
@@ -584,7 +586,7 @@ Each is a Guard, and ADR 0413 holds the tables and what happens at each.
 | App accounts | 5,000 per app, 2,000 in one collection |
 | A field of an account | 16 KB |
 | A certificate file | 64 KB |
-| Certificate files opened at once, and the time each has | 4, 10 s |
+| Certificate files opened at once, and the time each has | 4, one of each workspace, 10 s |
 | What one signature signs | 1 MB |
 | Signing calls per app | 600 a minute |
 | Sign-in clients saved for one app alone, one that registered itself apart | 20 |

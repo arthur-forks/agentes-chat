@@ -12,7 +12,7 @@ import type { AppAccounts } from "./service";
 const one = { account: z.string(), key: z.string().optional(), person: z.string().optional() };
 const ASKS = {
   get: z.object(one),
-  sign: z.object({ ...one, field: z.string(), scheme: z.string(), bytes: z.base64() }),
+  sign: z.object({ ...one, field: z.string(), certificate: z.string(), scheme: z.string(), bytes: z.base64() }),
   "needs-reconnect": z.object({ ...one, reason: z.string() }),
   connected: z.object({ ...one, as: z.string() }),
   list: z.object({ account: z.string() }),
@@ -21,7 +21,7 @@ const ASKS = {
 type What = keyof typeof ASKS;
 const ASK_BYTES = 64 * 1024;
 /** What is signed goes as base64, beside the rest of it. */
-const SIGN_BYTES = Math.ceil(APP_SIGNED_BYTES / 3) * 4 + 4096;
+const SIGN_BYTES = Math.ceil(APP_SIGNED_BYTES / 3) * 4 + ASK_BYTES;
 
 export type AskedAccounts = Pick<AppAccounts, "get" | "signs" | "needsReconnect" | "connected" | "list" | "remove">;
 

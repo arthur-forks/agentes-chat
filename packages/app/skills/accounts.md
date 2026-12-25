@@ -52,8 +52,8 @@ is kept and never goes live.
 
 ## A certificate
 
-Some services know a company by a digital certificate, a `.pfx` or `.p12` file with a password. Declare it as a field: a
-person picks the file in the same dialog. **The code never gets its key.** It uses it in two ways.
+Some services know a company by a digital certificate, a `.pfx` or `.p12` file with a password. Declare it as a field, one
+an account: a person picks the file in the same dialog. **The code never gets its key.** It uses it in two ways.
 
 ```ts
 taxes: account({
@@ -71,9 +71,12 @@ const signature = await company.sign(new TextEncoder().encode(text), "rsa-pkcs1-
 const { certificate, chain } = await company.read();
 ```
 
-- It is shown to the account's hosts and nowhere else, on a WebSocket's opening too. Call `get()` before: where two accounts
-  name one host, the call shows the one that this call of the app got. With both of them it is refused with `not_bound`.
-- `sign` takes the bytes themselves, not a digest of them, up to 1 MB. An app signs 600 times a minute.
+- It is shown to the account's hosts and nowhere else, on a WebSocket's opening too. A token or another secret beside
+  it, of the same account or another, goes as always.
+- Call `get()` before: where two accounts with a certificate name one host, the one this call of the app got is shown.
+  With both of them the request is refused with `not_bound`, so use each in a call or a Step of its own.
+- `sign` takes the bytes themselves, not a digest of them, up to 1 MB. An app signs 600 times a minute. Once the account
+  is connected again, `sign` of what you got before is refused with `not_bound`: `get()` it anew.
 - An RSA key signs `rsa-pkcs1-sha256`, `rsa-pss-sha256` (its salt as long as the digest) and the same with `sha384` and
   `sha512`, and `rsa-pkcs1-sha1` where an old format asks for it. An elliptic-curve key signs `ecdsa-sha256`, `ecdsa-sha384`
   and `ecdsa-sha512`, in DER. Anything else is refused with `scheme_refused`.

@@ -53,7 +53,7 @@ function certificateOf(own: string, which: Which, field: string, given: unknown)
     async sign(bytes: Uint8Array, scheme: string) {
       if (!(bytes instanceof Uint8Array) || typeof scheme !== "string")
         throw new TypeError(`${own}.${field}.sign takes the bytes, a Uint8Array, and how, such as "rsa-pkcs1-sha256"`);
-      const body = { ...which, field, scheme, bytes: toBase64(bytes) };
+      const body = { ...which, field, certificate, scheme, bytes: toBase64(bytes) };
       return Uint8Array.from(atob((await ask("sign", body)) as string), (one) => one.charCodeAt(0));
     },
     read: async () => ({ certificate, chain: [...chain] }),

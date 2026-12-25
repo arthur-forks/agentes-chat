@@ -1,7 +1,11 @@
 /** A certificate file opened as a person adds it, and what is signed with it (ADR 0408 §5). */
 import { describe, expect, setDefaultTimeout, test } from "bun:test";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { AppRefusal } from "@agenteschat/adapters";
 import { type KeptCertificate, openCertificateFile, signWith } from "../src/workspace-apps/accounts/certificates";
+import { runOpenssl } from "../src/workspace-apps/accounts/openssl";
 import {
   type CertificateOptions,
   hasOpenssl,
@@ -132,6 +136,33 @@ describe.skipIf(!hasOpenssl)("a certificate file", () => {
     const opened = await Promise.all(made.map((one) => openCertificateFile(packCertificate(one), "")));
     expect(opened.map(({ facts }) => facts.subject)).toEqual(made.map((_, i) => `Number ${i}`));
   });
+});
+
+test("a workspace's files wait for one another, and never keep another workspace's waiting", async () => {
+  // Stand-ins for the program, that end when they are told.
+  const dir = await mkdtemp(join(tmpdir(), "certificates-"));
+  const program = join(dir, "program");
+  await writeFile(program, '#!/bin/sh\necho "$1" >> "$0.begun"\nwhile [ ! -e "$0.$1" ]; do sleep 0.02; done\n', {
+    mode: 0o755,
+  });
+  const begun = async () => (await readFile(`${program}.begun`, "utf8").catch(() => "")).trim().split("\n").sort();
+  const until = async (all: string[]) => {
+    for (let i = 0; i < 200 && (await begun()).join() !== all.join(); i++) await Bun.sleep(20);
+    expect(await begun()).toEqual(all);
+  };
+  try {
+    const runs = ["a1", "a2", "a3", "a4", "a5", "b1"].map((name) =>
+      runOpenssl({ args: [name], stdin: new Uint8Array(), orgId: name.slice(0, 1), program }),
+    );
+    await until(["a1", "b1"]);
+    for (const name of ["b1", "a1"]) await writeFile(`${program}.${name}`, "");
+    await until(["a1", "a2", "b1"]);
+    for (const name of ["a2", "a3", "a4", "a5"]) await writeFile(`${program}.${name}`, "");
+    await Promise.all(runs);
+    await until(["a1", "a2", "a3", "a4", "a5", "b1"]);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
 });
 
 describe.skipIf(!hasOpenssl)("a signature", () => {

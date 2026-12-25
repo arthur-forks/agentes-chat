@@ -15,6 +15,8 @@ export interface OpensslAsked {
   stdin: Uint8Array;
   /** Read by the program as `fd:3`. */
   password?: string;
+  /** The workspace it is for: one of a workspace's runs at a time, so that none keeps the others waiting. */
+  orgId?: string;
   /** For tests: where it is. Null: nowhere. */
   program?: string | null;
 }
@@ -22,22 +24,31 @@ export interface OpensslAsked {
 /** Many times what a file of the largest size holds once it is opened. */
 const SAID_BYTES = 1024 * 1024;
 
-let running = 0;
-const waiting: (() => void)[] = [];
-async function inTurn<T>(work: () => Promise<T>): Promise<T> {
-  if (running < APP_CERTIFICATES_AT_ONCE) running++;
-  // Whoever ends gives its place to the next, so that nobody who comes meanwhile takes it.
-  else await new Promise<void>((resolve) => waiting.push(resolve));
-  try {
-    return await work();
-  } finally {
-    const next = waiting.shift();
-    if (next) next();
-    else running--;
+/** Whose runs are on now, and who waits, in the order they came. */
+const running = new Set<string>();
+const waiting: { orgId: string; begin: () => void }[] = [];
+function beginNext() {
+  while (running.size < APP_CERTIFICATES_AT_ONCE) {
+    const at = waiting.findIndex(({ orgId }) => !running.has(orgId));
+    const [next] = at === -1 ? [] : waiting.splice(at, 1);
+    if (!next) return;
+    running.add(next.orgId);
+    next.begin();
   }
 }
-
-export const runOpenssl = (asked: OpensslAsked): Promise<OpensslRun> => inTurn(() => run(asked));
+export async function runOpenssl(asked: OpensslAsked): Promise<OpensslRun> {
+  const { orgId = "" } = asked;
+  await new Promise<void>((begin) => {
+    waiting.push({ orgId, begin });
+    beginNext();
+  });
+  try {
+    return await run(asked);
+  } finally {
+    running.delete(orgId);
+    beginNext();
+  }
+}
 
 function run({ args, stdin, password, program = Bun.which("openssl") }: OpensslAsked): Promise<OpensslRun> {
   if (!program) return Promise.resolve({ failed: "missing" });

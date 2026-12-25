@@ -923,6 +923,14 @@ async function fillIn(
   const missing = (field: string) =>
     new ValidationError("Every field needs a value", "workspace_app.account_field_missing", { field });
 
+  // One after another: the first that is refused ends it, with none of the others left to open.
+  const opened = new Map<string, OpenedCertificate>();
+  for (const [field, one] of fieldsOf(declared)) {
+    const what = Object.hasOwn(given, field) ? given[field] : undefined;
+    if (one.field === "certificate" && what && "file" in what)
+      opened.set(field, await openGiven(field, what, app.orgId));
+  }
+
   return Promise.all(
     fieldsOf(declared).map(async ([field, one]): Promise<Filled> => {
       const what = Object.hasOwn(given, field) ? given[field] : undefined;
@@ -941,10 +949,8 @@ async function fillIn(
         return { ...base, value, item: null };
       }
       if (one.field === "certificate") {
-        if (what && "file" in what)
-          return { ...base, value: "", item: null, certificate: await openGiven(field, what.file, what.password) };
         const isKept = what && "keep" in what && had && isStillFit(had.field, had.item, one);
-        const certificate = isKept ? await keptCertificate(keyWrappers, had.field) : null;
+        const certificate = opened.get(field) ?? (isKept ? await keptCertificate(keyWrappers, had.field) : null);
         if (!certificate) throw missing(field);
         return { ...base, value: "", item: null, certificate };
       }
@@ -967,8 +973,8 @@ async function fillIn(
 }
 
 /** The file a person gave for a field, or what is wrong with it, said of that field. */
-const openGiven = (field: string, file: Uint8Array, password: string) =>
-  openCertificateFile(file, password).catch((error: unknown) => {
+const openGiven = (field: string, { file, password }: { file: Uint8Array; password: string }, orgId: string) =>
+  openCertificateFile(file, password, { orgId }).catch((error: unknown) => {
     if (!(error instanceof ValidationError)) throw error;
     throw new ValidationError(error.message, error.code, { ...error.params, field });
   });

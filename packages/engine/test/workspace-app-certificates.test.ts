@@ -66,15 +66,18 @@ const PASSWORD = "the password of the file";
 
 /** A service that asks whoever calls for a certificate and takes any, or none. */
 interface Seen {
-  /** What it was called by, and the line of the request. */
+  /** What it was called by, the line of the request and all of its head. */
   host: string;
   line: string;
+  head: string;
   /** Whom the certificate it was shown names. Null: it was shown none. */
   shown: string | null;
   connection: number;
 }
 let seen: Seen[] = [];
 let answers: (one: Seen) => string;
+/** What becomes of the account while a call waits for its answer. */
+let whileCalled: () => Promise<unknown>;
 const made = selfSigned(...NAMES);
 let port = 0;
 let connections = 0;
@@ -97,13 +100,14 @@ const service = createServer(
       const one: Seen = {
         host: /^host: (.*)$/im.exec(head)?.[1] ?? "",
         line: head.split("\r\n", 1)[0] ?? "",
+        head,
         shown: peer?.raw ? nameIn(peer.raw) : null,
         connection,
       };
       seen.push(one);
       if (/^upgrade: websocket$/im.test(head)) return void socket.write(upgradedTo(head));
       // It keeps the connection, whatever it is asked: the next call may come on it.
-      socket.write(answers(one));
+      void whileCalled().then(() => socket.write(answers(one)));
     });
   },
 );
@@ -137,7 +141,7 @@ const request = ((options: { hostname: string; headers: object }, answered: neve
 const INDEX = `
 import { account, certificate, defineApp, listener, mutation, query, secret, secrets, z } from "@agenteschat/app";
 
-const Which = z.enum(["tax", "bank", "second"]);
+const Which = z.enum(["tax", "bank", "second", "token"]);
 export default defineApp({
   name: "Invoices",
   description: "Invoices of a company.",
@@ -156,16 +160,18 @@ export default defineApp({
     }),
     bank: account({ scope: "app", hosts: ["bank.example.com"], auth: secrets({ file: certificate({ label: "Bank's" }) }) }),
     second: account({ scope: "app", hosts: ["bank.example.com"], auth: secrets({ file: certificate({ label: "Another" }) }) }),
+    token: account({ scope: "app", hosts: ["bank.example.com"], auth: secrets({ key: secret({ label: "Token" }) }) }),
   },
   tools: {
     call: mutation(
       {
         description: "Calls",
-        input: z.object({ url: z.string(), got: z.array(Which).default([]), follow: z.boolean().default(false), code: z.boolean().default(false) }),
+        input: z.object({ url: z.string(), got: z.array(Which).default([]), follow: z.boolean().default(false), code: z.boolean().default(false), token: z.boolean().default(false) }),
       },
-      async (ctx, { url, got, follow, code }) => {
+      async (ctx, { url, got, follow, code, token }) => {
         for (const one of got) await ctx.accounts[one].get();
         const headers: Record<string, string> = code ? { "x-code": (await ctx.accounts.tax.get()).code } : {};
+        if (token) headers["x-code"] = (await ctx.accounts.token.get()).key;
         const answer = await fetch(url, { headers, redirect: follow ? "follow" : "manual" });
         return { status: answer.status, text: await answer.text() };
       },
@@ -175,6 +181,7 @@ export default defineApp({
       async (ctx, { scheme, size, times }) => {
         const { file } = await ctx.accounts.tax.get();
         const bytes = new Uint8Array(size).fill(7);
+        if (size === 0) await fetch("https://tax.example.com/meanwhile");
         let signed = new Uint8Array();
         for (let i = 0; i < times; i++) signed = new Uint8Array(await file.sign(bytes, scheme as never));
         return [...signed];
@@ -258,6 +265,7 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
     [seen, answered, versions] = [[], [], 0];
     to = () => ({ port, ca: made.cert });
     answers = ({ shown }) => said(shown ?? "nobody");
+    whileCalled = async () => {};
     const values = { orgId: f.org.id, handle: "invoices", name: "Invoices", ownerUserId: f.owner.id };
     const [row] = await f.db.insert(schema.workspaceApps).values(values).returning();
     app = { id: row?.id as string, orgId: f.org.id };
@@ -368,6 +376,26 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
       expect(seen).toHaveLength(4);
     });
 
+    test("is shown beside another account's token to the host of both", async () => {
+      await connect("bank", { file: files(company) });
+      await connect("token", { key: { value: "a stand-in for a token" } });
+      for (const got of [["bank"], []]) {
+        expect(await call("call", { url: "https://bank.example.com", got, token: true })).toMatchObject({
+          text: "Company",
+        });
+        expect(seen.at(-1)?.head).toContain("x-code: a stand-in for a token");
+      }
+    });
+
+    test("signs nothing for code that got another one before the account was connected again", async () => {
+      whileCalled = () => connect("tax", { file: files(another), code: { keep: true } });
+      expect(await call("sign", { scheme: "ecdsa-sha256", size: 0 })).toMatchObject({
+        code: "not_bound",
+        what: "tax.file",
+      });
+      expect(await call("sign", { scheme: "ecdsa-sha256" })).toBeArray();
+    });
+
     test("no call without one is made on a connection that showed it", async () => {
       // The same address, before and after the account that is shown there is taken away.
       await call("call", { url: TAX });
@@ -447,7 +475,10 @@ describe.skipIf(!hasOpenssl)("an account with a certificate", () => {
       await call("read");
       await call("raw", { what: "get", body: { account: "tax" } });
       expect(
-        await call("raw", { what: "sign", body: { account: "tax", field: "code", scheme: "x", bytes: "" } }),
+        await call("raw", {
+          what: "sign",
+          body: { account: "tax", field: "code", certificate: "", scheme: "x", bytes: "" },
+        }),
       ).toMatchObject({ code: "not_bound" });
       expect(await call("raw", { what: "sign", body: { account: "tax", field: "file" } })).toMatchObject({
         status: 400,

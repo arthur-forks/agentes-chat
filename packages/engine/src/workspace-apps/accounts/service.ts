@@ -348,11 +348,20 @@ export function createAppAccounts({
     return { fields, revision: account.revision };
   }
 
-  /** What an account's certificate signs for the code, with the account as it is by now. */
+  /**
+   * What an account's certificate signs for the code, with the account as it is by now. `certificate`: the one the code
+   * got, for a signature of another beside it would be nobody's.
+   */
   async function signs(
     app: AppRef,
     asking: AccountsAsking,
-    { account: name, field, person, scheme }: { account: string; field: string; person?: string; scheme: string },
+    {
+      account: name,
+      field,
+      person,
+      scheme,
+      certificate: got,
+    }: { account: string; field: string; person?: string; scheme: string; certificate: string },
     bytes: Uint8Array,
   ): Promise<Uint8Array> {
     const rule = { limit: APP_SIGNATURES_A_MINUTE, windowMs: 60_000 };
@@ -360,7 +369,7 @@ export function createAppAccounts({
     if (!allowed) throw refusal("rate_limited", { retryable: true, seconds: retryInSeconds(resetAt) });
     const account = await usable(app, asking, name, person);
     const certificate = account.certificates.find((one) => one.field === field);
-    if (!certificate) throw refusal("not_bound", { what: `${name}.${field}` });
+    if (certificate?.kept.certificate !== got) throw refusal("not_bound", { what: `${name}.${field}` });
     return signWith(certificate.kept, scheme, bytes);
   }
 

@@ -5,11 +5,12 @@
  */
 import { constants, createPrivateKey, type KeyObject, sign, X509Certificate } from "node:crypto";
 import { APP_CERTIFICATE_BYTES, type KeyWrapper } from "@agenteschat/adapters";
+import type { SignatureScheme } from "@agenteschat/app";
 import type { schema } from "@agenteschat/db";
 import { openSecret, sealSecret } from "../../crypto";
 import { ValidationError } from "../../errors";
 import { refusal } from "../database/answers";
-import { runOpenssl } from "./openssl";
+import { type OpensslAsked, runOpenssl } from "./openssl";
 
 /** What is sealed of one, each in PEM. */
 export interface KeptCertificate {
@@ -84,8 +85,9 @@ const WHY: Record<Refused, string> = {
   too_large: "The certificate file is too large",
   no_program: "This server has no openssl program, or one without its older algorithms, to open the file with",
 };
-const refused = (why: Refused, params: Record<string, string | number> = {}) =>
-  new ValidationError(WHY[why], `workspace_app.certificate_${why}`, params);
+const refused = (why: Refused) => new ValidationError(WHY[why], `workspace_app.certificate_${why}`);
+/** Whose file it is, and for tests which program. */
+type Opening = Pick<OpensslAsked, "orgId" | "program">;
 
 const NAME_CHARS = 200;
 /** Whom one of its names says: the person or company, else the organization, else all of it. */
@@ -104,9 +106,9 @@ function nameOf(distinguished: string): string {
 const COMPANY = "2.16.76.1.3.3";
 const PERSON = "2.16.76.1.3.1";
 /** Bun reads no `otherName`. Null too where this doesn't: it is one more thing to show, and no reason to refuse a file. */
-async function taxIdOf(certificate: X509Certificate, program?: string | null): Promise<string | null> {
+async function taxIdOf(certificate: X509Certificate, opening: Opening): Promise<string | null> {
   const parsed = async (der: Uint8Array) => {
-    const ran = await runOpenssl({ args: ["asn1parse", "-inform", "DER"], stdin: der, program });
+    const ran = await runOpenssl({ args: ["asn1parse", "-inform", "DER"], stdin: der, ...opening });
     return "out" in ran ? ran.out.toString("utf8").split("\n") : [];
   };
   const lines = await parsed(certificate.raw);
@@ -129,8 +131,8 @@ async function taxIdOf(certificate: X509Certificate, program?: string | null): P
 
 const PEM = /^-----BEGIN ([A-Z0-9 ]+)-----$[\s\S]*?^-----END \1-----$/gm;
 /** What the file has, as the program prints it. */
-async function unpack(file: Uint8Array, password: string, program?: string | null) {
-  if (file.byteLength > APP_CERTIFICATE_BYTES) throw refused("too_large", { max: APP_CERTIFICATE_BYTES });
+async function unpack(file: Uint8Array, password: string, opening: Opening) {
+  if (file.byteLength > APP_CERTIFICATE_BYTES) throw refused("too_large");
   if (file.byteLength === 0) throw refused("unreadable");
   // The program reads one line of so many bytes, and would take the beginning of a longer one for all of it.
   if (/[\0\r\n]/.test(password) || Buffer.byteLength(password) > 1000) throw refused("password");
@@ -139,7 +141,7 @@ async function unpack(file: Uint8Array, password: string, program?: string | nul
       args: ["pkcs12", ...(isOld ? ["-legacy"] : []), "-noenc", "-passin", "fd:3"],
       stdin: file,
       password,
-      program,
+      ...opening,
     });
   let ran = await open(true);
   // Installed without what reads the older files, it still opens the others.
@@ -166,13 +168,13 @@ function chainOf(leaf: X509Certificate, others: readonly X509Certificate[]): X50
   }
 }
 
-/** Opens a file a person gave. Throws a `ValidationError` that says what is wrong with it. `program`: for tests. */
+/** Opens a file a person gave. Throws a `ValidationError` that says what is wrong with it. */
 export async function openCertificateFile(
   file: Uint8Array,
   password: string,
-  { program }: { program?: string | null } = {},
+  opening: Opening = {},
 ): Promise<OpenedCertificate> {
-  const blocks = [...(await unpack(file, password, program)).matchAll(PEM)].map(([pem, kind = ""]) => ({ pem, kind }));
+  const blocks = [...(await unpack(file, password, opening)).matchAll(PEM)].map(([pem, kind = ""]) => ({ pem, kind }));
   const keys = blocks.filter(({ kind }) => kind.endsWith("PRIVATE KEY"));
   const [key] = keys;
   if (!key) throw refused("no_key");
@@ -190,14 +192,13 @@ export async function openCertificateFile(
   if (!leaf) throw refused("no_certificate");
   const [from, to] = [new Date(leaf.validFrom), new Date(leaf.validTo)];
   const now = Date.now();
-  if (!(from.getTime() <= now && now < to.getTime()))
-    throw refused("dates", { from: from.toISOString(), to: to.toISOString() });
+  if (!(from.getTime() <= now && now < to.getTime())) throw refused("dates");
   return {
     kept: { key: key.pem, certificate: leaf.toString(), chain: chainOf(leaf, all).map(String) },
     facts: {
       subject: nameOf(leaf.subject),
       issuer: nameOf(leaf.issuer),
-      taxId: await taxIdOf(leaf, program),
+      taxId: await taxIdOf(leaf, opening),
       from: from.toISOString(),
       to: to.toISOString(),
       fingerprint: leaf.fingerprint256,
@@ -205,42 +206,42 @@ export async function openCertificateFile(
   };
 }
 
-const PKCS1 = { key: "rsa", padding: constants.RSA_PKCS1_PADDING };
-const PSS = {
-  key: "rsa",
-  padding: constants.RSA_PKCS1_PSS_PADDING,
-  saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
-};
-const ECDSA = { key: "ec" };
 /** As a connection of the server's takes it: with whoever signed it, for a service that knows only the last of them. */
 export const shownAs = ({ key, certificate, chain }: KeptCertificate) => ({
   key,
   cert: [certificate, ...chain].join("\n"),
 });
 
+const PKCS1 = { keyType: "rsa", padding: constants.RSA_PKCS1_PADDING };
+const PSS = {
+  keyType: "rsa",
+  padding: constants.RSA_PKCS1_PSS_PADDING,
+  saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
+};
+const ECDSA = { keyType: "ec" };
 /** The ways an app may have something signed, and the kind of key each takes. */
-const SCHEMES = new Map<string, { digest: string; key: string; padding?: number; saltLength?: number }>([
-  ["rsa-pkcs1-sha256", { digest: "sha256", ...PKCS1 }],
-  ["rsa-pkcs1-sha384", { digest: "sha384", ...PKCS1 }],
-  ["rsa-pkcs1-sha512", { digest: "sha512", ...PKCS1 }],
-  ["rsa-pss-sha256", { digest: "sha256", ...PSS }],
-  ["rsa-pss-sha384", { digest: "sha384", ...PSS }],
-  ["rsa-pss-sha512", { digest: "sha512", ...PSS }],
+const SCHEMES: Record<SignatureScheme, { digest: string; keyType: string; padding?: number; saltLength?: number }> = {
+  "rsa-pkcs1-sha256": { digest: "sha256", ...PKCS1 },
+  "rsa-pkcs1-sha384": { digest: "sha384", ...PKCS1 },
+  "rsa-pkcs1-sha512": { digest: "sha512", ...PKCS1 },
+  "rsa-pss-sha256": { digest: "sha256", ...PSS },
+  "rsa-pss-sha384": { digest: "sha384", ...PSS },
+  "rsa-pss-sha512": { digest: "sha512", ...PSS },
   // Old, and what the schema of Brazil's invoices asks for.
-  ["rsa-pkcs1-sha1", { digest: "sha1", ...PKCS1 }],
-  ["ecdsa-sha256", { digest: "sha256", ...ECDSA }],
-  ["ecdsa-sha384", { digest: "sha384", ...ECDSA }],
-  ["ecdsa-sha512", { digest: "sha512", ...ECDSA }],
-]);
+  "rsa-pkcs1-sha1": { digest: "sha1", ...PKCS1 },
+  "ecdsa-sha256": { digest: "sha256", ...ECDSA },
+  "ecdsa-sha384": { digest: "sha384", ...ECDSA },
+  "ecdsa-sha512": { digest: "sha512", ...ECDSA },
+};
 
 /** Signs these bytes, the digest of them included. One of an elliptic curve comes in DER, as `openssl` makes it. */
 export function signWith({ key }: Pick<KeptCertificate, "key">, scheme: string, bytes: Uint8Array): Uint8Array {
-  const way = SCHEMES.get(scheme);
+  const way = Object.hasOwn(SCHEMES, scheme) ? SCHEMES[scheme as SignatureScheme] : undefined;
   const no = () => refusal("scheme_refused", { what: scheme.slice(0, 100) });
   if (!way) throw no();
-  const { digest, key: kind, ...options } = way;
+  const { digest, keyType, ...options } = way;
   const opened = createPrivateKey(key);
-  if (opened.asymmetricKeyType !== kind) throw no();
+  if (opened.asymmetricKeyType !== keyType) throw no();
   try {
     return new Uint8Array(sign(digest, bytes, { key: opened, ...options }));
   } catch {
