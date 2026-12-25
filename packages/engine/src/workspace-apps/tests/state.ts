@@ -23,14 +23,16 @@ import { and, asc, type Database, eq, inArray, lt, schema, sql } from "@agentesc
 import { ConflictError, TooManyError, UnavailableError } from "../../errors";
 import { ensureBuilt, noSuchApp } from "../builds";
 import type { AppDatabases } from "../database";
+import { refusal } from "../database/answers";
+import type { AppRef } from "../database/records";
 import { migrationProblem } from "../live";
 import { type AppMigration, settleShape, versionMigrations } from "../migrations";
 import { appArchived } from "../requests";
-import { assertAppCanWork } from "../standing";
+import { assertAppCanWork, pauseReason, stateColumns, stateOf } from "../standing";
 import { type AppVersion, type AppVersionDeps, refOf, testedAs } from "../versions";
 import { endTests, testsOf } from "./end";
 
-const { workspaceApps, workspaceAppTestRecords: records } = schema;
+const { organizations, workspaceApps, workspaceAppTestRecords: records } = schema;
 
 export interface AppTestingDeps extends Pick<AppVersionDeps, "db" | "blobs"> {
   appSandbox: Pick<AppSandbox, "build">;
@@ -55,6 +57,17 @@ export async function testOf(db: Database, version: AppVersion, run?: string): P
   return row ? testedAs(version, row.id, run) : null;
 }
 
+/** Refuses what a Paused app doesn't do in a test either: all but a person's read (ADR 0412 §5). */
+export async function requireRunning(db: Database, app: Pick<AppRef, "id">): Promise<void> {
+  const [row] = await db
+    .select(stateColumns())
+    .from(workspaceApps)
+    .innerJoin(organizations, eq(organizations.id, workspaceApps.orgId))
+    .where(eq(workspaceApps.id, app.id));
+  const pause = row && pauseReason(stateOf(row));
+  if (pause) throw refusal("paused", { reason: pause });
+}
+
 export interface OpenedTest {
   /** With `test`: on data of its own. Without: it is the live one, and trying it is using the app. */
   version: AppVersion;
@@ -75,6 +88,7 @@ export async function openTest(
   const { db } = deps;
   const app = { id: version.appId, orgId: version.orgId };
   await assertAppCanWork(db, app);
+  if (anew) await requireRunning(db, app);
   await ensureBuilt({ ...deps, appSandbox: deps.appSandbox }, version, { signal });
   const migrations = await versionMigrations(deps, version);
   const { id, isNew } = await db.transaction(async (tx) => {

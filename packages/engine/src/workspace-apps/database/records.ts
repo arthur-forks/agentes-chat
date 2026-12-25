@@ -1,5 +1,16 @@
 /** Which app has a database, and the making and dropping of one with its row (ADR 0404 §5, §13). */
-import { and, type Database, type Executor, eq, rowsOf, schema, sql, type Transaction } from "@agenteschat/db";
+import {
+  and,
+  type Database,
+  type Executor,
+  eq,
+  rowsOf,
+  type SQL,
+  type SQLWrapper,
+  schema,
+  sql,
+  type Transaction,
+} from "@agenteschat/db";
 import { noSuchApp } from "../builds";
 import type { CopyRef } from "../listeners/holds";
 import { lockChanges } from "../migrations";
@@ -43,6 +54,11 @@ export interface AppTest {
 }
 /** The app itself, where a test of it asks: what a person approved, bound and connected is that one's. */
 export const appItself = ({ id, orgId, test }: AppRef): AppRef => ({ id: test?.of ?? id, orgId });
+
+/** Whether `column` names the app or a test of it: a test has no allowance of its own (ADR 0413 §3). */
+export const isOfAppSql = (column: SQLWrapper, app: AppRef): SQL =>
+  sql`${column} in (select a.id from workspace_apps a
+    where a.org_id = ${app.orgId} and ${appItself(app).id} in (a.id, a.test_of) and a.deleted_at is null)`;
 
 export async function appDatabaseOf(db: Executor, app: AppRef): Promise<AppDatabaseRecord | null> {
   const [row] = await db

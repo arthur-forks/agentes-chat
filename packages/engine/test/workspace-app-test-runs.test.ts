@@ -200,15 +200,18 @@ describe("whose it is", () => {
     expect(await t.query()).toMatchObject({ isError: true });
   });
 
-  test("an app has 120 of them an hour, whichever Version they are of", async () => {
+  test("an app has 120 of them an hour, whichever Version they are of and whichever way they begin", async () => {
     await t.next();
-    for (let i = 0; i < 120; i++)
-      await t.deps.rateLimiter.consume(`workspace-app-test:${t.l.app.id}`, { limit: 120, windowMs: 3600_000 });
-    expect(await t.test({ run: "tool", name: "notes" })).toMatchObject({
-      isError: true,
-      data: { code: "rate_limited" },
-    });
-    expect((await t.test({ version: 1, run: "tool", name: "notes" })).data).toMatchObject({ code: "rate_limited" });
+    await t.query();
+    for (let i = 1; i < 119; i++) await t.test({ run: "execution", name: "none", act: "cancel" });
+    expect(await notes()).toEqual([]);
+    const over = { isError: true, data: { code: "rate_limited" } };
+    expect(await t.test({ run: "tool", name: "notes" })).toMatchObject(over);
+    expect(await t.test({ version: 1, run: "tool", name: "notes" })).toMatchObject(over);
+    expect(await t.test({ start_over: true })).toMatchObject(over);
+    expect(await t.query(undefined, { start_over: true })).toMatchObject(over);
+    // Looking into the one there is takes none.
+    expect((await t.query("select count(*) from notes")).isError).toBeFalsy();
   });
 });
 

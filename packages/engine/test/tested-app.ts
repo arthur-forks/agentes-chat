@@ -45,7 +45,7 @@ export function outsideService() {
 }
 
 /**
- * Its tools `act` and `look`, its Step, its webhooks and its message handler run the code they are sent. `fresh`: it also
+ * Its tool `act`, its Step, its webhooks and its message handler run the code they are sent. `fresh`: it also
  * asks for what nobody approved yet, one of each kind.
  */
 export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.replace(
@@ -55,11 +55,10 @@ export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.repl
   'language: "en",',
   `language: "en",
   hosts: ["api.example.com"${fresh ? ', "new.example.com"' : ""}],
-  accounts: { shop: keyed("api.example.com"), own: keyed("own.example.com", "person")${fresh ? ', bank: keyed("bank.example.com")' : ""} },
+  accounts: { shop: keyed("api.example.com")${fresh ? ', bank: keyed("bank.example.com")' : ""} },
   needs: {
     desk: need.channel({ label: "The desk", post: true, read: "history" }),
     papers: need.folder({ label: "Papers" }),
-    handbook: need.wiki({ label: "How we work" }),
     helper: need.agent({ label: "Helps" }),
     ${fresh ? 'other: need.channel({ label: "Another", post: true, read: "history" }),' : ""}
   },
@@ -74,8 +73,8 @@ export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.repl
   on: { message: (ctx: Any, message: Any) => act(message.text)(ctx, message) },`,
 )}
 const act = (code: string) => new (Object.getPrototypeOf(async () => {}).constructor)("ctx", "given", code);
-const keyed = (host: string, scope: Any = "app"): Any =>
-  account({ scope, hosts: [host], auth: secrets({ key: secret({ label: "Key" }), name: secret({ label: "Name", readable: true }) }) });
+const keyed = (host: string): Any =>
+  account({ scope: "app", hosts: [host], auth: secrets({ key: secret({ label: "Key" }), name: secret({ label: "Name", readable: true }) }) });
 const called = (ctx: Any, call: Any) => act(new TextDecoder().decode(call.body))(ctx, call);
 async function line(ctx: Any, run: Any) {
   console.log("up");
@@ -84,7 +83,6 @@ async function line(ctx: Any, run: Any) {
 }
 Object.assign(tools, {
   act: mutation({ description: "Runs code", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
-  look: query({ description: "Runs code that reads", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
 });
 // ${more}
 export default app({
@@ -132,15 +130,13 @@ export async function testedApp(
   });
   const { f, deps, databases } = l;
   Object.assign(deps.places as object, { pubsub: f.pubsub });
-  for (const account of ["shop", "own"])
-    await connectAppAccount(deps, l.asking, account, {
-      ...{ over: null, unchecked: true },
-      fields: { key: { value: `the key of ${account}` }, name: { value: "ours" } },
-    }).catch(() => {});
-  await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "apps:build" });
-  const gateway = createToolGateway({
-    sources: [createAppToolSource({ ...deps, appDatabases: databases, executions: l.executions.deps })],
+  await connectAppAccount(deps, l.asking, "shop", {
+    ...{ over: null, unchecked: true },
+    fields: { key: { value: "the key of shop" }, name: { value: "our own name" } },
   });
+  await f.db.insert(schema.agentScopes).values({ orgId: f.org.id, agentId: f.agent.id, scope: "apps:build" });
+  const tools = createAppToolSource({ ...deps, appDatabases: databases, executions: l.executions.deps });
+  const gateway = createToolGateway({ sources: [tools] });
 
   /** A run that `userId` asked for. */
   const askedBy = async (userId = f.owner.id): Promise<ToolContext> => {
@@ -166,7 +162,13 @@ export async function testedApp(
   const test = (input: Record<string, unknown> = {}) => told("test_app", input);
   let newest = 1;
   return {
-    ...{ l, f, deps, databases, ...made, invoke, test },
+    ...{ l, f, deps, papers: made.papers, invoke, test },
+    /** One of the agent's tools as the gateway has it, and what it calls it with. */
+    async tool(name: string) {
+      const tool = (await tools.tools(ctx)).find((one) => one.name === name);
+      if (!tool) throw new Error(`no tool ${name}`);
+      return { tool, ctx: { ...ctx, toolUseId: `tu_${crypto.randomUUID()}` } };
+    },
     query: (sql?: string, more: Record<string, unknown> = {}) =>
       told("query_app_test_data", { ...(sql === undefined ? {} : { sql }), ...more }),
     /** From now on the agent works for somebody else. */

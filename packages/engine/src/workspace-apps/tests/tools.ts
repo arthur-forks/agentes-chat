@@ -5,7 +5,7 @@
 import { APP_INPUT_DEPTH, APP_TEST_ROWS, APP_TESTS, type AppFailure, AppRefusal } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import { getAgentCached } from "../../agents";
-import { NotFoundError, UnavailableError, ValidationError } from "../../errors";
+import { ConflictError, NotFoundError, UnavailableError, ValidationError } from "../../errors";
 import { formatBytes } from "../../format";
 import { APPS_BUILD_SCOPE } from "../../tools/scopes";
 import type { ToolContext, ToolDefinition, ToolOutput } from "../../tools/types";
@@ -17,7 +17,7 @@ import { type AppVersion, refOf } from "../versions";
 import { runOnTest, type TestAnswer, type TestTable, testTables } from "./data";
 import { lookAtTest, type TestExecution, type TestLook, testExecution } from "./look";
 import { type Drive, drive, type TestRunDeps, type Tried } from "./runs";
-import { type AppTestingDeps, consumeTestRun, openTest, testOf } from "./state";
+import { type AppTestingDeps, consumeTestRun, openTest, requireRunning, testOf } from "./state";
 
 export interface TestToolDeps extends Omit<TestRunDeps, "appDatabases" | "appSandbox"> {
   appSandbox: TestRunDeps["appSandbox"] & AppTestingDeps["appSandbox"];
@@ -36,7 +36,10 @@ interface Beside {
 }
 
 const DOES = ["tool", "schedule", "webhook", "message", "listener", "execution"] as const;
-const ACTS = ["start", "stop", "restart", "wake", "answer", "retry", "cancel"] as const;
+const LISTENER_ACTS = ["start", "stop", "restart"] as const;
+const EXECUTION_ACTS = ["wake", "answer", "retry", "cancel"] as const;
+const isOneOf = <T extends string>(those: readonly T[], act: string): act is T =>
+  (those as readonly string[]).includes(act);
 const str = (value: unknown) => (typeof value === "string" ? value : "");
 const version = {
   type: "integer",
@@ -51,6 +54,20 @@ const startOver = {
 
 export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinition[] {
   const of = (ctx: ToolContext): TestToolDeps => ({ ...deps, db: ctx.db });
+  const answered = (run: Parameters<Beside["guarded"]>[0]) =>
+    guarded((input, ctx) =>
+      run(input, ctx).catch((error) => {
+        if (!(error instanceof AppRefusal)) throw error;
+        return { content: failureText(error.failure), isError: true, data: { code: error.failure.code } };
+      }),
+    );
+  /** The calls that nobody is asked about because their Version wasn't live as that was decided. */
+  const apart = new Set<string | undefined>();
+  const wentLive = (app: WorkspaceApp, version: AppVersion) =>
+    new ConflictError(
+      `${titleOf(app, version)} went live just now, before anything of this ran. It works on the app's own data from now on.`,
+      "workspace_app.is_live",
+    );
 
   return [
     {
@@ -117,7 +134,7 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
           },
           act: {
             type: "string",
-            enum: [...ACTS],
+            enum: [...LISTENER_ACTS, ...EXECUTION_ACTS],
             description:
               "Of a listener: start, stop or restart. Of an execution: wake its sleep, answer what it waits for with `event`, retry or cancel it.",
           },
@@ -145,21 +162,28 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
         if (input.run === undefined) return "approved";
         const found = await named(input, ctx).catch(() => null);
         // What is wrong with it, the call itself says.
-        if (!found || found.version.id !== found.app.liveVersionId || (await isDraft(ctx.db, found.app)))
+        if (!found) return "approved";
+        if (found.version.id !== found.app.liveVersionId) {
+          apart.add(ctx.toolUseId);
           return "approved";
+        }
+        if (await isDraft(ctx.db, found.app)) return "approved";
         const tool = found.version.declaration.tools.find((one) => appToolName(one) === input.name);
         return tool?.kind === "change" ? "ask" : "approved";
       },
-      execute: guarded(async (input, ctx) => {
+      execute: answered(async (input, ctx) => {
+        const wasApart = apart.delete(ctx.toolUseId);
         const { userId, app, version } = await named(input, ctx);
         const isLive = version.id === app.liveVersionId;
+        if (isLive && wasApart) throw wentLive(app, version);
         const its = input.run === undefined ? null : driveOf(input);
         if (isLive) await requireOnLive(ctx, app, its);
         if (!its && input.start_over !== true) return stands(of(ctx), app, version, input);
         const run = Bun.randomUUIDv7();
         const signal = ctx.signal;
-        if (its) await consumeTestRun(deps.rateLimiter, app.id);
+        await consumeTestRun(deps.rateLimiter, app.id);
         const opened = await openTest(of(ctx), version, { run, anew: input.start_over === true, signal });
+        if (!isLive && !opened.version.test) throw wentLive(app, version);
         if (!its) return { content: `The test of ${titleOf(app, version)} begins again, with nothing in it.` };
         const began = new Date();
         const tried = await drive(of(ctx), opened.version, run, its, { ...(await whoTries(ctx, userId)), signal });
@@ -196,7 +220,7 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
         additionalProperties: false,
       },
       describe: (input) => ({ title: `Look into the test data of ${str(input.app)}`, detail: str(input.sql) }),
-      execute: guarded(async (input, ctx) => {
+      execute: answered(async (input, ctx) => {
         const { app, version } = await named(input, ctx);
         if (version.id === app.liveVersionId)
           throw new ValidationError(
@@ -205,7 +229,12 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
           );
         if (!deps.appDatabases)
           throw new UnavailableError("This server's database keeps no apps' data", "workspace_app.test_not_made");
-        const opened = await openTest(of(ctx), version, { anew: input.start_over === true, signal: ctx.signal });
+        if (input.sql !== undefined) await requireRunning(ctx.db, app);
+        const anew = input.start_over === true;
+        // Looking into one is no Test run, and beginning one is.
+        if (anew || !(await testOf(ctx.db, version))) await consumeTestRun(deps.rateLimiter, app.id);
+        const opened = await openTest(of(ctx), version, { anew, signal: ctx.signal });
+        if (!opened.version.test) throw wentLive(app, version);
         const test = refOf(opened.version);
         const whose = `The test of ${titleOf(app, version)}${opened.isNew ? ", begun now and empty" : ""}`;
         if (input.sql === undefined) return { content: `${whose}:\n${tablesText(await testTables(ctx.db, test))}` };
@@ -279,8 +308,10 @@ const titleOf = (app: WorkspaceApp, { number }: AppVersion) => `Version ${number
 /** The flat input as one drive. */
 function driveOf(input: Record<string, unknown>): Drive {
   const name = str(input.name);
+  const needed = (what: string) =>
+    new ValidationError(`run "${input.run}" needs ${what}`, "workspace_app.invalid_change");
   const needs = (what: string, has: boolean) => {
-    if (!has) throw new ValidationError(`run "${input.run}" needs ${what}`, "workspace_app.invalid_change");
+    if (!has) throw needed(what);
   };
   const act = str(input.act);
   switch (input.run) {
@@ -306,17 +337,15 @@ function driveOf(input: Record<string, unknown>): Drive {
       return { does: "message", message: { ...message, ...(name ? { need: name } : {}) } };
     }
     case "listener":
-      needs("`name` and `act`: start, stop or restart", name !== "" && ["start", "stop", "restart"].includes(act));
-      return { does: "listener", listener: name, key: str(input.key), act: act as "start" };
+      if (name === "" || !isOneOf(LISTENER_ACTS, act)) throw needed("`name` and `act`: start, stop or restart");
+      return { does: "listener", listener: name, key: str(input.key), act };
     default: {
-      needs(
-        "`name`, its id, and `act`: wake, answer, retry or cancel",
-        name !== "" && ACTS.slice(3).includes(act as "wake"),
-      );
+      if (name === "" || !isOneOf(EXECUTION_ACTS, act))
+        throw needed("`name`, its id, and `act`: wake, answer, retry or cancel");
       const event = input.event as { name: string; payload?: unknown } | undefined;
       needs("`event` to answer with", act !== "answer" || event !== undefined);
       return {
-        ...{ does: "execution", execution: name, act: act as "wake" },
+        ...{ does: "execution", execution: name, act },
         ...(event ? { event: event.name, payload: event.payload } : {}),
       };
     }

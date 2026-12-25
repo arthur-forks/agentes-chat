@@ -77,7 +77,7 @@ export async function leaveTestWork(
         .where(and(eq(artifacts.orgId, orgId), inArray(artifacts.id, lent))),
     );
   if (runs.length === 0) return;
-  // What its agents made beside their answers, which nobody sees outside that room.
+  // What its agents made beside their answers, which nobody sees outside that room, and nothing they only changed.
   await step((tx) =>
     tx
       .update(artifacts)
@@ -91,7 +91,7 @@ export async function leaveTestWork(
             tx
               .select({ id: artifactVersions.artifactId })
               .from(artifactVersions)
-              .where(inArray(artifactVersions.runId, runs)),
+              .where(and(inArray(artifactVersions.runId, runs), eq(artifactVersions.version, 1))),
           ),
         ),
       ),

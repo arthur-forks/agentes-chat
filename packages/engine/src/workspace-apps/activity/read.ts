@@ -233,7 +233,12 @@ export async function appExecutions(
   }
   const only = which === undefined ? undefined : apps[0];
   const all = and(
-    only ? eq(executions.appId, only.id) : eq(executions.orgId, orgId),
+    eq(executions.orgId, orgId),
+    // Of no test, nor of an app that is going.
+    inArray(
+      executions.appId,
+      apps.map(({ id }) => id),
+    ),
     state && eq(executions.state, state),
     on && only && haltedOn({ id: only.id, orgId }, on),
     before && UUID.test(before) ? lt(executions.id, before) : undefined,

@@ -43,7 +43,7 @@ What it reads of the workspace is the real thing, in the places a person gave th
 | `schedule` | Fires it now. `firing.slot` is the moment it stands for, and `missed` how many it passed over. |
 | `webhook` | Hands it a made-up `call`, signed as it asks. `signature: "invalid"` or `"missing"` shows that it is refused. |
 | `message` | Hands it a made-up `message`, as if somebody wrote it in the channel of the Need `name`. |
-| `listener` | Starts, stops or restarts it. It runs for 15 minutes a start and never starts by itself. |
+| `listener` | Starts, stops or restarts it. It runs for 15 minutes a start and never starts by itself. The app's code may start it too, and gives it no more time. |
 | `execution` | Moves one along, by its id: `wake` ends its sleep now, `answer` sends the event it waits for, and `retry` and `cancel` are what a person does to a Halted one. |
 
 Without `run` it says how the test stands: what was written down, the real calls, the Durable executions with what each
@@ -61,7 +61,8 @@ part nobody has tried.
 - An account that nobody connected is refused as in the live app. The person connects it on the app's page.
 - An account the app signs in to by itself has no sign-in in a test, and the live one is never lent to it.
 - `ctx.webhooks.<name>.url()` answers `not_bound`: calls to the app's address go to the live Version, never to a test.
-- A Paused app answers only its reading tools, as a person would call them. One that is archived has no test.
+- A Paused app answers only its reading tools, as a person would call them: no SQL and no new start either. One that is
+  archived has no test.
 
 ## Its data
 
@@ -74,6 +75,7 @@ part nobody has tried.
 
 An app keeps the tests of 3 Versions, and a fourth takes the place of the one unused for longest. A test goes, with its
 data, once its Version is live or nobody used it for 7 days. It holds at most 1 GiB, and an app has 120 tries an hour.
+What it has open or in flight counts with the app's own.
 Each Version has a test of its own, so what you filled for one isn't in the next.
 
 ## A round of it

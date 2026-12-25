@@ -24,7 +24,8 @@
   nobody (table `workspace_app_test_records`), `reach.ts` the refusal that names what needs approval, `look.ts` and `data.ts`
   what the builder reads, and `end.ts` how one ends. A test is a row of `workspace_apps` that names its app (`test_of`), by
   which all that its code keeps is apart, and a call carries which of the two it is of from its start (`AppRef.test`,
-  `testedAs` in `versions.ts`). What stands for its app's Reach is `appItself` (`database/records.ts`). Tests:
+  `testedAs` in `versions.ts`). What stands for its app's Reach is `appItself` (`database/records.ts`),
+  and `isOfAppSql` there counts what an app and its tests have in flight as one. Tests:
   `packages/engine/test/workspace-app-test-{runs,rules,hostile}.test.ts` (their app: `tested-app.ts`), on a real PostgreSQL
   `packages/engine/test/app-database/version-tests.test.ts`. Not built yet: the other tools of §2
   (`ctx.bridge` in `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); of the report (§3), the approval card's words

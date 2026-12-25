@@ -17,6 +17,7 @@ import { and, type Database, type Executor, eq, isNull, sql, type Transaction } 
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 import { enqueueAppChanged } from "../database/changes";
+import { isOfAppSql } from "../database/records";
 import { holdApp, liveVersion } from "../executions/state";
 import { versionOf } from "../versions";
 import type { CopyRef } from "./holds";
@@ -79,7 +80,7 @@ export interface AppListenerDoor {
 export async function noKeyLeft(tx: Transaction, app: AppRef): Promise<"app" | "workspace" | null> {
   await lockCount(tx, app.orgId);
   const started = and(eq(listeners.orgId, app.orgId), eq(listeners.declared, true), isNull(listeners.stoppedAt));
-  if ((await tx.$count(listeners, and(started, eq(listeners.appId, app.id)))) >= APP_LISTENER_KEYS) return "app";
+  if ((await tx.$count(listeners, and(started, isOfAppSql(listeners.appId, app)))) >= APP_LISTENER_KEYS) return "app";
   // An archived app runs nothing, and nobody could stop its keys to make room.
   const kept = sql`exists (select 1 from ${workspaceApps} a where a.id = workspace_app_listeners.app_id and a.archived_at is null)`;
   return (await tx.$count(listeners, and(started, kept))) >= APP_LISTENER_ORG_KEYS ? "workspace" : null;
@@ -119,10 +120,13 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
         await tx.update(listeners).set({ startedByUserId: by }).where(eq(listeners.id, row.id));
       const goes = row !== undefined && isWanted(row);
       if (!hand && row && (goes || row.haltedAt || row.stoppedBy === "person")) return;
+      const now = await clock(deps, tx);
+      // The code of a test gets a Listener going within the time it was given, and never gives it more.
+      const until = app.test && !hand ? row?.endsAt : null;
+      if (until && until <= now) return;
       const full = goes ? null : await noKeyLeft(tx, app);
       if (full) throw refusal("limit_reached", { what: "listener_keys", reason: full });
-      const now = await clock(deps, tx);
-      const endsAt = app.test ? new Date(now.getTime() + APP_TEST_LISTENER_MS) : null;
+      const endsAt = app.test ? (until ?? new Date(now.getTime() + APP_TEST_LISTENER_MS)) : null;
       if (goes && !hand?.anew) return void (await tx.update(listeners).set({ endsAt }).where(eq(listeners.id, row.id)));
       // The copy that runs, or is on its way out, ends first.
       const from = hand && row?.holder ? { restarts: true, dueAt: null } : { dueAt: now };

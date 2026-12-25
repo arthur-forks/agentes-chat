@@ -199,7 +199,10 @@ test("what still runs as a test ends writes nothing more, neither in it nor in t
   await t.l.until(() => service.seen.some(({ path }) => path === "/slow"), "the call");
   await makeVersionLive(t.deps as never, t.l.asking, { version: 2, live: 1 });
   service.go();
-  expect(answered(await late)).toEqual({ gave: Array(6).fill("stopping") });
+  const told = await late;
+  // Each second whatever still runs of it is cut off: that may come before its next question, or after the last.
+  if (told.isError) expect(told.content).toContain("The test ended while it ran");
+  else expect(answered(told)).toEqual({ gave: Array(6).fill("stopping") });
   await quiet();
   const { db } = t.f;
   expect(service.seen.map(({ path }) => path)).toEqual(["/slow"]);

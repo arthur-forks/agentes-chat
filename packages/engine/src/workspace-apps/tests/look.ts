@@ -54,7 +54,7 @@ const EXECUTIONS_SHOWN = 20;
 const LISTENERS_SHOWN = 20;
 const LOG_ROWS_SHOWN = 20;
 
-/** The newest of each. `run`: only what that run did there and then, not what it started. */
+/** The newest of each. `run`: of what is written down, only what that run did there and then, not what it started. */
 export async function lookAtTest(db: Database, test: AppRef, { run }: { run?: string } = {}): Promise<TestLook> {
   const notDelivered = (
     await db

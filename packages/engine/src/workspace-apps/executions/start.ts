@@ -11,6 +11,7 @@ import {
 import { and, eq, inArray, sql, type Transaction } from "@agenteschat/db";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
+import { isOfAppSql } from "../database/records";
 import type { HandlerRef } from "../handlers";
 import { addUse, dayOf } from "../usage/store";
 import { versionOf } from "../versions";
@@ -183,15 +184,13 @@ async function make(
   if (inLine) await beginTurns(tx, app, name, now);
 }
 
-/** Refuses more executions than an app may have in flight, or start in a minute. The caller holds its starts. */
+/** Refuses more executions than an app, its tests among it, may have in flight or start in a minute. The caller holds its starts. */
 async function requireRoom(tx: Transaction, app: AppRef, more: number, now: Date) {
-  const inFlight = await tx.$count(executions, and(eq(executions.appId, app.id), sql`${executions.endedAt} is null`));
+  const its = isOfAppSql(executions.appId, app);
+  const inFlight = await tx.$count(executions, and(its, sql`${executions.endedAt} is null`));
   if (inFlight + more > APP_EXECUTIONS_IN_FLIGHT) throw refusal("limit_reached", { what: "executions_in_flight" });
   const minuteAgo = new Date(now.getTime() - 60_000);
-  const lately = and(
-    eq(executions.appId, app.id),
-    sql`${executions.createdAt} > ${minuteAgo.toISOString()}::timestamptz`,
-  );
+  const lately = and(its, sql`${executions.createdAt} > ${minuteAgo.toISOString()}::timestamptz`);
   const over = (await tx.$count(executions, lately)) + more - APP_STARTS_A_MINUTE;
   if (over <= 0) return;
   // The minute of the last one that has to be out of it first.

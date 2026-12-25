@@ -26,7 +26,7 @@ import { type AppExecutionDeps, endOps, executions, steps } from "../executions/
 import { isUpdating, onceUpdated } from "../migrations";
 import type { AppOutbound } from "../outbound";
 import { fitWords } from "../said";
-import { stateColumns, stateOf } from "../standing";
+import { pauseReason, stateColumns, stateOf } from "../standing";
 import { type AppVersion, refOf } from "../versions";
 import { weighAnswer } from "../webhooks/answer";
 import { webhookOf } from "../webhooks/approved";
@@ -137,7 +137,12 @@ async function driven(
     const asked = { orgId: app.orgId, userId: person.id, app: version.test?.of ?? app.id };
     return (await editsApp(db, asked)) ? null : refusal("denied");
   };
-  const call = (run: (signal: AbortSignal) => Promise<AppAnswer>) => whileAllowed(stands, signal, run);
+  const call = async (run: (signal: AbortSignal) => Promise<AppAnswer>): Promise<AppAnswer> => {
+    const answer = await whileAllowed(stands, signal, run);
+    // Whatever runs of a test that ended is cut off, which may be seen before what became of the test is (`stands`).
+    const wasCut = !answer.ok && answer.error.reason === "suspended" && version.test && !(await isTestGoing(db, app));
+    return wasCut ? { ok: false, error: testOver().failure, logs: answer.logs } : answer;
+  };
 
   switch (its.does) {
     case "tool": {
@@ -189,7 +194,7 @@ async function driven(
     case "listener":
       return { answer: null, note: await moveListener(deps, version, its, person.id) };
     case "execution":
-      return { answer: null, note: await moveExecution(deps, version, its) };
+      return { answer: null, note: await moveExecution(deps, version, its, pauseReason(standing)) };
   }
 }
 
@@ -284,9 +289,11 @@ async function moveExecution(
   { db, executions: deps }: TestRunDeps,
   version: AppVersion,
   { execution: id, act, event, payload }: Extract<Drive, { does: "execution" }>,
+  pause: string | null,
 ): Promise<string> {
   const app = refOf(version);
   if (!deps) throw refusal("unreachable", { reason: "server", retryable: true });
+  if (pause && act !== "cancel") throw refusal("paused", { reason: pause });
   const [ex] = UUID.test(id)
     ? await db
         .select({ id: executions.id, name: executions.name })
