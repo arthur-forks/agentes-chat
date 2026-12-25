@@ -280,6 +280,10 @@ export const AppsThatReadIt: StoryObj = screen(ENG, {
             posts: true,
           }),
           fakeAppHere({ id: "app-daily", handle: "daily", name: "Daily summary", posts: true, messages: false }),
+          fakeAppHere({
+            ...{ id: "app-radar", handle: "radar", name: "Radar", messages: false },
+            lentBy: ["Maria Eduarda Albuquerque de Vasconcelos", "Bo", "Ana Lima"],
+          }),
         ],
       },
     },

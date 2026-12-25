@@ -13,7 +13,7 @@ import type {
   WorkspaceAppReadPlace,
 } from "../api/types";
 import { folderOutline, folderTrail } from "./drive";
-import { formatInt, joinNames, joinSentences } from "./format";
+import { formatInt, joinSentences, NAMES_SHOWN, namesText } from "./format";
 import { fieldsSaid } from "./workspace-app-reach";
 
 /** Of the Drive, the files shared with everyone, wherever they are. */
@@ -86,15 +86,20 @@ export function channelUse(
   return [history ? said.history : said.now, ...(posts ? [t("workspaceApps.reads.posts")] : [])];
 }
 
-/** What an app of "Apps here" does in the channel, and in whose names it reads there. */
-export const hereLine = (
+/** What an app of "Apps here" does in the channel, and in whose names it reads there. Null: it does no such thing. */
+export function hereLines(
   t: TFunction,
   { lentBy = [], ...app }: Omit<ChannelWorkspaceApp, "id" | "handle" | "name" | "opens" | "paused">,
-) =>
-  [
-    ...channelUse(t, app, { now: t("workspaceApps.reads.hereNow"), history: t("workspaceApps.reads.hereHistory") }),
-    ...(lentBy.length > 0 ? [t("workspaceApps.reads.hereLent", { names: joinNames(lentBy, t) })] : []),
-  ].join(" · ");
+) {
+  const uses = channelUse(t, app, {
+    now: t("workspaceApps.reads.hereNow"),
+    history: t("workspaceApps.reads.hereHistory"),
+  });
+  return {
+    use: uses.join(" · ") || null,
+    names: lentBy.length > 0 ? t("workspaceApps.reads.hereLent", { names: namesText(t, lentBy, NAMES_SHOWN) }) : null,
+  };
+}
 
 export interface PlaceRow {
   need: string;

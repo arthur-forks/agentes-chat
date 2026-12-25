@@ -1,4 +1,4 @@
-import type { WorkspaceAppAccount } from "@agenteschat/client";
+import type { WorkspaceAppAccount, WorkspaceAppView } from "@agenteschat/client";
 import { APP_PAGE_FRAME } from "@agenteschat/client/lib/page-text";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { expect, userEvent, waitFor } from "storybook/test";
@@ -8,9 +8,11 @@ import {
   fakeAccounts,
   fakeAppAccess,
   fakeAppAccount,
+  fakeAppView,
   fakeHeldAccount,
   fakeOwnAccount,
   fakeWorkspaceApp,
+  VIEW_ANSWERED,
 } from "../../test/fakes/workspace-apps";
 import { ORG_ID, screen } from "../app";
 
@@ -31,10 +33,14 @@ const LONG_NAME = "Orders and invoices of the shops of the whole south region";
 const found = (selector: string) =>
   waitFor(() => expect(document.querySelector(selector)).not.toBeNull(), { timeout: 5000 });
 
-const at = (
-  held: WorkspaceAppAccount[],
-  { name = NAME, answered, play }: { name?: string; answered?: boolean; play?: () => Promise<void> } = {},
-): StoryObj => {
+interface Asks {
+  name?: string;
+  answered?: boolean;
+  /** What the person can see, where it asks for that too. */
+  mine?: WorkspaceAppView;
+  play?: () => Promise<void>;
+}
+const at = (held: WorkspaceAppAccount[], { name = NAME, answered, mine, play }: Asks = {}): StoryObj => {
   const { page, ...opened } = fakeWorkspaceApp({
     app: { id: "app-orders", handle: "orders", name, draft: false },
   });
@@ -46,7 +52,8 @@ const at = (
         fakeAppAccess({
           app: opened.app,
           ...fakeAccounts(...held),
-          answered: answered ? held.map(({ account }) => account) : [],
+          mine,
+          answered: answered ? [...held.map(({ account }) => account), VIEW_ANSWERED] : [],
         }),
       ],
     }),
@@ -100,3 +107,15 @@ export const StripLong = at(WORST, {
 });
 export const ReviewOverThePage = at([mail], { answered: true, play: reviews });
 export const LongestReview = at(WORST, { name: LONG_NAME, answered: true, play: reviews });
+
+const LONG_LABEL = "Finding what every shop of the whole south region still waits for, and who promised to answer it";
+/** What the person can see of the workspace, read in their name: the level and how far back are each a choice. */
+export const InYourName = at([], { mine: fakeAppView() });
+export const InYourNameAndAccounts = at([mail], { mine: fakeAppView() });
+export const InYourNameLongest = at(WORST, { name: LONG_NAME, mine: fakeAppView({ label: LONG_LABEL }) });
+export const NotInYourName = at([], {
+  mine: fakeAppView(),
+  answered: true,
+  play: () => found(".app-page__frame[data-ready]"),
+});
+export const InYourNameOverThePage = at([], { mine: fakeAppView(), answered: true, play: reviews });

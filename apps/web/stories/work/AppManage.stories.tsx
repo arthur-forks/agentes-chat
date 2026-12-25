@@ -325,6 +325,21 @@ export const ReadsPlaces = at({ access: reads, play: shows(".ac-usage-days") });
 export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
 
+/** It asks people to let it read in their name: how many do, over its places, and before all of that is taken back. */
+const inNames: Partial<FakeAppAccess> = {
+  ...reads,
+  app: { ...ORDERS, name: LONG, draft: false },
+  view: { label: `${LONG}, for each person who uses it`, approvedAt, used: true, hears: true, lent: 137 },
+};
+export const ReadsInNames = at({ access: inNames, play: scrolls(".ac-usage-days") });
+export const StoppingReadsInNames = at({
+  access: { ...inNames, places: [] },
+  play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1),
+});
+export const AskedNobodyToRead = at({
+  access: { places: [], viewMissing: { label: "Finding old orders", asked: false } },
+});
+
 /** Channels it posts in: beside reading one, by itself, and one that turned private. */
 const posts: Partial<FakeAppAccess> = {
   places: [

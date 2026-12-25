@@ -1,6 +1,6 @@
 import type { ChannelWorkspaceApp } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
-import { hereLine } from "@agenteschat/client/lib/workspace-app-places";
+import { hereLines } from "@agenteschat/client/lib/workspace-app-places";
 import { AppMark, Button, Chip } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -30,6 +30,7 @@ export function AppsHere({ apps }: { apps: ChannelWorkspaceApp[] }) {
 function Row({ app }: { app: ChannelWorkspaceApp }) {
   const { t } = useTranslation();
   const { org } = useOrg();
+  const { use, names } = hereLines(t, app);
   const words = (
     <>
       <AppMark className="side-row__pin-face" color={workspaceAppColor(app.id)} name={app.name} size={24} />
@@ -46,13 +47,15 @@ function Row({ app }: { app: ChannelWorkspaceApp }) {
             </span>
           )}
         </span>
-        <span className="side-row__sub">{hereLine(t, app)}</span>
+        {use && <span className="side-row__sub">{use}</span>}
       </span>
+      {names && <span className="side-row__sub side-row__under">{names}</span>}
     </>
   );
-  if (!app.opens) return <div className="side-row">{words}</div>;
+  const row = names ? "side-row side-row--under" : "side-row";
+  if (!app.opens) return <div className={row}>{words}</div>;
   return (
-    <Button variant="ghost" className="side-row side-row--press" asChild>
+    <Button variant="ghost" className={`${row} side-row--press`} asChild>
       <Link to="/org/$orgId/apps/$app/$" params={{ orgId: org.id, app: app.handle, _splat: "" }}>
         {words}
       </Link>

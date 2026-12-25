@@ -75,6 +75,8 @@ const ANYWHERE = fakeToolPiece("orders.fetch", {
 });
 const SKILL = { name: "orders-by-phone", description: "How to take an order that comes by phone." };
 
+const LONG = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen und vierteljährliche Lagerabstimmung";
+
 /** What Orders asks, opened in the inbox. */
 const inbox = (
   asks: Partial<WorkspaceAppReachRequest>,
@@ -101,6 +103,12 @@ const inbox = (
     }),
     play,
   });
+
+/** Whether it may ask people to let it read in their name, which each of them decides for themselves. */
+export const ReadsInNames: StoryObj = inbox(
+  { pieces: [{ id: "view", kind: "view", label: LONG }] },
+  shows(".wa-reach__piece"),
+);
 
 /** One thing: no box, one button. */
 export const OneThing: StoryObj = inbox({}, shows(".wa-reach__piece"));
@@ -188,7 +196,6 @@ export const ItsWebhooks: StoryObj = inbox(
   shows(".wa-reach__piece"),
 );
 
-const LONG = "Donaudampfschifffahrtsgesellschaftskapitaensabrechnungen und vierteljährliche Lagerabstimmung";
 const ROOM = fakePlacePiece("room", { history: true });
 /** A channel, a folder and the wiki: the first two are given nothing until whoever decides picks which. */
 export const ItsPlaces: StoryObj = inbox(
