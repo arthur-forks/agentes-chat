@@ -142,7 +142,7 @@ const AppDetail = App.extend({
   audience: Count.openapi({ description: "How many people may use it, its owner among them." }),
   reach: counts(
     OPERATOR_APP_REACH,
-    "What people approved it for. `audience`: people, roles and agents it is open to, everyone counting as one; `notify`: people it may notify beyond them; `tool`: tools of its agents may be given; `account`: accounts it signs in to services with; `host`: outside addresses; `web`: any public address; `place`: channels and folders it reads; `webhook`: addresses outside services call it at; `listener`: code that keeps running.",
+    "What people approved it for. `audience`: people, roles and agents it is open to, everyone counting as one; `notify`: people it may notify beyond them; `tool`: tools of its agents may be given; `account`: accounts it signs in to services with; `host`: outside addresses; `web`: any public address; `place`: channels and folders it reads; `view`: that it may ask people to let it read in their names; `webhook`: addresses outside services call it at; `listener`: code that keeps running.",
   ),
   executions: z.object({
     states: counts(APP_EXECUTION_STATES, "Its Durable executions still kept, by state."),

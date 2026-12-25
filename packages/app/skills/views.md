@@ -75,7 +75,8 @@ create table questions (
 `ctx.workspace.as(personId)` has `search`, `channels`, `files`, `pages` and `tasks`, with lists as those of a Need.
 
 - The channels they are in, the files, pages and tasks they may see, and nothing else. **Never** their direct conversations,
-  a confidential thread or an archived channel. Not what they may read only because they administer the workspace either.
+  a confidential thread or the messages of an archived channel. Not what they may read only because they administer the
+  workspace either.
 - It only reads. An app posts as itself (`posts.md`).
 - Lent "from now on", nothing from before that day is in it.
 - There is no `changes`. For what is new, use `on.message`.

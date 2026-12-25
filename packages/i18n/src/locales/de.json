@@ -28638,7 +28638,7 @@
         "reads": "Was sie in deinem Namen gelesen hat",
         "readsHint": "Die letzten 90 Tage. Nur du siehst das.",
         "readsNone": "In den letzten 90 Tagen hat sie nichts in deinem Namen gelesen.",
-        "readsWeb": "Was sie in deinem Namen gelesen hat, steht im Web unter Einstellungen › Workspace-Apps.",
+        "readsNoneLike": "So etwas hat sie nicht in deinem Namen gelesen.",
         "find": "Nach Kanal oder Auslöser suchen",
         "channels": "Die Liste deiner Kanäle",
         "left": "Ein Kanal, in dem du nicht mehr bist",

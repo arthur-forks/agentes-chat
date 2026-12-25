@@ -9,15 +9,15 @@ import { presentIn } from "../accounts/own";
 import type { AppRef } from "../database";
 import type { AskingStep } from "../executions/ask";
 import type { HandlerRef } from "../handlers";
+import { dayOf } from "../usage/store";
 
 const { workspaceAppViewReads: reads } = schema;
 const DAY_MS = 86_400_000;
-export const dayOf = (at: Date) => at.toISOString().slice(0, 10);
 
 /** What had the app's code read while the person was away. */
 export interface ViewStarter {
   by: schema.WorkspaceAppViewStarter;
-  /** As the app's code calls it. Empty: there is one of it. */
+  /** As the app's code calls it. Empty: there is one of it, and of an event that it is a new message. */
   name: string;
   id: string | null;
 }
@@ -37,7 +37,8 @@ export function startedBy(asking: {
     return { by: via, name, id: handling && "webhookCallId" in handling ? handling.webhookCallId : null };
   if (via === "execution") return { by: via, name, id: step?.execution ?? null };
   if (via === "listener") return { by: via, name, id: null };
-  return { by: via === "event" ? via : "agent", name: "", id: null };
+  if (via === "event") return { by: via, name: name === "message" ? "" : name, id: null };
+  return { by: "agent", name: "", id: null };
 }
 
 /** So much of one place. Of a channel: which one, or empty for the list of them. */

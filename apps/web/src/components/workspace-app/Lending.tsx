@@ -7,6 +7,7 @@ import {
   type LendingHand,
   type LendRow,
   lendingTitle,
+  THE_VIEW,
   useLendingAsked,
   useLendingHand,
   useOnceSo,
@@ -222,7 +223,7 @@ function Row({ app, row, hand }: { app: App; row: LendRow; hand: LendingHand }) 
         {boxed ? (
           <Checkbox id={box} checked={on} onCheckedChange={(tick) => hand.tick(id, tick)} />
         ) : (
-          <Icon name={history === null ? "key" : "eye"} size={16} tone="muted" />
+          <Icon name={id === THE_VIEW ? "eye" : "key"} size={16} tone="muted" />
         )}
       </span>
       <div className="wa-reach__text">

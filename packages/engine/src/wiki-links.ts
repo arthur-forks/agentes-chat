@@ -1,5 +1,5 @@
 import { and, type Executor, eq, inArray, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
-import { maySql } from "./permissions";
+import { administersSql } from "./task-access";
 
 const { wikiPages, wikiLinks, channels, channelMembers, organizationMembers } = schema;
 
@@ -36,7 +36,7 @@ export interface ResolvedWikiLink {
  */
 export function wikiPageVisibleSql(userId: string | SQL, asAdmin = true) {
   return sql<boolean>`(not ${wikiPages.restricted} or ${userId} = any(${wikiPages.audienceUserIds})
-    or ${asAdmin ? maySql(wikiPages.orgId, userId, "administrator") : sql`false`}
+    or ${administersSql(wikiPages.orgId, userId, asAdmin)}
     or exists (select 1 from organization_member_roles vr
       where vr.org_id = ${wikiPages.orgId} and vr.user_id = ${userId} and vr.role_id = any(${wikiPages.audienceRoleIds})))`;
 }

@@ -308,11 +308,11 @@ describe("what they can see of the workspace, on the phone", () => {
     expect(controls()).not.toContain("Review");
   });
 
-  test("in their settings it is changed and taken back, and what it read is said to be on the web", async () => {
+  test("in their settings it is changed and taken back, with nothing read yet", async () => {
     const state = await openLent(lender([], { mine: fakeLentView() }));
     expect(words()).toContain("Reads in your name");
     await press(row("Orders"));
-    expect(words()).toContain("is listed on the web");
+    expect(words()).toContain("It read nothing in your name in the last 90 days.");
     await pressAction(row(SEES), `Change: ${SEES}`);
     expect(words()).toContain(ASKS);
     await press("Not now");
@@ -324,11 +324,26 @@ describe("what they can see of the workspace, on the phone", () => {
     expect(actionsOf(row(SEES))).toEqual([]);
   });
 
-  test("one that is closed to them since says so, and opens nothing", async () => {
+  test("what it read is listed, one while they were away opens its facts, and a kind is picked", async () => {
+    const inMyName = [
+      fakeViewRead({ away: { by: "schedule", name: "digest", ended: "failed" } }),
+      fakeViewRead({ kind: "files", channel: null, items: 1200 }),
+    ];
+    const state = await openLent(lender([], { mine: fakeLentView(), inMyName }));
+    await press(row("Orders"));
+    expect(words()).toContain("Items: 1,200. Reads: 3.");
+    await press(row("#sales"));
+    expect(words()).toContain("How it ended");
+    await press("Tasks");
+    expect(sent(state, "viewReads").at(-1)).toMatchObject([{ kind: "tasks" }]);
+    expect(words()).toContain("It read nothing like this in your name.");
+  });
+
+  test("one that is closed to them since says so, with what it read, and opens nothing", async () => {
     await openLent(lender([], { closed: true, inMyName: [fakeViewRead()] }));
     await press(row("Orders"));
     expect(words()).toContain("This app isn't open to you any more.");
-    expect(words()).toContain("is listed on the web");
+    expect(words()).toContain("What it read in your name");
     expect(controls()).not.toContain("Open app");
   });
 });

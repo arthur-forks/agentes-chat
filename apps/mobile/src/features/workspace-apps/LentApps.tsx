@@ -1,4 +1,5 @@
 import {
+  keys,
   useMuteApp,
   useTakeBackAppAccount,
   useTakeBackAppView,
@@ -24,6 +25,7 @@ import {
   takingLine,
   useLentApps,
 } from "@agenteschat/client/lib/workspace-app-lending";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -32,7 +34,6 @@ import {
   Button,
   EmptyState,
   Filters,
-  GroupedFooter,
   GroupedHeader,
   GroupedList,
   GroupedRow,
@@ -51,6 +52,7 @@ import { appAccountHref, appLendHref, appPageHref, lentAppHref } from "../links/
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { ViewReads } from "./ViewReads";
 
 /** Você › Workspace apps (ADR 0409 §8), as the web's tab: what each app holds of mine, each opening its own page. */
 export function LentAppsScreen() {
@@ -141,8 +143,8 @@ function LentRow({ one }: { one: WorkspaceAppLent }) {
 }
 
 /**
- * What one app holds of mine (ADR 0409 §8): whether it reads in my name, my accounts in it, and whether it reaches my
- * devices. What it read is listed on the web alone. `app`: its handle or id.
+ * What one app holds of mine (ADR 0409 §8): whether it reads in my name, my accounts in it, whether it reaches my
+ * devices, and what it read. `app`: its handle or id.
  */
 export function LentAppScreen({ app }: { app: string }) {
   const { t } = useTranslation();
@@ -173,12 +175,19 @@ function Lent({
   lent: WorkspaceAppLent;
   refetch: () => Promise<unknown>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   // One that is closed to me says nothing of itself any more, and holds nothing of mine.
   const accounts = useWorkspaceAppAccounts(orgId, app.id, !closed);
   const view = useWorkspaceAppView(orgId, app.id, !closed);
-  const refresh = () => Promise.all([refetch(), ...(closed ? [] : [accounts.refetch(), view.refetch()])]);
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      refetch(),
+      // Under the view, what was read through it.
+      qc.invalidateQueries({ queryKey: keys.workspaceAppView(orgId, app.id) }),
+      ...(closed ? [] : [accounts.refetch()]),
+    ]);
   return (
     <SettingsPage title={app.name} subtitle={t("workspaceApps.lending.open")} onRefresh={refresh}>
       {archived ? (
@@ -195,7 +204,7 @@ function Lent({
           <Notice icon="lock" style={styles.notice}>
             {t("workspaceApps.lending.view.closed")}
           </Notice>
-          <GroupedFooter>{t("workspaceApps.lending.view.readsWeb")}</GroupedFooter>
+          <ViewReads app={app} asks />
         </>
       ) : accounts.data && view.data ? (
         <Mine app={app} accounts={accounts.data} view={view.data} />
@@ -217,6 +226,7 @@ function Lent({
           </GroupedList>
         </>
       )}
+      {!closed && view.data ? <ViewReads app={app} asks={ownViewRow(t, i18n.language, view.data) !== null} /> : null}
     </SettingsPage>
   );
 }
@@ -298,7 +308,6 @@ function Mine({ app, accounts, view }: { app: App; accounts: WorkspaceAppAccount
               {...(row.held ? menu(viewName, null) : {})}
             />
           </GroupedList>
-          <GroupedFooter>{t("workspaceApps.lending.view.readsWeb")}</GroupedFooter>
         </>
       ) : null}
       {rows.length > 0 ? (

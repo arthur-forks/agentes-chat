@@ -454,7 +454,8 @@ function readPlace(t: TFunction, { kind, channel }: WorkspaceAppViewRead) {
 
 /** What started it, in the app's own word for that. */
 function readStarter(t: TFunction, { by, name }: NonNullable<WorkspaceAppViewRead["away"]>) {
-  if (by === "event") return t("workspaceApps.lending.view.message");
+  // Of the app's other events its code has a name, and people none.
+  if (by === "event") return t(`workspaceApps.${name ? "activity.execution.via.other" : "lending.view.message"}`);
   if (by === "schedule" || by === "webhook") return t(`workspaceApps.activity.execution.via.${by}`, { name }).trim();
   if (by === "agent" || !name) return t(`workspaceApps.activity.execution.via.${by === "agent" ? by : "other"}`);
   const kind = t(`workspaceApps.versions.kind.${by === "listener" ? by : "durable"}`);

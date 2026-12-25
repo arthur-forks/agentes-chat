@@ -28555,7 +28555,7 @@
         "reads": "Sizin adınıza okudukları",
         "readsHint": "Son 90 gün. Bunu yalnızca siz görürsünüz.",
         "readsNone": "Son 90 günde sizin adınıza hiçbir şey okumadı.",
-        "readsWeb": "Sizin adınıza okudukları web'de, Ayarlar › Çalışma alanı uygulamaları bölümünde listelenir.",
+        "readsNoneLike": "Sizin adınıza böyle bir şey okumadı.",
         "find": "Kanala veya neyin başlattığına göre ara",
         "channels": "Kanallarınızın listesi",
         "left": "Artık içinde olmadığınız bir kanal",

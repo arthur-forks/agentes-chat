@@ -75,7 +75,10 @@ async function take({ db, appDatabases }: AppMessageDeps, app: AppRef, messageId
   const ways = await waysOf(db, app, messageId);
   if (ways.length === 0) return wait();
   // What changes from here on is told again.
-  const said = await saidMessage(db, app, mine, messageId);
+  const said = await saidMessage(db, app, mine, messageId, {
+    isNeeds: ways.some(({ person }) => person === null),
+    views: ways.flatMap(({ id, person }) => (person === null ? [] : [{ id, person, isAway: true }])),
+  });
   if (said?.sealed || (!said?.stands && !mine.change)) return leave((tx) => tx.delete(heard).where(its));
   return { heard: { ...mine, claim: mine.claim }, said, ways, version, standing, jobId };
 }

@@ -27890,7 +27890,7 @@
         "reads": "Yang dibacanya atas namamu",
         "readsHint": "90 hari terakhir. Hanya kamu yang bisa melihat ini.",
         "readsNone": "Tidak membaca apa pun atas namamu dalam 90 hari terakhir.",
-        "readsWeb": "Yang dibacanya atas namamu ada di web, di Pengaturan › Aplikasi ruang kerja.",
+        "readsNoneLike": "Tidak membaca apa pun seperti ini atas namamu.",
         "find": "Cari menurut saluran atau pemicunya",
         "channels": "Daftar saluranmu",
         "left": "Saluran yang sudah kamu tinggalkan",

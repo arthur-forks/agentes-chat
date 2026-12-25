@@ -627,9 +627,10 @@ These are recommendations, still to be confirmed.
 - **"From now on" begins as the person says yes**, and holds on every way to read: a list, a search, a file by its id. Going
   from "With its history" to "From now on" begins anew that day.
 - **The messages of a public channel the person isn't in** are not read, for the view covers the channels they are in. Its
-  files, pages and tasks are, for they may see those. An archived channel is not read.
+  files, pages and tasks are, for they may see those. Nor are the messages of an archived channel read; what it left in the
+  Drive and among the tasks is, as long as the person sees it there.
 - **What lives in a direct conversation is not read either**: its files and its tasks. A file that was shared with the person
-  by itself is theirs to see, and is.
+  by itself, or a task limited to people they are among, is theirs to see wherever it was asked for, and is.
 - **There is no `changes` in a view.** What is new comes to the message handler.
 - **One card for all that an app asks of a person.** The view's row comes first, then the accounts. With both, the card's title
   is "What {app} asks of you".
@@ -640,9 +641,12 @@ These are recommendations, still to be confirmed.
 - **"Apps here" names whoever has an app read there while they are away**, to the people of that channel. It doesn't name
   somebody whose view is read only while they use the app.
 - **A read that found nothing is not listed.** A message told to the handler counts in the list of each person it came
-  through, under "A new message".
+  through, under "A new message". It names the files that one of them has the app read, and no other. What the app's code
+  reads as it is told of anything else, such as a view it lost, stands under "The app".
+- **What is said while an account is blocked** waits, and is told once it isn't, as what is said while an app is paused.
 - **An app that is closed to a person stays in their settings** while it has a list of theirs to show, with that list alone.
-- **On the phone the list of what was read is on the web at first**, and the app's page there says so.
+- **On the phone the list of what was read is at the foot of the app's page**, with the same search and filter. What started a
+  read is on a sheet from the foot.
 
 ## Decided as posts were built
 

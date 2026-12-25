@@ -29531,7 +29531,7 @@
         "reads": "Ce qu'elle a lu en votre nom",
         "readsHint": "Les 90 derniers jours. Vous seul(e) voyez ceci.",
         "readsNone": "Elle n'a rien lu en votre nom ces 90 derniers jours.",
-        "readsWeb": "Ce qu'elle a lu en votre nom est listé sur le web, dans Paramètres › Apps de l'espace de travail.",
+        "readsNoneLike": "Elle n'a rien lu de tel en votre nom.",
         "find": "Rechercher par canal ou par déclencheur",
         "channels": "La liste de vos canaux",
         "left": "Un canal dont vous ne faites plus partie",

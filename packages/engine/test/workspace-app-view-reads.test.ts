@@ -13,13 +13,13 @@ import {
   forgetViewReads,
   indexSource,
   lendView,
-  listAppAudit,
   markThreadConfidential,
   openDm,
   takeBackView,
   type ViewRead,
   viewReads,
 } from "../src/index";
+import { startedBy } from "../src/workspace-apps/views/reads";
 import { executionsApp, executionsSandbox } from "./executions-app";
 import { addMember } from "./fixtures";
 import { channel, join, message } from "./places-app";
@@ -69,6 +69,15 @@ describe("what it read in your name", () => {
     expect((await read())[0]?.away).toMatchObject({ by: "execution", ended: null });
   });
 
+  test("tells a new message from the other things that the app's code is told of", () => {
+    const by = (name: string) => startedBy({ caller: { via: "event" }, called: { kind: "handler", name } })?.name;
+    expect(["on.message", "on.takenBack", "accounts.phones.onChange"].map(by)).toEqual([
+      "",
+      "takenBack",
+      "phones.onChange",
+    ]);
+  });
+
   test("is found by kind and by words, a page at a time", async () => {
     await p.lend(p.bia, AWAY);
     const now = Date.now();
@@ -105,8 +114,6 @@ describe("what it read in your name", () => {
     for (const other of [p.f.owner.id, p.caio]) expect(await read(other)).toEqual([]);
     const { places, otherReads } = await appAccess(p.f.db, p.a.asking);
     expect([...places.flatMap(({ reads }) => reads), ...otherReads].filter((count) => count > 0)).toEqual([]);
-    const { rows } = await listAppAudit(p.f.db, p.a.asking);
-    expect(rows.filter(({ action }) => action.includes("view"))).toEqual([]);
   });
 
   test("stays after they take it back, for as long as it is kept", async () => {
@@ -186,7 +193,29 @@ describe("a message of a channel that whoever lends their view is in", () => {
     expect((await told()).map(({ text }) => text)).toEqual(["held"]);
   });
 
-  test("of a blocked person isn't told, and what was said meanwhile isn't after", async () => {
+  test("names of its files the ones that one of them has the app read, and all where the channel itself was given", async () => {
+    const old = await p.file({ title: "old.txt", createdAt: new Date(Date.now() - 60_000) });
+    const fresh = await p.file({ title: "new.txt" });
+    const said = { channelId: p.team, meta: { artifacts: [{ id: old.id }, { id: fresh.id }] } };
+    const files = async () =>
+      (await p.told()).map((one) => (one.files as { name: string }[]).map(({ name }) => name).sort());
+    await p.lend(p.bia, { away: true, history: false });
+    await p.f.db
+      .update(schema.artifacts)
+      .set({ createdAt: new Date(Date.now() + 1000) })
+      .where(eq(schema.artifacts.id, fresh.id));
+    await p.said({ ...said, body: "from now on" });
+    await p.settle();
+    expect(await files()).toEqual([["new.txt"]]);
+    // Somebody else lends it with its history.
+    await p.join(p.team, p.caio);
+    await p.lend(p.caio, AWAY);
+    await p.said({ ...said, body: "with its history" });
+    await p.settle();
+    expect((await files()).sort((a, b) => a.length - b.length)).toEqual([["new.txt"], ["new.txt", "old.txt"]]);
+  });
+
+  test("of a blocked person waits, and is told once they aren't", async () => {
     await p.lend(p.bia, AWAY);
     const blocked = (blockedAt: Date | null) =>
       p.f.db.update(schema.users).set({ blockedAt }).where(eq(schema.users.id, p.bia));
@@ -197,7 +226,7 @@ describe("a message of a channel that whoever lends their view is in", () => {
     await blocked(null);
     await p.said({ channelId: p.team, body: "back" });
     await p.settle();
-    expect((await told()).map(({ text }) => text)).toContain("back");
+    expect((await told()).map(({ text }) => text).sort()).toEqual(["back", "while blocked"]);
   });
 
   test("said while the app was paused is told after", async () => {

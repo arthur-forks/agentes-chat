@@ -29381,7 +29381,7 @@
         "reads": "Lo que leyó en tu nombre",
         "readsHint": "Los últimos 90 días. Solo tú ves esto.",
         "readsNone": "No leyó nada en tu nombre en los últimos 90 días.",
-        "readsWeb": "Lo que leyó en tu nombre aparece en la web, en Configuración › Apps del espacio de trabajo.",
+        "readsNoneLike": "No leyó nada así en tu nombre.",
         "find": "Buscar por canal o por lo que la inició",
         "channels": "La lista de tus canales",
         "left": "Un canal en el que ya no estás",

@@ -31443,8 +31443,8 @@ export const en = {
         reads: "What it read in your name",
         readsHint: "The last 90 days. Only you can see this.",
         readsNone: "It read nothing in your name in the last 90 days.",
-        /** On the phone, in place of that list. */
-        readsWeb: "What it read in your name is listed on the web, in Settings\u00a0›\u00a0Workspace apps.",
+        /** Under a filter by kind, such as "Files". */
+        readsNoneLike: "It read nothing like this in your name.",
         find: "Search by channel or by what started it",
         /** In place of a channel's name: the app read which channels the person is in; one they left since. */
         channels: "The list of your channels",

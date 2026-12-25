@@ -8,6 +8,7 @@ import { NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
 import { isSealedSql } from "./never";
 import { type AppPlace, attachableSql, type BoundPlace, type ItemKind, KINDS, sharedSql } from "./readable";
+import type { LentView } from "./view";
 
 const { agents, artifacts, artifactVersions, driveFolders, issueAssignees, users } = schema;
 
@@ -142,7 +143,12 @@ const messageColumns = sql`m.id, m.thread_id, m.body, m.meta, m.created_at, m.ed
   ${namesOf("agent", sql`m.author_agent_id`)} as agent`;
 
 const messages = async (db: Executor, app: AppRef, place: AppPlace, which: Which): Promise<PlaceMessage[]> =>
-  shownMessages(db, app, place, await rowsFor<MessageRow>(db, app, place, "message", messageColumns, which));
+  shownMessages(
+    db,
+    // In a person's name, only a file that is read by that name too: none is told of that can't be read.
+    place.kind === "view" ? KINDS.file.reads(app, place) : attachableSql(app, place),
+    await rowsFor<MessageRow>(db, app, place, "message", messageColumns, which),
+  );
 
 /** What an app is told that was said, whatever else of the channel it reads. */
 export interface SaidMessage extends PlaceMessage {
@@ -153,12 +159,17 @@ export interface SaidMessage extends PlaceMessage {
   /** Its thread turned confidential: no app is told of it any more. */
   sealed: boolean;
 }
-/** One message of a channel, by its id. Whether the app is to be told of it, its caller asked (`waysOf` in `messages/state.ts`). */
+/**
+ * One message of a channel, by its id. Whether the app is to be told of it, its caller asked (`waysOf` in
+ * `messages/state.ts`). `views`: whose views it came through. `isNeeds`: a channel the app was given itself brought it too,
+ * and then all of its files go with it; else the ones that one of those people has it read.
+ */
 export async function saidMessage(
   db: Executor,
   app: AppRef,
   place: Pick<BoundPlace, "channelId">,
   id: string,
+  { isNeeds, views }: { isNeeds: boolean; views: readonly LentView[] },
 ): Promise<SaidMessage | null> {
   const [row] = rowsOf<MessageRow & Pick<SaidMessage, "stands" | "sealed">>(
     await db.execute(sql`select ${messageColumns}, workspace_app_reads_message(m.body, m.meta, m.deleted_at) as stands,
@@ -166,21 +177,21 @@ export async function saidMessage(
       from ${schema.messages} m where m.org_id = ${app.orgId}::uuid and m.channel_id = ${place.channelId}::uuid
         and m.id = ${id}::uuid`),
   );
-  const [shown] = row ? await shownMessages(db, app, place, [row]) : [];
+  const isOurs = isNeeds
+    ? attachableSql(app, place)
+    : sql`(${sql.join(
+        views.map((view) => KINDS.file.reads(app, { kind: "view", view, channelId: null })),
+        sql` or `,
+      )})`;
+  const [shown] = row ? await shownMessages(db, isOurs, [row]) : [];
   if (!row || !shown) return null;
   const quoted = z.object({ messageId: z.uuid() }).safeParse(row.meta.replyTo);
   return { ...shown, replyTo: quoted.data?.messageId ?? null, stands: row.stands, sealed: row.sealed };
 }
 
-async function shownMessages(
-  db: Executor,
-  app: AppRef,
-  place: AppPlace | Pick<BoundPlace, "channelId">,
-  rows: MessageRow[],
-): Promise<PlaceMessage[]> {
+/** `isOurs`: over `artifacts` as `a`, which of the files on them the app is told of. */
+async function shownMessages(db: Executor, isOurs: SQL, rows: MessageRow[]): Promise<PlaceMessage[]> {
   const ids = [...new Set(rows.flatMap(({ meta }) => attachedIds(meta)))];
-  // In a person's name, only a file that is read by that name too: none is told of that can't be read.
-  const isOurs = "kind" in place && place.kind === "view" ? KINDS.file.reads(app, place) : attachableSql(app, place);
   const files = ids.length
     ? rowsOf<FileRow>(
         await db.execute(sql`select ${fileColumns} from ${fileTables}

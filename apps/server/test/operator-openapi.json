@@ -1245,6 +1245,7 @@
                         "place",
                         "webhook",
                         "listener",
+                        "view",
                         "other"
                       ]
                     },
@@ -1255,7 +1256,7 @@
                   },
                   "required": ["word", "count"]
                 },
-                "description": "What people approved it for. `audience`: people, roles and agents it is open to, everyone counting as one; `notify`: people it may notify beyond them; `tool`: tools of its agents may be given; `account`: accounts it signs in to services with; `host`: outside addresses; `web`: any public address; `place`: channels and folders it reads; `webhook`: addresses outside services call it at; `listener`: code that keeps running. The most first, the ones that are zero left out. `other`: of a word this version doesn't know."
+                "description": "What people approved it for. `audience`: people, roles and agents it is open to, everyone counting as one; `notify`: people it may notify beyond them; `tool`: tools of its agents may be given; `account`: accounts it signs in to services with; `host`: outside addresses; `web`: any public address; `place`: channels and folders it reads; `view`: that it may ask people to let it read in their names; `webhook`: addresses outside services call it at; `listener`: code that keeps running. The most first, the ones that are zero left out. `other`: of a word this version doesn't know."
               },
               "executions": {
                 "type": "object",

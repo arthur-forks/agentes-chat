@@ -939,8 +939,10 @@ export type WorkspaceAppNeed =
   | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null }
   /** What became of an account, `count` times, that its code was told and never took. */
   | { kind: "account"; account: string; count: number; since: string; failure: WorkspaceAppFailure | null }
-  /** A place was taken back, and the app's code failed as it was told. `need`: its name in the app. */
-  /** `need` null: what somebody let it read in their name. */
+  /**
+   * A place was taken back, and the app's code failed as it was told. `need`: its name in the app, or null for what somebody
+   * let it read in their name.
+   */
   | { kind: "taken_back"; need: string | null; since: string; failure: WorkspaceAppFailure | null }
   /** `count` of one Listener that kept ending, or every one of the app's, `listener` null. `first`: the one Halted first. */
   | {

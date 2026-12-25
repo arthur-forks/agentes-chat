@@ -280,6 +280,8 @@ describe("what I can see, read in my name", () => {
     ]);
     expect(by({ by: "execution", name: "sweep", ended: "done" }).lines[0]).toEndWith("Long work: sweep");
     expect(by({ by: "event", name: "", ended: null }).lines[0]).toEndWith("A new message");
+    // Of what else its code is told of, only the app has a name.
+    expect(by({ by: "event", name: "takenBack", ended: null }).lines[0]).toBe("While you were away: The app");
     // What nobody keeps any more is left out, never guessed.
     expect(by({ by: "event", name: "", ended: null }).facts?.map(({ key }) => key)).toEqual(["by", "last", "amount"]);
   });

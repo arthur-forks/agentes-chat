@@ -30159,7 +30159,7 @@ export const ptBR = {
         reads: "O que ele leu em seu nome",
         readsHint: "Os últimos 90 dias. Só você vê isto.",
         readsNone: "Ele não leu nada em seu nome nos últimos 90 dias.",
-        readsWeb: "O que ele leu em seu nome aparece na web, em Configurações\u00a0›\u00a0Apps do workspace.",
+        readsNoneLike: "Ele não leu nada assim em seu nome.",
         find: "Buscar por canal ou pelo que iniciou",
         channels: "A lista dos seus canais",
         left: "Um canal do qual você saiu",

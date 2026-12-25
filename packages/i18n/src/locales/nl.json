@@ -28816,7 +28816,7 @@
         "reads": "Wat de app namens jou heeft gelezen",
         "readsHint": "De laatste 90 dagen. Alleen jij ziet dit.",
         "readsNone": "De app heeft de laatste 90 dagen niets namens jou gelezen.",
-        "readsWeb": "Wat de app namens jou heeft gelezen, staat op het web, bij Instellingen › Werkruimte-apps.",
+        "readsNoneLike": "De app heeft niets van dit soort namens jou gelezen.",
         "find": "Zoek op kanaal of op wat het startte",
         "channels": "De lijst met je kanalen",
         "left": "Een kanaal waar je niet meer in zit",

@@ -69600,8 +69600,8 @@
   "workspaceApps.lending.view.readsNone": {
     "value": "It read nothing in your name in the last 90 days."
   },
-  "workspaceApps.lending.view.readsWeb": {
-    "value": "What it read in your name is listed on the web, in Settings › Workspace apps."
+  "workspaceApps.lending.view.readsNoneLike": {
+    "value": "It read nothing like this in your name."
   },
   "workspaceApps.lending.view.find": {
     "value": "Search by channel or by what started it"

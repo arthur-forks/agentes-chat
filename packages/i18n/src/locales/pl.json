@@ -30334,7 +30334,7 @@
         "reads": "Co przeczytała w Twoim imieniu",
         "readsHint": "Ostatnie 90 dni. Tylko Ty to widzisz.",
         "readsNone": "W ciągu ostatnich 90 dni nie przeczytała niczego w Twoim imieniu.",
-        "readsWeb": "To, co przeczytała w Twoim imieniu, znajdziesz w przeglądarce, w Ustawienia › Aplikacje przestrzeni roboczej.",
+        "readsNoneLike": "Nie przeczytała niczego takiego w Twoim imieniu.",
         "find": "Szukaj po kanale lub po tym, co ją uruchomiło",
         "channels": "Lista Twoich kanałów",
         "left": "Kanał, w którym już Cię nie ma",

@@ -115,6 +115,8 @@ export interface PlaceRow {
   /** Before it is taken back, and what that sends. `app`: its name. */
   takesBack: (app: string) => { title: string; line: string; change: WorkspaceAppAccessChange };
 }
+/** The key of that row: no Need's name has an @ in it. */
+const VIEW_ROW = "@view";
 /** What people let it read in their name, as one of its places: how many do, and never who nor what (ADR 0409 §7). */
 function viewRow(
   t: TFunction,
@@ -123,7 +125,7 @@ function viewRow(
 ): PlaceRow {
   const title = t("workspaceApps.versions.kind.view");
   return {
-    need: "@view",
+    need: VIEW_ROW,
     title,
     said: title,
     lines: [
@@ -142,7 +144,7 @@ function viewRow(
     }),
   };
 }
-/** The places it was given, as rows: the ones it reads nothing of any more first. */
+/** The places it was given, as rows: what people let it read in their names, the ones it reads nothing of any more, the rest. */
 export function placeRows(t: TFunction, locale: string, { places = [], view }: Given): PlaceRow[] {
   const rows = places
     .map((one) => ({
@@ -192,7 +194,7 @@ export const missingPlaces = (
   ...(viewMissing
     ? [
         {
-          need: "@view",
+          need: VIEW_ROW,
           asked: viewMissing.asked,
           title: t("workspaceApps.versions.kind.view"),
           change: { viewAgain: true },

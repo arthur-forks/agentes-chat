@@ -18,7 +18,7 @@ export const adminChannelSql = (orgId: unknown, userId: unknown) =>
  * An administrator's part of the reading rules below. `asAdmin` false: what the person sees as anyone else would, which is
  * all that an app reads in their name (ADR 0409 §7).
  */
-const administersSql = (orgId: unknown, userId: SQL, asAdmin: boolean) =>
+export const administersSql = (orgId: unknown, userId: string | SQL, asAdmin: boolean) =>
   asAdmin ? maySql(orgId, userId, "administrator") : sql`false`;
 
 /**

@@ -29550,7 +29550,7 @@
         "reads": "Quello che ha letto a tuo nome",
         "readsHint": "Gli ultimi 90 giorni. Lo vedi solo tu.",
         "readsNone": "Non ha letto nulla a tuo nome negli ultimi 90 giorni.",
-        "readsWeb": "Quello che ha letto a tuo nome è elencato sul web, in Impostazioni › App dello spazio di lavoro.",
+        "readsNoneLike": "Non ha letto nulla di simile a tuo nome.",
         "find": "Cerca per canale o per cosa l'ha avviata",
         "channels": "L'elenco dei tuoi canali",
         "left": "Un canale di cui non fai più parte",

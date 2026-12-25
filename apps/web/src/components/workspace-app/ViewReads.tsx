@@ -78,7 +78,11 @@ export function ViewReads({ app, asks }: { app: WorkspaceAppLent["app"]; asks: b
           {rows.length === 0 ? (
             <EmptyState
               size="inline"
-              title={search ? t("common.noMatch", { q: search }) : t("workspaceApps.lending.view.readsNone")}
+              title={
+                search
+                  ? t("common.noMatch", { q: search })
+                  : t(`workspaceApps.lending.view.${kind ? "readsNoneLike" : "readsNone"}`)
+              }
             />
           ) : (
             <Card>
