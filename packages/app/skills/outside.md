@@ -112,7 +112,9 @@ socket.close();
   `socket.bufferedAmount` and go on once it is low.
 - `protocols` offers sub-protocols. Offer one only where the service's documentation names it: a service that chooses none
   of those offered fails the opening. `socket.protocol` is the chosen one.
-- An account's secret goes in a header or a sub-protocol as in a `fetch` (`accounts.md`).
+- An account's secret goes in the address, a header or a sub-protocol as in a `fetch` (`accounts.md`), and never in a
+  message, where the stand-in would go out as it is. For a service that takes its key in a message, declare the field
+  `readable: true`.
 - A `query` opens one only to a host with `postReads: true`, since what goes over a socket may change something.
 - An app has at most 50 open, a workspace 200, and one copy of a Listener 4.
 
