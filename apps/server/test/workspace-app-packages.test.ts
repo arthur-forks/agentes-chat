@@ -66,7 +66,7 @@ test("a file is looked at with nothing kept, brought in as a Draft, and taken ou
 
 test("what is no package, too large a file and none at all are refused", async () => {
   expect(await codeOf(await send("/look", new Uint8Array([1, 2, 3])))).toEqual([400, "workspace_app.package_not_one"]);
-  expect(await codeOf(await send("", null))).toEqual([400, "artifact.file_required"]);
+  expect(await codeOf(await send("", null))).toEqual([400, "invalid_request"]);
   const large = new Uint8Array(APP_PACKAGE_BYTES + 1024 * 1024);
   expect(await codeOf(await send("/look", large))).toEqual([413, "workspace_app.package_too_large"]);
 });
