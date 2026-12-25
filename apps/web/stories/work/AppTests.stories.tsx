@@ -28,32 +28,37 @@ const meta = {
 export default meta;
 
 /** By what draws it, never by its words: each of these is pictured in German too. */
-const found = async (selector: string): Promise<HTMLElement> =>
+const found = async (selector: string, timeout = 5000): Promise<HTMLElement> =>
   waitFor(
     () => {
       const one = document.querySelector<HTMLElement>(selector);
       if (!one) throw new Error(`Nothing matches ${selector}`);
       return one;
     },
-    { timeout: 5000 },
+    { timeout },
   );
 const shows = (selector: string) => async () => {
   await found(selector);
 };
 const drawn = shows(".app-page__frame[data-ready]");
-/** The page says `message` until what it brings is drawn: a slow computer may draw the frame anew in between. */
+/**
+ * The page says `message` until what it brings is drawn: a slow computer may draw the frame anew in between. On a timer of
+ * its own, for `waitFor` asks again at every change of the page, and what is said here changes it.
+ */
 const says = async (message: object, brings: string) => {
   await drawn();
-  await waitFor(
-    () => {
-      if (document.querySelector(brings)) return;
-      const source = document.querySelector<HTMLIFrameElement>(".app-page__frame > iframe")?.contentWindow;
-      const data = JSON.stringify({ agentes: 1, ...message });
-      if (source) window.dispatchEvent(new MessageEvent("message", { data, source }));
-      throw new Error(`Nothing matches ${brings}`);
-    },
-    { timeout: 10_000, interval: 500 },
-  );
+  const say = () => {
+    const source = document.querySelector<HTMLIFrameElement>(".app-page__frame > iframe")?.contentWindow;
+    const data = JSON.stringify({ agentes: 1, ...message });
+    if (source) window.dispatchEvent(new MessageEvent("message", { data, source }));
+  };
+  say();
+  const again = setInterval(say, 500);
+  try {
+    await found(brings, 10_000);
+  } finally {
+    clearInterval(again);
+  }
 };
 
 const LONG_NAME = "Orders and invoices of the shops of the whole south region";

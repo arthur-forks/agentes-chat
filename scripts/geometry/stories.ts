@@ -98,7 +98,9 @@ async function main() {
           const mode = modes[0] as (typeof modes)[number];
           let tab = tabs.get(mode.touch);
           if (!tab) {
-            const browser = await launch(findChrome(), join(profiles, `${i}-${mode.touch}`), mode.touch);
+            // Not `wholeFrames`: with it Chrome stops drawing for good when a frame of another site (an app's page)
+            // leaves as the window waits for its picture, and the story never finishes. Nothing is pictured here.
+            const browser = await launch(findChrome(), join(profiles, `${i}-${mode.touch}`), mode.touch, false);
             started.push(browser);
             tab = await openTab(browser, 1, mode.touch);
             tabs.set(mode.touch, tab);

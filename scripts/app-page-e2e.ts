@@ -52,7 +52,7 @@ const running = cdp
       close: () => {},
       exited: Promise.resolve(0),
     }
-  : await launch(findChrome(), profile, false, true, [
+  : await launch(findChrome(), profile, false, false, [
       "--use-fake-device-for-media-stream",
       // This computer and nothing else: the product around the page asks GitHub for its newer versions.
       "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1",
