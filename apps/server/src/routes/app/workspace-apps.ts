@@ -18,6 +18,7 @@ import {
   openAppPage,
   pinnedOwner,
   reportPageError,
+  type StandingSandbox,
 } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { APP_DATABASE_REASONS, APP_DATABASE_WHY, databaseFault } from "../../app-database";
@@ -165,7 +166,7 @@ export const AppParams = z.object({
 });
 
 /** Everything an app's page is served with. */
-export function pageDeps(deps: AppDeps): AppPageDeps {
+export function pageDeps(deps: AppDeps): AppPageDeps & { appSandbox: StandingSandbox } {
   const { appSandbox, appDatabases, appExecutions, appOutbound: outbound, appWatchers: watchers } = deps.extras ?? {};
   const fileRefs = deps.extras?.appFileRefs;
   const accounts = deps.extras?.appAccounts;

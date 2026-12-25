@@ -10,8 +10,8 @@ import { eachWithInbox } from "./whatsapp-inbox-app";
  * What becomes of each table that names an app, or that belongs to one that does. A table that isn't here fails the first
  * test below: whoever adds one says whether its rows go with their app, or why they stay, in ADR 0414 §6 too.
  *
- * Still to come, each with the ticket that brings it: Assignments (which end), Visits (kept, with the name the app had),
- * Test databases (dropped first), the browser profiles of an app, and App packages (what was exported is a file of its own).
+ * ADR 0414 §6 says so already of what isn't built yet: Assignments end, Visits stay with the name the app had, Test
+ * databases are dropped first and an app's browser profiles go. An App package is a file of its own and stays (ADR 0412).
  */
 const GOES = "goes";
 const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }> = {
@@ -91,12 +91,17 @@ beforeEach(() => {
 });
 
 const rows = async <T>(query: SQL) => rowsOf<T>(await a.f.db.execute(query));
-/** Every table of the server's, and those whose rows can't be there without an app's: by name, or by a foreign key. */
+/** What a column is called that holds an app's id by no foreign key: another kind of app's has one, or isn't a uuid. */
+const ITS_ID = ["app_id", "workspace_app_id"];
+/** Every table of the server's, and those that know of an app: by name, by a foreign key, or by a column that holds its id. */
 const everyTable = () =>
   rows<{ name: string; isApps: boolean }>(sql`
     with recursive its(oid) as (select 'workspace_apps'::regclass::oid
       union select k.conrelid from its join pg_constraint k on k.confrelid = its.oid and k.contype = 'f')
-    select c.relname as name, (c.oid in (select oid from its) or c.relname like 'workspace\_app%') as "isApps"
+    select c.relname as name, (c.oid in (select oid from its) or c.relname like 'workspace\_app%' or exists (
+      select 1 from pg_attribute a where a.attrelid = c.oid and not a.attisdropped
+        and a.attname = any(${`{${ITS_ID.join(",")}}`}::text[]) and a.atttypid = 'uuid'::regtype
+        and not exists (select 1 from pg_constraint k where k.conrelid = c.oid and k.contype = 'f' and a.attnum = any(k.conkey)))) as "isApps"
     from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind in ('r', 'p') and not c.relispartition
     order by 1`);
 /** The tables with a row that holds this text anywhere. */
@@ -141,7 +146,7 @@ async function fill(table: string) {
   const values = columns.flatMap(({ name, type, word, needed, of, ofColumn }) => {
     const isKeyOfIts = of?.startsWith("workspace_app") && of !== table;
     // By no foreign key, a loose table names the app in one of these.
-    const isItsId = ["app_id", "workspace_app_id", "connection_id"].includes(name) && !of;
+    const isItsId = [...ITS_ID, "connection_id"].includes(name) && !of;
     if (!needed && !isKeyOfIts && !isItsId && name !== "org_id") return [];
     const value = of
       ? sql`(select ${sql.identifier(ofColumn)} from ${sql.identifier(of)} limit 1)`

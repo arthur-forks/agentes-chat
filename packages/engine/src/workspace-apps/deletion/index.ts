@@ -49,17 +49,16 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
   await enqueueAppChanged(tx, app, { state: true });
 }
 
-/** With an App sandbox, whatever a call of the app's code needs too: its own code logs out. */
-export type AppDeletionDeps = { db: Database; pubsub?: PubSub } & (
-  | { appSandbox?: null }
-  | (Omit<AppCallDeps, "db" | "appSandbox"> & {
-      appSandbox: AppCallDeps["appSandbox"] & NonNullable<AppErasureDeps["appSandbox"]>;
-    })
-);
+/** Whatever a call of the app's code needs: it logs out by itself. */
+export interface AppDeletionDeps extends AppCallDeps {
+  pubsub?: PubSub;
+  appSandbox: AppCallDeps["appSandbox"] & NonNullable<AppErasureDeps["appSandbox"]>;
+}
 
 /**
  * Deletes an app for its owner or whoever manages the workspace's apps, also under a hold. `notLoggedOut`: the services
- * that its own code should have logged out of and didn't, for there was no time, no App sandbox, or no work in the workspace.
+ * that its own code should have logged out of and didn't, for there was no time, the App sandbox was out of reach, or the
+ * workspace is on hold.
  */
 export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking): Promise<{ notLoggedOut: string[] }> {
   const { db, appSandbox } = deps;
@@ -72,7 +71,7 @@ export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking):
     const app = await managedApp(tx, asking, membership, true);
     const leaving = await logOutsOf(tx, app);
     const isHeld = (await standingRefusal(tx, orgId)) !== null;
-    await markDeleted(tx, app, leaving && appSandbox && !isHeld ? APP_LOG_OUT_MS + AFTER_LOG_OUT_MS : 0);
+    await markDeleted(tx, app, leaving && !isHeld ? APP_LOG_OUT_MS + AFTER_LOG_OUT_MS : 0);
     await recordAudit(tx, {
       orgId,
       actor: { type: "person", id: userId },
@@ -89,10 +88,10 @@ export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking):
     return { app, leaving, isHeld };
   });
   await gone(deps, app);
-  await appSandbox?.endApp(app.id);
+  await appSandbox.endApp(app.id);
   if (!leaving) return { notLoggedOut: [] };
   const { version, logOuts } = leaving;
-  if (!deps.appSandbox || isHeld) return { notLoggedOut: servicesOf(logOuts) };
+  if (isHeld) return { notLoggedOut: servicesOf(logOuts) };
   const left = await runLogOuts(deps, version, logOuts);
   await eraseNow(db, app);
   return { notLoggedOut: servicesOf(left) };

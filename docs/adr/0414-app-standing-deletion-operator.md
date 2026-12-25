@@ -49,7 +49,8 @@
   60 s (`log-out.ts`), and the job `workspace_app.delete` takes the rest away step by step (`erase.ts`): its tables
   (`tables.ts`), every row that is its own, found by their keys in the catalog (`rows.ts`), and what names it with no key
   (`loose.ts`). The bytes of its files are the minute's sweep's. Whatever is left with no job is taken up again each hour
-  (`enqueueLeftAppDeletions`), a schema with no app too. What goes and what stays is a list in
+  (`enqueueLeftAppDeletions`), a schema with no app too. A tables download that is being written reads the app as it stood,
+  so it asks beside that every second, and ends as the app goes. A zip whose request went first is taken by what its job knows. What goes and what stays is a list in
   `packages/engine/test/workspace-app-deletion.test.ts`, which reads every table and fails for a new one that isn't on it. A purge
   and a reset (§7) go through `removeOrgApps`, with none of an app's code run. Of its log-out, the handlers wait for the
   Versions that may declare one to go live (ADR 0408), and for a sign-in that a person's own account holds the handler gets

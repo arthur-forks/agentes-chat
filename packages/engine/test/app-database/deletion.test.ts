@@ -8,6 +8,7 @@ import { APP_DROP_LOCKS, createMemoryPubSub, createMemoryRateLimiter } from "@ag
 import { createDatabase, type DatabaseHandle, eq, rowsOf, schema, sql } from "@agenteschat/db";
 import { source } from "../../../adapters/test/app-build-contract";
 import {
+  askAppDownload,
   BusyJobError,
   deleteWorkspaceApp,
   EXECUTION_JOB,
@@ -16,6 +17,7 @@ import {
   setAppsOn,
   startExecutions,
   submitAppVersion,
+  writeAppDownload,
 } from "../../src/index";
 import { BACKUP_LOCK } from "../../src/workspace-apps/database/shape";
 import { carry, LASTING } from "./lasting";
@@ -202,6 +204,39 @@ describe.if(SERVER !== undefined)("a deletion", () => {
     await Promise.all([handle, second, handle].map(({ db }) => runAppDeletion({ db }, app)));
     expect(await leftOf(app, name)).toEqual(NOTHING);
     await runAppDeletion({ db: second.db }, app);
+  }, 60_000);
+
+  test("waits for no download of its tables, which ends as the app goes", async () => {
+    const app = await appOf();
+    const name = await nameOf(app);
+    // Three parts of the zip and more, of what no zip makes smaller.
+    await handle.db.execute(
+      sql.raw(`insert into ${name}.notes (execution, what) select gen_random_uuid(),
+        (select string_agg(md5(random()::text || i || n), '') from generate_series(1, 32) n) from generate_series(1, 60000) i`),
+    );
+    const downloads = { db: handle.db, blobs: one.blobs };
+    const { id } = await askAppDownload(downloads, { orgId, userId, appId: app.id });
+    const { parts } = (await one.blobs.forOrg(orgId)).store;
+    const put = parts.put;
+    let sent = 0;
+    const { promise: isWriting, resolve: begun } = Promise.withResolvers<void>();
+    parts.put = async (...asked) => {
+      sent++;
+      begun();
+      await Bun.sleep(1500);
+      return put(...asked);
+    };
+    const written = writeAppDownload(downloads, id, { finalAttempt: true }).then(
+      () => "written",
+      () => "given up",
+    );
+    await isWriting;
+    await remove(app);
+    await runAppDeletion({ db: handle.db }, app);
+    expect(await leftOf(app, name)).toEqual(NOTHING);
+    expect(await written).toBe("given up");
+    expect(sent).toBeLessThan(3);
+    parts.put = put;
   }, 60_000);
 
   test("takes what the app writes, starts and runs that very moment, which all end in words of the platform's", async () => {

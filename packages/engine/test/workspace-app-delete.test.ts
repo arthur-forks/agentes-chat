@@ -213,16 +213,13 @@ export default defineApp({ name: "Long work", description: "Work that lasts", la
     expect(await isGone()).toBe(true);
   });
 
-  test("with the App sandbox out of reach, or turned off, it is deleted all the same, and says so", async () => {
+  test("with the App sandbox out of reach it is deleted all the same, and says so", async () => {
     await connect("phone");
     const down = async () => ({ ok: false, error: { code: "unreachable", retryable: true }, logs: [] });
     const outOfReach = { ...a.appSandbox, call: down, endApp: async () => false };
-    const first = await deleteWorkspaceApp({ ...a.deps, appSandbox: outOfReach } as never, a.asking);
-    expect(first).toEqual({ notLoggedOut: ["phone.example.com"] });
-    // As an app of a server that has turned its App sandbox off meanwhile.
-    await a.f.db.update(workspaceApps).set({ deletedAt: null, eraseFrom: null, handle: "long-work" });
-    const { db, pubsub } = a.f;
-    expect(await deleteWorkspaceApp({ db, pubsub }, a.asking)).toEqual({ notLoggedOut: ["phone.example.com"] });
+    expect(await deleteWorkspaceApp({ ...a.deps, appSandbox: outOfReach } as never, a.asking)).toEqual({
+      notLoggedOut: ["phone.example.com"],
+    });
     await work();
     expect(await isGone()).toBe(true);
   });
@@ -322,6 +319,17 @@ export default defineApp({ name: "Long work", description: "Work that lasts", la
     finish();
     await writing;
     await work();
+    await nothingLeft();
+  });
+
+  test("a zip whose request went first, as with its person's account, goes from the store too", async () => {
+    a = await executionsApp(sandbox, index);
+    await askAppDownload(a.deps, { ...a.asking, appId: a.app.id });
+    const [row] = await a.f.db.select().from(schema.workspaceAppDownloads);
+    await writeAppDownload(a.deps, row?.id as string, { finalAttempt: true });
+    await a.f.db.delete(schema.workspaceAppDownloads);
+    expect(await stored()).toContain(row?.blobKey as string);
+    await goes();
     await nothingLeft();
   });
 

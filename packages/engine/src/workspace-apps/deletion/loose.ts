@@ -3,6 +3,7 @@ import { APP_ERASE_ROWS, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, isNull, or, schema, sql, type Transaction } from "@agenteschat/db";
 import { resolveNotifications } from "../../notifications";
 import type { AppRef } from "../database/records";
+import { APP_DOWNLOAD_DROP_JOB } from "../download";
 import type { Step } from "./rows";
 
 const { agentScopes, approvalRules, notifications, outbox, outboxDedupe } = schema;
@@ -41,8 +42,20 @@ export async function dropNotices(
 /**
  * Every job of the app's, the one that asks this included, whose row then isn't there to be marked done: one that runs finds
  * no app. Those of blobs name it in the blob's key, and a finished one's key is kept apart (`pruneDoneJobs`).
+ *
+ * A download's zip may be known to its job alone, for its request went with its person or gave way to a later one: its
+ * bytes become a file nobody has any more, as those of the rows do (`takeAway` in `rows.ts`).
  */
 export async function dropJobs(tx: Transaction, { id, orgId }: AppRef): Promise<void> {
+  await tx.execute(sql`
+    insert into workspace_app_stored_files (id, org_id, path, state, content_type, crc, part_size, drop_after, blob_key,
+      storage_config_id, size, sha256)
+    select distinct on (o.payload->>'downloadId') (o.payload->>'downloadId')::uuid, o.org_id, '', 'dropped',
+      'application/octet-stream', 0, 0, now(), o.payload->>'blobKey', (o.payload->>'storageConfigId')::uuid, 0, ''
+    from outbox o
+    where o.org_id = ${orgId} and o.kind = ${APP_DOWNLOAD_DROP_JOB} and o.status <> 'done'
+      and strpos(o.payload->>'blobKey', ${id}) > 0
+    on conflict (id) do nothing`);
   await tx
     .delete(outbox)
     .where(

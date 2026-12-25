@@ -17,6 +17,7 @@ import {
   connectAppAccount,
   decideReachRequest,
   deleteAccount,
+  deleteWorkspaceApp,
   drainOutbox,
   lendOwnAccount,
   listAppAccounts,
@@ -398,6 +399,14 @@ describe("ends at once", () => {
     await a.f.db.execute(sql`insert into workspace_app_accounts (id, org_id, app_id, account, revision)
       select gen_random_uuid(), ${orgId}, ${id}, 'old-' || n, gen_random_uuid() from generate_series(1, ${APP_ACCOUNTS_KEPT}) n`);
     await expect(lend(bia)).rejects.toMatchObject({ code: "workspace_app.accounts_full" });
+  });
+
+  test("once the app is deleted nobody finds it among theirs, before anything of it was taken away", async () => {
+    await lend(bia);
+    await a.f.db.update(schema.workspaceApps).set({ archivedAt: new Date() });
+    expect(await listLentApps(a.f.db, as(bia))).toHaveLength(1);
+    await deleteWorkspaceApp(a.deps as never, a.asking);
+    expect(await listLentApps(a.f.db, as(bia))).toEqual([]);
   });
 
   test("it is not somebody else's to take back, nor to see", async () => {

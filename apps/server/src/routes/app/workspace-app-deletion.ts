@@ -32,10 +32,8 @@ export function workspaceAppDeletionRoutes(deps: AppDeps) {
     }),
     async (c) => {
       const { pubsub } = deps.adapters;
-      // A server that has turned its App sandbox off deletes one too, with none of its code run.
-      const running = deps.extras?.appSandbox ? pageDeps(deps) : {};
       const asking = { ...c.req.valid("param"), userId: c.get("user").id };
-      return c.json(await deleteWorkspaceApp({ ...running, db: deps.db, pubsub }, asking), 200);
+      return c.json(await deleteWorkspaceApp({ ...pageDeps(deps), pubsub }, asking), 200);
     },
   );
 

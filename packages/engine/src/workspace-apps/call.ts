@@ -161,17 +161,14 @@ export const callAppMessage = (
     readOnly: false,
   });
 
-/** What becomes of an account, for the app's own code to hear. */
-export type AppAccountChange = "removed";
-
 /**
- * Tells the app's code what became of one of its accounts, by its `onChange` (ADR 0408 §7). Also of an app that was just
- * deleted, whose code runs for nothing else any more (ADR 0414 §6), so it asks for no standing.
+ * Tells the app's code that one of its accounts goes, by its `onChange` (ADR 0408 §7). For an app that was just deleted,
+ * whose code runs for nothing else any more (ADR 0414 §6), so it asks for no standing.
  */
-export const callAppAccountChange = (
+export const callAppAccountRemoved = (
   deps: AppCallDeps,
   version: AppVersion,
-  { account, key, state, signal }: { account: string; key: string; state: AppAccountChange; signal: AbortSignal },
+  { account, key, signal }: { account: string; key: string; signal: AbortSignal },
 ): Promise<AppAnswer> =>
   run(
     deps,
@@ -180,7 +177,7 @@ export const callAppAccountChange = (
     {
       kind: "handler",
       name: `${ACCOUNT_CHANGED}${account}`,
-      input: { key, state },
+      input: { key, state: "removed" },
       caller: { via: "event" },
       signal,
       readOnly: false,

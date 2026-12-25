@@ -7,7 +7,7 @@ import { APP_LOG_OUT_MS } from "@agenteschat/adapters";
 import { type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { mapInBatches } from "../../batches";
 import type { DeclaredAccount } from "../accounts/approved";
-import { type AppCallDeps, callAppAccountChange } from "../call";
+import { type AppCallDeps, callAppAccountRemoved } from "../call";
 import { liveVersion } from "../executions/state";
 import { type AppVersion, versionOf } from "../versions";
 
@@ -86,7 +86,7 @@ export async function runLogOuts(
   const left: LogOut[] = [];
   await mapInBatches(logOuts, AT_ONCE, async (one) => {
     if (signal.aborted) return void left.push(one);
-    const answer = await callAppAccountChange(deps, version, { ...one, state: "removed", signal }).catch(() => null);
+    const answer = await callAppAccountRemoved(deps, version, { ...one, signal }).catch(() => null);
     if (!answer?.ok) left.push(one);
   });
   return left;
