@@ -1,6 +1,7 @@
 /** A person is asked for their view of the workspace, lends it and takes it back, and who is told what of it (ADR 0409 §8). */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { APP_VIEWS } from "@agenteschat/adapters";
+import { eq, schema } from "@agenteschat/db";
 import {
   answerLending,
   appAccess,
