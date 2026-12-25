@@ -6,6 +6,7 @@ import { publishChannelEvent } from "./events";
 import { withForwarded } from "./forwarded";
 import { mediaOf } from "./media";
 import { replyExcerpt } from "./messages";
+import { standsForSomething } from "./task-access";
 import { neutralizeUntrusted } from "./untrusted";
 
 const { messages, threads, users, agents } = schema;
@@ -243,8 +244,8 @@ export async function assessThread(
     .where(and(eq(messages.orgId, orgId), eq(messages.id, threadRootId), isNull(messages.deletedAt)));
   if (!root || root.threadId || isConfidential(root.meta)) return null;
   const channel = await getChannelCached(db, orgId, root.channelId);
-  // A task's conversation is titled by its task (ADR 0145), a live file's by its file (ADR 0199).
-  if (!channel || channel.kind === "task" || channel.kind === "file") return null;
+  // A task's conversation is titled by its task (ADR 0145), a live file's by its file (ADR 0199), an app's by its app.
+  if (!channel || standsForSomething(channel.kind)) return null;
   const [row] = await db
     .select()
     .from(threads)

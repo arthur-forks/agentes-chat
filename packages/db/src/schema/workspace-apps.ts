@@ -17,6 +17,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { agents } from "./agents";
 import { users } from "./auth";
+import { channels } from "./chat";
 import { organizationMembers, organizations, orgRoles } from "./tenancy";
 import { vaultItems } from "./vault";
 import type { AppSignIn } from "./workspace-app-sign-in";
@@ -86,6 +87,12 @@ export const workspaceApps = pgTable(
     testOf: uuid().references((): AnyPgColumn => workspaceApps.id, { onDelete: "cascade" }),
     /** Of a test: when a run of it last began. */
     testUsedAt: timestamp({ withTimezone: true }),
+    /**
+     * Its App conversation (ADR 0412 §12): a channel of kind `app` and the thread root in it, made on first use. No foreign
+     * key to the root (`messages` is partitioned).
+     */
+    conversationChannelId: uuid().references((): AnyPgColumn => channels.id, { onDelete: "set null" }),
+    conversationRootId: uuid(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -97,6 +104,7 @@ export const workspaceApps = pgTable(
     uniqueIndex("workspace_apps_test")
       .on(t.testOf, t.liveVersionId)
       .where(sql`${t.testOf} is not null and ${t.deletedAt} is null`),
+    uniqueIndex("workspace_apps_conversation").on(t.conversationChannelId),
   ],
 );
 

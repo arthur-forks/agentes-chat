@@ -37,7 +37,8 @@ import { maySql, type RolePermission } from "./permissions";
 import { routinePlanWaitGroup } from "./routine-plan-waits";
 import { replyThreadOf } from "./runs";
 import { secretLabelOf } from "./secrets";
-import { adminChannelSql, fileConversationReaderSql, taskReaderSql, taskReadersAmong } from "./task-access";
+import { adminChannelSql, readsWhatItStandsForSql, taskReadersAmong } from "./task-access";
+import { appOfConversation } from "./workspace-apps/conversation/ref";
 
 /**
  * Where notifications come from: each flow calls one of these after
@@ -87,14 +88,13 @@ function handlesIn(text: string): string[] {
 async function inChannel(deps: NotificationDeps, channelId: string, userIds: string[]) {
   const ids = [...new Set(userIds.filter(Boolean))];
   if (ids.length === 0) return [];
-  // A task's conversation (ADR 0145) and a live file's (ADR 0199) have no people in them: whoever reads the task or
-  // the file is there.
+  // A task's conversation (ADR 0145), a live file's (ADR 0199) and an app's (ADR 0412) have no people in them: whoever
+  // reads what it stands for is there.
   const rows = rowsOf<{ id: string }>(
     await deps.db.execute(sql`select u.id from ${schema.users} u join ${channels} on ${channels.id} = ${channelId}::uuid
       where u.id = any(${`{${ids.join(",")}}`}::text[]) and (exists (select 1 from ${channelMembers} m
         where m.channel_id = ${channels.id} and m.user_id = u.id) or ${adminChannelSql(sql`${channels.orgId}`, sql`u.id`)}
-        or (${channels.kind} = 'task' and ${taskReaderSql(sql`${channelId}::uuid`, sql`u.id`)})
-        or (${channels.kind} = 'file' and ${fileConversationReaderSql(sql`${channelId}::uuid`, sql`u.id`)}))`),
+        or ${readsWhatItStandsForSql(sql`u.id`)})`),
   );
   return rows.map((r) => r.id);
 }
@@ -198,15 +198,19 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
   // A live file's conversation (ADR 0199): named by its file, and the apps open the file with it at this message.
   const file = channel.kind === "file" ? await fileOfConversation(db, orgId, message.channelId) : null;
   if (channel.kind === "file" && !file) return;
+  // An App conversation (ADR 0412 §12): named by its app, and the apps open it beside the app.
+  const app = channel.kind === "app" ? await appOfConversation(db, message.channelId) : null;
+  if (channel.kind === "app" && !app) return;
   // A code session's conversation (ADR 0215): named by the session, and the apps open it on the Code page.
   const codeSession = channel.kind === "code" ? await codeSessionOfChannel(db, orgId, message.channelId) : null;
-  const label = channel.kind === "channel" ? channel.name : (file?.title ?? codeSession?.title);
+  const label = channel.kind === "channel" ? channel.name : (file?.title ?? app?.name ?? codeSession?.title);
   const where: NotificationSource = {
     channelId: message.channelId,
     ...(message.threadId ? { threadId: message.threadId } : {}),
     messageId: message.id,
     ...(channel.kind === "dm" ? { dmId: message.channelId } : {}),
     ...(file ? { artifactId: file.id } : {}),
+    ...(app ? { workspaceAppId: app.id, appHandle: app.handle } : {}),
     ...(codeSession ? { codeSessionId: codeSession.id } : {}),
   };
   // Who is in this conversation's live call follows it there: nothing of it rings them until they leave.
@@ -287,7 +291,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     message.mentionedUserIds.filter((u) => !done.has(u)),
   );
   let threadLabel: string | undefined;
-  if (message.threadId && !file) threadLabel = await threadTitle(deps, orgId, message.threadId);
+  if (message.threadId && !file && !app) threadLabel = await threadTitle(deps, orgId, message.threadId);
   if (mentioned.length > 0) {
     await notify(deps, {
       orgId,

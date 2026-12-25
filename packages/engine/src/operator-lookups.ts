@@ -223,12 +223,12 @@ export async function operatorMembers(db: Database, orgId: string, query: PageQu
 
 // ── A workspace's channels ───────────────────────────────────────────────────
 
-export const OPERATOR_CHANNEL_KINDS = ["channel", "dm", "task", "file"] as const;
+export const OPERATOR_CHANNEL_KINDS = ["channel", "dm", "task", "file", "app"] as const;
 
 const CHANNEL_ID = sql.raw(`"channels"."id"`);
 
 /**
- * A workspace's channels, direct conversations and tasks' and live files' conversations, newest first, in keyset
+ * A workspace's channels, direct conversations and tasks', live files' and apps' conversations, newest first, in keyset
  * pages: how many people and agents are in each, never what was said there. Null: no such workspace.
  */
 export async function operatorChannels(
@@ -452,6 +452,7 @@ export const OPERATOR_MATCH_KINDS = [
   "dm",
   "task_conversation",
   "file_conversation",
+  "app_conversation",
   "message",
   "run",
   "task",
@@ -530,7 +531,7 @@ const findChannels = async (db: Database, where: Where) =>
       .orderBy(asc(channels.id))
       .limit(OPERATOR_RESOLVE_MAX)
   ).map(({ kind, name, ...row }) =>
-    // A direct conversation's name is a digest of who is in it, a task's or a file's conversation's is made up: none is
+    // A direct conversation's name is a digest of who is in it, a task's, a file's or an app's conversation's is made up: none is
     // shown.
     kind === "dm"
       ? matchOf("dm")(row)
@@ -538,7 +539,9 @@ const findChannels = async (db: Database, where: Where) =>
         ? matchOf("task_conversation")(row)
         : kind === "file"
           ? matchOf("file_conversation")(row)
-          : matchOf("channel")({ ...row, name }),
+          : kind === "app"
+            ? matchOf("app_conversation")(row)
+            : matchOf("channel")({ ...row, name }),
   );
 
 const findMessages = async (db: Database, where: Where) =>

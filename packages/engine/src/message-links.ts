@@ -76,7 +76,7 @@ export interface DescribedMessage {
   visibility: string;
   /** "Ana" for a person, "Theo (@theo)" for an agent. */
   who: string;
-  /** "#general", "a DM", or a code session by its title ("the code session "Fix the coupon line""), quoted. */
+  /** "#general", "a DM", "an app's own conversation", or a code session by its title ("the code session "Fix the coupon line""), quoted. */
   where: string;
   link: string;
 }
@@ -88,11 +88,13 @@ export interface DescribedMessage {
 const placeOf = (r: { channelKind: string; channelName: string; sessionTitle: string | null }) =>
   r.channelKind === "dm"
     ? "a DM"
-    : r.channelKind === "code"
-      ? r.sessionTitle
-        ? `the code session ${quotedUntrusted(r.sessionTitle, 80)}`
-        : "a code session"
-      : `#${r.channelName}`;
+    : r.channelKind === "app"
+      ? "an app's own conversation"
+      : r.channelKind === "code"
+        ? r.sessionTitle
+          ? `the code session ${quotedUntrusted(r.sessionTitle, 80)}`
+          : "a code session"
+        : `#${r.channelName}`;
 
 /** Messages by id (deleted ones left out) with who wrote them, where, and their links: one query. */
 export async function describeMessages(db: Executor, orgId: string, ids: string[]): Promise<DescribedMessage[]> {
@@ -139,10 +141,10 @@ export async function describeMessages(db: Executor, orgId: string, ids: string[
 export interface MessageCard {
   id: string;
   channelId: string;
-  /** The thread a reply is in; null for any other message. A file's or a task's conversation: always its thread. */
+  /** The thread a reply is in; null for any other message. A file's, a task's or an app's conversation: always its thread. */
   threadId: string | null;
-  kind: "channel" | "dm" | "file" | "task";
-  /** The channel's name, who else is in the DM (people and agents, without the viewer), or the file's or task's title. */
+  kind: "channel" | "dm" | "file" | "task" | "app";
+  /** The channel's name, who else is in the DM (people and agents, without the viewer), or the file's or task's title, or the app's name. */
   name: string;
   author: string;
 }
@@ -160,7 +162,8 @@ export async function messageCard(
 ): Promise<MessageCard> {
   await requirePermission(db, userId, orgId, "read");
   const [m] = await describeMessages(db, orgId, [messageId]);
-  if (!m || !["channel", "dm", "file", "task"].includes(m.channelKind)) throw new NotFoundError("Message not found");
+  if (!m || !["channel", "dm", "file", "task", "app"].includes(m.channelKind))
+    throw new NotFoundError("Message not found");
   const card = (name: string): MessageCard => ({
     id: m.id,
     channelId: m.channelId,
@@ -169,13 +172,13 @@ export async function messageCard(
     name,
     author: m.who.replace(/ \(@[^)]*\)$/, ""),
   });
-  if (m.channelKind === "file" || m.channelKind === "task") {
+  if (m.channelKind === "file" || m.channelKind === "task" || m.channelKind === "app") {
     await requireChannelAccess(db, userId, orgId, m.channelId).catch(() => {
       throw new NotFoundError("Message not found");
     });
-    const of = m.channelKind === "file" ? artifacts : issues;
+    const of = m.channelKind === "file" ? artifacts : m.channelKind === "task" ? issues : schema.workspaceApps;
     const [place] = await db
-      .select({ title: of.title })
+      .select({ title: "title" in of ? of.title : of.name })
       .from(of)
       .where(and(eq(of.orgId, orgId), eq(of.conversationChannelId, m.channelId)));
     // Opens on the thread page, which shows these conversations; their channel has no page of its own.

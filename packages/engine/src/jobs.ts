@@ -788,10 +788,10 @@ export function createJobHandlers(deps: JobDeps): JobHandlers {
       if (!message) return;
       if (deps.context && message.threadId) await maybeEnqueueReflection(deps, message.orgId, message.threadId);
       // An issue's work card, its start (the run is already started) and the "took issue #N" line route to nobody.
-      // A task conversation's root (ADR 0145) stands for the task, a file conversation's (ADR 0199) for the file:
-      // nobody is routed either.
+      // A task conversation's root (ADR 0145) stands for the task, a file conversation's (ADR 0199) for the file,
+      // an App conversation's (ADR 0412 §12) for the app: nobody is routed either.
       if (message.meta.issueWork || message.meta.issueWorkStart || message.meta.issueTaken) return;
-      if (message.meta.taskConversation || message.meta.fileConversation) return;
+      if (message.meta.taskConversation || message.meta.fileConversation || message.meta.appConversation) return;
       // A fast reply while the task works (talker.ts): its task reads it; it starts nobody, not even by mention.
       // Nor does the line an agent says before slow work (`say_now`, ADR 0207): its reply comes after it.
       if (message.meta.talker || message.meta.sayNow) return;

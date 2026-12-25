@@ -41,7 +41,7 @@ export interface WorkspaceApp {
   liveVersionId: string | null;
 }
 
-const appOf = ({ id, orgId, handle, name, ownerUserId, liveVersionId }: typeof workspaceApps.$inferSelect) => ({
+export const appOf = ({ id, orgId, handle, name, ownerUserId, liveVersionId }: typeof workspaceApps.$inferSelect) => ({
   id,
   orgId,
   handle,

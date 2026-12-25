@@ -1,6 +1,7 @@
 import { and, type Executor, eq, isNotNull, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { caches } from "./cache";
 import { maySql } from "./permissions";
+import { appLevelSql } from "./workspace-apps/seen";
 
 const { issues, issueAssignees, channels, channelMembers, agents, artifacts } = schema;
 
@@ -66,16 +67,44 @@ export const fileConversationReaderSql = (
     and ${artifactCol("deleted_at")} is null and ${fileSeenSql(userId, depth, asAdmin)})`;
 
 /**
- * Whether `userId` reads a conversation no person is a member of, by what it stands for: a task's (ADR 0145), read by
- * whoever sees the task, or a live file's (ADR 0199), read by whoever reads the file. False for any other channel.
+ * An App conversation (ADR 0412 §12) is read by whoever may have the app changed, its owner and the people of its edit
+ * level, and by nobody else: not an administrator, nor whoever manages the workspace's apps. Never by its own membership,
+ * so whoever loses the level reads nothing more of it. None is read of an app that was deleted or that the operator holds.
+ * `channelId` must not name a column of `workspace_apps`.
+ */
+export const appConversationReaderSql = (channelId: SQL, userId: SQL): SQL =>
+  sql`exists (select 1 from workspace_apps where workspace_apps.conversation_channel_id = ${channelId}
+    and workspace_apps.deleted_at is null and workspace_apps.operator_hold_at is null
+    and (${appLevelSql(userId)}) = 'edit')`;
+
+/**
+ * The kinds of conversation that no person is a member of: a task's (ADR 0145), a live file's (ADR 0199) and an app's (ADR
+ * 0412 §12). Whoever reads what one stands for reads it, looked at again each time.
+ */
+export const standsForSomething = (kind: string | undefined | null): kind is "task" | "file" | "app" =>
+  kind === "task" || kind === "file" || kind === "app";
+
+/** Over a row of `channels`, in a statement with more tables than that: whether `userId` reads what it stands for. */
+export const readsWhatItStandsForSql = (userId: SQL, asAdmin = true): SQL<boolean> => {
+  const id = sql`${channels.id}`;
+  return sql<boolean>`(case ${channels.kind} when 'task' then ${taskReaderSql(id, userId, asAdmin)}
+    when 'file' then ${fileConversationReaderSql(id, userId, undefined, asAdmin)}
+    when 'app' then ${appConversationReaderSql(id, userId)} else false end)`;
+};
+
+/**
+ * Whether `userId` reads a conversation no person is a member of, by what it stands for (`standsForSomething`). False for
+ * any other channel.
  */
 export const conversationReaderSql = (channelId: SQL, userId: SQL) =>
-  sql`(${taskReaderSql(channelId, userId)} or ${fileConversationReaderSql(channelId, userId)})`;
+  sql`(${taskReaderSql(channelId, userId)} or ${fileConversationReaderSql(channelId, userId)}
+    or ${appConversationReaderSql(channelId, userId)})`;
 
 /**
  * Whether `userId` reads the channel `channelId`, by the rule of `requireChannelAccess` and `readableChannelIds`: a
  * member, an administrator in a channel (public or private, never a DM), who sees the task of a task's conversation,
- * or who reads the file of a live file's conversation (`depth`: see `FILE_CONVERSATION_DEPTH`). `kind`: the
+ * who reads the file of a live file's conversation (`depth`: see `FILE_CONVERSATION_DEPTH`), or who may have the app of an
+ * App conversation changed. `kind`: the
  * channel's, where the caller has its row: a conversation only its members read is asked about members alone (the rest
  * is a page of SQL, most of a small statement's planning).
  */
@@ -92,7 +121,8 @@ export const channelReaderSql = (
   return sql`(${member}
   or exists (select 1 from ${channels} rc where rc.id = ${channelId}
     and ((rc.kind = 'channel' and ${administersSql(sql`rc.org_id`, userId, asAdmin)})
-      or (rc.kind = 'task' and ${taskReaderSql(channelId, userId, asAdmin)})${
+      or (rc.kind = 'task' and ${taskReaderSql(channelId, userId, asAdmin)})
+      or (rc.kind = 'app' and ${appConversationReaderSql(sql`rc.id`, userId)})${
         depth > 0
           ? sql`
       or (rc.kind = 'file' and ${fileConversationReaderSql(sql`rc.id`, userId, depth - 1, asAdmin)})`
@@ -121,7 +151,7 @@ export const everyReaderSql = (
 /**
  * The audience an agent picks for what it makes in a conversation (ADR 0151): the workspace from a public channel, and
  * from a room no person reads (a routine's); the people there from a DM or a private channel; from a task's own
- * conversation, who sees that task.
+ * conversation, who sees that task, and from an app's, who may have it changed.
  */
 export async function audienceOfConversation(db: Executor, channelId: string, depth = 0): Promise<Audience> {
   // A live file's conversation (ADR 0199): who reads the file, as where it lives says (its sharing only widens it).
@@ -154,6 +184,7 @@ export async function audienceOfConversation(db: Executor, channelId: string, de
     .leftJoin(issues, eq(issues.conversationChannelId, channels.id))
     .where(eq(channels.id, channelId));
   if (c?.restricted) return { mode: "people", userIds: c.userIds ?? [] };
+  if (c?.kind === "app") return { mode: "people", userIds: await appConversationReaders(db, { channelId }) };
   if (c?.kind === "task") return c.taskChannelId ? audienceOfConversation(db, c.taskChannelId) : { mode: "everyone" };
   if (!c || (c.kind === "channel" && c.visibility === "public")) return { mode: "everyone" };
   const people = await db
@@ -163,6 +194,22 @@ export async function audienceOfConversation(db: Executor, channelId: string, de
   return people.length
     ? { mode: "people", userIds: people.flatMap((p) => (p.userId ? [p.userId] : [])) }
     : { mode: "everyone" };
+}
+
+/** Everyone who may have an app changed, and so reads its conversation: the first `AUDIENCE_MAX` to join the workspace. */
+export async function appConversationReaders(
+  db: Executor,
+  which: { appId: string } | { channelId: string },
+): Promise<string[]> {
+  const rows = rowsOf<{ user_id: string }>(
+    await db.execute(sql`select om.user_id from organization_members om
+      join workspace_apps on workspace_apps.org_id = om.org_id
+      where ${"appId" in which ? sql`workspace_apps.id = ${which.appId}::uuid` : sql`workspace_apps.conversation_channel_id = ${which.channelId}::uuid`}
+        and workspace_apps.deleted_at is null and workspace_apps.operator_hold_at is null
+        and (${appLevelSql(sql`om.user_id`)}) = 'edit'
+      order by om.created_at, om.user_id limit ${AUDIENCE_MAX}`),
+  );
+  return rows.map((r) => r.user_id);
 }
 
 /** Of `userIds`, who sees the task `issueId` now. */

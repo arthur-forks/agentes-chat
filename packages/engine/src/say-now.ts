@@ -16,6 +16,7 @@ import { personAmong } from "./run-inbox";
 import { type RunRow, runColumns } from "./run-state";
 import { type AgentRun, isTerminal, replyThreadOf } from "./runs";
 import { runStretchOf } from "./stretch";
+import { standsForSomething } from "./task-access";
 import { maskCredentials, scrubSignIns } from "./tool-detail";
 import { listsEveryTool } from "./tools/directory";
 import type { ToolContext, ToolDefinition, ToolOutput, ToolSource } from "./tools/types";
@@ -46,7 +47,7 @@ export interface SaidNow {
 
 /**
  * Where the line may go: a person's run, in a conversation people read as it goes (a channel, a DM or a code session;
- * a task's or a file's conversation when a person wrote the message the run answers, addendum of 2026-11-24; not an
+ * a task's, a file's or an app's conversation when a person wrote the message the run answers, addendum of 2026-11-24; not an
  * agents' DM, a mission's thread, background work, a routine's run or a confidential thread). Elsewhere the tool
  * refuses with the reason, and the prompt doesn't speak of it.
  */
@@ -63,9 +64,9 @@ export async function sayNowApplies(
   // A code session (ADR 0215) is read as it goes, though its runs never move to the background.
   const channel = await getChannelCached(db as Database, run.orgId, run.channelId);
   if (channel?.kind === "code") return (await runAuthority(db, run)).kind === "person";
-  // A task's or a file's conversation never moves its work elsewhere (`movableRun`), but the person who wrote there
+  // A task's, a file's or an app's conversation never moves its work elsewhere (`movableRun`), but the person who wrote there
   // reads it as it goes. Work an agent was handed there (a delegate's) has no reader: its trigger is no person's.
-  if (channel?.kind === "task" || channel?.kind === "file") {
+  if (standsForSomething(channel?.kind)) {
     const [trigger] = await db
       .select({ authorType: messages.authorType })
       .from(messages)

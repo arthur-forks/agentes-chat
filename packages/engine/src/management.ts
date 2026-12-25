@@ -561,6 +561,13 @@ export async function setAgentChannels(
       "channel.file_conversation",
     );
   }
+  // And an app's (ADR 0412 §12, `admitAppAgents`).
+  if (adding.some((c) => c.kind === "app")) {
+    throw new ValidationError(
+      "An agent joins an app's conversation when someone there names it",
+      "channel.app_conversation",
+    );
+  }
   // And a task's only through a mention there (ADR 0145, `admitTaskAgents`).
   if (adding.some((c) => c.kind === "task")) {
     throw new ValidationError(

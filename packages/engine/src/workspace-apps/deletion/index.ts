@@ -9,6 +9,7 @@
 import { APP_LOG_OUT_MS, type PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, schema, sql, type Transaction } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
+import { markChannelDeleted, stopChannelRuns } from "../../channel-deletion";
 import { publishListChanged } from "../../events";
 import { requireActiveMembership } from "../../organizations";
 import { BusyJobError, enqueue } from "../../outbox";
@@ -58,6 +59,7 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
   await endVisits(tx, eq(visits.appId, app.id), "stopped", new Date());
   await endTests(tx, testsOf(app.id));
   await leaveComputers(tx, app);
+  if (app.conversationChannelId) await markChannelDeleted(tx, app.orgId, app.conversationChannelId);
   await enqueueAppChanged(tx, app, { state: true });
 }
 
@@ -102,6 +104,7 @@ export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking):
     return { app, leaving, isHeld };
   });
   await gone(deps, app);
+  if (app.conversationChannelId) await stopChannelRuns(deps, orgId, app.conversationChannelId);
   await appSandbox.endApp(app.id);
   // While their rows are there to say where: what is left open for want of an answer, its computer closes by itself.
   await deps.executions?.visits?.tick();

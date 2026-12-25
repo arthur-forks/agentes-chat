@@ -297,9 +297,10 @@ const SERVER_LINE_META = [
   "reminder",
   // The card a run waits on while a computer or phone is away: its words are the server's, as an approval card's.
   "deviceWait",
-  // The hidden first message of a task's or a file's conversation, under the agent that made the task or the file.
+  // The hidden first message of a task's, a file's or an app's conversation, under the agent that made it.
   "taskConversation",
   "fileConversation",
+  "appConversation",
   // The sticker or GIF the server adds after an agent's reply (ADR 0091 §4): the reply itself counts.
   MEDIA_AFTER_KEY,
 ] as const;

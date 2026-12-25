@@ -71,7 +71,15 @@ import { queueTaskCheck, queueTaskEnd, tellTaskEnd } from "./right-hand-follow";
 import { fireRoutineEvent } from "./routines";
 import { ACTIVE_RUN_STATUSES } from "./run-inbox";
 import { agentSearchChannels, enqueueIndex, registerDocumentBuilder } from "./search";
-import { AUDIENCE_MAX, type Audience, admitTaskAgents, fileConversationReaderSql, taskSeenSql } from "./task-access";
+import {
+  AUDIENCE_MAX,
+  type Audience,
+  admitTaskAgents,
+  appConversationReaderSql,
+  appConversationReaders,
+  fileConversationReaderSql,
+  taskSeenSql,
+} from "./task-access";
 import {
   conversationMessageSql,
   ensureTaskConversation,
@@ -379,6 +387,11 @@ async function conversationOf(
     .from(channels)
     .leftJoin(issues, eq(issues.conversationChannelId, channels.id))
     .where(and(eq(channels.id, channelId), eq(channels.orgId, orgId)));
+  // An app's (ADR 0412 §12): whoever may have the app changed.
+  if (row?.kind === "app") {
+    const readers = await appConversationReaders(db, { channelId });
+    return { tiedTo: null, scope: { channelId: null, restricted: true, audienceUserIds: readers } };
+  }
   if (row?.kind === "task")
     return {
       tiedTo: row.taskChannelId,
@@ -511,7 +524,10 @@ async function seenByConversation(db: Database, person: string | null, channelId
           and not ${taskSeenSql("t", sql`h.user_id`)})
         -- A live file's conversation has no people in it: whoever reads the file reads it (ADR 0199).
         and not (c.kind = 'file' and exists (select 1 from organization_members fh where fh.org_id = c.org_id
-          and ${fileConversationReaderSql(sql`c.id`, sql`fh.user_id`)} and not ${taskSeenSql("t", sql`fh.user_id`)}))`),
+          and ${fileConversationReaderSql(sql`c.id`, sql`fh.user_id`)} and not ${taskSeenSql("t", sql`fh.user_id`)}))
+        -- Nor has an app's: whoever may have the app changed reads it (ADR 0412).
+        and not (c.kind = 'app' and exists (select 1 from organization_members ah where ah.org_id = c.org_id
+          and ${appConversationReaderSql(sql`c.id`, sql`ah.user_id`)} and not ${taskSeenSql("t", sql`ah.user_id`)}))`),
   );
   return new Set(rows.map((r) => r.id));
 }

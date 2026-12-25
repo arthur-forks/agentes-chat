@@ -111,7 +111,7 @@ export interface TaskDelegation {
    */
   from: {
     channelId: string;
-    channelKind: "channel" | "dm" | "task" | "file" | "code";
+    channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
     channelName: string | null;
     threadId: string | null;
     messageId: string | null;
@@ -591,7 +591,7 @@ async function handedFrom(db: Database, userId: string, orgId: string, runIds: s
   const rows = rowsOf<{
     run_id: string;
     channel_id: string;
-    kind: "channel" | "dm" | "task" | "file" | "code";
+    kind: "channel" | "dm" | "task" | "file" | "code" | "app";
     name: string;
     thread_root_id: string;
     trigger_message_id: string;

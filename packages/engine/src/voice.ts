@@ -36,6 +36,7 @@ import { enqueue } from "./outbox";
 import { agentSearchChannels } from "./search";
 import { billingHold } from "./standing";
 import { tellSurfaceVoiceDropped } from "./surfaces/deliveries";
+import { type AppRefInput, appRefHere } from "./workspace-apps/conversation/ref";
 
 const { voiceClips, agentRuns, agents, channels, messages, organizationMembers, organizationSettings, users } = schema;
 const { workspaceAppVoiceUses } = schema;
@@ -195,6 +196,8 @@ export async function acceptVoiceClip(
     keyHidden?: { name: string } | null;
     /** In a live file's conversation (ADR 0199): what was selected in the file, checked as a typed message's. */
     liveRef?: { artifactId: string; selection?: LiveAskSelection } | null;
+    /** In an App conversation (ADR 0412 §12): the place of the app's page it is about, as a typed message's. */
+    appRef?: AppRefInput | null;
     /** Sent from the thread panel ("Responder"), as a typed message's `openThread`. */
     openThread?: boolean;
   },
@@ -237,6 +240,11 @@ export async function acceptVoiceClip(
     const ref = await liveRefFor(deps.db, orgId, channelId, input.liveRef);
     liveRef = { artifactId: ref.artifactId, ...(ref.selection ? { selection: ref.selection } : {}) };
   }
+  let appRef: AppRefInput | null = null;
+  if (input.appRef) {
+    const { route, version, test, mark } = await appRefHere(deps.db, channelId, input.appRef);
+    appRef = { test, ...(route ? { route } : {}), ...(version ? { version } : {}), ...(mark ? { mark } : {}) };
+  }
   const declared = input.contentType.split(";")[0]?.trim().toLowerCase() || "audio/mp4";
   const contentType = heardAs(declared);
   if (!VOICE_TYPES.includes(contentType)) throw new ValidationError("Not a voice recording", "voice.bad_type");
@@ -266,6 +274,7 @@ export async function acceptVoiceClip(
         attachments,
         via: input.via ? { ...input.via, ...(input.keyHidden ? { keyHidden: input.keyHidden } : {}) } : null,
         liveRef,
+        appRef: appRef && { ...appRef },
         openThread: Boolean(input.openThread && input.threadId),
       })
       .onConflictDoNothing()
@@ -443,6 +452,7 @@ export async function transcribeVoiceClip(deps: VoiceDeps, clipId: string, optio
         clientId: clip.clientId,
         replyTo: clip.replyTo,
         liveRef: (clip.liveRef as { artifactId: string; selection?: LiveAskSelection } | null) ?? null,
+        appRef: clip.appRef as AppRefInput | null,
         ...(clip.openThread ? { openThread: true } : {}),
         // Only a surface hands a clip its `via` (ADR 0187): one recorded in our apps has none.
         origin: clip.via ? "surface" : "app",

@@ -3851,7 +3851,7 @@ export interface MessageCard {
   channelId: string;
   /** The thread a reply is in; null for any other message. A file's or a task's conversation: always its thread. */
   threadId: string | null;
-  kind: "channel" | "dm" | "file" | "task";
+  kind: "channel" | "dm" | "file" | "task" | "app";
   /** The channel's name, who else is in the DM, or the file's or task's title. */
   name: string;
   author: string;
@@ -5581,7 +5581,7 @@ export interface AgentWork {
   runId: string;
   /** Where it shows, when you read that conversation: null otherwise. */
   channelId: string | null;
-  channelKind: "channel" | "dm" | "task" | "file" | "code" | null;
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app" | null;
   channelName: string | null;
   threadId: string | null;
   /** The reply that handed it off, once posted. */
@@ -5607,7 +5607,7 @@ export interface PendingReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channelName: string | null;
   /** Null: the conversation's main timeline. */
   threadId: string | null;
@@ -5628,7 +5628,7 @@ export interface CanceledReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channelName: string | null;
   threadId: string | null;
   at: string;
@@ -9650,7 +9650,7 @@ export interface ThreadInfo {
   id: string;
   channelId: string;
   channelName: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   /** Null: show `rootText`. */
   title: string | null;
   rootText: string;
@@ -11430,7 +11430,7 @@ export interface AuditRow {
   details: Record<string, unknown>;
   runId: string | null;
   channelId: string | null;
-  channel: { id: string; name: string; kind: "channel" | "dm" | "task" | "file" | "code" } | null;
+  channel: { id: string; name: string; kind: "channel" | "dm" | "task" | "file" | "code" | "app" } | null;
   onBehalfOf: { id: string; name: string | null } | null;
   outcome: AuditOutcome | null;
   /** The approval the call waited for or ran after, as it stands now. */
@@ -11731,7 +11731,7 @@ export interface TaskDelegation {
   /** Where it was handed off, when you read that conversation. Older servers send none. */
   from?: {
     channelId: string;
-    channelKind: "channel" | "dm" | "task" | "file" | "code";
+    channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
     channelName: string | null;
     threadId: string | null;
     messageId: string | null;

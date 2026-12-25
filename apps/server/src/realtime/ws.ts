@@ -29,7 +29,6 @@ import {
   browserFrameBytes,
   closesWorkspace,
   ForbiddenError,
-  fileConversationReaderSql,
   getMembership,
   type IntentSignal,
   type IntentWhere,
@@ -40,6 +39,7 @@ import {
   profileIdOfKey,
   publishTyping,
   readRefusal,
+  readsWhatItStandsForSql,
   requireBrowserAccess,
   requireChannelAccess,
   requireProfileWatcher,
@@ -358,13 +358,8 @@ export async function currentSubscriptions(
         isNull(schema.channels.archivedAt),
         or(
           isNotNull(schema.channelMembers.id),
-          // A task's conversation: whoever sees the task (ADR 0145).
-          and(eq(schema.channels.kind, "task"), taskReaderSql(sql`${schema.channels.id}`, sql`${userId}::text`)),
-          // A live file's conversation: whoever reads the file (ADR 0199).
-          and(
-            eq(schema.channels.kind, "file"),
-            fileConversationReaderSql(sql`${schema.channels.id}`, sql`${userId}::text`),
-          ),
+          // A task's, a live file's or an app's conversation: whoever reads what it stands for, looked at again each time.
+          readsWhatItStandsForSql(sql`${userId}::text`),
           adminChannelSql(sql`${orgId}::uuid`, sql`${userId}::text`),
         ),
       ),

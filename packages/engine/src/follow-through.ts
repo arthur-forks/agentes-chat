@@ -915,7 +915,7 @@ export interface PendingReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   /** A channel's name; null for a DM or a task's conversation. */
   channelName: string | null;
   /** Null: the conversation's main timeline. */
@@ -940,7 +940,7 @@ export interface CanceledReturn {
   messageId: string;
   agentId: string;
   channelId: string;
-  channelKind: "channel" | "dm" | "task" | "file" | "code";
+  channelKind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channelName: string | null;
   threadId: string | null;
   at: string;
@@ -957,7 +957,7 @@ type ReturnRow = {
   id: string;
   agent_id: string;
   channel_id: string;
-  channel_kind: "channel" | "dm" | "task" | "file" | "code";
+  channel_kind: "channel" | "dm" | "task" | "file" | "code" | "app";
   channel_name: string | null;
   thread_id: string | null;
   refs: Record<string, string> | string | null;
@@ -1060,6 +1060,7 @@ function returnPlace(r: { channel_kind: string; channel_name: string | null; thr
   const thread = r.thread_id ? ", in a thread" : "";
   if (r.channel_kind === "channel") return `in #${r.channel_name ?? ""}${thread}`;
   if (r.channel_kind === "dm") return `in a direct message${thread}`;
+  if (r.channel_kind === "app") return `in a Workspace app's conversation${thread}`;
   return `in a ${r.channel_kind === "task" ? "task's" : r.channel_kind === "file" ? "file's" : "code session's"} conversation${thread}`;
 }
 

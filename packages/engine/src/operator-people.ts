@@ -144,6 +144,7 @@ const ALLOWS = [
   "administrator",
   "task_reader",
   "file_reader",
+  "app_editor",
   "shared_everyone",
   "shared_person",
   "shared_role",
@@ -161,6 +162,7 @@ const REFUSES = [
   "not_channel_member",
   "not_task_reader",
   "not_file_reader",
+  "not_app_editor",
   "not_shared",
   "unknown",
 ] as const;
@@ -256,13 +258,17 @@ const channelAccess: Explain = async (db, orgId, userId, channelId, member) => {
         ? c.reads
           ? "file_reader"
           : "not_file_reader"
-        : c.inIt
-          ? "channel_member"
-          : c.kind === "channel" && can(member, "administrator")
-            ? "administrator"
-            : c.kind === "channel" && c.visibility === "public"
-              ? "not_joined"
-              : "not_channel_member";
+        : c.kind === "app"
+          ? c.reads
+            ? "app_editor"
+            : "not_app_editor"
+          : c.inIt
+            ? "channel_member"
+            : c.kind === "channel" && can(member, "administrator")
+              ? "administrator"
+              : c.kind === "channel" && c.visibility === "public"
+                ? "not_joined"
+                : "not_channel_member";
   return answered(!c.archivedAt && c.reads, rule);
 };
 
