@@ -19,8 +19,8 @@ import type { setup } from "./fixtures";
 const { workspaceAppAssignments } = schema;
 
 /**
- * Its Durable function `ask` gives the agent `work` in a Step, waits for how it ends, and writes that down. `code` is run
- * in the Step before that. `answer`: the name of a form.
+ * Its Durable function `ask` gives the agent `work` in a Step, waits for how it ends, and says that. `write`: the files it
+ * writes first, by path. `answer`: the name of a form. `lists`: it says the files it has by then, not how the work ended.
  */
 export const ASSIGNING = {
   "index.ts": `${PRELUDE.replace("import { ", "import { need, ").replace(
@@ -31,14 +31,10 @@ const FORMS: Any = {
   score: z.object({ score: z.number().int().min(0).max(100), why: z.string().max(200) }),
   count: z.number(),
 };
-const act = (code: string) => new (Object.getPrototypeOf(async () => {}).constructor)("ctx", code);
-Object.assign(tools, {
-  act: mutation({ description: "Runs code", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
-});
 export default app({
-  ask: durable({ input: any }, async (step, { work = {}, answer, timeout = "10 minutes", code, who = "reader", after, twice }: Any) => {
+  ask: durable({ input: any }, async (step, { work = {}, answer, timeout = "10 minutes", write = {}, who = "reader", lists, twice }: Any) => {
     const given = await step.do("give it", { retries: { limit: twice ? 1 : 0, delay: 1 } }, async (ctx: Any) => {
-      if (code) await act(code)(ctx);
+      for (const [path, text] of Object.entries(write)) await ctx.files.write(path, text as string);
       const given = await ctx.needs[who].assign({ brief: "Read the lead.", ...work, ...(answer ? { answer: FORMS[answer] } : {}) });
       const g: Any = globalThis;
       if (twice && !g[given.assignment]) {
@@ -48,8 +44,8 @@ export default app({
       return given;
     });
     const said = await step.waitFor(given, { timeout });
-    if (after) return step.do("after", (ctx: Any) => act(after)(ctx));
-    return said;
+    if (!lists) return said;
+    return step.do("list", async (ctx: Any) => (await ctx.files.list("")).files.map((file: Any) => file.path));
   }),
   forget: durable({ input: any }, async (step) => {
     await step.do("give it", (ctx: Any) => ctx.needs.reader.assign({ brief: "Nobody waits for this." }));

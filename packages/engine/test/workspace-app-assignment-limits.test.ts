@@ -145,7 +145,7 @@ describe("a stop in the middle", () => {
 
   test("the app is deleted: the agent's run is stopped, and its room is closed with what it was lent", async () => {
     await open();
-    const id = await begun({ code: 'await ctx.files.write("in/a.txt", "Hi")', work: { files: ["in/a.txt"] } });
+    const id = await begun({ write: { "in/a.txt": "Hi" }, work: { files: ["in/a.txt"] } });
     const { runId } = await app.given(id);
     await deleteWorkspaceApp(app.deps as never, app.asking);
     await workOffDeletion({ ...app.f, appSandbox: app.appSandbox, blobs: app.deps.blobs });

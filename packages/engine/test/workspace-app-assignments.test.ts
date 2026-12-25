@@ -102,15 +102,15 @@ describe("an app gives an agent work", () => {
       first = lent(request);
       return use("read_artifact", { artifact_id: first });
     });
-    const code = 'await ctx.files.write("in/a.txt", "a hundred euros")';
     const id = await app.start("ask", {
-      ...{ code, work: { brief: "Read the invoice.", files: ["in/a.txt"] } },
-      after: `const { files } = await ctx.files.list(""); return { files: files.map((f) => f.path) }`,
+      write: { "in/a.txt": "a hundred euros" },
+      work: { brief: "Read the invoice.", files: ["in/a.txt"] },
+      lists: true,
     });
     await app.settle();
     const { answerFiles, id: assignment } = await app.given(id);
     expect(answerFiles).toMatchObject([{ path: `assignments/${assignment}/Report-v1.md` }]);
-    expect((await app.row(id)).result).toEqual({ files: [`assignments/${assignment}/Report-v1.md`, "in/a.txt"] });
+    expect((await app.row(id)).result).toEqual([`assignments/${assignment}/Report-v1.md`, "in/a.txt"]);
     // The next one asks for the first one's file, and finds nothing: what was lent and made is gone.
     let read = "";
     app.answer((request) => {
