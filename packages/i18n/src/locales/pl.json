@@ -31730,6 +31730,8 @@
           "post_delete": "Usunięta wiadomość",
           "notice": "Powiadomienie",
           "notice_resolve": "Załatwione powiadomienie",
+          "hand_off": "Przeglądarka potrzebuje człowieka",
+          "handOffIn": "Przeglądarka potrzebuje człowieka, prośba w {{place}}",
           "files": {
             "make": "Nowy plik",
             "make_change": "Zmieniony plik",

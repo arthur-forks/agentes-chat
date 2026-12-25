@@ -33038,6 +33038,9 @@ export const en = {
           post_delete: "Deleted message",
           notice: "Notification",
           notice_resolve: "Settled notification",
+          /** A page of the app's browser that would have been left to a person. `place`: the channel it would have asked in. */
+          hand_off: "Browser that needs a person",
+          handOffIn: "Browser that needs a person, asked in {{place}}",
           files: { make: "New file", make_change: "Changed file", make_delete: "Deleted file" },
           pages: { make: "New wiki page", make_change: "Changed wiki page", make_delete: "Deleted wiki page" },
           tasks: { make: "New task", make_change: "Changed task", make_delete: "Deleted task" },

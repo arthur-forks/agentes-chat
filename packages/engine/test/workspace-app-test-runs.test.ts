@@ -6,6 +6,9 @@ import {
   appTestRuns,
   changeAppAccess,
   changeAppState,
+  createAppHandOffs,
+  drainOutbox,
+  HAND_OFF_JOB,
   makeVersionLive,
   setAppHold,
   sweepTests,
@@ -235,6 +238,57 @@ describe("what it drives", () => {
 });
 
 describe("what people would get of it", () => {
+  test("a page left to a person is written down and asked of nobody, and the body hears at once that nobody came", async () => {
+    await t.next();
+    const { db, org, owner } = t.f;
+    const before = await db.$count(schema.messages);
+    for (const [to, whom] of Object.entries({ desk: "desk", keeper: owner.name })) {
+      const id = await started("hands", { to });
+      await t.l.settle();
+      const { content } = await t.test({ name: id });
+      expect(content).toContain('"how":{"status":"out_of_time"');
+      expect(content).toContain('"after":"visit_expired"');
+      const standing = (await t.test()).content;
+      expect(standing).toContain("Solve the captcha of the orders");
+      expect(standing).toContain(whom);
+    }
+    await t.l.work();
+    const people = createAppHandOffs({
+      ...t.l.executions.deps,
+      pubsub: t.f.pubsub,
+      machines: t.computer,
+      now: t.l.now,
+    });
+    // What follows a hand-off tells the execution, and nobody else.
+    expect(await drainOutbox(db, { [HAND_OFF_JOB]: people.run })).toBe(2);
+    expect(await db.$count(schema.messages)).toBe(before);
+    expect(await db.$count(schema.notifications)).toBe(0);
+    expect(t.computer.holds).toEqual([]);
+    expect(t.computer.open.size).toBe(0);
+    // Whoever knows its id gets nowhere with it either.
+    const rows = await db.select().from(schema.workspaceAppHandOffs);
+    expect(rows.map(({ state, messageId, personUserId }) => [state, messageId, personUserId])).toEqual(
+      Array(2).fill(["out_of_time", null, null]),
+    );
+    for (const { id } of rows) {
+      const asking = { orgId: org.id, userId: owner.id, handOff: id };
+      await expect(people.take(asking)).rejects.toThrow();
+      await expect(people.look(asking)).rejects.toThrow();
+    }
+  });
+
+  test("a page left to somebody whom nobody approved is refused, by the name of the Need", async () => {
+    await t.next(everything({ fresh: true }));
+    for (const to of ["stranger", "other"]) {
+      const id = await started("hands", { to });
+      await t.l.settle();
+      const { content } = await t.test({ name: id });
+      expect(content).toContain("needs_approval");
+      expect(content).toContain(to);
+    }
+    expect(await t.f.db.$count(schema.workspaceAppHandOffs)).toBe(0);
+  });
+
   test("a post, a notification and what it makes are written down with their content, and reach nobody", async () => {
     await t.next();
     const before = await t.f.db.$count(schema.messages);

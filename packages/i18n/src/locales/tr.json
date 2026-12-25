@@ -29808,6 +29808,8 @@
           "post_delete": "Silinen mesaj",
           "notice": "Bildirim",
           "notice_resolve": "Sonuçlanan bildirim",
+          "hand_off": "Tarayıcıda bir kişi gerekiyor",
+          "handOffIn": "Tarayıcıda bir kişi gerekiyor, {{place}} içinde istendi",
           "files": {
             "make": "Yeni dosya",
             "make_change": "Değiştirilen dosya",

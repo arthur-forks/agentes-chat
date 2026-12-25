@@ -31439,6 +31439,8 @@ export const ptBR = {
           post_delete: "Mensagem apagada",
           notice: "Notificação",
           notice_resolve: "Notificação resolvida",
+          hand_off: "Navegador que precisa de uma pessoa",
+          handOffIn: "Navegador que precisa de uma pessoa, pedida em {{place}}",
           files: { make: "Arquivo novo", make_change: "Arquivo alterado", make_delete: "Arquivo apagado" },
           pages: {
             make: "Página nova na wiki",

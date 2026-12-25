@@ -4,6 +4,7 @@ import { eq, schema } from "@agenteschat/db";
 import type { ModelRequest } from "@agenteschat/providers";
 import type { FakeReply } from "@agenteschat/providers/testing";
 import {
+  type AgentPages,
   type AppAgentLevel,
   BROWSER_SCOPE,
   captchaJobHandlers,
@@ -18,6 +19,7 @@ import {
 import { createFakeJudge } from "../src/judge";
 import { agentAtWork, handIn } from "./assignments-app";
 import { type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
+import type { Fixture } from "./fixtures";
 import { SHOP, type StandIn, standInComputer, visitsApp } from "./visits-app";
 
 export const PASSWORD = "Tr0ub4dor and three";
@@ -96,6 +98,34 @@ export default app({
 type Solving = NonNullable<Parameters<typeof createBrowserToolSource>[0]["captcha"]>;
 export type PageAgentsApp = Awaited<ReturnType<typeof pageAgentsApp>>;
 
+/** An agent's browser tools as a server has them: over the page of `pages` it was given, else its own, which is asked of `own`. */
+export async function pageTools(
+  f: Fixture,
+  pages: AgentPages,
+  { own = [], solving }: { own?: string[]; solving?: Solving } = {},
+): Promise<ToolSource> {
+  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: BROWSER_SCOPE }]);
+  const browser = createBrowserToolSource({
+    pubsub: f.pubsub,
+    captcha: solving,
+    machines: {
+      hub: {
+        status: async (id) =>
+          ({
+            ...{ id, orgId: f.org.id, name: "Laptop", online: true, execAllowed: true, os: "linux", protocol: 12 },
+            ...{ executors: { browser: { available: true, version: "0.39.1" } }, paused: null },
+            access: { folders: [], tools: { claude: true, codex: true, commands: true, browser: true } },
+          }) as MachineStatus,
+        call: async (_, { op }) => {
+          own.push(op);
+          throw new Error("the agent's own browser isn't in this test");
+        },
+      },
+    },
+  });
+  return createPageToolSource({ browser, pages });
+}
+
 /** `turns`: what the agent's model answers in its run, one each call; the last is said again. */
 export async function pageAgentsApp(
   sandbox: ReturnType<typeof executionsSandbox>,
@@ -133,26 +163,7 @@ export async function pageAgentsApp(
     workspace: { ...atWork.workspace, ...workspace, toolSources: [...atWork.workspace.toolSources, late] },
   });
   const { f } = a;
-  await grantScopes(f.db, f.org.id, f.agent.id, [{ connectionId: null, scope: BROWSER_SCOPE }]);
-  const browser = createBrowserToolSource({
-    pubsub: f.pubsub,
-    captcha: solving,
-    machines: {
-      hub: {
-        status: async (id) =>
-          ({
-            ...{ id, orgId: f.org.id, name: "Laptop", online: true, execAllowed: true, os: "linux", protocol: 12 },
-            ...{ executors: { browser: { available: true, version: "0.39.1" } }, paused: null },
-            access: { folders: [], tools: { claude: true, codex: true, commands: true, browser: true } },
-          }) as MachineStatus,
-        call: async (_, { op }) => {
-          own.push(op);
-          throw new Error("the agent's own browser isn't in this test");
-        },
-      },
-    },
-  });
-  source = createPageToolSource({ browser, pages: a.visits.agents });
+  source = await pageTools(f, a.visits.agents, { own, solving });
   const { assignments, share, jobs } = atWork.of(a);
   await share({ isOn: true, level });
   const captchas = captchaJobHandlers({

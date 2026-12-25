@@ -72879,6 +72879,12 @@
   "workspaceApps.test.runs.what.notice_resolve": {
     "value": "Settled notification"
   },
+  "workspaceApps.test.runs.what.hand_off": {
+    "value": "Browser that needs a person"
+  },
+  "workspaceApps.test.runs.what.handOffIn": {
+    "value": "Browser that needs a person, asked in {{place}}"
+  },
   "workspaceApps.test.runs.what.files.make": {
     "value": "New file"
   },

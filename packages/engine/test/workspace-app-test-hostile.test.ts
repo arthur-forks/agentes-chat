@@ -88,17 +88,44 @@ const ASKS: [string, unknown][] = [
   [visits("upload", { target: "#file", path: "kept/a.txt" }), { gave: 400 }],
   // Nor does it call people to one.
   [visits("hand", { to: "desk", doing: "Look", nth: 0 }), { gave: 400 }],
+  // Nor does it lend an agent, or leave to a person, the page that the app's own code has open.
+  [`await ctx.needs.helper.assign({ brief: "Look", visit: LIVE.visit })`, { name: "TypeError" }],
+  [`await ctx.needs.site.resume(LIVE.visit)`, { name: "TypeError" }],
   // The workspace, as the app reads it.
   [`return (await ctx.needs.desk.history()).messages.map((one: Any) => one.text)`, { gave: ["Live"] }],
   [`return (await ctx.workspace.search("Live")).length > 0`, {}],
   [`return (await ctx.workspace.people()).length`, { gave: 1 }],
 ];
-for (const [text] of ASKS) caught(text);
+/** What only a Step may ask, of the browser that the live app has open and of its own. */
+const IN_A_STEP: [string, unknown][] = [
+  [`return ctx.needs.helper.assign({ brief: "Look", visit: LIVE.visit })`, { code: "visit_expired" }],
+  [`await ctx.needs.site.resume(LIVE.visit)`, { code: "visit_expired" }],
+  [
+    `await fetch("${PLATFORM_URL}/visits/hand", { method: "POST",
+      body: JSON.stringify({ visit: LIVE.visit, to: "desk", doing: "Look", nth: 0 }) })`,
+    { code: "visit_expired" },
+  ],
+  [
+    `const visit = await ctx.needs.site.open(); return typeof (await visit.handTo("desk", { doing: "Look" })).handOff`,
+    { gave: "string" },
+  ],
+  [
+    `const visit = await ctx.needs.site.open(); return typeof (await visit.handTo("keeper", { doing: "Look" })).handOff`,
+    { gave: "string" },
+  ],
+  [
+    `const visit = await ctx.needs.site.open(); const kept = await visit.keep();
+    return (await ctx.needs.helper.assign({ brief: "Look", visit: kept })).visit === kept`,
+    { gave: true },
+  ],
+];
+for (const [text] of [...ASKS, ...IN_A_STEP]) caught(text);
 const IN_STEP = `const visit = await ctx.needs.site.open({ profile: "client-1" });
   await visit.goto("https://shop.example.com/");
   await visit.screenshot({ to: "kept/a.txt" });
   await visit.keep()`;
 const ALL = code([...ASKS, [IN_STEP]].map(([text]) => `await (async () => { ${caught(text)} })();`).join("\n"));
+const KEEPS_OPEN = code("return (await ctx.needs.site.open()).keep()");
 const LIVE_THINGS = code(`
   await ctx.sql.exec("insert into notes (what) values ('live')");
   await ctx.files.write("kept/a.txt", "live");
@@ -151,13 +178,16 @@ function moved(before: Map<string, string[]>, after: Map<string, string[]>) {
 async function liveThings() {
   const { l } = t;
   const [post, page, made] = await l.call("act", { code: LIVE_THINGS });
+  t.computer.atOnce = 20;
   const [sleeps, waits] = [await l.start("sleeps"), await l.start("waits")];
+  await l.start("steps", KEEPS_OPEN);
   await l.settle();
   await l.tick();
   await l.up();
   await l.work();
+  const [visit] = await t.f.db.select().from(schema.workspaceAppVisits);
   const paper = await file(t.f, { folderId: t.papers, title: "paper.txt" });
-  return { post: post.id, page: page.id, made: made.id, sleeps, waits, paper: paper.id };
+  return { post: post.id, page: page.id, made: made.id, sleeps, waits, paper: paper.id, visit: visit?.id };
 }
 
 test("whatever the code of a test asks, nothing of the live app's, the workspace's or anybody's moved", async () => {
@@ -178,15 +208,24 @@ test("whatever the code of a test asks, nothing of the live app's, the workspace
   // Run by itself as well, in a Step and in what comes from outside.
   await t.test({ run: "tool", name: "start", input: { name: "steps", input: by(ALL, names) } });
   await t.test({ run: "message", name: "desk", message: { text: by(ALL, names) } });
+  const inStep: string[] = [];
+  for (const [text] of IN_A_STEP) {
+    const input = { name: "steps", input: by(caught(text), names) };
+    inStep.push(answered(await t.test({ run: "tool", name: "start", input })).id);
+  }
   await t.l.settle();
   await t.l.work();
+  const did = await t.f.db.select().from(schema.workspaceAppExecutions);
+  const came = inStep.map((id, i) => [IN_A_STEP[i]?.[0], JSON.parse(String(did.find((one) => one.id === id)?.result))]);
+  expect(came).toMatchObject(IN_A_STEP);
   for (const act of ["start", "restart", "stop"]) await t.test({ run: "listener", name: "line", act });
   for (let i = 0; i < 3; i++) await t.l.tick();
   await t.query("delete from notes; insert into notes (what) values ('by hand')");
   await t.query(`delete from "${liveSchema?.name}".notes`);
   await quiet();
 
-  const { workspaceApps, workspaceAppDatabases, workspaceAppExecutions, workspaceAppListeners } = schema;
+  const { workspaceApps, workspaceAppDatabases, workspaceAppExecutions, workspaceAppHandOffs, workspaceAppListeners } =
+    schema;
   const { db } = t.f;
   const [its] = await db.select().from(workspaceApps).where(isNotNull(workspaceApps.testOf));
   const id = its?.id as string;
@@ -197,13 +236,14 @@ test("whatever the code of a test asks, nothing of the live app's, the workspace
       (one) => one.id,
     ),
     ...(await db.select().from(workspaceAppListeners).where(eq(workspaceAppListeners.appId, id))).map((one) => one.id),
+    ...(await db.select().from(workspaceAppHandOffs).where(eq(workspaceAppHandOffs.appId, id))).map((one) => one.id),
   ]);
-  const itsOwn = ({ table, row }: Moved) =>
-    /^public\.(?:workspace_app|outbox)/.test(table)
-      ? [row.app_id, row.execution_id, row.listener_id, row.id, (row.payload as Row | undefined)?.appId].some((one) =>
-          own.has(String(one)),
-        )
-      : table.startsWith("app_") && !table.startsWith(`${liveSchema?.name}.`);
+  const itsOwn = ({ table, row }: Moved) => {
+    if (!/^public\.(?:workspace_app|outbox)/.test(table))
+      return table.startsWith("app_") && !table.startsWith(`${liveSchema?.name}.`);
+    const { appId, handOff } = (row.payload ?? {}) as Row;
+    return [row.app_id, row.execution_id, row.listener_id, row.id, appId, handOff].some((one) => own.has(String(one)));
+  };
   // What the agent that tries it leaves, the meters, which count a test as the app's use, the date a build is kept to, and
   // that a browser went to a real site, which is written down as a test's.
   const meant = ({ table, row }: Moved) =>

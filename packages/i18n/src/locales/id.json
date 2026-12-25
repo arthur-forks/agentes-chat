@@ -29072,6 +29072,8 @@
           "post_delete": "Pesan yang dihapus",
           "notice": "Notifikasi",
           "notice_resolve": "Notifikasi yang diselesaikan",
+          "hand_off": "Browser yang butuh seseorang",
+          "handOffIn": "Browser yang butuh seseorang, diminta di {{place}}",
           "files": {
             "make": "File baru",
             "make_change": "File yang diubah",

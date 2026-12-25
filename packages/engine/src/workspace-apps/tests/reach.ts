@@ -61,7 +61,7 @@ export async function requireApproved(
 
 /** Which kinds of piece an ask is refused for, by where it went. */
 const KINDS: readonly (readonly [RegExp, readonly WaitsForPiece["kind"][]])[] = [
-  [/^\/(?:places|posts|assignments)\//, ["need"]],
+  [/^\/(?:places|posts|assignments|visits)\//, ["need"]],
   [/^\/makes\//, ["makes", "need"]],
   [/^\/accounts\//, ["account"]],
   [/^\/webhooks\//, ["webhook"]],

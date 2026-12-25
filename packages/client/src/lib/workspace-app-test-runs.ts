@@ -117,6 +117,7 @@ function titleOf(
   place: string | null,
 ): string {
   if (what === "post" && place) return t("workspaceApps.test.runs.what.postIn", { place });
+  if (what === "hand_off" && place) return t("workspaceApps.test.runs.what.handOffIn", { place });
   if (what === "make" || what === "make_change" || what === "make_delete")
     return t(`workspaceApps.test.runs.what.${kind ?? "files"}.${what}`);
   return t(`workspaceApps.test.runs.what.${what}`);

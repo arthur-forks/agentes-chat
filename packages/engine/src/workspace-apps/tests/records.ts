@@ -29,7 +29,7 @@ import { cleanBody, cleanFolder, cleanTags, cleanTitle, keepSlashes } from "../.
 import { wikiSlug } from "../../wiki-links";
 import { NotTaken } from "../app-files/path";
 import { filesAt } from "../app-files/records";
-import type { AppRef } from "../database";
+import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import { appItself } from "../database/records";
 import { holdActing, keepReceipt, receiptOf } from "../executions/state";
@@ -59,6 +59,7 @@ export const RECORDED = [
   "post_delete",
   "notice",
   "notice_resolve",
+  "hand_off",
   "make",
   "make_change",
   "make_delete",
@@ -70,7 +71,7 @@ export type RecordedSaid = {
   kind?: Makes;
   /** The Need of the place it was for. */
   in?: string;
-  /** A notice's: for whom. A post's: the id of the one it answers. */
+  /** A notice's: for whom. A page's that waits for a person: which one. A post's: the id of the one it answers. */
   to?: string | { person: string } | { level: "use" | "edit" } | null;
   /** Who has the task, and whom a thing is shared with. */
   for?: string | null;
@@ -183,7 +184,7 @@ async function recorded(
   app: AppRef,
   what: Recorded,
   { once, over }: How,
-  rate: Rate,
+  rate: Rate | null,
   weigh: (tx: Transaction, itself: AppRef) => Promise<(Said & { answer?: (id: string) => object }) | null>,
 ): Promise<string> {
   return db.transaction(async (tx) => {
@@ -197,7 +198,7 @@ async function recorded(
       const { thing, said, answer } = weighed;
       await lockRecords(tx, app.id);
       const at = now();
-      await assertRate(tx, app, rate, at);
+      if (rate) await assertRate(tx, app, rate, at);
       const id = Bun.randomUUIDv7("hex", at);
       await recordRow(tx, app, { id, what, thing: thing ?? id, said, at });
       if (answer) heard = JSON.stringify(answer(id));
@@ -376,6 +377,21 @@ export const recordedMakes = {
   ...{ makePage: recordPage, updatePage: recordPageChange, deletePage: recordDelete("pages") as typeof deletePage },
   ...{ makeTask: recordTask, updateTask: recordTaskChange, deleteTask: recordDelete("tasks") as typeof deleteTask },
 };
+
+/**
+ * In the place of what `hand-offs/give.ts` does with a page that waits for a person: nobody is asked to come, so its time is
+ * over as it begins. Answers as that does, with the hand-off's row, by which the execution that waits hears it.
+ */
+export const recordHandOff = (
+  deps: Deps,
+  app: AppRef,
+  { doing, visit, once }: { doing: string; visit: string; once: StepWrite },
+  hand: (tx: Transaction, itself: AppRef) => Promise<{ handOff: string; said: Pick<RecordedSaid, "in" | "to"> }>,
+): Promise<string> =>
+  recorded(deps, app, "hand_off", { once }, null, async (tx, itself) => {
+    const { handOff, said } = await hand(tx, itself);
+    return { thing: handOff, said: { ...said, text: doing }, answer: () => ({ handOff, visit }) };
+  });
 
 /**
  * Writes down what an app would have told people, within the transaction that weighed it (`notices/ask.ts`). Of one key the

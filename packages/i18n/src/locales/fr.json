@@ -30855,6 +30855,8 @@
           "post_delete": "Message supprimé",
           "notice": "Notification",
           "notice_resolve": "Notification réglée",
+          "hand_off": "Navigateur qui a besoin d'une personne",
+          "handOffIn": "Navigateur qui a besoin d'une personne, demandée dans {{place}}",
           "files": {
             "make": "Nouveau fichier",
             "make_change": "Fichier modifié",

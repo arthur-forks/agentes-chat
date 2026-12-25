@@ -170,6 +170,12 @@ const NOT_REACHED: WorkspaceAppNotReached[] = [
     },
   }),
   kept("notice_resolve", { to: "audience" }),
+  kept("hand_off", {
+    place: "Sales",
+    said: {
+      text: "Solve the captcha that asks before the statement of Maria Fernanda Albuquerque de Vasconcelos e Silva",
+    },
+  }),
 ];
 const CALLS = [
   { host: "api.example.com", method: "POST", status: 201, error: null, at: ago(1) },

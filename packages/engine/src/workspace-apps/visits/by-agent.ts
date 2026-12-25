@@ -23,7 +23,7 @@ import { assignments } from "../assignments/state";
 import type { AppRef } from "../database";
 import { executionAccounts } from "../executions/accounts";
 import { actsSql } from "../standing";
-import { refOf, versionOf } from "../versions";
+import { refOf, testedAs, versionOf } from "../versions";
 import { whyNothing } from "./computer";
 import { isApprovedSql, type VisitEnding, type VisitRow, visits } from "./state";
 
@@ -174,7 +174,7 @@ export function createAgentPages({
     const [row] = await db
       .select({
         ...{ visit: visits, protocol: machines.protocol, brief: assignments.brief },
-        ...{ version: versions },
+        ...{ version: versions, appId: executions.appId, execution: executions.id },
       })
       .from(assignments)
       .innerJoin(visits, eq(visits.id, assignments.visitId))
@@ -184,7 +184,7 @@ export function createAgentPages({
       .where(eq(assignments.runId, runId));
     if (!row) return null;
     const { visit, protocol, brief } = row;
-    const version = versionOf(row.version);
+    const version = testedAs(versionOf(row.version), row.appId, row.execution);
     return {
       ...{ visit: visit.id, app: refOf(version), machineId: visit.machineId, protocol, sites: visit.sites, brief },
       account: visit.account,
@@ -222,7 +222,7 @@ export function createAgentPages({
       const row = await take(runId);
       const { id, machineId, account, accountPerson } = row;
       const [its] = await db
-        .select({ startedBy: executions.startedBy, version: versions })
+        .select({ id: executions.id, appId: executions.appId, startedBy: executions.startedBy, version: versions })
         .from(executions)
         .innerJoin(versions, eq(versions.id, executions.versionId))
         .where(eq(executions.id, row.executionId));
@@ -230,7 +230,8 @@ export function createAgentPages({
         throw new PageRefusal(
           "The app opened this page with no account of its own: there is nothing the platform could type.",
         );
-      const version = versionOf(its.version);
+      // Of a test's page, the test's: an account that the app signs in to by itself is another there.
+      const version = testedAs(versionOf(its.version), its.appId, its.id);
       const app = refOf(version);
       const person = accountPerson ?? undefined;
       const held = await accounts

@@ -29891,6 +29891,8 @@
           "post_delete": "Gelöschte Nachricht",
           "notice": "Benachrichtigung",
           "notice_resolve": "Erledigte Benachrichtigung",
+          "hand_off": "Browser braucht einen Menschen",
+          "handOffIn": "Browser braucht einen Menschen, gefragt in {{place}}",
           "files": {
             "make": "Neue Datei",
             "make_change": "Geänderte Datei",

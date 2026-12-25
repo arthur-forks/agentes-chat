@@ -1259,7 +1259,16 @@ export type WorkspaceAppBrowserSeen = { look: WorkspaceAppBrowserLook } | { same
 
 /** What a test would have given people, as they would have had it (ADR 0412 §10). */
 export interface WorkspaceAppNotReached {
-  what: "post" | "post_edit" | "post_delete" | "notice" | "notice_resolve" | "make" | "make_change" | "make_delete";
+  what:
+    | "post"
+    | "post_edit"
+    | "post_delete"
+    | "notice"
+    | "notice_resolve"
+    | "hand_off"
+    | "make"
+    | "make_change"
+    | "make_delete";
   at: string;
   /** Of something it would have made or changed. */
   kind: "files" | "pages" | "tasks" | null;

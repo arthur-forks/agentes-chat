@@ -47,7 +47,7 @@ import type { AppRef } from "../database";
 import { refusal, superseded } from "../database/answers";
 import { appItself } from "../database/records";
 import { type AskingStep, writeOf } from "../executions/ask";
-import { type GiveOver, givenBefore, giveOver } from "../hand-offs/give";
+import { type GiveOver, giveInTest, givenBefore, giveOver } from "../hand-offs/give";
 import { handOffs, letWait, mayComeSql, stillAsksSql } from "../hand-offs/state";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { requireApproved } from "../tests/reach";
@@ -665,11 +665,17 @@ export function createAppVisits({
       if (before !== null) return before;
       const row = await takeUp(app, asking, idOf(visit), 0);
       await requireHands(row.machineId);
+      const by = asking.caller.person?.id;
+      const given = { visit: row.id, to, doing, once, execution: step.execution, by };
+      if (app.test) {
+        const answer = await giveInTest({ db }, app, given, now());
+        closeThere(row);
+        wake?.();
+        return answer;
+      }
       // Before anybody is asked to come: from here on it is the runner that holds it for them.
       await hold(row, "nobody");
       try {
-        const by = asking.caller.person?.id;
-        const given = { visit: row.id, to, doing, once, execution: step.execution, by };
         const answer = await giveOver({ db, pubsub }, app, given, now());
         lookedAt.set(row.id, now().getTime());
         wake?.();

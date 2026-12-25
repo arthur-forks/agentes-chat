@@ -101,6 +101,7 @@ describe("one Test run", () => {
           notReached: [
             kept("post", { place: "Vendas", said: { text: "Chegou o pedido **o-7**", link: "/orders/o-7" } }),
             kept("notice", { people: ["Ana", "Rui"], said: { title: "Aprove o pedido", waits: true } }),
+            kept("hand_off", { place: "Vendas", said: { text: "Resolva o captcha do extrato" } }),
           ],
           calls: [
             { host: "api.example.com", method: "POST", status: 201, error: null, at: "2026-12-23T12:00:00.000Z" },
@@ -120,6 +121,8 @@ describe("one Test run", () => {
     expect(kepts[1]?.textContent).toContain("Para Ana e Rui");
     expect(kepts[1]?.textContent).toContain("Aprove o pedido");
     expect(kepts[1]?.textContent).toContain("Espera por eles");
+    expect(kepts[2]?.textContent).toContain("Navegador que precisa de uma pessoa, pedida em Vendas");
+    expect(kepts[2]?.textContent).toContain("Resolva o captcha do extrato");
     expect(region("O que aconteceu de verdade").getByText("api.example.com")).toBeTruthy();
     // Where the post would have led is on the test's own page.
     await press("Abrir em Orders", "link");

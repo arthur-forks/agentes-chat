@@ -85,7 +85,8 @@ export const everything = ({ fresh = false, more = "" } = {}) => `${PRELUDE.repl
     papers: need.folder({ label: "Papers" }),
     helper: need.agent({ label: "Helps" }),
     site: need.browser({ label: "A site", sites: ["shop.example.com"] }),
-    ${fresh ? 'other: need.channel({ label: "Another", post: true, read: "history" }), alone: need.browser({ label: "Another site", sites: ["alone.example.com"] }),' : ""}
+    keeper: need.person({ label: "Who is asked" }),
+    ${fresh ? 'other: need.channel({ label: "Another", post: true, read: "history" }), stranger: need.person({ label: "Another person" }), alone: need.browser({ label: "Another site", sites: ["alone.example.com"] }),' : ""}
   },
   makes: { files: { label: "Files" }, pages: { label: "Pages" }${fresh ? ', tasks: { label: "Tasks" }' : ""} },
   schedules: { nightly: schedule({ every: "1 day" }, (ctx: Any, firing: Any) => note(ctx, "fired " + JSON.stringify(firing))) },
@@ -114,6 +115,9 @@ async function line(ctx: Any, run: Any) {
   run.status("up");
   await new Promise<void>((done) => (run.signal.aborted ? done() : run.signal.addEventListener("abort", () => done())));
 }
+const goesOn = async (step: Any, given: Any, how: Any) => ({ given, how, after: await step.do("go on", { retries: { limit: 0 } }, async (ctx: Any) => {
+  try { return (await (await ctx.needs.site.resume(given.visit)).text("h1")) ?? "on it"; } catch (error: Any) { return error.code; }
+}) });
 Object.assign(tools, {
   act: mutation({ description: "Runs code", input: z.object({ code: z.string() }) }, (ctx, { code }) => act(code)(ctx)),
 });
@@ -130,6 +134,28 @@ export default app({
     return step.waitFor(given, { timeout: "10 minutes" });
   }),
   waits: durable({ input: any }, (step) => step.waitFor("answer", { timeout: "1 hour" })),
+  hands: durable({ input: any }, async (step, { to, visit: another }: Any) => {
+    const given = await step.do("give it", { retries: { limit: 0 } }, async (ctx: Any) => {
+      const visit = await ctx.needs.site.open({ profile: "client-1" });
+      await visit.goto("https://shop.example.com/orders");
+      if (to !== "helper") return visit.handTo(to, { doing: "Solve the captcha of the orders" });
+      return ctx.needs.helper.assign({ brief: "Find the order 912.", visit: another ?? (await visit.keep()) });
+    });
+    return goesOn(step, given, await step.waitFor(given));
+  }),
+  breaks: durable({ input: any }, async (step) => {
+    const failure = { to: "helper", doing: "Reads the total of the orders" };
+    try {
+      return await step.do("read it", { retries: { limit: 0 }, failure }, async (ctx: Any) => {
+        const visit = await ctx.needs.site.open({ profile: "client-1" });
+        await visit.goto("https://shop.example.com/orders");
+        throw new Error("the total moved");
+      });
+    } catch (error: Any) {
+      if (!error.handedTo) return { handed: null };
+      return goesOn(step, error.handedTo, await step.waitFor(error.handedTo));
+    }
+  }),
 });
 `;
 
@@ -164,6 +190,7 @@ export async function testedApp(
         ...(places[id] ? { place: places[id] } : {}),
         ...(kind === "agent" ? { agent: { id: f.agent.id, level: "look" as const } } : {}),
         ...(kind === "browser" ? { computer: made.studio } : {}),
+        ...(kind === "person" ? { person: f.owner.id } : {}),
       })) as never;
     },
   });

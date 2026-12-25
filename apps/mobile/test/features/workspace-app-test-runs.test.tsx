@@ -84,6 +84,7 @@ describe("the runs of tests, on the phone", () => {
     const notReached = [
       kept("post", { place: "Vendas", said: { text: "Order **o-7** is in", link: "/orders/o-7" } }),
       kept("notice", { people: ["Ana", "Rui"], said: { title: "Approve the order", waits: true } }),
+      kept("hand_off", { people: ["Ana"], said: { text: "Solve the captcha of the statement" } }),
     ];
     const at = "2026-12-23T12:00:00.000Z";
     const calls = [{ host: "api.example.com", method: "POST", status: 201, error: null, at }];
@@ -97,6 +98,8 @@ describe("the runs of tests, on the phone", () => {
     expect(said).toContain("To Ana and Rui");
     expect(said).toContain("Approve the order");
     expect(said).toContain("Waits for them");
+    expect(said).toContain("Browser that needs a person");
+    expect(said).toContain("Solve the captcha of the statement");
     expect(said).toContain("api.example.com");
     // Where the post would have led is on the test's own page.
     await press("Open in Orders");

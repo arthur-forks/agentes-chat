@@ -29153,6 +29153,8 @@
           "post_delete": "已删除的消息",
           "notice": "通知",
           "notice_resolve": "已处理的通知",
+          "hand_off": "需要有人操作的浏览器",
+          "handOffIn": "需要有人操作的浏览器（在 {{place}} 中请求）",
           "files": {
             "make": "新文件",
             "make_change": "修改过的文件",

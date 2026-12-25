@@ -28970,6 +28970,8 @@
           "post_delete": "削除されたメッセージ",
           "notice": "通知",
           "notice_resolve": "対応済みの通知",
+          "hand_off": "人の操作が必要なブラウザ",
+          "handOffIn": "人の操作が必要なブラウザ（{{place}}で依頼）",
           "files": {
             "make": "新しいファイル",
             "make_change": "変更されたファイル",

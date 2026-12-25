@@ -30874,6 +30874,8 @@
           "post_delete": "Messaggio eliminato",
           "notice": "Notifica",
           "notice_resolve": "Notifica risolta",
+          "hand_off": "Browser che ha bisogno di una persona",
+          "handOffIn": "Browser che ha bisogno di una persona, chiesta in {{place}}",
           "files": {
             "make": "Nuovo file",
             "make_change": "File modificato",

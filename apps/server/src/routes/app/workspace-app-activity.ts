@@ -242,7 +242,8 @@ export const Visits = z.array(
 export const AppNotReached = z
   .object({
     what: z.enum(TEST_NOT_REACHED).openapi({
-      description: "`notice_resolve`: a notice taken back. `make…`: a file, a wiki page or a task, by `kind`",
+      description:
+        "`notice_resolve`: a notice taken back. `hand_off`: a page of its browser, left to a person. `make…`: a file, a wiki page or a task, by `kind`",
     }),
     at: z.date(),
     kind: z.enum(["files", "pages", "tasks"]).nullable(),

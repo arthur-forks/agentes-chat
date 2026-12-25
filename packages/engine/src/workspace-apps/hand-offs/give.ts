@@ -13,6 +13,8 @@ import { refusal } from "../database/answers";
 import { holdActing, keepReceipt, receiptOf } from "../executions/state";
 import type { PlaceNeed } from "../places/approved";
 import { placeToPost, postCard, tell } from "../posts/post";
+import { recordHandOff } from "../tests/records";
+import { endVisits } from "../visits/state";
 import { cardOf, handOffsShown } from "./card";
 import { type HandOff, handOffs, moved, workspaceAppVisits as visits } from "./state";
 
@@ -58,6 +60,45 @@ async function whomFor(
   return { need: to.person, channelId: null, personUserId: found.userId };
 }
 
+/** The Visit is this try's still, and the code's. */
+const isTheirs = (app: AppRef, visit: string, { claim }: StepWrite) =>
+  and(
+    ...[eq(visits.id, visit), eq(visits.appId, app.id), eq(visits.claim, claim)],
+    ...[isNull(visits.endedAt), isNull(visits.held)],
+  );
+
+/**
+ * What a test's code hands over (ADR 0412 §6): checked as `giveOver` checks it, written down with what it says, and asked of
+ * nobody. Nobody comes, so its time runs out at once: the browser closes and the body that waits hears it, as it would of the
+ * app's own (ADR 0411 §6).
+ */
+export const giveInTest = (
+  deps: { db: Database },
+  app: AppRef,
+  { visit, to, doing, once, execution }: GiveOver,
+  now: Date,
+): Promise<string> =>
+  recordHandOff({ ...deps, now: () => now }, app, { doing, visit, once }, async (tx, itself) => {
+    const { need, channelId, personUserId } = await whomFor(tx, itself, to);
+    const [its] = await tx
+      .select({ id: visits.id })
+      .from(visits)
+      .where(isTheirs(app, visit, once))
+      .for("update");
+    if (!its) throw refusal("visit_expired");
+    const row = { orgId: app.orgId, appId: app.id, executionId: execution, visitId: visit, need, doing };
+    const [handed] = await tx
+      .insert(handOffs)
+      .values({ ...row, createdAt: now, dueAt: now })
+      .returning({ id: handOffs.id });
+    if (!handed) throw refusal("unreachable", { reason: "server", retryable: true });
+    await endVisits(tx, eq(visits.id, visit), "time", now);
+    return {
+      handOff: handed.id,
+      said: personUserId ? { to: { person: personUserId } } : { in: channelId ? need : undefined },
+    };
+  });
+
 /** Writes it, once its computer has the browser wait. Answers with what the app's code gets, as JSON. */
 export async function giveOver(
   { db, pubsub }: { db: Database; pubsub?: PubSub },
@@ -73,12 +114,7 @@ export async function giveOver(
     const [held] = await tx
       .update(visits)
       .set({ held: "waiting", heldAt: now, kept: true })
-      .where(
-        and(
-          ...[eq(visits.id, visit), eq(visits.appId, app.id), eq(visits.claim, once.claim)],
-          ...[isNull(visits.endedAt), isNull(visits.held)],
-        ),
-      )
+      .where(isTheirs(app, visit, once))
       .returning({ id: visits.id });
     if (!held) throw refusal("visit_expired");
     const { orgId } = app;

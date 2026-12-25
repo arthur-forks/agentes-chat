@@ -30069,6 +30069,8 @@
           "post_delete": "Verwijderd bericht",
           "notice": "Melding",
           "notice_resolve": "Afgehandelde melding",
+          "hand_off": "Browser heeft iemand nodig",
+          "handOffIn": "Browser heeft iemand nodig, gevraagd in {{place}}",
           "files": {
             "make": "Nieuw bestand",
             "make_change": "Gewijzigd bestand",

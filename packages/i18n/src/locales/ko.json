@@ -28962,6 +28962,8 @@
           "post_delete": "삭제된 메시지",
           "notice": "알림",
           "notice_resolve": "처리된 알림",
+          "hand_off": "사람이 필요한 브라우저",
+          "handOffIn": "사람이 필요한 브라우저 ({{place}}에서 요청)",
           "files": {
             "make": "새 파일",
             "make_change": "변경된 파일",
