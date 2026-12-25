@@ -371,6 +371,7 @@ import type {
   WorkspaceAppAddedFile,
   WorkspaceAppComputer,
   WorkspaceAppConnector,
+  WorkspaceAppConversation,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDeletedFiles,
@@ -1552,6 +1553,7 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.text?.trim()) form.set("text", input.text);
         if (input.attachments?.length) form.set("attachments", JSON.stringify(input.attachments));
         if (input.liveRef) form.set("liveRef", JSON.stringify(input.liveRef));
+        if (input.appRef) form.set("appRef", JSON.stringify(input.appRef));
         if (input.openThread) form.set("openThread", "true");
         return files.upload<{ clipId: string }>(`${org(orgId)}/channels/${enc(channelId)}/voice`, form);
       },
@@ -2069,6 +2071,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppTestRuns>(`${org(orgId)}/workspace-apps/${enc(app)}/test-runs`, { query: { ...asked } }),
       testRun: (orgId, app, run) =>
         request<WorkspaceAppTestRun>(`${org(orgId)}/workspace-apps/${enc(app)}/test-runs/${enc(run)}`),
+      conversation: (orgId, app) =>
+        request<WorkspaceAppConversation>(`${org(orgId)}/workspace-apps/${enc(app)}/conversation`),
+      openConversation: (orgId, app) =>
+        request<WorkspaceAppConversation>(`${org(orgId)}/workspace-apps/${enc(app)}/conversation`, { json: {} }),
+      askToFix: (orgId, app, ask) =>
+        request<Message>(`${org(orgId)}/workspace-apps/${enc(app)}/conversation/fix`, { json: ask }),
       reportError: (orgId, app, error) =>
         request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
       aboutFile: (orgId, app, ref) => request<WorkspaceAppFileAbout>(`${pagePath(orgId, app)}/files/${enc(ref)}/about`),

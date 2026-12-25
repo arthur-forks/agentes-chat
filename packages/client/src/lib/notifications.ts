@@ -555,6 +555,8 @@ export type OpenTarget =
   | { to: "/org/$orgId/settings/lent/$app"; params: { app: string } }
   /** A page of a Workspace app, at the route as it was written: a router would write its query in another way. */
   | { to: "/org/$orgId/apps/$app/$"; params: { app: string }; route: string }
+  /** The app with its own conversation beside it, at a message (ADR 0412 §12). */
+  | { to: "/org/$orgId/app-conversation/$app"; params: { app: string }; search?: { m: string } }
   | { to: "/org/$orgId/home"; search?: { widget: string } }
   | { to: "/org/$orgId/dashboards" }
   | { to: "/org/$orgId/dashboards/$dashboardId"; params: { dashboardId: string }; search?: { widget: string } }
@@ -768,6 +770,8 @@ export function openTarget(n: AppNotification): OpenTarget | null {
     return { to: "/org/$orgId/issues/$number", params: { number: String(s.issueNumber) }, ...at };
   // One in a live file's conversation (ADR 0199) opens the file with its conversation at that message.
   if (s.artifactId) return { to: "/org/$orgId/drive/$fileId", params: { fileId: s.artifactId }, ...at };
+  // One in an app's own conversation (ADR 0412 §12) opens the app with it, at that message.
+  if (s.workspaceAppId && s.appHandle && s.messageId) return appTalkTarget(s.appHandle, s.messageId);
   // One in a code session's conversation (ADR 0215) opens the session on the Code page.
   if (s.codeSessionId) return { to: "/org/$orgId/code/$sessionId", params: { sessionId: s.codeSessionId } };
   // A routine that failed, paused or waits for its computer: the routine in Rotinas (its state and fix).
@@ -972,6 +976,13 @@ export const appPageTarget = (app: string, route?: string): OpenTarget => ({
   to: "/org/$orgId/apps/$app/$",
   params: { app },
   route: appRoute(route) ?? "/",
+});
+
+/** A Workspace app with its own conversation open beside it, at a message where one is named. */
+export const appTalkTarget = (app: string, messageId?: string): OpenTarget => ({
+  to: "/org/$orgId/app-conversation/$app",
+  params: { app },
+  ...(messageId ? { search: { m: messageId } } : {}),
 });
 
 /** What that app holds of the reader's, in their own settings. */

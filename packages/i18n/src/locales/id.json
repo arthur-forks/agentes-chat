@@ -18478,6 +18478,8 @@
       "notRebuilt": "Versi {{version}} tidak bisa dibangun ulang, jadi tidak ada yang berubah. Minta Versi baru yang dibuat dari Versi ini.",
       "notTester": "Hanya pemilik aplikasi dan orang yang bisa mengubahnya yang membuka Versinya sebagai uji coba.",
       "isLive": "Versi {{version}} sudah aktif. Buka aplikasinya langsung.",
+      "noBuilder": "Saat ini tidak ada agen yang membangun {{app}}. Panggil satu dengan @ di percakapan aplikasi.",
+      "executionNotHalted": "Eksekusi ini sudah tidak terhenti.",
       "testRefused": "Uji coba tidak bisa melakukan ini sekarang. Coba lagi sebentar lagi.",
       "testNotMade": "Versi ini tidak bisa diuji. Perubahannya pada tabel aplikasi gagal. Tanyakan kepada pembuatnya.",
       "testNotMadeNow": "Server tidak bisa membuat data uji coba sekarang. Aplikasinya tidak bermasalah: coba lagi nanti.",
@@ -21502,8 +21504,8 @@
     "moveFailed": "Tugas ini belum bisa dipindahkan.",
     "viewQuestion": "Lihat pertanyaan",
     "viewApproval": "Lihat permintaan",
-    "openConversation": "Buka percakapan",
     "lastSaid": "Pesan terakhir · {{time}}",
+    "openConversation": "Buka percakapan",
     "plan": "Rencana agen",
     "planProgress": "{{done}} dari {{total}}",
     "lastUpdate": "Kabar terakhir",
@@ -22257,6 +22259,9 @@
         "long": "Ini butuh banyak langkah, dan tidak ada yang memintanya langsung. Boleh saya lanjutkan?"
       },
       "post_deleted": "Pesan ini dihapus.",
+      "app_fix_page": "Halaman Versi {{version}} gagal. Cari tahu sebabnya dan perbaiki.",
+      "app_fix_page_any": "Halaman aplikasi gagal. Cari tahu sebabnya dan perbaiki.",
+      "app_fix_halted": "Satu eksekusi {{function}} terhenti. Cari tahu sebabnya dan perbaiki.",
       "autonomy_digest_other": "{{count}} peringatan tampak sudah dikenal atau tidak berbahaya, jadi tidak saya kerjakan:",
       "team_week": "Bagaimana minggu tim berjalan, {{from}} sampai {{to}}",
       "team_day": "Bagaimana hari tim, sampai {{day}}",
@@ -28981,6 +28986,25 @@
       "next": "Lihat permintaan baru",
       "asked": "Yang diminta"
     },
+    "talk": {
+      "title": "Percakapan aplikasi",
+      "placeholder": "Tulis apa yang harus diubah · pakai @ untuk memanggil agen",
+      "ask": "Minta perubahan",
+      "readers": "Dibaca oleh {{names}} dan kamu, yang bisa mengubah aplikasi ini.",
+      "onlyYou": "Hanya kamu yang membaca ini. Tidak ada orang lain yang bisa mengubah aplikasi ini.",
+      "builder": "Pesan yang tidak menyebut siapa pun masuk ke {{name}}, yang membangun aplikasi ini.",
+      "noBuilder": "Saat ini tidak ada agen yang membangun aplikasi ini. Panggil satu dengan @.",
+      "mark": "Tandai elemen",
+      "marking": "Tekan elemen yang ingin diubah",
+      "stop": "Berhenti menandai",
+      "outOfSight_other": "{{count}} komentar di luar pandangan",
+      "stacked_other": "Komentar {{n}}, dari {{name}}, dan {{count}} lagi di elemen yang sama",
+      "dropPage": "Jangan kirim halamannya",
+      "dropVersion": "Jangan kirim Versinya",
+      "dropMark": "Jangan kirim elemennya",
+      "show": "Tampilkan {{what}} di aplikasi",
+      "failed": "Kesalahan aplikasi"
+    },
     "test": {
       "open": "Buka sebagai uji coba",
       "title": "Uji coba Versi {{version}}",
@@ -29019,7 +29043,6 @@
         "start_other": "Mulai selama {{count}} menit"
       },
       "askBuilder": "Minta {{name}} memperbaikinya",
-      "askDraft": "Halaman Versi {{version}} dari {{app}} gagal sebelum menampilkan apa pun. Baca kesalahan yang ditinggalkan halaman itu, lalu perbaiki.",
       "runs": {
         "live": "Aktif",
         "title": "Uji coba",

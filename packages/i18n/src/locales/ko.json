@@ -18417,6 +18417,8 @@
       "notRebuilt": "버전 {{version}}을(를) 다시 빌드하지 못해 아무것도 바뀌지 않았습니다. 이 버전을 바탕으로 만든 새 버전을 요청하세요.",
       "notTester": "앱 소유자와 앱을 변경할 수 있는 사람만 앱의 버전을 테스트로 열 수 있어요.",
       "isLive": "버전 {{version}}은(는) 실행 중이에요. 앱을 직접 여세요.",
+      "noBuilder": "지금 {{app}} 앱을 만드는 에이전트가 없어요. 앱 대화에서 @로 불러 보세요.",
+      "executionNotHalted": "이 실행은 이제 멈춘 상태가 아니에요.",
       "testRefused": "지금은 테스트에서 이 작업을 할 수 없어요. 잠시 후 다시 시도하세요.",
       "testNotMade": "이 버전은 테스트할 수 없어요. 앱의 표를 바꾸는 작업이 실패해요. 앱을 만드는 사람에게 물어보세요.",
       "testNotMadeNow": "지금은 서버가 테스트 데이터를 만들 수 없어요. 앱에는 문제가 없으니 나중에 다시 시도하세요.",
@@ -21439,8 +21441,8 @@
     "moveFailed": "지금은 이 작업을 옮길 수 없습니다.",
     "viewQuestion": "질문 보기",
     "viewApproval": "요청 보기",
-    "openConversation": "대화 열기",
     "lastSaid": "마지막 말 · {{time}}",
+    "openConversation": "대화 열기",
     "plan": "에이전트의 계획",
     "planProgress": "{{total}}개 중 {{done}}개",
     "lastUpdate": "마지막 업데이트",
@@ -22194,6 +22196,9 @@
         "long": "단계가 많이 걸리고 있고 아무도 직접 요청하지 않았습니다. 계속해도 될까요?"
       },
       "post_deleted": "삭제된 메시지예요.",
+      "app_fix_page": "버전 {{version}}의 페이지가 실패했어요. 이유를 찾아서 고쳐 주세요.",
+      "app_fix_page_any": "앱의 페이지가 실패했어요. 이유를 찾아서 고쳐 주세요.",
+      "app_fix_halted": "{{function}} 실행이 멈췄어요. 이유를 찾아서 고쳐 주세요.",
       "autonomy_digest_other": "알림 {{count}}개는 이미 알려졌거나 무해해 보여서 작업하지 않았습니다:",
       "team_week": "팀의 한 주, {{from}}~{{to}}",
       "team_day": "{{day}}까지 팀의 하루",
@@ -28871,6 +28876,25 @@
       "next": "새 요청 보기",
       "asked": "요청한 내용"
     },
+    "talk": {
+      "title": "앱 대화",
+      "placeholder": "바꿀 내용을 써 보세요 · @로 에이전트 부르기",
+      "ask": "변경 요청",
+      "readers": "이 앱을 변경할 수 있는 {{names}} 님과 내가 읽어요.",
+      "onlyYou": "나만 읽어요. 이 앱을 변경할 수 있는 다른 사람이 없어요.",
+      "builder": "아무도 언급하지 않은 말은 앱을 만드는 {{name}}에게 가요.",
+      "noBuilder": "지금 이 앱을 만드는 에이전트가 없어요. @로 불러 보세요.",
+      "mark": "요소 표시",
+      "marking": "바꾸고 싶은 요소를 누르세요",
+      "stop": "표시 그만하기",
+      "outOfSight_other": "보이지 않는 댓글 {{count}}개",
+      "stacked_other": "{{name}}의 댓글 {{n}}, 같은 요소에 {{count}}개 더",
+      "dropPage": "페이지 보내지 않기",
+      "dropVersion": "버전 보내지 않기",
+      "dropMark": "요소 보내지 않기",
+      "show": "앱에서 {{what}} 보기",
+      "failed": "앱의 오류"
+    },
     "test": {
       "open": "테스트로 열기",
       "title": "버전 {{version}} 테스트",
@@ -28909,7 +28933,6 @@
         "start_other": "{{count}}분 동안 시작"
       },
       "askBuilder": "{{name}}에게 수정 요청",
-      "askDraft": "{{app}} 버전 {{version}}의 페이지가 아무것도 보여 주기 전에 실패해요. 페이지가 남긴 오류를 읽고 고쳐 줘요.",
       "runs": {
         "live": "실행 중",
         "title": "테스트",

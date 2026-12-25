@@ -19176,6 +19176,8 @@
       "notRebuilt": "Versie {{version}} kon niet opnieuw worden gebouwd, dus er is niets veranderd. Vraag om een nieuwe Versie die hierop voortbouwt.",
       "notTester": "Alleen de eigenaar van de app en wie de app kan wijzigen, openen de Versies ervan als test.",
       "isLive": "Versie {{version}} is live. Open de app zelf.",
+      "noBuilder": "Nu bouwt geen agent {{app}}. Roep er een met @ in het gesprek van de app.",
+      "executionNotHalted": "Deze uitvoering is niet meer gestopt.",
       "testRefused": "De test kan dit nu niet doen. Probeer het over een momentje opnieuw.",
       "testNotMade": "Deze Versie kan niet worden getest. Wat ze aan de tabellen van de app verandert, mislukt. Vraag het aan wie de app bouwt.",
       "testNotMadeNow": "De server kan nu geen testgegevens aanmaken. Er is niets mis met de app: probeer het later opnieuw.",
@@ -23032,6 +23034,9 @@
         "long": "Dit kost veel stappen, en niemand vroeg er direct om. Mag ik doorgaan?"
       },
       "post_deleted": "Dit bericht is verwijderd.",
+      "app_fix_page": "De pagina van Versie {{version}} is mislukt. Zoek uit waarom en los het op.",
+      "app_fix_page_any": "De pagina van de app is mislukt. Zoek uit waarom en los het op.",
+      "app_fix_halted": "Een uitvoering van {{function}} is gestopt. Zoek uit waarom en los het op.",
       "autonomy_digest_one": "{{count}} melding leek bekend of onschuldig, dus ik heb er niet aan gewerkt:",
       "autonomy_digest_other": "{{count}} meldingen leken bekend of onschuldig, dus ik heb er niet aan gewerkt:",
       "team_week": "Hoe de week van het team ging, {{from}} tot {{to}}",
@@ -29974,6 +29979,27 @@
       "next": "Nieuw verzoek bekijken",
       "asked": "Waar hij om vroeg"
     },
+    "talk": {
+      "title": "Gesprek van de app",
+      "placeholder": "Zeg wat er moet veranderen · gebruik @ om een agent te roepen",
+      "ask": "Om een wijziging vragen",
+      "readers": "Gelezen door {{names}} en door jou, die deze app kunnen wijzigen.",
+      "onlyYou": "Alleen jij leest dit. Niemand anders kan deze app wijzigen.",
+      "builder": "Wat niemand noemt, gaat naar {{name}}, die de app bouwt.",
+      "noBuilder": "Nu bouwt geen agent deze app. Roep er een met @.",
+      "mark": "Een element markeren",
+      "marking": "Klik op het element dat je wilt wijzigen",
+      "stop": "Stoppen met markeren",
+      "outOfSight_one": "{{count}} opmerking buiten beeld",
+      "outOfSight_other": "{{count}} opmerkingen buiten beeld",
+      "stacked_one": "Opmerking {{n}}, van {{name}}, en nog {{count}} op hetzelfde element",
+      "stacked_other": "Opmerking {{n}}, van {{name}}, en nog {{count}} op hetzelfde element",
+      "dropPage": "De pagina niet meesturen",
+      "dropVersion": "De Versie niet meesturen",
+      "dropMark": "Het element niet meesturen",
+      "show": "{{what}} in de app tonen",
+      "failed": "De fout van de app"
+    },
     "test": {
       "open": "Openen als test",
       "title": "Test van Versie {{version}}",
@@ -30014,7 +30040,6 @@
         "start_other": "{{count}} minuten starten"
       },
       "askBuilder": "Vraag {{name}} om het op te lossen",
-      "askDraft": "De pagina van Versie {{version}} van {{app}} mislukt voordat er iets te zien is. Lees de fouten die de pagina heeft achtergelaten en los het op.",
       "runs": {
         "live": "Live",
         "title": "Tests",

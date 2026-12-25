@@ -19113,6 +19113,8 @@
       "notRebuilt": "Version {{version}} ließ sich nicht neu bauen, daher wurde nichts geändert. Bitte um eine neue Version auf ihrer Grundlage.",
       "notTester": "Nur die Person, der die App gehört, und wer sie ändern kann, können ihre Versionen als Test öffnen.",
       "isLive": "Version {{version}} ist live. Öffne die App selbst.",
+      "noBuilder": "Gerade baut kein Agent {{app}}. Ruf einen mit @ in der Unterhaltung der App.",
+      "executionNotHalted": "Diese Ausführung ist nicht mehr angehalten.",
       "testRefused": "Der Test kann das gerade nicht. Versuch es gleich noch einmal.",
       "testNotMade": "Diese Version lässt sich nicht testen. Was sie an den Tabellen der App ändert, schlägt fehl. Frag, wer sie baut.",
       "testNotMadeNow": "Der Server kann gerade keine Testdaten anlegen. Mit der App ist alles in Ordnung: Versuch es später noch einmal.",
@@ -22960,6 +22962,9 @@
         "long": "Das braucht viele Schritte, und niemand hat direkt darum gebeten. Darf ich weitermachen?"
       },
       "post_deleted": "Diese Nachricht wurde gelöscht.",
+      "app_fix_page": "Die Seite von Version {{version}} ist fehlgeschlagen. Finde heraus, warum, und behebe es.",
+      "app_fix_page_any": "Die Seite der App ist fehlgeschlagen. Finde heraus, warum, und behebe es.",
+      "app_fix_halted": "Eine Ausführung von {{function}} wurde angehalten. Finde heraus, warum, und behebe es.",
       "autonomy_digest_one": "{{count}} Alarm wirkte bekannt oder harmlos, deshalb habe ich nicht daran gearbeitet:",
       "autonomy_digest_other": "{{count}} Alarme wirkten bekannt oder harmlos, deshalb habe ich nicht daran gearbeitet:",
       "team_week": "So lief die Woche des Teams, {{from}} bis {{to}}",
@@ -29796,6 +29801,27 @@
       "next": "Neue Anfrage ansehen",
       "asked": "Worum sie gebeten hat"
     },
+    "talk": {
+      "title": "Unterhaltung der App",
+      "placeholder": "Sag, was sich ändern soll · mit @ rufst du einen Agenten",
+      "ask": "Um eine Änderung bitten",
+      "readers": "Lesen können {{names}} und du, die diese App ändern können.",
+      "onlyYou": "Nur du liest das hier. Niemand sonst kann diese App ändern.",
+      "builder": "Was niemanden nennt, geht an {{name}}, der die App baut.",
+      "noBuilder": "Gerade baut kein Agent diese App. Ruf einen mit @.",
+      "mark": "Ein Element markieren",
+      "marking": "Drück auf das Element, das sich ändern soll",
+      "stop": "Nicht mehr markieren",
+      "outOfSight_one": "{{count}} Kommentar außer Sicht",
+      "outOfSight_other": "{{count}} Kommentare außer Sicht",
+      "stacked_one": "Kommentar {{n}} von {{name}} und {{count}} weiterer am selben Element",
+      "stacked_other": "Kommentar {{n}} von {{name}} und {{count}} weitere am selben Element",
+      "dropPage": "Die Seite nicht mitsenden",
+      "dropVersion": "Die Version nicht mitsenden",
+      "dropMark": "Das Element nicht mitsenden",
+      "show": "{{what}} in der App zeigen",
+      "failed": "Der Fehler der App"
+    },
     "test": {
       "open": "Als Test öffnen",
       "title": "Test von Version {{version}}",
@@ -29836,7 +29862,6 @@
         "start_other": "Für {{count}} Minuten starten"
       },
       "askBuilder": "{{name}} um eine Korrektur bitten",
-      "askDraft": "Die Seite von Version {{version}} von {{app}} schlägt fehl, bevor sie etwas anzeigt. Lies die Fehler, die die Seite hinterlassen hat, und behebe das.",
       "runs": {
         "live": "Live",
         "title": "Testläufe",

@@ -46599,6 +46599,12 @@
   "errors.workspaceApps.isLive": {
     "value": "Version {{version}} is live. Open the app itself."
   },
+  "errors.workspaceApps.noBuilder": {
+    "value": "No agent builds {{app}} now. Call one with @ in the app's conversation."
+  },
+  "errors.workspaceApps.executionNotHalted": {
+    "value": "This execution isn't halted any more."
+  },
   "errors.workspaceApps.testRefused": {
     "value": "The test can't do this right now. Try again in a little while."
   },
@@ -56262,6 +56268,15 @@
   },
   "chat.body.post_deleted": {
     "value": "This message was deleted."
+  },
+  "chat.body.app_fix_page": {
+    "value": "The page of Version {{version}} failed. Find out why and fix it."
+  },
+  "chat.body.app_fix_page_any": {
+    "value": "The app's page failed. Find out why and fix it."
+  },
+  "chat.body.app_fix_halted": {
+    "value": "An execution of {{function}} halted. Find out why and fix it."
   },
   "chat.body.autonomy_digest": {
     "value": {
@@ -72633,6 +72648,63 @@
   "workspaceApps.reach.asked": {
     "value": "What it asked for"
   },
+  "workspaceApps.talk.title": {
+    "value": "App conversation"
+  },
+  "workspaceApps.talk.placeholder": {
+    "value": "Say what should change · use @ to call an agent"
+  },
+  "workspaceApps.talk.ask": {
+    "value": "Ask for a change"
+  },
+  "workspaceApps.talk.readers": {
+    "value": "Read by {{names}} and by you, who can change this app."
+  },
+  "workspaceApps.talk.onlyYou": {
+    "value": "Only you read this. Nobody else can change this app."
+  },
+  "workspaceApps.talk.builder": {
+    "value": "What names nobody goes to {{name}}, who builds the app."
+  },
+  "workspaceApps.talk.noBuilder": {
+    "value": "No agent builds this app now. Call one with @."
+  },
+  "workspaceApps.talk.mark": {
+    "value": "Mark an element"
+  },
+  "workspaceApps.talk.marking": {
+    "value": "Press the element you want changed"
+  },
+  "workspaceApps.talk.stop": {
+    "value": "Stop marking"
+  },
+  "workspaceApps.talk.outOfSight": {
+    "value": {
+      "one": "{{count}} comment out of sight",
+      "other": "{{count}} comments out of sight"
+    }
+  },
+  "workspaceApps.talk.stacked": {
+    "value": {
+      "one": "Comment {{n}}, by {{name}}, and {{count}} more on the same element",
+      "other": "Comment {{n}}, by {{name}}, and {{count}} more on the same element"
+    }
+  },
+  "workspaceApps.talk.dropPage": {
+    "value": "Don't send the page"
+  },
+  "workspaceApps.talk.dropVersion": {
+    "value": "Don't send the Version"
+  },
+  "workspaceApps.talk.dropMark": {
+    "value": "Don't send the element"
+  },
+  "workspaceApps.talk.show": {
+    "value": "Show {{what}} in the app"
+  },
+  "workspaceApps.talk.failed": {
+    "value": "What the app failed with"
+  },
   "workspaceApps.test.open": {
     "value": "Open as a test"
   },
@@ -72731,9 +72803,6 @@
   },
   "workspaceApps.test.askBuilder": {
     "value": "Ask {{name}} to fix it"
-  },
-  "workspaceApps.test.askDraft": {
-    "value": "The page of Version {{version}} of {{app}} fails before it shows anything. Read the errors its page left, and fix it."
   },
   "workspaceApps.test.runs.live": {
     "value": "Live"

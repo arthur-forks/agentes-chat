@@ -256,6 +256,46 @@ export interface WorkspaceAppPage extends AroundAppPage {
   without: "held" | "archived" | "nothing_live" | "no_page" | "needs_update" | "files_lost" | null;
 }
 
+/** What a message of an app's conversation is about (`meta.appRef`, ADR 0412 §12). */
+export interface AppMessageRef {
+  appId: string;
+  /** What the app was called then. */
+  name: string;
+  /** The page's own route. */
+  route: string | null;
+  version: number | null;
+  /** They had that Version open as a test. */
+  test: boolean;
+  /** The element they marked: its place in the page and its words, both the page's own. `number`: its pin's. */
+  mark: { path: string; words?: string; number: number } | null;
+}
+/** Where on an app somebody is, as it is sent. */
+export interface AppPlaceSeen {
+  route?: string;
+  version?: number;
+  test?: boolean;
+}
+export interface AppRefInput extends AppPlaceSeen {
+  mark?: { path: string; words?: string };
+}
+/** An app's own conversation (`GET …/workspace-apps/{app}/conversation`), for whoever may have the app changed. */
+export interface WorkspaceAppConversation {
+  app: { id: string; handle: string; name: string };
+  /** Its messages are the replies of `rootId`. Null: nobody has opened it yet. */
+  conversation: { channelId: string; rootId: string } | null;
+  count: number;
+  /** What I haven't read of it. */
+  unread: number;
+  mentions: number;
+  /** An agent is at work in it now. */
+  working: boolean;
+  readerIds: string[];
+  /** The agent that what names nobody goes to. Null: none builds this app now. */
+  builder: { id: string; name: string; handle: string } | null;
+}
+/** What "Ask the builder to fix it" is about: the page as it failed, or a Halted execution. */
+export type WorkspaceAppFixAsk = { page: AppPlaceSeen } | { execution: string };
+
 /** A page's asking, as its host puts it to the server (`POST …/page/call`). */
 export interface AppPageAsk {
   tool: string;
@@ -3957,6 +3997,8 @@ export interface Message {
    * line above it. An older server leaves it in `meta` only: `liveRefOf(message.meta)` reads it there.
    */
   liveRef?: LiveRef;
+  /** `meta.appRef`: the place of an app's page that it is about, in the app's own conversation. */
+  appRef?: AppMessageRef;
   /** Client only: an optimistic message waiting for the server, or one that failed to send. */
   local?: "pending" | "failed";
   /** Client only, on a `failed` one the server refused: why (`sendFailureText`). */

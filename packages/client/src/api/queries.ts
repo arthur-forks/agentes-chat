@@ -100,6 +100,7 @@ import { listedText } from "../lib/voice";
 import type { Wallpaper } from "../lib/wallpaper";
 import type { AudienceChoice } from "../lib/who-sees";
 import type { WikiAccess } from "../lib/wiki";
+import { appRefOf, appRefSent } from "../lib/workspace-app-conversation";
 import { liveRefOf, type ResolvedMark } from "../live/types";
 import { type RealtimeConnection, realtimeOpen } from "../realtime/connection";
 import { readList, readUnknownMembers, setOrgDeletion } from "../realtime/machines";
@@ -3339,6 +3340,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
   const askOnce = meta?.[ASK_ONCE] as string[] | undefined;
   // The quote bar of a live file's conversation (ADR 0199): the server adds the file's kind and title.
   const about = liveRefOf(meta);
+  const aboutApp = appRefOf(meta);
   // "Citar" (several passages): each with its source's id; the server checks them and writes `meta.quotes`.
   const quotes = postedQuotes(meta);
   const codingRefs = codingPicksOf(meta).map(({ handle, connectionId, sessionId }) => ({
@@ -3356,6 +3358,7 @@ function postBody({ body, clientId, threadId, meta, steer }: PostInput) {
     ...(askOnce?.length ? { askOnce } : {}),
     ...(steer ? { steer } : {}),
     ...(media ? { media: postedMedia(media) } : {}),
+    ...(aboutApp ? { appRef: appRefSent(aboutApp) } : {}),
     ...(quotes.length > 0 ? { quotes } : {}),
     ...(codingRefs.length > 0 ? { codingRefs } : {}),
     ...(about
@@ -3629,6 +3632,7 @@ export async function sendVoiceMessage(
   const { blob, durationMs, peaks, threadId, replyTo, language, meta, liveRef, openThread } = input;
   const text = input.text?.trim() ?? "";
   const attachments = artifactRefs(meta).map((r) => r.id);
+  const aboutApp = appRefOf(meta);
   const clientId = newClientId();
   voiceLocal.set(clientId, URL.createObjectURL(blob));
   const local: Message = {
@@ -3668,6 +3672,7 @@ export async function sendVoiceMessage(
           ...(text ? { text } : {}),
           ...(attachments.length > 0 ? { attachments } : {}),
           ...(liveRef ? { liveRef } : {}),
+          ...(aboutApp ? { appRef: appRefSent(aboutApp) } : {}),
           ...(openThread ? { openThread } : {}),
         });
         voiceAgain.delete(clientId);
@@ -10697,6 +10702,7 @@ function refreshThreadUnread(qc: QueryClient, orgId: string) {
       void qc.invalidateQueries({ queryKey: keys.dms(orgId) });
       void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) });
       void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) });
+      void qc.invalidateQueries({ queryKey: keys.appConversation(orgId) });
     },
     THREAD_READ_REFRESH_MS,
   );
@@ -10862,6 +10868,13 @@ export function applyIssueEvent(qc: QueryClient, orgId: string, event: { type: s
     readOncePerBurst(`${orgId}:unread-tasks`, () => void qc.invalidateQueries({ queryKey: keys.unreadTasks(orgId) }));
   // So has a live file's (ADR 0199): a notice about the file refreshes its unread marks and its conversation's line.
   else if (event.type === "notification.upserted") {
+    // And an app's own (ADR 0412 §12), whose count is on the app's page.
+    const appId = appTalkNoticeOf(event);
+    if (appId)
+      readOncePerBurst(
+        `${orgId}:app-conversation:${appId}`,
+        () => void qc.invalidateQueries({ queryKey: keys.appConversation(orgId, appId) }),
+      );
     const fileId = fileNoticeOf(event);
     if (!fileId) return;
     readOncePerBurst(`${orgId}:unread-files`, () => void qc.invalidateQueries({ queryKey: keys.unreadFiles(orgId) }));
@@ -10874,6 +10887,12 @@ export function applyIssueEvent(qc: QueryClient, orgId: string, event: { type: s
 
 const taskNoticeOf = (event: { type: string }) =>
   Boolean((event as { notification?: { source?: { issueId?: unknown } } }).notification?.source?.issueId);
+
+const appTalkNoticeOf = (event: { type: string }) => {
+  const source = (event as { notification?: { source?: { workspaceAppId?: unknown; messageId?: unknown } } })
+    .notification?.source;
+  return typeof source?.workspaceAppId === "string" && source.messageId ? source.workspaceAppId : null;
+};
 
 const fileNoticeOf = (event: { type: string }) => {
   const id = (event as { notification?: { source?: { artifactId?: unknown } } }).notification?.source?.artifactId;

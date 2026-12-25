@@ -18490,6 +18490,8 @@
       "notRebuilt": "无法重新构建版本 {{version}}，因此没有任何改动。请要求一个以它为基础的新版本。",
       "notTester": "只有应用的所有者和可以修改它的人能把它的版本作为测试打开。",
       "isLive": "版本 {{version}} 已上线。请直接打开应用。",
+      "noBuilder": "目前没有智能体在构建 {{app}}。请在应用对话中用 @ 呼叫一个。",
+      "executionNotHalted": "此执行已不再处于停止状态。",
       "testRefused": "测试现在无法执行此操作。请稍后再试。",
       "testNotMade": "无法测试这个版本。它对应用表格的改动会失败。请询问构建它的人。",
       "testNotMadeNow": "服务器现在无法创建测试数据。应用本身没有问题，请稍后再试。",
@@ -21508,8 +21510,8 @@
     "moveFailed": "暂时无法移动此任务。",
     "viewQuestion": "查看问题",
     "viewApproval": "查看请求",
-    "openConversation": "打开对话",
     "lastSaid": "最后一条消息 · {{time}}",
+    "openConversation": "打开对话",
     "plan": "智能体的计划",
     "planProgress": "{{done}}/{{total}}",
     "lastUpdate": "最近更新",
@@ -22278,6 +22280,9 @@
         "long": "这需要很多步骤，而且没人直接要求。我可以继续吗？"
       },
       "post_deleted": "此消息已删除。",
+      "app_fix_page": "版本 {{version}} 的页面失败了。请找出原因并修复。",
+      "app_fix_page_any": "应用的页面失败了。请找出原因并修复。",
+      "app_fix_halted": "{{function}} 的一次执行已停止。请找出原因并修复。",
       "autonomy_digest_other": "{{count}} 条警报看起来是已知的或无害的，所以我没有处理：",
       "team_week": "团队这一周，{{from}} 至 {{to}}",
       "team_day": "截至 {{day}} 团队这一天的情况",
@@ -29062,6 +29067,25 @@
       "next": "查看新请求",
       "asked": "它请求的内容"
     },
+    "talk": {
+      "title": "应用对话",
+      "placeholder": "说说要改什么 · 用 @ 呼叫智能体",
+      "ask": "请求更改",
+      "readers": "可更改此应用的 {{names}} 和你都能看到。",
+      "onlyYou": "只有你能看到。没有其他人可以更改此应用。",
+      "builder": "没有提到任何人的消息会交给构建此应用的 {{name}}。",
+      "noBuilder": "目前没有智能体在构建此应用。用 @ 呼叫一个。",
+      "mark": "标记元素",
+      "marking": "点按要更改的元素",
+      "stop": "停止标记",
+      "outOfSight_other": "{{count}} 条评论不在视野内",
+      "stacked_other": "{{name}} 的评论 {{n}}，同一元素上还有 {{count}} 条",
+      "dropPage": "不发送页面",
+      "dropVersion": "不发送版本",
+      "dropMark": "不发送元素",
+      "show": "在应用中显示{{what}}",
+      "failed": "应用的错误"
+    },
     "test": {
       "open": "作为测试打开",
       "title": "版本 {{version}} 的测试",
@@ -29100,7 +29124,6 @@
         "start_other": "启动 {{count}} 分钟"
       },
       "askBuilder": "请 {{name}} 修复",
-      "askDraft": "{{app}} 的版本 {{version}} 的页面在显示任何内容之前就失败了。请查看页面留下的错误并修复。",
       "runs": {
         "live": "线上",
         "title": "测试",

@@ -127,6 +127,7 @@ import type {
   AppPagePlayed,
   AppPageThing,
   AppPictureWidth,
+  AppRefInput,
   Approval,
   ApprovalCoverInput,
   ApprovalCovers,
@@ -504,6 +505,7 @@ import type {
   WorkspaceAppCallsDecision,
   WorkspaceAppComputer,
   WorkspaceAppConnector,
+  WorkspaceAppConversation,
   WorkspaceAppCount,
   WorkspaceAppData,
   WorkspaceAppDeletedFiles,
@@ -514,6 +516,7 @@ import type {
   WorkspaceAppExecutionsDecision,
   WorkspaceAppFileAbout,
   WorkspaceAppFirings,
+  WorkspaceAppFixAsk,
   WorkspaceAppFolders,
   WorkspaceAppLent,
   WorkspaceAppList,
@@ -660,6 +663,8 @@ export interface ApiClient {
         attachments?: string[];
         /** What it is about in the file beside the chat (ADR 0199): the message's `meta.liveRef`, as for text. */
         liveRef?: { artifactId: string; selection?: unknown };
+        /** Where on the app beside the chat, as for text. */
+        appRef?: AppRefInput;
         /** Sent from the thread panel ("Responder"): the server marks the thread opened by the reply, as for text. */
         openThread?: boolean;
       },
@@ -1484,6 +1489,8 @@ export interface ApiClient {
          * another file or another conversation.
          */
         liveRef?: LiveRefInput;
+        /** In an app's own conversation (ADR 0412 §12): where on the app, stored as `meta.appRef`. */
+        appRef?: AppRefInput;
         /** "Citar": the passages quoted in `body`, in order, each with its message or file. Stored as `meta.quotes`. */
         quotes?: { text: string; messageId?: string; artifactId?: string }[];
         /**
@@ -1919,6 +1926,12 @@ export interface ApiClient {
     /** Its Test runs, the newest first: every Version's for whoever looks after it, or one's for its testers too. */
     testRuns(orgId: string, app: string, asked: { version?: number; before?: string }): Promise<WorkspaceAppTestRuns>;
     testRun(orgId: string, app: string, run: string): Promise<WorkspaceAppTestRun>;
+    /** The app's own conversation, for whoever may have it changed. `workspace_app.not_editor` 403 for anybody else. */
+    conversation(orgId: string, app: string): Promise<WorkspaceAppConversation>;
+    /** The same, made the first time. */
+    openConversation(orgId: string, app: string): Promise<WorkspaceAppConversation>;
+    /** Asks the agent that builds the app, there, to fix what failed. The message it posted as me. */
+    askToFix(orgId: string, app: string, ask: WorkspaceAppFixAsk & { clientId?: string }): Promise<Message>;
     /** Keeps what went wrong in the page for whoever builds the app. */
     reportError(
       orgId: string,

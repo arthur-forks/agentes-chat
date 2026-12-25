@@ -19038,6 +19038,8 @@
       "notRebuilt": "Sürüm {{version}} yeniden derlenemedi, bu yüzden hiçbir şey değişmedi. Ondan yola çıkan yeni bir Sürüm isteyin.",
       "notTester": "Uygulamanın Sürümlerini test olarak yalnızca sahibi ve uygulamayı değiştirebilenler açar.",
       "isLive": "Sürüm {{version}} yayında. Uygulamanın kendisini açın.",
+      "noBuilder": "Şu anda {{app}} uygulamasını geliştiren bir ajan yok. Uygulama sohbetinde @ ile birini çağırın.",
+      "executionNotHalted": "Bu yürütme artık durmuş değil.",
       "testRefused": "Test bunu şu anda yapamıyor. Biraz sonra yeniden deneyin.",
       "testNotMade": "Bu Sürüm test edilemiyor. Uygulamanın tablolarında yaptığı değişiklik başarısız oluyor. Uygulamayı yapan kişiye sorun.",
       "testNotMadeNow": "Sunucu şu anda bir testin verilerini oluşturamıyor. Uygulamada sorun yok: daha sonra yeniden deneyin.",
@@ -22879,6 +22881,9 @@
         "long": "Bu çok adım sürüyor ve kimse doğrudan istemedi. Devam edebilir miyim?"
       },
       "post_deleted": "Bu mesaj silindi.",
+      "app_fix_page": "Sürüm {{version}} sayfası hata verdi. Nedenini bul ve düzelt.",
+      "app_fix_page_any": "Uygulamanın sayfası hata verdi. Nedenini bul ve düzelt.",
+      "app_fix_halted": "Bir yürütme durdu: {{function}}. Nedenini bul ve düzelt.",
       "autonomy_digest_one": "{{count}} uyarı bilinen veya zararsız görünüyordu, bu yüzden üzerinde çalışmadım:",
       "autonomy_digest_other": "{{count}} uyarı bilinen veya zararsız görünüyordu, bu yüzden üzerinde çalışmadım:",
       "team_week": "Ekibin haftası nasıl geçti, {{from}} – {{to}}",
@@ -29713,6 +29718,27 @@
       "next": "Yeni isteği gör",
       "asked": "Ne istemişti"
     },
+    "talk": {
+      "title": "Uygulama sohbeti",
+      "placeholder": "Neyin değişmesi gerektiğini yazın · bir ajanı çağırmak için @ kullanın",
+      "ask": "Değişiklik iste",
+      "readers": "Bu uygulamayı değiştirebilen {{names}} ve siz okuyorsunuz.",
+      "onlyYou": "Bunu yalnızca siz okuyorsunuz. Bu uygulamayı başka kimse değiştiremez.",
+      "builder": "Kimseyi anmayan mesajlar uygulamayı geliştiren ajana gider: {{name}}.",
+      "noBuilder": "Şu anda bu uygulamayı geliştiren bir ajan yok. @ ile birini çağırın.",
+      "mark": "Bir öğe işaretle",
+      "marking": "Değişmesini istediğiniz öğeye basın",
+      "stop": "İşaretlemeyi bırak",
+      "outOfSight_one": "Görünmeyen {{count}} yorum",
+      "outOfSight_other": "Görünmeyen {{count}} yorum",
+      "stacked_one": "Yorum {{n}}, yazan {{name}}, ve aynı öğede {{count}} yorum daha",
+      "stacked_other": "Yorum {{n}}, yazan {{name}}, ve aynı öğede {{count}} yorum daha",
+      "dropPage": "Sayfayı gönderme",
+      "dropVersion": "Sürümü gönderme",
+      "dropMark": "Öğeyi gönderme",
+      "show": "Uygulamada göster: {{what}}",
+      "failed": "Uygulamanın hatası"
+    },
     "test": {
       "open": "Test olarak aç",
       "title": "Sürüm {{version}} testi",
@@ -29753,7 +29779,6 @@
         "start_other": "{{count}} dakikalığına başlat"
       },
       "askBuilder": "Düzeltmesini iste: {{name}}",
-      "askDraft": "{{app}} uygulamasının Sürüm {{version}} sayfası daha bir şey göstermeden hata veriyor. Sayfanın bıraktığı hataları oku ve düzelt.",
       "runs": {
         "live": "Yayında",
         "title": "Testler",
