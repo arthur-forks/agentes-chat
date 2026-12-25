@@ -80,7 +80,14 @@ function File({ file }: { file: WorkspaceAppVersionFile }) {
   );
 }
 
-function Lines({ file: { path, now, before }, compared }: { file: WorkspaceAppVersionFile; compared: boolean }) {
+/** The lines of a file, beside what they were where it is `compared`. */
+export function Lines({
+  file: { path, now, before },
+  compared,
+}: {
+  file: Pick<WorkspaceAppVersionFile, "path" | "now" | "before">;
+  compared: boolean;
+}) {
   const { t } = useTranslation();
   const [most, setMost] = useState(ROWS_SHOWN);
   const { rows, instead, cut } = useMemo(() => fileShown(t, { now, before }, compared), [t, compared, before, now]);

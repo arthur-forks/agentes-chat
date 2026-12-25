@@ -520,6 +520,9 @@ import type {
   WorkspaceAppListenerAct,
   WorkspaceAppListenerEndings,
   WorkspaceAppListenerLog,
+  WorkspaceAppPackageKept,
+  WorkspaceAppPackageLook,
+  WorkspaceAppPackageRefused,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppPlace,
@@ -1951,6 +1954,21 @@ export interface ApiClient {
     changeState(orgId: string, app: string, act: WorkspaceAppStateAct): Promise<WorkspaceAppStanding>;
     /** Deletes one at once and for good. `notLoggedOut`: the services it should have logged out of and could not. */
     remove(orgId: string, app: string): Promise<{ notLoggedOut: string[] }>;
+    /** Builds an App package and says what it declares, with nothing kept (ADR 0403 §11). It may take minutes. */
+    lookAtPackage(
+      orgId: string,
+      file: File,
+      signal?: AbortSignal,
+    ): Promise<WorkspaceAppPackageLook | WorkspaceAppPackageRefused>;
+    /** Brings the app in, as one of its own or `into` one of mine as its next Version. It is built once more. */
+    importPackage(
+      orgId: string,
+      file: File,
+      to: { into?: string; handle?: string },
+      signal?: AbortSignal,
+    ): Promise<WorkspaceAppPackageKept | WorkspaceAppPackageRefused>;
+    /** A Version as an App package: whether I may have it, with its name and where it is downloaded from. */
+    exportPackage(orgId: string, app: string, version: number): Promise<{ url: string; name: string }>;
     tools(orgId: string, app: string): Promise<WorkspaceAppTools>;
     /** Offers one to agents or stops. `workspace_app.tool_changed` when a new Version made it something else. */
     decideTool(

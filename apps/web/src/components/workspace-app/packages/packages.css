@@ -1,0 +1,87 @@
+/* An app moved as an App package (ADR 0403 §11): the dialog it is imported by and the one it is exported by. */
+.app-pack,
+.app-pack__stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.app-pack {
+  outline: none;
+}
+.app-pack__drop {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-6) var(--space-4);
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  text-align: center;
+}
+.app-pack__drop[data-over] {
+  background: var(--plate-soft);
+}
+/* A sign, what is so, and a quiet line under it. */
+.app-pack__fact {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 20px;
+}
+.app-pack__fact > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.app-pack__fact b {
+  font-weight: 600;
+}
+.app-pack__facts,
+.app-pack__points {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.app-pack__line,
+.app-pack__points > li {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: 20px;
+  color: var(--ink2);
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.app-pack__point {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+}
+/* What the compiler said, a line each. */
+.app-pack__problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  line-height: 18px;
+  color: var(--ink2);
+  overflow-wrap: anywhere;
+}
+.app-pack__open {
+  text-align: start;
+}
+.app-pack__sides {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-4);
+}
+@media (max-width: 640px) {
+  .app-pack__sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

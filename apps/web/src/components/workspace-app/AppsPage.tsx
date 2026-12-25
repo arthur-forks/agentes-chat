@@ -3,7 +3,7 @@ import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { APP_PLACES, appsAt } from "@agenteschat/client/lib/workspace-apps";
 import { AppMark, Button, EmptyState, GroupHeading, List, MoreMenu, PageHeader } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { MenuEntries } from "@/components/DesktopMenus";
 import { ErrorState, LoadingList } from "@/components/Loading";
@@ -11,6 +11,7 @@ import { useOrg } from "@/components/org-context";
 import { useRightHandLook } from "@/hooks/useRightHandLook";
 import { usePageTitle } from "@/lib/page-title";
 import { AppChips } from "./AppChips";
+import { ImportPackage } from "./dialogs";
 import { AskForApp, type MyApps, useMyApps } from "./SidebarApps";
 import "./workspace-app.css";
 
@@ -31,21 +32,29 @@ export function AppsPage() {
   usePageTitle([title]);
   const apps = useMyApps(org.id);
   const { ask } = apps;
+  const [importing, setImporting] = useState(false);
   return (
     <div className="page page--list">
       <PageHeader
         title={title}
         actions={
-          ask && apps.apps.length > 0 && ask.agents.length > 0 ? (
-            <AskForApp
-              ask={ask}
-              as={(button) => (
-                <Button icon="message" {...button}>
-                  {t("workspaceApps.ask")}
-                </Button>
+          ask && (
+            <>
+              <Button icon="upload" onClick={() => setImporting(true)}>
+                {t("workspaceApps.package.import")}
+              </Button>
+              {apps.apps.length > 0 && ask.agents.length > 0 && (
+                <AskForApp
+                  ask={ask}
+                  as={(button) => (
+                    <Button icon="message" {...button}>
+                      {t("workspaceApps.ask")}
+                    </Button>
+                  )}
+                />
               )}
-            />
-          ) : undefined
+            </>
+          )
         }
       />
       {apps.isLoading ? (
@@ -57,6 +66,7 @@ export function AppsPage() {
       ) : (
         <AppGroups apps={apps} />
       )}
+      {importing && <ImportPackage onClose={() => setImporting(false)} />}
     </div>
   );
 }

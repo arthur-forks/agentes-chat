@@ -629,6 +629,9 @@ function appToolChange({ action, details }: AuditRow) {
 /** A Version of a Workspace app that went live, or an older one again (ADR 0403), and whether new ones do so by themselves. */
 function appVersionChange({ action, details: { before, version, on } }: AuditRow) {
   if (action === "workspace_app.goes_live_alone_set") return on ? "aloneOn" : "aloneOff";
+  // It came or went as an App package (ADR 0403 §11).
+  if (action === "workspace_app.imported") return "imported";
+  if (action === "workspace_app.exported") return "exported";
   if (action !== "workspace_app.version_live") return null;
   return typeof before === "number" && typeof version === "number" && version < before ? "back" : "live";
 }

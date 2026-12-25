@@ -384,6 +384,9 @@ import type {
   WorkspaceAppListener,
   WorkspaceAppListenerEndings,
   WorkspaceAppListenerLog,
+  WorkspaceAppPackageKept,
+  WorkspaceAppPackageLook,
+  WorkspaceAppPackageRefused,
   WorkspaceAppPage,
   WorkspaceAppPageNow,
   WorkspaceAppReachRequest,
@@ -436,6 +439,20 @@ const listenerPath = (orgId: string, app: string, listener: string) =>
 const pagePath = (orgId: string, app: string) => `${org(orgId)}/workspace-apps/${enc(app)}/page`;
 const webhookPath = (orgId: string, app: string, webhook: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/webhooks/${enc(webhook)}`;
+const packages = (orgId: string) => `${org(orgId)}/workspace-app-packages`;
+const packageForm = (file: File, to: { into?: string; handle?: string } = {}) => {
+  const form = new FormData();
+  form.append("file", file, file.name);
+  for (const [name, value] of Object.entries(to)) form.append(name, value);
+  return form;
+};
+/** An answer that began before its work ended says in its body what went wrong after. */
+type InBody<T> = T | { error: { code: string; message: string; params?: Record<string, unknown> } };
+function orThrow<T extends object>(answer: InBody<T>): T {
+  if (!("error" in answer)) return answer;
+  const { code, message, params } = answer.error;
+  throw new ApiError(500, code, message, params);
+}
 const zipPath = (what: WorkspaceAppZip["what"]) => (what === "files" ? "files/download" : "download");
 const executionPath = (orgId: string, app: string, id: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/executions/${enc(id)}`;
@@ -2302,6 +2319,26 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
           method: "PUT",
           json: { alone },
         }),
+      lookAtPackage: async (orgId, file, signal) =>
+        orThrow(
+          await files.upload<InBody<WorkspaceAppPackageLook | WorkspaceAppPackageRefused>>(
+            `${packages(orgId)}/look`,
+            packageForm(file),
+            { signal },
+          ),
+        ),
+      importPackage: async (orgId, file, to, signal) =>
+        orThrow(
+          await files.upload<InBody<WorkspaceAppPackageKept | WorkspaceAppPackageRefused>>(
+            packages(orgId),
+            packageForm(file, to),
+            { signal },
+          ),
+        ),
+      exportPackage: async (orgId, app, version) => {
+        const path = `${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/package`;
+        return { ...(await request<{ name: string }>(`${path}?check=1`)), url: `${base}${path}` };
+      },
       kitFile: (path) => files.text(path),
     },
     skills: {

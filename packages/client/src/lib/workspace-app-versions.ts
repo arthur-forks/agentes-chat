@@ -144,7 +144,8 @@ const makesPoint = (t: TFunction, what: WorkspaceAppMakes): VersionPoint => ({
   text: makesTitle(t, what),
 });
 
-function pointOf(
+/** One thing a Version declares or changes, in words. */
+export function pointOf(
   t: TFunction,
   locale: string,
   change: WorkspaceAppVersionChange,
@@ -245,7 +246,13 @@ function changeParts(
 /** What a person has to approve before it can go live. */
 function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsFor">): VersionPart[] {
   if (waitsFor.length === 0) return [];
-  const points = waitsFor.map(({ kind, name, need, postReads, unsigned, unserved }): VersionPoint => {
+  return [
+    { key: "waits", title: t("workspaceApps.versions.waitsFirst"), points: waitsPoints(t, waitsFor), alert: true },
+  ];
+}
+
+export const waitsPoints = (t: TFunction, waitsFor: WorkspaceAppVersion["waitsFor"]): VersionPoint[] =>
+  waitsFor.map(({ kind, name, need, postReads, unsigned, unserved }): VersionPoint => {
     if (kind === "webhook") return webhookPoint(t, name, unsigned ? [t("workspaceApps.webhooks.check.none")] : []);
     if (kind === "account") return accountPoint(t, name, unserved ? [t("errors.workspaceApps.accountNotServed")] : []);
     if (kind === "host")
@@ -259,8 +266,6 @@ function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsF
       ...(unserved ? { notes: [t("workspaceApps.versions.notServed")] } : {}),
     };
   });
-  return [{ key: "waits", title: t("workspaceApps.versions.waitsFirst"), points, alert: true }];
-}
 
 /** Whether making it live is going back: another one, made after it, is live. */
 export const goesBack = ({ version, live }: Pick<WorkspaceAppVersion, "version" | "live">) =>
@@ -481,7 +486,7 @@ export function goLiveLabel(t: TFunction, version: WorkspaceAppVersion): string 
 }
 
 /** Why a Version didn't go live though nobody did anything wrong by asking. */
-function notLiveText(t: TFunction, problem: NonNullable<WorkspaceAppWentLive["problem"]>): string {
+export function notLiveText(t: TFunction, problem: NonNullable<WorkspaceAppWentLive["problem"]>): string {
   const { why, file } = problem;
   if (why === "source" && file) return t("workspaceApps.versions.failed.file", { file });
   return t(`workspaceApps.versions.failed.${why}`);
