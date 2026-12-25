@@ -196,7 +196,7 @@ const looked = (path: string, more: Partial<FakeState>, play: StoryObj["play"]):
 
 const LISTENS = fakeTestRun("phone-1", {
   ...{ at: ago(2), does: "listener", name: "phone", ms: null },
-  notReached: [kept("post", { place: "Sales", said: { text: "o-7 is paid", link: null, files: [] } })],
+  notReached: [kept("post", { place: "Sales", said: { text: "o-7 is paid", files: [] } })],
 });
 const TRIED = fakeExecution("48213", { isTest: true, version: 8, startedAt: ago(1), endedAt: ago(0.9) });
 /** Each run, and what went on by itself after them. */

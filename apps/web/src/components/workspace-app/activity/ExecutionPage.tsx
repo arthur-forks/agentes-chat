@@ -11,7 +11,7 @@ import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
 import { appTestPath } from "@agenteschat/client/lib/workspace-app-test";
-import { Chip, EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
+import { EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
@@ -104,13 +104,11 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
     <>
       <PageHeader
         title={named(executionTitle(execution))}
-        count={
-          <>
-            <StateChip state={state} />
-            {isTest && <Chip>{t("workspaceApps.test.title", { version })}</Chip>}
-          </>
-        }
-        meta={t("workspaceApps.activity.execution.of", { app: app.name })}
+        count={<StateChip state={state} />}
+        meta={[
+          t("workspaceApps.activity.execution.of", { app: app.name }),
+          ...(isTest ? [t("workspaceApps.test.title", { version })] : []),
+        ].join(" · ")}
         actions={acts.length > 0 && <DecisionButtons app={app.handle} acts={acts} count={1} />}
       />
       {/* Where a Step doesn't fit beside them, its address shows it without these (`ExecutionSteps`). */}

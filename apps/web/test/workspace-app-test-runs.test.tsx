@@ -167,7 +167,7 @@ describe("a test's own execution", () => {
         }),
       ],
     });
-    expect(main().getByText("Teste da Versão 8")).toBeTruthy();
+    expect(main().getByText(/· Teste da Versão 8$/)).toBeTruthy();
     expect(region("Não entregue").getByText("Conferir o estoque")).toBeTruthy();
     expect(main().getByRole("link", { name: "/orders/o-7" }).getAttribute("href")).toBe(
       `${ORG}/app-tests/orders/8/orders/o-7`,

@@ -79,7 +79,11 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
     <Shell
       head={
         <>
-          {opened && <AppMark color={workspaceAppColor(its?.of ?? opened.app.id)} name={opened.app.name} size={24} />}
+          {opened && (
+            <span className="app-test__mark">
+              <AppMark color={workspaceAppColor(its?.of ?? opened.app.id)} name={opened.app.name} size={24} />
+            </span>
+          )}
           <div className="app-page__title">
             {opened && <h1 className="app-page__name">{opened.app.name}</h1>}
             <Chip tone="neutral">{over ? t("workspaceApps.test.over.ended") : title}</Chip>

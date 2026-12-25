@@ -29,13 +29,29 @@
   overflow-y: auto;
   border-inline-start: 1px solid var(--line);
 }
+.app-test__mark {
+  display: flex;
+  margin-block: var(--space-1);
+}
+/* On a phone the name, its tag and the buttons take a row each, all of it theirs. */
+@media (max-width: 640px) {
+  .app-test__mark {
+    display: none;
+  }
+}
+/* Until its dialog takes its place, never at the page's cost. */
+@media (max-width: 1199px) {
+  .app-test__side {
+    display: none;
+  }
+}
 /* Its page broke: what its code said stands right under that, in the middle as one. */
 .app-test__broke {
   margin-block: auto;
 }
-/* A post as its channel would have drawn it, whose face stands on the row's own edge. */
+/* A post as its channel would have drawn it, whose face stands on the row's own edge, and its words on the row's foot. */
 .app-test__post {
-  margin-inline: calc(var(--space-3) * -1);
+  margin: 0 calc(var(--space-3) * -1) calc(var(--space-1) * -1);
 }
 /* What came with it, and the way to where it led. */
 .app-test__more {
