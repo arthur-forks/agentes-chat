@@ -1,5 +1,4 @@
 import { spawn } from "node:child_process";
-import { lookup } from "node:dns/promises";
 import type { EventEmitter } from "node:events";
 import { mkdirSync, realpathSync } from "node:fs";
 import os from "node:os";
@@ -98,7 +97,9 @@ import {
   GIT_CACHE_DIR,
   grantGitCache,
   idleTmpLines,
+  isAppUser,
   keepContainers,
+  readAgentsOnly,
   readAgentUsers,
   rootlessContainers,
   stopContainers,
@@ -152,7 +153,7 @@ import { type ConnectionOutcome, type Dial, RunnerConnection } from "./connectio
 import { DesktopManager } from "./desktop";
 import { DesktopSessions, type DesktopUser, runnerUser, systemDesktopUser } from "./desktop-session";
 import { agentsDisk, type DiskMeasure, diskLayout, keepDiskParts, keptDiskParts, measureDiskParts } from "./disk-parts";
-import { EgressObservation, onOwnNetwork, probeEgress, publicAddress } from "./egress";
+import { EgressObservation, probeEgress } from "./egress";
 import {
   EGRESS_RELAY_SOCKET,
   egressProxyState,
@@ -231,10 +232,11 @@ import {
   type WorkerDesktopUse,
   type WorkerState,
 } from "./supervisor";
+import { SystemVisits } from "./system-visits";
 import { roomNews, type SettledTask, TaskManager, type TaskRoomReading } from "./tasks";
 import { runnerTerminalUser, systemTerminalUser, Terminals, type TerminalUser } from "./terminal";
 import { cachedToolchains, quickToolchains, TOOLCHAINS_FILE, xcodeBlocked } from "./toolchains";
-import { Visits } from "./visits";
+import { OUTSIDE, Visits, type VisitsHere } from "./visits";
 import { XcodeFixer, type XcodeFixOptions } from "./xcode-fix";
 
 /**
@@ -463,7 +465,7 @@ interface Session {
   mcp: McpBridge;
   browser: BrowserManager;
   /** The browsers of the workspace's apps (ADR 0411); never in system mode. */
-  visits: Visits | null;
+  visits: VisitsHere | null;
   /** Desktop and terminal streams (ADR 0058): they end with the session. */
   streams: DataSockets;
   /** The agents' use of their desktops (ADR 0062): its helpers end with the session, the desktops don't. */
@@ -599,6 +601,8 @@ export class RunnerDaemon implements RequestObserver {
   /** The agent and network last looked through, and the regular looks passed over since (`EGRESS_IDLE_SKIPS`). */
   private egressLook = { through: "", skipped: 0 };
   private observeEgress = false;
+  /** The server says this is the workspace's managed computer. Believed in system mode alone. */
+  private isManaged = false;
   /** ADR 0237: what this computer lends (a person's), and the socket the workspace's own computer offers its guard. */
   private egressShare: EgressShare | undefined;
   private egressRelay: { close(): void } | null = null;
@@ -1797,9 +1801,7 @@ export class RunnerDaemon implements RequestObserver {
       config.mode === "system"
         ? null
         : new Visits({
-            ...{ home, log, browsers: browser },
-            lookup: async (host) => (await lookup(host, { all: true })).map(({ address }) => address),
-            isPublic: (address) => publicAddress(address) && !onOwnNetwork(address),
+            ...{ home, log, browsers: browser, ...OUTSIDE },
           });
     browser.visits = visits;
     // Single-user: every agent works as this runner's own user, so no `uids` and desktop use stays off (ADR 0062
@@ -1831,6 +1833,7 @@ export class RunnerDaemon implements RequestObserver {
       relayed: this.relayed,
     });
     let supervisor: Supervisor | null = null;
+    let appVisits: SystemVisits | null = null;
     let agentUser: Session["agentUser"] = null;
     let accountBrains: AccountBrains | null = null;
     if (config.mode === "system") {
@@ -1911,6 +1914,12 @@ export class RunnerDaemon implements RequestObserver {
         prepared(user, effective);
       };
       // All root children and the worker use one effective UID context, including while a desktop starts.
+      const appUser = (appId: string) => {
+        const user = this.opts.workers?.user({ id: appId, handle: "app" }) ?? users.ensureApp(appId);
+        const effective = resolveNetwork(user);
+        prepare(user, effective);
+        return { ...user, ...effective };
+      };
       agentUser = (agent) => {
         const user = this.opts.workers?.user(agent) ?? users.ensure(agent);
         const effective = resolveNetwork(user);
@@ -1953,6 +1962,12 @@ export class RunnerDaemon implements RequestObserver {
           return this.networkScopesBusy(agentId) || (!!user && this.networkProcessesBusy(user));
         },
         user: agentUser,
+        apps: {
+          user: appUser,
+          ended: (app, visit, reason) => appVisits?.said(app, visit, reason),
+          workerGone: (app) => appVisits?.workerGone(app),
+        },
+        browsersChanged: () => appVisits?.makeWay(),
         start: launchWorker(this.self.command, policy, undefined, log, (id) => this.containersAllowed(id)),
         ...(config.managedBy === "host" || (this.opts.workers && !check)
           ? {}
@@ -1996,6 +2011,22 @@ export class RunnerDaemon implements RequestObserver {
         ...(parked ? { parked } : {}),
         log,
       });
+      appVisits = new SystemVisits({
+        ...{ workers: supervisor, atOnce: browser.atOnce, log },
+        users: {
+          has: (app) => readAgentUsers(home).some((user) => user.id === app && isAppUser(user)),
+          remove: async (app) => {
+            const gone = readAgentUsers(home).find(({ id }) => id === app);
+            await users.removeApp(app);
+            // Its uid may be the next one's, whose first launch is then checked as any other's.
+            if (!gone) return;
+            done.delete(gone.uid);
+            this.networkUsers.delete(gone.uid);
+            this.uidNetworks.pending((uid) => uid !== gone.uid && this.networkUidBusy(uid));
+            this.persistNetworkPins(network);
+          },
+        },
+      });
       // The locks need logind (systemd), and each agent its own user to take them as.
       if (!this.opts.workers && systemdBooted()) {
         this.holds ??= new Holds({
@@ -2010,7 +2041,7 @@ export class RunnerDaemon implements RequestObserver {
             ) ?? Promise.resolve(),
         });
         this.holds.watch();
-        this.callPriority ??= new CallPriority({ users: () => readAgentUsers(home) });
+        this.callPriority ??= new CallPriority({ users: () => readAgentsOnly(home) });
       }
       if (this.accountUsers) {
         accountBrains = new AccountBrains({
@@ -2126,7 +2157,8 @@ export class RunnerDaemon implements RequestObserver {
         pick: (req) => this.accessPick(req),
       },
       browser,
-      ...(visits ? { visits } : {}),
+      ...((visits ?? appVisits) ? { visits: visits ?? appVisits ?? undefined } : {}),
+      isManaged: () => config.mode === "system" && this.isManaged,
       accounts: this.accounts,
       desktops: this.desktops,
       terminals: this.terminals,
@@ -2227,6 +2259,7 @@ export class RunnerDaemon implements RequestObserver {
         if (welcome.name && this.stored && this.stored.name !== welcome.name)
           this.write({ ...this.stored, name: welcome.name });
         this.observeEgress = welcome.observeEgress;
+        this.isManaged = welcome.managed;
         this.egressOnly = welcome.egressOnly === true;
         this.egressRelay?.close();
         this.egressRelay = welcome.egressRelay
@@ -2288,7 +2321,7 @@ export class RunnerDaemon implements RequestObserver {
       codexApp,
       mcp,
       browser,
-      visits,
+      visits: visits ?? appVisits,
       streams,
       desktopUse,
       apps,
@@ -2709,7 +2742,7 @@ export class RunnerDaemon implements RequestObserver {
     if (kept) this.diskParts ??= keptDiskParts(this.opts.home, DISK_PARTS_MS);
     if (kept && this.diskParts) return;
     this.measuringDisk = true;
-    void measureDiskParts(diskLayout(workspace, readAgentUsers(this.opts.home)))
+    void measureDiskParts(diskLayout(workspace, readAgentsOnly(this.opts.home)))
       .then((parts) => {
         if (!parts) return;
         this.diskParts = parts;
@@ -2741,7 +2774,7 @@ export class RunnerDaemon implements RequestObserver {
     const spec = this.sharedGroup;
     if (!spec || this.sharing) return;
     this.sharing = true;
-    void shareAgentFiles(spec, readAgentUsers(this.opts.home))
+    void shareAgentFiles(spec, readAgentsOnly(this.opts.home))
       .then((problems) => {
         const said = problems.join("; ");
         // Once per new problem, not every minute.
@@ -2961,7 +2994,7 @@ export class RunnerDaemon implements RequestObserver {
     const list = parseAgents(raw);
     // System mode: an account folder stays with an agent's user only while that agent thinks with it.
     if (this.stored?.mode === "system") {
-      const users = readAgentUsers(this.opts.home);
+      const users = readAgentsOnly(this.opts.home);
       const uids = new Map(users.map((u) => [u.id, u.uid]));
       const lent = new Map<string, number>();
       for (const a of list) {

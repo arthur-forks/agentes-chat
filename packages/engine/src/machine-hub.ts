@@ -1411,6 +1411,7 @@ export function createMachineHub(deps: MachineHubDeps) {
       heartbeatMs,
       mcpOnce: true,
       observeEgress: machine.kind === "managed",
+      ...(machine.kind === "managed" ? { managed: true } : {}),
       ...(relays ? { egressRelay: true } : {}),
       // Without the Cloud's guard (ADR 0237, self-hosted servers): its agents' programs use its loopback proxy.
       ...(proxies ? { egressProxy: true } : {}),

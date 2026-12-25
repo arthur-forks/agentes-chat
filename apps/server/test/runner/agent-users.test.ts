@@ -35,6 +35,7 @@ import {
   ensureSubids,
   HIDE_TMP_SOURCES,
   idleTmpLines,
+  isAppUser,
   joinKvm,
   keepContainers,
   readAccountUsers,
@@ -114,6 +115,18 @@ function fakeOs(users: OsUser[] = [{ name: "root", uid: 0, comment: "root" }], e
       }
       return { code: 0, output: "" };
     }
+    if (file === "userdel") {
+      const at = users.findIndex((u) => u.name === name);
+      if (at < 0) return { code: 6, output: `userdel: user '${name}' does not exist` };
+      if (!name.startsWith("app-")) return { code: 0, output: "" };
+      users.splice(at, 1);
+      for (const f of etc ? (["subuid", "subgid"] as const) : []) {
+        const file = path.join(etc ?? "", f);
+        const left = subidLines(file).filter((line) => !line.startsWith(`${name}:`));
+        writeFileSync(file, left.map((line) => `${line}\n`).join(""));
+      }
+      return { code: 0, output: "" };
+    }
     if (file === "usermod") {
       const u = users.find((x) => x.name === name);
       if (!u) return { code: 6, output: `usermod: user '${name}' does not exist` };
@@ -129,11 +142,12 @@ function fakeOs(users: OsUser[] = [{ name: "root", uid: 0, comment: "root" }], e
   return { run, calls, users, failNext: (file: string, code: number) => fails.set(file, code) };
 }
 
+const roots = (home: string) => ({ homes: path.join(home, "homes"), workerHomes: path.join(home, "workers") });
 function setup(users?: OsUser[]) {
   const home = tempDir("agent-users-");
   dirs.push(home);
   const os = fakeOs(users, home);
-  return { home, os, users: new AgentUsers({ home, range: RANGE, run: os.run, etc: home }) };
+  return { home, os, users: new AgentUsers({ ...{ home, range: RANGE, run: os.run, etc: home }, ...roots(home) }) };
 }
 
 const listed = (home: string) => JSON.parse(readFileSync(path.join(home, AGENT_USERS_FILE), "utf8")) as unknown;
@@ -1469,6 +1483,68 @@ test.if(process.platform !== "win32")(
     ]);
   },
 );
+
+const SHOP_APP = "0193aaaa-0000-7000-8000-0000c0ffee01";
+const DESK_APP = "0193aaaa-0000-7000-8000-0000c0ffee02";
+
+test("an app's own user: named from the end of its id, no shell and no shared folder, among the agents' uids", () => {
+  const { home, os, users } = setup();
+  const agent = users.ensure(ANA);
+  const shop = users.ensureApp(SHOP_APP);
+  expect(shop).toEqual({ id: SHOP_APP, user: "app-c0ffee01", uid: agent.uid + 1 });
+  // Two apps made in one moment begin alike: only the end of an id tells them apart.
+  expect(users.ensureApp(DESK_APP).user).toBe("app-c0ffee02");
+  const made = os.calls.find((call) => call.startsWith("useradd") && call.endsWith("app-c0ffee01"));
+  expect(made).toContain("--shell /usr/sbin/nologin");
+  expect(readFileSync(path.join(home, "cron.deny"), "utf8")).toContain("app-c0ffee01\n");
+  expect(readAgentUsers(home).filter(isAppUser)).toHaveLength(2);
+  os.calls.length = 0;
+  users.ensureApp(SHOP_APP);
+  expect(os.calls).toEqual([]);
+});
+
+test("an app's user is never an agent's, nor the other way round", async () => {
+  const { users } = setup();
+  users.ensure(ANA);
+  users.ensureApp(SHOP_APP);
+  expect(await errorCode(async () => users.ensureApp(ANA.id))).toBe("bad_request");
+  expect(await errorCode(async () => users.ensure({ id: SHOP_APP, handle: "shop" }))).toBe("bad_request");
+});
+
+test("an app's user goes with everything of it, and its uid is free for the next", async () => {
+  const { home, os, users } = setup();
+  const kept = [path.join(home, "homes", "app-c0ffee01"), path.join(home, "workers", "app-c0ffee01")];
+  for (const dir of kept) mkdirSync(path.join(dir, "visit-profiles"), { recursive: true });
+  const { uid } = users.ensureApp(SHOP_APP);
+  users.ensureApp(DESK_APP);
+  os.calls.length = 0;
+  await users.removeApp(SHOP_APP);
+  expect(kept.filter((dir) => existsSync(dir))).toEqual([]);
+  const said = os.calls.join("\n");
+  // What it runs first, then what it kept.
+  expect(os.calls.slice(0, 2)).toEqual([`pkill -KILL -U ${uid}`, `systemctl stop agents-${uid}.slice`]);
+  expect(said).toContain("umount");
+  expect(said).toContain("userdel --force app-c0ffee01");
+  expect(os.users.map(({ name }) => name)).not.toContain("app-c0ffee01");
+  expect(readAgentUsers(home).map(({ user }) => user)).toEqual(["app-c0ffee02"]);
+  expect(readFileSync(path.join(home, "cron.deny"), "utf8")).toBe("app-c0ffee02\n");
+  expect(subidLines(path.join(home, "subuid")).join()).not.toContain("app-c0ffee01");
+  // Asked again it is made again, though this runner never restarted.
+  expect(users.ensureApp(SHOP_APP).uid).toBe(uid);
+  expect(os.users.map(({ name }) => name)).toContain("app-c0ffee01");
+});
+
+test("an app's user that couldn't be removed stays listed, for the next try", async () => {
+  const { home, os, users } = setup();
+  users.ensureApp(SHOP_APP);
+  os.failNext("userdel", 8);
+  expect(await errorCode(() => users.removeApp(SHOP_APP))).toBe("internal");
+  expect(readAgentUsers(home)).toHaveLength(1);
+  await users.removeApp(SHOP_APP);
+  expect(readAgentUsers(home)).toEqual([]);
+  // One that was never here, or is gone, has nothing to remove.
+  await users.removeApp(SHOP_APP);
+});
 
 test("removing a sign-in: its processes, store and user go, its uid stays taken", () => {
   const { home, root, os, accounts } = accountSetup();

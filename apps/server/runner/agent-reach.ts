@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { CLI_HOME_ONLY, CLI_NAMES, type RunnerInfo } from "@agenteschat/adapters/machine-protocol";
-import { AGENT_PATH, type AgentUser, PROBE_AGENT_UID, readAgentUsers, SETPRIV, systemLauncher } from "./agent-users";
+import { AGENT_PATH, type AgentUser, PROBE_AGENT_UID, readAgentsOnly, SETPRIV, systemLauncher } from "./agent-users";
 import { CLI_COMMAND } from "./cli-copies";
 import { execResult, pickedCommand, type RunResult, versionLine } from "./executors";
 
@@ -52,7 +52,7 @@ export async function agentsVersion(
 
 /** The version line every agent starts `command` at; null when one of them can't (or it said nothing for sure). */
 export async function agentsCopy(command: string, home: string, run?: RunAs): Promise<string | null> {
-  const r = await agentsVersion(command, readAgentUsers(home), run);
+  const r = await agentsVersion(command, readAgentsOnly(home), run);
   return r.status === 0 && !r.error ? versionLine(r) : null;
 }
 
@@ -61,7 +61,7 @@ export async function agentsCopy(command: string, home: string, run?: RunAs): Pr
  * whose check couldn't tell (a timeout, a crash) stays as root's look found it.
  */
 export async function agentsReach(found: Executors, home: string, run?: RunAs): Promise<Executors> {
-  const users = readAgentUsers(home);
+  const users = readAgentsOnly(home);
   const out: Executors = { ...found };
   const broken = { ...found.broken };
   for (const cli of CLI_NAMES) {

@@ -884,5 +884,7 @@ export const APP_VISIT_PROFILE_BYTES = 5 * 1024 * MiB;
 export const APP_VISIT_PROFILE_KEY_CHARS = 200;
 /** A typed secret is masked wherever its exact text comes back. One with fewer characters would mangle ordinary words. */
 export const APP_VISIT_SECRET_LEAST = 4;
+/** System mode: an app's worker with no Visit ends after this long, and gives its memory back. */
+export const APP_WORKER_IDLE_MS = 10 * 60_000;
 /** Of the browsers a computer takes at once, what one app's Visits may have: half, and 2 where it takes 2. */
 export const appVisitsAtOnce = (browsers: number) => Math.min(browsers, Math.max(2, Math.floor(browsers / 2)));

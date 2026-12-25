@@ -8,7 +8,7 @@ import {
   accountLauncher,
   agentHome,
   PROBE_AGENT_UID,
-  readAgentUsers,
+  readAgentsOnly,
   trustedRootFile,
   underMaskedRoot,
 } from "./agent-users";
@@ -149,7 +149,7 @@ async function probe(
   if (!networkLauncher) return null;
   if (!networkAuthRoute) return "The agents' networks don't route the sign-in's user";
   // Only a real agent's uid: the network hook starts namespaces for nothing else.
-  const agent = readAgentUsers(c.home)[0];
+  const agent = readAgentsOnly(c.home)[0];
   if (!agent) return SELF_CHECK_DEFERRED;
   c.users.room(account, agent.uid);
   const routed: AgentUser = { ...agent, networkLauncher, networkMark, networkRevision };

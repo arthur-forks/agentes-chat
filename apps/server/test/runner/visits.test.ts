@@ -616,7 +616,7 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
 
   test("goes into the field, and nothing of the Visit says it again", async () => {
     const { run, type, value } = await typed();
-    expect((await type("#pass", SECRET)).answer).toEqual({ value: null });
+    expect((await type("#pass", SECRET)).answer).toEqual({ value: "shop.example.com" });
     expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
     expect(await value({ verb: "text", target: "#loud" })).toBe("•••");
     expect(await value({ verb: "text", target: "#coded" })).toBe("•••");
@@ -670,7 +670,7 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
       ["#note", "two\nlines"],
       ["#day", "2026-12-24"],
     ] as const) {
-      expect((await type(target, secret)).answer).toEqual({ value: null });
+      expect((await type(target, secret)).answer).toEqual({ value: "shop.example.com" });
       expect(await value({ verb: "text", target: "#echo" })).toBe("you typed •••.");
     }
     await type("#tax", "12345678909");
@@ -690,7 +690,7 @@ describe.skipIf(!canVisit)("a password the platform types", () => {
     expect(await other.value({ verb: "text", target: "#echo" })).toBe("");
     // A page that goes elsewhere as the field is found: typed whole into one page, never half into each.
     const moving = await typed("/moves");
-    expect((await moving.type("#pass", SECRET)).answer).toEqual({ value: null });
+    expect((await moving.type("#pass", SECRET)).answer).toEqual({ value: "shop.example.com" });
   });
 
   test("one too short to be masked is refused", async () => {

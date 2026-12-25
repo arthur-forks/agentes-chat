@@ -208,7 +208,7 @@ export class VisitPage {
   /** Does one command. A refusal is an answer; it throws `VisitOver` alone. */
   run = (command: PlainCommand) => this.answer(() => this.does(command));
 
-  /** Types what an app may never read, only on a page of `hosts`. */
+  /** Types what an app may never read, only on a page of `hosts`; answers with the page's, for the record of its use. */
   fillSecret = (target: VisitTarget, hosts: readonly string[], value: string) =>
     this.answer(() => this.typeSecret(target, hosts, value));
 
@@ -532,16 +532,17 @@ export class VisitPage {
    * Whole, by one step inside the page that first makes sure of where it is: key by key, a page that moves on or takes
    * the focus elsewhere halfway would have the rest typed where it can be read.
    */
-  private async typeSecret(target: VisitTarget, hosts: readonly string[], value: string): Promise<null> {
+  private async typeSecret(target: VisitTarget, hosts: readonly string[], value: string): Promise<string> {
     if ([...value].length < APP_VISIT_SECRET_LEAST)
       throw new Refused({ code: "invalid_input", what: said(target), reason: "too_short" });
     await this.fieldOf(target);
     // Before it is typed: from then on the page may say it back.
     this.secrets.add(value);
+    let host = "";
     await this.until(target, async (element) => {
       await this.stands();
       const url = urlOf(await this.address());
-      const host = url ? hostOf(url) : "";
+      host = url ? hostOf(url) : "";
       if (!url || !hosts.some((one) => hostTakesIn(one, host)))
         throw new Refused({ code: "host_not_approved", what: host, reason: "account" });
       const typed = await this.call("secret", element, url.origin, value);
@@ -554,7 +555,7 @@ export class VisitPage {
       .then((elements) => this.call("kept", elements))
       .then((kept) => typeof kept === "string" && this.secrets.add(kept))
       .catch(() => {});
-    return null;
+    return host;
   }
 
   private insert = (text: string) => this.input([{ method: "Input.insertText", params: { text } }]);

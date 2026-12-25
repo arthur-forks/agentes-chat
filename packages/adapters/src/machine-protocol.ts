@@ -5063,6 +5063,8 @@ export type ServerFrame =
       heartbeatMs: number;
       /** Only the workspace’s managed computer observes its agents’ public route. */
       observeEgress?: boolean;
+      /** `VISITS_PROTOCOL`: this is the workspace's managed computer, which has no switch for apps' browsers. */
+      managed?: boolean;
       /**
        * `EGRESS_SHARE_PROTOCOL`, the workspace's managed computer alone: it offers its network guard a local SOCKS5
        * socket whose connections go out through a computer a person lent (ADR 0237).
