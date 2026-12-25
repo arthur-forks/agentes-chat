@@ -1152,7 +1152,7 @@
           "download": "Scarica il file dell'altro spazio di lavoro",
           "where": "Lì, in Impostazioni › Importa ed esporta › Scarica il file.",
           "open": "Apri {{org}} in una nuova scheda",
-          "drop": "Trascina qui il .json"
+          "drop": "Trascinalo qui"
         },
         "lead": "Il tuo assistente legge {{app}} su questo computer e scrive un file dove scegli tu. Controlli tutto prima che venga creato qualcosa.",
         "leadCommand": "Il comando legge {{app}} su questo computer e scrive un file dove scegli tu. Controlli tutto prima che venga creato qualcosa.",
@@ -1226,7 +1226,7 @@
         "hermes": "In un terminale, esegui `hermes profile export` con il nome del profilo e trascina qui il .tar.gz. Oppure trascina la cartella `~/.hermes` per portare tutti i profili.",
         "openclaw": "Trascina l'intera cartella `~/.openclaw` (porta tutti gli agenti) o solo uno spazio di lavoro. Su Mac, ⌘⇧. mostra le cartelle nascoste nella finestra di scelta file.",
         "paperclip": "Trascina la cartella del pacchetto (quella con COMPANY.md), rilascia un suo .zip o incolla il suo link GitHub.",
-        "agenteschat": "Nell'altro spazio di lavoro: Impostazioni → Importa ed esporta → Scarica il file. Poi trascina qui il .json."
+        "agenteschat": "Nell'altro spazio di lavoro: Impostazioni → Importa ed esporta → Scarica il file. Poi trascinalo qui."
       },
       "request": {
         "grok-bot": {
@@ -6847,6 +6847,8 @@
       "browserProfileRequest": "<b>{{name}}</b> chiede un profilo browser in più per <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> ha preso il controllo dello schermo del computer di <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> ha collegato il tuo piano {{plan}} a <b>{{agent}}</b>",
+      "planNearWeekly": "<b>{{plan}}</b> ha usato il {{percent}}% del suo limite settimanale",
+      "planNearMonthly": "<b>{{plan}}</b> ha usato il {{percent}}% del suo limite mensile",
       "planServes": "Il tuo {{plan}} ora serve tutto il workspace",
       "planModelDropped": "{{model}} è uscito da {{plan}}. <b>{{name}}</b> usa {{runs}} finché non scegli un altro modello.",
       "audienceNarrowed": "Ora solo tu puoi parlare con <b>{{name}}</b>: il piano di un'altra persona non c'è più e il tuo risponde solo a te.",
@@ -7738,9 +7740,6 @@
       "more": "Altro",
       "advanced": "Avanzate"
     },
-    "advanced": {
-      "tools": "Strumenti e regole"
-    },
     "ficha": {
       "with": "Con chi lavora {{name}}",
       "computer": "Computer"
@@ -7889,18 +7888,15 @@
       "diff": "Cosa è cambiato nelle istruzioni"
     },
     "access": {
-      "search": "Cerca un'app o un'area",
-      "filter": "Filtra",
-      "filters": {
-        "all": "Tutti",
-        "on": "Con accesso",
-        "ask": "Chiedono l'approvazione"
-      },
+      "asksBefore_one": "Chiede prima di {{count}} azione",
+      "asksBefore_many": "Chiede prima di {{count}} di azioni",
+      "asksBefore_other": "Chiede prima di {{count}} azioni",
+      "approves_one": "Esegue {{count}} azione senza chiedere",
+      "approves_many": "Esegue {{count}} di azioni senza chiedere",
+      "approves_other": "Esegue {{count}} azioni senza chiedere",
       "setAll": "Cambia tutti",
       "connectorsPersonal": "Le tue app",
-      "builtin": "Integrati in agentes",
-      "noneHere": "Niente in questo filtro",
-      "fineTune": "Le impostazioni fini, strumento per strumento, sono in App. Qui c'è un livello per app.",
+      "builtin": "Strumenti integrati",
       "always": {
         "title": "Sempre approvato",
         "help": "Viene eseguito senza chiedere, con qualsiasi valore.",
@@ -18624,9 +18620,7 @@
       "seconds_other": "{{count}} secondi"
     },
     "agent": {
-      "title": "Database",
       "levelText": "Interroga le tabelle consentite dalle regole, in sola lettura.",
-      "rulesOf": "Regole in {{name}}",
       "saved": "Accesso al database di {{name}} salvato.",
       "allDatabases": "Tutti i database di {{name}}",
       "someDatabases_one": "{{count}} database di {{name}}",
@@ -18794,25 +18788,16 @@
       "saved": "Indirizzi di {{address}} salvati."
     },
     "agent": {
-      "title": "Email",
-      "none": "{{org}} non ha ancora collegato nessuna email.",
       "canDelete": "Può eliminare email",
       "canDeleteHelp": "Anche se attivo, ogni eliminazione chiede l'approvazione, a meno che l'agente non chieda mai.",
       "rules": "Regole",
-      "rulesOf": "Regole per {{address}}",
-      "rulesCount_one": "{{count}} regola",
-      "rulesCount_many": "{{count}} regole",
-      "rulesCount_other": "{{count}} regole",
       "save": "Salva",
       "saved": "Email di {{name}} salvata.",
-      "unsaved": "Modifiche non salvate",
       "warning": "Legge le email di chiunque e invia senza chiedere: un'email malevola potrebbe provare a ingannare l'agente.",
-      "pending": "Non ha finito di collegarsi.",
       "needsReconnect": "Gli agenti non possono usarla finché non viene ricollegata.",
       "ownerOnly": "Solo {{name}} dà accesso a questa casella.",
       "ownerOnlyUnknown": "Solo la persona che ha collegato questa casella può dare l'accesso.",
       "onlyYou": "{{name}} usa questa casella solo per te, nella tua DM.",
-      "onlyYouAll": "{{name}} usa le tue caselle solo per te, nella tua DM.",
       "remove": "Rimuovi accesso",
       "removed": "{{name}} non ha più accesso a {{address}}.",
       "saveError": {
@@ -21255,11 +21240,11 @@
       "workspace": "Spazio di lavoro",
       "paused": "{{name}} (in pausa)",
       "write": "Leggere e inviare attività agli agenti",
-      "writeHelp": "Invia messaggi a tuo nome e legge le risposte.",
+      "writeHelp": "Invia messaggi e file a tuo nome e legge le risposte.",
       "manage": "Tutto ciò che puoi fare",
       "manageHelp": "Cambia anche agenti, routine, canali e impostazioni per te, solo dove i tuoi permessi lo consentono.",
       "read": "Sola lettura",
-      "readHelp": "Vede agenti, canali, pagine della wiki e risposte, senza inviare nulla.",
+      "readHelp": "Vede agenti, canali, pagine della wiki, file e risposte, senza inviare nulla.",
       "never": "L'app non può mai fare più di te.",
       "neverLine": "Mai più di quanto puoi fare tu: non decide un'approvazione che non potresti decidere, non cambia ciò che i tuoi permessi non consentono e non vede ciò che non puoi vedere.",
       "startedNow": "Continua solo se hai avviato questo collegamento proprio ora.",
@@ -21391,6 +21376,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Ha fatto il merge in {{repo}} senza chiedere",
+      "approvalRuleAdded": "Ha approvato per sempre un'azione di un agente",
+      "approvalRuleRemoved": "Ha fatto tornare a chiedere approvazione un'azione di un agente",
       "accentChanged": "Ha cambiato il colore di accento dello spazio di lavoro",
       "routineScriptUndone": "Ha restituito una routine al suo agente",
       "pattern": "{{verb}} {{area}}",
@@ -21609,7 +21596,7 @@
       },
       "apps": {
         "connected": "Ha collegato {{app}}",
-        "scopes_changed": "Ha permesso a {{app}} di inviare attività",
+        "scopes_changed": "Ha dato più accesso a {{app}}",
         "disconnected": "Ha scollegato {{app}}",
         "token_created": "Ha creato il token personale {{app}}",
         "token_revoked": "Ha revocato il token personale {{app}}",
@@ -22084,6 +22071,8 @@
       "title": "Importa",
       "exportTitle": "Esporta",
       "download": "Scarica il file",
+      "holdsLine": "Include la wiki e i file. Mai chiavi, password, accessi o conversazioni.",
+      "missingFiles": "Non è stato possibile leggere questi file dallo spazio di archiviazione, quindi non sono in questo .zip:",
       "neverLine": "Non include mai chiavi, password, accessi o conversazioni.",
       "whatsIn": "Cosa c'è nel file",
       "apps": {
@@ -24801,7 +24790,7 @@
       "connectors": "App e caselle di posta vengono scollegate"
     },
     "undo": "Qualsiasi Proprietario può ripristinarlo fino al {{date}} alle {{time}}. Dopo, non si torna indietro.",
-    "export": "Vuoi tenere i suoi agenti? <export>Prima esportali</export>. Il file contiene agenti, skill e routine, non conversazioni né file.",
+    "export": "Vuoi tenere i suoi agenti? <export>Prima esportali</export>. Il file contiene agenti, skill, routine, pagine della wiki e file condivisi, non conversazioni.",
     "bucket": "I file nel tuo storage restano lì.",
     "github": "L'app GitHub resta installata su GitHub. Rimuovila da lì.",
     "plan": "Il suo piano non si rinnova più. Nulla viene rimborsato.",

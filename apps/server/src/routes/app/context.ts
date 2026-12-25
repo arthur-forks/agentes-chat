@@ -27,6 +27,7 @@ import { createMiddleware } from "hono/factory";
 import { type Auth, type SessionUser, sessionOf, sessionUser, signInPageUrl } from "../../auth";
 import { apiError, errorResponse, validationHook } from "../../http/errors";
 import { trustedLoopbackOrigin } from "../../http/native-hosts";
+import { attachmentHeaders } from "../../http/stored-file";
 import type { Logger } from "../../logger";
 import type { AppExtras } from "./extras";
 
@@ -387,6 +388,12 @@ export const body = <T extends z.ZodType>(schema: T) => ({
 });
 export const OrgParams = z.object({ orgId: z.uuid().openapi({ param: { name: "orgId", in: "path" } }) });
 export const noContent = { 204: { description: "Done" } };
+
+/** A zip's headers, for one made as it is sent: kept nowhere, its bytes left as they are. */
+export const zipHeaders = (filename: string) => ({
+  ...attachmentHeaders({ contentType: "application/zip", filename }),
+  "cache-control": "private, no-store, no-transform",
+});
 
 export const iso = (d: Date | null) => (d ? d.toISOString() : null);
 

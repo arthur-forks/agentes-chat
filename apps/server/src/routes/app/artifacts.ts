@@ -65,6 +65,7 @@ import {
   OrgParams,
   requireSession,
   security,
+  zipHeaders,
 } from "./context";
 import { exportLive, exportsLive } from "./live-engine";
 
@@ -1365,10 +1366,7 @@ export function artifactRoutes(deps: AppDeps) {
       }
       const { entries, ...zip } = await driveZip(artifacts(), userId, orgId, { files, folders });
       if (check) return c.json(zip, 200);
-      return c.body(zipStream(entries()), 200, {
-        ...attachmentHeaders({ contentType: "application/zip", filename: zip.name }),
-        "cache-control": "private, no-store, no-transform",
-      });
+      return c.body(zipStream(entries()), 200, zipHeaders(zip.name));
     },
   );
 

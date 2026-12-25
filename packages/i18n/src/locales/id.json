@@ -1108,7 +1108,7 @@
           "download": "Unduh file dari ruang kerja lain",
           "where": "Di sana, di Pengaturan › Impor dan ekspor › Unduh file.",
           "open": "Buka {{org}} di tab baru",
-          "drop": "Letakkan .json di sini"
+          "drop": "Letakkan di sini"
         },
         "lead": "Asistenmu membaca {{app}} di komputer ini dan menulis file di tempat yang kamu pilih. Kamu memeriksa semuanya sebelum apa pun dibuat.",
         "leadCommand": "Perintah ini membaca {{app}} di komputer ini dan menulis file di tempat yang kamu pilih. Kamu memeriksa semuanya sebelum apa pun dibuat.",
@@ -1160,7 +1160,7 @@
         "hermes": "Di terminal, jalankan `hermes profile export` dengan nama profilnya lalu letakkan .tar.gz di sini. Atau seret folder `~/.hermes` untuk membawa semua profil.",
         "openclaw": "Seret seluruh folder `~/.openclaw` (membawa semua agen) atau satu ruang kerja saja. Di Mac, ⌘⇧. menampilkan folder tersembunyi di pemilih file.",
         "paperclip": "Seret folder paket (yang berisi COMPANY.md), letakkan .zip-nya, atau tempel tautan GitHub-nya.",
-        "agenteschat": "Di ruang kerja lain: Pengaturan → Impor dan ekspor → Unduh file. Lalu letakkan .json di sini."
+        "agenteschat": "Di ruang kerja lain: Pengaturan → Impor dan ekspor → Unduh file. Lalu letakkan di sini."
       },
       "request": {
         "grok-bot": {
@@ -6371,6 +6371,8 @@
       "browserProfileRequest": "<b>{{name}}</b> meminta satu profil browser lagi untuk <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> mengambil alih layar komputer <b>{{agent}}</b>",
       "planLent": "<b>{{name}}</b> menghubungkan paket {{plan}} kamu ke <b>{{agent}}</b>",
+      "planNearWeekly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas mingguannya",
+      "planNearMonthly": "<b>{{plan}}</b> sudah memakai {{percent}}% dari batas bulanannya",
       "planServes": "{{plan}} kamu sekarang melayani seluruh workspace",
       "planModelDropped": "{{model}} keluar dari {{plan}}. <b>{{name}}</b> memakai {{runs}} sampai kamu memilih model lain.",
       "audienceNarrowed": "Sekarang hanya kamu yang bisa bicara dengan <b>{{name}}</b>: paket milik orang lain sudah dilepas, dan paketmu sendiri hanya menjawab kamu.",
@@ -7197,9 +7199,6 @@
       "more": "Lainnya",
       "advanced": "Lanjutan"
     },
-    "advanced": {
-      "tools": "Alat dan aturan"
-    },
     "ficha": {
       "with": "Dengan siapa {{name}} bekerja",
       "computer": "Komputer"
@@ -7326,18 +7325,11 @@
       "diff": "Yang berubah di instruksi"
     },
     "access": {
-      "search": "Cari aplikasi atau area",
-      "filter": "Filter",
-      "filters": {
-        "all": "Semua",
-        "on": "Dengan akses",
-        "ask": "Minta persetujuan"
-      },
+      "asksBefore_other": "Bertanya sebelum {{count}} tindakan",
+      "approves_other": "Menjalankan {{count}} tindakan tanpa bertanya",
       "setAll": "Ubah semua",
       "connectorsPersonal": "Aplikasimu",
-      "builtin": "Bawaan agentes",
-      "noneHere": "Tidak ada apa pun di filter ini",
-      "fineTune": "Pengaturan detail, per alat, ada di Aplikasi. Di sini satu level per aplikasi.",
+      "builtin": "Alat bawaan",
       "always": {
         "title": "Selalu disetujui",
         "help": "Berjalan tanpa bertanya, dengan nilai apa pun.",
@@ -17368,9 +17360,7 @@
       "seconds_other": "{{count}} detik"
     },
     "agent": {
-      "title": "Database",
       "levelText": "Menjalankan query ke tabel yang diizinkan aturan, hanya baca.",
-      "rulesOf": "Aturan di {{name}}",
       "saved": "Akses database {{name}} tersimpan.",
       "allDatabases": "Semua database {{name}}",
       "someDatabases_other": "{{count}} database {{name}}"
@@ -17536,23 +17526,16 @@
       "saved": "Alamat {{address}} tersimpan."
     },
     "agent": {
-      "title": "Email",
-      "none": "{{org}} belum menghubungkan email apa pun.",
       "canDelete": "Boleh menghapus email",
       "canDeleteHelp": "Meski aktif, setiap penghapusan perlu persetujuan, kecuali agen tidak pernah bertanya.",
       "rules": "Aturan",
-      "rulesOf": "Aturan untuk {{address}}",
-      "rulesCount_other": "{{count}} aturan",
       "save": "Simpan",
       "saved": "Email {{name}} tersimpan.",
-      "unsaved": "Ada perubahan yang belum disimpan",
       "warning": "Membaca email dari siapa pun dan mengirim tanpa bertanya: email berbahaya bisa mencoba mengelabui agen.",
-      "pending": "Belum selesai terhubung.",
       "needsReconnect": "Agen tidak bisa memakainya sampai dihubungkan ulang.",
       "ownerOnly": "Hanya {{name}} yang memberi akses ke kotak surat ini.",
       "ownerOnlyUnknown": "Hanya orang yang menghubungkan kotak surat ini yang bisa memberi akses.",
       "onlyYou": "{{name}} memakai kotak surat ini hanya untuk Anda, di DM Anda.",
-      "onlyYouAll": "{{name}} memakai kotak suratmu hanya untukmu, di DM-mu.",
       "remove": "Cabut akses",
       "removed": "{{name}} tidak lagi punya akses ke {{address}}.",
       "saveError": {
@@ -19923,11 +19906,11 @@
       "workspace": "Ruang kerja",
       "paused": "{{name}} (dijeda)",
       "write": "Membaca dan mengirim tugas ke agen",
-      "writeHelp": "Mengirim pesan atas namamu dan membaca balasannya.",
+      "writeHelp": "Mengirim pesan dan file atas namamu dan membaca balasannya.",
       "manage": "Semua yang bisa kamu lakukan",
       "manageHelp": "Juga mengubah agen, rutinitas, kanal, dan pengaturan untukmu, hanya di mana izinmu mengizinkan.",
       "read": "Hanya baca",
-      "readHelp": "Melihat agen, kanal, halaman wiki, dan balasan, tanpa mengirim apa pun.",
+      "readHelp": "Melihat agen, kanal, halaman wiki, file, dan balasan, tanpa mengirim apa pun.",
       "never": "Aplikasi ini tidak pernah bisa melakukan lebih dari kamu.",
       "neverLine": "Tidak pernah lebih dari yang bisa kamu lakukan sendiri: tidak memutuskan persetujuan yang tidak bisa kamu putuskan, tidak mengubah yang tidak diizinkan izinmu, dan tidak melihat yang tidak bisa kamu lihat.",
       "startedNow": "Lanjutkan hanya jika kamu baru saja memulai koneksi ini.",
@@ -20057,6 +20040,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Merge di {{repo}} tanpa bertanya",
+      "approvalRuleAdded": "Menyetujui tindakan agen untuk seterusnya",
+      "approvalRuleRemoved": "Membuat tindakan agen kembali meminta persetujuan",
       "accentChanged": "Mengubah warna aksen ruang kerja",
       "routineScriptUndone": "Mengembalikan rutinitas ke agennya",
       "pattern": "{{verb}} {{area}}",
@@ -20262,7 +20247,7 @@
       },
       "apps": {
         "connected": "Menghubungkan {{app}}",
-        "scopes_changed": "Mengizinkan {{app}} mengirim tugas",
+        "scopes_changed": "Memberi {{app}} akses lebih luas",
         "disconnected": "Memutuskan {{app}}",
         "token_created": "Membuat token pribadi {{app}}",
         "token_revoked": "Mencabut token pribadi {{app}}",
@@ -20727,6 +20712,8 @@
       "title": "Impor",
       "exportTitle": "Ekspor",
       "download": "Unduh file",
+      "holdsLine": "Menyertakan wiki dan file. Tidak pernah kunci, kata sandi, login, atau percakapan.",
+      "missingFiles": "File-file ini tidak bisa dibaca dari penyimpanan, jadi tidak ada di .zip ini:",
       "neverLine": "Tidak pernah menyertakan kunci, kata sandi, login, atau percakapan.",
       "whatsIn": "Isi file ini",
       "apps": {
@@ -23316,7 +23303,7 @@
       "connectors": "Aplikasi dan kotak surat diputuskan"
     },
     "undo": "Pemilik mana pun bisa memulihkannya sampai {{date}} pukul {{time}}. Setelah itu, tidak bisa dibatalkan.",
-    "export": "Mau menyimpan agennya? <export>Ekspor dulu</export>. File-nya berisi agen, skill, dan rutinitas, bukan percakapan atau file.",
+    "export": "Mau menyimpan agennya? <export>Ekspor dulu</export>. File-nya berisi agen, skill, rutinitas, halaman wiki, dan file yang dibagikan, bukan percakapan.",
     "bucket": "File di penyimpananmu sendiri tetap ada di sana.",
     "github": "Aplikasi GitHub tetap terpasang di GitHub. Hapus di sana.",
     "plan": "Paketnya berhenti diperpanjang. Tidak ada pengembalian dana.",

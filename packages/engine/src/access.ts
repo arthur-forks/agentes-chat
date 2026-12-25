@@ -1,5 +1,6 @@
 import { and, asc, type Database, type Executor, eq, inArray, isNotNull, isNull, or, schema } from "@agenteschat/db";
 import { getAgent } from "./agents";
+import { decidesAgentApprovals, keepAgentRule } from "./approval-rules";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
 import { recordAudit } from "./audit";
 import {
@@ -11,15 +12,15 @@ import {
   PERSONAL_BROWSER,
 } from "./browser/types";
 import { caches } from "./cache";
-import { CONNECTOR_CATALOG } from "./connectors/catalog";
+import { CONNECTOR_CATALOG, catalogToolName, fullToolScope, rememberedVerb } from "./connectors/catalog";
 import { connectorGrantValidator, toolPrefixOfConnection } from "./connectors/connections";
-import { classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
+import { COMPOSIO_EXECUTOR, classifiedTools, customScope, isCustom, type ToolAccess } from "./connectors/custom";
 import { exposedToolName } from "./connectors/mcp";
 import { auditLabel, othersLabel, othersPersonal, seesOthersOnAgent } from "./connectors/personal";
 import { activeService } from "./connectors/transport";
 import { sha256 } from "./crypto";
 import { APPS_TOOLS } from "./desktop/person-apps";
-import { ForbiddenError, NotFoundError, ValidationError } from "./errors";
+import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "./errors";
 import { can, type Membership, requirePermission } from "./organizations";
 import { place } from "./places";
 import { isRightHand, isRightHandId, RIGHT_HAND_COMPUTER_GRANTS, RIGHT_HAND_GRANTS } from "./right-hand";
@@ -34,6 +35,7 @@ import {
   freshGrantedKeys,
   grantedScopeKeys,
   grantKey,
+  grantRows,
   holdsConnection,
   impliedByWrite,
   isAllowed,
@@ -48,6 +50,7 @@ import {
   toolDenyScope,
 } from "./tools/scopes";
 import type { UnlistedWhy } from "./tools/types";
+import { appToolName } from "./workspace-apps/call";
 import {
   APP_READ_SCOPE,
   APP_WRITE_SCOPE,
@@ -227,6 +230,11 @@ export interface AccessTool {
   sensitive: boolean;
   /** Only reads (built-in `:read` scopes, MCP `readOnlyHint` or classified as read, catalog read scopes). */
   readOnly: boolean;
+  /**
+   * The name an "Aprovar sempre" rule keeps this tool by, as the gateway reads it (`rememberKinds`). Absent: it never
+   * asks, or it runs other actions and is kept by each of them, so there is nothing to approve ahead of its card.
+   */
+  rule?: string;
   state: AccessState;
 }
 
@@ -504,7 +512,7 @@ const humanize = (name: string) => {
   return words.charAt(0).toUpperCase() + words.slice(1);
 };
 
-type CatalogTool = { name: string; label: string; description: string; sensitive: boolean; readOnly: boolean };
+type CatalogTool = Pick<AccessTool, "name" | "label" | "description" | "sensitive" | "readOnly" | "rule">;
 
 export interface AccessScope {
   scope: string;
@@ -549,7 +557,9 @@ async function offeredApps(db: Database, orgId: string): Promise<Awaited<ReturnT
           name,
           label: tool.title ?? humanize(tool.path.join(" ")),
           description: tool.description,
-          sensitive: appToolChoice(tool, kind, approval) === "ask",
+          ...(appToolChoice(tool, kind, approval) === "ask"
+            ? { sensitive: true, rule: appToolName(tool) }
+            : { sensitive: false }),
           readOnly: kind === "read",
         })),
       };
@@ -602,6 +612,7 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
           description: t.description,
           sensitive: t.access === "approval",
           readOnly: t.access === "read" || t.readOnlyHint === true,
+          ...(t.access === "approval" && t.name !== COMPOSIO_EXECUTOR ? { rule: t.name } : {}),
         });
         byScope.set(scope, list);
       }
@@ -633,13 +644,15 @@ export async function orgToolCatalog(db: Database, orgId: string, options: { vie
         tools: Object.entries(def.tools)
           .filter(([, t]) => t.scope === id)
           .map(([name, t]) => {
-            const exposed = t.ours ? name : exposedToolName(toolPrefixOfConnection(c), name);
+            const exposed = catalogToolName(c, name);
+            const sensitive = isSensitive({ name: exposed, scope: "", sensitive: t.sensitive });
             return {
               name: exposed,
               label: humanize(name),
               description: s.description,
-              sensitive: isSensitive({ name: exposed, scope: "", sensitive: t.sensitive }),
+              sensitive,
               readOnly: id.endsWith(".read"),
+              ...(sensitive ? { rule: rememberedVerb(def, name) ?? exposed } : {}),
             };
           }),
       })),
@@ -757,6 +770,46 @@ async function treeAs(
   const givesApps = managesAgent(agent, actorId, membership) || can(membership, "manage_apps");
   const apps = (await offeredApps(db, orgId)).filter((c) => givesApps || holdsConnection(granted, c.connectionId));
   return treeFor(granted, [...catalog, ...apps], isRightHand(agent));
+}
+
+/**
+ * "Aprovar sempre" for one tool of a connected app before it ever asks (`POST …/agents/{id}/approval-rules`): the rule
+ * its approval card would keep, for who decides the agent's approvals; on a personal connection, for its person alone,
+ * as on its card. Only at "Só o arriscado", the level that reads rules. Requests already waiting stay.
+ */
+export async function addAgentRule(
+  db: Database,
+  actorId: string,
+  orgId: string,
+  agentId: string,
+  input: { connectionId: string; tool: string },
+) {
+  await requirePermission(db, actorId, orgId, "read");
+  const catalog = await orgToolCatalog(db, orgId, { viewer: actorId });
+  const connection = [...catalog, ...(await offeredApps(db, orgId))].find((c) => c.connectionId === input.connectionId);
+  if (!connection) throw new NotFoundError("Connection not found");
+  const known = connection.scopes.some((s) => s.tools.some((tool) => tool.rule === input.tool));
+  await db.transaction(async (tx) => {
+    // Its owner and level stay as checked until the rule is in: a handover running now waits for it and drops it
+    // (`dropAgentRules`).
+    const [agent] = await tx
+      .select({
+        ownerUserId: agents.ownerUserId,
+        ownerRoleId: agents.ownerRoleId,
+        approvalsLevel: agents.approvalsLevel,
+      })
+      .from(agents)
+      .where(and(eq(agents.id, agentId), eq(agents.orgId, orgId), isNull(agents.deletedAt)))
+      .for("share");
+    if (!agent) throw new NotFoundError("Agent not found");
+    const may = connection.ownerUserId
+      ? connection.ownerUserId === actorId
+      : await decidesAgentApprovals(tx, orgId, actorId, agent);
+    if (!may) throw new ForbiddenError("Only the agent's owner or an admin can change this");
+    if (agent.approvalsLevel !== "risky" || !known)
+      throw new ConflictError("This action can't be approved for good", "approval.always_unavailable");
+    await keepAgentRule(tx, actorId, { orgId, agentId, connectionId: input.connectionId }, input.tool);
+  });
 }
 
 /** `GET …/agents/{id}/access`: the effective access as a tree. */
@@ -924,14 +977,19 @@ export async function setAgentAccess(
     throw new ForbiddenError("Only an admin or the agent's owner can change its access");
   }
   const live = await db
-    .select({ id: connectorConnections.id, ownerUserId: connectorConnections.ownerUserId })
+    .select({
+      id: connectorConnections.id,
+      ownerUserId: connectorConnections.ownerUserId,
+      connector: connectorConnections.connector,
+      toolPrefix: connectorConnections.toolPrefix,
+    })
     .from(connectorConnections)
     .where(activeService(orgId));
   const apps = new Set(await workspaceAppIds(db, orgId));
   const offered = new Map(
     (await appOfferings(db, orgId)).map(({ app, tools }) => [app.id, new Set(tools.map((t) => t.name))]),
   );
-  const active = new Set([...live.map((r) => r.id), ...apps]);
+  const active = new Map(live.map((r) => [r.id, r]));
   const current = await freshGrantedKeys(db, orgId, agentId);
   const rows: ScopeGrant[] = [];
   if (input.all) rows.push({ connectionId: null, scope: ALL_TOOLS });
@@ -954,10 +1012,15 @@ export async function setAgentAccess(
   const toolRow = (ref: ToolRef, deny: boolean) => {
     const name = ref.name.trim();
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(name)) throw new ValidationError(`Invalid tool name ${ref.name}`);
-    if (ref.connectionId && !active.has(ref.connectionId)) {
+    if (ref.connectionId && !active.has(ref.connectionId) && !apps.has(ref.connectionId)) {
       throw new ValidationError(`${ref.connectionId} is not an active connection`);
     }
-    return { connectionId: ref.connectionId ?? null, scope: deny ? toolDenyScope(name) : toolAllowScope(name) };
+    // Stored under the name the agent calls, whichever an app opened before or a kept proposal says.
+    const scope = fullToolScope(
+      ref.connectionId ? active.get(ref.connectionId) : null,
+      deny ? toolDenyScope(name) : toolAllowScope(name),
+    );
+    return { connectionId: ref.connectionId ?? null, scope };
   };
   for (const ref of input.tools?.allow ?? []) {
     const row = toolRow(ref, false);
@@ -1071,11 +1134,9 @@ export async function setAgentAccess(
  * for the right hand the scopes it holds in code too, so a save made from this list turns none of them off.
  */
 export async function replaceableGrants(db: Executor, orgId: string, agentId: string): Promise<ScopeGrant[]> {
-  const rows = await db
-    .select({ connectionId: agentScopes.connectionId, scope: agentScopes.scope })
-    .from(agentScopes)
-    .where(and(eq(agentScopes.orgId, orgId), eq(agentScopes.agentId, agentId), notMailGrant(orgId)))
-    .orderBy(asc(agentScopes.createdAt), asc(agentScopes.scope));
+  const rows = (
+    await grantRows(db, and(eq(agentScopes.orgId, orgId), eq(agentScopes.agentId, agentId), notMailGrant(orgId)))
+  ).map(({ connectionId, scope }) => ({ connectionId, scope }));
   if (!(await isRightHandId(db, orgId, agentId))) return rows;
   const held = new Set(rows.map((r) => grantKey(r.connectionId, r.scope)));
   return [
@@ -1385,8 +1446,11 @@ export async function accessLinesAt(db: Database, orgId: string, wanted: WantedA
       return { id: app.id, label: app.label, on, level, scopes: readScopes() };
     }
     const listed = (c?.scopes ?? []).flatMap((s) => s.tools);
+    const labeled = (words: string) => listed.find((x) => x.label.toLowerCase() === words.toLowerCase());
     const named = tools.map((t) => ({
-      tool: listed.find((x) => x.name === t.name) ?? listed.find((x) => x.label.toLowerCase() === t.name.toLowerCase()),
+      // A catalog tool's label is its bare name in words: "send_message" finds it too.
+      tool:
+        listed.find((x) => x.name === t.name) ?? labeled(t.name) ?? (c?.custom ? undefined : labeled(humanize(t.name))),
       ...t,
     }));
     const unknown = named.filter((t) => !t.tool).map((t) => t.name);
@@ -1528,15 +1592,13 @@ export async function accessMatrix(db: Database, actorId: string, orgId: string)
     .filter((a) => managesAgent(a, actorId, membership))
     .map((a) => ({ id: a.id, name: a.name, handle: a.handle }));
   const grants = agentRows.length
-    ? await db
-        .select({ agentId: agentScopes.agentId, connectionId: agentScopes.connectionId, scope: agentScopes.scope })
-        .from(agentScopes)
-        .where(
-          inArray(
-            agentScopes.agentId,
-            agentRows.map((a) => a.id),
-          ),
-        )
+    ? await grantRows(
+        db,
+        inArray(
+          agentScopes.agentId,
+          agentRows.map((a) => a.id),
+        ),
+      )
     : [];
   const cells: Record<string, Record<string, AccessState>> = {};
   for (const a of agentRows) {

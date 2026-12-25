@@ -1,6 +1,6 @@
 import { createMemoryRateLimiter } from "@agenteschat/adapters";
 import { schema } from "@agenteschat/db";
-import { type AppPrincipal, createAppsMcpHandler } from "../src";
+import { type AppPrincipal, type AppsServices, createAppsMcpHandler } from "../src";
 import type { Fixture } from "./fixtures";
 
 /** `/mcp` as one person's app calls it: each call's whole answer, as text and as data. */
@@ -22,12 +22,18 @@ export async function mcpAppOf(f: Fixture) {
     orgName: "Acme",
     userId: f.owner.id,
     personName: "Ana",
-    scopes: ["read", "write", "manage"],
+    scopes: ["read", "write", "manage", "files"],
     app: { name: "Test app", brand: null, host: null, kind: "token" },
     refusal: null,
   };
   const serve = createAppsMcpHandler(
-    { db: f.db, pubsub: f.pubsub, rateLimiter: createMemoryRateLimiter(), publicUrl: "https://chat.example.com" },
+    {
+      db: f.db,
+      pubsub: f.pubsub,
+      rateLimiter: createMemoryRateLimiter(),
+      publicUrl: "https://chat.example.com",
+      services: { artifacts: () => f.artifactDeps } as unknown as AppsServices,
+    },
     { version: "test", maxBodyBytes: 131_072 },
   );
   let id = 0;

@@ -127,7 +127,6 @@
       "machines.os.windows",
       "machines.thisMac.device.mac",
       "machines.thisMac.device.windows",
-      "mail.agent.title",
       "mail.choice.gmail.name",
       "mail.choice.icloud.name",
       "mail.choice.outlook.name",
@@ -2150,7 +2149,6 @@
       "machines.thisMac.device.linux",
       "machines.thisMac.device.mac",
       "machines.thisMac.device.windows",
-      "mail.agent.title",
       "mail.choice.gmail.name",
       "mail.choice.icloud.name",
       "mail.choice.outlook.name",
@@ -2512,7 +2510,6 @@
       "agentComputer.button",
       "agentComputer.phone.trackpad",
       "agentComputer.state.offline",
-      "agentPage.access.filter",
       "agentPage.activity.filters.routines",
       "agentPage.activity.routine",
       "agentPage.activity.runs",
@@ -2648,7 +2645,6 @@
       "connectors.title",
       "connectors.tools",
       "connectors.toolsCount",
-      "database.agent.title",
       "database.count",
       "database.database",
       "database.host",
@@ -3852,7 +3848,6 @@
       "access.area.browser",
       "access.area.desktop",
       "agentComputer.phone.trackpad",
-      "agentPage.access.filter",
       "agentPage.fields.model",
       "agentPage.work.brain.planModel",
       "agentPage.work.cell.browser",
@@ -3955,7 +3950,6 @@
       "machines.thisMac.device.mac",
       "machines.thisMac.device.windows",
       "machines.workspace",
-      "mail.agent.title",
       "mail.choice.gmail.name",
       "mail.choice.icloud.name",
       "mail.choice.outlook.name",
@@ -5450,7 +5444,8 @@
       "settings.machine.agents",
       "files.album.videos",
       "menu.title",
-      "calendar.line"
+      "calendar.line",
+      "phoneCall.camera"
     ],
     "ja": [
       "devices.os.android",
@@ -5542,7 +5537,8 @@
       "voice.nowPlayingFile",
       "menu.title",
       "calendar.line",
-      "chart.item"
+      "chart.item",
+      "phoneCall.speaker"
     ],
     "tr": [
       "devices.os.android",

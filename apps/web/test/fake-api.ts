@@ -1008,6 +1008,8 @@ export interface FakeState {
   deletionPlan?: AccountDeletionPlan;
   /** Make `orgs.deleteWorkspace` and `account.delete` fail with this error (`reauth.code_wrong`…). */
   deletionError?: ApiError;
+  /** What asking for the workspace's zip answers, refused. */
+  exportError?: ApiError;
   /** Make `orgs.deletionCode` and `account.deletionCode` fail with this error (`reauth.code_wait`…). */
   codeError?: ApiError;
   /** Make `account.addPassword` fail with this error (`reauth.sign_in`…). */
@@ -2996,13 +2998,12 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         state.sidebarToolOrder = order ? [...order] : undefined;
         return [...(order ?? sidebarItemOrder(personalOrg(orgId)))];
       },
-      // Like the server, the answer always says who is hidden, and a save without it keeps them.
+      // Like the server, the answer always says who is hidden, and a save keeps the parts left out.
       sidebarView: async () =>
         structuredClone({ hiddenAgents: [], ...(state.sidebarView ?? { agentSort: "workspace", pins: null }) }),
       setSidebarView: async (orgId, view) => {
         log("orgs.setSidebarView", orgId, view);
-        const hiddenAgents = view.hiddenAgents ?? state.sidebarView?.hiddenAgents ?? [];
-        state.sidebarView = structuredClone({ ...view, hiddenAgents });
+        state.sidebarView = structuredClone({ hiddenAgents: [], ...state.sidebarView, ...view });
         return structuredClone(state.sidebarView);
       },
       setAvatar: async (orgId, input) => {
@@ -4394,6 +4395,11 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
         return sources;
       },
       exportUrl: (orgId) => `/api/app/organizations/${orgId}/export`,
+      exportZip: async (orgId) => {
+        log("imports.exportZip", orgId);
+        if (state.exportError) throw state.exportError;
+        return { url: `/api/app/organizations/${orgId}/export/zip`, name: "agentes-chat-2026-12-25.zip" };
+      },
       // Like the backend: `<agent's name>/<path>` in the Drive, never over a name already there, never a key file.
       copyFile: async (orgId, { file, ...input }) => {
         log("imports.copyFile", orgId, input);
@@ -5083,6 +5089,21 @@ export function createFakeHttpApi(state: FakeState): Omit<HttpApi, FakedParts> {
       rules: async (orgId, agentId) => {
         log("approvals.rules", orgId, agentId);
         return structuredClone(state.approvalRules?.[agentId] ?? []);
+      },
+      addRule: async (orgId, agentId, input) => {
+        log("approvals.addRule", orgId, agentId, input);
+        const mine = state.approvalRules?.[agentId] ?? [];
+        mine.push({
+          id: id("rule"),
+          connectionId: input.connectionId,
+          server: "",
+          tool: input.tool,
+          toolLabel: input.tool,
+          action: "",
+          createdByUserId: state.me?.user.id ?? null,
+          createdAt: new Date().toISOString(),
+        });
+        state.approvalRules = { ...state.approvalRules, [agentId]: mine };
       },
       removeRule: async (orgId, agentId, ruleId) => {
         log("approvals.removeRule", orgId, agentId, ruleId);

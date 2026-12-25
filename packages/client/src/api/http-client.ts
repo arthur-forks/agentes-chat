@@ -1473,6 +1473,10 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         if (input.note) form.append("note", input.note);
         return files.upload<ImportedFile>(`${org(orgId)}/imports/files`, form);
       },
+      exportZip: async (orgId) => {
+        const path = `${org(orgId)}/export/zip`;
+        return { ...(await request<{ name: string }>(`${path}?check=1`)), url: `${base}${path}` };
+      },
       exportUrl: (orgId) => `${base}${org(orgId)}/export`,
       apps: async (orgId) => (await request<{ apps: WorkspaceAppData[] }>(`${org(orgId)}/workspace-app-data`)).apps,
       prepareApp: (orgId, appId, { what, ...folder }) =>
@@ -1641,6 +1645,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<{ approvals: Approval[]; skipped: string[] }>(`${org(orgId)}/approvals/decide`, { json: input }),
       rules: async (orgId, agentId) =>
         (await request<{ rules: ApprovalRule[] }>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules`)).rules,
+      addRule: (orgId, agentId, input) =>
+        request<void>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules`, { json: input }),
       removeRule: (orgId, agentId, ruleId) =>
         request<void>(`${org(orgId)}/agents/${enc(agentId)}/approval-rules/${enc(ruleId)}`, { method: "DELETE" }),
       covers: (orgId) => request<ApprovalCovers>(`${org(orgId)}/me/approval-cover`),

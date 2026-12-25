@@ -1,6 +1,6 @@
 {
-  "id": "c9d37829-0696-4227-b7b6-3e5ef84ce983",
-  "prevId": "ee2bf7a9-51e9-4cd1-a863-200c2aa21dec",
+  "id": "133573eb-4fa4-4266-bbbd-4e89e1bf219c",
+  "prevId": "7feb2e37-3646-4548-9260-973771a8f200",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -27040,6 +27040,12 @@
           "notNull": true,
           "default": false
         },
+        "restart": {
+          "name": "restart",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
         "until": {
           "name": "until",
           "type": "timestamp with time zone",
@@ -31350,34 +31356,6 @@
           ],
           "isUnique": false,
           "where": "\"audit_log\".\"run_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
           "concurrently": true,
           "method": "btree",
           "with": {}

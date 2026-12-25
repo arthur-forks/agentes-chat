@@ -92,6 +92,7 @@ import {
   accountsToRemove,
   forgetRemovedAccount,
   type MachineAccountRef,
+  ownNearLimit,
   ownUsageSwitched,
   storeOwnUsage,
   syncMachineAccounts,
@@ -1180,6 +1181,7 @@ export function createMachineHub(deps: MachineHubDeps) {
   async function accept(conn: MachineConnection, frame: Extract<RunnerFrame, { type: "hello" }>) {
     if (conn.machineId || conn.authing) return;
     conn.authing = true;
+    const heardAt = new Date();
     if (frame.protocol < MIN_RUNNER_PROTOCOL) {
       return refuse(
         conn,
@@ -1423,6 +1425,7 @@ export function createMachineHub(deps: MachineHubDeps) {
     await onManagedMachineHello({ db, pubsub, readyEmail }, machine).catch((error) =>
       deps.log?.warn("managed machine hello failed", { machineId: machine.id, error: String(error) }),
     );
+    await ownNearLimit({ db, pubsub }, machine, machine.executors?.ownUsage ?? {}, ownUsage);
     if (frame.browser?.chromeMissing && !machine.executors?.browser?.chromeMissing) {
       await chromeWentMissing({ ...machine, os: frame.os }, frame.access?.tools.browser === true).catch((error) =>
         deps.log?.warn("missing Chrome notice failed", { machineId: machine.id, error: String(error) }),
@@ -1470,6 +1473,7 @@ export function createMachineHub(deps: MachineHubDeps) {
           { db, pubsub, call: frame.protocol >= KEEP_RUNNING_PROTOCOL ? holdCall : null },
           machine.id,
           frame.holds,
+          heardAt,
         ).catch((error) => deps.log?.warn("hold reconcile failed", { machineId: machine.id, error: String(error) })),
     );
     // Missions on this machine: queued messages and `.agentes/` files go out now (not in this frame's path).

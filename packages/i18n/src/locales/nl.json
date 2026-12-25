@@ -1130,7 +1130,7 @@
           "download": "Download het bestand van de andere werkruimte",
           "where": "Daar, in Instellingen › Importeren en exporteren › Het bestand downloaden.",
           "open": "{{org}} openen in een nieuw tabblad",
-          "drop": "Sleep de .json hierheen"
+          "drop": "Sleep het hierheen"
         },
         "lead": "Je assistent leest {{app}} op deze computer en schrijft een bestand waar jij kiest. Jij controleert alles voordat er iets wordt aangemaakt.",
         "leadCommand": "De opdracht leest {{app}} op deze computer en schrijft een bestand waar jij kiest. Jij controleert alles voordat er iets wordt aangemaakt.",
@@ -1193,7 +1193,7 @@
         "hermes": "Voer in een terminal `hermes profile export` uit met de naam van het profiel en sleep de .tar.gz hierheen. Of sleep de map `~/.hermes` om alle profielen mee te nemen.",
         "openclaw": "Sleep de hele map `~/.openclaw` (die neemt elke agent mee) of alleen één workspace. Op een Mac toont ⌘⇧. verborgen mappen in de bestandskiezer.",
         "paperclip": "Sleep de pakketmap (die met COMPANY.md), sleep er een .zip van hierheen of plak de GitHub-link.",
-        "agenteschat": "In de andere werkruimte: Instellingen → Importeren en exporteren → Het bestand downloaden. Sleep daarna de .json hierheen."
+        "agenteschat": "In de andere werkruimte: Instellingen → Importeren en exporteren → Het bestand downloaden. Sleep het daarna hierheen."
       },
       "request": {
         "grok-bot": {
@@ -6621,6 +6621,8 @@
       "browserProfileRequest": "<b>{{name}}</b> vraagt om nog een browserprofiel voor <b>{{agent}}</b>",
       "desktopTaken": "<b>{{name}}</b> heeft het scherm van de computer van <b>{{agent}}</b> overgenomen",
       "planLent": "<b>{{name}}</b> heeft je {{plan}}-abonnement aan <b>{{agent}}</b> gekoppeld",
+      "planNearWeekly": "<b>{{plan}}</b> heeft {{percent}}% van de weeklimiet gebruikt",
+      "planNearMonthly": "<b>{{plan}}</b> heeft {{percent}}% van de maandlimiet gebruikt",
       "planServes": "Je {{plan}} bedient nu de hele workspace",
       "planModelDropped": "{{model}} is uit {{plan}} gehaald. <b>{{name}}</b> gebruikt {{runs}} tot je een ander model kiest.",
       "audienceNarrowed": "Alleen jij kunt nu met <b>{{name}}</b> praten: het abonnement van iemand anders is weg, en dat van jou antwoordt alleen jou.",
@@ -7492,9 +7494,6 @@
       "more": "Meer",
       "advanced": "Geavanceerd"
     },
-    "advanced": {
-      "tools": "Tools en regels"
-    },
     "ficha": {
       "with": "Met wie {{name}} werkt",
       "computer": "Computer"
@@ -7633,18 +7632,13 @@
       "diff": "Wat er veranderde in de instructies"
     },
     "access": {
-      "search": "Zoek een app of onderdeel",
-      "filter": "Filter",
-      "filters": {
-        "all": "Alle",
-        "on": "Met toegang",
-        "ask": "Vraagt om goedkeuring"
-      },
+      "asksBefore_one": "Vraagt voor {{count}} actie",
+      "asksBefore_other": "Vraagt voor {{count}} acties",
+      "approves_one": "Voert {{count}} actie uit zonder te vragen",
+      "approves_other": "Voert {{count}} acties uit zonder te vragen",
       "setAll": "Alles wijzigen",
       "connectorsPersonal": "Je apps",
-      "builtin": "Ingebouwd in agentes",
-      "noneHere": "Niets in dit filter",
-      "fineTune": "Fijnafstemming per tool doe je bij Apps. Hier is het één niveau per app.",
+      "builtin": "Ingebouwde tools",
       "always": {
         "title": "Altijd goedgekeurd",
         "help": "Wordt uitgevoerd zonder te vragen, met elke waarde.",
@@ -18051,9 +18045,7 @@
       "seconds_other": "{{count}} seconden"
     },
     "agent": {
-      "title": "Databases",
       "levelText": "Bevraagt de tabellen die de regels toestaan, alleen lezen.",
-      "rulesOf": "Regels in {{name}}",
       "saved": "Databasetoegang van {{name}} opgeslagen.",
       "allDatabases": "Alle databases van {{name}}",
       "someDatabases_one": "{{count}} database van {{name}}",
@@ -18220,24 +18212,16 @@
       "saved": "Adressen van {{address}} opgeslagen."
     },
     "agent": {
-      "title": "Mail",
-      "none": "{{org}} heeft nog geen mail gekoppeld.",
       "canDelete": "Mag mail verwijderen",
       "canDeleteHelp": "Ook als dit aan staat, vraagt elke verwijdering om goedkeuring, tenzij de agent nooit vraagt.",
       "rules": "Regels",
-      "rulesOf": "Regels voor {{address}}",
-      "rulesCount_one": "{{count}} regel",
-      "rulesCount_other": "{{count}} regels",
       "save": "Opslaan",
       "saved": "Mail van {{name}} opgeslagen.",
-      "unsaved": "Niet-opgeslagen wijzigingen",
       "warning": "Leest mail van iedereen en verstuurt zonder te vragen: een kwaadaardige mail kan proberen de agent te misleiden.",
-      "pending": "Het koppelen is nog niet klaar.",
       "needsReconnect": "Agents kunnen hem niet gebruiken tot hij opnieuw is gekoppeld.",
       "ownerOnly": "Alleen {{name}} geeft toegang tot deze mailbox.",
       "ownerOnlyUnknown": "Alleen de persoon die deze mailbox heeft gekoppeld kan toegang geven.",
       "onlyYou": "{{name}} gebruikt deze mailbox alleen voor jou, in je DM.",
-      "onlyYouAll": "{{name}} gebruikt je mailboxen alleen voor jou, in je DM.",
       "remove": "Toegang intrekken",
       "removed": "{{name}} heeft geen toegang meer tot {{address}}.",
       "saveError": {
@@ -20644,11 +20628,11 @@
       "workspace": "Werkruimte",
       "paused": "{{name}} (gepauzeerd)",
       "write": "Taken lezen en naar agents sturen",
-      "writeHelp": "Stuurt berichten namens jou en leest de antwoorden.",
+      "writeHelp": "Stuurt berichten en bestanden namens jou en leest de antwoorden.",
       "manage": "Alles wat jij kunt doen",
       "manageHelp": "Wijzigt ook agents, routines, kanalen en instellingen voor je, alleen waar jouw rechten het toestaan.",
       "read": "Alleen lezen",
-      "readHelp": "Ziet agents, kanalen, wikipagina's en antwoorden, zonder iets te versturen.",
+      "readHelp": "Ziet agents, kanalen, wikipagina's, bestanden en antwoorden, zonder iets te versturen.",
       "never": "De app kan nooit meer doen dan jij.",
       "neverLine": "Nooit meer dan je zelf kunt doen: geen goedkeuring die jij niet zou kunnen beslissen, geen wijziging die jouw rechten niet toestaan en niets wat jij niet kunt zien.",
       "startedNow": "Ga alleen door als je deze koppeling net zelf hebt gestart.",
@@ -20779,6 +20763,8 @@
     },
     "change": {
       "mergedWithoutAsking": "Gemerged in {{repo}} zonder te vragen",
+      "approvalRuleAdded": "Heeft een actie van een agent voorgoed goedgekeurd",
+      "approvalRuleRemoved": "Heeft een actie van een agent weer om goedkeuring laten vragen",
       "accentChanged": "Heeft de accentkleur van de werkruimte gewijzigd",
       "routineScriptUndone": "Heeft een routine teruggegeven aan de agent",
       "pattern": "{{verb}}: {{area}}",
@@ -20991,7 +20977,7 @@
       },
       "apps": {
         "connected": "{{app}} gekoppeld",
-        "scopes_changed": "{{app}} taken laten versturen",
+        "scopes_changed": "{{app}} meer toegang gegeven",
         "disconnected": "{{app}} ontkoppeld",
         "token_created": "Persoonlijk token {{app}} gemaakt",
         "token_revoked": "Persoonlijk token {{app}} ingetrokken",
@@ -21461,6 +21447,8 @@
       "title": "Importeren",
       "exportTitle": "Exporteren",
       "download": "Het bestand downloaden",
+      "holdsLine": "Bevat de wiki en de bestanden. Nooit sleutels, wachtwoorden, logins of gesprekken.",
+      "missingFiles": "Deze bestanden konden niet uit de opslag worden gelezen en zitten daarom niet in deze .zip:",
       "neverLine": "Bevat nooit sleutels, wachtwoorden, logins of gesprekken.",
       "whatsIn": "Wat er in het bestand zit",
       "apps": {
@@ -24142,7 +24130,7 @@
       "connectors": "Apps en mailboxen worden ontkoppeld"
     },
     "undo": "Elke eigenaar kan hem herstellen tot {{date}} om {{time}}. Daarna kan het niet meer ongedaan gemaakt worden.",
-    "export": "Wil je de agents houden? <export>Exporteer ze eerst</export>. Het bestand bevat agents, skills en routines, geen gesprekken of bestanden.",
+    "export": "Wil je de agents houden? <export>Exporteer ze eerst</export>. Het bestand bevat agents, skills, routines, wikipagina's en gedeelde bestanden, geen gesprekken.",
     "bucket": "Bestanden in je eigen opslag blijven daar staan.",
     "github": "De GitHub-app blijft geïnstalleerd op GitHub. Verwijder hem daar.",
     "plan": "Het abonnement wordt niet meer verlengd. Er wordt niets terugbetaald.",

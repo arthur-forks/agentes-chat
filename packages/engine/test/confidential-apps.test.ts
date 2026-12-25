@@ -1,6 +1,6 @@
 import { afterEach, expect, test } from "bun:test";
 import { eq, schema, sql } from "@agenteschat/db";
-import { CONFIDENTIAL_STUB } from "../src";
+import { CONFIDENTIAL_STUB, createFileArtifact } from "../src";
 import { closeWorlds } from "./autonomy/harness";
 import { CANARY, type VaultWorld, vaultWorld } from "./confidential-fixtures";
 import { mcpAppOf } from "./mcp-app";
@@ -125,4 +125,38 @@ test("a connected AI app reads any other conversation whole, files and a failed 
     .set({ status: "failed", error: `provider said ${ERROR}` })
     .where(eq(schema.agentRuns.id, run?.id ?? ""));
   expect((await call("wait_for_reply", { task_id: asked.id, timeout_seconds: 1 })).data.error).toContain(ERROR);
+});
+
+test("a confidential thread's file doesn't open and isn't sent: one made in it, nor one that is only on its messages", async () => {
+  const { w, asked, call } = await scenario();
+  const file = (threadId: string | null) =>
+    createFileArtifact(w.f.artifactDeps, { type: "person", userId: w.owner.id }, w.org.id, {
+      title: "notes",
+      name: "notes.txt",
+      bytes: new TextEncoder().encode(CANARY),
+      channelId: w.channelId,
+      threadId,
+    });
+  const [made, attached, other] = [await file(asked.id), await file(null), await file(null)];
+  const open = (id: string) => call("read_workspace", { what: "file", id });
+  expect((await open(attached.id)).text).toContain(CANARY);
+  await w.db
+    .update(schema.messages)
+    .set({ meta: sql`${schema.messages.meta} || ${JSON.stringify({ artifacts: [{ id: attached.id }] })}::jsonb` })
+    .where(eq(schema.messages.id, asked.id));
+  for (const { id } of [made, attached]) {
+    const refused = await open(id).then(
+      () => "",
+      (error: Error) => error.message,
+    );
+    expect(refused).toContain("confidential conversation");
+    clean(refused);
+  }
+  expect((await open(other.id)).text).toContain(CANARY);
+
+  // Nor does an app put one on a message, which would show its name to whoever is there.
+  const send = (id: string) =>
+    call("send_message", { channel_id: w.channelId, text: "look", idempotency_key: id, files: [{ file_id: id }] });
+  for (const { id } of [made, attached]) await expect(send(id)).rejects.toThrow("confidential conversation");
+  await send(other.id);
 });

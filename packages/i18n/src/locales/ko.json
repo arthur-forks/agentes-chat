@@ -1108,7 +1108,7 @@
           "download": "다른 워크스페이스의 파일을 다운로드하세요",
           "where": "그쪽에서 설정 › 가져오기와 내보내기 › 파일 다운로드를 누르세요.",
           "open": "새 탭에서 {{org}} 열기",
-          "drop": ".json을 여기에 끌어다 놓으세요"
+          "drop": "여기에 끌어다 놓으세요"
         },
         "lead": "어시스턴트가 이 컴퓨터에 있는 {{app}} 데이터를 읽고, 고른 위치에 파일로 저장해요. 무엇이든 만들기 전에 모두 확인할 수 있어요.",
         "leadCommand": "명령어가 이 컴퓨터에 있는 {{app}} 데이터를 읽고, 고른 위치에 파일로 저장해요. 무엇이든 만들기 전에 모두 확인할 수 있어요.",
@@ -1160,7 +1160,7 @@
         "hermes": "터미널에서 프로필 이름과 함께 `hermes profile export`를 실행하고 .tar.gz를 여기에 끌어다 놓으세요. 또는 `~/.hermes` 폴더를 끌어다 놓으면 모든 프로필을 가져와요.",
         "openclaw": "`~/.openclaw` 폴더 전체(모든 에이전트를 가져와요)나 워크스페이스 하나만 끌어다 놓으세요. Mac에서는 파일 선택 창에서 ⌘⇧.를 누르면 숨김 폴더가 보여요.",
         "paperclip": "패키지 폴더(COMPANY.md가 있는 폴더)를 끌어다 놓거나, 그 폴더의 .zip을 놓거나, GitHub 링크를 붙여넣으세요.",
-        "agenteschat": "다른 워크스페이스에서: 설정 → 가져오기 및 내보내기 → 파일 다운로드. 그다음 .json을 여기에 끌어다 놓으세요."
+        "agenteschat": "다른 워크스페이스에서: 설정 → 가져오기 및 내보내기 → 파일 다운로드. 그다음 여기에 끌어다 놓으세요."
       },
       "request": {
         "grok-bot": {
@@ -6349,6 +6349,8 @@
       "browserProfileRequest": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 브라우저 프로필을 하나 더 요청해요",
       "desktopTaken": "<b>{{name}}</b> 님이 <b>{{agent}}</b>의 컴퓨터 화면 제어를 넘겨받았어요",
       "planLent": "<b>{{name}}</b> 님이 내 {{plan}} 플랜을 <b>{{agent}}</b>에 연결했어요",
+      "planNearWeekly": "<b>{{plan}}</b>이(가) 주간 한도의 {{percent}}%를 사용했어요",
+      "planNearMonthly": "<b>{{plan}}</b>이(가) 월간 한도의 {{percent}}%를 사용했어요",
       "planServes": "내 {{plan}}이(가) 이제 workspace 전체를 지원해요",
       "planModelDropped": "{{model}} 모델이 {{plan}}에서 빠졌어요. 다른 모델을 고를 때까지 <b>{{name}}</b>은(는) {{runs}}을(를) 써요.",
       "audienceNarrowed": "이제 <b>{{name}}</b>와 대화할 수 있는 사람은 나뿐이에요. 다른 사람의 플랜이 빠졌고, 내 플랜은 나에게만 응답해요.",
@@ -7174,9 +7176,6 @@
       "more": "더 보기",
       "advanced": "고급"
     },
-    "advanced": {
-      "tools": "도구와 규칙"
-    },
     "ficha": {
       "with": "{{name}}와(과) 함께 일하는 사람",
       "computer": "컴퓨터"
@@ -7303,18 +7302,11 @@
       "diff": "지침 변경 내용"
     },
     "access": {
-      "search": "앱이나 영역 검색",
-      "filter": "필터",
-      "filters": {
-        "all": "전체",
-        "on": "접근 가능",
-        "ask": "승인 요청"
-      },
+      "asksBefore_other": "작업 {{count}}개 전에 물어봐요",
+      "approves_other": "작업 {{count}}개를 묻지 않고 실행해요",
       "setAll": "모두 변경",
       "connectorsPersonal": "내 앱",
-      "builtin": "agentes 기본 제공",
-      "noneHere": "이 필터에 해당하는 항목이 없어요",
-      "fineTune": "도구별 세부 설정은 설정 › 앱에서 해요. 여기서는 앱마다 한 가지 수준이에요.",
+      "builtin": "기본 제공 도구",
       "always": {
         "title": "항상 승인됨",
         "help": "어떤 값이든 묻지 않고 실행해요.",
@@ -17307,9 +17299,7 @@
       "seconds_other": "{{count}}초"
     },
     "agent": {
-      "title": "데이터베이스",
       "levelText": "규칙이 허용하는 테이블을 읽기 전용으로 조회해요.",
-      "rulesOf": "{{name}}의 규칙",
       "saved": "{{name}}의 데이터베이스 접근 권한을 저장했어요.",
       "allDatabases": "{{name}}의 모든 데이터베이스",
       "someDatabases_other": "{{name}}의 데이터베이스 {{count}}개"
@@ -17475,23 +17465,16 @@
       "saved": "{{address}}의 주소를 저장했어요."
     },
     "agent": {
-      "title": "이메일",
-      "none": "{{org}}에 아직 연결된 이메일이 없어요.",
       "canDelete": "이메일 삭제 가능",
       "canDeleteHelp": "켜 두어도 에이전트가 묻지 않기로 설정되지 않았다면 삭제할 때마다 승인을 요청해요.",
       "rules": "규칙",
-      "rulesOf": "{{address}}의 규칙",
-      "rulesCount_other": "규칙 {{count}}개",
       "save": "저장",
       "saved": "{{name}}의 이메일 설정을 저장했어요.",
-      "unsaved": "저장하지 않은 변경 사항",
       "warning": "누구의 이메일이든 읽고 묻지 않고 보내요. 악의적인 이메일이 에이전트를 속이려 할 수 있어요.",
-      "pending": "아직 연결이 끝나지 않았어요.",
       "needsReconnect": "다시 연결하기 전까지 에이전트가 사용할 수 없어요.",
       "ownerOnly": "이 메일함의 접근 권한은 {{name}} 님만 줄 수 있어요.",
       "ownerOnlyUnknown": "접근 권한은 이 메일함을 연결한 사람만 줄 수 있어요.",
       "onlyYou": "{{name}}은(는) 이 메일함을 당신의 DM에서 당신을 위해서만 써요.",
-      "onlyYouAll": "{{name}}은(는) 당신의 메일함을 당신의 DM에서 당신을 위해서만 써요.",
       "remove": "접근 권한 삭제",
       "removed": "{{name}}은(는) 이제 {{address}}에 접근할 수 없어요.",
       "saveError": {
@@ -19860,11 +19843,11 @@
       "workspace": "워크스페이스",
       "paused": "{{name}}(일시 중지됨)",
       "write": "에이전트에게 작업 읽기 및 보내기",
-      "writeHelp": "나를 대신해 메시지를 보내고 답장을 읽어요.",
+      "writeHelp": "나를 대신해 메시지와 파일을 보내고 답장을 읽어요.",
       "manage": "내가 할 수 있는 모든 것",
       "manageHelp": "내 권한이 허용하는 곳에서만 나를 대신해 에이전트, 루틴, 채널, 설정도 바꿔요.",
       "read": "읽기 전용",
-      "readHelp": "아무것도 보내지 않고 에이전트, 채널, Wiki 페이지, 답장을 확인해요.",
+      "readHelp": "아무것도 보내지 않고 에이전트, 채널, Wiki 페이지, 파일, 답장을 확인해요.",
       "never": "내가 할 수 있는 것보다 더 많은 일은 절대 할 수 없어요.",
       "neverLine": "직접 할 수 있는 것 이상은 절대 하지 않아요. 내가 결정할 수 없는 승인을 결정하거나, 내 권한이 허용하지 않는 것을 바꾸거나, 내가 볼 수 없는 것을 볼 수 없어요.",
       "startedNow": "방금 이 연결을 시작한 경우에만 계속하세요.",
@@ -19994,6 +19977,8 @@
     },
     "change": {
       "mergedWithoutAsking": "{{repo}}에서 묻지 않고 병합했어요",
+      "approvalRuleAdded": "에이전트의 작업을 앞으로 항상 승인하도록 했어요",
+      "approvalRuleRemoved": "에이전트의 작업이 다시 승인을 요청하도록 했어요",
       "accentChanged": "워크스페이스의 강조 색상을 변경했어요",
       "routineScriptUndone": "루틴을 에이전트에게 돌려줬어요",
       "pattern": "{{area}} {{verb}}",
@@ -20199,7 +20184,7 @@
       },
       "apps": {
         "connected": "{{app}}을(를) 연결했어요",
-        "scopes_changed": "{{app}}이(가) 작업을 보낼 수 있게 했어요",
+        "scopes_changed": "{{app}}에 더 많은 접근 권한을 줬어요",
         "disconnected": "{{app}} 연결을 해제했어요",
         "token_created": "개인 토큰 {{app}}을(를) 만들었어요",
         "token_revoked": "개인 토큰 {{app}}을(를) 해지했어요",
@@ -20664,6 +20649,8 @@
       "title": "가져오기",
       "exportTitle": "내보내기",
       "download": "파일 다운로드",
+      "holdsLine": "Wiki와 파일이 포함돼요. 키, 비밀번호, 로그인 정보, 대화는 절대 포함되지 않아요.",
+      "missingFiles": "다음 파일은 저장소에서 읽을 수 없어서 이 .zip에 들어 있지 않아요:",
       "neverLine": "키, 비밀번호, 로그인 정보, 대화는 절대 포함되지 않아요.",
       "whatsIn": "파일에 포함된 내용",
       "apps": {
@@ -23253,7 +23240,7 @@
       "connectors": "앱과 메일함의 연결이 해제돼요"
     },
     "undo": "{{date}} {{time}}까지는 소유자 누구나 복원할 수 있어요. 그 후에는 되돌릴 수 없어요.",
-    "export": "에이전트를 보관하고 싶나요? <export>먼저 내보내세요</export>. 파일에는 에이전트, 스킬, 루틴이 들어 있고 대화나 파일은 없어요.",
+    "export": "에이전트를 보관하고 싶나요? <export>먼저 내보내세요</export>. 파일에는 에이전트, 스킬, 루틴, Wiki 페이지, 공유 파일이 들어 있고 대화는 없어요.",
     "bucket": "내 스토리지에 있는 파일은 그대로 남아요.",
     "github": "GitHub 앱은 GitHub에 설치된 채로 남아요. GitHub에서 제거하세요.",
     "plan": "요금제가 더 이상 갱신되지 않아요. 환불은 없어요.",

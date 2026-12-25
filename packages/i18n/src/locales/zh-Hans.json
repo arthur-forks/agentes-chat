@@ -1108,7 +1108,7 @@
           "download": "下载另一个工作区的文件",
           "where": "在那里：设置 › 导入和导出 › 下载文件。",
           "open": "在新标签页中打开 {{org}}",
-          "drop": "把 .json 拖到这里"
+          "drop": "拖到这里"
         },
         "lead": "你的助手会读取这台电脑上的 {{app}}，并把文件写到你选择的位置。创建任何内容之前，你都会先检查一遍。",
         "leadCommand": "这条命令会读取这台电脑上的 {{app}}，并把文件写到你选择的位置。创建任何内容之前，你都会先检查一遍。",
@@ -1160,7 +1160,7 @@
         "hermes": "在终端中运行 `hermes profile export` 加上配置文件名，然后把 .tar.gz 拖到这里。也可以拖入 `~/.hermes` 文件夹，一次带上所有配置文件。",
         "openclaw": "拖入整个 `~/.openclaw` 文件夹（会带上所有智能体），或者只拖一个工作区。在 Mac 上，在文件选择器中按 ⌘⇧. 可以显示隐藏文件夹。",
         "paperclip": "拖入包文件夹（包含 COMPANY.md 的那个），拖入它的 .zip，或者粘贴它的 GitHub 链接。",
-        "agenteschat": "在另一个工作区中：设置 → 导入和导出 → 下载文件。然后把 .json 拖到这里。"
+        "agenteschat": "在另一个工作区中：设置 → 导入和导出 → 下载文件。然后把它拖到这里。"
       },
       "request": {
         "grok-bot": {
@@ -6352,6 +6352,8 @@
       "browserProfileRequest": "<b>{{name}}</b> 申请为 <b>{{agent}}</b> 再添加一个浏览器配置文件",
       "desktopTaken": "<b>{{name}}</b> 接管了 <b>{{agent}}</b> 的电脑屏幕",
       "planLent": "<b>{{name}}</b> 把你的 {{plan}} 套餐连接到了 <b>{{agent}}</b>",
+      "planNearWeekly": "<b>{{plan}}</b> 已用掉每周额度的 {{percent}}%",
+      "planNearMonthly": "<b>{{plan}}</b> 已用掉每月额度的 {{percent}}%",
       "planServes": "你的 {{plan}} 现在服务整个 workspace",
       "planModelDropped": "{{model}} 已从 {{plan}} 下架。在你选择其他模型之前，<b>{{name}}</b> 会使用 {{runs}}。",
       "audienceNarrowed": "现在只有你能和 <b>{{name}}</b> 对话：其他人的套餐已移除，你自己的套餐只回应你。",
@@ -7202,9 +7204,6 @@
       "more": "更多",
       "advanced": "高级"
     },
-    "advanced": {
-      "tools": "工具和规则"
-    },
     "ficha": {
       "with": "{{name}} 与谁合作",
       "computer": "电脑"
@@ -7335,18 +7334,11 @@
       "diff": "指令的改动"
     },
     "access": {
-      "search": "搜索应用或领域",
-      "filter": "筛选",
-      "filters": {
-        "all": "全部",
-        "on": "有权限",
-        "ask": "需要审批"
-      },
+      "asksBefore_other": "执行 {{count}} 项操作前会询问",
+      "approves_other": "无需询问即可执行 {{count}} 项操作",
       "setAll": "全部更改",
       "connectorsPersonal": "你的应用",
-      "builtin": "agentes 内置",
-      "noneHere": "此筛选下没有内容",
-      "fineTune": "逐个工具的精细设置在 设置 › 应用 中进行。这里是每个应用一个级别。",
+      "builtin": "内置工具",
       "always": {
         "title": "始终批准",
         "help": "无论参数如何，都无需询问直接运行。",
@@ -17380,9 +17372,7 @@
       "seconds_other": "{{count}} 秒"
     },
     "agent": {
-      "title": "数据库",
       "levelText": "在规则允许的范围内查询数据表，只读。",
-      "rulesOf": "{{name}} 中的规则",
       "saved": "已保存 {{name}} 的数据库访问权限。",
       "allDatabases": "{{name}} 的所有数据库",
       "someDatabases_other": "{{name}} 的 {{count}} 个数据库"
@@ -17548,23 +17538,16 @@
       "saved": "{{address}} 的地址已保存。"
     },
     "agent": {
-      "title": "邮箱",
-      "none": "{{org}} 还没有连接任何邮箱。",
       "canDelete": "可以删除邮件",
       "canDeleteHelp": "即使开启，除非智能体设为从不询问，否则每次删除都需要审批。",
       "rules": "规则",
-      "rulesOf": "{{address}} 的规则",
-      "rulesCount_other": "{{count}} 条规则",
       "save": "保存",
       "saved": "{{name}} 的邮箱设置已保存。",
-      "unsaved": "有未保存的更改",
       "warning": "会读取任何人的邮件，并且发送时不经询问：恶意邮件可能试图欺骗智能体。",
-      "pending": "还没有完成连接。",
       "needsReconnect": "重新连接之前，智能体无法使用它。",
       "ownerOnly": "只有 {{name}} 可以授予这个邮箱的访问权限。",
       "ownerOnlyUnknown": "只有连接这个邮箱的人可以授予访问权限。",
       "onlyYou": "{{name}} 只在你的私信里为你使用这个邮箱。",
-      "onlyYouAll": "{{name}} 只在你的私信里为你使用你的邮箱。",
       "remove": "移除访问权限",
       "removed": "{{name}} 不再能访问 {{address}}。",
       "saveError": {
@@ -19935,11 +19918,11 @@
       "workspace": "工作区",
       "paused": "{{name}}（已暂停）",
       "write": "查看任务并发送给智能体",
-      "writeHelp": "以你的身份发送消息并读取回复。",
+      "writeHelp": "以你的身份发送消息和文件并读取回复。",
       "manage": "你能做的一切",
       "manageHelp": "也会为你更改智能体、例行工作、频道和设置，但仅限你的权限允许的范围。",
       "read": "只读",
-      "readHelp": "查看智能体、频道、Wiki 页面和回复，不发送任何内容。",
+      "readHelp": "查看智能体、频道、Wiki 页面、文件和回复，不发送任何内容。",
       "never": "它能做的绝不会超出你能做的。",
       "neverLine": "绝不会超出你自己能做的范围：不会决定你无法决定的审批，不会更改你的权限不允许更改的内容，也不会看到你看不到的内容。",
       "startedNow": "只有当你刚刚发起这个连接时，才继续。",
@@ -20069,6 +20052,8 @@
     },
     "change": {
       "mergedWithoutAsking": "未经询问在 {{repo}} 中合并",
+      "approvalRuleAdded": "始终批准了智能体的一项操作",
+      "approvalRuleRemoved": "让智能体的一项操作重新请求批准",
       "accentChanged": "更改了工作区的强调色",
       "routineScriptUndone": "把一个例行工作交回给了它的智能体",
       "pattern": "{{verb}}{{area}}",
@@ -20274,7 +20259,7 @@
       },
       "apps": {
         "connected": "连接了 {{app}}",
-        "scopes_changed": "允许 {{app}} 发送任务",
+        "scopes_changed": "为 {{app}} 授予了更多访问权限",
         "disconnected": "断开了 {{app}}",
         "token_created": "创建了个人令牌 {{app}}",
         "token_revoked": "吊销了个人令牌 {{app}}",
@@ -20739,6 +20724,8 @@
       "title": "导入",
       "exportTitle": "导出",
       "download": "下载文件",
+      "holdsLine": "包含 Wiki 和文件。绝不包含密钥、密码、登录信息或对话。",
+      "missingFiles": "无法从存储中读取以下文件，因此它们不在此 .zip 中：",
       "neverLine": "绝不包含密钥、密码、登录信息或对话。",
       "whatsIn": "文件中包含什么",
       "apps": {
@@ -23383,7 +23370,7 @@
       "connectors": "应用和邮箱会断开连接"
     },
     "undo": "在 {{date}} {{time}} 之前，任何所有者都可以恢复它。之后将无法撤销。",
-    "export": "想保留它的智能体？<export>先导出它们</export>。文件包含智能体、技能和例行工作，不包含对话和文件。",
+    "export": "想保留它的智能体？<export>先导出它们</export>。文件包含智能体、技能、例行工作、Wiki 页面和共享文件，不包含对话。",
     "bucket": "你自己存储中的文件会保留在那里。",
     "github": "GitHub 应用仍安装在 GitHub 上，请在那里移除。",
     "plan": "它的套餐将不再续费，已付款项不予退还。",

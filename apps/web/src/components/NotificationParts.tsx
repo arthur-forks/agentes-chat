@@ -20,7 +20,7 @@ import type { Words } from "@agenteschat/client/lib/routine-view";
 import { teamWatchLine } from "@agenteschat/client/lib/team-watch";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
-import { AppMark, Avatar, ComputerIcon, cx, Icon } from "@agenteschat/ui";
+import { AppMark, Avatar, ComputerIcon, cx, Icon, ProviderLogo } from "@agenteschat/ui";
 import type { TFunction } from "i18next";
 import { useTranslation } from "react-i18next";
 import { ActorAvatar, AgentAvatar } from "@/components/AgentAvatar";
@@ -125,6 +125,8 @@ export function SystemFace({ n, className = "nt-av24" }: { n: AppNotification; c
         <ComputerIcon kind={WORKSPACE_COMPUTER_KIND} size={16} />
       </span>
     );
+  if (n.kind === "plan_near_limit")
+    return <ProviderLogo id={n.latest.provider ?? "claude_code"} size="chip" className={className} />;
   if (n.kind === "platform_ai_refused")
     return (
       <span className={cx("nt-sys", className)} aria-hidden="true">
@@ -252,6 +254,8 @@ type WhatKey =
   | "planLent"
   | "planServes"
   | "planModelDropped"
+  | "planNearWeekly"
+  | "planNearMonthly"
   | "audienceNarrowed"
   | "joinSuggestion"
   | "joinOutside"
@@ -410,6 +414,11 @@ export function Headline({
         model: n.latest.title ?? "",
         plan: n.latest.plan ?? "",
         runs: n.latest.nowModel ?? "",
+      });
+    case "plan_near_limit":
+      return k(n.latest.window === "monthly" ? "planNearMonthly" : "planNearWeekly", {
+        plan: n.latest.plan ?? "",
+        percent: n.latest.percent ?? 0,
       });
     case "audience_narrowed":
       return k("audienceNarrowed", { name });

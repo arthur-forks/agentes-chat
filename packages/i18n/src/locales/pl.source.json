@@ -2697,7 +2697,7 @@
     "value": "Open {{org}} in a new tab"
   },
   "onboarding.import.sheet.workspace.drop": {
-    "value": "Drop the .json here"
+    "value": "Drop it here"
   },
   "onboarding.import.sheet.lead": {
     "value": "Your assistant reads {{app}} on this computer and writes a file where you choose. You check everything before anything is made."
@@ -2871,7 +2871,7 @@
     "value": "Drag the package folder (the one with COMPANY.md), drop a .zip of it or paste its GitHub link."
   },
   "onboarding.import.where.agenteschat": {
-    "value": "In the other workspace: Settings → Import and export → Download the file. Then drop the .json here."
+    "value": "In the other workspace: Settings → Import and export → Download the file. Then drop it here."
   },
   "onboarding.import.request.grok-bot.title": {
     "value": "Ask your bot to export"
@@ -16214,6 +16214,12 @@
   "notifications.what.planLent": {
     "value": "<b>{{name}}</b> connected your {{plan}} plan to <b>{{agent}}</b>"
   },
+  "notifications.what.planNearWeekly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
+  },
+  "notifications.what.planNearMonthly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
+  },
   "notifications.what.planServes": {
     "value": "Your {{plan}} now serves the whole workspace"
   },
@@ -18424,9 +18430,6 @@
   "agentPage.tabs.advanced": {
     "value": "Advanced"
   },
-  "agentPage.advanced.tools": {
-    "value": "Tools and rules"
-  },
   "agentPage.ficha.with": {
     "value": "Who {{name}} works with"
   },
@@ -18755,20 +18758,17 @@
   "agentPage.instructions.diff": {
     "value": "What changed in the instructions"
   },
-  "agentPage.access.search": {
-    "value": "Search an app or area"
+  "agentPage.access.asksBefore": {
+    "value": {
+      "one": "Asks before {{count}} action",
+      "other": "Asks before {{count}} actions"
+    }
   },
-  "agentPage.access.filter": {
-    "value": "Filter"
-  },
-  "agentPage.access.filters.all": {
-    "value": "All"
-  },
-  "agentPage.access.filters.on": {
-    "value": "With access"
-  },
-  "agentPage.access.filters.ask": {
-    "value": "Ask for approval"
+  "agentPage.access.approves": {
+    "value": {
+      "one": "Runs {{count}} action without asking",
+      "other": "Runs {{count}} actions without asking"
+    }
   },
   "agentPage.access.setAll": {
     "value": "Change all"
@@ -18777,13 +18777,7 @@
     "value": "Your apps"
   },
   "agentPage.access.builtin": {
-    "value": "Built into agentes"
-  },
-  "agentPage.access.noneHere": {
-    "value": "Nothing in this filter"
-  },
-  "agentPage.access.fineTune": {
-    "value": "Fine-tuning, tool by tool, lives in Apps. Here it's one level per app."
+    "value": "Built-in tools"
   },
   "agentPage.access.always.title": {
     "value": "Always approved"
@@ -43860,14 +43854,8 @@
       "other": "{{count}} seconds"
     }
   },
-  "database.agent.title": {
-    "value": "Databases"
-  },
   "database.agent.levelText": {
     "value": "Queries the tables the rules allow, read-only."
-  },
-  "database.agent.rulesOf": {
-    "value": "Rules in {{name}}"
   },
   "database.agent.saved": {
     "value": "{{name}}'s database access saved."
@@ -44211,12 +44199,6 @@
   "mail.addresses.saved": {
     "value": "Addresses of {{address}} saved."
   },
-  "mail.agent.title": {
-    "value": "Email"
-  },
-  "mail.agent.none": {
-    "value": "{{org}} hasn't connected any email yet."
-  },
   "mail.agent.canDelete": {
     "value": "Can delete email"
   },
@@ -44226,29 +44208,14 @@
   "mail.agent.rules": {
     "value": "Rules"
   },
-  "mail.agent.rulesOf": {
-    "value": "Rules for {{address}}"
-  },
-  "mail.agent.rulesCount": {
-    "value": {
-      "one": "{{count}} rule",
-      "other": "{{count}} rules"
-    }
-  },
   "mail.agent.save": {
     "value": "Save"
   },
   "mail.agent.saved": {
     "value": "{{name}}'s email saved."
   },
-  "mail.agent.unsaved": {
-    "value": "Unsaved changes"
-  },
   "mail.agent.warning": {
     "value": "Reads email from anyone and sends without asking: a malicious email may try to trick the agent."
-  },
-  "mail.agent.pending": {
-    "value": "It hasn't finished connecting."
   },
   "mail.agent.needsReconnect": {
     "value": "Agents can't use it until it's reconnected."
@@ -44261,9 +44228,6 @@
   },
   "mail.agent.onlyYou": {
     "value": "{{name}} uses this mailbox only for you, in your DM."
-  },
-  "mail.agent.onlyYouAll": {
-    "value": "{{name}} uses your mailboxes only for you, in your DM."
   },
   "mail.agent.remove": {
     "value": "Remove access"
@@ -50280,7 +50244,7 @@
     "value": "Read and send tasks to agents"
   },
   "apps.consent.writeHelp": {
-    "value": "Sends messages as you and reads the replies."
+    "value": "Sends messages and files as you and reads the replies."
   },
   "apps.consent.manage": {
     "value": "Everything you can do"
@@ -50292,7 +50256,7 @@
     "value": "Read only"
   },
   "apps.consent.readHelp": {
-    "value": "Sees agents, channels, wiki pages and replies, without sending anything."
+    "value": "Sees agents, channels, wiki pages, files and replies, without sending anything."
   },
   "apps.consent.never": {
     "value": "It can never do more than you can."
@@ -50599,6 +50563,12 @@
   },
   "audit.change.mergedWithoutAsking": {
     "value": "Merged in {{repo}} without asking"
+  },
+  "audit.change.approvalRuleAdded": {
+    "value": "Approved an agent's action for good"
+  },
+  "audit.change.approvalRuleRemoved": {
+    "value": "Made an agent's action ask for approval again"
   },
   "audit.change.accentChanged": {
     "value": "Changed the workspace's accent color"
@@ -51078,7 +51048,7 @@
     "value": "Connected {{app}}"
   },
   "audit.change.apps.scopes_changed": {
-    "value": "Let {{app}} send tasks"
+    "value": "Gave {{app}} more access"
   },
   "audit.change.apps.disconnected": {
     "value": "Disconnected {{app}}"
@@ -52276,6 +52246,12 @@
   },
   "settings.import.download": {
     "value": "Download the file"
+  },
+  "settings.import.holdsLine": {
+    "value": "Includes the wiki and files. Never keys, passwords, logins or conversations."
+  },
+  "settings.import.missingFiles": {
+    "value": "These files couldn't be read from storage, so they aren't in this .zip:"
   },
   "settings.import.neverLine": {
     "value": "Never includes keys, passwords, logins or conversations."
@@ -58454,7 +58430,7 @@
     "value": "Any owner can restore it until {{date}} at {{time}}. After that, there's no undo."
   },
   "deleteOrg.export": {
-    "value": "Want to keep its agents? <export>Export them first</export>. The file has agents, skills and routines, not conversations or files."
+    "value": "Want to keep its agents? <export>Export them first</export>. The file has agents, skills, routines, wiki pages and shared files, not conversations."
   },
   "deleteOrg.bucket": {
     "value": "Files in your own storage stay there."

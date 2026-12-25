@@ -1130,7 +1130,7 @@
           "download": "Diğer çalışma alanının dosyasını indirin",
           "where": "Orada: Ayarlar › İçe ve dışa aktarma › Dosyayı indir.",
           "open": "{{org}} çalışma alanını yeni sekmede aç",
-          "drop": ".json dosyasını buraya bırakın"
+          "drop": "Buraya bırakın"
         },
         "lead": "Asistanınız bu bilgisayardaki {{app}} verilerini okur ve seçtiğiniz yere bir dosya yazar. Bir şey oluşturulmadan önce her şeyi kontrol edersiniz.",
         "leadCommand": "Komut, bu bilgisayardaki {{app}} verilerini okur ve seçtiğiniz yere bir dosya yazar. Bir şey oluşturulmadan önce her şeyi kontrol edersiniz.",
@@ -1193,7 +1193,7 @@
         "hermes": "Bir terminalde profilin adıyla `hermes profile export` komutunu çalıştırın ve .tar.gz dosyasını buraya bırakın. Ya da tüm profilleri getirmek için `~/.hermes` klasörünü sürükleyin.",
         "openclaw": "`~/.openclaw` klasörünün tamamını (tüm ajanları getirir) ya da yalnızca bir çalışma alanını sürükleyin. Mac'te ⌘⇧. dosya seçicide gizli klasörleri gösterir.",
         "paperclip": "Paket klasörünü (COMPANY.md dosyasının olduğu) sürükleyin, .zip halini bırakın ya da GitHub bağlantısını yapıştırın.",
-        "agenteschat": "Diğer çalışma alanında: Ayarlar → İçe ve dışa aktarma → Dosyayı indir. Sonra .json dosyasını buraya bırakın."
+        "agenteschat": "Diğer çalışma alanında: Ayarlar → İçe ve dışa aktarma → Dosyayı indir. Sonra buraya bırakın."
       },
       "request": {
         "grok-bot": {
@@ -6593,6 +6593,8 @@
       "browserProfileRequest": "<b>{{name}}</b>, <b>{{agent}}</b> için bir tarayıcı profili daha istiyor",
       "desktopTaken": "<b>{{name}}</b>, <b>{{agent}}</b> ajanının bilgisayar ekranını devraldı",
       "planLent": "<b>{{name}}</b>, {{plan}} planını <b>{{agent}}</b> ajanına bağladı",
+      "planNearWeekly": "<b>{{plan}}</b> haftalık limitinin %{{percent}} kadarını kullandı",
+      "planNearMonthly": "<b>{{plan}}</b> aylık limitinin %{{percent}} kadarını kullandı",
       "planServes": "{{plan}} artık tüm workspace'e hizmet ediyor",
       "planModelDropped": "{{model}}, {{plan}} listesinden çıktı. Başka bir model seçene kadar <b>{{name}}</b> {{runs}} kullanıyor.",
       "audienceNarrowed": "Artık <b>{{name}}</b> ile yalnızca sen konuşabilirsin: başka birinin planı ayrıldı ve senin planın yalnızca sana yanıt veriyor.",
@@ -7438,9 +7440,6 @@
       "more": "Diğer",
       "advanced": "Gelişmiş"
     },
-    "advanced": {
-      "tools": "Araçlar ve kurallar"
-    },
     "ficha": {
       "with": "{{name}} kimlerle çalışıyor",
       "computer": "Bilgisayar"
@@ -7575,18 +7574,13 @@
       "diff": "Talimatlarda neler değişti"
     },
     "access": {
-      "search": "Uygulama veya alan ara",
-      "filter": "Filtrele",
-      "filters": {
-        "all": "Tümü",
-        "on": "Erişimi olan",
-        "ask": "Onay isteyen"
-      },
+      "asksBefore_one": "{{count}} işlemden önce sorar",
+      "asksBefore_other": "{{count}} işlemden önce sorar",
+      "approves_one": "{{count}} işlemi sormadan yapar",
+      "approves_other": "{{count}} işlemi sormadan yapar",
       "setAll": "Tümünü değiştir",
       "connectorsPersonal": "Uygulamalarınız",
-      "builtin": "agentes içinde yerleşik",
-      "noneHere": "Bu filtrede bir şey yok",
-      "fineTune": "Araç araç ince ayar Uygulamalar bölümünde yapılır. Burada uygulama başına tek düzey var.",
+      "builtin": "Yerleşik araçlar",
       "always": {
         "title": "Her zaman onaylı",
         "help": "Hangi değerlerle olursa olsun sormadan çalışır.",
@@ -17913,9 +17907,7 @@
       "seconds_other": "{{count}} saniye"
     },
     "agent": {
-      "title": "Veritabanları",
       "levelText": "Kuralların izin verdiği tabloları salt okunur olarak sorgular.",
-      "rulesOf": "{{name}} kuralları",
       "saved": "{{name}} için veritabanı erişimi kaydedildi.",
       "allDatabases": "{{name}} içindeki tüm veritabanları",
       "someDatabases_one": "{{name}} içinde {{count}} veritabanı",
@@ -18082,24 +18074,16 @@
       "saved": "{{address}} adresleri kaydedildi."
     },
     "agent": {
-      "title": "E-posta",
-      "none": "{{org}} henüz hiç e-posta bağlamadı.",
       "canDelete": "E-posta silebilir",
       "canDeleteHelp": "Açıkken bile, ajan hiç sormayacak şekilde ayarlı değilse her silme onay ister.",
       "rules": "Kurallar",
-      "rulesOf": "Kurallar: {{address}}",
-      "rulesCount_one": "{{count}} kural",
-      "rulesCount_other": "{{count}} kural",
       "save": "Kaydet",
       "saved": "E-posta ayarları kaydedildi: {{name}}.",
-      "unsaved": "Kaydedilmemiş değişiklikler",
       "warning": "Herkesten gelen e-postayı okur ve sormadan gönderir: kötü niyetli bir e-posta ajanı kandırmaya çalışabilir.",
-      "pending": "Bağlanması henüz bitmedi.",
       "needsReconnect": "Yeniden bağlanana kadar ajanlar kullanamaz.",
       "ownerOnly": "Bu posta kutusuna erişimi yalnızca {{name}} verir.",
       "ownerOnlyUnknown": "Erişimi yalnızca bu posta kutusunu bağlayan kişi verebilir.",
       "onlyYou": "{{name}} bu posta kutusunu yalnızca senin için, DM'inde kullanır.",
-      "onlyYouAll": "{{name}}, posta kutularınızı yalnızca sizin için, DM'inizde kullanır.",
       "remove": "Erişimi kaldır",
       "removed": "{{name}} artık {{address}} adresine erişemiyor.",
       "saveError": {
@@ -20506,11 +20490,11 @@
       "workspace": "Çalışma alanı",
       "paused": "{{name}} (duraklatıldı)",
       "write": "Ajanlara görev gönderme ve okuma",
-      "writeHelp": "Sizin adınıza mesaj gönderir ve yanıtları okur.",
+      "writeHelp": "Sizin adınıza mesaj ve dosya gönderir ve yanıtları okur.",
       "manage": "Yapabileceğiniz her şey",
       "manageHelp": "Ayrıca yalnızca izinlerinizin izin verdiği yerlerde sizin için ajanları, rutinleri, kanalları ve ayarları değiştirir.",
       "read": "Yalnızca okuma",
-      "readHelp": "Hiçbir şey göndermeden ajanları, kanalları, wiki sayfalarını ve yanıtları görür.",
+      "readHelp": "Hiçbir şey göndermeden ajanları, kanalları, wiki sayfalarını, dosyaları ve yanıtları görür.",
       "never": "Asla sizden fazlasını yapamaz.",
       "neverLine": "Asla kendi yapabileceğinizden fazlasını yapmaz: sizin karar veremeyeceğiniz bir onaya karar vermez, izinlerinizin izin vermediğini değiştirmez ve sizin göremediğinizi görmez.",
       "startedNow": "Yalnızca bu bağlantıyı az önce siz başlattıysanız devam edin.",
@@ -20641,6 +20625,8 @@
     },
     "change": {
       "mergedWithoutAsking": "{{repo}} içinde sormadan birleştirdi",
+      "approvalRuleAdded": "Bir ajanın işlemini kalıcı olarak onayladı",
+      "approvalRuleRemoved": "Bir ajanın işleminin yeniden onay istemesini sağladı",
       "accentChanged": "Çalışma alanının vurgu rengini değiştirdi",
       "routineScriptUndone": "Bir rutini ajanına geri verdi",
       "pattern": "{{verb}}: {{area}}",
@@ -20853,7 +20839,7 @@
       },
       "apps": {
         "connected": "{{app}} bağladı",
-        "scopes_changed": "{{app}} uygulamasının görev göndermesine izin verdi",
+        "scopes_changed": "{{app}} uygulamasına daha fazla erişim verdi",
         "disconnected": "{{app}} bağlantısını kesti",
         "token_created": "{{app}} kişisel tokenını oluşturdu",
         "token_revoked": "{{app}} kişisel tokenını iptal etti",
@@ -21323,6 +21309,8 @@
       "title": "İçe aktar",
       "exportTitle": "Dışa aktar",
       "download": "Dosyayı indir",
+      "holdsLine": "Wiki ve dosyaları içerir. Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
+      "missingFiles": "Bu dosyalar depolama alanından okunamadı, bu yüzden bu .zip dosyasında yoklar:",
       "neverLine": "Asla anahtar, şifre, oturum bilgisi ya da konuşma içermez.",
       "whatsIn": "Dosyada neler var",
       "apps": {
@@ -23943,7 +23931,7 @@
       "connectors": "Uygulamaların ve posta kutularının bağlantısı kesilir"
     },
     "undo": "Herhangi bir sahip onu {{date}}, saat {{time}} öncesine kadar geri yükleyebilir. Ondan sonra geri alınamaz.",
-    "export": "Ajanlarını saklamak mı istiyorsunuz? <export>Önce dışa aktarın</export>. Dosyada ajanlar, beceriler ve rutinler bulunur, konuşmalar veya dosyalar bulunmaz.",
+    "export": "Ajanlarını saklamak mı istiyorsunuz? <export>Önce dışa aktarın</export>. Dosyada ajanlar, beceriler, rutinler, wiki sayfaları ve paylaşılan dosyalar bulunur, konuşmalar bulunmaz.",
     "bucket": "Kendi depolama alanınızdaki dosyalar orada kalır.",
     "github": "GitHub uygulaması GitHub'da yüklü kalır. Onu oradan kaldırın.",
     "plan": "Planı yenilenmez. Para iadesi yapılmaz.",

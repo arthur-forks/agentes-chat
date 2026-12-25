@@ -6,6 +6,7 @@ import { desc, eq, schema } from "@agenteschat/db";
 import { source } from "../../adapters/test/app-build-contract";
 import {
   type AppVersionDeps,
+  addAgentRule,
   appTools,
   createAgentRuns,
   createAppAgentToolSource,
@@ -15,6 +16,7 @@ import {
   describeCapabilities,
   drainOutbox,
   duplicateAgent,
+  getAgentAccess,
   insertMessage,
   listApprovals,
   loadedApps,
@@ -429,6 +431,20 @@ describe("a tool that asks first", () => {
       .returning();
     const done = await gateway.executeApproved(ctx, approved as never);
     expect(done.content).toContain("canceled");
+  });
+
+  test("runs without asking once it was approved for good on the agent's page", async () => {
+    await given(["cancel", "add"]);
+    const { connectors } = await getAgentAccess(f.db, f.owner.id, f.org.id, f.agent.id);
+    const tools = connectors.flatMap((c) => c.scopes.flatMap((scope) => scope.tools));
+    expect(tools.flatMap(({ name, rule }) => (rule ? [[name, rule]] : []))).toEqual([
+      ["orders_orders_cancel", "orders.cancel"],
+    ]);
+    const approve = (rule: string) =>
+      addAgentRule(f.db, f.owner.id, f.org.id, f.agent.id, { connectionId: app.id, tool: rule });
+    await expect(approve("orders.add")).rejects.toMatchObject({ code: "approval.always_unavailable" });
+    await approve("orders.cancel");
+    expect((await call("orders_orders_cancel")).content).toContain("canceled");
   });
 
   test("what was approved doesn't run once the tool is no longer offered", async () => {

@@ -1,6 +1,6 @@
 {
-  "id": "ee2bf7a9-51e9-4cd1-a863-200c2aa21dec",
-  "prevId": "06b765d3-8fee-4ca4-99c3-02407baf3fb5",
+  "id": "7feb2e37-3646-4548-9260-973771a8f200",
+  "prevId": "fb6a3544-48d5-4f90-98c9-3c348944b512",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -22563,23 +22563,6 @@
           "concurrently": true,
           "method": "btree",
           "with": {}
-        },
-        "notifications_app_put_away_idx": {
-          "name": "notifications_app_put_away_idx",
-          "columns": [
-            {
-              "expression": "group_key",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last",
-              "opclass": "text_pattern_ops"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"notifications\".\"kind\" = 'workspace_app_notice' and \"notifications\".\"done_by_user\"",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -27039,6 +27022,12 @@
           "primaryKey": false,
           "notNull": true,
           "default": false
+        },
+        "restart": {
+          "name": "restart",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
         },
         "until": {
           "name": "until",
