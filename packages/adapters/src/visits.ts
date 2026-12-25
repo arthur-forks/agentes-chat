@@ -113,6 +113,33 @@ export type VisitAnswer = { value: VisitValue } | { refused: VisitRefusal };
 /** `busy`: no browser is free for it now, or, with `why`, another Visit has its profile open. */
 export type VisitOpened = { opened: true } | { busy: true; why?: "profile_in_use" };
 
+/**
+ * Who has a Visit's browser (ADR 0411 §10): its app's code, or nobody yet, a person or an agent in its place. While it isn't
+ * the code's, no command of the code runs and its time as a Visit stands still. A person's idle time runs.
+ */
+export const VISIT_HOLDERS = ["code", "nobody", "person", "agent"] as const;
+export type VisitHolder = (typeof VISIT_HOLDERS)[number];
+/** `held` false: its browser isn't there any more, and why where the computer knows. */
+export type VisitHeld = { held: true } | { held: false; reason?: VisitEnd };
+
+/**
+ * What a Visit's page shows, as a JPEG in base64, with dots where a typed value would be. `mark` stands for this very
+ * picture: named in the next question, that one is answered as the page shows another, or with `same` after a while.
+ */
+export interface VisitLook {
+  mark: string;
+  data: string;
+  /** Of the page, in its own pixels: where a person's press lands. */
+  width: number;
+  height: number;
+  /** The site's name and the page's title, a typed value masked. */
+  host: string;
+  title: string;
+}
+export type VisitSeen = { look: VisitLook } | { same: true } | { gone: true };
+/** How a person's keys and presses went. `kept`: some would have changed what the platform typed, and did nothing. */
+export type VisitHanded = { did: true; kept?: true } | { gone: true };
+
 /** A browser profile an app comes back to (ADR 0411 §7). Which client it is for only the app knows. */
 export interface VisitProfile {
   id: string;

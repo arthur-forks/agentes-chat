@@ -1,7 +1,17 @@
 import type { AppFolderReply, AppFolderRequest } from "./app-folder";
 import type { MergeDone } from "./command-policy";
 import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout";
-import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile } from "./visits";
+import type {
+  VisitAnswer,
+  VisitCommand,
+  VisitFileTo,
+  VisitHanded,
+  VisitHeld,
+  VisitHolder,
+  VisitOpened,
+  VisitProfile,
+  VisitSeen,
+} from "./visits";
 /**
  * The wire protocol between our server and the runner on a connected
  * computer (ADR 0025). JSON text frames over one WebSocket the runner opens
@@ -10,7 +20,7 @@ import type { VisitAnswer, VisitCommand, VisitFileTo, VisitOpened, VisitProfile 
  */
 
 /** Bumped on breaking changes; the server refuses runners older than `MIN_RUNNER_PROTOCOL`. */
-export const MACHINE_PROTOCOL_VERSION = 129;
+export const MACHINE_PROTOCOL_VERSION = 130;
 export const MIN_RUNNER_PROTOCOL = 1;
 /** From this protocol on, requests carry `agent` and each agent works in its own folder. */
 export const AGENT_FOLDERS_PROTOCOL = 2;
@@ -1187,6 +1197,11 @@ export const VISITS_PROTOCOL = 128;
  * asks no older runner, and tells the agent that its computer needs an update.
  */
 export const APP_FOLDER_PROTOCOL = 129;
+/**
+ * `visit.hold`, `visit.look` and `visit.hand`: a Visit's browser is handed to a person or an agent (ADR 0411 §10). An older
+ * runner opens Visits still, and none of them can be handed over.
+ */
+export const VISIT_HANDS_PROTOCOL = 130;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4491,6 +4506,12 @@ export type MachineRequest = (
   | { op: "visit.send"; visit: string; file: string; to?: VisitFileTo }
   /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
   | { op: "visit.close"; visit: string }
+  /** `VISIT_HANDS_PROTOCOL`: who has its browser from now on. Asked again it says whether that is there still. */
+  | { op: "visit.hold"; visit: string; by: VisitHolder }
+  /** `VISIT_HANDS_PROTOCOL`: what its page shows, once it is another picture than `not`. */
+  | { op: "visit.look"; visit: string; not?: string }
+  /** `VISIT_HANDS_PROTOCOL`: what a person who has it does, or a step back in its page's history. */
+  | { op: "visit.hand"; visit: string; events: BrowserInputEvent[]; back?: true }
   /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
   | { op: "visit.key"; visit: string }
   /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
@@ -4674,6 +4695,9 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "visit.do",
   "visit.send",
   "visit.close",
+  "visit.hold",
+  "visit.look",
+  "visit.hand",
   "visit.key",
   "visit.profiles",
   "visit.profile.delete",
@@ -4869,6 +4893,9 @@ export interface MachineReplies {
   "visit.send": { sent: boolean };
   /** False: there was none. */
   "visit.close": { closed: boolean };
+  "visit.hold": VisitHeld;
+  "visit.look": VisitSeen;
+  "visit.hand": VisitHanded;
   "visit.key": { vaultKey: { keyId: string; publicKey: string; expiresAt: string } };
   "visit.profiles": { profiles: VisitProfile[] };
   /** False: there was none. */

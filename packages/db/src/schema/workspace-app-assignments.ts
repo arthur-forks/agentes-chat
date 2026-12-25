@@ -169,6 +169,8 @@ export const workspaceAppAssignments = pgTable(
     /** Who was behind the execution. Null: nobody. */
     personUserId: text().references(() => users.id, { onDelete: "set null" }),
     brief: text().notNull(),
+    /** The Visit it was given, which its agent alone drives until this is over (ADR 0411 §10). */
+    visitId: uuid(),
     files: jsonb().$type<WorkspaceAppAssignmentFile[]>().notNull().default([]),
     /** The JSON Schema of its answer, as JSON. Null: the answer is text. */
     answerSchema: text(),
@@ -224,6 +226,7 @@ export const workspaceAppAssignments = pgTable(
       .on(t.appId)
       .where(sql`${t.state} not in ('waiting', 'running') and not ${t.isCleared}`),
     index("workspace_app_assignments_run").on(t.runId).where(sql`${t.runId} is not null`),
+    index("workspace_app_assignments_visit").on(t.visitId).where(sql`${t.visitId} is not null`),
     index("workspace_app_assignments_execution").on(t.executionId),
     index("workspace_app_assignments_step").on(t.stepId),
     index("workspace_app_assignments_agent").on(t.agentId),

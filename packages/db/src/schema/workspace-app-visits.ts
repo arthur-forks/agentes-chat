@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   foreignKey,
   index,
@@ -9,11 +10,13 @@ import {
   text,
   timestamp,
   unique,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { users } from "./auth";
+import { channels } from "./chat";
 import { machines } from "./machines";
-import { organizations } from "./tenancy";
+import { organizationMembers, organizations } from "./tenancy";
 import { workspaceAppExecutions } from "./workspace-app-executions";
 import { workspaceApps } from "./workspace-apps";
 
@@ -67,6 +70,12 @@ export type WorkspaceAppVisitEnd =
   | "switched_off";
 
 /**
+ * Who has a Visit in place of its app's code (ADR 0411 §10). `waiting`: a person is asked to come, or an agent's work on it
+ * hasn't begun. `person`: one of them has control. `agent`: an agent works in it.
+ */
+export type WorkspaceAppVisitHeld = "waiting" | "person" | "agent";
+
+/**
  * One session in which an app's code drives a browser (ADR 0411 §1, §6). It is a Step's, by the claim of the try that holds
  * it, or `kept` for a later one. Its id names it on the computer too. An ended one goes with its execution's detail.
  */
@@ -91,6 +100,11 @@ export const workspaceAppVisits = pgTable(
     accountPerson: text(),
     /** Its Step left it open. */
     kept: boolean().notNull().default(false),
+    /** Null: its app's code has it. */
+    held: text().$type<WorkspaceAppVisitHeld>(),
+    /** Since when, and how long it was held before: its time as a Visit stands still meanwhile. */
+    heldAt: timestamp({ withTimezone: true }),
+    heldMs: bigint({ mode: "number" }).notNull().default(0),
     commands: integer().notNull().default(0),
     /** Null: it waits for a browser, or got none. */
     openedAt: timestamp({ withTimezone: true }),
@@ -121,6 +135,107 @@ export const workspaceAppVisits = pgTable(
     index("workspace_app_visits_execution").on(t.executionId),
     index("workspace_app_visits_org").on(t.orgId),
     index("workspace_app_visits_app").on(t.appId),
+  ],
+);
+
+/**
+ * The person a Need of an app stands for here: whoever manages the workspace's apps chose them. A Visit is handed to them
+ * (ADR 0411 §10), and the app learns nothing of who they are.
+ */
+export const workspaceAppBoundPeople = pgTable(
+  "workspace_app_bound_people",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    appId: uuid()
+      .notNull()
+      .references(() => workspaceApps.id, { onDelete: "cascade" }),
+    /** The Need's name in the app's source. */
+    need: text().notNull(),
+    userId: text().notNull(),
+    approvedByUserId: text().references(() => users.id, { onDelete: "set null" }),
+    approvedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("workspace_app_bound_people_need").on(t.appId, t.need),
+    // It ends as they leave the workspace.
+    foreignKey({
+      name: "workspace_app_bound_people_member_fk",
+      columns: [t.orgId, t.userId],
+      foreignColumns: [organizationMembers.orgId, organizationMembers.userId],
+    }).onDelete("cascade"),
+    index("workspace_app_bound_people_user").on(t.orgId, t.userId),
+  ],
+);
+
+/** `waiting`: nobody came yet. `held`: a person has control. The rest are its ends, as the app's code hears them. */
+export type WorkspaceAppHandOffState = "waiting" | "held" | "done" | "given_up" | "out_of_time" | "stopped";
+
+/**
+ * A Visit that waits for a person, or that one of them has (ADR 0411 §10). Its row alone says how it stands, and is what the
+ * card, the notification and the execution that waits all follow. It goes with its Visit.
+ */
+export const workspaceAppHandOffs = pgTable(
+  "workspace_app_hand_offs",
+  {
+    id: uuid()
+      .primaryKey()
+      .$defaultFn(() => Bun.randomUUIDv7()),
+    orgId: uuid().notNull(),
+    appId: uuid().notNull(),
+    executionId: uuid().notNull(),
+    visitId: uuid().notNull(),
+    need: text().notNull(),
+    /** What the browser waits for, in the app's own words. */
+    doing: text().notNull(),
+    /** Who may take control: the members of a channel, where its card is posted, or one person. */
+    channelId: uuid(),
+    messageId: uuid(),
+    personUserId: text().references(() => users.id, { onDelete: "set null" }),
+    state: text().$type<WorkspaceAppHandOffState>().notNull().default("waiting"),
+    /** Of one that was `stopped`: how its Visit ended. */
+    why: text().$type<WorkspaceAppVisitEnd>(),
+    /** Until when somebody may still come. */
+    dueAt: timestamp({ withTimezone: true }).notNull(),
+    /** Who has control, or had it as it ended. */
+    controllerUserId: text().references(() => users.id, { onDelete: "set null" }),
+    takenAt: timestamp({ withTimezone: true }),
+    /** When the picture last reached whoever has control. */
+    seenAt: timestamp({ withTimezone: true }),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    endedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    foreignKey({
+      name: "workspace_app_hand_offs_app_fk",
+      columns: [t.appId],
+      foreignColumns: [workspaceApps.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_hand_offs_execution_fk",
+      columns: [t.executionId],
+      foreignColumns: [workspaceAppExecutions.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_hand_offs_visit_fk",
+      columns: [t.visitId],
+      foreignColumns: [workspaceAppVisits.id],
+    }).onDelete("cascade"),
+    foreignKey({
+      name: "workspace_app_hand_offs_channel_fk",
+      columns: [t.orgId, t.channelId],
+      foreignColumns: [channels.orgId, channels.id],
+    }).onDelete("cascade"),
+    // Nobody is asked twice at a time to come to one browser.
+    uniqueIndex("workspace_app_hand_offs_open").on(t.visitId).where(sql`${t.state} in ('waiting', 'held')`),
+    index("workspace_app_hand_offs_visit").on(t.visitId),
+    index("workspace_app_hand_offs_execution").on(t.executionId),
+    index("workspace_app_hand_offs_app").on(t.appId),
+    index("workspace_app_hand_offs_org").on(t.orgId),
+    index("workspace_app_hand_offs_channel").on(t.orgId, t.channelId),
+    index("workspace_app_hand_offs_message").on(t.messageId),
   ],
 );
 
