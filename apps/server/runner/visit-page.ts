@@ -389,7 +389,8 @@ export class VisitPage {
         // An address that answers with a file has no page to show.
         failed = stalled(url, isDownload === true ? "download" : errorText);
       })
-      .catch(() => {})
+      // Its tab is gone, or never said: whatever stands there now isn't that page.
+      .catch(() => (failed = new Refused({ code: "navigation_stalled", what: url })))
       .finally(() => (isAsked = false));
     await this.settles(() => isAsked);
     if (failed) throw failed;
