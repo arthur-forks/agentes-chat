@@ -3,8 +3,8 @@ import { schema } from "@agenteschat/db";
 import { changeAppAccess, decideReachRequest, lendView, type ViewLends } from "../src/index";
 import type { executionsSandbox } from "./executions-app";
 import { addMember } from "./fixtures";
-import { HEARS, hearingApp } from "./posts-app";
 import { file, join, page, task } from "./places-app";
+import { HEARS, hearingApp } from "./posts-app";
 
 export const LENT = `lentView: { label: "Finds what waits on you" },`;
 export type ViewsApp = Awaited<ReturnType<typeof viewsApp>>;
