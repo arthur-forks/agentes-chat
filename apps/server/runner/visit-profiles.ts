@@ -1,4 +1,4 @@
-import { createHash, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { lstat, mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { APP_VISIT_PROFILE_BYTES, APP_VISIT_PROFILES } from "@agenteschat/adapters/app-guards";
@@ -6,8 +6,8 @@ import { isObject } from "@agenteschat/adapters/machine-protocol";
 import type { VisitProfile } from "@agenteschat/adapters/visits";
 
 /**
- * The browser profiles that apps' Visits come back to (ADR 0411 §7), each a folder named here. An app names one by a key
- * of its own, often a client's name or number: it is written nowhere, only a digest that tells it is the same one.
+ * The browser profiles that apps' Visits come back to (ADR 0411 §7), each a folder named here. Which client one is for
+ * nobody can tell on this computer: the server names it by a digest of the app's own key (`isVisitProfileKey`).
  */
 
 export interface VisitProfilesOptions {
@@ -26,18 +26,18 @@ export interface KeptProfile {
 }
 
 const KEEPS = { profiles: APP_VISIT_PROFILES, bytes: APP_VISIT_PROFILE_BYTES };
+const inDatabase = (name: string) => ["", "-journal", "-wal", "-shm"].map((end) => name + end);
 /**
- * What isn't kept with a profile: what Chrome can fetch or work out again, by far the most of its bytes, and the pages it
- * had open (`Sessions`), with all that was typed on them.
+ * What isn't kept with a profile: what Chrome can fetch or work out again, by far the most of its bytes, and what it notes
+ * for itself of the pages it had open, with their addresses and all that was typed on them.
  */
 const NOT_KEPT = [
-  ...["Sessions", "Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"].map((name) =>
-    path.join("Default", name),
-  ),
-  ...["ShaderCache", "GrShaderCache", "GraphiteDawnCache"],
-];
+  ...["Sessions", "Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache"],
+  ...["History", "Top Sites", "Favicons", "Network Action Predictor", "Web Data"].flatMap(inDatabase),
+]
+  .map((name) => path.join("Default", name))
+  .concat("ShaderCache", "GrShaderCache", "GraphiteDawnCache", "segmentation_platform");
 
-const digestOf = (app: string, key: string) => createHash("sha256").update(`${app}\n${key}`).digest("hex");
 const why = (error: unknown) => (error instanceof Error ? error.message : String(error));
 const gone = (folder: string) => rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
 
@@ -82,12 +82,11 @@ export class VisitProfiles {
     for (const name of names) if (name !== "profiles.json" && !this.kept.has(name)) await gone(path.join(folder, name));
   }
 
-  /** The profile an app knows by `key`, made now where there is none. Null: a Visit has it open. */
+  /** An app's profile of this key, made now where there is none. Null: a Visit has it open. */
   async take(app: string, key: string): Promise<KeptProfile | null> {
-    const digest = digestOf(app, key);
-    const known = this.of(app).find((one) => one.key === digest);
+    const known = this.find(app, { key });
     if (known && this.held.has(known.id)) return null;
-    const profile = known ?? { id: randomUUID(), app, key: digest, usedAt: 0, bytes: 0 };
+    const profile = known ?? { id: randomUUID(), app, key, usedAt: 0, bytes: 0 };
     profile.usedAt = this.opts.now();
     this.kept.set(profile.id, profile);
     this.held.add(profile.id);
@@ -139,7 +138,7 @@ export class VisitProfiles {
   /** An app's own, the last used first. */
   of = (app: string) => [...this.kept.values()].filter((one) => one.app === app).sort((a, b) => b.usedAt - a.usedAt);
   find = (app: string, by: { key: string } | { id: string }) =>
-    this.of(app).find((one) => ("id" in by ? one.id === by.id : one.key === digestOf(app, by.key)));
+    this.of(app).find((one) => ("id" in by ? one.id === by.id : one.key === by.key));
   listed = (app: string): VisitProfile[] =>
     this.of(app).map(({ id, usedAt, bytes }) => ({ id, usedAt: new Date(usedAt).toISOString(), bytes }));
 

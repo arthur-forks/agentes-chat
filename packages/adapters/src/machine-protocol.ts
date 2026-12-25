@@ -1171,16 +1171,11 @@ export const VOICE_YIELDS_PROTOCOL = 125;
 export const HELD_EXEC_PROTOCOL = 126;
 /**
  * From this protocol on (ADR 0411): Workspace apps' Visits. The computer's `apps` switch (`access.tools.apps`), and
- * `visit.open`, `visit.do` and `visit.close`: a browser of the Visit's own, held to the verbs of `VisitCommand` and to
- * the sites it was opened with. The server binds no app to an older runner's computer and sends it none of these.
+ * `visit.*`: a browser of the Visit's own, held to the verbs of `VisitCommand` and to the sites it was opened with, on a
+ * profile the app comes back to or on one that goes with it, and in system mode as an OS user of the app's own. The server
+ * binds no app to an older runner's computer and sends it none of these. (127 had no profiles, and was never released.)
  */
-export const VISITS_PROTOCOL = 127;
-/**
- * From this protocol on (ADR 0411 §7, §8): the browser profiles that apps keep (`visit.open`'s `profile`,
- * `visit.profiles`, `visit.profile.delete`, `visit.forget`) and a password the platform types (`visit.key` and the
- * command `fillSecret`). A runner in system mode opens Visits from here on too, as an OS user of the app's own.
- */
-export const VISIT_PROFILES_PROTOCOL = 128;
+export const VISITS_PROTOCOL = 128;
 /** A form summary's bounds: its fields, its submit controls and one label, in characters. */
 export const CAPTCHA_FORM_LIMITS = { fields: 24, submits: 8, label: 120 } as const;
 /** The most UTF-8 bytes one serialized CAPTCHA challenge takes. */
@@ -4467,20 +4462,20 @@ export type MachineRequest = (
       visit: string;
       app: string;
       sites: string[];
-      /** `VISIT_PROFILES_PROTOCOL`: the app's own key of the profile it opens; without one, a new one that goes with it. */
+      /** Which of the app's profiles it opens, by a digest of the app's key; without one, a new one that goes with it. */
       profile?: string;
     }
   /** `VISITS_PROTOCOL`: one command in it. The runner reads it anew (`readVisitCommand`). */
   | { op: "visit.do"; visit: string; command: VisitCommand }
   /** `VISITS_PROTOCOL`: closes it, whatever it is doing. */
   | { op: "visit.close"; visit: string }
-  /** `VISIT_PROFILES_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
+  /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
   | { op: "visit.key"; visit: string }
-  /** `VISIT_PROFILES_PROTOCOL`: the profiles an app keeps here, the last used first. */
+  /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
   | { op: "visit.profiles"; app: string }
-  /** `VISIT_PROFILES_PROTOCOL`: deletes one, by the app's key or by its id. A Visit that has it open ends. */
+  /** `VISITS_PROTOCOL`: deletes one, by the digest of the app's key or by its id. A Visit that has it open ends. */
   | ({ op: "visit.profile.delete"; app: string } & ({ key: string } | { profile: string }))
-  /** `VISIT_PROFILES_PROTOCOL`: the app is gone: its Visits end, and all it kept here goes. */
+  /** `VISITS_PROTOCOL`: the app is gone: its Visits end, and all it kept here goes. */
   | { op: "visit.forget"; app: string }
   /** Protocol 18: starts the agent's desktop; when it runs already, only marks it used (idempotent). */
   | { op: "desktop.session.start" }

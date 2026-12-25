@@ -111,7 +111,7 @@ export class Visits {
     if (typeof id !== "string" || !ID.test(id) || typeof app !== "string" || !ID.test(app) || !sites)
       throw new RunnerError("bad_request", "A Visit has an id, an app and the sites it may open");
     if (key !== undefined && !isVisitProfileKey(key))
-      throw new RunnerError("bad_request", "The key of a browser profile is a text");
+      throw new RunnerError("bad_request", "A browser profile is named by a digest");
     if (this.isClosed) throw new RunnerError("browser_unavailable", "The runner is stopping");
     if (this.live.has(id) || this.ended.has(id)) throw new RunnerError("bad_request", "That Visit was opened before");
     const { browsers } = this.opts;

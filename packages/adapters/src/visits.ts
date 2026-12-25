@@ -6,7 +6,6 @@
 import {
   APP_VISIT_ATTRIBUTES,
   APP_VISIT_ELEMENT_MAX_MS,
-  APP_VISIT_PROFILE_KEY_CHARS,
   APP_VISIT_SITES,
   APP_VISIT_TARGET_CHARS,
   APP_VISIT_TEXT_CHARS,
@@ -89,8 +88,11 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "obj
 const text = (v: unknown, most: number, least = 1): string | null =>
   typeof v === "string" && v.length >= least && v.length <= most ? v : null;
 
-/** The key by which an app's code knows a profile of its own. */
-export const isVisitProfileKey = (v: unknown): v is string => text(v, APP_VISIT_PROFILE_KEY_CHARS) !== null;
+/**
+ * How a computer knows a profile: a SHA-256 of the app and the key its code gave. The key is often a client's name or
+ * number, and no computer is told it.
+ */
+export const isVisitProfileKey = (v: unknown): v is string => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
 
 function readTarget(v: unknown): VisitTarget | null {
   if (!isRecord(v)) return text(v, APP_VISIT_TARGET_CHARS);
