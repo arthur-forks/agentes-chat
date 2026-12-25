@@ -82,17 +82,31 @@ describe("what never reaches an app in a person's name", () => {
       const talk = async (kind: "task" | "file") => (await p.channel({ kind, visibility: "private" })).id;
       const [ofTask, ofFile] = [await talk("task"), await talk("file")];
       const task = await p.task({ channelId, title: about, conversationChannelId: ofTask });
-      const file = await p.file({ channelId, title: `${WORD}.txt`, share: "conversation", conversationChannelId: ofFile });
+      const file = await p.file({
+        channelId,
+        title: `${WORD}.txt`,
+        share: "conversation",
+        conversationChannelId: ofFile,
+      });
       return [{ id: task.id }, { id: file.id }, ...(await inChannel(ofTask)), ...(await inChannel(ofFile))];
     },
     "a private channel they only administer, and a task limited to others": async () => {
-      const task = await p.task({ channelId: p.team, title: about, restricted: true, audienceUserIds: [p.caio] } as never);
+      const task = await p.task({
+        channelId: p.team,
+        title: about,
+        restricted: true,
+        audienceUserIds: [p.caio],
+      } as never);
       return [{ id: task.id }, ...(await inChannel((await p.channel({ visibility: "private" })).id))];
     },
     "what is said in a public channel they aren't in": async () => {
       const { id: channelId } = await p.channel({});
       const root = await p.said({ channelId, body: about });
-      return [{ id: channelId }, { id: root.id }, { id: (await p.said({ channelId, body: about, threadId: root.id })).id }];
+      return [
+        { id: channelId },
+        { id: root.id },
+        { id: (await p.said({ channelId, body: about, threadId: root.id })).id },
+      ];
     },
     "a private file or page of somebody else's": async () => {
       const [owner, more] = [p.caio, { createdByType: "person" as const, createdById: p.caio }];
@@ -223,7 +237,11 @@ describe("for how long, and for whom", () => {
   });
 
   /** Runs `code` by whoever, or with nobody there, ends the view as it waits, and answers with both of its reads. */
-  const across = async (run: (code: string) => Promise<{ gave?: unknown }>, read: string, end: () => Promise<unknown>) => {
+  const across = async (
+    run: (code: string) => Promise<{ gave?: unknown }>,
+    read: string,
+    end: () => Promise<unknown>,
+  ) => {
     const running = run(TWICE(read));
     for (let i = 0; !(await p.a.notes()).includes('{"held":1}'); i++) {
       if (i > 400) throw new Error("it never read");
@@ -273,16 +291,16 @@ describe("for how long, and for whom", () => {
         const whole = (await store.get(key))?.body as Uint8Array<ArrayBuffer>;
         return new Blob([whole.subarray(range?.start, (range?.end ?? whole.length) + 1)]).stream();
       };
-      const running = p.away(
-        `return (await ${VIEW_OF(p.bia)}.files.${what.replace("ID", JSON.stringify(id))};`,
-      );
+      const running = p.away(`return (await ${VIEW_OF(p.bia)}.files.${what.replace("ID", JSON.stringify(id))};`);
       await begun.promise;
       await takeBackView(p.a.deps, p.as(p.bia));
       await Bun.sleep(APP_REACH_LOOK_MS + 200);
       over.resolve();
       const heard = await running;
       expect(heard.gave).toBeUndefined();
-      expect(await p.f.db.$count(schema.workspaceAppStoredFiles, eq(schema.workspaceAppStoredFiles.state, "live"))).toBe(0);
+      expect(
+        await p.f.db.$count(schema.workspaceAppStoredFiles, eq(schema.workspaceAppStoredFiles.state, "live")),
+      ).toBe(0);
     });
 
   test("a channel they leave, or that is archived, is read no more", async () => {

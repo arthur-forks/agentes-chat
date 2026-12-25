@@ -431,7 +431,10 @@ describe("what a person is asked before the app's page", () => {
 
   test("a card, once: after an answer a strip, and nothing while it is lent", async () => {
     expect(await asked()).toEqual({ ...STRIP, shows: "card" });
-    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(bia), { accounts: ["drive", "nothing-of-the-app"], view: true });
+    await answerLending({ ...a.deps, pubsub: a.f.pubsub }, as(bia), {
+      accounts: ["drive", "nothing-of-the-app"],
+      view: true,
+    });
     expect(await asked()).toEqual(STRIP);
     // Somebody else's answer is theirs alone.
     expect(await asked(caio)).toMatchObject({ shows: "card" });

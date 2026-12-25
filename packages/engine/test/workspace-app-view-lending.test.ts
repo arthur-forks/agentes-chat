@@ -76,10 +76,12 @@ const access = () => appAccess(p.f.db, p.a.asking);
 const audited = async () =>
   (await p.f.db.select().from(schema.auditLog))
     .filter(({ action }) => action.startsWith("workspace_app.own_view"))
-    .map(({ action, actorId, details }) => ({
-      ...{ what: action.replace("workspace_app.own_view_", ""), by: actorId },
-      ...(({ app: _, handle: __, ...more }) => more)(details as Record<string, unknown>),
-    }));
+    .map(
+      ({ action, actorId, details }): Record<string, unknown> => ({
+        ...{ what: action.replace("workspace_app.own_view_", ""), by: actorId },
+        ...(({ app: _, handle: __, ...more }) => more)(details as Record<string, unknown>),
+      }),
+    );
 const STRIP = { shows: "strip", why: "not_lent", account: null } as const;
 
 describe("what a person is asked, and says", () => {
@@ -127,7 +129,11 @@ describe("what a person is asked, and says", () => {
 
   test("under a hold it may be lent for less, and for no more", async () => {
     await p.lend(p.bia, AWAY);
-    await setOrgStanding(deps(), p.f.org.id, { state: "hold", reason: "abuse", visible: true });
+    await setOrgStanding({ db: p.f.db, pubsub: p.f.pubsub }, p.f.org.id, {
+      state: "hold",
+      reason: null,
+      notice: "silent",
+    });
     await p.lend(p.bia, IN_USE);
     expect(await code(p.lend(p.bia, AWAY))).toBeString();
     expect(await code(p.lend(p.caio, IN_USE))).toBeString();
@@ -174,7 +180,10 @@ describe("what ends it", () => {
     await p.lend(p.caio, IN_USE);
     await changeAppAccess(p.a.deps, p.a.asking, { changes: [], viewOut: true });
     expect(await lent()).toBe(0);
-    expect(await access()).toMatchObject({ view: null, viewMissing: { label: "Finds what waits on you", asked: false } });
+    expect(await access()).toMatchObject({
+      view: null,
+      viewMissing: { label: "Finds what waits on you", asked: false },
+    });
     expect(await asked()).toBeNull();
     expect(await code(p.lend(p.bia, IN_USE))).toBe("workspace_app.view_not_asked");
     const { request } = await changeAppAccess(p.a.deps, p.a.asking, { changes: [], viewAgain: true });

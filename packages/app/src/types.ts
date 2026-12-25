@@ -704,7 +704,9 @@ export interface LentView {
   /** Searches all of it. */
   search(text: string, options?: { limit?: number }): Promise<FoundInView[]>;
   readonly channels: {
-    list(asked?: PageAsked): Promise<{ channels: { id: string; name: string; private: boolean }[]; next: string | null }>;
+    list(
+      asked?: PageAsked,
+    ): Promise<{ channels: { id: string; name: string; private: boolean }[]; next: string | null }>;
     /** As a Need's. One the person isn't in throws `not_bound`. */
     history(channelId: string, asked?: PageAsked): Promise<{ messages: ChannelMessage[]; next: string | null }>;
   };
