@@ -39,7 +39,13 @@ export async function oweRemoval(tx: Executor, { id: appId, orgId }: AppRef, mac
  */
 export async function leaveComputers(tx: Executor, app: AppRef) {
   const bound = tx.select({ id: browsers.machineId }).from(browsers).where(eq(browsers.appId, app.id));
-  const has = await bound.union(tx.select({ id: visits.machineId }).from(visits).where(eq(visits.appId, app.id)));
+  // A Visit's row outlives its computer's, to which nothing is owed any more.
+  const opened = tx
+    .select({ id: machines.id })
+    .from(visits)
+    .innerJoin(machines, eq(machines.id, visits.machineId))
+    .where(eq(visits.appId, app.id));
+  const has = await bound.union(opened);
   await oweRemoval(
     tx,
     app,
