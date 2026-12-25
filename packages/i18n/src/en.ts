@@ -20484,6 +20484,8 @@ export const en = {
       listenerNotLive: "The live Version doesn't have this Listener. Nothing was changed.",
       listenerKeys: "An app keeps at most {{max}} Listeners running. Stop one first.",
       listenerKeysWorkspace: "The workspace's apps keep at most {{max}} Listeners running. Stop one first.",
+      /** Each person who uses an app may let it read the workspace in their name. */
+      viewsFull: "This app already reads in the names of {{max}} people, the most it may.",
       /** Places of the workspace an app reads: a channel, a folder of the Drive, the wiki. */
       notInChannel: "Only a member of that channel who manages apps can do this.",
       privatePlaces: "The app reads private channels. Look at the request again before you open it to more people.",
@@ -22503,7 +22505,13 @@ export const en = {
         bothApproved: "Let the Workspace app {{app}} read {{place}} and post in it",
         bothHistory: "Let the Workspace app {{app}} read {{place}} with its history and post in it",
         bothDeclined: "Did not let the Workspace app {{app}} read {{place}} and post in it",
-        places: { channel: "a channel", folder: "files of the Drive", wiki: "the wiki" },
+        places: {
+          channel: "a channel",
+          folder: "files of the Drive",
+          wiki: "the wiki",
+          /** Of each person who lets it, reading as them. */
+          view: "what people can see, in their name",
+        },
         notifyRequested: "Asked to let the Workspace app {{app}} notify {{who}}",
         notifyApproved: "Let the Workspace app {{app}} notify {{who}}",
         notifyDeclined: "Did not let the Workspace app {{app}} notify {{who}}",
@@ -22542,6 +22550,13 @@ export const en = {
           "Removed a person's own account {{account}} from the Workspace app {{app}}, which isn't open to them any more",
         reach:
           "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more",
+      },
+      /** What a person can see of the workspace, for an app to read as them. "Away": also while they aren't there. */
+      workspaceAppOwnView: {
+        inUse: "Let the Workspace app {{app}} read in their name while they use it",
+        away: "Let the Workspace app {{app}} read in their name, also when they're away",
+        takenBack: "Stopped the Workspace app {{app}} reading in their name",
+        ended: "Stopped the Workspace app {{app}} reading in a person's name",
       },
       /** What an outside service knows the workspace by ("Cliente de login" in Portuguese). `host`: that service. */
       workspaceAppSignInClient: {
@@ -31146,6 +31161,7 @@ export const en = {
       needsReconnect: "The account {{what}} needs reconnecting.",
       /** `what`: the name in the app of an account of the person's own. */
       notLentAccount: "You have not let this app use your account {{what}}.",
+      notLentView: "You have not let this app read the workspace in your name.",
       /** `what`: a person's name, or the name of what a person has to approve first. */
       needsApproval: "{{what}} is not approved yet.",
       stopping: "The app is stopping and takes nothing new.",
@@ -31396,7 +31412,7 @@ export const en = {
       none: "No app here. Turn a filter off to see the others.",
       /** On the page of one app. */
       accounts: "Your accounts",
-      asksNothing: "This app asks for no account of yours.",
+      asksNothing: "This app asks for nothing of yours.",
       notLent: "You don't lend it. The app asks for it on its page.",
       /** `when`: "2 hours ago". */
       takenBack: "You took it back {{when}}. The app asks for it again on its page.",
@@ -31408,6 +31424,42 @@ export const en = {
       taking: "Take {{account}} back from {{app}}?",
       takingLine:
         "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them.",
+      /** What the app reads of the workspace in the person's own name: what that person can see there. */
+      view: {
+        title: "Let {{app}} read in your name?",
+        /** Over a card that asks for this and for accounts. */
+        both: "What {{app}} asks of you",
+        /** Names it, on the card and in the settings. */
+        name: "What you can see",
+        line: "It reads what you yourself can see, short of your direct conversations. It only reads, and you can take this back.",
+        strip: "{{app}} reads nothing of the workspace in your name. Some of this page stays empty.",
+        notice: "{{name}} asks to read in your name",
+        /** Under an app's name in the list of apps, and on its page once the person lets it. */
+        holds: "Reads in your name",
+        taking: "Stop {{app}} reading in your name?",
+        takingLine: "It stops reading at once. Copies it already made may remain in its data.",
+        closed: "This app isn't open to you any more.",
+        /** A list by place and day, on the app's page in one's own settings. */
+        reads: "What it read in your name",
+        readsHint: "The last 90 days. Only you can see this.",
+        readsNone: "It read nothing in your name in the last 90 days.",
+        /** On the phone, in place of that list. */
+        readsWeb: "What it read in your name is listed on the web, in Settings\u00a0›\u00a0Workspace apps.",
+        find: "Search by channel or by what started it",
+        /** In place of a channel's name: the app read which channels the person is in; one they left since. */
+        channels: "The list of your channels",
+        left: "A channel you are no longer in",
+        /** Both are numbers: how many messages, files, pages or tasks, and how often. */
+        amount: "Items: {{items}}. Reads: {{reads}}.",
+        /** What had it read. `by`: what of the app or which agent, such as "The schedule digest". */
+        using: "While you used it",
+        away: "While you were away: {{by}}",
+        message: "A new message",
+        /** Heads each fact of one line of that list. */
+        last: "Last read",
+        ended: "How it ended",
+        amounts: "How much",
+      },
     },
     /**
      * An account a person connects by signing in at its service, as with "Sign in with …". A "Sign-in client" ("Cliente
@@ -32048,6 +32100,11 @@ export const en = {
       here: "Apps here",
       hereNow: "Reads new messages",
       hereHistory: "Reads the whole history",
+      /** `names`: people who let the app read there as themselves. */
+      hereLent: "In the name of {{names}}",
+      /** The app may ask people to let it read as themselves. `total`: how many do. */
+      lent: "People who let it: {{total}}",
+      lentAsk: "Stop {{name}} reading in people's names?",
     },
     /** A message that an app of the workspace posted in a channel by itself. `name`: the app's. */
     posts: {
@@ -32278,6 +32335,8 @@ export const en = {
       postLine: "Its posts carry its own name and notify nobody. It reads the answers to them.",
       folderLine: "The files everyone in the workspace can open, in its subfolders too.",
       wikiLine: "The pages everyone in the workspace can open.",
+      view: "It can ask people to let it read in their name",
+      viewLine: "What each of them can see, short of their direct conversations. Each person decides for themselves.",
       pickChannel: "Pick a channel",
       pickFolder: "Pick a folder",
       everyoneFiles: "Files shared with everyone",
@@ -32398,6 +32457,7 @@ export const en = {
         channel: "Channel",
         folder: "Folder",
         wiki: "Wiki",
+        view: "Reads in people's names",
         name: "Name",
         description: "Description",
         language: "Language",

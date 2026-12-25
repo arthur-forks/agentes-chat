@@ -42,7 +42,6 @@ import { type AppMoving, moveExecutions } from "./executions/moving";
 import { AppFilesLostError, noteLostFile, readAppFile, type StoredAppFile } from "./files";
 import { ANY_SITE, declaredHosts, hostsToApprove } from "./hosts";
 import { listenersToApprove } from "./listeners/approved";
-import { viewToApprove } from "./views/approved";
 import { settleListeners } from "./listeners/state";
 import { type AppHeldBack, makeLive, migrationProblem, OVERTAKEN } from "./live";
 import { lockHearing } from "./messages/state";
@@ -65,6 +64,7 @@ import { secretProblems } from "./secrets";
 import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { assertAppCanWork, notePauses } from "./standing";
+import { viewToApprove } from "./views/approved";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
 import { haltUndeclared } from "./webhooks/state";
 

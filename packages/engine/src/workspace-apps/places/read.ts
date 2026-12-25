@@ -180,8 +180,7 @@ async function shownMessages(
 ): Promise<PlaceMessage[]> {
   const ids = [...new Set(rows.flatMap(({ meta }) => attachedIds(meta)))];
   // In a person's name, only a file that is read by that name too: none is told of that can't be read.
-  const isOurs =
-    "kind" in place && place.kind === "view" ? KINDS.file.reads(app, place) : attachableSql(app, place);
+  const isOurs = "kind" in place && place.kind === "view" ? KINDS.file.reads(app, place) : attachableSql(app, place);
   const files = ids.length
     ? rowsOf<FileRow>(
         await db.execute(sql`select ${fileColumns} from ${fileTables}

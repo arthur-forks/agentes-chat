@@ -18408,6 +18408,7 @@
       "listenerNotLive": "Versi yang aktif tidak memiliki Listener ini. Tidak ada yang diubah.",
       "listenerKeys": "Satu aplikasi menjaga paling banyak {{max}} Listener tetap berjalan. Matikan satu dulu.",
       "listenerKeysWorkspace": "Aplikasi ruang kerja menjaga paling banyak {{max}} Listener tetap berjalan. Matikan satu dulu.",
+      "viewsFull": "Aplikasi ini sudah membaca atas nama {{max}} orang, jumlah paling banyak yang bisa.",
       "notInChannel": "Hanya anggota kanal itu yang mengelola aplikasi yang bisa melakukan ini.",
       "privatePlaces": "Aplikasi ini membaca kanal privat. Lihat lagi permintaannya sebelum kamu membukanya untuk lebih banyak orang.",
       "privateChannel": "Kanal ini sekarang privat. Baca lagi permintaannya sebelum menyetujuinya.",
@@ -20137,7 +20138,8 @@
         "places": {
           "channel": "sebuah kanal",
           "folder": "file di Drive",
-          "wiki": "wiki"
+          "wiki": "wiki",
+          "view": "yang bisa dilihat orang, atas nama mereka"
         },
         "notifyRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memberi tahu {{who}}",
         "notifyApproved": "Mengizinkan aplikasi ruang kerja {{app}} memberi tahu {{who}}",
@@ -20170,6 +20172,12 @@
         "left": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, karena orang itu keluar dari ruang kerja",
         "closed": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, yang tidak terbuka lagi untuknya",
         "reach": "Menghapus akun {{account}} milik seseorang dari aplikasi ruang kerja {{app}}, yang tidak boleh memakainya lagi"
+      },
+      "workspaceAppOwnView": {
+        "inUse": "Mengizinkan aplikasi ruang kerja {{app}} membaca atas namanya selama aplikasi itu dipakainya",
+        "away": "Mengizinkan aplikasi ruang kerja {{app}} membaca atas namanya, juga saat tidak ada",
+        "takenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} membaca atas namanya",
+        "ended": "Menghentikan aplikasi ruang kerja {{app}} membaca atas nama seseorang"
       },
       "workspaceAppSignInClient": {
         "saved": "Menyimpan Klien login untuk {{host}}",
@@ -27681,6 +27689,7 @@
       "notBound": "{{what}} belum ditautkan ke apa pun.",
       "needsReconnect": "Akun {{what}} perlu dihubungkan ulang.",
       "notLentAccount": "Kamu belum mengizinkan aplikasi ini memakai akunmu {{what}}.",
+      "notLentView": "Kamu belum mengizinkan aplikasi ini membaca ruang kerja atas namamu.",
       "needsApproval": "{{what}} belum disetujui.",
       "stopping": "Aplikasi sedang berhenti dan tidak menerima hal baru.",
       "notRunning": "Yang seharusnya menerima ini sedang tidak berjalan.",
@@ -27858,7 +27867,7 @@
       "holding": "Menyimpan sesuatu",
       "none": "Tidak ada aplikasi di sini. Matikan salah satu filter untuk melihat yang lain.",
       "accounts": "Akunmu",
-      "asksNothing": "Aplikasi ini tidak meminta akunmu.",
+      "asksNothing": "Aplikasi ini tidak meminta apa pun darimu.",
       "notLent": "Kamu tidak meminjamkannya. Aplikasi memintanya di halamannya.",
       "takenBack": "Kamu mencabutnya {{when}}. Aplikasi memintanya lagi di halamannya.",
       "notices": "Notifikasi",
@@ -27866,7 +27875,33 @@
       "takeBack": "Cabut",
       "keep": "Biarkan",
       "taking": "Cabut {{account}} dari {{app}}?",
-      "takingLine": "{{app}} berhenti memakainya sekarang, dan yang kamu isi akan dihapus. Salinan dari yang dibacanya mungkin tetap ada di tempat aplikasi menyimpannya."
+      "takingLine": "{{app}} berhenti memakainya sekarang, dan yang kamu isi akan dihapus. Salinan dari yang dibacanya mungkin tetap ada di tempat aplikasi menyimpannya.",
+      "view": {
+        "title": "Izinkan {{app}} membaca atas namamu?",
+        "both": "Yang diminta {{app}} darimu",
+        "name": "Yang bisa kamu lihat",
+        "line": "Aplikasi ini membaca yang bisa kamu lihat, kecuali pesan langsungmu. Hanya membaca, dan kamu bisa mencabutnya.",
+        "strip": "{{app}} tidak membaca apa pun dari ruang kerja atas namamu. Sebagian halaman ini tetap kosong.",
+        "notice": "{{name}} minta membaca atas namamu",
+        "holds": "Membaca atas namamu",
+        "taking": "Hentikan {{app}} membaca atas namamu?",
+        "takingLine": "Langsung berhenti membaca. Salinan yang sudah dibuat mungkin tetap ada di datanya.",
+        "closed": "Aplikasi ini tidak terbuka lagi untukmu.",
+        "reads": "Yang dibacanya atas namamu",
+        "readsHint": "90 hari terakhir. Hanya kamu yang bisa melihat ini.",
+        "readsNone": "Tidak membaca apa pun atas namamu dalam 90 hari terakhir.",
+        "readsWeb": "Yang dibacanya atas namamu ada di web, di Pengaturan › Aplikasi ruang kerja.",
+        "find": "Cari menurut saluran atau pemicunya",
+        "channels": "Daftar saluranmu",
+        "left": "Saluran yang sudah kamu tinggalkan",
+        "amount": "Item: {{items}}. Pembacaan: {{reads}}.",
+        "using": "Selama kamu memakainya",
+        "away": "Saat kamu tidak ada: {{by}}",
+        "message": "Pesan baru",
+        "last": "Terakhir dibaca",
+        "ended": "Bagaimana berakhirnya",
+        "amounts": "Seberapa banyak"
+      }
     },
     "signIn": {
       "go": "Login di {{host}}",
@@ -28353,7 +28388,10 @@
       "missing": "Versi yang aktif membutuhkannya dan tidak ada yang mengizinkan.",
       "here": "Aplikasi di sini",
       "hereNow": "Membaca pesan baru",
-      "hereHistory": "Membaca seluruh riwayat"
+      "hereHistory": "Membaca seluruh riwayat",
+      "hereLent": "Atas nama {{names}}",
+      "lent": "Orang yang mengizinkan: {{total}}",
+      "lentAsk": "Hentikan {{name}} membaca atas nama orang?"
     },
     "posts": {
       "badge": "Aplikasi",
@@ -28522,6 +28560,8 @@
       "postLine": "Postingannya memakai namanya sendiri dan tidak memberi tahu siapa pun. Aplikasi ini membaca balasannya.",
       "folderLine": "File yang bisa dibuka semua orang di ruang kerja, termasuk di subfoldernya.",
       "wikiLine": "Halaman yang bisa dibuka semua orang di ruang kerja.",
+      "view": "Bisa meminta orang mengizinkannya membaca atas nama mereka",
+      "viewLine": "Yang bisa dilihat masing-masing, kecuali pesan langsungnya. Setiap orang memutuskan sendiri.",
       "pickChannel": "Pilih kanal",
       "pickFolder": "Pilih folder",
       "everyoneFiles": "File yang dibagikan ke semua orang",
@@ -28617,6 +28657,7 @@
         "channel": "Kanal",
         "folder": "Folder",
         "wiki": "Wiki",
+        "view": "Membaca atas nama orang",
         "name": "Nama",
         "description": "Deskripsi",
         "language": "Bahasa"

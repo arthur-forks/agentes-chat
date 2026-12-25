@@ -19093,6 +19093,7 @@
       "listenerNotLive": "De Versie die live is, heeft deze Listener niet. Er is niets veranderd.",
       "listenerKeys": "Een app houdt hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
       "listenerKeysWorkspace": "De apps van de werkruimte houden hooguit {{max}} Listeners draaiend. Zet er eerst een uit.",
+      "viewsFull": "Deze app leest al namens {{max}} mensen, het maximum.",
       "notInChannel": "Alleen een lid van dat kanaal dat apps beheert, kan dit doen.",
       "privatePlaces": "De app leest privékanalen. Bekijk het verzoek opnieuw voordat je hem voor meer mensen openzet.",
       "privateChannel": "Dit kanaal is nu privé. Lees het verzoek nog eens voordat je het goedkeurt.",
@@ -20854,7 +20855,8 @@
         "places": {
           "channel": "een kanaal",
           "folder": "bestanden in de Drive",
-          "wiki": "de wiki"
+          "wiki": "de wiki",
+          "view": "wat mensen kunnen zien, namens hen"
         },
         "notifyRequested": "Gevraagd of de werkruimte-app {{app}} meldingen mag sturen aan {{who}}",
         "notifyApproved": "De werkruimte-app {{app}} mag meldingen sturen aan {{who}}",
@@ -20887,6 +20889,12 @@
         "left": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat die persoon de werkruimte heeft verlaten",
         "closed": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app niet meer open is voor die persoon",
         "reach": "Het account {{account}} van iemand uit de werkruimte-app {{app}} verwijderd, omdat de app het niet meer mag gebruiken"
+      },
+      "workspaceAppOwnView": {
+        "inUse": "De werkruimte-app {{app}} namens zichzelf laten lezen tijdens het gebruik van de app",
+        "away": "De werkruimte-app {{app}} namens zichzelf laten lezen, ook bij afwezigheid",
+        "takenBack": "De werkruimte-app {{app}} niet meer namens zichzelf laten lezen",
+        "ended": "De werkruimte-app {{app}} niet meer namens iemand laten lezen"
       },
       "workspaceAppSignInClient": {
         "saved": "Heeft de Inlogclient voor {{host}} opgeslagen",
@@ -28600,6 +28608,7 @@
       "notBound": "{{what}} is nog nergens aan verbonden.",
       "needsReconnect": "Het account {{what}} moet opnieuw gekoppeld worden.",
       "notLentAccount": "Je hebt deze app je account {{what}} niet laten gebruiken.",
+      "notLentView": "Je hebt deze app de werkruimte niet namens jou laten lezen.",
       "needsApproval": "{{what}} is nog niet goedgekeurd.",
       "stopping": "De app stopt en neemt niets nieuws meer aan.",
       "notRunning": "Waarvoor dit bedoeld was, is niet actief.",
@@ -28784,7 +28793,7 @@
       "holding": "Met iets van jou",
       "none": "Geen app hier. Zet een filter uit om de andere te zien.",
       "accounts": "Jouw accounts",
-      "asksNothing": "Deze app vraagt geen account van jou.",
+      "asksNothing": "Deze app vraagt niets van je.",
       "notLent": "Je leent het niet uit. De app vraagt erom op de eigen pagina.",
       "takenBack": "Je hebt het {{when}} ingetrokken. De app vraagt er weer om op de eigen pagina.",
       "notices": "Meldingen",
@@ -28792,7 +28801,33 @@
       "takeBack": "Intrekken",
       "keep": "Behouden",
       "taking": "{{account}} van {{app}} intrekken?",
-      "takingLine": "{{app}} gebruikt het vanaf nu niet meer, en wat je hebt ingevuld, wordt verwijderd. Kopieën van wat de app heeft gelezen, kunnen blijven staan waar de app ze heeft bewaard."
+      "takingLine": "{{app}} gebruikt het vanaf nu niet meer, en wat je hebt ingevuld, wordt verwijderd. Kopieën van wat de app heeft gelezen, kunnen blijven staan waar de app ze heeft bewaard.",
+      "view": {
+        "title": "{{app}} namens jou laten lezen?",
+        "both": "Wat {{app}} van je vraagt",
+        "name": "Wat jij kunt zien",
+        "line": "Deze app leest wat jij kunt zien, behalve je directe berichten. De app leest alleen, en je kunt dit intrekken.",
+        "strip": "{{app}} leest niets van de werkruimte namens jou. Een deel van deze pagina blijft leeg.",
+        "notice": "{{name}} vraagt namens jou te lezen",
+        "holds": "Leest namens jou",
+        "taking": "{{app}} niet meer namens jou laten lezen?",
+        "takingLine": "De app stopt meteen met lezen. Kopieën die al zijn gemaakt, kunnen in de gegevens blijven.",
+        "closed": "Deze app is niet meer open voor jou.",
+        "reads": "Wat de app namens jou heeft gelezen",
+        "readsHint": "De laatste 90 dagen. Alleen jij ziet dit.",
+        "readsNone": "De app heeft de laatste 90 dagen niets namens jou gelezen.",
+        "readsWeb": "Wat de app namens jou heeft gelezen, staat op het web, bij Instellingen › Werkruimte-apps.",
+        "find": "Zoek op kanaal of op wat het startte",
+        "channels": "De lijst met je kanalen",
+        "left": "Een kanaal waar je niet meer in zit",
+        "amount": "Items: {{items}}. Keer gelezen: {{reads}}.",
+        "using": "Terwijl je de app gebruikte",
+        "away": "Terwijl je weg was: {{by}}",
+        "message": "Een nieuw bericht",
+        "last": "Laatst gelezen",
+        "ended": "Hoe het afliep",
+        "amounts": "Hoeveel"
+      }
     },
     "signIn": {
       "go": "Inloggen bij {{host}}",
@@ -29312,7 +29347,10 @@
       "missing": "De Versie die live is, heeft dit nodig en niemand staat het toe.",
       "here": "Apps hier",
       "hereNow": "Leest nieuwe berichten",
-      "hereHistory": "Leest de hele geschiedenis"
+      "hereHistory": "Leest de hele geschiedenis",
+      "hereLent": "Namens {{names}}",
+      "lent": "Mensen die het toestaan: {{total}}",
+      "lentAsk": "{{name}} niet meer namens mensen laten lezen?"
     },
     "posts": {
       "badge": "App",
@@ -29491,6 +29529,8 @@
       "postLine": "Zijn posts dragen zijn eigen naam en sturen niemand een melding. Hij leest de antwoorden erop.",
       "folderLine": "De bestanden die iedereen in de werkruimte kan openen, ook in submappen.",
       "wikiLine": "De pagina's die iedereen in de werkruimte kan openen.",
+      "view": "De app kan mensen vragen namens hen te mogen lezen",
+      "viewLine": "Wat ieder van hen kan zien, behalve hun directe berichten. Iedereen beslist zelf.",
       "pickChannel": "Kies een kanaal",
       "pickFolder": "Kies een map",
       "everyoneFiles": "Bestanden gedeeld met iedereen",
@@ -29588,6 +29628,7 @@
         "channel": "Kanaal",
         "folder": "Map",
         "wiki": "Wiki",
+        "view": "Leest namens mensen",
         "name": "Naam",
         "description": "Beschrijving",
         "language": "Taal"

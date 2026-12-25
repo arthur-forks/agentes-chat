@@ -105,6 +105,7 @@ export const strings: Partial<PushStrings> = {
   appAccountsTitle: (app, n) => `${app} 앱의 계정 ${n}개를 다시 연결해야 해요`,
   appAccountHostTitle: (account, app) => `${app} 앱이 내 계정 ${account}을(를) 새 주소에서 사용하려고 해요`,
   appAccountNewTitle: (account, app) => `${app} 앱이 내 계정 ${account}도 사용하려고 해요`,
+  appViewTitle: (app) => `${app} 앱이 내 이름으로 읽도록 요청해요`,
   appNoticesWait: (n) => `${n}건이 기다리고 있어요`,
   joinRequestTitle: (name, org) => `${name} 님이 ${org}에 참여를 요청했어요`,
   joinSuggestionTitle: (by, name, org) => `${by} 님이 ${name} 님을 ${org}에 추천했어요`,

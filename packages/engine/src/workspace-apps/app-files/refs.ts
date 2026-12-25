@@ -19,7 +19,11 @@ export interface RefReader {
  * `own`: one of the app's files, by its row, which a replaced one no longer has. A file of the workspace's: by the Need it
  * is read through, or `as` the person whose Lent view it is read through.
  */
-export type RefOf = { own: string } | { need: string; file: string } | { as: string; file: string } | { folder: string };
+export type RefOf =
+  | { own: string }
+  | { need: string; file: string }
+  | { as: string; file: string }
+  | { folder: string };
 
 const packed = z.union([
   z.tuple([z.literal("own"), z.uuid(), z.number()]),

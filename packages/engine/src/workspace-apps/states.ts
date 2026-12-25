@@ -13,7 +13,6 @@ import { getMembership, requireActiveMembership } from "../organizations";
 import type { AppAccountChanges } from "./account-changes";
 import { waitAnew } from "./account-changes/state";
 import { settleOwn } from "./accounts/own";
-import { settleViews } from "./views/lend";
 import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
 import { type AppNews, allOfAppChanged, enqueueAppChanged } from "./database/changes";
@@ -44,6 +43,7 @@ import {
 } from "./standing";
 import { resolveOthers, untold } from "./telling";
 import { sweepComputing } from "./usage/computing";
+import { settleViews } from "./views/lend";
 import type { AppWebhooks } from "./webhooks";
 import { haltAllCalls, webhooks } from "./webhooks/state";
 

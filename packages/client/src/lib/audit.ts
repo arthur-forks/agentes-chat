@@ -183,7 +183,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
   const appReach = appReachChange(row);
   if (appReach) {
     const { app, tool, name, host, account, webhook, listener, place } = row.details;
-    const is = APP_PLACES.find((one) => one === row.details.is) ?? "folder";
+    const is = row.details.kind === "view" ? "view" : (APP_PLACES.find((one) => one === row.details.is) ?? "folder");
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
       tool: auditStr(tool) ?? "",
@@ -216,6 +216,8 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       app: auditStr(row.details.app) ?? "",
       account: auditStr(row.details.account) ?? "",
     });
+  const ownView = ownViewChange(row);
+  if (ownView) return t(`audit.change.workspaceAppOwnView.${ownView}`, { app: auditStr(row.details.app) ?? "" });
   const signInClient = SIGN_IN_CLIENTS.find((one) => row.action === `workspace_app.sign_in_client_${one}`);
   if (signInClient)
     return t(`audit.change.workspaceAppSignInClient.${signInClient}`, { host: auditStr(row.details.host) ?? "" });
@@ -364,6 +366,13 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(LISTENER_REACH, action) ? LISTENER_REACH[action as keyof typeof LISTENER_REACH] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
+  // What it may ask of people reads as a place it is given: see `is` where the entry is said.
+  if (details.kind === "view")
+    return action === "workspace_app.reach_approved"
+      ? "placeApproved"
+      : Object.hasOwn(PLACE_CHANGES, action)
+        ? PLACE_CHANGES[action as keyof typeof PLACE_CHANGES]
+        : null;
   if (details.kind === "place") {
     const does = !details.posts ? "place" : details.reads === false ? "post" : "both";
     if (action === "workspace_app.reach_approved") {
@@ -448,8 +457,7 @@ const PLACE_CHANGES = {
   "workspace_app.reach_taken_back": "placeTakenBack",
 } as const;
 const APP_PLACES = ["channel", "folder", "wiki"] as const;
-const placeSaid = (name: string | null | undefined, is: (typeof APP_PLACES)[number]) =>
-  name && (is === "channel" ? `#${name}` : name);
+const placeSaid = (name: string | null | undefined, is: string) => name && (is === "channel" ? `#${name}` : name);
 /** One file of the Drive that a person shared with an app, or no more. */
 const FILE_SHARING = [
   ["artifact.shared_with_app", "shared"],
@@ -493,6 +501,14 @@ function ownAccountChange({ action, details }: AuditRow) {
   }
 }
 const OWN_ENDED = ["left", "closed", "reach"] as const;
+/** What a person did with an app reading in their name (ADR 0409 §7), or that something else ended it. */
+function ownViewChange({ action, details }: AuditRow) {
+  if (action === "workspace_app.own_view_taken_back")
+    return OWN_ENDED.some((why) => why === details.why) ? "ended" : "takenBack";
+  if (action === "workspace_app.own_view_lent" || action === "workspace_app.own_view_level_changed")
+    return details.level === "away" ? "away" : "inUse";
+  return null;
+}
 const SIGN_IN_CLIENTS = ["saved", "replaced", "removed"] as const;
 
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */

@@ -66,6 +66,7 @@ const GROUPS = {
   listener: "listener",
   webhook: "webhook",
   place: "place",
+  view: "place",
   audience: "audience",
   notify: "audience",
   tool: "tool",
@@ -194,6 +195,7 @@ export function pieceTitle(t: TFunction, piece: WorkspaceAppReachPiece, names: R
     return t(`workspaceApps.reach.${piece.adds ? "webhookMore" : "webhook"}`, { webhook: piece.webhook });
   if (piece.kind === "listener") return t("workspaceApps.reach.listener", { listener: piece.listener });
   if (piece.kind === "notify") return t("workspaceApps.reach.notify", { who: names.person(piece.person) });
+  if (piece.kind === "view") return t("workspaceApps.reach.view");
   if (piece.kind === "place")
     return t(`workspaceApps.reach.${placeAsks(piece)}`, { label: fieldsSaid(t, [piece.label]) });
   const who = subjectName(t, piece.who, names);
@@ -223,6 +225,8 @@ export function pieceNotes(t: TFunction, piece: WorkspaceAppReachPiece): string[
   if (piece.kind === "webhook") return webhookNotes(t, piece);
   if (piece.kind === "listener") return listenerNotes(t, piece);
   if (piece.kind === "place") return placeNotes(t, piece);
+  if (piece.kind === "view")
+    return [t("workspaceApps.reads.for", { label: fieldsSaid(t, [piece.label]) }), t("workspaceApps.reach.viewLine")];
   if (piece.kind === "audience") return piece.privately ? privatelyNotes(t, piece.privately) : [];
   if (piece.anywhere) return [t("workspaceApps.reach.anywhereLine")];
   return piece.kind === "host" && piece.postReads ? [t("workspaceApps.reach.postReads")] : [];

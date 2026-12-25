@@ -124,7 +124,7 @@ describe("before the app's page opens", () => {
   test("after Not now the page opens under a strip that leads back, and the card comes no more by itself", async () => {
     const { calls, router } = await openPage([mail()]);
     await press("Agora não");
-    expect(calls("answerLending")).toEqual([[["mail"]]]);
+    expect(calls("answerLending")).toEqual([[{ accounts: ["mail"], view: false }]]);
     expect(frame()).toBeTruthy();
     expect(main().getByText("Orders não usa a sua conta mail. Parte desta página fica vazia.")).toBeTruthy();
     // On the next visit too.
@@ -152,7 +152,7 @@ describe("before the app's page opens", () => {
     await fillIn();
     await fillIn();
     expect(calls("connectAccount").map(([account]) => account)).toEqual(["mail", "books"]);
-    expect(calls("answerLending")).toEqual([[["shop"]]]);
+    expect(calls("answerLending")).toEqual([[{ accounts: ["shop"], view: false }]]);
     expect(frame()).toBeTruthy();
   });
 

@@ -1,7 +1,13 @@
 import { describe, expect, test } from "bun:test";
 import { en as strings } from "@agenteschat/i18n";
 import i18next, { type TFunction } from "i18next";
-import type { AuditRow, WorkspaceAppAccount, WorkspaceAppLent } from "../src/api/types";
+import type {
+  AuditRow,
+  WorkspaceAppAccount,
+  WorkspaceAppLent,
+  WorkspaceAppView,
+  WorkspaceAppViewRead,
+} from "../src/api/types";
 import { auditPhrase } from "../src/lib/audit";
 import { accountRows, cardAccounts, lendsOf } from "../src/lib/workspace-app-accounts";
 import {
@@ -12,7 +18,9 @@ import {
   lentList,
   type OwnAccount,
   ownAccountRows,
+  ownViewRow,
   takingLine,
+  viewReadRow,
 } from "../src/lib/workspace-app-lending";
 import { isConnectedAfter, pieceNotes } from "../src/lib/workspace-app-reach";
 
@@ -202,4 +210,91 @@ test("the audit log says each thing done with it in words of its own", () => {
   ];
   expect(new Set(all).size).toBe(all.length);
   for (const one of all) for (const named of ["account mail", "Orders"]) expect(one).toContain(named);
+});
+
+describe("what I can see, read in my name", () => {
+  const view = (over: Partial<WorkspaceAppView> = {}): WorkspaceAppView => ({
+    ...{ label: "Finding old orders", lent: null, takenBackAt: null },
+    ...over,
+  });
+  const lent = { away: false, history: false, readsFrom: "2027-01-08T09:00:00Z", lentAt: "2027-01-08T09:00:00Z" };
+  const row = (over: Partial<WorkspaceAppView>) => ownViewRow(t, "en", view(over), NOW);
+
+  test("lent, it says how far, and is changed only while the app asks for it", () => {
+    expect(row({ lent })?.lines).toEqual(["Reads in your name", "While I use it", "From now on (Jan 8, 2027)"]);
+    expect(row({ lent: { ...lent, away: true, history: true } })?.lines).toEqual([
+      "Reads in your name",
+      "Also when I'm away",
+      "With its history",
+    ]);
+    // A Version that asks for it no more still holds it until it is taken back.
+    expect(row({ label: null, lent })).toMatchObject({ held: true, changes: false });
+  });
+
+  test("not lent, it says when it was taken back, and of an app that never asked there is nothing to say", () => {
+    expect(row({ takenBackAt: "2027-01-10T10:00:00Z" })?.lines).toEqual([
+      "You took it back 2 h ago. The app asks for it again on its page.",
+    ]);
+    expect(row({})).toMatchObject({ held: false, changes: false });
+    expect(row({ label: null })).toBeNull();
+  });
+
+  test("the strip says that nothing is read, and the list of apps that one reads", () => {
+    expect(lendingStrip(t, "Radar", { shows: "strip", why: "not_lent", account: null })).toBe(
+      "Radar reads nothing of the workspace in your name. Some of this page stays empty.",
+    );
+    const mail = { account: "mail", away: false, needsReconnect: false };
+    expect(holdsLine(t, { accounts: [], view: { away: true } })).toBe("Reads in your name");
+    expect(holdsLine(t, { accounts: [mail], view: { away: true } })).toBe(
+      "Reads in your name · Uses your account mail",
+    );
+  });
+
+  const read = (over: Partial<WorkspaceAppViewRead> = {}): WorkspaceAppViewRead => ({
+    ...{ id: "r1", day: "2027-01-10", lastAt: "2027-01-10T10:00:00Z", kind: "channel" },
+    ...{ channel: { id: "c1", name: "sales" }, reads: 3, items: 1200, away: null },
+    ...over,
+  });
+  const said = (over: Partial<WorkspaceAppViewRead>) => viewReadRow(t, "en", read(over), NOW);
+
+  test("a read says where, how much, and that I was using the app", () => {
+    expect(said({})).toMatchObject({
+      title: "#sales",
+      lines: ["While you used it", "Items: 1,200. Reads: 3."],
+      facts: null,
+    });
+    expect(said({ channel: null }).title).toBe("The list of your channels");
+    expect(said({ channel: { id: "c1", name: null } }).title).toBe("A channel you are no longer in");
+    expect(said({ kind: "wiki", channel: null }).title).toBe("Wiki");
+  });
+
+  test("one while I was away says what started it, and opens how that ended", () => {
+    const by = (away: WorkspaceAppViewRead["away"]) => said({ away });
+    const digest = by({ by: "schedule", name: "digest", ended: "failed" });
+    expect(digest.lines[0]).toBe("While you were away: The schedule digest");
+    expect(digest.facts?.map(({ title, value }) => `${title}: ${value}`)).toEqual([
+      "Started by: The schedule digest",
+      `Last read: ${digest.last}`,
+      "How it ended: Failed",
+      "How much: Items: 1,200. Reads: 3.",
+    ]);
+    expect(by({ by: "execution", name: "sweep", ended: "done" }).lines[0]).toEndWith("Long work: sweep");
+    expect(by({ by: "event", name: "", ended: null }).lines[0]).toEndWith("A new message");
+    // What nobody keeps any more is left out, never guessed.
+    expect(by({ by: "event", name: "", ended: null }).facts?.map(({ key }) => key)).toEqual(["by", "last", "amount"]);
+  });
+
+  test("the audit log says each thing done with it, and what it may ask of people", () => {
+    const phrase = (action: string, details: object) =>
+      auditPhrase(t, { action: `workspace_app.${action}`, details: { app: "Radar", ...details } } as AuditRow);
+    expect(phrase("own_view_lent", { level: "in_use" })).toBe(
+      "Let the Workspace app Radar read in their name while they use it",
+    );
+    expect(phrase("own_view_level_changed", { level: "away" })).toContain("also when they're away");
+    expect(phrase("own_view_taken_back", {})).toBe("Stopped the Workspace app Radar reading in their name");
+    expect(phrase("own_view_taken_back", { why: "left" })).toContain("in a person's name");
+    expect(phrase("reach_approved", { kind: "view" })).toBe(
+      "Let the Workspace app Radar read what people can see, in their name",
+    );
+  });
 });

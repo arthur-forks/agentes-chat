@@ -18955,6 +18955,7 @@
       "listenerNotLive": "Yayındaki Sürümde bu Listener yok. Hiçbir şey değişmedi.",
       "listenerKeys": "Bir uygulama en fazla {{max}} Listener'ı sürekli çalıştırır. Önce birini kapatın.",
       "listenerKeysWorkspace": "Çalışma alanının uygulamaları en fazla {{max}} Listener'ı sürekli çalıştırır. Önce birini kapatın.",
+      "viewsFull": "Bu uygulama zaten en fazla kişi sayısı olan {{max}} kişi adına okuyor.",
       "notInChannel": "Bunu yalnızca o kanalın uygulamaları yöneten bir üyesi yapabilir.",
       "privatePlaces": "Uygulama özel kanalları okuyor. Daha çok kişiye açmadan önce isteğe yeniden bakın.",
       "privateChannel": "Bu kanal artık özel. Onaylamadan önce isteği yeniden okuyun.",
@@ -20716,7 +20717,8 @@
         "places": {
           "channel": "bir kanal",
           "folder": "Drive dosyaları",
-          "wiki": "wiki"
+          "wiki": "wiki",
+          "view": "kişilerin görebildikleri, onların adına"
         },
         "notifyRequested": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesi için izin istedi: {{who}}",
         "notifyApproved": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin verdi: {{who}}",
@@ -20749,6 +20751,12 @@
         "left": "Çalışma alanından ayrılan bir kişinin hesabını {{app}} çalışma alanı uygulamasından kaldırdı: {{account}}",
         "closed": "{{app}} çalışma alanı uygulaması artık kendisine açık olmayan bir kişinin hesabını uygulamadan kaldırdı: {{account}}",
         "reach": "Artık kullanamayacağı için bir kişinin hesabını {{app}} çalışma alanı uygulamasından kaldırdı: {{account}}"
+      },
+      "workspaceAppOwnView": {
+        "inUse": "{{app}} çalışma alanı uygulamasının, uygulamayı kullandığı sırada kendi adına okumasına izin verdi",
+        "away": "{{app}} çalışma alanı uygulamasının, kendisi yokken de kendi adına okumasına izin verdi",
+        "takenBack": "{{app}} çalışma alanı uygulamasının kendi adına okumasına verdiği izni geri aldı",
+        "ended": "{{app}} çalışma alanı uygulamasının bir kişi adına okumasını durdurdu"
       },
       "workspaceAppSignInClient": {
         "saved": "{{host}} için Oturum açma istemcisini kaydetti",
@@ -28339,6 +28347,7 @@
       "notBound": "{{what}} henüz hiçbir şeye bağlı değil.",
       "needsReconnect": "{{what}} hesabının yeniden bağlanması gerekiyor.",
       "notLentAccount": "Bu uygulamanın {{what}} hesabınızı kullanmasına izin vermediniz.",
+      "notLentView": "Bu uygulamanın çalışma alanını sizin adınıza okumasına izin vermediniz.",
       "needsApproval": "{{what}} henüz onaylanmadı.",
       "stopping": "Uygulama duruyor ve yeni bir şey kabul etmiyor.",
       "notRunning": "Bunu alması gereken iş çalışmıyor.",
@@ -28523,15 +28532,41 @@
       "holding": "Sizden bir şey tutanlar",
       "none": "Burada uygulama yok. Diğerlerini görmek için bir filtreyi kapatın.",
       "accounts": "Hesaplarınız",
-      "asksNothing": "Bu uygulama sizden hesap istemiyor.",
-      "notLent": "Bu hesabı kullandırmıyorsunuz. Uygulama bunu kendi sayfasında ister.",
+      "asksNothing": "Bu uygulama sizden bir şey istemiyor.",
+      "notLent": "Buna izin vermiyorsunuz. Uygulama bunu kendi sayfasında ister.",
       "takenBack": "{{when}} geri aldınız. Uygulama bunu kendi sayfasında yeniden ister.",
       "notices": "Bildirimler",
       "muteLine": "Gelen kutunuzda kalırlar ve artık cihazlarınıza ulaşmazlar.",
       "takeBack": "Geri al",
       "keep": "Kalsın",
       "taking": "{{account}} {{app}} uygulamasından geri alınsın mı?",
-      "takingLine": "{{app}} onu kullanmayı hemen bırakır ve girdikleriniz silinir. Okuduklarının kopyaları uygulamanın sakladığı yerde kalabilir."
+      "takingLine": "{{app}} onu kullanmayı hemen bırakır ve girdikleriniz silinir. Okuduklarının kopyaları uygulamanın sakladığı yerde kalabilir.",
+      "view": {
+        "title": "{{app}} sizin adınıza okusun mu?",
+        "both": "{{app}} sizden ne istiyor",
+        "name": "Sizin görebildikleriniz",
+        "line": "Doğrudan mesajlarınız dışında, sizin görebildiklerinizi okur. Yalnızca okur ve izni geri alabilirsiniz.",
+        "strip": "{{app}} çalışma alanında sizin adınıza hiçbir şey okumuyor. Bu sayfanın bir kısmı boş kalır.",
+        "notice": "{{name}} sizin adınıza okumak istiyor",
+        "holds": "Sizin adınıza okuyor",
+        "taking": "{{app}} artık sizin adınıza okumasın mı?",
+        "takingLine": "Okumayı hemen bırakır. Daha önce aldığı kopyalar verilerinde kalabilir.",
+        "closed": "Bu uygulama artık size açık değil.",
+        "reads": "Sizin adınıza okudukları",
+        "readsHint": "Son 90 gün. Bunu yalnızca siz görürsünüz.",
+        "readsNone": "Son 90 günde sizin adınıza hiçbir şey okumadı.",
+        "readsWeb": "Sizin adınıza okudukları web'de, Ayarlar › Çalışma alanı uygulamaları bölümünde listelenir.",
+        "find": "Kanala veya neyin başlattığına göre ara",
+        "channels": "Kanallarınızın listesi",
+        "left": "Artık içinde olmadığınız bir kanal",
+        "amount": "Öğe: {{items}}. Okuma: {{reads}}.",
+        "using": "Siz kullanırken",
+        "away": "Siz yokken: {{by}}",
+        "message": "Yeni bir mesaj",
+        "last": "Son okuma",
+        "ended": "Nasıl bitti",
+        "amounts": "Ne kadar"
+      }
     },
     "signIn": {
       "go": "{{host}} üzerinde oturum aç",
@@ -29051,7 +29086,10 @@
       "missing": "Yayındaki Sürümün buna ihtiyacı var ama kimse izin vermedi.",
       "here": "Buradaki uygulamalar",
       "hereNow": "Yeni mesajları okur",
-      "hereHistory": "Tüm geçmişi okur"
+      "hereHistory": "Tüm geçmişi okur",
+      "hereLent": "Şu kişilerin adına: {{names}}",
+      "lent": "İzin verenler: {{total}}",
+      "lentAsk": "{{name}} artık kişilerin adına okumasın mı?"
     },
     "posts": {
       "badge": "Uygulama",
@@ -29230,6 +29268,8 @@
       "postLine": "Paylaşımları kendi adını taşır ve kimseye bildirim göndermez. Onlara gelen yanıtları okur.",
       "folderLine": "Çalışma alanındaki herkesin açabildiği dosyalar, alt klasörler dahil.",
       "wikiLine": "Çalışma alanındaki herkesin açabildiği sayfalar.",
+      "view": "Kişilerden, onların adına okumak için izin isteyebilir",
+      "viewLine": "Her birinin, doğrudan mesajları dışında görebildikleri. Herkes kendisi için karar verir.",
       "pickChannel": "Bir kanal seçin",
       "pickFolder": "Bir klasör seçin",
       "everyoneFiles": "Herkesle paylaşılan dosyalar",
@@ -29327,6 +29367,7 @@
         "channel": "Kanal",
         "folder": "Klasör",
         "wiki": "Wiki",
+        "view": "Kişilerin adına okuyor",
         "name": "Ad",
         "description": "Açıklama",
         "language": "Dil"

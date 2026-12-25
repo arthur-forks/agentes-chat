@@ -535,6 +535,10 @@ import type {
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
   WorkspaceAppVersions,
+  WorkspaceAppView,
+  WorkspaceAppViewLends,
+  WorkspaceAppViewReadKind,
+  WorkspaceAppViewReads,
   WorkspaceAppWebhook,
   WorkspaceAppWebhookCalls,
   WorkspaceAppWentLive,
@@ -1947,8 +1951,18 @@ export interface ApiClient {
       lends: WorkspaceAppAccountLends & { over: string },
     ): Promise<WorkspaceAppAccount[]>;
     takeBackAccount(orgId: string, app: string, account: string): Promise<WorkspaceAppAccount[]>;
-    /** I answered what it asks of me before its page, whatever I lent. */
-    answerLending(orgId: string, app: string, accounts: string[]): Promise<void>;
+    /** I answered what it asks of me before its page, whatever I lent. `view`: it asked to read in my name too. */
+    answerLending(orgId: string, app: string, asked: { accounts: string[]; view: boolean }): Promise<void>;
+    /** What I let it read in my name. */
+    view(orgId: string, app: string): Promise<WorkspaceAppView>;
+    lendView(orgId: string, app: string, lends: WorkspaceAppViewLends): Promise<WorkspaceAppView>;
+    takeBackView(orgId: string, app: string): Promise<WorkspaceAppView>;
+    /** What it read in my name in the last 90 days, the newest first. `search`: part of a channel's name, or of what started it. */
+    viewReads(
+      orgId: string,
+      app: string,
+      asked: { kind?: WorkspaceAppViewReadKind; search?: string; after?: string },
+    ): Promise<WorkspaceAppViewReads>;
     /** What each app that is open to me holds of mine. */
     lent(orgId: string): Promise<WorkspaceAppLent[]>;
     /** Finishes one that came back to the phone's or the desktop app. */

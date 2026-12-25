@@ -225,6 +225,10 @@ export const keys = {
     ["org", orgId, "workspace-app-reach", "account-keys", app, account, search] as const,
   /** What each app holds of mine. */
   workspaceAppsLent: (orgId: string) => ["org", orgId, "workspace-app-reach", "lent"] as const,
+  /** What I let an app read in my name, and under it what it read, by what was looked for. */
+  workspaceAppView: (orgId: string, app: string) => ["org", orgId, "workspace-app-reach", "view", app] as const,
+  workspaceAppViewReads: (orgId: string, app: string, kind: string | null, search: string) =>
+    ["org", orgId, "workspace-app-reach", "view", app, "reads", kind, search] as const,
   workspaceAppSignInClients: (orgId: string) => ["org", orgId, "workspace-app-reach", "sign-in-clients"] as const,
   workspaceAppSignIn: (orgId: string, id: string) => ["org", orgId, "workspace-app-sign-in", id] as const,
   /** One of its webhooks, and under it the record of its calls. */

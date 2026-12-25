@@ -61,7 +61,11 @@ export async function noteViewRead(
     .flatMap(({ kind, place = "", items }) =>
       people.map((userId) => ({
         ...{ orgId: app.orgId, appId: app.id, userId, day: dayOf(now), kind, place },
-        ...{ startedBy: starter?.by ?? ("" as const), startedName: starter?.name ?? "", startedId: starter?.id ?? null },
+        ...{
+          startedBy: starter?.by ?? ("" as const),
+          startedName: starter?.name ?? "",
+          startedId: starter?.id ?? null,
+        },
         ...{ reads: 1, items, lastAt: now },
       })),
     )

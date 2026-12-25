@@ -190,6 +190,8 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
   if (code === "limit_reached" || what === "files_a_day" || what === "reads_a_day")
     return t("workspaceApps.refusals.limitReached", { what: limitText(t, what) });
   if (code === "store_full" && what === "workspace") return t("workspaceApps.refusals.workspaceFull");
+  // What they can see is lent as a whole, so which part of it was read says nothing more.
+  if (code === "not_lent" && reason === "view") return t("workspaceApps.refusals.notLentView");
   const known = Object.hasOwn(REFUSAL_SENTENCES, code);
   const key = known ? REFUSAL_SENTENCES[code as keyof typeof REFUSAL_SENTENCES] : "failed";
   // `redirected` says in its reason which answer it was: "status 302".

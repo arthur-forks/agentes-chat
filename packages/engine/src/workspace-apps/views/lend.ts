@@ -49,9 +49,7 @@ export async function appView(db: Database, asking: AccountAsking): Promise<AppV
   const asks = version && isApproved && level !== null && !app.archivedAt ? declaredView(version.declaration) : null;
   return {
     label: asks?.label ?? null,
-    lent: row
-      ? { away: row.away, history: row.withHistory, readsFrom: row.readsFrom, lentAt: row.lentAt }
-      : null,
+    lent: row ? { away: row.away, history: row.withHistory, readsFrom: row.readsFrom, lentAt: row.lentAt } : null,
     takenBackAt: (!row && answered.get(VIEW)?.takenBackAt) || null,
   };
 }
@@ -85,9 +83,7 @@ export async function lendView(deps: ReachDeps, asking: AccountAsking, lends: Vi
         { max: APP_VIEWS },
       );
     if (!row) {
-      await tx
-        .insert(views)
-        .values({ orgId, appId: app.id, userId, away: lends.away, withHistory: lends.history });
+      await tx.insert(views).values({ orgId, appId: app.id, userId, away: lends.away, withHistory: lends.history });
       await auditView(tx, app, userId, "lent", saidOf(lends));
     } else if (row.away !== lends.away || row.withHistory !== lends.history) {
       await tx

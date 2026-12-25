@@ -37,7 +37,10 @@ export const viewLentSql = lendsNowSql({ orgId: sql`lv.org_id`, person: sql`lv.u
 const standing = ({ id, isAway }: LentView) =>
   sql`exists (select 1 from ${views} lv where lv.id = ${id}::uuid ${isAway ? sql`and lv.away` : sql``} and ${viewLentSql})`;
 /** Whether something made at `at` is within what was lent: from then on, or whenever. */
-const inTime = ({ id }: LentView, at: SQL) => sql`(${at} >= (select case when lv.with_history then '-infinity'::timestamptz
+const inTime = (
+  { id }: LentView,
+  at: SQL,
+) => sql`(${at} >= (select case when lv.with_history then '-infinity'::timestamptz
   else lv.reads_from end from ${views} lv where lv.id = ${id}::uuid))`;
 
 /** Over `channels` as `c`: one the person is in. */
@@ -84,12 +87,7 @@ export const viewNotLent = (what: ViewAsked) => refusal("not_lent", { what, reas
  * A person's view for this call, or null where they lend none that it may use. "While I use it": in a call that person is
  * behind. "Also when I'm away": also in what nobody is behind. Never in a call that somebody else is behind.
  */
-export async function viewOf(
-  db: Executor,
-  app: AppRef,
-  caller: AppCaller,
-  person: string,
-): Promise<LentView | null> {
+export async function viewOf(db: Executor, app: AppRef, caller: AppCaller, person: string): Promise<LentView | null> {
   const present = presentIn(caller);
   if (present && present !== person) return null;
   const isAway = present === null;

@@ -134,7 +134,8 @@ function pointOf(
     const said = what === "language" ? languageName(locale, to) : to;
     return { key: what, text: named(t, what, said) };
   }
-  if (change.what === "page") return { key: "page", text: t("workspaceApps.versions.kind.page") };
+  if (change.what === "page" || change.what === "view")
+    return { key: change.what, text: t(`workspaceApps.versions.kind.${change.what}`) };
   if (change.what === "host") {
     const { postReads, change: became } = change;
     if (became === "removed") return hostPoint(t, change.name);
@@ -227,6 +228,7 @@ function waitsPart(t: TFunction, { waitsFor }: Pick<WorkspaceAppVersion, "waitsF
     if (kind === "account") return accountPoint(t, name, unserved ? [t("errors.workspaceApps.accountNotServed")] : []);
     if (kind === "host")
       return { ...hostPoint(t, name), ...(postReads ? { notes: [t("workspaceApps.reach.postReads")] } : {}) };
+    if (kind === "view") return { key: kind, text: t("workspaceApps.versions.kind.view") };
     const what = { kind: t(`workspaceApps.versions.waitsFor.${kind}`), name: need?.label ?? name };
     return {
       key: `${kind} ${name}`,

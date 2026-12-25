@@ -162,15 +162,9 @@ export async function placeFor(db: Executor, app: AppRef, declared: PlaceNeed): 
 }
 
 /** Every place an app reads now, of those the Version that runs declares. */
-export async function placesNow(
-  db: Executor,
-  app: AppRef,
-  declared: readonly PlaceNeed[],
-): Promise<BoundPlace[]> {
+export async function placesNow(db: Executor, app: AppRef, declared: readonly PlaceNeed[]): Promise<BoundPlace[]> {
   const rows = await boundRows(db, app);
   return rows.flatMap(({ stopped: _, stands, ...place }) =>
-    stands && place.reads && declared.some(({ need, is }) => need === place.need && is === place.kind)
-      ? [place]
-      : [],
+    stands && place.reads && declared.some(({ need, is }) => need === place.need && is === place.kind) ? [place] : [],
   );
 }

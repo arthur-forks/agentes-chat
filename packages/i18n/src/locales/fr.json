@@ -19645,6 +19645,7 @@
       "listenerNotLive": "La Version en ligne n'a pas ce Listener. Rien n'a changé.",
       "listenerKeys": "Une app garde au plus {{max}} Listeners en marche. Désactivez-en un d'abord.",
       "listenerKeysWorkspace": "Les apps de l'espace de travail gardent au plus {{max}} Listeners en marche. Désactivez-en un d'abord.",
+      "viewsFull": "Cette app lit déjà au nom de {{max}} personnes, le maximum possible.",
       "notInChannel": "Seul un membre de ce canal qui gère les apps peut faire cela.",
       "privatePlaces": "L'app lit des canaux privés. Relisez la demande avant de l'ouvrir à plus de monde.",
       "privateChannel": "Ce canal est maintenant privé. Relisez la demande avant de l'approuver.",
@@ -21437,7 +21438,8 @@
         "places": {
           "channel": "un canal",
           "folder": "des fichiers du Drive",
-          "wiki": "le wiki"
+          "wiki": "le wiki",
+          "view": "ce que des personnes peuvent voir, en leur nom"
         },
         "notifyRequested": "A demandé que l'app de l'espace de travail {{app}} puisse notifier {{who}}",
         "notifyApproved": "A permis à l'app de l'espace de travail {{app}} de notifier {{who}}",
@@ -21470,6 +21472,12 @@
         "left": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, car elle a quitté l'espace de travail",
         "closed": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, qui ne lui est plus ouverte",
         "reach": "A retiré le compte {{account}} d'une personne de l'app de l'espace de travail {{app}}, qui ne peut plus l'utiliser"
+      },
+      "workspaceAppOwnView": {
+        "inUse": "A autorisé l'app de l'espace de travail {{app}} à lire en son nom pendant qu'il ou elle s'en sert",
+        "away": "A autorisé l'app de l'espace de travail {{app}} à lire en son nom, même en son absence",
+        "takenBack": "N'autorise plus l'app de l'espace de travail {{app}} à lire en son nom",
+        "ended": "A empêché l'app de l'espace de travail {{app}} de lire au nom d'une personne"
       },
       "workspaceAppSignInClient": {
         "saved": "A enregistré le Client de connexion pour {{host}}",
@@ -29308,6 +29316,7 @@
       "notBound": "{{what}} n'est encore lié à rien.",
       "needsReconnect": "Le compte {{what}} doit être reconnecté.",
       "notLentAccount": "Vous n'avez pas autorisé cette app à utiliser votre compte {{what}}.",
+      "notLentView": "Vous n'avez pas autorisé cette app à lire l'espace de travail en votre nom.",
       "needsApproval": "{{what}} n'est pas encore approuvé.",
       "stopping": "L'app est en train de s'arrêter et n'accepte plus rien.",
       "notRunning": "Ce qui devait recevoir ceci n'est pas en cours.",
@@ -29499,7 +29508,7 @@
       "holding": "Avec quelque chose de vous",
       "none": "Aucune app ici. Désactivez un filtre pour voir les autres.",
       "accounts": "Vos comptes",
-      "asksNothing": "Cette app ne demande aucun compte à vous.",
+      "asksNothing": "Cette app ne vous demande rien.",
       "notLent": "Vous ne le prêtez pas. L'app le demande sur sa page.",
       "takenBack": "Vous l'avez retiré {{when}}. L'app le demande de nouveau sur sa page.",
       "notices": "Notifications",
@@ -29507,7 +29516,33 @@
       "takeBack": "Retirer",
       "keep": "Garder",
       "taking": "Retirer {{account}} à {{app}} ?",
-      "takingLine": "{{app}} cesse de l'utiliser maintenant, et ce que vous avez rempli est supprimé. Des copies de ce qu'elle a lu peuvent rester là où l'app les a gardées."
+      "takingLine": "{{app}} cesse de l'utiliser maintenant, et ce que vous avez rempli est supprimé. Des copies de ce qu'elle a lu peuvent rester là où l'app les a gardées.",
+      "view": {
+        "title": "Laisser {{app}} lire en votre nom ?",
+        "both": "Ce que {{app}} vous demande",
+        "name": "Ce que vous pouvez voir",
+        "line": "Elle lit ce que vous pouvez voir, sauf vos messages directs. Elle ne fait que lire, et vous pouvez revenir en arrière.",
+        "strip": "{{app}} ne lit rien de l'espace de travail en votre nom. Une partie de cette page reste vide.",
+        "notice": "{{name}} demande à lire en votre nom",
+        "holds": "Lit en votre nom",
+        "taking": "Ne plus laisser {{app}} lire en votre nom ?",
+        "takingLine": "Elle cesse aussitôt de lire. Les copies déjà faites peuvent rester dans ses données.",
+        "closed": "Cette app ne vous est plus ouverte.",
+        "reads": "Ce qu'elle a lu en votre nom",
+        "readsHint": "Les 90 derniers jours. Vous seul(e) voyez ceci.",
+        "readsNone": "Elle n'a rien lu en votre nom ces 90 derniers jours.",
+        "readsWeb": "Ce qu'elle a lu en votre nom est listé sur le web, dans Paramètres › Apps de l'espace de travail.",
+        "find": "Rechercher par canal ou par déclencheur",
+        "channels": "La liste de vos canaux",
+        "left": "Un canal dont vous ne faites plus partie",
+        "amount": "Éléments : {{items}}. Lectures : {{reads}}.",
+        "using": "Pendant que vous l'utilisiez",
+        "away": "En votre absence : {{by}}",
+        "message": "Un nouveau message",
+        "last": "Dernière lecture",
+        "ended": "Comment cela s'est terminé",
+        "amounts": "Combien"
+      }
     },
     "signIn": {
       "go": "Se connecter sur {{host}}",
@@ -30060,7 +30095,10 @@
       "missing": "La Version en ligne en a besoin et personne ne le permet.",
       "here": "Apps ici",
       "hereNow": "Lit les nouveaux messages",
-      "hereHistory": "Lit tout l'historique"
+      "hereHistory": "Lit tout l'historique",
+      "hereLent": "Au nom de {{names}}",
+      "lent": "Personnes qui l'autorisent : {{total}}",
+      "lentAsk": "Ne plus laisser {{name}} lire au nom des personnes ?"
     },
     "posts": {
       "badge": "App",
@@ -30249,6 +30287,8 @@
       "postLine": "Ses publications portent son nom et ne notifient personne. Elle en lit les réponses.",
       "folderLine": "Les fichiers que tout l'espace de travail peut ouvrir, dans les sous-dossiers aussi.",
       "wikiLine": "Les pages que tout l'espace de travail peut ouvrir.",
+      "view": "Elle peut demander aux personnes de la laisser lire en leur nom",
+      "viewLine": "Ce que chacune peut voir, sauf ses messages directs. Chaque personne décide pour elle-même.",
       "pickChannel": "Choisir un canal",
       "pickFolder": "Choisir un dossier",
       "everyoneFiles": "Fichiers partagés avec tout le monde",
@@ -30348,6 +30388,7 @@
         "channel": "Canal",
         "folder": "Dossier",
         "wiki": "Wiki",
+        "view": "Lit au nom des personnes",
         "name": "Nom",
         "description": "Description",
         "language": "Langue"

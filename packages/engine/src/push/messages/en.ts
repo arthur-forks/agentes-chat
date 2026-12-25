@@ -105,6 +105,7 @@ export interface PushStrings {
   appAccountHostTitle: (account: string, app: string) => string;
   /** It asks for one it was never lent. */
   appAccountNewTitle: (account: string, app: string) => string;
+  appViewTitle: (app: string) => string;
   /** More than one of a Workspace app's own notifications waits on the person. */
   appNoticesWait: (count: number) => string;
   joinRequestTitle: (name: string, org: string) => string;
@@ -307,6 +308,7 @@ export const en: PushStrings = {
   appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,
+  appViewTitle: (app) => `${app} asks to read in your name`,
   appNoticesWait: (n) => `${n} things wait for you`,
   joinRequestTitle: (name, org) => `${name} asks to join ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} suggested ${name} for ${org}`,

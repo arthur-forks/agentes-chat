@@ -1,12 +1,13 @@
 import { useWorkspaceAppAccounts } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
-  askedOwn,
+  type Asked,
+  asksNothing,
   isOwnAccount,
   type LendingHand,
   type LendRow,
   lendingTitle,
-  type OwnAccount,
+  useLendingAsked,
   useLendingHand,
   useOnceSo,
 } from "@agenteschat/client/lib/workspace-app-lending";
@@ -41,14 +42,13 @@ type App = { id: string; name: string };
 export function LendingCard({ app, onDone }: { app: App; onDone: () => void }) {
   const { org } = useOrg();
   const openPage = useOpenAppPage(org.id, app.id);
-  const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
-  const asked = askedOwn(data);
-  const nothing = Boolean(data) && asked.length === 0;
+  const { asked, error, refetch } = useLendingAsked(org.id, app.id);
+  const nothing = asked !== undefined && asksNothing(asked);
   useOnceSo(nothing, onDone);
-  if (!data)
+  if (!asked)
     return error ? (
       <div className="app-page__state">
-        <ErrorState error={error} onRetry={() => void refetch()} />
+        <ErrorState error={error} onRetry={refetch} />
       </div>
     ) : (
       <div className="app-page__wait">
@@ -58,7 +58,7 @@ export function LendingCard({ app, onDone }: { app: App; onDone: () => void }) {
   return nothing ? null : (
     <Card
       app={app}
-      accounts={asked}
+      asked={asked}
       onDone={(at) => {
         onDone();
         // Where they sign in to what they just let the app hold.
@@ -68,10 +68,10 @@ export function LendingCard({ app, onDone }: { app: App; onDone: () => void }) {
   );
 }
 
-function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onDone: (at?: string | null) => void }) {
+function Card({ app, asked, onDone }: { app: App; asked: Asked; onDone: (at?: string | null) => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
-  const hand = useLendingHand(t, org.id, app, accounts, onDone);
+  const hand = useLendingHand(t, org.id, app, asked, onDone);
   // Given meanwhile, as they came back from signing in or on another device: there is nothing left to ask.
   useOnceSo(hand.settled && !hand.connecting && !hand.busy, () => onDone(hand.signsAt));
   return (
@@ -81,7 +81,7 @@ function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onD
         status="waiting"
         avatar={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={20} />}
         who={t("workspaceApps.oneOf")}
-        title={softBreaks(lendingTitle(t, app.name, accounts.length), "._")}
+        title={softBreaks(lendingTitle(t, app.name, asked), "._")}
         action={<Rows app={app} hand={hand} />}
         actions={<Buttons hand={hand} size="sm" />}
       />
@@ -90,34 +90,38 @@ function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onD
   );
 }
 
-/** The same over the page, from its strip, from the page itself and from the person's settings. `only`: the one account. */
+/**
+ * The same over the page, from its strip, from the page itself and from the person's settings. `only`: the one account, or
+ * `THE_VIEW`.
+ */
 export function LendingDialog({ app, only, onClose }: { app: App; only?: string; onClose: () => void }) {
+  const { t } = useTranslation();
   const { org } = useOrg();
-  const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
-  const asked = askedOwn(data).filter(({ account }) => only === undefined || account === only);
-  useOnceSo(Boolean(data) && asked.length === 0, onClose);
-  if (asked.length > 0) return <Over app={app} accounts={asked} onClose={onClose} />;
-  return error && !data ? (
-    <Asking app={app} count={1} onClose={onClose}>
+  const { asked, error, refetch } = useLendingAsked(org.id, app.id, only);
+  const nothing = asked !== undefined && asksNothing(asked);
+  useOnceSo(nothing, onClose);
+  if (asked && !nothing) return <Over app={app} asked={asked} onClose={onClose} />;
+  return error && !asked ? (
+    <Asking title={t("workspaceApps.lending.view.both", { app: app.name })} onClose={onClose}>
       <DialogBody>
-        <ErrorState error={error} onRetry={() => void refetch()} />
+        <ErrorState error={error} onRetry={refetch} />
       </DialogBody>
     </Asking>
   ) : null;
 }
 
-function Over({ app, accounts, onClose }: { app: App; accounts: OwnAccount[]; onClose: () => void }) {
+function Over({ app, asked, onClose }: { app: App; asked: Asked; onClose: () => void }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const openPage = useOpenAppPage(org.id, app.id);
-  const hand = useLendingHand(t, org.id, app, accounts, (at) => {
+  const hand = useLendingHand(t, org.id, app, asked, (at) => {
     onClose();
     if (at) openPage(at);
   });
   // One dialog at a time: an account's own takes its place.
   if (hand.connecting) return <Connecting app={app} hand={hand} />;
   return (
-    <Asking app={app} count={accounts.length} onClose={onClose}>
+    <Asking title={lendingTitle(t, app.name, asked)} onClose={onClose}>
       <DialogBody>
         <Rows app={app} hand={hand} />
       </DialogBody>
@@ -128,16 +132,11 @@ function Over({ app, accounts, onClose }: { app: App; accounts: OwnAccount[]; on
   );
 }
 
-type AskingProps = { app: App; count: number; onClose: () => void; children: ReactNode };
-function Asking({ app, count, onClose, children }: AskingProps) {
+type AskingProps = { title: string; onClose: () => void; children: ReactNode };
+function Asking({ title, onClose, children }: AskingProps) {
   const { t } = useTranslation();
   return (
-    <Dialog
-      open
-      onOpenChange={(on) => !on && onClose()}
-      title={softBreaks(lendingTitle(t, app.name, count), "._")}
-      closeLabel={t("common.close")}
-    >
+    <Dialog open onOpenChange={(on) => !on && onClose()} title={softBreaks(title, "._")} closeLabel={t("common.close")}>
       {children}
     </Dialog>
   );
@@ -200,7 +199,7 @@ function Rows({ app, hand }: { app: App; hand: LendingHand }) {
       <div className="wa-reach">
         <ul className="wa-reach__list">
           {hand.rows.map((row) => (
-            <Row key={row.account.account} app={app} row={row} hand={hand} />
+            <Row key={row.id} app={app} row={row} hand={hand} />
           ))}
         </ul>
         {hand.failed && (
@@ -213,36 +212,51 @@ function Rows({ app, hand }: { app: App; hand: LendingHand }) {
   );
 }
 
-function Row({ app, row: { account, lines, boxed, on, away }, hand }: { app: App; row: LendRow; hand: LendingHand }) {
+function Row({ app, row, hand }: { app: App; row: LendRow; hand: LendingHand }) {
   const { t } = useTranslation();
-  const id = useId();
-  const name = account.account;
+  const box = useId();
+  const { id, title, lines, boxed, on, away, history } = row;
   return (
     <li className="wa-reach__piece" data-off={!on || undefined} data-choice="">
       <span className="wa-reach__box">
         {boxed ? (
-          <Checkbox id={id} checked={on} onCheckedChange={(tick) => hand.tick(name, tick)} />
+          <Checkbox id={box} checked={on} onCheckedChange={(tick) => hand.tick(id, tick)} />
         ) : (
-          <Icon name="key" size={16} tone="muted" />
+          <Icon name={history === null ? "key" : "eye"} size={16} tone="muted" />
         )}
       </span>
       <div className="wa-reach__text">
         <div className="wa-reach__line ac-actline">
           <span className="wa-reach__title">
-            {boxed ? <label htmlFor={id}>{softBreaks(name, "._")}</label> : softBreaks(name, "._")}
+            {boxed ? <label htmlFor={box}>{softBreaks(title, "._")}</label> : softBreaks(title, "._")}
           </span>
           <Select
             size="sm"
-            aria-label={t("workspaceApps.lending.when", { app: app.name, account: name })}
+            aria-label={t("workspaceApps.lending.when", { app: app.name, account: title })}
             value={away ? "away" : "inUse"}
             disabled={!on}
             options={(["inUse", "away"] as const).map((value) => ({
               value,
               label: t(`workspaceApps.lending.${value}`),
             }))}
-            onValueChange={(value) => hand.choose(name, value === "away")}
+            onValueChange={(value) => hand.choose(id, value === "away")}
           />
         </div>
+        {history !== null && (
+          <div className="wa-reach__picks">
+            <Select
+              size="sm"
+              aria-label={t("workspaceApps.reach.howFar", { label: title })}
+              value={history ? "history" : "fromNow"}
+              disabled={!on}
+              options={(["fromNow", "history"] as const).map((value) => ({
+                value,
+                label: t(`workspaceApps.reach.${value}`),
+              }))}
+              onValueChange={(value) => hand.readHistory(value === "history")}
+            />
+          </div>
+        )}
         {lines.map((line) => (
           <p key={line} className="wa-reach__note">
             {softBreaks(line, "._")}

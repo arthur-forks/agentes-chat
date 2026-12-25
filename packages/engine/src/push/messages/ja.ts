@@ -107,6 +107,7 @@ export const strings: Partial<PushStrings> = {
   appAccountHostTitle: (account, app) =>
     `${app} があなたのアカウント ${account} を新しいアドレスで使う許可を求めています`,
   appAccountNewTitle: (account, app) => `${app} があなたのアカウント ${account} も使うことを求めています`,
+  appViewTitle: (app) => `${app}があなたの名義での読み取りを求めています`,
   appNoticesWait: (n) => `${n}件があなたを待っています`,
   joinRequestTitle: (name, org) => `${name} が ${org} への参加をリクエストしています`,
   joinSuggestionTitle: (by, name, org) => `${by} が ${name} を ${org} に推薦しました`,

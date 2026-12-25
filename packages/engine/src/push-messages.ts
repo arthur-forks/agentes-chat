@@ -270,6 +270,7 @@ function renderOne(locale: PushLocale, input: PushTextInput): { title: string; b
     case "workspace_app_account":
       if ((input.accounts ?? 1) > 1)
         return out(s.appAccountsTitle(input.label?.trim() ?? "", input.accounts ?? 1), s.appPausedBody);
+      if (input.reason === "new_view") return out(s.appViewTitle(what), s.appPausedBody);
       return out(
         (input.reason === "new_host"
           ? s.appAccountHostTitle

@@ -393,6 +393,8 @@ import type {
   WorkspaceAppVersion,
   WorkspaceAppVersionFile,
   WorkspaceAppVersions,
+  WorkspaceAppView,
+  WorkspaceAppViewReads,
   WorkspaceAppWebhook,
   WorkspaceAppWebhookCalls,
   WorkspaceAppWentLive,
@@ -2099,8 +2101,15 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
             { method: "DELETE" },
           )
         ).accounts,
-      answerLending: (orgId, app, accounts) =>
-        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/lending/answered`, { json: { accounts } }),
+      answerLending: (orgId, app, asked) =>
+        request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/lending/answered`, { json: asked }),
+      view: (orgId, app) => request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`),
+      lendView: (orgId, app, lends) =>
+        request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`, { method: "PUT", json: lends }),
+      takeBackView: (orgId, app) =>
+        request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`, { method: "DELETE" }),
+      viewReads: (orgId, app, asked) =>
+        request<WorkspaceAppViewReads>(`${org(orgId)}/workspace-apps/${enc(app)}/view/reads`, { query: { ...asked } }),
       lent: async (orgId) => (await request<{ apps: WorkspaceAppLent[] }>(`${org(orgId)}/me/workspace-apps`)).apps,
       completeSignIn: (orgId, back) =>
         request<WorkspaceAppSignInOutcome>(`${org(orgId)}/workspace-app-sign-ins/complete`, { json: back }),

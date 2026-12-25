@@ -1,12 +1,12 @@
 /** `ctx.needs` and `ctx.workspace` as the server answers them (ADR 0409 §6; `packages/app/src/places.ts` asks). */
 import {
   type AnswerWhole,
-  type AppCaller,
-  type AppCallKind,
   APP_FILE_BYTES,
   APP_FILE_WHOLE_BYTES,
   APP_READ_ITEMS,
   APP_SEARCH_FOUND,
+  type AppCaller,
+  type AppCallKind,
   type RateLimiter,
 } from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
@@ -181,8 +181,7 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRe
   };
   /** Its bytes, for as long as the app may read it and the call that asked goes on (ADR 0401 §3). */
   async function* bytesIn(place: AppPlace, id: string, file: Awaited<ReturnType<typeof fileIn>>) {
-    const refused = async () =>
-      (await readsItem(db, app, place, "file", id)) ? null : lostOf(place);
+    const refused = async () => ((await readsItem(db, app, place, "file", id)) ? null : lostOf(place));
     for await (const piece of piecesWhile(refused, "stored" in file ? bytesOf(deps, file.stored) : [file.body])) {
       asking.over?.throwIfAborted();
       yield piece;
@@ -267,7 +266,14 @@ export function answerPlaces(deps: AppPlacesDeps, files: AppFileDeps, app: AppRe
       return whole(async () => {
         const found = await channelsOfView(db, app, view, { after: from, limit: limit + 1 });
         const channels = found.slice(0, limit);
-        await noteViewRead(db, app, [view.person], startedBy(asking), [{ kind: "channel", items: channels.length }], now());
+        await noteViewRead(
+          db,
+          app,
+          [view.person],
+          startedBy(asking),
+          [{ kind: "channel", items: channels.length }],
+          now(),
+        );
         const last = found.length > limit ? channels.at(-1) : undefined;
         return JSON.stringify({ channels, next: last ? packed([last.id]) : null });
       });

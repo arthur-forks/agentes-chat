@@ -22,7 +22,12 @@ const {
 } = schema;
 
 export const VIEW_READS_PAGE = 50;
-export const VIEW_READ_KINDS = ["channel", "files", "wiki", "tasks"] as const satisfies readonly schema.WorkspaceAppViewPlace[];
+export const VIEW_READ_KINDS = [
+  "channel",
+  "files",
+  "wiki",
+  "tasks",
+] as const satisfies readonly schema.WorkspaceAppViewPlace[];
 /** How the last thing that had it read came out. `going`: it runs still, or waits to. */
 export const VIEW_STARTER_ENDS = ["going", "done", "failed", "halted", "stopped"] as const;
 export type ViewStarterEnd = (typeof VIEW_STARTER_ENDS)[number];

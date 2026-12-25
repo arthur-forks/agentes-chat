@@ -111,7 +111,7 @@ describe("before the app's page opens on the phone", () => {
       ["mail", { lends: { away: false } }],
       ["books", { lends: { away: true } }],
     ]);
-    expect(sent(state, "answerLending")).toEqual([[["shop"]]]);
+    expect(sent(state, "answerLending")).toEqual([[{ accounts: ["shop"], view: false }]]);
     expect(page()).toBeTruthy();
     expect(words()).toContain("Orders doesn't use your account shop.");
   });
@@ -131,7 +131,7 @@ describe("before the app's page opens on the phone", () => {
   test("after Not now the page opens under a strip that leads back, and the card comes no more by itself", async () => {
     const state = await openApp(lender([mail()]));
     await press("Not now");
-    expect(sent(state, "answerLending")).toEqual([[["mail"]]]);
+    expect(sent(state, "answerLending")).toEqual([[{ accounts: ["mail"], view: false }]]);
     expect(page()).toBeTruthy();
     // On the next visit too.
     await openApp(state);
