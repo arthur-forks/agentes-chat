@@ -14,10 +14,13 @@ import type {
   WorkspaceAppAccountField,
   WorkspaceAppAccountItem,
   WorkspaceAppAccountOfKey,
+  WorkspaceAppAccountOfKeyForm,
   WorkspaceAppCertificate,
 } from "../api/types";
 import {
+  useAppAccountKey,
   useConnectAppAccount,
+  useReadAppAccountKey,
   useWorkspaceAppAccountItems,
   useWorkspaceAppAccounts,
 } from "../api/workspace-app-accounts";
@@ -92,12 +95,32 @@ const manyAre = (t: TFunction, { total, broken }: NonNullable<WorkspaceAppAccoun
 export const accountWaits = (t: TFunction, { state, signIn }: Pick<WorkspaceAppAccount, "state" | "signIn">) =>
   state !== "connected" && signIn && !signIn.client && !signIn.registers ? signInClientLine(t, signIn) : null;
 
-/** The button that opens the dialog, by what it does there. */
-export const accountAct = ({
-  state,
-  why,
-}: Pick<WorkspaceAppAccount, "state"> & { why?: string | null }): "connect" | "reconnect" | "replace" =>
-  state === "connected" ? "replace" : state === "needs_reconnect" && why !== "unpaired" ? "reconnect" : "connect";
+/** Many of a kind that people fill in: the app's own code fills the others (ADR 0408 §7, §8). */
+export const isFilledMany = ({ many, held }: Pick<WorkspaceAppAccount, "many" | "held">) => !!many && !held;
+
+/** The button that opens the dialog, by what it does there. Of many that people fill in, it adds one. */
+export const accountAct = (
+  account: Pick<WorkspaceAppAccount, "state" | "many" | "held"> & { why?: string | null },
+): "connect" | "reconnect" | "replace" => {
+  const { state, why } = account;
+  if (isFilledMany(account)) return "connect";
+  return state === "connected"
+    ? "replace"
+    : state === "needs_reconnect" && why !== "unpaired"
+      ? "reconnect"
+      : "connect";
+};
+
+/** An account in its dialog. `key`: the app's own name for it, of one of many of a kind. */
+export type AccountInHand = WorkspaceAppAccount & { key?: string };
+
+/** The dialog's title. */
+export const accountTitle = (t: TFunction, account: AccountInHand, act: ReturnType<typeof accountAct>) =>
+  isFilledMany(account)
+    ? t("workspaceApps.accounts.title.add", { account: account.account })
+    : t(`workspaceApps.accounts.title.${act}`, {
+        account: account.key === undefined ? account.account : (account.connectedAs ?? account.key),
+      });
 
 export const fieldLabel = ({ label, name }: Pick<WorkspaceAppAccountField, "label" | "name">) => label ?? name;
 
@@ -159,6 +182,10 @@ export const cardAccounts = (now: readonly WorkspaceAppAccount[] | undefined, na
   // One each person connects for themselves is asked for before the app's page.
   (now ?? []).filter(({ account, approved, used, own }) => names.includes(account) && approved && used && !own);
 
+/** Whether a card has something for it. Of many that people fill in, one that stopped is filled in again from their list. */
+export const cardConnects = (account: WorkspaceAppAccount) =>
+  account.state === "not_connected" || (account.state === "needs_reconnect" && !isFilledMany(account));
+
 /** The last day of its certificate, for whoever may put another in its place. */
 const lastDays = (t: TFunction, locale: string, { form }: Pick<WorkspaceAppAccount, "form">) =>
   (form?.fields ?? []).flatMap(({ kept }) => (kept?.certificate ? [validUntil(t, locale, kept.certificate)] : []));
@@ -174,6 +201,8 @@ export interface AccountRow {
   act: ReturnType<typeof accountAct> | null;
   /** It is many of a kind, which open in a list of their own, with whatever is done to one. */
   lists: boolean;
+  /** That list has none in it yet. */
+  isEmpty: boolean;
   ask: WorkspaceAppAccount["ask"];
   mayDisconnect: boolean;
 }
@@ -193,6 +222,7 @@ export function accountRows(
       waits: asked,
       act: null,
       lists: false,
+      isEmpty: false,
       ask: null,
       mayDisconnect: false,
     }),
@@ -216,11 +246,13 @@ export function accountRows(
           waits: false,
           act: null,
           lists: false,
+          isEmpty: false,
           ask: null,
           mayDisconnect: false,
         };
       const why = its && accountWhy(t, its);
-      const lists = (its?.many?.total ?? 0) > 0;
+      // One that people fill is added to from its list, also while nothing is in it.
+      const lists = !!its && ((its.many?.total ?? 0) > 0 || (isFilledMany(its) && its.mayConnect));
       return {
         account,
         lines: [
@@ -235,6 +267,7 @@ export function accountRows(
         waits: false,
         act: its?.mayConnect && !lists ? accountAct(its) : null,
         lists,
+        isEmpty: its?.many?.total === 0,
         // One that works is nobody's to ask for.
         ask: its && its.state !== "connected" ? its.ask : null,
         mayDisconnect: its?.mayDisconnect ?? false,
@@ -256,7 +289,7 @@ export function accountKeyRow(t: TFunction, one: WorkspaceAppAccountOfKey) {
         ...(one.connectedBy ? [t("workspaceApps.accounts.by", { name: one.connectedBy.name })] : []),
       ].join(" · "),
     ].filter(Boolean),
-    /** It is signed in to again on the app's page. One that works needs nothing. */
+    /** It is filled in again, or signed in to again on the app's page. One that works needs nothing. */
     reconnects: one.why !== null && one.mayConnect,
   };
 }
@@ -325,24 +358,51 @@ export function useAppAccount(orgId: string, app: string, account: string) {
   return { ...query, account: data?.find((one) => one.account === account) };
 }
 
+/** One of many of a kind, as an account by itself. */
+const accountOfKey = (many: WorkspaceAppAccount, one: WorkspaceAppAccountOfKeyForm): AccountInHand => ({
+  ...many,
+  ...one,
+  state: one.why === null ? "connected" : "needs_reconnect",
+  many: null,
+  ask: null,
+});
+
+/** What a dialog is opened on: an account, or by its `key` one of many of a kind. */
+export function useAccountToFill(orgId: string, app: string, account: string, key?: string) {
+  const its = useAppAccount(orgId, app, account);
+  const one = useAppAccountKey(orgId, app, account, key);
+  if (key === undefined) return its;
+  return {
+    account: its.account && one.data && accountOfKey(its.account, one.data),
+    error: its.error ?? one.error,
+    isFetching: its.isFetching || one.isFetching,
+    refetch: () => Promise.all([its.refetch(), one.refetch()]),
+  };
+}
+
 /**
  * A person's hand on an account they connect or fill in anew: each field typed or pointed at a Vault item, how many are
  * set, and the click. It is over the connection it was opened on: someone else's meanwhile is refused, says so, and is what
  * the next click is over. `done` is the account once the click connected it. `away`: of their own account, that they lend
- * it also when they are away; as it is lent now where nobody says.
+ * it also when they are away; as it is lent now where nobody says. Of many that people fill in, it is one more, and what
+ * the app calls it is asked first.
  */
-export function useAccountForm(t: TFunction, orgId: string, app: string, account: WorkspaceAppAccount, away?: boolean) {
+export function useAccountForm(t: TFunction, orgId: string, app: string, account: AccountInHand, away?: boolean) {
+  const adds = isFilledMany(account);
+  const [named, setNamed] = useState("");
+  const key = adds ? named.trim() : account.key;
   const [form, setForm] = useState(account.form);
   const [given, setGiven] = useState<Record<string, Given>>({});
   // One that holds nothing yet waits for the person: it is open from the start.
   const [open, setOpen] = useState(form?.fields.find(({ kept }) => kept === null)?.name ?? null);
-  const [done, setDone] = useState<WorkspaceAppAccount | null>(null);
+  const [done, setDone] = useState<AccountInHand | null>(null);
   const [failed, setFailed] = useState<{
     check: WorkspaceAppAccountConnected["check"];
     error: string | null;
   } | null>(null);
   const connect = useConnectAppAccount(orgId, app, account.account);
   const accounts = useWorkspaceAppAccounts(orgId, app);
+  const ofKey = useReadAppAccountKey(orgId, app, account.account);
   const takesItems = form?.fields.some(({ takes }) => takes !== null) ?? false;
   const vault = useWorkspaceAppAccountItems(orgId, takesItems);
   // One's own first, then the team's.
@@ -364,6 +424,10 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
       items: items.filter((one) => holds(one, field.takes)),
     };
   });
+  const name = (value: string) => {
+    setFailed(null);
+    setNamed(value);
+  };
   const give = (name: string, what: Given | null) => {
     setFailed(null);
     setGiven(({ [name]: _, ...rest }) => (what ? { ...rest, [name]: what } : rest));
@@ -372,8 +436,18 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
   const fillable = (["username", "secret"] as const).flatMap(
     (part) => fields.find(({ takes }) => takes === part) ?? [],
   );
-  const count = fields.filter(({ isSet }) => isSet).length;
-  const isChanged = fields.some((field) => field.isChanged);
+  const count = fields.filter(({ isSet }) => isSet).length + (adds && key ? 1 : 0);
+  const total = fields.length + (adds ? 1 : 0);
+  const isChanged = fields.some((field) => field.isChanged) || (adds && key !== "");
+  /** As the server has it by now. Undefined: it is gone, or it can't be read. */
+  const readAgain = async (list?: WorkspaceAppAccount[]) => {
+    if (key === undefined) {
+      const now = list ?? (await accounts.refetch()).data;
+      return now?.find((one) => one.account === account.account);
+    }
+    const one = await ofKey(key).catch(() => undefined);
+    return one && accountOfKey(account, one);
+  };
 
   /** Whether it is connected by now. */
   const press = async (unchecked: boolean) => {
@@ -381,6 +455,7 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
     setFailed(null);
     try {
       const answer = await connect.mutateAsync({
+        ...(key === undefined ? {} : { key }),
         over: form.over,
         fields: Object.fromEntries(
           fields.map(({ name, item, value, isChanged }) => {
@@ -397,7 +472,8 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
         return false;
       }
       setGiven({});
-      setDone(answer.accounts.find((one) => one.account === account.account) ?? account);
+      const now = await readAgain(answer.accounts);
+      setDone(now ?? { ...account, state: "connected", many: null, connectedAs: null, connectedBy: null });
       return true;
     } catch (error) {
       // Of several files, which one it is said of.
@@ -405,7 +481,7 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
       const of = error instanceof ApiError && its.length > 1 && its.find(({ name }) => name === error.params?.field);
       setFailed({ check: null, error: `${of ? `${fieldLabel(of)}: ` : ""}${errorText(t, error)}` });
       if (error instanceof ApiError && error.code === "workspace_app.account_changed") {
-        const now = (await accounts.refetch()).data?.find((one) => one.account === account.account);
+        const now = await readAgain();
         if (now) setForm(now.form);
       }
       return false;
@@ -423,11 +499,13 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
     /** The Vault items for "Fill from a Vault item": none where one could only fill a single field. */
     items: fillable.length > 1 ? items.filter((item) => fillable.some(({ takes }) => holds(item, takes))) : [],
     count,
-    total: fields.length,
+    total,
+    /** What the app is to call it, where it is one more of many. */
+    key: adds ? { value: named, set: name } : null,
     /** Something was typed or picked, and isn't kept yet. */
     isChanged,
     /** One that works has nothing to connect until something is changed. */
-    ready: count === fields.length && (isChanged || account.state !== "connected"),
+    ready: count === total && (isChanged || account.state !== "connected"),
     busy: connect.isPending,
     /** The click that is on its way is the one without the check. */
     unchecked: connect.isPending && connect.variables.unchecked === true,

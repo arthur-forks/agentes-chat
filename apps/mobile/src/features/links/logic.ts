@@ -334,6 +334,9 @@ const namesOf = (names: string[]) => names.map(encodeURIComponent).join(",");
  */
 export const appAccountHref = (app: string, account: string, then: string[] = [], away?: string[]): AppHref =>
   `/app-account/${encodeURIComponent(app)}?account=${encodeURIComponent(account)}${then.length > 0 ? `&then=${namesOf(then)}` : ""}${away ? `&away=${namesOf(away)}` : ""}`;
+/** One of many of a kind, by the app's name for it (ADR 0408 §7). */
+export const appAccountOfHref = (app: string, account: string, of: string): AppHref =>
+  `${appAccountHref(app, account)}&of=${encodeURIComponent(of)}` as AppHref;
 /** What an app asks of the person's own (ADR 0409 §8), over its page: all of it, or one account. */
 export const appLendHref = (app: string, account?: string): AppHref =>
   `/app-lend/${encodeURIComponent(app)}${account === undefined ? "" : `?account=${encodeURIComponent(account)}`}`;

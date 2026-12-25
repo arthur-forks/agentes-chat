@@ -100,9 +100,9 @@ export function AppAccounts({ access, archived }: { access: WorkspaceAppAccess; 
             <Link
               to="/org/$orgId/app-manage/$app/accounts/$account"
               params={{ orgId: org.id, app: app.handle, account }}
-              aria-label={named(t("workspaceApps.accounts.seeMany"))}
+              aria-label={named(t(one.isEmpty ? "workspaceApps.accounts.addFirst" : "workspaceApps.accounts.seeMany"))}
             >
-              {t("workspaceApps.accounts.seeMany")}
+              {t(one.isEmpty ? "workspaceApps.accounts.addFirst" : "workspaceApps.accounts.seeMany")}
             </Link>
           </Button>
         )}

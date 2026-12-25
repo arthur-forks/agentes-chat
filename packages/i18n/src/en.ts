@@ -20604,6 +20604,29 @@ export const en = {
       fileRefOver: "The page showed this too long ago. Open the app again.",
       accountItemUnusable: "This Vault item can't be used here any more. Pick another one.",
       accountsFull: "This app keeps {{max}} accounts, the most it can. Someone has to take one back first.",
+      /** One of many accounts, by the name the app calls it by. */
+      accountKeyInvalid: "The name takes up to {{max}} characters, on a single line.",
+      accountKeyTaken: "There is an account with this name already. Pick another name.",
+      /** Of a CSV file with an account on each row, and the certificate files it names. */
+      accountsEncoding: "This file isn't a CSV file in UTF-8. Save it again as CSV UTF-8.",
+      accountsQuote: "A quotation mark on row {{row}} is out of place, and the rest of the file can't be read.",
+      accountsEmpty: "This file has no accounts under its first line.",
+      /** `column`: the title of a column, as it is in the file. */
+      accountsNoColumn: "This file has no column called {{column}}.",
+      /** `column`: its letter in a spreadsheet, such as C. */
+      accountsUnknownColumn: "The title of column {{column}} isn't one this account has. The empty file has them all.",
+      accountsSameColumn: "Column {{column}} has the title of another one.",
+      accountsRows: "This file has more than {{max}} accounts, the most there can be.",
+      accountsAdding: "Another file is being added in this workspace. Try again once it ends.",
+      accountsBusy: "The server is adding other files. Try again in a few minutes.",
+      accountsFileTwice: "Two of the certificates picked are called {{file}}. Give one another name.",
+      accountsFileTooLarge: "This is too large to add at once. The most is {{max}} MB.",
+      accountsNotChosen: "The file named here wasn't picked.",
+      /** `rows`: their numbers, such as "4, 9". */
+      accountsRowTwice: "Rows {{rows}} have the same name. Keep one of them.",
+      accountsRowWide: "This row has more cells than there are columns.",
+      accountsNoAnswer: "The check got no answer many times in a row, so the rest wasn't tried.",
+      accountsBrokeOff: "It broke off. What is connected stays. Add the same file again to go on.",
       /** Signing in at an outside service to connect one. `host`: the service's address. */
       noSignInClient: "This workspace has no Sign-in client for {{host}} yet.",
       signInUnreachable: "{{host}} didn't answer. Try again in a moment.",
@@ -31481,6 +31504,8 @@ export const en = {
         connect: "Connect {{account}}",
         reconnect: "Reconnect {{account}}",
         replace: "Replace {{account}}",
+        /** One more of many of a kind, such as a company's clients at a portal. */
+        add: "Add an account to {{account}}",
       },
       /** Under that title. `app`: the app's name. */
       line: "{{app}} uses this account. Its secrets go only to {{hosts}}, and to no other address.",
@@ -31535,6 +31560,52 @@ export const en = {
       manyBroken_one: "{{count}} needs reconnecting",
       manyBroken_other: "{{count}} need reconnecting",
       seeMany: "See them",
+      /** While there are none: opens the list, to add the first ones. */
+      addFirst: "Add accounts",
+      addOne: "Add one",
+      /** What the app calls one of many, such as a client's number: the first field of its dialog. */
+      name: "Name in the app",
+      nameHint: "What tells this account from the others, such as the client's number. It can't be changed later.",
+      /** Many at once, from a CSV file (a spreadsheet saved as text) with an account on each row. */
+      several: {
+        open: "Add several",
+        title: "Add several to {{account}}",
+        line: "They come from a CSV file, an account on each row. No app and no agent sees the files, and they aren't kept.",
+        /** Over the names of the columns, as they are in the file. `key` is one of them, and is never translated. */
+        columns: "The file's columns",
+        columnsHint: "Under key goes what the app calls each account, such as the client's number.",
+        /** Of an account that uses certificates (files such as company.pfx). */
+        columnsFiles: "Under a certificate goes the name of its file, such as company.pfx.",
+        empty: "Download the empty file",
+        file: "CSV file",
+        certificates: "Certificate files",
+        certificatesHint: "All those the CSV file names, picked together.",
+        files_one: "{{count}} file",
+        files_other: "{{count}} files",
+        add: "Add them",
+        reading: "Reading the file",
+        /** How many of the file's accounts were gone through. */
+        done: "{{done}} of {{total}}",
+        stays: "Closing this page stops it. What is connected by then stays.",
+        had_one: "{{count}} was there already and was left as it was",
+        had_other: "{{count}} were there already and were left as they were",
+        failed_one: "{{count}} wasn't connected",
+        failed_other: "{{count}} weren't connected",
+        left_one: "{{count}} wasn't tried",
+        left_other: "{{count}} weren't tried",
+        unchecked_one: "{{count}} was connected without the app's check, which can't run right now",
+        unchecked_other: "{{count}} were connected without the app's check, which can't run right now",
+        unnamed_one: "{{count}} certificate is named by no row",
+        unnamed_other: "{{count}} certificates are named by no row",
+        /** A row of the file, by its number in a spreadsheet. */
+        row: "Row {{row}}",
+        noName: "No name",
+        /** Under the rows that weren't connected. */
+        mend: "Mend those rows and add the same file again. The ones that are connected are left as they are.",
+        again: "Add a file again",
+        /** On the phone. */
+        onWeb: "Several at once are added on the web.",
+      },
       findMany: "Search by name",
       noneFound: "None has that name.",
       /** In the inbox. `count`: how many of an app's accounts, `app`: its name. */

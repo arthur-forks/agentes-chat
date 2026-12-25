@@ -353,6 +353,35 @@ export function createFileRequester(options: TransportOptions = {}) {
         writing--;
       }
     },
+    /** `POST`s a form whose answer is JSON a line at a time, each handed to `onLine` as it comes. The web's alone. */
+    async lines<T>(path: string, form: FormData, onLine: (line: T) => void, signal?: AbortSignal): Promise<void> {
+      writing++;
+      try {
+        const res = await t.fetch(t.base + path, {
+          method: "POST",
+          headers: { ...(t.headers ? await t.headers() : {}), accept: "application/x-ndjson" },
+          credentials: t.credentials,
+          body: form,
+          ...(signal ? { signal } : {}),
+        });
+        if (!res.ok || !res.body) return await parseResponse(res);
+        const reader = res.body.getReader();
+        const text = new TextDecoder();
+        let rest = "";
+        while (true) {
+          const { done, value } = await reader.read().catch((error: unknown) => {
+            // The connection went away in the middle of the answer.
+            throw signal?.aborted ? error : new NetworkError(error);
+          });
+          if (done) return;
+          const lines = (rest + text.decode(value, { stream: true })).split("\n");
+          rest = lines.pop() ?? "";
+          for (const line of lines) if (line) onLine(JSON.parse(line));
+        }
+      } finally {
+        writing--;
+      }
+    },
     /** `run` counted as one write from its start to its end (`writesInFlight`): an upload of many requests. */
     async asOneWrite<T>(run: () => Promise<T>): Promise<T> {
       writing++;

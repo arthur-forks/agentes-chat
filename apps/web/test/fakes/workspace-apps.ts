@@ -29,6 +29,7 @@ import {
   type WorkspaceAppPage,
   type WorkspaceAppReachPiece,
   type WorkspaceAppReachRequest,
+  type WorkspaceAppSeveralLine,
   type WorkspaceAppStanding,
   type WorkspaceAppsUsage,
   type WorkspaceAppTable,
@@ -271,6 +272,8 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   held?: WorkspaceAppAccount[];
   /** The accounts of its one collection, by the app's own keys. */
   keys?: WorkspaceAppAccountOfKey[];
+  /** What comes of a file of several, a line each. `goes`: it never ends by itself. */
+  several?: { lines: WorkspaceAppSeveralLine[]; goes?: boolean };
   /** Each of its webhooks, as its page has it (`fakeWebhooks`). */
   hooks?: FakeWebhook[];
   /** Each of its schedules, as its page has it. */
@@ -378,15 +381,28 @@ export const fakeAccountOfKey = (
   mayDisconnect: true,
   ...over,
 });
+/** How the account that stands for `keys` does, by theirs. */
+const manyNow = (keys: WorkspaceAppAccountOfKey[], columns?: string[] | null) => {
+  const many = { total: keys.length, broken: keys.filter(({ why }) => why !== null).length, columns: columns ?? null };
+  const state = many.broken > 0 ? "needs_reconnect" : many.total > 0 ? "connected" : "not_connected";
+  return { state, many, mayDisconnect: many.total > 0 } as const;
+};
 /** `keys` with the account that stands for them all. */
-export function fakeManyAccounts(
+export const fakeManyAccounts = (
   keys: WorkspaceAppAccountOfKey[],
   over: Partial<WorkspaceAppAccount> = {},
-): Pick<FakeAppAccess, "accounts" | "held" | "keys"> {
-  const many = { total: keys.length, broken: keys.filter(({ why }) => why !== null).length };
-  const state = many.broken > 0 ? "needs_reconnect" : many.total > 0 ? "connected" : "not_connected";
-  return { ...fakeAccounts(fakeHeldAccount({ state, many, mayDisconnect: many.total > 0, ...over })), keys };
-}
+): Pick<FakeAppAccess, "accounts" | "held" | "keys"> => ({
+  ...fakeAccounts(fakeHeldAccount({ ...manyNow(keys), ...over })),
+  keys,
+});
+/** The same of a collection that people fill in (ADR 0408 §7), such as a company's clients at a portal. */
+export const fakeFilledAccounts = (
+  keys: WorkspaceAppAccountOfKey[],
+  { columns = ["key", "User", "Password"], ...over }: Partial<WorkspaceAppAccount> & { columns?: string[] } = {},
+): Pick<FakeAppAccess, "accounts" | "held" | "keys"> => ({
+  ...fakeAccounts(fakeAppAccount("portal", { ...manyNow(keys, columns), ...over })),
+  keys,
+});
 /** One each person connects for themselves, which I haven't yet. */
 export const fakeOwnAccount = (
   account: string,
@@ -524,6 +540,13 @@ function connectedNow(one: WorkspaceAppAccount, given: WorkspaceAppAccountConnec
   };
 }
 
+/** The account that stands for many, once one of them came or went. */
+function manyChanged(access: FakeAppAccess, account: string) {
+  access.held = access.held?.map((one) =>
+    one.account === account ? { ...one, ...manyNow(access.keys ?? [], one.many?.columns) } : one,
+  );
+}
+
 /** `workspaceApps`' part about who may use an app and what it asks. */
 function createFakeReach(
   log: (method: string, ...args: unknown[]) => void,
@@ -538,6 +561,8 @@ function createFakeReach(
   | "connectAccount"
   | "disconnectAccount"
   | "accountKeys"
+  | "accountKey"
+  | "addAccounts"
   | "lendAccount"
   | "takeBackAccount"
   | "answerLending"
@@ -560,6 +585,7 @@ function createFakeReach(
   const said = ({
     check: _,
     keys: ______,
+    several: _________,
     hooks: __,
     answered: ___,
     mine: _______,
@@ -674,6 +700,17 @@ function createFakeReach(
       if (refused) throw refused;
       const access = accessOf(app);
       const check = given.unchecked ? null : (access.check?.(given) ?? null);
+      const { key } = given;
+      if (key !== undefined) {
+        const others = (access.keys ?? []).filter((one) => one.key !== key);
+        if (given.over === null && others.length < (access.keys?.length ?? 0))
+          throw new ApiError(409, "workspace_app.account_key_taken", "There is one", { key });
+        if (!check) {
+          access.keys = [...others, fakeAccountOfKey(key, { connectedAs: `Client ${key}` })];
+          manyChanged(access, account);
+        }
+        return structuredClone({ accounts: access.held ?? [], check });
+      }
       if (!check) access.held = access.held?.map((one) => (one.account === account ? connectedNow(one, given) : one));
       return structuredClone({ accounts: access.held ?? [], check });
     },
@@ -686,13 +723,38 @@ function createFakeReach(
       const to = from + 50;
       return structuredClone({ keys: found.slice(from, to), next: found.length > to ? String(to) : null });
     },
+    accountKey: async (orgId, app, account, key) => {
+      log("workspaceApps.accountKey", orgId, app, account, key);
+      const access = accessOf(app);
+      const one = access.keys?.find((one) => one.key === key);
+      if (!one) throw new ApiError(404, "workspace_app.no_account", "No such account");
+      const form = access.held?.find((held) => held.account === account)?.form;
+      const kept = { item: null, vault: false, by: null };
+      return structuredClone({
+        ...one,
+        form: form ? { over: `over ${key}`, fields: form.fields.map((field) => ({ ...field, kept })) } : null,
+      });
+    },
+    addAccounts: async (orgId, app, account, { csv, certificates }, onLine, signal) => {
+      log("workspaceApps.addAccounts", orgId, app, account, csv.name, ...certificates.map(({ name }) => name));
+      const refused = refusal();
+      if (refused) throw refused;
+      const access = accessOf(app);
+      const { lines, goes } = access.several ?? { lines: [] };
+      for (const line of lines) {
+        onLine(structuredClone(line));
+        if (line.kind === "connected")
+          access.keys = [...(access.keys ?? []), fakeAccountOfKey(line.key, { connectedAs: `Client ${line.key}` })];
+      }
+      manyChanged(access, account);
+      if (goes) await new Promise((_, left) => signal?.addEventListener("abort", () => left(new Error("aborted"))));
+    },
     disconnectAccount: async (orgId, app, account, key) => {
       log("workspaceApps.disconnectAccount", orgId, app, account, ...(key === undefined ? [] : [key]));
       const access = accessOf(app);
       if (key !== undefined) {
-        const { held = [], keys } = fakeManyAccounts((access.keys ?? []).filter((one) => one.key !== key));
-        access.keys = keys;
-        access.held = access.held?.map((one) => (one.account === account ? (held[0] ?? one) : one));
+        access.keys = access.keys?.filter((one) => one.key !== key);
+        manyChanged(access, account);
         return structuredClone(access.held ?? []);
       }
       access.held = access.held?.map((one) => (one.account === account ? fakeAppAccount(account) : one));

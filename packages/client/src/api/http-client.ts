@@ -365,6 +365,7 @@ import type {
   WorkspaceAppAccountConnected,
   WorkspaceAppAccountItem,
   WorkspaceAppAccountKeys,
+  WorkspaceAppAccountOfKeyForm,
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
   WorkspaceAppComputer,
@@ -2106,6 +2107,17 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppAccountKeys>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/keys`, {
           query: { ...asked },
         }),
+      accountKey: (orgId, app, account, key) =>
+        request<WorkspaceAppAccountOfKeyForm>(`${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/key`, {
+          query: { key },
+        }),
+      addAccounts: (orgId, app, account, { csv, certificates }, onLine, signal) => {
+        const form = new FormData();
+        form.append("csv", csv, csv.name);
+        for (const one of certificates) form.append("certificates", one, one.name);
+        const path = `${org(orgId)}/workspace-apps/${enc(app)}/accounts/${enc(account)}/several`;
+        return files.lines(path, form, onLine, signal);
+      },
       decideAccountChanges: async (orgId, app, account, act) =>
         (
           await request<{ count: number }>(

@@ -26,6 +26,31 @@
 .wa-account__more {
   margin-top: var(--space-2);
 }
+.wa-account__count {
+  margin: 0;
+  color: var(--ink2);
+}
+/* Several from a file: its columns, and what came of it. */
+.wa-several__columns,
+.wa-several__counts {
+  display: flex;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.wa-several__columns {
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+.wa-several__columns > li {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.wa-several__counts {
+  flex-direction: column;
+  gap: var(--space-1);
+}
 /* What the app's check or its service answered, in its own words. */
 .wa-account__said {
   display: block;

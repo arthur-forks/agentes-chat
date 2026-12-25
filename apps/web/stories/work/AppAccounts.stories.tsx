@@ -3,6 +3,7 @@ import {
   type WorkspaceAppAccount,
   type WorkspaceAppAccountItem,
   type WorkspaceAppCertificate,
+  type WorkspaceAppSeveralLine,
 } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fireEvent, userEvent, waitFor } from "storybook/test";
@@ -17,6 +18,7 @@ import {
   fakeAppHost,
   fakeAppTools,
   fakeCertificate,
+  fakeFilledAccounts,
   fakeHeldAccount,
   fakeManyAccounts,
 } from "../../test/fakes/workspace-apps";
@@ -354,15 +356,20 @@ const REGIONS = Array.from({ length: 120 }, (_, n) =>
 /** The page of the ones it signed in to by keys of its own, which the row that stands for them all leads to. */
 const listed = (
   keys: Parameters<typeof fakeManyAccounts>[0],
-  { name = "Orders", over = {}, play }: { name?: string; over?: Partial<WorkspaceAppAccount>; play?: Play } = {},
+  {
+    name = "Orders",
+    over = {},
+    access = fakeManyAccounts(keys, over),
+    play,
+  }: { name?: string; over?: Partial<WorkspaceAppAccount>; access?: Partial<FakeAppAccess>; play?: Play } = {},
 ): StoryObj => {
   const app = { id: "app-orders", handle: "orders", name };
   return {
-    ...screen(`/org/${ORG_ID}/app-manage/orders/accounts/${over.account ?? "phone"}`, {
+    ...screen(`/org/${ORG_ID}/app-manage/orders/accounts/${access.accounts?.[0]?.account ?? "phone"}`, {
       state: (s: FakeState): FakeState => ({
         ...s,
         appTools: [fakeAppTools({ app })],
-        appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...fakeManyAccounts(keys, over) })],
+        appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...access })],
       }),
       play: play ?? (async () => void (await found(".page .ac-setrow"))),
     }),
@@ -370,7 +377,7 @@ const listed = (
       layout: "fullscreen",
       covers: {
         route: "/org/$orgId/app-manage/$app/accounts/$account",
-        files: ["components/workspace-app/AccountKeysPage.tsx"],
+        files: ["components/workspace-app/AccountKeysPage.tsx", "components/workspace-app/AddSeveral.tsx"],
       },
     },
   };
@@ -397,3 +404,138 @@ export const ManyDisconnecting = listed(PHONES, {
     await found('[role="dialog"] .ac-btn--danger');
   },
 });
+
+/* Many that people fill in, such as a company's clients at a portal. */
+const CLIENTS = [
+  fakeAccountOfKey("harbour", { connectedAs: null, why: "app", said: "The password expired on Tuesday" }),
+  ...["bakery", "garage", "school"].map((key) => fakeAccountOfKey(key, { connectedAs: `Client of the ${key}` })),
+];
+const filled = (
+  keys: typeof CLIENTS,
+  {
+    play,
+    several,
+    ...over
+  }: Parameters<typeof fakeFilledAccounts>[1] & Pick<FakeAppAccess, "several"> & { play?: Play },
+  name?: string,
+) => listed(keys, { access: { ...fakeFilledAccounts(keys, over), several }, name, play });
+export const Filled = filled(CLIENTS, {});
+export const FilledNone = filled([], { play: async () => void (await found(".page .ac-empty")) });
+export const FilledWorstCase = filled(REGIONS, { account: SERVICE, hosts: FAR }, LONG);
+export const AddingOne = filled(CLIENTS, {
+  play: async () => {
+    await press(".ac-pagehead__actions .ac-btn", -1);
+    await found('[role="dialog"] input');
+  },
+});
+export const ReconnectingOne = filled(CLIENTS, {
+  play: async () => {
+    await press(".page .ac-setrow .ac-btn");
+    await found('[role="dialog"] .ac-setrow');
+  },
+});
+
+/** "Add several": from a CSV file and, here, the certificates it names. */
+const LABEL = "The certificate of the company that pays, as the accountant exported it";
+const SIGNS = {
+  columns: ["key", "User", "Password", "Company", "Company password"],
+  form: {
+    over: null,
+    fields: [
+      fakeAccountField("user", { label: "User", kind: "plain" }),
+      fakeAccountField("password", { label: "Password" }),
+      fakeAccountField("company", { label: "Company", kind: "certificate", takes: null }),
+    ],
+  },
+} satisfies Parameters<typeof fakeFilledAccounts>[1];
+const severalOpens = async () => {
+  await press(".ac-pagehead__actions .ac-btn");
+  await found('[role="dialog"] .wa-several__columns');
+};
+const severalStarts =
+  (csv: string, ...certificates: string[]) =>
+  async () => {
+    await severalOpens();
+    const picks = (nth: number, names: string[]) =>
+      found('[role="dialog"] input[type="file"]', nth).then((input) =>
+        fireEvent.change(input, { target: { files: names.map((name) => new File(["nothing"], name)) } }),
+      );
+    await picks(0, [csv]);
+    if (certificates.length > 0) await picks(1, certificates);
+    await waitFor(() => {
+      if (!document.querySelector('[role="dialog"]')?.outerHTML.includes(csv)) throw new Error("The file isn't picked");
+    });
+    await press('[role="dialog"] .ac-btn--primary');
+    await found('[role="dialog"] .wa-several__counts, [role="dialog"] .ac-fillbar');
+  };
+const CAME: WorkspaceAppSeveralLine[] = [
+  { kind: "read", total: 240, unnamed: 0 },
+  ...Array.from({ length: 128 }, (_, n) => ({
+    ...({ kind: "connected", row: n + 2, key: `client-${n}`, unchecked: false } as const),
+  })),
+  {
+    ...{ kind: "failed", row: 131, key: "harbour", refusal: null },
+    check: { why: "failed", said: "401: this user has no access to the portal" },
+  },
+  {
+    ...{ kind: "failed", row: 132, key: "" },
+    refusal: { code: "workspace_app.account_field_missing", params: { field: "password" } },
+    check: null,
+  },
+];
+export const SeveralChoosing = filled(CLIENTS, { ...SIGNS, play: severalOpens });
+export const SeveralGoing = filled(CLIENTS, {
+  ...SIGNS,
+  several: { lines: CAME, goes: true },
+  play: severalStarts("clients.csv", "north.pfx", "south.pfx"),
+});
+export const SeveralOver = filled(CLIENTS, {
+  several: { lines: [...CAME, { kind: "over", stopped: { code: "workspace_app.accounts_no_answer" } }] },
+  play: severalStarts("clients.csv"),
+});
+const LONG_KEY = "bartholomew.featherstonehaugh-cholmondeley+shop@accounting.example.com";
+/** Its longest names, and more lines that failed than are shown at once. */
+export const SeveralWorstCase = filled(
+  REGIONS,
+  {
+    ...{ account: SERVICE, hosts: FAR, columns: ["key", ...worstColumns(), LABEL, `${LABEL} password`] },
+    form: signs(undefined, LABEL),
+    several: {
+      lines: [
+        { kind: "read", total: 2000, unnamed: 1312 },
+        ...Array.from(
+          { length: 75 },
+          (_, n): WorkspaceAppSeveralLine => ({
+            ...{ kind: "failed", row: 1900 + n, key: `${n}-${LONG_KEY}` },
+            ...(n % 2
+              ? {
+                  refusal: { code: "workspace_app.accounts_file_not_chosen", params: { field: "company" } },
+                  check: null,
+                }
+              : { refusal: null, check: { why: "failed", said: worst.said } }),
+          }),
+        ),
+        { kind: "connected", row: 1980, key: "last", unchecked: true },
+        { kind: "had", row: 1981, key: "first" },
+        { kind: "over", stopped: { code: "workspace_app.accounts_broke_off" } },
+      ],
+    },
+    play: severalStarts(
+      "clients_of_the_accounts_payable_team_of_the_south_region_2026_final_checked_twice.csv",
+      "a.pfx",
+    ),
+  },
+  LONG,
+);
+export const SeveralWorstCaseChoosing = filled(
+  REGIONS,
+  {
+    ...{ account: SERVICE, hosts: FAR, columns: ["key", ...worstColumns(), LABEL, `${LABEL} password`] },
+    form: signs(undefined, LABEL),
+    play: severalOpens,
+  },
+  LONG,
+);
+function worstColumns() {
+  return (worst.form?.fields ?? []).map(({ label, name }) => label ?? name);
+}

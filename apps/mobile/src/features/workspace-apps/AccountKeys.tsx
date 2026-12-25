@@ -3,14 +3,28 @@ import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import {
   ACCOUNT_KEYS_SEARCHED_FROM,
   accountEnding,
+  accountIs,
   accountKeyRow,
   accountLine,
+  isFilledMany,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Button, EmptyState, GroupedList, GroupedRow, Refreshing, SearchField, SkeletonList, useToast } from "@/ui";
+import {
+  Button,
+  EmptyState,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Refreshing,
+  SearchField,
+  SkeletonList,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
+import { appAccountHref, appAccountOfHref } from "../links/logic";
 import { confirmAction, Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -19,7 +33,8 @@ import { useAppName, useAppPageHref } from "./account-parts";
 
 /**
  * Many accounts of one kind that an app keeps by keys of its own (ADR 0408 §7, §8): those that need reconnecting
- * first, each signed in to again on the app's page, or disconnected. `app`: its id.
+ * first, each filled in again here, or signed in to again on the app's page where its own code holds it, or
+ * disconnected. Several at once, from a file, are added on the web. `app`: its id.
  */
 export function AccountKeysScreen({ app, account: name }: { app: string; account: string }) {
   const { t } = useTranslation();
@@ -52,9 +67,11 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
   const keys = list.data?.pages.flatMap((page) => page.keys) ?? [];
   const searches = typed !== "" || find !== "";
   const search = t("workspaceApps.accounts.findMany");
+  const isFilled = isFilledMany(account);
   const again = t("workspaceApps.accounts.act.reconnect");
   const ends = t("workspaceApps.accounts.act.disconnect");
   const openPage = () => router.push(pageAt(account.held?.at ?? null));
+  const fill = (key: string) => router.push(appAccountOfHref(app.id, account.account, key));
   const disconnect = (key: string, title: string) =>
     confirmAction({
       title: t("workspaceApps.accounts.disconnecting", { account: title }),
@@ -73,12 +90,18 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
       subtitle={accountLine(t, app.name, account)}
       onRefresh={() => list.refetch()}
       bottom={
-        account.held && account.mayConnect ? (
-          <Button variant="primary" wide wrap label={t("workspaceApps.accounts.openPage")} onPress={openPage} />
+        account.mayConnect ? (
+          <Button
+            variant="primary"
+            wide
+            wrap
+            label={t(`workspaceApps.accounts.${isFilled ? "addOne" : "openPage"}`)}
+            onPress={() => (isFilled ? router.push(appAccountHref(app.id, account.account)) : openPage())}
+          />
         ) : undefined
       }
     >
-      <Gap />
+      {(account.many?.total ?? 0) > 0 ? <GroupedHeader>{accountIs(t, account)}</GroupedHeader> : <Gap />}
       {searches || (account.many?.total ?? 0) > ACCOUNT_KEYS_SEARCHED_FROM ? (
         <>
           <SearchField value={typed} onChangeText={setTyped} placeholder={search} accessibilityLabel={search} />
@@ -106,12 +129,29 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
                     labelLines={0}
                     sub={lines.join("\n")}
                     subLines={0}
-                    {...(reconnects ? { action: { label: again, said: `${again}: ${title}`, onPress: openPage } } : {})}
+                    {...(reconnects
+                      ? {
+                          action: {
+                            label: again,
+                            said: `${again}: ${title}`,
+                            onPress: () => (isFilled ? fill(one.key) : openPage()),
+                          },
+                        }
+                      : {})}
                     {...(one.mayDisconnect
                       ? {
                           actions: {
                             label: t("connectors.actionsName", { name: title }),
                             items: [
+                              ...(isFilled && one.mayConnect && !reconnects
+                                ? [
+                                    {
+                                      icon: "key" as const,
+                                      label: t("workspaceApps.accounts.act.replace"),
+                                      onPress: () => fill(one.key),
+                                    },
+                                  ]
+                                : []),
                               {
                                 icon: "link" as const,
                                 label: ends,
@@ -128,6 +168,7 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
             </GroupedList>
           )}
           <More list={list} />
+          {account.many?.columns ? <GroupedFooter>{t("workspaceApps.accounts.several.onWeb")}</GroupedFooter> : null}
         </Refreshing>
       )}
     </SettingsPage>

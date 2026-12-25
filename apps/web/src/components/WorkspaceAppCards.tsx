@@ -1,6 +1,12 @@
 import { useWorkspaceAppAccounts, useWorkspaceApps } from "@agenteschat/client";
 import { can } from "@agenteschat/client/lib/permissions";
-import { accountAct, accountIs, accountWaits, cardAccounts } from "@agenteschat/client/lib/workspace-app-accounts";
+import {
+  accountAct,
+  accountIs,
+  accountWaits,
+  cardAccounts,
+  cardConnects,
+} from "@agenteschat/client/lib/workspace-app-accounts";
 import {
   type WorkspaceAppCard,
   workspaceAppCardsOf,
@@ -143,7 +149,7 @@ function CardAccounts({ app, names }: { app: { id: string; name: string }; names
                 </>
               )}
             </span>
-            {one.state !== "connected" &&
+            {cardConnects(one) &&
               (one.mayConnect ? (
                 <Button
                   size="sm"

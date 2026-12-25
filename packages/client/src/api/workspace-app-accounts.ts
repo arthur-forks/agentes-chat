@@ -3,6 +3,7 @@
  * (ADR 0408 §6, §7).
  */
 import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { ApiClient } from "./client";
 import { useApi } from "./context";
 import { keys } from "./keys";
 import type { WorkspaceAppAccountConnect, WorkspaceAppAccountLends, WorkspaceAppSignInClientGiven } from "./types";
@@ -133,6 +134,23 @@ export const useAppAccountKeys = (orgId: string, app: string, account: string, s
     placeholderData: keepPreviousData,
     retry: false,
   });
+};
+
+const accountKeyQuery = (api: ApiClient, orgId: string, app: string, account: string, key: string) => ({
+  queryKey: keys.workspaceAppAccountKey(orgId, app, account, key),
+  queryFn: () => api.workspaceApps.accountKey(orgId, app, account, key),
+  retry: false,
+});
+/** One of them, with what fills it in anew. No `key`: it is no collection's. */
+export const useAppAccountKey = (orgId: string, app: string, account: string, key: string | undefined) => {
+  const api = useApi();
+  return useQuery({ ...accountKeyQuery(api, orgId, app, account, key ?? ""), enabled: key !== undefined });
+};
+/** Reads one as it is now. */
+export const useReadAppAccountKey = (orgId: string, app: string, account: string) => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return (key: string) => qc.fetchQuery({ ...accountKeyQuery(api, orgId, app, account, key), staleTime: 0 });
 };
 
 /** Has an app told again what became of an account and its code never took, or lets go of it. */
