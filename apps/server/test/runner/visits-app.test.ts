@@ -15,7 +15,8 @@ import {
   takeVisitPart,
 } from "@agenteschat/engine";
 import { executionsSandbox } from "../../../../packages/engine/test/executions-app";
-import { visitsApp } from "../../../../packages/engine/test/visits-app";
+import { handOffsApp } from "../../../../packages/engine/test/hand-offs-app";
+import { guideOf, type StandIn, visitsApp } from "../../../../packages/engine/test/visits-app";
 import { BrowserManager } from "../../runner/browser";
 import type { RunnerError } from "../../runner/errors";
 import { handleRequest } from "../../runner/handlers";
@@ -34,6 +35,8 @@ const asked: string[] = [];
 const INVOICE = "%PDF-1.7\nForty lamps, R$ 1.912,00\n%%EOF";
 /** Each that a client sent. */
 const receipts: string[] = [];
+/** Whether the shop wants to see a person before it shows a statement. */
+let asksForPerson = false;
 /** The password of each sign-in. */
 const signIns: string[] = [];
 const sites = canVisit
@@ -49,8 +52,13 @@ const sites = canVisit
       "/statement": (request) =>
         request.headers.get("cookie")?.includes("in=ana")
           ? html(`<p id="statement">Nothing to pay</p>`)
-          : html(`<form method="post" action="/sign-in"><input name="user"><input type="password" name="password">
+          : asksForPerson
+            ? html(
+                `<form action="/person"><button id="captcha" style="position:fixed;inset:0">I am a person</button></form>`,
+              )
+            : html(`<form method="post" action="/sign-in"><input name="user"><input type="password" name="password">
               <button>Sign in</button></form>`),
+      "/person": () => html(`<p id="statement">For you alone: 31</p>`),
       "/sign-in": async (request) => {
         const form = await request.formData();
         signIns.push(String(form.get("password")));
@@ -237,5 +245,51 @@ export default defineApp({
       ["ana/2026-11/receipt.pdf", expect.any(String), expect.any(String)],
     ]);
     expect(its.filesLeft()).toEqual([]);
+  },
+);
+
+test.skipIf(!canVisit)(
+  "the guide's captcha is pressed by a person, and the code reads on in that very page",
+  async () => {
+    const [statement] = await guideOf("const statement");
+    const index = `import { defineApp, durable, mutation, need, z } from "@agenteschat/app";
+${statement}
+export default defineApp({
+  name: "Statements", description: "Reads each client's statement.", language: "en",
+  needs: {
+    shop: need.browser({ label: "Reads each client's statement", sites: ["shop.example.com"] }),
+    desk: need.channel({ label: "Solves captchas", post: true }),
+  },
+  durable: { statement },
+  tools: { read: mutation({ description: "Reads one", input: z.object({ client: z.string() }) }, async (ctx, { client }) =>
+    (await ctx.durable.statement.start({ client })).id) },
+});
+`;
+    asksForPerson = true;
+    over.push(async () => {
+      asksForPerson = false;
+    });
+    const { a, ana, people, by, settle } = await handOffsApp(sandbox, computer() as unknown as StandIn, {
+      "index.ts": index,
+    });
+    over.push(a.close);
+    const id = (await a.call("read", { client: "rui" })) as string;
+    await settle();
+    const their = await by(id, ana);
+    await people.take(their);
+    const seen = await people.look(their);
+    expect(seen).toMatchObject({ look: { host: "shop.example.com" } });
+    const press = { kind: "mouse", x: 40, y: 40, button: "left", clickCount: 1 } as const;
+    await people.use(their, {
+      events: [
+        { ...press, type: "mousePressed" },
+        { ...press, type: "mouseReleased" },
+      ],
+    });
+    await people.end(their, "done");
+    await settle();
+    const { state, result, halt } = await a.row(id);
+    expect([state, halt]).toEqual(["done", null]);
+    expect(result).toEqual({ read: "For you alone: 31", status: "done" });
   },
 );
