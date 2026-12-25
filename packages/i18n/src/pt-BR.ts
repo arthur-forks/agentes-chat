@@ -20019,7 +20019,8 @@ export const ptBR = {
       certificateManyKeys: "Esse arquivo tem mais de uma chave. Escolha um com um certificado só.",
       certificateDates: "Esse certificado venceu ou ainda não vale.",
       certificateTooLarge: "Esse arquivo é grande demais para um certificado.",
-      certificateNoProgram: "Não dá para abrir certificados aqui: falta instalar o openssl no servidor.",
+      certificateNoProgram:
+        "Não dá para abrir este arquivo aqui: falta o openssl no servidor, ou os algoritmos antigos dele.",
       webhookNotLive: "A Versão no ar não tem este webhook. Nada mudou.",
       scheduleNotLive: "A Versão no ar não tem este agendamento. Nada mudou.",
       listenerNotLive: "A Versão no ar não tem este Listener. Nada mudou.",

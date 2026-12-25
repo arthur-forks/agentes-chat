@@ -18412,7 +18412,7 @@
       "certificateManyKeys": "このファイルには鍵が複数あります。証明書が1つだけのファイルを選んでください。",
       "certificateDates": "この証明書は期限切れか、まだ有効になっていません。",
       "certificateTooLarge": "このファイルは証明書としては大きすぎます。",
-      "certificateNoProgram": "このサーバーでは証明書を開けません。opensslがインストールされていません。",
+      "certificateNoProgram": "このファイルはここでは開けません。サーバーにopensslか、その古いアルゴリズムがありません。",
       "webhookNotLive": "稼働中のバージョンにはこのWebhookがありません。何も変更されていません。",
       "scheduleNotLive": "稼働中のバージョンにはこのスケジュールがありません。何も変更されていません。",
       "listenerNotLive": "稼働中のバージョンにこのListenerはありません。何も変更されていません。",

@@ -20579,7 +20579,7 @@ export const en = {
       certificateManyKeys: "This file has more than one key. Pick one with a single certificate.",
       certificateDates: "This certificate expired, or isn't valid yet.",
       certificateTooLarge: "This file is too large for a certificate.",
-      certificateNoProgram: "Certificates can't be opened here: openssl isn't installed on the server.",
+      certificateNoProgram: "This file can't be opened here: the server lacks openssl, or its older algorithms.",
       webhookNotLive: "The live Version doesn't have this webhook. Nothing was changed.",
       scheduleNotLive: "The live Version doesn't have this schedule. Nothing was changed.",
       listenerNotLive: "The live Version doesn't have this Listener. Nothing was changed.",

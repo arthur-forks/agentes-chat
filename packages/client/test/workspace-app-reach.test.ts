@@ -131,6 +131,11 @@ test("an account says where its secrets go and what the app reads of it, and onl
     "Its secrets go to login.example.com too.",
     "The app's code can read “password” itself.",
   ]);
+  const company = { name: "company", label: null, kind: "certificate" as const, readable: false };
+  expect(pieceNotes(t, { ...account, readable: [], fields: [company] })).toEqual([
+    "Its secrets go only to api.example.com and login.example.com.",
+    "The app calls and signs with this certificate, and never gets its key.",
+  ]);
 });
 
 test("a piece says who may do what, and a request where it stands", () => {

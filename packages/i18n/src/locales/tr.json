@@ -19026,7 +19026,7 @@
       "certificateManyKeys": "Bu dosyada birden fazla anahtar var. Tek sertifikalı bir dosya seçin.",
       "certificateDates": "Bu sertifikanın süresi dolmuş veya henüz geçerli değil.",
       "certificateTooLarge": "Bu dosya bir sertifika için çok büyük.",
-      "certificateNoProgram": "Bu sunucu sertifika açamıyor: üzerinde openssl kurulu değil.",
+      "certificateNoProgram": "Bu dosya burada açılamıyor: sunucuda openssl ya da onun eski algoritmaları yok.",
       "webhookNotLive": "Yayındaki Sürümde bu webhook yok. Hiçbir şey değişmedi.",
       "scheduleNotLive": "Yayındaki Sürümde bu zamanlama yok. Hiçbir şey değişmedi.",
       "listenerNotLive": "Yayındaki Sürümde bu Listener yok. Hiçbir şey değişmedi.",

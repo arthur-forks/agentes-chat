@@ -130,6 +130,8 @@ describe("connecting an account on the phone", () => {
     );
     for (const line of ["Example Company · 11222333000181", "Issued by Example Authority", "Valid until May 4, 2027"])
       expect(words()).toContain(line);
+    await press("About company");
+    expect(words()).toContain(`SHA-256: ${kept.certificate.fingerprint}`);
   });
 
   test("whoever may not connect it asks who may, and is given nothing to fill in", async () => {

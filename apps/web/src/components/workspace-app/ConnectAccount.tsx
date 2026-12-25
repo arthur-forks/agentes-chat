@@ -8,6 +8,7 @@ import {
   accountLine,
   accountWhy,
   checkText,
+  fieldHint,
   fieldLabel,
   heldLines,
   useAccountForm,
@@ -30,7 +31,6 @@ import {
   SettingRow,
   SettingRows,
 } from "@agenteschat/ui";
-import type { TFunction } from "i18next";
 import { Fragment, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useFilePicker } from "@/components/artifacts/Upload";
@@ -442,14 +442,6 @@ async function base64Of(file: File): Promise<string> {
   return btoa(bytes);
 }
 
-/** What there is to know of a field whose value the app's code gets, and of a certificate what tells it from another. */
-const aboutField = (t: TFunction, { readable, kept }: AccountFieldInHand, label: string) => {
-  const text = readable
-    ? t("workspaceApps.accounts.readableHint")
-    : kept?.certificate && `SHA-256: ${kept.certificate.fingerprint}`;
-  return text ? { name: t("common.about", { label }), text } : undefined;
-};
-
 function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountForm }) {
   const { t } = useTranslation();
   const label = fieldLabel(field);
@@ -457,7 +449,7 @@ function NewField({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
   return (
     <Field
       label={softBreaks(label, "._")}
-      hint={aboutField(t, field, label)}
+      hint={fieldHint(t, field)}
       labelAside={field.readable && <span className="wa-account__reads">{t("workspaceApps.accounts.readable")}</span>}
     >
       <FieldBox field={field} hand={hand} />
@@ -483,7 +475,7 @@ function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
   return (
     <SettingRow
       title={softBreaks(label, "._")}
-      hint={aboutField(t, field, label)}
+      hint={fieldHint(t, field)}
       status={
         <>
           {heldLines(t, i18n.language, field).map((line, at) => (

@@ -19164,7 +19164,7 @@
       "certificateManyKeys": "Dit bestand heeft meer dan één sleutel. Kies een bestand met één certificaat.",
       "certificateDates": "Dit certificaat is verlopen of nog niet geldig.",
       "certificateTooLarge": "Dit bestand is te groot voor een certificaat.",
-      "certificateNoProgram": "Deze server kan geen certificaten openen: openssl is er niet op geïnstalleerd.",
+      "certificateNoProgram": "Dit bestand kan hier niet worden geopend: openssl of de oudere algoritmen ervan ontbreken op de server.",
       "webhookNotLive": "De Versie die live is, heeft deze webhook niet. Er is niets veranderd.",
       "scheduleNotLive": "De Versie die live is, heeft deze planning niet. Er is niets veranderd.",
       "listenerNotLive": "De Versie die live is, heeft deze Listener niet. Er is niets veranderd.",

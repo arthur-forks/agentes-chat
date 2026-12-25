@@ -18467,7 +18467,7 @@
       "certificateManyKeys": "File ini punya lebih dari satu kunci. Pilih file dengan satu sertifikat saja.",
       "certificateDates": "Sertifikat ini sudah kedaluwarsa atau belum berlaku.",
       "certificateTooLarge": "File ini terlalu besar untuk sebuah sertifikat.",
-      "certificateNoProgram": "Server ini tidak bisa membuka sertifikat: openssl tidak terpasang di sana.",
+      "certificateNoProgram": "File ini tidak bisa dibuka di sini: openssl atau algoritma lamanya tidak ada di server.",
       "webhookNotLive": "Versi yang aktif tidak punya webhook ini. Tidak ada yang diubah.",
       "scheduleNotLive": "Versi yang aktif tidak punya jadwal ini. Tidak ada yang diubah.",
       "listenerNotLive": "Versi yang aktif tidak memiliki Listener ini. Tidak ada yang diubah.",

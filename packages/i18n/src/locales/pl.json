@@ -20394,7 +20394,7 @@
       "certificateManyKeys": "Ten plik ma więcej niż jeden klucz. Wybierz plik z jednym certyfikatem.",
       "certificateDates": "Ten certyfikat wygasł albo nie jest jeszcze ważny.",
       "certificateTooLarge": "Ten plik jest za duży jak na certyfikat.",
-      "certificateNoProgram": "Ten serwer nie może otwierać certyfikatów: nie ma na nim openssl.",
+      "certificateNoProgram": "Tego pliku nie można tu otworzyć: na serwerze brakuje openssl albo jego starszych algorytmów.",
       "webhookNotLive": "Aktywna Wersja nie ma tego webhooka. Nic nie zmieniono.",
       "scheduleNotLive": "Aktywna Wersja nie ma tego harmonogramu. Nic nie zmieniono.",
       "listenerNotLive": "Aktywna Wersja nie ma tego Listenera. Nic nie zmieniono.",

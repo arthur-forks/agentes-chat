@@ -3,6 +3,7 @@
  * the web and the phone: its words, and a hand on the one dialog it is filled in with. What a person types stays in that
  * dialog and goes to the server alone: not to a page of the app's, nor into any cache.
  */
+import { APP_CERTIFICATE_BYTES } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import { useState } from "react";
 import { ApiError } from "../api/http";
@@ -124,6 +125,15 @@ export function heldLines(t: TFunction, locale: string, { item, file, isChanged,
   if (isChanged) return [t("workspaceApps.accounts.new")];
   if (kept?.certificate) return certificateLines(t, locale, kept.certificate);
   return [kept ? keptText(t, kept) : t("workspaceApps.accounts.empty")];
+}
+
+/** What there is to know of a field whose value the app's code gets, and of a certificate what tells it from another. */
+export function fieldHint(t: TFunction, field: Pick<WorkspaceAppAccountField, "label" | "name" | "readable" | "kept">) {
+  const { readable, kept } = field;
+  const text = readable
+    ? t("workspaceApps.accounts.readableHint")
+    : kept?.certificate && `SHA-256: ${kept.certificate.fingerprint}`;
+  return text ? { name: t("common.about", { label: fieldLabel(field) }), text } : undefined;
 }
 
 /** What a Vault item says of an app that uses it: each field that takes it with who picked it there, and when it last did. */
@@ -292,8 +302,6 @@ export interface PickedCertificate {
   size: number;
   base64: () => Promise<string>;
 }
-/** The server's own limit: what is larger is no certificate, and isn't read. */
-const CERTIFICATE_BYTES = 64 * 1024;
 export interface AccountFieldInHand extends WorkspaceAppAccountField {
   /** What is in its box: of a certificate, its file's password. */
   value: string;
@@ -392,7 +400,10 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
       setDone(answer.accounts.find((one) => one.account === account.account) ?? account);
       return true;
     } catch (error) {
-      setFailed({ check: null, error: errorText(t, error) });
+      // Of several files, which one it is said of.
+      const its = fields.filter(({ kind }) => kind === "certificate");
+      const of = error instanceof ApiError && its.length > 1 && its.find(({ name }) => name === error.params?.field);
+      setFailed({ check: null, error: `${of ? `${fieldLabel(of)}: ` : ""}${errorText(t, error)}` });
       if (error instanceof ApiError && error.code === "workspace_app.account_changed") {
         const now = (await accounts.refetch()).data?.find((one) => one.account === account.account);
         if (now) setForm(now.form);
@@ -427,7 +438,8 @@ export function useAccountForm(t: TFunction, orgId: string, app: string, account
     pickFile: async (name: string, { name: file, size, base64 }: PickedCertificate) => {
       const refuse = (why: "certificateTooLarge" | "certificateUnreadable") =>
         setFailed({ check: null, error: t(`errors.workspaceApps.${why}`) });
-      if (size > CERTIFICATE_BYTES) return refuse("certificateTooLarge");
+      // What is larger is no certificate, and isn't read.
+      if (size > APP_CERTIFICATE_BYTES) return refuse("certificateTooLarge");
       const content = await base64().catch(() => null);
       if (!content) return refuse("certificateUnreadable");
       setFailed(null);

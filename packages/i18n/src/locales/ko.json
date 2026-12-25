@@ -18406,7 +18406,7 @@
       "certificateManyKeys": "이 파일에는 키가 두 개 이상 있어요. 인증서가 하나만 있는 파일을 고르세요.",
       "certificateDates": "이 인증서는 만료됐거나 아직 유효하지 않아요.",
       "certificateTooLarge": "이 파일은 인증서치고 너무 커요.",
-      "certificateNoProgram": "이 서버는 인증서를 열 수 없어요. openssl이 설치되어 있지 않아요.",
+      "certificateNoProgram": "이 파일은 여기서 열 수 없어요. 서버에 openssl이나 그 이전 알고리즘이 없어요.",
       "webhookNotLive": "실행 중인 버전에 이 웹훅이 없어요. 바뀐 것은 없어요.",
       "scheduleNotLive": "실행 중인 버전에 이 스케줄이 없어요. 바뀐 것은 없어요.",
       "listenerNotLive": "실행 중인 버전에 이 Listener가 없어요. 바뀐 것은 없어요.",

@@ -172,8 +172,8 @@ describe("connecting an account from the app's manage page", () => {
 describe("a certificate", () => {
   const field = (over: Partial<WorkspaceAppAccountField> = {}) =>
     fakeAccountField("company", { label: "Company certificate", kind: "certificate", takes: null, ...over });
-  const choose = async (file: File) => {
-    const input = screen().getByRole("dialog").querySelector<HTMLInputElement>('input[type="file"]');
+  const choose = async (file: File, at = 0) => {
+    const input = screen().getByRole("dialog").querySelectorAll('input[type="file"]')[at];
     await act(async () => fireEvent.change(input as HTMLInputElement, { target: { files: [file] } }));
     await settle(4);
   };
@@ -197,6 +197,16 @@ describe("a certificate", () => {
     await press("Conectar", dialog());
     const given = (password: string) => ["shop", { over: null, fields: { company: { file: "MAD/", password } } }];
     expect(calls("connectAccount")).toEqual([given("s3cret-of-the-file"), given("the-right-one")]);
+  });
+
+  test("of two files, the one that is refused is named", async () => {
+    const fields = [field(), fakeAccountField("branch", { label: "Branch", kind: "certificate", takes: null })];
+    const { state } = await manage([fakeAppAccount("shop", { form: { over: null, fields } })]);
+    await press("Conectar: shop");
+    for (const at of [0, 1]) await choose(new File(["0"], `${at}.pfx`), at);
+    state.workspaceAppRefusal = new ApiError(400, "workspace_app.certificate_password", "", { field: "branch" });
+    await press("Conectar", dialog());
+    expect(dialog().getByText("Branch: Essa senha não abre o arquivo.")).toBeTruthy();
   });
 
   test("a file too large for one is refused before it is read", async () => {

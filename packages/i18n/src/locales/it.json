@@ -19751,7 +19751,7 @@
       "certificateManyKeys": "Questo file ha più di una chiave. Scegline uno con un solo certificato.",
       "certificateDates": "Questo certificato è scaduto o non è ancora valido.",
       "certificateTooLarge": "Questo file è troppo grande per un certificato.",
-      "certificateNoProgram": "Questo server non può aprire i certificati: openssl non è installato.",
+      "certificateNoProgram": "Questo file non si può aprire qui: al server manca openssl, o i suoi algoritmi più vecchi.",
       "webhookNotLive": "La Versione attiva non ha questo webhook. Non è stato cambiato nulla.",
       "scheduleNotLive": "La Versione attiva non ha questa pianificazione. Non è stato cambiato nulla.",
       "listenerNotLive": "La Versione attiva non ha questo Listener. Non è cambiato nulla.",

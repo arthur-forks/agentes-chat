@@ -13,6 +13,7 @@ import {
   accountLine,
   accountWhy,
   checkText,
+  fieldHint,
   fieldLabel,
   heldLines,
   useAccountForm,
@@ -254,7 +255,7 @@ function Fill({ app, account, then, away }: Shown & Then) {
       ) : (
         hand.fields.map((field) => (
           <Fragment key={field.name}>
-            <GroupedHeader {...readsHint(t, field)}>{fieldLabel(field)}</GroupedHeader>
+            <FieldHeader field={field} />
             <GroupedList>{fieldBox({ field, hand, t })}</GroupedList>
             {field.readable ? <GroupedFooter>{t("workspaceApps.accounts.readable")}</GroupedFooter> : null}
             {field.kind === "certificate" ? <GroupedFooter>{t("workspaceApps.accounts.signs")}</GroupedFooter> : null}
@@ -285,16 +286,11 @@ interface FieldPart {
   t: T;
 }
 
-/** What there is to know of a field whose value the app's code gets. */
-const readsHint = (t: T, field: AccountFieldInHand) =>
-  field.readable
-    ? {
-        hint: {
-          name: t("common.about", { label: fieldLabel(field) }),
-          text: t("workspaceApps.accounts.readableHint"),
-        },
-      }
-    : {};
+function FieldHeader({ field }: { field: AccountFieldInHand }) {
+  const { t } = useTranslation();
+  const hint = fieldHint(t, field);
+  return <GroupedHeader {...(hint && { hint })}>{fieldLabel(field)}</GroupedHeader>;
+}
 
 /** What a field is to hold: typed, or a Vault item picked under it. The rows of a list, which draws the lines between. */
 function fieldBox({ field, hand, t }: FieldPart): ReactElement[] {
@@ -389,6 +385,10 @@ function certificateBox({ field, hand, t }: FieldPart): ReactElement[] {
 function fieldRows({ field, hand, t, locale }: FieldPart & { locale: string }): ReactElement[] {
   const { name, kept, readable } = field;
   const label = fieldLabel(field);
+  const hint = fieldHint(t, field);
+  const holds = [...heldLines(t, locale, field), ...(readable ? [t("workspaceApps.accounts.readable")] : [])].join(
+    "\n",
+  );
   const isOpen = hand.open === name;
   const act = t(`workspaceApps.accounts.${isOpen ? "keep" : "change"}`);
   return [
@@ -396,7 +396,7 @@ function fieldRows({ field, hand, t, locale }: FieldPart & { locale: string }): 
       key={name}
       label={label}
       labelLines={0}
-      sub={[...heldLines(t, locale, field), ...(readable ? [t("workspaceApps.accounts.readable")] : [])].join("\n")}
+      {...(hint ? { hint, status: holds } : { sub: holds })}
       subLines={0}
       {...(!isOpen || kept
         ? {

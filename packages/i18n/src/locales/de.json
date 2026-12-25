@@ -19101,7 +19101,7 @@
       "certificateManyKeys": "Diese Datei hat mehr als einen Schlüssel. Wähle eine mit nur einem Zertifikat.",
       "certificateDates": "Dieses Zertifikat ist abgelaufen oder noch nicht gültig.",
       "certificateTooLarge": "Diese Datei ist zu groß für ein Zertifikat.",
-      "certificateNoProgram": "Dieser Server kann keine Zertifikate öffnen: openssl ist dort nicht installiert.",
+      "certificateNoProgram": "Diese Datei lässt sich hier nicht öffnen: Dem Server fehlen openssl oder dessen ältere Algorithmen.",
       "webhookNotLive": "Die Version, die live ist, hat diesen Webhook nicht. Es wurde nichts geändert.",
       "scheduleNotLive": "Die Version, die live ist, hat diesen Zeitplan nicht. Es wurde nichts geändert.",
       "listenerNotLive": "Die Version, die live ist, hat diesen Listener nicht. Es wurde nichts geändert.",

@@ -18479,7 +18479,7 @@
       "certificateManyKeys": "此文件包含多个密钥。请选择只有一个证书的文件。",
       "certificateDates": "此证书已过期或尚未生效。",
       "certificateTooLarge": "此文件太大，不像是证书。",
-      "certificateNoProgram": "此服务器无法打开证书：未安装 openssl。",
+      "certificateNoProgram": "此文件无法在此处打开：服务器缺少 openssl 或其旧算法。",
       "webhookNotLive": "当前上线的版本没有这个 Webhook。未做任何更改。",
       "scheduleNotLive": "当前上线的版本没有这个定时计划。未做任何更改。",
       "listenerNotLive": "当前上线的版本没有这个 Listener。没有做任何更改。",
