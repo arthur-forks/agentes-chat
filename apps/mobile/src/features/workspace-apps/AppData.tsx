@@ -43,7 +43,7 @@ export function AppData({ app }: { app: string }) {
         </GroupedList>
       )}
       {folds && !all ? <SeeAll count={tables?.length ?? 0} onPress={() => setAll(true)} /> : null}
-      {tables && mine?.tables ? (
+      {tables?.length && mine?.tables ? (
         <>
           <Gap />
           <GroupedList>

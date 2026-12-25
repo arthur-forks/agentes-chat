@@ -62,26 +62,26 @@ export function DeletedFiles({ app, keeps }: { app: string; keeps: boolean }) {
     <Section
       title={name}
       info={{ name: t("common.about", { label: name }), text: t("workspaceApps.manage.deleted.about") }}
+      action={
+        (searches || count > 1) && (
+          <Button size="sm" disabled={count === 0 || late || restore.isPending} onClick={() => setAsks(true)}>
+            {all}
+          </Button>
+        )
+      }
     >
-      {(searches || count > 1) && (
+      {(searches || count > SEARCHED_FROM) && (
         <Toolbar
           label={name}
           search={
-            (searches || count > SEARCHED_FROM) && (
-              <SearchField
-                aria-label={search}
-                placeholder={search}
-                value={typed}
-                onChange={(e) => setTyped(e.target.value)}
-                onClear={() => setTyped("")}
-                clearLabel={t("filters.clearSearch")}
-              />
-            )
-          }
-          actions={
-            <Button size="sm" disabled={count === 0 || late || restore.isPending} onClick={() => setAsks(true)}>
-              {all}
-            </Button>
+            <SearchField
+              aria-label={search}
+              placeholder={search}
+              value={typed}
+              onChange={(e) => setTyped(e.target.value)}
+              onClear={() => setTyped("")}
+              clearLabel={t("filters.clearSearch")}
+            />
           }
         />
       )}

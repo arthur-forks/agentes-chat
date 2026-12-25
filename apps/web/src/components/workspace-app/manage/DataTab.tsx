@@ -49,7 +49,7 @@ export function DataTab({ app }: { app: string }) {
           </Card>
         )}
         {folds && <SeeAll count={tables?.length ?? 0} all={all} onChange={setAll} />}
-        {tables && mine?.tables && (
+        {tables && tables.length > 0 && mine?.tables && (
           <Card>
             <SettingRows>
               <AppDataRow

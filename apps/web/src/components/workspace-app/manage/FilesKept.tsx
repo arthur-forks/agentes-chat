@@ -56,7 +56,7 @@ export function FilesKept({
           {files.count > 0 && (
             <SettingRow
               title={fileCount(t, i18n.language, files.count)}
-              value={formatBytes(i18n.language, files.bytes)}
+              status={formatBytes(i18n.language, files.bytes)}
               under={prepare.isError && !picks && <Alert>{errorText(t, prepare.error)}</Alert>}
             >
               {zip?.files && (

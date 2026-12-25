@@ -72,6 +72,11 @@ const asks = (selector: string, nth?: number) => async () => {
   await found('[role="dialog"]');
 };
 
+/** Brings what matches to the top of the window, for a picture shows no more than that. */
+const scrolls = (selector: string) => async () => {
+  (await found(selector)).scrollIntoView();
+};
+
 const LONG = "Orders and invoices of the shops of the whole south region";
 const ORDERS = { id: "app-orders", handle: "orders", name: "Orders" };
 const PEOPLE = [
@@ -449,6 +454,7 @@ export const DataFolder = at({
   tab: "data",
   app: FEW,
   more: data({ tables: download, files: { ...download, state: "making", folder: "invoices/2026/", size: null } }),
+  play: scrolls(".ac-section:nth-of-type(2)"),
 });
 /** Thousands of files, thousands deleted, names nobody can break, and a zip the storage had lost some files of. */
 export const DataLong = at({
@@ -483,6 +489,7 @@ export const DataLong = at({
       ...{ folder: "quarterly reconciliation of every region/2026/", leftOut: 1204, size: 5.2e12 },
     },
   }),
+  play: scrolls(".ac-section:nth-of-type(2)"),
 });
 export const DataNone = at({ tab: "data", more: data() });
 /** Files and no table, nothing deleted yet. */
@@ -526,7 +533,7 @@ export const DataRestoresAll = at({
   tab: "data",
   app: FEW,
   more: data(),
-  play: asks(".ac-section:nth-of-type(3) .ac-toolbar .ac-btn"),
+  play: asks(".ac-section:nth-of-type(3) .ac-section__action .ac-btn"),
 });
 
 const times = (measure: string, word: string, today: number, total: number) => ({ measure, word, today, total });
