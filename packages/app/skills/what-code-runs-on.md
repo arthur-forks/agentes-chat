@@ -60,7 +60,7 @@ The platform closes the gaps it knows. These are left:
 
 ## Libraries tried
 
-- **Work:** `zapo-js` (keys and messages; its connection was not tried), `@googleapis/drive` and
+- **Work:** `zapo-js` (in a Listener, against a stand-in for its service), `@googleapis/drive` and
   `googleapis/build/src/apis/drive/v3`, `@aws-sdk/client-s3`, `openai`, `axios`, `ky`, `ofetch`, `got`, `form-data` with
   `node-fetch`, `cheerio`, `pdf-lib`.
 - **Don't:** `ws` (use the global `WebSocket`), `undici` (use `fetch`), `axios` with `adapter: "http"`, `ajv` (use

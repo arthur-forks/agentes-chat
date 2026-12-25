@@ -298,6 +298,14 @@ that handle a burst and that compute without a break: with the small call every 
 a restart is sent again was not seen. Receiving a picture, pairing by the 8-character code, video, audio, documents,
 groups and more than one key in a process were not walked.
 
+The inbox of `docs/examples/whatsapp-inbox` pairs a phone by that code since, with zapo-js 1.14.0 in a Listener whose
+keys are rows of the App database, changed in one transaction with the message they opened. It was tried against a
+stand-in for WhatsApp's service, with the library's own handshake and keys on both sides, on the tests' fake and on the
+real App sandbox: the pairing, a history in any order and twice, answers, pictures and voice messages both ways, a new
+Version between two messages, and a server lost at each write to the tables in turn, of the pairing too. No message and
+no sign-in was lost, and nothing was there twice (`packages/engine/test/whatsapp-phone.test.ts` and
+`whatsapp-phone-cuts.test.ts`). With a person and a phone it was not walked.
+
 ## Alternatives turned down
 
 - **One Listener holding every connection.** One copy for a key gives each number its own single-copy promise, its

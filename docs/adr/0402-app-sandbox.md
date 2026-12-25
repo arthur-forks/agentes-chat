@@ -624,7 +624,7 @@ client and 19 MB with Drive.
 
 | Package | Packages, as packed | Bundle | Build | Peak | Asked |
 | --- | --- | --- | --- | --- | --- |
-| `zapo-js` 1.14.0, an unofficial WhatsApp client | 1, 1.5 MiB | 5.9 MiB | 2.9 s | 236 MB | makes keys that agree, writes and reads back a long message, makes a client; it never connects: as in Node |
+| `zapo-js` 1.14.0, an unofficial WhatsApp client | 1, 1.5 MiB | 5.9 MiB | 2.9 s | 236 MB | makes keys that agree, writes and reads back a long message, makes a client; it never connects: as in Node. In the inbox of `docs/examples` it also pairs, reads a history, and gives and takes messages and files, against a stand-in for its service |
 | `@googleapis/drive` 28.0.0 | 45, 2.4 MiB | 0.9 MiB | 3.3 s | 105 MB | lists, downloads, a missing file, an upload in two parts: as in Node, `node-fetch` replaced |
 | `googleapis` 191.0.0, its Drive alone | 45, 24.9 MiB | 0.8 MiB | 4.1 s | 99 MB | lists: as in Node, `node-fetch` replaced |
 | `googleapis` 191.0.0, all of it | 45, 24.9 MiB | 31.4 MiB | 3.8 s | 764 MB | refused, `googleapis` named with its 30.6 MiB |

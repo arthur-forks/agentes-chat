@@ -499,7 +499,8 @@ records; `words` from a real engine; and whether WhatsApp takes any of these.
 **What the WhatsApp inbox of `docs/examples` does with a recording,** since it is an app and the platform transcodes nothing:
 its own code takes the Opus out of an MP4 or a WebM and writes it as Ogg with one channel, which is the kind Meta lists for a
 voice message. The sound itself isn't touched, and Chromium decoded each result whole, at the length and the tone of what was
-recorded. AAC goes out as it is, as audio. On a real number neither has been tried.
+recorded. AAC goes out as it is, as audio. By a phone paired with it (ADR 0407) the same goes out, sealed by the app's own code
+and with its length, as WhatsApp's voice messages have it. On a real number none of this has been tried.
 
 ## Decided as files were taken out
 
