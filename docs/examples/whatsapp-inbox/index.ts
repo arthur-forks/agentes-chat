@@ -6,6 +6,8 @@ import { inbox } from "./lib/inbox";
 import { receive } from "./lib/incoming";
 import { forPerson, readNumber } from "./lib/meta";
 import { leftBehind, send } from "./lib/outgoing";
+import { line } from "./lib/phone/line";
+import { phone, phoneAccount } from "./lib/phone/pairing";
 import { setup } from "./lib/setup";
 
 export default defineApp({
@@ -43,7 +45,10 @@ export default defineApp({
         }
       },
     }),
+    // The other way: the inbox as one more device of a phone.
+    phone: phoneAccount,
   },
+  listeners: { phone: line },
   webhooks: {
     whatsapp: webhook({
       methods: ["GET", "POST"],
@@ -62,5 +67,5 @@ export default defineApp({
   },
   durable: { send, bring },
   schedules: { leftBehind, neverSent },
-  tools: { inbox, duty, setup },
+  tools: { inbox, duty, setup, phone },
 });

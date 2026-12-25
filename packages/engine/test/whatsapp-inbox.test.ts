@@ -9,7 +9,7 @@ import type { WebhooksApp } from "./webhooks-app";
 import { eachWithInbox, MINUTE } from "./whatsapp-inbox-app";
 import { ACCOUNTS, type standInForMeta, VERIFY_TOKEN } from "./whatsapp-meta";
 
-const { its, list, read, hears, refusal, answer, told, schedules } = eachWithInbox();
+const { its, list, read, hears, refusal, answer, told, schedules } = await eachWithInbox();
 let a: WebhooksApp;
 let meta: ReturnType<typeof standInForMeta>;
 beforeEach(() => {
@@ -313,6 +313,7 @@ describe("setting the number up", () => {
   test("turning it on registers the number once, and a Watch reads it from then on", async () => {
     expect(await a.call("setup.state")).toEqual({
       ...{ accounts: { meta_app: "connected", number: "connected" }, number: null, name: null },
+      phone: null,
       on: false,
       heard: false,
     });

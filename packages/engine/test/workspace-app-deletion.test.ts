@@ -90,7 +90,7 @@ const TABLES: Record<string, typeof GOES | { stays: string; names?: "nothing" }>
   vault_uses: { stays: "who used an item, on the item's own page", names: "nothing" },
 };
 
-const { its, hears, answer } = eachWithInbox();
+const { its, hears, answer } = await eachWithInbox();
 let a: WebhooksApp;
 beforeEach(() => {
   ({ a } = its);

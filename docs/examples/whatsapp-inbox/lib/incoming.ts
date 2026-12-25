@@ -70,12 +70,12 @@ const Status = z.object({
 });
 
 /** What the inbox says in the place of what it can't show. */
-const INSTEAD: Record<string, string> = { location: "a place", contacts: "a contact" };
+export const INSTEAD: Record<string, string> = { location: "a place", contacts: "a contact" };
 /** Meta couldn't take the file itself: it is over 100 MB, most of the time. */
 const NOT_HANDED_OVER = 131052;
 
 /** A name from outside as one that a path can end in: it leads to no other folder, and keeps its ending. */
-function safeName(name: string): string {
+export function safeName(name: string): string {
   const plain = [...name.toWellFormed().replace(/[/\\\p{Cc}]/gu, "_")];
   const letters = plain.length > 100 ? [...plain.slice(0, 80), "…", ...plain.slice(-15)] : plain;
   const safe = letters.join("").trim();
@@ -103,9 +103,9 @@ function wordsOf({ type, text, system, reaction, errors }: Said): string {
   return `[Sent ${INSTEAD[type] ?? "something"} that this inbox can't show]`;
 }
 /** PostgreSQL keeps no NUL, nor half an emoji. */
-const kept = (text: string) => text.replaceAll("\0", "").toWellFormed();
+export const kept = (text: string) => text.replaceAll("\0", "").toWellFormed();
 
-const inPartsOf = <T>(size: number, list: T[]) =>
+export const inPartsOf = <T>(size: number, list: T[]) =>
   Array.from({ length: Math.ceil(list.length / size) }, (_, at) => list.slice(at * size, (at + 1) * size));
 
 /** The number whose messages are the inbox's: the one turned on last, also while its token is over. */
@@ -136,8 +136,8 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
     messages
       .flatMap((one) => read(Message, one))
       .filter(({ group_id }) => !group_id)
-      .map((one) => {
-        const person = one.from_user_id ?? one.from;
+      .map((one): NewMessage => {
+        const person = one.from_user_id ?? one.from ?? "";
         const file = fileOf(one);
         const contact = contacts.find(({ user_id, wa_id }) => user_id === person || (wa_id && wa_id === one.from));
         return {
@@ -146,6 +146,7 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
             wamid: one.id,
             at: new Date(Number(one.timestamp) * 1000).toISOString(),
             body: kept(file ? file.caption : wordsOf(one)),
+            way: "meta",
           },
           ...{ kind: file?.kind, file: file?.name, metaId: file?.metaId },
           // What WhatsApp itself says of a person isn't theirs, and a reaction waits for no answer.
@@ -154,7 +155,7 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
       }),
   );
   const statuses = values.flatMap(({ statuses }) => statuses.flatMap((one) => read(Status, one)));
-  for (const some of inPartsOf(50, messages)) await keepMessages(ctx, some);
+  for (const some of inPartsOf(50, messages)) await ctx.sql.batch(keeping(some));
   for (const some of inPartsOf(500, statuses)) await keepStatuses(ctx, some);
   // Each does what isn't done yet, so a call that comes twice, or broke off before here, is no matter.
   if (messages.some(({ metaId }) => metaId))
@@ -172,68 +173,213 @@ export async function receive(ctx: Ctx, payload: unknown): Promise<void> {
     );
 }
 
-type NewMessage = { person: string | undefined; wamid: string; at: string };
+/** By Meta's API, or by a paired phone. */
+export type Way = "meta" | "phone";
 
-const keepMessages = async (ctx: Ctx, messages: NewMessage[]) => {
-  const rows = `jsonb_to_recordset($1::jsonb) as m (person text, number text, name text, wamid text, at timestamptz,
-    body text, theirs boolean, asks boolean, kind text, file text, "metaId" text, nth int)`;
-  // Meta counts in seconds: of two written in the same one, the order they came in is all there is.
-  const given = JSON.stringify(messages.map((one, nth) => ({ ...one, nth })));
-  await ctx.sql.batch([
+/** One message as a row, whichever way it came. */
+export interface NewMessage {
+  /** Who the conversation is with, as this way calls them. The same person may be known by one of the other two. */
+  person: string;
+  number: string | null;
+  lid?: string | null;
+  /** Where the phone's connection writes to them. */
+  jid?: string | null;
+  /** The number of the paired phone it came by. */
+  phone?: string;
+  name: string | null;
+  wamid: string;
+  at: string;
+  body: string;
+  way: Way;
+  /** An answer that somebody wrote on the phone itself, and how far it came. */
+  mine?: "sent" | "failed" | "delivered" | "read" | null;
+  /** From before the number was paired: nobody waits for an answer to it. */
+  old?: boolean;
+  theirs: boolean;
+  asks: boolean;
+  kind?: Kind;
+  file?: string;
+  metaId?: string;
+  source?: string;
+}
+type Statement = [string, ...unknown[]];
+
+const NEW = `jsonb_to_recordset($1::jsonb) as m (person text, number text, lid text, jid text, phone text, name text,
+  wamid text, at timestamptz, body text, way way, mine standing, old boolean, theirs boolean, asks boolean, kind text, file text,
+  "metaId" text, source text, nth int)
+  -- Whom the inbox knows by another of their names already.
+  cross join lateral (select coalesce(
+    (select person from conversations where person = m.person),
+    (select person from conversations where lid = m.lid limit 1),
+    (select person from conversations where number = m.number order by last_at desc limit 1), m.person) as its) known`;
+
+/** What people wrote, kept in one transaction. One that is there already changes nothing. */
+export function keeping(messages: NewMessage[]): Statement[] {
+  if (messages.length === 0) return [];
+  // One that brings a person's other name alone, beside one that brings both.
+  const numbers = new Map(messages.flatMap(({ lid, number }) => (lid && number ? [[lid, number]] : [])));
+  const known = messages.map((one) => {
+    const number = one.number ?? (one.lid && numbers.get(one.lid));
+    return number && !one.number ? { ...one, number, person: number } : one;
+  });
+  // WhatsApp counts in seconds: of two written in the same one, the order they came in is all there is.
+  const given = JSON.stringify(known.map((one, nth) => ({ old: false, ...one, nth })));
+  const newest = (what: string) =>
+    `(array_agg(${what} order by at desc, nth desc) filter (where ${what} is not null))[1]`;
+  return [
+    ...acquainting(messages),
     [
-      `insert into conversations (person, number, name, last_at)
-      select distinct on (person) person, number, name, at from ${rows} order by person, at desc, nth desc
+      `insert into conversations (person, number, lid, jid, phone, name, way, last_at)
+      select its, ${newest("number")}, ${newest("lid")}, ${newest("jid")}, ${newest("phone")}, ${newest("name")},
+        ${newest("way")}, max(at)
+      from ${NEW} group by its
       on conflict (person) do update set
         name = case when excluded.last_at >= conversations.last_at then coalesce(excluded.name, conversations.name)
           else coalesce(conversations.name, excluded.name) end,
-        number = coalesce(excluded.number, conversations.number)`,
+        way = case when excluded.last_at >= conversations.last_at then excluded.way else conversations.way end,
+        number = coalesce(excluded.number, conversations.number), lid = coalesce(excluded.lid, conversations.lid),
+        jid = case when excluded.last_at >= conversations.last_at then coalesce(excluded.jid, conversations.jid)
+          else coalesce(conversations.jid, excluded.jid) end,
+        phone = case when excluded.last_at >= conversations.last_at then coalesce(excluded.phone, conversations.phone)
+          else coalesce(conversations.phone, excluded.phone) end`,
       given,
     ],
-    // One that is there already is left as it is, and changes nothing about its conversation either.
+    // One that was among those of the time before, and comes by itself as well, is new after all.
     [
       `with come as (
-        insert into messages (conversation, incoming, body, at, wamid)
-        select c.id, true, m.body, m.at, m.wamid from ${rows} join conversations c on c.person = m.person
-        order by m.at, m.nth on conflict (wamid) do nothing returning id, conversation, wamid
+        insert into messages (conversation, incoming, body, at, wamid, way, old, state, by_name)
+        select c.id, m.mine is null, m.body, m.at, m.wamid, m.way, m.old, m.mine,
+          case when m.mine is not null then 'On the phone' end
+        from ${NEW} join conversations c on c.person = its
+        order by m.at, m.nth
+        on conflict (wamid) do update set old = false where messages.old and not excluded.old
+        returning id, conversation, wamid
       ), news as (
-        select come.conversation, max(m.at) as at, max(m.at) filter (where m.theirs) as wrote_at, max(come.id) filter (where m.asks) as asked
-        from come join ${rows} on m.wamid = come.wamid group by come.conversation
+        select come.conversation, max(m.at) as at, max(m.at) filter (where m.theirs) as wrote_at,
+          max(come.id) filter (where m.asks and not m.old) as asked
+        from come join ${NEW} on m.wamid = come.wamid group by come.conversation
       )
       update conversations c set last_at = greatest(c.last_at, news.at), wrote_at = greatest(c.wrote_at, news.wrote_at),
         asked = greatest(c.asked, news.asked)
       from news where c.id = news.conversation`,
       given,
     ],
+    // Written on the phone, an answer is one to all that came before it was written, in whatever order they got here.
     [
-      `insert into media (message, kind, name, meta_id)
-      select k.id, m.kind, m.file, m."metaId" from ${rows} join messages k on k.wamid = m.wamid and k.incoming
-      where m."metaId" is not null on conflict do nothing`,
+      `update conversations c set answered = greatest(c.answered, coalesce((select min(id) - 1 from messages
+        where conversation = c.id and incoming and not old and at > last.at), last.id))
+      from (
+        select distinct on (k.conversation) k.conversation, k.at, k.id from ${NEW} join messages k on k.wamid = m.wamid
+        where m.mine is not null and not m.old order by k.conversation, k.at desc, k.id desc
+      ) last where c.id = last.conversation`,
       given,
     ],
-  ]);
-};
+    [
+      `insert into media (message, kind, name, meta_id, source, problem)
+      select k.id, m.kind, m.file, m."metaId", m.source, case when m.old then '${FROM_BEFORE}' end
+      from ${NEW} join messages k on k.wamid = m.wamid
+      where m.kind is not null on conflict do nothing`,
+      given,
+    ],
+  ];
+}
+const FROM_BEFORE = "It is from before the number was paired, and comes only when somebody fetches it";
+
+/**
+ * Two names of one person, learnt together: what was said under the second goes to the conversation under the first. One that
+ * waited for an answer goes on waiting, also where the other was answered later.
+ */
+export function acquainting(both: { number: string | null; lid?: string | null }[]): Statement[] {
+  const pairs = both.filter(({ number, lid }) => number && lid).map(({ number, lid }) => ({ number, lid }));
+  if (pairs.length === 0) return [];
+  const given = JSON.stringify(pairs);
+  const waited = (which: string) => `case when ${which}.asked > ${which}.answered then ${which}.asked - 1 end`;
+  return [
+    [
+      // In one statement: each part of it reads the conversations as they were before the others.
+      `with pairs as (select * from jsonb_to_recordset($1::jsonb) as p (number text, lid text)),
+      found as (
+        select distinct on (b.id) a.id as kept, b.id as gone, p.lid, b.asked, b.answered, b.last_at, b.wrote_at, b.jid, b.phone,
+          b.name, b.has_person, b.has_name
+        from pairs p join conversations b on b.lid = p.lid join conversations a on a.number = p.number and a.id <> b.id
+        where b.number is distinct from a.number or a.id < b.id order by b.id, a.last_at desc
+      ),
+      -- One at a time where three meet: what is left is joined as its next message comes.
+      two as (select * from found where kept not in (select gone from found)),
+      one as (select distinct on (kept) * from two order by kept, last_at desc),
+      moved as (update messages m set conversation = one.kept from one where m.conversation = one.gone),
+      -- Nobody is in it any more, and nothing waits: the list leaves it out.
+      emptied as (
+        update conversations c set person = 'joined:' || c.id, number = null, lid = null, asked = 0, answered = 0,
+          has_person = null, has_name = null
+        from one where c.id = one.gone
+      )
+      update conversations c set lid = one.lid, asked = greatest(c.asked, one.asked),
+        answered = least(greatest(c.answered, one.answered), ${waited("c")}, ${waited("one")}),
+        last_at = greatest(c.last_at, one.last_at), wrote_at = greatest(c.wrote_at, one.wrote_at),
+        way = case when one.last_at > c.last_at then (select way from conversations where id = one.gone) else c.way end,
+        jid = coalesce(case when one.last_at > c.last_at then one.jid end, c.jid, one.jid),
+        phone = coalesce(case when one.last_at > c.last_at then one.phone end, c.phone, one.phone),
+        name = coalesce(c.name, one.name),
+        has_person = coalesce(c.has_person, one.has_person),
+        has_name = case when c.has_person is null then one.has_name else c.has_name end
+      from one where c.id = one.kept`,
+      given,
+    ],
+    [
+      `update conversations c set number = p.number,
+        person = case when c.person = p.lid || '@lid' then p.number else c.person end
+      from (select distinct on (lid) * from jsonb_to_recordset($1::jsonb) as p (number text, lid text)) p
+      where c.lid = p.lid and c.number is null
+        and not exists (select 1 from conversations where number = p.number or person = p.number)`,
+      given,
+    ],
+  ];
+}
 
 const FURTHER = ["sent", "failed", "delivered", "read"];
 
+/** How far an answer came: by WhatsApp's id of it, or by the tag the app sent with it. */
+export interface NewStatus {
+  wamid: string;
+  tag: string | null;
+  state: string;
+  problem: string | null;
+}
+/** As one statement. Words on it arrive late and in any order: an earlier one changes nothing. */
+export function keepingStatuses(all: NewStatus[]): Statement[] {
+  const furthest = new Map<string, NewStatus>();
+  for (const one of all) {
+    const known = furthest.get(one.wamid);
+    if (!FURTHER.includes(one.state) || (known && FURTHER.indexOf(known.state) >= FURTHER.indexOf(one.state))) continue;
+    furthest.set(one.wamid, one);
+  }
+  if (furthest.size === 0) return [];
+  return [
+    [
+      // By the tag too: the first word on an answer may come before Meta told the app its id.
+      `update messages m set state = s.state, problem = s.problem, wamid = coalesce(m.wamid, s.wamid)
+      from jsonb_to_recordset($1::jsonb) as s (wamid text, tag text, state standing, problem text)
+      where not m.incoming and (m.tag = s.tag or m.wamid = s.wamid) and m.state < s.state`,
+      JSON.stringify([...furthest.values()]),
+    ],
+  ];
+}
+
 async function keepStatuses(ctx: Ctx, all: z.infer<typeof Status>[]) {
-  const furthest = new Map<string, { wamid: string; tag: string | null; state: string; problem: string | null }>();
-  for (const { id: wamid, status: said, biz_opaque_callback_data: tag = null, errors } of all) {
-    // Of a voice message: they listened to it.
-    const status = said === "played" ? "read" : said;
-    const known = furthest.get(wamid);
-    if (!FURTHER.includes(status) || (known && FURTHER.indexOf(known.state) >= FURTHER.indexOf(status))) continue;
+  const said = all.map(({ id: wamid, status, biz_opaque_callback_data: tag = null, errors }): NewStatus => {
     const [error] = errors;
     const why = error && `${error.error_data?.details ?? error.title ?? "Meta gave no reason"} (error ${error.code})`;
     const problem = status === "failed" ? kept(why ?? "Meta gave no reason") : null;
-    furthest.set(wamid, { wamid, tag, state: status, problem });
-  }
-  if (furthest.size === 0) return;
-  // By the tag the app sent with it: the first word on an answer may come before Meta told the app its id.
-  await ctx.sql.exec(
-    `update messages m set state = s.state, problem = s.problem, wamid = coalesce(m.wamid, s.wamid)
-    from jsonb_to_recordset($1::jsonb) as s (wamid text, tag text, state standing, problem text)
-    where not m.incoming and (m.tag = s.tag or m.wamid = s.wamid) and m.state < s.state`,
-    JSON.stringify([...furthest.values()]),
+    // Of a voice message: they listened to it.
+    return { wamid, tag, state: status === "played" ? "read" : status, problem };
+  });
+  const statements = keepingStatuses(said);
+  if (statements.length === 0) return;
+  await ctx.sql.batch(statements);
+  await tellWriters(
+    ctx,
+    "m.wamid = any($1)",
+    said.map(({ wamid }) => wamid),
   );
-  await tellWriters(ctx, "m.wamid = any($1)", [...furthest.keys()]);
 }

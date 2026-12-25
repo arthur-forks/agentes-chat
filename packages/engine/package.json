@@ -36,7 +36,9 @@
   },
   "devDependencies": {
     "@electric-sql/pglite": "0.5.8",
-    "happy-dom": "^21.0.1"
+    "@zapo-js/fake-server": "1.5.0",
+    "happy-dom": "^21.0.1",
+    "zapo-js": "1.14.0"
   },
   "license": "AGPL-3.0-only"
 }

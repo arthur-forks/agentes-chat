@@ -1,5 +1,8 @@
-/** What people send, brought from Meta to the app's own files: Meta keeps it for seven days. */
+/** What people send, brought from WhatsApp to the app's own files: Meta keeps it for seven days. */
+import { Readable } from "node:stream";
 import { type Ctx, durable, PlatformError, z } from "@agenteschat/app";
+import { downloadMediaMessage } from "zapo-js";
+import { proto } from "zapo-js/proto";
 import { MetaError, openFile, tokenIsOver, WONT } from "./meta";
 
 /** Those of keeping a file, by the platform's code or by the limit it names. */
@@ -9,22 +12,39 @@ const WONT_KEEP: Record<string, string> = {
   uploads_a_day: "The workspace has taken in all the files it may today",
 };
 
+/** WhatsApp has it no more. Said apart from its failures, which may pass. */
+class Gone extends Error {}
+/** What came by the phone's connection: a file that only its key opens, and the key came with the message. */
+async function openSource(ctx: Ctx, source: string) {
+  const message = proto.Message.decode(Buffer.from(source, "base64"));
+  try {
+    return Readable.toWeb(await downloadMediaMessage(message, { signal: ctx.signal })) as ReadableStream<Uint8Array>;
+  } catch (error) {
+    // The library's words end in the address, which is nobody's to read.
+    const status = /failed with status (\d+)/.exec((error as Error).message)?.[1];
+    if (status === "404" || status === "410") throw new Gone();
+    throw new Error(status ? `WhatsApp answered with error ${status}` : "WhatsApp's file couldn't be opened");
+  }
+}
+
+type Its = { id: string | null; source: string | null; name: string; path: string | null; conversation: string };
 /** Null: it is here. Else why it won't come by itself. */
 async function fetchOne(ctx: Ctx, message: string): Promise<string | null> {
-  const { rows } = await ctx.sql.exec<{ id: string; name: string; path: string | null; conversation: string }>(
-    `select f.meta_id as id, f.name, f.path, m.conversation from media f join messages m on m.id = f.message
-    where f.message = $1 and f.meta_id is not null`,
+  const { rows } = await ctx.sql.exec<Its>(
+    `select f.meta_id as id, f.source, f.name, f.path, m.conversation from media f join messages m on m.id = f.message
+    where f.message = $1 and (f.meta_id is not null or f.source is not null)`,
     message,
   );
   const [one] = rows;
   if (!one || one.path) return null;
   const path = `in/${one.conversation}/${message}/${one.name}`;
   try {
-    await ctx.files.write(path, await openFile(ctx, one.id));
+    await ctx.files.write(path, one.source ? await openSource(ctx, one.source) : await openFile(ctx, one.id ?? ""));
   } catch (error) {
     const why =
       error instanceof PlatformError && WONT_KEEP[error.code === "limit_reached" ? (error.what ?? "") : error.code];
     if (why) return why;
+    if (error instanceof Gone) return "WhatsApp no longer has it. It is still on the phone";
     if (!(error instanceof MetaError)) throw error;
     if (error.isToken) {
       await tokenIsOver(ctx);

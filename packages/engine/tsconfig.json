@@ -1,4 +1,8 @@
 {
   "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // For the example app that tests import from: docs/examples has no packages of its own.
+    "paths": { "@agenteschat/app": ["../app/src/index.ts"] }
+  },
   "include": ["src", "scripts", "test", "eval", "*.ts"]
 }

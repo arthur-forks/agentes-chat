@@ -23,7 +23,8 @@ import { useState } from "react";
 import { MOST } from "../lib/limits";
 import { Conversation, type Draft, NOTHING } from "./conversation";
 import { Duty } from "./duty";
-import { hasIt, nameOf } from "./names";
+import { hasIt, nameOf, sentence } from "./names";
+import { Away } from "./phone";
 
 type Found = ToolOutput<"inbox.list">;
 type Line = Found["conversations"][number];
@@ -39,25 +40,38 @@ export function InboxPlace() {
   const setup = useWatch("setup.state", {});
   const [, id, before] = /^\/inbox\/(\d+)(?:\/before\/(\d+))?/.exec(route) ?? [];
   const isBroken = setup.data?.accounts.number === "broken";
-  const isNew = setup.data?.on === false;
+  const { on, number, phone } = setup.data ?? {};
+  const isPaired = phone?.state === "paired";
+  const isNew = on === false && !isPaired;
+  const numbers = [on && number, isPaired && `+${phone.number}`].filter(Boolean).join(" · ");
 
   const list = (
     <Page
       title="WhatsApp"
-      meta={setup.data?.number ?? undefined}
-      actions={<Button icon="settings" label="The number and its setup" onPress={() => go("/setup")} />}
+      meta={numbers || undefined}
+      actions={<Button icon="settings" label="The numbers and their setup" onPress={() => go("/setup")} />}
     >
       {isBroken && (
         <Alert
           tone="danger"
           title="The number needs reconnecting"
-          actions={<Button onPress={() => go("/setup")}>See how</Button>}
+          actions={<Button onPress={() => go("/setup/meta")}>See how</Button>}
         >
           Meta no longer takes its token. No answer goes out until it has a new one. What people write still comes in.
         </Alert>
       )}
+      {phone?.state === "over" && phone.wasPaired && (
+        <Alert
+          tone="danger"
+          title="The phone needs pairing again"
+          actions={<Button onPress={() => go("/setup/phone")}>Pair it again</Button>}
+        >
+          {`${sentence(phone.problem ?? "Its connection is over")} Nothing comes in or goes out by it until then.`}
+        </Alert>
+      )}
+      {phone?.downSince && isPaired && <Away since={phone.downSince} />}
       <Stack gap={3}>
-        {setup.data?.on && <Duty />}
+        {(on || isPaired) && <Duty />}
         <SearchInput
           label="Search by name or number"
           placeholder="Name or number"
@@ -162,7 +176,7 @@ function Nothing({ isNew, isSearch, isWaiting }: { isNew: boolean; isSearch: boo
       title="No number yet"
       actions={
         <Button variant="main" onPress={() => go("/setup")}>
-          Set up the number
+          Connect a number
         </Button>
       }
     >

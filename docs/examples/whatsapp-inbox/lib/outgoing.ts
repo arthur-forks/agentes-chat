@@ -1,11 +1,14 @@
-/** An answer on its way to Meta, once, though Meta has no way to say "you sent me this already". */
+/** An answer on its way, once, though Meta has no way to say "you sent me this already". */
 import { type Ctx, durable, PlatformError, schedule, z } from "@agenteschat/app";
 import { folderOf } from "./added";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
+import type { Way } from "./incoming";
 import { TRIES } from "./limits";
 import { type Kind, nameOf } from "./media";
 import { askMeta, giveFile, MetaError, tokenIsOver, WONT } from "./meta";
+import { phoneKey } from "./phone/pairing";
+import { giveToPhone, handToPhone, PhoneAway, PhoneRefused } from "./phone/sending";
 import { asVoice } from "./voice";
 import { IS_LOST } from "./waiting";
 
@@ -13,8 +16,8 @@ type Came =
   | { is: "taken" }
   /** It wasn't taken, and trying again gives the same. */
   | { is: "refused"; why: string }
-  /** It wasn't taken, and may be later. */
-  | { is: "later"; why: string }
+  /** It wasn't taken, and may be later. `mayHave`: or it was, and trying again does no harm. */
+  | { is: "later"; why: string; mayHave?: boolean }
   /** Meta may have it or not. */
   | { is: "unknown" };
 
@@ -25,6 +28,8 @@ const PASSES = ["rate_limited", "limit_reached", "paused"];
 const NEVER_LEFT = ["ENOTFOUND", "ECONNREFUSED"];
 
 async function whatCame(ctx: Ctx, error: unknown): Promise<Came> {
+  if (error instanceof PhoneRefused) return { is: "refused", why: error.message };
+  if (error instanceof PhoneAway) return { is: "later", why: error.message, mayHave: error.mayHave };
   if (error instanceof PlatformError) {
     if (PASSES.includes(error.code)) return { is: "later", why: "This app can't call WhatsApp right now" };
     const why = WONT[error.code];
@@ -47,13 +52,13 @@ async function whatCame(ctx: Ctx, error: unknown): Promise<Came> {
 const sayProblem = (ctx: Ctx, message: string, why: string) =>
   ctx.sql.exec("update messages set problem = $2 where id = $1 and state = 'sending'", message, why);
 
-/** What Meta calls a file it was given, and whether it plays as a voice message there. */
-type Given = { is: "given"; id: string; voice: boolean };
+/** What Meta calls a file it was given, and whether it plays as a voice message there. By the phone it has no id. */
+type Given = { is: "given"; id: string | null; voice: boolean };
 
-/** Gives Meta the file of an answer. The person gets nothing of it yet, so doing it twice does no harm. */
+/** Gives WhatsApp the file of an answer. The person gets nothing of it yet, so doing it twice does no harm. */
 async function giveIt(ctx: Ctx, message: string): Promise<Given | Came> {
-  const { rows } = await ctx.sql.exec<{ kind: Kind; name: string; path: string }>(
-    "select kind, name, path from media where message = $1 and path is not null",
+  const { rows } = await ctx.sql.exec<{ kind: Kind; name: string; path: string; way: Way }>(
+    "select f.kind, name, path, way from media f join messages m on m.id = message where message = $1 and path is not null",
     message,
   );
   const [one] = rows;
@@ -61,15 +66,20 @@ async function giveIt(ctx: Ctx, message: string): Promise<Given | Came> {
   if (!its) return { is: "refused", why: "Its file is no longer there" };
   const type = its.type.split(";")[0] ?? its.type;
   const whole = { file: its.path, type, name: one.kind === "document" ? one.name : nameOf(one.kind, type) };
+  const give = async (given: typeof whole, voice: boolean): Promise<Given> => {
+    if (one.way === "meta") return { is: "given", id: await giveFile(ctx, given), voice };
+    await giveToPhone(ctx, { ...given, message, path: given.file, kind: one.kind, voice });
+    return { is: "given", id: null, voice };
+  };
   try {
     const voice = /^audio\/(ogg|webm|mp4)$/.test(type) && one.kind === "audio";
     const sound = voice && asVoice(await (await ctx.files.read(its.path)).bytes());
-    if (!sound) return { is: "given", id: await giveFile(ctx, whole), voice: false };
+    if (!sound) return await give(whole, false);
     // Its new wrapping is for WhatsApp alone. The page goes on playing what was recorded.
     const file = `${folderOf("voice")}${message}.ogg`;
     await ctx.files.write(file, sound);
     try {
-      return { is: "given", id: await giveFile(ctx, { file, name: "voice.ogg", type: "audio/ogg" }), voice: true };
+      return await give({ file, name: "voice.ogg", type: "audio/ogg" }, true);
     } finally {
       // Should this fail too, `neverSent` finds it.
       await ctx.files.delete(file).catch(() => {});
@@ -86,13 +96,24 @@ async function giveIt(ctx: Ctx, message: string): Promise<Given | Came> {
 /** Hands an answer over. `nth`: which time the body asks for it. */
 async function handOver(ctx: Ctx, message: string, nth: number, given: Given | null): Promise<Came> {
   const { rows } = await ctx.sql.exec<Row>(
-    `select m.body, m.tag, m.tries, c.number, c.person, f.kind, f.name
+    `select m.body, m.tag, m.tries, m.way, c.number, c.person, f.kind, f.name
     from messages m join conversations c on c.id = m.conversation left join media f on f.message = m.id
     where m.id = $1`,
     message,
   );
   const [one] = rows;
   if (!one) return { is: "refused", why: "It is no longer there" };
+  if (one.way === "phone") {
+    try {
+      await handToPhone(ctx, message);
+    } catch (error) {
+      const came = await whatCame(ctx, error);
+      if (came.is === "later") await sayProblem(ctx, message, came.why);
+      return came;
+    }
+    await ctx.sql.exec("update messages set state = greatest(state, 'sent') where id = $1", message);
+    return { is: "taken" };
+  }
   // This Step ran before and never came to say how it went. A read is made anew on every try, so it sees that.
   if (one.tries >= nth) return { is: "unknown" };
   await ctx.sql.exec("update messages set tries = $2, problem = null where id = $1", message, nth);
@@ -120,6 +141,7 @@ async function handOver(ctx: Ctx, message: string, nth: number, given: Given | n
 }
 
 type Row = {
+  way: Way;
   body: string;
   tag: string;
   tries: number;
@@ -181,12 +203,12 @@ export const send = durable(
     input: z.object({ message: z.string(), conversation: z.string(), file: z.boolean().default(false) }),
     // In the order they were written.
     atOnce: { per: ({ conversation }) => conversation },
-    // Somebody cancelled it. With a problem noted, Meta didn't take it the last time.
+    // Somebody cancelled it. With a problem noted, Meta didn't take it the last time. The phone's say so by `tries`.
     cleanup: async (ctx, { message }) => {
       await ctx.sql.exec(
         `update messages set
-          state = case when tries = 0 or problem is not null then 'failed' else 'unsure' end::standing,
-          problem = case when tries = 0 or problem is not null then 'Somebody stopped it' end
+          state = case when tries = 0 or (problem is not null and way = 'meta') then 'failed' else 'unsure' end::standing,
+          problem = case when tries = 0 or (problem is not null and way = 'meta') then 'Somebody stopped it' end
         where id = $1 and state = 'sending'`,
         message,
       );
@@ -209,6 +231,7 @@ export const send = durable(
       await step.sleep("before trying again", `${15 * 2 ** nth} seconds`);
     }
     if (came.is === "taken") return;
+    if (came.is === "later" && came.mayHave) came = { is: "unknown" };
     // Meta may still say of it by itself: its word brings the answer's tag, and is the only way to know.
     if (came.is === "unknown") await step.sleep("for Meta's word on it", "1 minute");
     const [state, why] = came.is === "unknown" ? ["unsure", null] : ["failed", came.why];
@@ -243,5 +266,8 @@ export const leftBehind = schedule({ every: "5 minutes" }, async (ctx) => {
   );
   for (const one of rows) await start(ctx, one);
   await startFetching(ctx, null);
+  // One whose code somebody asked for and that never set off. Starting one that runs does nothing.
+  const asked = await ctx.sql.exec<{ number: string }>("select number from phones where state = 'asked'");
+  for (const { number } of asked.rows) await ctx.listeners.phone.start(phoneKey(number));
   await tellDuty(ctx);
 });

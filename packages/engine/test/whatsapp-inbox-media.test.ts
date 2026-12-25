@@ -1,36 +1,20 @@
 /** Pictures, recordings and files in the WhatsApp inbox of `docs/examples/whatsapp-inbox`, and who is told of what waits. */
 import { beforeEach, describe, expect, test } from "bun:test";
-import { join } from "node:path";
 import { createPostgresBlobStore, singleStoreResolver } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
-import {
-  changeAppState,
-  connectAppAccount,
-  openPageFile,
-  pageUpload,
-  setOrgLimits,
-  startPageUpload,
-  storageUsage,
-} from "../src/index";
+import { changeAppState, connectAppAccount, setOrgLimits, storageUsage } from "../src/index";
 import { addMember } from "./fixtures";
 import type { WebhooksApp } from "./webhooks-app";
-import { eachWithInbox, MINUTE } from "./whatsapp-inbox-app";
+import { eachWithInbox, filesOf, MINUTE, PNG, recorded } from "./whatsapp-inbox-app";
 import { ACCOUNTS, type standInForMeta } from "./whatsapp-meta";
 
-const { its, list, read, hears, refusal, answer, later, told, schedules } = eachWithInbox();
+const { its, list, read, hears, refusal, answer, later, told, schedules } = await eachWithInbox();
 let a: WebhooksApp;
 let meta: ReturnType<typeof standInForMeta>;
 beforeEach(() => {
   ({ a, meta } = its);
 });
 
-const recorded = (name: string) => Bun.file(join(import.meta.dir, "fixtures/sounds", name)).bytes();
-const PNG = new Uint8Array(
-  Buffer.from(
-    "iVBORw0KGgoAAAANSUhEUgAAAAIAAAACCAIAAAD91JpzAAAAEElEQVR4nGNoUBAAIgYIBQAVDgLBZdObVwAAAABJRU5ErkJggg==",
-    "base64",
-  ),
-);
 const PDF = new TextEncoder().encode("%PDF-1.7 made up");
 const NONE = {
   ...{ members: null, membersMax: null, payerUserId: null, storageBytes: null, uploadBytesPerDay: null },
@@ -38,11 +22,7 @@ const NONE = {
 };
 const DAY = 24 * 60 * MINUTE;
 const last = async () => (await read()).messages.at(-1);
-/** What a person's viewer is handed for what the page shows. */
-const opened = async ({ kept }: { kept: { ref: string } }) => {
-  const { read, size } = await openPageFile(a.pages, a.asking, kept.ref);
-  return new Uint8Array(await new Response(await read(0, size)).arrayBuffer());
-};
+const { add, opened } = filesOf(() => a, read);
 
 describe("what people send", () => {
   test("a picture, a voice message and a file open on the page, with the words that came with them", async () => {
@@ -137,14 +117,6 @@ describe("what people send", () => {
     expect(meta.asked.filter((one) => one.includes("/whatsapp_business/"))).toHaveLength(1);
   });
 });
-
-/** Adds a file as a person does on the page, and answers its path. */
-const add = async (name: string, data: Uint8Array): Promise<string> => {
-  const { addTo } = await read();
-  const up = await startPageUpload(a.pages, a.asking, { to: addTo, name, size: data.length });
-  await pageUpload(a.pages, a.asking, up.id).take(1, async () => data);
-  return (await pageUpload(a.pages, a.asking, up.id).finish()).path;
-};
 
 describe("a file in an answer", () => {
   beforeEach(() => hears(meta.message("Hi")));

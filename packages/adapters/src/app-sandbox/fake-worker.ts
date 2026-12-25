@@ -1,4 +1,8 @@
 /** One Version's process in the tests' fake (`app-sandbox-fake.ts`): a Bun worker with an app's program in it. */
+import http from "node:http";
+import https from "node:https";
+import { syncBuiltinESMExports } from "node:module";
+import { Readable, Writable } from "node:stream";
 import { brotliDecompressSync, gunzipSync } from "node:zlib";
 import { STOP_HEADER, TICKET_HEADER } from "./protocol";
 
@@ -144,6 +148,69 @@ const hopOf = async (request: Request) => {
   send({ call, ask, url: request.url, method: request.method, headers, body });
   return promise;
 };
+
+/**
+ * As the App sandbox's runtime does it: a request of `node:http`'s and `node:https`'s is one of `fetch`'s. Bun's own would
+ * go out to the network, past the test's stand-ins.
+ */
+class FetchedRequest extends Writable {
+  private readonly parts: Uint8Array[] = [];
+  private readonly headers: Headers;
+  private readonly over = new AbortController();
+  constructor(
+    private readonly url: URL,
+    private readonly options: http.RequestOptions,
+    onAnswer?: (answer: unknown) => void,
+  ) {
+    super();
+    const given = Object.entries(options.headers ?? {}).filter(([, value]) => value !== undefined);
+    this.headers = new Headers(given.flatMap(([name, value]) => [value].flat().map((one) => [name, String(one)])));
+    options.signal?.addEventListener("abort", () => this.destroy(options.signal?.reason), { once: true });
+    if (onAnswer) this.once("response", onAnswer);
+  }
+  setHeader = (name: string, value: string) => void this.headers.set(name, value);
+  getHeader = (name: string) => this.headers.get(name) ?? undefined;
+  setTimeout = () => this;
+  override _write(part: Uint8Array, _: string, done: () => void) {
+    this.parts.push(part);
+    done();
+  }
+  override _final(done: () => void) {
+    done();
+    const { method = "GET" } = this.options;
+    const body = this.parts.length > 0 ? Buffer.concat(this.parts) : null;
+    const { signal } = this.over;
+    globalThis.fetch(this.url.href, { method, headers: this.headers, body, signal, redirect: "manual" }).then(
+      (answer) => {
+        const body = answer.body ? Readable.fromWeb(answer.body as never) : Readable.from([]);
+        const headers = Object.fromEntries(answer.headers);
+        const about = { statusCode: answer.status, statusMessage: answer.statusText, headers };
+        this.emit("response", Object.assign(body, about, { rawHeaders: Object.entries(headers).flat() }));
+      },
+      (error) => this.destroy(error),
+    );
+  }
+  override _destroy(error: Error | null, done: (error: Error | null) => void) {
+    if (error) this.over.abort(error);
+    done(error);
+  }
+}
+for (const [module, protocol] of [
+  [http, "http:"],
+  [https, "https:"],
+] as const) {
+  const request = (first: string | URL | http.RequestOptions, ...rest: unknown[]) => {
+    const onAnswer = rest.find((one) => typeof one === "function") as ((answer: unknown) => void) | undefined;
+    const isAddress = typeof first === "string" || first instanceof URL;
+    const options = (isAddress ? (typeof rest[0] === "object" ? rest[0] : {}) : first) as http.RequestOptions;
+    const { hostname, host, port, path = "/" } = options;
+    const url = isAddress ? first : `${protocol}//${hostname ?? host}${port ? `:${port}` : ""}${path}`;
+    return new FetchedRequest(new URL(url), options ?? {}, onAnswer);
+  };
+  const get = (...given: Parameters<typeof request>) => request(...given).end();
+  Object.assign(module, { request, get });
+}
+syncBuiltinESMExports();
 
 self.onmessage = async ({ data }: MessageEvent<ToWorker>) => {
   if ("load" in data) {
