@@ -52,6 +52,8 @@ export function filesOf(its: () => Pick<WebhooksApp, "pages" | "asking">, read: 
   };
 }
 
+/** An inbox is long to make. One cut off at Bun's 5 s goes on beside the next try, and takes its place. */
+const HOOK_MS = 60_000;
 /** For a test file: a new inbox for each of its tests, with both accounts connected. */
 export async function eachWithInbox(atWork?: ReturnType<typeof agentAtWork>) {
   const registry = await registryWithLibrary();
@@ -66,11 +68,11 @@ export async function eachWithInbox(atWork?: ReturnType<typeof agentAtWork>) {
     its.a = await webhooksApp(sandbox, SOURCE, { outside: its.meta.outside, atWork });
     for (const [account, fields] of Object.entries(ACCOUNTS))
       await connectAppAccount(its.a.deps as never, its.a.asking, account, { over: null, fields });
-  });
+  }, HOOK_MS);
   afterEach(async () => {
     await its.a.close();
     its.meta.close();
-  });
+  }, HOOK_MS);
 
   const settle = () => its.a.settle();
   const list = (input: object = {}) => its.a.call("inbox.list", input);

@@ -348,9 +348,9 @@ w.tries = {
         const { value: to } = await ask({ type: "call", tool: "folder", input: {} });
         const none = [to, ...Array.from({ length: 200 }, (_, i) => forged(i)), "../../me", 7, null, { ref: mine[0] }, "x".repeat(9000)];
         const lengths = await Promise.all(none.map((ref) => ask({ type: "length", ref })));
-        const own = await ask({ type: "length", ref: mine[0] });
         // Past what a flood of the page's is refused for: each of these is looked at.
         await new Promise((ok) => setTimeout(ok, 1500));
+        const own = await ask({ type: "length", ref: mine[0] });
         for (const ref of [...mine, ...none.slice(0, 9)]) send({ type: "sound", ref, to: "play", at: 0 });
         const taken = await Promise.all([to, to, forged(1), "/etc/", null].map((one) => ask({ type: "record", to: one })));
         await new Promise((ok) => setTimeout(ok, 500));
