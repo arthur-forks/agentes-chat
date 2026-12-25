@@ -313,7 +313,7 @@ export const ManyDisconnecting = at([], {
   access: fakeManyAccounts(PHONES),
   play: async () => {
     await lists();
-    fireEvent.keyDown(await found('[role="dialog"] .ac-setrow button[aria-haspopup="menu"]'), { key: "Enter" });
-    await press('[role="menuitem"]', -1);
+    await press('[role="dialog"] .ac-setrow .ac-btn', -1);
+    await found('[role="dialog"] .ac-btn--danger');
   },
 });
