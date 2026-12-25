@@ -53,6 +53,7 @@ import {
   createAgentGifPoster,
   createAgentMailToolSource,
   createAgentStyleToolSource,
+  createAppAccountChanges,
   createAppAccounts,
   createAppAgentToolSource,
   createAppExecutions,
@@ -682,6 +683,8 @@ export function buildEngine(o: EngineOptions) {
   const appMessages = appSchedules
     ? createAppMessages({ ...appSchedules.deps, rateLimiter: adapters.rateLimiter })
     : null;
+  // What becomes of their accounts, for their own code (ADR 0408 §7).
+  const appAccountChanges = appExecutions ? createAppAccountChanges(appExecutions.deps) : null;
   // What the server keeps running of them (ADR 0407).
   const appListeners =
     o.appSandbox && appExecutions
@@ -1437,6 +1440,7 @@ export function buildEngine(o: EngineOptions) {
     appWebhooks,
     appSchedules,
     appMessages,
+    appAccountChanges,
     appFiles,
   });
   Object.assign(
@@ -1512,6 +1516,7 @@ export function buildEngine(o: EngineOptions) {
     appWebhooks,
     appSchedules,
     appMessages,
+    appAccountChanges,
     /** What the server keeps running of them; null where apps are off. */
     appListeners,
     appOutbound,

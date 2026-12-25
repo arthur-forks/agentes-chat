@@ -5,6 +5,7 @@
  */
 import {
   APP_ACCOUNT_FIELD_BYTES,
+  APP_ACCOUNT_KEYS_SHOWN,
   APP_ACCOUNT_SAID_CHARS,
   APP_ACCOUNTS_KEPT,
   type AppAnswer,
@@ -30,6 +31,7 @@ import { recordAudit } from "../../audit";
 import { UUID } from "../../authority";
 import { ConflictError, ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import { adminsOf } from "../../notification-producers";
+import { escapeLike } from "../../notifications";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
 import { assertCanWork, standingRefusal } from "../../standing";
 import { redactCredentials } from "../../tool-detail";
@@ -244,7 +246,13 @@ export async function listAppAccounts(
       .leftJoin(users, eq(users.id, fields.pointedByUserId))
       .where(and(eq(accounts.appId, app.id), isReaders)),
     db
-      .select({ account: accounts.account, total: count(), broken: count(accounts.broken) })
+      .select({
+        account: accounts.account,
+        total: count(),
+        broken: count(accounts.broken),
+        // The reader connected one of them, which is theirs to connect anew.
+        mine: sql<boolean>`bool_or(${accounts.connectedByUserId} is not distinct from ${asking.userId})`,
+      })
       .from(accounts)
       .where(and(eq(accounts.appId, app.id), ne(accounts.key, "")))
       .groupBy(accounts.account),
@@ -273,13 +281,17 @@ export async function listAppAccounts(
     const found = isMany
       ? undefined
       : rows.find(({ row }) => row.account === name && (row.personUserId !== null) === isIts);
-    const { total = 0, broken = 0 } = (isMany && collections.find(({ account }) => account === name)) || {};
+    const {
+      total = 0,
+      broken = 0,
+      mine = false,
+    } = (isMany && collections.find(({ account }) => account === name)) || {};
     const row = found?.row;
     const itsFields = held.filter(({ field }) => field.accountId === row?.id);
     const may = rights(reader, asking.userId, row, isIts);
     const isApproved = one !== undefined && isApprovedNow(name, one, approved);
     const mayConnect =
-      may.connect &&
+      (may.connect || mine) &&
       isApproved &&
       !app.archivedAt &&
       isServed(one as DeclaredAccount) &&
@@ -336,6 +348,72 @@ export async function listAppAccounts(
           : null,
     };
   });
+}
+
+/** One account of a collection, as whoever may know of it reads it. */
+export type AccountOfKey = Pick<
+  AppAccountView,
+  "connectedAs" | "connectedBy" | "connectedAt" | "why" | "said" | "mayConnect" | "mayDisconnect"
+> & { key: string };
+/** A page of a collection, the ones that need reconnecting first. */
+export interface AppAccountKeys {
+  keys: AccountOfKey[];
+  /** What to ask the next page with. Null: there are no more. */
+  next: string | null;
+}
+
+/**
+ * The accounts of a collection (ADR 0408 §8): all of them for whoever looks after the app, and to anyone else it is open to
+ * those they connected themselves. `search`: part of a key, or of whom one is connected as.
+ */
+export async function listAccountKeys(
+  db: Database,
+  asking: AccountAsking,
+  account: string,
+  { search = "", after }: { search?: string; after?: string } = {},
+): Promise<AppAccountKeys> {
+  const reader = await reading(db, asking);
+  const { app, membership, level } = reader;
+  const version = await versionToAsk(db, app);
+  const declared =
+    version && Object.hasOwn(version.declaration.accounts, account) ? version.declaration.accounts[account] : undefined;
+  const isConnectable =
+    !!declared?.many &&
+    !app.archivedAt &&
+    isServed(declared) &&
+    isApprovedNow(account, declared, await approvedAccounts(db, app.id)) &&
+    (declared.auth !== "held" || level !== null);
+  // Those that work come after every one that doesn't.
+  const place = sql<string>`case when ${accounts.broken} is null then '1' else '0' end || ${accounts.key}`;
+  const words = `%${escapeLike(search.trim())}%`;
+  const rows = await db
+    .select({ row: accounts, by: { id: users.id, name: users.name }, place })
+    .from(accounts)
+    .leftJoin(users, eq(users.id, accounts.connectedByUserId))
+    .where(
+      and(
+        ...[eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId)],
+        ne(accounts.key, ""),
+        managesApp(membership, asking.userId, app.ownerUserId)
+          ? undefined
+          : eq(accounts.connectedByUserId, asking.userId),
+        search.trim() ? sql`(${accounts.key} ilike ${words} or ${accounts.connectedAs} ilike ${words})` : undefined,
+        after ? sql`${place} collate "C" > ${after}` : undefined,
+      ),
+    )
+    .orderBy(sql`${place} collate "C"`)
+    .limit(APP_ACCOUNT_KEYS_SHOWN + 1);
+  const shown = rows.slice(0, APP_ACCOUNT_KEYS_SHOWN);
+  return {
+    keys: shown.map(({ row, by }) => {
+      const may = rights(reader, asking.userId, row, false);
+      const { key, connectedAs, connectedAt, brokenSaid: said } = row;
+      const why = row.broken as AccountBreak | null;
+      const its = { mayConnect: isConnectable && may.connect, mayDisconnect: may.disconnect };
+      return { ...{ key, connectedAs, connectedBy: by, connectedAt, why, said }, ...its };
+    }),
+    next: rows.length > shown.length ? (shown.at(-1)?.place ?? null) : null,
+  };
 }
 
 const isApprovedNow = (name: string, one: DeclaredAccount, approved: Awaited<ReturnType<typeof approvedAccounts>>) =>
@@ -891,8 +969,10 @@ type NamedApp = Pick<typeof workspaceApps.$inferSelect, "id" | "orgId" | "name" 
 /** With what it held, and its entry in the audit log. */
 export async function dropAccount(tx: Transaction, app: NamedApp, row: AccountRow, userId: string | null) {
   await tx.delete(accounts).where(eq(accounts.id, row.id));
-  await auditAccount(tx, app, userId, "disconnected", row.account, row.key ? { key: row.key } : {});
-  await noteChange(tx, app, row, "disconnected");
+  // One of a collection goes for good: there is no place left to connect it anew.
+  const what = row.key ? "removed" : "disconnected";
+  await auditAccount(tx, app, userId, what, row.account, row.key ? { key: row.key } : {});
+  await noteChange(tx, app, row, what);
 }
 
 /** Never a value, nor the name of a Vault item: not everyone who reads the log may know of it. */
@@ -900,7 +980,7 @@ const auditAccount = (
   tx: Executor,
   app: NamedApp,
   userId: string | null,
-  what: "connected" | "replaced" | "disconnected",
+  what: "connected" | "replaced" | "disconnected" | "removed",
   account: string,
   more: Record<string, unknown> = {},
 ) =>

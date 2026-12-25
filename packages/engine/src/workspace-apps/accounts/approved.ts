@@ -65,6 +65,9 @@ export const declaredAccounts = ({ accounts }: Pick<Declaration, "accounts">): A
     ...(one.auth === "held" ? { held: true as const } : {}),
   }));
 
+/** The app's own code signs in to it, and keeps the sign-in (ADR 0408 §8). */
+export const isHeld = ({ auth }: Pick<DeclaredAccount, "auth">) => auth === "held";
+
 /**
  * Whether this server connects an account of this kind: one the workspace shares or each person's own, whose fields a
  * person types, which signs in at its service, or which the app's own code signs in to and holds. A collection is served

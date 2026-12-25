@@ -2,6 +2,7 @@ import type { ErrorReporter, PubSub, PushSender } from "@agenteschat/adapters";
 import { APP_LISTENER_RENEW_MS, APP_USAGE_WRITTEN_MS } from "@agenteschat/adapters/app-guards";
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
+  type AppAccountChanges,
   type AppExecutions,
   type AppListeners,
   type AppMessages,
@@ -200,6 +201,8 @@ export interface WorkerDeps {
   appSchedules?: Pick<AppSchedules, "tick" | "sweep" | "prune"> | null;
   /** The messages they are told of; null or absent as above. */
   appMessages?: Pick<AppMessages, "tick" | "sweep"> | null;
+  /** What their code is told became of their accounts; null or absent where apps are off. */
+  appAccountChanges?: Pick<AppAccountChanges, "tick" | "sweep"> | null;
   /** What the server keeps running of them; null or absent as above. */
   appListeners?: Pick<AppListeners, "renew" | "tick" | "prune"> | null;
   /** What was written down of their outside calls goes after its days. */
@@ -405,6 +408,8 @@ export const WORKER_INTERVALS_MS = {
   appFirings: 60 * 60_000,
   appMessages: 1_000,
   appMessagesSweep: 60_000,
+  appAccountChanges: 1_000,
+  appAccountChangesSweep: 60_000,
   appListeners: 1_000,
   appListenerLeases: APP_LISTENER_RENEW_MS,
   appListenerRecords: 60 * 60_000,
@@ -717,8 +722,17 @@ export function startWorkers(deps: WorkerDeps) {
       if (dropped + failed > 0) log.info("dropped apps' old files", { dropped, failed });
     });
   const channelSenders = deps.liveActivityChannels;
-  const { appExecutions, appListeners, appMessages, appOutbound, appSandbox, appSchedules, appUsage, appWebhooks } =
-    deps;
+  const {
+    appAccountChanges,
+    appExecutions,
+    appListeners,
+    appMessages,
+    appOutbound,
+    appSandbox,
+    appSchedules,
+    appUsage,
+    appWebhooks,
+  } = deps;
   if (appSandbox) every("appSandbox", WORKER_INTERVALS_MS.appSandbox, () => appSandbox.tick());
   if (appOutbound) {
     every("appOutsideCalls", WORKER_INTERVALS_MS.appOutsideCalls, () => appOutbound.sweep());
@@ -748,6 +762,10 @@ export function startWorkers(deps: WorkerDeps) {
   if (appMessages) {
     every("appMessages", WORKER_INTERVALS_MS.appMessages, () => appMessages.tick());
     every("appMessagesSweep", WORKER_INTERVALS_MS.appMessagesSweep, () => appMessages.sweep());
+  }
+  if (appAccountChanges) {
+    every("appAccountChanges", WORKER_INTERVALS_MS.appAccountChanges, () => appAccountChanges.tick());
+    every("appAccountChangesSweep", WORKER_INTERVALS_MS.appAccountChangesSweep, () => appAccountChanges.sweep());
   }
   if (appListeners) {
     every("appListeners", WORKER_INTERVALS_MS.appListeners, () => appListeners.tick());

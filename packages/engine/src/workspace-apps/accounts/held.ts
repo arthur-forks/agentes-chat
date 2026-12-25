@@ -33,6 +33,7 @@ import {
   approvedAccounts,
   type DeclaredAccount,
   declaredAccounts,
+  isHeld,
   isOwn,
   isServed,
 } from "./approved";
@@ -61,7 +62,6 @@ export interface HeldAsking extends AccountsAsking {
   pause?: string | null;
 }
 
-export const isHeld = ({ auth }: Pick<DeclaredAccount, "auth">) => auth === "held";
 /** The app's code holds this one itself. */
 export const heldOf = ({ accounts: declared }: Pick<AccountsAsking, "accounts">, name: string) => {
   const one = Object.hasOwn(declared, name) ? declared[name] : undefined;

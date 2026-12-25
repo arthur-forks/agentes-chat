@@ -12,6 +12,7 @@ import { notify } from "../notifications";
 import { getMembership, requireActiveMembership } from "../organizations";
 import { assertCanWork } from "../standing";
 import type { AppAccountChanges } from "./account-changes";
+import { waitAnew } from "./account-changes/state";
 import { settleOwn } from "./accounts/own";
 import { tellOfAccounts } from "./accounts/tell";
 import { requireAppRoom } from "./apps";
@@ -85,6 +86,7 @@ export async function changeAppState(
     if (act === "restore") {
       await haltAll(tx, app, new Date());
       await haltAllCalls(tx, app, new Date());
+      await waitAnew(tx, app, new Date());
       await startSchedulesAnew(tx, app, new Date());
       await hearAnew(tx, app);
       await forgetTold(tx, app);

@@ -51,6 +51,13 @@ export async function noteChange(
   await tx.insert(changes).values({ appId, orgId, state, ...its });
 }
 
+/** An Archived app is restored: what its code never took waits for a person from now on, for nobody could decide on it. */
+export const waitAnew = (tx: Executor, { id }: AppRef, now: Date) =>
+  tx
+    .update(changes)
+    .set({ haltedAt: now, remindedAt: null })
+    .where(and(eq(changes.appId, id), isNotNull(changes.haltedAt)));
+
 /** Whether a Version's code is told of what becomes of this account. */
 export const hears = ({ accounts }: ReturnType<typeof versionOf>["declaration"], account: string): boolean =>
   Object.hasOwn(accounts, account) && accounts[account]?.onChange === true;

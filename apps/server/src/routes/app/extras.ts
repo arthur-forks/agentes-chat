@@ -1,5 +1,6 @@
 import type { PushSender } from "@agenteschat/adapters";
 import type {
+  AppAccountChanges,
   AppAccounts,
   AppDatabases,
   AppExecutions,
@@ -76,6 +77,8 @@ export interface AppExtras {
   appSchedules?: Pick<AppSchedules, "change"> | null;
   /** The messages they are told of (ADR 0406 §6); null/absent: none are. */
   appMessages?: Pick<AppMessages, "resume"> | null;
+  /** What their code is told became of their accounts (ADR 0408 §7); null/absent: nothing is. */
+  appAccountChanges?: Pick<AppAccountChanges, "decide"> | null;
   /** What the server keeps running of them (ADR 0407); null/absent: nothing. */
   appListeners?: Pick<AppListeners, "change"> | null;
   /** Their way out to outside services (ADR 0408 §4); null/absent: they reach none. */

@@ -5,7 +5,7 @@
  * it is. It says how many are left, and goes with the last of them.
  */
 import { APP_HALTED_MS, APP_HALTED_REMIND_MS } from "@agenteschat/adapters";
-import { and, desc, type Executor, eq, inArray, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
+import { and, desc, type Executor, eq, isNull, like, lte, type SQL, schema, sql } from "@agenteschat/db";
 import { adminsOf } from "../../notification-producers";
 import {
   type NotificationDeps,
@@ -24,6 +24,7 @@ import { haltedKeys } from "../listeners/halted";
 import { failingMessages } from "../messages/halted";
 import { failingSchedules } from "../schedules/halted";
 import { actsSql } from "../standing";
+import { putAwaySince } from "../telling";
 import { haltedCallGroups } from "../webhooks/halted";
 import { cancelThese } from "./cancel";
 import { type AppExecutionDeps, type Execution, executions, holdApp, lockStarts, workspaceApps } from "./state";
@@ -277,24 +278,6 @@ async function tellOfGroup(
     latest: { ...says, ...(remind ? { reminder: true } : {}) },
   });
   if (remind) await group.remindedNow(now);
-}
-
-/** Those of `userIds` who put this notice away with nothing more Halted since. */
-async function putAwaySince(db: Executor, orgId: string, groupKey: string, userIds: string[], newest: Date) {
-  if (userIds.length === 0) return new Set<string>();
-  const rows = await db
-    .selectDistinct({ userId: notifications.userId })
-    .from(notifications)
-    .where(
-      and(
-        eq(notifications.orgId, orgId),
-        eq(notifications.groupKey, groupKey),
-        inArray(notifications.userId, userIds),
-        notifications.doneByUser,
-        sql`${notifications.doneAt} >= ${newest.toISOString()}::timestamptz`,
-      ),
-    );
-  return new Set(rows.map(({ userId }) => userId));
 }
 
 /** Every minute: has told what is to be told again, or never was. */

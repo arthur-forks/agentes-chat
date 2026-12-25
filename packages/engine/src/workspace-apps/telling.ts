@@ -1,5 +1,5 @@
 /** Keeping the inboxes of whoever looks after an app at what stands of it now, whatever that is (ADR 0401 §7, ADR 0408 §7). */
-import { and, type Executor, eq, inArray, isNotNull, isNull, like, schema } from "@agenteschat/db";
+import { and, type Executor, eq, inArray, isNotNull, isNull, like, schema, sql } from "@agenteschat/db";
 import { type NotificationKind, resolveNotifications } from "../notifications";
 
 const { notifications } = schema;
@@ -56,4 +56,22 @@ export async function resolveOthers(
     (one) => !stay.some(({ groupKey, people }) => groupKey === one.groupKey && people.includes(one.userId)),
   );
   await resolveNotifications(deps, orgId, { ids: over.map(({ id }) => id) });
+}
+
+/** Those of `userIds` who put this notice away with nothing more Halted since. */
+export async function putAwaySince(db: Executor, orgId: string, groupKey: string, userIds: string[], newest: Date) {
+  if (userIds.length === 0) return new Set<string>();
+  const rows = await db
+    .selectDistinct({ userId: notifications.userId })
+    .from(notifications)
+    .where(
+      and(
+        eq(notifications.orgId, orgId),
+        eq(notifications.groupKey, groupKey),
+        inArray(notifications.userId, userIds),
+        notifications.doneByUser,
+        sql`${notifications.doneAt} >= ${newest.toISOString()}::timestamptz`,
+      ),
+    );
+  return new Set(rows.map(({ userId }) => userId));
 }

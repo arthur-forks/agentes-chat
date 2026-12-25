@@ -146,6 +146,13 @@ const Activity = z
               failure: AppFailure.nullable(),
             }),
             z.object({
+              kind: z.literal("account").openapi({ description: "What became of an account, and the app never took" }),
+              account: z.string(),
+              count: z.number().int(),
+              since: z.date(),
+              failure: AppFailure.nullable(),
+            }),
+            z.object({
               kind: z.literal("listener"),
               listener: z.string().nullable().openapi({ description: "`null`: all of them, which Halted together" }),
               why: ListenerHalt,

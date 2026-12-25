@@ -513,7 +513,10 @@ export interface NotificationSource {
   workspaceAppId?: string;
   /** `workspace_app_account`: the reader's own account, which only they lend and take back (ADR 0408 §7). */
   own?: true;
-  /** `workspace_app_notice`, for whoever may open the app: its address, and the path inside it that it links to. */
+  /**
+   * For whoever may open the app: its address, and the path inside it to open. `workspace_app_notice`: what it links to;
+   * `workspace_app_account`: where a person signs in to an account that the app holds itself.
+   */
   appHandle?: string;
   appRoute?: string;
   /** Channel name, thread title, issue title, topic title, mission or routine name, widget or board title. */
@@ -623,6 +626,9 @@ export interface NotificationLatest {
   messages?: boolean;
   /** Beside `halted`: of what became of this account of the app, which its code couldn't take. */
   account?: string;
+  /** `workspace_app_account`: how many of a collection need it, and which where it is one. */
+  accounts?: number;
+  accountKey?: string;
   /** Of which of its Listeners `halted` keys are. Left out: of them all, whose process kept being ended for `reason`. */
   listener?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */
