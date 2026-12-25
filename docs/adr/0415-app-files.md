@@ -28,8 +28,9 @@
   `packages/engine/src/zip.ts`. The routes of both are `apps/server/src/routes/app/workspace-app-data.ts`, their words
   `packages/client/src/lib/{workspace-app-data,workspace-app-manage}.ts`, the web's Data tab
   `apps/web/src/components/workspace-app/manage/{DataTab,FilesKept,DeletedFiles}.tsx`, and the phone's
-  `apps/mobile/src/features/workspace-apps/{AppData,AppFiles}.tsx`. Not written yet: an Assignment's and a Visit's files
-  (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), and a Test run's own store (§12).
+  `apps/mobile/src/features/workspace-apps/{AppData,AppFiles}.tsx`. The files a brief
+  lends and an answer brings (§8) are copied both ways by `packages/engine/src/workspace-apps/assignments/{give,answer}.ts`.
+  Not written yet: a Visit's files (§8; the workspace's are copied by the place they are read from, ADR 0409 §6), and a Test run's own store (§12).
 
 ## Context
 
@@ -291,7 +292,7 @@ folder and on a bucket: 256 MiB were written in 1.6 and 2.2 s and read in 1.2 an
 Not yet measured: which recordings a WhatsApp number takes (what its maker's documents say is under "Decided as pages got
 sounds"); Opus on an Android phone and on a real iPhone; the picker, a
 paste and a download in Safari; a power cut; a real bucket over a real network; `words` with a real engine, the copies of a
-post and an Assignment's files; and a drop from the desktop, which was made by a script. The numbers of §13 that no line here names
+post and of an Assignment's files; and a drop from the desktop, which was made by a script. The numbers of §13 that no line here names
 are chosen values that nothing has tried.
 
 ## Alternatives turned down

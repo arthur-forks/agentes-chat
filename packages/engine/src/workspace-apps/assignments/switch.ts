@@ -69,7 +69,7 @@ export async function givenWork(
   }));
 }
 
-/** An app that may give an agent work, as the agent's Work tab shows it. */
+/** An app that may give an agent work, as the agent's Settings show it. */
 export interface AgentAppWork extends AgentShare {
   app: { id: string; handle: string; name: string };
   /** How far it was approved to go, over all it asks of the agent. */
