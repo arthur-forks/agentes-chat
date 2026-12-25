@@ -332,11 +332,12 @@ describe("what they can see of the workspace, on the phone", () => {
     const state = await openLent(lender([], { mine: fakeLentView(), inMyName }));
     await press(row("Orders"));
     expect(words()).toContain("Items: 1,200. Reads: 3.");
-    await press(row("#sales"));
-    expect(words()).toContain("How it ended");
     await press("Tasks");
     expect(sent(state, "viewReads").at(-1)).toMatchObject([{ kind: "tasks" }]);
     expect(words()).toContain("It read nothing like this in your name.");
+    await press("All");
+    await press(row("#sales"));
+    expect(words()).toContain("How it ended");
   });
 
   test("one that is closed to them since says so, with what it read, and opens nothing", async () => {
