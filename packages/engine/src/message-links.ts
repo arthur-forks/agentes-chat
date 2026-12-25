@@ -6,6 +6,7 @@ import { NotFoundError } from "./errors";
 import { withForwarded } from "./forwarded";
 import { missedCallText } from "./notices";
 import { requirePermission } from "./organizations";
+import { standsForSomething } from "./task-access";
 import { quotedUntrusted } from "./untrusted";
 
 const { messages, channels, channelMembers, users, agents, codeSessions, artifacts, issues } = schema;
@@ -172,7 +173,7 @@ export async function messageCard(
     name,
     author: m.who.replace(/ \(@[^)]*\)$/, ""),
   });
-  if (m.channelKind === "file" || m.channelKind === "task" || m.channelKind === "app") {
+  if (standsForSomething(m.channelKind)) {
     await requireChannelAccess(db, userId, orgId, m.channelId).catch(() => {
       throw new NotFoundError("Message not found");
     });

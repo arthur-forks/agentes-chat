@@ -146,12 +146,12 @@ export function useAppBeside({
   useEffect(() => {
     if (!revealing) return;
     let tries = 0;
-    const show = () => {
+    const scroll = () => {
       handle.current?.(revealing.path);
       if (++tries >= REVEAL_TRIES) setRevealing(null);
     };
-    show();
-    const every = setInterval(show, REVEAL_EVERY_MS);
+    scroll();
+    const every = setInterval(scroll, REVEAL_EVERY_MS);
     return () => clearInterval(every);
   }, [revealing]);
   useEffect(() => {

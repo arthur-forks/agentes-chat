@@ -292,6 +292,8 @@ export interface WorkspaceAppConversation {
   readerIds: string[];
   /** The agent that what names nobody goes to. Null: none builds this app now. */
   builder: { id: string; name: string; handle: string } | null;
+  /** Its app is archived: there to read, and nothing more is written. */
+  isArchived: boolean;
 }
 /** What "Ask the builder to fix it" is about: the page as it failed, or a Halted execution. */
 export type WorkspaceAppFixAsk = { page: AppPlaceSeen } | { execution: string };

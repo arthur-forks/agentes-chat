@@ -61,11 +61,10 @@ async function ofPage(
   { route, version, test }: Pick<AppRefInput, "route" | "version" | "test">,
 ): Promise<Asked> {
   const all = await appPageErrors(deps.db, app, APP_PAGE_ERRORS);
-  const its = await inSourceOf(
-    deps,
-    app.orgId,
-    all.filter((one) => !version || one.version === version).slice(0, APP_FIX_ERRORS),
-  );
+  const ofVersion = all.filter((one) => !version || one.version === version);
+  // What broke where they are says more than what broke last anywhere.
+  const here = ofVersion.filter((one) => one.route === route);
+  const its = await inSourceOf(deps, app.orgId, (here.length > 0 ? here : ofVersion).slice(0, APP_FIX_ERRORS));
   return {
     said: {
       body: version

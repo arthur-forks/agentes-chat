@@ -7,6 +7,7 @@ import { and, type Database, type Executor, eq, notInArray, type SQL, schema, sq
 import { caches } from "../../cache";
 import { NotFoundError } from "../../errors";
 import { agentsThatBuild } from "../guide";
+import { appArchived } from "../requests";
 
 const { channelMembers, channels, messages, users, workspaceApps } = schema;
 
@@ -23,12 +24,6 @@ export interface AppConversationRef {
   channelId: string;
   rootId: string;
 }
-
-/** The app whose conversation a root (`meta.appConversation`) stands for. */
-export const appConversationOf = (meta: Record<string, unknown> | null | undefined): { appId: string } | null => {
-  const appId = (meta?.appConversation as { appId?: unknown } | undefined)?.appId;
-  return typeof appId === "string" ? { appId } : null;
-};
 
 /** Made on first use, under the app's row lock, so that two first uses make one. */
 export async function ensureAppConversation(db: Database, appId: string): Promise<AppConversationRef> {
@@ -74,6 +69,15 @@ export async function ensureAppConversation(db: Database, appId: string): Promis
     await seatAppAgents(tx, app.orgId, channel.id);
     return { channelId: channel.id, rootId: root.id };
   });
+}
+
+/** An archived app's conversation stays to be read (ADR 0412 §12): what is asked for there, nobody could do. */
+export async function requireAppToChange(db: Executor, channelId: string): Promise<void> {
+  const [app] = await db
+    .select({ archivedAt: workspaceApps.archivedAt })
+    .from(workspaceApps)
+    .where(eq(workspaceApps.conversationChannelId, channelId));
+  if (app?.archivedAt) throw appArchived();
 }
 
 /**

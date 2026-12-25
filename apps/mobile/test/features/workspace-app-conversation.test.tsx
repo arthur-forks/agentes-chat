@@ -17,9 +17,11 @@ import {
 import { openChat, say as write } from "../chat";
 import { given } from "../native";
 import { ADA_ID, asked, controls, type FakeState, phone, press, seedState, settle, show, words } from "../render";
+import { notification } from "./fixtures";
 
 const { AppScreen } = await import("../../src/features/workspace-apps/AppScreen");
 const { AppExecutionScreen } = await import("../../src/features/workspace-apps/AppExecution");
+const { notificationHref } = await import("../../src/features/links/logic");
 const { appLinkFromUrl } = await import("../../src/features/links/app-links");
 
 /* An app's own conversation on the phone (ADR 0412 §12): the phone's conversation, over the app. */
@@ -107,6 +109,9 @@ describe("an app's own conversation on the phone", () => {
     await openApp({ app: archived, comments: [{ id: "m-1", body: "Can it sort?" }], talk: { unread: 1 } });
     await press("App conversation, 1 unread message");
     expect(phone.opened.at(-1)).toBe(CHAT);
+    await openTalk(workspace({ app: archived, comments: [{ id: "m-1", body: "Can it sort?" }] }));
+    expect(words()).toContain("This app is archived");
+    expect(controls().some((name) => /^Message /.test(name))).toBe(false);
   });
 
   test("says whose it is, who reads it and who answers", async () => {
@@ -140,6 +145,11 @@ describe("an app's own conversation on the phone", () => {
     expect(href("orders?m=m-2")).toEqual({ href: "/apps/orders?talk=m-2" });
     await openApp({ comments: [{ id: "m-2", by: ada, body: "Done" }], talkAt: "m-2" });
     expect(phone.opened).toEqual([`${CHAT}&m=m-2`]);
+  });
+
+  test("a notice of it opens it the same way, at its message", () => {
+    const source = { channelId: "c1", threadId: "t1", messageId: "m1", workspaceAppId: APP.id, appHandle: "orders" };
+    expect(notificationHref(notification({ id: "n", kind: "mention", source }))).toBe("/apps/orders?talk=m1");
   });
 });
 

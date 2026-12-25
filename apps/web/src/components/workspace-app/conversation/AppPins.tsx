@@ -48,25 +48,25 @@ export function AppPins({
   const layer = useRef<HTMLDivElement>(null);
   const [room, setRoom] = useState(Number.POSITIVE_INFINITY);
   useLayoutEffect(() => {
-    const its = layer.current;
-    if (!its) return;
-    const measure = () => setRoom(its.clientWidth);
+    const over = layer.current;
+    if (!over) return;
+    const measure = () => setRoom(over.clientWidth);
     measure();
     const seen = new ResizeObserver(measure);
-    seen.observe(its);
+    seen.observe(over);
     return () => seen.disconnect();
   }, []);
   const taken: { x: number; y: number }[] = [];
   const open = pins.find(({ lead }) => lead.message.id === focus);
   const around = draft ? places[draft.path] : open && places[open.path];
   const written = draft && places[draft.path];
-  const its = written && spotOf(written, room, taken);
+  const writing = written && spotOf(written, room, taken);
   return (
     <div ref={layer} className="mf-pins app-pins">
       {over && <span className="mf-area mf-area--hover" style={boxStyle(over)} aria-hidden="true" />}
       {around && <span className="mf-area" style={boxStyle(around)} aria-hidden="true" />}
-      {its && (
-        <span className="mf-pin mf-pin--on mf-pin--draft" style={its.style} data-flip={its.flip || undefined}>
+      {writing && (
+        <span className="mf-pin mf-pin--on mf-pin--draft" style={writing.style} data-flip={writing.flip || undefined}>
           <PersonAvatar id={me.user.id} name={me.user.name} size="xs" />
           <span className="mf-pin__n tabular">{draft.number}</span>
         </span>

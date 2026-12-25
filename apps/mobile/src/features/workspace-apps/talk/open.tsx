@@ -57,7 +57,7 @@ export function useAppTalk(
   const qc = useQueryClient();
   const toast = useToast();
   const id = app?.id ?? "";
-  const { talk } = useAppConversation(orgId, id, { reads, open: false });
+  const { talk, error } = useAppConversation(orgId, id, { reads, open: false });
   const route = useRef("/");
   const onRoute = useCallback((now: string) => {
     route.current = now;
@@ -117,6 +117,13 @@ export function useAppTalk(
     opens.current = undefined;
     void latest.current(message === "open" ? undefined : message);
   }, [known]);
+  // Asked for by an address, it doesn't stay unsaid that it can't be read. Its button in the bar reads it again.
+  const failed = reads && talk === null && error !== null;
+  const says = useRef(() => {});
+  says.current = () => toast({ title: errorText(t, error), icon: "x" });
+  useEffect(() => {
+    if (failed && opens.current) says.current();
+  }, [failed]);
 
   if (!reads || !(begins || talk?.conversation)) return { action: null, onRoute };
   const title = t("workspaceApps.talk.title");
@@ -139,10 +146,16 @@ export function useAppTalk(
   };
 }
 
-/** The agent that builds an app now, for whoever reads the app's own conversation. `app`: null, and nothing is asked. */
+/** The app's own conversation as its screens here read it. `app`: null, and nothing is asked. */
+const useTalkOf = (app: string | null) =>
+  useAppConversation(useOrgId(), app ?? "", { reads: app !== null, open: false }).talk;
+/** The agent that builds an app now, for whoever reads the app's own conversation, and while the app may change. */
 export function useAppBuilder(app: string | null) {
-  return useAppConversation(useOrgId(), app ?? "", { reads: app !== null, open: false }).talk?.builder ?? null;
+  const talk = useTalkOf(app);
+  return talk && !talk.isArchived ? talk.builder : null;
 }
+/** Whether a conversation is of an app that is archived: nothing more is written in it. */
+export const useAppClosed = (app: string | null) => useTalkOf(app)?.isArchived === true;
 
 /** "Ask Iris to fix it" (ADR 0412 §13): a press posts in the app's own conversation, as the person, with what failed. */
 export function AskBuilder({ app, ask }: { app: string; ask: WorkspaceAppFixAsk }) {

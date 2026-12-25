@@ -12,8 +12,9 @@ import { MissionJoinNote, MissionThreadHeader } from "@/components/missions/Miss
 import { useOrg } from "@/components/org-context";
 import { TaskConversationHeader } from "@/components/TaskConversationHeader";
 import { ArchivedNote, ContextBlock, ThreadHeader, ThreadOrigin } from "@/components/threads/ThreadView";
-import { AppReaders, AppTalkTop } from "@/components/workspace-app/conversation/AppRefBits";
+import { AppArchivedNote, AppReaders, AppTalkTop } from "@/components/workspace-app/conversation/AppRefBits";
 import { AppThread } from "@/components/workspace-app/conversation/AppThread";
+import { useAppTalk } from "@/components/workspace-app/conversation/talk";
 import { useDirectory } from "@/hooks/useDirectory";
 import { useEscClose } from "@/hooks/useEscClose";
 import { usePageTitle } from "@/lib/page-title";
@@ -60,6 +61,7 @@ export function ThreadPage({
   const info = useThreadInfo(org.id, threadId);
   const thread = info.data;
   const dir = useDirectory(org.id);
+  const appTalk = useAppTalk();
   // A thread's own page names the tab after it; in a panel, the page beside it keeps the tab.
   usePageTitle(onClose ? null : [thread && threadTitle(thread, dir.mentionName)]);
   // A live file's conversation (ADR 0199): named after the file's kind, with where the file was made on top.
@@ -186,7 +188,11 @@ export function ThreadPage({
             : task
               ? t("issues.commentPlaceholder")
               : t("threads.view.composer"),
-        composerReplacement: archived ? <ArchivedNote thread={thread} /> : undefined,
+        composerReplacement: archived ? (
+          <ArchivedNote thread={thread} />
+        ) : isApp && appTalk?.said.isArchived ? (
+          <AppArchivedNote />
+        ) : undefined,
         panel: Boolean(onClose),
         // A person's reply here makes it a "Responder" thread (its replies leave the channel's timeline),
         // except a mission's or a range's, which the channel already shows as their own card or marker.

@@ -141,6 +141,13 @@ export const NobodyYet: StoryObj = screen(TALK_AT, {
     await found(".lf-origin");
   },
 });
+/** Of an archived app: what was said is there to read, with a line in place of the field. */
+export const Archived: StoryObj = screen(TALK_AT, {
+  ...opened({ comments: TALK, app: { page: null, without: "archived" } }),
+  play: async () => {
+    await found(".channel__readonly");
+  },
+});
 /** "Ask for a change": the page and its Version over the field. */
 export const Asking: StoryObj = screen(`${PAGE_AT}/late?by=date`, {
   ...opened({ comments: TALK }),

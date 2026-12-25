@@ -586,6 +586,8 @@ export function notificationHref(
     return `/mission/${s.missionId}`;
   // A message in a live file's conversation (ADR 0199): the file, which opens its conversation at that message.
   if (isSafeId(s.artifactId)) return fileHref(s.artifactId, isSafeId(s.messageId) ? s.messageId : null);
+  // One in an app's own conversation (ADR 0412 §12): the app, with it at that message.
+  if (s.workspaceAppId && s.appHandle && isSafeId(s.messageId)) return appTalkHref(s.appHandle, s.messageId);
   // A reply in a task's conversation (ADR 0145): the task, which opens its conversation at that message.
   if (s.issueNumber != null && Number.isSafeInteger(s.issueNumber))
     return isSafeId(s.messageId) ? `/issues/${s.issueNumber}?m=${s.messageId}` : `/issues/${s.issueNumber}`;

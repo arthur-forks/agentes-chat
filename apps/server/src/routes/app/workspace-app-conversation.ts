@@ -22,6 +22,10 @@ const Conversation = z
     builder: z.object({ id: z.uuid(), name: z.string(), handle: z.string() }).nullable().openapi({
       description: "The agent that what names nobody goes to. `null`: none builds this app now",
     }),
+    isArchived: z.boolean().openapi({
+      description:
+        "The app is archived: the conversation is there to read, and a message is 409 `workspace_app.archived`",
+    }),
   })
   .openapi("WorkspaceAppConversation");
 

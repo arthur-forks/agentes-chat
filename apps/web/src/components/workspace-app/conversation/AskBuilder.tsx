@@ -6,10 +6,11 @@ import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
 import { AppText } from "../activity/ActivityParts";
 
-/** The agent that builds an app now, for whoever reads the app's own conversation. `app`: null, and nothing is asked. */
+/** The agent that builds an app now, for whoever reads the app's own conversation, and while the app may change. `app`: null, and nothing is asked. */
 export function useAppBuilder(app: string | null) {
   const { org } = useOrg();
-  return useAppConversation(org.id, app ?? "", { reads: app !== null, open: false }).talk?.builder ?? null;
+  const { talk } = useAppConversation(org.id, app ?? "", { reads: app !== null, open: false });
+  return talk && !talk.isArchived ? talk.builder : null;
 }
 
 /**
@@ -20,11 +21,13 @@ export function AskBuilder({
   app,
   ask,
   variant,
+  size,
   onAsked,
 }: {
   app: string;
   ask: WorkspaceAppFixAsk;
   variant?: "primary";
+  size?: "sm";
   /** `message`: the one it posted. */
   onAsked: (message: string) => void;
 }) {
@@ -37,6 +40,7 @@ export function AskBuilder({
   return (
     <Button
       variant={variant}
+      size={size}
       loading={fix.isPending}
       // Once is enough for one failure: the builder has it by then.
       disabled={fix.isSuccess}

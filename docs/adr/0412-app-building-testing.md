@@ -353,7 +353,8 @@ The host is the product around the frame (ADR 0410). The page is told nothing of
 - **It is a channel of a kind of its own,** `app`, and not a live file's. An app is no file: nothing of a file's sharing
   holds for it, and what reads a file by its conversation would find none. Its owner and the edit level read it, and
   nobody else: neither an administrator, who reads every other channel, nor whoever holds `manage_apps` alone. Losing the
-  level ends the reading at once. An app that agentes.chat holds closes it, and an archived app keeps it to be read.
+  level ends the reading at once, of what the inbox and a push still waiting would tell of it too. An app that
+  agentes.chat holds closes it. An archived app keeps it to be read, and takes no message in it.
 - **What a mark says is the page's.** The element's place and words are what an agent's code put there. They are cut
   short, shown as text and told to the builder as outside text. A page says them only while a person marks, and puts
   no comment, opens no conversation and sends nothing by itself.

@@ -151,6 +151,9 @@ export const agentReplyGroup = (channelId: string, threadId: string | null) =>
 export const quietForPeople = (meta: Record<string, unknown>) =>
   isQuietNotice(meta) || Boolean(meta.workUpdate) || Boolean(meta.sayNow) || Boolean(meta.callMissed);
 
+/** What makes a notice one of an App conversation (ADR 0412 §12): it opens beside the app, and only for who still reads it (`noticeShownSql`). */
+const appPlaceOf = ({ id, handle }: { id: string; handle: string }) => ({ workspaceAppId: id, appHandle: handle });
+
 /**
  * Job `notifications.message` (enqueued in the message's own statement):
  * people mentioned (`mention`), the other person of a DM (`dm`), the person
@@ -210,7 +213,7 @@ export async function notifyMessage(deps: NotificationDeps, orgId: string, messa
     messageId: message.id,
     ...(channel.kind === "dm" ? { dmId: message.channelId } : {}),
     ...(file ? { artifactId: file.id } : {}),
-    ...(app ? { workspaceAppId: app.id, appHandle: app.handle } : {}),
+    ...(app ? appPlaceOf(app) : {}),
     ...(codeSession ? { codeSessionId: codeSession.id } : {}),
   };
   // Who is in this conversation's live call follows it there: nothing of it rings them until they leave.
@@ -405,6 +408,7 @@ export async function notifyReaction(
     .from(messageReactions)
     .where(and(eq(messageReactions.orgId, input.orgId), eq(messageReactions.messageId, message.id)))
     .orderBy(asc(messageReactions.createdAt));
+  const app = channel?.kind === "app" ? await appOfConversation(db, message.channelId) : null;
   const emojis = [
     ...new Set(
       given.filter((g) => g.userId !== message.authorUserId).map((g) => REACTION_EMOJI[g.reaction] ?? g.reaction),
@@ -422,6 +426,7 @@ export async function notifyReaction(
       messageId: message.id,
       ...(channel?.kind === "dm" ? { dmId: message.channelId } : {}),
       ...(channel?.kind === "channel" ? { label: channel.name } : {}),
+      ...(app ? { ...appPlaceOf(app), label: app.name } : {}),
     },
     latest: {
       emojis,
@@ -560,12 +565,14 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
   const sealed = await sealedPlace(deps, q.orgId, q.threadId ?? q.messageId, q.runId);
   const latest = sealed ? { text: "" } : { text: notificationSnippet(q.text), suggestions: q.choices ?? undefined };
   const context = sealed ? "" : await questionContext(deps, q);
-  // The message before it only for who reads its channel: an owner it falls back to may not.
+  const app = channel?.kind === "app" ? await appOfConversation(deps.db, q.channelId) : null;
+  // The message before it, and the app whose conversation it was asked in, only for who reads its channel: an owner it
+  // falls back to may not.
   const readers = new Set<string>();
-  if (context)
+  if (context || app)
     for (const userId of to)
       if ((await readsOrMayJoin(deps.db, q.orgId, userId, [q.channelId])).has(q.channelId)) readers.add(userId);
-  const send = (userIds: string[], withContext: boolean) =>
+  const send = (userIds: string[], reads: boolean) =>
     notify(deps, {
       orgId: q.orgId,
       userIds,
@@ -579,9 +586,10 @@ export async function notifyQuestion(deps: NotificationDeps, q: QuestionRow) {
         ...(q.messageId ? { messageId: q.messageId } : {}),
         ...(channel?.kind === "dm" ? { dmId: q.channelId } : {}),
         ...(channel?.kind === "channel" ? { label: channel.name } : {}),
+        ...(app && reads ? { ...appPlaceOf(app), label: app.name } : {}),
         questionId: q.id,
       },
-      latest: withContext ? { ...latest, context } : latest,
+      latest: context && reads ? { ...latest, context } : latest,
     });
   if (readers.size > 0) await send([...readers], true);
   const others = to.filter((u) => !readers.has(u));

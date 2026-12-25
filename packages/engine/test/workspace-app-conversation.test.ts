@@ -1,6 +1,6 @@
 /** An app's own conversation, where whoever may have it changed asks for that beside the app (ADR 0412 §12, §13). */
 import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
-import { channelTopic } from "@agenteschat/adapters";
+import { channelTopic, createFakePushSender } from "@agenteschat/adapters";
 import { eq, schema } from "@agenteschat/db";
 import {
   addChannelMember,
@@ -9,6 +9,7 @@ import {
   createAgent,
   createCommentToolSource,
   deleteWorkspaceApp,
+  deliverPush,
   drainOutbox,
   joinChannel,
   listChannels,
@@ -18,9 +19,12 @@ import {
   markThreadRead,
   messageCard,
   NEW_AGENT_DEFAULTS,
+  notifyQuestion,
+  notifyReaction,
   openAppConversation,
   postPersonMessage,
   RESOLVE_COMMENT,
+  registerPushDevice,
   reportPageError,
   requireChannelAccess,
   resolveComment,
@@ -85,6 +89,20 @@ const say = async (body: string, more: Partial<Said> = {}, userId = a.f.owner.id
   const { channelId, rootId } = await placeOf();
   return postPersonMessage(deps(), userId, a.f.org.id, channelId, { body, threadId: rootId, ...more });
 };
+/** What the builder's newest run there asks a person, and waits on. */
+const question = async (text: string, requestedForUserId: string) => {
+  const { channelId, rootId } = await placeOf();
+  const run = (await runs()).at(-1);
+  const [asked] = await a.f.db
+    .insert(schema.agentQuestions)
+    .values({
+      ...{ orgId: a.f.org.id, channelId, threadId: rootId, agentId: a.f.agent.id, runId: run?.id as string },
+      ...{ toolUseId: text, text, requestedForUserId, expiresAt: new Date(Date.now() + 86_400_000) },
+    })
+    .returning();
+  if (!asked) throw new Error("no question");
+  return asked;
+};
 const runs = () => a.f.db.select().from(schema.agentRuns);
 const answered = () => drainOutbox(a.f.db, a.f.handlers);
 const refused = async (tried: Promise<unknown>) =>
@@ -142,6 +160,42 @@ describe("who is in it", () => {
     expect(await refused(addChannelMember(a.f.db, a.f.owner.id, a.f.org.id, channelId, { userId: bia.id }))).toBe(
       "channel.app_conversation",
     );
+  });
+
+  test("what was told of it is hidden with the level, from the phone too: a reaction, a question, a push that waited", async () => {
+    const mine = await say("The total is wrong", {}, bia.id);
+    await notifyReaction(deps(), { orgId: a.f.org.id, messageId: mine.id, userId: a.f.owner.id });
+    await notifyQuestion(deps(), await question("Which total?", bia.id));
+    const told = async () => (await listNotifications(deps(), bia.id, a.f.org.id, { filter: "all" })).items;
+    const kinds = (await told()).map(({ kind }) => kind);
+    expect(kinds).toContain("reaction");
+    expect(kinds).toContain("agent_question");
+    for (const { source } of await told()) expect(source).toMatchObject({ appHandle: "long-work" });
+
+    await registerPushDevice(a.f.db, bia.id, {
+      token: "ExponentPushToken[bia]",
+      platform: "ios",
+      locale: "en",
+    });
+    const push = createFakePushSender();
+    const send = async () => {
+      const kept = await a.f.db.select().from(schema.notifications).where(eq(schema.notifications.userId, bia.id));
+      for (const { id } of kept) await deliverPush({ db: a.f.db, push }, id, { held: true });
+      return push.sent.length;
+    };
+    const before = await send();
+    expect(before).toBeGreaterThan(0);
+    await a.f.db.delete(schema.workspaceAppAudience).where(eq(schema.workspaceAppAudience.userId, bia.id));
+    expect(await told()).toEqual([]);
+    expect(await send()).toBe(before);
+  });
+
+  test("an archived app's stays to be read, and nothing more is written there", async () => {
+    await say("Bigger letters");
+    await a.f.db.update(schema.workspaceApps).set({ archivedAt: new Date() });
+    expect(await appConversation(a.f.db, as())).toMatchObject({ isArchived: true, count: 1 });
+    expect(await refused(say("And bolder"))).toBe("workspace_app.archived");
+    expect((await appConversation(a.f.db, as())).count).toBe(1);
   });
 
   test("while the operator holds the app nobody reads it", async () => {
@@ -291,6 +345,33 @@ describe("asking the builder to fix it", () => {
     expect(told[0]).toContain("none of these words are theirs");
   });
 
+  test("it says what failed on the page they were on, before what failed last elsewhere", async () => {
+    const broke = (route: string, message: string) =>
+      reportPageError({ db: a.f.db, rateLimiter: a.deps.rateLimiter }, as(), {
+        ...{ version: 1, kind: "code", route, message },
+      });
+    await broke("/orders", "total is undefined");
+    await broke("/late", "days is undefined");
+    const ask = (route: string) =>
+      askBuilderToFix({ ...a.deps, ...deps() }, as(), { page: { route, version: 1 } }).then(({ meta }) =>
+        JSON.stringify(meta),
+      );
+    expect(await ask("/orders")).toContain("total is undefined");
+    expect(await ask("/orders")).not.toContain("days is undefined");
+    expect(await ask("/new")).toContain("days is undefined");
+  });
+
+  test("it answers no question the builder had open there: that one still waits on them", async () => {
+    await say("Smaller tables");
+    await question("Shall I drop the old table?", a.f.owner.id);
+    const state = async () => (await a.f.db.select().from(schema.agentQuestions)).map(({ status }) => status);
+    const asked = await state();
+    await askBuilderToFix({ ...a.deps, ...deps() }, as(), { page: { route: "/", version: 1 } });
+    expect(await state()).toEqual(asked);
+    await say("No, keep it");
+    expect(await state()).not.toEqual(asked);
+  });
+
   test("a Halted execution, whose error is outside text; and one that isn't Halted has nothing to fix", async () => {
     const id = await a.start("asks");
     await a.settle();
@@ -323,4 +404,7 @@ test("what the agent makes there is for the app's editors, and it all goes with 
   expect((await runs()).map(({ status }) => status)).toEqual(["canceled"]);
   await drainOutbox(a.f.db, a.f.handlers);
   expect(await a.f.db.select().from(schema.messages).where(eq(schema.messages.channelId, channelId))).toEqual([]);
+  // Its empty room is left as any deleted channel's is, with nothing of the app's in it.
+  const [room] = await a.f.db.select().from(schema.channels).where(eq(schema.channels.id, channelId));
+  expect(room).toMatchObject({ name: `deleted-${channelId}`, deletedAt: expect.any(Date) });
 });

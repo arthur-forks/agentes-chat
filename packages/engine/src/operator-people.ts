@@ -351,11 +351,13 @@ const fileAccess: Explain = async (db, orgId, userId, fileId, member) => {
                   ? "task_reader"
                   : f.channelKind === "file" && f.readsChannel
                     ? "file_reader"
-                    : admin
-                      ? "administrator"
-                      : listed && f.shareRoleIds.some((id) => member?.roleIds.includes(id))
-                        ? "shared_role"
-                        : "not_shared";
+                    : f.channelKind === "app" && f.readsChannel
+                      ? "app_editor"
+                      : admin
+                        ? "administrator"
+                        : listed && f.shareRoleIds.some((id) => member?.roleIds.includes(id))
+                          ? "shared_role"
+                          : "not_shared";
   return answered(!f.deletedAt && f.sees, rule);
 };
 

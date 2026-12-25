@@ -49,6 +49,7 @@ import { useColors, useDirectory, useMeId, useMyHandle, useOrgId, useWhen } from
 import { FocusLive } from "../shared/parts";
 import { SheetHostProvider, useSheet } from "../shared/SheetHost";
 import { useUnanswered } from "../shared/unanswered";
+import { useAppClosed } from "../workspace-apps/talk/open";
 import { MAX_PENDING } from "./AttachmentStrip";
 import { AskStore, DOCK_STAYS } from "./ask-store";
 import { AskProbes, AskStoreProvider, useAwayAsk } from "./asks";
@@ -465,6 +466,7 @@ function Chat({
     dir,
     data,
   });
+  const appClosed = useAppClosed(rootApp?.appId ?? null);
   const {
     canMission,
     canReply,
@@ -507,6 +509,7 @@ function Chat({
     title,
     subtitle,
     personDm,
+    closed: appClosed,
     leavePlace,
     quoteText,
     openNewMission,
@@ -1186,6 +1189,7 @@ function Chat({
                   greeted={greeted}
                   banner={banner}
                   org={org}
+                  appClosed={appClosed}
                   notices={notices}
                   member={member}
                   awayAsk={awayAsk}

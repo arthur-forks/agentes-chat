@@ -107,7 +107,7 @@ import { admitTaskAgents, conversationReaderSql, taskAgentSql } from "./task-acc
 import { WEB_USAGE_PROVIDER } from "./web-tools";
 import { syncWikiLinks, withWikiLinks } from "./wiki-links";
 import { type WorkView, workViews } from "./works";
-import { appBuilderSql, seatAppAgents } from "./workspace-apps/conversation/place";
+import { appBuilderSql, requireAppToChange, seatAppAgents } from "./workspace-apps/conversation/place";
 import { type AppMessageRef, type AppRefInput, appRefHere, appRefOf } from "./workspace-apps/conversation/ref";
 import { postedBy } from "./workspace-apps/posts/author";
 
@@ -1068,8 +1068,9 @@ export async function insertMessageWithRuns(
   const everyone = person && mentionsEveryone(body);
   const startRuns = options.startRuns && speaker && !mediaOnly;
   const deliver = speaker && options.deliver !== false && !mediaOnly;
-  // A choice or block has its own addressee. It never answers an unrelated open question in the same place.
-  const answers = deliver && person && !input.meta?.choiceReply && !input.meta?.blockReply;
+  // A choice, a block and "Ask the builder to fix it" (ADR 0412 §13) have their own addressee: none of them answers an
+  // unrelated open question in the same place.
+  const answers = deliver && person && !input.meta?.choiceReply && !input.meta?.blockReply && !input.meta?.appFix;
   // A background question keeps the same answer rules when its requester moves the job
   // into its card's thread. A new request there need not answer the previous question.
   const acceptsPlainText = sql`(qr.work_id is null or (oq.thread_id is not null and moved_work.id is null))`;
@@ -1840,6 +1841,7 @@ export async function postPersonMessage(
   }
   // An App conversation (ADR 0412 §12): the agent that builds the app is there, and one named there that may build apps.
   if (channel.kind === "app") {
+    await requireAppToChange(deps.db, channelId);
     await seatAppAgents(deps.db, orgId, channelId, {
       handles: await currentHandles(deps.db, orgId, parseMentionHandles(input.body)),
     });

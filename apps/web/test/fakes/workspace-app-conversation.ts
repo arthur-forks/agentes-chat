@@ -68,11 +68,16 @@ export function fakeAppMessages(
 
 export function createFakeAppConversations(
   log: (method: string, ...args: unknown[]) => void,
-  find: (app: string) => { app: { id: string; handle: string; name: string }; talk?: FakeAppTalk; edits: boolean },
+  find: (app: string) => {
+    app: { id: string; handle: string; name: string };
+    talk?: FakeAppTalk;
+    edits: boolean;
+    isArchived: boolean;
+  },
   messages: () => Message[],
 ): Pick<ApiClient["workspaceApps"], "conversation" | "openConversation" | "askToFix"> {
   const talkOf = (asked: string): WorkspaceAppConversation => {
-    const { app, talk, edits } = find(asked);
+    const { app, talk, edits, isArchived } = find(asked);
     if (!edits) throw new ApiError(403, "workspace_app.not_editor", "Only who may change the app reads this");
     const its = ids(app.id);
     const all = messages().filter((message) => message.channelId === its.channelId);
@@ -85,6 +90,7 @@ export function createFakeAppConversations(
       working: false,
       readerIds: ["u-walter"],
       builder: null,
+      isArchived,
       ...talk,
     };
   };

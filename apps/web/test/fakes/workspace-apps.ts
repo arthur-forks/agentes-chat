@@ -947,6 +947,7 @@ export function createFakeWorkspaceApps(
           app: (opened ?? managedOf(app)).app,
           talk: opened?.talk,
           edits: opened?.viewer.level !== "use",
+          isArchived: opened?.without === "archived",
         };
       },
       messages,

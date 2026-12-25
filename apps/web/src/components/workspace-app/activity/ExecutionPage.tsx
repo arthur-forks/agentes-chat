@@ -125,6 +125,7 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
             action={
               builder && (
                 <AskBuilder
+                  size="sm"
                   app={app.id}
                   ask={{ execution: execution.id }}
                   onAsked={(message) =>

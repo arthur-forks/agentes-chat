@@ -122,6 +122,17 @@ export function AppTalkTop() {
   );
 }
 
+/** In place of the composer: the app is archived, and what was said is there to read. */
+export function AppArchivedNote() {
+  const { t } = useTranslation();
+  return (
+    <p className="channel__notice channel__readonly ac-iconline" role="status">
+      <Icon name="lock" size={16} />
+      <span>{t("errors.workspaceApps.archived")}</span>
+    </p>
+  );
+}
+
 /** Under the composer: who reads what is written there. */
 export function AppReaders() {
   const { t } = useTranslation();

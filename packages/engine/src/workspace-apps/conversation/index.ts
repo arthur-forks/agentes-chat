@@ -30,6 +30,8 @@ export interface AppConversation {
   readerIds: string[];
   /** The agent that what names nobody goes to. Null: none builds this app now. */
   builder: { id: string; name: string; handle: string } | null;
+  /** The app is archived: what was said is there to read, and nothing more is written (`requireAppToChange`). */
+  isArchived: boolean;
 }
 
 /** The app, for a person who may have it changed: whoever manages the workspace's apps alone reads nothing said there. */
@@ -45,7 +47,7 @@ export async function appConversation(
   db: Database,
   asking: Pick<AppPageAsking, "orgId" | "userId" | "app">,
 ): Promise<AppConversation> {
-  const { id, orgId, handle, name } = await talkingOf(db, asking);
+  const { id, orgId, handle, name, isArchived } = await talkingOf(db, asking);
   const [row] = await db
     .select({
       builder: workspaceApps.builderAgentId,
@@ -69,6 +71,7 @@ export async function appConversation(
     ...unread,
     readerIds,
     builder: builder ? { id: builder.id, name: builder.name, handle: builder.handle } : null,
+    isArchived,
   };
 }
 

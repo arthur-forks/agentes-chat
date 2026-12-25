@@ -131,35 +131,35 @@ export function WorkspaceAppPage({ app }: { app: string }) {
                 {t("workspaceApps.draft")}
               </Chip>
             )}
-            {(beside.buttons || ((reads || opened.holds) && !archived)) && (
-              <span className="app-page__acts ac-acts">
-                {opened.holds && !archived && (
-                  <Button size="sm" asChild>
-                    <Link to="/org/$orgId/settings/lent/$app" params={{ orgId: org.id, app: opened.app.handle }}>
-                      {t("workspaceApps.lending.open")}
-                    </Link>
-                  </Button>
-                )}
-                {reads && !archived && (
-                  <Button size="sm" asChild>
-                    {manages ? (
-                      <ManageLink app={opened.app.handle} />
-                    ) : (
-                      <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
-                        {t("workspaceApps.versions.title")}
-                      </Link>
-                    )}
-                  </Button>
-                )}
-                {manages && !closed && !archived && !opened.app.draft && (
-                  <Button size="sm" onClick={() => setSharing(true)}>
-                    {t("workspaceApps.share.open")}
-                  </Button>
-                )}
-                {beside.buttons}
-              </span>
-            )}
           </div>
+          {(beside.buttons || ((reads || opened.holds) && !archived)) && (
+            <span className="app-page__acts ac-acts">
+              {opened.holds && !archived && (
+                <Button size="sm" asChild>
+                  <Link to="/org/$orgId/settings/lent/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                    {t("workspaceApps.lending.open")}
+                  </Link>
+                </Button>
+              )}
+              {reads && !archived && (
+                <Button size="sm" asChild>
+                  {manages ? (
+                    <ManageLink app={opened.app.handle} />
+                  ) : (
+                    <Link to="/org/$orgId/app-versions/$app" params={{ orgId: org.id, app: opened.app.handle }}>
+                      {t("workspaceApps.versions.title")}
+                    </Link>
+                  )}
+                </Button>
+              )}
+              {manages && !closed && !archived && !opened.app.draft && (
+                <Button size="sm" onClick={() => setSharing(true)}>
+                  {t("workspaceApps.share.open")}
+                </Button>
+              )}
+              {beside.buttons}
+            </span>
+          )}
         </>
       }
       talk={beside.docked}

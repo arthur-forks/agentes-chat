@@ -1,14 +1,13 @@
-import { isPinnedSelection, type Message, messageLiveRef, resolvedOf, useResolveComment } from "@agenteschat/client";
+import { type Message, resolvedOf, useResolveComment } from "@agenteschat/client";
 import { formatTime } from "@agenteschat/client/lib/format";
-import { messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
+import { isPinnedComment } from "@agenteschat/client/lib/workspace-app-conversation";
 import { Button, Icon } from "@agenteschat/ui";
 import { useTranslation } from "react-i18next";
 import { useOrg } from "@/components/org-context";
 import { useDirectory } from "@/hooks/useDirectory";
 
 /** A comment with a pin on a picture, a video or a PDF (ADR 0208), or on an app's page (ADR 0412): it can be resolved. */
-export const isResolvable = (message: Message) =>
-  !message.local && (isPinnedSelection(messageLiveRef(message)?.selection) || Boolean(messageAppRef(message)?.mark));
+export const isResolvable = (message: Message) => !message.local && isPinnedComment(message);
 
 /** "Resolve" / "Reopen" on a comment's hover bar: its pin leaves the file (or comes back); the message stays. */
 export function ResolveButton({ message }: { message: Message }) {

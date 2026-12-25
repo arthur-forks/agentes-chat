@@ -7,7 +7,6 @@ import {
   codingAcknowledged,
   codingUpdateLabel,
   desktopTrailOf,
-  isPinnedSelection,
   keys,
   type Message,
   type MessageReceipt,
@@ -75,7 +74,7 @@ import { type AppAuthor, appAuthor, appVia, askedBy, surfaceVia } from "@agentes
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import type { ReplyStop } from "@agenteschat/client/lib/work";
 import { useShowsWork } from "@agenteschat/client/lib/work-context";
-import { messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
+import { isPinnedComment, messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
 import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -733,7 +732,7 @@ function RowBody({
   const liveRef = messageLiveRef(m);
   // About a page of an app (ADR 0412 §12), in the app's own conversation: the same line, to the app.
   const appRef = messageAppRef(m);
-  const isPin = isPinnedSelection(liveRef?.selection) || Boolean(appRef?.mark);
+  const isPin = isPinnedComment(m);
   // A comment with a pin, resolved (ADR 0208): who did it, under it.
   const resolved = isPin && !m.local ? resolvedOf(meta) : null;
   const myHandle = useRowMyHandle();

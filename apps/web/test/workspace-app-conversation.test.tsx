@@ -145,6 +145,8 @@ describe("the app's own conversation", () => {
     const { press } = await open({ app: archived, comments: [{ id: "m-1", body: "Can it sort by date?" }] });
     await press(/^Conversa/);
     expect(panel()?.getByText("Can it sort by date?")).toBeTruthy();
+    expect(panel()?.queryByRole("textbox")).toBeNull();
+    expect(panel()?.getByText(/^Este app está arquivado/)).toBeTruthy();
   });
 
   test("whoever may only use the app is offered none of it", async () => {

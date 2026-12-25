@@ -98,20 +98,20 @@ export function AppTestPage({ app, version }: { app: string; version: number }) 
           <div className="app-page__title">
             {opened && <h1 className="app-page__name">{opened.app.name}</h1>}
             <Chip tone="neutral">{over ? t("workspaceApps.test.over.ended") : title}</Chip>
-            <span className="app-page__acts ac-acts">
-              <Button size="sm" asChild>
-                <Link to="/org/$orgId/app-versions/$app/$version" params={{ orgId: org.id, app, version }}>
-                  {t("workspaceApps.versions.see")}
-                </Link>
-              </Button>
-              {page && (
-                <Button size="sm" icon="settings" aria-expanded={switches} onClick={() => setSwitching(!switches)}>
-                  {t("workspaceApps.test.shown")}
-                </Button>
-              )}
-              {beside.buttons}
-            </span>
           </div>
+          <span className="app-page__acts ac-acts">
+            <Button size="sm" asChild>
+              <Link to="/org/$orgId/app-versions/$app/$version" params={{ orgId: org.id, app, version }}>
+                {t("workspaceApps.versions.see")}
+              </Link>
+            </Button>
+            {page && (
+              <Button size="sm" icon="settings" aria-expanded={switches} onClick={() => setSwitching(!switches)}>
+                {t("workspaceApps.test.shown")}
+              </Button>
+            )}
+            {beside.buttons}
+          </span>
         </>
       }
       talk={beside.docked}

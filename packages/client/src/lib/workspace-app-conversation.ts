@@ -11,7 +11,7 @@ import {
 } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type { AppMessageRef, AppRefInput, Message, WorkspaceAppConversation } from "../api/types";
-import { type ResolvedMark, resolvedOf } from "../live/types";
+import { isPinnedSelection, messageLiveRef, type ResolvedMark, resolvedOf } from "../live/types";
 import { NAMES_SHOWN, namesText } from "./format";
 
 const record = (raw: unknown) =>
@@ -39,6 +39,10 @@ export function appRefOf(meta: Record<string, unknown> | null | undefined): AppM
 /** What a message says of an app's page: the server's word, or what a message still on its way carries. */
 export const messageAppRef = (m: Pick<Message, "appRef" | "meta">): AppMessageRef | null =>
   m.appRef ?? appRefOf(m.meta);
+
+/** A comment with a pin of its own, on a file (ADR 0208) or on an app's page: it can be resolved. */
+export const isPinnedComment = (m: Pick<Message, "appRef" | "liveRef" | "meta">): boolean =>
+  isPinnedSelection(messageLiveRef(m)?.selection) || Boolean(messageAppRef(m)?.mark);
 
 /** What a message sends of it: the server names the app, and numbers the pin. */
 export const appRefSent = ({ route, version, test, mark }: AppMessageRef): AppRefInput => ({
