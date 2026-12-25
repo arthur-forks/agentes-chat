@@ -165,7 +165,10 @@ function call(
     ...{ readOnly: false, called: { kind, name } },
   };
   const its = toolCall(name, input, { code: APP, ask: (request) => through.answer(app, asking, request), ...more });
-  return sandbox().call({ ...its, version: { ...its.version, id: `${app.id} ${process.pid}`, ...app } });
+  return sandbox().call({
+    ...its,
+    version: { ...its.version, id: `version-of-${app.id}`, appId: app.id, orgId: app.orgId },
+  });
 }
 /** What a call read of its socket, the close at the end of it. */
 async function read(answer: ReturnType<typeof call>): Promise<unknown[]> {
