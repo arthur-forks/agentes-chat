@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./app-database-fake": "./src/app-database-fake.ts",
     "./app-sandbox/hosts": "./src/app-sandbox/hosts.ts",
+    "./app-folder": "./src/app-folder.ts",
     "./app-guards": "./src/app-guards.ts",
     "./app-sandbox": "./src/app-sandbox.ts",
     "./app-sandbox-fake": "./src/app-sandbox-fake.ts",

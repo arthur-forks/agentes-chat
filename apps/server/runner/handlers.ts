@@ -33,6 +33,7 @@ import { redactSecrets } from "@agenteschat/adapters/secret-box";
 import { allowedForOthers, realFoldersFor } from "./access";
 import type { AccountBrains } from "./account-brains";
 import type { AccountFolders, AccountGrant, AccountManager, RefusalSeen } from "./accounts";
+import { handleAppFolder } from "./app-folder";
 import type { AppControl } from "./apps";
 import { type BrainManager, brainKey } from "./brain";
 import { type AntigravityBrainTurnRequest, handleAntigravityBrainTurn } from "./brain-antigravity";
@@ -206,6 +207,7 @@ export const NEW_WORK_OPS: ReadonlySet<string> = new Set([
   "write",
   "list",
   "search",
+  "app.folder",
   "push",
   "pull",
   "task.start",
@@ -256,6 +258,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   write: "agent",
   list: "agent",
   search: "agent",
+  "app.folder": "agent",
   push: "agent",
   pull: "agent",
   // Keys and staged boxes stay in the root supervisor until DB-committed activation.
@@ -1255,6 +1258,8 @@ async function routeRequest(ctx: HandlerContext, req: MachineRequest, scope: Req
       return doList(ctx, req);
     case "search":
       return doSearch(ctx, req, secrets);
+    case "app.folder":
+      return handleAppFolder({ workspaceReal: ctx.workspaceReal, redact: secrets?.redact }, req, scope.signal);
     case "push":
       await refuseSecretFile(ctx, secrets, requireString(req.path, "path"));
       return pushPath({
@@ -2211,6 +2216,8 @@ function describeOp(req: MachineRequest): string {
     case "push":
     case "pull":
       return `${req.op} ${String(req.path ?? "") || "."}`;
+    case "app.folder":
+      return `app.folder ${String(req.action ?? "")} ${String(req.folder ?? "")}`.slice(0, 100);
     case "secret":
       // Never the value: the action and the name or request.
       return `secret ${req.action} ${"name" in req ? req.name : req.requestId}`;
