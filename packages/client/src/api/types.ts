@@ -1212,6 +1212,8 @@ export interface WorkspaceAppOpenBrowser {
   openedAt: string;
   /** `waiting`: somebody was asked, and nobody came yet. */
   held: "waiting" | "person" | "agent" | null;
+  /** Whom, while it is `waiting`. */
+  waitsFor: "person" | "agent" | null;
   /** The name of who has it. */
   heldBy: string | null;
   heldAt: string | null;

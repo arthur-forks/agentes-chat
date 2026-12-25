@@ -124,7 +124,7 @@ const run = (browsers = [fakeOpenBrowser()], hands: () => FakeHandOffs = picture
     ],
   },
 });
-const WAITING = fakeOpenBrowser({ held: "waiting", heldAt: ago(5) });
+const WAITING = fakeOpenBrowser({ held: "waiting", waitsFor: "person", heldAt: ago(5) });
 const TAKEN = fakeOpenBrowser({ held: "person", heldBy: LONG_NAME.name, heldAt: ago(5) });
 const EXECUTION = { route: "/org/$orgId/app-manage/$app/executions/$execution" };
 export const BrowserOpen = at(
@@ -134,6 +134,12 @@ export const BrowserOpen = at(
       WAITING,
       fakeOpenBrowser({ id: "visit-2", computer: "The old laptop in the stock room of the shop of Porto Alegre" }),
       { ...TAKEN, id: "visit-3" },
+      fakeOpenBrowser({
+        id: "visit-4",
+        held: "agent",
+        heldBy: "Customer care and returns of the whole of the south",
+        heldAt: ago(5),
+      }),
     ]),
   shows(".page .ac-setrow .ac-btn"),
 );

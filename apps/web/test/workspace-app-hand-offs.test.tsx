@@ -167,6 +167,11 @@ describe("the execution's browsers", () => {
     expect(router.state.location.search).toEqual({ watch: "visit-1" });
   });
 
+  test("one that waits says whom for", async () => {
+    await at(true, {}, { held: "waiting", waitsFor: "agent", heldAt: new Date().toISOString() });
+    expect(await screen().findByText(/resposta de um agente/i)).toBeTruthy();
+  });
+
   test("while a person has control nobody sees what they do", async () => {
     await at(true, { shows: "hidden" }, { held: "person", heldBy: "Ana Souza", heldAt: new Date().toISOString() });
     await press(/^Assistir/);

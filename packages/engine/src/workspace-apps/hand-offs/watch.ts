@@ -3,12 +3,13 @@ import { and, type Executor, eq, isNotNull, isNull, schema } from "@agenteschat/
 import { UUID } from "../../authority";
 import { ConflictError, NotFoundError } from "../../errors";
 import { can, type Membership, requireActiveMembership } from "../../organizations";
+import { assignments, isOpen } from "../assignments/state";
 import { managedApp } from "../requests";
 import { assertActs, lookThere, type Seen } from "./control";
 import type { HandOffDeps } from "./index";
 import { handOffs, workspaceAppVisits as visits } from "./state";
 
-const { machines, users } = schema;
+const { agents, machines, users } = schema;
 
 export interface Watching {
   orgId: string;
@@ -45,22 +46,35 @@ export interface OpenVisit {
   openedAt: Date;
   /** Who has it in place of the app's code, and since when. */
   held: "waiting" | "person" | "agent" | null;
-  /** The name of who has it. */
+  /** Whom it waits for, while it does. */
+  waitsFor: "person" | "agent" | null;
+  /** The name of who has it. Null too where whoever asks may not know of that agent. */
   heldBy: string | null;
   heldAt: Date | null;
 }
-/** The browsers an execution has open. */
-export async function openVisitsOf(db: Executor, executionId: string): Promise<OpenVisit[]> {
+type Agent = typeof agents.$inferSelect;
+/** The browsers an execution has open. `knows`: whether whoever asks may know of this agent. */
+export async function openVisitsOf(
+  db: Executor,
+  executionId: string,
+  knows: (agent: Agent) => boolean,
+): Promise<OpenVisit[]> {
   const rows = await db
     .select({
       ...{ id: visits.id, openedAt: visits.openedAt, held: visits.held, heldAt: visits.heldAt },
-      ...{ computer: machines.name, heldBy: users.name },
+      ...{ computer: machines.name, person: users.name, agent: agents, work: assignments.id },
     })
     .from(visits)
     .innerJoin(machines, eq(machines.id, visits.machineId))
     .leftJoin(handOffs, and(eq(handOffs.visitId, visits.id), eq(handOffs.state, "held")))
     .leftJoin(users, eq(users.id, handOffs.controllerUserId))
+    .leftJoin(assignments, and(eq(assignments.visitId, visits.id), isOpen))
+    .leftJoin(agents, eq(agents.id, assignments.agentId))
     .where(and(eq(visits.executionId, executionId), isNull(visits.endedAt)))
     .orderBy(visits.id);
-  return rows.flatMap(({ openedAt, ...one }) => (openedAt ? [{ ...one, openedAt }] : []));
+  return rows.flatMap(({ openedAt, person, agent, work, ...one }) => {
+    if (!openedAt) return [];
+    const heldBy = one.held === "person" ? person : one.held === "agent" && agent && knows(agent) ? agent.name : null;
+    return [{ ...one, openedAt, heldBy, waitsFor: one.held === "waiting" ? (work ? "agent" : "person") : null }];
+  });
 }

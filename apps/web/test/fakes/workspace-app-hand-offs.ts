@@ -36,7 +36,7 @@ export const fakeLook = (over: Partial<WorkspaceAppBrowserLook> = {}): Workspace
   ...over,
 });
 export const fakeOpenBrowser = (over: Partial<WorkspaceAppOpenBrowser> = {}): WorkspaceAppOpenBrowser => ({
-  ...{ id: "visit-1", computer: "Office Mac", openedAt: AT, held: null, heldBy: null, heldAt: null },
+  ...{ id: "visit-1", computer: "Office Mac", openedAt: AT, held: null, waitsFor: null, heldBy: null, heldAt: null },
   ...over,
 });
 

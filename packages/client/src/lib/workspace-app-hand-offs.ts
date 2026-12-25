@@ -73,12 +73,13 @@ export const mayWatch = (org: Parameters<typeof can>[0], meId: string, app: Work
   app.ownerUserId === meId || (can(org, "manage_apps") && can(org, "control_browsers"));
 
 /** Who has a browser of an execution in place of the app's code, and since when. Null: its code has it. */
-export function heldLine(t: TFunction, locale: string, { held, heldBy, heldAt }: WorkspaceAppOpenBrowser) {
+export function heldLine(t: TFunction, locale: string, { held, waitsFor, heldBy, heldAt }: WorkspaceAppOpenBrowser) {
   if (!held) return null;
   if (held === "waiting" || !heldAt)
-    return [t("workspaceApps.activity.step.state.waiting"), t("workspaceApps.activity.step.waitsForPerson")].join(
-      " · ",
-    );
+    return [
+      t("workspaceApps.activity.step.state.waiting"),
+      t(`workspaceApps.activity.step.${waitsFor === "agent" ? "waitsForAgent" : "waitsForPerson"}`),
+    ].join(" · ");
   const name = heldBy ?? t(held === "agent" ? "workspaceApps.activity.execution.via.agent" : "agentActions.someone");
   return t("workspaceApps.handOff.since", { name, time: formatTime(locale, heldAt) });
 }

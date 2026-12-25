@@ -167,6 +167,7 @@ const notPlainlyDone = or(
 export async function appExecution(deps: AppActivityDeps, asking: Asking, which: string): Promise<AppExecutionPage> {
   const { db } = deps;
   const { app, readsAll, isTest, ex, version } = await found(db, asking, which);
+  const member = requireActiveMembership(db, asking.userId, asking.orgId);
   const [[of], [parent], [webhook], [schedule], [body], acts, [movesTo], notReached, browsers, membership] =
     await Promise.all([
       db
@@ -200,8 +201,8 @@ export async function appExecution(deps: AppActivityDeps, asking: Asking, which:
         .from(workspaceAppVersions)
         .where(ex.movesToId ? eq(workspaceAppVersions.id, ex.movesToId) : sql`false`),
       isTest ? notReachedOf(db, { app, readsAll }, ex.id) : [],
-      openVisitsOf(db, ex.id),
-      requireActiveMembership(db, asking.userId, asking.orgId),
+      member.then((its) => openVisitsOf(db, ex.id, (agent) => listsAgentTo(agent, asking.userId, its))),
+      member,
     ]);
   const { input, result, halt } = ex;
   const [cleanInput, cleanResult] = readsAll
