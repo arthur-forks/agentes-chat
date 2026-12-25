@@ -1,0 +1,203 @@
+/**
+ * An account's certificate (ADR 0408 §5): opened once from the file a person gives, kept as a key and certificates of its
+ * own, and signed with by the ways of the list. The key goes to the sealed field and from there to a signature or to a
+ * connection the server makes: nothing here gives it to anyone else.
+ */
+import { constants, createPrivateKey, type KeyObject, sign, X509Certificate } from "node:crypto";
+import { APP_CERTIFICATE_BYTES } from "@agenteschat/adapters";
+import { ValidationError } from "../../errors";
+import { refusal } from "../database/answers";
+import { runOpenssl } from "./openssl";
+
+/** What is sealed of one, each in PEM. */
+export interface KeptCertificate {
+  key: string;
+  certificate: string;
+  /** Whoever signed it, the nearest first: as many as the file had. */
+  chain: string[];
+}
+/** What anyone who may see the account reads of it. */
+export interface CertificateFacts {
+  subject: string;
+  issuer: string;
+  /** The holder's number, as Brazilian certificates carry it: a company's CNPJ, else a person's CPF. */
+  taxId: string | null;
+  from: string;
+  to: string;
+  /** SHA-256. */
+  fingerprint: string;
+}
+
+type Refused =
+  | "password"
+  | "unreadable"
+  | "no_key"
+  | "no_certificate"
+  | "many_keys"
+  | "dates"
+  | "too_large"
+  | "no_program";
+const WHY: Record<Refused, string> = {
+  password: "The password doesn't open this file",
+  unreadable: "This isn't a certificate file the server can read",
+  no_key: "The file has no private key",
+  no_certificate: "The file has no certificate for its key",
+  many_keys: "The file has more than one private key",
+  dates: "The certificate is out of its dates",
+  too_large: "The certificate file is too large",
+  no_program: "This server has no openssl program, or one without its older algorithms, to open the file with",
+};
+const refused = (why: Refused, params: Record<string, string | number> = {}) =>
+  new ValidationError(WHY[why], `workspace_app.certificate_${why}`, params);
+
+const NAME_CHARS = 200;
+/** Whom one of its names says: the person or company, else the organization, else all of it. */
+function nameOf(distinguished: string): string {
+  const parts = distinguished.split("\n");
+  const part = (of: string) => parts.findLast((one) => one.startsWith(`${of}=`))?.slice(of.length + 1);
+  const name = (part("CN") || part("O") || parts.join(", ")).replace(/\\(.)/g, "$1");
+  return [...name.replace(/[\p{Cc}\p{Cf}]+/gu, " ").trim()].slice(0, NAME_CHARS).join("");
+}
+
+/** Brazil's numbers in `otherName`: what stands beside each is about a person, and stays in the certificate. */
+const COMPANY = "2.16.76.1.3.3";
+const PERSON = "2.16.76.1.3.1";
+/** Bun reads no `otherName`. Null too where this doesn't: it is one more thing to show, and no reason to refuse a file. */
+async function taxIdOf(certificate: X509Certificate, program?: string | null): Promise<string | null> {
+  const parsed = async (der: Uint8Array) => {
+    const ran = await runOpenssl({ args: ["asn1parse", "-inform", "DER"], stdin: der, program });
+    return "out" in ran ? ran.out.toString("utf8").split("\n") : [];
+  };
+  const lines = await parsed(certificate.raw);
+  const at = lines.findIndex((line) => /OBJECT\s+:X509v3 Subject Alternative Name$/.test(line));
+  const names = lines.slice(at + 1).find((line) => line.includes("OCTET STRING"));
+  const [, hex] = (at !== -1 && /\[HEX DUMP\]:([0-9A-F]+)$/.exec(names ?? "")) || [];
+  if (!hex) return null;
+  const inside = await parsed(Buffer.from(hex, "hex"));
+  const valueOf = (number: string) => {
+    const from = inside.findIndex((line) => line.trimEnd().endsWith(`:${number}`));
+    const value = from === -1 ? undefined : inside.slice(from + 1).find((line) => line.includes("prim:"));
+    const [, text = "", dump] = /STRING\s+(?::(.*)|\[HEX DUMP\]:([0-9A-F]+))$/.exec(value ?? "") ?? [];
+    return dump ? Buffer.from(dump, "hex").toString("latin1") : text;
+  };
+  const [company] = /^[0-9A-Z]{12}\d{2}$/.exec(valueOf(COMPANY).trim()) ?? [];
+  // The date they were born, then the number.
+  const [, person] = /^\d{8}(\d{11})/.exec(valueOf(PERSON)) ?? [];
+  return company ?? (person && !/^0+$/.test(person) ? person : null);
+}
+
+const PEM = /^-----BEGIN ([A-Z0-9 ]+)-----$[\s\S]*?^-----END \1-----$/gm;
+/** What the file has, as the program prints it. */
+async function unpack(file: Uint8Array, password: string, program?: string | null) {
+  if (file.byteLength > APP_CERTIFICATE_BYTES) throw refused("too_large", { max: APP_CERTIFICATE_BYTES });
+  if (file.byteLength === 0) throw refused("unreadable");
+  // The program reads one line of so many bytes, and would take the beginning of a longer one for all of it.
+  if (/[\0\r\n]/.test(password) || Buffer.byteLength(password) > 1000) throw refused("password");
+  const open = (isOld: boolean) =>
+    runOpenssl({
+      args: ["pkcs12", ...(isOld ? ["-legacy"] : []), "-noenc", "-passin", "fd:3"],
+      stdin: file,
+      password,
+      program,
+    });
+  let ran = await open(true);
+  // Installed without what reads the older files, it still opens the others.
+  const lacksOld = "said" in ran && /unable to load provider/i.test(ran.said);
+  if (lacksOld) ran = await open(false);
+  if ("out" in ran) return ran.out.toString("utf8");
+  if (ran.failed === "missing") throw refused("no_program");
+  const { said } = ran as { said?: string };
+  if (!said) throw refused("unreadable");
+  if (/invalid password|maybe wrong password|bad decrypt/i.test(said)) throw refused("password");
+  if (/unknown option|unrecognized flag/i.test(said) || (lacksOld && /unsupported/i.test(said)))
+    throw refused("no_program");
+  throw refused("unreadable");
+}
+
+/** The certificates that vouch for it, the nearest first, of the ones there are. */
+function chainOf(leaf: X509Certificate, others: readonly X509Certificate[]): X509Certificate[] {
+  const chain: X509Certificate[] = [];
+  for (let last = leaf; ; ) {
+    const next = others.find((one) => one !== leaf && !chain.includes(one) && last.checkIssued(one));
+    if (!next) return chain;
+    chain.push(next);
+    last = next;
+  }
+}
+
+/** Opens a file a person gave. Throws a `ValidationError` that says what is wrong with it. `program`: for tests. */
+export async function openCertificateFile(
+  file: Uint8Array,
+  password: string,
+  { program }: { program?: string | null } = {},
+): Promise<{ kept: KeptCertificate; facts: CertificateFacts }> {
+  const blocks = [...(await unpack(file, password, program)).matchAll(PEM)].map(([pem, kind = ""]) => ({ pem, kind }));
+  const keys = blocks.filter(({ kind }) => kind.endsWith("PRIVATE KEY"));
+  const [key] = keys;
+  if (!key) throw refused("no_key");
+  if (keys.length > 1) throw refused("many_keys");
+  let opened: KeyObject;
+  let all: X509Certificate[];
+  try {
+    opened = createPrivateKey(key.pem);
+    all = blocks.filter(({ kind }) => kind === "CERTIFICATE").map(({ pem }) => new X509Certificate(pem));
+  } catch {
+    // A curve or a kind of key that nothing here connects or signs with.
+    throw refused("unreadable");
+  }
+  const leaf = all.find((one) => one.checkPrivateKey(opened));
+  if (!leaf) throw refused("no_certificate");
+  const [from, to] = [new Date(leaf.validFrom), new Date(leaf.validTo)];
+  const now = Date.now();
+  if (!(from.getTime() <= now && now < to.getTime()))
+    throw refused("dates", { from: from.toISOString(), to: to.toISOString() });
+  return {
+    kept: { key: key.pem, certificate: leaf.toString(), chain: chainOf(leaf, all).map(String) },
+    facts: {
+      subject: nameOf(leaf.subject),
+      issuer: nameOf(leaf.issuer),
+      taxId: await taxIdOf(leaf, program),
+      from: from.toISOString(),
+      to: to.toISOString(),
+      fingerprint: leaf.fingerprint256,
+    },
+  };
+}
+
+const PKCS1 = { key: "rsa", padding: constants.RSA_PKCS1_PADDING };
+const PSS = {
+  key: "rsa",
+  padding: constants.RSA_PKCS1_PSS_PADDING,
+  saltLength: constants.RSA_PSS_SALTLEN_DIGEST,
+};
+const ECDSA = { key: "ec" };
+/** The ways an app may have something signed, and the kind of key each takes. */
+const SCHEMES = new Map<string, { digest: string; key: string; padding?: number; saltLength?: number }>([
+  ["rsa-pkcs1-sha256", { digest: "sha256", ...PKCS1 }],
+  ["rsa-pkcs1-sha384", { digest: "sha384", ...PKCS1 }],
+  ["rsa-pkcs1-sha512", { digest: "sha512", ...PKCS1 }],
+  ["rsa-pss-sha256", { digest: "sha256", ...PSS }],
+  ["rsa-pss-sha384", { digest: "sha384", ...PSS }],
+  ["rsa-pss-sha512", { digest: "sha512", ...PSS }],
+  // Old, and what the schema of Brazil's invoices asks for.
+  ["rsa-pkcs1-sha1", { digest: "sha1", ...PKCS1 }],
+  ["ecdsa-sha256", { digest: "sha256", ...ECDSA }],
+  ["ecdsa-sha384", { digest: "sha384", ...ECDSA }],
+  ["ecdsa-sha512", { digest: "sha512", ...ECDSA }],
+]);
+
+/** Signs these bytes, the digest of them included. One of an elliptic curve comes in DER, as `openssl` makes it. */
+export function signWith({ key }: Pick<KeptCertificate, "key">, scheme: string, bytes: Uint8Array): Uint8Array {
+  const way = SCHEMES.get(scheme);
+  const no = () => refusal("scheme_refused", { what: scheme.slice(0, 100) });
+  if (!way) throw no();
+  const { digest, key: kind, ...options } = way;
+  const opened = createPrivateKey(key);
+  if (opened.asymmetricKeyType !== kind) throw no();
+  try {
+    return new Uint8Array(sign(digest, bytes, { key: opened, ...options }));
+  } catch {
+    // An RSA key too short for the digest.
+    throw no();
+  }
+}

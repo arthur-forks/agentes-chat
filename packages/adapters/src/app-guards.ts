@@ -201,6 +201,13 @@ export const APP_HOSTS = 100;
 export const APP_ACCOUNTS = 50;
 export const APP_ACCOUNT_FIELDS = 30;
 export const APP_ACCOUNT_FIELD_BYTES = 16 * KiB;
+/** A certificate's file, and what an app may have signed with its key: calls a minute, and the bytes of one. Chosen, not yet measured. */
+export const APP_CERTIFICATE_BYTES = 64 * KiB;
+export const APP_SIGNATURES_A_MINUTE = 600;
+export const APP_SIGNED_BYTES = MiB;
+/** The program that opens a certificate's file: how long one may take it, and how many it opens at once. Chosen, not yet measured. */
+export const APP_CERTIFICATE_OPEN_MS = 10_000;
+export const APP_CERTIFICATES_AT_ONCE = 4;
 /** Accounts connected for one app, everybody's own among them. Chosen, not yet measured. */
 export const APP_ACCOUNTS_KEPT = 5000;
 /** Accounts in one collection (`many`), and the characters of the key each goes by. Chosen, not yet measured. */
