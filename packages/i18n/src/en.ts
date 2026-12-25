@@ -18773,6 +18773,7 @@ export const en = {
       create_app: "Start a Workspace app",
       read_app: "Read Workspace app",
       change_app: "Change Workspace app",
+      import_app: "Bring a Workspace app in from a file",
       share_app: "Ask to share Workspace app",
       publish_app: "Make Version of Workspace app live",
       test_app: "Try Workspace app",
@@ -25468,6 +25469,10 @@ export const en = {
     change_app: {
       label: "Change a Workspace app",
       description: "Changes the code of an app the person who asked owns or may have changed, and builds it.",
+    },
+    import_app: {
+      label: "Bring a Workspace app in from a file",
+      description: "Builds an App package sent in the conversation, as a Draft of the person who asked.",
     },
     publish_app: {
       label: "Make a Workspace app's Version live",

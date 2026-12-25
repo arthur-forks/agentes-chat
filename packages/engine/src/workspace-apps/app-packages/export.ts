@@ -21,9 +21,14 @@ export interface AppPackageFile {
   bytes: Uint8Array;
 }
 
+async function fileOf(deps: ReadDeps, app: AppRow, version: AppVersion): Promise<AppPackageFile> {
+  const bytes = writeAppPackage(version, app.originId, await appVersionFiles(deps, version, "source"));
+  return { name: `${app.handle}-v${version.number}.zip`, bytes };
+}
+
 /** One Version's source as a file, and an entry of the audit log that says who took it. */
 async function packaged(deps: ReadDeps, app: AppRow, version: AppVersion, userId: string): Promise<AppPackageFile> {
-  const bytes = writeAppPackage(version, app.originId, await appVersionFiles(deps, version, "source"));
+  const file = await fileOf(deps, app, version);
   await recordAudit(deps.db, {
     orgId: app.orgId,
     actor: { type: "person", id: userId },
@@ -31,14 +36,18 @@ async function packaged(deps: ReadDeps, app: AppRow, version: AppVersion, userId
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, version: version.number },
   });
-  return { name: `${app.handle}-v${version.number}.zip`, bytes };
+  return file;
 }
 
-/** One Version of an app as an App package. Open while the workspace or the app is on hold, and before a purge (ADR 0414). */
+/**
+ * One Version of an app as an App package. `check`: only whether it can be had, with nothing written down. Open while
+ * the workspace or the app is on hold, and before a purge (ADR 0414).
+ */
 export async function exportAppPackage(
   deps: ReadDeps,
   asking: { orgId: string; userId: string; app: string },
   number: number,
+  { check = false }: { check?: boolean } = {},
 ): Promise<AppPackageFile> {
   const { app, manages } = await readable(deps.db, asking);
   if (!manages)
@@ -46,7 +55,8 @@ export async function exportAppPackage(
       "Only the app's owner, or someone who manages the workspace's apps, takes it out as an App package",
       "workspace_app.not_owner",
     );
-  return packaged(deps, app, await versionNamed(deps.db, app, number), asking.userId);
+  const version = await versionNamed(deps.db, app, number);
+  return check ? fileOf(deps, app, version) : packaged(deps, app, version, asking.userId);
 }
 
 /**

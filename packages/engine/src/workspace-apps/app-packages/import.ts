@@ -145,11 +145,11 @@ export async function lookAtAppPackage(
   if (problems.length > 0) return { ok: false, problems };
   await consumeBuild(deps.rateLimiter, { orgId, importer: userId });
   // There is no app, and there may never be one: its build is counted for the workspace alone.
-  const answer = await deps.appSandbox.build({ orgId, appId: Bun.randomUUIDv7(), files, signal });
-  if (!answer.ok) {
-    if ("error" in answer) throw notBuilt(answer.error);
-    return answer;
-  }
+  const answer = await deps.appSandbox.build({ orgId, appId: Bun.randomUUIDv7(), isUnmade: true, files, signal });
+  if (!answer.ok && !("error" in answer)) return answer;
+  // In the minutes a build takes the workspace may have been stopped, which ends the build too.
+  await assertMayImport(db, importing);
+  if (!answer.ok) throw notBuilt(answer.error);
   const { built } = answer;
   const declaration = { ...built.declaration, skills };
   const { name, description, language } = declaration;

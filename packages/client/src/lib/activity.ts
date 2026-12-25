@@ -313,6 +313,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   wait_for_device: "waitingForDevice",
   create_app: "buildingApp",
   change_app: "buildingApp",
+  import_app: "buildingApp",
   publish_app: "publishingApp",
   share_app: "sharingApp",
   test_app: "testingApp",

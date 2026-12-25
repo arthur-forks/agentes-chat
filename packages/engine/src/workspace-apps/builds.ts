@@ -64,10 +64,12 @@ export const notBuilt = ({ reason }: AppFailure) =>
  */
 export async function consumeBuild(limiter: RateLimiter, by: AppRef | { orgId: string; importer: string }) {
   const { orgId } = by;
-  for (const [what, key, limit] of [
+  const [whose, counted] =
     "importer" in by
-      ? ["the App packages this person brings", `importer:${by.importer}`, APP_BUILDS_AN_HOUR]
-      : ["this app", `app:${by.id}`, APP_BUILDS_AN_HOUR],
+      ? ["the App packages this person brings", `importer:${by.importer}`]
+      : ["this app", `app:${by.id}`];
+  for (const [what, key, limit] of [
+    [whose, counted, APP_BUILDS_AN_HOUR],
     ["this workspace's apps", `org:${orgId}`, APP_ORG_BUILDS_AN_HOUR],
   ] as const) {
     const rule = { limit, windowMs: 60 * 60_000 };

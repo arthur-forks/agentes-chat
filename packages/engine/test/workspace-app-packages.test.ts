@@ -10,6 +10,7 @@ import {
   createMemoryRateLimiter,
   singleStoreResolver,
 } from "@agenteschat/adapters";
+import { createFakeAppConnections } from "@agenteschat/adapters/app-database-fake";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema } from "@agenteschat/db";
 import { running, source } from "../../adapters/test/app-build-contract";
@@ -19,11 +20,26 @@ import {
   type AppPackageAnswer,
   type AppVersionDeps,
   appAccess,
+  appTables,
   appVersionFiles,
+  createAppDatabases,
+  createRole,
+  enableOperatorEvents,
+  enableProductEvents,
   exportAppPackage,
+  exportEntries,
   importAppPackage,
+  inflateZipEntry,
+  listZip,
   lookAtAppPackage,
+  type MigrationBundle,
+  PRODUCT_EVENT_JOB,
+  type ProductEventPayload,
+  type StandingSandbox,
+  setMemberRoles,
+  standingSandbox,
   submitAppVersion,
+  zipStream,
 } from "../src/index";
 import { setAppsOn } from "../src/tools/scopes";
 import { ORIGIN, packed } from "./app-package";
@@ -45,16 +61,24 @@ let f: Fixture;
 let ana: { id: string };
 let limiter: ReturnType<typeof createMemoryRateLimiter>;
 let deps: AppVersionDeps;
+let standing: StandingSandbox;
 beforeEach(async () => {
   f = await setup();
   limiter = createMemoryRateLimiter();
+  // As every server has it: what ends a workspace's builds asks after their app.
+  standing = standingSandbox(f.db, sandbox);
   deps = {
-    ...{ db: f.db, blobs: singleStoreResolver(createMemoryBlobStore()), appSandbox: sandbox, rateLimiter: limiter },
+    ...{ db: f.db, blobs: singleStoreResolver(createMemoryBlobStore()), appSandbox: standing, rateLimiter: limiter },
     appDatabases: { checkMigrations: async () => null, migrate: async () => null } as never,
   };
   ana = await addMember(f.db, f.org.id, "member", "ana");
 }, 60_000);
-afterEach(() => f.close());
+afterEach(async () => {
+  enableProductEvents(false);
+  enableOperatorEvents(false);
+  await standing.meter.flush();
+  await f.close();
+});
 
 /** An app that needs something of each kind a person approves. */
 const NEEDY = `import { account, defineApp, hmac, generated, listener, need, publicWeb, query, schedule, secret, secrets, webhook, z } from "@agenteschat/app";
@@ -192,7 +216,11 @@ describe("bringing one in", () => {
     expect(await refusal(bring(packed(), {}, own(f.owner.id)))).toBe("workspace_app.apps_limit");
   });
 
-  test("is for whoever may build apps", async () => {
+  test("is for whoever may build apps, and no outside collaborator", async () => {
+    const mine = and(eq(schema.organizationMembers.orgId, f.org.id), eq(schema.organizationMembers.userId, ana.id));
+    await f.db.update(schema.organizationMembers).set({ outsideOf: "Example Consulting" }).where(mine);
+    expect(await refusal(bring(packed()))).toBe("workspace_app.outside_collaborator");
+    await f.db.update(schema.organizationMembers).set({ outsideOf: null }).where(mine);
     await everyoneWithout(f.db, f.org.id, "build_apps");
     expect(await refusal(bring(packed()))).toBe("workspace_app.not_allowed");
     expect(await refusal(lookAtAppPackage(deps, own(), packed()))).toBe("workspace_app.not_allowed");
@@ -203,6 +231,21 @@ describe("bringing one in", () => {
     await f.db.update(schema.organizations).set({ standing: "hold" }).where(eq(schema.organizations.id, f.org.id));
     expect(await refusal(bring(packed()))).toBe("org.paused");
     expect(await refusal(lookAtAppPackage(deps, own(), packed()))).toBe("org.paused");
+    await nothingKept();
+  });
+
+  test("ends with a suspension that comes while it is built, and nothing of it is kept", async () => {
+    const suspend = () =>
+      f.db.update(schema.organizations).set({ standing: "suspended" }).where(eq(schema.organizations.id, f.org.id));
+    const cutShort: AppVersionDeps["appSandbox"] = {
+      ...standing,
+      build: async (build) => {
+        await suspend();
+        return standing.build(build);
+      },
+    };
+    deps = { ...deps, appSandbox: cutShort };
+    expect(await refusal(bring(packed()))).toBe("org.suspended");
     await nothingKept();
   });
 
@@ -227,8 +270,18 @@ describe("bringing one in", () => {
     await nothingKept();
   });
 
-  test("is written in the audit log as brought from a package", async () => {
+  test("is written in the audit log as brought from a package, and told to whoever counts apps", async () => {
+    enableProductEvents();
+    enableOperatorEvents();
     const { app } = brought(await bring(packed()));
+    const queued = await f.db.select().from(schema.outbox).where(eq(schema.outbox.kind, PRODUCT_EVENT_JOB));
+    const events = queued.flatMap(({ payload }) => (payload as unknown as ProductEventPayload).items);
+    expect(events.find(({ event }) => event === "app_created")?.props).toMatchObject({ from: "package" });
+    const told = await f.db.select().from(schema.operatorEvents);
+    expect(told.find(({ type }) => type === "workspace_app.created")).toMatchObject({
+      userId: ana.id,
+      data: { appId: app.id, agentId: null },
+    });
     const entries = await f.db.select().from(schema.auditLog).where(eq(schema.auditLog.appId, app.id));
     expect(entries.map(({ action }) => action)).toEqual(["workspace_app.imported", "workspace_app.version_live"]);
     expect(entries[0]).toMatchObject({
@@ -328,5 +381,68 @@ describe("taking one out", () => {
     await out();
     await stands("suspended");
     expect(await refusal(out())).toBe("org.suspended");
+  });
+});
+
+test("the workspace's own export holds the live Version of each app the person may take out, and names the others", async () => {
+  await f.db
+    .insert(schema.workspaceApps)
+    .values({ orgId: f.org.id, handle: "empty", name: "Empty", ownerUserId: f.owner.id });
+  const { app } = brought(await bring(packed()));
+  const zipOf = async (userId: string) => {
+    const bytes = await new Response(
+      zipStream(await exportEntries({ ...f.artifactDeps, blobs: deps.blobs }, userId, f.org.id)),
+    ).bytes();
+    const at = new Map(listZip(bytes).map((one) => [one.path, inflateZipEntry(bytes, one)]));
+    const { leftOut } = JSON.parse(text(at.get("agentes-chat.json") as Uint8Array)) as MigrationBundle;
+    return { at, apps: leftOut.filter(({ kind }) => kind === "app") };
+  };
+  const { at, apps } = await zipOf(f.owner.id);
+  expect(apps).toEqual([{ kind: "app", label: "Empty", reason: "app_not_live" }]);
+  const there = await look(at.get("apps/one-v1.zip") as Uint8Array);
+  expect(there).toMatchObject({ says: { name: "One", version: 1 }, app: { name: "One" } });
+
+  // Who exports without managing the apps takes out their own alone, and hears of no Draft of anybody else's.
+  const rui = await addMember(f.db, f.org.id, "member", "rui");
+  const { id } = await createRole(f.db, f.owner.id, f.org.id, { name: "Agents", permissions: ["manage_agents"] });
+  await setMemberRoles(f.db, f.owner.id, f.org.id, rui.id, [id]);
+  expect((await zipOf(rui.id)).apps).toEqual([]);
+  await f.db
+    .insert(schema.workspaceAppAudience)
+    .values({ orgId: f.org.id, appId: app.id, level: "use", userId: rui.id });
+  const theirs = await zipOf(rui.id);
+  expect(theirs.apps).toEqual([{ kind: "app", label: "One", reason: "app_of_another" }]);
+  expect([...theirs.at.keys()].filter((path) => path.startsWith("apps/"))).toEqual([]);
+});
+
+describe("its tables", () => {
+  const TABLE = "create table patients (id int primary key, name text not null)";
+  const withTables = (more: Record<string, string> = {}) =>
+    packed({ "index.ts": running("return 1;"), "migrations/0001_patients.sql": TABLE, ...more });
+  beforeEach(async () => {
+    const appDatabases = createAppDatabases({
+      ...{ db: f.db, login: null, blobs: () => deps.blobs },
+      connections: createFakeAppConnections(f.pglite as NonNullable<typeof f.pglite>),
+    });
+    await appDatabases.start();
+    deps = { ...deps, appDatabases };
+  }, 60_000);
+
+  test("are made from the first App migration on, and are empty", async () => {
+    const bytes = withTables({ "migrations/0002_phone.sql": "alter table patients add column phone text" });
+    expect((await look(bytes)).migrations).toBe(2);
+    const { app, answer } = brought(await bring(bytes));
+    expect(answer).toMatchObject({ live: true });
+    const { tables } = await appTables(f.db, { ...own(), app: app.id });
+    expect(tables).toMatchObject([{ name: "patients", rows: 0 }]);
+  });
+
+  test("whose App migration fails leave the Draft, with the Version built and why it isn't live", async () => {
+    const { app, answer } = brought(
+      await bring(withTables({ "migrations/0002_bad.sql": "alter table nobody add a int" })),
+    );
+    expect(answer).toMatchObject({ live: false, heldBack: { why: "source" } });
+    expect(answer.heldBack?.text).toContain("0002_bad.sql");
+    expect((await apps())[0]).toMatchObject({ id: app.id, liveVersionId: null });
   });
 });

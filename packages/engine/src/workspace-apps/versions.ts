@@ -278,7 +278,8 @@ export async function submitAppVersion(deps: AppVersionDeps, change: AppSubmissi
   if (problems.length > 0) return { ok: false, problems };
 
   await consumeBuild(deps.rateLimiter, isNew && by.userId ? { orgId, importer: by.userId } : { orgId, id: appId });
-  const answer = await deps.appSandbox.build({ orgId, appId, files: change.files, signal: change.signal });
+  const { files, signal } = change;
+  const answer = await deps.appSandbox.build({ orgId, appId, ...(isNew ? { isUnmade: true } : {}), files, signal });
   if (!answer.ok && !("error" in answer)) return answer;
   // A build and its wait take minutes, and in them the workspace or the app may have been stopped, the app deleted or the
   // asker have left it: what ended the build, too.

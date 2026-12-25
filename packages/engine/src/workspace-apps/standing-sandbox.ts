@@ -44,6 +44,8 @@ interface Run {
   orgId: string;
   appId: string;
   isLogOut: boolean;
+  /** Of an app that isn't there yet: it is closed with its workspace alone. */
+  isUnmade?: boolean;
   cut: AbortController;
 }
 
@@ -85,7 +87,8 @@ export function standingSandbox(
     const apps = new Map(there.map((app) => [app.id, app]));
     return runs.filter((run) => {
       const app = apps.get(run.appId);
-      return !app || app.isHeld || (app.isDeleted && !(run.isLogOut && app.isLeaving));
+      if (!app) return !run.isUnmade;
+      return app.isHeld || (app.isDeleted && !(run.isLogOut && app.isLeaving));
     });
   }
 
@@ -162,7 +165,7 @@ export function standingSandbox(
     async build(build) {
       const { orgId, appId } = build;
       const answer = await whileOpen(
-        { orgId, appId, isLogOut: false },
+        { orgId, appId, isLogOut: false, isUnmade: build.isUnmade },
         build.signal,
         () => stoppedBuild("suspended"),
         (signal) => sandbox.build({ ...build, signal }),
