@@ -130,6 +130,8 @@ export function useLendingHand(
     choose: (account: string, away: boolean) => setLevels((now) => ({ ...now, [account]: away })),
     allow: async (): Promise<Lent[]> => {
       setFailed(null);
+      const at = asked.find(({ account }) => account.held && account.state !== "connected")?.account.held?.at ?? null;
+      setSignsAt(at);
       try {
         for (const { account: its, away } of asked) {
           const { account, state, hosts, held, form } = its;
@@ -142,8 +144,6 @@ export function useLendingHand(
         return [];
       }
       answered(unlent.filter(({ on }) => !on).map(({ account }) => account.account));
-      const at = asked.find(({ account }) => account.held && account.state !== "connected")?.account.held?.at ?? null;
-      setSignsAt(at);
       if (toConnect.length === 0) onDone(at);
       else setQueue(toConnect.map(({ account }) => account.account));
       return toConnect.map(lentAs);
@@ -152,6 +152,8 @@ export function useLendingHand(
       answered(unlent.map(({ account }) => account.account));
       onDone();
     },
+    /** The app's page where they sign in to what they let it hold, once the rest is connected. Null: there is none. */
+    signsAt,
     /** The account whose dialog is open now, and the level it is lent at. */
     connecting: next ? lentAs(next) : null,
     connected: () => {

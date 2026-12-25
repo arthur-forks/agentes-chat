@@ -226,7 +226,7 @@ function Accounts({
   if (rows.length === 0) return <EmptyState size="inline" title={t("workspaceApps.lending.asksNothing")} />;
   const buttonOf = ({ account: { account }, act }: OwnAccountRow) => {
     if (!act) return {};
-    const label = t(act === "change" ? "workspaceApps.accounts.change" : "workspaceApps.accounts.act.reconnect");
+    const label = t(act === "change" ? "workspaceApps.accounts.change" : `workspaceApps.accounts.act.${act}`);
     return {
       action: {
         label,

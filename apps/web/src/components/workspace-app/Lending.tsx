@@ -73,7 +73,7 @@ function Card({ app, accounts, onDone }: { app: App; accounts: OwnAccount[]; onD
   const { org } = useOrg();
   const hand = useLendingHand(t, org.id, app, accounts, onDone);
   // Given meanwhile, as they came back from signing in or on another device: there is nothing left to ask.
-  useOnceSo(hand.settled && !hand.connecting && !hand.busy, onDone);
+  useOnceSo(hand.settled && !hand.connecting && !hand.busy, () => onDone(hand.signsAt));
   return (
     <div className="app-page__card">
       <ApprovalCard

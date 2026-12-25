@@ -1,4 +1,5 @@
 import {
+  useDecideAccountChanges,
   useResumeAppMessages,
   useWorkspaceAppActivity,
   useWorkspaceAppAudit,
@@ -18,7 +19,7 @@ import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, Skel
 import { router } from "@/ui/navigation";
 import { appExecutionHref, appExecutionsHref, appListenerHref, appScheduleHref, appWebhookHref } from "../links/logic";
 import { AuditRowView } from "../settings/AuditScreen";
-import { Gap } from "../settings/parts";
+import { confirmAction, Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { ExecutionRow, Outsider } from "./ActivityParts";
@@ -62,6 +63,17 @@ export function AppActivity({ app }: { app: string }) {
                 // It has no page: what is said of it is said here.
                 if (opens === "resume")
                   return <MessagesRow key={key} app={handle} title={title} why={why.join(" · ")} line={line} />;
+                if ("changes" in opens)
+                  return (
+                    <ChangesRow
+                      key={key}
+                      app={handle}
+                      account={opens.changes}
+                      title={title}
+                      why={why.join(" · ")}
+                      line={line}
+                    />
+                  );
                 return (
                   <GroupedRow
                     key={key}
@@ -223,6 +235,62 @@ function MessagesRow({ app, title, why, line }: { app: string; title: string; wh
         label: t("workspaceApps.act.resume"),
         disabled: isPending,
         onPress: () => mutate(undefined, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
+      }}
+    />
+  );
+}
+
+/** What became of an account and its code never took (ADR 0408 §8): it is told again, or that is let go of. */
+function ChangesRow({
+  app,
+  account,
+  title,
+  why,
+  line,
+}: {
+  app: string;
+  account: string;
+  title: string;
+  why: string;
+  line: string;
+}) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const { mutate, isPending } = useDecideAccountChanges(useOrgId(), app, account);
+  const decide = (act: "retry" | "discard") =>
+    mutate(act, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) });
+  const words = (act: "retry" | "discard") => t(`workspaceApps.webhooks.waits.${act}`);
+  return (
+    <GroupedRow
+      label={title}
+      labelLines={0}
+      sub={why}
+      subLines={0}
+      belowText={line}
+      action={{
+        label: words("retry"),
+        said: `${words("retry")}: ${account}`,
+        disabled: isPending,
+        onPress: () => decide("retry"),
+      }}
+      actions={{
+        label: t("connectors.actionsName", { name: account }),
+        items: [
+          {
+            icon: "trash",
+            label: words("discard"),
+            destructive: true,
+            disabled: isPending,
+            onPress: () =>
+              confirmAction({
+                title: t("workspaceApps.activity.needs.askingChanges", { account }),
+                text: t("workspaceApps.activity.needs.askingChangesLine"),
+                action: words("discard"),
+                cancel: t("common.cancel"),
+                onConfirm: () => decide("discard"),
+              }),
+          },
+        ],
       }}
     />
   );

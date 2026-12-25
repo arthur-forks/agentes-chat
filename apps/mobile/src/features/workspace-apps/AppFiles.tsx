@@ -294,7 +294,7 @@ export function DeletedFiles({ app, keeps }: { app: string; keeps: boolean }) {
 }
 
 /** Under a page of a list: the next one. */
-function More({
+export function More({
   list,
 }: {
   list: { hasNextPage: boolean; isFetchingNextPage: boolean; fetchNextPage: () => Promise<unknown> };
