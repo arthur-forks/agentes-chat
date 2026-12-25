@@ -30,16 +30,18 @@ function Named({
   id,
   opens,
   className,
-  children,
+  mark,
+  name,
 }: {
   kind: OpenKind;
   id: string;
   opens: boolean;
   className: string;
-  children: [ReactNode, ReactNode];
+  mark: ReactNode;
+  /** Undefined until the host said. */
+  name: string | undefined;
 }) {
   const { host } = usePage();
-  const [mark, name] = children;
   const its = {
     className: cx("ac-iconline app-named", className),
     // Its place is kept while its name is on its way.
@@ -58,10 +60,14 @@ export const Person: typeof Kit.Person = ({ id, size = "sm", opens = true, class
   const say = useSay();
   const person = useNamed("person", id);
   return (
-    <Named kind="person" id={id} opens={opens} className={cx("app-person", `app-person--${size}`, className)}>
-      <Face person={person ?? null} size={size} />
-      {person === undefined ? undefined : (person?.name ?? say("someone"))}
-    </Named>
+    <Named
+      kind="person"
+      id={id}
+      opens={opens}
+      className={cx("app-person", `app-person--${size}`, className)}
+      mark={<Face person={person ?? null} size={size} />}
+      name={person === undefined ? undefined : (person?.name ?? say("someone"))}
+    />
   );
 };
 
@@ -77,10 +83,14 @@ export const Thing: typeof Kit.Thing = ({ kind, id, opens = true, className }) =
   const thing = useNamed(kind, id);
   const [icon, unnamed] = KINDS[kind] ?? KINDS.file;
   return (
-    <Named kind={kind} id={id} opens={opens} className={cx("app-thing", className)}>
-      <Icon name={icon} size={16} />
-      {thing === undefined ? undefined : (thing?.name ?? say(unnamed))}
-    </Named>
+    <Named
+      kind={kind}
+      id={id}
+      opens={opens}
+      className={cx("app-thing", className)}
+      mark={<Icon name={icon} size={16} />}
+      name={thing === undefined ? undefined : (thing?.name ?? say(unnamed))}
+    />
   );
 };
 
@@ -98,20 +108,19 @@ function usePeople() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
   const look = (typed: string) => {
+    if (typed && all.current) return;
     const nth = ++last.current;
     clearTimeout(timer.current);
-    if (typed && all.current) return;
     setAsking(true);
     timer.current = setTimeout(
       () =>
         void host.ask({ type: "lookup", people: typed }).then((answer) => {
           const found = answer.ok ? (answer.value as People | null) : null;
           if (found) {
-            all.current ||= typed === "" && !found.more;
-            // Whoever left the app's audience meanwhile is no longer among everyone.
-            setKnown(
-              (was) => new Map([...(all.current ? [] : was), ...found.people.map((one) => [one.id, one] as const)]),
-            );
+            if (!typed) all.current = !found.more;
+            // Everyone came: whoever left the app's audience meanwhile is no longer there.
+            const whole = !typed && all.current;
+            setKnown((was) => new Map([...(whole ? [] : was), ...found.people.map((one) => [one.id, one] as const)]));
           }
           if (nth === last.current) setAsking(false);
         }),

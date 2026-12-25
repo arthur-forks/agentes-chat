@@ -51,7 +51,7 @@ export async function pageNames(
   asking: AppPageAsking,
   things: readonly PageThing[],
 ): Promise<(PageName | null)[]> {
-  if (things.length > APP_PAGE_NAMES) throw new ValidationError("Too many things at once", "invalid_input");
+  if (things.length > APP_PAGE_NAMES) throw new ValidationError("Too many things at once");
   const its = await asked(deps, asking);
   const names = new Map<string, PageName>();
   const people = things.flatMap(({ kind, id }) => (kind === "person" ? [id] : []));

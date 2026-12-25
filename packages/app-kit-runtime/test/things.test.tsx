@@ -225,12 +225,37 @@ describe("PersonPicker", () => {
     const field = body().getByRole("combobox", { name: "Search" });
     await type(field, "z");
     await type(field, "zo");
-    expect(body().queryByText(/No matches/)).toBeNull();
+    expect(body().queryByText(/Nothing found/)).toBeNull();
     await settle(230);
     expect(askedFor(host, "lookup")).toEqual([[{ people: "" }], [{ people: "zo" }]]);
     expect(listed()).toEqual(["ZAZoé Alves"]);
     fireEvent.keyDown(field, { key: "Enter" });
     expect(body().getByText("picked u_zoe")).toBeTruthy();
+  });
+
+  test("what is typed before everyone came leaves everyone there, and waits for nobody after", async () => {
+    let slow = 0;
+    const lookup = async (ask: NameAsk) => {
+      if ("things" in ask) return [];
+      await new Promise((done) => setTimeout(done, slow));
+      const all = [
+        { id: "u_bia", name: "Bia Lima" },
+        { id: "u_zoe", name: "Zoé Alves" },
+      ];
+      return { people: ask.people ? all.slice(1) : all, more: false };
+    };
+    slow = 220;
+    await pickIn({ lookup });
+    await open();
+    const field = body().getByRole("combobox", { name: "Search" });
+    await type(field, "zo");
+    await settle(480);
+    await type(field, "");
+    expect(listed()).toEqual(["BLBia Lima", "ZAZoé Alves"]);
+    // Everyone is here: nobody else comes for this, though the list is read again as it opens.
+    await type(field, "nobody");
+    await settle(260);
+    expect(body().getByText(/Nothing found/)).toBeTruthy();
   });
 
   test("who was picked is named before the list ever opens, and Someone once the app isn't open to them", async () => {

@@ -209,7 +209,7 @@ describe("what an app reads, by its id", () => {
     // Who its people are is no read of a place.
     await names(p, [{ kind: "person", id: p.f.owner.id }]);
     expect((await read()) - before).toBe(2);
-    expect(await why(names(p, [...things, { kind: "channel", id: p.room }]))).toBe("invalid_input");
+    expect(await why(names(p, [...things, { kind: "channel", id: p.room }]))).toBe("invalid_request");
   });
 
   test("a page that asks without end is told to wait", async () => {
