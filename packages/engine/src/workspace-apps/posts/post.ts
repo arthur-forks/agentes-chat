@@ -418,5 +418,5 @@ export async function tell(
   if (!pubsub) return;
   const [view] = await withMessageDetails(db, app.orgId, [message]);
   // One changed in place is no news to the lists of conversations.
-  if (view) await publishMessageCreated(pubsub, view, { activity: isNew, changed: !isNew });
+  if (view) await publishMessageCreated(pubsub, view, { activity: isNew, changed: !isNew, byWriter: !isNew });
 }

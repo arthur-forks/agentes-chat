@@ -5932,6 +5932,7 @@ export const ptBR = {
     busy: "Seguiu na conta <to/> porque a conta <from/> já estava respondendo o máximo de conversas ao mesmo tempo",
     signed_out: "Seguiu na conta <to/> porque o login da conta <from/> acabou",
     not_shared: "Seguiu na conta <to/> porque a conta <from/> não atende quem pediu",
+    wentOn: "Seguiu com <to></to>",
   },
   channelRefs: {
     list: "Canais",
@@ -7808,6 +7809,7 @@ export const ptBR = {
           waits: "No limite, espera a conta renovar.",
           now: "Enquanto isso, segue com {{account}}.",
           waitsNow: "Espera a conta renovar.",
+          otherMaker: "{{account}} ({{maker}})",
           ownFirst: "Usar primeiro a conta deste computador",
         },
         pinned: "Só esta conta",
@@ -13305,6 +13307,9 @@ export const ptBR = {
       title: "Ordem de uso",
       sub: "No limite, os agentes passam para a próxima conta.",
       group: "{{maker}} · {{computer}}",
+      allMakers: "Todos os provedores",
+      allMakersHint:
+        "No limite, os agentes seguem com a próxima conta que tem espaço, de qualquer provedor, e voltam para a primeira quando ela renova. Nunca passam de uma conta do Gemini para outra, porque o Google não permite.",
       signedOut: "Sessão encerrada · pulada",
       /** Its provider put it on hold. */
       held: "Em espera · pulada",
@@ -19427,6 +19432,7 @@ export const ptBR = {
       generalRename: "O #general não pode ser renomeado.",
       generalStays: "Todo mundo fica no #general.",
       dmFixed: "Uma conversa direta não muda como um canal.",
+      messageFixed: "Esta mensagem não pode ser alterada.",
       rolesPrivate: "Só um canal privado pode ser limitado a funções. Torne o canal privado primeiro.",
       rolesUnknown: "Uma dessas funções não está mais no workspace.",
       rolesMax: "Um canal pode ser limitado a no máximo {{max}} funções.",

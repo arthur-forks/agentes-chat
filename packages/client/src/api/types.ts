@@ -4044,8 +4044,20 @@ export interface Message {
   /** Client only, on a `failed` one the server refused: why (`sendFailureText`). */
   sendFailure?: { status: number; code: string; message: string; params?: Record<string, unknown> };
   createdAt: string;
-  /** When its words last changed (a routine's post of the day that was added to), null as posted. Absent: not said. */
+  /**
+   * When its words last changed (its writer edited it: `messageVersions`; a routine's post of the day that was added to),
+   * null as posted. Absent: not said.
+   */
   editedAt?: string | null;
+  /** It was deleted and its thread goes on: it holds its place with no words (`body` says so in English). */
+  deleted?: true;
+}
+
+/** What a message said (`GET …/messages/{id}/versions`): its words now first, then each earlier one, newest first. */
+export interface MessageVersion {
+  body: string;
+  /** When it came to say this. */
+  at: string;
 }
 
 /** How an agent's question to another agent (`ask_agent`), or the work it handed it (`tell_agent`), ended. */
@@ -4335,6 +4347,15 @@ export interface ActiveRun {
   replyInThread?: boolean;
 }
 
+/** Its writer deleted a message (`removeMessage`). `tombstone`: its thread goes on, so this stands in its place. */
+export interface MessageDeletedEvent {
+  type: "message.deleted";
+  channelId: string;
+  threadId: string | null;
+  messageId: string;
+  tombstone?: Message;
+}
+
 /** `run.continued`: "Continuar" under the stopped reply `messageId`; `newRunId` picks up where `runId` stopped. */
 export interface RunContinuedEvent {
   type: "run.continued";
@@ -4365,11 +4386,16 @@ export type ChannelEvent =
        */
       goesOn?: true;
       /**
-       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back,
-       * a Workspace app's post it edited).
-       * No answer and no end of its run: only the message redraws.
+       * Not a new message: one already there changed in place (a run's line that its provider or its internet is back),
+       * or its writer, a person or a Workspace app, edited it or brought it back, or the answer on a question's card was
+       * (`changedMessage`). No answer and no end of its run: only the message redraws.
        */
       changed?: true;
+      /**
+       * The message its writer changed, for `changeMessage`; `message` is left out then. Absent when it is too big, and
+       * for a line a run changed (in `message`).
+       */
+      changedMessage?: Message;
     }
   /** Someone joined or left, or an agent's way of replying changed (agents carry `autoReply`). */
   | {
@@ -4377,8 +4403,6 @@ export type ChannelEvent =
       channelId: string;
       member: { type: "person" | "agent"; id: string; autoReply?: boolean };
     }
-  /** A Workspace app took back a post of its own that nobody had answered (ADR 0409 §10): it leaves every list. */
-  | { type: "message.deleted"; channelId: string; messageId: string; threadId: string | null }
   /** Someone reacted or took it back: the message's reactions now (replace). */
   | { type: "message.reactions"; channelId: string; messageId: string; reactions: ReactionCount[] }
   /** A vote came in or the poll closed (ADR 0113). */
@@ -4419,6 +4443,7 @@ export type ChannelEvent =
     }
   /** A message was unpinned. */
   | { type: "message.unpinned"; channelId: string; messageId: string }
+  | MessageDeletedEvent
   /** A comment on a picture, a video or a PDF was resolved (or opened again: `resolved` null), ADR 0208. */
   | {
       type: "message.resolved";
@@ -9736,6 +9761,8 @@ export interface ThreadInfo {
   /** Null: show `rootText`. */
   title: string | null;
   rootText: string;
+  /** Its first message was deleted and the thread goes on: `rootText` says so in English, for apps from before. */
+  rootDeleted?: true;
   rootAuthor: ThreadActor;
   state: ThreadState;
   createdBy: string | null;

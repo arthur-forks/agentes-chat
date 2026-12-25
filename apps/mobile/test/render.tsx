@@ -93,6 +93,12 @@ export async function agentFor(state: FakeState, id: string) {
   return agent;
 }
 
+/** Something outside the screen says something, and the screen draws it. */
+export async function tell(what: () => void) {
+  await act(async () => what());
+  await settle();
+}
+
 /** Lets answers arrive and the screen draw them. */
 export async function settle(times = 4) {
   for (let i = 0; i < times; i++) await act(() => new Promise((r) => setTimeout(r, 0)));
@@ -118,9 +124,9 @@ function InWorkspace({ children }: { children: ReactNode }) {
 
 /**
  * Draws `ui` for the person `state` has signed in (the seed's: an owner of "Acme"), on its fake server. `server` changes
- * what that one answers; `width`: the window's (`phone.width`), `fontScale`: the system's text size;
- * `bottom`: the room of the system's bar under it; `seed: false` leaves out the content it makes up (files, tasks, wiki
- * pages); `retries`: a read that fails is tried again as in the app, where without it it has failed for good.
+ * what that one answers; `width` and `height`: the window's, `fontScale`: the system's text size; `bottom`: the room of
+ * the system's bar under it; `seed: false` leaves out the content it makes up (files, tasks, wiki pages); `retries`: a
+ * read that fails is tried again as in the app, where without it it has failed for good.
  */
 export async function show(
   ui: ReactNode,
@@ -130,6 +136,7 @@ export async function show(
     params?: Record<string, string>;
     width?: number;
     bottom?: number;
+    height?: number;
     fontScale?: number;
     seed?: boolean;
     retries?: boolean;
@@ -145,6 +152,7 @@ export async function show(
   phone.params = params;
   if (options.width) phone.width = options.width;
   if (options.bottom) phone.bottom = options.bottom;
+  if (options.height) phone.height = options.height;
   if (options.fontScale) phone.fontScale = options.fontScale;
   session.user = state.me?.user ?? null;
   if (state.me) state.me.user = { locale: "en", localeAuto: false, ...state.me.user };

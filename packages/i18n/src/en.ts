@@ -6277,6 +6277,8 @@ export const en = {
     busy: "Went on with the <to/> account because the <from/> account was already answering as many conversations as it can at once",
     signed_out: "Went on with the <to/> account because the <from/> account is signed out",
     not_shared: "Went on with the <to/> account because the <from/> account doesn't answer the person who asked",
+    /** Under the reply whose run went on (`meta.wentOn`): the account alone, as its pill. */
+    wentOn: "Went on with <to></to>",
   },
   channelRefs: {
     list: "Channels",
@@ -8215,6 +8217,8 @@ export const en = {
           now: "Goes on with {{account}} meanwhile.",
           /** At its limit now, no account of the order with room. */
           waitsNow: "Waits for it to reset.",
+          /** An account of another maker than the agent's own in the line above. */
+          otherMaker: "{{account}} ({{maker}})",
           /**
            * The way out on an added account nothing follows: the agent thinks with the computer's own sign-in instead,
            * this account next after it.
@@ -13724,6 +13728,10 @@ export const en = {
       title: "Order of use",
       sub: "At a limit, agents move on to the next account.",
       group: "{{maker}} · {{computer}}",
+      /** The order's heading when it goes across makers. */
+      allMakers: "All providers",
+      allMakersHint:
+        "At a limit, agents go on with the next account that has room, whatever its provider, and go back to the first when it resets. They never go from one Gemini account to another, because Google doesn't allow it.",
       signedOut: "Signed out · skipped",
       /** Its provider put it on hold. */
       held: "On hold · skipped",
@@ -19945,6 +19953,8 @@ export const en = {
       generalStays: "Everyone stays in #general.",
       /** A direct conversation's settings: its name, its people and who sees it come from who is in it. */
       dmFixed: "A direct conversation can't be changed like a channel.",
+      /** Editing or deleting a message that can't be: a voice message, an answer on a card, a line the app wrote. */
+      messageFixed: "This message can't be changed.",
       /** Limiting a public channel to roles: only a private one is. */
       rolesPrivate: "Only a private channel can be limited to roles. Make it private first.",
       rolesUnknown: "One of those roles isn't in the workspace anymore.",

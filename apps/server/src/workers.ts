@@ -90,6 +90,7 @@ import {
   pruneEmailChanges,
   pruneJoinRequests,
   pruneMessageClientIds,
+  pruneMessageVersions,
   pruneOperatorEvents,
   pruneRoutineHookCalls,
   pruneSurfaceRows,
@@ -1081,6 +1082,12 @@ export function startWorkers(deps: WorkerDeps) {
       const pruned = await pruneBuilds({ db, blobs: files.blobs }, failed);
       if (pruned > 0) log.info("older builds of Workspace apps pruned", { apps: pruned });
     });
+
+  // Deleted messages past their time for Undo lose their words (ADR 0336).
+  daily("messageVersions", async () => {
+    const erased = await pruneMessageVersions({ db, blobs: voice?.blobs });
+    if (erased > 0) log.info("deleted messages erased", { erased });
+  });
 
   every("notifications", WORKER_INTERVALS_MS.notifications, async () => {
     const woke = await wakeSnoozedNotifications({ db, pubsub: deps.pubsub });

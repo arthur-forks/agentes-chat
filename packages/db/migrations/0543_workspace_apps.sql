@@ -1952,7 +1952,8 @@ BEGIN
     PERFORM 1 FROM workspace_app_posts WHERE message_id = NEW.thread_id FOR KEY SHARE;
     IF FOUND THEN
       UPDATE messages m SET deleted_at = NULL, body = 'This message was deleted.', edited_at = m.deleted_at,
-          meta = jsonb_build_object('app', (m.meta->'app') - 'link', 'readOutside', true, 'bodyCode', 'post_deleted')
+          meta = jsonb_build_object('app', jsonb_build_object('id', w.app_id, 'name', w.app_name, 'workspace', true),
+            'readOutside', true, 'bodyCode', 'post_deleted')
         FROM workspace_app_posts w WHERE w.message_id = NEW.thread_id AND w.deleted_at IS NOT NULL
           AND m.id = w.message_id AND m.org_id = w.org_id AND m.deleted_at IS NOT NULL;
     END IF;

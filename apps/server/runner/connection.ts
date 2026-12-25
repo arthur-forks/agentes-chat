@@ -1,6 +1,7 @@
 import {
   type BrowserTraffic,
   HEARTBEAT_MS,
+  isEgressHost,
   type MachineEgress,
   type MachineLoad,
   type MachineRequest,
@@ -151,6 +152,8 @@ export interface ConnectionOptions {
     proxy: string | null;
     /** `EGRESS_ONLY_PROTOCOL`: its workspace uses only the lending computer's internet. */
     egressOnly: boolean;
+    /** The host of the server's public address; null: an older server, or not a host. */
+    publicHost: string | null;
   }) => void;
   /** Protocol 9: the server's `agents` frame (the agents that use this machine). */
   onAgents?: (agents: unknown, deleted: unknown) => void;
@@ -422,6 +425,7 @@ export class RunnerConnection {
               egressProxy: frame.egressProxy === true,
               proxy: typeof frame.proxy === "string" ? frame.proxy : null,
               egressOnly: frame.egressOnly === true,
+              publicHost: isEgressHost(frame.publicHost) ? frame.publicHost : null,
             });
             // First: a supervisor passes what this server does with a repeated call on to its workers' welcome.
             opts.mcp?.attach(send, { mcpOnce: frame.mcpOnce === true });

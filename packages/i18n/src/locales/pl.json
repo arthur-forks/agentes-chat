@@ -5797,7 +5797,8 @@
     "extra": "Kontynuował na koncie <to/>, bo konto <from/> weszłoby w płatne dodatkowe użycie",
     "busy": "Kontynuowano na koncie <to/>, bo konto <from/> odpowiadało już na tyle rozmów naraz, ile może",
     "signed_out": "Kontynuował na koncie <to/>, bo konto <from/> jest wylogowane",
-    "not_shared": "Kontynuował na koncie <to/>, bo konto <from/> nie odpowiada osobie, która pytała"
+    "not_shared": "Kontynuował na koncie <to/>, bo konto <from/> nie odpowiada osobie, która pytała",
+    "wentOn": "Kontynuował na <to></to>"
   },
   "channelRefs": {
     "list": "Kanały",
@@ -7734,7 +7735,8 @@
           "waits": "Po dojściu do limitu czeka na odnowienie konta.",
           "now": "W tym czasie przechodzi na {{account}}.",
           "waitsNow": "Czeka na odnowienie konta.",
-          "ownFirst": "Najpierw użyj konta tego komputera"
+          "ownFirst": "Najpierw użyj konta tego komputera",
+          "otherMaker": "{{account}} ({{maker}})"
         },
         "pinned": "Tylko to konto",
         "pinnedHint": "Po dojściu do limitu czeka na odnowienie tego konta zamiast przejść na następne.",
@@ -13451,7 +13453,9 @@
       "held": "Wstrzymane · pominięte",
       "oneAgents": "Używa go tylko jeden agent · pominięte",
       "fallback": "Kontynuuj z kluczem API, gdy wszystkie plany osiągną limit",
-      "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy."
+      "fallbackHint": "Wyłączone: agenci czekają, aż pierwszy plan się odnowi. Włączone: kontynuują z kluczem API przestrzeni roboczej, płatnym za użycie. Misja nigdy.",
+      "allMakers": "Wszyscy dostawcy",
+      "allMakersHint": "Po dojściu do limitu agenci działają dalej na następnym koncie, które ma zapas, niezależnie od dostawcy, i wracają do pierwszego, gdy się odnowi. Nigdy nie przechodzą z jednego konta Gemini na drugie, bo Google na to nie pozwala."
     },
     "credits": {
       "label": "Używaj kredytów ChatGPT po limicie",
@@ -19865,6 +19869,7 @@
       "generalRename": "Nie można zmienić nazwy #general.",
       "generalStays": "Wszyscy zostają w #general.",
       "dmFixed": "Rozmowy bezpośredniej nie zmienia się jak kanału.",
+      "messageFixed": "Tej wiadomości nie można zmienić.",
       "rolesPrivate": "Tylko kanał prywatny można ograniczyć do ról. Najpierw ustaw go jako prywatny.",
       "rolesUnknown": "Jednej z tych ról nie ma już w workspace.",
       "rolesMax": "Kanał można ograniczyć najwyżej do {{max}} ról.",
