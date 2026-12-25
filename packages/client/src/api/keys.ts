@@ -125,6 +125,8 @@ export const keys = {
   usageReport: (orgId: string) => ["org", orgId, "usage-report"] as const,
   composioUsage: (orgId: string) => ["org", orgId, "usage-composio"] as const,
   audit: (orgId: string, query: object) => ["org", orgId, "audit", query] as const,
+  /** Under `audit`: a row of it opens as any other of the log does. */
+  workspaceAppAudit: (orgId: string, app: string) => ["org", orgId, "audit", { app }] as const,
   /** The usage views; an agent's sits under it, so one invalidation refreshes both. */
   planUsage: (orgId: string) => ["org", orgId, "plan-usage"] as const,
   agentPlanUsage: (orgId: string, agentId: string) => ["org", orgId, "plan-usage", "agent", agentId] as const,

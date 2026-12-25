@@ -1,11 +1,15 @@
 import type { schema } from "@agenteschat/db";
-import { AUDIT_PAGE_MAX, listAudit } from "@agenteschat/engine";
+import { AUDIT_PAGE_MAX, listAppAudit, listAudit } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
 const tags = ["Audit"];
 
 const ActorType = z.enum(["person", "agent", "system", "app"]);
+const Page = {
+  before: z.uuid().optional().openapi({ description: "`next` from the previous page." }),
+  limit: z.coerce.number().int().min(1).max(AUDIT_PAGE_MAX).optional(),
+};
 const Outcome = z.enum(["done", "failed", "refused", "pending"]);
 type AuditOutcome = schema.AuditOutcome;
 
@@ -33,7 +37,7 @@ const AuditRow = z
     onBehalfOf: z
       .object({ id: z.string(), name: z.string().nullable() })
       .nullable()
-      .openapi({ description: "The person behind the agent's run." }),
+      .openapi({ description: "The person behind the agent's run, or behind what a Workspace app did." }),
     outcome: Outcome.nullable().openapi({ description: "A tool call's ending; null for the rest." }),
     approval: z
       .object({
@@ -50,7 +54,12 @@ const AuditRow = z
   })
   .openapi("AuditRow");
 
-/** The org's audit log: what people changed and what agents did. Admins only (`configure`). */
+const AuditPage = z.object({ rows: z.array(AuditRow), next: z.string().nullable() }).openapi("AuditPage");
+
+/**
+ * The org's audit log: what people changed and what agents and Workspace apps did, for who holds `view_audit`. One app's own
+ * entries are for whoever looks after it.
+ */
 export function auditRoutes(deps: AppDeps) {
   const { db } = deps;
   const app = createAppRouter(deps);
@@ -84,12 +93,11 @@ export function auditRoutes(deps: AppDeps) {
             .optional()
             .openapi({ description: "`true`: only calls whose approval or secret nobody has answered yet." }),
           kind: z.enum(["tool", "change"]).optional(),
-          before: z.uuid().optional().openapi({ description: "`next` from the previous page." }),
-          limit: z.coerce.number().int().min(1).max(AUDIT_PAGE_MAX).optional(),
+          ...Page,
         }),
       },
       responses: {
-        200: json(z.object({ rows: z.array(AuditRow), next: z.string().nullable() }).openapi("AuditPage")),
+        200: json(AuditPage),
         ...errors,
       },
     }),
@@ -102,6 +110,27 @@ export function auditRoutes(deps: AppDeps) {
         waiting: waiting === "true",
       };
       return c.json(await listAudit(db, c.get("user").id, orgId, filter), 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/workspace-apps/{app}/audit",
+      tags: ["Workspace apps"],
+      security,
+      summary: "A Workspace app's own entries of the audit log, newest first",
+      description:
+        "For its owner and whoever holds `manage_apps`, without `view_audit`: 404 for anyone else. What people lent the app is left out, and a private channel or a file that I can't read isn't named.",
+      request: {
+        params: OrgParams.extend({ app: z.string().max(64).openapi({ description: "Its handle or its id" }) }),
+        query: z.object(Page),
+      },
+      responses: { 200: json(AuditPage), ...errors },
+    }),
+    async (c) => {
+      const asking = { ...c.req.valid("param"), userId: c.get("user").id };
+      return c.json(await listAppAudit(db, asking, c.req.valid("query")), 200);
     },
   );
 

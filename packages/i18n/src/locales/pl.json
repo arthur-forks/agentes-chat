@@ -21983,6 +21983,7 @@
         "secretReplaced": "Zastąpiono sekret webhooka {{webhook}} aplikacji przestrzeni roboczej {{app}}"
       },
       "workspaceAppState": {
+        "created": "Utworzono aplikację przestrzeni roboczej {{app}}",
         "paused": "Wstrzymano aplikację przestrzeni roboczej {{app}}",
         "resumed": "Wznowiono aplikację przestrzeni roboczej {{app}}",
         "archived": "Zarchiwizowano aplikację przestrzeni roboczej {{app}}",
@@ -22065,7 +22066,9 @@
       },
       "workspaceAppFile": {
         "shared": "Udostępniono aplikacji przestrzeni roboczej {{app}} plik {{file}}",
-        "taken": "Cofnięto aplikacji przestrzeni roboczej {{app}} dostęp do pliku {{file}}"
+        "taken": "Cofnięto aplikacji przestrzeni roboczej {{app}} dostęp do pliku {{file}}",
+        "sharedUnnamed": "Udostępniono aplikacji przestrzeni roboczej {{app}} plik",
+        "takenUnnamed": "Cofnięto aplikacji przestrzeni roboczej {{app}} dostęp do pliku"
       },
       "workspaceAppAccount": {
         "connected": "Połączono konto {{account}} aplikacji przestrzeni roboczej {{app}}",

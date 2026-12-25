@@ -4,6 +4,7 @@ import type { FakeState } from "../../test/fake-api";
 import {
   type FakeAppActivity,
   type FakeExecution,
+  fakeAppEntry,
   fakeExecution,
   fakeFailedStep,
   fakeFailure,
@@ -254,6 +255,70 @@ export const TabWorstCase = at(
     ],
   },
   { app: { app: LONG_APP }, access: { ...STARTS, runs: LONG_LISTENERS } },
+);
+
+/** What was changed of it and what it did by itself, as the audit log has it (ADR 0414 §12). */
+const ANA = { id: "u-ana", name: "Ana Souza" };
+const ADA = { type: "agent" as const, id: "a-ada", name: "Ada" };
+const about = (over: Record<string, unknown> = {}) => ({ app: "Orders", handle: "orders", ...over });
+const SALES = { channelId: "c-sales", channel: { id: "c-sales", name: "sales", kind: "channel" as const } };
+const ENTRIES = [
+  fakeAppEntry("posted", { at: ago(1), action: "workspace_app.posted", details: about(), onBehalfOf: ANA, ...SALES }),
+  fakeAppEntry("notified", { at: ago(2), details: about({ people: 12, waits: true }) }),
+  fakeAppEntry("resumed", {
+    at: ago(2.5),
+    actor: { type: "person", ...ANA },
+    action: "workspace_app.resumed",
+    details: about(),
+  }),
+  fakeAppEntry("stopped", {
+    at: ago(3),
+    actor: { type: "system", id: null, name: null },
+    action: "workspace_app.paused",
+    details: about({ reason: "killed" }),
+  }),
+  fakeAppEntry("live", {
+    at: ago(27),
+    actor: ADA,
+    action: "workspace_app.version_live",
+    details: about({ version: 1 }),
+    onBehalfOf: ANA,
+  }),
+  fakeAppEntry("made", {
+    at: ago(28),
+    actor: ADA,
+    action: "workspace_app.created",
+    details: about(),
+    onBehalfOf: ANA,
+  }),
+];
+const auditRow = ".audit-row";
+export const Entries = at(TAB, { audit: ENTRIES }, { play: shows(auditRow) });
+/** An app's post, opened: who was using it then, and where it went. */
+export const EntryOpen = at(
+  TAB,
+  { audit: ENTRIES },
+  {
+    play: async () => {
+      await userEvent.click(await found(auditRow));
+      await found(".audit-panel__facts");
+    },
+  },
+);
+/** Long names, and more of them than a page holds. */
+export const EntriesWorstCase = at(
+  TAB,
+  {
+    audit: Array.from({ length: 45 }, (_, i) =>
+      fakeAppEntry(`e-${i}`, {
+        at: ago(i * 5),
+        actor: { type: "app", id: LONG_APP.id, name: LONG_NAME },
+        details: { app: LONG_NAME, handle: "orders", people: 12_840, waits: i % 2 === 0 },
+        onBehalfOf: { id: "u-long", name: "Bartholomew Featherstonehaugh-Cholmondeley de Vasconcelos e Silva" },
+      }),
+    ),
+  },
+  { app: { app: LONG_APP }, play: shows(auditRow) },
 );
 
 const LIST = `${APP}/executions`;

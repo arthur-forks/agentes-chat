@@ -1,6 +1,7 @@
 import {
   useResumeAppMessages,
   useWorkspaceAppActivity,
+  useWorkspaceAppAudit,
   useWorkspaceAppSockets,
   type WorkspaceAppActivity,
 } from "@agenteschat/client";
@@ -15,6 +16,7 @@ import { Button, Chip, CountChip, EmptyState, List, Section, SettingNote } from 
 import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
+import { AuditLog } from "@/components/Audit";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { useToast } from "@/lib/toast";
@@ -38,7 +40,24 @@ export function ActivityTab({ app }: { app: string }) {
     <div className="app-tools">
       {!data.readsAll && <Outsider app={data.app.id} />}
       <Activity activity={data} />
+      <Audit app={app} />
     </div>
+  );
+}
+
+/**
+ * Its own entries of the workspace's audit log (ADR 0414 §12): what was changed of it, and what it did by itself. The
+ * first is that it was made, so only an app older than that entry has none.
+ */
+function Audit({ app }: { app: string }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const audit = useWorkspaceAppAudit(org.id, app);
+  if (audit.data?.pages[0]?.rows.length === 0) return null;
+  return (
+    <Section title={t("settings.section.audit")}>
+      <AuditLog audit={audit} loadingRows={3} empty={null} />
+    </Section>
   );
 }
 
@@ -50,7 +69,7 @@ function Activity({ activity }: { activity: WorkspaceAppActivity }) {
   const { open, closed } = appConnections(useWorkspaceAppSockets(org.id, app.handle).data?.pages);
   const quiet = [listeners, schedules, webhooks, open, closed].every((some) => some.length === 0);
   if (states.length === 0 && needs.count === 0 && quiet)
-    return <EmptyState size="page" title={t("workspaceApps.activity.none")} />;
+    return <EmptyState size="inline" title={t("workspaceApps.activity.none")} />;
   const title = t("workspaceApps.activity.needs.title");
   const list = { to: "/org/$orgId/app-manage/$app/executions", params: { orgId: org.id, app: app.handle } } as const;
   return (

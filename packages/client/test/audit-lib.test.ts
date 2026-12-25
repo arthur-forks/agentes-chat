@@ -2,6 +2,7 @@ import { describe, expect, test } from "bun:test";
 import type { TFunction } from "i18next";
 import type { AuditRow } from "../src/api/types";
 import {
+  auditAsker,
   auditDetailEntries,
   auditHint,
   auditOutcome,
@@ -95,6 +96,28 @@ describe("Auditoria in words (web and phone)", () => {
     expect(auditSentence(t, gone, "en").text).toBe(
       "audit.change.pattern(audit.change.verb.deleted,audit.change.area.channel)",
     );
+  });
+
+  test("who asked for what an agent or an app did, and nobody for a person's own change", () => {
+    const actor = { type: "app" as const, id: "ap", name: "Orders" };
+    const post = { action: "workspace_app.posted", details: { app: "Orders" } };
+    expect(auditAsker(row({ actor, ...post }))?.name).toBe("Bia");
+    expect(auditSubLine(t, row({ actor, ...post }))).toContain("audit.behind.person(Bia)");
+    expect(auditAsker(row({ actor, ...post, onBehalfOf: null }))).toBeNull();
+    expect(auditAsker(row({ action: "workspace_app.created", details: { app: "Orders" } }))?.name).toBe("Bia");
+    expect(auditAsker(row({ actor: { type: "person", id: "u1", name: "Bia" }, ...post }))).toBeNull();
+    // A call says what is behind it: a routine's isn't its owner's asking.
+    expect(auditAsker(row({ details: { ...row().details, behind: "routine" } }))).toBeNull();
+  });
+
+  test("an app made, and a file given to it that I can't read", () => {
+    const said = (action: string, details: Record<string, unknown>) =>
+      auditSentence(t, row({ action, details: { app: "Orders", ...details } }), "en").text;
+    expect(said("workspace_app.created", {})).toBe("audit.change.workspaceAppState.created(Orders)");
+    expect(said("artifact.shared_with_app", { title: "Prices" })).toBe(
+      "audit.change.workspaceAppFile.shared(Orders,Prices)",
+    );
+    expect(said("artifact.shared_with_app", {})).toBe("audit.change.workspaceAppFile.sharedUnnamed(Orders)");
   });
 
   test("a call's title in the person's words, as its approval card says it, never the server's English", () => {

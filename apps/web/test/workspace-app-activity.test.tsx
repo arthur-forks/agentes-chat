@@ -8,6 +8,7 @@ import { createFakeApi, type FakeState, ORG_ID, seedState } from "./fake-api";
 import { notification } from "./fakes/notifications";
 import {
   type FakeAppActivity,
+  fakeAppEntry,
   fakeExecution,
   fakeFailedStep,
   fakeFailure,
@@ -128,6 +129,50 @@ describe("the Activity tab", () => {
     expect(asked(state, "joinAudience")).toEqual([[ORG_ID, "app-orders"]]);
     expect(words()).toContain("Order of Ana");
     expect(words()).not.toContain("Você não está entre quem pode usar este app");
+  });
+});
+
+describe("its entries of the audit log", () => {
+  const ana = { id: "u-ana", name: "Ana Souza" };
+
+  test("under what it does: what was changed of it and what it did, each opening with who asked", async () => {
+    const post = fakeAppEntry("post", {
+      action: "workspace_app.posted",
+      details: { app: "Orders", handle: "orders" },
+      channel: { id: "c-sales", name: "sales", kind: "channel" },
+      onBehalfOf: ana,
+    });
+    const pause = fakeAppEntry("pause", {
+      actor: { type: "person", ...ana },
+      action: "workspace_app.paused",
+      details: { app: "Orders", handle: "orders" },
+    });
+    await open(TAB, { audit: [post, pause], executions: [fakeExecution("1")] });
+    const [first, second] = ["Execuções", "Auditoria"].map((name) => screen().getByRole("region", { name }));
+    expect(first && second && first.compareDocumentPosition(second)).toBe(Node.DOCUMENT_POSITION_FOLLOWING);
+    const rows = region("Auditoria").getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]?.textContent).toContain("pedido por Ana Souza");
+    expect(rows[1]?.textContent).toContain("Ana Souza");
+    expect(rows[1]?.textContent).not.toContain("pedido por");
+    await press(/^Orders/, "button", region("Auditoria"));
+    const asker = screen().getByText("Quem pediu").closest("div");
+    expect(asker?.textContent).toContain("Ana Souza");
+  });
+
+  test("an app that never ran anything still shows them, a page at a time", async () => {
+    const audit = Array.from({ length: 25 }, (_, i) => fakeAppEntry(`e-${i}`));
+    const { state } = await open(TAB, { audit });
+    expect(words()).toContain("O trabalho que o app faz sozinho aparece aqui");
+    expect(region("Auditoria").getAllByRole("listitem")).toHaveLength(20);
+    await press("Carregar mais", "button", region("Auditoria"));
+    expect(region("Auditoria").getAllByRole("listitem")).toHaveLength(25);
+    expect(asked(state, "audit").at(-1)).toEqual([ORG_ID, "orders", "e-19"]);
+  });
+
+  test("whoever manages it outside its audience reads them too", async () => {
+    await open(TAB, { audit: [fakeAppEntry("one")], outside: ["orders"] });
+    expect(region("Auditoria").getAllByRole("listitem")).toHaveLength(1);
   });
 });
 

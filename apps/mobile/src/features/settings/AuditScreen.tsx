@@ -8,6 +8,7 @@ import {
   type AuditShow,
   auditActorName,
   auditApprovalText,
+  auditAsker,
   auditDetailEntries,
   auditHint,
   auditOutcome,
@@ -216,7 +217,7 @@ function byDay(rows: AuditRow[], day: (iso: string) => string): [string, AuditRo
 }
 
 /** One row: the face, "Ada criou uma tarefa", the line under it, and how it ended with the time. */
-function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
+export function AuditRowView({ row, time }: { row: AuditRow; time: string }) {
   const { t, i18n } = useTranslation();
   const { name, text } = auditSentence(t, row, i18n.language);
   const sub = auditSubLine(t, row, i18n.language);
@@ -302,7 +303,8 @@ export function AuditRowScreen({ id }: { id: string }) {
   const isCall = row.action === TOOL_CALL;
   const where = auditWhere(t, row);
   const connector = auditStr(row.details.connector);
-  const asked = isCall ? askedOf(t, row) : null;
+  const asker = auditAsker(row);
+  const asked = asker ? (asker.name ?? t("audit.removed")) : isCall ? withoutAsker(t, row) : null;
   const input = isCall ? (row.details.input as Record<string, unknown> | undefined) : undefined;
   const sent = input ? Object.entries(input) : [];
   const changeDetails = isCall ? [] : auditDetailEntries(row.details, row.action);
@@ -414,10 +416,9 @@ export function AuditRowScreen({ id }: { id: string }) {
   );
 }
 
-/** Who asked for a call: the person, the routine, or nobody (the agent on its own). */
-function askedOf(t: TFunction, row: AuditRow) {
+/** What a call that no person asked for came from: the routine, or nobody (the agent on its own). */
+function withoutAsker(t: TFunction, row: AuditRow) {
   const behind = auditStr(row.details.behind);
-  if (behind === "person" && row.onBehalfOf) return row.onBehalfOf.name ?? t("audit.removed");
   if (behind === "routine") {
     const routine = auditRoutine(row);
     return routine ? t("audit.panel.routine", { name: routine }) : t("audit.behind.routineAny");

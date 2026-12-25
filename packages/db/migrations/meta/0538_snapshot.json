@@ -1,6 +1,6 @@
 {
-  "id": "beb796eb-b68c-4ba0-bc48-4f9d9bd556cb",
-  "prevId": "ef6d100d-91c8-4720-8d72-6b2701366fed",
+  "id": "7c203257-f3ba-426c-a6ec-f7c8936ab9d3",
+  "prevId": "446d0a9e-9b4e-48ac-9de1-bfb27b813a17",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -30838,6 +30838,12 @@
         "on_behalf_of_user_id": {
           "name": "on_behalf_of_user_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

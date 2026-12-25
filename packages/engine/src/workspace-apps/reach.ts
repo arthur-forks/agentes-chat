@@ -22,6 +22,7 @@ import { type AppToolApproval, type AppToolKind, appToolKind, offerTool, toolRow
 import type { PlaceToApprove } from "./places/approved";
 import { bindPlace, type PlaceChoice } from "./places/bind";
 import { answersForPrivate } from "./places/held";
+import { endsDraft, trackReachApproved, trackShared } from "./product-events";
 import type { AppLevel } from "./seen";
 import { type SignInClient, type SignInView, signInView } from "./sign-in/clients";
 import { withSignIn } from "./sign-in/service";
@@ -309,12 +310,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return now ? { ...piece, now } : piece;
     },
     async approve(tx, piece, { app, by, choice }) {
-      const { name, history } = await bindPlace(tx, app, piece, choice.place, {
+      const { name, channelId, history } = await bindPlace(tx, app, piece, choice.place, {
         by,
         knowsPrivate: choice.knowsPrivate === true,
       });
       return {
         ...(name ? { place: name } : {}),
+        ...(channelId ? { placeChannelId: channelId } : {}),
         ...(piece.is === "channel" ? { history, posts: piece.posts === true } : {}),
       };
     },
@@ -381,20 +383,23 @@ export const audiencePiece = (who: ReachSubject, level: AppLevel, from?: AppLeve
 });
 
 /** Has the app open to them at this level, as `by` approved. */
-export const openTo = (
+export async function openTo(
   tx: Executor,
   app: Pick<ReachApp, "id" | "orgId">,
   who: ReachSubject,
   level: AppLevel,
   by: string,
-) =>
-  tx
+): Promise<void> {
+  const shares = await endsDraft(tx, app);
+  await tx
     .insert(workspaceAppAudience)
     .values({ orgId: app.orgId, appId: app.id, ...subjectColumns(who), level, approvedByUserId: by })
     .onConflictDoUpdate({
       target: [workspaceAppAudience.appId, workspaceAppAudience.userId, workspaceAppAudience.roleId],
       set: { level, approvedByUserId: by, approvedAt: new Date() },
     });
+  if (shares) await trackShared(tx, app, by);
+}
 
 const subjectColumns = (who: ReachSubject) => ({
   userId: who.type === "person" ? who.id : null,
@@ -547,4 +552,6 @@ export async function auditReach(
     target: { type: "workspace_app", id: app.id },
     details: { app: app.name, handle: app.handle, ...asked, ...(await nameOf(tx, piece)), ...more },
   });
+  // A tool's is told as it is offered (`offerTool`).
+  if (what === "approved" && by.userId) await trackReachApproved(tx, app, by.userId, piece.kind);
 }

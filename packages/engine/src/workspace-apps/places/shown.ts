@@ -144,7 +144,8 @@ export async function shareFileWithApps(
           actor: { type: "person", id: userId },
           action,
           target: { type: "artifact", id: file.id },
-          details: { app: known.find((app) => app.id === id)?.name, appId: id, title: file.title },
+          appId: id,
+          details: { app: known.find((app) => app.id === id)?.name, title: file.title },
         });
   });
   return fileApps(db, orgId, userId, file.id);

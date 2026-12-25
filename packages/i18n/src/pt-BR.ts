@@ -21661,6 +21661,7 @@ export const ptBR = {
         secretReplaced: "Trocou o segredo do webhook {{webhook}} do app do workspace {{app}}",
       },
       workspaceAppState: {
+        created: "Criou o app do workspace {{app}}",
         paused: "Pausou o app do workspace {{app}}",
         resumed: "Retomou o app do workspace {{app}}",
         archived: "Arquivou o app do workspace {{app}}",
@@ -21738,6 +21739,8 @@ export const ptBR = {
       workspaceAppFile: {
         shared: "Compartilhou {{file}} com o app do workspace {{app}}",
         taken: "Deixou de compartilhar {{file}} com o app do workspace {{app}}",
+        sharedUnnamed: "Compartilhou um arquivo com o app do workspace {{app}}",
+        takenUnnamed: "Deixou de compartilhar um arquivo com o app do workspace {{app}}",
       },
       workspaceAppAccount: {
         connected: "Conectou a conta {{account}} do app do workspace {{app}}",

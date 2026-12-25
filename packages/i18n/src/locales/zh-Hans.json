@@ -20023,6 +20023,7 @@
         "secretReplaced": "更换了工作区应用 {{app}} 的 Webhook {{webhook}} 的密钥"
       },
       "workspaceAppState": {
+        "created": "创建了工作区应用 {{app}}",
         "paused": "暂停了工作区应用 {{app}}",
         "resumed": "恢复运行了工作区应用 {{app}}",
         "archived": "归档了工作区应用 {{app}}",
@@ -20102,7 +20103,9 @@
       },
       "workspaceAppFile": {
         "shared": "将 {{file}} 共享给工作区应用 {{app}}",
-        "taken": "不再将 {{file}} 共享给工作区应用 {{app}}"
+        "taken": "不再将 {{file}} 共享给工作区应用 {{app}}",
+        "sharedUnnamed": "将一个文件共享给工作区应用 {{app}}",
+        "takenUnnamed": "不再将一个文件共享给工作区应用 {{app}}"
       },
       "workspaceAppAccount": {
         "connected": "连接了工作区应用 {{app}} 的账号 {{account}}",

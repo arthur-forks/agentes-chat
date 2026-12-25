@@ -3477,15 +3477,22 @@
     {
       "idx": 537,
       "version": "7",
-      "when": 1798159489280,
+      "when": 1798163365185,
       "tag": "0537_workspace_apps",
       "breakpoints": true
     },
     {
       "idx": 538,
       "version": "7",
-      "when": 1798159502507,
+      "when": 1798163377925,
       "tag": "0538_workspace_app_put_away_index",
+      "breakpoints": true
+    },
+    {
+      "idx": 539,
+      "version": "7",
+      "when": 1798163391060,
+      "tag": "0539_workspace_app_audit_index",
       "breakpoints": true
     }
   ]

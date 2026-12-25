@@ -20011,6 +20011,7 @@
         "secretReplaced": "Mengganti rahasia webhook {{webhook}} dari aplikasi ruang kerja {{app}}"
       },
       "workspaceAppState": {
+        "created": "Membuat aplikasi ruang kerja {{app}}",
         "paused": "Menjeda aplikasi ruang kerja {{app}}",
         "resumed": "Melanjutkan aplikasi ruang kerja {{app}}",
         "archived": "Mengarsipkan aplikasi ruang kerja {{app}}",
@@ -20090,7 +20091,9 @@
       },
       "workspaceAppFile": {
         "shared": "Membagikan {{file}} ke aplikasi ruang kerja {{app}}",
-        "taken": "Berhenti membagikan {{file}} ke aplikasi ruang kerja {{app}}"
+        "taken": "Berhenti membagikan {{file}} ke aplikasi ruang kerja {{app}}",
+        "sharedUnnamed": "Membagikan sebuah file ke aplikasi ruang kerja {{app}}",
+        "takenUnnamed": "Berhenti membagikan sebuah file ke aplikasi ruang kerja {{app}}"
       },
       "workspaceAppAccount": {
         "connected": "Menghubungkan akun {{account}} milik aplikasi ruang kerja {{app}}",

@@ -73,7 +73,8 @@ export function answerPosts(
       const target = what === "reply" ? asked.to : asked.post;
       if (what !== "post" && !isId(target)) throw new NoSuchPost(target);
       const texts = ["posts", what, asked.need, ...(what === "post" ? [] : [target])];
-      const how = { place, once: asking.step && writeOf(asking.step, texts, asked.nth ?? 0), over: asking.over };
+      const once = asking.step && writeOf(asking.step, texts, asked.nth ?? 0);
+      const how = { place, once, over: asking.over, by: asking.caller.person?.id };
       if (what === "delete") {
         await deletePost(deps, app, target, how);
         return Response.json(null);

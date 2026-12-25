@@ -30,10 +30,22 @@
   get their signal and grace on a pause, an archive and a hold, and none on a suspension (§1 to §5, ADR 0407). A webhook paused, by the platform, and resumed, its address and its secret made anew are entries too, and
   an Archived app's webhooks, a suspended workspace's and those of one being deleted answer 404 and keep nothing
   (`listening` in `packages/engine/src/workspace-apps/webhooks/receive.ts`, where the App hold is asked for once it is
-  written). An app's states are entries of the audit log (§12), a person's act by its name and a
-  pause of the platform's with its reason. An app is an actor of the
-  log (`app` in `packages/engine/src/audit.ts`), so far for what it notified (how many people, never the words) and for each
-  post it made, edited or deleted (in which channel and how many files, never the words). Its posts stay with the name it had
+  written). An app's states are entries of the audit log (§12), its making by the agent for the person who asked, a
+  person's act by its name and a pause of the platform's with its reason. An app is an actor of the
+  log (`app` in `packages/engine/src/audit.ts`) for what it notified (how many people, never the words) and for each
+  post it made, edited or deleted (in which channel and how many files, never the words), with the person whose call it was
+  in when it did, and nobody for a schedule's or a webhook's. Every entry about an app or by one carries its id in
+  `audit_log.app_id`, worked out in `recordAudit` from the actor or the target. Whatever is about an app under another target
+  gives `appId`, or it is missing from the app's list. That list is `listAppAudit` in
+  `packages/engine/src/workspace-apps/audit-list.ts` (`GET …/workspace-apps/{app}/audit`), at the foot of the manage page's
+  Activity tab, on the web and the phone. It leaves out every action that starts with `workspace_app.own_`: whatever a person
+  comes to lend names its entries so. It names no private channel its reader doesn't know of, and no file they can't
+  read. A pause for the day's computing is one entry of the workspace's, not each app's, and an entry from before the
+  column is in no app's list. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
+  `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Each entry and event of what isn't
+  written yet comes with it: the app deleted (whose entries stay, for `app_id` is no foreign key), an App hold shown, an
+  App package in and out, the "Apps" switch, Visits and who took control (ADR 0411), a Lent view (ADR 0409 §7), and
+  `app_deleted` and `app_created` from a package. Its posts stay with the name it had
   last (§6: table `workspace_app_posts`), and so do their files. A Sign-in
   client saved, replaced and removed is an entry with its host and its client ID, the operator reads how many a workspace has
   (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). A person's

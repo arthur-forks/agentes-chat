@@ -1,6 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import {
   type FakeAppActivity,
+  fakeAppEntry,
   fakeExecution,
   fakeFailedStep,
   fakeFailure,
@@ -25,6 +26,7 @@ import {
 } from "../render";
 
 const { AppManageScreen, AppManageTabScreen } = await import("../../src/features/workspace-apps/AppManage");
+const { AuditRowScreen } = await import("../../src/features/settings/AuditScreen");
 const { AppExecutionScreen, AppStepScreen } = await import("../../src/features/workspace-apps/AppExecution");
 const { AppExecutionsScreen, EveryExecutionScreen, HaltedTogetherScreen } = await import(
   "../../src/features/workspace-apps/AppExecutions"
@@ -87,6 +89,33 @@ describe("the Activity screen", () => {
     expect(calls(state, "joinAudience")).toHaveLength(1);
     expect(words()).toContain("Order of Ana");
     expect(controls()).not.toContain("Add me to its audience");
+  });
+});
+
+describe("its entries of the audit log", () => {
+  test("under what it does, each with a screen that says who asked, and further back on a press", async () => {
+    const post = fakeAppEntry("post", {
+      action: "workspace_app.posted",
+      details: { app: "Orders", handle: "orders" },
+      onBehalfOf: { id: "u-ana", name: "Ana Souza" },
+    });
+    const audit = [post, ...Array.from({ length: 24 }, (_, i) => fakeAppEntry(`e-${i}`))];
+    const state = stateOf({ audit });
+    await show(
+      <>
+        <AppManageTabScreen app="orders" tab="activity" />
+        <AuditRowScreen id="post" />
+      </>,
+      { state },
+    );
+    const rows = () => controls().filter((name) => name.startsWith("Orders "));
+    expect(rows()).toHaveLength(20);
+    expect(rows()[0]).toContain("asked by Ana Souza");
+    await press("Load more");
+    expect(rows()).toHaveLength(25);
+    expect(calls(state, "audit").at(-1)?.[2]).toBe("e-18");
+    await press(/asked by Ana Souza/);
+    expect(phone.opened).toEqual(["/settings/audit/post"]);
   });
 });
 

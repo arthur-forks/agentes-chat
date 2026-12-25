@@ -50405,6 +50405,9 @@
   "audit.change.workspaceAppWebhook.secretReplaced": {
     "value": "Replaced the secret of the webhook {{webhook}} of the Workspace app {{app}}"
   },
+  "audit.change.workspaceAppState.created": {
+    "value": "Made the Workspace app {{app}}"
+  },
   "audit.change.workspaceAppState.paused": {
     "value": "Paused the Workspace app {{app}}"
   },
@@ -50611,6 +50614,12 @@
   },
   "audit.change.workspaceAppFile.taken": {
     "value": "Stopped sharing {{file}} with the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFile.sharedUnnamed": {
+    "value": "Shared a file with the Workspace app {{app}}"
+  },
+  "audit.change.workspaceAppFile.takenUnnamed": {
+    "value": "Stopped sharing a file with the Workspace app {{app}}"
   },
   "audit.change.workspaceAppAccount.connected": {
     "value": "Connected the account {{account}} of the Workspace app {{app}}"

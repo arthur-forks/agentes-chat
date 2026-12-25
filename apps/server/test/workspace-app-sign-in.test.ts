@@ -3,8 +3,15 @@ import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { singleStoreResolver } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { and, eq, schema } from "@agenteschat/db";
-import { submitAppVersion } from "@agenteschat/engine";
+import {
+  enableProductEvents,
+  forgetAppsUsed,
+  PRODUCT_EVENT_JOB,
+  type ProductEventPayload,
+  submitAppVersion,
+} from "@agenteschat/engine";
 import { source } from "../../../packages/adapters/test/app-build-contract";
+import { until } from "../../../packages/engine/test/stream-fixtures";
 import type { AppExtras } from "../src/routes/app/extras";
 import { fakeAppDatabases } from "./fake-app-databases";
 import { type Browser, browser, createTestServer, joinByInvitation, signUp, type TestServer } from "./harness";
@@ -32,7 +39,7 @@ afterEach(async () => {
 });
 
 /** A workspace whose one app signs in at a service, with the client its owner pasted. */
-async function desk(index = INDEX) {
+async function desk(index = INDEX, more: Record<string, string> = {}) {
   const codes: string[] = [];
   const appSignInWire = {
     tokens: async (_url: string, _client: unknown, params: Record<string, string>) => {
@@ -66,7 +73,7 @@ async function desk(index = INDEX) {
       orgId,
       appId: app?.id ?? "",
       base: null,
-      files: source({ "index.ts": index }),
+      files: source({ "index.ts": index, ...more }),
       message: "First",
       by: { userId: user?.id ?? null },
     },
@@ -215,6 +222,28 @@ describe("signing in at a service for an app's account", () => {
       ended: "denied",
       returnTo: "/org/x",
     });
+  });
+
+  test("whoever meets the card in place of the page uses the app, to product analytics, once they answered it", async () => {
+    const page = { "page.tsx": "export default function Page() { return <p>here</p>; }" };
+    const { db, org, owner } = await desk(INDEX.replace('scope: "app"', 'scope: "person"'), page);
+    enableProductEvents(true);
+    forgetAppsUsed();
+    const used = async () => {
+      const jobs = await db.select().from(schema.outbox).where(eq(schema.outbox.kind, PRODUCT_EVENT_JOB));
+      return jobs.flatMap(({ payload }) => (payload as unknown as ProductEventPayload).items.map(({ event }) => event));
+    };
+    try {
+      const files = `${org}/workspace-apps/files`;
+      const opened = await (await owner(`${files}/page`)).json();
+      expect(opened).toMatchObject({ page: { version: 1 }, lending: { shows: "card" } });
+      await Bun.sleep(20);
+      expect(await used()).toEqual([]);
+      expect((await owner(`${files}/lending/answered`, { json: { accounts: ["drive"] } })).status).toBe(204);
+      await until(async () => (await used()).includes("app_used"), "the event is queued");
+    } finally {
+      enableProductEvents(false);
+    }
   });
 
   test("a person's own account: the app asks for it, they lend it as they sign in, change how, and take it back", async () => {

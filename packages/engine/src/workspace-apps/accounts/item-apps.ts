@@ -51,7 +51,7 @@ export async function takeAppOffItem(
 ): Promise<void> {
   await db.transaction(async (tx) => {
     const pointing = await tx
-      .select({ id: accounts.id, revision: accounts.revision })
+      .select({ id: accounts.id, revision: accounts.revision, lentBy: accounts.personUserId })
       .from(fields)
       .innerJoin(accounts, eq(accounts.id, fields.accountId))
       .where(and(eq(fields.orgId, orgId), eq(fields.vaultItemId, itemId), eq(accounts.appId, appId)))
@@ -71,6 +71,8 @@ export async function takeAppOffItem(
       action: "vault.app_removed",
       target: { type: "vault", id: itemId },
       details: { appId },
+      // In the app's own list too, unless all it lost was lent: that is between the app and who lent it.
+      ...(pointing.some(({ lentBy }) => lentBy === null) ? { appId } : {}),
     });
   });
 }

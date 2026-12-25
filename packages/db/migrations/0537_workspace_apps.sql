@@ -825,6 +825,7 @@ CREATE TABLE "workspace_apps" (
 -- deploy-safe: nothing deletes a connection's row but its workspace going, which takes its rules with its agents
 ALTER TABLE "approval_rules" DROP CONSTRAINT "approval_rules_connection_id_connector_connections_id_fk";
 --> statement-breakpoint
+ALTER TABLE "audit_log" ADD COLUMN "app_id" uuid;--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "apps_paused_until" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "limit_apps" integer;--> statement-breakpoint
 ALTER TABLE "organizations" ADD COLUMN "limit_app_seconds_per_day" integer;--> statement-breakpoint

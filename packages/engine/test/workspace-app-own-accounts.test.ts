@@ -20,6 +20,7 @@ import {
   drainOutbox,
   lendOwnAccount,
   listAppAccounts,
+  listAppAudit,
   listLentApps,
   makeVersionLive,
   openAppPage,
@@ -288,6 +289,10 @@ describe("also when I'm away", () => {
     expect(await a.call("names")).toBe(`name-of-${ana}`);
     expect((await theirs(ana)).own).toMatchObject({ away: false });
     expect(await audited("level_changed")).toMatchObject([{ level: "in_use", from: "away" }]);
+    // Not even its owner reads of it among the app's own entries.
+    const { rows } = await listAppAudit(a.f.db, a.asking);
+    expect(rows.length).toBeGreaterThan(0);
+    expect(rows.filter(({ action }) => action.includes("own_account"))).toEqual([]);
   });
 
   test("the app calls it dead: its person is told, whoever owns the app is not, and nobody else's is", async () => {

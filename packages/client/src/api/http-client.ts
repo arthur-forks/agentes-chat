@@ -2054,6 +2054,8 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       accountItems: async (orgId) =>
         (await request<{ items: WorkspaceAppAccountItem[] }>(`${org(orgId)}/workspace-app-account-items`)).items,
       activity: (orgId, app) => request<WorkspaceAppActivity>(`${org(orgId)}/workspace-apps/${enc(app)}/activity`),
+      audit: (orgId, app, page) =>
+        request<AuditPage>(`${org(orgId)}/workspace-apps/${enc(app)}/audit`, { query: { ...page } }),
       joinAudience: async (orgId, app) => {
         await request(`${org(orgId)}/workspace-apps/${enc(app)}/audience/me`, { json: {} });
       },

@@ -1,6 +1,7 @@
 import {
   useResumeAppMessages,
   useWorkspaceAppActivity,
+  useWorkspaceAppAudit,
   useWorkspaceAppSockets,
   type WorkspaceAppActivity,
 } from "@agenteschat/client";
@@ -16,6 +17,7 @@ import { useTranslation } from "react-i18next";
 import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
 import { appExecutionHref, appExecutionsHref, appListenerHref, appScheduleHref, appWebhookHref } from "../links/logic";
+import { AuditRowView } from "../settings/AuditScreen";
 import { Gap } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -167,6 +169,40 @@ export function AppActivity({ app }: { app: string }) {
           ) : null}
         </>
       )}
+      <Audit app={app} />
+    </>
+  );
+}
+
+/**
+ * Its own entries of the workspace's audit log (ADR 0414 §12): what was changed of it, and what it did by itself. The
+ * first is that it was made, so only an app older than that entry has none.
+ */
+function Audit({ app }: { app: string }) {
+  const { t, i18n } = useTranslation();
+  const audit = useWorkspaceAppAudit(useOrgId(), app);
+  const rows = audit.data?.pages.flatMap((page) => page.rows) ?? [];
+  if (audit.data && rows.length === 0) return null;
+  return (
+    <>
+      <GroupedHeader>{t("settings.section.audit")}</GroupedHeader>
+      {audit.isPending ? <SkeletonList rows={3} /> : null}
+      {audit.isError && !audit.data ? <LoadFailed onRetry={() => void audit.refetch()} /> : null}
+      {rows.length > 0 ? (
+        <GroupedList>
+          {rows.map((row) => (
+            <AuditRowView key={row.id} row={row} time={whenAt(t, i18n.language, row.at)} />
+          ))}
+          {audit.hasNextPage ? (
+            <GroupedRow
+              label={t("audit.loadMore")}
+              accent
+              disabled={audit.isFetchingNextPage}
+              onPress={() => void audit.fetchNextPage()}
+            />
+          ) : null}
+        </GroupedList>
+      ) : null}
     </>
   );
 }

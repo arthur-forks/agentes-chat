@@ -73,6 +73,13 @@ html:not([data-pointer]) .audit-row:focus-visible {
 .audit-row__sub:empty {
   display: none;
 }
+/* With no line under it, a sentence takes that line for itself before it is cut. */
+.audit-row__title:has(+ .audit-row__sub:empty) {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  white-space: normal;
+}
 /* Its own column, the last: a row without an outcome leaves the chip's cell empty, never the time on a line alone. */
 .audit-row__time {
   grid-column: -2;
@@ -110,6 +117,12 @@ html:not([data-pointer]) .audit-row:focus-visible {
 .audit-face--xs {
   width: 20px;
   height: 20px;
+}
+
+/* A person's or an agent's own face, which draws its plate itself. */
+.audit-face--who {
+  background: none;
+  border-radius: 0;
 }
 
 /* How it ended: the chip stays neutral, the icon says it. */

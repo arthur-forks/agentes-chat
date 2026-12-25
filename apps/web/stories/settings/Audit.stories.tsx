@@ -36,7 +36,7 @@ export const ByAnApp: StoryObj = settingsScreen(`/org/${ORG_ID}/settings/audit`,
     audit: [
       told("a-1", "Contracts"),
       told("a-2", "Quarterly supplier contracts and price changes", {
-        details: { app: "", people: 1284, waits: false, behind: "person" },
+        details: { app: "", people: 1284, waits: false },
         onBehalfOf: { id: "u-joao", name: "Maximiliana Vasconcellos de Albuquerque" },
       }),
     ],

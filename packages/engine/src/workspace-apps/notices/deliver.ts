@@ -146,7 +146,6 @@ export async function deliverAppNotice(deps: AppNoticeDeps, app: AppRef, key: st
           handle: found.handle,
           people: reached,
           waits: notice.waits,
-          ...(notice.by ? { behind: "person" } : {}),
         },
       });
   });

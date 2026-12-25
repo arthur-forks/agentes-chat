@@ -1,5 +1,5 @@
 {
-  "id": "ef6d100d-91c8-4720-8d72-6b2701366fed",
+  "id": "446d0a9e-9b4e-48ac-9de1-bfb27b813a17",
   "prevId": "a70f63a1-0ba2-4203-a1ea-2a46535193cf",
   "version": "7",
   "dialect": "postgresql",
@@ -30821,6 +30821,12 @@
         "on_behalf_of_user_id": {
           "name": "on_behalf_of_user_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "app_id": {
+          "name": "app_id",
+          "type": "uuid",
           "primaryKey": false,
           "notNull": false
         },

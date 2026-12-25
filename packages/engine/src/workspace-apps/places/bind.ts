@@ -60,7 +60,7 @@ export async function bindPlace(
   piece: PlaceToApprove,
   choice: PlaceChoice | undefined,
   { by, knowsPrivate }: { by: string; knowsPrivate: boolean },
-): Promise<{ name: string | null; history: boolean }> {
+): Promise<{ name: string | null; channelId?: string; history: boolean }> {
   const its = and(eq(places.appId, app.id), eq(places.need, piece.need));
   const others = await tx.$count(places, and(eq(places.appId, app.id), sql`${places.need} <> ${piece.need}`));
   if (others >= APP_PLACES)
@@ -70,6 +70,7 @@ export async function bindPlace(
   const values = { orgId: app.orgId, appId: app.id, need: piece.need, kind: piece.is, approvedByUserId: by };
   let more: Partial<typeof places.$inferInsert> = {};
   let name: string | null = null;
+  let channelId: string | undefined;
   if (piece.is === "channel") {
     if (!choice?.channel || !UUID.test(choice.channel)) throw noPlace();
     // It never gets more than its source asks for.
@@ -83,13 +84,14 @@ export async function bindPlace(
         "workspace_app.private_channel",
       );
     name = channel.name;
+    channelId = channel.id;
     const [has] = await tx.select().from(places).where(its);
     // The same channel goes on as it is where nothing but posting is new: what it reads there, and its copy of it.
     const same = has?.channelId === channel.id && has.stopped === null ? has : undefined;
     if (same && piece.adds?.every((what) => what === "post")) {
       const approved = { postsFrom: new Date(), approvedByUserId: by, approvedAt: new Date() };
       await tx.update(places).set(approved).where(eq(places.id, same.id));
-      return { name, history: same.withHistory };
+      return { name, channelId, history: same.withHistory };
     }
     more = {
       channelId: channel.id,
@@ -118,7 +120,7 @@ export async function bindPlace(
   }
   await tx.delete(places).where(its);
   await tx.insert(places).values({ ...values, ...more });
-  return { name, history: more.withHistory === true };
+  return { name, channelId, history: more.withHistory === true };
 }
 
 /** Takes these places back, whatever Version runs, and answers with them. */
