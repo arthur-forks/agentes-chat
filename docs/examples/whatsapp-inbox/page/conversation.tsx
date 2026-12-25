@@ -237,8 +237,18 @@ function Answer({
   const { added, error } = useAdded(conversation.id, draft.files);
   // Pressed again after an error, the same answer is the same attempt: the first may have been kept, with its reply lost.
   const attempts = useRef({ of: "", is: "" });
-  const { until } = conversation;
-  if (!until || Date.parse(until) <= now)
+  const { go } = useRoute();
+  const { until, way, paired } = conversation;
+  if (way === "phone" && !paired)
+    return (
+      <Alert
+        title="The phone they wrote to isn't paired"
+        actions={<Button onPress={() => go("/setup/phone")}>See the phone</Button>}
+      >
+        Once it is paired with this inbox again they can be answered here. Until then only the phone itself can.
+      </Alert>
+    );
+  if (way === "meta" && (!until || Date.parse(until) <= now))
     return (
       <Alert title="WhatsApp takes no answer now">
         They last wrote more than 24 hours ago. Until they write again only a template that Meta approved may go out,
@@ -289,9 +299,11 @@ function Answer({
           onAdd={(files) => onDraft((now) => ({ ...now, files: [...now.files, ...files] }))}
         />
       </Form>
-      <span className="wa-until">
-        {`WhatsApp takes answers until ${date(until)}, ${time(until)}: 24 hours after they last wrote.`}
-      </span>
+      {until && (
+        <span className="wa-until">
+          {`WhatsApp takes answers until ${date(until)}, ${time(until)}: 24 hours after they last wrote.`}
+        </span>
+      )}
     </Stack>
   );
 }

@@ -38,12 +38,21 @@ const asked = {
 };
 const answered = { ...asked, id: "8", incoming: false, text: "Yes", by: "Ana Souza" };
 const accounts = { meta_app: "connected", number: "connected" };
-const setup = { accounts, number: "+1 555-010-0000", name: "Example Shop", on: true, heard: true };
+const setup = { accounts, number: "+1 555-010-0000", name: "Example Shop", on: true, heard: true, phone: null };
 const ANA = { id: "u_ana", name: "Ana Souza" };
 const tools = (messages: object[], until = inHours(23), has: object | null = null) => ({
   "inbox.list": { waiting: 0, conversations: [], more: false },
   "inbox.read": {
-    conversation: { id: "1", name: "Ada Example", number: "15550100001", waiting: true, has, until },
+    conversation: {
+      id: "1",
+      name: "Ada Example",
+      number: "15550100001",
+      waiting: true,
+      has,
+      until,
+      way: "meta",
+      paired: false,
+    },
     ...{ messages, earlier: false, seen: "9", addTo: "f1" },
   },
   "duty.who": { people: [] },
@@ -97,7 +106,7 @@ test("one that may have arrived is sent again only after a warning, one that did
 
 test("whoever only uses the app reads how the number is set up, and is offered no way to change it", async () => {
   const of = (level: "use" | "edit") => ({
-    ...{ route: "/setup", tools: tools([]), viewer: { ...ANA, level } },
+    ...{ route: "/setup/meta", tools: tools([]), viewer: { ...ANA, level } },
   });
   await show(Inbox, of("use"));
   expect([button("Connect the number again"), button("Turn on again")]).toEqual([null, null]);
@@ -224,4 +233,81 @@ test("the list says who is on duty, and lets whoever looks go on it and off it",
   expect(body().getByText("On duty: you, Bia Lima")).toBeTruthy();
   await press(button("End my duty") as Element);
   expect(askedFor(both.host, "call")).toEqual([["duty.set", { on: false }]]);
+});
+
+const paired = {
+  ...{ number: "15550100000", name: "Example Shop", state: "paired", wasPaired: true, code: null, codeUntil: null },
+  ...{ problem: null, downSince: null, history: { left: 0, lost: 0 } },
+};
+const byPhone = (phone: object | null, on = false) => ({ ...tools([]), "setup.state": { ...setup, on, phone } });
+
+test("whoever pairs a phone is told first what this way risks, and then reads the code to type", async () => {
+  const at = { route: "/setup/phone", viewer: { ...ANA, level: "edit" as const } };
+  const { host } = await show(Inbox, { ...at, tools: { ...byPhone(null), "phone.pair": null } });
+  expect(body().getByText(/may block a number that uses it/)).toBeTruthy();
+  await type(body().getByRole("textbox", { name: "Number" }), "+1 555 010 0000");
+  await press(button("Get a code") as Element);
+  expect(askedFor(host, "call")).toEqual([["phone.pair", { number: "+1 555 010 0000" }]]);
+  cleanup();
+  const asked = { ...paired, state: "asked", wasPaired: false, code: "ABCD2345", codeUntil: inHours(0.05) };
+  await show(Inbox, { ...at, tools: byPhone(asked) });
+  expect(body().getByText("ABCD-2345")).toBeTruthy();
+});
+
+test("whoever only uses the app sees that a phone is being paired, and can neither pair nor disconnect one", async () => {
+  const of = (phone: object | null) => ({
+    ...{ route: "/setup/phone", tools: byPhone(phone), viewer: { ...ANA, level: "use" as const } },
+  });
+  await show(Inbox, of(null));
+  expect(button("Get a code")).toBeNull();
+  cleanup();
+  await show(Inbox, of({ ...paired, state: "asked", code: null }));
+  expect([body().queryByText("Somebody is pairing it now") !== null, button("Cancel")]).toEqual([true, null]);
+  cleanup();
+  await show(Inbox, of(paired));
+  expect(button("Disconnect")).toBeNull();
+});
+
+test("a phone is disconnected only once asked twice, and one that can't be signed out can be forgotten", async () => {
+  const at = { route: "/setup/phone", viewer: { ...ANA, level: "edit" as const } };
+  const { host } = await show(Inbox, { ...at, tools: { ...byPhone(paired), "phone.unpair": null } });
+  await press(button("Disconnect") as Element);
+  expect(askedFor(host, "call")).toEqual([]);
+  await press(body().getAllByRole("button", { name: "Disconnect" }).at(-1) as Element);
+  expect(askedFor(host, "call")).toEqual([["phone.unpair", {}]]);
+  cleanup();
+  const leaving = await show(Inbox, {
+    ...at,
+    tools: { ...byPhone({ ...paired, state: "leaving" }), "phone.forget": null },
+  });
+  await press(button("I removed it on the phone") as Element);
+  expect(askedFor(leaving.host, "call")).toEqual([["phone.forget", {}]]);
+});
+
+test("the team reads where it answers that the phone is away, or has to be paired again", async () => {
+  await show(Inbox, { route: "/", tools: byPhone({ ...paired, downSince: inHours(-1) }) });
+  expect(body().getByText("WhatsApp can't be reached")).toBeTruthy();
+  cleanup();
+  const problem = "The phone removed this app from its linked devices";
+  await show(Inbox, { route: "/", tools: byPhone({ ...paired, state: "over", problem }) });
+  expect(body().getByText(/removed this app from its linked devices\. Nothing comes in/)).toBeTruthy();
+  cleanup();
+  // Nobody typed the code: there was nothing yet to answer by.
+  await show(Inbox, { route: "/", tools: byPhone({ ...paired, state: "over", wasPaired: false, problem }) });
+  expect(body().queryByText("The phone needs pairing again")).toBeNull();
+});
+
+test("by the phone an answer has no end of time, and without it there is nothing to answer with", async () => {
+  const of = (isPaired: boolean) => {
+    const its = tools([asked]);
+    const conversation = { ...its["inbox.read"].conversation, way: "phone", until: null, paired: isPaired };
+    return { route: "/inbox/1", tools: { ...its, "inbox.read": { ...its["inbox.read"], conversation } } };
+  };
+  await show(Inbox, of(true));
+  expect(field()).toBeTruthy();
+  expect(body().queryByText(/WhatsApp takes answers until/)).toBeNull();
+  cleanup();
+  await show(Inbox, of(false));
+  expect(body().queryByRole("textbox", { name: "Your answer" })).toBeNull();
+  expect(body().getByText("The phone they wrote to isn't paired")).toBeTruthy();
 });

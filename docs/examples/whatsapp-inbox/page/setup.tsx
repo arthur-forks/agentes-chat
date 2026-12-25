@@ -12,11 +12,13 @@ import {
   Stack,
   type ToolOutput,
   useCall,
+  useRoute,
   useViewer,
   useWatch,
   WatchView,
 } from "@agenteschat/app-kit";
 import type { ReactNode } from "react";
+import { called, PhonePlace, Unofficial } from "./phone";
 
 const APP = `
 1. Sign in at https://developers.facebook.com/apps with a Facebook account that may manage your business, and press **Create app**.
@@ -79,16 +81,94 @@ const LIMITS = `
 - What was said before the number was set up isn't here, nor are groups.
 - It calls version 27.0 of Meta's WhatsApp Cloud API.
 `;
+const BY_META = `
+WhatsApp's own way for a business: supported by Meta, and made to stay on.
+
+- It needs a business account at Meta, and about half an hour on Meta's pages.
+- The number is this inbox's alone. It can't be used in the WhatsApp or WhatsApp Business app at the same time.
+- An answer can go out for 24 hours after the person last wrote, and no later.
+- Meta charges for answers beyond a free amount each month.
+- What was said before isn't here.
+`;
+const NEITHER = `
+- Neither shows groups or channels, and neither takes calls.
+- From this inbox nobody can write first to somebody who never wrote.
+- A place or a contact that comes in shows as a line that says what it was.
+`;
+const BY_PHONE = `
+The inbox becomes one more linked device of a phone, as WhatsApp on a computer is.
+
+- It needs no account at Meta: a code typed on the phone is all.
+- The number stays in the app on the phone, and people can go on answering there too.
+- An answer can go out at any time, and nothing is charged.
+- Conversations from before come along, as far back as the phone hands them over.
+- The phone has to be used at least every 14 days, or WhatsApp signs its linked devices out.
+`;
 
 type Setup = ToolOutput<"setup.state">;
 
 export function SetupPlace() {
+  const { route } = useRoute();
+  if (route.startsWith("/setup/meta")) return <MetaPlace />;
+  if (route.startsWith("/setup/phone")) return <PhonePlace />;
+  return <Ways />;
+}
+
+/** The two ways a number connects, on one page: what one of them can't do is what people choose by. */
+function Ways() {
+  const setup = useWatch("setup.state", {});
+  const { go } = useRoute();
+  return (
+    <Page
+      title="Connect a number"
+      meta="Two ways lead to the same inbox. Both can be on at once, with a number each."
+      lead={<BackRow to="/" title="Conversations" />}
+    >
+      <WatchView watch={setup} skeleton={<Skeleton kind="cards" count={2} />}>
+        {({ on, name, number, phone }) => (
+          <Stack>
+            <Card
+              title="Meta's API"
+              icon="shield"
+              actions={
+                <Button variant={on || phone ? "quiet" : "main"} onPress={() => go("/setup/meta")}>
+                  {on ? "See its setup" : "Set it up"}
+                </Button>
+              }
+            >
+              <Stack gap={3}>
+                {on && <Stands>{`On: ${name}, ${number}`}</Stands>}
+                <Markdown text={BY_META} />
+              </Stack>
+            </Card>
+            <Card
+              title="A code typed on the phone"
+              icon="phone"
+              actions={<Button onPress={() => go("/setup/phone")}>{phone ? "See the phone" : "Pair a phone"}</Button>}
+            >
+              <Stack gap={3}>
+                {phone?.state === "paired" && <Stands>{`Paired: ${called(phone)}`}</Stands>}
+                <Unofficial />
+                <Markdown text={BY_PHONE} />
+              </Stack>
+            </Card>
+            <Card title="Neither of them" icon="info">
+              <Markdown text={NEITHER} />
+            </Card>
+          </Stack>
+        )}
+      </WatchView>
+    </Page>
+  );
+}
+
+function MetaPlace() {
   const setup = useWatch("setup.state", {});
   return (
     <Page
-      title="Set up the number"
+      title="Set up Meta's API"
       meta="Most of it happens on Meta's pages, whose words may differ a little from these."
-      lead={<BackRow to="/" title="Conversations" />}
+      lead={<BackRow to="/setup" title="Connect a number" />}
     >
       <WatchView watch={setup} skeleton={<Skeleton kind="cards" />}>
         {(state) => <Steps setup={state} />}
@@ -141,17 +221,21 @@ function Steps({ setup }: { setup: Setup }) {
   );
 }
 
+export function Stands({ children }: { children: string }) {
+  return (
+    <Row gap={1} wrap={false}>
+      <Icon name="check" tone="ok" />
+      <span>{children}</span>
+    </Row>
+  );
+}
+
 function Step(props: { n: number; title: string; text: string; stands?: string | null; children?: ReactNode }) {
   const { n, title, text, stands, children } = props;
   return (
     <Card title={`${n}. ${title}`}>
       <Stack gap={3}>
-        {stands && (
-          <Row gap={1} wrap={false}>
-            <Icon name="check" tone="ok" />
-            <span>{stands}</span>
-          </Row>
-        )}
+        {stands && <Stands>{stands}</Stands>}
         <Markdown text={text} />
         {children}
       </Stack>
