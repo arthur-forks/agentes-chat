@@ -1,5 +1,5 @@
 {
-  "id": "68998b2a-9e80-485c-9090-36b2754308ea",
+  "id": "aafefebd-9d1e-4e66-9f5c-7eba03575e16",
   "prevId": "c7b005a1-93f8-4417-bd40-97cfb9713670",
   "version": "7",
   "dialect": "postgresql",
@@ -30955,34 +30955,6 @@
           ],
           "isUnique": false,
           "where": "\"audit_log\".\"run_id\" is not null",
-          "concurrently": true,
-          "method": "btree",
-          "with": {}
-        },
-        "audit_log_app_idx": {
-          "name": "audit_log_app_idx",
-          "columns": [
-            {
-              "expression": "org_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "app_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"audit_log\".\"app_id\" is not null",
           "concurrently": true,
           "method": "btree",
           "with": {}

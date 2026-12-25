@@ -169,9 +169,9 @@ export const auditLog = pgTable(
     details: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     /** An agent's: the run it happened in. */
     runId: uuid(),
-    /** An agent's: the conversation it belongs to (a routine's: where it delivers). */
+    /** An agent's: the conversation it belongs to (a routine's: where it delivers). An app's: where it posted. */
     channelId: uuid(),
-    /** An agent's: the person behind the run (ADR 0053); null for a routine or nobody. */
+    /** An agent's: the person behind the run (ADR 0053); null for a routine or nobody. An app's: whose call it was in. */
     onBehalfOfUserId: text(),
     /** The Workspace app it is about, or that did it. No key to it: entries outlive their app. */
     appId: uuid(),
