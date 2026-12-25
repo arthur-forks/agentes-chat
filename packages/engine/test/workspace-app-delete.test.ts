@@ -2,11 +2,16 @@
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { eq, rowsOf, schema, sql } from "@agenteschat/db";
 import {
+  askAppDownload,
+  connectAppAccount,
   createWorkspaceApp,
+  deletedAppFiles,
   deleteWorkspaceApp,
   enqueueLeftAppDeletions,
   managedApps,
+  restoreAppFiles,
   setOrgStanding,
+  writeAppDownload,
 } from "../src/index";
 import { eraseApp } from "../src/workspace-apps/deletion/erase";
 import { logOutsOf, runLogOuts, servicesOf } from "../src/workspace-apps/deletion/log-out";
@@ -14,6 +19,7 @@ import { postedBy } from "../src/workspace-apps/posts/author";
 import { workOffDeletion } from "./deletion-work";
 import { type ExecutionsApp, executionsApp, executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 import { addMember } from "./fixtures";
+import { listenersApp, listens } from "./listeners-app";
 
 const sandbox = executionsSandbox();
 afterAll(() => sandbox.close());
@@ -212,6 +218,111 @@ export default defineApp({ name: "Long work", description: "Work that lasts", la
     await a.f.db.update(workspaceApps).set({ eraseFrom: new Date() });
     await work(120_000);
     expect(await isGone()).toBe(true);
+  });
+});
+
+describe("what was on its way as the app went", () => {
+  const slowCheck = `import { account, defineApp, secret, secrets } from "@agenteschat/app";
+export default defineApp({ name: "Long work", description: "Work that lasts", language: "en", tools: {}, accounts: {
+  phone: account({ scope: "app", hosts: ["phone.example.com"], auth: secrets({ key: secret({ label: "Key" }) }),
+    check: async (ctx) => { await ctx.accounts.phone.get(); await new Promise((done) => setTimeout(done, 1500)); return { as: "Ana" }; } }),
+} });`;
+  /** Deleted, with all of it taken away. */
+  const goes = async () => {
+    await remove();
+    await work();
+    expect(await isGone()).toBe(true);
+  };
+  const nothingLeft = async () => {
+    expect(await stored()).toEqual([]);
+    for (const table of [schema.workspaceAppVersions, schema.workspaceAppFiles, schema.workspaceAppAccounts])
+      expect(await a.f.db.$count(table)).toBe(0);
+  };
+  const stored = async () =>
+    (await (await a.deps.blobs.forConfig(a.f.org.id, null)).list("")).filter((key) => key.includes(a.app.id));
+  const index = { "index.ts": PRELUDE + SLOW, ...TABLES };
+
+  test("a build that runs ends with no such app, and leaves none of its files", async () => {
+    a = await executionsApp(sandbox, index);
+    const { promise: isBuilding, resolve: begun } = Promise.withResolvers<void>();
+    const { promise: end, resolve: finish } = Promise.withResolvers<void>();
+    const { build } = a.deps.appSandbox as NonNullable<typeof a.deps.appSandbox>;
+    a.deps.appSandbox = {
+      ...a.deps.appSandbox,
+      build: async (asked) => {
+        begun();
+        await end;
+        return build(asked);
+      },
+    } as typeof a.deps.appSandbox;
+    const second = refusal(a.submit({ ...index, "migrations/0002_more.sql": "create table more (id int);" }, 1));
+    await isBuilding;
+    await goes();
+    finish();
+    expect(await second).toBe("workspace_app.not_found");
+    await work();
+    await nothingLeft();
+  });
+
+  test("an account whose check runs isn't connected", async () => {
+    a = await executionsApp(sandbox, { "index.ts": slowCheck });
+    const given = { over: null, fields: { key: { value: "a key of the tests" } } };
+    const connecting = connectAppAccount(a.deps, a.asking, "phone", given);
+    await Bun.sleep(700);
+    await goes();
+    expect(await connecting).toEqual({ said: null, why: "unavailable" });
+    await nothingLeft();
+  });
+
+  test("a download that is being written is given up, with the parts of it", async () => {
+    a = await executionsApp(sandbox, index);
+    const { store } = await a.deps.blobs.forOrg(a.f.org.id);
+    const { promise: isWriting, resolve: begun } = Promise.withResolvers<void>();
+    const { promise: end, resolve: finish } = Promise.withResolvers<void>();
+    const put = store.parts.put;
+    store.parts.put = async (...asked) => {
+      begun();
+      await end;
+      return put(...asked);
+    };
+    await askAppDownload(a.deps, { ...a.asking, appId: a.app.id });
+    const [row] = await a.f.db.select().from(schema.workspaceAppDownloads);
+    const writing = writeAppDownload(a.deps, row?.id as string, { finalAttempt: true }).catch(() => {});
+    await isWriting;
+    await goes();
+    finish();
+    await writing;
+    await work();
+    await nothingLeft();
+  });
+
+  test("a deleted file that is restored is of no app that person has", async () => {
+    const keep = `(tools as Any).keep = mutation({ description: "Keeps files", input: any }, async (ctx) => {
+  await ctx.files.write("gone", "y"); await ctx.files.delete("gone"); });
+export default app({});`;
+    a = await executionsApp(sandbox, { "index.ts": PRELUDE + keep, ...TABLES });
+    await a.call("keep");
+    const [file] = (await deletedAppFiles(a.deps, a.asking)).files;
+    await remove();
+    expect(await refusal(restoreAppFiles(a.deps, a.asking, { id: file?.id as string }))).toBe(
+      "workspace_app.not_found",
+    );
+    await work();
+    await nothingLeft();
+  });
+
+  test("a Listener that writes ends, and no server starts it again", async () => {
+    const beats = `{ line: listener({}, async (ctx: Any) => {
+      for (;;) { await note(ctx, "beat"); await new Promise((done) => setTimeout(done, 20)); } }) }`;
+    const l = await listenersApp(sandbox, listens(beats));
+    a = l as unknown as ExecutionsApp;
+    await l.tick();
+    await l.until(async () => (await l.notes()).length > 3, "a beat");
+    await goes();
+    await l.after(60_000);
+    expect(await a.f.db.$count(schema.workspaceAppListeners)).toBe(0);
+    await nothingLeft();
+    l.first.its.vanish();
   });
 });
 

@@ -222,7 +222,7 @@ describe.if(SERVER !== undefined)("a deletion", () => {
       going(() => answered(app)),
       going(() => answered(app)),
       going(() => start(app, "writes", 5)),
-      going(() => processOutbox(handle.db, run, { workerId: "one", limit: 10 })),
+      going(() => processOutbox(handle.db, run, { workerId: "one" })),
     ];
     await Bun.sleep(1000);
     expect(ends).toEqual([]);
