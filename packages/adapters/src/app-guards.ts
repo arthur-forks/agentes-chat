@@ -890,6 +890,11 @@ export const APP_COMPUTING_NEAR = 0.8;
 export const APP_VISIT_MS = 15 * MINUTE;
 export const APP_VISIT_IDLE_MS = 10 * MINUTE;
 export const APP_VISIT_COMMANDS = 1000;
+/** What an agent in a Visit does at once at most: presses of a key, and how long it holds a button. Chosen, not yet measured. */
+export const APP_VISIT_PRESSES = 100;
+export const APP_VISIT_HOLD_MS = 30 * SECOND;
+/** The lines it reads of a page at once. Chosen, not yet measured. */
+export const APP_VISIT_SCREEN_LINES = 5000;
 /** A Visit that waits for a person, or for an agent to come to it, and one of them has (ADR 0411 §6). */
 export const APP_HAND_OFF_MS = 24 * 60 * MINUTE;
 /** What its card says the browser waits for, in characters. Chosen, not yet measured. */

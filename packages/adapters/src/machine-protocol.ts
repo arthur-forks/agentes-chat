@@ -4,6 +4,8 @@ import type { PageLayout, PageLayoutRequest, PageSnapshot } from "./page-layout"
 import type {
   VisitAnswer,
   VisitCommand,
+  VisitDrive,
+  VisitDriven,
   VisitFileTo,
   VisitHanded,
   VisitHeld,
@@ -1198,7 +1200,7 @@ export const VISITS_PROTOCOL = 128;
  */
 export const APP_FOLDER_PROTOCOL = 129;
 /**
- * `visit.hold`, `visit.look` and `visit.hand`: a Visit's browser is handed to a person or an agent (ADR 0411 §10). An older
+ * `visit.hold`, `visit.look`, `visit.hand` and `visit.drive`: a Visit's browser is handed to a person or an agent (ADR 0411 §10). An older
  * runner opens Visits still, and none of them can be handed over.
  */
 export const VISIT_HANDS_PROTOCOL = 130;
@@ -4512,6 +4514,8 @@ export type MachineRequest = (
   | { op: "visit.look"; visit: string; not?: string }
   /** `VISIT_HANDS_PROTOCOL`: what a person who has it does, or a step back in its page's history. */
   | { op: "visit.hand"; visit: string; events: BrowserInputEvent[]; back?: true }
+  /** `VISIT_HANDS_PROTOCOL`: one thing an agent who has it does or reads. The runner reads it anew (`readVisitDrive`). */
+  | { op: "visit.drive"; visit: string; drive: VisitDrive }
   /** `VISITS_PROTOCOL`: a one-use key for a value that is typed in this Visit (`VisitSecretCommand`). */
   | { op: "visit.key"; visit: string }
   /** `VISITS_PROTOCOL`: the profiles an app keeps here, the last used first. */
@@ -4698,6 +4702,7 @@ export const MACHINE_OPS: readonly MachineOp[] = [
   "visit.hold",
   "visit.look",
   "visit.hand",
+  "visit.drive",
   "visit.key",
   "visit.profiles",
   "visit.profile.delete",
@@ -4896,6 +4901,7 @@ export interface MachineReplies {
   "visit.hold": VisitHeld;
   "visit.look": VisitSeen;
   "visit.hand": VisitHanded;
+  "visit.drive": VisitDriven;
   "visit.key": { vaultKey: { keyId: string; publicKey: string; expiresAt: string } };
   "visit.profiles": { profiles: VisitProfile[] };
   /** False: there was none. */

@@ -301,6 +301,7 @@ export const OP_ROUTES: Readonly<Record<MachineOp, "machine" | "agent">> = {
   "visit.hold": "machine",
   "visit.look": "machine",
   "visit.hand": "machine",
+  "visit.drive": "machine",
   "visit.send": "machine",
   "visit.close": "machine",
   "visit.key": "machine",
@@ -2173,7 +2174,7 @@ export const VISITS_UNSUPPORTED = "This computer's runner can't open a browser f
 function doVisit(ctx: HandlerContext, req: VisitRequest) {
   if (!ctx.visits) throw new RunnerError("unsupported", VISITS_UNSUPPORTED);
   // What ends or lets go of something is done with the switch off too.
-  const adds = ["visit.open", "visit.do", "visit.key", "visit.look", "visit.hand"].includes(req.op);
+  const adds = ["visit.open", "visit.do", "visit.key", "visit.look", "visit.hand", "visit.drive"].includes(req.op);
   if (adds && !ctx.isManaged?.()) requireTool(ctx, "apps");
   return askVisits(ctx.visits, req);
 }
@@ -2189,6 +2190,8 @@ export function askVisits(visits: VisitsHere, req: VisitRequest) {
       return visits.look(req);
     case "visit.hand":
       return visits.hand(req);
+    case "visit.drive":
+      return visits.drive(req);
     case "visit.send":
       return visits.send(req);
     case "visit.key":

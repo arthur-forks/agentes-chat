@@ -716,6 +716,7 @@ export function isNewWork(request: MachineRequest) {
     case "visit.hold":
     case "visit.look":
     case "visit.hand":
+    case "visit.drive":
     case "visit.send":
     case "visit.close":
     // Pausing or resuming the computer itself: a resume must reach a paused one.

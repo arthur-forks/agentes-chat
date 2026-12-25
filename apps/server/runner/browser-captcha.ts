@@ -14,7 +14,28 @@ import { type Cdp, openCdp } from "./browser-layout";
 export const CAPTCHA_BINDING_MS = 90_000;
 const BRIDGE_MS = 8_000;
 const MAX_FRAMES = 64;
+const isDigest = (v: unknown) => typeof v === "string" && /^[a-f0-9]{64}$/.test(v);
 const INSTANCE_ATTRIBUTE = "data-agentes-captcha-instance";
+
+/** What the server asks for, as it has to be. */
+export const isCaptchaApply = (request: unknown): request is BrowserCaptchaApplyRequest =>
+  isObject(request) &&
+  typeof request.attemptId === "string" &&
+  request.attemptId.length >= 1 &&
+  request.attemptId.length <= 128 &&
+  isDigest(request.expectedFingerprint) &&
+  typeof request.widgetId === "string" &&
+  request.widgetId.length <= 64 &&
+  typeof request.token === "string" &&
+  request.token.length >= 1 &&
+  request.token.length <= 16_384 &&
+  (request.userAgent === undefined || (typeof request.userAgent === "string" && request.userAgent.length <= 512)) &&
+  Number.isSafeInteger(request.expiresAt) &&
+  (request.submit === undefined ||
+    (isObject(request.submit) &&
+      isDigest(request.submit.formFingerprint) &&
+      (request.submit.control === null ||
+        (Number.isInteger(request.submit.control) && Number(request.submit.control) >= 0))));
 
 export interface CaptchaBridge {
   open(

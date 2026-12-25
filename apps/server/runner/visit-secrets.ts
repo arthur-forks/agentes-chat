@@ -23,6 +23,7 @@ export class TypedSecrets {
   /** In small letters, as they are looked for in a page. */
   values: string[] = [];
   private pattern: RegExp | null = null;
+  private loose: RegExp | null = null;
 
   add(value: string) {
     const all = new Set(this.values);
@@ -31,7 +32,17 @@ export class TypedSecrets {
     // The longest first: one that is part of another leaves nothing of it.
     this.values = [...all].sort((a, b) => b.length - a.length);
     this.pattern = this.values.length > 0 ? new RegExp(this.values.map(escaped).join("|"), "giu") : null;
+    const apart = this.values.map((one) => [...one.replace(/\s+/g, "")].map(escaped).join("\\s*"));
+    this.loose = apart.length > 0 ? new RegExp(apart.join("|"), "giu") : null;
   }
+
+  /** Of what an agent reads of a page, where a value over several elements has a space or a line's end in between. */
+  maskWords = (text: string) => (this.loose ? text.replace(this.loose, MASK) : text);
+  /** Whether a typed value is anywhere in it. */
+  isIn = (value: unknown) => {
+    const text = JSON.stringify(value) ?? "";
+    return this.maskWords(text) !== text;
+  };
 
   mask<T extends VisitValue>(value: T): T;
   mask(value: VisitValue): VisitValue {

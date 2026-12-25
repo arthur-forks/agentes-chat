@@ -49,7 +49,13 @@ import type { PageLayoutRequest } from "@agenteschat/adapters/page-layout";
 import type { ControlBrowser, ControlBrowserDoing } from "@agenteschat/adapters/runner-control";
 import { CODE_VALUE, SECRET_NAME } from "@agenteschat/adapters/secret-box";
 import { vaultRuleLabel, vaultRuleMatches } from "@agenteschat/adapters/vault/site";
-import { applyCaptcha, type CaptchaBridge, type CaptchaObservation, detectCaptcha } from "./browser-captcha";
+import {
+  applyCaptcha,
+  type CaptchaBridge,
+  type CaptchaObservation,
+  detectCaptcha,
+  isCaptchaApply,
+} from "./browser-captcha";
 import { layoutPage, layoutRequestProblem, snapshotPage } from "./browser-layout";
 import { picturePage } from "./browser-picture";
 import type { BrowserPorts } from "./browser-ports";
@@ -3181,28 +3187,7 @@ export class BrowserManager {
       status: "refused" as const,
       reason,
     });
-    if (
-      typeof request.attemptId !== "string" ||
-      request.attemptId.length < 1 ||
-      request.attemptId.length > 128 ||
-      typeof request.expectedFingerprint !== "string" ||
-      !/^[a-f0-9]{64}$/.test(request.expectedFingerprint) ||
-      typeof request.widgetId !== "string" ||
-      request.widgetId.length > 64 ||
-      typeof request.token !== "string" ||
-      request.token.length < 1 ||
-      request.token.length > 16_384 ||
-      (request.userAgent !== undefined && (typeof request.userAgent !== "string" || request.userAgent.length > 512)) ||
-      !Number.isSafeInteger(request.expiresAt) ||
-      (request.submit !== undefined &&
-        (!isRecord(request.submit) ||
-          typeof request.submit.formFingerprint !== "string" ||
-          !/^[a-f0-9]{64}$/.test(request.submit.formFingerprint) ||
-          (request.submit.control !== null &&
-            !(Number.isInteger(request.submit.control) && request.submit.control >= 0))))
-    ) {
-      return bad("attempt");
-    }
+    if (!isCaptchaApply(request)) return bad("attempt");
     const agentId = String(agent.id ?? "");
     const session = this.sessions.get(agentId);
     if (!session) return bad("unavailable");

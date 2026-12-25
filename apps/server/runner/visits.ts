@@ -14,11 +14,13 @@ import { openSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import {
   isVisitProfileKey,
   readVisitCommand,
+  readVisitDrive,
   readVisitFileTo,
   readVisitSites,
   VISIT_HOLDERS,
   type VisitAnswer,
   type VisitCommand,
+  type VisitDriven,
   type VisitEnd,
   type VisitHanded,
   type VisitHeld,
@@ -173,6 +175,7 @@ export type VisitsHere = Pick<
   | "hold"
   | "look"
   | "hand"
+  | "drive"
   | "send"
   | "keyFor"
   | "close"
@@ -416,6 +419,36 @@ export class Visits {
     });
   }
 
+  /** `visit.drive`: only while an agent has it. */
+  async drive(asked: { visit: unknown; drive: unknown }): Promise<VisitDriven> {
+    const drive = readVisitDrive(asked.drive);
+    if (typeof asked.visit !== "string" || !drive)
+      throw new RunnerError("bad_request", "No agent does that in a Visit");
+    this.sweep();
+    const visit = this.live.get(asked.visit);
+    if (!visit?.page) return this.endedAs(asked.visit);
+    const { page } = visit;
+    if (visit.held?.by !== "agent") throw new RunnerError("bad_request", "No agent has that Visit");
+    // At once, as `do` does.
+    const secret = drive.does === "secret" ? this.unseal(visit, drive) : null;
+    secret?.catch(() => {});
+    return this.inTurn(visit, async () => {
+      if (visit.end) return this.endedAs(visit.id);
+      if (visit.held?.by !== "agent") throw new RunnerError("bad_request", "No agent has that Visit");
+      try {
+        return await page.drive(drive, await secret);
+      } catch (error) {
+        if (!(error instanceof VisitOver)) throw error;
+        void this.end(visit, "browser_gone");
+        return this.endedAs(visit.id);
+      }
+    });
+  }
+  private endedAs(id: string): VisitDriven {
+    const { reason } = this.ended.held(id) as { reason?: VisitEnd };
+    return { gone: true, ...(reason ? { reason } : {}) };
+  }
+
   /** `visit.send`: one of its files goes to the server, or only goes. */
   async send(asked: { visit: unknown; file: unknown; to?: unknown }): Promise<{ sent: boolean }> {
     const to = asked.to === undefined ? null : readVisitFileTo(asked.to);
@@ -435,7 +468,10 @@ export class Visits {
     if (!visit?.page) throw new RunnerError("not_found", "That Visit isn't open here");
     return { vaultKey: await this.vault.issueKey(visit.id) };
   }
-  private async unseal({ id: visit }: OpenVisit, { keyId, hosts, box }: VisitSecretCommand): Promise<string> {
+  private async unseal(
+    { id: visit }: OpenVisit,
+    { keyId, hosts, box }: Pick<VisitSecretCommand, "keyId" | "hosts" | "box">,
+  ): Promise<string> {
     const key = this.vault.takeKey(visit, keyId);
     const value = key && (await openSecret(key, box, visitSecretAad({ keyId, visit, hosts })).catch(() => null));
     if (!value) throw new RunnerError("bad_request", "The key that value was sealed to is gone, or was another's");

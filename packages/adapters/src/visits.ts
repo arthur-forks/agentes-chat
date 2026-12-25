@@ -7,12 +7,15 @@ import {
   APP_FILE_BYTES,
   APP_VISIT_ATTRIBUTES,
   APP_VISIT_ELEMENT_MAX_MS,
+  APP_VISIT_HOLD_MS,
+  APP_VISIT_PRESSES,
   APP_VISIT_SITES,
   APP_VISIT_TARGET_CHARS,
   APP_VISIT_TEXT_CHARS,
   APP_VISIT_URL_CHARS,
 } from "./app-guards";
 
+import type { BrowserCaptchaApplyRequest, MachineReplies } from "./machine-protocol";
 import { parseSecretBox, type SecretBox } from "./secret-box";
 
 /** An element: a CSS selector, or a role with its exact name. */
@@ -140,6 +143,61 @@ export type VisitSeen = { look: VisitLook } | { same: true } | { gone: true };
 /** How a person's keys and presses went. `kept`: some would have changed what the platform typed, and did nothing. */
 export type VisitHanded = { did: true; kept?: true } | { gone: true };
 
+/** An element of what an agent saw last, by the number that `VisitScreen` gives it. */
+export interface VisitSpot {
+  seen: string;
+}
+/**
+ * What an agent that has a Visit asks of its page (ADR 0411 §10): every way there is, read by `readVisitDrive`. None runs a
+ * script, and none asks for a cookie, the page's storage, a file or another tab. What acts answers with the page after it.
+ */
+export type VisitDrive =
+  | { does: "see" }
+  | { does: "open"; url: string }
+  | { does: "back" }
+  /** `holdMs`: the button stays down that long. */
+  | { does: "click"; at: VisitSpot; holdMs?: number }
+  | { does: "hover"; at: VisitSpot }
+  | { does: "check"; at: VisitSpot; on: boolean }
+  | { does: "fill"; at: VisitSpot; text: string }
+  | { does: "select"; at: VisitSpot; value: string }
+  | { does: "press"; key: string; count: number; intervalMs: number }
+  /** In the page's pixels, of the page itself or of what scrolls at `at`. */
+  | { does: "scroll"; x: number; y: number; at?: VisitSpot }
+  /** As `VisitSecretCommand`: the server alone makes one, for a field of the Visit's own account. */
+  | { does: "secret"; at: VisitSpot; hosts: string[]; keyId: string; box: SecretBox }
+  /** The text that shows there, or on the whole page, or all matches, past the first `from` characters or matches. */
+  | { does: "read"; css: string | null; all: boolean; from: number }
+  | { does: "wait"; css: string; ms: number }
+  /** Automatic verification (ADR 0040 §23): what it looks for, and what it puts there. */
+  | { does: "captcha" }
+  | { does: "solve"; request: BrowserCaptchaApplyRequest };
+
+/** A page in words, a line for each thing on it as `agent-browser` writes them, with dots where a typed value would be. */
+export interface VisitScreen {
+  url: string;
+  text: string;
+  /** There was more. */
+  cut?: true;
+}
+export interface VisitMatch {
+  text: string;
+  label?: string;
+  href?: string;
+  src?: string;
+  alt?: string;
+}
+/** `screen` null: the page went on to another as it was looked at. `host`: where a secret was typed. */
+export type VisitDriven =
+  | { screen: VisitScreen | null; host?: string }
+  | { text: string | null; more?: true }
+  | { items: VisitMatch[]; more?: true }
+  | { found: boolean }
+  | { captcha: MachineReplies["browser.captcha.detect"] }
+  | { solved: MachineReplies["browser.captcha.apply"] }
+  | { refused: VisitRefusal }
+  | { gone: true; reason?: VisitEnd };
+
 /** A browser profile an app comes back to (ADR 0411 §7). Which client it is for only the app knows. */
 export interface VisitProfile {
   id: string;
@@ -263,6 +321,79 @@ export function readVisitCommand(v: unknown): VisitCommand | null {
       if (!Array.isArray(v.attributes) || v.attributes.length > APP_VISIT_ATTRIBUTES) return null;
       const attributes = v.attributes.map(readName);
       return attributes.every((name) => name !== null) ? { verb, target, attributes } : null;
+    }
+    default:
+      return null;
+  }
+}
+
+/** The number of an element: made by the computer, so nothing else is one. */
+const readSpot = (v: unknown): VisitSpot | null =>
+  isRecord(v) && typeof v.seen === "string" && /^e[1-9]\d{0,8}$/.test(v.seen) ? { seen: v.seen } : null;
+const upTo = (v: unknown, most: number, otherwise: number): number | null =>
+  v === undefined ? otherwise : isUpTo(v, most) ? v : null;
+const SCROLLS = 10_000;
+
+/** What an agent asks, made of its known parts alone, or null: it is nothing of the kind. */
+export function readVisitDrive(v: unknown): VisitDrive | null {
+  if (!isRecord(v)) return null;
+  const { does } = v;
+  switch (does) {
+    case "see":
+    case "back":
+    case "captcha":
+      return { does };
+    case "open": {
+      const url = text(v.url, APP_VISIT_URL_CHARS);
+      return url === null ? null : { does, url };
+    }
+    case "press": {
+      const pressed = readVisitCommand({ verb: "press", key: v.key });
+      const [count, intervalMs] = [upTo(v.count, APP_VISIT_PRESSES, 1), upTo(v.intervalMs, 1000, 0)];
+      if (pressed?.verb !== "press" || !count || intervalMs === null) return null;
+      return { does, key: pressed.key, count, intervalMs };
+    }
+    case "read": {
+      const css = v.css === null ? null : text(v.css, APP_VISIT_TARGET_CHARS);
+      const from = upTo(v.from, Number.MAX_SAFE_INTEGER, 0);
+      return (css === null && v.css !== null) || from === null ? null : { does, css, all: v.all === true, from };
+    }
+    case "wait": {
+      const [css, ms] = [text(v.css, APP_VISIT_TARGET_CHARS), upTo(v.ms, APP_VISIT_ELEMENT_MAX_MS, 0)];
+      return css === null || ms === null ? null : { does, css, ms };
+    }
+    case "solve":
+      return isRecord(v.request) ? { does, request: v.request as unknown as BrowserCaptchaApplyRequest } : null;
+    case "scroll": {
+      const { x, y } = v;
+      const isWhole = [x, y].every((n) => Number.isInteger(n) && Math.abs(Number(n)) <= SCROLLS);
+      if (!isWhole) return null;
+      const scrolls = { does, x: Number(x), y: Number(y) } as const;
+      if (v.at === undefined) return scrolls;
+      const over = readSpot(v.at);
+      return over && { ...scrolls, at: over };
+    }
+  }
+  const at = readSpot(v.at);
+  if (!at) return null;
+  switch (does) {
+    case "hover":
+      return { does, at };
+    case "click": {
+      const holdMs = upTo(v.holdMs, APP_VISIT_HOLD_MS, 0);
+      return holdMs === null ? null : { does, at, ...(holdMs ? { holdMs } : {}) };
+    }
+    case "check":
+      return typeof v.on === "boolean" ? { does, at, on: v.on } : null;
+    case "fill":
+    case "select": {
+      const its = readVisitCommand({ verb: does, target: "*", text: v.text, value: v.value });
+      if (its?.verb === "fill") return { does: "fill", at, text: its.text };
+      return its?.verb === "select" ? { does: "select", at, value: its.value } : null;
+    }
+    case "secret": {
+      const its = readVisitCommand({ verb: "fillSecret", target: "*", hosts: v.hosts, keyId: v.keyId, box: v.box });
+      return its?.verb === "fillSecret" ? { does, at, hosts: its.hosts, keyId: its.keyId, box: its.box } : null;
     }
     default:
       return null;
