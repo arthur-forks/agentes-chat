@@ -24,8 +24,8 @@
   with two App sandboxes too). A copy's
   sockets (§8) are ADR 0408 §9's, held to its generation as everything else it asks, and a key's page lists them with
   the ones that closed. Not written yet: `held` accounts and `onChange` (§9, ADR 0408); a Test run's Listener (§4) and what the building agent reads of
-  the record (§10), both ADR 0412's; the App hold and the deletion of one app (§7, ADR 0414 §6 and §10); and the
-  operator's counts (§10, ADR 0414 §9).
+  the record (§10), both ADR 0412's; and the deletion of one app (§7, ADR 0414 §6). The
+  operator's counts (§10) are in `packages/engine/src/operator-apps.ts` (ADR 0414 §9).
 
 ## Context
 

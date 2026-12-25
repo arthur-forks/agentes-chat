@@ -29,11 +29,11 @@
   `apps/mobile/src/features/workspace-apps/{AppActivity,AppExecutions,AppExecution}.tsx`. Tests: engine
   `workspace-app-{executions,decisions,moving,halted,activity,execution-log}.test.ts`, `app-database/executions.test.ts` on a real PostgreSQL
   (`scripts/app-database-test.sh`), adapters `app-durable-contract.ts` on the fake and on the App sandbox. Not written
-  yet: stopping the Assignment a cancelled execution waits on (§7, ADR 0409), of §9 the operator's App hold, the
+  yet: stopping the Assignment a cancelled execution waits on (§7, ADR 0409), of §9 the
   deletion of one app, and the notice on an app and on its executions that a suspension cut work of theirs (the Step's own
   page says which try was cut off and that it doesn't count, where that try had written or logged something), the count of starts per day (§4). Of
   §10 a Visit's commands (ADR 0411), who reads from a dialog of their own what was read in their name (ADR 0409), the
-  builder's reads (ADR 0412) and the operator's (ADR 0414). Of §11 what comes with ADRs 0409, 0411 and 0412: the way to an agent's work, a wait for a computer or a browser, and Test runs.
+  builder's reads (ADR 0412). The operator's reads and the App hold are ADR 0414's §9 to §11. Of §11 what comes with ADRs 0409, 0411 and 0412: the way to an agent's work, a wait for a computer or a browser, and Test runs.
 
 ## Context
 

@@ -28,9 +28,9 @@
   each decision, with how many it was for (`decideExecutions`), and so is one on the Halted calls of a webhook
   (`decideCalls`). A person's Start, Stop and Restart of a Listener's key are entries (`changeListener`), and its copies
   get their signal and grace on a pause, an archive and a hold, and none on a suspension (§1 to §5, ADR 0407). A webhook paused, by the platform, and resumed, its address and its secret made anew are entries too, and
-  an Archived app's webhooks, a suspended workspace's and those of one being deleted answer 404 and keep nothing
-  (`listening` in `packages/engine/src/workspace-apps/webhooks/receive.ts`, where the App hold is asked for once it is
-  written). An app's states are entries of the audit log (§12), its making by the agent for the person who asked, a
+  an Archived app's webhooks, a suspended workspace's and those of one being deleted answer 404 and keep nothing,
+  and so do a held app's
+  (`listening` in `packages/engine/src/workspace-apps/webhooks/receive.ts`). An app's states are entries of the audit log (§12), its making by the agent for the person who asked, a
   person's act by its name and a pause of the platform's with its reason. An app is an actor of the
   log (`app` in `packages/engine/src/audit.ts`) for what it notified (how many people, never the words) and for each
   post it made, edited or deleted (in which channel and how many files, never the words), with the person whose call it was
@@ -43,7 +43,7 @@
   read. A pause for the day's computing is one entry of the workspace's, not each app's, and an entry from before the
   column is in no app's list. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
   `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Each entry and event of what isn't
-  written yet comes with it: the app deleted (whose entries stay, for `app_id` is no foreign key), an App hold shown, an
+  written yet comes with it: the app deleted (whose entries stay, for `app_id` is no foreign key), an
   App package in and out, the "Apps" switch, Visits and who took control (ADR 0411), a Lent view (ADR 0409 §7), and
   `app_deleted` and `app_created` from a package. Its posts stay with the name it had
   last (§6: table `workspace_app_posts`), and so do their files. A Sign-in
@@ -53,10 +53,19 @@
   when it ended because its person left or the app closed to them. It isn't used while its person's account is blocked or
   being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6), while what it
   used stays counted (table `workspace_app_usage_days`, ADR 0413 §3). Its sockets live as long as its code does (§1, §3):
-  a hold leaves a Listener's its signal and grace, and a suspension closes every one at once. What §10 has the operator
-  read of them is counted (`numbers` and `orgs` of `packages/engine/src/workspace-apps/sockets/index.ts`, with no host), and
-  no route reads it yet. None of the rest is written yet: the App hold (§10)
-  and the deletion of one app (§6) are among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
+  a hold leaves a Listener's its signal and grace, and a suspension closes every one at once. What §9 has the operator
+  read of them is counted (`numbers` and `orgs` of `packages/engine/src/workspace-apps/sockets/index.ts`, with no host). §9 is
+  `packages/engine/src/operator-apps.ts` behind `apps/server/src/operator/apps.ts`, its events
+  `packages/engine/src/workspace-apps/operator-feed.ts`. §10 is `packages/engine/src/workspace-apps/app-hold.ts`
+  (`setAppHold`): the hold is one more reason of the rule in `standing.ts` (`app_hold`, before every other), so whatever asks
+  whether an app acts stops, `isAppHeld` and `assertAppCanWork` there are what every read and every addition asks, and every
+  server cuts what runs and has the App sandbox end the app's processes (`standing-sandbox.ts`, `AppSandbox.endApp`).
+  `packages/engine/test/workspace-app-held.test.ts` tries every way in and fails for a new one that isn't on its list, as
+  `apps/server/test/workspace-app-standing.test.ts` does for a route. Under it people take away and don't add: they may
+  pause, archive and narrow the app and take its data out, and what it notified is hidden until it lifts, then back
+  with no push. Once shown it stays shown, and a silent one may be shown later. §11 is
+  `packages/engine/src/operator-reveal-apps.ts` (ADR 0056, addendum of 2026-12-21). None of the rest is written yet:
+  the deletion of one app (§6) with its event is among it, and of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
   export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract
@@ -417,11 +426,11 @@ on a server with many apps.
 ## Not decided here
 
 - The paths and the field names of the operator's reads, the type names of its events and the route of the App
-  hold. They are written with the contract, `apps/server/test/operator-openapi.json`.
-- The words in the code for the reasons an app is Paused (§1). The reasons are decided in words. Their spelling in
-  the list is not.
-- How the operator is told that a process vanished: an event, a read or a line in the log.
+  hold: written since with the contract, `apps/server/test/operator-openapi.json`.
+- The words in the code for the reasons an app is Paused (§1): written since, `APP_PAUSE_REASONS`.
+- How the operator is told that a process vanished: written since as a count in `GET /health` (`appSandbox.vanished`)
+  and an error in the server's log (`apps/server/src/app-sandbox.ts`).
 - When the sweep of §7 runs, and whether it takes a role and Test databases with the schema. Only that it removes
   a schema left without an app is decided.
-- What the operator's database health read (`GET /db-health`) shows of a statement on an app's table, beyond the
-  table's own name (§9).
+- What the operator's database health read (`GET /db-health`) shows of a statement on an app's table: written since,
+  the app's id and the counts, with neither the text nor a fingerprint of it (§9).

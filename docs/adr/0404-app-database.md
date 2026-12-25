@@ -20,7 +20,7 @@
   `packages/engine/src/workspace-apps/database/changes.ts` over table `workspace_app_revisions`, with the names of
   `statement.ts`, and what compares a Watch with them is `packages/engine/src/workspace-apps/watchers.ts`. Not written
   yet: Test databases (§8), the deletion in stages (§13: an app's tables go in one
-  transaction today) and the operator's reads of apps' sizes. The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
+  transaction today). The operator reads each app's size (`packages/engine/src/operator-apps.ts`, ADR 0414 §9). The turn a dump and a deletion take (§13) is `BACKUP_LOCK`
   in `shape.ts` and `dump_database` in `deploy/backup/backup.sh`; whatever drops an app's schema takes it
   (`takeBackupTurn`), and a job that meets a dump goes back in the line without counting a try. The restores of the guide
   are tried by `packages/engine/test/app-database/restore.test.ts`. The server signs its
@@ -547,8 +547,9 @@ and backups ageing out after a deletion. The sizes, the counts and the time limi
 - **Two versions of the server on one database.** During a deploy an older and a newer server share the database
   (ADR 0005). The standing check compares each function with what the server would write, and each start rebuilds.
   What happens when the two versions would write different functions is open.
-- **The operator's database health read** gives an app's id in place of a table's name (ADR 0414). How it shows a
-  statement's shape, whose text holds names too, is open.
+- **The operator's database health read** gives an app's id in place of a table's name (ADR 0414). Decided as it was
+  built: a statement on an app's tables is shown by that id and its counts, with no text and no fingerprint, for its text
+  holds the names the app's code gave (`packages/engine/src/operator-db-health.ts`).
 - **An App migration that drops a table while a dump runs.** It can fail the dump as a deletion could (§13). Whether it
   waits for the dump to end, or the dump is taken again, is open.
 - The way back `EXPLAIN` has in the builder's SQL tool, and whether `COMMENT` runs only in an App migration.
