@@ -263,7 +263,7 @@ export const ConnectingWorstCase = at(
 
 /** A certificate: its file and the file's password, then what may be read of it. */
 const COMPANY = { label: "Company certificate", kind: "certificate", takes: null } as const;
-const signs = (kept?: WorkspaceAppCertificate, label = COMPANY.label) => ({
+const signs = (kept?: WorkspaceAppCertificate, label: string = COMPANY.label) => ({
   over: kept ? "c-1" : null,
   fields: [
     fakeAccountField("company", { ...COMPANY, label, kept: kept ? { ...KEPT, certificate: kept } : null }),
@@ -273,7 +273,9 @@ const signs = (kept?: WorkspaceAppCertificate, label = COMPANY.label) => ({
 const picks = async (name: string) => {
   const files = [new File(["not a real certificate"], name)];
   fireEvent.change(await found('[role="dialog"] input[type="file"]'), { target: { files } });
-  await found('[role="dialog"] input[readonly]');
+  await waitFor(() => {
+    if (!document.querySelector('[role="dialog"]')?.outerHTML.includes(name)) throw new Error(`${name} isn't picked`);
+  });
 };
 export const Certificate = at([fakeAppAccount("bank", { form: signs() })], { play: opens });
 export const CertificateRefused = at([fakeAppAccount("bank", { form: signs() })], {

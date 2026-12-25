@@ -46552,7 +46552,7 @@
     "value": "This file is too large for a certificate."
   },
   "errors.workspaceApps.certificateNoProgram": {
-    "value": "This server can't open certificates: openssl isn't installed on it."
+    "value": "Certificates can't be opened here: openssl isn't installed on the server."
   },
   "errors.workspaceApps.webhookNotLive": {
     "value": "The live Version doesn't have this webhook. Nothing was changed."

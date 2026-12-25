@@ -384,7 +384,18 @@ function FieldBox({ field, hand, label }: { field: AccountFieldInHand; hand: Acc
 }
 
 /** A certificate's file, its name once it is picked, and the password that opens it. */
-function CertificateBox({ field, hand, label }: { field: AccountFieldInHand; hand: AccountForm; label: string }) {
+function CertificateBox({
+  field,
+  hand,
+  label,
+  inRow,
+}: {
+  field: AccountFieldInHand;
+  hand: AccountForm;
+  label: string;
+  /** Under a row, which says the field's name and the file's already. */
+  inRow?: boolean;
+}) {
   const { t } = useTranslation();
   const { name, file, value } = field;
   const picker = useFilePicker({
@@ -394,17 +405,25 @@ function CertificateBox({ field, hand, label }: { field: AccountFieldInHand; han
       if (one) void hand.pickFile(name, { name: one.name, size: one.size, base64: () => base64Of(one) });
     },
   });
+  const act = t(file ? "plugins.flow.changeFile" : "plugins.flow.chooseFile");
+  const choose = (
+    <span className="wa-account__box">
+      {file && !inRow && <Input readOnly value={file} aria-label={label} />}
+      <Button icon={file ? undefined : "upload"} aria-label={`${act}: ${label}`} onClick={picker.open}>
+        {act}
+      </Button>
+    </span>
+  );
   return (
     <>
-      <Field label={softBreaks(label, "._")} example={t("workspaceApps.accounts.signs")} group>
-        {picker.input}
-        <span className="wa-account__box">
-          {file && <Input readOnly value={file} aria-label={label} />}
-          <Button icon={file ? undefined : "upload"} onClick={picker.open}>
-            {t(file ? "plugins.flow.changeFile" : "plugins.flow.chooseFile")}
-          </Button>
-        </span>
-      </Field>
+      {picker.input}
+      {inRow ? (
+        choose
+      ) : (
+        <Field label={softBreaks(label, "._")} example={t("workspaceApps.accounts.signs")} group>
+          {choose}
+        </Field>
+      )}
       <Field label={t("workspaceApps.accounts.filePassword")}>
         <Input
           type="password"
@@ -456,7 +475,7 @@ function FieldRow({ field, hand }: { field: AccountFieldInHand; hand: AccountFor
   const box =
     kind === "certificate" ? (
       <FormStack>
-        <CertificateBox field={field} hand={hand} label={label} />
+        <CertificateBox field={field} hand={hand} label={label} inRow />
       </FormStack>
     ) : (
       <FieldBox field={field} hand={hand} label={label} />
