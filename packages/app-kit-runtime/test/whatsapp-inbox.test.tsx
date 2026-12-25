@@ -5,28 +5,11 @@ import { setupDom } from "@agenteschat/ui/testing/dom";
 setupDom();
 
 import { act, cleanup, fireEvent } from "@testing-library/react";
-import type { ComponentType } from "react";
 import { refuse } from "../testing";
 import { askedFor, body, press, settle, show, type } from "./around";
+import { examplePage } from "./example-page";
 
-// As a build of an app does it: the page's own folder has no packages, and is given React and the kit.
-const page = await Bun.build({
-  entrypoints: [new URL("../../../docs/examples/whatsapp-inbox/page.tsx", import.meta.url).pathname],
-  plugins: [
-    {
-      name: "what an app's page is given",
-      setup(build) {
-        const KIT = { "@agenteschat/app-kit": "../src", "@agenteschat/app-kit/files": "../src/pieces/files.tsx" };
-        build.onResolve({ filter: /^(react(\/.+)?|@agenteschat\/app-kit(\/files)?)$/ }, ({ path }) => ({
-          path: Bun.resolveSync(KIT[path as keyof typeof KIT] ?? path, import.meta.dir),
-          external: true,
-        }));
-      },
-    },
-  ],
-});
-const script = URL.createObjectURL(new Blob([(await page.outputs[0]?.text()) ?? ""], { type: "text/javascript" }));
-const Inbox = ((await import(script)) as { default: ComponentType }).default;
+const Inbox = await examplePage("whatsapp-inbox");
 
 afterEach(cleanup);
 
