@@ -88,9 +88,11 @@ export const BUDGET = {
    * of an agent's email, why one is in Spam and the way out, and where a domain's records go, ADR 0333; 433: what a
    * person sees, lent to an app: the card, what it read in their name and how each is taken back, ADR 0409 §7 and §8, beside
    * the questions before a run stops, who sees a new dashboard, and the choices the message box and the Vault gained;
-   * 434: the work an app gives an agent, and what an app makes in the Drive, the wiki and the tasks, ADR 0409 §9 and §12.
+   * 434: the work an app gives an agent, and what an app makes in the Drive, the wiki and the tasks, ADR 0409 §9 and §12;
+   * 435: a browser an app drives on a person's computer: who allows it, where it opens, what it did there and why none
+   * opened, ADR 0411.
    */
-  locale: 434,
+  locale: 435,
 } as const;
 
 const kib = (bytes: number) => Math.round(bytes / 1024);
