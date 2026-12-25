@@ -21,6 +21,7 @@ import {
   appVersions,
   askAppDownload,
   callFromPage,
+  changeAppAccess,
   changeAppState,
   createAgentRuns,
   createAppAgentToolSource,
@@ -307,13 +308,25 @@ const WAYS: Record<AppCaller["via"], () => Promise<void>> = {
     await p.settle();
     expect((await p.told()).map(({ text }) => text)).toEqual(["The third is wrong"]);
   },
+  async takenBack() {
+    const p = await hearingApp(sandbox);
+    opened(p, p.a);
+    await hold(p.a, true);
+    // Under a hold people take away all the same.
+    await changeAppAccess(p.a.deps, p.a.asking, { changes: [], placesOut: ["results"] });
+    await p.later(MINUTE);
+    await hold(p.a, false);
+    expect(await p.lost()).toEqual([]);
+    await p.settle();
+    expect(await p.lost()).toEqual([{ need: "results" }]);
+  },
 };
 
 describe("a held app runs nothing and shows nothing, and goes on as it lifts", () => {
   // The app that hears messages runs code that a test hands it as text, which the real App sandbox refuses.
   const real = !!process.env.APP_SANDBOX_TEST_URL;
   for (const [way, tried] of Object.entries(WAYS))
-    test.skipIf(real && way === "event")(`called by way of: ${way}`, tried);
+    test.skipIf(real && (way === "event" || way === "takenBack"))(`called by way of: ${way}`, tried);
 
   test("a file that its page showed, and the person's own on the way in", async () => {
     await open();

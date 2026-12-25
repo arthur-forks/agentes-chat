@@ -4,12 +4,19 @@
  */
 import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { CARD_META_KEYS } from "@agenteschat/adapters";
-import { eq, schema } from "@agenteschat/db";
-import { changeAppAccess, changeAppState, markThreadConfidential, postPersonMessage, setAppHold } from "../src/index";
-import { DAY, executionsSandbox } from "./executions-app";
+import { and, eq, isNull, schema } from "@agenteschat/db";
+import {
+  changeAppAccess,
+  changeAppState,
+  decideReachRequest,
+  markThreadConfidential,
+  postPersonMessage,
+  setAppHold,
+} from "../src/index";
+import { DAY, executionsSandbox, MINUTE } from "./executions-app";
 import { type HearingApp, hearingApp, READS } from "./posts-app";
 
-const { messages } = schema;
+const { messages, notifications } = schema;
 const sandbox = executionsSandbox();
 afterAll(() => sandbox.close());
 
@@ -43,6 +50,15 @@ test("a message of a channel it reads is told once, with every way it came", asy
 
 const said = async (body: string, more: Partial<typeof messages.$inferInsert> = {}) =>
   (await p.said({ body, ...more })).id;
+const act = (what: Parameters<typeof changeAppState>[2]) => changeAppState(p.a.deps as never, p.a.asking, what);
+/** What the inboxes say open of an app's work that failed. */
+const inbox = async () =>
+  (
+    await p.f.db
+      .select()
+      .from(notifications)
+      .where(and(eq(notifications.kind, "workspace_app_halted"), isNull(notifications.doneAt)))
+  ).map(({ latest, waiting }) => ({ ...(latest as object), waiting }));
 const told = async () => (await p.told()).map(({ id, text, change }) => ({ id, text, change }));
 
 test("an edit and a deletion are told, also of what it never was told of and may have read from the history", async () => {
@@ -102,8 +118,67 @@ describe("whatever it reads, it is never told", () => {
     });
 });
 
+describe("a place that is taken back", () => {
+  const takeBack = (...placesOut: string[]) => changeAppAccess(p.a.deps, p.a.asking, { changes: [], placesOut });
+
+  test("is told to its code, once, by the name its code gave it", async () => {
+    await takeBack("desk", "results");
+    await p.settle();
+    await p.settle();
+    expect((await p.lost()).sort((a, b) => JSON.stringify(a).localeCompare(JSON.stringify(b)))).toEqual([
+      { need: "desk" },
+      { need: "results" },
+    ]);
+  });
+
+  test("while the app is Paused or its channel is private already, as soon as the app acts again", async () => {
+    await p.f.db.update(schema.channels).set({ visibility: "private" }).where(eq(schema.channels.id, p.results));
+    await p.settle();
+    // It may still be let read there: nothing was taken back.
+    expect(await p.lost()).toEqual([]);
+    await act("pause");
+    await takeBack("results");
+    await p.later(30 * DAY);
+    await p.messages.sweep();
+    await act("resume");
+    await p.settle();
+    expect(await p.lost()).toEqual([{ need: "results" }]);
+  });
+
+  test("and another channel given in its place: its code is told that it lost the first before it hears the second", async () => {
+    await p.f.db.update(schema.channels).set({ archivedAt: new Date() }).where(eq(schema.channels.id, p.desk));
+    const { request } = await changeAppAccess(p.a.deps, p.a.asking, { changes: [], placesAgain: ["desk"] });
+    const { id: channel } = await p.channel({ name: "new-desk" });
+    await decideReachRequest(p.a.deps, { ...p.a.asking, request: request?.id ?? "" }, [
+      { id: "place:desk", place: { channel } },
+    ]);
+    await said("At the new desk", { channelId: channel });
+    await p.settle();
+    expect(await p.lost()).toEqual([{ need: "desk" }]);
+    expect(await p.told()).toMatchObject([{ text: "At the new desk", ways: [{ need: "desk" }] }]);
+    expect((await p.a.notes()).map((what) => what.startsWith("taken back"))).toEqual([true, false]);
+  });
+
+  test("is told again where its code fails, five times, and its owner reads that it never took it", async () => {
+    await p.clears(false);
+    await takeBack("desk");
+    for (const ms of [0, 10_000, MINUTE, 5 * MINUTE]) await p.later(ms);
+    expect(await inbox()).toEqual([]);
+    await p.later(15 * MINUTE);
+    await p.later(3000);
+    expect(await inbox()).toMatchObject([{ takenBack: true, halted: 1, waiting: false }]);
+    await p.later(DAY);
+    // Its messages go on, and another place that is taken back is told of by itself.
+    await p.clears(true);
+    await takeBack("again");
+    await said("Two lamps are missing");
+    await p.settle();
+    expect(await p.lost()).toEqual([{ need: "again" }]);
+    expect(await p.told()).toHaveLength(1);
+  });
+});
+
 describe("what was said while it couldn't be told is told after, edits and deletions too, up to 7 days back", () => {
-  const act = (what: Parameters<typeof changeAppState>[2]) => changeAppState(p.a.deps as never, p.a.asking, what);
   const hold = (held: boolean) =>
     setAppHold({ db: p.f.db, pubsub: p.f.pubsub, appSandbox: null }, p.f.org.id, p.a.app.id, {
       ...{ held, reason: "It asks people for their passwords", notice: "silent" },

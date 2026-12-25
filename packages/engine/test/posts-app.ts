@@ -27,6 +27,11 @@ export const HEARS = `on: { message: async (ctx, message) => {
     const { fail } = JSON.parse(rows[0]?.what ?? "{}");
     if (fail) throw new Error(fail);
     await ctx.sql.exec("insert into notes (what) values ($1)", JSON.stringify(message));
+  }, takenBack: async (ctx, what) => {
+    const { rows } = await ctx.sql.exec<{ what: string }>("select what from notes where what like $1 order by id desc limit 1", '{"clears"%');
+    const { clears = true } = JSON.parse(rows[0]?.what ?? "{}");
+    if (!clears) throw new Error("It has no such table");
+    await ctx.sql.exec("insert into notes (what) values ($1)", "taken back: " + JSON.stringify(what));
   } },`;
 
 /** It reads nothing, and hears what is answered to its posts alone. */
@@ -112,7 +117,16 @@ export async function hearingApp(
       await settle();
     },
     /** What its handler was given, each time it took it. */
-    told: async () => (await a.notes()).map((what) => JSON.parse(what)).filter((one) => !("fail" in one)) as Told[],
+    told: async () =>
+      (await a.notes())
+        .filter((what) => !isTakenBack(what))
+        .map((what) => JSON.parse(what))
+        .filter((one) => !("fail" in one || "clears" in one)) as Told[],
+    /** The places it was told that it lost, as its handler was given each. */
+    lost: async () =>
+      (await a.notes()).filter(isTakenBack).map((what) => JSON.parse(what.slice(TAKEN_BACK.length))) as object[],
+    /** From now on it throws as it is told that it lost one, or no more. */
+    clears: (does: boolean) => a.call("note", { what: JSON.stringify({ clears: does }) }),
     /** From now on it throws on each, or no more. */
     fails: (message: string | null) => a.call("note", { what: JSON.stringify({ fail: message }) }),
     /** Whoever says it, under this post. */
@@ -148,6 +162,8 @@ export function hearing(a: Awaited<ReturnType<typeof executionsApp>>) {
   };
   return { messages, settle };
 }
+const TAKEN_BACK = "taken back: ";
+const isTakenBack = (what: string) => what.startsWith(TAKEN_BACK);
 export type Told = { id: string; text: string; change?: string; gap?: boolean } & Record<string, unknown>;
 
 const bindAs = ({ id }: ReachPieceView, made: Record<string, string>): ReachApproval => {

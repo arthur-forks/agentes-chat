@@ -5,7 +5,7 @@
 import { APP_HANDLER_WAITS_MS } from "@agenteschat/adapters";
 import { and, eq, inArray, isNotNull, type Transaction } from "@agenteschat/db";
 import type { OutboxJob } from "../../outbox";
-import { callAppMessage } from "../call";
+import { callAppEvent } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
@@ -115,8 +115,8 @@ async function handle(deps: AppMessageDeps, app: AppRef, taken: Taken): Promise<
       (await waysOf(db, app, messageId)).length > 0,
     letGo: () => db.update(heard).set({ claim: null }).where(isHeld(taken)),
     call: (signal, ask) =>
-      callAppMessage(deps, taken.version, taken.standing, {
-        ...{ signal, ask },
+      callAppEvent(deps, taken.version, taken.standing, {
+        ...{ on: "message", signal, ask },
         input: given(taken.heard, taken.said, taken.ways),
       }),
   });

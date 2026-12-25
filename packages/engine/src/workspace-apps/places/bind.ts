@@ -8,7 +8,7 @@ import { and, type Executor, eq, inArray, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { ForbiddenError, NotFoundError, ValidationError } from "../../errors";
 import type { AppRef } from "../database";
-import { dropUnheard } from "../messages/state";
+import { dropUnheard, losePlaces } from "../messages/state";
 import type { PlaceToApprove } from "./approved";
 
 const { channelMembers, channels, driveFolders, workspaceAppBoundPlaces: places, workspaceAppTouched } = schema;
@@ -119,8 +119,13 @@ export async function bindPlace(
       more = { folderId: folder.id };
     }
   }
-  await tx.delete(places).where(its);
+  const [had] = await tx.delete(places).where(its).returning();
   await tx.insert(places).values({ ...values, ...more });
+  if (had) {
+    // What it copied from another one before is of no place it has any more.
+    const isSame = had.channelId === (more.channelId ?? null) && had.folderId === (more.folderId ?? null);
+    await (isSame ? dropUnheard(tx, app) : losePlaces(tx, app, [piece.need]));
+  }
   return { name, channelId, history: more.withHistory === true };
 }
 
@@ -129,7 +134,12 @@ export async function takePlacesBack(tx: Executor, app: AppRef, needs: readonly 
   if (needs.length === 0) return [];
   const its = and(eq(places.appId, app.id), inArray(places.need, [...needs]));
   const gone = await tx.delete(places).where(its).returning();
-  if (gone.length > 0) await dropUnheard(tx, app);
+  if (gone.length > 0)
+    await losePlaces(
+      tx,
+      app,
+      gone.map(({ need }) => need),
+    );
   return gone;
 }
 

@@ -37,6 +37,21 @@ const waysSql = sql`from workspace_app_ways(h.channel_id, h.thread_id, h.said_at
 export const isHeardSql = sql`exists (select 1 ${waysSql})`;
 
 /**
+ * An app lost what it called these Needs: its code is told, where the live Version has a handler for that (`taken-back.ts`),
+ * and nothing that it was to hear by them alone comes any more.
+ */
+export async function losePlaces(tx: Executor, app: AppRef, needs: readonly string[]): Promise<void> {
+  await tx.execute(sql`insert into ${takenBack} (org_id, app_id, need)
+    select a.org_id, a.id, n.need from ${workspaceApps} a
+      join ${workspaceAppVersions} v on v.id = a.live_version_id and v.declaration->>'takenBack' = 'true',
+      jsonb_array_elements_text(${JSON.stringify(needs)}::jsonb) n(need)
+    where a.id = ${app.id}::uuid
+    on conflict (app_id, need) do update set taken_at = excluded.taken_at, attempts = 0, due_at = null, queued_at = null,
+      claim = null, failed_at = null, failed_on = null, error = null`);
+  await dropUnheard(tx, app);
+}
+
+/**
  * Lets go of what no place of the app's brings it any more, once one was taken back or bound to another channel: of all it
  * was to be told, or of what is said under one post. One that a try holds ends by itself.
  */

@@ -621,6 +621,8 @@ export interface NotificationLatest {
   schedule?: string;
   /** It is about what its code is told of the answers to its posts: `halted` in a row were skipped. */
   messages?: boolean;
+  /** Places were taken back from the app, and its code failed as it was told. */
+  takenBack?: boolean;
   /** Of which of its Listeners `halted` keys are. Left out: of them all, whose process kept being ended for `reason`. */
   listener?: string;
   /** A reminder of what was left unread (`remindUnread`): how many things still wait on the person, this one included. */

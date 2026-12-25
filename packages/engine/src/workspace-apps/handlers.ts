@@ -28,7 +28,7 @@ class Gone extends Error {}
 
 export interface HandlerTry {
   /** What it is, for the log. */
-  names: HandlerRef | { appId: string; messageId: string };
+  names: HandlerRef | { appId: string; messageId: string } | { appId: string; need: string };
   /** Whether this try still holds it, and it may still run. */
   isHeld: () => Promise<boolean>;
   /** Lets it go in its place: its job tries it again. */

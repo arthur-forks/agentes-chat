@@ -160,6 +160,7 @@ export const RESET_ERASES = [
   // First: while an app reads a place, what is erased there is noted for it, row by row.
   "workspace_app_bound_places",
   "workspace_app_heard",
+  "workspace_app_taken_back",
   "workspace_app_hearing",
   "workspace_app_posted_files",
   "workspace_app_posts",
