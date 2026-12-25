@@ -8,7 +8,7 @@
  *
  * `--slow`: the page and the app around it on a processor that many times slower.
  * `--cdp`: a Chrome that already runs, in a context of its own that is dropped at the end. Without the check that
- * records: ours is started with a microphone that beeps.
+ * records: ours is started with a microphone that beeps. Ours reaches this computer alone, and that one the internet too.
  */
 import assert from "node:assert/strict";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -77,7 +77,11 @@ const running = cdp
       close: () => {},
       exited: Promise.resolve(0),
     }
-  : await launch(findChrome(), profile, false, true, ["--use-fake-device-for-media-stream"]);
+  : await launch(findChrome(), profile, false, true, [
+      "--use-fake-device-for-media-stream",
+      // This computer and nothing else: the product around the page asks GitHub for its newer versions.
+      "--host-resolver-rules=MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1",
+    ]);
 const { send } = running;
 const { browserContextId } = await send<{ browserContextId: string }>("Target.createBrowserContext", {
   disposeOnDetach: true,
