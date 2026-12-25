@@ -27,9 +27,17 @@
   `testedAs` in `versions.ts`). What stands for its app's Reach is `appItself` (`database/records.ts`),
   and `isOfAppSql` there counts what an app and its tests have in flight as one. Tests:
   `packages/engine/test/workspace-app-test-{runs,rules,hostile}.test.ts` (their app: `tested-app.ts`), on a real PostgreSQL
-  `packages/engine/test/app-database/version-tests.test.ts`. Not built yet: the other tools of §2
+  `packages/engine/test/app-database/version-tests.test.ts`. A Version's page opened as a test (§9) is
+  `tests/page.ts` (`openTestPage`), whose opening is a Test run, `tests/pairing.ts`, what its host says of pairing, and
+  `tests/ran.ts`, what a Test run's page shows (§10), a test's Listener read as one. What the host plays is
+  `packages/client/src/lib/workspace-app-test.ts` (`useTestPlay`), and the words of a run `lib/workspace-app-test-runs.ts`; routes `apps/server/src/routes/app/workspace-app-tests.ts`; web
+  `components/workspace-app/tests/*`, phone `features/workspace-apps/{AppTestScreen,TestSwitches,AppTestRuns}.tsx`. An account the
+  app holds itself signs in to a test of its own (§6, `accounts/held.ts`), a person's own once they lend the app one. Tests:
+  `packages/engine/test/workspace-app-test-{page,pairing}.test.ts`, `apps/{server,web,mobile}/test/**/workspace-app-test*.test.ts*`.
+  Not built yet: the other tools of §2
   (`ctx.bridge` in `packages/engine/src/tools/types.ts` marks the two that are a computer brain's alone); of the report (§3), the approval card's words
-  and the retired names; a page opened as a test and what follows from it (§9), a paired account and a Visit in a test (§6);
+  and the retired names; of §9, asking the builder in the app's own conversation (it goes to the agent that made the Version, in
+  a message that says to read the page's errors with `read_app` and holds none of them, since its person sends it as their own); a Visit in a test (§6);
   and all of the rest.
 
 ## Context

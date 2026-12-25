@@ -147,6 +147,7 @@ function useScreenOptions() {
       "block/[id]": solid,
       // A Workspace app: its page is never under the bar (ADR 0410 §11).
       "apps/[handle]": solid,
+      "app-tests/[app]/[version]": solid,
       // A message's table in full screen: its header row stands below an opaque bar as the rows scroll under it.
       table: solid,
       "agent/[id]": cover,

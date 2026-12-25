@@ -179,6 +179,19 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
     });
   };
 
+  /**
+   * Whether whoever's own it is lets the app hold one of theirs, for a call like this. In a test that is what they said to
+   * the app itself, and the sign-in is still the test's own, which begins without any (ADR 0412 §6).
+   */
+  const lentTo = async (tx: Executor, app: AppRef, { caller }: AccountsAsking, account: string, person: string) => {
+    const its = and(eq(accounts.appId, appItself(app).id), eq(accounts.account, account), eq(accounts.key, ""));
+    const [row] = await tx
+      .select({ away: accounts.away, agreedHosts: accounts.agreedHosts })
+      .from(accounts)
+      .where(and(its, eq(accounts.personUserId, person), isLentFor(caller)));
+    return row ?? null;
+  };
+
   return {
     /** That it is connected: the app keeps all there is of it. */
     async get(app: AppRef, asking: AccountsAsking, asked: HeldAsked): Promise<{ revision: string }> {
@@ -186,12 +199,13 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       const declared = heldOf(asking, account);
       if (!declared) throw refusal("not_bound", { what: account });
       const { its, person } = whichOf(app, asking, declared, asked);
-      const [row] = (await isApproved(db, app, account, declared))
-        ? await db
-            .select()
-            .from(accounts)
-            .where(and(its, isOfKeptSql, person ? isLentFor(asking.caller) : undefined))
-        : [];
+      const isTheirs = !person || (await lentTo(db, app, asking, account, person)) !== null;
+      const [row] =
+        isTheirs && (await isApproved(db, app, account, declared))
+          ? await db.select().from(accounts).where(and(its, isOfKeptSql))
+          : [];
+      if (!row && app.test && person && isTheirs)
+        throw refusal("needs_reconnect", { what: account, reason: "unpaired" });
       if (!row) throw person ? refusal("not_lent", notLent(account)) : refusal("not_bound", { what: account });
       if (row.broken) throw refusal("needs_reconnect", { what: account, reason: row.broken });
       return { revision: row.revision };
@@ -204,10 +218,12 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       await writing(app, asking, asked, async (tx, declared, { its, key, person }) => {
         if (!(await isApproved(tx, app, account, declared))) throw refusal("not_bound", { what: account });
         const by = person ?? (await connecterOf(tx, app, asking.caller));
-        const lent = person ? isLentFor(asking.caller) : undefined;
-        const [row] = await tx.select().from(accounts).where(and(its, lent)).for("update");
         // They never said the app may hold one of theirs, or not while they are away.
-        if (person && !row) throw refusal("not_lent", notLent(account));
+        const lent = person ? await lentTo(tx, app, asking, account, person) : null;
+        if (person && !lent) throw refusal("not_lent", notLent(account));
+        const [row] = await tx.select().from(accounts).where(its).for("update");
+        // Taken back meanwhile, by whoever waited for its row first.
+        if (person && !row && !app.test) throw refusal("not_lent", notLent(account));
         if (row && !row.broken && row.connectedAs === as && (!by || row.connectedByUserId === by)) return;
         if (!row) await requireRoom(tx, app, account);
         const isFirst = !row || row.broken === "unpaired";
@@ -225,8 +241,11 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
           // It was one the platform kept, before a Version whose code keeps it.
           await tx.delete(fields).where(eq(fields.accountId, row.id));
           await tx.delete(signIns).where(eq(signIns.accountId, row.id));
-        } else await tx.insert(accounts).values({ orgId: app.orgId, appId: app.id, account, key, ...set });
-        if (person && row)
+        } else
+          await tx
+            .insert(accounts)
+            .values({ orgId: app.orgId, appId: app.id, account, key, personUserId: person, ...lent, ...set });
+        if (person && row && !app.test)
           await auditOwn(tx, await appNamed(tx, app), person, isFirst ? "signed_in" : "renewed", account, {
             level: levelWord(row.away),
           });

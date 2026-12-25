@@ -19100,6 +19100,11 @@
       "versionUnfit": "Mit dieser Version geht es nicht weiter. Versuche es mit einer anderen noch einmal.",
       "needsApproval": "Etwas in Version {{version}} muss genehmigt werden, bevor sie live gehen kann.",
       "notRebuilt": "Version {{version}} ließ sich nicht neu bauen, daher wurde nichts geändert. Bitte um eine neue Version auf ihrer Grundlage.",
+      "notTester": "Nur die Person, der die App gehört, und wer sie ändern kann, können ihre Versionen als Test öffnen.",
+      "isLive": "Version {{version}} ist live. Öffne die App selbst.",
+      "testRefused": "Der Test kann das gerade nicht. Versuch es gleich noch einmal.",
+      "testNotMade": "Diese Version lässt sich nicht testen. Was sie an den Tabellen der App ändert, schlägt fehl. Frag, wer sie baut.",
+      "testNotMadeNow": "Der Server kann gerade keine Testdaten anlegen. Mit der App ist alles in Ordnung: Versuch es später noch einmal.",
       "filesLost": "Im Speicher fehlen Dateien dieser App. Wer die Backups verwaltet, kann sie wiederherstellen.",
       "notOwner": "Das können nur die Person, der die App gehört, oder jemand, der Apps verwaltet.",
       "audienceFull": "Eine App kann höchstens {{max}} Personen und Rollen nennen. Eine Rolle kann beliebig viele Personen haben.",
@@ -29609,6 +29614,108 @@
       "opens": "Version {{version}} ist inzwischen live, und das hier öffnet sie.",
       "next": "Neue Anfrage ansehen",
       "asked": "Worum sie gebeten hat"
+    },
+    "test": {
+      "open": "Als Test öffnen",
+      "title": "Test von Version {{version}}",
+      "line": "Das ist ein Test von Version {{version}} mit Testdaten. Aufrufe an externe Dienste sind echt.",
+      "seeRuns": "Testläufe ansehen",
+      "shown": "Darstellung",
+      "who": "Wer hinsieht",
+      "width": "Breite",
+      "fits": "Passend",
+      "languageHint": "Ändert die Wörter und Datumsangaben, die agentes.chat der Seite gibt. Was die App selbst schreibt, bleibt, wie es ist.",
+      "state": "Zustand",
+      "states": {
+        "as_is": "Wie sie ist",
+        "paused": "Pausiert",
+        "not_lent": "Nichts freigegeben",
+        "slow_reads": "Langsames Lesen",
+        "failing_reads": "Lesen schlägt fehl",
+        "failing_writes": "Änderungen schlagen fehl"
+      },
+      "stateHint": "agentes.chat antwortet der Seite von sich aus so. Mit der App und den Testdaten passiert nichts.",
+      "anew": "Neu beginnen",
+      "anewAsking": "Diesen Test neu beginnen?",
+      "anewLine": "Die Testdaten und Dateien werden gelöscht, und was darin gekoppelt wurde, wird getrennt.",
+      "over": {
+        "ended": "Beendet",
+        "said": "Der Test von Version {{version}} ist beendet.",
+        "title": "Es gibt nichts mehr zu zeigen",
+        "line": "Dieser Test ist beendet. Seine Testdaten sind weg, oder seine Version ist jetzt live.",
+        "open": "Neuen Test öffnen"
+      },
+      "pairing": {
+        "only": "Eine hier gekoppelte Nummer gilt nur für diesen Test.",
+        "left_one": "Eine hier gekoppelte Nummer gilt nur für diesen Test. Sie bleibt noch {{count}} Minute verbunden.",
+        "left_other": "Eine hier gekoppelte Nummer gilt nur für diesen Test. Sie bleibt noch {{count}} Minuten verbunden.",
+        "ended": "Eine hier gekoppelte Nummer gilt nur für diesen Test. Sie ist gerade nicht verbunden.",
+        "stop": "Jetzt beenden",
+        "start_one": "Für {{count}} Minute starten",
+        "start_other": "Für {{count}} Minuten starten"
+      },
+      "askBuilder": "{{name}} um eine Korrektur bitten",
+      "askDraft": "Die Seite von Version {{version}} von {{app}} schlägt fehl, bevor sie etwas anzeigt. Lies die Fehler, die die Seite hinterlassen hat, und behebe das.",
+      "runs": {
+        "live": "Live",
+        "title": "Testläufe",
+        "switch": "Welche Aktivität",
+        "ofVersion": "Testläufe von Version {{version}}",
+        "none": "Noch kein Testlauf",
+        "noneLine": "Was an einer Version ausprobiert wird, bevor sie live geht, erscheint hier.",
+        "older": "Ältere Testläufe anzeigen",
+        "one": "Testlauf",
+        "gone": "Diese App hat keinen solchen Testlauf.",
+        "does": {
+          "page": "Hat die Seite geöffnet",
+          "tool": "Hat {{name}} aufgerufen",
+          "schedule": "Hat den Zeitplan {{name}} ausgeführt",
+          "webhook": "Hat den Webhook {{name}} aufgerufen",
+          "message": "Hat ihr eine Nachricht geschickt",
+          "listener": "Hat den Listener {{name}} verwendet",
+          "execution": "Hat eine Ausführung fortgesetzt"
+        },
+        "failed": "Fehlgeschlagen",
+        "notDelivered": "Nicht zugestellt",
+        "notDeliveredHint": "Was hier gepostet, gemeldet oder erstellt worden wäre. Niemand hat etwas davon bekommen.",
+        "nothingToDeliver": "Es hätte niemanden erreicht.",
+        "notDeliveredCount_one": "{{count}} nicht zugestellt",
+        "notDeliveredCount_other": "{{count}} nicht zugestellt",
+        "real": "Was wirklich passiert ist",
+        "noCalls": "Kein externer Dienst wurde aufgerufen.",
+        "realCount_one": "{{count}} echter Aufruf nach außen",
+        "realCount_other": "{{count}} echte Aufrufe nach außen",
+        "what": {
+          "post": "Nachricht",
+          "postIn": "Nachricht in {{place}}",
+          "post_edit": "Bearbeitete Nachricht",
+          "post_delete": "Gelöschte Nachricht",
+          "notice": "Benachrichtigung",
+          "notice_resolve": "Erledigte Benachrichtigung",
+          "files": {
+            "make": "Neue Datei",
+            "make_change": "Geänderte Datei",
+            "make_delete": "Gelöschte Datei"
+          },
+          "pages": {
+            "make": "Neue Wiki-Seite",
+            "make_change": "Geänderte Wiki-Seite",
+            "make_delete": "Gelöschte Wiki-Seite"
+          },
+          "tasks": {
+            "make": "Neue Aufgabe",
+            "make_change": "Geänderte Aufgabe",
+            "make_delete": "Gelöschte Aufgabe"
+          }
+        },
+        "to": {
+          "audience": "An alle, die die App nutzen können",
+          "use": "An alle mit „Kann nutzen“",
+          "edit": "An alle, die die App ändern können",
+          "people": "An {{names}}"
+        },
+        "waits": "Wartet auf sie"
+      }
     },
     "versions": {
       "title": "Versionen",

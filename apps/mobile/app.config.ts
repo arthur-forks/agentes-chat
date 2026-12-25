@@ -61,6 +61,8 @@ export const APP_LINK_PATTERNS = [
   "/org/*/apps/*",
   "/org/*/app-manage/*",
   "/org/*/app-versions/*",
+  "/org/*/app-tests/*",
+  "/org/*/app-test-runs/*",
   "/org/*/approvals",
   "/org/*/proposals",
   "/org/*/task-manager",

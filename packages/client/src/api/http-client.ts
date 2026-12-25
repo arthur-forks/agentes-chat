@@ -397,6 +397,9 @@ import type {
   WorkspaceAppSteps,
   WorkspaceAppsUsage,
   WorkspaceAppTables,
+  WorkspaceAppTestPairing,
+  WorkspaceAppTestRun,
+  WorkspaceAppTestRuns,
   WorkspaceAppTools,
   WorkspaceAppUsage,
   WorkspaceAppVersion,
@@ -2032,7 +2035,18 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       page: (orgId, app) => request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/page`),
       call: (orgId, app, ask) =>
         request<AppPageAnswer & AppPageNews>(`${org(orgId)}/workspace-apps/${enc(app)}/page/call`, { json: ask }),
-      now: (orgId, app) => request<WorkspaceAppPageNow>(`${org(orgId)}/workspace-apps/${enc(app)}/page/now`),
+      now: (orgId, app, played) =>
+        request<WorkspaceAppPageNow>(`${pagePath(orgId, app)}/now`, { query: { ...played } }),
+      openTest: (orgId, app, version, options) =>
+        request<WorkspaceAppPage>(`${org(orgId)}/workspace-apps/${enc(app)}/versions/${version}/test`, {
+          json: { ...options },
+        }),
+      testPairing: (orgId, test, act) =>
+        request<WorkspaceAppTestPairing>(`${pagePath(orgId, test)}/pairing`, { json: { act } }),
+      testRuns: (orgId, app, asked) =>
+        request<WorkspaceAppTestRuns>(`${org(orgId)}/workspace-apps/${enc(app)}/test-runs`, { query: { ...asked } }),
+      testRun: (orgId, app, run) =>
+        request<WorkspaceAppTestRun>(`${org(orgId)}/workspace-apps/${enc(app)}/test-runs/${enc(run)}`),
       reportError: (orgId, app, error) =>
         request<void>(`${org(orgId)}/workspace-apps/${enc(app)}/page/errors`, { json: error }),
       aboutFile: (orgId, app, ref) => request<WorkspaceAppFileAbout>(`${pagePath(orgId, app)}/files/${enc(ref)}/about`),
@@ -2186,9 +2200,18 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
       joinAudience: async (orgId, app) => {
         await request(`${org(orgId)}/workspace-apps/${enc(app)}/audience/me`, { json: {} });
       },
-      executions: (orgId, { app, state, title, on }, before) =>
+      executions: (orgId, { app, tests, state, title, on }, before) =>
         request<WorkspaceAppExecutions>(`${org(orgId)}/workspace-app-executions`, {
-          query: { app, state, title, function: on?.function, why: on?.why, step: on?.step ?? undefined, before },
+          query: {
+            app,
+            tests,
+            state,
+            title,
+            function: on?.function,
+            why: on?.why,
+            step: on?.step ?? undefined,
+            before,
+          },
         }),
       execution: (orgId, app, id) => request<WorkspaceAppExecution>(executionPath(orgId, app, id)),
       executionSteps: (orgId, app, id, { notDone, after }) =>

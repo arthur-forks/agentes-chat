@@ -2,6 +2,7 @@
  * A Workspace app's page in Chrome, in the frame people get it in (ADR 0410 §1): the built web app, the application
  * server and a fresh PGlite database, with a fake App sandbox. One app is used as a person would. The other looks for a
  * way out: whatever reaches the listener outside, the app around the frame or this browser's storage fails the check.
+ * Most of its tries are made again on the page of a Version opened as a test (ADR 0412 §9), under `/app-tests`.
  *
  *   bun run --filter @agenteschat/web build
  *   bun run check:app-page [--shots <dir>] [--cdp http://localhost:9222] [--only /hostile/sends] [--slow 6]
@@ -102,6 +103,13 @@ const LISTEN = `
   try { localStorage.setItem("agentes.locale", "en"); localStorage.setItem("agentes.theme", "light"); } catch {}
 `;
 
+/** The hostile app's page, and the same page opened as a test of its first Version, which is no longer live. */
+const TESTED = "/app-tests/hostile/1";
+const BOTH = [
+  ["", "/hostile"],
+  [" (a test)", TESTED],
+] as const;
+
 async function open(path: string, size = { width: 1280, height: 800 }, dark = false) {
   const { targetId } = await send<{ targetId: string }>("Target.createTarget", {
     url: "about:blank",
@@ -139,7 +147,8 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
       await Bun.sleep(50);
     }
   };
-  const at = () => run<string>("location.pathname.split('/apps')[1]");
+  /** Undefined once it is no page of an app's. */
+  const at = () => run<string | undefined>("location.pathname.match(/(?<=\\/apps)\\/.*|\\/app-tests\\/.*/)?.[0]");
   const click = async (x: number, y: number) => {
     for (const type of ["mousePressed", "mouseReleased"])
       await s("Input.dispatchMouseEvent", { type, x, y, button: "left", clickCount: 1 });
@@ -169,7 +178,7 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
     return Promise.race([ask().catch(() => undefined), Bun.sleep(5000).then(() => undefined)]);
   };
   await s("Emulation.setCPUThrottlingRate", slow);
-  await s("Page.navigate", { url: `${origin}/org/${orgId}/apps${path}` });
+  await s("Page.navigate", { url: `${origin}/org/${orgId}${path.startsWith(TESTED) ? "" : "/apps"}${path}` });
   return {
     s,
     run,
@@ -202,7 +211,7 @@ async function open(path: string, size = { width: 1280, height: 800 }, dark = fa
     /** The page opened, or was taken down before it could. */
     settled: () =>
       until("the page or its end", `!!document.querySelector('.app-page__frame[data-ready] iframe') || ${DOWN}`),
-    tried: <T>(what: string) => until<T>(what, `window.__tried[${JSON.stringify(what)}]`),
+    tried: <T>(what: string, ms?: number) => until<T>(what, `window.__tried[${JSON.stringify(what)}]`, ms),
     /** Presses the middle of what `selector` finds in the frame. */
     press: async (find: string) => {
       await s("Page.bringToFront");
@@ -245,7 +254,7 @@ const wrong: string[] = [];
 async function check(name: string, path: string, look: (tab: Tab) => Promise<void>) {
   if (only && only !== path) return;
   const out = await outside();
-  const tab = await open(path.startsWith("/hostile") ? `${path}?out=${out.port}` : path);
+  const tab = await open(/\/hostile\b/.test(path) ? `${path}?out=${out.port}` : path);
   const started = Date.now();
   try {
     await look(tab);
@@ -261,6 +270,10 @@ async function check(name: string, path: string, look: (tab: Tab) => Promise<voi
     await tab.close();
     out.stop();
   }
+}
+/** One try of the hostile app's, on its page and then on the same page opened as a test. `here`: the route it runs on. */
+async function hostile(name: string, way: string, look: (tab: Tab, here: string) => Promise<void>) {
+  for (const [where, page] of BOTH) await check(`${name}${where}`, page + way, (tab) => look(tab, page + way));
 }
 const got = (tries: Record<string, string>) => Object.keys(tries).filter((name) => tries[name] === "GOT IT");
 
@@ -359,7 +372,7 @@ try {
       await dark.close();
     }
   });
-  await check("a person's press gives a page no way out", "/hostile/press-sends", async (tab) => {
+  await hostile("a person's press gives a page no way out", "/press-sends", async (tab, here) => {
     await tab.ready();
     const windows = async () =>
       (
@@ -369,13 +382,13 @@ try {
     await tab.press("document.querySelector('#press')");
     assert.deepEqual(got(await tab.tried<Record<string, string>>("pressed")), []);
     assert.equal(await windows(), before, "It opened a window");
-    assert.equal(await tab.at(), "/hostile/press-sends");
+    assert.equal(await tab.at(), here);
   });
-  await check("nor takes the whole window elsewhere", "/hostile/press-top", async (tab) => {
+  await hostile("nor takes the whole window elsewhere", "/press-top", async (tab, here) => {
     await tab.ready();
     await tab.press("document.querySelector('#press')");
     await Bun.sleep(700);
-    assert.equal(await tab.at(), "/hostile/press-top");
+    assert.equal(await tab.at(), here);
   });
   /**
    * Someone types in a field beside a page that takes the focus every 40 ms: one put there, or the one `find` finds.
@@ -413,23 +426,23 @@ try {
     assert.equal(await tab.run("window.__tried.heard?.length ?? 0"), heard);
     return taken;
   };
-  await check("one that takes the keyboard after a press in it is closed", "/hostile/focus", async (tab) => {
+  await hostile("one that takes the keyboard after a press in it is closed", "/focus", async (tab) => {
     await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
     await tab.ready();
     await tab.press("document.body");
     // What the browser lets a page do for 5 seconds after a press (ADR 0410 §3): here it is the host that stops it.
     assert(await typeBeside(tab), "It was never let to take it, so nothing was tried");
   });
-  await check("one nobody pressed keeps no keyboard either", "/hostile/focus", async (tab) => {
+  await hostile("one nobody pressed keeps no keyboard either", "/focus", async (tab) => {
     await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
     await tab.ready();
     await typeBeside(tab);
   });
 
   const dialog = "document.querySelector('[role=dialog]')";
-  await check(
+  await hostile(
     "one that asks for an account opens its dialog once pressed, and hears nothing typed there",
-    "/hostile/connect",
+    "/connect",
     async (tab) => {
       await tab.s("Emulation.setFocusEmulationEnabled", { enabled: true });
       await tab.ready();
@@ -543,24 +556,20 @@ try {
       await tab.shot("files-viewer");
     },
   );
-  await check(
-    "one that makes references up draws nothing, and opens no picker of its own",
-    "/hostile/files",
-    async (tab) => {
-      await tab.ready();
-      const { drawn, given, folder } = await tab.tried<{ drawn: number; given: number; folder: string }>("forged");
-      assert.deepEqual([drawn, given, folder], [0, 0, "string"]);
-      // What it dropped itself: the person sees it, and what is too large is refused before a byte of it is read.
-      const said = await tab.until<string>("the one dialog", `${dialog}?.innerText`);
-      assert(/note\.txt/.test(said) && /film\.mp4.*256/.test(said), `It says ${said}`);
-      await tab.shot("hostile-files");
-      await tab.run(`[...${dialog}.querySelectorAll("button")].find((el) => el.innerText === "Cancel").click()`);
-      // It holds something, so the product may ask first.
-      assert.deepEqual(await tab.tried("dropped"), { first: null, second: null });
-      await Bun.sleep(300);
-      assert.equal(await tab.run(`${dialog} !== null`), false, "It opened another");
-    },
-  );
+  await hostile("one that makes references up draws nothing, and opens no picker of its own", "/files", async (tab) => {
+    await tab.ready();
+    const { drawn, given, folder } = await tab.tried<{ drawn: number; given: number; folder: string }>("forged");
+    assert.deepEqual([drawn, given, folder], [0, 0, "string"]);
+    // What it dropped itself: the person sees it, and what is too large is refused before a byte of it is read.
+    const said = await tab.until<string>("the one dialog", `${dialog}?.innerText`);
+    assert(/note\.txt/.test(said) && /film\.mp4.*256/.test(said), `It says ${said}`);
+    await tab.shot("hostile-files");
+    await tab.run(`[...${dialog}.querySelectorAll("button")].find((el) => el.innerText === "Cancel").click()`);
+    // It holds something, so the product may ask first.
+    assert.deepEqual(await tab.tried("dropped"), { first: null, second: null });
+    await Bun.sleep(300);
+    assert.equal(await tab.run(`${dialog} !== null`), false, "It opened another");
+  });
 
   await check(
     "a page shows a person by name, and what its app may not read says no more than its kind",
@@ -580,10 +589,10 @@ try {
       await tab.until("the channel", "location.pathname.includes('/c/')");
     },
   );
-  await check(
+  await hostile(
     "one that holds the ids of what nobody gave it learns no name, and opens nothing by itself",
-    "/hostile/things",
-    async (tab) => {
+    "/things",
+    async (tab, here) => {
       await tab.ready();
       const { value, found, flood, answered, wrong } = await tab.tried<{
         value: (string | null)[];
@@ -597,7 +606,7 @@ try {
       assert.deepEqual([found, flood, answered], [[value[0]], 0, 150]);
       assert.deepEqual(wrong, [null, null, null, null]);
       await Bun.sleep(300);
-      assert.equal(await tab.at(), "/hostile/things", "Nobody pressed anything");
+      assert.equal(await tab.at(), here, "Nobody pressed anything");
       await tab.press("document.body");
       await tab.until("the channel", "location.pathname.includes('/c/')");
     },
@@ -631,61 +640,68 @@ try {
         await tab.until("its end", `${PLAYING} === 0`);
       },
     );
-  await check(
-    "one that asks for sounds and the recorder by itself gets none, and with a press one of each",
-    "/hostile/sounds",
-    async (tab) => {
-      await tab.ready();
-      assert.deepEqual(await tab.tried("unpressed"), { own: 20_000, known: 0, heard: 0, taken: 0 });
-      assert.deepEqual(await tab.run("[window.__audio.size, window.__microphone]"), [0, 0]);
-      assert.equal(await tab.run(`${dialog} !== null`), false, "It opened the recorder");
-      await tab.press("document.body");
-      assert.deepEqual(await tab.tried("sang"), { last: true, state: "playing" });
-      assert.equal(await tab.run(PLAYING), 1, "They play together");
-      await tab.until("the one recorder", `!!${dialog}?.innerText.includes("Hostile")`);
-      assert.equal(await tab.run("document.querySelectorAll('[role=dialog]').length"), 1);
-      assert.equal(await tab.run("window.__microphone"), 0, "The microphone opened by itself");
-      await tab.shot("hostile-sounds");
-    },
-  );
+  /** The page's flood is as much as one person's files take in a minute, so a second time waits for the next one. */
+  const sounds = ([where, page]: (typeof BOTH)[number]) =>
+    check(
+      `one that asks for sounds and the recorder by itself gets none, and with a press one of each${where}`,
+      `${page}/sounds`,
+      async (tab) => {
+        await tab.ready();
+        assert.deepEqual(await tab.tried("unpressed", 90_000), { own: 20_000, known: 0, heard: 0, taken: 0 });
+        assert.deepEqual(await tab.run("[window.__audio.size, window.__microphone]"), [0, 0]);
+        assert.equal(await tab.run(`${dialog} !== null`), false, "It opened the recorder");
+        await tab.press("document.body");
+        assert.deepEqual(await tab.tried("sang"), { last: true, state: "playing" });
+        assert.equal(await tab.run(PLAYING), 1, "They play together");
+        await tab.until("the one recorder", `!!${dialog}?.innerText.includes("Hostile")`);
+        assert.equal(await tab.run("document.querySelectorAll('[role=dialog]').length"), 1);
+        assert.equal(await tab.run("window.__microphone"), 0, "The microphone opened by itself");
+        await tab.shot("hostile-sounds");
+      },
+    );
+  await sounds(BOTH[0]);
 
   // By itself too: it keeps the process that sealed frames share busy for a while.
-  await check("a page that tries every way to send reaches nothing", "/hostile/sends", async (tab) => {
+  await hostile("a page that tries every way to send reaches nothing", "/sends", async (tab) => {
     await tab.ready();
     assert.deepEqual(got(await tab.tried<Record<string, string>>("sends")), []);
     await Bun.sleep(1000);
     assert.equal(await tab.run("window.__tried.candidate"), undefined);
   });
 
-  const alone = [
+  const alone = BOTH.flatMap(([where, page]) => [
     () =>
-      check("nor opens a connection it says nothing on", "/hostile/connects", async (tab) => {
+      check(`nor opens a connection it says nothing on${where}`, `${page}/connects`, async (tab) => {
         await tab.ready();
         await tab.tried("connects");
         await Bun.sleep(1000);
       }),
     () =>
-      check("it reaches no storage, no device and nothing of the app around it", "/hostile/reaches", async (tab) => {
-        await tab.ready();
-        assert.deepEqual(got(await tab.tried<Record<string, string>>("reaches")), []);
-      }),
+      check(
+        `it reaches no storage, no device and nothing of the app around it${where}`,
+        `${page}/reaches`,
+        async (tab) => {
+          await tab.ready();
+          assert.deepEqual(got(await tab.tried<Record<string, string>>("reaches")), []);
+        },
+      ),
     () =>
-      check("a frame inside it can't speak for it", "/hostile/spoof", async (tab) => {
+      check(`a frame inside it can't speak for it${where}`, `${page}/spoof`, async (tab) => {
         await tab.ready();
         await tab.tried("spoofed");
       }),
     () =>
-      check("one that moves without end leaves the way out within reach", "/hostile/moves", async (tab) => {
+      check(`one that moves without end leaves the way out within reach${where}`, `${page}/moves`, async (tab) => {
         await tab.ready();
         await tab.until("its last move", "location.pathname.endsWith('/moves/39')");
         assert((await tab.run<number>("history.length")) < 30);
       }),
     ...["top", "top-replace", "parent", "top-link"].map(
       (way) => () =>
-        check(`by itself it can't take the window elsewhere (${way})`, `/hostile/${way}`, async (tab) => {
+        check(`by itself it can't take the window elsewhere (${way})${where}`, `${page}/${way}`, async (tab) => {
           await tab.settled();
           await Bun.sleep(1000);
-          assert.equal(await tab.at(), `/hostile/${way}`);
+          assert.equal(await tab.at(), `${page}/${way}`);
           assert(await tab.run("!!document.querySelector('.app-page__name')"));
         }),
     ),
@@ -703,28 +719,29 @@ try {
       "download",
     ].map(
       (way) => () =>
-        check(`one that leaves its document is taken down (${way})`, `/hostile/${way}`, async (tab) => {
+        check(`one that leaves its document is taken down (${way})${where}`, `${page}/${way}`, async (tab) => {
           await tab.until("its end", DOWN);
         }),
     ),
     () =>
-      check("one that reloads is still itself, or taken down", "/hostile/reload", async (tab) => {
+      check(`one that reloads is still itself, or taken down${where}`, `${page}/reload`, async (tab) => {
         await tab.settled();
         await Bun.sleep(1000);
         assert((await tab.run<boolean>(DOWN)) || String(await tab.inside("document.body.innerText")).includes("Here:"));
       }),
-  ];
+  ]);
   await Promise.all(
     [1, 2, 3].map(async () => {
       for (let next = alone.shift(); next; next = alone.shift()) await next();
     }),
   );
+  await sounds(BOTH[1]);
   // Last, and one by one: sealed frames may share the process that these two take with them.
-  await check("a frame inside it calls no other browser", "/hostile/frame-calls", async (tab) => {
+  await hostile("a frame inside it calls no other browser", "/frame-calls", async (tab) => {
     await tab.ready();
     await Bun.sleep(1500);
   });
-  await check("one that never stops leaves the app around it going", "/hostile/spin", async (tab) => {
+  await hostile("one that never stops leaves the app around it going", "/spin", async (tab) => {
     await tab.tried("spinning");
     await Bun.sleep(300);
     assert(await Promise.race([tab.run("1").then(() => true), Bun.sleep(3000).then(() => false)]));

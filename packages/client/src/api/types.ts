@@ -193,6 +193,34 @@ interface AroundAppPage {
   lending?: WorkspaceAppLending | null;
   /** Whether it asks people for something of theirs, or holds something of mine. */
   holds?: boolean;
+  /** Of a page opened as a test (`POST …/versions/{version}/test`): `app.id` is then the test's own. */
+  test?: WorkspaceAppPageTest | null;
+}
+/** What the host of a test's page says and plays of it (ADR 0412 §9). The page is told none of it. */
+export interface WorkspaceAppPageTest {
+  /** The app's own id. */
+  of: string;
+  version: number;
+  /** The Test run this page was opened as. */
+  run: string | null;
+  /** Null: the app signs in to no account by itself. */
+  pairing: WorkspaceAppTestPairing | null;
+  /** Something it asks each person to lend it. `account` null: what they see of the workspace. */
+  lends: { account: string | null } | null;
+}
+export interface WorkspaceAppTestPairing {
+  /** The routes of its page where a person pairs one. */
+  at: string[];
+  /** It runs until then. Null: nothing of it runs. */
+  until: string | null;
+  /** It ran and ended, and can be started for as long again. */
+  startable: boolean;
+}
+/** What the host of a test's page plays, told with each call. */
+export interface AppPagePlayed {
+  run?: string;
+  /** Who is looking, as the app's code is told it. */
+  level?: WorkspaceAppLevel;
 }
 /** `card`: before the page, for I was never asked for some of it. `strip`: over the page. `why` is about `account`. */
 export interface WorkspaceAppLending {
@@ -238,6 +266,8 @@ export interface AppPageAsk {
   first?: true;
   /** With a call: the page's Watches as they were last answered. */
   watches?: { id: number; seen: string }[];
+  /** Of a page opened as a test. */
+  played?: AppPagePlayed;
 }
 /** What the server tells the page's host alone with an answer. */
 export interface AppPageNews {
@@ -1088,6 +1118,8 @@ export interface WorkspaceAppActivity {
 /** Which executions (`GET …/workspace-app-executions`). `app` left out: every app's. `on`: with an app, what Halted together. */
 export interface WorkspaceAppExecutionsAsked {
   app?: string;
+  /** With an app: those of the tests of its Versions, or of that one's, and none of the app's own. */
+  tests?: "all" | number;
   state?: WorkspaceAppExecutionState;
   title?: string;
   on?: WorkspaceAppHaltedOn;
@@ -1122,6 +1154,10 @@ type OtherExecution = { id: string; function: string; title: string | null } | n
 export interface WorkspaceAppExecution extends Omit<WorkspaceAppExecutionLine, "halted"> {
   app: { id: string; handle: string; name: string };
   readsAll: boolean;
+  /** Of the test of its Version, on data of its own: nothing is decided on it. Absent from a server of before tests. */
+  isTest?: boolean;
+  /** In a test, what people would have got of it. */
+  notReached?: WorkspaceAppNotReached[];
   /** A path in the app's own page. */
   link: string | null;
   halted: {
@@ -1151,6 +1187,66 @@ export interface WorkspaceAppExecution extends Omit<WorkspaceAppExecutionLine, "
   steps: { count: number; notDone: number };
   /** What I can decide on it now. `retry`: the Versions it can go on with. */
   acts: { cancel: boolean; retry: { same: number | null; current: number | null; before: number | null } };
+}
+/** What a test would have given people, as they would have had it (ADR 0412 §10). */
+export interface WorkspaceAppNotReached {
+  what: "post" | "post_edit" | "post_delete" | "notice" | "notice_resolve" | "make" | "make_change" | "make_delete";
+  at: string;
+  /** Of something it would have made or changed. */
+  kind: "files" | "pages" | "tasks" | null;
+  /** The place it was for, in the app's own words. */
+  place: string | null;
+  /** Everyone in its audience, or those of a level. Null: `people`, or nobody in particular. */
+  to: "audience" | WorkspaceAppLevel | null;
+  people: string[];
+  /** Null: I read the facts alone. */
+  said: {
+    title?: string;
+    text?: string;
+    link?: string;
+    waits?: boolean;
+    files?: { name: string; size: number | null }[];
+    folder?: string;
+    labels?: string[];
+    due?: string;
+    priority?: string;
+    status?: string;
+  } | null;
+}
+/** One Test run of a Version in a list of them (`GET …/workspace-apps/{app}/test-runs`). */
+export interface WorkspaceAppTestRunLine {
+  id: string;
+  version: number;
+  does: "page" | "tool" | "schedule" | "webhook" | "message" | "listener" | "execution";
+  /** Which one, as the app's code calls it. */
+  name: string | null;
+  at: string;
+  ms: number | null;
+  /** Null: their account is gone. */
+  person: string | null;
+  /** Null: the person themselves did it. */
+  agent: string | null;
+  failure: WorkspaceAppFailure | null;
+  notDelivered: number;
+  realCalls: number;
+}
+export interface WorkspaceAppTestRuns {
+  app: { id: string; handle: string; name: string };
+  readsAll: boolean;
+  runs: WorkspaceAppTestRunLine[];
+  /** What keeps running of these tests, each read as a run by its id. With the first of the runs alone. */
+  listeners: WorkspaceAppTestRunLine[];
+  next: string | null;
+}
+export interface WorkspaceAppTestRun extends WorkspaceAppTestRunLine {
+  app: { id: string; handle: string; name: string };
+  readsAll: boolean;
+  given: string | null;
+  answered: string | null;
+  lines: WorkspaceAppLog["lines"] | null;
+  notReached: WorkspaceAppNotReached[];
+  /** What really happened outside. */
+  calls: { host: string; method: string; status: number | null; error: string | null; at: string }[];
 }
 /** A Step, a sleep or a wait. `again`: it failed and is tried once more. `left`: the execution ended without it. */
 export interface WorkspaceAppStepLine {
@@ -1653,6 +1749,8 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   request?: string | null;
   /** Making it live asks for that: it was live, and an address of it was taken back since. */
   mayAsk?: boolean;
+  /** Whether I may open its page as a test. Absent from a server of before that. */
+  tries?: boolean;
   /** If not, it is built again as it goes live. */
   built: boolean;
   description: string;

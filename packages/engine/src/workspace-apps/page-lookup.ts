@@ -9,6 +9,7 @@ import { z } from "zod";
 import { avatarKey } from "../avatars";
 import { TooManyError, ValidationError } from "../errors";
 import { thumbnail } from "../thumbnail";
+import { appItself } from "./database/records";
 import { ownNamed } from "./made/named";
 import { type AppPageAsking, type AppPageDeps, countOfPage, openAppTo, requireDrawn } from "./page";
 import { declaredPlaces } from "./places/approved";
@@ -17,6 +18,7 @@ import { NAMED_KINDS, type NamedKind, namedIn } from "./places/named";
 import { type PersonInAudience, peopleOf } from "./places/people";
 import { placesNow } from "./places/readable";
 import { viewOf } from "./places/view";
+import { namedInTest } from "./tests/records";
 import { noteViewRead, type ViewReadOf } from "./views/reads";
 
 export const PAGE_THINGS = ["person", ...NAMED_KINDS] as const;
@@ -40,10 +42,11 @@ const isId = (given: string) => z.uuid().safeParse(given).success;
 /** As the rows have it. */
 const keyOf = ({ kind, id }: PageThing) => `${kind} ${kind === "person" ? id : id.toLowerCase()}`;
 
+/** What a person approved, and who is in the audience, is the app's own, in a test of it too. */
 async function asked(deps: AppPageDeps, asking: AppPageAsking) {
   const opened = await openAppTo(deps.db, asking);
   requireDrawn(opened.standing);
-  await countOfPage(deps, { appId: opened.app.id, userId: opened.viewer.id }, LOOKUPS);
+  await countOfPage(deps, { app: opened.app, userId: opened.viewer.id }, LOOKUPS);
   return opened;
 }
 
@@ -61,7 +64,7 @@ export async function pageNames(
     for (const { id, handle: _, ...one } of await facesOf(
       deps,
       its.app.orgId,
-      await peopleOf(deps.db, its.app, people),
+      await peopleOf(deps.db, appItself(its.app), people),
     ))
       names.set(keyOf({ kind: "person", id }), one);
   // A Paused app reads nothing of the workspace (ADR 0414 §4). Who its people are is no reading of it.
@@ -76,10 +79,11 @@ export async function pageNames(
  */
 async function thingsNamed(
   deps: AppPageDeps,
-  { app, version, viewer }: Awaited<ReturnType<typeof openAppTo>>,
+  { app: asks, version, viewer }: Awaited<ReturnType<typeof openAppTo>>,
   things: readonly PageThing[],
 ) {
   const { db } = deps;
+  const app = appItself(asks);
   const left = new Map(
     things.flatMap(({ kind, id }) =>
       kind !== "person" && isId(id) ? [[keyOf({ kind, id }), { kind, id: id.toLowerCase() }] as const] : [],
@@ -87,11 +91,9 @@ async function thingsNamed(
   );
   const found: { kind: NamedKind; id: string; name: string }[] = [];
   if (left.size === 0) return found;
-  for (const one of await ownNamed(
-    db,
-    app,
-    [...left.values()].map(({ id }) => id),
-  ))
+  const ids = [...left.values()].map(({ id }) => id);
+  // What the app itself made is nothing of a test's, which knows what it made there.
+  for (const one of await (asks.test ? namedInTest(db, asks, ids) : ownNamed(db, app, ids)))
     if (left.delete(keyOf(one))) found.push(one);
   if (left.size === 0 || !version) return found;
   const take = async (places: Parameters<typeof namedIn>[2], need: string) => {
@@ -139,7 +141,7 @@ export async function pagePeople(
   typed: string,
 ): Promise<{ people: PagePerson[]; more: boolean }> {
   const { app } = await asked(deps, asking);
-  const found = (await peopleOf(deps.db, app)).filter(({ name, handle }) =>
+  const found = (await peopleOf(deps.db, appItself(app))).filter(({ name, handle }) =>
     matchesWords(`${name} ${handle ?? ""}`, typed.trim()),
   );
   return {

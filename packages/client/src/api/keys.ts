@@ -259,6 +259,9 @@ export const keys = {
   /** Not under `workspace-apps`, whose keys are one app's. */
   workspaceAppList: (orgId: string) => ["org", orgId, "workspace-app-list"] as const,
   workspaceAppPage: (orgId: string, app: string) => ["org", orgId, "workspace-apps", app, "page"] as const,
+  /** A Version's page opened as a test: none of the app's own pages, so what changes those leaves it be. */
+  workspaceAppTest: (orgId: string, app: string, version: number) =>
+    ["org", orgId, "workspace-app-tests", app, version] as const,
   /** Every one that is open. */
   workspaceAppPages: (orgId: string) => ["org", orgId, "workspace-apps"] as const,
   buildingGuide: (orgId: string) => ["org", orgId, "skills", "guide"] as const,

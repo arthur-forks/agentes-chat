@@ -11,8 +11,8 @@ import { workspaceApps } from "../executions/state";
 import { answersForPrivate } from "../places/held";
 import { audiencePiece, auditReach, openTo } from "../reach";
 import { type Asking, appArchived, managedApp, type ReachDeps, reachChanged } from "../requests";
-import { type AppLevel, appLevelSql } from "../seen";
-import { assertAppCanWork } from "../standing";
+import { type AppLevel, appLevelSql, appNamed, managesApp } from "../seen";
+import { appHeld, assertAppCanWork, isRowHeld } from "../standing";
 
 type App = Awaited<ReturnType<typeof managedApp>>;
 
@@ -41,6 +41,22 @@ export async function activityReader(db: Database, asking: Asking): Promise<Acti
   const level = (found?.level ?? null) as AppLevel | null;
   // `managedApp` lets in nobody else.
   return { app, readsAll: readsAllOf({ manages: true, level }), manages: can(membership, "manage_apps") };
+}
+
+/**
+ * Who reads what a test did (ADR 0412 §7, §10): whoever may try its app's Versions, all of it, and otherwise whoever reads
+ * the app's own activity, as much as they read there. While the operator holds the app, only whoever looks after it, as of
+ * its source (`publish.ts`).
+ */
+export async function testReader(db: Database, asking: Asking): Promise<ActivityReader> {
+  const membership = await requireActiveMembership(db, asking.userId, asking.orgId);
+  const [found] = await db
+    .select({ app: workspaceApps, level: appLevelSql(asking.userId) })
+    .from(workspaceApps)
+    .where(appNamed(asking.orgId, asking.app));
+  if (found?.level !== "edit") return activityReader(db, asking);
+  if (isRowHeld(found.app) && !managesApp(membership, asking.userId, found.app.ownerUserId)) throw appHeld();
+  return { app: found.app, readsAll: true, manages: can(membership, "manage_apps") };
 }
 
 /**

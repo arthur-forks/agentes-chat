@@ -25,9 +25,10 @@ import "../app-tools.css";
 
 /**
  * Where an app is looked after (ADR 0401 §5), by its owner and whoever manages the workspace's apps: whether it runs over
- * a tab for each side of it. The server answers nobody else, to whom there is no such page. `app`: its handle or its id.
+ * a tab for each side of it. The server answers nobody else, to whom there is no such page. `app`: its handle or its id. `tests`: its
+ * Activity tab is of its Versions' tests.
  */
-export function AppManagePage({ app, tab }: { app: string; tab: AppTab }) {
+export function AppManagePage({ app, tab, tests = false }: { app: string; tab: AppTab; tests?: boolean }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { data, error, refetch } = useManagedApps(org.id);
@@ -40,7 +41,7 @@ export function AppManagePage({ app, tab }: { app: string; tab: AppTab }) {
         {t("settings.section.connectors")}
       </Link>
       {managed ? (
-        <Managed app={managed} tab={tab} />
+        <Managed app={managed} tab={tab} tests={tests} />
       ) : data ? (
         <EmptyState size="page" title={t("workspaceApps.states.gone.title")}>
           {t("workspaceApps.states.gone.line")}
@@ -54,7 +55,7 @@ export function AppManagePage({ app, tab }: { app: string; tab: AppTab }) {
   );
 }
 
-function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
+function Managed({ app, tab, tests }: { app: ManagedWorkspaceApp; tab: AppTab; tests: boolean }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const navigate = useNavigate();
@@ -123,7 +124,7 @@ function Managed({ app, tab }: { app: ManagedWorkspaceApp; tab: AppTab }) {
             </div>
           )}
           {tab === "versions" && <VersionsTab app={app.handle} />}
-          {tab === "activity" && <ActivityTab app={app.handle} />}
+          {tab === "activity" && <ActivityTab app={app.handle} tests={tests} />}
           {tab === "data" && <DataTab app={app.id} />}
           {tab === "usage" && <UsageTab app={app.id} />}
         </TabPanel>

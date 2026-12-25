@@ -27,6 +27,7 @@ import {
   type WorkspaceAppLending,
   type WorkspaceAppList,
   type WorkspaceAppPage,
+  type WorkspaceAppPageTest,
   type WorkspaceAppReachPiece,
   type WorkspaceAppReachRequest,
   type WorkspaceAppStanding,
@@ -82,6 +83,14 @@ export interface FakeWorkspaceApp extends WorkspaceAppPage {
   names?: Record<string, AppPageName>;
   /** What becomes of a file a person adds. Unset: it is added at once. */
   takes?: (file: File, options: PartUploadOptions) => Promise<WorkspaceAppAddedFile>;
+  /** Its Versions that open as a test, by number: what a test's page has otherwise than the app's own. */
+  tests?: Record<number, FakeTest>;
+}
+/** `refused`: it doesn't open, and why. `over`: it ended while its page is open, `gone` by when its data went too. */
+export interface FakeTest extends Partial<Omit<FakeWorkspaceApp, "tests" | "test">> {
+  refused?: ApiError;
+  over?: boolean | "gone";
+  test?: Partial<WorkspaceAppPageTest>;
 }
 
 /** An app as my sidebar lists it, its handle the `id` given and its id made from it. */
@@ -811,8 +820,30 @@ export function createFakeWorkspaceApps(
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };
+  /** A test's page is asked for by the test's own id, as the live one is by the app's. */
+  const testOf = (app: FakeWorkspaceApp, version: number): FakeWorkspaceApp | undefined => {
+    const its = app.tests?.[version];
+    if (!its) return undefined;
+    const { refused: _, over: __, test, ...over } = its;
+    return {
+      ...app,
+      manages: false,
+      page: app.page && { ...app.page, version },
+      ...over,
+      app: { ...app.app, id: `${app.app.id}-test-${version}` },
+      tests: undefined,
+      test: { of: app.app.id, version, run: `run-${version}`, pairing: null, lends: null, ...test },
+    };
+  };
+  const tests = () =>
+    apps().flatMap((app) =>
+      Object.entries(app.tests ?? {}).map(([version, its]) => ({ its, page: testOf(app, Number(version)) })),
+    );
   const find = (app: string) => {
-    const found = apps().find((one) => one.app.id === app || one.app.handle === app);
+    const test = tests().find(({ page }) => page?.app.id === app);
+    if (test?.its.over === true) throw new ApiError(404, "workspace_app.test_over", "This test is over");
+    const found =
+      (test?.its.over ? null : test?.page) ?? apps().find((one) => one.app.id === app || one.app.handle === app);
     if (!found) throw new ApiError(404, "workspace_app.not_found", "No such app");
     return found;
   };
@@ -899,17 +930,39 @@ export function createFakeWorkspaceApps(
       log("workspaceApps.page", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { answer: _, newer: __, files: ___, takes: ____, ...opened } = find(app);
+      const { answer: _, newer: __, files: ___, takes: ____, tests: _____, ...opened } = find(app);
       const page = { ...opened, ...lent(opened) };
       const { state, reason } = page.standing;
       const without = state === "archived" ? ("archived" as const) : reason === "app_hold" ? ("held" as const) : null;
       return structuredClone(without ? { ...page, page: null, without } : page);
     },
+    openTest: async (orgId, app, version, { anew } = {}) => {
+      log("workspaceApps.openTest", orgId, app, version, ...(anew ? ["anew"] : []));
+      const refused = refusal() ?? find(app).tests?.[version]?.refused;
+      if (refused) throw refused;
+      const its = find(app).tests?.[version];
+      const page = testOf(find(app), version);
+      if (!its || !page) throw new ApiError(404, "workspace_app.no_version", "No such Version");
+      its.over = false;
+      const { answer: _, newer: __, files: ___, takes: ____, tests: _____, ...opened } = page;
+      return structuredClone(opened);
+    },
+    testPairing: async (orgId, test, act) => {
+      log("workspaceApps.testPairing", orgId, test, act);
+      const refused = refusal();
+      if (refused) throw refused;
+      const { its, page } = tests().find(({ page }) => page?.app.id === test) ?? {};
+      if (!its || !page?.test?.pairing) throw new ApiError(404, "workspace_app.not_found", "No such app");
+      const until = act === "start" ? new Date(Date.now() + 15 * 60_000).toISOString() : null;
+      const pairing = { ...page.test.pairing, until, startable: act === "stop" };
+      its.test = { ...its.test, pairing };
+      return structuredClone(pairing);
+    },
     now: async (orgId, app) => {
       log("workspaceApps.now", orgId, app);
       const refused = refusal();
       if (refused) throw refused;
-      const { answer: _, page, without: __, newer, files: ___, takes: ____, ...around } = find(app);
+      const { answer: _, page, without: __, newer, files: ___, takes: ____, tests: _____, ...around } = find(app);
       return structuredClone({ ...around, ...lent(find(app)), version: newer ?? page?.version ?? null });
     },
     call: async (orgId, app, ask) => {

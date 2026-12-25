@@ -118,6 +118,8 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/listeners/{listener}/log`]: READ,
   [`GET ${APP}/sockets`]: READ,
   [`GET ${APP}/tables`]: READ,
+  [`GET ${APP}/test-runs`]: READ,
+  [`GET ${APP}/test-runs/{run}`]: { opens: [{ at: { run: "run" } }] },
   [`GET ${APP}/tools`]: READ,
   [`GET ${APP}/usage`]: READ,
   [`GET ${APP}/versions`]: READ,
@@ -220,6 +222,9 @@ const TABLE: Record<string, Row> = {
   },
   // Its Versions, and what it does by itself.
   [`POST ${APP}/versions/{version}/live`]: { waits: [{ json: { live: 1 }, at: { version: "two" } }] },
+  [`POST ${APP}/versions/{version}/test`]: { waits: [{ json: {}, at: { version: "two" } }] },
+  // Of a test, by its own id.
+  [`POST ${APP}/page/pairing`]: { opens: [{ json: { act: "stop" }, at: { app: "test" } }] },
   [`PUT ${APP}/versions/alone`]: { waits: [{ json: { alone: true } }], opens: [{ json: { alone: false } }] },
   [`POST ${APP}/executions/decide`]: {
     waits: [{ json: { act: "retry", which: { id: "$execution" } } }],
@@ -296,7 +301,8 @@ async function seed(databases: AppDatabases) {
     rateLimiter: t.adapters.rateLimiter,
   };
   const submit = async (index: string, base: number | null, appId = at.appId as string) => {
-    const files = source({ "index.ts": index, "skills/how-to/SKILL.md": SKILL });
+    const page = "export default function Page() { return <p>Shop</p>; }";
+    const files = source({ "index.ts": index, "page.tsx": page, "skills/how-to/SKILL.md": SKILL });
     const kept = await submitAppVersion(deps, {
       ...{ orgId, appId, base, files, message: "A change", by: { userId: ownerUserId } },
     });
@@ -382,6 +388,8 @@ async function seed(databases: AppDatabases) {
   await submit(asksMore, 1);
   const next = await ask<{ request: { id: string; pieces: { id: string }[] } }>("/access");
   Object.assign(at, { request: next.request.id, piece: next.request.pieces[0]?.id });
+  const tried = await did<{ app: { id: string }; test: { run: string } }>("/workspace-apps/shop/versions/2/test", {});
+  Object.assign(at, { test: tried.app.id, run: tried.test.run });
   const [channel] = await db.select().from(schema.channels).where(eq(schema.channels.orgId, orgId));
   const [execution] = await db.select().from(schema.workspaceAppExecutions);
   const [step] = await db.select().from(schema.workspaceAppExecutionSteps);

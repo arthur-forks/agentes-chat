@@ -43,6 +43,8 @@ export type AppHref =
   | `/app-record/${string}`
   | `/lent-app/${string}`
   | `/app-versions/${string}`
+  | `/app-tests/${string}`
+  | `/app-test-runs/${string}`
   | `/app-notices/${string}`
   | `/apps/${string}`
   | `/app-manage/${string}`
@@ -272,14 +274,27 @@ export function appVersionHref(
   const at = version === undefined ? "" : `/${version}`;
   return `/app-versions/${encodeURIComponent(app)}${at}${query ? `?${query}` : ""}`;
 }
+/** A Version's page opened as a test (ADR 0412 §9). `route`: where in the app, as it was written. */
+export const appTestHref = (app: string, version: number, route?: string | null): AppHref =>
+  `/app-tests/${encodeURIComponent(app)}/${version}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
+/** What the tests of one Version did, or one of an app's Test runs (ADR 0412 §10). */
+export const appTestRunsHref = (app: string, version: number): AppHref =>
+  `/app-test-runs/${encodeURIComponent(app)}?version=${version}`;
+export const appTestRunHref = (app: string, run: string): AppHref =>
+  `/app-test-runs/${encodeURIComponent(app)}/${encodeURIComponent(run)}`;
 /** A page of a Workspace app: `app`, its handle or its id; `route`, as it was written (ADR 0410 §1). */
 export const appPageHref = (app: string, route?: string | null): AppHref =>
   `/apps/${encodeURIComponent(app)}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
 /** What a Workspace app has open for me, by its id. */
 export const appNoticesHref = (app: string): AppHref => `/app-notices/${encodeURIComponent(app)}`;
-/** Where an app is looked after (ADR 0401 §5), or one side of it: a tab on the web, a screen of its own here. */
-export const appManageHref = (app: string, tab?: AppTab): AppHref =>
-  tab === "versions" ? appVersionHref(app) : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}` : ""}`;
+/**
+ * Where an app is looked after (ADR 0401 §5), or one side of it: a tab on the web, a screen of its own here. `tests`: its
+ * activity on what tests did.
+ */
+export const appManageHref = (app: string, tab?: AppTab, tests = false): AppHref =>
+  tab === "versions"
+    ? appVersionHref(app)
+    : `/app-manage/${encodeURIComponent(app)}${tab ? `/${tab}${tests && tab === "activity" ? "?of=tests" : ""}` : ""}`;
 /** One of an app's webhooks (ADR 0406 §10). `app`: its handle or its id. */
 export const appWebhookHref = (app: string, webhook: string): AppHref =>
   `${appManageHref(app)}/webhooks/${encodeURIComponent(webhook)}` as AppHref;

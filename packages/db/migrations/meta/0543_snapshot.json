@@ -1,6 +1,6 @@
 {
-  "id": "647d9e21-b494-4b25-b1dd-85064dee452b",
-  "prevId": "5d0f5db3-6c56-41eb-83b1-bbfa238f8b18",
+  "id": "47d99500-0119-4bdc-8d59-cb0da96f715d",
+  "prevId": "f27d8a20-09d5-42f0-9407-1f1e5649213c",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -51641,6 +51641,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "test_run_id": {
+          "name": "test_run_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "host": {
           "name": "host",
           "type": "text",
@@ -51731,6 +51737,28 @@
           ],
           "isUnique": false,
           "where": "\"workspace_app_outside_calls\".\"step_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "workspace_app_outside_calls_test_run": {
+          "name": "workspace_app_outside_calls_test_run",
+          "columns": [
+            {
+              "expression": "test_run_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"workspace_app_outside_calls\".\"test_run_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}

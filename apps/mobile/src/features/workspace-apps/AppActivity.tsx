@@ -15,7 +15,16 @@ import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
 import { appConnections } from "@agenteschat/client/lib/workspace-app-sockets";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { EmptyState, GroupedFooter, GroupedHeader, GroupedList, GroupedRow, SkeletonList, useToast } from "@/ui";
+import {
+  EmptyState,
+  GroupedFooter,
+  GroupedHeader,
+  GroupedList,
+  GroupedRow,
+  Segmented,
+  SkeletonList,
+  useToast,
+} from "@/ui";
 import { router } from "@/ui/navigation";
 import { appExecutionHref, appExecutionsHref, appListenerHref, appScheduleHref, appWebhookHref } from "../links/logic";
 import { AuditRowView } from "../settings/AuditScreen";
@@ -25,13 +34,36 @@ import { useOrgId } from "../shared/hooks";
 import { ExecutionRow, Outsider } from "./ActivityParts";
 import { listenerTone } from "./AppListener";
 import { SeeAll } from "./AppReach";
+import { TestActivity } from "./AppTestRuns";
 import { Connections } from "./Connections";
+
+/** The app's own activity or, apart from it, that of its Versions' tests (ADR 0412 §10). `tests`: it opens on these. */
+export function AppActivity({ app, tests: first }: { app: string; tests: boolean }) {
+  const { t } = useTranslation();
+  const [tests, setTests] = useState(first);
+  return (
+    <>
+      <Gap />
+      <Segmented
+        wide="fit"
+        items={[
+          { key: "live", label: t("workspaceApps.test.runs.live") },
+          { key: "tests", label: t("workspaceApps.test.runs.title") },
+        ]}
+        value={tests ? "tests" : "live"}
+        onChange={(key) => setTests(key === "tests")}
+      />
+      <Gap />
+      {tests ? <TestActivity app={app} /> : <LiveActivity app={app} />}
+    </>
+  );
+}
 
 /**
  * What an app does and did (ADR 0405 §11), as the web's tab: what waits for a person first, how many executions are in each
  * state, the newest ones, what keeps running, and what starts its code by itself: its schedules and its webhooks.
  */
-export function AppActivity({ app }: { app: string }) {
+function LiveActivity({ app }: { app: string }) {
   const { t, i18n } = useTranslation();
   const orgId = useOrgId();
   const { data, isError, refetch } = useWorkspaceAppActivity(orgId, app);

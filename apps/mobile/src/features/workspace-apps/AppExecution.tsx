@@ -46,14 +46,15 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appExecutionHref, appPageHref } from "../links/logic";
+import { appExecutionHref, appPageHref, appTestHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { taskScreenHref } from "../task-manager/rows";
-import { AppText, DecisionButtons, Failure, Outsider, stateTone } from "./ActivityParts";
+import { AppText, DecisionButtons, Failure, OutsideCalls, Outsider, stateTone } from "./ActivityParts";
 import { SeeAll } from "./AppReach";
 import { useAppActs } from "./AppState";
+import { NotReached } from "./AppTestRuns";
 import { Connections } from "./Connections";
 
 const TONES = { success: "ok", danger: "danger", warning: "amber", neutral: "ink" } as const;
@@ -93,7 +94,7 @@ export function AppExecutionScreen({ app, id }: { app: string; id: string }) {
 
 function Head({ execution }: { execution: WorkspaceAppExecution }) {
   const { t, i18n } = useTranslation();
-  const { app, state, readsAll, link, input, result, log } = execution;
+  const { app, state, version, readsAll, link, input, result, log, isTest, notReached } = execution;
   const halted = haltedNotice(t, i18n.language, execution);
   const said = (key: "input" | "result" | "log") => t(`workspaceApps.activity.execution.${key}`);
   const texts = [
@@ -114,6 +115,7 @@ function Head({ execution }: { execution: WorkspaceAppExecution }) {
           labelLines={0}
           sub={t("workspaceApps.activity.execution.of", { app: app.name })}
           subLines={0}
+          {...(isTest ? { belowText: t("workspaceApps.test.title", { version }) } : {})}
           value={executionStateText(t, state)}
           valueTone={stateTone(state)}
           wholeValue
@@ -131,6 +133,7 @@ function Head({ execution }: { execution: WorkspaceAppExecution }) {
         </>
       ) : null}
       {readsAll ? null : <Outsider app={app.id} />}
+      {isTest && notReached ? <NotReached rows={notReached} app={app} version={version} /> : null}
       <Gap />
       <GroupedList>
         {executionFacts(t, i18n.language, execution).map(({ key, title, value, execution: other }) => (
@@ -148,7 +151,7 @@ function Head({ execution }: { execution: WorkspaceAppExecution }) {
             value={link}
             wholeValue
             chevron
-            onPress={() => router.push(appPageHref(app.handle, link))}
+            onPress={() => router.push(isTest ? appTestHref(app.handle, version, link) : appPageHref(app.handle, link))}
           />
         ) : null}
       </GroupedList>
@@ -352,18 +355,7 @@ function StepDetail({ app, step }: { app: string; step: WorkspaceAppStep }) {
       {calls.length > 0 ? (
         <>
           <GroupedHeader>{t("workspaceApps.activity.step.outside")}</GroupedHeader>
-          <GroupedList>
-            {calls.map(({ key, host, line, failed }) => (
-              <GroupedRow
-                key={key}
-                label={host}
-                labelLines={0}
-                sub={line}
-                subLines={0}
-                subTone={failed ? "amber" : "faint"}
-              />
-            ))}
-          </GroupedList>
+          <OutsideCalls calls={calls} />
           {outside.more ? <GroupedFooter>{t("workspaceApps.activity.step.moreCalls")}</GroupedFooter> : null}
         </>
       ) : null}

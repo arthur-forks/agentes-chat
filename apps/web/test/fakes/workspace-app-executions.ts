@@ -11,6 +11,7 @@ import {
   type WorkspaceAppStep,
   type WorkspaceAppStepLine,
   type WorkspaceAppStepTry,
+  type WorkspaceAppTestRun,
 } from "@agenteschat/client";
 import { type FakeListener, listenerLine, listenerNeeds } from "./workspace-app-listeners";
 import { type FakeSchedule, scheduleLine } from "./workspace-app-schedules";
@@ -33,6 +34,10 @@ export interface FakeAppActivity {
   messages?: Omit<Extract<WorkspaceAppNeed, { kind: "messages" }>, "kind"> | undefined;
   /** What became of one of its accounts and its code never took. */
   changes?: Omit<Extract<WorkspaceAppNeed, { kind: "account" }>, "kind"> | undefined;
+  /** The Test runs of the apps' Versions, the newest first. */
+  testRuns?: WorkspaceAppTestRun[];
+  /** What keeps running of tests, each read as a run. */
+  testListeners?: WorkspaceAppTestRun[];
   /** The apps' own entries of the audit log, the newest first: those about `orders`. */
   audit?: AuditRow[];
 }
@@ -101,6 +106,21 @@ export const fakeFailedStep = (name: string, message: string, over: Partial<Work
     calls: [fakeTry({ failure: fakeFailure(message) }), fakeTry({ failure: fakeFailure(message) })],
     ...over,
   });
+
+/** What was tried of a Version of `orders`, unless `over` says of which app. */
+export const fakeTestRun = (id: string, over: Partial<WorkspaceAppTestRun> = {}): WorkspaceAppTestRun => {
+  const { notReached = [], calls = [] } = over;
+  return {
+    ...{ id, app: ORDERS, version: 8, does: "tool", name: "orders.add", at: AT, ms: 1200, person: "Ana Souza" },
+    ...{ agent: null, failure: null, readsAll: true, given: null, answered: null, lines: [], notReached, calls },
+    ...{ notDelivered: notReached.length, realCalls: calls.length },
+    ...over,
+  };
+};
+const factsOfRun = (run: WorkspaceAppTestRun): WorkspaceAppTestRun => ({
+  ...{ ...run, readsAll: false, given: null, answered: null, lines: null, failure: bare(run.failure) },
+  notReached: run.notReached.map((one) => ({ ...one, said: null })),
+});
 
 const ENDED = ["done", "cancelled"];
 /** One execution. A Halted one Halted on the first of its Steps that failed. */
@@ -256,6 +276,8 @@ export function createFakeExecutions(
   | "executionSteps"
   | "executionStep"
   | "decideExecutions"
+  | "testRuns"
+  | "testRun"
 > {
   const isOutside = ({ handle }: App) => activity().outside?.includes(handle) ?? false;
   const kept = () => activity().executions ?? [];
@@ -270,13 +292,37 @@ export function createFakeExecutions(
     const refused = refusal();
     if (refused) throw refused;
   };
+  const runsOf = (which: string, from: "testRuns" | "testListeners" = "testRuns") => {
+    const app = appOf(which);
+    const some = (activity()[from] ?? []).filter((run) => run.app.id === app.id);
+    return isOutside(app) ? some.map(factsOfRun) : some;
+  };
   return {
+    testRuns: async (orgId, which, { version, before }) => {
+      log("workspaceApps.testRuns", orgId, which, { version, before });
+      const refused = refusal();
+      if (refused) throw refused;
+      const app = appOf(which);
+      const ofIt = (run: WorkspaceAppTestRun) => version === undefined || run.version === version;
+      const all = runsOf(which).filter(ofIt);
+      const listeners = before ? [] : runsOf(which, "testListeners").filter(ofIt);
+      const from = before ? all.findIndex(({ id }) => id === before) + 1 : 0;
+      const runs = all.slice(from, from + PAGE);
+      const next = all.length > from + PAGE ? (runs.at(-1)?.id ?? null) : null;
+      return structuredClone({ app, readsAll: !isOutside(app), runs, listeners, next });
+    },
+    testRun: async (orgId, which, id) => {
+      log("workspaceApps.testRun", orgId, which, id);
+      const found = [...runsOf(which), ...runsOf(which, "testListeners")].find((run) => run.id === id);
+      if (!found) throw new ApiError(404, "workspace_app.no_test_run", "No such Test run");
+      return structuredClone(found);
+    },
     activity: async (orgId, which) => {
       log("workspaceApps.activity", orgId, which);
       const app = appOf(which);
       const starts = startsOf(which);
       const { timed = [], hooks = [], runs = [] } = starts;
-      const all = of(app);
+      const all = of(app).filter(({ execution: one }) => !one.isTest);
       const { messages, changes, lost = [] } = activity();
       const needs = [
         ...needsOf(all, starts),
@@ -324,8 +370,11 @@ export function createFakeExecutions(
     },
     executions: async (orgId, asked, before) => {
       log("workspaceApps.executions", orgId, asked, before);
-      const { app, state, title, on } = asked;
-      const all = app === undefined ? seen() : of(appOf(app));
+      const { app, state, title, on, tests } = asked;
+      const every = app === undefined ? seen() : of(appOf(app));
+      const all = every.filter(({ execution: one }) =>
+        tests === undefined ? !one.isTest : one.isTest && (tests === "all" || one.version === tests),
+      );
       const found = all.filter(
         ({ execution: one }) =>
           (!state || one.state === state) &&

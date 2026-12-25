@@ -59,7 +59,8 @@ host, an account, a channel, a webhook. You can't try that part yet: `publish_ap
 part nobody has tried.
 
 - An account that nobody connected is refused as in the live app. The person connects it on the app's page.
-- An account the app signs in to by itself has no sign-in in a test, and the live one is never lent to it.
+- An account the app signs in to by itself has no sign-in in a test, and the live one is never lent to it. A person signs
+  in again on the page opened as a test, for that test only.
 - A browser opens in the live app only: in a test `open` answers `no_browser` with the reason `test`. Try the rest of
   that work with values you give it, and say that nobody has tried the site.
 - `ctx.webhooks.<name>.url()` answers `not_bound`: calls to the app's address go to the live Version, never to a test.
@@ -86,5 +87,7 @@ Each Version has a test of its own, so what you filled for one isn't in the next
 2. Try the way through that the person asked for, then the ways it goes wrong: nothing there, a wrong input, a signature
    that isn't valid, a service that refuses.
 3. Mend, build, and try the new number.
-4. `publish_app` once it does what was asked. Say what you tried, what really happened outside, and what nobody has tried:
-   you don't see its page.
+4. You don't see its page, so have the person open it: "Open as a test", on the app's page while the Version waits and on
+   the Version's own page, for the owner and whoever can change the app. They use it on this same test, with what you
+   filled, as somebody who can only use the app, on a phone, in another language or while reads fail.
+5. `publish_app` once it does what was asked. Say what you tried, what really happened outside, and what nobody has tried.

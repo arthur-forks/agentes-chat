@@ -553,8 +553,14 @@ const changeLines = (t: TFunction, { changes }: Pick<WorkspaceAppStepTry, "chang
       : t("workspaceApps.activity.step.rows", { table, count }),
   );
 
+/** `ms`: left out where nobody says how long it took. */
+type OutsideCall = Omit<WorkspaceAppStep["outside"]["calls"][number], "ms"> & { ms?: number };
 /** The outside calls it made: where, what was answered and how long that took. Never what was sent. */
-export const outsideRows = (t: TFunction, locale: string, { outside }: Pick<WorkspaceAppStep, "outside">) =>
+export const outsideRows = (
+  t: TFunction,
+  locale: string,
+  { outside }: { outside: { calls: readonly OutsideCall[] } },
+) =>
   outside.calls.map(({ host, method, status, error, ms, at }, i) => ({
     key: `${at} ${i}`,
     host,
@@ -562,7 +568,7 @@ export const outsideRows = (t: TFunction, locale: string, { outside }: Pick<Work
     line: [
       method,
       status === null ? (error ? t("workspaceApps.activity.step.noAnswer") : "") : String(status),
-      formatLineTime(locale, ms),
+      ms === undefined ? "" : formatLineTime(locale, ms),
     ]
       .filter(Boolean)
       .join(" · "),

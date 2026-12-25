@@ -20590,6 +20590,13 @@ export const en = {
       /** An older Version was to be built again before it goes live. */
       notRebuilt:
         "Version {{version}} couldn't be built again, so nothing changed. Ask for a new Version made from it.",
+      /** Opening a Version of an app as a test. The last two: why the data it would run on isn't there. */
+      notTester: "Only the app's owner and whoever can change it open its Versions as tests.",
+      isLive: "Version {{version}} is live. Open the app itself.",
+      testRefused: "The test can't do this right now. Try again in a little while.",
+      testNotMade: "This Version can't be tested. What it changes in the app's tables fails. Ask whoever builds it.",
+      testNotMadeNow:
+        "The server can't make the data of a test right now. Nothing is wrong with the app: try again later.",
       filesLost: "Some of this app's files are missing from the storage. Whoever keeps the backups can restore them.",
       notOwner: "Only the app's owner or someone who manages apps can do this.",
       audienceFull: "An app can name at most {{max}} people and roles. A role can hold as many people as you like.",
@@ -32691,6 +32698,119 @@ export const en = {
       next: "See the new request",
       /** Opens the list of it on a request that is over. */
       asked: "What it asked for",
+    },
+    /**
+     * A Version of an app that a person opens to try it, on data of its own and none of the app's: its page, what
+     * agentes.chat says over it, and what its runs did.
+     */
+    test: {
+      open: "Open as a test",
+      /** Of the browser's tab, and beside the app's name. */
+      title: "Test of Version {{version}}",
+      /** Over the page, from before any of the app's code runs. */
+      line: "This is a test of Version {{version}}, on test data. Calls to outside services are real.",
+      seeRuns: "See its test runs",
+      /** Opens the choices below, over how the page is shown. */
+      shown: "How it is shown",
+      who: "Who is looking",
+      width: "Width",
+      /** Of the page: as wide as the window has room for, beside 1280 and 390. */
+      fits: "Fit",
+      languageHint: "Changes the words and dates that agentes.chat gives the page. What the app wrote stays as it is.",
+      state: "State",
+      /** `not_lent`: whoever looks lent the app nothing of theirs. */
+      states: {
+        as_is: "As it is",
+        paused: "Paused",
+        not_lent: "Nothing lent to it",
+        slow_reads: "Slow reads",
+        failing_reads: "Reads fail",
+        failing_writes: "Changes fail",
+      },
+      stateHint: "agentes.chat answers the page this way by itself. Nothing happens to the app or to the test data.",
+      /** Empties the test: the button, and the question before it. */
+      anew: "Start over",
+      anewAsking: "Start this test over?",
+      anewLine: "Its test data and files are deleted, and whatever was paired in it is disconnected.",
+      /** The test ended while its page was open. `ended` is a chip. */
+      over: {
+        ended: "Ended",
+        /** Over the page, where its line was. */
+        said: "The test of Version {{version}} ended.",
+        /** Where the page was. */
+        title: "Nothing is left to show",
+        line: "This test ended. Its test data is gone, or its Version went live.",
+        open: "Open a new test",
+      },
+      /** Where a person pairs a phone number with the app. `count`: minutes. */
+      pairing: {
+        only: "A number paired here is for this test only.",
+        left_one: "A number paired here is for this test only. It stays connected for {{count}} more minute.",
+        left_other: "A number paired here is for this test only. It stays connected for {{count}} more minutes.",
+        ended: "A number paired here is for this test only. It isn't connected now.",
+        stop: "End it now",
+        start_one: "Start it for {{count}} minute",
+        start_other: "Start it for {{count}} minutes",
+      },
+      /** The page's code failed before it drew anything. `name`: the agent that builds the app. */
+      askBuilder: "Ask {{name}} to fix it",
+      /** Written to that agent, for the person to send as their own words: so none of them is the page's. */
+      askDraft:
+        "The page of Version {{version}} of {{app}} fails before it shows anything. Read the errors its page left, and fix it.",
+      runs: {
+        /** The two sides of an app's activity, to switch between: what the app itself does, and the tests of its Versions. */
+        live: "Live",
+        title: "Test runs",
+        switch: "Which activity",
+        ofVersion: "Test runs of Version {{version}}",
+        none: "No test run yet",
+        noneLine: "What is tried of a Version before it goes live shows here.",
+        older: "Show older test runs",
+        one: "Test run",
+        gone: "This app has no such test run.",
+        /** What was tried. `name`: as the app's code calls it. */
+        does: {
+          page: "Opened its page",
+          tool: "Called {{name}}",
+          schedule: "Ran the schedule {{name}}",
+          webhook: "Called the webhook {{name}}",
+          message: "Sent it a message",
+          listener: "Used the Listener {{name}}",
+          execution: "Moved an execution on",
+        },
+        failed: "Failed",
+        /** Posts, notifications, files and tasks that nobody got, for it was a test. */
+        notDelivered: "Not delivered",
+        notDeliveredHint: "What this would have posted, told people or made. Nobody got any of it.",
+        nothingToDeliver: "It would have reached nobody.",
+        notDeliveredCount_one: "{{count}} not delivered",
+        notDeliveredCount_other: "{{count}} not delivered",
+        /** Heads the calls that did go out. */
+        real: "What really happened",
+        noCalls: "It called no outside service.",
+        realCount_one: "{{count}} real outside call",
+        realCount_other: "{{count}} real outside calls",
+        /** Each thing that wasn't delivered. `place`: as the app calls the channel or the folder. */
+        what: {
+          post: "Message",
+          postIn: "Message in {{place}}",
+          post_edit: "Edited message",
+          post_delete: "Deleted message",
+          notice: "Notification",
+          notice_resolve: "Settled notification",
+          files: { make: "New file", make_change: "Changed file", make_delete: "Deleted file" },
+          pages: { make: "New wiki page", make_change: "Changed wiki page", make_delete: "Deleted wiki page" },
+          tasks: { make: "New task", make_change: "Changed task", make_delete: "Deleted task" },
+        },
+        to: {
+          audience: "To everyone who can use the app",
+          use: "To those who can use the app",
+          edit: "To those who can change the app",
+          /** `names`: people. */
+          people: "To {{names}}",
+        },
+        waits: "Waits for them",
+      },
     },
     /** An app's Versions ("Versão" in Portuguese, always with a capital): their list, the page of each, and going live. */
     versions: {

@@ -6,6 +6,7 @@ setupDom();
 import { ApiError } from "@agenteschat/client";
 import { act, cleanup, fireEvent, within } from "@testing-library/react";
 import { createFakeApi, ENG_ID, type FakeState, ORG_ID, seedState } from "./fake-api";
+import { appSocket } from "./fakes/app-socket";
 import { ARCHIVED, type FakeWorkspaceApp, fakePause, fakeWorkspaceApp, READY } from "./fakes/workspace-apps";
 import { renderApp, screen, settle } from "./render";
 
@@ -57,24 +58,7 @@ async function open(path: string, app: FakeWorkspaceApp | null, more: Partial<Fa
   const calls = (method: string) =>
     state.calls.filter((c) => c.method === `workspaceApps.${method}`).map((c) => c.args);
   const at = () => router.history.location.href.slice(APPS.length);
-  /**
-   * The server says so of what `watch` holds: the page's own state is 0, its Watches are above. What was said of it so
-   * far is read once the connection's half second is over.
-   */
-  const stale = async (which: "page" | "watches") => {
-    await act(async () => void (await Bun.sleep(550)));
-    const [socket] = sockets.sockets.filter(({ url }) => url.includes("/api/ws"));
-    const held = socket?.sent.filter(
-      (f): f is { type: string; page: string; watches: [number, string][] } =>
-        typeof f === "object" && (f as { type?: string } | null)?.type === "app.watch",
-    );
-    const last = held?.findLast(({ watches: [first] }) => (first?.[0] === 0) === (which === "page"));
-    const watches = last?.watches.map(([id]) => id);
-    await act(async () => socket?.push({ type: "app.stale", page: last?.page, watches }));
-    await settle(6);
-  };
-  const connect = () => act(async () => void sockets.sockets.find(({ url }) => url.includes("/api/ws"))?.open());
-  return { state, router, sockets, heard, post, say, calls, at, stale, connect };
+  return { state, router, sockets, heard, post, say, calls, at, ...appSocket(sockets) };
 }
 const opened = async (path = "/orders", app = fakeWorkspaceApp(), more: Partial<FakeState> = {}) => {
   const page = await open(path, app, more);

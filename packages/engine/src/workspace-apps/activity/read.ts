@@ -18,9 +18,10 @@ import type { SaidDeps } from "../said";
 import { type AppScheduleLine, schedulesOfApp } from "../schedules/read";
 import { appLevelSql, isThereSql } from "../seen";
 import { stateColumns, stateOf } from "../standing";
+import { testsOf } from "../tests/end";
 import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppNeed, appNeeds } from "./needs";
-import { activityReader, notManager } from "./reader";
+import { activityReader, notManager, testReader } from "./reader";
 
 const { workspaceAppVersions: versions } = schema;
 
@@ -160,6 +161,8 @@ export interface AppExecutionsAsked {
   title?: string;
   /** With one app only: what Halted together. */
   on?: AppHaltedOn;
+  /** With one app only: those of the tests of its Versions, or of the test of that one, and none of the app's own. */
+  tests?: "all" | number;
   /** The last one of the page before. */
   before?: string;
 }
@@ -213,11 +216,20 @@ async function haltedTogether(
 export async function appExecutions(
   { db }: AppActivityDeps,
   { orgId, userId, app: which }: Omit<Asking, "app"> & { app?: string },
-  { state, title, on, before }: AppExecutionsAsked,
+  { state, title, on, tests, before }: AppExecutionsAsked,
 ): Promise<AppExecutionsPage> {
-  let apps: { id: string; handle: string; name: string; readsAll: boolean }[];
+  /** By what their executions hang on: `id`, or in a test the test's own row, named as its app is. */
+  let apps: { id: string; handle: string; name: string; readsAll: boolean; of?: string }[];
   let together: AppHaltedTogether | null = null;
-  if (which !== undefined) {
+  if (which !== undefined && tests !== undefined) {
+    const { app, readsAll } = await (tests === "all" ? activityReader : testReader)(db, { orgId, userId, app: which });
+    const its = await db
+      .select({ id: workspaceApps.id })
+      .from(workspaceApps)
+      .innerJoin(versions, eq(versions.id, workspaceApps.liveVersionId))
+      .where(and(testsOf(app.id), tests === "all" ? undefined : eq(versions.number, tests)));
+    apps = its.map(({ id }) => ({ id, handle: app.handle, name: app.name, readsAll, of: app.id }));
+  } else if (which !== undefined) {
     const { app, readsAll } = await activityReader(db, { orgId, userId, app: which });
     apps = [{ id: app.id, handle: app.handle, name: app.name, readsAll }];
     if (on) together = await haltedTogether(db, app, on);
@@ -231,10 +243,10 @@ export async function appExecutions(
           .where(and(eq(workspaceApps.orgId, orgId), isThereSql))
       : [];
   }
-  const only = which === undefined ? undefined : apps[0];
+  const only = which === undefined || tests !== undefined ? undefined : apps[0];
   const all = and(
     eq(executions.orgId, orgId),
-    // Of no test, nor of an app that is going.
+    // Of no test but where they are asked for, nor of an app that is going.
     inArray(
       executions.appId,
       apps.map(({ id }) => id),
@@ -293,7 +305,9 @@ export async function appExecutions(
   }
   const page = rows.slice(0, APP_EXECUTIONS_SHOWN);
   if (rows.length > page.length) next = page.at(-1)?.id ?? null;
-  const of = new Map(apps.map(({ readsAll, ...app }) => [app.id, { app, readsAll }]));
+  const of = new Map(
+    apps.map(({ id, of = id, handle, name, readsAll }) => [id, { app: { id: of, handle, name }, readsAll }]),
+  );
   return {
     executions: page.flatMap(({ appId, ...row }) => {
       const its = of.get(appId);

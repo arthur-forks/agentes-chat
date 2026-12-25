@@ -263,11 +263,13 @@ export async function dropOwn(
     const app = apps.find(({ id }) => id === row.appId);
     if (!app) continue;
     const of = row.personUserId === by ? {} : { person: row.personUserId };
-    await auditOwn(tx, app, by, "taken_back", row.account, {
-      level: levelWord(row.away),
-      ...of,
-      ...(why ? { why } : {}),
-    });
+    // What was paired in a test was never the app's: nobody lent it, and nobody lost it.
+    if (!app.testOf)
+      await auditOwn(tx, app, by, "taken_back", row.account, {
+        level: levelWord(row.away),
+        ...of,
+        ...(why ? { why } : {}),
+      });
     await noteChange(tx, app, row, why === "left" || why === "closed" ? "removed" : "disconnected");
   }
   for (const app of apps) await enqueueAppChanged(tx, app, { state: true });

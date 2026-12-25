@@ -10,6 +10,7 @@ import {
 import { appPath } from "@agenteschat/client/lib/workspace-app-address";
 import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
+import { appTestPath } from "@agenteschat/client/lib/workspace-app-test";
 import { EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
@@ -18,12 +19,14 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { AppActs } from "../AppState";
+import { NotReached } from "../tests/NotReached";
 import { AppText, DecisionButtons, Failure, named, Outsider, StateChip } from "./ActivityParts";
 import { ExecutionSteps } from "./ExecutionSteps";
 import "../app-tools.css";
 
 /**
- * One execution of an app (ADR 0405 §11), for the app's owner and whoever manages the workspace's apps: how it stands and
+ * One execution of an app (ADR 0405 §11), for the app's owner and whoever manages the workspace's apps, and one of a test
+ * for whoever may change the app too: how it stands and
  * what may be decided on it, why it Halted, what started it, and its Steps. `app`: the app's handle or its id. `step`: the
  * Step that is picked.
  */
@@ -37,15 +40,28 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
   ]);
   return (
     <div className="page page--list">
-      <Link
-        to="/org/$orgId/app-manage/$app"
-        params={{ orgId: org.id, app: execution?.app.handle ?? app }}
-        search={{ tab: "activity" }}
-        className="ac-back"
-      >
-        <Icon name="chevronLeft" />
-        {execution?.app.name ?? t("workspaceApps.manage.tabs.activity")}
-      </Link>
+      {execution?.isTest ? (
+        // Whoever may only change the app reads a test's too, and has no page to look after it on.
+        <Link
+          to="/org/$orgId/app-test-runs/$app"
+          params={{ orgId: org.id, app: execution.app.handle }}
+          search={{ version: execution.version }}
+          className="ac-back"
+        >
+          <Icon name="chevronLeft" />
+          {t("workspaceApps.test.runs.ofVersion", { version: execution.version })}
+        </Link>
+      ) : (
+        <Link
+          to="/org/$orgId/app-manage/$app"
+          params={{ orgId: org.id, app: execution?.app.handle ?? app }}
+          search={{ tab: "activity" }}
+          className="ac-back"
+        >
+          <Icon name="chevronLeft" />
+          {execution?.app.name ?? t("workspaceApps.manage.tabs.activity")}
+        </Link>
+      )}
       {execution ? (
         <Execution execution={execution} step={step} />
       ) : (
@@ -67,7 +83,7 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
 function Execution({ execution, step }: { execution: WorkspaceAppExecution; step: string | undefined }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
-  const { app, state, readsAll, detailed, link, input, result, log } = execution;
+  const { app, state, version, readsAll, detailed, link, input, result, log, isTest, notReached } = execution;
   const acts = executionActs(t, execution);
   const halted = haltedNotice(t, i18n.language, execution);
   const texts = [
@@ -89,7 +105,10 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
       <PageHeader
         title={named(executionTitle(execution))}
         count={<StateChip state={state} />}
-        meta={t("workspaceApps.activity.execution.of", { app: app.name })}
+        meta={[
+          t("workspaceApps.activity.execution.of", { app: app.name }),
+          ...(isTest ? [t("workspaceApps.test.title", { version })] : []),
+        ].join(" · ")}
         actions={acts.length > 0 && <DecisionButtons app={app.handle} acts={acts} count={1} />}
       />
       {/* Where a Step doesn't fit beside them, its address shows it without these (`ExecutionSteps`). */}
@@ -101,6 +120,7 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
           </Notice>
         )}
         {!readsAll && <Outsider app={app.id} />}
+        {isTest && notReached && <NotReached rows={notReached} app={app} version={version} />}
         {halted?.failure && <Failure failure={halted.failure} />}
         <dl className="app-act__facts">
           {executionFacts(t, i18n.language, execution).map(({ key, title, value, execution: other }) => (
@@ -126,7 +146,10 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
               <dt>{t("workspaceApps.activity.execution.link")}</dt>
               <dd>
                 {/* Not the router's own: it writes a "?" of the app's as a letter of the path. */}
-                <AppLink path={appPath(org.id, app.handle, link)} className="ac-link">
+                <AppLink
+                  path={isTest ? appTestPath(org.id, app.handle, version, link) : appPath(org.id, app.handle, link)}
+                  className="ac-link"
+                >
                   {named(link)}
                 </AppLink>
               </dd>

@@ -504,6 +504,32 @@ export const useWorkspaceAppExecutions = (orgId: string, asked: WorkspaceAppExec
   });
 };
 
+const testRunsKey = (orgId: string) => [...keys.workspaceAppActivity(orgId), "tests"] as const;
+
+/** The Test runs of an app, the newest first (ADR 0412 §10). `version`: of that one's test, for whoever may only change the app. */
+export const useWorkspaceAppTestRuns = (orgId: string, app: string, version?: number) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: [...testRunsKey(orgId), app, "list", version ?? null],
+    queryFn: ({ pageParam }) => api.workspaceApps.testRuns(orgId, app, { version, before: pageParam }),
+    refetchInterval: ({ state }) => ((state.data?.pages.length ?? 0) > 1 ? FURTHER_MS : RESTS_MS),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    retry: false,
+  });
+};
+
+/** One of them. A page may still be open, so what it does shows as it does it. */
+export const useWorkspaceAppTestRun = (orgId: string, app: string, run: string) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...testRunsKey(orgId), app, "run", run],
+    queryFn: () => api.workspaceApps.testRun(orgId, app, run),
+    refetchInterval: ({ state }) => (state.data?.does === "page" ? FLOWS_MS : RESTS_MS),
+    retry: false,
+  });
+};
+
 const executionKey = (orgId: string, app: string, id: string) =>
   [...keys.workspaceAppActivity(orgId), "execution", app, id] as const;
 

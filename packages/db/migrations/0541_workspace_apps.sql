@@ -904,6 +904,7 @@ CREATE TABLE "workspace_app_outside_calls" (
 	"org_id" uuid NOT NULL,
 	"app_id" uuid NOT NULL,
 	"step_id" uuid,
+	"test_run_id" uuid,
 	"host" text NOT NULL,
 	"method" text NOT NULL,
 	"status" integer,
@@ -1461,6 +1462,7 @@ CREATE INDEX "workspace_app_hosts_org_id_index" ON "workspace_app_hosts" USING b
 CREATE INDEX "workspace_app_lending_org_id_user_id_index" ON "workspace_app_lending" USING btree ("org_id","user_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_app_id_id_index" ON "workspace_app_outside_calls" USING btree ("app_id","id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_step" ON "workspace_app_outside_calls" USING btree ("step_id","id") WHERE "workspace_app_outside_calls"."step_id" is not null;--> statement-breakpoint
+CREATE INDEX "workspace_app_outside_calls_test_run" ON "workspace_app_outside_calls" USING btree ("test_run_id","id") WHERE "workspace_app_outside_calls"."test_run_id" is not null;--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_org_id_index" ON "workspace_app_outside_calls" USING btree ("org_id");--> statement-breakpoint
 CREATE INDEX "workspace_app_outside_calls_at_index" ON "workspace_app_outside_calls" USING btree ("at");--> statement-breakpoint
 CREATE INDEX "workspace_app_page_errors_app_id_last_at_index" ON "workspace_app_page_errors" USING btree ("app_id","last_at");--> statement-breakpoint

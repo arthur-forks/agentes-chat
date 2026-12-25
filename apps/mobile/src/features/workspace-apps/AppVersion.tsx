@@ -44,7 +44,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
-import { appRequestHref, appVersionHref } from "../links/logic";
+import { appRequestHref, appTestHref, appVersionHref } from "../links/logic";
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
@@ -106,7 +106,20 @@ function AppVersionScreen({ at }: { at: At }) {
       title={t("workspaceApps.versions.one", { version: number })}
       bottom={(version) => {
         const label = goLiveLabel(t, version);
-        return label ? <Button variant="primary" wide label={label} onPress={() => go("live")} /> : null;
+        if (!label && !version.tries) return null;
+        return (
+          <View style={styles.acts}>
+            {label ? <Button variant="primary" wide label={label} onPress={() => go("live")} /> : null}
+            {version.tries ? (
+              <Button
+                variant="secondary"
+                wide
+                label={t("workspaceApps.test.open")}
+                onPress={() => router.push(appTestHref(app, number))}
+              />
+            ) : null}
+          </View>
+        );
       }}
       draw={(version) => {
         const { version: line, packages } = version;
@@ -519,6 +532,7 @@ function Lines({ file: { now, before }, compared }: { file: WorkspaceAppVersionF
 }
 
 const styles = StyleSheet.create({
+  acts: { gap: SPACE[2] },
   bar: { gap: SPACE[2], marginVertical: SPACE[3] },
   refused: { marginTop: SPACE[3] },
 });

@@ -210,6 +210,7 @@ describe("web addresses → the app's screens", () => {
     const real: Record<string, string> = {
       "/org/*/dm/*": "/org/*/dm/agent/x1",
       "/org/*/issues/*": "/org/*/issues/7",
+      "/org/*/app-tests/*": "/org/*/app-tests/x1/8",
     };
     const sample = (pattern: string) =>
       `${W}${(real[pattern] ?? pattern).replace("/org/*", `/org/${O}`).replace(/\*/g, "x1")}`;

@@ -19163,6 +19163,11 @@
       "versionUnfit": "Die Versie kan er niet mee verder. Probeer het opnieuw met een andere.",
       "needsApproval": "Iets in Versie {{version}} moet worden goedgekeurd voordat die live kan gaan.",
       "notRebuilt": "Versie {{version}} kon niet opnieuw worden gebouwd, dus er is niets veranderd. Vraag om een nieuwe Versie die hierop voortbouwt.",
+      "notTester": "Alleen de eigenaar van de app en wie de app kan wijzigen, openen de Versies ervan als test.",
+      "isLive": "Versie {{version}} is live. Open de app zelf.",
+      "testRefused": "De test kan dit nu niet doen. Probeer het over een momentje opnieuw.",
+      "testNotMade": "Deze Versie kan niet worden getest. Wat ze aan de tabellen van de app verandert, mislukt. Vraag het aan wie de app bouwt.",
+      "testNotMadeNow": "De server kan nu geen testgegevens aanmaken. Er is niets mis met de app: probeer het later opnieuw.",
       "filesLost": "Er ontbreken bestanden van deze app in de opslag. Wie de back-ups beheert, kan ze herstellen.",
       "notOwner": "Alleen de eigenaar van de app of iemand die apps beheert, kan dit doen.",
       "audienceFull": "Een app kan hoogstens {{max}} personen en rollen noemen. Een rol kan zoveel mensen hebben als je wilt.",
@@ -29787,6 +29792,108 @@
       "opens": "Versie {{version}} is nu live, en die wordt hiermee geopend.",
       "next": "Nieuw verzoek bekijken",
       "asked": "Waar hij om vroeg"
+    },
+    "test": {
+      "open": "Openen als test",
+      "title": "Test van Versie {{version}}",
+      "line": "Dit is een test van Versie {{version}}, met testgegevens. Aanroepen naar externe diensten zijn echt.",
+      "seeRuns": "De tests bekijken",
+      "shown": "Weergave",
+      "who": "Wie kijkt",
+      "width": "Breedte",
+      "fits": "Passend",
+      "languageHint": "Verandert de woorden en datums die agentes.chat aan de pagina geeft. Wat de app schreef, blijft zoals het is.",
+      "state": "Toestand",
+      "states": {
+        "as_is": "Zoals het is",
+        "paused": "Gepauzeerd",
+        "not_lent": "Niets uitgeleend",
+        "slow_reads": "Trage leesacties",
+        "failing_reads": "Lezen mislukt",
+        "failing_writes": "Wijzigingen mislukken"
+      },
+      "stateHint": "agentes.chat geeft de pagina uit zichzelf dit antwoord. Met de app en de testgegevens gebeurt niets.",
+      "anew": "Opnieuw beginnen",
+      "anewAsking": "Deze test opnieuw beginnen?",
+      "anewLine": "De testgegevens en bestanden worden verwijderd, en wat erin gekoppeld is, wordt losgekoppeld.",
+      "over": {
+        "ended": "Afgelopen",
+        "said": "De test van Versie {{version}} is afgelopen.",
+        "title": "Er is niets meer om te tonen",
+        "line": "Deze test is afgelopen. De testgegevens zijn weg, of de Versie is live gezet.",
+        "open": "Een nieuwe test openen"
+      },
+      "pairing": {
+        "only": "Een nummer dat je hier koppelt, is alleen voor deze test.",
+        "left_one": "Een nummer dat je hier koppelt, is alleen voor deze test. Het blijft nog {{count}} minuut verbonden.",
+        "left_other": "Een nummer dat je hier koppelt, is alleen voor deze test. Het blijft nog {{count}} minuten verbonden.",
+        "ended": "Een nummer dat je hier koppelt, is alleen voor deze test. Het is nu niet verbonden.",
+        "stop": "Nu beëindigen",
+        "start_one": "{{count}} minuut starten",
+        "start_other": "{{count}} minuten starten"
+      },
+      "askBuilder": "Vraag {{name}} om het op te lossen",
+      "askDraft": "De pagina van Versie {{version}} van {{app}} mislukt voordat er iets te zien is. Lees de fouten die de pagina heeft achtergelaten en los het op.",
+      "runs": {
+        "live": "Live",
+        "title": "Tests",
+        "switch": "Welke activiteit",
+        "ofVersion": "Tests van Versie {{version}}",
+        "none": "Nog geen tests",
+        "noneLine": "Wat er van een Versie wordt geprobeerd voordat ze live gaat, zie je hier.",
+        "older": "Oudere tests tonen",
+        "one": "Test",
+        "gone": "Deze app heeft die test niet.",
+        "does": {
+          "page": "Opende de pagina",
+          "tool": "Riep {{name}} aan",
+          "schedule": "Voerde de planning {{name}} uit",
+          "webhook": "Riep de webhook {{name}} aan",
+          "message": "Stuurde een bericht",
+          "listener": "Gebruikte de Listener {{name}}",
+          "execution": "Zette een uitvoering voort"
+        },
+        "failed": "Mislukt",
+        "notDelivered": "Niet bezorgd",
+        "notDeliveredHint": "Wat dit zou hebben geplaatst, gemeld of gemaakt. Niemand heeft er iets van gekregen.",
+        "nothingToDeliver": "Het zou niemand hebben bereikt.",
+        "notDeliveredCount_one": "{{count}} niet bezorgd",
+        "notDeliveredCount_other": "{{count}} niet bezorgd",
+        "real": "Wat er echt gebeurde",
+        "noCalls": "Er is geen externe dienst aangeroepen.",
+        "realCount_one": "{{count}} echte aanroep naar buiten",
+        "realCount_other": "{{count}} echte aanroepen naar buiten",
+        "what": {
+          "post": "Bericht",
+          "postIn": "Bericht in {{place}}",
+          "post_edit": "Bewerkt bericht",
+          "post_delete": "Verwijderd bericht",
+          "notice": "Melding",
+          "notice_resolve": "Afgehandelde melding",
+          "files": {
+            "make": "Nieuw bestand",
+            "make_change": "Gewijzigd bestand",
+            "make_delete": "Verwijderd bestand"
+          },
+          "pages": {
+            "make": "Nieuwe wikipagina",
+            "make_change": "Gewijzigde wikipagina",
+            "make_delete": "Verwijderde wikipagina"
+          },
+          "tasks": {
+            "make": "Nieuwe taak",
+            "make_change": "Gewijzigde taak",
+            "make_delete": "Verwijderde taak"
+          }
+        },
+        "to": {
+          "audience": "Aan iedereen die de app kan gebruiken",
+          "use": "Aan wie ‘Kan gebruiken’ heeft",
+          "edit": "Aan wie de app kan wijzigen",
+          "people": "Aan {{names}}"
+        },
+        "waits": "Wacht op hen"
+      }
     },
     "versions": {
       "title": "Versies",

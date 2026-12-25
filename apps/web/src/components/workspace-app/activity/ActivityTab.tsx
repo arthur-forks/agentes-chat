@@ -13,8 +13,8 @@ import { listenerRow } from "@agenteschat/client/lib/workspace-app-listeners";
 import { folded } from "@agenteschat/client/lib/workspace-app-manage";
 import { scheduleRow } from "@agenteschat/client/lib/workspace-app-schedules";
 import { appConnections } from "@agenteschat/client/lib/workspace-app-sockets";
-import { Button, Chip, CountChip, EmptyState, List, Section, SettingNote } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
+import { Button, Chip, CountChip, EmptyState, List, Section, Segmented, SettingNote } from "@agenteschat/ui";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AuditLog } from "@/components/Audit";
@@ -27,6 +27,7 @@ import { ListenerChip } from "../listeners/ListenerChip";
 import { SeeAll } from "../manage/SeeAll";
 import { TakeBack } from "../manage/TakeBack";
 import { ScheduleChip } from "../schedules/ScheduleChip";
+import { TestActivity } from "../tests/TestActivity";
 import { ExecutionRow, named, Outsider } from "./ActivityParts";
 import "../app-tools.css";
 
@@ -34,8 +35,37 @@ import "../app-tools.css";
  * What an app does and did (ADR 0405 §11, ADR 0406 §10, ADR 0407 §10): how many executions are in each state, what waits
  * for a person, the newest executions, what keeps running, and what starts its code by itself: its schedules and its
  * webhooks. What each kind of work that is written later has to say gets its section here, and what of it waits for a person its row in "Needs a person" (`activity/needs.ts` in the engine).
+ * `tests`: of its Versions' tests, which are never listed nor counted among the rest (ADR 0412 §10).
  */
-export function ActivityTab({ app }: { app: string }) {
+export function ActivityTab({ app, tests }: { app: string; tests: boolean }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const navigate = useNavigate();
+  return (
+    <div className="app-tools">
+      <Segmented
+        label={t("workspaceApps.test.runs.switch")}
+        value={tests ? "tests" : "live"}
+        onValueChange={(of) =>
+          void navigate({
+            to: "/org/$orgId/app-manage/$app",
+            params: { orgId: org.id, app },
+            search: { tab: "activity", ...(of === "tests" ? { of } : {}) },
+            replace: true,
+            resetScroll: false,
+          })
+        }
+        options={[
+          { value: "live", label: t("workspaceApps.test.runs.live") },
+          { value: "tests", label: t("workspaceApps.test.runs.title") },
+        ]}
+      />
+      {tests ? <TestActivity app={app} /> : <LiveActivity app={app} />}
+    </div>
+  );
+}
+
+function LiveActivity({ app }: { app: string }) {
   const { org } = useOrg();
   const { data, error, refetch } = useWorkspaceAppActivity(org.id, app);
   if (!data) return error ? <ErrorState error={error} onRetry={() => void refetch()} /> : <LoadingList count={6} />;
