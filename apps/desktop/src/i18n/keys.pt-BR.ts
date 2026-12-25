@@ -1080,6 +1080,7 @@ export const desktopPtBR = {
           browser: "o navegador",
           desktop: "as áreas de trabalho dos agentes",
           terminal: "o terminal",
+          apps: "os navegadores para apps",
         },
         folderAllowed: "liberou {{path}} para {{agents}}",
         folderAgents: "{{path}} agora para {{agents}}",

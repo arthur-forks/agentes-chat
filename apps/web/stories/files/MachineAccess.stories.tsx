@@ -1,7 +1,8 @@
-import type { ApiClient } from "@agenteschat/client";
+import type { ApiClient, Machine } from "@agenteschat/client";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { userEvent, within } from "storybook/test";
+import { userEvent, waitFor, within } from "storybook/test";
 import { fakeDevicesOf, fakeMachinesOf, NOW } from "../../test/fake-api";
+import { fakeWorkspaceApp } from "../../test/fakes/workspace-apps";
 import { acmeDevices, acmeState, MAC, ORG_ID } from "../../test/fixtures/devices";
 import { dialogOpen } from "../plays";
 import { filesScreen as screen } from "./page";
@@ -11,7 +12,7 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/settings/devices/$deviceId",
-      files: ["components/Machines.tsx"],
+      files: ["components/Machines.tsx", "components/workspace-app/MachineAppsCard.tsx"],
     },
   },
 } satisfies Meta;
@@ -21,7 +22,7 @@ const MAC_PAGE = `/org/${ORG_ID}/settings/devices/${MAC}`;
 const SITE = "/Users/sam/Projects/acme-site";
 
 /** The Devices fixture, with the MacBook as the machine it reports: two folders it lets agents into, its tools. */
-const prepare = (api: ApiClient) => {
+const prepare = (api: ApiClient, tools: Partial<NonNullable<Machine["access"]>["tools"]> = {}) => {
   fakeDevicesOf.get(api)?.set(acmeDevices(NOW));
   fakeMachinesOf.get(api)?.pair({
     id: MAC,
@@ -32,7 +33,7 @@ const prepare = (api: ApiClient) => {
         { path: SITE, agents: [] },
         { path: "/Users/sam/Documents/Invoices", agents: [] },
       ],
-      tools: { claude: true, codex: true, commands: true, browser: false },
+      tools: { claude: true, codex: true, commands: true, browser: false, ...tools },
     },
   });
 };
@@ -49,7 +50,7 @@ async function folderMenu() {
 /** A folder's ⋯: take it away from every agent. */
 export const FolderMenu: StoryObj = screen(MAC_PAGE, {
   state: () => acmeState(),
-  prepare,
+  prepare: (api) => prepare(api),
   play: async () => {
     await folderMenu();
   },
@@ -58,7 +59,7 @@ export const FolderMenu: StoryObj = screen(MAC_PAGE, {
 /** Taking a folder away: what the agents lose, asked before it goes. */
 export const RemoveFolder: StoryObj = screen(MAC_PAGE, {
   state: () => acmeState(),
-  prepare,
+  prepare: (api) => prepare(api),
   play: async () => {
     await folderMenu();
     await userEvent.click(
@@ -66,4 +67,42 @@ export const RemoveFolder: StoryObj = screen(MAC_PAGE, {
     );
     await dialogOpen(/acme-site/);
   },
+});
+
+const ORDERS = { app: { id: "app-orders", handle: "orders", name: "Orders" }, openedAt: null };
+const FILINGS = {
+  app: {
+    id: "app-filings",
+    handle: "filings",
+    name: "Filings and quarterly statements of the shops of the south region",
+  },
+  openedAt: new Date(NOW.getTime() - 3_600_000).toISOString(),
+};
+/** Workspace apps on this computer, by what its owner decided. `undefined`: its agentes.chat is of before it could. */
+const appsOnIt = (apps: boolean | undefined, play?: () => Promise<void>): StoryObj =>
+  screen(MAC_PAGE, {
+    state: () => ({
+      ...acmeState(),
+      openedApps: [fakeWorkspaceApp()],
+      appComputers: { apps: { [MAC]: [ORDERS, FILINGS] } },
+    }),
+    prepare: (api) => prepare(api, apps === undefined ? {} : { apps }),
+    play: async () => {
+      const card = await waitFor(() => {
+        const one = document.querySelector<HTMLElement>('[aria-labelledby="sec-machine-apps"]');
+        if (!one) throw new Error("No card yet");
+        return one;
+      });
+      card.scrollIntoView({ block: "center" });
+      await play?.();
+    },
+  });
+export const AppsOff = appsOnIt(false);
+export const AppsOn = appsOnIt(true);
+export const AppsOnOldRunner = appsOnIt(undefined);
+/** Turning it off: what stops, asked first. */
+export const TurnAppsOff = appsOnIt(true, async () => {
+  const off = document.querySelector<HTMLElement>('[aria-labelledby="sec-machine-apps"] .ac-btn');
+  if (off) await userEvent.click(off);
+  await dialogOpen(/apps/);
 });

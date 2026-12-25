@@ -16214,17 +16214,17 @@
   "notifications.what.planLent": {
     "value": "<b>{{name}}</b> connected your {{plan}} plan to <b>{{agent}}</b>"
   },
-  "notifications.what.planNearWeekly": {
-    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
-  },
-  "notifications.what.planNearMonthly": {
-    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
-  },
   "notifications.what.planServes": {
     "value": "Your {{plan}} now serves the whole workspace"
   },
   "notifications.what.planModelDropped": {
     "value": "{{model}} left {{plan}}. <b>{{name}}</b> is using {{runs}} until you choose another model."
+  },
+  "notifications.what.planNearWeekly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its weekly limit"
+  },
+  "notifications.what.planNearMonthly": {
+    "value": "<b>{{plan}}</b> used {{percent}}% of its monthly limit"
   },
   "notifications.what.audienceNarrowed": {
     "value": "Only you can talk to <b>{{name}}</b> now: someone else's plan left it, and your own answers only you."
@@ -46551,6 +46551,9 @@
   "errors.workspaceApps.placeGone": {
     "value": "The app can't be given that place. Pick another one."
   },
+  "errors.workspaceApps.noComputer": {
+    "value": "The app can't use that computer. Pick another one."
+  },
   "errors.workspaceApps.notInDrive": {
     "value": "The app reads nothing of the Drive any more, so it can't be given a file."
   },
@@ -46892,6 +46895,9 @@
   },
   "machines.oneClick.tools.terminal": {
     "value": "the terminal"
+  },
+  "machines.oneClick.tools.apps": {
+    "value": "browsers for apps"
   },
   "machines.oneClick.allow": {
     "value": "Turn on {{tool}}"
@@ -47339,6 +47345,9 @@
   "machines.access.toolText.commands": {
     "value": "Runs Terminal commands, like tests and builds."
   },
+  "machines.access.toolText.apps": {
+    "value": "The apps your workspace approves for this computer open a browser here. What they keep in it stays in this computer's own user, and no certificate is installed here."
+  },
   "machines.access.commandsWarn": {
     "value": "Commands can reach other parts of the computer, not only the allowed folders."
   },
@@ -47368,6 +47377,9 @@
   },
   "machines.access.disabled": {
     "value": "{{tool}} turned off."
+  },
+  "machines.access.appsOff": {
+    "value": "Apps can't open a browser on this computer any more. One that is open closes, and what it was doing stops."
   },
   "machines.access.grantTitle": {
     "value": "To allow more"
@@ -50968,6 +50980,21 @@
   },
   "audit.change.workspaceAppReach.agentTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.browserRequested": {
+    "value": "Asked to let the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.browserApproved": {
+    "value": "Let the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.browserDeclined": {
+    "value": "Did not let the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.browserTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} open {{host}} in a browser"
+  },
+  "audit.change.workspaceAppReach.browserOpened": {
+    "value": "Opened a browser on {{computer}} for {{host}}"
   },
   "audit.change.workspaceAppFile.shared": {
     "value": "Shared {{file}} with the Workspace app {{app}}"
@@ -69294,6 +69321,21 @@
   "workspaceApps.refusals.handshakeFailed": {
     "value": "The connection to {{host}} could not be opened."
   },
+  "workspaceApps.refusals.navigationStalled": {
+    "value": "{{host}} did not finish loading."
+  },
+  "workspaceApps.refusals.insecureAddress": {
+    "value": "A Visit opens only https addresses."
+  },
+  "workspaceApps.refusals.elementNotFound": {
+    "value": "Not there after {{seconds}} s."
+  },
+  "workspaceApps.refusals.visitExpired": {
+    "value": "The Visit's browser was closed."
+  },
+  "workspaceApps.refusals.noBrowser": {
+    "value": "No browser was free in time."
+  },
   "workspaceApps.refusals.schemeRefused": {
     "value": "This certificate cannot sign that way."
   },
@@ -71478,6 +71520,9 @@
   "workspaceApps.usage.assignments": {
     "value": "Work given to agents"
   },
+  "workspaceApps.usage.visits": {
+    "value": "Browsers opened"
+  },
   "workspaceApps.usage.builds": {
     "value": "Builds"
   },
@@ -71507,6 +71552,12 @@
   },
   "workspaceApps.usage.statement": {
     "value": "A statement its data doesn't allow"
+  },
+  "workspaceApps.usage.unloaded": {
+    "value": "A page that didn't finish loading"
+  },
+  "workspaceApps.usage.unseen": {
+    "value": "Something that wasn't on a page"
   },
   "workspaceApps.usage.paused": {
     "value": "A call while it was paused"
@@ -71747,6 +71798,15 @@
   },
   "workspaceApps.reach.pickAgent": {
     "value": "Pick an agent"
+  },
+  "workspaceApps.reach.browser": {
+    "value": "It can open {{hosts}} in a browser on a computer"
+  },
+  "workspaceApps.reach.browserLine": {
+    "value": "It is a full browser. Only the page's own address is checked."
+  },
+  "workspaceApps.reach.browserOff": {
+    "value": "The computer's owner lets no app open a browser there."
   },
   "workspaceApps.reach.pickChannel": {
     "value": "Pick a channel"

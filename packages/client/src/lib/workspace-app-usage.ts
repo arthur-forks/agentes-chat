@@ -58,10 +58,27 @@ const REFUSED = {
   read_only: "readOnly",
   sql_refused: "statement",
   paused: "paused",
+  navigation_stalled: "unloaded",
+  element_not_found: "unseen",
 } as const;
+/** The refusals of a Visit whose own sentence tells all (ADR 0411). */
+const SAID = {
+  insecure_address: "insecureAddress",
+  visit_expired: "visitExpired",
+  no_browser: "noBrowser",
+} as const;
+/** What a refusal was, in a few words and with no name in them. Empty for a word this app doesn't know. */
+export function refusedText(t: TFunction, locale: string, word: string): string {
+  const known = own(REFUSED, word);
+  if (known) return t(`workspaceApps.usage.${known}`);
+  const said = own(SAID, word);
+  return said
+    ? t(`workspaceApps.refusals.${said}`).replace(/[.。]$/, "")
+    : upperFirst(limitName(t, word) ?? "", locale);
+}
 const WAYS = ["page", "agent", "schedule", "webhook", "execution", "listener", "event"] as const;
 /** The counts with no word, in the order they are read in after the ways in. */
-const PLAIN = ["outside", "executions", "assignments", "recordings", "builds", "starts"] as const;
+const PLAIN = ["outside", "visits", "executions", "assignments", "recordings", "builds", "starts"] as const;
 
 /** Computing as people say it: "0 s", "1.5 s", "22 min", "8.5 h". */
 export const computingText = (locale: string, seconds: number): string =>
@@ -83,16 +100,12 @@ export function usageRows(t: TFunction, locale: string, { computing, counts, byt
     return [{ key: `${measure} ${word}`, title, line: t("workspaceApps.usage.counts", { today, total, days }) }];
   };
   const of = (measure: string) => counts.filter((count) => count.measure === measure).map(({ word }) => word);
-  const refused = (word: string) => {
-    const known = own(REFUSED, word);
-    return known ? t(`workspaceApps.usage.${known}`) : upperFirst(limitName(t, word) ?? "", locale);
-  };
   const did = [
     ...WAYS.flatMap((way) => row("calls", way, t(`workspaceApps.usage.${way}`))),
     ...PLAIN.flatMap((measure) => row(measure, "", t(`workspaceApps.usage.${measure}`))),
   ];
   const stopped = [
-    ...of("refusals").flatMap((word) => row("refusals", word, refused(word))),
+    ...of("refusals").flatMap((word) => row("refusals", word, refusedText(t, locale, word))),
     ...(["memory", "computing"] as const).flatMap((why) =>
       row("kills", why, upperFirst(t(`workspaceApps.listeners.ended.${why}`), locale)),
     ),

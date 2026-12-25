@@ -51,6 +51,7 @@ import { Markdown } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
 import { AgentPick } from "./AgentPick";
+import { BrowserPick } from "./BrowserPick";
 import { ConnectAccount } from "./dialogs";
 import { PlacePick } from "./PlacePick";
 import "./reach-request.css";
@@ -320,6 +321,7 @@ const ICONS: Record<Exclude<WorkspaceAppReachPiece["kind"], "place" | "makes">, 
   account: "key",
   host: "globe",
   web: "globe",
+  browser: "computer",
   webhook: "link",
   listener: "repeat",
   view: "eye",
@@ -420,6 +422,7 @@ function Piece({
         ))}
         {hand && isPicked(piece) && <PlacePick piece={piece} hand={hand} />}
         {hand && piece.kind === "agent" && <AgentPick piece={piece} hand={hand} />}
+        {hand && piece.kind === "browser" && <BrowserPick piece={piece} hand={hand} />}
         {tool && (
           <p className="wa-reach__note">
             <b>{appToolKindWords(t, tool.does)}</b> {tool.description}

@@ -49,11 +49,26 @@ export interface VersionPart {
 }
 
 type Kind =
-  | ("tool" | "agent" | "skill" | "durable" | "schedule" | "listener" | "page" | "name" | "description" | "language")
+  | (
+      | "tool"
+      | "agent"
+      | "browser"
+      | "skill"
+      | "durable"
+      | "schedule"
+      | "listener"
+      | "page"
+      | "name"
+      | "description"
+      | "language"
+    )
   /** The places of the workspace it reads. */
   | WorkspaceAppPlaceKind;
 const named = (t: TFunction, kind: Kind, name: string) =>
-  t("workspaceApps.versions.item", { kind: t(`workspaceApps.versions.kind.${kind}`), name });
+  t("workspaceApps.versions.item", {
+    kind: t(kind === "browser" ? "browser.title" : `workspaceApps.versions.kind.${kind}`),
+    name,
+  });
 
 const languageName = (locale: string, code: string) =>
   new Intl.DisplayNames([locale], { type: "language", fallback: "code" }).of(code) ?? code;

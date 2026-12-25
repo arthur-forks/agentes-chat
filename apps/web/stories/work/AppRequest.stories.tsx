@@ -4,6 +4,7 @@ import { userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
 import { fakeAgentPiece } from "../../test/fakes/workspace-app-agents";
+import { fakeAppComputer, fakeBrowserPiece } from "../../test/fakes/workspace-app-browsers";
 import { fakeListenerPiece } from "../../test/fakes/workspace-app-listeners";
 import { fakePlacePiece } from "../../test/fakes/workspace-app-places";
 import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
@@ -26,6 +27,7 @@ const meta = {
       files: [
         "components/workspace-app/ReachRequest.tsx",
         "components/workspace-app/AgentPick.tsx",
+        "components/workspace-app/BrowserPick.tsx",
         "components/workspace-app/PlacePick.tsx",
         "components/workspace-app/ShareApp.tsx",
       ],
@@ -226,6 +228,44 @@ export const AnAgentPicked: StoryObj = inbox(WORK, async () => {
   await press('.wa-reach__picks [role="combobox"]', 1);
   await press('[role="option"]', -1);
 });
+
+const DRIVES = {
+  pieces: [
+    fakeBrowserPiece("portal"),
+    fakeBrowserPiece("bank", { label: LONG, sites: ["bank.example.com", FAR, "*.statements.example.org"] }),
+  ],
+};
+const COMPUTERS: Partial<FakeState> = {
+  appComputers: {
+    computers: [
+      fakeAppComputer("Office Mac"),
+      fakeAppComputer("The old laptop in the stock room of the shop of Porto Alegre", { online: false }),
+      fakeAppComputer("Studio", { why: "switched_off" }),
+      fakeAppComputer("Mini", { why: "old_runner" }),
+      fakeAppComputer("Workspace computer", { why: "system" }),
+    ],
+  },
+};
+/** Browsers on a connected computer: nothing is given until whoever decides picks which one. */
+export const ItsBrowsers: StoryObj = inbox(DRIVES, shows('.wa-reach__picks [role="combobox"]'), {}, COMPUTERS);
+/** The computers to pick from: one that opens none for apps says why. */
+export const PickingAComputer: StoryObj = inbox(
+  DRIVES,
+  async () => {
+    await press('.wa-reach__picks [role="combobox"]');
+    await found('[role="option"]');
+  },
+  {},
+  COMPUTERS,
+);
+/** One that goes on where the first browser runs, whose owner lets no app any more, and a workspace with no computer. */
+export const ComputerThatLetsNone: StoryObj = inbox(
+  { pieces: [fakeBrowserPiece("portal", { adds: ["forms.example.com"], now: "computer-studio" })] },
+  shows(".wa-reach__note"),
+  {},
+  COMPUTERS,
+);
+export const NoComputer: StoryObj = inbox(DRIVES, shows('.wa-reach__picks [role="combobox"]'));
 
 /** Channels to post in: only that, with reading it, and one it reads already. */
 export const ItsPosts: StoryObj = inbox(

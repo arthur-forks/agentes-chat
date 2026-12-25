@@ -452,7 +452,25 @@ export type WorkspaceAppReachPiece = {
     }
   /** It may give work to an agent (ADR 0409 §12), which whoever approves it picks. `label`: what the app says it is for. */
   | { kind: "agent"; need: string; label: string }
+  /**
+   * It may drive a browser on a connected computer (ADR 0411), held to these sites. Whoever approves it picks the
+   * computer: `now` is the id of the one the app has already. `adds`: of one approved before, the sites that are new.
+   */
+  | { kind: "browser"; need: string; label: string; sites: string[]; adds?: string[]; now?: string }
 );
+/** A computer an app's browser may run on. `why`: it opens none for apps, and why not. */
+export interface WorkspaceAppComputer {
+  id: string;
+  name: string;
+  online: boolean;
+  /** `system`: it can't yet. `old_runner`: its agentes.chat is too old. `switched_off`: its owner lets no app. */
+  why: "system" | "old_runner" | "switched_off" | null;
+}
+/** An app whose browser runs on a computer, and when it last opened one. */
+export interface AppOnComputer {
+  app: { id: string; handle: string; name: string };
+  openedAt: string | null;
+}
 /** How far an agent may go in an app's work: it looks and tells, or it may act too. */
 export type AppAgentLevel = "look" | "act";
 /** `channel`: its messages, their files and its tasks. `folder`: files of the Drive. `wiki`: the pages open to everyone. */
@@ -491,7 +509,8 @@ export interface WorkspaceAppReachRequest {
 /**
  * A piece to approve. `approval`: of a tool, whether an agent's call asks. `place`: of one that is picked, which it is.
  * `knowsPrivate`: of whom it opens to, that I know of the private channels they may come to see (`privately`), and of a
- * channel, that I know it is private. `agent`: which one it gives work to, and how far that may go.
+ * channel, that I know it is private. `agent`: which one it gives work to, and how far that may go. `computer`: where its
+ * browser runs.
  */
 export interface WorkspaceAppReachApproval {
   id: string;
@@ -499,6 +518,7 @@ export interface WorkspaceAppReachApproval {
   place?: { channel?: string; folder?: string; history?: boolean };
   knowsPrivate?: true;
   agent?: { id: string; level: AppAgentLevel };
+  computer?: string;
 }
 
 /** Who may use an app, and what it asks (`GET …/workspace-apps/{app}/access`). */
@@ -556,6 +576,19 @@ export interface WorkspaceAppAccess {
   agents?: WorkspaceAppGivenAgent[];
   /** What its live Version gives work to and nobody chose an agent for. */
   agentsMissing?: { need: string; label: string; asked: boolean }[];
+  /** The browsers it may drive on a connected computer. Absent from a server of before it could. */
+  browsers?: {
+    need: string;
+    /** What the app says it is for. Null: its live Version doesn't have it. */
+    label: string | null;
+    sites: string[];
+    computer: WorkspaceAppComputer;
+    approvedAt: string;
+    openedAt: string | null;
+    used: boolean;
+  }[];
+  /** What its live Version drives and nobody approves any more, or not all of its sites. */
+  browsersMissing?: { need: string; label: string; sites: string[]; asked: boolean }[];
   /** What it may make in the workspace, and what its live Version makes and nobody approves any more. */
   makes?: { what: WorkspaceAppMakes; label: string | null; approvedAt: string; used: boolean }[];
   makesMissing?: { what: WorkspaceAppMakes; label: string; asked: boolean }[];
@@ -668,7 +701,7 @@ export interface FileWorkspaceApp {
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
  * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
  * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name. `makesOut` and `makesAgain`: what it makes here.
- * `agentsOut` and `agentsAgain`: the agents it gives work to. `notify`: people it isn't open to that it may notify, or no more.
+ * `agentsOut` and `agentsAgain`: the agents it gives work to. `browsersOut` and `browsersAgain`: the browsers it drives. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -688,6 +721,8 @@ export interface WorkspaceAppAccessChange {
   viewAgain?: boolean;
   agentsOut?: string[];
   agentsAgain?: string[];
+  browsersOut?: string[];
+  browsersAgain?: string[];
   makesOut?: WorkspaceAppMakes[];
   makesAgain?: WorkspaceAppMakes[];
   notify?: { person: string; on: boolean }[];
@@ -1142,6 +1177,11 @@ export interface WorkspaceAppStepTry {
   counted: boolean;
   log: WorkspaceAppLog | null;
   changes: Record<string, number | null>;
+  /**
+   * What it did in a browser, a line for each command. `target`: the element, null where I may read only the facts.
+   * `error`: the code it failed with. Absent from a server of before it could.
+   */
+  visits?: { at: string; ms: number; verb: string; target: string | null; error: string | null }[];
 }
 export interface WorkspaceAppStep extends WorkspaceAppStepLine {
   readsAll: boolean;
@@ -1566,7 +1606,9 @@ export type WorkspaceAppVersionChange =
   /** Whether it asks people to let it read in their name. */
   | { what: "view"; change: "added" | "removed" }
   /** An agent it gives work to, by its name in the app. */
-  | { what: "agent"; change: "added" | "removed"; name: string };
+  | { what: "agent"; change: "added" | "removed"; name: string }
+  /** A browser it drives, by its name in the app. Changed: its sites are others. */
+  | { what: "browser"; change: "added" | "removed" | "changed"; name: string };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {

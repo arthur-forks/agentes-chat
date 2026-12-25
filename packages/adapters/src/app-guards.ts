@@ -868,5 +868,7 @@ export const APP_VISIT_TEXT_CHARS = 100_000;
 /** The attributes one `all` asks for, and the sites of one browser. Chosen, not yet measured. */
 export const APP_VISIT_ATTRIBUTES = 20;
 export const APP_VISIT_SITES = 50;
+/** The commands one try of a Step keeps in its log: the last, where it failed. Chosen, not yet measured. */
+export const APP_VISIT_LINES = 1000;
 /** Of the browsers a computer takes at once, what one app's Visits may have: half, and 2 where it takes 2. */
 export const appVisitsAtOnce = (browsers: number) => Math.min(browsers, Math.max(2, Math.floor(browsers / 2)));

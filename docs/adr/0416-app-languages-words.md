@@ -173,9 +173,10 @@ The codes that a page can meet today have their sentences in all fourteen langua
 `packages/client/test/workspace-app-page.test.ts` holds the closed list to them. `not_lent` has a second one, for a
 person's own App account (`reason` `account`): "You have not let this app use your account {what}." / "Você não deixou este
 app usar a sua conta {what}." Its first one, of a Lent view (`reason` `view`), names neither the app nor what was read, for
-a view is lent as a whole and the page says whose it is. 7 more belong to parts that aren't built,
-and get theirs with the part: `step_failed`, `navigation_stalled`, `insecure_address`, `element_not_found`, `field_masked`, `visit_expired` and `no_browser`. Until then one of them would
-read as `failed`.
+a view is lent as a whole and the page says whose it is. `no_browser` has one more
+for each reason that isn't a wait: the computer's switch is off, it is offline or paused, its app is too old, or it can't
+serve apps yet. 2 more belong to parts that aren't built, and get theirs with the part: `step_failed` and
+`field_masked`. Until then one of them would read as `failed`.
 
 | Code | English | Portuguese |
 | --- | --- | --- |

@@ -1040,7 +1040,8 @@
           "commands": "polecenia",
           "browser": "przeglądarkę agentów",
           "desktop": "ekrany agentów",
-          "terminal": "terminal agentów"
+          "terminal": "terminal agentów",
+          "apps": "przeglądarki dla aplikacji"
         },
         "folderAllowed": "zezwolił na {{path}} dla {{agents}}",
         "folderAgents": "{{path}} teraz dla {{agents}}",

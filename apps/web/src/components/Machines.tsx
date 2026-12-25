@@ -14,7 +14,7 @@ import {
 } from "@agenteschat/client";
 import { maintenanceOf } from "@agenteschat/client/lib/computer-maintenance";
 import { errorText } from "@agenteschat/client/lib/errors";
-import { clockAt, joinNames, newName, relativeTime } from "@agenteschat/client/lib/format";
+import { clockAt, joinNames, newName, relativeTime, upperFirst } from "@agenteschat/client/lib/format";
 import { agentGrammar } from "@agenteschat/client/lib/grammar";
 import {
   allowedFolders,
@@ -31,6 +31,7 @@ import {
   machineTitle,
   sharedFolderFacts,
   sharedFolderOf,
+  toolWords,
 } from "@agenteschat/client/lib/machines";
 import { can } from "@agenteschat/client/lib/permissions";
 import { type Seat, SHARED_SEAT } from "@agenteschat/client/lib/seat";
@@ -79,6 +80,7 @@ import { Egress } from "./computer/Egress";
 import { MachineDesktopUseCard } from "./desktop/MachineDesktopUseCard";
 import { MachineChip, osOf, TerminalFallback } from "./machine-bits";
 import { ComputerTitle, SetupFacts, useSetupView } from "./WorkspaceComputer";
+import { MachineAppsCard } from "./workspace-app/MachineAppsCard";
 
 /** "Pausado até 16:24" (another day: "Pausado até 18 out 09:00"), "Pausado"; null when not paused now. */
 export function pauseText(t: TFunction, locale: string, paused: MachinePause | null | undefined, now = new Date()) {
@@ -392,11 +394,12 @@ export function HostComputerCard({ onlyOff = false }: { onlyOff?: boolean } = {}
 
 type Reduce =
   | { kind: "folder"; path: string; agent?: { id: string; name: string } }
-  | { kind: "tool"; tool: MachineToolName | "browser" };
+  | { kind: "tool"; tool: MachineToolName | "browser" }
+  | { kind: "apps" };
 
 /** Confirm before taking something away; granting it back only happens on the machine. */
 function ReduceDialog({ machine, reduce, onClose }: { machine: Machine; reduce: Reduce | null; onClose: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const mutation = useReduceMachineAccess(org.id);
@@ -422,6 +425,14 @@ function ReduceDialog({ machine, reduce, onClose }: { machine: Machine; reduce: 
       ];
       input = { removeFolder: { path: reduce.path } };
     }
+  } else if (reduce?.kind === "apps") {
+    const tool = toolWords(t, "apps");
+    [title, text, done] = [
+      t("machines.access.disableTitle", { tool }),
+      t("machines.access.appsOff"),
+      upperFirst(t("machines.access.disabled", { tool }), i18n.language),
+    ];
+    input = { disableTool: "apps" };
   } else if (reduce?.kind === "tool") {
     const tool = t(`machines.access.tool.${reduce.tool}`);
     [title, text, done] = [
@@ -894,6 +905,7 @@ export function MachineAccessCards({ machine: m }: { machine: Machine }) {
       <MachineBrowserCard machine={m} onTurnOff={() => setReduce({ kind: "tool", tool: "browser" })} />
       {profilesApply(m) && <BrowserProfilesCard machine={m} />}
       <MachineDesktopUseCard machine={m} />
+      <MachineAppsCard machine={m} onTurnOff={() => setReduce({ kind: "apps" })} />
       <GrantCard machine={m} />
       <ReduceDialog machine={m} reduce={reduce} onClose={() => setReduce(null)} />
     </>

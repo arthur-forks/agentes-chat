@@ -7,14 +7,34 @@
   profiles on the runner), ADR 0144 (a login sealed to a one-use key in the runner's memory), ADR 0161 (a computer
   woken by what wants it), ADR 0085 (`control_browsers`), ADR 0060 (native mode), and ADRs 0401, 0402, 0403, 0405,
   0408, 0409, 0413 and 0415 of this set
-- Code: none is written yet. Where the decision already names a place: the runner's browser in
-  `apps/server/runner/browser.ts` (`BrowserManager`, its `COMMANDS` list, `prepareProfile`, `launchChrome`,
-  `BROWSER_IDLE_MS`), the switch in `apps/server/runner/access.ts` (`TOOL_NAMES`), profiles in
-  `apps/server/runner/handlers.ts` (`handleProfileBrowser`, `PROFILES_SYSTEM_MODE`), an OS user in
-  `apps/server/runner/agent-users.ts` with its ports in `browser-ports.ts`, the one-use keys in
-  `apps/server/runner/vault.ts`, a file's way to the server beside `apps/server/runner/push.ts`, the runner's
-  protocol in `packages/adapters/src/machine-protocol.ts`, the hand-off in `packages/engine/src/browser/handoff.ts`
-  and waking a computer in `packages/engine/src/machine-wake.ts` (`wantMachine`).
+- Code: a computer's owner allows apps, and an app's code drives a browser there (§1 to §6, §13, §14 and §16, but for
+  what the last lines name). On the computer: the switch in `apps/server/runner/access.ts` (`TOOL_NAMES`), each Visit
+  with a Chrome of its own in `visits.ts` (what is open, its profile, the limits, the gate), `visit-chrome.ts` (the
+  command line), `visit-page.ts` (the verbs over Chrome's own protocol, the check of an address and the guard inside
+  Chrome) and `visit-script.ts` (what reads the page, in a world of its own), beside agents' in `browser.ts`, which go
+  first. What the server and the runner say to each other, the closed list of commands and `readVisitCommand`, which the
+  runner puts every one through, is `packages/adapters/src/visits.ts`, on protocol 127 (`VISITS_PROTOCOL` in
+  `machine-protocol.ts`): an older runner is never sent one, and the picker says why. On the server
+  `packages/engine/src/workspace-apps/visits/`: `approved.ts` what a Version declares and a person approved (table
+  `workspace_app_browsers`), `bind.ts` which computer, and why one opens none, `service.ts` a Visit from its opening to its
+  close (table `workspace_app_visits`), `state.ts` how one ends, with its audit entry and its minutes, `ask.ts` what the
+  code asks (`packages/app/src/visits.ts`). It is the kind `browser` of `reach.ts` (ADR 0401). Routes
+  `apps/server/src/routes/app/workspace-app-visits.ts`; client `packages/client/src/lib/workspace-app-browsers.ts`; web
+  `components/workspace-app/{BrowserPick,MachineAppsCard}.tsx` and `manage/AppBrowsers.tsx`, phone
+  `features/workspace-apps/{AppRequest,AppReach,AppExecution}.tsx`; the Building guide's `packages/app/skills/visits.md`.
+  Tests: `apps/server/test/runner/visits.test.ts` on a real Chrome, `visits-app.test.ts` the whole way from an app's code
+  to a page, `packages/engine/test/workspace-app-visits.test.ts`.
+  What was chosen as it was written: the commands go straight to Chrome and not through `agent-browser`, whose command
+  line takes a value as an argument. An agent that finds no browser free closes a Visit's, a kept one first. A switch that
+  is off answers `no_browser` with the `reason` `switched_off`, beside `offline`, `old_runner`, `computer_paused` and
+  `system`.
+  Not written yet: browser profiles, a password typed by the platform and an app's OS user, so a computer in system mode,
+  the managed one included, opens none for apps yet (§7, §8); files and pictures (§11); a certificate (§9); handing a Visit
+  over and watching it (§10); and waiting for a computer that is off, which fails today with `no_browser` (§12). A Version
+  that asks for one of those is told so as it is built or as it calls. Where the decision already names a place: profiles
+  in `apps/server/runner/handlers.ts` (`handleProfileBrowser`, `PROFILES_SYSTEM_MODE`), an OS user in `agent-users.ts` with
+  its ports in `browser-ports.ts`, the one-use keys in `vault.ts`, a file's way to the server beside `push.ts`, the
+  hand-off in `packages/engine/src/browser/handoff.ts` and waking a computer in `machine-wake.ts` (`wantMachine`).
 
 ## Context
 
@@ -309,7 +329,7 @@ browser command.
   the runner's tests are there to find first.
 - On a computer in system mode, unbinding removes the app's OS user with its profiles. An app moved to another
   computer signs in afresh for each record.
-- A Visit needs a runner that has what §14 lists. What a computer with an older runner answers is not decided here.
+- A Visit needs a runner that has what §14 lists. An older one is never asked, and the app is told `old_runner`.
 
 What was measured, in two trials on a throwaway Linux computer (x86-64, Debian 13 in a container) with the whole
 server on its in-memory database, a computer paired to it, `agent-browser` 0.42.0 and Chrome 159, every site a
@@ -408,9 +428,7 @@ a limit it was not tried: the trial stopped its navigations after 10 s, and no r
 
 ## Not decided here
 
-- The name of the error a Step meets when the computer's switch was turned off.
-- The number of the runner's protocol that carries all this (it is 118 today), and what an older runner answers.
 - How code asks for a fresh profile, the name of an app's OS user and its place in the uid range. The names are ADR
   0403's and ADR 0057's to fix.
-- The words of the switch, the hand-off card and the errors. They are written with the screens, under the rules of
+- The words of the hand-off card. They are written with the screens, under the rules of
   ADR 0416.

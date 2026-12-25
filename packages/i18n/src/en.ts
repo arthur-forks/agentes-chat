@@ -20580,6 +20580,7 @@ export const en = {
       privateChannel: "This channel is private now. Read the request again before you approve it.",
       placesFull: "This app reads {{max}} places, the most it can. Someone has to take one back first.",
       placeGone: "The app can't be given that place. Pick another one.",
+      noComputer: "The app can't use that computer. Pick another one.",
       notInDrive: "The app reads nothing of the Drive any more, so it can't be given a file.",
       notShareable: "Apps can't be given this file.",
       /** A file on an app's page, which can be opened for an hour. */
@@ -20762,6 +20763,7 @@ export const en = {
         browser: "the browser",
         desktop: "the screen",
         terminal: "the terminal",
+        apps: "browsers for apps",
       },
       allow: "Turn on {{tool}}",
       ask: "Ask {{name}}",
@@ -20946,6 +20948,8 @@ export const en = {
         devin: "Like Claude Code, with a Devin account. Only in the allowed folders.",
         opencode: "Like Claude Code, with OpenCode's free models or an OpenCode key. Only in the allowed folders.",
         commands: "Runs Terminal commands, like tests and builds.",
+        /** Behind the ⓘ of "Workspace apps" on a computer's page. "User": the account of the operating system. */
+        apps: "The apps your workspace approves for this computer open a browser here. What they keep in it stays in this computer's own user, and no certificate is installed here.",
       },
       commandsWarn: "Commands can reach other parts of the computer, not only the allowed folders.",
       on: "On",
@@ -20958,6 +20962,8 @@ export const en = {
       disableText:
         "Agents stop using {{tool}} on this computer. To turn it back on: on the computer itself, or here by whoever connected it.",
       disabled: "{{tool}} turned off.",
+      appsOff:
+        "Apps can't open a browser on this computer any more. One that is open closes, and what it was doing stops.",
       grantTitle: "To allow more",
       grantText:
         "Allowing happens on the computer itself: open the agentes.chat app there (Settings\u00a0›\u00a0This {{device}}\u00a0›\u00a0Folders and tools).",
@@ -22620,6 +22626,12 @@ export const en = {
         agentApproved: "Let the Workspace app {{app}} give work to {{agent}}",
         agentDeclined: "Did not let the Workspace app {{app}} give work to {{agent}}",
         agentTakenBack: "Stopped letting the Workspace app {{app}} give work to {{agent}}",
+        /** `host`: the sites, or `*.` and a domain. */
+        browserRequested: "Asked to let the Workspace app {{app}} open {{host}} in a browser",
+        browserApproved: "Let the Workspace app {{app}} open {{host}} in a browser",
+        browserDeclined: "Did not let the Workspace app {{app}} open {{host}} in a browser",
+        browserTakenBack: "Stopped letting the Workspace app {{app}} open {{host}} in a browser",
+        browserOpened: "Opened a browser on {{computer}} for {{host}}",
       },
       /** One file of the Drive that a person shared with an app. */
       workspaceAppFile: {
@@ -31290,6 +31302,12 @@ export const en = {
       /** `status`: the number of the service's answer, such as 302. */
       redirected: "{{host}} sent the call elsewhere ({{status}}), and it was not followed.",
       handshakeFailed: "The connection to {{host}} could not be opened.",
+      navigationStalled: "{{host}} did not finish loading.",
+      /** A Visit is one use of a browser by an app's code, always with a capital, as Version. */
+      insecureAddress: "A Visit opens only https addresses.",
+      elementNotFound: "Not there after {{seconds}} s.",
+      visitExpired: "The Visit's browser was closed.",
+      noBrowser: "No browser was free in time.",
       /** A digital certificate, asked by an app to sign something. */
       schemeRefused: "This certificate cannot sign that way.",
       readOnly: "This call may only read.",
@@ -32375,6 +32393,7 @@ export const en = {
       outside: "Outside calls",
       executions: "Executions started",
       assignments: "Work given to agents",
+      visits: "Browsers opened",
       recordings: "Recordings turned into text",
       builds: "Builds",
       starts: "Starts of its code",
@@ -32387,6 +32406,8 @@ export const en = {
       reconnect: "An account that needs reconnecting",
       readOnly: "A change in a call that may only read",
       statement: "A statement its data doesn't allow",
+      unloaded: "A page that didn't finish loading",
+      unseen: "Something that wasn't on a page",
       paused: "A call while it was paused",
       /** Heads the size of its tables, its files and its source code. */
       kept: "What it keeps",
@@ -32505,6 +32526,11 @@ export const en = {
       agentLine:
         "The agent reads what the app writes and hands in one answer. Whoever manages the agent switches this on.",
       pickAgent: "Pick an agent",
+      /** A browser it drives on a connected computer, which whoever approves it picks (ADR 0411). `hosts`: its sites. */
+      browser: "It can open {{hosts}} in a browser on a computer",
+      browserLine: "It is a full browser. Only the page's own address is checked.",
+      /** Why a computer can't be picked, and why no browser opened there. */
+      browserOff: "The computer's owner lets no app open a browser there.",
       /** What it may make in the workspace, in a request, on its manage page and among what a Version changes. */
       makesFiles: "It can create files in the Drive",
       makesPages: "It can create wiki pages",

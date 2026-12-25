@@ -183,6 +183,19 @@ const REFUSAL_SENTENCES = {
   rate_limited: "rateLimited",
   limit_reached: "limitReached",
   needs_approval: "needsApproval",
+  navigation_stalled: "navigationStalled",
+  insecure_address: "insecureAddress",
+  element_not_found: "elementNotFound",
+  visit_expired: "visitExpired",
+  no_browser: "noBrowser",
+} as const;
+/** Why a computer opens no browser at all, where it isn't that every one was taken. */
+const NO_BROWSER = {
+  switched_off: "workspaceApps.reach.browserOff",
+  old_runner: "errors.said.updateComputerApp",
+  system: "workspaceApps.versions.notServed",
+  offline: "missions.computerOffline",
+  computer_paused: "codeTerminal.paused",
 } as const;
 
 /** What a person reads for a refusal, in their language: the app's own words where it refused in them. */
@@ -195,6 +208,8 @@ export function appRefusalText(t: TFunction, failure: Omit<AppFailure, "retryabl
   if (code === "store_full" && what === "workspace") return t("workspaceApps.refusals.workspaceFull");
   // What they can see is lent as a whole, so which part of it was read says nothing more.
   if (code === "not_lent" && reason === "view") return t("workspaceApps.refusals.notLentView");
+  if (code === "no_browser" && reason && Object.hasOwn(NO_BROWSER, reason))
+    return t(NO_BROWSER[reason as keyof typeof NO_BROWSER]);
   const known = Object.hasOwn(REFUSAL_SENTENCES, code);
   const key = known ? REFUSAL_SENTENCES[code as keyof typeof REFUSAL_SENTENCES] : "failed";
   // `redirected` says in its reason which answer it was: "status 302".

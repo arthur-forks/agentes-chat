@@ -449,6 +449,51 @@ export const Running = at(
   },
   { play: onStep },
 );
+const command = (n: number, verb: string, target: string | null, ms = 380, error: string | null = null) => ({
+  ...{ at: ago(0.1 - n / 10_000), ms, verb, target, error },
+});
+/** A Step that drove a browser: its last commands, the one that failed, and the rest on a press. */
+export const DroveABrowser = at(
+  `${APP}/executions/1`,
+  {
+    executions: [
+      fakeExecution("1", {
+        state: "running",
+        title: "Report of December",
+        steps: [
+          step("file the report", 0.1, {
+            state: "again",
+            endedAt: null,
+            dueAt: ago(-0.05),
+            failure: fakeFailure("Nothing on the page matches"),
+            calls: [
+              fakeTry({
+                at: ago(0.1),
+                ended: ago(0.09),
+                failure: fakeFailure("Nothing on the page matches"),
+                visits: [
+                  command(0, "open", null, 2100),
+                  command(1, "goto", null, 900),
+                  ...Array.from({ length: 34 }, (_, i) => command(i + 2, "fill", `#row-${i + 1} input[name="amount"]`)),
+                  command(40, "click", `button of ${LONG_NAME} in the form of the shops of the whole south region`),
+                  command(
+                    41,
+                    "waitFor",
+                    "[data-testid=receipt-of-the-quarterly-statement]",
+                    10_000,
+                    "element_not_found",
+                  ),
+                ],
+              }),
+              fakeTry({ at: ago(0.2), ended: ago(0.199), visits: [command(0, "open", null, 5, "no_browser")] }),
+            ],
+          }),
+        ],
+      }),
+    ],
+  },
+  { play: onStep },
+);
 export const Done = at(
   `${APP}/executions/1`,
   {

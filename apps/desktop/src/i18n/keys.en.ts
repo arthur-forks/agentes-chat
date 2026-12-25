@@ -1178,6 +1178,7 @@ export const desktopEn = {
           browser: "the browser",
           desktop: "the agents' desktops",
           terminal: "the terminal",
+          apps: "browsers for apps",
         },
         folderAllowed: "allowed {{path}} for {{agents}}",
         folderAgents: "{{path}} now for {{agents}}",

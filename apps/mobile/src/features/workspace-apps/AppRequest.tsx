@@ -1,6 +1,7 @@
 import {
   useAgents,
   useAnswerAppRequest,
+  useAppComputers,
   useChannels,
   useDriveFolders,
   useRoles,
@@ -13,6 +14,7 @@ import {
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import { WORK_LEVELS, workerChoices } from "@agenteschat/client/lib/workspace-app-agents";
+import { computerChoices } from "@agenteschat/client/lib/workspace-app-browsers";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   channelChoices,
@@ -23,6 +25,7 @@ import {
 import {
   type AgentPiece,
   askWhom,
+  type BrowserPiece,
   choosesHistory,
   fieldsSaid,
   isPicked,
@@ -280,6 +283,8 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
                   <PlacePieceRow key={piece.id} piece={piece} names={names} hand={hand} />
                 ) : decides && piece.kind === "agent" ? (
                   <AgentPieceRow key={piece.id} piece={piece} names={names} hand={hand} />
+                ) : decides && piece.kind === "browser" ? (
+                  <BrowserPieceRow key={piece.id} piece={piece} names={names} hand={hand} />
                 ) : (
                   <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
                 ),
@@ -505,6 +510,59 @@ function AgentPieceRow({ piece, names, hand }: { piece: AgentPiece; names: Reach
         ? { checked: on, many: true, onPress: () => (picked ? hand.tick(piece.id, !on) : void pick()) }
         : {})}
       action={{ label: picked?.name ?? title, said: `${title}: ${piece.label}`, onPress: () => void pick() }}
+    />
+  );
+}
+
+/**
+ * A browser it asks to drive (ADR 0411 §2): which connected computer it runs on is picked in a sheet, where one that opens
+ * none for apps says why. Whether a computer lets apps is changed on its page on the web.
+ */
+function BrowserPieceRow({ piece, names, hand }: { piece: BrowserPiece; names: ReachNames; hand: Hand }) {
+  const { t } = useTranslation();
+  const computers = useAppComputers(useOrgId());
+  const picked = computerChoices(t, computers.data ?? []).find(({ id }) => id === hand.pickOf(piece));
+  const title = t("missions.pinned.chooseComputer");
+  const none = computers.data?.length === 0;
+  // What didn't load is asked for again by the same tap.
+  const pick = async () => {
+    const list = computers.data ?? (await computers.refetch()).data;
+    if (!list || list.length === 0) return;
+    const id = await pickOne({
+      title,
+      value: picked?.id,
+      options: computerChoices(t, list).map(({ id, name, note, held }) => ({
+        key: id,
+        label: name,
+        labelLines: 0,
+        leading: { kind: "icon" as const, name: "laptop" as const },
+        disabled: held,
+        ...(note ? { sub: note, subLines: 0 } : {}),
+      })),
+    });
+    if (id) hand.pickComputer(piece.id, id);
+  };
+  const on = hand.ticks.has(piece.id);
+  // The one it has, that opens none any more.
+  const notes = [...pieceNotes(t, piece), ...(picked?.held && picked.note ? [picked.note] : [])];
+  return (
+    <GroupedRow
+      label={pieceTitle(t, piece, names)}
+      labelLines={0}
+      sub={notes.join("\n")}
+      subLines={0}
+      {...(hand.boxed
+        ? {
+            ...{ checked: on, many: true, disabled: none },
+            onPress: () => (picked && !hand.held(piece) ? hand.tick(piece.id, !on) : void pick()),
+          }
+        : {})}
+      action={{
+        label: picked?.name ?? (none ? t("computer.target.none") : title),
+        said: `${title}: ${piece.label}`,
+        disabled: none,
+        onPress: () => void pick(),
+      }}
     />
   );
 }

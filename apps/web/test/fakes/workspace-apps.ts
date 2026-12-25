@@ -40,6 +40,7 @@ import {
 } from "@agenteschat/client";
 import { createFakeAppSignIn, type FakeAppSignIn } from "./app-sign-in";
 import { changeAgents, createFakeAgentAppWork, type FakeAgentAppWork } from "./workspace-app-agents";
+import { changeBrowsers, createFakeAppComputers, type FakeAppComputers } from "./workspace-app-browsers";
 import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-executions";
 import { changeListeners, createFakeListeners, type FakeListener } from "./workspace-app-listeners";
 import { changeMakes, changePlaces, createFakeAppPlaces, type FakeAppPlaces } from "./workspace-app-places";
@@ -648,6 +649,7 @@ function createFakeReach(
         ...changeListeners(access, change),
         ...changePlaces(access, change),
         ...changeAgents(access, change),
+        ...changeBrowsers(access, change),
         ...changeMakes(access, change),
         ...again.map(({ host }) => ({ id: `host:${host}`, kind: "host" as const, host })),
       ];
@@ -797,6 +799,7 @@ export function createFakeWorkspaceApps(
   places: () => FakeAppPlaces = () => ({}),
   used: () => WorkspaceAppsUsage = fakeAppsUsage,
   agentWork: () => FakeAgentAppWork = () => ({}),
+  computers: () => FakeAppComputers = () => ({}),
 ): ApiClient["workspaceApps"] {
   const toolsOf = (id: string) => {
     const found = managed().find(({ app }) => app.id === id || app.handle === id);
@@ -835,6 +838,7 @@ export function createFakeWorkspaceApps(
   return {
     ...createFakeAppPlaces(log, places),
     ...createFakeAgentAppWork(log, agentWork, refusal),
+    ...createFakeAppComputers(log, computers),
     ...createFakeReach(log, () => [...accesses(), ...untold()], refusal, items),
     ...createFakeAppSignIn(log, signIn, accesses),
     ...createFakeAppVersions(log, versions),

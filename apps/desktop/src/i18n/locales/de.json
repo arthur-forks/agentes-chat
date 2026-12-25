@@ -1032,7 +1032,8 @@
           "commands": "die Befehle",
           "browser": "den Browser",
           "desktop": "die Bildschirme der Agenten",
-          "terminal": "das Terminal"
+          "terminal": "das Terminal",
+          "apps": "Browser für Apps"
         },
         "folderAllowed": "erlaubte {{path}} für {{agents}}",
         "folderAgents": "{{path}} jetzt für {{agents}}",

@@ -4,7 +4,7 @@ import { serviceKey, toolActivity } from "./activity";
 import { approvalTitle, isBranchPush } from "./approval-words";
 import { billingHoldOf } from "./billing";
 import { reviewFlaggedOf } from "./errors";
-import { formatInt, formatShortDate, lowerFirst } from "./format";
+import { formatInt, formatShortDate, joinNames, lowerFirst } from "./format";
 import { COMPUTERS_ROW } from "./roles";
 import { stepLabel, toolWhy, toolWords } from "./work";
 
@@ -182,6 +182,12 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       agent: auditStr(row.details.agent) ?? t("audit.change.area.agent"),
       share: Number(row.details.share) || 0,
     });
+  // A browser it opened on a computer (ADR 0411 §13), never with what it did there.
+  if (row.action === "workspace_app.visit")
+    return t("audit.change.workspaceAppReach.browserOpened", {
+      computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
+      host: sitesSaid(t, row),
+    });
   // One of its Listeners (ADR 0407 §10). Which key of it is the app's own data, which no entry has.
   const listening = LISTENER_CHANGES[row.action];
   if (listening) {
@@ -207,7 +213,7 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     return t(`audit.change.workspaceAppReach.${appReach}`, {
       app: auditStr(app) ?? "",
       tool: auditStr(tool) ?? "",
-      host: auditStr(host) ?? t("audit.change.workspaceAppReach.anySite"),
+      host: sitesSaid(t, row) || auditStr(host) || t("audit.change.workspaceAppReach.anySite"),
       account: auditStr(account) ?? "",
       webhook: auditStr(webhook) ?? "",
       listener: auditStr(listener) ?? "",
@@ -389,6 +395,8 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(LISTENER_REACH, action) ? LISTENER_REACH[action as keyof typeof LISTENER_REACH] : null;
   if (details.kind === "agent")
     return Object.hasOwn(AGENT_CHANGES, action) ? AGENT_CHANGES[action as keyof typeof AGENT_CHANGES] : null;
+  if (details.kind === "browser")
+    return Object.hasOwn(BROWSER_CHANGES, action) ? BROWSER_CHANGES[action as keyof typeof BROWSER_CHANGES] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   if (details.kind === "makes")
@@ -418,6 +426,15 @@ function appReachChange({ action, details }: AuditRow) {
   return null;
 }
 
+/** The sites of a browser. Empty for an entry that has none. */
+const sitesSaid = (t: TFunction, { details }: AuditRow) =>
+  Array.isArray(details.sites)
+    ? joinNames(
+        details.sites.filter((site) => typeof site === "string"),
+        t,
+      )
+    : "";
+
 const HOST_CHANGES = {
   "workspace_app.reach_requested": "hostRequested",
   "workspace_app.reach_approved": "hostApproved",
@@ -430,6 +447,13 @@ const AGENT_CHANGES = {
   "workspace_app.reach_approved": "agentApproved",
   "workspace_app.reach_declined": "agentDeclined",
   "workspace_app.reach_taken_back": "agentTakenBack",
+} as const;
+/** The sites it may open in a browser on a computer (ADR 0411 §2). */
+const BROWSER_CHANGES = {
+  "workspace_app.reach_requested": "browserRequested",
+  "workspace_app.reach_approved": "browserApproved",
+  "workspace_app.reach_declined": "browserDeclined",
+  "workspace_app.reach_taken_back": "browserTakenBack",
 } as const;
 /** What it may make in the workspace, and what it made there (ADR 0409 §9). */
 const MAKES_CHANGES = {

@@ -18,6 +18,7 @@ import {
   APP_STEP_RETRY_MS,
   APP_STEP_TRIES_KEPT,
   APP_VISIT_COMMANDS,
+  APP_VISIT_LINES,
   type AppAnswer,
   type AppCall,
   type AppFailure,
@@ -241,7 +242,10 @@ async function call(
     step: asked,
     browsers: declaredBrowsers(version.declaration),
     endsAt: Date.now() + (timeoutMs ?? APP_CALL_MS.step),
-    did: (line) => void visits.push(line),
+    did: (line) => {
+      visits.push(line);
+      if (visits.length > APP_VISIT_LINES) visits.shift();
+    },
     wrote: (more) => addChanges(changes, more),
     over: over.signal,
   });

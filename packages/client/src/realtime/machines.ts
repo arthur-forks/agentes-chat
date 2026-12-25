@@ -169,6 +169,8 @@ export function applyMachineEvent(qc: QueryClient, orgId: string, event: { type:
     void qc.invalidateQueries({ predicate: (q) => isAgentBrainKey(q.queryKey, orgId) });
     void qc.invalidateQueries({ queryKey: keys.aiAccounts(orgId) });
     void qc.invalidateQueries({ queryKey: keys.planUsage(orgId) });
+    // Which computers open browsers for apps (ADR 0411): a request that waits for one shows it at once.
+    if (e.access !== undefined) void qc.invalidateQueries({ queryKey: keys.workspaceAppComputers(orgId), exact: true });
   }
   // The agent list carries each plan's limits (ADR 0063 §5), and the server says only when they would show otherwise.
   if (accounts) void qc.invalidateQueries({ queryKey: keys.agents(orgId) });
