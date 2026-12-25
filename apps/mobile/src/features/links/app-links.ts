@@ -15,6 +15,7 @@ import {
   appManageHref,
   appPageHref,
   appScheduleHref,
+  appTalkHref,
   appTestHref,
   appTestRunHref,
   appTestRunsHref,
@@ -172,6 +173,8 @@ function workspaceScreen(
       const route = appRoute(/^\/org\/[^/]+\/apps\/[^/?]+(\/.*)$/.exec(raw)?.[1]);
       return appPageHref(id, route);
     }
+    case "app-conversation":
+      return id && id.length <= 200 ? appTalkHref(id, q.m) : null;
     // Where an app is looked after, or the tab the address names (ADR 0401 §5): what it reaches is the first on the web.
     case "app-manage":
       if (!id || id.length > 200) return null;

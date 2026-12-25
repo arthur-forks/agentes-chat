@@ -55,6 +55,7 @@ import { useAppActs } from "./AppState";
 import { NotReached } from "./AppTestRuns";
 import { BrowserCommands } from "./BrowserCommands";
 import { Connections } from "./Connections";
+import { AskBuilder } from "./talk/open";
 
 const TONES = { success: "ok", danger: "danger", warning: "amber", neutral: "ink" } as const;
 
@@ -129,6 +130,9 @@ function Head({ execution }: { execution: WorkspaceAppExecution }) {
               <Failure failure={halted.failure} />
             </>
           ) : null}
+          <View style={styles.ask}>
+            <AskBuilder app={app.id} ask={{ execution: execution.id }} />
+          </View>
         </>
       ) : null}
       {readsAll ? null : <Outsider app={app.id} />}
@@ -405,4 +409,7 @@ function Try({ one, reads }: { one: TryRow; reads: boolean }) {
   );
 }
 
-const styles = StyleSheet.create({ top: { marginTop: SPACE[3] } });
+const styles = StyleSheet.create({
+  top: { marginTop: SPACE[3] },
+  ask: { marginTop: SPACE[3], alignItems: "flex-start" },
+});

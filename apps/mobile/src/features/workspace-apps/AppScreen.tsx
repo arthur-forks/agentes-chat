@@ -31,12 +31,14 @@ import { useColors, useConnection } from "../shared/hooks";
 import { AppFrame, AppPageScreen, type Held, Strip, useBackOnTop } from "./AppFrame";
 import { useAppActs } from "./AppState";
 import { Lending } from "./Lending";
+import { BrokenPage, useAppTalk } from "./talk/open";
 
 /**
  * A Workspace app opened on the phone (ADR 0410 §11): its name in the bar, its page under it, and what the product has to
- * say about it. `app`: its handle, or its id from a card; `at`: the route a link opens it on.
+ * say about it. `app`: its handle, or its id from a card; `at`: the route a link opens it on; `talk`: the message of its
+ * own conversation that an address opens it at, or "open".
  */
-export function AppScreen({ app, at }: { app: string; at?: string }) {
+export function AppScreen({ app, at, talk }: { app: string; at?: string; talk?: string }) {
   const { t, i18n } = useTranslation();
   const c = useColors();
   const { orgId, org } = useOrg();
@@ -57,9 +59,17 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
   const [held, setHeld] = useState<Held | null>(null);
   // Whoever may have it changed reads its source too (ADR 0401 §5), but of one agentes.chat holds.
   const reads = opened && (opened.manages || (opened.viewer.level === "edit" && !closed));
+  const talks = opened?.viewer.level === "edit" && opened.without !== "held";
+  const its = useAppTalk(opened?.app, {
+    reads: talks,
+    begins: !archived,
+    page: opened?.page ? { version: opened.page.version, test: false } : null,
+    at: talk,
+  });
   const actions: HeaderAction[] = !opened
     ? []
     : [
+        ...(its.action ? [its.action] : []),
         ...(opened.holds && !archived
           ? [
               {
@@ -188,6 +198,19 @@ export function AppScreen({ app, at }: { app: string; at?: string }) {
           pages={pages}
           onRefused={refused}
           onHeld={setHeld}
+          onRoute={its.onRoute}
+          broken={
+            talks
+              ? (why, retry, route) => (
+                  <BrokenPage
+                    app={opened.app}
+                    page={{ route, version: opened.page?.version ?? 1, test: false }}
+                    why={why}
+                    onRetry={retry}
+                  />
+                )
+              : undefined
+          }
         />
       ) : why ? (
         <EmptyState

@@ -1,4 +1,11 @@
-import { type ArtifactRef, keys, type LiveRef, type Message, parseResponse } from "@agenteschat/client";
+import {
+  type AppMessageRef,
+  type ArtifactRef,
+  keys,
+  type LiveRef,
+  type Message,
+  parseResponse,
+} from "@agenteschat/client";
 import { deviceFailure, noAnswer, type SendFailure, sendFailureOf } from "@agenteschat/client/lib/errors";
 import { upsertMessage } from "@agenteschat/client/lib/timeline";
 import type { QueryClient } from "@tanstack/react-query";
@@ -32,6 +39,8 @@ export interface VoiceSend {
   artifacts?: ArtifactRef[];
   /** In a live file's conversation (ADR 0199): what was selected in the file, the message's `meta.liveRef`. */
   liveRef?: LiveRef;
+  /** In an app's own conversation (ADR 0412 §12): the page it is about, the message's `meta.appRef`. */
+  appRef?: AppMessageRef;
   createdAt: string;
   /** The server it was recorded on: it goes there, with that server's session, whichever is open (ADR 0154). */
   server?: string;

@@ -75,6 +75,7 @@ import { type AppAuthor, appAuthor, appVia, askedBy, surfaceVia } from "@agentes
 import { voiceOf } from "@agenteschat/client/lib/voice";
 import type { ReplyStop } from "@agenteschat/client/lib/work";
 import { useShowsWork } from "@agenteschat/client/lib/work-context";
+import { messageAppRef } from "@agenteschat/client/lib/workspace-app-conversation";
 import { type AgentColorName, mixHex } from "@agenteschat/ui/agent/engine";
 import { useQueryClient } from "@tanstack/react-query";
 import { memo, type ReactNode, useContext, useEffect, useMemo, useRef, useState } from "react";
@@ -153,6 +154,7 @@ import { agentLook } from "../shared/logic";
 import { ownsIn } from "../shared/owner";
 import { tapHaptic } from "../shared/parts";
 import { VOICE_MAX_W, VoiceMessage } from "../voice/VoiceMessage";
+import { AppFixErrors, MessageAppAbout } from "../workspace-apps/talk/rows";
 import { FailureActions, FilesTextOnlyFix, ReceiptMark } from "./AgentReceipts";
 import { secretRequestOf } from "./ask-store";
 import { useBubbleCap } from "./bubble-cap";
@@ -729,8 +731,11 @@ function RowBody({
   const bubblePart = bubbled ? { fill: otherFill, edge: bubbleEdge } : null;
   // About part of a live file (ADR 0199): its line over the message, a tap shows that part in the file.
   const liveRef = messageLiveRef(m);
-  // A comment with a pin on a picture, a video or a PDF, resolved (ADR 0208): who did it, under it.
-  const resolved = liveRef && !m.local && isPinnedSelection(liveRef.selection) ? resolvedOf(meta) : null;
+  // About a page of an app (ADR 0412 §12), in the app's own conversation: the same line, to the app.
+  const appRef = messageAppRef(m);
+  const isPin = isPinnedSelection(liveRef?.selection) || Boolean(appRef?.mark);
+  // A comment with a pin, resolved (ADR 0208): who did it, under it.
+  const resolved = isPin && !m.local ? resolvedOf(meta) : null;
   const myHandle = useRowMyHandle();
   const mentionsMe = !mine && rowMentionsMe(m, t, language, names, myHandle);
   const tintsMe = mentionsMe && tintsMention(reminder, page);
@@ -765,6 +770,7 @@ function RowBody({
   // out.
   const foot = (
     <>
+      <AppFixErrors message={m} end={onRight} />
       {resolved ? <ResolvedLine resolved={resolved} end={onRight} /> : null}
       {coding ? (
         <SessionCard
@@ -928,7 +934,7 @@ function RowBody({
     ) : null;
   // The gap above the row, empty: its hold lifts the message without it (ADR 0310). Someone's mention of me has a
   // plate reaching into its lower half, and a consultation's line stands a turn under what is above.
-  const plated = !onRight && tintsMe && !inBubble && !quoteAbove && liveRef === null;
+  const plated = !onRight && tintsMe && !inBubble && !quoteAbove && !(liveRef || appRef);
   const emptyTop = lineOver ? Math.min(rowGap, rhythm.turn) : plated ? rowGap - plateGap / 2 : rowGap;
   const bare = !bubbled && !onRight;
   useEffect(() => {
@@ -1038,6 +1044,7 @@ function RowBody({
                 </View>
               ) : null}
               {liveRef ? <MessageAbout liveRef={liveRef} messageId={m.id} end /> : null}
+              {appRef ? <MessageAppAbout appRef={appRef} end /> : null}
               {/* With no words there is no bubble to hold it. */}
               {quote && ((!body && !player && !passedWords) || choiceReply) ? (
                 <View style={styles.meEnd}>
@@ -1489,13 +1496,14 @@ function RowBody({
           <AgentMissedCall message={m} line={missedCall} canWrite={canReply} readOnly={readOnly} />
         </View>
       ) : null}
-      {liveRef ? (
+      {liveRef || appRef ? (
         <View style={[styles.aboutAbove, { paddingLeft: aboveInset(look), marginTop: rowGap }]}>
-          <MessageAbout liveRef={liveRef} messageId={m.id} />
+          {liveRef ? <MessageAbout liveRef={liveRef} messageId={m.id} /> : null}
+          {appRef ? <MessageAppAbout appRef={appRef} /> : null}
         </View>
       ) : null}
       {quote && quoteAbove ? (
-        <QuoteAbove look={look} reply={quote} onJump={onQuote} gap={liveRef ? 0 : rowGap} />
+        <QuoteAbove look={look} reply={quote} onJump={onQuote} gap={liveRef || appRef ? 0 : rowGap} />
       ) : null}
       <Pressable
         accessible={readAsOne}
@@ -1515,7 +1523,7 @@ function RowBody({
           rowFrame(rhythm.block, rowGap),
           // On the quote it answers (or the line about a file's part), its plate never over it.
           quoteAbove && styles.replied,
-          liveRef !== null && styles.replied,
+          (liveRef || appRef) && styles.replied,
           pressed && press && { backgroundColor: c.sunken },
         ]}
       >
@@ -1527,7 +1535,7 @@ function RowBody({
             pointerEvents="none"
             style={[
               styles.mentionPlate,
-              mentionPlateFrame(rhythm.block, plateGap, quoteAbove || liveRef !== null),
+              mentionPlateFrame(rhythm.block, plateGap, quoteAbove || Boolean(liveRef || appRef)),
               { backgroundColor: `${c.amber}17` },
             ]}
           />

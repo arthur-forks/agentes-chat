@@ -1,7 +1,9 @@
 import {
   type Agent,
+  type AppMessageRef,
   type ArtifactRef,
   keys,
+  type LiveRef,
   type Message,
   type MessageMedia,
   newClientId,
@@ -65,6 +67,8 @@ import { vaultHref } from "../../vault/logic";
 import { discardVoice, retryVoice } from "../../voice/outbox";
 import { useSayVoiceRefusal } from "../../voice/useVoiceTake";
 import { VoiceSetupSheet } from "../../voice/VoiceSetupSheet";
+import { AppQuote } from "../../workspace-apps/talk/rows";
+import { setAppAbout, useAppAbout } from "../../workspace-apps/talk/store";
 import { AttachmentStrip, MAX_PENDING, type PendingFile } from "../AttachmentStrip";
 import { useAttachLink } from "../attach/useAttachPanel";
 import { ChannelPicker } from "../ChannelPicker";
@@ -256,16 +260,19 @@ export function useChatSend({
   // In a live file's conversation (ADR 0199), what the person had selected in the file (the quote over the field)
   // rides on the next message as `meta.liveRef`, once.
   const about = useTalkAbout(isThread ? channelId : "");
-  const takeAbout = (): Record<string, unknown> => {
-    if (!about) return {};
+  // In an app's own (ADR 0412 §12), the page of the app it was opened from, as `meta.appRef`.
+  const appAbout = useAppAbout(isThread ? channelId : "");
+  const takeAbout = (): { liveRef?: LiveRef; appRef?: AppMessageRef } => {
     dropTalkAbout(channelId);
-    return { liveRef: about };
+    setAppAbout(channelId, null);
+    return about ? { liveRef: about } : appAbout ? { appRef: appAbout } : {};
   };
   const takeQuote = (files: ArtifactRef[] = []) => {
-    const liveRef = takeAbout();
-    if (!quote) return files.length > 0 ? { ...localMeta(null, "", files), ...liveRef } : about ? liveRef : undefined;
+    const its = takeAbout();
+    if (!quote)
+      return files.length > 0 ? { ...localMeta(null, "", files), ...its } : about || appAbout ? its : undefined;
     setQuote(null);
-    return { ...localMeta(quote, dir.nameOf(authorOf(quote)), files), ...liveRef };
+    return { ...localMeta(quote, dir.nameOf(authorOf(quote)), files), ...its };
   };
   const qc = useQueryClient();
   const voiceRefused = useSayVoiceRefusal();
@@ -527,9 +534,7 @@ export function useChatSend({
     }
     if (found) guardKey(typed, found, () => sendFromField(typed, "join", true));
     // What was selected in the file goes with the take, as with text, and the quote over the field goes.
-    const liveRef = about ?? undefined;
-    if (about) dropTalkAbout(channelId);
-    return { text, artifacts, ...(liveRef ? { liveRef } : {}) };
+    return { text, artifacts, ...takeAbout() };
   };
   const onRecording = useCallback(() => sendTyping(threadId, undefined, "voice"), [sendTyping, threadId]);
   // "recording audio…" goes on for the others while my recording uploads here; the server keeps it from then until the
@@ -668,7 +673,7 @@ export function useChatSend({
     if (files.length === 0) return;
     const replyTo = quote;
     if (replyTo) setQuote(null);
-    const liveRef = takeAbout();
+    const its = takeAbout();
     const clientId = newClientId();
     const local: Message = {
       id: `local-${clientId}`,
@@ -680,7 +685,7 @@ export function useChatSend({
       agentRunId: null,
       meta: {
         ...localMeta(replyTo, replyTo ? dir.nameOf(authorOf(replyTo)) : "", []),
-        ...liveRef,
+        ...its,
         ...takeQuotes(text),
         [LOCAL_FILES]: files.map(
           (f): LocalFile => ({
@@ -859,7 +864,10 @@ export function useChatSend({
   const quoteName = quote ? dir.nameOf(authorOf(quote)) : null;
   const quoteWords = quote ? previewOf(textOrMedia(t, quote.body, quote.meta)) : "";
   const canAttach = pending.length < MAX_PENDING;
-  const dropAbout = useCallback(() => dropTalkAbout(channelId), [channelId]);
+  const dropAbout = useCallback(() => {
+    dropTalkAbout(channelId);
+    setAppAbout(channelId, null);
+  }, [channelId]);
   // Whom it answers, over the field; in a live file's conversation, else what the person had selected in the file.
   // The agents the draft names that don't answer me: said over the field before it goes ("Pedir para falar").
   const [locked, setLocked] = useState<Agent[]>([]);
@@ -884,8 +892,10 @@ export function useChatSend({
         <ReplyQuote name={quoteName} words={quoteWords} onCancel={cancelQuote} />
       ) : about ? (
         <LiveQuote liveRef={about} onDrop={dropAbout} />
+      ) : appAbout ? (
+        <AppQuote appRef={appAbout} onDrop={dropAbout} />
       ) : undefined,
-    [quoteName, quoteWords, cancelQuote, about, dropAbout],
+    [quoteName, quoteWords, cancelQuote, about, appAbout, dropAbout],
   );
   // Photos and files waiting to go, inside the field over their caption.
   const composerAttachments = useMemo(

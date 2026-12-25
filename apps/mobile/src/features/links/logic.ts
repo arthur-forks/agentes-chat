@@ -277,6 +277,9 @@ export function appVersionHref(
 /** A Version's page opened as a test (ADR 0412 §9). `route`: where in the app, as it was written. */
 export const appTestHref = (app: string, version: number, route?: string | null): AppHref =>
   `/app-tests/${encodeURIComponent(app)}/${version}${route && route !== "/" ? `?route=${encodeURIComponent(route)}` : ""}`;
+/** An app with its own conversation over it (ADR 0412 §12), at a message or as it stands. */
+export const appTalkHref = (app: string, message?: string | null): AppHref =>
+  `/apps/${encodeURIComponent(app)}?talk=${message && isSafeId(message) ? message : "open"}`;
 /** What the tests of one Version did, or one of an app's Test runs (ADR 0412 §10). */
 export const appTestRunsHref = (app: string, version: number): AppHref =>
   `/app-test-runs/${encodeURIComponent(app)}?version=${version}`;

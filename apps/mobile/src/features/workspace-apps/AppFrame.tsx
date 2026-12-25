@@ -153,7 +153,7 @@ export function AppFrame({
   /** Another look or language than the person's own. */
   shown?: { theme?: "light" | "dark" | null; language?: string | null };
   /** In place of what is said where the page left nothing to look at. `why`: its code's own words. */
-  broken?: (why: string | null, retry: () => void) => ReactNode;
+  broken?: ((why: string | null, retry: () => void, route: string) => ReactNode) | undefined;
 }) {
   const { t, i18n } = useTranslation();
   const { scheme } = useTheme();
@@ -259,7 +259,7 @@ export function AppFrame({
   if (files.failed) return <LoadFailed size="page" onRetry={files.retry} />;
   if (stage === "failed")
     return broken ? (
-      broken(frame.broke, retry)
+      broken(frame.broke, retry, route)
     ) : (
       <EmptyState
         size="page"

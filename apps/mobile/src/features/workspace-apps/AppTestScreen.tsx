@@ -1,23 +1,20 @@
-import { ApiError, useWorkspaceAppVersion } from "@agenteschat/client";
+import { ApiError } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { useWorkspaceAppTest } from "@agenteschat/client/lib/workspace-app-host";
 import { appWithoutPage } from "@agenteschat/client/lib/workspace-app-page";
 import { pairingStrip, useTestPlay } from "@agenteschat/client/lib/workspace-app-test";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { ScrollView, StyleSheet, View } from "react-native";
 import { useOrg } from "@/providers/org";
-import { Button, EmptyState, type HeaderAction, SCREEN_X } from "@/ui";
+import { Button, EmptyState, type HeaderAction } from "@/ui";
 import { router } from "@/ui/navigation";
-import { SPACE } from "@/ui/rhythm";
 import { PageBones } from "../files/PageBones";
 import { appPageHref, appTestRunsHref, appVersionHref } from "../links/logic";
-import { useOpenDm } from "../new/useOpenDm";
 import { LoadFailed } from "../shared/FirstUse";
-import { useConnection, useDirectory, useNow } from "../shared/hooks";
-import { AppText } from "./ActivityParts";
+import { useConnection, useNow } from "../shared/hooks";
 import { AppFrame, AppPageScreen, type Held, Strip, useBackOnTop } from "./AppFrame";
 import { Switches } from "./TestSwitches";
+import { BrokenPage, useAppTalk } from "./talk/open";
 
 /**
  * A Version's page opened as a test (ADR 0412 §9), in the app's own screen: the page itself, told nothing of it, and over
@@ -37,6 +34,17 @@ export function AppTestScreen({ app, version, at }: { app: string; version: numb
   const [route, setRoute] = useState(at ?? "/");
 
   const its = opened?.test;
+  // The conversation is the app's own, whatever Version is on test.
+  const own = opened && its ? { id: its.of, name: opened.app.name } : undefined;
+  const talk = useAppTalk(own, { reads: own !== undefined, page: page ? { version, test: true } : null });
+  const heard = talk.onRoute;
+  const onRoute = useCallback(
+    (now: string) => {
+      setRoute(now);
+      heard(now);
+    },
+    [heard],
+  );
   const title = t("workspaceApps.test.title", { version });
   const refused = !opened && error ? error : null;
   const without =
@@ -44,6 +52,7 @@ export function AppTestScreen({ app, version, at }: { app: string; version: numb
   const actions: HeaderAction[] = !opened
     ? []
     : [
+        ...(talk.action ? [talk.action] : []),
         ...(page
           ? [
               {
@@ -117,13 +126,16 @@ export function AppTestScreen({ app, version, at }: { app: string; version: numb
           pages={pages}
           onRefused={test.refused}
           onHeld={setHeld}
-          onRoute={setRoute}
+          onRoute={onRoute}
           accountsOf={its?.of}
           playing={playing}
           shown={play}
-          broken={(why, retry) => (
-            <Broken app={app} name={opened.app.name} version={version} why={why} onRetry={retry} />
-          )}
+          broken={
+            own &&
+            ((why, retry, route) => (
+              <BrokenPage app={own} page={{ route, version, test: true }} why={why} onRetry={retry} />
+            ))
+          }
         />
       ) : without ? (
         <EmptyState size="page" icon={without.lock ? "lock" : "info"} title={without.title} subtitle={without.line} />
@@ -201,63 +213,3 @@ function Refused({
     <LoadFailed size="page" onRetry={onRetry} />
   );
 }
-
-/** The page's code broke before it drew anything: how it broke, for whoever builds the app, and the way to ask them. */
-function Broken({
-  app,
-  name,
-  version,
-  why,
-  onRetry,
-}: {
-  app: string;
-  name: string;
-  version: number;
-  why: string | null;
-  onRetry: () => void;
-}) {
-  const { t } = useTranslation();
-  const { orgId } = useOrg();
-  const { data } = useWorkspaceAppVersion(orgId, app, version, {});
-  const { agents } = useDirectory();
-  const openDm = useOpenDm();
-  const builder = agents.find(({ id }) => id === data?.version.by.agent?.id);
-  return (
-    <ScrollView contentContainerStyle={styles.broken}>
-      <EmptyState
-        size="panel"
-        icon="info"
-        title={t("workspaceApps.states.failed.title", { name })}
-        subtitle={why ? undefined : t("workspaceApps.states.failed.line")}
-        action={
-          <View style={styles.acts}>
-            {builder ? (
-              <Button
-                variant="primary"
-                wrap
-                label={t("workspaceApps.test.askBuilder", { name: builder.name })}
-                onPress={() =>
-                  void openDm(
-                    { agentId: builder.id },
-                    {
-                      push: true,
-                      compose: true,
-                      text: t("workspaceApps.test.askDraft", { version, app: name }),
-                    },
-                  )
-                }
-              />
-            ) : null}
-            <Button variant="secondary" label={t("common.retry")} onPress={onRetry} />
-          </View>
-        }
-      />
-      {why ? <AppText text={why} /> : null}
-    </ScrollView>
-  );
-}
-
-const styles = StyleSheet.create({
-  broken: { paddingHorizontal: SCREEN_X, paddingBottom: SPACE[6] },
-  acts: { gap: SPACE[2], alignItems: "center" },
-});

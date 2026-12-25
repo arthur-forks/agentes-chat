@@ -12,6 +12,7 @@ import { groupFaceOf } from "@agenteschat/client/lib/group-conversations";
 import { issueWorkOf, taskConversationOf } from "@agenteschat/client/lib/issues";
 import { textOrMedia } from "@agenteschat/client/lib/media";
 import { badgeCount } from "@agenteschat/client/lib/unread";
+import { appConversationOf } from "@agenteschat/client/lib/workspace-app-conversation";
 import { isPersonal } from "@agenteschat/client/lib/workspace-mode";
 import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -97,6 +98,8 @@ export function useChatTitle({
   // A live file's (ADR 0199): "Canvas conversation", who took part under it (the file's name until someone writes).
   const rootFile = fileConversationOf(root?.meta);
   const fileTalk = useArtifact(orgId, rootFile?.artifactId ?? null).data?.conversation;
+  // An app's own (ADR 0412 §12): the app under its title.
+  const rootApp = appConversationOf(root?.meta);
   // A code session's (ADR 0215): its name, and its project under it. The bar reads the session itself (its name as
   // renamed, its state and branch), so a change of state redraws the bar alone.
   const rootCode = codeSessionOf(root?.meta);
@@ -105,16 +108,18 @@ export function useChatTitle({
       ? t("issues.conversation.title")
       : rootFile
         ? t(`live.conversation.title.${rootFile.kind}`)
-        : rootCode
-          ? rootCode.title
-          : rootWork
-            ? t("issues.open", { number: rootWork.number, title: rootWork.title })
-            : info
-              ? // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
-                threadTitle(info) ||
-                previewOf(root ? textOrMedia(t, root.body, root.meta) : "") ||
-                t("mobile.chat.thread")
-              : ""
+        : rootApp
+          ? t("workspaceApps.talk.title")
+          : rootCode
+            ? rootCode.title
+            : rootWork
+              ? t("issues.open", { number: rootWork.number, title: rootWork.title })
+              : info
+                ? // A thread on a GIF or a sticker has no words of its own to title it (ADR 0091).
+                  threadTitle(info) ||
+                  previewOf(root ? textOrMedia(t, root.body, root.meta) : "") ||
+                  t("mobile.chat.thread")
+                : ""
     : dm
       ? dm.with.name
       : channel
@@ -132,30 +137,32 @@ export function useChatTitle({
         ? fileTalk?.participants.length
           ? joinNames(fileTalk.participants.map(dir.nameOf).filter(Boolean), t)
           : rootFile.title || undefined
-        : rootCode
-          ? rootCode.repo
-          : info
-            ? info.channelKind === "dm"
-              ? // A DM's channel name is internal ("dm-…"): the thread says who it is with.
-                t(
-                  mission
-                    ? "mobile.chat.missionWith"
-                    : info.state === "closed"
-                      ? "mobile.chat.closedThreadWith"
-                      : "mobile.chat.threadWith",
-                  { name: dm?.with.name ?? "" },
-                )
-              : t(
-                  mission
-                    ? "mobile.chat.missionIn"
-                    : info.state === "closed"
-                      ? "mobile.chat.closedThreadIn"
-                      : "mobile.chat.threadIn",
-                  {
-                    channel: info.channelName,
-                  },
-                )
-            : undefined
+        : rootApp
+          ? rootApp.name
+          : rootCode
+            ? rootCode.repo
+            : info
+              ? info.channelKind === "dm"
+                ? // A DM's channel name is internal ("dm-…"): the thread says who it is with.
+                  t(
+                    mission
+                      ? "mobile.chat.missionWith"
+                      : info.state === "closed"
+                        ? "mobile.chat.closedThreadWith"
+                        : "mobile.chat.threadWith",
+                    { name: dm?.with.name ?? "" },
+                  )
+                : t(
+                    mission
+                      ? "mobile.chat.missionIn"
+                      : info.state === "closed"
+                        ? "mobile.chat.closedThreadIn"
+                        : "mobile.chat.threadIn",
+                    {
+                      channel: info.channelName,
+                    },
+                  )
+              : undefined
     : dmAgentId
       ? rightHand
         ? // Its presence leads the line on the phone's bar: "acts with your permissions" after it was cut mid-word,
@@ -167,11 +174,11 @@ export function useChatTitle({
           `${t("mobile.chat.people", { count: roster.data.length - agentsHere })} · ${t("mobile.chat.agentsHere", { count: agentsHere })}`
         : undefined;
   // "Closed thread in #eng" says it itself; every other line of a thread that isn't open is led by its state.
-  const saysClosed = info?.state === "closed" && !mission && !rootTask && !rootFile && !rootCode;
+  const saysClosed = info?.state === "closed" && !mission && !rootTask && !rootFile && !rootApp && !rootCode;
   const subtitle = isThread && line && !saysClosed ? stateLed(t, info?.state, line) : line;
   // The ⋯ of a DM with a person says how they appear (`ConversationOptions`), their line in a card under it.
   const personDm = dm && !dmAgentId && !isThread ? dm.with.id : null;
-  return { codeId: rootCode?.sessionId ?? null, info, personDm, rootFile, rootTask, subtitle, title };
+  return { codeId: rootCode?.sessionId ?? null, info, personDm, rootApp, rootFile, rootTask, subtitle, title };
 }
 
 /**

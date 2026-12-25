@@ -1415,6 +1415,7 @@ export function readMessageAsOne(m: Message, hasFooter: boolean, hasWork: boolea
     m.actions?.length ||
     m.mentionedAgentIds.length ||
     m.liveRef ||
+    m.appRef ||
     (m.meta && Object.keys(m.meta).length) ||
     /https?:\/\//i.test(m.body)
   );
@@ -2120,10 +2121,10 @@ export const readMark = (channelId: string, threadId: string | null | undefined)
 
 /**
  * A message link's pill before its message icon (the web's `MessageRef`): "#general ›", "@Ana ›" in a DM,
- * "#general › Thread ›" for a thread's reply, "Plano.pdf ›" in a file's or a task's conversation.
+ * "#general › Thread ›" for a thread's reply, "Plano.pdf ›" in a file's, a task's or an app's conversation.
  */
 export const messageRefWords = (t: TFunction, card: MessageCard) =>
-  card.kind === "file" || card.kind === "task"
+  card.kind === "file" || card.kind === "task" || card.kind === "app"
     ? `${card.name} › `
     : `${card.kind === "dm" ? `@${card.name}` : `#${card.name}`}${card.threadId ? ` › ${t("messageRefs.thread")}` : ""} › `;
 
