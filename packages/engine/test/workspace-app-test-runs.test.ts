@@ -203,7 +203,7 @@ describe("what it drives", () => {
   });
 
   test("a browser that nobody approved is refused, by its name", async () => {
-    await t.next(everything({ fresh: true }));
+    await t.next(everything({ fresh: true, seal: true }));
     const not = await started("steps", OPENS_ANOTHER);
     await t.l.settle();
     expect((await t.test({ name: not })).content).toContain('"code":"needs_approval","what":"alone","reason":"need"');

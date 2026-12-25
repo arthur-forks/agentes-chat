@@ -67,12 +67,12 @@ export const caught = (text: string) =>
 
 /**
  * Its tool `act`, its Step, its webhooks and its message handler run the `code` they are sent.
- * `fresh`: it also asks for what nobody approved yet, one of each kind. `seal`: of that, only the certificate that its
- * browser shows.
+ * `fresh`: it also asks for what nobody approved yet, one of each kind. `seal`: its browser
+ * shows a certificate, which leaves the whole of it to approve.
  */
 export const everything = ({
   fresh = false,
-  seal = fresh,
+  seal = false,
   more = "",
 }: {
   fresh?: boolean;
