@@ -19956,6 +19956,7 @@
         "secretReplaced": "ワークスペースのアプリ「{{app}}」のWebhook「{{webhook}}」のシークレットを置き換え"
       },
       "workspaceAppState": {
+        "created": "ワークスペースのアプリ「{{app}}」を作成",
         "paused": "ワークスペースのアプリ「{{app}}」を一時停止",
         "resumed": "ワークスペースのアプリ「{{app}}」を再開",
         "archived": "ワークスペースのアプリ「{{app}}」をアーカイブ",
@@ -20035,7 +20036,9 @@
       },
       "workspaceAppFile": {
         "shared": "{{file}}をワークスペースのアプリ「{{app}}」と共有",
-        "taken": "{{file}}とワークスペースのアプリ「{{app}}」の共有を解除"
+        "taken": "{{file}}とワークスペースのアプリ「{{app}}」の共有を解除",
+        "sharedUnnamed": "ファイルをワークスペースのアプリ「{{app}}」と共有",
+        "takenUnnamed": "ファイルとワークスペースのアプリ「{{app}}」の共有を解除"
       },
       "workspaceAppAccount": {
         "connected": "ワークスペースのアプリ「{{app}}」のアカウント{{account}}を接続",

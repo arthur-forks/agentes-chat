@@ -195,11 +195,13 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
     });
   }
   const sharing = FILE_SHARING.find(([action]) => action === row.action);
-  if (sharing)
-    return t(`audit.change.workspaceAppFile.${sharing[1]}`, {
-      app: auditStr(row.details.app) ?? "",
-      file: auditStr(row.details.title) ?? "",
-    });
+  if (sharing) {
+    const file = auditStr(row.details.title);
+    const app = auditStr(row.details.app) ?? "";
+    return file
+      ? t(`audit.change.workspaceAppFile.${sharing[1]}`, { app, file })
+      : t(`audit.change.workspaceAppFile.${sharing[1]}Unnamed`, { app });
+  }
   // An account of an outside service it uses (ADR 0408 §7), never with a value.
   const appAccount = APP_ACCOUNTS.find((one) => row.action === `workspace_app.account_${one}`);
   if (appAccount)
@@ -477,8 +479,12 @@ const SIGN_IN_CLIENTS = ["saved", "replaced", "removed"] as const;
 /** agentes.chat's own reasons for pausing one app, as the entry says them. */
 const APP_PAUSES = ["killed", "outdated", "database", "files", "owner_left", "owner_away"] as const;
 const APP_STATES: Partial<
-  Record<string, "paused" | "resumed" | "archived" | "restored" | "passed" | "computingReached" | "computingOver">
+  Record<
+    string,
+    "created" | "paused" | "resumed" | "archived" | "restored" | "passed" | "computingReached" | "computingOver"
+  >
 > = {
+  created: "created",
   paused: "paused",
   resumed: "resumed",
   archived: "archived",
@@ -626,12 +632,18 @@ export function auditWhere(t: TFunction, row: AuditRow) {
 /** The routine behind a call, by name. */
 export const auditRoutine = (row: AuditRow) => auditStr((row.details.routine as { name?: unknown } | undefined)?.name);
 
-/** Who is behind a call: "pedido por Ana", "rotina Resumo", "por conta própria". */
+/** The person who asked for what an agent or a Workspace app did, where there is one: a call says so in its `behind`. */
+export function auditAsker(row: AuditRow): AuditRow["onBehalfOf"] {
+  const behind = auditStr(row.details.behind);
+  const isAskedOf = row.actor.type === "agent" || row.actor.type === "app";
+  return behind === "person" || (!behind && row.action !== TOOL_CALL && isAskedOf) ? row.onBehalfOf : null;
+}
+
+/** Who is behind a row: "pedido por Ana", "rotina Resumo", "por conta própria". */
 export function auditBehind(t: TFunction, row: AuditRow) {
   const behind = auditStr(row.details.behind);
-  if (behind === "person" && row.onBehalfOf) {
-    return t("audit.behind.person", { name: row.onBehalfOf.name ?? t("audit.removed") });
-  }
+  const asker = auditAsker(row);
+  if (asker) return t("audit.behind.person", { name: asker.name ?? t("audit.removed") });
   if (behind === "routine") {
     const name = auditRoutine(row);
     return name ? t("audit.behind.routine", { name }) : t("audit.behind.routineAny");

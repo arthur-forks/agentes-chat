@@ -20723,6 +20723,7 @@
         "secretReplaced": "Het geheim van de webhook {{webhook}} van de werkruimte-app {{app}} vervangen"
       },
       "workspaceAppState": {
+        "created": "De werkruimte-app {{app}} gemaakt",
         "paused": "De werkruimte-app {{app}} gepauzeerd",
         "resumed": "De werkruimte-app {{app}} hervat",
         "archived": "De werkruimte-app {{app}} gearchiveerd",
@@ -20803,7 +20804,9 @@
       },
       "workspaceAppFile": {
         "shared": "{{file}} gedeeld met de werkruimte-app {{app}}",
-        "taken": "{{file}} niet meer gedeeld met de werkruimte-app {{app}}"
+        "taken": "{{file}} niet meer gedeeld met de werkruimte-app {{app}}",
+        "sharedUnnamed": "Een bestand gedeeld met de werkruimte-app {{app}}",
+        "takenUnnamed": "Een bestand niet meer gedeeld met de werkruimte-app {{app}}"
       },
       "workspaceAppAccount": {
         "connected": "Het account {{account}} van de werkruimte-app {{app}} gekoppeld",

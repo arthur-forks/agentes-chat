@@ -20585,6 +20585,7 @@
         "secretReplaced": "{{app}} çalışma alanı uygulamasının {{webhook}} webhook'unun gizli anahtarını değiştirdi"
       },
       "workspaceAppState": {
+        "created": "{{app}} çalışma alanı uygulamasını oluşturdu",
         "paused": "{{app}} çalışma alanı uygulamasını duraklattı",
         "resumed": "{{app}} çalışma alanı uygulamasını sürdürdü",
         "archived": "{{app}} çalışma alanı uygulamasını arşivledi",
@@ -20665,7 +20666,9 @@
       },
       "workspaceAppFile": {
         "shared": "{{file}} dosyasını {{app}} çalışma alanı uygulamasıyla paylaştı",
-        "taken": "{{file}} dosyasını {{app}} çalışma alanı uygulamasıyla paylaşmayı bıraktı"
+        "taken": "{{file}} dosyasını {{app}} çalışma alanı uygulamasıyla paylaşmayı bıraktı",
+        "sharedUnnamed": "{{app}} çalışma alanı uygulamasıyla bir dosya paylaştı",
+        "takenUnnamed": "{{app}} çalışma alanı uygulamasıyla bir dosyayı paylaşmayı bıraktı"
       },
       "workspaceAppAccount": {
         "connected": "{{app}} çalışma alanı uygulamasının şu hesabını bağladı: {{account}}",

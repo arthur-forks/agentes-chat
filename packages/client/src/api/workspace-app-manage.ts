@@ -74,6 +74,19 @@ export const useWorkspaceAppTables = (orgId: string, app: string) => {
   });
 };
 
+/** Its own entries of the audit log, newest first. */
+export function useWorkspaceAppAudit(orgId: string, app: string) {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: keys.workspaceAppAudit(orgId, app),
+    queryFn: ({ pageParam }) =>
+      api.workspaceApps.audit(orgId, app, { limit: 20, ...(pageParam ? { before: pageParam } : {}) }),
+    initialPageParam: "",
+    getNextPageParam: (page) => page.next ?? undefined,
+    staleTime: 15_000,
+  });
+}
+
 /** What an app used, read again while somebody looks. */
 export const useWorkspaceAppUsage = (orgId: string, app: string) => {
   const api = useApi();

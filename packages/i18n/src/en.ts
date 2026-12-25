@@ -22339,6 +22339,7 @@ export const en = {
       },
       /** A person's hand on an app's state, and an app that passed on. */
       workspaceAppState: {
+        created: "Made the Workspace app {{app}}",
         paused: "Paused the Workspace app {{app}}",
         resumed: "Resumed the Workspace app {{app}}",
         archived: "Archived the Workspace app {{app}}",
@@ -22427,6 +22428,9 @@ export const en = {
       workspaceAppFile: {
         shared: "Shared {{file}} with the Workspace app {{app}}",
         taken: "Stopped sharing {{file}} with the Workspace app {{app}}",
+        /** One that whoever reads the entry can't open: it isn't named. */
+        sharedUnnamed: "Shared a file with the Workspace app {{app}}",
+        takenUnnamed: "Stopped sharing a file with the Workspace app {{app}}",
       },
       workspaceAppAccount: {
         connected: "Connected the account {{account}} of the Workspace app {{app}}",

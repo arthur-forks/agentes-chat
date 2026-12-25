@@ -21302,6 +21302,7 @@
         "secretReplaced": "A remplacé le secret du webhook {{webhook}} de l'app de l'espace de travail {{app}}"
       },
       "workspaceAppState": {
+        "created": "A créé l'app de l'espace de travail {{app}}",
         "paused": "A mis en pause l'app de l'espace de travail {{app}}",
         "resumed": "A repris l'app de l'espace de travail {{app}}",
         "archived": "A archivé l'app de l'espace de travail {{app}}",
@@ -21382,7 +21383,9 @@
       },
       "workspaceAppFile": {
         "shared": "A partagé {{file}} avec l'app de l'espace de travail {{app}}",
-        "taken": "Ne partage plus {{file}} avec l'app de l'espace de travail {{app}}"
+        "taken": "Ne partage plus {{file}} avec l'app de l'espace de travail {{app}}",
+        "sharedUnnamed": "A partagé un fichier avec l'app de l'espace de travail {{app}}",
+        "takenUnnamed": "Ne partage plus un fichier avec l'app de l'espace de travail {{app}}"
       },
       "workspaceAppAccount": {
         "connected": "A connecté le compte {{account}} de l'app de l'espace de travail {{app}}",

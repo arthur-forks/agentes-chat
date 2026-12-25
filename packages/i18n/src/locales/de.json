@@ -20660,6 +20660,7 @@
         "secretReplaced": "Hat das Geheimnis des Webhooks {{webhook}} der Workspace-App {{app}} ersetzt"
       },
       "workspaceAppState": {
+        "created": "Hat die Workspace-App {{app}} erstellt",
         "paused": "Hat die Workspace-App {{app}} pausiert",
         "resumed": "Hat die Workspace-App {{app}} fortgesetzt",
         "archived": "Hat die Workspace-App {{app}} archiviert",
@@ -20740,7 +20741,9 @@
       },
       "workspaceAppFile": {
         "shared": "Hat {{file}} mit der Workspace-App {{app}} geteilt",
-        "taken": "Teilt {{file}} nicht mehr mit der Workspace-App {{app}}"
+        "taken": "Teilt {{file}} nicht mehr mit der Workspace-App {{app}}",
+        "sharedUnnamed": "Hat eine Datei mit der Workspace-App {{app}} geteilt",
+        "takenUnnamed": "Teilt eine Datei nicht mehr mit der Workspace-App {{app}}"
       },
       "workspaceAppAccount": {
         "connected": "Hat das Konto {{account}} der Workspace-App {{app}} verbunden",

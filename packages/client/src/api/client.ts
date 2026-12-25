@@ -1951,6 +1951,8 @@ export interface ApiClient {
     accountItems(orgId: string): Promise<WorkspaceAppAccountItem[]>;
     /** What it does: what waits for a person, its executions and its webhooks, for whoever looks after it. */
     activity(orgId: string, app: string): Promise<WorkspaceAppActivity>;
+    /** Its own entries of the audit log, newest first, for whoever looks after it. `before`: `next`. */
+    audit(orgId: string, app: string, page?: { before?: string; limit?: number }): Promise<AuditPage>;
     /** Lets me, who manage the workspace's apps, use it and read all it does. */
     joinAudience(orgId: string, app: string): Promise<void>;
     /** The newest first. `before`: the last answer's `next`. */

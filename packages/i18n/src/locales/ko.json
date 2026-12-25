@@ -19948,6 +19948,7 @@
         "secretReplaced": "워크스페이스 앱 {{app}}의 웹훅 {{webhook}}의 비밀 값을 교체했어요"
       },
       "workspaceAppState": {
+        "created": "워크스페이스 앱 {{app}}을(를) 만들었어요",
         "paused": "워크스페이스 앱 {{app}}을(를) 일시중지했어요",
         "resumed": "워크스페이스 앱 {{app}}을(를) 다시 시작했어요",
         "archived": "워크스페이스 앱 {{app}}을(를) 보관했어요",
@@ -20027,7 +20028,9 @@
       },
       "workspaceAppFile": {
         "shared": "워크스페이스 앱 {{app}}에 공유했어요. 파일: {{file}}",
-        "taken": "워크스페이스 앱 {{app}}에 공유를 중단했어요. 파일: {{file}}"
+        "taken": "워크스페이스 앱 {{app}}에 공유를 중단했어요. 파일: {{file}}",
+        "sharedUnnamed": "워크스페이스 앱 {{app}}에 파일을 공유했어요",
+        "takenUnnamed": "워크스페이스 앱 {{app}}에 파일 공유를 중단했어요"
       },
       "workspaceAppAccount": {
         "connected": "워크스페이스 앱 {{app}}의 계정을 연결했어요. 계정: {{account}}",
