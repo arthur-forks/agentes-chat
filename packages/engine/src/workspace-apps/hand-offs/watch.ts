@@ -6,9 +6,9 @@ import { can, type Membership, requireActiveMembership } from "../../organizatio
 import { managedApp } from "../requests";
 import { assertActs, lookThere, type Seen } from "./control";
 import type { HandOffDeps } from "./index";
-import { workspaceAppVisits as visits } from "./state";
+import { handOffs, workspaceAppVisits as visits } from "./state";
 
-const { machines } = schema;
+const { machines, users } = schema;
 
 export interface Watching {
   orgId: string;
@@ -45,6 +45,8 @@ export interface OpenVisit {
   openedAt: Date;
   /** Who has it in place of the app's code, and since when. */
   held: "waiting" | "person" | "agent" | null;
+  /** The name of who has it. */
+  heldBy: string | null;
   heldAt: Date | null;
 }
 /** The browsers an execution has open. */
@@ -52,10 +54,12 @@ export async function openVisitsOf(db: Executor, executionId: string): Promise<O
   const rows = await db
     .select({
       ...{ id: visits.id, openedAt: visits.openedAt, held: visits.held, heldAt: visits.heldAt },
-      computer: machines.name,
+      ...{ computer: machines.name, heldBy: users.name },
     })
     .from(visits)
     .innerJoin(machines, eq(machines.id, visits.machineId))
+    .leftJoin(handOffs, and(eq(handOffs.visitId, visits.id), eq(handOffs.state, "held")))
+    .leftJoin(users, eq(users.id, handOffs.controllerUserId))
     .where(and(eq(visits.executionId, executionId), isNull(visits.endedAt)))
     .orderBy(visits.id);
   return rows.flatMap(({ openedAt, ...one }) => (openedAt ? [{ ...one, openedAt }] : []));

@@ -11,8 +11,9 @@ export interface HandOffShown {
   doing: string;
   /** The computer the browser is on. Null: it was removed. */
   computer: string | null;
-  app: { id: string; handle: string; name: string };
+  app: { id: string; handle: string; name: string; ownerUserId: string | null };
   executionId: string;
+  visitId: string;
   createdAt: string;
   /** Until when somebody may still come. */
   dueAt: string;
@@ -28,7 +29,10 @@ export async function handOffsShown(db: Executor, rows: readonly HandOff[]): Pro
     .select({
       id: handOffs.id,
       computer: machines.name,
-      app: { id: workspaceApps.id, handle: workspaceApps.handle, name: workspaceApps.name },
+      app: {
+        ...{ id: workspaceApps.id, handle: workspaceApps.handle, name: workspaceApps.name },
+        ownerUserId: workspaceApps.ownerUserId,
+      },
       controller: users.name,
     })
     .from(handOffs)
@@ -45,9 +49,9 @@ export async function handOffsShown(db: Executor, rows: readonly HandOff[]): Pro
   return rows.flatMap((row) => {
     const its = found.find(({ id }) => id === row.id);
     if (!its) return [];
-    const { id, state, doing, executionId, controllerUserId } = row;
+    const { id, state, doing, executionId, visitId, controllerUserId } = row;
     return {
-      ...{ id, state, doing, executionId, app: its.app, computer: its.computer },
+      ...{ id, state, doing, executionId, visitId, app: its.app, computer: its.computer },
       createdAt: row.createdAt.toISOString(),
       dueAt: row.dueAt.toISOString(),
       controller: controllerUserId ? { id: controllerUserId, name: its.controller ?? "" } : null,

@@ -100,6 +100,8 @@ export interface PushStrings {
   /** Its code failed as it was told that a place was taken back from it (ADR 0409 §13). */
   appPlaceLostTitle: (app: string) => string;
   appAccountTitle: (account: string, app: string) => string;
+  /** A page of an app's browser waits for a person (ADR 0411). */
+  appHandOffTitle: (app: string) => string;
   /** More than one of many of a kind. */
   appAccountsTitle: (app: string, count: number) => string;
   /** It would go to an address its person has not agreed to. */
@@ -307,6 +309,7 @@ export const en: PushStrings = {
   appMessagesSkippedTitle: (app, n) => (n === 1 ? `${app} skipped a message` : `${app} skipped ${n} messages in a row`),
   appPlaceLostTitle: (app) => `${app} may still keep copies of a place taken back from it`,
   appAccountTitle: (account, app) => `The account ${account} of ${app} needs reconnecting`,
+  appHandOffTitle: (app) => `${app} needs a person in its browser`,
   appAccountsTitle: (app, n) => `${n} accounts of ${app} need reconnecting`,
   appAccountHostTitle: (account, app) => `${app} asks to use your account ${account} at a new address`,
   appAccountNewTitle: (account, app) => `${app} asks to use your account ${account} too`,

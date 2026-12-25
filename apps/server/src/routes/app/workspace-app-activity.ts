@@ -309,6 +309,7 @@ const Execution = z
           held: z.enum(["waiting", "person", "agent"]).nullable().openapi({
             description: "Who has it in place of the app's code. `waiting`: somebody was asked, and nobody came yet",
           }),
+          heldBy: z.string().nullable().openapi({ description: "The name of who has it" }),
           heldAt: z.date().nullable(),
         }),
       )

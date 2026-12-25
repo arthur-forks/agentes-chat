@@ -487,6 +487,8 @@ export type WorkspaceAppReachPiece = {
    * computer: `now` is the id of the one the app has already. `adds`: of one approved before, the sites that are new.
    */
   | { kind: "browser"; need: string; label: string; sites: string[]; adds?: string[]; now?: string }
+  /** It may ask a person to come to a page of its browser (ADR 0411 §10), whom whoever approves it picks. */
+  | { kind: "person"; need: string; label: string }
 );
 /** A computer an app's browser may run on. `why`: it opens none for apps, and why not. */
 export interface WorkspaceAppComputer {
@@ -545,7 +547,7 @@ export interface WorkspaceAppReachRequest {
  * A piece to approve. `approval`: of a tool, whether an agent's call asks. `place`: of one that is picked, which it is.
  * `knowsPrivate`: of whom it opens to, that I know of the private channels they may come to see (`privately`), and of a
  * channel, that I know it is private. `agent`: which one it gives work to, and how far that may go. `computer`: where its
- * browser runs.
+ * browser runs. `person`: whom it may ask to come to it.
  */
 export interface WorkspaceAppReachApproval {
   id: string;
@@ -554,6 +556,7 @@ export interface WorkspaceAppReachApproval {
   knowsPrivate?: true;
   agent?: { id: string; level: AppAgentLevel };
   computer?: string;
+  person?: string;
 }
 
 /** Who may use an app, and what it asks (`GET …/workspace-apps/{app}/access`). */
@@ -624,6 +627,15 @@ export interface WorkspaceAppAccess {
   }[];
   /** What its live Version drives and nobody approves any more, or not all of its sites. */
   browsersMissing?: { need: string; label: string; sites: string[]; asked: boolean }[];
+  /** The people it may ask to come to a page of its browser, and what its live Version asks and nobody approves any more. */
+  people?: {
+    need: string;
+    label: string | null;
+    person: { id: string; name: string };
+    approvedAt: string;
+    used: boolean;
+  }[];
+  peopleMissing?: { need: string; label: string; asked: boolean }[];
   /** What it may make in the workspace, and what its live Version makes and nobody approves any more. */
   makes?: { what: WorkspaceAppMakes; label: string | null; approvedAt: string; used: boolean }[];
   makesMissing?: { what: WorkspaceAppMakes; label: string; asked: boolean }[];
@@ -736,7 +748,7 @@ export interface FileWorkspaceApp {
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
  * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
  * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name. `makesOut` and `makesAgain`: what it makes here.
- * `agentsOut` and `agentsAgain`: the agents it gives work to. `browsersOut` and `browsersAgain`: the browsers it drives. `notify`: people it isn't open to that it may notify, or no more.
+ * `agentsOut` and `agentsAgain`: the agents it gives work to. `browsersOut` and `browsersAgain`: the browsers it drives. `peopleOut` and `peopleAgain`: whom it asks to come to them. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -758,6 +770,8 @@ export interface WorkspaceAppAccessChange {
   agentsAgain?: string[];
   browsersOut?: string[];
   browsersAgain?: string[];
+  peopleOut?: string[];
+  peopleAgain?: string[];
   makesOut?: WorkspaceAppMakes[];
   makesAgain?: WorkspaceAppMakes[];
   notify?: { person: string; on: boolean }[];
@@ -1185,9 +1199,62 @@ export interface WorkspaceAppExecution extends Omit<WorkspaceAppExecutionLine, "
   result: WorkspaceAppText | null;
   log: WorkspaceAppLog | null;
   steps: { count: number; notDone: number };
+  /** The browsers it has open, and who has each in place of the app's code. Absent from a server of before it could. */
+  browsers?: WorkspaceAppOpenBrowser[];
+  /** I may see what they show. */
+  watch?: boolean;
   /** What I can decide on it now. `retry`: the Versions it can go on with. */
   acts: { cancel: boolean; retry: { same: number | null; current: number | null; before: number | null } };
 }
+export interface WorkspaceAppOpenBrowser {
+  id: string;
+  computer: string;
+  openedAt: string;
+  /** `waiting`: somebody was asked, and nobody came yet. */
+  held: "waiting" | "person" | "agent" | null;
+  /** The name of who has it. */
+  heldBy: string | null;
+  heldAt: string | null;
+}
+
+/**
+ * A page of an app's browser that waits for a person (ADR 0411 §10), as its card (`meta.handOff`) and its own page have it.
+ */
+export interface WorkspaceAppHandOff {
+  id: string;
+  /** `stopped`: the browser closed, or the app may ask nobody any more. */
+  state: "waiting" | "held" | "done" | "given_up" | "out_of_time" | "stopped";
+  /** What it waits for, in the app's own words. */
+  doing: string;
+  /** Null: it was removed. */
+  computer: string | null;
+  app: { id: string; handle: string; name: string; ownerUserId: string | null };
+  executionId: string;
+  visitId: string;
+  createdAt: string;
+  /** Until when somebody may still come. */
+  dueAt: string;
+  /** Who has control, or had it as it ended. */
+  controller: { id: string; name: string } | null;
+  takenAt: string | null;
+  endedAt: string | null;
+}
+export interface WorkspaceAppHandOffPage extends WorkspaceAppHandOff {
+  /** I have control now. */
+  mine: boolean;
+}
+/** A picture of an app's browser: a JPEG in base64. `width` and `height`: of the page, where a press lands. */
+export interface WorkspaceAppBrowserLook {
+  mark: string;
+  data: string;
+  width: number;
+  height: number;
+  host: string;
+  title: string;
+}
+/** `same`: it shows the picture I have still. `hidden`: a person has control, so nobody else sees it. */
+export type WorkspaceAppBrowserSeen = { look: WorkspaceAppBrowserLook } | { same: true } | { hidden: true };
+
 /** What a test would have given people, as they would have had it (ADR 0412 §10). */
 export interface WorkspaceAppNotReached {
   what: "post" | "post_edit" | "post_delete" | "notice" | "notice_resolve" | "make" | "make_change" | "make_delete";
@@ -1252,10 +1319,12 @@ export interface WorkspaceAppTestRun extends WorkspaceAppTestRunLine {
 export interface WorkspaceAppStepLine {
   id: string;
   kind: "do" | "sleep" | "wait" | "cleanup";
-  /** Null: a wait for another execution to end, or for an agent's answer. */
+  /** Null: a wait for another execution to end, for an agent's answer or for a person. */
   name: string | null;
   /** It waits for an agent's answer. Absent from a server of before it could. */
   forAgent?: boolean;
+  /** It waits for a person to come to a page of its browser. */
+  forPerson?: boolean;
   /** How many of its name came before it. */
   nth: number;
   state: "running" | "queued" | "again" | "sleeping" | "waiting" | "done" | "failed" | "left";
@@ -1746,7 +1815,9 @@ export type WorkspaceAppVersionChange =
   /** An agent it gives work to, by its name in the app. */
   | { what: "agent"; change: "added" | "removed"; name: string }
   /** A browser it drives, by its name in the app. Changed: its sites are others. */
-  | { what: "browser"; change: "added" | "removed" | "changed"; name: string };
+  | { what: "browser"; change: "added" | "removed" | "changed"; name: string }
+  /** A person it may ask to come to one, by its name in the app. */
+  | { what: "person"; change: "added" | "removed"; name: string };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
@@ -11012,6 +11083,11 @@ export type NotificationKind =
    * `source.label`, the account in `latest.title`, `latest.reason` why. Waits until it is connected again.
    */
   | "workspace_app_account"
+  /**
+   * ADR 0411 §10: a page of an app's browser waits for a person, whoever of those it asks. `source.handoffId` which, the
+   * app's name in `source.label`, `latest.text` what they are to do, in the app's words. Waits until somebody has it.
+   */
+  | "workspace_app_hand_off"
   /** ADR 0401 §9: an app is this person's now: whoever owned it left. `source.workspaceAppId`, its name in `source.label`. */
   | "workspace_app_passed"
   | "workspace_app_halted"
@@ -11191,7 +11267,7 @@ export interface NotificationSource {
   appHandle?: string;
   appRoute?: string;
   phoneId?: string;
-  /** `browser_handoff`: the request (its chat card has the same id). */
+  /** `browser_handoff`: the request (its chat card has the same id). `workspace_app_hand_off`: the page that waits. */
   handoffId?: string;
   /** `change_request`: the proposal to decide. */
   proposalId?: string;

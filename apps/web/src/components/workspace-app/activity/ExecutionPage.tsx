@@ -12,13 +12,14 @@ import { managedAppNamed } from "@agenteschat/client/lib/workspace-app-manage";
 import { appActs, appStandingLine } from "@agenteschat/client/lib/workspace-app-states";
 import { appTestPath } from "@agenteschat/client/lib/workspace-app-test";
 import { EmptyState, Icon, Notice, PageHeader, Section, SettingNote } from "@agenteschat/ui";
-import { Link } from "@tanstack/react-router";
+import { Link, useNavigate } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
 import { AppLink } from "@/chat/AppLink";
 import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { AppActs } from "../AppState";
+import { OpenBrowsers } from "../hand-offs/Watching";
 import { NotReached } from "../tests/NotReached";
 import { AppText, DecisionButtons, Failure, named, Outsider, StateChip } from "./ActivityParts";
 import { ExecutionSteps } from "./ExecutionSteps";
@@ -28,9 +29,19 @@ import "../app-tools.css";
  * One execution of an app (ADR 0405 §11), for the app's owner and whoever manages the workspace's apps, and one of a test
  * for whoever may change the app too: how it stands and
  * what may be decided on it, why it Halted, what started it, and its Steps. `app`: the app's handle or its id. `step`: the
- * Step that is picked.
+ * Step that is picked. `watch`: the browser of it that is watched.
  */
-export function ExecutionPage({ app, id, step }: { app: string; id: string; step: string | undefined }) {
+export function ExecutionPage({
+  app,
+  id,
+  step,
+  watch,
+}: {
+  app: string;
+  id: string;
+  step: string | undefined;
+  watch?: string;
+}) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const { data: execution, error, refetch } = useWorkspaceAppExecution(org.id, app, id);
@@ -63,7 +74,7 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
         </Link>
       )}
       {execution ? (
-        <Execution execution={execution} step={step} />
+        <Execution execution={execution} step={step} watch={watch} />
       ) : (
         <>
           <PageHeader title={t("workspaceApps.activity.execution.one")} />
@@ -80,7 +91,16 @@ export function ExecutionPage({ app, id, step }: { app: string; id: string; step
   );
 }
 
-function Execution({ execution, step }: { execution: WorkspaceAppExecution; step: string | undefined }) {
+function Execution({
+  execution,
+  step,
+  watch,
+}: {
+  execution: WorkspaceAppExecution;
+  step: string | undefined;
+  watch: string | undefined;
+}) {
+  const navigate = useNavigate();
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const { app, state, version, readsAll, detailed, link, input, result, log, isTest, notReached } = execution;
@@ -156,6 +176,18 @@ function Execution({ execution, step }: { execution: WorkspaceAppExecution; step
             </div>
           )}
         </dl>
+        <OpenBrowsers
+          execution={execution}
+          watch={watch}
+          onWatch={(visit) =>
+            void navigate({
+              to: "/org/$orgId/app-manage/$app/executions/$execution",
+              params: { orgId: org.id, app: app.handle, execution: execution.id },
+              search: { ...(step ? { step } : {}), ...(visit ? { watch: visit } : {}) },
+              replace: true,
+            })
+          }
+        />
         {texts.map(({ key, title, ...text }) => (
           <Section key={key} title={title}>
             <AppText {...text} label={title} />

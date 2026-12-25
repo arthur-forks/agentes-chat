@@ -20278,7 +20278,12 @@
         "browserDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} membuka {{host}} di browser",
         "browserTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} membuka {{host}} di browser",
         "profilesDeleted": "Menghapus profil browser {{app}} di {{computer}}",
-        "browserOpened": "Membuka browser di {{computer}} untuk {{host}}"
+        "browserOpened": "Membuka browser di {{computer}} untuk {{host}}",
+        "personRequested": "Meminta agar aplikasi ruang kerja {{app}} boleh memanggil {{who}} ke browsernya",
+        "personApproved": "Mengizinkan aplikasi ruang kerja {{app}} memanggil {{who}} ke browsernya",
+        "personDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} memanggil {{who}} ke browsernya",
+        "personTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} memanggil {{who}} ke browsernya",
+        "browserTaken": "Mengambil kendali browser aplikasi ruang kerja {{app}} di {{computer}}"
       },
       "workspaceAppFile": {
         "shared": "Membagikan {{file}} ke aplikasi ruang kerja {{app}}",
@@ -28321,6 +28326,15 @@
       "olderLog": "Tampilkan baris yang lebih lama",
       "all": "Semua Listener-nya"
     },
+    "handOff": {
+      "title": "{{name}} butuh seseorang di browsernya",
+      "done": "Diselesaikan {{name}} pukul {{time}}",
+      "gaveUp": "{{name}} menyerah pukul {{time}}",
+      "missed": "Tidak ada yang melakukannya tepat waktu.",
+      "closed": "Browser sudah ditutup, jadi tidak ada yang dibutuhkan lagi.",
+      "since": "Di tangan {{name}} sejak {{time}}",
+      "typed": "Yang diketik aplikasi tetap tersembunyi, dan tidak ada yang bisa mengubahnya."
+    },
     "sockets": {
       "open": "Sambungan terbuka",
       "closed": "Sambungan tertutup",
@@ -28547,6 +28561,7 @@
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Akhir eksekusi lain",
         "waitsForAgent": "Jawaban agen",
+        "waitsForPerson": "Seseorang di browsernya",
         "work": {
           "unfit": "Jawabannya tidak sesuai dengan yang diminta aplikasi",
           "confidential": "Ia membaca sesuatu yang rahasia, jadi aplikasi tidak menerima apa pun",
@@ -28814,6 +28829,9 @@
       "agent": "Bisa memberi pekerjaan kepada agen untuk {{label}}",
       "agentLine": "Agen membaca yang ditulis aplikasi dan menyerahkan satu jawaban. Pengelola agenlah yang menyalakannya.",
       "pickAgent": "Pilih agen",
+      "person": "Aplikasi ini dapat memanggil seseorang ke browsernya untuk {{label}}",
+      "personLine": "Orang itu melihat halaman dan memakainya sampai selesai. Yang diketik aplikasi tetap tersembunyi.",
+      "pickPerson": "Pilih orang",
       "browser": "Bisa membuka {{hosts}} di browser pada sebuah komputer",
       "browserLine": "Ini browser lengkap. Hanya alamat halaman itu sendiri yang diperiksa.",
       "browserOff": "Pemilik komputer tidak mengizinkan aplikasi mana pun membuka browser di sana.",

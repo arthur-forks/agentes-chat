@@ -5,6 +5,7 @@ import type { FakeState } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
 import { fakeAgentPiece } from "../../test/fakes/workspace-app-agents";
 import { fakeAppComputer, fakeBrowserPiece } from "../../test/fakes/workspace-app-browsers";
+import { fakePersonPiece } from "../../test/fakes/workspace-app-hand-offs";
 import { fakeListenerPiece } from "../../test/fakes/workspace-app-listeners";
 import { fakePlacePiece } from "../../test/fakes/workspace-app-places";
 import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
@@ -28,6 +29,7 @@ const meta = {
         "components/workspace-app/ReachRequest.tsx",
         "components/workspace-app/AgentPick.tsx",
         "components/workspace-app/BrowserPick.tsx",
+        "components/workspace-app/PersonPick.tsx",
         "components/workspace-app/PlacePick.tsx",
         "components/workspace-app/ShareApp.tsx",
       ],
@@ -266,6 +268,14 @@ export const ComputerThatLetsNone: StoryObj = inbox(
   COMPUTERS,
 );
 export const NoComputer: StoryObj = inbox(DRIVES, shows('.wa-reach__picks [role="combobox"]'));
+
+/** Somebody to come to a page of its browser: nobody is asked until whoever decides picks who. */
+const ASKS_PEOPLE = { pieces: [fakePersonPiece("helper"), fakePersonPiece("signer", { label: LONG })] };
+export const ItsPeople: StoryObj = inbox(ASKS_PEOPLE, shows('.wa-reach__picks [role="combobox"]'));
+export const APersonPicked: StoryObj = inbox(ASKS_PEOPLE, async () => {
+  await press('.wa-reach__picks [role="combobox"]');
+  await press('[role="option"]');
+});
 
 /** Channels to post in: only that, with reading it, and one it reads already. */
 export const ItsPosts: StoryObj = inbox(

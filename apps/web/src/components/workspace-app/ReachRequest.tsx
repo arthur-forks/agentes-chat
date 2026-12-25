@@ -53,6 +53,7 @@ import { useToast } from "@/lib/toast";
 import { AgentPick } from "./AgentPick";
 import { BrowserPick } from "./BrowserPick";
 import { ConnectAccount } from "./dialogs";
+import { PersonPick } from "./PersonPick";
 import { PlacePick } from "./PlacePick";
 import "./reach-request.css";
 
@@ -322,6 +323,7 @@ const ICONS: Record<Exclude<WorkspaceAppReachPiece["kind"], "place" | "makes">, 
   host: "globe",
   web: "globe",
   browser: "computer",
+  person: "person",
   webhook: "link",
   listener: "repeat",
   view: "eye",
@@ -422,6 +424,7 @@ function Piece({
         ))}
         {hand && isPicked(piece) && <PlacePick piece={piece} hand={hand} />}
         {hand && piece.kind === "agent" && <AgentPick piece={piece} hand={hand} />}
+        {hand && piece.kind === "person" && <PersonPick piece={piece} hand={hand} />}
         {hand && piece.kind === "browser" && <BrowserPick piece={piece} hand={hand} />}
         {tool && (
           <p className="wa-reach__note">

@@ -188,6 +188,11 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
       host: sitesSaid(t, row),
     });
+  if (row.action === "workspace_app.hand_off_taken")
+    return t("audit.change.workspaceAppReach.browserTaken", {
+      app: auditStr(row.details.app) ?? "",
+      computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
+    });
   if (row.action === "workspace_app.browser_profiles_deleted")
     return t("audit.change.workspaceAppReach.profilesDeleted", {
       app: auditStr(row.details.app) ?? "",
@@ -226,7 +231,10 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       agent: auditStr(agentName) ?? t("audit.change.area.agent"),
       what: t(`audit.change.workspaceAppReach.places.${what === "pages" || what === "tasks" ? what : "folder"}`),
       place: placeSaid(auditStr(place), is) ?? t(`audit.change.workspaceAppReach.places.${is}`),
-      who: auditStr(name) ?? t("audit.change.workspaceAppReach.everyone"),
+      // Of a person it may ask to come, none is chosen as it is asked for.
+      who:
+        auditStr(name) ??
+        t(row.details.kind === "person" ? "agentActions.someone" : "audit.change.workspaceAppReach.everyone"),
     });
   }
   const sharing = FILE_SHARING.find(([action]) => action === row.action);
@@ -402,6 +410,8 @@ function appReachChange({ action, details }: AuditRow) {
     return Object.hasOwn(AGENT_CHANGES, action) ? AGENT_CHANGES[action as keyof typeof AGENT_CHANGES] : null;
   if (details.kind === "browser")
     return Object.hasOwn(BROWSER_CHANGES, action) ? BROWSER_CHANGES[action as keyof typeof BROWSER_CHANGES] : null;
+  if (details.kind === "person")
+    return Object.hasOwn(PERSON_CHANGES, action) ? PERSON_CHANGES[action as keyof typeof PERSON_CHANGES] : null;
   if (details.kind === "notify")
     return Object.hasOwn(NOTIFY_CHANGES, action) ? NOTIFY_CHANGES[action as keyof typeof NOTIFY_CHANGES] : null;
   if (details.kind === "makes")
@@ -459,6 +469,13 @@ const BROWSER_CHANGES = {
   "workspace_app.reach_approved": "browserApproved",
   "workspace_app.reach_declined": "browserDeclined",
   "workspace_app.reach_taken_back": "browserTakenBack",
+} as const;
+/** Whom it may ask to come to a page of its browser (ADR 0411 §10). */
+const PERSON_CHANGES = {
+  "workspace_app.reach_requested": "personRequested",
+  "workspace_app.reach_approved": "personApproved",
+  "workspace_app.reach_declined": "personDeclined",
+  "workspace_app.reach_taken_back": "personTakenBack",
 } as const;
 /** What it may make in the workspace, and what it made there (ADR 0409 §9). */
 const MAKES_CHANGES = {

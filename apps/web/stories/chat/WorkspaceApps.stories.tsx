@@ -3,6 +3,7 @@ import type { ChatStyle } from "@agenteschat/client/lib/chat-look";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { waitFor } from "storybook/test";
 import { ENG_ID, type FakeState, seedDm, withChatPrefs } from "../../test/fake-api";
+import { fakeHandOff } from "../../test/fakes/workspace-app-hand-offs";
 import {
   fakeAccounts,
   fakeAppAccess,
@@ -10,7 +11,7 @@ import {
   fakeAppEntry,
   fakeReachRequest,
 } from "../../test/fakes/workspace-apps";
-import { ADA_ID, ORG_ID, screen } from "../app";
+import { ADA_ID, NOW, ORG_ID, screen } from "../app";
 import { said } from "./said";
 
 const meta = {
@@ -19,7 +20,11 @@ const meta = {
   parameters: {
     covers: {
       route: "/org/$orgId/dm/agent/$agentId",
-      files: ["components/WorkspaceAppCards.tsx", "components/workspace-app/PostedApp.tsx"],
+      files: [
+        "components/WorkspaceAppCards.tsx",
+        "components/workspace-app/PostedApp.tsx",
+        "components/workspace-app/hand-offs/HandOffCard.tsx",
+      ],
     },
   },
 } satisfies Meta;
@@ -297,3 +302,30 @@ export const PostsWorstCase: StoryObj = channel("bubbles", [
   posted("gone-long", { id: "app-gone", name: LONG_APP }, "注文が三件待っています。", 6),
   posted("one", { id: "app-q", name: "Q", handle: "q" }, "👍", 2),
 ]);
+
+/** Pages of an app's browser that wait for somebody of the channel (ADR 0411 §10), and how some of them ended. */
+const handed = (id: string, app: Posting, minutes: number, over: Parameters<typeof fakeHandOff>[0] = {}) => {
+  const at = (ago: number) => new Date(NOW.getTime() - ago * 60_000).toISOString();
+  const its = { id: app.id, handle: app.handle ?? "", name: app.name, ownerUserId: null };
+  const handOff = fakeHandOff({ id, app: its, createdAt: at(minutes), dueAt: at(minutes - 20 * 60), ...over });
+  return posted(id, app, handOff.doing, minutes, { handOff });
+};
+const HANDED = [
+  handed("h-done", ORDERS, 50, {
+    ...{ state: "done", controller: { id: "u-ana", name: "Ana Souza" } },
+    ...{ takenAt: NOW.toISOString(), endedAt: NOW.toISOString() },
+  }),
+  handed("h-missed", DAILY, 40, { state: "out_of_time", endedAt: NOW.toISOString() }),
+  handed("h-held", ORDERS, 30, {
+    ...{ state: "held", takenAt: NOW.toISOString() },
+    controller: { id: "u-long", name: "Bartholomew Featherstonehaugh-Cholmondeley de Vasconcelos e Silva" },
+  }),
+  handed("h-long", { ...DAILY, name: "Quarterly warehouse reconciliation and supplier returns overview" }, 20, {
+    doing:
+      "Type the code that the bank sent by text message to whoever signs for the company, then press Continue once and wait for the list of statements at https://bank-of-the-south-region.accounting.example.com/statements/2026",
+    computer: "The old laptop in the stock room of the shop of Porto Alegre",
+  }),
+  handed("h-waits", ORDERS, 10),
+];
+export const NeedsAPerson = channel("compact", HANDED);
+export const NeedsAPersonBubbles = channel("bubbles", HANDED);

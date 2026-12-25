@@ -53,6 +53,7 @@ type Kind =
       | "tool"
       | "agent"
       | "browser"
+      | "person"
       | "skill"
       | "durable"
       | "schedule"
@@ -66,7 +67,13 @@ type Kind =
   | WorkspaceAppPlaceKind;
 const named = (t: TFunction, kind: Kind, name: string) =>
   t("workspaceApps.versions.item", {
-    kind: t(kind === "browser" ? "browser.title" : `workspaceApps.versions.kind.${kind}`),
+    kind: t(
+      kind === "browser"
+        ? "browser.title"
+        : kind === "person"
+          ? "channel.unknownPerson"
+          : `workspaceApps.versions.kind.${kind}`,
+    ),
     name,
   });
 

@@ -444,10 +444,17 @@ const STEP_TONES = {
 /** What a Step is called. The third of one name says so. */
 export function stepTitle(
   t: TFunction,
-  { kind, name, nth, forAgent }: Pick<WorkspaceAppStepLine, "kind" | "name" | "nth" | "forAgent">,
+  {
+    kind,
+    name,
+    nth,
+    forAgent,
+    forPerson,
+  }: Pick<WorkspaceAppStepLine, "kind" | "name" | "nth" | "forAgent" | "forPerson">,
 ) {
   if (kind === "cleanup") return t("workspaceApps.activity.step.cleanup");
-  if (!name) return t(`workspaceApps.activity.step.${forAgent ? "waitsForAgent" : "waitsFor"}`);
+  if (!name)
+    return t(`workspaceApps.activity.step.${forPerson ? "waitsForPerson" : forAgent ? "waitsForAgent" : "waitsFor"}`);
   return nth > 0 ? t("workspaceApps.activity.step.nth", { name, nth: nth + 1 }) : name;
 }
 

@@ -20870,7 +20870,12 @@
         "browserDeclined": "{{app}} çalışma alanı uygulamasının tarayıcıda şunu açmasına izin vermedi: {{host}}",
         "browserTakenBack": "{{app}} çalışma alanı uygulamasının tarayıcıda şunu açma iznini geri aldı: {{host}}",
         "profilesDeleted": "{{computer}} üzerindeki {{app}} tarayıcı profillerini sildi",
-        "browserOpened": "{{computer}} üzerinde tarayıcı açtı. Adresler: {{host}}"
+        "browserOpened": "{{computer}} üzerinde tarayıcı açtı. Adresler: {{host}}",
+        "personRequested": "{{app}} çalışma alanı uygulamasının {{who}} kişisini tarayıcısına çağırabilmesini istedi",
+        "personApproved": "{{app}} çalışma alanı uygulamasının {{who}} kişisini tarayıcısına çağırmasına izin verdi",
+        "personDeclined": "{{app}} çalışma alanı uygulamasının {{who}} kişisini tarayıcısına çağırmasına izin vermedi",
+        "personTakenBack": "{{app}} çalışma alanı uygulamasının {{who}} kişisini tarayıcısına çağırma iznini kaldırdı",
+        "browserTaken": "{{computer}} üzerinde {{app}} çalışma alanı uygulamasının bir tarayıcısının kontrolünü aldı"
       },
       "workspaceAppFile": {
         "shared": "{{file}} dosyasını {{app}} çalışma alanı uygulamasıyla paylaştı",
@@ -29021,6 +29026,15 @@
       "olderLog": "Daha eski satırları göster",
       "all": "Tüm Listener'ları"
     },
+    "handOff": {
+      "title": "{{name}} tarayıcısında bir kişiye ihtiyaç duyuyor",
+      "done": "{{name}} saat {{time}} itibarıyla tamamladı",
+      "gaveUp": "{{name}} saat {{time}} itibarıyla vazgeçti",
+      "missed": "Kimse zamanında yapmadı.",
+      "closed": "Tarayıcı kapandı, artık kimseye gerek yok.",
+      "since": "{{time}} saatinden beri {{name}} kontrol ediyor",
+      "typed": "Uygulamanın yazdıkları gizli kalır ve kimse değiştiremez."
+    },
     "sockets": {
       "open": "Açık bağlantılar",
       "closed": "Kapanan bağlantılar",
@@ -29263,6 +29277,7 @@
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Başka bir yürütmenin bitişi",
         "waitsForAgent": "Bir ajanın yanıtı",
+        "waitsForPerson": "Tarayıcısında bir kişi",
         "work": {
           "unfit": "Yanıtı uygulamanın istediğine uymadı",
           "confidential": "Gizli bir şey okudu, bu yüzden uygulama hiçbir şey almaz",
@@ -29543,6 +29558,9 @@
       "agent": "Bir ajana iş verebilir, amaç: {{label}}",
       "agentLine": "Ajan uygulamanın yazdığını okur ve tek bir yanıt verir. Bunu ajanı yöneten kişi açar.",
       "pickAgent": "Bir ajan seçin",
+      "person": "{{label}} için bir kişiyi tarayıcısına çağırabilir",
+      "personLine": "Bu kişi sayfayı görür ve işi bitene kadar kullanır. Uygulamanın yazdıkları gizli kalır.",
+      "pickPerson": "Bir kişi seç",
       "browser": "Bir bilgisayardaki tarayıcıda şunları açabilir: {{hosts}}",
       "browserLine": "Bu tam bir tarayıcıdır. Yalnızca sayfanın kendi adresi denetlenir.",
       "browserOff": "Bilgisayarın sahibi hiçbir uygulamanın orada tarayıcı açmasına izin vermiyor.",

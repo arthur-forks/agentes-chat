@@ -369,6 +369,7 @@ import type {
   WorkspaceAppAccountOfKeyForm,
   WorkspaceAppActivity,
   WorkspaceAppAddedFile,
+  WorkspaceAppBrowserSeen,
   WorkspaceAppComputer,
   WorkspaceAppConnector,
   WorkspaceAppCount,
@@ -380,6 +381,7 @@ import type {
   WorkspaceAppFileAbout,
   WorkspaceAppFirings,
   WorkspaceAppFolders,
+  WorkspaceAppHandOffPage,
   WorkspaceAppLent,
   WorkspaceAppList,
   WorkspaceAppListener,
@@ -430,6 +432,7 @@ const filterQuery = (f: SearchFilterInput | undefined) =>
 
 const pageBody = (to: PageTarget) => (typeof to === "string" ? { url: to } : to);
 const org = (orgId: string) => `/api/app/organizations/${enc(orgId)}`;
+const handOffAt = (orgId: string, id: string) => `${org(orgId)}/workspace-app-hand-offs/${enc(id)}`;
 const schedulePath = (orgId: string, app: string, schedule: string) =>
   `${org(orgId)}/workspace-apps/${enc(app)}/schedules/${enc(schedule)}`;
 const listenerPath = (orgId: string, app: string, listener: string) =>
@@ -2171,6 +2174,20 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`, { method: "DELETE" }),
       viewReads: (orgId, app, asked) =>
         request<WorkspaceAppViewReads>(`${org(orgId)}/workspace-apps/${enc(app)}/view/reads`, { query: { ...asked } }),
+      handOff: (orgId, id) => request<WorkspaceAppHandOffPage>(handOffAt(orgId, id)),
+      takeHandOff: (orgId, id) => request<WorkspaceAppHandOffPage>(`${handOffAt(orgId, id)}/take`, { method: "POST" }),
+      leaveHandOff: (orgId, id) =>
+        request<WorkspaceAppHandOffPage>(`${handOffAt(orgId, id)}/leave`, { method: "POST" }),
+      endHandOff: (orgId, id, how) =>
+        request<WorkspaceAppHandOffPage>(`${handOffAt(orgId, id)}/end`, { method: "POST", json: { how } }),
+      lookAtHandOff: (orgId, id, not) =>
+        request<WorkspaceAppBrowserSeen>(`${handOffAt(orgId, id)}/look`, { query: { not } }),
+      pressOnHandOff: (orgId, id, does) =>
+        request<{ kept: boolean }>(`${handOffAt(orgId, id)}/use`, { method: "POST", json: does }),
+      lookAtVisit: (orgId, app, visit, not) =>
+        request<WorkspaceAppBrowserSeen>(`${org(orgId)}/workspace-apps/${enc(app)}/visits/${enc(visit)}/look`, {
+          query: { not },
+        }),
       computers: async (orgId) =>
         (await request<{ computers: WorkspaceAppComputer[] }>(`${org(orgId)}/workspace-app-computers`)).computers,
       onComputer: async (orgId, machineId) =>

@@ -11,8 +11,9 @@ const HandOff = z
     }),
     doing: z.string().openapi({ description: "What the browser waits for, in the app's own words" }),
     computer: z.string().nullable().openapi({ description: "The computer it is on. `null`: it was removed" }),
-    app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
+    app: z.object({ id: z.uuid(), handle: z.string(), name: z.string(), ownerUserId: z.string().nullable() }),
     executionId: z.uuid(),
+    visitId: z.uuid().openapi({ description: "The browser, to watch as whoever looks after the app" }),
     createdAt: z.string(),
     dueAt: z.string().openapi({ description: "Until when somebody may still come" }),
     controller: z.object({ id: z.string(), name: z.string() }).nullable().openapi({

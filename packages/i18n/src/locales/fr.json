@@ -21604,7 +21604,12 @@
         "browserDeclined": "N'a pas permis à l'app de l'espace de travail {{app}} d'ouvrir {{host}} dans un navigateur",
         "browserTakenBack": "Ne permet plus à l'app de l'espace de travail {{app}} d'ouvrir {{host}} dans un navigateur",
         "profilesDeleted": "A supprimé des profils de navigateur de {{app}} sur {{computer}}",
-        "browserOpened": "A ouvert un navigateur sur {{computer}} pour {{host}}"
+        "browserOpened": "A ouvert un navigateur sur {{computer}} pour {{host}}",
+        "personRequested": "A demandé que l'app de l'espace de travail {{app}} puisse appeler {{who}} dans son navigateur",
+        "personApproved": "A autorisé l'app de l'espace de travail {{app}} à appeler {{who}} dans son navigateur",
+        "personDeclined": "N'a pas autorisé l'app de l'espace de travail {{app}} à appeler {{who}} dans son navigateur",
+        "personTakenBack": "N'autorise plus l'app de l'espace de travail {{app}} à appeler {{who}} dans son navigateur",
+        "browserTaken": "A pris le contrôle d'un navigateur de l'app de l'espace de travail {{app}} sur {{computer}}"
       },
       "workspaceAppFile": {
         "shared": "A partagé {{file}} avec l'app de l'espace de travail {{app}}",
@@ -30032,6 +30037,15 @@
       "olderLog": "Afficher les lignes plus anciennes",
       "all": "Tous ses Listeners"
     },
+    "handOff": {
+      "title": "{{name}} a besoin d'une personne dans son navigateur",
+      "done": "Fait par {{name}} à {{time}}",
+      "gaveUp": "{{name}} a abandonné à {{time}}",
+      "missed": "Personne ne l'a fait à temps.",
+      "closed": "Le navigateur s'est fermé, plus personne n'est nécessaire.",
+      "since": "Entre les mains de {{name}} depuis {{time}}",
+      "typed": "Ce que l'app a saisi reste masqué et personne ne peut le modifier."
+    },
     "sockets": {
       "open": "Connexions ouvertes",
       "closed": "Connexions fermées",
@@ -30290,6 +30304,7 @@
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "La fin d'une autre exécution",
         "waitsForAgent": "La réponse d'un agent",
+        "waitsForPerson": "Une personne dans son navigateur",
         "work": {
           "unfit": "Sa réponse ne correspondait pas à ce que l'app demandait",
           "confidential": "Il a lu quelque chose de confidentiel, donc l'app ne reçoit rien",
@@ -30583,6 +30598,9 @@
       "agent": "Elle peut confier du travail à un agent pour {{label}}",
       "agentLine": "L'agent lit ce que l'app écrit et rend une seule réponse. C'est la personne qui gère l'agent qui l'active.",
       "pickAgent": "Choisir un agent",
+      "person": "Elle peut appeler une personne dans son navigateur pour {{label}}",
+      "personLine": "Cette personne voit la page et l'utilise jusqu'à ce que ce soit fait. Ce que l'app a saisi reste masqué.",
+      "pickPerson": "Choisir une personne",
       "browser": "Elle peut ouvrir {{hosts}} dans un navigateur sur un ordinateur",
       "browserLine": "C'est un navigateur complet. Seule l'adresse de la page elle-même est vérifiée.",
       "browserOff": "Le propriétaire de l'ordinateur ne laisse aucune app y ouvrir un navigateur.",

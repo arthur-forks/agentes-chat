@@ -22718,6 +22718,12 @@ export const en = {
         /** `app`: a Workspace app, whose browser profiles somebody deleted from that computer. */
         profilesDeleted: "Deleted browser profiles of {{app}} on {{computer}}",
         browserOpened: "Opened a browser on {{computer}} for {{host}}",
+        /** A page of its browser that waits for a person (ADR 0411). `who`: their name, or "someone". */
+        personRequested: "Asked to let the Workspace app {{app}} call {{who}} to its browser",
+        personApproved: "Let the Workspace app {{app}} call {{who}} to its browser",
+        personDeclined: "Did not let the Workspace app {{app}} call {{who}} to its browser",
+        personTakenBack: "Stopped letting the Workspace app {{app}} call {{who}} to its browser",
+        browserTaken: "Took control of a browser of the Workspace app {{app}} on {{computer}}",
       },
       /** One file of the Drive that a person shared with an app. */
       workspaceAppFile: {
@@ -32050,6 +32056,19 @@ export const en = {
       all: "All its Listeners",
     },
     /**
+     * A page of an app's browser that waits for a person: on its card in a channel, in the notification and on a page of its
+     * own. `name`: the app's in `title`, else who had control.
+     */
+    handOff: {
+      title: "{{name}} needs a person in its browser",
+      done: "{{name}} did it at {{time}}",
+      gaveUp: "{{name}} gave up at {{time}}",
+      missed: "Nobody did it in time.",
+      closed: "The browser closed, so nobody is needed.",
+      since: "In the hands of {{name}} since {{time}}",
+      typed: "What the app typed stays hidden, and nobody can change it.",
+    },
+    /**
      * The connections that the app's code opens to outside services and keeps open, on what the app does, on one of its
      * Listeners and on a step of its work. What went over one is never said, only how much.
      */
@@ -32341,6 +32360,7 @@ export const en = {
         waitsFor: "The end of another execution",
         /** In place of a wait's name: what it waits for. */
         waitsForAgent: "An agent's answer",
+        waitsForPerson: "A person in its browser",
         /** How work the app gave an agent stands, beside the agent's name, where a Step's own words don't say it. */
         work: {
           unfit: "Its answer didn't fit what the app asked for",
@@ -32707,6 +32727,10 @@ export const en = {
       agentLine:
         "The agent reads what the app writes and hands in one answer. Whoever manages the agent switches this on.",
       pickAgent: "Pick an agent",
+      /** A person it may ask to do something in a browser it drives. `label`: what, in its own words and in quotation marks. */
+      person: "It can call a person to its browser for {{label}}",
+      personLine: "They see the page and use it until they are done. What the app typed stays hidden.",
+      pickPerson: "Pick a person",
       /** A browser it drives on a connected computer, which whoever approves it picks (ADR 0411). `hosts`: its sites. */
       browser: "It can open {{hosts}} in a browser on a computer",
       browserLine: "It is a full browser. Only the page's own address is checked.",

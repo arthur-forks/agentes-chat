@@ -103,6 +103,7 @@ export const strings: Partial<PushStrings> = {
   appMessagesSkippedTitle: (app, n) => `${app}이(가) 메시지 ${n}개를 건너뛰었어요`,
   appPlaceLostTitle: (app) => `${app}에 회수한 곳의 사본이 아직 남아 있을 수 있어요`,
   appAccountTitle: (account, app) => `${app} 앱의 계정 ${account}을(를) 다시 연결해야 해요`,
+  appHandOffTitle: (app) => `${app}: 브라우저에 사람이 필요해요`,
   appAccountsTitle: (app, n) => `${app} 앱의 계정 ${n}개를 다시 연결해야 해요`,
   appAccountHostTitle: (account, app) => `${app} 앱이 내 계정 ${account}을(를) 새 주소에서 사용하려고 해요`,
   appAccountNewTitle: (account, app) => `${app} 앱이 내 계정 ${account}도 사용하려고 해요`,
