@@ -13,6 +13,7 @@ import {
   decideExecutions,
   joinAppAudience,
 } from "../src/index";
+import { failureShown } from "../src/workspace-apps/activity/reader";
 import { type ExecutionsApp, executionsApp, executionsSandbox, MINUTE, PRELUDE, TABLES } from "./executions-app";
 import { addMember } from "./fixtures";
 
@@ -238,6 +239,13 @@ describe("a Step", () => {
     const id = await a.start("calls");
     await settled();
     expect((await step(id, "calls")).failure?.cause).toBe("outside_call");
+  });
+
+  test("one that a page or its browser failed doesn't say that agentes.chat did", () => {
+    const cause = (code: string) => failureShown({ code } as never, false).cause;
+    expect(
+      ["navigation_stalled", "element_not_found", "no_browser", "insecure_address", "visit_expired"].map(cause),
+    ).toEqual(["outside_call", "outside_call", "outside_call", "not_allowed", "ended"]);
   });
 
   test("another execution's Step isn't this one's", async () => {

@@ -7,6 +7,7 @@ import {
   APP_VISIT_URL_CHARS,
   AppRefusal,
   readVisitCommand,
+  type VisitCommand,
   type VisitTarget,
 } from "@agenteschat/adapters";
 import { readCapped } from "@agenteschat/adapters/read-capped";
@@ -45,6 +46,11 @@ export interface VisitsAsking extends Omit<VisitAsking, "step" | "endsAt"> {
 
 const said = (target: VisitTarget) =>
   typeof target === "string" ? target : `${target.role} ${JSON.stringify(target.name)}`;
+/** What the log says a command was done on: an element, or the host it went to, whose address may carry a client's name. */
+function onWhat(command: VisitCommand): string | undefined {
+  if (command.verb !== "goto") return "target" in command ? said(command.target) : undefined;
+  return URL.canParse(command.url) ? new URL(command.url).host || undefined : undefined;
+}
 /** What a selector or a field that can't be used is told as, for the code that names it. */
 const NOT_TAKEN: Record<string, string> = {
   selector: "is no CSS selector",
@@ -88,25 +94,39 @@ export async function answerVisits(
     if (!parsed.success) throw new NotTaken("that is no Visit of this app's");
     const asked = parsed.data as { need: string; handle: string; visit: string; command: unknown };
     const of = { ...asking, step, endsAt };
-    if (what === "open") return Response.json({ visit: await visits.open(app, of, asked.need) });
-    if (what === "resume") return Response.json({ visit: await visits.resume(app, of, asked.need, asked.handle) });
-    if (what === "keep") return Response.json(await visits.keep(app, of, asked.visit).then(() => null));
-    if (what === "close") return Response.json(await visits.close(app, of, asked.visit).then(() => null));
+    const at = Date.now();
+    /** Does it, and writes its line for the execution's log. */
+    const noted = async <T>(verb: string, target: string | undefined, does: () => Promise<T>): Promise<T> => {
+      const did = (error?: string) => {
+        const line = { at: new Date(at).toISOString(), ms: Date.now() - at, verb };
+        asking.did?.({ ...line, ...(target ? { target } : {}), ...(error ? { error } : {}) });
+      };
+      try {
+        const answer = await does();
+        did();
+        return answer;
+      } catch (error) {
+        did(error instanceof AppRefusal ? error.failure.code : "failed");
+        throw error;
+      }
+    };
+    if (what === "open")
+      return Response.json({ visit: await noted(what, asked.need, () => visits.open(app, of, asked.need)) });
+    if (what === "resume") {
+      const visit = await noted(what, asked.need, () => visits.resume(app, of, asked.need, asked.handle));
+      return Response.json({ visit });
+    }
+    if (what === "keep" || what === "close") {
+      await noted(what, undefined, () => visits[what](app, of, asked.visit));
+      return Response.json(null);
+    }
     const command = readVisitCommand(asked.command);
     if (!command) throw new NotTaken(howOf(asked.command));
-    const at = Date.now();
-    const did = (error?: string) =>
-      asking.did?.({
-        ...{ at: new Date(at).toISOString(), ms: Date.now() - at, verb: command.verb },
-        ...("target" in command ? { target: said(command.target) } : {}),
-        ...(error ? { error } : {}),
-      });
     try {
-      const answer = await whole(async () => JSON.stringify(await visits.do(app, of, asked.visit, command)));
-      did();
-      return answer;
+      return await noted(command.verb, onWhat(command), () =>
+        whole(async () => JSON.stringify(await visits.do(app, of, asked.visit, command))),
+      );
     } catch (error) {
-      did(error instanceof AppRefusal ? error.failure.code : "failed");
       if (error instanceof AppRefusal && error.failure.code === "invalid_input") {
         const { what: target = "target" in command ? said(command.target) : "", reason = "" } = error.failure;
         throw new NotTaken(`${target} ${NOT_TAKEN[reason] ?? "can't be used"}`);

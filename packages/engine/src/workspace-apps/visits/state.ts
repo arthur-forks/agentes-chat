@@ -1,7 +1,7 @@
 /**
  * A Visit as the server keeps it (ADR 0411 §1, §6): a row from before its browser opens, which one try of a Step holds, or
  * that rests, kept for a later Step. `endVisits` is the one way one ends. The browser itself is closed after that, by whoever
- * ended it or by the tick, for as long as `there` says the computer may still have it.
+ * ended it or by the tick, for as long as `isThere` says the computer may still have it.
  */
 import { APP_VISIT_IDLE_MS, APP_VISIT_MS } from "@agenteschat/adapters";
 import { and, type Executor, eq, inArray, isNull, lt, type SQL, schema, sql } from "@agenteschat/db";

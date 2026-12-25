@@ -76,12 +76,21 @@ describe("an app's code drives a browser", () => {
           ? { refused: { code: "element_not_found", what: "#go", seconds: 10 } }
           : { value: null };
     const [said] = await app.visit({
-      do: [["open"], ["fill", "#name", "Ana Prado"], ["click", "#go"], ["text", "#total"]],
+      do: [
+        ...[["open"], ["goto", `${HOME}?client=Ana+Prado`]],
+        ...[
+          ["fill", "#name", "Ana Prado"],
+          ["click", "#go"],
+          ["text", "#total"],
+        ],
+      ],
     });
-    expect(said).toEqual([null, null, { code: "element_not_found", what: "#go", retryable: true }, "R$ 912,00"]);
+    expect(said).toEqual([null, null, null, { code: "element_not_found", what: "#go", retryable: true }, "R$ 912,00"]);
     const logs = await app.f.db.select().from(schema.workspaceAppExecutionLogs);
     const line = { at: expect.any(String), ms: expect.any(Number) };
     expect(logs.flatMap(({ visits }) => visits ?? [])).toEqual([
+      { ...line, verb: "open", target: "shop" },
+      { ...line, verb: "goto", target: SHOP },
       { ...line, verb: "fill", target: "#name" },
       { ...line, verb: "click", target: "#go", error: "element_not_found" },
       { ...line, verb: "text", target: "#total" },
@@ -90,10 +99,10 @@ describe("an app's code drives a browser", () => {
     expect(audited).toEqual([
       expect.objectContaining({
         ...{ actorType: "app", actorId: app.app.id, appId: app.app.id, onBehalfOfUserId: app.f.owner.id },
-        details: expect.objectContaining({ sites: [SHOP], commands: 3, ending: "step_ended", computer: "Studio" }),
+        details: expect.objectContaining({ sites: [SHOP], commands: 4, ending: "step_ended", computer: "Studio" }),
       }),
     ]);
-    expect(JSON.stringify([logs, audited])).not.toMatch(/Ana Prado|912/);
+    expect(JSON.stringify([logs, audited])).not.toMatch(/Ana.Prado|912/);
   });
 
   test("only in a Step, and only by what a page can be asked", async () => {
@@ -258,6 +267,21 @@ describe("how long one lasts", () => {
     expect(await said(id)).toEqual([expired("idle"), { error: expect.any(String) }]);
   });
 
+  test("its ten minutes run from the end of its last command, however long that took", async () => {
+    await open();
+    computer.does = () => {
+      app.later(3 * MINUTE);
+      return { value: null };
+    };
+    await resting("20 minutes");
+    app.later(APP_VISIT_IDLE_MS - 1000);
+    await app.tick();
+    expect(computer.open.size).toBe(1);
+    app.later(2000);
+    await app.tick();
+    expect(await endings()).toEqual(["idle"]);
+  });
+
   test("a quarter of an hour ends it, used or not, and its minutes are counted", async () => {
     await open();
     const steps = [KEPT, "8 minutes", { do: [["resume"], ["goto", HOME], ["keep"]] }, "8 minutes", GOES_ON];
@@ -362,6 +386,21 @@ describe("how long one lasts", () => {
       expect.objectContaining({ code: "paused" }),
     ]);
   });
+});
+
+test("one taken back while its browser opens leaves none on the computer", async () => {
+  await open();
+  const { call } = computer;
+  computer.call = (async (...asked: Parameters<typeof call>) => {
+    if (asked[1].op !== "visit.open") return call(...asked);
+    // Every close asked for meanwhile finds nothing to close.
+    await changeAppAccess(app.deps, app.asking, { changes: [], browsersOut: ["shop"] });
+    await app.tick();
+    return call(...asked);
+  }) as typeof call;
+  const [said] = await app.visit({ do: [["open"]] });
+  expect(said).toEqual([expired("taken_back")]);
+  expect(computer.open.size).toBe(0);
 });
 
 describe("many at once", () => {

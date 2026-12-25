@@ -472,8 +472,8 @@ export const DroveABrowser = at(
                 ended: ago(0.09),
                 failure: fakeFailure("Nothing on the page matches"),
                 visits: [
-                  command(0, "open", null, 2100),
-                  command(1, "goto", null, 900),
+                  command(0, "open", "bank", 2100),
+                  command(1, "goto", "shop.example.com", 900),
                   ...Array.from({ length: 34 }, (_, i) => command(i + 2, "fill", `#row-${i + 1} input[name="amount"]`)),
                   command(40, "click", `button of ${LONG_NAME} in the form of the shops of the whole south region`),
                   command(
@@ -485,7 +485,7 @@ export const DroveABrowser = at(
                   ),
                 ],
               }),
-              fakeTry({ at: ago(0.2), ended: ago(0.199), visits: [command(0, "open", null, 5, "no_browser")] }),
+              fakeTry({ at: ago(0.2), ended: ago(0.199), visits: [command(0, "open", "bank", 5, "no_browser")] }),
             ],
           }),
         ],

@@ -21,6 +21,9 @@ const visitId = () => crypto.randomUUID();
 const rows = (n: number) =>
   Array.from({ length: n }, (_, i) => `<tr data-id="${i}"><td>Order ${i}</td><td>R$ ${i},00</td></tr>`).join("");
 let orders = 3;
+/** To this computer itself, which Chrome holds as safe as `wss`: no rule against mixed content is in the way. */
+const SOCKETS = `for (const to of ["ws://shop.example.com/a", "ws://127.0.0.1:80/b", "ws://localhost:80/c", "ws://[::1]:80/d", "ws://my.localhost:80/e"])
+  try { new WebSocket(to); } catch {}`;
 const sites = canVisit
   ? serveSites({
       "/": () =>
@@ -55,8 +58,11 @@ const sites = canVisit
       "/redirects": () => new Response(null, { status: 302, headers: { location: PLAIN } }),
       "/refreshes": () => html(`<meta http-equiv="refresh" content="0;url=${PLAIN}">`),
       "/scripted": () => html(`<script>location.href=${JSON.stringify(PLAIN)}</script>`),
+      "/sockets.js": () => new Response(SOCKETS, { headers: { "content-type": "text/javascript" } }),
+      "/sockets": () => html(`<script src="/sockets.js"></script><script>new Worker("/sockets.js")</script>`),
       "/parts": () =>
-        html(`<p id="p">p</p><iframe src="${PLAIN}?frame"></iframe><img src="http://pics.example.org/a.png">
+        html(`<p id="p">p</p><iframe src="/sockets"></iframe><iframe src="https://frames.example.org/sockets"></iframe>
+          <iframe src="${PLAIN}?frame"></iframe><img src="http://pics.example.org/a.png">
           <script>fetch('${PLAIN}?fetch').catch(()=>{});navigator.sendBeacon('${PLAIN}?beacon');
           try{new WebSocket('ws://shop.example.com/ws')}catch{}</script>`),
     })

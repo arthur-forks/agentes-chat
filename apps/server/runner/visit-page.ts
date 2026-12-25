@@ -1,8 +1,10 @@
 import {
   APP_VISIT_ELEMENT_MS,
+  APP_VISIT_FRAMES,
   APP_VISIT_NAVIGATION_MS,
   APP_VISIT_READ_BYTES,
   APP_VISIT_ROWS,
+  APP_VISIT_TABS,
 } from "@agenteschat/adapters/app-guards";
 import { hostOf, hostTakesIn } from "@agenteschat/adapters/app-sandbox/hosts";
 import { isObject } from "@agenteschat/adapters/machine-protocol";
@@ -30,7 +32,7 @@ import { VISIT_SCRIPT } from "./visit-script";
  * What holds it to its sites is in Chrome, on every tab before its first request (a new one is held until it is there):
  * a document that a tab goes to is stopped unless its address is https, one of the sites and public, and so is every
  * `http://` request whatever asked for it. Stopped before it is sent, it leaves the page where it was. `visitChromeArgs`
- * (`visit-chrome.ts`) is the second wall: with it Chrome has no way out for plain HTTP at all.
+ * (`visit-chrome.ts`) is the second wall: with it Chrome has no way out for plain HTTP at all, nor one to this computer itself.
  */
 
 export interface VisitPageOptions {
@@ -70,8 +72,6 @@ type Look =
   | { state: "missing" | "hidden" | "disabled" | "covered" }
   | { state: "ready"; box: Box; view: { width: number; height: number }; field: "text" | "set" | null };
 
-/** Tabs a page may have open at once: past them a new one is closed. */
-const MOST_TABS = 10;
 /** A page that goes on by itself (a script, a refresh, a form just sent) does so within this. */
 const SETTLES_MS = 120;
 const LOOK_EVERY_MS = 100;
@@ -204,16 +204,8 @@ export class VisitPage {
         return this.read(target, "markup");
       case "all": {
         const matches = await this.matches(target);
-        const { rows, more } = (await this.call("rows", matches, command.attributes, APP_VISIT_ROWS)) as {
-          rows: { text: string; attributes: Record<string, string | null> }[];
-          more: boolean;
-        };
-        let size = 2;
-        const fits = rows.findIndex((row) => {
-          size += bytesOf(row) + 1;
-          return size > APP_VISIT_READ_BYTES;
-        });
-        return { rows: fits < 0 ? rows : rows.slice(0, fits), cut: more || fits >= 0 };
+        const given = [command.attributes, APP_VISIT_ROWS, APP_VISIT_READ_BYTES];
+        return (await this.call("rows", matches, ...given)) as VisitValue;
       }
     }
   }
@@ -301,14 +293,16 @@ export class VisitPage {
 
   // ── Elements ───────────────────────────────────────────────────────────────
 
+  private async world(): Promise<unknown> {
+    const { sessionId, targetId } = this.tab();
+    const asked = { frameId: targetId, worldName: "agentes-visit" };
+    return (await this.send("Page.createIsolatedWorld", asked, sessionId)).executionContextId;
+  }
+
   /** Runs one of our own functions in a world of its own beside the page's. What an app wrote is an argument of it. */
   private async call(name: string, on: Element[] | Element | null, ...given: unknown[]): Promise<unknown> {
-    const { sessionId, targetId } = this.tab();
-    const { executionContextId } = await this.send(
-      "Page.createIsolatedWorld",
-      { frameId: targetId, worldName: "agentes-visit" },
-      sessionId,
-    );
+    const { sessionId } = this.tab();
+    const executionContextId = await this.world();
     const elements = on === null ? [] : Array.isArray(on) ? on : [on];
     const answer = await this.send(
       "Runtime.callFunctionOn",
@@ -340,7 +334,7 @@ export class VisitPage {
       return typeof list === "string" ? [{ objectId: list }] : [];
     }
     const found: Element[] = [];
-    for (let nth = 0; nth < 50; nth++) {
+    for (let nth = 0; nth < APP_VISIT_FRAMES; nth++) {
       const root = await this.call("document", null, nth);
       if (typeof root !== "string") break;
       const { nodes } = await this.send(
@@ -350,16 +344,8 @@ export class VisitPage {
       );
       for (const node of Array.isArray(nodes) ? nodes : []) {
         if (!isObject(node) || node.ignored === true || typeof node.backendDOMNodeId !== "number") continue;
-        const { executionContextId } = await this.send(
-          "Page.createIsolatedWorld",
-          { frameId: this.tab().targetId, worldName: "agentes-visit" },
-          sessionId,
-        );
-        const { object } = await this.send(
-          "DOM.resolveNode",
-          { backendNodeId: node.backendDOMNodeId, executionContextId },
-          sessionId,
-        );
+        const its = { backendNodeId: node.backendDOMNodeId, executionContextId: await this.world() };
+        const { object } = await this.send("DOM.resolveNode", its, sessionId);
         if (isObject(object) && typeof object.objectId === "string") found.push({ objectId: object.objectId });
       }
     }
@@ -571,7 +557,7 @@ export class VisitPage {
   private opened({ sessionId, targetInfo }: Params) {
     if (typeof sessionId !== "string" || !isObject(targetInfo)) return;
     const tab: Tab = { sessionId, targetId: String(targetInfo.targetId), loading: null };
-    if (this.tabs.size >= MOST_TABS) return this.tell("Target.closeTarget", { targetId: tab.targetId });
+    if (this.tabs.size >= APP_VISIT_TABS) return this.tell("Target.closeTarget", { targetId: tab.targetId });
     this.tabs.set(sessionId, tab);
     this.current = tab;
     const asked: CdpCommand[] = [

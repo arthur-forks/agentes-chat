@@ -1,3 +1,5 @@
+import { APP_VISIT_FRAMES } from "@agenteschat/adapters/app-guards";
+
 /**
  * What the runner asks of a page for a Visit (ADR 0411 §3): one function with a part for each question, run in a world of
  * its own, where a page changes neither it nor what it calls. An app's words come as `given`, never as a piece of this text.
@@ -9,7 +11,7 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
   const elements = handed.flat();
   const documents = () => {
     const all = [document];
-    for (let i = 0; i < all.length && all.length < 50; i++)
+    for (let i = 0; i < all.length && all.length < ${APP_VISIT_FRAMES}; i++)
       for (const frame of all[i].querySelectorAll("iframe, frame")) {
         let inner = null;
         try { inner = frame.contentDocument; } catch {}
@@ -161,12 +163,16 @@ export const VISIT_SCRIPT = String.raw`async function (part, given, ...handed) {
       return /^(SCRIPT|IFRAME|FRAME|FRAMESET|OBJECT|EMBED|TEMPLATE)$/.test(copy.tagName) ? "" : cut(copy.outerHTML, given[1]);
     }
     case "rows": {
-      const [names, most] = given;
-      const rows = elements.slice(0, most).map((one) => ({
-        text: textOf(one),
-        attributes: Object.fromEntries(names.map((name) => [name, one.getAttribute(name)])),
-      }));
-      return { rows, more: elements.length > most };
+      const [names, most, bytes] = given;
+      const rows = [];
+      let left = bytes - 2;
+      for (const one of elements.slice(0, most)) {
+        const row = { text: textOf(one), attributes: Object.fromEntries(names.map((name) => [name, one.getAttribute(name)])) };
+        left -= new TextEncoder().encode(JSON.stringify(row)).length + 1;
+        if (left < 0) break;
+        rows.push(row);
+      }
+      return { rows, cut: rows.length < elements.length };
     }
   }
 }`;

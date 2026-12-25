@@ -112,6 +112,7 @@ A `PlatformError` is thrown, and `code` says which.
 | `element_not_found` | it isn't there. `reason`: `hidden`, or `covered` by something else | the page may have changed: read `what`, and mend the app |
 | `host_not_approved` | the page led to a host that isn't in `sites`. `what` is the host | add it, and a person is asked |
 | `insecure_address` | plain `http`, or no address | use `https` |
+| `answer_too_large` | a `text`, an `attr` or an `html` of more than 256 KB | read a smaller element, or `all`, which cuts in place of failing |
 | `visit_expired` | its browser was closed. `reason` says at which limit | `open` another |
 | `unreachable` with the reason `computer` | the connection dropped while a command ran: it may have been done | look at the page again before doing it twice |
 

@@ -17,7 +17,7 @@ import {
   APP_STEP_RETRY_MAX_MS,
   APP_STEP_RETRY_MS,
   APP_STEP_TRIES_KEPT,
-  APP_VISIT_COMMANDS,
+  APP_VISIT_LINE_CHARS,
   APP_VISIT_LINES,
   type AppAnswer,
   type AppCall,
@@ -312,17 +312,14 @@ async function call(
 /** What the log tells of its commands: an element is what its code named it, whose secrets are taken out. */
 async function fitTargets(deps: AppExecutionDeps, app: AppRef, accounts: AccountsAsking, lines: VisitLine[]) {
   if (lines.length === 0) return lines;
-  const kept = lines.slice(0, APP_VISIT_COMMANDS);
   const fit = await fitWords(
     deps,
     app,
     accounts,
-    kept.map(({ target }) => target && cutText(target, VISIT_TARGET_CHARS)),
+    lines.map(({ target }) => target && cutText(target, APP_VISIT_LINE_CHARS)),
   );
-  return kept.map((line, i) => ({ ...line, target: fit[i] === undefined ? undefined : pgSafeText(fit[i]) }));
+  return lines.map((line, i) => ({ ...line, target: fit[i] === undefined ? undefined : pgSafeText(fit[i]) }));
 }
-/** Of an element's name, what the log of its command keeps. */
-const VISIT_TARGET_CHARS = 200;
 
 const IN_FLIGHT: AppLimitInFlight[] = ["calls_in_flight", "bytes_in_flight"];
 

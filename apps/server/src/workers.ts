@@ -203,8 +203,9 @@ export interface WorkerDeps {
   appAssignments?: Pick<AppAssignments, "sweep"> | null;
   /** The calls outside services make to them; null or absent where apps are off. */
   appWebhooks?: Pick<AppWebhooks, "tick" | "sweep" | "prune"> | null;
-  /** Their schedules; null or absent as above. */
+  /** The browsers they have open; null or absent as above. */
   appVisits?: Pick<AppVisits, "tick"> | null;
+  /** Their schedules; null or absent as above. */
   appSchedules?: Pick<AppSchedules, "tick" | "sweep" | "prune"> | null;
   /** The messages they are told of; null or absent as above. */
   appMessages?: Pick<AppMessages, "tick" | "sweep"> | null;

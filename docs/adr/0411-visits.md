@@ -129,6 +129,9 @@ watches. This ADR says what a Visit is, and what the runner gains for it.
 - **HTTPS only.** A plain `http://` site is refused at approval. At run time an app's browser gets two things: a
   check of the address it is given, which answers `insecure_address`, and a guard inside Chrome that fails every
   `http://` request before it is sent.
+- **Nothing of a page reaches the computer it runs on.** Chrome takes this computer's own names for as safe as https, so
+  a page could open a plain `ws://localhost` from a worker or another site's frame, past both. In an app's browser no such
+  name leads anywhere. Behind a proxy of the computer's owner, that proxy decides.
 - **The approval says plainly that this is a full browser.** Only the page's own address is checked, not what the
   page loads.
 

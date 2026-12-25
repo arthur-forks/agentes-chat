@@ -23,12 +23,11 @@ import { feedDeleted } from "../operator-feed";
 import { trackDeleted } from "../product-events";
 import { type Asking, managedApp } from "../requests";
 import { appRefusal } from "../standing";
+import { endVisits, visits } from "../visits/state";
 import { APP_DELETE_JOB, type AppErasureDeps, eraseApp, type MayErase } from "./erase";
 import { logOutsOf, runLogOuts, servicesOf } from "./log-out";
 
 export { APP_DELETE_JOB, type AppErasureDeps, enqueueLeftAppDeletions, eraseApp, runAppDeletion } from "./erase";
-
-import { endVisits, visits } from "../visits/state";
 
 const { outbox, workspaceApps } = schema;
 

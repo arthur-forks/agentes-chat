@@ -40,7 +40,7 @@ export function whyNoApps({ kind, executors, protocol, access }: Machine): NoApp
   return access?.tools.apps === true ? null : "switched_off";
 }
 
-/** A computer to pick, with why it can't be. One that is away can: the app's Visits wait for nothing else. */
+/** A computer to pick, with why it can't be. One that is away can, though nothing opens there until it is back. */
 export interface BrowserComputer {
   id: string;
   name: string;

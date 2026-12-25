@@ -89,7 +89,7 @@ const refusedBy = ({ code, what, reason, seconds }: VisitRefusal): AppRefusal =>
 };
 
 /** Why a computer took nothing of what it was asked. Null: it may have. */
-function tookNothing(error: unknown): NoBrowserWhy | null {
+function whyNothing(error: unknown): NoBrowserWhy | null {
   if (error instanceof MachineOfflineError) return error instanceof MachineDroppedError ? null : "offline";
   if (error instanceof MachinePausedError) return "computer_paused";
   if (!(error instanceof MachineRequestError)) return null;
@@ -200,7 +200,7 @@ export function createAppVisits({
         const answer = await hub
           .call(machineId, { op: "visit.open", visit: id, app: app.id, sites })
           .catch(async (error: unknown) => {
-            const why = tookNothing(error);
+            const why = whyNothing(error);
             if (why) await drop();
             // It may have opened with nobody to say so.
             else await end(eq(visits.id, id), "browser_gone");
@@ -234,8 +234,13 @@ export function createAppVisits({
         await addUse(tx, [{ orgId: app.orgId, appId: app.id, day, measure: "visits", word: "", amount: 1 }]);
         return true;
       });
-      // It was ended as it opened, by a tick or a person: that one closes it.
-      if (!isOurs) throw expired(await rowOf(app, id));
+      // It was ended as it opened, and whoever ended it may have asked for its close before there was one.
+      if (!isOurs) {
+        await closing.get(id);
+        await db.update(visits).set({ isThere: true }).where(eq(visits.id, id));
+        closeThere({ id, machineId });
+        throw expired(await rowOf(app, id));
+      }
       // So was the Step, whose end saw no Visit yet to close.
       if (over?.aborted) await stepOver(app, step);
       return id;
@@ -280,13 +285,18 @@ export function createAppVisits({
       try {
         answer = await hub.call(row.machineId, { op: "visit.do", visit: id, command });
       } catch (error) {
-        const why = tookNothing(error);
+        const why = whyNothing(error);
         if (why === "switched_off") await end(eq(visits.id, id), "switched_off");
         if (why) throw noBrowser(why);
         log?.warn("a Visit's command had no answer", { visit: id, verb: command.verb, error: String(error) });
         // Whether the page did it nobody knows.
         throw refusal("unreachable", { reason: "computer" });
       }
+      // Its idle time runs from here, as its computer counts it.
+      await db
+        .update(visits)
+        .set({ usedAt: now() })
+        .where(and(eq(visits.id, id), isOpen));
       if ("value" in answer) return answer.value;
       const { refused } = answer;
       if (refused.code === "visit_expired") {

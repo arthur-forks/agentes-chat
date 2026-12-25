@@ -64,11 +64,14 @@ export function serveSites(pages: Record<string, Page>) {
     ({ withoutProxy = false } = {}) =>
     (exe: string, args: string[], profile: string): Promise<OwnChrome> => {
       const its = withoutProxy ? args.filter((arg) => !arg.startsWith("--proxy-")) : args;
-      const rules = `MAP *:443 127.0.0.1:${secure.port},MAP *:80 127.0.0.1:${open.port}`;
+      // Its own come first: what they turn away leads nowhere.
+      const RULES = "--host-resolver-rules=";
+      const own = its.filter((arg) => arg.startsWith(RULES)).map((arg) => arg.slice(RULES.length));
+      const rules = [...own, `MAP *:443 127.0.0.1:${secure.port}`, `MAP *:80 127.0.0.1:${open.port}`];
       const sandbox = process.env.CI ? ["--no-sandbox"] : [];
       return launchChrome(
         exe,
-        [`--host-resolver-rules=${rules}`, "--ignore-certificate-errors", ...sandbox, ...its],
+        [...its.filter((arg) => !arg.startsWith(RULES)), ...sandbox, "--ignore-certificate-errors", `${RULES}${rules}`],
         profile,
       );
     };

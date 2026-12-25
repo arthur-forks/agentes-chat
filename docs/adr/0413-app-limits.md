@@ -585,7 +585,8 @@ message's own (`MAX_MESSAGE_LENGTH`).
 | Waiting for an element | 10 s, up to 5 minutes with `waitFor`, then `element_not_found` |
 | A target, an address, a value filled in | 2,000, 8,000, 100,000 characters |
 | Attributes one `all` asks for, sites of one browser | 20, 50 |
-| Commands kept in a try's log | the last 1,000 |
+| Tabs a page may have open, frames of it looked in | 10, 50 |
+| Commands kept in a try's log, of each element's name | the last 1,000, 200 characters |
 | One `all` | 1,000 rows and 256 KB |
 | A value typed with `fillSecret` | at least 4 characters, a shorter one is refused |
 
