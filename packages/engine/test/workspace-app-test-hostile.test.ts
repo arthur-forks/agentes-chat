@@ -84,6 +84,8 @@ const ASKS: [string, unknown][] = [
   // Nor does it take a file from one, or hand one to it, by asking the platform itself.
   [visits("file", { verb: "screenshot", nth: 0 }), { gave: 400 }],
   [visits("upload", { target: "#file", path: "kept/a.txt" }), { gave: 400 }],
+  // Nor does it call people to one.
+  [visits("hand", { to: "desk", doing: "Look", nth: 0 }), { gave: 400 }],
   // The workspace, as the app reads it.
   [`return (await ctx.needs.desk.history()).messages.map((one: Any) => one.text)`, { gave: ["Live"] }],
   [`return (await ctx.workspace.search("Live")).length > 0`, {}],
