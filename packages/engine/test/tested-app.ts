@@ -14,7 +14,9 @@ import {
   insertMessage,
   submitAppVersion,
   type ToolContext,
+  takeVisitPart,
 } from "../src/index";
+import type { AppCallRecords } from "../src/workspace-apps/call-records";
 import { type executionsSandbox, type Outside, PRELUDE, TABLES } from "./executions-app";
 import { listenersApp } from "./listeners-app";
 import { channel, folder } from "./places-app";
@@ -136,16 +138,22 @@ export async function testedApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   { outside, workspace }: Pick<NonNullable<Parameters<typeof listenersApp>[2]>, "outside" | "workspace"> = {},
 ) {
-  const made = { desk: "", papers: "" };
+  const made = { desk: "", papers: "", studio: "" };
   const computer = standInComputer();
   const l = await listenersApp(sandbox, everything(), {
     ...{ outside, workspace },
     blobsOf: (f) => f.artifactDeps.blobs,
-    visitsOf: (f, now, { blobs }) => createAppVisits({ db: f.db, blobs, machines: computer, now }),
+    visitsOf(f, now, parts) {
+      const { db } = f;
+      const { blobs } = parts;
+      computer.put = (id, number, bytes) =>
+        takeVisitPart({ db, blobs }, { machineId: made.studio, id, number }, async () => bytes);
+      return createAppVisits({ db, machines: computer, ...parts, now });
+    },
     async approves(f, pieces) {
       made.desk = (await channel(f, { name: "desk" })).id;
       made.papers = (await folder(f, "Papers")).id;
-      const studio = await addComputer(f);
+      made.studio = (await addComputer(f)).id;
       const places = {
         "place:desk": { channel: made.desk, history: true },
         "place:papers": { folder: made.papers },
@@ -154,7 +162,7 @@ export async function testedApp(
         id,
         ...(places[id] ? { place: places[id] } : {}),
         ...(kind === "agent" ? { agent: { id: f.agent.id, level: "look" as const } } : {}),
-        ...(kind === "browser" ? { computer: studio.id } : {}),
+        ...(kind === "browser" ? { computer: made.studio } : {}),
       })) as never;
     },
   });
@@ -205,6 +213,8 @@ export async function testedApp(
     },
     query: (sql?: string, more: Record<string, unknown> = {}) =>
       told("query_app_test_data", { ...(sql === undefined ? {} : { sql }), ...more }),
+    /** Once each plain call's record is written. */
+    recorded: () => (deps.appSandbox.records as AppCallRecords | undefined)?.flush(),
     /** From now on the agent works for somebody else. */
     async as(userId: string) {
       ctx = await askedBy(userId);

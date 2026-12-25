@@ -16,8 +16,8 @@ import { callAppEvent } from "../call";
 import type { AppRef } from "../database";
 import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
-import { errorOf } from "../executions/run";
 import { holdApp, lockMessages } from "../executions/state";
+import { errorOf } from "../failure";
 import { hasNoJob, NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
@@ -149,7 +149,7 @@ async function tell(deps: AppMessageDeps, app: AppRef, need: string, jobId: stri
       wait === undefined
         ? {
             ...{ attempts: 0, dueAt: null, failedAt: now, failedOn: version.id },
-            error: errorOf(answer.error, answer.logs),
+            error: errorOf(answer.error, answer.logs, version),
           }
         : { attempts: held.attempts + 1, dueAt: new Date(now.getTime() + wait) };
     await tx

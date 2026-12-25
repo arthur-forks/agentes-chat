@@ -450,6 +450,8 @@ export interface AppPageError {
   kind: AppPageErrorKind;
   message: string;
   stack: string | null;
+  /** The Version's id, until its places are named (`inSourceOf`). */
+  builtAs?: string;
   route: string;
   version: number;
   times: number;
@@ -514,6 +516,7 @@ export async function appPageErrors(
       kind: errors.kind,
       message: errors.message,
       stack: errors.stack,
+      builtAs: errors.versionId,
       route: errors.route,
       version: workspaceAppVersions.number,
       times: errors.times,

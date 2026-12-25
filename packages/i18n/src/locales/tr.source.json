@@ -42525,6 +42525,12 @@
   "toolNames.label.query_app_test_data": {
     "value": "Look into a test's data"
   },
+  "toolNames.label.read_app_activity": {
+    "value": "Read what a Workspace app did"
+  },
+  "toolNames.label.look_at_app": {
+    "value": "Look at a Workspace app's page"
+  },
   "toolNames.label.update_skill": {
     "value": "Change skill"
   },
@@ -57156,6 +57162,18 @@
   },
   "builtinTools.query_app_test_data.description": {
     "value": "Reads and fills the tables a Version is tried on, never the app's own."
+  },
+  "builtinTools.read_app_activity.label": {
+    "value": "Read what a Workspace app did"
+  },
+  "builtinTools.read_app_activity.description": {
+    "value": "Reads how an app's calls, executions and Listeners went, with what its code logged."
+  },
+  "builtinTools.look_at_app.label": {
+    "value": "Look at a Workspace app's page"
+  },
+  "builtinTools.look_at_app.description": {
+    "value": "Sees the page as the person who asked would, in a browser of its own. It changes nothing in the live app."
   },
   "builtinTools.read_skill_file.label": {
     "value": "Read skill file"

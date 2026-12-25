@@ -40,6 +40,7 @@ import { untrustedBlock } from "../untrusted";
 import { isHeld } from "./accounts/approved";
 import { ownNames } from "./accounts/own";
 import { unconnected } from "./accounts/state";
+import { activityTool } from "./activity/tool";
 import {
   APP_HANDLE_CHARS,
   type AppChangeAnswer,
@@ -58,6 +59,7 @@ import {
 } from "./apps";
 import type { AppCardState } from "./card";
 import { folderTools } from "./folder-tools";
+import { inSourceOf } from "./in-source";
 import type { AppHeldBack } from "./live";
 import { appliedMigrations, settleShape } from "./migrations";
 import { type AppPageError, appPageErrors } from "./page";
@@ -373,7 +375,7 @@ export function createAppToolSource({
         }
         const files = await appVersionFiles(at(ctx), version, "source");
         if (!path) {
-          const errors = await appPageErrors(ctx.db, app, ERRORS_READ);
+          const errors = await inSourceOf(at(ctx), app.orgId, await appPageErrors(ctx.db, app, ERRORS_READ));
           const applied = await appliedMigrations(ctx.db, app.orgId, (await settleShape(ctx.db, app)).versionId);
           const last = applied?.files.at(-1)?.file;
           const toConnect = await toConnectOf(ctx, app, version);
@@ -684,6 +686,7 @@ export function createAppToolSource({
       }),
     },
     ...testTools({ guarded, named, appRef, deps }),
+    activityTool({ guarded, named, appRef, deps }),
   ];
   const onComputer = computers ? folderTools({ guarded, asker, appRef, submitted, at, hub: computers.hub }) : [];
   return {

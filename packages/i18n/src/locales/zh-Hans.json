@@ -16848,6 +16848,8 @@
       "publish_app": "将工作区应用的版本上线",
       "test_app": "试用工作区应用",
       "query_app_test_data": "查看测试数据",
+      "read_app_activity": "查看工作区应用做了什么",
+      "look_at_app": "查看工作区应用的页面",
       "update_skill": "更新技能",
       "set_status": "设置状态",
       "react": "回应消息",
@@ -22699,6 +22701,14 @@
     "query_app_test_data": {
       "label": "查看测试数据",
       "description": "读取并填写用来测试版本的数据表，不会碰应用自己的数据表。"
+    },
+    "read_app_activity": {
+      "label": "查看工作区应用做了什么",
+      "description": "读取应用的调用、执行和 Listener 的结果，以及代码记录的日志。"
+    },
+    "look_at_app": {
+      "label": "查看工作区应用的页面",
+      "description": "在单独的浏览器中，按提出请求的人看到的样子查看页面。不会更改正在使用的应用。"
     },
     "read_skill_file": {
       "label": "读取技能文件",

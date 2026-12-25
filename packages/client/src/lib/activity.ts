@@ -319,6 +319,7 @@ const BUILTIN: Record<string, ActivityKind> = {
   test_app: "testingApp",
   query_app_test_data: "testingApp",
   read_app: "readingApp",
+  read_app_activity: "readingApp",
   fetch_app: "readingApp",
   create_wiki_page: "writingWiki",
   update_wiki_page: "writingWiki",

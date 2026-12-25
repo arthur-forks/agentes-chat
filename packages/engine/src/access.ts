@@ -185,6 +185,7 @@ export const BUILTIN_TOOLS: Record<string, string[]> = {
     "share_app",
     "test_app",
     "query_app_test_data",
+    "read_app_activity",
   ],
 };
 
@@ -384,6 +385,15 @@ export const BUILTIN_TOOL_INFO: Record<string, { label: string; description: str
   query_app_test_data: {
     label: "Look into a test's data",
     description: "Reads and fills the tables a Version is tried on, never the app's own.",
+  },
+  read_app_activity: {
+    label: "Read what a Workspace app did",
+    description: "Reads how an app's calls, executions and Listeners went, with what its code logged.",
+  },
+  look_at_app: {
+    label: "Look at a Workspace app's page",
+    description:
+      "Sees the page as the person who asked would, in a browser of its own. It changes nothing in the live app.",
   },
   read_skill_file: { label: "Read skill file", description: "Reads a reference file of a skill." },
   update_skill: { label: "Fix skill", description: "Fixes a skill it loaded. A person's skill becomes a proposal." },

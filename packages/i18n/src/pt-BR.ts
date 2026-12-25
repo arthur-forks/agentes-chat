@@ -18300,6 +18300,8 @@ export const ptBR = {
       publish_app: "Colocar no ar Versão de app do workspace",
       test_app: "Testar app do workspace",
       query_app_test_data: "Olhar os dados de um teste",
+      read_app_activity: "Ver o que um app do workspace fez",
+      look_at_app: "Olhar a página de um app do workspace",
       update_skill: "Alterar skill",
       set_status: "Definir status",
       react: "Reagir a uma mensagem",
@@ -24632,6 +24634,14 @@ export const ptBR = {
     query_app_test_data: {
       label: "Olhar os dados de um teste",
       description: "Lê e preenche as tabelas em que uma Versão é testada, nunca as do app.",
+    },
+    read_app_activity: {
+      label: "Ver o que um app do workspace fez",
+      description: "Lê como foram as chamadas, as execuções e os Listeners de um app, com o que o código registrou.",
+    },
+    look_at_app: {
+      label: "Olhar a página de um app do workspace",
+      description: "Vê a página como a pessoa que pediu veria, em um navegador à parte. Não muda nada no app no ar.",
     },
     read_skill_file: {
       label: "Ler arquivo de skill",

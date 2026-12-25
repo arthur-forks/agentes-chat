@@ -56,6 +56,7 @@ import {
   type FeedbackFileDeps,
   finishSends,
   fireDueRoutines,
+  forgetAppCalls,
   forgetReads,
   forgetTouched,
   forgetViewReads,
@@ -808,7 +809,10 @@ export function startWorkers(deps: WorkerDeps) {
     every("appAccounts", WORKER_INTERVALS_MS.appAccounts, () => sweepAppAccounts({ db }));
     every("appPauses", WORKER_INTERVALS_MS.appPauses, () => sweepAppPauses({ db, pubsub: deps.pubsub }));
     every("appTests", WORKER_INTERVALS_MS.appTests, async () => {
-      if (await sweepsHere(db, deps.role)) await sweepTests(db);
+      if (await sweepsHere(db, deps.role)) {
+        await sweepTests(db);
+        await forgetAppCalls(db);
+      }
     });
     every("appPlaces", WORKER_INTERVALS_MS.appPlaces, async () => {
       if (!(await sweepsHere(db, deps.role))) return;

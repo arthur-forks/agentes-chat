@@ -54,6 +54,7 @@ export {
 } from "./assignments/switch";
 export { listAppAudit } from "./audit-list";
 export { pruneBuilds } from "./builds";
+export { forgetAppCalls } from "./call-records";
 export type { AppCardState } from "./card";
 export type { AppFileChangeKind, AppVersionChange } from "./compare";
 export * from "./database";
@@ -70,6 +71,7 @@ export * from "./download";
 export * from "./executions";
 export { AppFilesLostError, checkAppFiles, sweepLostAppFiles } from "./files";
 export { type BuildingGuide, buildingGuide, readBuildingGuide } from "./guide";
+export { inSourceOf } from "./in-source";
 export * from "./list";
 export * from "./listeners";
 export type { AppHeldBack } from "./live";

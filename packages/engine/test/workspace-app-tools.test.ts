@@ -482,7 +482,7 @@ describe("on every brain", () => {
   const card = () => ({ name: "Orders", version: 1, state: "live", forUserId: f.owner.id });
   const TOOLS = [
     ...["change_app", "create_app", "publish_app", "query_app_test_data"],
-    ...["read_app", "share_app", "test_app"],
+    ...["read_app", "read_app_activity", "share_app", "test_app"],
   ];
 
   test("a model brain's reply carries the app's card, once, as the last try left it", async () => {
@@ -900,6 +900,7 @@ describe("an agent that may not work now", () => {
     publish_app: { app: "orders" },
     test_app: { app: "orders", run: "tool", name: "list" },
     query_app_test_data: { app: "orders" },
+    read_app_activity: { app: "orders" },
     share_app: { app: "orders", why: "For the shop", open_to: [{ who: "everyone", level: "use" }] },
   };
 

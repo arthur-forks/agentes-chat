@@ -18781,6 +18781,8 @@ export const en = {
       publish_app: "Make Version of Workspace app live",
       test_app: "Try Workspace app",
       query_app_test_data: "Look into a test's data",
+      read_app_activity: "Read what a Workspace app did",
+      look_at_app: "Look at a Workspace app's page",
       update_skill: "Change skill",
       set_status: "Set status",
       react: "React to a message",
@@ -25526,6 +25528,15 @@ export const en = {
     query_app_test_data: {
       label: "Look into a test's data",
       description: "Reads and fills the tables a Version is tried on, never the app's own.",
+    },
+    read_app_activity: {
+      label: "Read what a Workspace app did",
+      description: "Reads how an app's calls, executions and Listeners went, with what its code logged.",
+    },
+    look_at_app: {
+      label: "Look at a Workspace app's page",
+      description:
+        "Sees the page as the person who asked would, in a browser of its own. It changes nothing in the live app.",
     },
     read_skill_file: {
       label: "Read skill file",

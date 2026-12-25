@@ -25,8 +25,8 @@ import { appWebhookKey, sha256 } from "../../crypto";
 import { closedOrg } from "../../standing";
 import { callAppWebhook } from "../call";
 import type { AppRef } from "../database";
-import { errorOf } from "../executions/run";
 import { holdApp } from "../executions/state";
+import { errorOf } from "../failure";
 import { type AppState, isAppHeld, stateColumns, stateOf } from "../standing";
 import { type AppVersion, versionOf } from "../versions";
 import { whileAllowed } from "../while-allowed";
@@ -490,7 +490,7 @@ export function createReceiver(deps: AppWebhookDeps, line: { isAway: () => boole
     const weighed = answer.ok ? weighAnswer(answer.value) : null;
     const isFine = weighed !== null && !("wrong" in weighed);
     const error = !answer.ok
-      ? errorOf(answer.error, answer.logs)
+      ? errorOf(answer.error, answer.logs, version)
       : isFine
         ? null
         : { code: "failed", reason: "no_such_answer", message: withoutAddresses(weighed?.wrong ?? "") };

@@ -3,6 +3,7 @@ import type { AppAnswer, AppCall, AppCaller, AppCallKind, AppSandbox, BlobStoreR
 import type { Executor, schema } from "@agenteschat/db";
 import { type AccountsAsking, accountsAsked, type Trying } from "./accounts/service";
 import { type AppAskDeps, answerApp } from "./ask";
+import type { AppCallRecords } from "./call-records";
 import type { AppRef } from "./database";
 import { AppFilesLostError } from "./files";
 import type { HandlerRef } from "./handlers";
@@ -23,9 +24,12 @@ export interface AppCallDeps extends AppAskDeps {
   appSandbox: Pick<AppSandbox, "call"> & CountsRefusals;
 }
 
-/** Counts what is refused before the App sandbox is asked. Left out: nobody counts here. */
+/** What the App sandbox carries beside its calls (`standingSandbox`). Left out: nobody counts or writes down here. */
 export interface CountsRefusals {
+  /** Counts what is refused before the App sandbox is asked. */
   meter?: Pick<AppMeter, "refused">;
+  /** Writes down what a plain call did. */
+  records?: Pick<AppCallRecords, "note">;
 }
 
 type AppTool = AppVersion["declaration"]["tools"][number];
@@ -67,16 +71,29 @@ export async function callAppTool(
     reads?: (tables: string[]) => void;
     /** Hears that it showed files, whose references end by themselves. */
     shows?: () => void;
+    /** Whoever calls writes it down as something of its own: a Test run by hand. */
+    isKept?: true;
   },
 ): Promise<AppAnswer> {
-  const { kind } = call;
-  return run(deps, version, standing, {
+  const { kind, isKept, caller, reads } = call;
+  const at = new Date();
+  const began = performance.now();
+  const answer = await run(deps, version, standing, {
     ...call,
     name: appToolName(tool),
     // What the build kept of the tool says whether it only reads, not whoever calls nor the running code. Asking whether
     // a call needs a person changes nothing either.
     readOnly: tool.kind === "read" || kind === "approval",
   });
+  // A Watch reads again by itself, as others change things: it is of interest where it says something.
+  const saysNothing = answer.ok && answer.logs.length === 0;
+  if (isKept || (reads && saysNothing) || (caller.via !== "page" && caller.via !== "agent")) return answer;
+  deps.appSandbox.records?.note({
+    ...{ app: refOf(version), versionId: version.id, name: appToolName(tool), via: caller.via, at, answer },
+    kind: kind === "approval" ? "approval" : tool.kind,
+    ms: Math.round(performance.now() - began),
+  });
+  return answer;
 }
 
 /** Asks the app's own code who an account is, with what a person filled in and before anything of it is kept (ADR 0408 §7). */

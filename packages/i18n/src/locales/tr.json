@@ -17356,6 +17356,8 @@
       "publish_app": "Çalışma alanı uygulamasının Sürümünü yayına al",
       "test_app": "Çalışma alanı uygulamasını dene",
       "query_app_test_data": "Test verilerine bak",
+      "read_app_activity": "Çalışma alanı uygulamasının ne yaptığını gör",
+      "look_at_app": "Çalışma alanı uygulamasının sayfasına bak",
       "update_skill": "Beceriyi güncelle",
       "set_status": "Durum ayarla",
       "react": "Mesaja tepki ver",
@@ -23303,6 +23305,14 @@
     "query_app_test_data": {
       "label": "Test verilerine bak",
       "description": "Bir Sürümün denendiği tabloları okur ve doldurur, uygulamanın tablolarına dokunmaz."
+    },
+    "read_app_activity": {
+      "label": "Çalışma alanı uygulamasının ne yaptığını gör",
+      "description": "Bir uygulamanın çağrılarının, yürütmelerinin ve Listener'larının nasıl gittiğini, kodunun kaydettikleriyle birlikte okur."
+    },
+    "look_at_app": {
+      "label": "Çalışma alanı uygulamasının sayfasına bak",
+      "description": "Sayfayı, isteyen kişinin göreceği gibi, ayrı bir tarayıcıda görür. Canlı uygulamada hiçbir şey değişmez."
     },
     "read_skill_file": {
       "label": "Beceri dosyası oku",

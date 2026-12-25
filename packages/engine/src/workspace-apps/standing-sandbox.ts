@@ -15,6 +15,7 @@ import {
 } from "@agenteschat/adapters";
 import { and, type Database, eq, inArray, type SQL, schema, sql } from "@agenteschat/db";
 import { suspendedOrg } from "../standing";
+import { type AppCallRecords, createAppCallRecords } from "./call-records";
 import { heldSql, heldWithTestsSql } from "./standing";
 import { type AppMeter, type AppMeterDeps, createAppMeter, meteredSandbox } from "./usage/meter";
 import { keepLooking } from "./while-allowed";
@@ -26,6 +27,8 @@ export interface StandingSandbox extends AppSandbox {
   tick(): Promise<void>;
   /** What is counted of the apps that this server calls (ADR 0413 §3): written down by itself, and as this closes. */
   meter: AppMeter;
+  /** What a plain call of an app leaves for whoever builds it (ADR 0412 §7), written down as the counts are. */
+  records: AppCallRecords;
 }
 
 const stoppedBuild = (reason: string): AppBuildAnswer => ({
@@ -53,6 +56,7 @@ export function standingSandbox(
   { clock = () => performance.now(), ...counting }: { clock?: () => number } & Omit<AppMeterDeps, "db"> = {},
 ): StandingSandbox {
   const meter = createAppMeter({ db, ...counting });
+  const records = createAppCallRecords({ db, log: counting.log });
   // Past the workspace's standing: what it lets nobody call isn't counted.
   const sandbox = meteredSandbox(given, meter);
   /** What runs from this server: its calls and its builds. */
@@ -184,9 +188,10 @@ export function standingSandbox(
       for (const id of await heldOf()) await endApp(id);
     },
     meter,
+    records,
     async close() {
       await sandbox.close();
-      await meter.flush();
+      await Promise.all([meter.flush(), records.flush()]);
     },
   };
 }
