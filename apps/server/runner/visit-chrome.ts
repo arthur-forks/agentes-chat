@@ -23,6 +23,9 @@ export function visitChromeArgs(args: readonly string[]): string[] {
     ...(proxy === "direct://"
       ? [`--host-resolver-rules=${THIS_COMPUTER.map((name) => `MAP ${name} ~NOTFOUND`).join(",")}`]
       : []),
+    // A picture is drawn anew as dots take a typed value's place: drawn in part, the edge of the first dot is a shade off by
+    // how wide the letter under it was.
+    "--disable-partial-raster",
     ...others,
   ];
 }
