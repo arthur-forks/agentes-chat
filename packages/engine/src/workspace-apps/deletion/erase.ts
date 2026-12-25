@@ -11,6 +11,7 @@ import { BusyJobError, enqueueBatch } from "../../outbox";
 import { leaveAgents, leaveTestWork } from "../assignments/leave";
 import { type AppRef, appDatabaseOf } from "../database/records";
 import { APP_DELETE_JOB, endTests, testsOf } from "../tests/end";
+import { leaveComputers } from "../visits/profiles";
 import { dropJobs, dropLateGrants, dropNotices } from "./loose";
 import { eraseRows, type Step } from "./rows";
 import { dropNextTables } from "./tables";
@@ -62,6 +63,8 @@ export async function eraseApp(deps: AppErasureDeps, app: AppRef, may?: MayErase
     await leaveAgents(deps, step, app);
     await leaveTestWork(deps, step, app);
     while (await dropTables());
+    // Again, for a browser that was opening as it was deleted.
+    await step((tx) => leaveComputers(tx, app));
     await eraseRows(db, step, app);
     await dropLateGrants(step, app);
     await dropNotices(deps, step, app);

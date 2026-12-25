@@ -7,6 +7,7 @@ import { and, asc, type Database, desc, eq, inArray, isNull, ne, schema, sql } f
 import { UUID } from "../../authority";
 import type { AppRef } from "../database/records";
 import { executions, steps } from "../executions/state";
+import { type AppBuiltLine, linesBuiltAs } from "../in-source";
 import { type AppListenerLine, listenersOfApp } from "../listeners/read";
 import { logs as listenerLogs } from "../listeners/state";
 import { stateColumns, stateOf } from "../standing";
@@ -40,7 +41,7 @@ export interface TestExecution
   open: Pick<Step, "kind" | "name" | "dueAt">[];
 }
 export interface TestListener extends AppListenerLine {
-  lines: { level: string; text: string; at: string }[];
+  lines: AppBuiltLine[];
   open: Pick<typeof sockets.$inferSelect, "host" | "openedAt" | "sentBytes" | "receivedBytes">[];
 }
 export interface TestLook {
@@ -110,7 +111,7 @@ async function listenersOf(db: Database, test: AppRef): Promise<TestListener[]> 
   return Promise.all(
     found.map(async (one) => {
       const said = await db
-        .select({ lines: listenerLogs.lines })
+        .select({ lines: listenerLogs.lines, versionId: listenerLogs.versionId })
         .from(listenerLogs)
         .where(eq(listenerLogs.listenerId, one.id))
         .orderBy(desc(listenerLogs.id))
@@ -120,7 +121,7 @@ async function listenersOf(db: Database, test: AppRef): Promise<TestListener[]> 
         .from(sockets)
         .where(and(eq(sockets.appId, test.id), eq(sockets.listenerId, one.id), isNull(sockets.closedAt)))
         .orderBy(asc(sockets.id));
-      return { ...one, lines: said.reverse().flatMap(({ lines }) => lines), open };
+      return { ...one, lines: said.reverse().flatMap(linesBuiltAs), open };
     }),
   );
 }
@@ -129,7 +130,9 @@ export interface TestExecutionDetail extends TestExecution {
   /** As JSON, and null until it is done. */
   result: string | null;
   steps: Pick<Step, "kind" | "name" | "nth" | "state" | "dueAt" | "result" | "error">[];
-  lines: { level: string; text: string; at: string }[];
+  lines: AppBuiltLine[];
+  /** What its Steps did in a browser. */
+  visits: schema.WorkspaceAppVisitLine[];
 }
 /** One of a test's executions, with what came of each of its Steps and what they logged. Null: the test has no such one. */
 export async function testExecution(db: Database, test: AppRef, id: string): Promise<TestExecutionDetail | null> {
@@ -148,7 +151,7 @@ export async function testExecution(db: Database, test: AppRef, id: string): Pro
     .limit(APP_TEST_RECORDS_SHOWN);
   its.reverse();
   const said = await db
-    .select({ lines: executionLogs.lines })
+    .select({ lines: executionLogs.lines, versionId: executionLogs.versionId, visits: executionLogs.visits })
     .from(executionLogs)
     .where(eq(executionLogs.executionId, id))
     .orderBy(desc(sql`${executionLogs.at}`))
@@ -157,6 +160,7 @@ export async function testExecution(db: Database, test: AppRef, id: string): Pro
     ...{ id, name: found.name, key: found.key, title: found.title, state: found.state, halt: found.halt },
     ...{ startsAt: found.startsAt, result: found.result, steps: its },
     open: its.filter((one) => one.state === "open"),
-    lines: said.reverse().flatMap(({ lines }) => lines),
+    lines: said.reverse().flatMap(linesBuiltAs),
+    visits: said.flatMap(({ visits }) => visits),
   };
 }

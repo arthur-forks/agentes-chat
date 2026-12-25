@@ -8,6 +8,7 @@ import {
 } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { failureSaid, logText } from "@agenteschat/client/lib/workspace-app-activity";
+import { visitRows } from "@agenteschat/client/lib/workspace-app-browsers";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   type NotReachedRow,
@@ -40,6 +41,7 @@ import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
 import { AppText, ExecutionRow, Failure, OutsideCalls, Outsider } from "./ActivityParts";
+import { BrowserCommands } from "./BrowserCommands";
 
 /** The face beside a post, as a conversation's rows have it. */
 const FACE = 36;
@@ -210,6 +212,7 @@ function Run({ run }: { run: WorkspaceAppTestRun }) {
   const { t, i18n } = useTranslation();
   const { app, version, failure, readsAll, notReached, given, answered, lines } = run;
   const calls = realCallRows(t, i18n.language, run);
+  const commands = visitRows(t, i18n.language, run);
   const texts = [
     { key: "input", text: given, json: true },
     { key: "result", text: answered, json: true },
@@ -237,9 +240,15 @@ function Run({ run }: { run: WorkspaceAppTestRun }) {
       <GroupedHeader>{t("workspaceApps.test.runs.real")}</GroupedHeader>
       {calls.length > 0 ? (
         <OutsideCalls calls={calls} />
-      ) : (
+      ) : commands.length === 0 ? (
         <EmptyState size="inline" title={t("workspaceApps.test.runs.noCalls")} />
-      )}
+      ) : null}
+      {commands.length > 0 ? (
+        <>
+          <GroupedHeader>{t("browser.title")}</GroupedHeader>
+          <BrowserCommands commands={commands} />
+        </>
+      ) : null}
       {texts.map(({ key, text, ...how }) =>
         text === null ? null : (
           <View key={key}>

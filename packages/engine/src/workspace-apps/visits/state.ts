@@ -18,10 +18,12 @@ export type VisitEnding = schema.WorkspaceAppVisitEnd;
 /** No try of a Step holds it: that one ended, or its server did. */
 export const isRestingSql = sql`not exists (select 1 from workspace_app_execution_work w
   where w.claim = ${visits.claim} and w.app_id = ${visits.appId})`;
+/** The app whose approval a Visit has: of one that a test opened, the app it is a test of. */
+const itselfSql = sql`coalesce((select a.test_of from workspace_apps a where a.id = ${visits.appId}), ${visits.appId})`;
 /** A person's word for it stands: its Need is on that computer still. */
 export const isApprovedSql = sql`exists (select 1 from workspace_app_browsers b
   join machines m on m.id = b.machine_id and m.deleted_at is null
-  where b.app_id = ${visits.appId} and b.need = ${visits.need} and b.machine_id = ${visits.machineId})`;
+  where b.app_id = ${itselfSql} and b.need = ${visits.need} and b.machine_id = ${visits.machineId})`;
 export const outOfTime = (now: Date) => lt(visits.openedAt, new Date(now.getTime() - APP_VISIT_MS));
 export const isIdle = (now: Date) => lt(visits.usedAt, new Date(now.getTime() - APP_VISIT_IDLE_MS));
 
@@ -40,7 +42,10 @@ export async function endVisits(tx: Executor, which: SQL | undefined, ending: Vi
   const ids = (of: (row: VisitRow) => string) => [...new Set(had.map(of))];
   const [apps, computers, starts] = await Promise.all([
     tx
-      .select({ id: workspaceApps.id, name: workspaceApps.name, handle: workspaceApps.handle })
+      .select({
+        ...{ id: workspaceApps.id, name: workspaceApps.name, handle: workspaceApps.handle },
+        testOf: workspaceApps.testOf,
+      })
       .from(workspaceApps)
       .where(
         inArray(
@@ -69,15 +74,18 @@ export async function endVisits(tx: Executor, which: SQL | undefined, ending: Vi
   ]);
   for (const one of had) {
     const app = apps.find(({ id }) => id === one.appId);
+    // A test's is the app's own to answer for, long after the test went.
+    const appId = app?.testOf ?? one.appId;
     await recordAudit(tx, {
       orgId: one.orgId,
-      actor: { type: "app", id: one.appId },
+      actor: { type: "app", id: appId },
       onBehalfOfUserId: starts.find(({ id }) => id === one.executionId)?.startedBy.person?.id ?? null,
       action: "workspace_app.visit",
-      target: { type: "workspace_app", id: one.appId },
+      target: { type: "workspace_app", id: appId },
       details: {
         ...{ app: app?.name, handle: app?.handle, sites: one.sites, ms: one.ms, commands: one.commands, ending },
         ...{ computer: computers.find(({ id }) => id === one.machineId)?.name, machineId: one.machineId },
+        ...(app?.testOf ? { test: true } : {}),
       },
     });
   }

@@ -13,6 +13,7 @@ import { untrustedBlock } from "../../untrusted";
 import { isDraft, type WorkspaceApp } from "../apps";
 import { appToolName, valueNestsPast } from "../call";
 import type { AppDatabases } from "../database";
+import { inSourceOf, linesBuiltAs } from "../in-source";
 import { type AppVersion, refOf } from "../versions";
 import { runOnTest, type TestAnswer, type TestTable, testTables } from "./data";
 import { lookAtTest, type TestExecution, type TestLook, testExecution } from "./look";
@@ -192,10 +193,16 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
             ? "on data of its own, begun now and empty"
             : "on data of its own"
           : "on the app itself and its data, for it is the live one";
+        const { answer } = tried;
+        if (answer) {
+          const lines = linesBuiltAs({ lines: answer.logs, versionId: version.id });
+          await inSourceOf(of(ctx), app.orgId, lines);
+          tried.answer = { ...answer, logs: lines };
+        }
         const lines = [`Ran ${titleOf(app, version)} ${where}.`, came(tried)];
         if (opened.version.test) {
           await Promise.race([deps.outbound?.settled?.(), Bun.sleep(1000)]);
-          const look = await lookAtTest(ctx.db, refOf(opened.version), { run });
+          const look = await inSourceOf(of(ctx), app.orgId, await lookAtTest(ctx.db, refOf(opened.version), { run }));
           lines.push(...did({ ...look, realCalls: look.realCalls.filter(({ at }) => at >= began) }), ...going(look));
         }
         return {
@@ -263,7 +270,7 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
       };
     const test = refOf(tested);
     if (input.name !== undefined) {
-      const one = await testExecution(at.db, test, str(input.name));
+      const one = await inSourceOf(at, app.orgId, await testExecution(at.db, test, str(input.name)));
       if (!one) throw new NotFoundError("The test has no such execution", "workspace_app.no_execution");
       const steps = one.steps.map(
         ({ kind, name, state, result, error }) =>
@@ -274,11 +281,14 @@ export function testTools({ guarded, named, appRef, deps }: Beside): ToolDefinit
         ...(one.halt ? [`Halted: ${JSON.stringify(one.halt)}`] : []),
         ...(one.result === null ? [] : [`Result: ${one.result}`]),
         ...steps,
+        ...one.visits.map(({ verb, target, ms, error }) =>
+          [`[browser] ${verb}`, target, `${ms} ms`, error].filter(Boolean).join(" "),
+        ),
         ...logLines(one.lines),
       ];
       return { content: `An execution of the test of ${titleOf(app, version)}:\n${block(text.join("\n"))}` };
     }
-    const look = await lookAtTest(at.db, test);
+    const look = await inSourceOf(at, app.orgId, await lookAtTest(at.db, test));
     const lines = [...did(look), ...going(look)];
     return {
       content: `The test of ${titleOf(app, version)}:\n${lines.length > 0 ? lines.join("\n") : "It posted nothing, called nobody and has nothing running."}`,

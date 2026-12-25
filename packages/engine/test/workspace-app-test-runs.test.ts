@@ -1,7 +1,16 @@
 /** Test runs (ADR 0412 §5, §6): a Version's code on data of its own, driven by whoever builds it. */
 import { afterAll, afterEach, beforeEach, describe, expect, setDefaultTimeout, test } from "bun:test";
 import { and, eq, isNotNull, isNull, rowsOf, schema, sql } from "@agenteschat/db";
-import { changeAppState, makeVersionLive, setAppHold, sweepTests } from "../src/index";
+import {
+  appTestRun,
+  appTestRuns,
+  changeAppAccess,
+  changeAppState,
+  makeVersionLive,
+  setAppHold,
+  sweepTests,
+} from "../src/index";
+import { createProfileRemovals } from "../src/workspace-apps/visits/profiles";
 import { workOffDeletion } from "./deletion-work";
 import { DAY, executionsSandbox, MINUTE } from "./executions-app";
 import { addMember } from "./fixtures";
@@ -36,7 +45,11 @@ const UNAPPROVED: [string, string, string][] = [
   [caught(`return ctx.listeners.spare.start()`), "spare", "listener"],
   [caught(`return ctx.webhooks.open.url()`), "open", "webhook"],
 ];
-const OPENS_A_SITE = caught(`await ctx.needs.site.open({ profile: "client-1", account: "shop" })`);
+const OPENS_A_SITE = caught(`const visit = await ctx.needs.site.open({ profile: "client-1", account: "shop" });
+      await visit.goto("https://shop.example.com/orders?client=1");
+      await visit.fillSecret("#password", "key");
+      await visit.click({ role: "button", name: "Search" });
+      return (await visit.screenshot({ path: "seen.png" })).path;`);
 const OPENS_ANOTHER = caught(`await ctx.needs.alone.open()`);
 const FETCHES = caught(`return (await fetch("https://api.example.com/")).status`);
 
@@ -138,12 +151,56 @@ describe("what it drives", () => {
     expect(await t.l.states([mended, given])).toEqual(["done", "cancelled"]);
   });
 
-  test("a browser is refused in a Step, by why", async () => {
-    await t.next(everything({ fresh: true }));
-    const [approved, not] = [await started("steps", OPENS_A_SITE), await started("steps", OPENS_ANOTHER)];
+  test("a browser opens on the app's computer, with a profile of the test's own that goes with it", async () => {
+    const { db } = t.f;
+    const { computer } = t;
+    computer.does = ({ verb }) => (verb === "screenshot" ? computer.makes("screenshot.png", "png") : { value: null });
+    const live = await t.l.start("steps", OPENS_A_SITE);
     await t.l.settle();
-    expect((await t.test({ name: approved })).content).toContain('"code":"no_browser","reason":"test"');
+    expect(await t.l.states([live])).toEqual(["done"]);
+    await t.next();
+    const id = await started("steps", OPENS_A_SITE);
+    await t.l.settle();
+    await t.l.executions.settled();
+    expect((await t.test({ name: id })).content).toContain('{"gave":"seen.png"}');
+    // The account's password is typed there, and is in nothing that is told of it.
+    expect(computer.typed.map(({ value }) => value)).toEqual(["the key of shop", "the key of shop"]);
+    const { content } = await t.test({ name: id });
+    expect(content).toMatch(/\[browser\] goto shop\.example\.com \d+ ms\n\[browser\] fillSecret #password \d+ ms/);
+    expect(content).toMatch(/\[browser\] click button "Search" \d+ ms/);
+    expect(content).not.toMatch(/the key of shop|client=1/);
+    // The same key of the code's is another profile.
+    const [ofLive, ofTest] = computer.profiles;
+    expect(ofTest).toMatch(/^[0-9a-f]{64}$/);
+    expect(ofTest).not.toBe(ofLive);
+
+    const [run] = (await appTestRuns(db, t.l.asking, { version: 2 })).runs;
+    const { visits } = await appTestRun(db, t.l.asking, run?.id as string);
+    expect(visits.map(({ verb, target }) => [verb, target])).toContainEqual(["click", 'button "Search"']);
+    // It is written down as the app's own, and said to be a test's.
+    const audited = await db
+      .select()
+      .from(schema.auditLog)
+      .where(and(eq(schema.auditLog.action, "workspace_app.visit"), eq(schema.auditLog.appId, t.l.app.id)));
+    expect(audited.map(({ details }) => details.test === true).sort()).toEqual([false, true]);
+
+    computer.lets.length = 0;
+    await makeVersionLive(t.deps, t.l.asking, { version: 2, live: 1 });
+    const [row] = await db.select().from(schema.workspaceApps).where(isNotNull(schema.workspaceApps.testOf));
+    const removals = createProfileRemovals({ db, machines: computer });
+    await removals.work();
+    expect(computer.lets).toEqual([{ op: "visit.forget", app: row?.id as string }]);
+  });
+
+  test("a browser that nobody approved is refused, by its name", async () => {
+    await t.next(everything({ fresh: true }));
+    const not = await started("steps", OPENS_ANOTHER);
+    await t.l.settle();
     expect((await t.test({ name: not })).content).toContain('"code":"needs_approval","what":"alone","reason":"need"');
+    await changeAppAccess(t.deps, t.l.asking, { changes: [], browsersOut: ["site"], why: "" });
+    const taken = await started("steps", OPENS_A_SITE);
+    await t.l.settle();
+    expect((await t.test({ name: taken })).content).toContain('"code":"needs_approval","what":"site","reason":"need"');
     expect(t.computer.asked).toBe(0);
   });
 

@@ -146,6 +146,7 @@ async function make(
     via: by.via,
     ...(by.agent && { agent: { id: by.agent.id, name: by.agent.name } }),
     ...(by.person && { person: { id: by.person.id, name: by.person.name } }),
+    ...(app.test?.run && { run: app.test.run }),
   };
   let inLine = false;
   const rows = fresh.map(({ id, input, key, title, link, at, alone, per }) => {

@@ -1,6 +1,7 @@
 import { useWorkspaceAppTestRun, type WorkspaceAppTestRun } from "@agenteschat/client";
 import { isGone } from "@agenteschat/client/lib/errors";
 import { failureSaid, logText } from "@agenteschat/client/lib/workspace-app-activity";
+import { visitRows } from "@agenteschat/client/lib/workspace-app-browsers";
 import { realCallRows, testRunRow, testRunTitle } from "@agenteschat/client/lib/workspace-app-test-runs";
 import { EmptyState, Icon, PageHeader, Section } from "@agenteschat/ui";
 import { Link } from "@tanstack/react-router";
@@ -9,6 +10,7 @@ import { ErrorState, LoadingList } from "@/components/Loading";
 import { useOrg } from "@/components/org-context";
 import { usePageTitle } from "@/lib/page-title";
 import { AppText, Failure, named, Outsider } from "../activity/ActivityParts";
+import { BrowserCommands } from "../activity/BrowserCommands";
 import { OutsideCalls } from "../activity/OutsideCalls";
 import { NotReached } from "./NotReached";
 
@@ -62,6 +64,7 @@ function Run({ run }: { run: WorkspaceAppTestRun }) {
   const { app, version, failure, readsAll, notReached, given, answered, lines } = run;
   const { title, facts } = testRunRow(t, i18n.language, run);
   const calls = realCallRows(t, i18n.language, run);
+  const commands = visitRows(t, i18n.language, run);
   const texts = [
     { key: "input", text: given, json: true },
     { key: "result", text: answered, json: true },
@@ -75,11 +78,12 @@ function Run({ run }: { run: WorkspaceAppTestRun }) {
         {failure && <Failure failure={failureSaid(t, failure)} />}
         <NotReached rows={notReached} app={app} version={version} />
         <Section title={t("workspaceApps.test.runs.real")}>
-          {calls.length === 0 ? (
-            <p className="app-ver__quiet">{t("workspaceApps.test.runs.noCalls")}</p>
-          ) : (
+          {calls.length > 0 ? (
             <OutsideCalls calls={calls} />
+          ) : (
+            commands.length === 0 && <p className="app-ver__quiet">{t("workspaceApps.test.runs.noCalls")}</p>
           )}
+          {commands.length > 0 && <BrowserCommands commands={commands} label={t("browser.title")} />}
         </Section>
         {texts.map(({ key, text, ...how }) => {
           const label = t(`workspaceApps.activity.execution.${key}`);

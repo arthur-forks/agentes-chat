@@ -1247,6 +1247,8 @@ export interface WorkspaceAppTestRun extends WorkspaceAppTestRunLine {
   notReached: WorkspaceAppNotReached[];
   /** What really happened outside. */
   calls: { host: string; method: string; status: number | null; error: string | null; at: string }[];
+  /** What the executions it started did in a browser. Absent from a server of before it could. */
+  visits?: WorkspaceAppStepTry["visits"];
 }
 /** A Step, a sleep or a wait. `again`: it failed and is tried once more. `left`: the execution ended without it. */
 export interface WorkspaceAppStepLine {
