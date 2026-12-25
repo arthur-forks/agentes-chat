@@ -85,24 +85,22 @@ async function fill(deps: AppMessageDeps, app: AppRef): Promise<number> {
 
 /**
  * The apps with a message to be told of now: a new one, one that is tried again, or one a server that ended left. From one
- * app and channel with something waiting to the next, by the index, however many wait in each.
+ * app and channel with something waiting to the next, by the index, however many wait in each. The messages of an app that
+ * is stopped are never read: `able` is worked out first, which PostgreSQL would otherwise do last.
  */
-export const appsWithMessages = ({ db }: AppMessageDeps, now: Date): Promise<AppRef[]> => {
+export const appsWithMessages = async ({ db }: AppMessageDeps, now: Date): Promise<AppRef[]> => {
   const next = (after: SQL) => sql`(select h.app_id, h.channel_id from ${heard} h where h.queued_at is null and ${after}
     order by h.app_id, h.channel_id limit 1)`;
-  return db
-    .select({ id: workspaceApps.id, orgId: workspaceApps.orgId })
-    .from(workspaceApps)
-    .where(
-      and(
-        sql`${workspaceApps.id} in (with recursive waiting(app_id, channel_id) as (${next(sql`true`)}
-            union all select n.* from waiting w, lateral ${next(sql`(h.app_id, h.channel_id) > (w.app_id, w.channel_id)`)} n)
-          select w.app_id from waiting w
-          where exists (select 1 from ${places} p where p.app_id = w.app_id and p.channel_id = w.channel_id and ${hearsSql})
-            and exists (select 1 from ${heard} h where h.app_id = w.app_id and h.channel_id = w.channel_id and ${isDue(now)}))`,
-        actsSql(),
-      ),
-    );
+  return rowsOf<AppRef>(
+    await db.execute(sql`with recursive waiting(app_id, channel_id) as (${next(sql`true`)}
+        union all select n.* from waiting w, lateral ${next(sql`(h.app_id, h.channel_id) > (w.app_id, w.channel_id)`)} n),
+      able as materialized (select w.app_id, w.channel_id, ${workspaceApps.orgId} as org_id
+        from waiting w join ${workspaceApps} on ${workspaceApps.id} = w.app_id and ${actsSql()}
+        where exists (select 1 from ${places} p where p.app_id = w.app_id and p.channel_id = w.channel_id and ${hearsSql}))
+      select distinct able.app_id as id, able.org_id as "orgId" from able
+      where (select true from ${heard} h where h.app_id = able.app_id and h.channel_id = able.channel_id and ${isDue(now)}
+        limit 1)`),
+  );
 };
 
 /** A place whose job is gone is free again, and its message back in the line. */
