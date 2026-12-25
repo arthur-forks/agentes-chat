@@ -112,7 +112,8 @@ const read = durable({ input: z.object({ client: z.string() }) }, (step, { clien
 );
 ```
 
-- `account` names one of the app's `accounts`, and with it `person` says whose, where each person connects their own.
+- `account` names one of the app's `accounts`. With it `key` says which one, of an account with `many: true`, and `person` whose,
+  where each person connects their own.
 - `fillSecret` types only while the page's address is a host of that account, and that host is in the browser's `sites` too.
   `host_not_approved` otherwise. The value has at least 4 characters.
 - That field can't be read from then on, and wherever the value shows on a page, what this Visit answers has `•••` there.
@@ -123,6 +124,35 @@ const read = durable({ input: z.object({ client: z.string() }) }, (step, { clien
 - Sign in again when the site asks, as above. The computer keeps 500 profiles or 5 GB for an app, and past that the one used
   longest ago goes.
 - A client left: `ctx.needs.shop.deleteProfile(client)`, from any function that may write.
+
+## A site with a certificate
+
+Some portals sign a company in by its digital certificate, which the browser shows as the page opens. It is the
+`certificate` field of an account of the app (`accounts.md`), with the portal's address among its `hosts`. Open the browser
+with that account and go to the page: there is nothing to press, and your code never gets the certificate.
+
+```ts
+const notices = durable({ input: z.object({ client: z.string() }) }, (step, { client }) =>
+  step.do("read the notices", async (ctx) => {
+    const visit = await ctx.needs.city.open({ account: "city", key: client });
+    await visit.goto("https://tax.example.gov/notices");
+    return visit.text("#notices");
+  }),
+);
+```
+
+- **It needs a computer that serves the whole workspace**, the workspace's own or one installed as a service: there each app
+  has a user of the system to itself. Its key goes to no other, so whoever approves the app can pick no other. Say it to the
+  person before you build.
+- It is shown to the addresses that are in both the account's `hosts` and the browser's `sites`, and to no other. A page
+  elsewhere that asks for one doesn't load: `navigation_stalled`, with the reason `certificate`. Portals often ask at a second
+  address, for the sign-in alone: `what` is that address, to add to both.
+- A pattern in one list and the whole name in the other is enough. With `*.example.gov` in both it is shown to none of them,
+  so write out the address that asks.
+- Its key is on that computer only while the browser is open. So **a kept one closes after 2 minutes without a command**, and
+  a page left to a person waits 10 minutes for them to come, whatever `timeout` you give. Do the work in one Step.
+- One browser shows the certificate of one account. For the next client open another.
+- A certificate that ran out, or an account nobody connected, is refused at `open`, as `get()` refuses it.
 
 ## Files
 
@@ -172,7 +202,7 @@ const month = durable({ input: z.object({ client: z.string(), month: z.string() 
 twice, such as sending a form: look first whether it was sent, since a Step that failed is done again from its top.
 
 Be ready for `visit_expired` there, and start over with `open`. A kept browser closes after 10 minutes without a command,
-15 minutes in all or 1,000 commands, when an agent or a person needs its place on the computer, and when the computer
+15 minutes in all or 1,000 commands (sooner with a certificate, above), when an agent or a person needs its place on the computer, and when the computer
 starts again. Where a page waits for a person or an agent, hand it over as below: only then does it stay open longer.
 
 ## When a page needs a person
@@ -254,10 +284,11 @@ A `PlatformError` is thrown, and `code` says which.
 | `code` | Why | What to do |
 | --- | --- | --- |
 | `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
-| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off` or `old_runner` | let the Step retry, with minutes between |
+| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `profile_in_use`, `offline`, `computer_paused`, `switched_off`, `old_runner`, or `no_certificates` where the computer may show none | let the Step retry, with minutes between |
 | `no_browser` with the reason `handed_over` | a person or an agent has the page | wait for them in the body, then `resume` it |
 | `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
 | `navigation_stalled` with the reason `download`, or `download_failed` | `goto` met a file, or one took too long; the site cut it off | `download` it; let the Step retry |
+| `navigation_stalled` with the reason `certificate` | the page asks for a certificate, and `what` isn't an address of the account's | add it to the account's `hosts`: a person is asked |
 | `element_not_found` | it isn't there. `reason`: `hidden`, `covered` by something else, or `no_download`: pressing it sent no file | the page may have changed: read `what`, and mend the app |
 | `message_too_large` | the file is larger than a file may be | nothing of it was kept: ask the site for less at a time |
 | `host_not_approved` | the page led to a host that isn't in `sites`. `what` is the host | add it, and a person is asked |
@@ -276,7 +307,3 @@ it is on, with `look_at_app` and `visit` (`testing.md`): the way to learn why an
 - One app has at most half of the browsers its computer takes at once, and 2 on a small one: the others wait for one.
   Agents and people go first.
 - One computer's page may be slow. Give the Step a `timeout` that fits all it does.
-
-## What can't be done yet
-
-A site that asks for a certificate: say so to the person, since this app can't get past that yet.

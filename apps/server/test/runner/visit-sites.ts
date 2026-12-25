@@ -140,7 +140,7 @@ export function serveCertificateSites({ tls12 = false } = {}) {
         const name =
           subject === null ? "nobody" : (/^CN=(.*)$/m.exec(subject)?.[1] ?? "somebody").replace(/\\(.)/g, "$1");
         came.push(`${host} ${name}`);
-        const page = `<!doctype html><meta charset=utf-8><title>t</title><h1>${Bun.escapeHTML(name)}</h1><input id="pass" type="password"><a href="/">Again</a>`;
+        const page = `<!doctype html><meta charset=utf-8><title>t</title><h1 id="notices">${Bun.escapeHTML(name)}</h1><input id="pass" type="password"><a href="/">Again</a>`;
         const head = [
           "HTTP/1.1 200 OK",
           "content-type: text/html",

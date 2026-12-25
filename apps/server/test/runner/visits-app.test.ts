@@ -14,16 +14,18 @@ import {
   openFilePull,
   takeVisitPart,
 } from "@agenteschat/engine";
+import { makeCertificate, packCertificate } from "../../../../packages/engine/test/certificate-files";
 import { executionsSandbox } from "../../../../packages/engine/test/executions-app";
 import { handOffsApp } from "../../../../packages/engine/test/hand-offs-app";
-import { guideOf, type StandIn, visitsApp } from "../../../../packages/engine/test/visits-app";
+import { guideOf, type StandIn, SYSTEM, visitsApp } from "../../../../packages/engine/test/visits-app";
 import { BrowserManager } from "../../runner/browser";
 import type { RunnerError } from "../../runner/errors";
 import { handleRequest } from "../../runner/handlers";
+import { CertificateStores } from "../../runner/visit-certificates";
 import { Visits } from "../../runner/visits";
 import { readBytes } from "../../src/http/read-bytes";
 import { removeDirs, tempDir } from "./helpers";
-import { CHROME, canVisit, html, serveSites } from "./visit-sites";
+import { CHROME, canShowCertificates, canVisit, html, serveCertificateSites, serveSites } from "./visit-sites";
 
 setDefaultTimeout(60_000);
 
@@ -39,50 +41,56 @@ const receipts: string[] = [];
 let asksForPerson = false;
 /** The password of each sign-in. */
 const signIns: string[] = [];
+/** The city's, which ask whoever comes for a certificate. */
+const city = canShowCertificates ? serveCertificateSites() : undefined;
 const sites = canVisit
-  ? serveSites({
-      "/": () =>
-        html(`<form action="/orders"><input type="date" name="day">
+  ? serveSites(
+      {
+        "/": () =>
+          html(`<form action="/orders"><input type="date" name="day">
           <select name="state"><option value="">Any<option value="paid">Paid</select><button>Search</button></form>`),
-      "/orders": (request) => {
-        asked.push(new URL(request.url).search);
-        const rows = PAID.map(({ id, what, total }) => `<tr data-id="${id}"><td>${what}</td><td>${total}</td></tr>`);
-        return html(`<table class="found"><tbody>${rows.join("")}</tbody></table>`);
-      },
-      "/statement": (request) =>
-        request.headers.get("cookie")?.includes("in=ana")
-          ? html(`<p id="statement">Nothing to pay</p>`)
-          : asksForPerson
-            ? html(
-                `<form action="/person"><button id="captcha" style="position:fixed;inset:0">I am a person</button></form>`,
-              )
-            : html(`<form method="post" action="/sign-in"><input name="user"><input type="password" name="password">
+        "/orders": (request) => {
+          asked.push(new URL(request.url).search);
+          const rows = PAID.map(({ id, what, total }) => `<tr data-id="${id}"><td>${what}</td><td>${total}</td></tr>`);
+          return html(`<table class="found"><tbody>${rows.join("")}</tbody></table>`);
+        },
+        "/statement": (request) =>
+          request.headers.get("cookie")?.includes("in=ana")
+            ? html(`<p id="statement">Nothing to pay</p>`)
+            : asksForPerson
+              ? html(
+                  `<form action="/person"><button id="captcha" style="position:fixed;inset:0">I am a person</button></form>`,
+                )
+              : html(`<form method="post" action="/sign-in"><input name="user"><input type="password" name="password">
               <button>Sign in</button></form>`),
-      "/person": () => html(`<p id="statement">For you alone: 31</p>`),
-      "/sign-in": async (request) => {
-        const form = await request.formData();
-        signIns.push(String(form.get("password")));
-        const said = `Hello ${form.get("user")}, your password is ${form.get("password")}`;
-        return html(`<p id="statement">${said}</p>`, { "set-cookie": "in=ana; Path=/; Secure; Max-Age=86400" });
-      },
-      "/months/2026-11": () =>
-        html(`<h1>November</h1><a href="/invoice?of=2026-11">Invoice</a><form method="post" action="/receipts"
+        "/person": () => html(`<p id="statement">For you alone: 31</p>`),
+        "/sign-in": async (request) => {
+          const form = await request.formData();
+          signIns.push(String(form.get("password")));
+          const said = `Hello ${form.get("user")}, your password is ${form.get("password")}`;
+          return html(`<p id="statement">${said}</p>`, { "set-cookie": "in=ana; Path=/; Secure; Max-Age=86400" });
+        },
+        "/months/2026-11": () =>
+          html(`<h1>November</h1><a href="/invoice?of=2026-11">Invoice</a><form method="post" action="/receipts"
           enctype="multipart/form-data"><input type="file" name="receipt"><button>Send</button></form>`),
-      // The site shows it, as a PDF is.
-      "/invoice": () => new Response(INVOICE, { headers: { "content-type": "application/pdf" } }),
-      "/receipts": async (request) => {
-        const receipt = (await request.formData()).get("receipt") as unknown as File;
-        receipts.push(`${receipt.name}: ${await receipt.text()}`);
-        return html(`<p id="received">Thank you</p>`);
+        // The site shows it, as a PDF is.
+        "/invoice": () => new Response(INVOICE, { headers: { "content-type": "application/pdf" } }),
+        "/receipts": async (request) => {
+          const receipt = (await request.formData()).get("receipt") as unknown as File;
+          receipts.push(`${receipt.name}: ${await receipt.text()}`);
+          return html(`<p id="received">Thank you</p>`);
+        },
       },
-    })
+      undefined,
+      city,
+    )
   : null;
 const sandbox = executionsSandbox();
 const over: (() => Promise<unknown>)[] = [];
 afterEach(async () => {
   for (const end of over.splice(0).reverse()) await end();
 });
-afterAll(() => Promise.all([sites?.stop(), sandbox.close()]));
+afterAll(() => Promise.all([sites?.stop(), city?.stop(), sandbox.close()]));
 
 type App = Awaited<ReturnType<typeof visitsApp>>;
 /** The server's two addresses for a Visit's files, as its routes answer them (`routes/machines.ts`). */
@@ -96,16 +104,23 @@ async function served(app: App, request: Request): Promise<Response> {
   return new Response(null, { status: 204 });
 }
 
-/** A computer's runner, called as the server's hub does it. `appOf`: the app whose server it is paired with. */
-function computer(appOf?: () => App): Pick<MachineCaller, "call"> & { filesLeft(): string[] } {
+/**
+ * A computer's runner, called as the server's hub does it. `appOf`: the app whose server it is paired with. `shows`: it is the
+ * worker of the app's own user in system mode, which alone keeps a certificate.
+ */
+function computer(
+  appOf?: () => App,
+  { shows = false } = {},
+): Pick<MachineCaller, "call"> & { filesLeft(): string[]; storesLeft(): string[] } {
   const [home, ws] = [tempDir("runner-home-"), tempDir()];
   const browsers = new BrowserManager({
     ...{ home, log: () => {}, send: () => true, secret: async () => null, chrome: () => CHROME, maxSessions: 4 },
     startChrome: sites?.startChrome(),
   });
   const fetch = async (url: string, init: RequestInit) => served(appOf?.() as App, new Request(url, init));
+  const certificates = shows ? new CertificateStores({ home, log: () => {} }) : undefined;
   const visits = new Visits({
-    ...{ home, log: () => {}, browsers, lookup: async () => [], isPublic: () => true },
+    ...{ home, log: () => {}, browsers, lookup: async () => [], isPublic: () => true, certificates },
     server: { url: "https://chat.example.com", token: "agm_x", fetch },
   });
   browsers.visits = visits;
@@ -120,6 +135,7 @@ function computer(appOf?: () => App): Pick<MachineCaller, "call"> & { filesLeft(
   };
   return {
     filesLeft: () => readdirSync(path.join(home, "visits")),
+    storesLeft: () => certificates?.all() ?? [],
     call: async (_machine, request) =>
       handleRequest(context, request, { signal: new AbortController().signal, output: () => {} }).catch((error) => {
         throw new MachineRequestError((error as RunnerError).code, String(error));
@@ -206,8 +222,7 @@ export default defineApp({
 test.skipIf(!canVisit)(
   "the guide's papers of a month go from the site to the app's files, and one of the app's to the site",
   async () => {
-    const guide = await Bun.file(new URL("../../../../packages/app/skills/visits.md", import.meta.url)).text();
-    const [, month = ""] = [...guide.matchAll(/```ts\n([\s\S]*?)```/g)][2] ?? [];
+    const [month] = await guideOf("const month");
     const index = `import { defineApp, durable, mutation, need, z } from "@agenteschat/app";
 ${month}
 const asked = z.object({ client: z.string(), month: z.string() });
@@ -270,7 +285,7 @@ export default defineApp({
       asksForPerson = false;
     });
     const { a, ana, people, by, settle } = await handOffsApp(sandbox, computer() as unknown as StandIn, {
-      "index.ts": index,
+      files: { "index.ts": index },
     });
     over.push(a.close);
     const id = (await a.call("read", { client: "rui" })) as string;
@@ -291,5 +306,61 @@ export default defineApp({
     const { state, result, halt } = await a.row(id);
     expect([state, halt]).toEqual(["done", null]);
     expect(result).toEqual({ read: "For you alone: 31", status: "done" });
+  },
+);
+
+test.skipIf(!canShowCertificates)(
+  "the guide's notices are read as each client, by a certificate or a password that its code never has",
+  async () => {
+    const [notices] = await guideOf("const notices");
+    const input = "z.object({ client: z.string() })";
+    const index = `import { account, certificate, defineApp, durable, mutation, need, plain, secret, secrets, z } from "@agenteschat/app";
+${notices}
+const signs = durable({ input: ${input} }, (step, { client }) =>
+  step.do("sign in", async (ctx) => {
+    const visit = await ctx.needs.city.open({ account: "city", key: client });
+    await visit.goto("https://shop.example.com/statement");
+    await visit.fillSecret('input[name="user"]', "user");
+    await visit.fillSecret('input[name="password"]', "password");
+    await visit.click({ role: "button", name: "Sign in" });
+    return visit.text("#statement");
+  }));
+export default defineApp({
+  name: "Notices", description: "Reads each client's notices.", language: "en",
+  needs: { city: need.browser({ label: "Reads each client's notices", sites: ["tax.example.gov", "shop.example.com"] }) },
+  accounts: { city: account({ scope: "app", many: true, hosts: ["*.example.gov", "shop.example.com"], auth: secrets({
+    user: plain({ label: "User" }), password: secret({ label: "Password" }), company: certificate({ label: "Certificate" }) }) }) },
+  durable: { notices, signs },
+  tools: {
+    read: mutation({ description: "Reads one's", input: ${input} }, async (ctx, { client }) => (await ctx.durable.notices.start({ client })).id),
+    signs: mutation({ description: "Signs one in", input: ${input} }, async (ctx, { client }) => (await ctx.durable.signs.start({ client })).id),
+  },
+});
+`;
+    const its = computer(undefined, { shows: true });
+    const app = await visitsApp(sandbox, { files: { "index.ts": index }, computer: its, on: SYSTEM });
+    over.push(app.close);
+    const clients = { ana: "Ana Prado Ltda:11222333000181", rui: "Rui Example" };
+    for (const [key, name] of Object.entries(clients)) {
+      const file = packCertificate(makeCertificate({ name: `/C=BR/CN=${name}` }), { password: "x" });
+      const fields = {
+        ...{ user: { value: `${key}.prado` }, password: { value: `the password of ${key}` } },
+        company: { file, password: "x" },
+      };
+      await connectAppAccount(app.deps, app.asking, "city", { over: null, unchecked: true, key, fields });
+    }
+    const of = async (tool: string, client: string) => {
+      const id = (await app.call(tool, { client })) as string;
+      await app.settle();
+      await app.visits.settled();
+      const { state, result, halt } = await app.row(id);
+      return state === "done" ? result : { state, halt };
+    };
+    for (const [key, name] of Object.entries(clients)) expect(await of("read", key)).toBe(name);
+    signIns.splice(0);
+    expect(await of("signs", "rui")).toBe("Hello •••, your password is •••");
+    expect(await of("signs", "ana")).toBe("Hello •••, your password is •••");
+    expect(signIns).toEqual(["the password of rui", "the password of ana"]);
+    expect([its.storesLeft(), its.filesLeft()]).toEqual([[], []]);
   },
 );

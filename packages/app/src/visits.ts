@@ -61,9 +61,9 @@ export const browserOf = (need: string, nthOf: Counted | undefined): BrowserHand
     throw new TypeError("a browser is opened in a Step of a Durable function: it closes as the Step ends");
   };
   return {
-    async open({ profile, account, person } = {}) {
+    async open({ profile, account, key, person } = {}) {
       const counted = inStep();
-      return visitOf((await ask<{ visit: string }>("open", { need, profile, account, person })).visit, counted);
+      return visitOf((await ask<{ visit: string }>("open", { need, profile, account, key, person })).visit, counted);
     },
     async resume(handle) {
       const counted = inStep();

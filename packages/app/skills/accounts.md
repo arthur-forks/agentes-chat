@@ -81,6 +81,7 @@ const { certificate, chain } = await company.read();
 - An RSA key signs `rsa-pkcs1-sha256`, `rsa-pss-sha256` (its salt as long as the digest) and the same with `sha384` and
   `sha512`, and `rsa-pkcs1-sha1` where an old format asks for it. An elliptic-curve key signs `ecdsa-sha256`, `ecdsa-sha384`
   and `ecdsa-sha512`, in DER. Anything else is refused with `scheme_refused`.
+- A website that asks a browser for it: open a Visit with this account (`visits.md`).
 - `read()` gives the certificate and its chain in PEM, for the formats that carry them beside the signature.
 - To sign XML, make its canonical form in the code, or with an npm package that takes a signer of your own. Never ask for
   the file, the key or its password: no package that needs them can work here.
@@ -126,6 +127,7 @@ for (const { key, state } of await ctx.accounts.portal.list()) {
   by adding a row there, and a client without an account is one to show as such, with `connect("portal")` beside it.
 - `onChange` (below) hears each one with its `key`. After a file of hundreds that takes a while: it is told in the
   background, and other work of the app goes on.
+- A browser signs in as one of them with `open({ account: "portal", key })` (`visits.md`).
 - Work on one client in a call or an execution of its own: what fails for one doesn't stop the others. Where each has a
   certificate it is the only way, as a call that got two of them can show neither.
 - An app has at most 2,000 of one account and 5,000 in all.
