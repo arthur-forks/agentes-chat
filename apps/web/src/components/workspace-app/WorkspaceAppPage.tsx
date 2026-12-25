@@ -158,7 +158,7 @@ export function WorkspaceAppPage({ app }: { app: string }) {
       {lends && (
         <div className="app-page__strip ac-actline" role="status">
           <span className="ac-iconline">
-            <Icon name="key" size={16} />
+            <Icon name={opened.lending?.account === null ? "eye" : "key"} size={16} />
             <span>{softBreaks(lends, "._")}</span>
           </span>
           <Button variant="link" onClick={() => setReviewing({})}>

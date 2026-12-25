@@ -4,9 +4,16 @@
  * phone.
  */
 import type { TFunction } from "i18next";
-import type { Channel, DriveFolder, WorkspaceAppAccess, WorkspaceAppReadPlace } from "../api/types";
+import type {
+  Channel,
+  ChannelWorkspaceApp,
+  DriveFolder,
+  WorkspaceAppAccess,
+  WorkspaceAppAccessChange,
+  WorkspaceAppReadPlace,
+} from "../api/types";
 import { folderOutline, folderTrail } from "./drive";
-import { formatInt } from "./format";
+import { formatInt, joinSentences, NAMES_SHOWN, namesText } from "./format";
 import { fieldsSaid } from "./workspace-app-reach";
 
 /** Of the Drive, the files shared with everyone, wherever they are. */
@@ -48,7 +55,7 @@ export const folderChoices = (t: TFunction, folders: DriveFolder[]): PlaceChoice
   })),
 ];
 
-type Given = Pick<WorkspaceAppAccess, "places" | "otherReads" | "placesMissing">;
+type Given = Pick<WorkspaceAppAccess, "places" | "otherReads" | "placesMissing" | "view" | "viewMissing">;
 
 function placeTitle(t: TFunction, { is, place, everywhere, stopped }: WorkspaceAppReadPlace): string {
   if (is === "wiki") return t("workspaceApps.reads.wiki");
@@ -79,10 +86,67 @@ export function channelUse(
   return [history ? said.history : said.now, ...(posts ? [t("workspaceApps.reads.posts")] : [])];
 }
 
-export type PlaceRow = ReturnType<typeof placeRows>[number];
-/** The places it was given, as rows: the ones it reads nothing of any more first. */
-export function placeRows(t: TFunction, locale: string, { places = [] }: Given) {
-  return places
+/** What an app of "Apps here" does in the channel, and in whose names it reads there. Null: it does no such thing. */
+export function hereLines(
+  t: TFunction,
+  { lentBy = [], ...app }: Omit<ChannelWorkspaceApp, "id" | "handle" | "name" | "opens" | "paused">,
+) {
+  const uses = channelUse(t, app, {
+    now: t("workspaceApps.reads.hereNow"),
+    history: t("workspaceApps.reads.hereHistory"),
+  });
+  return {
+    use: uses.join(" · ") || null,
+    names: lentBy.length > 0 ? t("workspaceApps.reads.hereLent", { names: namesText(t, lentBy, NAMES_SHOWN) }) : null,
+  };
+}
+
+export interface PlaceRow {
+  need: string;
+  title: string;
+  /** The title inside a sentence. */
+  said: string;
+  lines: string[];
+  /** How often it read there, each of the last fourteen days. Null: nobody who looks after the app is told. */
+  days: number[] | null;
+  stopped: boolean;
+  /** I may let it read there again. */
+  again: boolean;
+  /** Before it is taken back, and what that sends. `app`: its name. */
+  takesBack: (app: string) => { title: string; line: string; change: WorkspaceAppAccessChange };
+}
+/** The key of that row: no Need's name has an @ in it. */
+const VIEW_ROW = "@view";
+/** What people let it read in their name, as one of its places: how many do, and never who nor what (ADR 0409 §7). */
+function viewRow(
+  t: TFunction,
+  locale: string,
+  { label, used, hears, lent }: NonNullable<WorkspaceAppAccess["view"]>,
+): PlaceRow {
+  const title = t("workspaceApps.versions.kind.view");
+  return {
+    need: VIEW_ROW,
+    title,
+    said: title,
+    lines: [
+      ...(label ? [t("workspaceApps.reads.for", { label: fieldsSaid(t, [label]) })] : []),
+      t("workspaceApps.reads.lent", { total: formatInt(locale, lent) }),
+      ...(hears ? [t("workspaceApps.reads.hears")] : []),
+      ...(used ? [] : [t("workspaceApps.reads.unused")]),
+    ],
+    days: null,
+    stopped: false,
+    again: false,
+    takesBack: (name) => ({
+      title: t("workspaceApps.reads.lentAsk", { name }),
+      line: t("workspaceApps.reads.askingLine"),
+      change: { viewOut: true },
+    }),
+  };
+}
+/** The places it was given, as rows: what people let it read in their names, the ones it reads nothing of any more, the rest. */
+export function placeRows(t: TFunction, locale: string, { places = [], view }: Given): PlaceRow[] {
+  const rows = places
     .map((one) => ({
       need: one.need,
       title: placeTitle(t, one),
@@ -102,20 +166,48 @@ export function placeRows(t: TFunction, locale: string, { places = [] }: Given) 
       ],
       days: one.reads,
       stopped: one.stopped !== null,
-      posts: one.posts === true,
-      /** I may let it read there again. */
       again: one.again,
     }))
+    .map(
+      (row, i): PlaceRow => ({
+        ...row,
+        takesBack: (name) => ({
+          title: t("workspaceApps.reads.asking", { name, place: row.said }),
+          line: joinSentences(
+            t,
+            t("workspaceApps.reads.askingLine"),
+            places[i]?.posts && t("workspaceApps.reads.askingPosts"),
+          ),
+          change: { placesOut: [row.need] },
+        }),
+      }),
+    )
     .sort((a, b) => Number(b.stopped) - Number(a.stopped));
+  return [...(view ? [viewRow(t, locale, view)] : []), ...rows];
 }
 
-/** What its live Version reads and nobody gave it, or not all of. */
-export const missingPlaces = (t: TFunction, { placesMissing = [] }: Given) =>
-  placesMissing.map(({ need, is, label, asked }) => ({
+/** What its live Version reads and nobody gave it, or not all of. `change`: asks for it again. */
+export const missingPlaces = (
+  t: TFunction,
+  { placesMissing = [], viewMissing }: Given,
+): { need: string; asked: boolean; title: string; change: WorkspaceAppAccessChange }[] => [
+  ...(viewMissing
+    ? [
+        {
+          need: VIEW_ROW,
+          asked: viewMissing.asked,
+          title: t("workspaceApps.versions.kind.view"),
+          change: { viewAgain: true },
+        },
+      ]
+    : []),
+  ...placesMissing.map(({ need, is, label, asked }) => ({
     need,
     asked,
     title: t(`workspaceApps.versions.item`, { kind: t(`workspaceApps.versions.kind.${is}`), name: label }),
-  }));
+    change: { placesAgain: [need] },
+  })),
+];
 
 /** Its searches, which cover all of its places at once. Null: it made none. */
 export function searchesRow(t: TFunction, locale: string, { otherReads = [] }: Given) {

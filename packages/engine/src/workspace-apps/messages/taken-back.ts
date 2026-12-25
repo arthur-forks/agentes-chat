@@ -1,5 +1,5 @@
 /**
- * Tells an app's code that a place was taken back from it, so that it deletes what it copied (ADR 0409 §13). It is owed that
+ * Tells an app's code that a place was taken back from it, or what a person lent it of what they see, so that it deletes what it copied (ADR 0409 §13). It is owed that
  * for as long as it takes: an app that is Paused, held, Archived or has no App sandbox is told once it acts again. It is told
  * once for each time, and again only where its code fails: five times, as every handler. After those its owner is told, and
  * the next Version that goes live is told anew.
@@ -22,7 +22,7 @@ import { hasNoJob, NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { versionOf } from "../versions";
-import { type AppMessageDeps, heard, takenBack, workspaceApps, workspaceAppVersions } from "./state";
+import { type AppMessageDeps, heard, takenBack, whoseLost, workspaceApps, workspaceAppVersions } from "./state";
 
 /** Its five tries ran out on the Version that is live still. */
 const isSpentSql = sql`(b.failed_on is not null and b.failed_on = a.live_version_id)`;
@@ -115,6 +115,8 @@ async function tell(deps: AppMessageDeps, app: AppRef, need: string, jobId: stri
   requireReady(found.updating, deps.appDatabases);
   const claim = crypto.randomUUID();
   const isHeld = and(its, eq(takenBack.claim, claim));
+  const person = whoseLost(need);
+  const lost = person === null ? { need } : { person };
   const mine = await db
     .update(takenBack)
     .set({ claim })
@@ -125,7 +127,7 @@ async function tell(deps: AppMessageDeps, app: AppRef, need: string, jobId: stri
     names: { appId: app.id, need },
     isHeld: async () => (await db.select({ need: takenBack.need }).from(takenBack).where(isHeld)).length > 0,
     letGo: () => db.update(takenBack).set({ claim: null }).where(isHeld),
-    call: (signal, ask) => callAppEvent(deps, version, standing, { on: "takenBack", signal, ask, input: { need } }),
+    call: (signal, ask) => callAppEvent(deps, version, standing, { on: "takenBack", signal, ask, input: lost }),
   });
   return db.transaction(async (tx) => {
     if (!(await holdApp(tx, app))) return false;

@@ -26,6 +26,16 @@ export const appLevelSql = (userId: string | SQL): SQL<AppLevel | null> => sql<A
           where held.org_id = aud.org_id and held.role_id = aud.role_id and held.user_id = ${userId})))
   end`;
 
+/**
+ * Whether a person may lend an app something of theirs now, over the columns of whatever row says that they did: a member
+ * whose account is in use (ADR 0414 §5), and whom the app is open to. What isn't so now may be so again.
+ */
+export const lendsNowSql = ({ orgId, person, appId }: Record<"orgId" | "person" | "appId", SQL>): SQL<boolean> =>
+  sql<boolean>`(exists (
+  select 1 from organization_members mine join users u on u.id = mine.user_id
+    where mine.org_id = ${orgId} and mine.user_id = ${person} and u.blocked_at is null and u.deletion_due_at is null)
+  and (select ${appLevelSql(person)} from workspace_apps where workspace_apps.id = ${appId}) is not null)`;
+
 /** Whether the workspace has the app. */
 export const isAppOfOrg = async (db: Executor, orgId: string, id: string): Promise<boolean> => {
   const its = and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, id), isThereSql);

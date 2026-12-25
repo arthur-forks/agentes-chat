@@ -22,7 +22,7 @@ import { and, type Database, desc, type Executor, eq, lt, notInArray, schema, sq
 import { ForbiddenError, NotFoundError } from "../errors";
 import { requireActiveMembership } from "../organizations";
 import { type JsonSchema, validateJson } from "../tools/json-schema";
-import { type AppLendingAsk, holdsOf, lendingAsked, ownNames } from "./accounts/own";
+import { type AppLendingAsk, holdsOf, lendingAsked } from "./accounts/own";
 import type { WorkspaceApp } from "./apps";
 import { type AppCallDeps, appToolName, callAppTool, valueNestsPast } from "./call";
 import type { AppDatabases } from "./database";
@@ -144,10 +144,9 @@ async function around(deps: AppPageDeps, asking: AppPageAsking) {
   const seen = sealPage(deps, app, viewer.id, revision);
   const isHeld = isAppHeld(standing);
   const ready = !isHeld && (manages || viewer.level === "edit") ? await readyVersion(deps.db, app, version) : null;
-  const declared = version?.declaration.accounts ?? {};
   const [lending, holds] = await Promise.all([
-    lendingAsked(deps.db, app, declared, viewer.id, standing),
-    ownNames(declared).length > 0 ? true : holdsOf(deps.db, app, viewer.id),
+    lendingAsked(deps.db, app, version?.declaration ?? { accounts: {} }, viewer.id, standing),
+    holdsOf(deps.db, app, version?.declaration ?? null, viewer.id),
   ]);
   const around = { viewer, manages, asks: manages && asks && !isHeld, lending, holds, ready, standing, owner, seen };
   const opened = { app: { id, handle, name, draft }, ...around };

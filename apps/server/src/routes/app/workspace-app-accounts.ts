@@ -185,10 +185,15 @@ const Lent = z
   .object({
     app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
     archived: z.boolean(),
+    closed: z.boolean().openapi({ description: "It isn't open to me any more" }),
     muted: z.boolean(),
     accounts: z
       .array(z.object({ account: z.string(), away: z.boolean(), needsReconnect: z.boolean() }))
       .openapi({ description: "My own accounts I lend it" }),
+    view: z
+      .object({ away: z.boolean() })
+      .nullable()
+      .openapi({ description: "Where it reads what I can see of the workspace in my name" }),
   })
   .openapi("WorkspaceAppLent");
 const lentJson = (one: LentApp): z.infer<typeof Lent> => one;
@@ -471,7 +476,10 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
         body: {
           content: {
             "application/json": {
-              schema: z.object({ accounts: z.array(z.string().max(200)).max(APP_ACCOUNTS) }),
+              schema: z.object({
+                accounts: z.array(z.string().max(200)).max(APP_ACCOUNTS),
+                view: z.boolean().default(false).openapi({ description: "It asked for what I can see too" }),
+              }),
             },
           },
           required: true,
@@ -484,7 +492,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       const its = await answerLending(
         { db: deps.db, pubsub },
         { ...c.req.valid("param"), userId },
-        c.req.valid("json").accounts,
+        c.req.valid("json"),
       );
       // Its page is what they see next.
       trackAppUsed(deps.db, its, userId, surfaceOf(c.req.raw.headers));
@@ -500,7 +508,7 @@ export function workspaceAppAccountsRoutes(deps: AppDeps) {
       security,
       summary: "What each Workspace app holds of mine",
       description:
-        "Every app that is open to me, with my own accounts I lend it and whether I muted it. An Archived one is here while it holds something of mine.",
+        "Every app that is open to me, with what I lend it of mine and whether I muted it. One that is Archived or closed to me is here while it holds something of mine, or for what it read in my name.",
       request: { params: OrgParams },
       responses: { 200: json(z.object({ apps: z.array(Lent) })), ...errors },
     }),

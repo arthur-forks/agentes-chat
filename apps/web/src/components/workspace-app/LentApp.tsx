@@ -1,10 +1,19 @@
-import { useMuteApp, useTakeBackAppAccount, useWorkspaceAppAccounts, type WorkspaceAppLent } from "@agenteschat/client";
+import {
+  useMuteApp,
+  useTakeBackAppAccount,
+  useTakeBackAppView,
+  useWorkspaceAppAccounts,
+  useWorkspaceAppView,
+  type WorkspaceAppLent,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   type OwnAccount,
   type OwnAccountRow,
   ownAccountRows,
+  ownViewRow,
+  THE_VIEW,
   takingLine,
   useLentApps,
 } from "@agenteschat/client/lib/workspace-app-lending";
@@ -32,9 +41,13 @@ import { useToast } from "@/lib/toast";
 import { ConnectAccount } from "./ConnectAccount";
 import { LendingDialog } from "./Lending";
 import { TakeBack } from "./manage/TakeBack";
+import { ViewReads } from "./ViewReads";
 import "./app-tools.css";
 
-/** What one app holds of mine (ADR 0409 §8): my accounts in it, and whether it reaches my devices. `app`: its handle. */
+/**
+ * What one app holds of mine (ADR 0409 §8): whether it reads in my name and what it read, my accounts in it, and whether it
+ * reaches my devices. `app`: its handle.
+ */
 export function LentAppPage({ app }: { app: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
@@ -62,7 +75,7 @@ export function LentAppPage({ app }: { app: string }) {
   );
 }
 
-function Lent({ lent: { app, archived, muted } }: { lent: WorkspaceAppLent }) {
+function Lent({ lent: { app, archived, closed = false, muted } }: { lent: WorkspaceAppLent }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
@@ -74,7 +87,8 @@ function Lent({ lent: { app, archived, muted } }: { lent: WorkspaceAppLent }) {
         title={app.name}
         meta={t("workspaceApps.lending.open")}
         actions={
-          !archived && (
+          !archived &&
+          !closed && (
             <Button asChild>
               <Link to="/org/$orgId/apps/$app/$" params={{ orgId: org.id, app: app.handle, _splat: "" }}>
                 {t("workspaceApps.openApp")}
@@ -84,40 +98,127 @@ function Lent({ lent: { app, archived, muted } }: { lent: WorkspaceAppLent }) {
         }
       />
       {archived && <Notice icon="archiveBox">{t("workspaceApps.states.archived.title", { name: app.name })}</Notice>}
+      {closed && <Notice icon="lock">{t("workspaceApps.lending.view.closed")}</Notice>}
       <div className="app-tools">
-        <Accounts app={app} />
-        <Section title={t("workspaceApps.lending.notices")}>
-          <Card>
-            <SettingRows>
-              <SettingRow title={t("workspaceApps.notices.mute")} hint={t("workspaceApps.lending.muteLine")}>
-                <Switch
-                  checked={muted}
-                  onCheckedChange={(on) =>
-                    mute.mutate(
-                      { id: app.id, muted: on },
-                      { onError: (error) => toast.show(errorText(t, error), "error") },
-                    )
-                  }
-                />
-              </SettingRow>
-            </SettingRows>
-          </Card>
-        </Section>
+        {closed ? <ViewReads app={app} asks /> : <Mine app={app} />}
+        {!closed && (
+          <Section title={t("workspaceApps.lending.notices")}>
+            <Card>
+              <SettingRows>
+                <SettingRow title={t("workspaceApps.notices.mute")} hint={t("workspaceApps.lending.muteLine")}>
+                  <Switch
+                    checked={muted}
+                    onCheckedChange={(on) =>
+                      mute.mutate(
+                        { id: app.id, muted: on },
+                        { onError: (error) => toast.show(errorText(t, error), "error") },
+                      )
+                    }
+                  />
+                </SettingRow>
+              </SettingRows>
+            </Card>
+          </Section>
+        )}
       </div>
     </>
   );
 }
 
-type Act = NonNullable<OwnAccountRow["act"]> | "takeBack";
-function Accounts({ app }: { app: WorkspaceAppLent["app"] }) {
+/** What it may read in my name, my accounts in it, and what it read. */
+function Mine({ app }: { app: WorkspaceAppLent["app"] }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
+  const accounts = useWorkspaceAppAccounts(org.id, app.id);
+  const view = useWorkspaceAppView(org.id, app.id);
+  const error = accounts.error ?? view.error;
+  if (!accounts.data || !view.data)
+    return error ? (
+      <ErrorState
+        error={error}
+        onRetry={() => {
+          void accounts.refetch();
+          void view.refetch();
+        }}
+      />
+    ) : (
+      <LoadingList count={3} avatar={false} />
+    );
+  const rows = ownAccountRows(t, i18n.language, accounts.data);
+  const row = ownViewRow(t, i18n.language, view.data);
+  return (
+    <>
+      {row && <View app={app} row={row} />}
+      {rows.length > 0 ? (
+        <Accounts app={app} rows={rows} />
+      ) : (
+        !row && <EmptyState size="inline" title={t("workspaceApps.lending.asksNothing")} />
+      )}
+      <ViewReads app={app} asks={row !== null} />
+    </>
+  );
+}
+
+const lined = (lines: readonly string[]) =>
+  lines.map((line, i) => (
+    <Fragment key={line}>
+      {i > 0 && <br />}
+      {softBreaks(line, "._")}
+    </Fragment>
+  ));
+
+function View({ app, row }: { app: WorkspaceAppLent["app"]; row: NonNullable<ReturnType<typeof ownViewRow>> }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
   const toast = useToast();
-  const { data, error, refetch } = useWorkspaceAppAccounts(org.id, app.id);
+  const takeBack = useTakeBackAppView(org.id, app.id);
+  const [open, setOpen] = useState<"change" | "takeBack" | null>(null);
+  const close = () => setOpen(null);
+  const name = t("workspaceApps.lending.view.name");
+  const button = (how: "change" | "takeBack", label: string) => (
+    <Button size="sm" aria-label={`${label}: ${name}`} onClick={() => setOpen(how)}>
+      {label}
+    </Button>
+  );
+  return (
+    <Section title={t("workspaceApps.reach.groups.place")}>
+      <Card>
+        <SettingRows>
+          <SettingRow fit title={name} status={lined(row.lines)}>
+            {row.changes && button("change", t("workspaceApps.accounts.change"))}
+            {row.held && button("takeBack", t("workspaceApps.lending.takeBack"))}
+          </SettingRow>
+        </SettingRows>
+      </Card>
+      {open === "change" && <LendingDialog app={app} only={THE_VIEW} onClose={close} />}
+      {open === "takeBack" && (
+        <TakeBack
+          title={softBreaks(t("workspaceApps.lending.view.taking", { app: app.name }), "._")}
+          line={t("workspaceApps.lending.view.takingLine")}
+          action={t("workspaceApps.lending.takeBack")}
+          leave={t("workspaceApps.lending.keep")}
+          pending={takeBack.isPending}
+          onConfirm={() =>
+            takeBack.mutate(undefined, {
+              onSuccess: close,
+              onError: (error) => toast.show(errorText(t, error), "error"),
+            })
+          }
+          onClose={close}
+        />
+      )}
+    </Section>
+  );
+}
+
+type Act = NonNullable<OwnAccountRow["act"]> | "takeBack";
+function Accounts({ app, rows }: { app: WorkspaceAppLent["app"]; rows: OwnAccountRow[] }) {
+  const { t } = useTranslation();
+  const { org } = useOrg();
+  const toast = useToast();
   const takeBack = useTakeBackAppAccount(org.id, app.id);
   const [open, setOpen] = useState<{ account: OwnAccount; how: Act } | null>(null);
   const close = () => setOpen(null);
-  const rows = data && ownAccountRows(t, i18n.language, data);
   const row = ({ account, lines, held, act }: OwnAccountRow) => {
     const name = account.account;
     const button = (how: Act, label: string) => (
@@ -131,17 +232,7 @@ function Accounts({ app }: { app: WorkspaceAppLent["app"] }) {
       </Button>
     );
     return (
-      <SettingRow
-        key={name}
-        fit
-        title={softBreaks(name, "._")}
-        status={lines.map((line, i) => (
-          <Fragment key={line}>
-            {i > 0 && <br />}
-            {softBreaks(line, "._")}
-          </Fragment>
-        ))}
-      >
+      <SettingRow key={name} fit title={softBreaks(name, "._")} status={lined(lines)}>
         {act &&
           button(act, t(act === "change" ? "workspaceApps.accounts.change" : `workspaceApps.accounts.act.${act}`))}
         {held && button("takeBack", t("workspaceApps.lending.takeBack"))}
@@ -150,19 +241,9 @@ function Accounts({ app }: { app: WorkspaceAppLent["app"] }) {
   };
   return (
     <Section title={t("workspaceApps.lending.accounts")}>
-      {!rows ? (
-        error ? (
-          <ErrorState error={error} onRetry={() => void refetch()} />
-        ) : (
-          <LoadingList count={2} avatar={false} />
-        )
-      ) : rows.length === 0 ? (
-        <EmptyState size="inline" title={t("workspaceApps.lending.asksNothing")} />
-      ) : (
-        <Card>
-          <SettingRows>{rows.map(row)}</SettingRows>
-        </Card>
-      )}
+      <Card>
+        <SettingRows>{rows.map(row)}</SettingRows>
+      </Card>
       {open?.how === "change" && <LendingDialog app={app} only={open.account.account} onClose={close} />}
       {(open?.how === "reconnect" || open?.how === "connect") && (
         <ConnectAccount app={app} account={open.account.account} onClose={close} />

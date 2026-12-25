@@ -15,12 +15,20 @@ export interface RefReader {
   appId: string;
   userId: string;
 }
-/** `own`: one of the app's files, by its row, which a replaced one no longer has. `place`: a file of the workspace's. */
-export type RefOf = { own: string } | { need: string; file: string } | { folder: string };
+/**
+ * `own`: one of the app's files, by its row, which a replaced one no longer has. A file of the workspace's: by the Need it
+ * is read through, or `as` the person whose Lent view it is read through.
+ */
+export type RefOf =
+  | { own: string }
+  | { need: string; file: string }
+  | { as: string; file: string }
+  | { folder: string };
 
 const packed = z.union([
   z.tuple([z.literal("own"), z.uuid(), z.number()]),
   z.tuple([z.literal("place"), z.string(), z.uuid(), z.number()]),
+  z.tuple([z.literal("view"), z.string(), z.uuid(), z.number()]),
   z.tuple([z.literal("folder"), z.string(), z.number()]),
 ]);
 
@@ -48,7 +56,9 @@ export function createAppFileRefs({
           ? ["own", of.own, until]
           : "folder" in of
             ? ["folder", of.folder, until]
-            : ["place", of.need, of.file, until];
+            : "as" in of
+              ? ["view", of.as, of.file, until]
+              : ["place", of.need, of.file, until];
       const what = Buffer.from(JSON.stringify(says)).toString("base64url");
       return `${what}.${macOf(reader, what).toString("base64url")}`;
     },
@@ -59,6 +69,7 @@ export function createAppFileRefs({
       const says = packed.parse(JSON.parse(Buffer.from(what, "base64url").toString()));
       const isOver = (says.at(-1) as number) <= now().getTime();
       if (says[0] === "own") return { of: { own: says[1] }, isOver };
+      if (says[0] === "view") return { of: { as: says[1], file: says[2] }, isOver };
       if (says[0] === "folder") return { of: { folder: says[1] }, isOver };
       return { of: { need: says[1], file: says[2] }, isOver };
     },

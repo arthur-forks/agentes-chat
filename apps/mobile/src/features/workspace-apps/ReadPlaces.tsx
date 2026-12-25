@@ -28,16 +28,14 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
   const { shown, folds } = folded(rows, all);
   const searches = searchesRow(t, i18n.language, access);
   const ask = t("workspaceApps.versions.ask");
-  const askingLine = t("workspaceApps.reads.askingLine");
-  const postsToo = t("common.joinSentences", { a: askingLine, b: t("workspaceApps.reads.askingPosts") });
-  const takesBack = ({ need, title, said, posts }: PlaceRow) => ({
+  const takesBack = ({ title, takesBack }: PlaceRow) => ({
     label: t("workspaceApps.outside.takeBack"),
     said: t("workspaceApps.outside.takeBackName", { host: title }),
     disabled: isPending,
-    onPress: () =>
-      takeBack(t("workspaceApps.reads.asking", { name, place: said }), posts ? postsToo : askingLine, {
-        placesOut: [need],
-      }),
+    onPress: () => {
+      const { title, line, change } = takesBack(name);
+      takeBack(title, line, change);
+    },
   });
   const again = t("workspaceApps.reads.again");
   const readsAgain = ({ need, title, said }: PlaceRow) => ({
@@ -63,7 +61,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
         <EmptyState size="inline" title={t("workspaceApps.reads.none")} />
       ) : (
         <GroupedList>
-          {missing.map(({ need, title, asked }) => (
+          {missing.map(({ need, title, asked, change }) => (
             <GroupedRow
               key={`missing ${need}`}
               label={title}
@@ -78,7 +76,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
                       label: ask,
                       said: `${ask}: ${title}`,
                       disabled: isPending,
-                      onPress: () => askAgain({ placesAgain: [need] }),
+                      onPress: () => askAgain(change),
                     },
                   })}
             />
@@ -92,7 +90,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
                 labelLines={0}
                 sub={row.lines.join("\n")}
                 subLines={0}
-                below={<ReadDays days={row.days} name={row.title} />}
+                {...(row.days ? { below: <ReadDays days={row.days} name={row.title} /> } : {})}
                 action={row.again ? readsAgain(row) : out}
                 {...(row.again
                   ? {

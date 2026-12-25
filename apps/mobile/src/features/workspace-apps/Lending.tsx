@@ -1,11 +1,11 @@
-import { useWorkspaceAppAccounts } from "@agenteschat/client";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
-  askedOwn,
+  type Asked,
+  asksNothing,
   type LendingHand,
   type LendRow,
   lendingTitle,
-  type OwnAccount,
+  useLendingAsked,
   useLendingHand,
   useOnceSo,
 } from "@agenteschat/client/lib/workspace-app-lending";
@@ -38,7 +38,7 @@ type App = { id: string; name: string };
 
 /**
  * What an app asks of the person's own (ADR 0409 §8), the web's card as a screen: where the app's page would be before it
- * opens (`before`), and over it from its strip, the page itself and the person's settings (`only`: the one account). It is
+ * opens (`before`), and over it from its strip, the page itself and the person's settings (`only`: the one account, or `THE_VIEW`). It is
  * ours, not the app's: no code of the app runs in it, and what it says of the app is text. `onDone`: they answered.
  */
 export function Lending({
@@ -56,17 +56,16 @@ export function Lending({
   onDone: (at?: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const { data, error, refetch } = useWorkspaceAppAccounts(useOrgId(), app.id);
-  const asked = askedOwn(data).filter(({ account }) => only === undefined || account === only);
-  const nothing = Boolean(data) && asked.length === 0;
+  const { asked, error, refetch } = useLendingAsked(useOrgId(), app.id, only);
+  const nothing = asked !== undefined && asksNothing(asked);
   useOnceSo(before && nothing, () => onDone());
-  if (asked.length > 0) return <Ask app={app} accounts={asked} before={before} actions={actions} onDone={onDone} />;
+  if (asked && !nothing) return <Ask app={app} asked={asked} before={before} actions={actions} onDone={onDone} />;
   return (
     <SettingsPage title={app.name} {...(actions ? { actions } : {})}>
       {nothing && !before ? (
         <EmptyState size="inline" title={t("workspaceApps.lending.asksNothing")} />
-      ) : error && !data ? (
-        <LoadFailed onRetry={() => void refetch()} />
+      ) : error && !asked ? (
+        <LoadFailed onRetry={refetch} />
       ) : (
         <SkeletonList rows={3} />
       )}
@@ -76,23 +75,23 @@ export function Lending({
 
 function Ask({
   app,
-  accounts,
+  asked,
   before,
   actions,
   onDone,
 }: {
   app: App;
-  accounts: OwnAccount[];
+  asked: Asked;
   before: boolean;
   actions: HeaderAction[] | undefined;
   onDone: (at?: string | null) => void;
 }) {
   const { t } = useTranslation();
-  const hand = useLendingHand(t, useOrgId(), app, accounts, onDone);
+  const hand = useLendingHand(t, useOrgId(), app, asked, onDone);
   /** The ones that went to be connected, each on a screen over this one. */
   const [sent, setSent] = useState<string[]>([]);
   const onTop = useIsFocused();
-  const isConnected = (name: string) => accounts.find(({ account }) => account === name)?.state === "connected";
+  const isConnected = (name: string) => asked.accounts.find(({ account }) => account === name)?.state === "connected";
   // Back here with all of them connected, or given meanwhile on another device: there is nothing left to ask.
   const over = (sent.length > 0 && sent.every(isConnected)) || (before && hand.settled);
   useOnceSo(onTop && !hand.busy && over, () => onDone(hand.signsAt));
@@ -128,7 +127,7 @@ function Ask({
       <GroupedList>
         <GroupedRow
           leading={<AppMark color={workspaceAppColor(app.id)} name={app.name} size={ROW_TILE} />}
-          label={lendingTitle(t, app.name, accounts.length)}
+          label={lendingTitle(t, app.name, asked)}
           labelLines={0}
           sub={t("workspaceApps.oneOf")}
         />
@@ -136,7 +135,7 @@ function Ask({
       <Gap />
       <GroupedList>
         {hand.rows.map((row) => (
-          <Row key={row.account.account} app={app} row={row} hand={hand} />
+          <Row key={row.id} app={app} row={row} hand={hand} />
         ))}
       </GroupedList>
       {hand.failed ? (
@@ -151,28 +150,51 @@ function Ask({
   );
 }
 
-function Row({ app, row: { account, lines, boxed, on, away }, hand }: { app: App; row: LendRow; hand: LendingHand }) {
+function Row({ app, row, hand }: { app: App; row: LendRow; hand: LendingHand }) {
   const { t } = useTranslation();
-  const name = account.account;
-  const words = (whenAway: boolean) => t(`workspaceApps.lending.${whenAway ? "away" : "inUse"}`);
-  const said = t("workspaceApps.lending.when", { app: app.name, account: name });
-  const pick = async () => {
-    const picked = await pickOne({
-      title: said,
-      value: String(away),
-      options: [false, true].map((level) => ({ key: String(level), label: words(level) })),
-    });
-    if (picked) hand.choose(name, picked === "true");
-  };
+  const { id, title, lines, boxed, on, away, history } = row;
+  /** One of its two choices of two, as a button that says how it is and opens both. */
+  const choice = (said: string, now: boolean, words: (yes: boolean) => string, choose: (yes: boolean) => void) => ({
+    label: words(now),
+    said,
+    disabled: !on,
+    onPress: () =>
+      void pickOne({
+        title: said,
+        value: String(now),
+        options: [false, true].map((yes) => ({ key: String(yes), label: words(yes) })),
+      }).then((picked) => {
+        if (picked) choose(picked === "true");
+      }),
+  });
   return (
-    <GroupedRow
-      label={name}
-      labelLines={0}
-      sub={lines.join("\n")}
-      subLines={0}
-      {...(boxed ? { checked: on, many: true, onPress: () => hand.tick(name, !on) } : {})}
-      action={{ label: words(away), said, disabled: !on, onPress: () => void pick() }}
-    />
+    <>
+      <GroupedRow
+        label={title}
+        labelLines={0}
+        sub={lines.join("\n")}
+        subLines={0}
+        {...(boxed ? { checked: on, many: true, onPress: () => hand.tick(id, !on) } : {})}
+        action={choice(
+          t("workspaceApps.lending.when", { app: app.name, account: title }),
+          away,
+          (yes) => t(`workspaceApps.lending.${yes ? "away" : "inUse"}`),
+          (yes) => hand.choose(id, yes),
+        )}
+      />
+      {history === null ? null : (
+        <GroupedRow
+          label={t("workspaceApps.reach.howFar", { label: title })}
+          labelLines={0}
+          action={choice(
+            t("workspaceApps.reach.howFar", { label: title }),
+            history,
+            (yes) => t(`workspaceApps.reach.${yes ? "history" : "fromNow"}`),
+            hand.readHistory,
+          )}
+        />
+      )}
+    </>
   );
 }
 

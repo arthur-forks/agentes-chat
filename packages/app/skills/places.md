@@ -127,6 +127,8 @@ The app reads as itself, so **whatever it shows is seen by everyone who uses the
 `ctx.workspace.canSee(ctx.caller.person.id, …)` first, with `{ need }`, `{ file }`, `{ page }` or `{ task }`. It says
 whether that person may see it in the workspace themselves. `ctx.workspace.people()` lists whom the app is open to.
 
+What one person sees and the app was given no place for is read in their name, once they let it (`views.md`).
+
 `ctx.workspace.search(words)` looks in the app's places and nowhere else, and says in `need` where it found each. It
 finds 30 at most, the best first.
 
@@ -146,4 +148,3 @@ sentence for each in their language.
 ## What can't be done yet
 
 - `need.agent`, `need.person`, `need.browser` and `need.directory` keep a Version from going live too.
-- `ctx.workspace.as` and `lent`, what one person sees, throw.

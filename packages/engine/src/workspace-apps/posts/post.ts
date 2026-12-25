@@ -18,7 +18,7 @@ import { holdApp, keepReceipt, receiptOf } from "../executions/state";
 import { dropUnheard } from "../messages/state";
 import type { PlaceNeed } from "../places/approved";
 import type { AppPlacesDeps } from "../places/ask";
-import { AS_ITSELF, type BoundPlace, placeFor } from "../places/readable";
+import { type BoundPlace, placeFor } from "../places/readable";
 import { type Copy, copyFiles, dropCopies, keepCopies } from "./copies";
 
 const {
@@ -95,7 +95,7 @@ async function placeToPost(
     .from(places)
     .where(and(eq(places.appId, app.id), eq(places.need, declared.need)))
     .for("share");
-  const place = await placeFor(tx, app, AS_ITSELF, declared);
+  const place = await placeFor(tx, app, declared);
   if (!place.posts || !place.channelId) throw refusal("not_bound", { what: declared.need });
   return { ...place, channelId: place.channelId };
 }

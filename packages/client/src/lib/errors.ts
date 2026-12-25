@@ -129,6 +129,10 @@ const KNOWN = {
   "workspace_app.listener_not_live": "errors.workspaceApps.listenerNotLive",
   "workspace_app.listener_keys": "errors.workspaceApps.listenerKeys",
   "workspace_app.listener_keys_workspace": "errors.workspaceApps.listenerKeysWorkspace",
+  // What a person lets one read in their name (ADR 0409).
+  "workspace_app.view_not_asked": "errors.said.changed",
+  "workspace_app.views_full": "errors.workspaceApps.viewsFull",
+  "workspace_app.no_view": "errors.said.gone",
   // A place of the workspace it reads, and a file shared with it (ADR 0409).
   "workspace_app.not_in_channel": "errors.workspaceApps.notInChannel",
   "workspace_app.private_places": "errors.workspaceApps.privatePlaces",

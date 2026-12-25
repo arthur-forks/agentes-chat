@@ -114,7 +114,7 @@ export function useChange(app: string) {
   const askAgain = (
     what: Pick<
       Parameters<typeof mutate>[0],
-      "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain"
+      "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain" | "viewAgain"
     >,
   ) =>
     mutate(what, {

@@ -5,7 +5,7 @@ import { type DurableRuntime, describe, durableHandle, runDurable } from "./dura
 import { filesWith } from "./files";
 import { type AppErrors, type CopyStart, listenersOf, runListener } from "./listeners";
 import { notificationsWith } from "./notifications";
-import { needsOf, workspace } from "./places";
+import { needsOf, workspaceOf } from "./places";
 import { sqlWith } from "./sql";
 import type { AccountChange, App, ApprovalAnswer, Caller, Ctx, Firing, Message, StepCtx, Tool } from "./types";
 import { runWebhook, type SentCall, webhooksOf } from "./webhooks";
@@ -93,7 +93,7 @@ export function serve(app: App | undefined) {
       notifications,
       openSocket,
       needs: needsOf(app?.app?.needs, nthOf),
-      workspace,
+      workspace: workspaceOf(nthOf),
       ...more,
     };
     for (const { path, tool } of tools.values()) {

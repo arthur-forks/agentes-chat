@@ -785,6 +785,11 @@ export const APP_MESSAGE_DAYS = 7;
 /** Days of counts of an app's reads that are kept: what its Reach tab draws, and one more. */
 export const APP_READ_DAYS_KEPT = 15;
 
+/** Lent views of one app: the people whose name it may read in (ADR 0409 §7). Chosen, not yet measured. */
+export const APP_VIEWS = 200;
+/** Days that a person's own list of what an app read in their name goes back. Chosen, not yet measured. */
+export const APP_VIEW_READ_DAYS_KEPT = 90;
+
 /*
  * What apps use, counted (ADR 0413 §3). Its times are chosen, not yet measured.
  */

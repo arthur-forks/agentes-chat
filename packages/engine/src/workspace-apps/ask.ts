@@ -69,6 +69,8 @@ export interface AppAsking extends AccountsAsking {
   hosts: readonly AppHost[];
   /** The places of the workspace that it declares. */
   places: readonly PlaceNeed[];
+  /** Whether it asks people for a Lent view. */
+  asksViews: boolean;
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
   /** What the handler that asks was given: how what it starts ends says how that did. */

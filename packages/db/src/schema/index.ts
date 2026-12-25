@@ -53,5 +53,6 @@ export * from "./workspace-app-schedules";
 export * from "./workspace-app-sign-in";
 export * from "./workspace-app-stored-files";
 export * from "./workspace-app-usage";
+export * from "./workspace-app-views";
 export * from "./workspace-app-webhooks";
 export * from "./workspace-apps";

@@ -881,6 +881,8 @@ const PLAIN_LINE = new Set([
   "wiki.no_free_slug",
   // Workspace apps (ADR 0412): only an agent's `create_app`, `read_app`, `change_app` and `share_app` meet these, and it tells the
   // person in its own words. No screen names, renames or changes an app; one that does words what it can meet.
+  // A page of a list, which the apps ask for by what the server gave them.
+  "workspace_app.bad_cursor",
   "workspace_app.handle_fixed",
   "workspace_app.handle_taken",
   "workspace_app.invalid_change",

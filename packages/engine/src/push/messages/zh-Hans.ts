@@ -103,6 +103,7 @@ export const strings: Partial<PushStrings> = {
   appAccountsTitle: (app, n) => `${app} 有 ${n} 个账号需要重新连接`,
   appAccountHostTitle: (account, app) => `${app} 请求在新地址使用你的账号 ${account}`,
   appAccountNewTitle: (account, app) => `${app} 请求同时使用你的账号 ${account}`,
+  appViewTitle: (app) => `${app} 请求以你的名义读取`,
   appNoticesWait: (n) => `有 ${n} 件事在等你`,
   joinRequestTitle: (name, org) => `${name} 请求加入 ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} 推荐 ${name} 加入 ${org}`,

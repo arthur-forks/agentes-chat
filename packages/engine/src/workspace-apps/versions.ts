@@ -64,6 +64,7 @@ import { secretProblems } from "./secrets";
 import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { assertAppCanWork, notePauses } from "./standing";
+import { viewToApprove } from "./views/approved";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
 import { haltUndeclared } from "./webhooks/state";
 
@@ -154,8 +155,8 @@ export type AppSubmissionAnswer =
 
 /** Something a Version declares that a person has to approve before it is live. `name`: as its code calls it, or a host. */
 export interface WaitsForPiece {
-  kind: "account" | "host" | "need" | "webhook" | "listener";
-  /** Null: any public site. */
+  kind: "account" | "host" | "need" | "webhook" | "listener" | "view";
+  /** Null: any public site, or what of the workspace each person sees. */
   name: string | null;
   /** Of a Need: which, and what the app says it is for. */
   need?: { is: string; label: string };
@@ -169,7 +170,7 @@ export interface WaitsForPiece {
 
 /**
  * What holds a Version back until a person approves it (ADR 0401 §3): of what its Declaration reaches, whatever isn't
- * among the `approved` accounts, hosts, places, webhooks and Listeners. The one rule for it, asked anew each time, for either may be taken back at any
+ * among the `approved` accounts, hosts, places, webhooks and Listeners, and that it may ask people for what they see. The one rule for it, asked anew each time, for either may be taken back at any
  * time. Its tools are none, since the agent that builds for the owner needs no approval to call them, and nor is an account
  * that nobody connected yet: that comes after (ADR 0408 §7).
  */
@@ -198,6 +199,7 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
       ...(unsigned ? { unsigned } : {}),
     })),
     ...listenersToApprove(declaration, approved.listeners).map((name) => ({ kind: "listener" as const, name })),
+    ...(viewToApprove(declaration, approved.view) ? [{ kind: "view" as const, name: null }] : []),
   ];
 }
 /** What a Version waits for as its app stands now. */
@@ -207,7 +209,7 @@ export const waitsNow = async (db: Executor, { appId, declaration }: Pick<AppVer
 /** Of these, what an app's request can't ask for yet. While a Version waits for any, nothing is asked: it wouldn't do. */
 export const notAskable = (waits: readonly WaitsForPiece[]) =>
   waits.filter(({ kind, unserved }) => unserved || !ASKABLE.has(kind));
-const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need", "listener"]);
+const ASKABLE = new Set<WaitsForPiece["kind"]>(["host", "account", "webhook", "need", "listener", "view"]);
 
 /** The same in words for an agent, a line each. */
 export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
@@ -219,6 +221,7 @@ export const waitsInWords = (waits: readonly WaitsForPiece[]): string[] =>
         : `the outside host ${name}${postReads ? ", whose POST only reads" : ""}`;
     if (kind === "need") return `the Need "${name}" (${need?.is}: ${need?.label})`;
     if (kind === "webhook") return `the App webhook "${name}"${unsigned ? ", whose calls nobody checks" : ""}`;
+    if (kind === "view") return "that it may ask people to lend it what they see of the workspace (lentView)";
     return `the Listener "${name}"`;
   });
 

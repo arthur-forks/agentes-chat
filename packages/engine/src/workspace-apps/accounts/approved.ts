@@ -9,6 +9,7 @@ import { approvedListeners } from "../listeners/approved";
 import { type ApprovedPlace, approvedPlaces } from "../places/approved";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import type { AppVersion } from "../versions";
+import { isViewApproved } from "../views/approved";
 import { approvedWebhooks, type WebhookReach } from "../webhooks/approved";
 
 const { workspaceAppAccountReach } = schema;
@@ -104,16 +105,19 @@ export interface ApprovedReach {
   places: ApprovedPlace[];
   /** The Listeners it may keep running. */
   listeners: string[];
+  /** Whether it may ask people for what they see (ADR 0409 §7). */
+  view: boolean;
 }
 export async function approvedReach(db: Executor, appId: string): Promise<ApprovedReach> {
-  const [hosts, accounts, webhooks, places, listeners] = await Promise.all([
+  const [hosts, accounts, webhooks, places, listeners, view] = await Promise.all([
     approvedHosts(db, appId),
     approvedAccounts(db, appId),
     approvedWebhooks(db, appId),
     approvedPlaces(db, appId),
     approvedListeners(db, appId),
+    isViewApproved(db, appId),
   ]);
-  return { hosts, accounts, webhooks, places, listeners };
+  return { hosts, accounts, webhooks, places, listeners, view };
 }
 
 /** An account nobody approved as it is declared. `adds`: what is new of one that was approved for less. */

@@ -156,7 +156,9 @@ const Activity = z
               kind: z
                 .literal("taken_back")
                 .openapi({ description: "A place taken back: its code failed as it was told, so it may keep copies" }),
-              need: z.string().openapi({ description: "Its name in the app" }),
+              need: z.string().nullable().openapi({
+                description: "Its name in the app. `null`: what somebody let it read in their name",
+              }),
               since: z.date(),
               failure: AppFailure.nullable(),
             }),

@@ -26,7 +26,8 @@ import type { RefOf } from "./app-files/refs";
 import { type AppPageAsking, type AppPageDeps, appClosedTo, openAppTo } from "./page";
 import { declaredPlaces } from "./places/approved";
 import { readsItem } from "./places/read";
-import { AS_ITSELF, placeFor } from "./places/readable";
+import { placeFor } from "./places/readable";
+import { viewOf } from "./places/view";
 import { type AppStanding, appHeld, isAppHeld } from "./standing";
 import { piecesWhile } from "./while-allowed";
 
@@ -71,7 +72,8 @@ type Its = { name: string; type: string; size: number } & (
 );
 
 /** The file, if it is still the one that was shown. */
-async function fileOf(deps: AppPageDeps, { app, version, isPaused }: Opened, of: RefOf): Promise<Its> {
+async function fileOf(deps: AppPageDeps, its: Opened, of: RefOf): Promise<Its> {
+  const { app, isPaused } = its;
   if ("own" in of) {
     const row = await fileNow(deps.db, app, of.own);
     if (!row) throw gone();
@@ -80,20 +82,27 @@ async function fileOf(deps: AppPageDeps, { app, version, isPaused }: Opened, of:
   if ("folder" in of) throw gone();
   // A Paused app keeps what is its own in sight, and reads nothing of the workspace.
   if (isPaused) throw paused();
-  if (!(await readsPlace(deps, { app, version }, of))) throw gone();
+  if (!(await readsPlace(deps, its, of))) throw gone();
   const file = deps.places ? await fileForApp(deps.places, app.orgId, of.file) : null;
   if (!file) throw gone();
   return { ...file, size: "stored" in file ? file.stored.size : file.body.byteLength };
 }
 async function readsPlace(
   { db }: AppPageDeps,
-  { app, version }: Pick<Opened, "app" | "version">,
-  { need, file }: { need: string; file: string },
+  { app, version, viewer }: Pick<Opened, "app" | "version" | "viewer">,
+  of: Exclude<RefOf, { own: string } | { folder: string }>,
 ): Promise<boolean> {
+  const { file } = of;
+  if ("as" in of) {
+    // As the page's code would read it for whoever looks now: in their own name alone.
+    const view = version?.declaration.lentView && (await viewOf(db, app, { via: "page", person: viewer }, of.as));
+    return !!view && readsItem(db, app, { kind: "view", view, channelId: null }, "file", file);
+  }
+  const { need } = of;
   const declared = version && declaredPlaces(version.declaration).find((one) => one.need === need);
   if (!declared) return false;
   try {
-    return await readsItem(db, app, await placeFor(db, app, AS_ITSELF, declared), "file", file);
+    return await readsItem(db, app, await placeFor(db, app, declared), "file", file);
   } catch (error) {
     if (error instanceof AppRefusal) return false;
     throw error;
@@ -108,10 +117,10 @@ export async function openPageFile(deps: AppPageDeps, asking: AppPageAsking, ref
   const refused = async () => {
     const closed = await appClosedTo(deps.db, asking);
     if (closed) return closed;
-    const { app, version, standing } = await openAppTo(deps.db, asking);
+    const { app, version, viewer, standing } = await openAppTo(deps.db, asking);
     if (isAppHeld(standing)) return appHeld();
-    if (!("need" in of)) return null;
-    return standing.state === "live" && (await readsPlace(deps, { app, version }, of)) ? null : gone();
+    if ("own" in of || "folder" in of) return null;
+    return standing.state === "live" && (await readsPlace(deps, { app, version, viewer }, of)) ? null : gone();
   };
   const { name, type, size } = file;
   return {

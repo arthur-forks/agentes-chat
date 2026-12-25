@@ -55,6 +55,7 @@ import {
   fireDueRoutines,
   forgetReads,
   forgetTouched,
+  forgetViewReads,
   type GitHubPollDeps,
   heldByMemory,
   isHandback,
@@ -787,6 +788,7 @@ export function startWorkers(deps: WorkerDeps) {
       if (!(await sweepsHere(db, deps.role))) return;
       await forgetTouched(db);
       await forgetReads(db);
+      await forgetViewReads(db);
     });
     every("appFiles", WORKER_INTERVALS_MS.appFiles, async () => {
       if (await sweepsHere(db, deps.role)) await sweepLostAppFiles(db);

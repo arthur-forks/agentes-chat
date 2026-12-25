@@ -1,5 +1,5 @@
 import { and, type Executor, eq, inArray, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
-import { maySql } from "./permissions";
+import { administersSql } from "./task-access";
 
 const { wikiPages, wikiLinks, channels, channelMembers, organizationMembers } = schema;
 
@@ -32,11 +32,11 @@ export interface ResolvedWikiLink {
 /**
  * Whether the person `userId` sees a wiki page, as a condition over `wiki_pages` (ADR 0023 addendum, ADR 0151): an open
  * page, or a restricted one they administer the workspace of, hold one of its audience roles or are named in. `userId`
- * may be a column, to ask it for every row of another table.
+ * may be a column, to ask it for every row of another table. `asAdmin` false: as anyone else would see it.
  */
-export function wikiPageVisibleSql(userId: string | SQL) {
+export function wikiPageVisibleSql(userId: string | SQL, asAdmin = true) {
   return sql<boolean>`(not ${wikiPages.restricted} or ${userId} = any(${wikiPages.audienceUserIds})
-    or ${maySql(wikiPages.orgId, userId, "administrator")}
+    or ${administersSql(wikiPages.orgId, userId, asAdmin)}
     or exists (select 1 from organization_member_roles vr
       where vr.org_id = ${wikiPages.orgId} and vr.user_id = ${userId} and vr.role_id = any(${wikiPages.audienceRoleIds})))`;
 }

@@ -46356,6 +46356,9 @@
   "errors.workspaceApps.listenerKeysWorkspace": {
     "value": "The workspace's apps keep at most {{max}} Listeners running. Stop one first."
   },
+  "errors.workspaceApps.viewsFull": {
+    "value": "This app already reads in the names of {{max}} people, the most it may."
+  },
   "errors.workspaceApps.notInChannel": {
     "value": "Only a member of that channel who manages apps can do this."
   },
@@ -50756,6 +50759,9 @@
   "audit.change.workspaceAppReach.places.wiki": {
     "value": "the wiki"
   },
+  "audit.change.workspaceAppReach.places.view": {
+    "value": "what people can see, in their name"
+  },
   "audit.change.workspaceAppReach.notifyRequested": {
     "value": "Asked to let the Workspace app {{app}} notify {{who}}"
   },
@@ -50830,6 +50836,18 @@
   },
   "audit.change.workspaceAppOwnAccount.reach": {
     "value": "Removed a person's own account {{account}} from the Workspace app {{app}}, which may not use it any more"
+  },
+  "audit.change.workspaceAppOwnView.inUse": {
+    "value": "Let the Workspace app {{app}} read in their name while they use it"
+  },
+  "audit.change.workspaceAppOwnView.away": {
+    "value": "Let the Workspace app {{app}} read in their name, also when they're away"
+  },
+  "audit.change.workspaceAppOwnView.takenBack": {
+    "value": "Stopped the Workspace app {{app}} reading in their name"
+  },
+  "audit.change.workspaceAppOwnView.ended": {
+    "value": "Stopped the Workspace app {{app}} reading in a person's name"
   },
   "audit.change.workspaceAppSignInClient.saved": {
     "value": "Saved the Sign-in client for {{host}}"
@@ -69045,6 +69063,9 @@
   "workspaceApps.refusals.notLentAccount": {
     "value": "You have not let this app use your account {{what}}."
   },
+  "workspaceApps.refusals.notLentView": {
+    "value": "You have not let this app read the workspace in your name."
+  },
   "workspaceApps.refusals.needsApproval": {
     "value": "{{what}} is not approved yet."
   },
@@ -69514,7 +69535,7 @@
     "value": "Your accounts"
   },
   "workspaceApps.lending.asksNothing": {
-    "value": "This app asks for no account of yours."
+    "value": "This app asks for nothing of yours."
   },
   "workspaceApps.lending.notLent": {
     "value": "You don't lend it. The app asks for it on its page."
@@ -69539,6 +69560,78 @@
   },
   "workspaceApps.lending.takingLine": {
     "value": "{{app}} stops using it now, and what you filled in is deleted. Copies of what it read may remain where the app kept them."
+  },
+  "workspaceApps.lending.view.title": {
+    "value": "Let {{app}} read in your name?"
+  },
+  "workspaceApps.lending.view.both": {
+    "value": "What {{app}} asks of you"
+  },
+  "workspaceApps.lending.view.name": {
+    "value": "What you can see"
+  },
+  "workspaceApps.lending.view.line": {
+    "value": "It reads what you yourself can see, short of your direct conversations. It only reads, and you can take this back."
+  },
+  "workspaceApps.lending.view.strip": {
+    "value": "{{app}} reads nothing of the workspace in your name. Some of this page stays empty."
+  },
+  "workspaceApps.lending.view.notice": {
+    "value": "{{name}} asks to read in your name"
+  },
+  "workspaceApps.lending.view.holds": {
+    "value": "Reads in your name"
+  },
+  "workspaceApps.lending.view.taking": {
+    "value": "Stop {{app}} reading in your name?"
+  },
+  "workspaceApps.lending.view.takingLine": {
+    "value": "It stops reading at once. Copies it already made may remain in its data."
+  },
+  "workspaceApps.lending.view.closed": {
+    "value": "This app isn't open to you any more."
+  },
+  "workspaceApps.lending.view.reads": {
+    "value": "What it read in your name"
+  },
+  "workspaceApps.lending.view.readsHint": {
+    "value": "The last 90 days. Only you can see this."
+  },
+  "workspaceApps.lending.view.readsNone": {
+    "value": "It read nothing in your name in the last 90 days."
+  },
+  "workspaceApps.lending.view.readsNoneLike": {
+    "value": "It read nothing like this in your name."
+  },
+  "workspaceApps.lending.view.find": {
+    "value": "Search by channel or by what started it"
+  },
+  "workspaceApps.lending.view.channels": {
+    "value": "The list of your channels"
+  },
+  "workspaceApps.lending.view.left": {
+    "value": "A channel you are no longer in"
+  },
+  "workspaceApps.lending.view.amount": {
+    "value": "Items: {{items}}. Reads: {{reads}}."
+  },
+  "workspaceApps.lending.view.using": {
+    "value": "While you used it"
+  },
+  "workspaceApps.lending.view.away": {
+    "value": "While you were away: {{by}}"
+  },
+  "workspaceApps.lending.view.message": {
+    "value": "A new message"
+  },
+  "workspaceApps.lending.view.last": {
+    "value": "Last read"
+  },
+  "workspaceApps.lending.view.ended": {
+    "value": "How it ended"
+  },
+  "workspaceApps.lending.view.amounts": {
+    "value": "How much"
   },
   "workspaceApps.signIn.go": {
     "value": "Sign in at {{host}}"
@@ -70878,6 +70971,15 @@
   "workspaceApps.reads.hereHistory": {
     "value": "Reads the whole history"
   },
+  "workspaceApps.reads.hereLent": {
+    "value": "In the name of {{names}}"
+  },
+  "workspaceApps.reads.lent": {
+    "value": "People who let it: {{total}}"
+  },
+  "workspaceApps.reads.lentAsk": {
+    "value": "Stop {{name}} reading in people's names?"
+  },
   "workspaceApps.posts.badge": {
     "value": "App"
   },
@@ -71352,6 +71454,12 @@
   "workspaceApps.reach.wikiLine": {
     "value": "The pages everyone in the workspace can open."
   },
+  "workspaceApps.reach.view": {
+    "value": "It can ask people to let it read in their name"
+  },
+  "workspaceApps.reach.viewLine": {
+    "value": "What each of them can see, short of their direct conversations. Each person decides for themselves."
+  },
   "workspaceApps.reach.pickChannel": {
     "value": "Pick a channel"
   },
@@ -71621,6 +71729,9 @@
   },
   "workspaceApps.versions.kind.wiki": {
     "value": "Wiki"
+  },
+  "workspaceApps.versions.kind.view": {
+    "value": "Reads in people's names"
   },
   "workspaceApps.versions.kind.name": {
     "value": "Name"

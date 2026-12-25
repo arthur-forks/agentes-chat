@@ -37,6 +37,7 @@ import { isUpdating } from "../migrations";
 import { declaredPlaces } from "../places/approved";
 import { actsSql } from "../standing";
 import { appVersionProgram, versionOf } from "../versions";
+import { declaredView } from "../views/approved";
 import { withoutAddresses } from "../webhooks/address";
 import { keepLooking } from "../while-allowed";
 import { executionAccounts } from "./accounts";
@@ -224,6 +225,7 @@ async function call(
     called: { kind: step ? "step" : "body", name: ex.name },
     hosts: declaredHosts(version.declaration),
     places: declaredPlaces(version.declaration),
+    asksViews: declaredView(version.declaration) !== null,
     step: step ? { execution: ex.id, step: step.id, claim: work.claim } : undefined,
     wrote: (more) => addChanges(changes, more),
     over: over.signal,

@@ -33,6 +33,8 @@ import {
   type WorkspaceAppTool,
   type WorkspaceAppTools,
   type WorkspaceAppUsage,
+  type WorkspaceAppView,
+  type WorkspaceAppViewRead,
 } from "@agenteschat/client";
 import { createFakeAppSignIn, type FakeAppSignIn } from "./app-sign-in";
 import { createFakeExecutions, type FakeAppActivity } from "./workspace-app-executions";
@@ -273,9 +275,42 @@ export interface FakeAppAccess extends WorkspaceAppAccess {
   sockets?: FakeSocket[];
   /** What its own check of an account says against what was filled in. */
   check?: (given: WorkspaceAppAccountConnect) => WorkspaceAppAccountConnected["check"];
-  /** The accounts of my own I said "Not now" to. */
+  /** The accounts of my own I said "Not now" to, and `VIEW_ANSWERED` once I answered for what I can see. */
   answered?: string[];
+  /** What I let it read in my name. Absent: it asks for no such thing. */
+  mine?: WorkspaceAppView;
+  /** What it read in my name, the newest first. */
+  inMyName?: WorkspaceAppViewRead[];
+  /** It is open to me no more, and I still have what it read in my name. */
+  closed?: boolean;
 }
+export const VIEW_ANSWERED = "@view";
+/** An app that asks to read in my name, which I let it with `lent`. */
+export const fakeAppView = (over: Partial<WorkspaceAppView> = {}): WorkspaceAppView => ({
+  label: "Finding old orders",
+  lent: null,
+  takenBackAt: null,
+  ...over,
+});
+export const fakeLentView = (over: Partial<NonNullable<WorkspaceAppView["lent"]>> = {}): WorkspaceAppView =>
+  fakeAppView({
+    lent: {
+      ...{ away: false, history: false, readsFrom: "2026-12-20T12:00:00.000Z", lentAt: "2026-12-20T12:00:00.000Z" },
+      ...over,
+    },
+  });
+let viewReads = 0;
+export const fakeViewRead = (over: Partial<WorkspaceAppViewRead> = {}): WorkspaceAppViewRead => ({
+  id: `read-${++viewReads}`,
+  day: "2026-12-23",
+  lastAt: "2026-12-23T13:44:00.000Z",
+  kind: "channel",
+  channel: { id: "c-sales", name: "sales" },
+  reads: 3,
+  items: 120,
+  away: null,
+  ...over,
+});
 const EVERYONE: WorkspaceAppReachPiece = {
   id: "audience:everyone",
   kind: "audience",
@@ -353,7 +388,7 @@ export const fakeOwnAccount = (
 ): WorkspaceAppAccount =>
   fakeAppAccount(account, { ...over, own: { away: false, newHosts: [], takenBackAt: null, ...own } });
 /** What the server says of mine as I open the app: a card while something was never answered, else a strip. */
-function lendingOf({ held = [], answered = [] }: FakeAppAccess): WorkspaceAppLending | null {
+function lendingOf({ held = [], answered = [], mine }: FakeAppAccess): WorkspaceAppLending | null {
   type Lack = Pick<WorkspaceAppLending, "account" | "why">;
   const lacks = held.flatMap(({ account, own, state, why, approved, used }): Lack[] => {
     if (!own || !approved || !used) return [];
@@ -361,8 +396,9 @@ function lendingOf({ held = [], answered = [] }: FakeAppAccess): WorkspaceAppLen
     if (state === "connected") return own.newHosts.length > 0 ? [{ account, why: "new_host" }] : [];
     return [{ account, why: state === "not_connected" ? "not_lent" : "needs_reconnect" }];
   });
+  if (mine && mine.label !== null && !mine.lent) lacks.push({ account: null, why: "not_lent" });
   const [first] = lacks;
-  const card = lacks.some(({ account, why }) => why === "not_lent" && !answered.includes(account));
+  const card = lacks.some(({ account, why }) => why === "not_lent" && !answered.includes(account ?? VIEW_ANSWERED));
   return first ? { shows: card ? "card" : "strip", ...first } : null;
 }
 export const fakeAccountField = (
@@ -492,6 +528,10 @@ function createFakeReach(
   | "lendAccount"
   | "takeBackAccount"
   | "answerLending"
+  | "view"
+  | "lendView"
+  | "takeBackView"
+  | "viewReads"
   | "accountItems"
   | "request"
   | "requestSkill"
@@ -509,6 +549,8 @@ function createFakeReach(
     keys: ______,
     hooks: __,
     answered: ___,
+    mine: _______,
+    inMyName: ________,
     runs: ____,
     sockets: _____,
     timed = [],
@@ -577,7 +619,16 @@ function createFakeReach(
       access.accountsMissing.push(...taken.flatMap((one) => (one.used ? [{ ...one, asked: false }] : [])));
       const wanted = access.accountsMissing.filter(({ account }) => change.accountsAgain?.includes(account));
       for (const one of wanted) one.asked = true;
+      const { view } = access;
+      if (change.viewOut && view) {
+        access.view = null;
+        if (view.used) access.viewMissing = { label: view.label ?? "", asked: false };
+      }
+      if (change.viewAgain && access.viewMissing) access.viewMissing.asked = true;
       const pieces: WorkspaceAppReachPiece[] = [
+        ...(change.viewAgain && access.viewMissing
+          ? [{ id: "view", kind: "view" as const, label: access.viewMissing.label }]
+          : []),
         ...wanted.map(({ account, hosts }) => fakeAccountPiece(account, { hosts })),
         ...wider,
         ...(change.tools ? [fakeToolPiece("orders.list")] : []),
@@ -650,10 +701,45 @@ function createFakeReach(
       access.answered = [...(access.answered ?? []), account];
       return structuredClone(access.held ?? []);
     },
-    answerLending: async (orgId, app, accounts) => {
-      log("workspaceApps.answerLending", orgId, app, accounts);
+    answerLending: async (orgId, app, asked) => {
+      log("workspaceApps.answerLending", orgId, app, asked);
       const access = accessOf(app);
-      access.answered = [...(access.answered ?? []), ...accounts];
+      access.answered = [...(access.answered ?? []), ...asked.accounts, ...(asked.view ? [VIEW_ANSWERED] : [])];
+    },
+    view: async (orgId, app) => {
+      log("workspaceApps.view", orgId, app);
+      return structuredClone(accessOf(app).mine ?? fakeAppView({ label: null }));
+    },
+    lendView: async (orgId, app, lends) => {
+      log("workspaceApps.lendView", orgId, app, lends);
+      const refused = refusal();
+      if (refused) throw refused;
+      const access = accessOf(app);
+      const at = new Date().toISOString();
+      access.mine = {
+        ...(access.mine ?? fakeAppView()),
+        lent: { readsFrom: at, lentAt: at, ...lends },
+        takenBackAt: null,
+      };
+      return structuredClone(access.mine);
+    },
+    takeBackView: async (orgId, app) => {
+      log("workspaceApps.takeBackView", orgId, app);
+      const access = accessOf(app);
+      access.mine = { ...(access.mine ?? fakeAppView()), lent: null, takenBackAt: new Date().toISOString() };
+      access.answered = [...(access.answered ?? []), VIEW_ANSWERED];
+      return structuredClone(access.mine);
+    },
+    viewReads: async (orgId, app, { kind, search = "", after }) => {
+      log("workspaceApps.viewReads", orgId, app, { kind, search, after });
+      const found = (accessOf(app).inMyName ?? []).filter(
+        (one) =>
+          (!kind || one.kind === kind) &&
+          `${one.channel?.name ?? ""} ${one.away?.name ?? ""}`.toLowerCase().includes(search.toLowerCase()),
+      );
+      const from = Number(after ?? 0);
+      const to = from + 50;
+      return structuredClone({ reads: found.slice(from, to), next: found.length > to ? String(to) : null });
     },
     accountItems: async () => structuredClone(items()),
     request: async (orgId, id) => {
@@ -765,7 +851,9 @@ export function createFakeWorkspaceApps(
         list().apps.map(({ id, handle, name, muted = false }) => ({
           app: { id, handle, name },
           archived: false,
+          closed: accesses().find(({ app }) => app.id === id)?.closed ?? false,
           muted,
+          view: accesses().find(({ app }) => app.id === id)?.mine?.lent ?? null,
           accounts: (accesses().find(({ app }) => app.id === id)?.held ?? []).flatMap(({ account, own, state }) =>
             own && state !== "not_connected"
               ? [{ account, away: own.away, needsReconnect: state === "needs_reconnect" }]

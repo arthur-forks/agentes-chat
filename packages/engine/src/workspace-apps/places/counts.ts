@@ -6,11 +6,16 @@ import {
   type RateLimiter,
   retryInSeconds,
 } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, gte, lt, rowsOf, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, gte, lt, ne, rowsOf, schema, sql } from "@agenteschat/db";
 import type { AppRef } from "../database";
 import { refusal } from "../database/answers";
 
 const { workspaceAppReadDays: days } = schema;
+/**
+ * In the place of a Need, and the name of none: the reads through people's Lent views, which count toward the app's limits
+ * and are shown to nobody here. What was read in a person's name is theirs alone to read (`views/reads.ts`).
+ */
+export const IN_A_NAME = "*";
 const DAY_MS = 86_400_000;
 const dayOf = (at: Date) => at.toISOString().slice(0, 10);
 
@@ -50,7 +55,7 @@ export async function readsOf(db: Executor, app: Pick<AppRef, "id">, now = new D
   const rows = await db
     .select({ need: days.need, day: days.day, reads: days.reads })
     .from(days)
-    .where(and(eq(days.appId, app.id), gte(days.day, dayOf(new Date(first)))));
+    .where(and(eq(days.appId, app.id), gte(days.day, dayOf(new Date(first))), ne(days.need, IN_A_NAME)));
   const byNeed = new Map<string, number[]>();
   for (const { need, day, reads } of rows) {
     const its = byNeed.get(need) ?? new Array<number>(READS_SHOWN_DAYS).fill(0);

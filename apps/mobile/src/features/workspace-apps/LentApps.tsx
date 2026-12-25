@@ -1,4 +1,14 @@
-import { useMuteApp, useTakeBackAppAccount, useWorkspaceAppAccounts, type WorkspaceAppLent } from "@agenteschat/client";
+import {
+  keys,
+  useMuteApp,
+  useTakeBackAppAccount,
+  useTakeBackAppView,
+  useWorkspaceAppAccounts,
+  useWorkspaceAppView,
+  type WorkspaceAppAccount,
+  type WorkspaceAppLent,
+  type WorkspaceAppView,
+} from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
@@ -10,9 +20,12 @@ import {
   type OwnAccount,
   type OwnAccountRow,
   ownAccountRows,
+  ownViewRow,
+  THE_VIEW,
   takingLine,
   useLentApps,
 } from "@agenteschat/client/lib/workspace-app-lending";
+import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
@@ -39,6 +52,7 @@ import { appAccountHref, appLendHref, appPageHref, lentAppHref } from "../links/
 import { Gap, SettingsPage } from "../settings/parts";
 import { LoadFailed, NoResults } from "../shared/FirstUse";
 import { useOrgId } from "../shared/hooks";
+import { ViewReads } from "./ViewReads";
 
 /** Você › Workspace apps (ADR 0409 §8), as the web's tab: what each app holds of mine, each opening its own page. */
 export function LentAppsScreen() {
@@ -128,7 +142,10 @@ function LentRow({ one }: { one: WorkspaceAppLent }) {
   );
 }
 
-/** What one app holds of mine (ADR 0409 §8): my accounts in it, and whether it reaches my devices. `app`: its handle or id. */
+/**
+ * What one app holds of mine (ADR 0409 §8): whether it reads in my name, my accounts in it, whether it reaches my
+ * devices, and what it read. `app`: its handle or id.
+ */
 export function LentAppScreen({ app }: { app: string }) {
   const { t } = useTranslation();
   const { data, error, refetch } = useLentApps(useOrgId());
@@ -152,23 +169,27 @@ export function LentAppScreen({ app }: { app: string }) {
 }
 
 function Lent({
-  lent: { app, archived, muted },
+  lent: { app, archived, closed = false, muted },
   refetch,
 }: {
   lent: WorkspaceAppLent;
   refetch: () => Promise<unknown>;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const orgId = useOrgId();
-  const toast = useToast();
-  const mute = useMuteApp(orgId);
-  const accounts = useWorkspaceAppAccounts(orgId, app.id);
+  // One that is closed to me says nothing of itself any more, and holds nothing of mine.
+  const accounts = useWorkspaceAppAccounts(orgId, app.id, !closed);
+  const view = useWorkspaceAppView(orgId, app.id, !closed);
+  const qc = useQueryClient();
+  const refresh = () =>
+    Promise.all([
+      refetch(),
+      // Under the view, what was read through it.
+      qc.invalidateQueries({ queryKey: keys.workspaceAppView(orgId, app.id) }),
+      ...(closed ? [] : [accounts.refetch()]),
+    ]);
   return (
-    <SettingsPage
-      title={app.name}
-      subtitle={t("workspaceApps.lending.open")}
-      onRefresh={() => Promise.all([refetch(), accounts.refetch()])}
-    >
+    <SettingsPage title={app.name} subtitle={t("workspaceApps.lending.open")} onRefresh={refresh}>
       {archived ? (
         <>
           <Gap />
@@ -177,25 +198,23 @@ function Lent({
           </Notice>
         </>
       ) : null}
-      <GroupedHeader>{t("workspaceApps.lending.accounts")}</GroupedHeader>
-      <Accounts app={app} accounts={accounts} />
-      <GroupedHeader>{t("workspaceApps.lending.notices")}</GroupedHeader>
-      <GroupedList>
-        <GroupedRow
-          label={t("workspaceApps.notices.mute")}
-          labelLines={0}
-          sub={t("workspaceApps.lending.muteLine")}
-          subLines={0}
-          toggle={muted}
-          onPress={() =>
-            mute.mutate(
-              { id: app.id, muted: !muted },
-              { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) },
-            )
-          }
-        />
-      </GroupedList>
-      {archived ? null : (
+      {closed ? (
+        <>
+          <Gap />
+          <Notice icon="lock" style={styles.notice}>
+            {t("workspaceApps.lending.view.closed")}
+          </Notice>
+          <ViewReads app={app} asks />
+        </>
+      ) : accounts.data && view.data ? (
+        <Mine app={app} accounts={accounts.data} view={view.data} />
+      ) : accounts.error || view.error ? (
+        <LoadFailed onRetry={() => void refresh()} />
+      ) : (
+        <SkeletonList rows={3} />
+      )}
+      {closed ? null : <Notices id={app.id} muted={muted} />}
+      {archived || closed ? null : (
         <>
           <Gap />
           <GroupedList>
@@ -207,69 +226,116 @@ function Lent({
           </GroupedList>
         </>
       )}
+      {!closed && view.data ? <ViewReads app={app} asks={ownViewRow(t, i18n.language, view.data) !== null} /> : null}
     </SettingsPage>
   );
 }
 
-function Accounts({
-  app,
-  accounts: { data, error, refetch },
-}: {
-  app: WorkspaceAppLent["app"];
-  accounts: ReturnType<typeof useWorkspaceAppAccounts>;
-}) {
-  const { t, i18n } = useTranslation();
-  /** The one to take back: kept while its sheet leaves. */
-  const [taking, setTaking] = useState<{ account: OwnAccount; open: boolean } | null>(null);
-  if (!data) return error ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={2} />;
-  const rows = ownAccountRows(t, i18n.language, data);
-  if (rows.length === 0) return <EmptyState size="inline" title={t("workspaceApps.lending.asksNothing")} />;
-  const buttonOf = ({ account: { account }, act }: OwnAccountRow) => {
-    if (!act) return {};
-    const label = t(act === "change" ? "workspaceApps.accounts.change" : `workspaceApps.accounts.act.${act}`);
-    return {
-      action: {
-        label,
-        said: `${label}: ${account}`,
-        onPress: () => router.push(act === "change" ? appLendHref(app.id, account) : appAccountHref(app.id, account)),
-      },
-    };
-  };
+/** Whether its words reach my devices. */
+function Notices({ id, muted }: { id: string; muted: boolean }) {
+  const { t } = useTranslation();
+  const toast = useToast();
+  const mute = useMuteApp(useOrgId());
   return (
     <>
+      <GroupedHeader>{t("workspaceApps.lending.notices")}</GroupedHeader>
       <GroupedList>
-        {rows.map((row) => (
-          <GroupedRow
-            key={row.account.account}
-            label={row.account.account}
-            labelLines={0}
-            sub={row.lines.join("\n")}
-            subLines={0}
-            {...buttonOf(row)}
-            {...(row.held
-              ? {
-                  actions: {
-                    label: t("connectors.actionsName", { name: row.account.account }),
-                    items: [
-                      {
-                        icon: "trash" as const,
-                        label: t("workspaceApps.lending.takeBack"),
-                        destructive: true,
-                        onPress: () => setTaking({ account: row.account, open: true }),
-                      },
-                    ],
-                  },
-                }
-              : {})}
-          />
-        ))}
+        <GroupedRow
+          label={t("workspaceApps.notices.mute")}
+          labelLines={0}
+          sub={t("workspaceApps.lending.muteLine")}
+          subLines={0}
+          toggle={muted}
+          onPress={() =>
+            mute.mutate({ id, muted: !muted }, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) })
+          }
+        />
       </GroupedList>
+    </>
+  );
+}
+
+type App = WorkspaceAppLent["app"];
+
+/** What it may read in my name, and my accounts in it: each changed from its row and taken back from its menu. */
+function Mine({ app, accounts, view }: { app: App; accounts: WorkspaceAppAccount[]; view: WorkspaceAppView }) {
+  const { t, i18n } = useTranslation();
+  const orgId = useOrgId();
+  const account = useTakeBackAppAccount(orgId, app.id);
+  const lent = useTakeBackAppView(orgId, app.id);
+  const takesAccount = (name: string) => () => account.mutateAsync(name);
+  /** What is taken back: kept while its sheet leaves. */
+  const [taking, setTaking] = useState<{ what: Taking; open: boolean } | null>(null);
+  const rows = ownAccountRows(t, i18n.language, accounts);
+  const row = ownViewRow(t, i18n.language, view);
+  if (!row && rows.length === 0) return <EmptyState size="inline" title={t("workspaceApps.lending.asksNothing")} />;
+  const button = (label: string, name: string, onPress: () => void) => ({
+    action: { label, said: `${label}: ${name}`, onPress },
+  });
+  const menu = (name: string, what: Taking) => ({
+    actions: {
+      label: t("connectors.actionsName", { name }),
+      items: [
+        {
+          icon: "trash" as const,
+          label: t("workspaceApps.lending.takeBack"),
+          destructive: true,
+          onPress: () => setTaking({ what, open: true }),
+        },
+      ],
+    },
+  });
+  const viewName = t("workspaceApps.lending.view.name");
+  const change = t("workspaceApps.accounts.change");
+  const accountButton = ({ account: { account }, act }: OwnAccountRow) =>
+    act
+      ? button(act === "change" ? change : t(`workspaceApps.accounts.act.${act}`), account, () =>
+          router.push(act === "change" ? appLendHref(app.id, account) : appAccountHref(app.id, account)),
+        )
+      : {};
+  return (
+    <>
+      {row ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.reach.groups.place")}</GroupedHeader>
+          <GroupedList>
+            <GroupedRow
+              label={viewName}
+              labelLines={0}
+              sub={row.lines.join("\n")}
+              subLines={0}
+              {...(row.changes ? button(change, viewName, () => router.push(appLendHref(app.id, THE_VIEW))) : {})}
+              {...(row.held ? menu(viewName, null) : {})}
+            />
+          </GroupedList>
+        </>
+      ) : null}
+      {rows.length > 0 ? (
+        <>
+          <GroupedHeader>{t("workspaceApps.lending.accounts")}</GroupedHeader>
+          <GroupedList>
+            {rows.map((one) => (
+              <GroupedRow
+                key={one.account.account}
+                label={one.account.account}
+                labelLines={0}
+                sub={one.lines.join("\n")}
+                subLines={0}
+                {...accountButton(one)}
+                {...(one.held ? menu(one.account.account, one.account) : {})}
+              />
+            ))}
+          </GroupedList>
+        </>
+      ) : null}
       {taking ? (
         <TakingBack
-          key={taking.account.account}
+          key={taking.what?.account ?? THE_VIEW}
           app={app}
-          account={taking.account}
+          what={taking.what}
           open={taking.open}
+          takes={taking.what ? takesAccount(taking.what.account) : () => lent.mutateAsync()}
+          pending={account.isPending || lent.isPending}
           onClose={() => setTaking({ ...taking, open: false })}
         />
       ) : null}
@@ -277,48 +343,49 @@ function Accounts({
   );
 }
 
-/** Before an account is taken back: what stops now and what may remain, on a sheet from the foot (ADR 0409 §8). */
+/** An account of mine, or null: what I can see. */
+type Taking = OwnAccount | null;
+
+/** Before something of mine is taken back: what stops now and what may remain, on a sheet from the foot (ADR 0409 §8). */
 function TakingBack({
   app,
-  account,
+  what,
   open,
+  takes,
+  pending,
   onClose,
 }: {
-  app: WorkspaceAppLent["app"];
-  account: OwnAccount;
+  app: App;
+  what: Taking;
   open: boolean;
+  takes: () => Promise<unknown>;
+  pending: boolean;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const toast = useToast();
-  const { mutate, isPending } = useTakeBackAppAccount(useOrgId(), app.id);
   const takeBack = () =>
-    mutate(account.account, {
-      onSettled: onClose,
-      onError: (error) => toast({ title: errorText(t, error), icon: "x" }),
-    });
+    void takes()
+      .catch((error) => toast({ title: errorText(t, error), icon: "x" }))
+      .finally(onClose);
   return (
     <Sheet open={open} onClose={onClose}>
       <Text variant="title" accessibilityRole="header">
-        {t("workspaceApps.lending.taking", { account: account.account, app: app.name })}
+        {what
+          ? t("workspaceApps.lending.taking", { account: what.account, app: app.name })
+          : t("workspaceApps.lending.view.taking", { app: app.name })}
       </Text>
-      <Text tone="muted">{takingLine(t, app.name, account)}</Text>
+      <Text tone="muted">{what ? takingLine(t, app.name, what) : t("workspaceApps.lending.view.takingLine")}</Text>
       <View style={styles.buttons}>
         <Button
           variant="primary"
           wide
           label={t("workspaceApps.lending.takeBack")}
-          disabled={isPending}
-          loading={isPending}
+          disabled={pending}
+          loading={pending}
           onPress={takeBack}
         />
-        <Button
-          variant="secondary"
-          wide
-          label={t("workspaceApps.lending.keep")}
-          disabled={isPending}
-          onPress={onClose}
-        />
+        <Button variant="secondary" wide label={t("workspaceApps.lending.keep")} disabled={pending} onPress={onClose} />
       </View>
     </Sheet>
   );

@@ -24,9 +24,9 @@
   `apps/server/src/routes/app/workspace-app-schedules.ts`, the tables
   `packages/db/src/schema/workspace-app-schedules.ts`, the words `packages/client/src/lib/workspace-app-schedules.ts`,
   the screens `apps/web/src/components/workspace-app/schedules/` and, on the phone, `AppSchedule.tsx`. Messages
-  are written (§6, and their part of §7) but for those of a Lent view:
+  are written (§6, and their part of §7), those of a Lent view among them (ADR 0409 §7):
   `packages/engine/src/workspace-apps/messages/`. The triggers of the migration `workspace_apps` note each message, edit and deletion as it is written (table `workspace_app_heard`). Through which
-  places an app hears one is the function `workspace_app_ways` of the database, which the triggers and `state.ts` ask: a new
+  places an app hears one is the function `workspace_app_ways` of the database (in the migration `workspace_apps`), which the triggers and `state.ts` ask: a new
   way to hear a message is another `SELECT` there, and what it has a part in besides is listed at `waysSql` in `state.ts`.
   `line.ts` gives them their places in the outbox (job
   `workspace_app.message`), `run.ts` is one try, `judge.ts` the five in a row, `halted.ts` and `decide.ts` what the owner is

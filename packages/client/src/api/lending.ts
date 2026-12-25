@@ -1,8 +1,14 @@
-/** What a Workspace app is lent of a person's own (ADR 0408 §7, ADR 0409 §8): only the screens that show it load this. */
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+/** What a Workspace app is lent of a person's own (ADR 0408 §7, ADR 0409 §7, §8): only the screens that show it load this. */
+import { keepPreviousData, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useApi } from "./context";
 import { keys } from "./keys";
-import type { WorkspaceAppAccount, WorkspaceAppAccountLends } from "./types";
+import type {
+  WorkspaceAppAccount,
+  WorkspaceAppAccountLends,
+  WorkspaceAppView,
+  WorkspaceAppViewLends,
+  WorkspaceAppViewReadKind,
+} from "./types";
 
 /** What each app that is open to me holds of mine. */
 export const useWorkspaceAppsLent = (orgId: string) => {
@@ -59,7 +65,68 @@ export const useTakeBackAppAccount = (orgId: string, app: string) => {
 export const useAnswerAppLending = (orgId: string, app: string) => {
   const api = useApi();
   return useMutation({
-    mutationFn: (accounts: string[]) => api.workspaceApps.answerLending(orgId, app, accounts),
+    mutationFn: (asked: { accounts: string[]; view: boolean }) => api.workspaceApps.answerLending(orgId, app, asked),
     meta: { silent: true },
+  });
+};
+
+/** What I let an app read in my name (ADR 0409 §7). */
+export const useWorkspaceAppView = (orgId: string, app: string, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: keys.workspaceAppView(orgId, app),
+    queryFn: () => api.workspaceApps.view(orgId, app),
+    enabled,
+    retry: false,
+  });
+};
+
+const useMyView = (orgId: string, app: string) => {
+  const qc = useQueryClient();
+  return {
+    onSuccess: (view: WorkspaceAppView) => qc.setQueryData(keys.workspaceAppView(orgId, app), view),
+    onSettled: () => void qc.invalidateQueries({ queryKey: keys.workspaceAppReach(orgId) }),
+  };
+};
+
+/** Lets an app read in my name, or lets it otherwise. */
+export const useLendAppView = (orgId: string, app: string) => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (lends: WorkspaceAppViewLends) => api.workspaceApps.lendView(orgId, app, lends),
+    meta: { silent: true },
+    ...useMyView(orgId, app),
+  });
+};
+
+export const useTakeBackAppView = (orgId: string, app: string) => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: () => api.workspaceApps.takeBackView(orgId, app),
+    meta: { silent: true },
+    ...useMyView(orgId, app),
+  });
+};
+
+/** What an app read in my name, for me alone. */
+export const useAppViewReads = (
+  orgId: string,
+  app: string,
+  { kind, search }: { kind: WorkspaceAppViewReadKind | null; search: string },
+) => {
+  const api = useApi();
+  return useInfiniteQuery({
+    queryKey: keys.workspaceAppViewReads(orgId, app, kind, search),
+    queryFn: ({ pageParam }) =>
+      api.workspaceApps.viewReads(orgId, app, {
+        kind: kind ?? undefined,
+        search: search || undefined,
+        after: pageParam,
+      }),
+    initialPageParam: undefined as string | undefined,
+    getNextPageParam: (page) => page.next ?? undefined,
+    placeholderData: keepPreviousData,
+    retry: false,
+    refetchOnMount: "always",
   });
 };

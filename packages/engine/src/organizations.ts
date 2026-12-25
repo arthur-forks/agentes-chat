@@ -1454,6 +1454,7 @@ async function takeOut(
   const { dropMemberDashboards } = await import("./dashboards/service");
   const { mayOwnApps, passApps } = await import("./workspace-apps/states");
   const { dropOwnOfMember } = await import("./workspace-apps/accounts/own");
+  const { dropViewsOfMember } = await import("./workspace-apps/views/lend");
   const { released, removed, handed, changed, heir, secrets, mailActions, toApi, tasks } = await db.transaction(
     async (tx) => {
       await lockOrgMembers(tx, orgId);
@@ -1469,6 +1470,7 @@ async function takeOut(
       }
       // What they lent its apps, while it is still known whose it was (ADR 0401 §9).
       await dropOwnOfMember(tx, orgId, targetUserId, remover);
+      await dropViewsOfMember(tx, orgId, targetUserId, remover);
       await tx
         .delete(organizationMembers)
         .where(and(eq(organizationMembers.orgId, orgId), eq(organizationMembers.userId, targetUserId)));
@@ -1721,6 +1723,7 @@ export async function deleteAccount(
   const { wakeAgentsBrainWaits } = await import("./usage-pause");
   const { passApps } = await import("./workspace-apps/states");
   const { dropOwnOfMember } = await import("./workspace-apps/accounts/own");
+  const { dropViewsOfMember } = await import("./workspace-apps/views/lend");
   // Untimed: the user row's delete sets null or deletes every row that names them, their messages included.
   const done = await untimedTransaction(db, async (tx) => {
     // First, as creating a workspace does: one made in another tab meanwhile is in the plan below and closes with them.
@@ -1771,6 +1774,7 @@ export async function deleteAccount(
       });
       if (outsideOf) await recordOperatorEvent(tx, { type: "outside_access.ended", orgId: org.id, data: { userId } });
       await dropOwnOfMember(tx, org.id, userId, userId);
+      await dropViewsOfMember(tx, org.id, userId, userId);
       // Their Workspace apps pass on, as an owner's who leaves (ADR 0414 §5).
       await passApps(tx, {
         orgId: org.id,

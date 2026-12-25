@@ -582,8 +582,11 @@ export type ListenerHandle<K extends boolean> = K extends true
 export interface Message {
   /** The same one may come again, after a failure or an edit: this tells it. */
   id: string;
-  /** Every way it reached the app: each Need whose channel it was said in. It comes once, however many they are. */
-  ways: { need: string }[];
+  /**
+   * Every way it reached the app: each Need whose channel it was said in, and each person who lends their view also when
+   * they are away and is in that channel. It comes once, however many they are.
+   */
+  ways: ({ need: string; person?: undefined } | { person: string; need?: undefined })[];
   /** The message whose thread it is in: a post of the app's own, or another's. */
   thread: string | null;
   /** Null: the message was deleted for good. */
@@ -602,13 +605,13 @@ export interface Message {
 }
 export interface Handlers {
   /**
-   * Runs for each message of the channels the app reads, and each answer under its own posts: as it is written, edited and
-   * deleted. It may run more than once for one, and in any order.
+   * Runs for each message of the channels the app reads, of those that people lend it also when they are away, and each
+   * answer under its own posts: as it is written, edited and deleted. It may run more than once for one, and in any order.
    */
   message?(ctx: Ctx, message: Message): Promise<void> | void;
   /**
    * Runs once a person took a place back, or gave another for the same Need: delete what was copied of it. While the app is
-   * Paused it waits. `person`: for what one lent of their own view, which this server doesn't have yet.
+   * Paused it waits. `person`: it no longer reads in that person's name, whoever ended it.
    */
   takenBack?(ctx: Ctx, what: { need: string } | { person: string }): Promise<void> | void;
 }
@@ -682,9 +685,44 @@ export interface Workspace {
   people(): Promise<PersonInAudience[]>;
   /** Whether a person may see it in the workspace themselves. False for what the app doesn't read either. */
   canSee(personId: string, thing: ThingToSee): Promise<boolean>;
+  /** Whether that person lends the app their view, for this very call. False where the app asks for none (`lentView`). */
   lent(personId: string): Promise<boolean>;
-  /** What that person sees, if they lent it to the app. */
-  as(personId: string): Pick<Workspace, "search" | "people">;
+  /** What that person may see themselves. Each read of it throws a `PlatformError` `not_lent` where they don't lend it. */
+  as(personId: string): LentView;
+}
+/** Something a search found in what one person sees. */
+export interface FoundInView extends Omit<Found, "need"> {
+  /** Where a message was said. */
+  channel?: { id: string; name: string };
+}
+/**
+ * What one person sees of the workspace, for as long as they lend it: the channels they are in, and the files, wiki pages
+ * and tasks they may see. Never their direct conversations nor a confidential thread. It only reads. A person may lend it
+ * from a day on: then nothing older is in it.
+ */
+export interface LentView {
+  /** Searches all of it. */
+  search(text: string, options?: { limit?: number }): Promise<FoundInView[]>;
+  readonly channels: {
+    list(
+      asked?: PageAsked,
+    ): Promise<{ channels: { id: string; name: string; private: boolean }[]; next: string | null }>;
+    /** As a Need's. One the person isn't in throws `not_bound`. */
+    history(channelId: string, asked?: PageAsked): Promise<{ messages: ChannelMessage[]; next: string | null }>;
+  };
+  readonly files: {
+    /** `folder` is from the top of the Drive. */
+    list(asked?: PageAsked): Promise<{ files: FolderFile[]; next: string | null }>;
+    /** Any of them, one attached to a message too. What isn't there throws an `Error` whose `code` is `"ENOENT"`. */
+    read(fileId: string): Promise<FileStream>;
+    copy(fileId: string, to: string): Promise<FileRef>;
+    readonly show: ShowsFiles;
+  };
+  readonly pages: {
+    list(asked?: PageAsked): Promise<{ pages: WikiEntry[]; next: string | null }>;
+    read(pageId: string): Promise<(WikiEntry & { text: string }) | null>;
+  };
+  readonly tasks: { list(asked?: PageAsked): Promise<{ tasks: ChannelTask[]; next: string | null }> };
 }
 export interface FileStream extends ReadableStream<Uint8Array> {
   /** All of it at once, for a file of up to 50 MiB. */
@@ -835,6 +873,8 @@ export interface Definition {
   needs?: Record<string, Need>;
   accounts?: Record<string, Account>;
   hosts?: Host[];
+  /** Asks each person who uses the app to lend it what they see (`ctx.workspace.as`). `label`: what the app does with it. */
+  lentView?: { label: string };
   tools?: ToolTree;
   durable?: Record<string, Durable>;
   schedules?: Record<string, Schedule>;

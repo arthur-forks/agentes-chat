@@ -4,7 +4,7 @@
  */
 import { answered, fileStream, showing } from "./files";
 import { PLATFORM_URL } from "./sql";
-import type { ChannelHandle, FileRef, FileStream, Need, PageAsked, Post, Workspace } from "./types";
+import type { ChannelHandle, FileRef, FileStream, LentView, Need, PageAsked, Post, Workspace } from "./types";
 
 const send = async (path: string, body: unknown): Promise<Response> =>
   answered(await fetch(`${PLATFORM_URL}${path}`, { method: "POST", body: JSON.stringify(body) }));
@@ -15,22 +15,28 @@ const notServed = (what: string) => () => {
   throw new Error(`${what} is not served by this server yet`);
 };
 
+/** Where a read is made: in a place the app was given, or in the name of a person who lends what they see. */
+type Where = { need: string } | { as: string };
 type Counted = ((what: string) => number) | undefined;
 
+const pages =
+  <T>(what: string, asked: object) =>
+  ({ after, limit }: PageAsked = {}) =>
+    ask<T>(what, { ...asked, after: after ?? undefined, limit });
 /** A list, a page at a time, and what changed in it since. */
 const listed = (need: string, what: string) => ({
-  list: ({ after, limit }: PageAsked = {}) => ask("list", { need, what, after: after ?? undefined, limit }),
+  list: pages("list", { need, what }),
   changes: (since: string) => ask("changes", { need, what, since }),
 });
-const files = (need: string, nthOf: Counted) => ({
+const files = (where: Where, nthOf: Counted) => ({
   async read(file: string): Promise<FileStream> {
-    const response = await post("read", { need, file });
+    const response = await post("read", { ...where, file });
     const isWhole = response.headers.get("x-file-whole") === "true";
-    return fileStream(response.body, async () => isWhole || ask("whole", { need, file }));
+    return fileStream(response.body, async () => isWhole || ask("whole", { ...where, file }));
   },
-  show: showing((files) => ask("show", { need, files })),
+  show: showing((files) => ask("show", { ...where, files })),
   copy: (file: string, to: string) =>
-    ask<FileRef>("copy", { need, file, to, nth: nthOf?.(JSON.stringify(["places", "copy", String(to)])) }),
+    ask<FileRef>("copy", { ...where, file, to, nth: nthOf?.(JSON.stringify(["places", "copy", String(to)])) }),
 });
 
 /** `nth`: the same post made again in a Step is another one, and on its next try the same. */
@@ -51,10 +57,10 @@ const posts = (need: string, nthOf: Counted): Pick<ChannelHandle, "post" | "repl
 const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = {
   channel(need, nthOf) {
     const { list: history, changes } = listed(need, "messages");
-    const { read, copy, show } = files(need, nthOf);
+    const { read, copy, show } = files({ need }, nthOf);
     return { history, changes, read, copy, show, tasks: Object.freeze(listed(need, "tasks")), ...posts(need, nthOf) };
   },
-  folder: (need, nthOf) => ({ ...listed(need, "files"), ...files(need, nthOf) }),
+  folder: (need, nthOf) => ({ ...listed(need, "files"), ...files({ need }, nthOf) }),
   wiki: (need) => ({ ...listed(need, "pages"), read: (page: string) => ask("page", { need, page }) }),
   agent: (need) => ({ assign: notServed(`ctx.needs.${need}.assign`) }),
   browser: (need) => ({ visit: notServed(`ctx.needs.${need}.visit`) }),
@@ -70,10 +76,28 @@ export const needsOf = (needs: Record<string, Need> | undefined, nthOf?: (what: 
     ),
   );
 
-export const workspace: Workspace = Object.freeze<Workspace>({
-  search: (text, options) => ask("search", { text, limit: options?.limit }),
-  people: () => ask("people", {}),
-  canSee: (person, thing) => ask("can-see", { person, thing }),
-  lent: notServed("ctx.workspace.lent"),
-  as: notServed("ctx.workspace.as"),
-});
+const viewOf = (person: string, nthOf: Counted): LentView => {
+  const as = String(person);
+  const list = <T>(what: string) => pages<T>("list", { as, what });
+  return Object.freeze<LentView>({
+    search: (text, options) => ask("search", { as, text, limit: options?.limit }),
+    channels: Object.freeze<LentView["channels"]>({
+      list: pages("channels", { as }),
+      history: (channel, asked) =>
+        pages<Awaited<ReturnType<LentView["channels"]["history"]>>>("list", { as, channel, what: "messages" })(asked),
+    }),
+    files: Object.freeze<LentView["files"]>({ list: list("files"), ...files({ as }, nthOf) }),
+    pages: Object.freeze<LentView["pages"]>({ list: list("pages"), read: (page) => ask("page", { as, page }) }),
+    tasks: Object.freeze<LentView["tasks"]>({ list: list("tasks") }),
+  });
+};
+
+/** `nthOf`: as `needsOf` has it, for a file copied out of a Lent view. */
+export const workspaceOf = (nthOf?: (what: string) => number): Workspace =>
+  Object.freeze<Workspace>({
+    search: (text, options) => ask("search", { text, limit: options?.limit }),
+    people: () => ask("people", {}),
+    canSee: (person, thing) => ask("can-see", { person, thing }),
+    lent: (person) => ask("lent", { person }),
+    as: (person) => viewOf(person, nthOf),
+  });

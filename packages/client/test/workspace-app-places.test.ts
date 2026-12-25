@@ -159,6 +159,22 @@ describe("the places an app was given", () => {
     expect(both?.lines.slice(1, 4)).toEqual(["From now on", "Posts", "Hears each new message"]);
   });
 
+  test("what people let it read in their name is one row: how many do, never who nor how much was read", () => {
+    const view = { label: "Finding old orders", approvedAt: "", used: true, hears: false, lent: 12 };
+    const [row] = placeRows(t, "en", { places: [held("room")], view });
+    expect(row).toMatchObject({
+      title: "Reads in people's names",
+      lines: ["For “Finding old orders”", "People who let it: 12"],
+      days: null,
+    });
+    expect(row?.takesBack("Radar")).toMatchObject({
+      title: "Stop Radar reading in people's names?",
+      change: { viewOut: true },
+    });
+    const [missing] = missingPlaces(t, { viewMissing: { label: "Finding old orders", asked: false } });
+    expect(missing).toMatchObject({ title: "Reads in people's names", change: { viewAgain: true } });
+  });
+
   test("a server of before it could says nothing of places", () => {
     expect([placeRows(t, "en", {}), missingPlaces(t, {}), searchesRow(t, "en", {})]).toEqual([[], [], null]);
     expect(searchesRow(t, "en", { otherReads: days(2) })?.line).toBe(readsLine(t, "en", days(2)));

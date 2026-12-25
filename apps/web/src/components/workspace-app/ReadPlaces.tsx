@@ -28,15 +28,17 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
-  const { mutate, isPending, variables } = useChangeAppAccess(org.id, access.app.id);
+  const { mutate, isPending } = useChangeAppAccess(org.id, access.app.id);
   const [all, setAll] = useState(false);
   /** The place a dialog asks about: whether it is taken from the app, or the app is let back. */
   const [asking, setAsking] = useState<{ row: PlaceRow; again?: true } | null>(null);
+  /** The missing one whose approval was asked for last. */
+  const [asked, setAsked] = useState<string | null>(null);
   const [request, setRequest] = useState<string | null>(null);
   const change = (what: WorkspaceAppAccessChange, then: (now: WorkspaceAppAccess) => void) =>
     mutate(what, { onSuccess: then, onError: (error) => toast.show(errorText(t, error), "error") });
-  const askFor = (need: string) =>
-    change({ placesAgain: [need] }, ({ request, decides }) => {
+  const askFor = (what: WorkspaceAppAccessChange) =>
+    change(what, ({ request, decides }) => {
       if (request && decides) setRequest(request.id);
       else if (request) toast.show(sentTo(t, request.decider));
     });
@@ -47,6 +49,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
   const searches = searchesRow(t, i18n.language, access);
   const title = t("workspaceApps.reach.groups.place");
   const { name } = access.app;
+  const taking = asking?.row.takesBack(name);
   return (
     <Section title={title} info={{ name: t("common.about", { label: title }), text: t("workspaceApps.reads.hint") }}>
       {rows.length + missing.length === 0 ? (
@@ -66,9 +69,12 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
                   <Button
                     size="sm"
                     aria-label={`${t("workspaceApps.versions.ask")}: ${row.title}`}
-                    loading={isPending && variables.placesAgain?.includes(row.need)}
+                    loading={isPending && asked === row.need}
                     disabled={isPending}
-                    onClick={() => askFor(row.need)}
+                    onClick={() => {
+                      setAsked(row.need);
+                      askFor(row.change);
+                    }}
                   >
                     {t("workspaceApps.versions.ask")}
                   </Button>
@@ -86,7 +92,7 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
                     {line}
                   </Fragment>
                 ))}
-                under={<ReadDays days={row.days} name={row.title} />}
+                under={row.days && <ReadDays days={row.days} name={row.title} />}
               >
                 {row.again && (
                   <Button
@@ -119,27 +125,24 @@ export function ReadPlaces({ access, archived }: { access: WorkspaceAppAccess; a
       {folds && <SeeAll count={rows.length} all={all} onChange={setAll} />}
       {asking && (
         <TakeBack
-          title={t(`workspaceApps.reads.${asking.again ? "againAsk" : "asking"}`, { name, place: asking.row.said })}
-          line={
-            asking.again
-              ? t("common.joinSentences", {
+          {...(asking.again
+            ? {
+                title: t("workspaceApps.reads.againAsk", { name, place: asking.row.said }),
+                line: t("common.joinSentences", {
                   a: t("workspaceApps.reach.privateLine"),
                   b: t("workspaceApps.reads.againLine"),
-                })
-              : asking.row.posts
-                ? t("common.joinSentences", {
-                    a: t("workspaceApps.reads.askingLine"),
-                    b: t("workspaceApps.reads.askingPosts"),
-                  })
-                : t("workspaceApps.reads.askingLine")
-          }
-          action={t(asking.again ? "workspaceApps.reads.again" : "workspaceApps.outside.takeBack")}
+                }),
+                action: t("workspaceApps.reads.again"),
+              }
+            : {
+                title: taking?.title,
+                line: taking?.line ?? "",
+                action: t("workspaceApps.outside.takeBack"),
+              })}
           lets={asking.again}
           pending={isPending}
           onConfirm={() =>
-            change(asking.again ? { placesOn: [asking.row.need] } : { placesOut: [asking.row.need] }, () =>
-              setAsking(null),
-            )
+            change(asking.again ? { placesOn: [asking.row.need] } : (taking?.change ?? {}), () => setAsking(null))
           }
           onClose={() => setAsking(null)}
         />

@@ -125,6 +125,7 @@ import { workspaceAppStatesRoutes } from "./routes/app/workspace-app-states";
 import { workspaceAppToolsRoutes } from "./routes/app/workspace-app-tools";
 import { workspaceAppUsageRoutes } from "./routes/app/workspace-app-usage";
 import { workspaceAppVersionsRoutes } from "./routes/app/workspace-app-versions";
+import { workspaceAppViewsRoutes } from "./routes/app/workspace-app-views";
 import { workspaceAppWebhooksRoutes } from "./routes/app/workspace-app-webhooks";
 import { workspaceAppsRoutes } from "./routes/app/workspace-apps";
 import { registerAppHooks } from "./routes/app-hooks";
@@ -368,6 +369,7 @@ export function createApp(options: AppOptions) {
     api.route("/app", workspaceAppReachRoutes(deps));
     api.route("/app", workspaceAppPlacesRoutes(deps));
     api.route("/app", workspaceAppVersionsRoutes(deps));
+    api.route("/app", workspaceAppViewsRoutes(deps));
     api.route("/app", trackerRoutes(deps));
     api.route("/app", problemReportRoutes(deps));
     api.route("/app", jevRoutes(deps));

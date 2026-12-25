@@ -189,7 +189,7 @@ interface AroundAppPage {
   owner: { id: string; name: string } | null;
   /** To hold on the realtime socket, where it says when `GET …/page/now` may answer something else. */
   seen: string;
-  /** What it asks of my own accounts and wasn't given. Null, or absent on a server from before it could: nothing. */
+  /** What it asks of mine and wasn't given. Null, or absent on a server from before it could: nothing. */
   lending?: WorkspaceAppLending | null;
   /** Whether it asks people for something of theirs, or holds something of mine. */
   holds?: boolean;
@@ -198,7 +198,8 @@ interface AroundAppPage {
 export interface WorkspaceAppLending {
   shows: "card" | "strip";
   why: "needs_reconnect" | "new_host" | "not_lent";
-  account: string;
+  /** Null: what I can see of the workspace, for it to read in my name. */
+  account: string | null;
 }
 
 /** What an open page's host asks once that may have changed (`GET …/workspace-apps/{app}/page/now`). */
@@ -383,6 +384,8 @@ export type WorkspaceAppReachPiece = {
   | { kind: "host"; host: string; postReads?: boolean }
   /** Any public site. */
   | { kind: "web" }
+  /** To ask each person who uses it to let it read what they can see. `label`: what the app says it is for. */
+  | { kind: "view"; label: string }
   /** An account of an outside service (ADR 0408). `readable`: its fields whose value the app's code reads itself. */
   | {
       kind: "account";
@@ -519,6 +522,13 @@ export interface WorkspaceAppAccess {
   otherReads?: number[];
   /** What its live Version reads and nobody gave it, or not all of. */
   placesMissing?: { need: string; is: WorkspaceAppPlaceKind; label: string; asked: boolean }[];
+  /**
+   * It may ask people to let it read in their name. `lent`: how many do, whom nobody is told. `hears`: its code is told of
+   * each message in the channels of whoever does. Absent from a server of before it could.
+   */
+  view?: { label: string | null; approvedAt: string; used: boolean; hears: boolean; lent: number } | null;
+  /** Its live Version asks people for that and nobody approves it any more. */
+  viewMissing?: { label: string; asked: boolean } | null;
   /** How many of its tools agents could be given, and how many are offered to them. */
   tools: { count: number; offered: number };
   /** What it asks now. */
@@ -569,6 +579,8 @@ export interface ChannelWorkspaceApp {
   history: boolean;
   /** It posts there, and reads the answers to that. */
   posts?: boolean;
+  /** Whoever has it read there in their name, also while they are away. Absent from a server of before it could. */
+  lentBy?: string[];
   paused: boolean;
 }
 /** An app a file is shared with, or one I could share it with (`GET …/artifacts/{file}/workspace-apps`). */
@@ -583,7 +595,7 @@ export interface FileWorkspaceApp {
  * `level` null: out. `tools`: whether it also asks for the tools agents can't be given yet. `hostsOut`: called no more,
  * `hostsAgain`: asked for again. `accountsOut` and `accountsAgain`: the same of its accounts, `webhooksOut` and
  * `webhooksAgain` of its webhooks, `listenersOut` and `listenersAgain` of what it keeps running, `placesOut` and `placesAgain` of the places it reads. `placesOn`: channels that turned
- * private, to read again. `notify`: people it isn't open to that it may notify, or no more.
+ * private, to read again. `viewOut` and `viewAgain`: asking people to let it read in their name. `notify`: people it isn't open to that it may notify, or no more.
  */
 export interface WorkspaceAppAccessChange {
   changes?: { who: WorkspaceAppSubject; level: WorkspaceAppLevel | null }[];
@@ -599,6 +611,8 @@ export interface WorkspaceAppAccessChange {
   placesOut?: string[];
   placesAgain?: string[];
   placesOn?: string[];
+  viewOut?: boolean;
+  viewAgain?: boolean;
   notify?: { person: string; on: boolean }[];
   why?: string;
 }
@@ -925,8 +939,11 @@ export type WorkspaceAppNeed =
   | { kind: "messages"; since: string; skipped: number; failure: WorkspaceAppFailure | null }
   /** What became of an account, `count` times, that its code was told and never took. */
   | { kind: "account"; account: string; count: number; since: string; failure: WorkspaceAppFailure | null }
-  /** A place was taken back, and the app's code failed as it was told. `need`: its name in the app. */
-  | { kind: "taken_back"; need: string; since: string; failure: WorkspaceAppFailure | null }
+  /**
+   * A place was taken back, and the app's code failed as it was told. `need`: its name in the app, or null for what somebody
+   * let it read in their name.
+   */
+  | { kind: "taken_back"; need: string | null; since: string; failure: WorkspaceAppFailure | null }
   /** `count` of one Listener that kept ending, or every one of the app's, `listener` null. `first`: the one Halted first. */
   | {
       kind: "listener";
@@ -1151,12 +1168,60 @@ export interface WorkspaceAppAccountLends {
   away: boolean;
   hosts: string[];
 }
-/** What an app holds of mine (`GET …/me/workspace-apps`). An Archived one is there while it holds something. */
+/**
+ * What an app holds of mine (`GET …/me/workspace-apps`). One that is Archived or `closed` to me by now is there while it
+ * holds something, or for what it read in my name. `closed` and `view` are absent from a server of before that.
+ */
 export interface WorkspaceAppLent {
   app: NamedApp;
   archived: boolean;
+  closed?: boolean;
   muted: boolean;
   accounts: { account: string; away: boolean; needsReconnect: boolean }[];
+  /** It reads what I can see of the workspace. */
+  view?: { away: boolean } | null;
+}
+/**
+ * What I let an app read in my name: what I can see (`GET …/workspace-apps/{app}/view`). `label`: what the app says it is
+ * for, null when it asks for no such thing now.
+ */
+export interface WorkspaceAppView {
+  label: string | null;
+  /** `away`: also while I don't use the app. `history`: what was there before too, and not only since `readsFrom`. */
+  lent: { away: boolean; history: boolean; readsFrom: string; lentAt: string } | null;
+  /** When I took it back, while I lend none. */
+  takenBackAt: string | null;
+}
+/** Also while I'm away, and what was there before too. */
+export interface WorkspaceAppViewLends {
+  away: boolean;
+  history: boolean;
+}
+/** What an app read in my name on one day (UTC) in one place, for one cause (`GET …/view/reads`). */
+export interface WorkspaceAppViewRead {
+  id: string;
+  day: string;
+  lastAt: string;
+  kind: WorkspaceAppViewReadKind;
+  /** `name` null: a channel I am in no more. Null: the list of my channels, or nothing of a channel. */
+  channel: { id: string; name: string | null } | null;
+  reads: number;
+  /** How many messages, files, pages or tasks it was given. */
+  items: number;
+  /**
+   * What started it while I was away: `name` is the app's own word for it, empty where there is one of it. `ended`: how the
+   * last one came out, null once nobody knows. Null: I was using the app.
+   */
+  away: {
+    by: "execution" | "schedule" | "webhook" | "listener" | "event" | "agent";
+    name: string;
+    ended: "going" | "done" | "failed" | "halted" | "stopped" | null;
+  } | null;
+}
+export type WorkspaceAppViewReadKind = "channel" | "files" | "wiki" | "tasks";
+export interface WorkspaceAppViewReads {
+  reads: WorkspaceAppViewRead[];
+  next: string | null;
 }
 interface NamedPerson {
   id: string;
@@ -1381,7 +1446,9 @@ export type WorkspaceAppVersionChange =
       history?: true;
       posts?: true;
       reads?: false;
-    };
+    }
+  /** Whether it asks people to let it read in their name. */
+  | { what: "view"; change: "added" | "removed" };
 export type WorkspaceAppFileChange = "added" | "changed" | "removed";
 /** One Version, read against the live one or another (`GET …/versions/{version}`). */
 export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
@@ -1407,7 +1474,7 @@ export interface WorkspaceAppVersion extends WorkspaceAppVersionsHead {
   /** The webhooks outside services may call once it goes live, and can't on the live one. */
   opens?: { webhook: string; methods: string[]; unsigned: boolean }[];
   waitsFor: {
-    kind: "account" | "host" | "need" | "webhook" | "listener";
+    kind: "account" | "host" | "need" | "webhook" | "listener" | "view";
     /** Null: any public site. */
     name: string | null;
     need?: { is: string; label: string };

@@ -43,15 +43,17 @@
   read. A pause for the day's computing is one entry of the workspace's, not each app's, and an entry from before the
   column is in no app's list. §13 is `packages/engine/src/workspace-apps/product-events.ts`: each event is queued with the change it tells of, and
   `app_used` as a page is given, or once the card that stands before it is answered (ADR 0409 §8), with nobody waiting for it. Each entry and event of what isn't
-  written yet comes with it: an App package in and out, the "Apps" switch, Visits and who took control (ADR 0411), a Lent view (ADR 0409 §7), and
+  written yet comes with it: an App package in and out, the "Apps" switch, Visits and who took control (ADR 0411), and
   `app_created` from a package. A deleted app's entries stay, for `app_id` is no foreign key, and so does what product
   analytics is still to hear of it. Its posts stay with the name it had
   last (§6: table `workspace_app_posts`), and so do their files. A Sign-in
   client saved, replaced and removed is an entry with its host and its client ID, the operator reads how many a workspace has
   (`counts.signInClients`), and a workspace's reset keeps the ones that are the workspace's (ADR 0408). A person's
   own account lent, lent otherwise and taken back is an entry with the app, the account, the level and the hosts, also
-  when it ended because its person left or the app closed to them. It isn't used while its person's account is blocked or
-  being deleted (§5). An app's open notifications are cleared as it is Archived and go with its row (§6), while what it
+  when it ended because its person left or the app closed to them. A Lent view's entries are the same, with the level
+  alone (`packages/engine/src/workspace-apps/views/lend.ts`). Neither is used while its person's account is blocked or
+  being deleted (§5). What an app read in a person's name (§8) is table `workspace_app_view_reads`, read by `views/read.ts`
+  there for that person alone. An app's open notifications are cleared as it is Archived and go with its row (§6), while what it
   used stays counted (table `workspace_app_usage_days`, ADR 0413 §3). Its sockets live as long as its code does (§1, §3):
   a hold leaves a Listener's its signal and grace, and a suspension closes every one at once. What §9 has the operator
   read of them is counted (`numbers` and `orgs` of `packages/engine/src/workspace-apps/sockets/index.ts`, with no host). §9 is

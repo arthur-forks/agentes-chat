@@ -13,7 +13,10 @@ import {
   fakeAppAccess,
   fakeAppAccount,
   fakeAppEntry,
+  fakeAppView,
+  fakeLentView,
   fakeOwnAccount,
+  fakeViewRead,
   fakeWorkspaceApp,
   READY,
 } from "./fakes/workspace-apps";
@@ -62,7 +65,10 @@ const fillIn = async () => {
   await press("Pronto", dialog());
 };
 const choose = async (level: string, at: At = screen()) => {
-  await act(async () => fireEvent.keyDown(at.getByRole("combobox", { name: /^Quando / }), { key: "Enter" }));
+  await pick(/^Quando /, level, at);
+};
+const pick = async (what: RegExp, level: string, at: At = screen()) => {
+  await act(async () => fireEvent.keyDown(at.getByRole("combobox", { name: what }), { key: "Enter" }));
   await settle(3);
   await act(async () => fireEvent.click(screen().getByRole("option", { name: level })));
   await settle(3);
@@ -124,7 +130,7 @@ describe("before the app's page opens", () => {
   test("after Not now the page opens under a strip that leads back, and the card comes no more by itself", async () => {
     const { calls, router } = await openPage([mail()]);
     await press("Agora não");
-    expect(calls("answerLending")).toEqual([[["mail"]]]);
+    expect(calls("answerLending")).toEqual([[{ accounts: ["mail"], view: false }]]);
     expect(frame()).toBeTruthy();
     expect(main().getByText("Orders não usa a sua conta mail. Parte desta página fica vazia.")).toBeTruthy();
     // On the next visit too.
@@ -152,7 +158,7 @@ describe("before the app's page opens", () => {
     await fillIn();
     await fillIn();
     expect(calls("connectAccount").map(([account]) => account)).toEqual(["mail", "books"]);
-    expect(calls("answerLending")).toEqual([[["shop"]]]);
+    expect(calls("answerLending")).toEqual([[{ accounts: ["shop"], view: false }]]);
     expect(frame()).toBeTruthy();
   });
 
@@ -285,7 +291,7 @@ describe("in the person's settings", () => {
 
   test("the app is muted there", async () => {
     const { calls, state } = await open(ONE, []);
-    expect(main().getByText("Este app não pede nenhuma conta sua.")).toBeTruthy();
+    expect(main().getByText("Este app não pede nada seu.")).toBeTruthy();
     const mute = () => main().getByRole("switch", { name: "Silenciar" });
     await act(async () => fireEvent.click(mute()));
     await settle(4);
@@ -313,5 +319,112 @@ describe("in the person's settings", () => {
     cleanup();
     await open("/settings/account", []);
     expect(screen().getByRole("tab", { name: "Apps do workspace" })).toBeTruthy();
+  });
+});
+
+describe("what they can see of the workspace, read in their name", () => {
+  const ASKS = "Deixar Orders ler em seu nome?";
+  const asking = { access: { mine: fakeAppView() } };
+  const SEES = "O que você pode ver";
+  const PRIVATE =
+    /Quem usa o app pode ver o que ele mostrar a partir daí\. Quem gerencia apps pode baixar os dados dele/;
+
+  test("the card says what others may come to see before it is let, and starts at the least of it", async () => {
+    const { calls } = await openPage([], asking);
+    expect(main().getByText(ASKS)).toBeTruthy();
+    expect(main().getByText(/Finding old orders/)).toBeTruthy();
+    expect(main().getByText(PRIVATE)).toBeTruthy();
+    expect(main().getByText(/menos as suas conversas diretas/)).toBeTruthy();
+    expect(frame()).toBeNull();
+    await press("Permitir");
+    expect(calls("lendView")).toEqual([[{ away: false, history: false }]]);
+    expect(frame()).toBeTruthy();
+    expect(main().queryByRole("button", { name: "Revisar" })).toBeNull();
+  });
+
+  test("also while away, and what was there before, are each their own choice", async () => {
+    const { calls } = await openPage([], asking);
+    await choose("Também quando eu não estiver");
+    await pick(/^Desde quando/, "Com o histórico");
+    await press("Permitir");
+    expect(calls("lendView")).toEqual([[{ away: true, history: true }]]);
+  });
+
+  test("beside an account it has its own box, and left out it is a no", async () => {
+    const { calls } = await openPage([mail()], asking);
+    expect(main().getByText("O que Orders pede a você")).toBeTruthy();
+    await act(async () => fireEvent.click(main().getByRole("checkbox", { name: SEES })));
+    await press("Permitir");
+    await fillIn();
+    expect(calls("lendView")).toEqual([]);
+    expect(calls("connectAccount")).toHaveLength(1);
+    expect(calls("answerLending")).toEqual([[{ accounts: [], view: true }]]);
+    expect(main().getByText(/não lê nada do workspace em seu nome/)).toBeTruthy();
+  });
+
+  test("after Not now the strip leads back to it, and so does the page, by the part it couldn't read", async () => {
+    const { calls } = await openPage([], asking);
+    await press("Agora não");
+    expect(calls("answerLending")).toEqual([[{ accounts: [], view: true }]]);
+    expect(frame()).toBeTruthy();
+    await press("Revisar");
+    expect(dialog().getByText(ASKS)).toBeTruthy();
+    await press("Agora não", dialog());
+    await pageSays({ type: "review", what: "files" });
+    expect(dialog().getByText(ASKS)).toBeTruthy();
+    await press("Permitir", dialog());
+    expect(calls("lendView")).toEqual([[{ away: false, history: false }]]);
+    expect(main().queryByRole("button", { name: "Revisar" })).toBeNull();
+  });
+
+  const ONE = "/settings/lent/orders";
+  const reads = () => within(main().getByRole("region", { name: "O que ele leu em seu nome" }));
+
+  test("in their settings it is changed, and taken back once they read what stops", async () => {
+    const { calls } = await open(ONE, [], { access: { mine: fakeLentView({ away: true }) } });
+    await press(`Mudar: ${SEES}`);
+    expect(dialog().getByRole("combobox", { name: /^Quando / }).textContent).toContain("Também quando eu não estiver");
+    expect((dialog().getByRole("button", { name: "Permitir" }) as HTMLButtonElement).disabled).toBe(true);
+    await choose("Enquanto eu uso", dialog());
+    await press("Permitir", dialog());
+    expect(calls("lendView")).toEqual([[{ away: false, history: false }]]);
+    await press(`Retirar: ${SEES}`);
+    expect(dialog().getByText(/Ele para de ler na hora/)).toBeTruthy();
+    expect(calls("takeBackView")).toEqual([]);
+    await press("Retirar", dialog());
+    expect(calls("takeBackView")).toHaveLength(1);
+    expect(main().getByText(/^Você retirou agora/)).toBeTruthy();
+    expect(main().queryByRole("button", { name: `Retirar: ${SEES}` })).toBeNull();
+  });
+
+  test("what was read is listed by place, how much and what for; one while they were away opens its facts", async () => {
+    const inMyName = [
+      fakeViewRead(),
+      fakeViewRead({ channel: { id: "c-x", name: null }, away: { by: "schedule", name: "digest", ended: "failed" } }),
+      fakeViewRead({ kind: "files", channel: null, items: 1200 }),
+    ];
+    const { calls } = await open(ONE, [], { access: { mine: fakeLentView(), inMyName } });
+    const order = () =>
+      reads()
+        .getAllByText(/^(#sales|Um canal do qual você saiu|Arquivos)$/)
+        .filter((title) => !title.closest("[aria-pressed]"));
+    expect(order().map((title) => title.textContent)).toEqual(["#sales", "Um canal do qual você saiu", "Arquivos"]);
+    expect(reads().getAllByText(/Enquanto você usava/)).toHaveLength(2);
+    expect(reads().getByText(/Itens: 1\.200\. Leituras: 3\./)).toBeTruthy();
+    expect(reads().getByText(/Sem você por perto: .*digest/)).toBeTruthy();
+    await press(/^Um canal do qual você saiu/, reads());
+    expect(dialog().getByText("Como terminou").nextElementSibling?.textContent).toBe("Falhou");
+    await press("Fechar", dialog());
+    await press("Arquivos", reads());
+    expect(calls("viewReads").at(-1)).toMatchObject([{ kind: "files" }]);
+    expect(order().map((title) => title.textContent)).toEqual(["Arquivos"]);
+  });
+
+  test("one that is closed to them since still shows what it read, and nothing to open", async () => {
+    await open(ONE, [], { access: { closed: true, inMyName: [fakeViewRead()] } });
+    expect(main().getByText("Este app não está mais aberto para você.")).toBeTruthy();
+    expect(reads().getByText("#sales")).toBeTruthy();
+    expect(main().queryByRole("link", { name: "Abrir app" })).toBeNull();
+    expect(main().queryByRole("switch")).toBeNull();
   });
 });

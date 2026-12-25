@@ -43,6 +43,7 @@ import {
 } from "./standing";
 import { resolveOthers, untold } from "./telling";
 import { sweepComputing } from "./usage/computing";
+import { settleViews } from "./views/lend";
 import type { AppWebhooks } from "./webhooks";
 import { haltAllCalls, webhooks } from "./webhooks/state";
 
@@ -272,6 +273,7 @@ export async function appChanged(
 ): Promise<void> {
   await allOfAppChanged(deps.db, deps.pubsub, app);
   await settleAppNotices(deps, app);
+  await settleViews(deps.db, app);
   await settleOwn(deps.db, app);
   await tellOfAccounts(deps, app);
   if (!state) return;

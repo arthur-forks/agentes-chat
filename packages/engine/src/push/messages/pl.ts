@@ -106,6 +106,7 @@ export const strings: Partial<PushStrings> = {
   appAccountsTitle: (app, n) => `Konta aplikacji ${app} do ponownego połączenia: ${n}`,
   appAccountHostTitle: (account, app) => `${app} prosi o użycie Twojego konta ${account} pod nowym adresem`,
   appAccountNewTitle: (account, app) => `${app} prosi o użycie także Twojego konta ${account}`,
+  appViewTitle: (app) => `${app} prosi o czytanie w Twoim imieniu`,
   appNoticesWait: (n) => `Czeka na Ciebie: ${n}`,
   joinRequestTitle: (name, org) => `${name} prosi o dołączenie do przestrzeni roboczej ${org}`,
   joinSuggestionTitle: (by, name, org) => `${by} proponuje osobę ${name} do przestrzeni roboczej ${org}`,

@@ -1,7 +1,7 @@
 /** What an app is told of no more, and that its code hears of the gap (ADR 0406 §7). */
 import { APP_MESSAGE_DAYS } from "@agenteschat/adapters";
 import { type Database, sql } from "@agenteschat/db";
-import { heard, places } from "./state";
+import { channelMembers, heard, places, views } from "./state";
 
 const DAY_MS = 24 * 60 * 60_000;
 
@@ -10,7 +10,10 @@ export async function forgetMessages({ db }: { db: Database }, now: Date): Promi
   const before = new Date(now.getTime() - APP_MESSAGE_DAYS * DAY_MS).toISOString();
   await db.execute(sql`with gone as (delete from ${heard} where (app_id, message_id) in (select h.app_id, h.message_id
         from ${heard} h where h.at < ${before}::timestamptz and h.claim is null for update skip locked)
-      returning app_id, channel_id)
+      returning app_id, channel_id),
+    lent as (update ${views} lv set gap = true where lv.away and not lv.gap and exists (
+      select 1 from gone join ${channelMembers} cm on cm.channel_id = gone.channel_id and cm.user_id = lv.user_id
+        where gone.app_id = lv.app_id))
     update ${places} p set gap = true where not p.gap and exists (
       select 1 from gone where gone.app_id = p.app_id and gone.channel_id = p.channel_id)`);
 }

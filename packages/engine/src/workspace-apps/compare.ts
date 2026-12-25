@@ -13,6 +13,7 @@ import { declaredPlaces, type PlaceNeed } from "./places/approved";
 import { scheduleOf } from "./schedules/state";
 import { hostsOf } from "./sign-in/service";
 import type { AppVersion } from "./versions";
+import { declaredView } from "./views/approved";
 import type { DeclaredWebhook } from "./webhooks/approved";
 
 type Declaration = AppVersion["declaration"];
@@ -29,7 +30,7 @@ export interface Turned<T> {
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
  * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
- * runs by itself. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `place`: one of the workspace that it reads, by the name its code has for it.
+ * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `place`: one of the workspace that it reads, by the name its code has for it.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -91,6 +92,7 @@ export type AppVersionChange =
   | { what: "schedule"; change: "changed"; name: string; timing: Turned<AppTiming> }
   | { what: "listener"; change: "added" | "removed"; name: string; keyed: boolean }
   | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
+  | { what: "view"; change: "added" | "removed" }
   /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. */
   | ({ what: "place"; change: "added" | "removed" | "changed"; name: string } & Pick<
       PlaceNeed,
@@ -274,6 +276,11 @@ function placeChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   ];
 }
 
+function viewChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const [was, now] = [declaredView(from) !== null, declaredView(to) !== null];
+  return was === now ? [] : [{ what: "view", change: now ? "added" : "removed" }];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -316,6 +323,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...scheduleChanges(before, now),
     ...listenerChanges(before, now),
     ...placeChanges(before, now),
+    ...viewChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {
       const folder = `skills/${name}/`;

@@ -16,6 +16,7 @@ import { isUpdating } from "../migrations";
 import { type SaidMessage, saidMessage } from "../places/read";
 import { pauseReason, stateColumns, stateOf } from "../standing";
 import { versionOf } from "../versions";
+import { noteViewRead } from "../views/reads";
 import { judge } from "./judge";
 import { fillMessages } from "./line";
 import {
@@ -27,6 +28,7 @@ import {
   isIts,
   lockHearing,
   places,
+  views,
   waysOf,
   workspaceApps,
   workspaceAppVersions,
@@ -73,7 +75,10 @@ async function take({ db, appDatabases }: AppMessageDeps, app: AppRef, messageId
   const ways = await waysOf(db, app, messageId);
   if (ways.length === 0) return wait();
   // What changes from here on is told again.
-  const said = await saidMessage(db, app, mine, messageId);
+  const said = await saidMessage(db, app, mine, messageId, {
+    isNeeds: ways.some(({ person }) => person === null),
+    views: ways.flatMap(({ id, person }) => (person === null ? [] : [{ id, person, isAway: true }])),
+  });
   if (said?.sealed || (!said?.stands && !mine.change)) return leave((tx) => tx.delete(heard).where(its));
   return { heard: { ...mine, claim: mine.claim }, said, ways, version, standing, jobId };
 }
@@ -88,7 +93,7 @@ function given({ messageId, change, at }: Heard, said: SaidMessage | null, ways:
   const how = isGone ? "deleted" : change;
   return {
     id: messageId,
-    ways: ways.map(({ need }) => ({ need })),
+    ways: ways.map(({ need, person }) => (person === null ? { need: need as string } : { person })),
     ...{ thread, author },
     ...(isGone ? { text: "", replyTo: null, files: [] } : { text, replyTo, files }),
     at: said?.at ?? at.toISOString(),
@@ -109,6 +114,16 @@ export async function runMessage(deps: AppMessageDeps, job: OutboxJob): Promise<
 async function handle(deps: AppMessageDeps, app: AppRef, taken: Taken): Promise<void> {
   const { db } = deps;
   const { messageId } = taken.heard;
+  // Once for each time it is told of it, and not for its tries: of one that was deleted it reads nothing.
+  if (taken.heard.attempts === 0 && taken.said?.stands)
+    await noteViewRead(
+      db,
+      app,
+      taken.ways.flatMap(({ person }) => person ?? []),
+      { by: "event", name: "", id: null },
+      [{ kind: "channel", place: taken.heard.channelId, items: 1 }],
+      deps.now?.() ?? new Date(),
+    );
   const tried = await tryHandler(deps, {
     names: { appId: app.id, messageId },
     // A place taken back while it runs ends it, unless it came another way too.
@@ -142,7 +157,10 @@ async function handle(deps: AppMessageDeps, app: AppRef, taken: Taken): Promise<
       const again = { ...NO_PLACE, change: held.change ?? "edited", attempts: 0, dueAt: null } as const;
       await (isOver ? tx.delete(heard) : tx.update(heard).set(again)).where(its);
       const told = taken.ways.flatMap(({ id, gap }) => (gap ? [id] : []));
-      if (told.length > 0) await tx.update(places).set({ gap: false }).where(inArray(places.id, told));
+      if (told.length > 0) {
+        await tx.update(places).set({ gap: false }).where(inArray(places.id, told));
+        await tx.update(views).set({ gap: false }).where(inArray(views.id, told));
+      }
       return judge(tx, app, hears, { error: null, now });
     }
     const attempts = held.attempts + 1;

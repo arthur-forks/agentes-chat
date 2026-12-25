@@ -15,13 +15,20 @@ export const adminChannelSql = (orgId: unknown, userId: unknown) =>
   and(eq(channels.kind, "channel"), maySql(orgId, userId, "administrator"));
 
 /**
+ * An administrator's part of the reading rules below. `asAdmin` false: what the person sees as anyone else would, which is
+ * all that an app reads in their name (ADR 0409 §7).
+ */
+export const administersSql = (orgId: unknown, userId: string | SQL, asAdmin: boolean) =>
+  asAdmin ? maySql(orgId, userId, "administrator") : sql`false`;
+
+/**
  * Whether `userId` sees the `issues` row `alias` (ADR 0151): an administrator always; a limited task, who it names; else
  * the whole workspace, or who reads the conversation it's tied to (`channel_id`: its members, anyone for a public
  * channel). The workspace membership is the caller's check. Mirrors `personSees` in `issues.ts`.
  */
-export function taskSeenSql(alias: string, userId: SQL): SQL {
+export function taskSeenSql(alias: string, userId: SQL, asAdmin = true): SQL {
   const t = sql.raw(alias);
-  return sql`(${maySql(sql`${t}.org_id`, userId, "administrator")}
+  return sql`(${administersSql(sql`${t}.org_id`, userId, asAdmin)}
     or (${t}.restricted and ${userId} = any(${t}.audience_user_ids))
     or (not ${t}.restricted and (${t}.channel_id is null
       or exists (select 1 from ${channelMembers} tm where tm.channel_id = ${t}.channel_id and tm.user_id = ${userId})
@@ -33,8 +40,8 @@ export function taskSeenSql(alias: string, userId: SQL): SQL {
  * A task's conversation (ADR 0145) is read by whoever sees the task, never by its own membership: people are never
  * members of a `task` channel. True when `channelId` is a task's conversation and `userId` sees that task.
  */
-export const taskReaderSql = (channelId: SQL, userId: SQL) => sql`exists (
-  select 1 from ${issues} ti where ti.conversation_channel_id = ${channelId} and ${taskSeenSql("ti", userId)})`;
+export const taskReaderSql = (channelId: SQL, userId: SQL, asAdmin = true) => sql`exists (
+  select 1 from ${issues} ti where ti.conversation_channel_id = ${channelId} and ${taskSeenSql("ti", userId, asAdmin)})`;
 
 /**
  * How many files' conversations deep a file may live and still be read where it lives (ADR 0199): a file made in a live
@@ -49,9 +56,14 @@ export const FILE_CONVERSATION_DEPTH = 1;
  * people are never members of a `file` channel. True when `channelId` is a live file's conversation, the file is not in
  * the trash and `userId` reads it. `channelId` must not name a column of `artifacts` (the subquery's own row hides it).
  */
-export const fileConversationReaderSql = (channelId: SQL, userId: SQL, depth = FILE_CONVERSATION_DEPTH): SQL =>
+export const fileConversationReaderSql = (
+  channelId: SQL,
+  userId: SQL,
+  depth = FILE_CONVERSATION_DEPTH,
+  asAdmin = true,
+): SQL =>
   sql`exists (select 1 from ${artifacts} where ${artifactCol("conversation_channel_id")} = ${channelId}
-    and ${artifactCol("deleted_at")} is null and ${fileSeenSql(userId, depth)})`;
+    and ${artifactCol("deleted_at")} is null and ${fileSeenSql(userId, depth, asAdmin)})`;
 
 /**
  * Whether `userId` reads a conversation no person is a member of, by what it stands for: a task's (ADR 0145), read by
@@ -72,17 +84,18 @@ export const channelReaderSql = (
   userId: SQL,
   depth = FILE_CONVERSATION_DEPTH,
   kind?: (typeof channels.$inferSelect)["kind"],
+  asAdmin = true,
 ): SQL => {
   const member = sql`exists (
     select 1 from ${channelMembers} rm where rm.channel_id = ${channelId} and rm.user_id = ${userId})`;
   if (kind === "dm" || kind === "code") return member;
   return sql`(${member}
   or exists (select 1 from ${channels} rc where rc.id = ${channelId}
-    and ((rc.kind = 'channel' and ${maySql(sql`rc.org_id`, userId, "administrator")})
-      or (rc.kind = 'task' and ${taskReaderSql(channelId, userId)})${
+    and ((rc.kind = 'channel' and ${administersSql(sql`rc.org_id`, userId, asAdmin)})
+      or (rc.kind = 'task' and ${taskReaderSql(channelId, userId, asAdmin)})${
         depth > 0
           ? sql`
-      or (rc.kind = 'file' and ${fileConversationReaderSql(sql`rc.id`, userId, depth - 1)})`
+      or (rc.kind = 'file' and ${fileConversationReaderSql(sql`rc.id`, userId, depth - 1, asAdmin)})`
           : sql``
       })))`;
 };
@@ -234,10 +247,10 @@ export const artifactCol = (name: string) => sql.raw(`"artifacts"."${name}"`);
  * (ADR 0157, amendment 2026-11-17): its maker and administrators. Its sharing (`fileSharedSql`) widens it, and a new
  * one is shared with everyone. `userId` may be a column.
  */
-export function driveKeeperSql(userId: SQL) {
+export function driveKeeperSql(userId: SQL, asAdmin = true) {
   const c = artifactCol;
   return sql<boolean>`((${c("created_by_type")} = 'person' and ${c("created_by_id")} = ${userId})
-    or ${maySql(c("org_id"), userId, "administrator")})`;
+    or ${administersSql(c("org_id"), userId, asAdmin)})`;
 }
 
 /**
@@ -245,10 +258,10 @@ export function driveKeeperSql(userId: SQL) {
  * whole workspace, or a list that names them, holds a role of theirs, or them as an administrator. The workspace
  * membership is the caller's check. `userId` may be a column.
  */
-export function fileSharedSql(userId: SQL) {
+export function fileSharedSql(userId: SQL, asAdmin = true) {
   const c = artifactCol;
   return sql<boolean>`(${c("share")} = 'everyone' or (${c("share")} = 'people' and (${userId} = any(${c("share_user_ids")})
-    or ${maySql(c("org_id"), userId, "administrator")}
+    or ${administersSql(c("org_id"), userId, asAdmin)}
     or exists (select 1 from organization_member_roles sr where sr.org_id = ${c("org_id")} and sr.user_id = ${userId}
       and sr.role_id = any(${c("share_role_ids")})))))`;
 }
@@ -258,10 +271,10 @@ export function fileSharedSql(userId: SQL) {
  * Drive itself, `driveKeeperSql`) or through its sharing, as a condition over `artifacts`. Mirrors `personCanRead` in
  * `artifacts.ts`. `depth`: how many live files' conversations deep where it lives may be (`FILE_CONVERSATION_DEPTH`).
  */
-export function fileSeenSql(userId: SQL, depth = FILE_CONVERSATION_DEPTH) {
+export function fileSeenSql(userId: SQL, depth = FILE_CONVERSATION_DEPTH, asAdmin = true) {
   const c = artifactCol;
-  return sql<boolean>`((${c("channel_id")} is null and ${driveKeeperSql(userId)}) or ${fileSharedSql(userId)}
-    or ${channelReaderSql(c("channel_id"), userId, depth)}
+  return sql<boolean>`((${c("channel_id")} is null and ${driveKeeperSql(userId, asAdmin)}) or ${fileSharedSql(userId, asAdmin)}
+    or ${channelReaderSql(c("channel_id"), userId, depth, undefined, asAdmin)}
     or exists (select 1 from ${channels} pc where pc.id = ${c("channel_id")} and pc.kind = 'channel'
       and pc.visibility = 'public'))`;
 }

@@ -146,6 +146,9 @@ const Change = z
         .optional()
         .openapi({ description: "Of a channel it posts in: it reads nothing else of it" }),
     }),
+    z.object({ what: z.literal("view"), change: z.enum(["added", "removed"]) }).openapi({
+      description: "Whether it asks people to let it read in their name",
+    }),
   ])
   .openapi("WorkspaceAppVersionChange");
 
@@ -214,7 +217,7 @@ const Version = z
     waitsFor: z
       .array(
         z.object({
-          kind: z.enum(["account", "host", "need", "webhook", "listener"]),
+          kind: z.enum(["account", "host", "need", "webhook", "listener", "view"]),
           name: z.string().nullable(),
           need: z.object({ is: z.string(), label: z.string() }).optional(),
           postReads: z.literal(true).optional(),

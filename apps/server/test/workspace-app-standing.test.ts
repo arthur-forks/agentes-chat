@@ -27,7 +27,7 @@ export default defineApp({
     box: account({ scope: "app", hosts: ["files.example.com"], auth: oauth2({
       authorizationUrl: "https://login.example.com/authorize", tokenUrl: "https://login.example.com/token", scopes: ["read"] }) }),
   },
-  needs: { papers: need.folder({ label: "The papers" }) },
+  lentView: { label: "What waits on you" }, needs: { papers: need.folder({ label: "The papers" }) },
   tools: {
     list: query({ description: "Lists the orders", input: none }, async () => []),
     add: mutation({ description: "Adds an order", input: none }, async () => null),
@@ -94,6 +94,8 @@ const TABLE: Record<string, Row> = {
   [`GET ${APP}/page/files/{ref}/length`]: { ...READ, held: "shut" },
   [`GET ${APP}/accounts`]: READ,
   [`GET ${APP}/accounts/{account}/keys`]: { opens: [{ at: { account: "phones" } }] },
+  [`GET ${APP}/view`]: READ,
+  [`GET ${APP}/view/reads`]: READ,
   [`GET ${APP}/access`]: READ,
   [`GET ${APP}/activity`]: READ,
   [`GET ${APP}/audit`]: READ,
@@ -158,7 +160,12 @@ const TABLE: Record<string, Row> = {
   [`PUT ${APP}/accounts/{account}/own`]: {
     waits: [{ json: { over: "$own", away: true, hosts: ["api.example.com"] }, at: { account: "mine" } }],
   },
-  [`POST ${APP}/lending/answered`]: { opens: [{ json: { accounts: ["mine"] } }] },
+  [`PUT ${APP}/view`]: {
+    waits: [{ json: { away: true, history: true } }],
+    opens: [{ json: { away: false, history: false } }],
+  },
+  [`DELETE ${APP}/view`]: { opens: [{}] },
+  [`POST ${APP}/lending/answered`]: { opens: [{ json: { accounts: ["mine"], view: true } }] },
   [`DELETE ${APP}/accounts/{account}/own`]: { opens: [{ at: { account: "mine" } }] },
   [`DELETE ${APP}/accounts/{account}`]: { opens: [{}] },
   [`POST ${APP}/accounts/{account}/changes`]: {
@@ -295,6 +302,7 @@ async function seed(databases: AppDatabases) {
   const lends = { away: false, hosts: ["api.example.com"] };
   await did("/workspace-apps/shop/accounts/till", { over: null, fields, unchecked: true }, "PUT");
   await did("/workspace-apps/shop/accounts/mine", { over: null, fields, unchecked: true, lends }, "PUT");
+  await did("/workspace-apps/shop/view", { away: false, history: true }, "PUT");
   at.client = (await accounts()).drive?.signIn?.paste?.workspace.id as string;
   const of = { app: "shop", account: "drive" };
   await did(`/workspace-app-sign-in-clients/${at.client}`, { clientId: "client", secret: "a secret", of }, "PUT");

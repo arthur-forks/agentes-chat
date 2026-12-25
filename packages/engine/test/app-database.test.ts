@@ -300,6 +300,7 @@ export default defineApp({ name: "Types", description: "Every type there and bac
         readOnly,
         called: { kind: "tool", name: "sql" },
         hosts: [],
+        asksViews: false,
         places: [],
         ...accountsAsked({ accounts: {} }, { via: "agent" }),
       }),

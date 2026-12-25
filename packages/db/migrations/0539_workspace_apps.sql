@@ -514,6 +514,42 @@ CREATE TABLE "workspace_app_usage_days" (
 	CONSTRAINT "workspace_app_usage_days_app_id_day_measure_word_pk" PRIMARY KEY("app_id","day","measure","word")
 );
 --> statement-breakpoint
+CREATE TABLE "workspace_app_view_reach" (
+	"app_id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"approved_by_user_id" text,
+	"approved_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+--> statement-breakpoint
+CREATE TABLE "workspace_app_view_reads" (
+	"org_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
+	"day" date NOT NULL,
+	"kind" text NOT NULL,
+	"place" text DEFAULT '' NOT NULL,
+	"started_by" text DEFAULT '' NOT NULL,
+	"started_name" text DEFAULT '' NOT NULL,
+	"started_id" uuid,
+	"reads" integer NOT NULL,
+	"items" integer NOT NULL,
+	"last_at" timestamp with time zone NOT NULL,
+	CONSTRAINT "workspace_app_view_reads_app_id_user_id_day_kind_place_started_by_started_name_pk" PRIMARY KEY("app_id","user_id","day","kind","place","started_by","started_name")
+);
+--> statement-breakpoint
+CREATE TABLE "workspace_app_views" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"org_id" uuid NOT NULL,
+	"app_id" uuid NOT NULL,
+	"user_id" text NOT NULL,
+	"away" boolean NOT NULL,
+	"with_history" boolean NOT NULL,
+	"reads_from" timestamp with time zone DEFAULT now() NOT NULL,
+	"gap" boolean DEFAULT false NOT NULL,
+	"lent_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "workspace_app_views_person" UNIQUE("app_id","user_id")
+);
+--> statement-breakpoint
 CREATE TABLE "workspace_app_webhook_bodies" (
 	"call_id" uuid PRIMARY KEY NOT NULL,
 	"org_id" uuid NOT NULL,
@@ -966,6 +1002,13 @@ ALTER TABLE "workspace_app_stored_totals" ADD CONSTRAINT "workspace_app_stored_t
 ALTER TABLE "workspace_app_voice_uses" ADD CONSTRAINT "workspace_app_voice_uses_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_voice_uses" ADD CONSTRAINT "workspace_app_voice_uses_app_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_usage_days" ADD CONSTRAINT "workspace_app_usage_days_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_view_reach" ADD CONSTRAINT "workspace_app_view_reach_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_view_reach" ADD CONSTRAINT "workspace_app_view_reach_org_id_organizations_id_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_view_reach" ADD CONSTRAINT "workspace_app_view_reach_approved_by_user_id_users_id_fk" FOREIGN KEY ("approved_by_user_id") REFERENCES "public"."users"("id") ON DELETE set null ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_view_reads" ADD CONSTRAINT "workspace_app_view_reads_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_view_reads" ADD CONSTRAINT "workspace_app_view_reads_member_fk" FOREIGN KEY ("org_id","user_id") REFERENCES "public"."organization_members"("org_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_views" ADD CONSTRAINT "workspace_app_views_app_id_workspace_apps_id_fk" FOREIGN KEY ("app_id") REFERENCES "public"."workspace_apps"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "workspace_app_views" ADD CONSTRAINT "workspace_app_views_member_fk" FOREIGN KEY ("org_id","user_id") REFERENCES "public"."organization_members"("org_id","user_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_bodies" ADD CONSTRAINT "workspace_app_webhook_bodies_call_fk" FOREIGN KEY ("call_id") REFERENCES "public"."workspace_app_webhook_calls"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_bodies" ADD CONSTRAINT "workspace_app_webhook_bodies_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "workspace_app_webhook_calls" ADD CONSTRAINT "workspace_app_webhook_calls_org_fk" FOREIGN KEY ("org_id") REFERENCES "public"."organizations"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
@@ -1161,6 +1204,11 @@ CREATE INDEX "workspace_app_voice_uses_app" ON "workspace_app_voice_uses" USING 
 CREATE INDEX "app_sandbox_batches_kept_at_index" ON "app_sandbox_batches" USING btree ("kept_at");--> statement-breakpoint
 CREATE INDEX "workspace_app_usage_days_org_id_day_measure_index" ON "workspace_app_usage_days" USING btree ("org_id","day","measure");--> statement-breakpoint
 CREATE INDEX "workspace_app_usage_days_day_index" ON "workspace_app_usage_days" USING btree ("day");--> statement-breakpoint
+CREATE INDEX "workspace_app_view_reach_org_id_index" ON "workspace_app_view_reach" USING btree ("org_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_view_reads_org_id_user_id_index" ON "workspace_app_view_reads" USING btree ("org_id","user_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_view_reads_day_index" ON "workspace_app_view_reads" USING btree ("day");--> statement-breakpoint
+CREATE INDEX "workspace_app_views_org_id_user_id_index" ON "workspace_app_views" USING btree ("org_id","user_id");--> statement-breakpoint
+CREATE INDEX "workspace_app_views_org_id_index" ON "workspace_app_views" USING btree ("org_id") WHERE "workspace_app_views"."away";--> statement-breakpoint
 CREATE INDEX "workspace_app_webhook_bodies_org" ON "workspace_app_webhook_bodies" USING btree ("org_id");--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_app_webhook_calls_delivery" ON "workspace_app_webhook_calls" USING btree ("webhook_id","delivery") WHERE "workspace_app_webhook_calls"."delivery" is not null;--> statement-breakpoint
 CREATE UNIQUE INDEX "workspace_app_webhook_calls_minute" ON "workspace_app_webhook_calls" USING btree ("webhook_id","minute","why","method") WHERE "workspace_app_webhook_calls"."minute" is not null;--> statement-breakpoint
@@ -1523,6 +1571,8 @@ CREATE TRIGGER "workspace_app_posts_named" BEFORE DELETE ON "workspace_apps"
 -- packages/engine/src/workspace-apps/messages tells it by this. Another way to hear a message is another SELECT here. A
 -- channel that turned private is among them: what is said there waits until a person lets the app hear it again. An Archived
 -- app is too, for it may be restored.
+-- The second: the channels a person is in, for an app that hears in the name of those who lent it their view also for when
+-- they are away (ADR 0409 §7). Its `place_id` is that view. Never a direct conversation, nor a channel they only administer.
 CREATE FUNCTION "workspace_app_ways"(channel uuid, thread uuid, said_at timestamptz) RETURNS TABLE ("app_id" uuid, "place_id" uuid, "reads" boolean)
 LANGUAGE sql STABLE BEGIN ATOMIC
   SELECT p."app_id", p."id", p."with_history" OR p."reads_from" <= said_at FROM "workspace_app_bound_places" p
@@ -1531,11 +1581,21 @@ LANGUAGE sql STABLE BEGIN ATOMIC
     WHERE p."channel_id" = channel AND p."stopped" IS DISTINCT FROM 'gone'
       AND (p."with_history" OR p."reads_from" <= said_at OR (p."posts_from" <= said_at AND EXISTS (
         SELECT 1 FROM "workspace_app_posts" w WHERE w."message_id" = thread AND w."app_id" = p."app_id"
-          AND w."channel_id" = channel AND w."deleted_at" IS NULL)));
+          AND w."channel_id" = channel AND w."deleted_at" IS NULL)))
+  UNION ALL
+  SELECT l."app_id", l."id", true FROM "channel_members" cm
+    JOIN "channels" c ON c."id" = cm."channel_id" AND c."kind" = 'channel' AND c."dm_key" IS NULL
+      AND c."archived_at" IS NULL AND c."deleted_at" IS NULL
+    JOIN "workspace_app_views" l ON l."org_id" = cm."org_id" AND l."user_id" = cm."user_id" AND l."away"
+      AND (l."with_history" OR l."reads_from" <= said_at)
+    JOIN "workspace_apps" a ON a."id" = l."app_id" AND a."deleted_at" IS NULL
+    JOIN "workspace_app_versions" v ON v."id" = a."live_version_id" AND v."declaration"->'lentView'->>'hears' = 'true'
+    WHERE cm."channel_id" = channel;
 END;--> statement-breakpoint
 -- Each new message, edit and deletion, noted for the apps it reaches by the transaction that wrote it, whoever writes and
 -- however. An app's own message is told to no app, nor is a card, a notice, or a message of a confidential thread. Where no
--- app was given the channel this is one look at an index: what lets an app hear a channel in another way is looked at there too.
+-- app was given the channel, by a Need or by the view of somebody in it, this is a look at two indexes: what lets an app hear
+-- a channel in another way is looked at there too.
 CREATE FUNCTION "workspace_app_hear"() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $f$
 DECLARE
   was boolean := false;
@@ -1556,7 +1616,9 @@ BEGIN
     END IF;
   END IF;
   IF TG_OP = 'DELETE' THEN it := OLD; ELSE it := NEW; END IF;
-  IF it.author_type = 'app' OR NOT EXISTS (SELECT 1 FROM workspace_app_bound_places p WHERE p.channel_id = it.channel_id) THEN
+  IF it.author_type = 'app' OR NOT (EXISTS (SELECT 1 FROM workspace_app_bound_places p WHERE p.channel_id = it.channel_id)
+    OR EXISTS (SELECT 1 FROM workspace_app_views l WHERE l.org_id = it.org_id AND l.away
+      AND EXISTS (SELECT 1 FROM channel_members cm WHERE cm.channel_id = it.channel_id AND cm.user_id = l.user_id))) THEN
     RETURN NULL;
   END IF;
   IF TG_OP <> 'INSERT' THEN was := workspace_app_reads_message(OLD.body, OLD.meta, OLD.deleted_at); END IF;

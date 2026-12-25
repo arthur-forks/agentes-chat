@@ -18420,6 +18420,7 @@
       "listenerNotLive": "当前上线的版本没有这个 Listener。没有做任何更改。",
       "listenerKeys": "一个应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
       "listenerKeysWorkspace": "工作区的应用最多让 {{max}} 个 Listener 持续运行。请先关闭一个。",
+      "viewsFull": "此应用已在以 {{max}} 个人的名义读取，这是上限。",
       "notInChannel": "只有该频道中负责管理应用的成员才能执行此操作。",
       "privatePlaces": "此应用会读取私密频道。向更多人开放前，请重新查看请求。",
       "privateChannel": "该频道现在是私密的。请重新查看请求后再批准。",
@@ -20149,7 +20150,8 @@
         "places": {
           "channel": "一个频道",
           "folder": "Drive 中的文件",
-          "wiki": "wiki"
+          "wiki": "wiki",
+          "view": "每个人能看到的内容（以其本人名义）"
         },
         "notifyRequested": "请求允许工作区应用 {{app}} 通知{{who}}",
         "notifyApproved": "允许工作区应用 {{app}} 通知{{who}}",
@@ -20182,6 +20184,12 @@
         "left": "从工作区应用 {{app}} 移除了某人的个人账号 {{account}}，因为此人已离开工作区",
         "closed": "从工作区应用 {{app}} 移除了某人的个人账号 {{account}}，因为该应用不再对此人开放",
         "reach": "从工作区应用 {{app}} 移除了某人的个人账号 {{account}}，因为该应用不能再使用它"
+      },
+      "workspaceAppOwnView": {
+        "inUse": "允许工作区应用 {{app}} 在本人使用该应用时以其名义读取",
+        "away": "允许工作区应用 {{app}} 以其名义读取，本人不在时也可以",
+        "takenBack": "不再允许工作区应用 {{app}} 以其名义读取",
+        "ended": "停止了工作区应用 {{app}} 以某人的名义读取"
       },
       "workspaceAppSignInClient": {
         "saved": "保存了 {{host}} 的登录客户端",
@@ -27762,6 +27770,7 @@
       "notBound": "{{what}} 尚未绑定任何内容。",
       "needsReconnect": "账号 {{what}} 需要重新连接。",
       "notLentAccount": "你尚未允许此应用使用你的账号 {{what}}。",
+      "notLentView": "你尚未允许此应用以你的名义读取工作区。",
       "needsApproval": "{{what}}尚未获得批准。",
       "stopping": "应用正在停止，不再接受新的内容。",
       "notRunning": "应接收此内容的任务没有在运行。",
@@ -27939,15 +27948,41 @@
       "holding": "持有你的内容",
       "none": "这里没有应用。关闭一个筛选条件即可查看其他应用。",
       "accounts": "你的账号",
-      "asksNothing": "此应用不请求使用你的账号。",
-      "notLent": "你没有让它使用此账号。应用会在它的页面上请求。",
+      "asksNothing": "此应用不向你请求任何内容。",
+      "notLent": "你没有允许。应用会在它的页面上请求。",
       "takenBack": "你已于{{when}}收回。应用会在它的页面上再次请求。",
       "notices": "通知",
       "muteLine": "它们会留在你的收件箱中，不再发送到你的设备。",
       "takeBack": "收回",
       "keep": "保留",
       "taking": "从 {{app}} 收回 {{account}}？",
-      "takingLine": "{{app}} 会立即停止使用它，你填写的内容会被删除。它读取过的内容，其副本可能仍保留在应用存放的地方。"
+      "takingLine": "{{app}} 会立即停止使用它，你填写的内容会被删除。它读取过的内容，其副本可能仍保留在应用存放的地方。",
+      "view": {
+        "title": "允许 {{app}} 以你的名义读取？",
+        "both": "{{app}} 向你请求的内容",
+        "name": "你能看到的内容",
+        "line": "它会读取你自己能看到的内容，但不包括你的私信。它只能读取，你可以随时收回。",
+        "strip": "{{app}} 没有以你的名义读取工作区。此页面的部分内容会是空的。",
+        "notice": "{{name}} 请求以你的名义读取",
+        "holds": "以你的名义读取",
+        "taking": "不再让 {{app}} 以你的名义读取？",
+        "takingLine": "它会立即停止读取。已经复制的内容可能仍保留在它的数据中。",
+        "closed": "此应用不再对你开放。",
+        "reads": "它以你的名义读取了什么",
+        "readsHint": "最近 90 天。只有你能看到。",
+        "readsNone": "最近 90 天内，它没有以你的名义读取任何内容。",
+        "readsNoneLike": "它没有以你的名义读取这类内容。",
+        "find": "按频道或触发来源搜索",
+        "channels": "你的频道列表",
+        "left": "你已不在其中的频道",
+        "amount": "内容：{{items}}。读取：{{reads}}。",
+        "using": "在你使用时",
+        "away": "你不在时：{{by}}",
+        "message": "一条新消息",
+        "last": "最近一次读取",
+        "ended": "如何结束",
+        "amounts": "读取了多少"
+      }
     },
     "signIn": {
       "go": "在 {{host}} 登录",
@@ -28434,7 +28469,10 @@
       "missing": "当前上线的版本需要它，但没有人允许。",
       "here": "这里的应用",
       "hereNow": "读取新消息",
-      "hereHistory": "读取全部历史记录"
+      "hereHistory": "读取全部历史记录",
+      "hereLent": "以 {{names}} 的名义",
+      "lent": "允许的人数：{{total}}",
+      "lentAsk": "不再让 {{name}} 以他人的名义读取？"
     },
     "posts": {
       "badge": "应用",
@@ -28603,6 +28641,8 @@
       "postLine": "它的帖子带有自己的名称，不会通知任何人。它会读取对帖子的回复。",
       "folderLine": "工作区所有人都能打开的文件，包括子文件夹中的文件。",
       "wikiLine": "工作区所有人都能打开的页面。",
+      "view": "它可以请求每个人允许它以其名义读取",
+      "viewLine": "每个人能看到的内容，但不包括其私信。由每个人自己决定。",
       "pickChannel": "选择频道",
       "pickFolder": "选择文件夹",
       "everyoneFiles": "与所有人共享的文件",
@@ -28698,6 +28738,7 @@
         "channel": "频道",
         "folder": "文件夹",
         "wiki": "Wiki",
+        "view": "以他人的名义读取",
         "name": "名称",
         "description": "说明",
         "language": "语言"

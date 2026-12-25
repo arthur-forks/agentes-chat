@@ -304,6 +304,8 @@ export const appDeclaration = z.strictObject({
   listeners: named(z.strictObject({ keyed: z.boolean() })),
   /** The Needs its message handler listens on. */
   messages: z.array(name),
+  /** It asks people for a Lent view. `hears`: its message handler is called in the name of whoever lends it while away. */
+  lentView: z.strictObject({ label, hears: z.boolean() }).optional(),
   takenBack: z.boolean(),
 });
 export type AppDeclaration = z.infer<typeof appDeclaration>;

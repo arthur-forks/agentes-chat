@@ -159,7 +159,7 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
   if (need.kind === "taken_back")
     return {
       key: `taken back ${need.need}`,
-      title: need.need,
+      title: need.need ?? t("workspaceApps.versions.kind.view"),
       why: [t("workspaceApps.activity.needs.takenBack"), ...failed(need.failure)],
       line: since,
       opens: { again: t("workspaceApps.activity.execution.retry") },
