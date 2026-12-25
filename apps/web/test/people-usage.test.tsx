@@ -256,7 +256,7 @@ describe("IA e uso › Pessoas", () => {
     const head = () => text(document.querySelector(".pu-head__text"));
     expect(head()).toEndWith("2 pessoas");
     expect(head()).not.toContain("$");
-    const uses = () => [...document.querySelectorAll(".pu-use .pu-meter__line")].map(text);
+    const uses = () => [...document.querySelectorAll(".pu-meter__line")].map(text);
     expect(uses()).toEqual(["100% do limiteNo limite", "0% do total"]);
 
     // The limit's filters are this month's: they leave with it, and the one that was on lets everyone back in.
