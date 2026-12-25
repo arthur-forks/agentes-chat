@@ -346,7 +346,7 @@ the app where there is one.
   - a download of the app's tables or of its files, and a deleted file restored
   - a Durable execution retried or cancelled by a person, and a Halted call discarded
   - an App hold that is shown
-  - the "Apps" switch on a computer's page (ADR 0411)
+  - the "Apps" switch on a computer's page (ADR 0411), and an app's browser profiles that a person deletes there
   - a person's Stop, Start and Restart of a Listener's key (ADR 0407)
   - each Visit, with the app, who is behind it, the sites, how long it took and how it ended, and each time a
     person takes control of an app's browser (ADR 0411)

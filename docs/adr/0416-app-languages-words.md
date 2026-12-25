@@ -36,7 +36,8 @@
   its posts in a channel, on the post itself and on what asks to make them (`workspaceApps.posts`,
   `audit.change.workspaceAppPost` and `.workspaceAppMessages`, ADR 0409 §10, ADR 0406 §6), an account the app signs in to
   by itself, and what its code never took of one (`workspaceApps.reach.accountHeld`, `workspaceApps.accounts` and
-  `workspaceApps.activity.needs`, ADR 0408 §8), and `skills.guide`, the
+  `workspaceApps.activity.needs`, ADR 0408 §8), the browser profiles it keeps on a computer (`browser.profiles.kept` and
+  those after it, ADR 0110), and `skills.guide`, the
   Building guide on Skills. The kit's own words are `appKit`, handed to the page in the
   viewer's language with the app's in its document (`packages/client/src/lib/workspace-app-page.ts`). The rule for
   builders is in the Building guide (`packages/app/skills/SKILL.md`, "What people read"). The app's language is

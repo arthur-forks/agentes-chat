@@ -54,7 +54,7 @@ export async function appProfilesOn({ db, hub }: KeptDeps, asking: Asking, machi
       const said = await hub
         ?.call(machineId, { op: "visit.profiles", app: app.id }, { timeoutMs: ASKED_FOR_MS })
         .catch(() => null);
-      return { app, profiles: said?.profiles.toSorted((a, b) => b.usedAt.localeCompare(a.usedAt)) ?? null };
+      return { app, profiles: said ? [...said.profiles].sort((a, b) => b.usedAt.localeCompare(a.usedAt)) : null };
     }),
   );
   return all.filter(({ profiles }) => profiles?.length !== 0);
