@@ -16,7 +16,8 @@ export const noticeAppSql = sql<string | null>`${notifications.source}->>'worksp
  * Over a row of `notifications`: none of what an app notified that the operator holds (ADR 0414 §10), nor of an app's
  * conversation to somebody who reads it no more (ADR 0412 §12).
  */
-export const noticeShownSql = sql<boolean>`(${noticeAppSql} is null or coalesce(${notifications.source}->>'messageId', ${notifications.source}->>'questionId') is null
+export const noticeShownSql =
+  () => sql<boolean>`(${noticeAppSql} is null or coalesce(${notifications.source}->>'messageId', ${notifications.source}->>'questionId') is null
   or not exists (select 1 from channels where channels.id = (${notifications.source}->>'channelId')::uuid
     and channels.kind = 'app')
   or ${appConversationReaderSql(sql`(${notifications.source}->>'channelId')::uuid`, sql`${notifications.userId}`)})
@@ -27,7 +28,7 @@ export const noticeShownSql = sql<boolean>`(${noticeAppSql} is null or coalesce(
 /** Whether a row still says what it said to whom it is for (`noticeShownSql`): asked again as its push goes out. */
 export async function isNoticeShown(db: Executor, { id, source }: Row): Promise<boolean> {
   if (!source.workspaceAppId || !(source.messageId ?? source.questionId)) return true;
-  const [found] = await db.select({ isShown: noticeShownSql }).from(notifications).where(eq(notifications.id, id));
+  const [found] = await db.select({ isShown: noticeShownSql() }).from(notifications).where(eq(notifications.id, id));
   return Boolean(found?.isShown);
 }
 
@@ -68,7 +69,7 @@ export async function nextAppPush(db: Database, row: Row, now: Date): Promise<Ap
       eq(notifications.waiting, true),
       eq(noticeAppSql, last.appId),
       isNull(notifications.doneAt),
-      noticeShownSql,
+      noticeShownSql(),
       or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, now)),
     );
     const [newest] = await tx

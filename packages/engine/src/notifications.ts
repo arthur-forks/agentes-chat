@@ -1552,7 +1552,7 @@ export async function wakeSnoozedNotifications(deps: NotificationDeps): Promise<
     // A reminder's count of what else waited (`still`) was that day's: the wake's push is this item's own.
     .set({ snoozedUntil: null, updatedAt: now, latest: sql`${notifications.latest} - 'still'` })
     // Of an app the operator holds they sleep on, and come back once it is let go.
-    .where(and(lte(notifications.snoozedUntil, now), isNull(notifications.doneAt), noticeShownSql))
+    .where(and(lte(notifications.snoozedUntil, now), isNull(notifications.doneAt), noticeShownSql()))
     .returning();
   const users = new Map<string, string>();
   for (const woke of rows) {
@@ -1609,7 +1609,7 @@ function visible(orgId: string, userId: string, now: Date): SQL {
     isNull(notifications.doneAt),
     or(isNull(notifications.snoozedUntil), lte(notifications.snoozedUntil, now)),
     stillDecides(orgId, userId),
-    noticeShownSql,
+    noticeShownSql(),
   ) as SQL;
 }
 
@@ -1639,7 +1639,7 @@ function doneByMe(orgId: string, userId: string, now: Date): SQL {
     eq(notifications.orgId, orgId),
     eq(notifications.userId, userId),
     eq(notifications.doneByUser, true),
-    noticeShownSql,
+    noticeShownSql(),
     gte(notifications.doneAt, new Date(now.getTime() - DONE_KEPT_MS)),
   ) as SQL;
 }

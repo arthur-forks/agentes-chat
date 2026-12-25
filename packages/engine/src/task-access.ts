@@ -1,7 +1,7 @@
 import { and, type Executor, eq, isNotNull, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { caches } from "./cache";
 import { maySql } from "./permissions";
-import { appLevelSql } from "./workspace-apps/seen";
+import { appLevelSql } from "./workspace-apps/level";
 
 const { issues, issueAssignees, channels, channelMembers, agents, artifacts } = schema;
 

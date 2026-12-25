@@ -26,19 +26,24 @@
 .app-page__head > .nav-toggle {
   margin-block: calc((var(--control-h-sm) - var(--control-h-md)) / 2);
 }
-/* A long name wraps in what its buttons leave, its tag under it. Where that is no room for a name, they go under it all. */
+/* A long name takes the row beside the mark, its tag under it, and the buttons go under it all. */
 .app-page__head > .app-page__title {
   display: flex;
-  flex: 1 1 160px;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 var(--space-2);
   min-width: 0;
+  max-width: calc(100% - 24px - var(--space-2));
 }
 /* The shell's bar gives way to it (`responsive.css`), and with it what kept clear of the notch. */
 @media (max-width: 760px) {
   .app-page__head {
     padding-top: calc(env(safe-area-inset-top, 0px) + var(--space-3));
+  }
+  /* The menu's button stands on that row too. */
+  .app-page__head > .app-page__title {
+    flex-basis: 160px;
   }
 }
 .app-page__name {

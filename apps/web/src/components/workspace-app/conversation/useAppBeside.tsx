@@ -254,7 +254,8 @@ export function useAppBeside({
     buttons: reads && (begins || at) && (
       <>
         {page && (
-          <Button size="sm" icon="edit" onClick={() => ask(null)}>
+          // Narrow, its words alone: the button beside it stays on its row.
+          <Button size="sm" icon={compact ? undefined : "edit"} onClick={() => ask(null)}>
             {t("workspaceApps.talk.ask")}
           </Button>
         )}
