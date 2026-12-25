@@ -1042,9 +1042,9 @@ describe.skipIf(!SERVER)("what is left", () => {
         (select count(*) from pg_proc where proname ~ '^(${names.join("|")})_')::int as functions`);
       return row;
     };
-    expect(await left()).toMatchObject({ schemas: 2, roles: 2, functions: 4 });
+    expect(await left()).toMatchObject({ schemas: 2, roles: 2, functions: 6 });
     await world.db.transaction((tx) => dropAppDatabase(tx, { orgId: world.orgId, appId: gone.id }));
-    expect(await left()).toMatchObject({ schemas: 1, roles: 1, functions: 2 });
+    expect(await left()).toMatchObject({ schemas: 1, roles: 1, functions: 3 });
     // One whose record went without it, as in a restore of an older dump over a newer database.
     await world.db.delete(schema.workspaceAppDatabases).where(eq(schema.workspaceAppDatabases.appId, lost.id));
     expect(await databases.start()).toEqual({ state: "on" });

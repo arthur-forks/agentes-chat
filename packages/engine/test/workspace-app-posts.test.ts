@@ -152,6 +152,8 @@ describe("it teaches no agent anything", () => {
   test("nor where an agent only glances at what was said beside its task", async () => {
     const { f } = p;
     const asked = await p.said({ body: "Pay the first one" });
+    // One asked from outside the channel would read nothing of it.
+    await f.db.insert(schema.channelMembers).values({ orgId: f.org.id, channelId: p.results, agentId: f.agent.id });
     const [run] = await f.db
       .insert(agentRuns)
       .values({

@@ -407,6 +407,18 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
     return findings;
   };
 
+  let looking = false;
+  /** One look for however many statements fail at once: a database that is being dropped fails each that still comes. */
+  const lookInto = () => {
+    if (looking) return;
+    looking = true;
+    void check()
+      .catch(() => {})
+      .finally(() => {
+        looking = false;
+      });
+  };
+
   const databaseOf = async (app: AppRef): Promise<Known> => {
     if (status.state !== "on") throw away();
     const now = known.get(app.id);
@@ -594,7 +606,7 @@ export function createAppDatabases({ db, connections, login, log, pubsub, blobs 
         error: error.message,
       });
     // A fault of the server's own part is looked into at once.
-    if (isOwnFault(error)) void check().catch(() => {});
+    if (isOwnFault(error)) lookInto();
     return databaseRefusal(error, place);
   };
 
