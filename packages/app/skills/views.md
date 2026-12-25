@@ -20,7 +20,7 @@ export default defineApp({
         return;
       }
       // One row a person: nobody is shown what came through another's view.
-      const people = ways.flatMap((way) => ("person" in way ? [way.person] : []));
+      const people = ways.flatMap(({ person }) => person ?? []);
       await ctx.sql.exec(
         `insert into questions (id, person, who, text, at) select $1, unnest($2::text[]), $3, $4, $5
          on conflict (id, person) do update set text = excluded.text`,

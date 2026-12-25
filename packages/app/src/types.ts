@@ -586,7 +586,7 @@ export interface Message {
    * Every way it reached the app: each Need whose channel it was said in, and each person who lends their view also when
    * they are away and is in that channel. It comes once, however many they are.
    */
-  ways: ({ need: string } | { person: string })[];
+  ways: ({ need: string; person?: undefined } | { person: string; need?: undefined })[];
   /** The message whose thread it is in: a post of the app's own, or another's. */
   thread: string | null;
   /** Null: the message was deleted for good. */
