@@ -54,7 +54,7 @@
   reads counted in the database for each place. Those of its posts (`APP_POST*`) are held by
   `packages/engine/src/workspace-apps/posts/`, their minute and their day counted over the posts themselves, and those of the
   messages it is told of (`APP_MESSAGE*`, with the tries and the five in a row that every handler has) by
-  `packages/engine/src/workspace-apps/messages/`. The
+  `packages/engine/src/workspace-apps/messages/`, which tells it of a place it lost with the same tries. The
   operator's read of one app (§9) is `packages/engine/src/operator-apps.ts`, with the most memory its processes held in a
   day (`workspace_app_usage_days`), and its event at a limit is `feedLimitMet` in
   `packages/engine/src/workspace-apps/operator-feed.ts`. None of the rest is written yet. ADRs 0402 to
@@ -460,7 +460,8 @@ measured.
 | A Halted call | dropped after 30 days |
 | A repeat of a declared delivery id is answered 2xx and not handled again | within 24 hours |
 | Firings, calls or messages failing in a row before a schedule, an App webhook or a place's delivery is paused | 5 |
-| Message deliveries per app | 600 a minute, the rest wait |
+| Message deliveries per app | 600 a minute, 10 at once, the rest wait |
+| An `on.takenBack` that failed all its attempts | tried again by a person or with the next Version, dropped after 30 days |
 | Catch-up after a pause | 7 days back, older messages counted as a gap |
 
 For a Paused app the server buffers only kept App webhook calls. Messages are read again from the kept place. There

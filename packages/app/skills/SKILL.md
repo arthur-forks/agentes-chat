@@ -50,7 +50,8 @@ The types show the whole product. This server serves a part of it so far:
   them on. A page shows them small, opens them in the product's viewer and takes new ones from people. It
   plays and takes recordings too, and `ctx.files.words` tells what one says (`files.md`).
 - With `ctx.needs` and `ctx.workspace` it reads the channels, folders, wiki and tasks a person gave it, and searches only
-  those (`places.md`).
+  those (`places.md`). Its code runs when somebody writes in one of those channels, and when a place is taken back
+  (`messages.md`).
 - It posts in the channels a person gave it for that, as itself, with files and a button to its page. It changes and
   deletes its own posts, and hears what is answered under them (`posts.md`). It writes nowhere else in the workspace.
 - `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs

@@ -61,15 +61,15 @@
   approvals, of secrets and the like are left out too. Web
   `components/workspace-app/{PlacePick,ReadPlaces,AppsHere}.tsx`, phone `features/workspace-apps/{AppRequest,ReadPlaces,AppsHere}.tsx`,
   shared rules `packages/client/src/lib/workspace-app-places.ts`. The Building guide's topic is
-  `packages/app/skills/places.md`. Not written of §6: the directory, the agents an app may give work to and the handler of
-  every new message of a channel it reads (ADR 0406).
+  `packages/app/skills/places.md`. Not written of §6: the directory and the agents an app may give work to. The
+  handler of every new message of a channel it reads, and `on.takenBack` (§13), are `workspace-apps/messages/` (ADR 0406).
 - Code of posts (§10): `packages/engine/src/workspace-apps/posts/`. `ask.ts` answers `ctx.needs.<channel>.post`, `reply`,
   `edit` and `delete` (`packages/app/src/places.ts`), `post.ts` writes them, whole or not at all, `copies.ts` copies the files
   (ADR 0415 §7) and `author.ts` says whose a post is now, for every list of messages. The tables are
   `workspace_app_posts` and `workspace_app_posted_files` (`packages/db/src/schema/workspace-app-posts.ts`), the origin
   `workspace_app` in `messages.origin`. A Need says `post: true`; what a person approved is in `places/approved.ts`. The
-  answers under a post reach the code through `packages/engine/src/workspace-apps/messages/` (ADR 0406 §6). A post is drawn
-  by the web's `components/workspace-app/PostedApp.tsx` and the phone's `features/chat/PostedApp.tsx`, inside the rows of
+  answers under a post, as every message of a channel the app reads, reach the code through
+  `packages/engine/src/workspace-apps/messages/` (ADR 0406 §6). A post is drawn by the web's `components/workspace-app/PostedApp.tsx` and the phone's `features/chat/PostedApp.tsx`, inside the rows of
   every message. The Building guide's topic is `packages/app/skills/posts.md`. Tests:
   `packages/engine/test/workspace-app-{posts,messages}.test.ts` (their app: `posts-app.ts`).
 - None of the rest is written. Where the decision already names a place: a new kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
@@ -493,7 +493,8 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
 
 - **A view or a place is taken back.** Reading stops at once. What the app already copied into its App database
   stays, and the card that grants the Reach says so beforehand. The platform calls a handler in the app
-  (`on.takenBack`), so a well-made app deletes what it kept. The platform does not check that it did.
+  (`on.takenBack`), so a well-made app deletes what it kept. The platform does not check that it did. It tells the owner
+  when that code failed. When it is called, and how often, is in ADR 0406.
 - **A channel to post in is taken back.** The app can no longer post there or edit what it posted. Its earlier
   posts stay.
 - **An agent is taken back**, its manager switches the app off, or the agent itself is held or deleted. Assignments

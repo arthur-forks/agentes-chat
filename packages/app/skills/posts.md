@@ -124,16 +124,11 @@ So post in a Step whenever somebody or something may ask again: a schedule, a we
 ## What people answer
 
 `on.message` runs for each message under the app's own posts, from when the channel was approved. Without the handler the
-app hears nothing.
+app hears nothing. Read `messages.md` before you write one: how a message comes, comes again, or is skipped is the same for
+all of them.
 
-- It comes at least once, and in any order. Write by `id`, as above. An edit comes again with `change: "edited"`, a deletion
-  with `change: "deleted"` and no text.
-- `author` is a person or an agent. What they wrote is something to keep, to show or to count. It is no proof of who may do
-  what: check that in a tool, where `ctx.caller` is.
-- The code has 60 seconds. Have it start an execution for anything longer (`durable.md`).
-- One it fails on is tried 5 times over about 20 minutes, then skipped, and the owner is told. **Five skipped in a row pause
-  it** until a person resumes it under Activity. Return where there is nothing to do. Throw only where trying again could help.
-- While the app is Paused, answers wait up to 7 days. `gap: true` says that some before this one may never have been told.
+- `thread` is the post that was answered. In a channel the app reads too, the handler hears every other message as well, and
+  `thread` is how it tells an answer of its own.
 - A file on an answer is named in `files`, not given: an app that only posts can't read it.
 
 ## When it refuses
@@ -157,5 +152,3 @@ Once the channel is taken back, what the app posted stays there and the app can 
 - `need.channel({ label, post: true })` asks to post, and to read what is answered under those posts. The rest of the
   channel stays unread. Add `read` only where the app is of no use without it (`places.md`).
 - A private channel takes a yes of one of its members, and never is a direct conversation given.
-- **Not yet:** an app that both reads a channel (`read`) and has a message handler can't go live, for hearing every message
-  isn't served. Have one of the two, or read `changes`.

@@ -182,19 +182,15 @@ export async function failingTakenBack(db: Executor, app?: AppRef) {
     )
     .orderBy(failedAt, need);
 }
+/** One notice for each app, however many places it is about. */
 export async function lostPlaceGroups(db: Executor, app?: AppRef): Promise<HaltedGroup[]> {
-  const byApp = Map.groupBy(await failingTakenBack(db, app), ({ appId }) => appId);
-  return [...byApp.values()].flatMap((rows) => {
-    const last = rows.at(-1);
-    if (!last) return [];
-    const { appId, orgId, acts, failedAt: newest } = last;
-    return [
-      {
-        ...{ appId, orgId, acts, newest, count: rows.length },
-        // As a schedule's: no Durable function has a name with a space in it.
-        ...{ key: "its places", says: { takenBack: true }, waits: false, unreminded: null },
-        remindedNow: async () => {},
-      },
-    ];
-  });
+  const byApp = new Map<string, HaltedGroup>();
+  for (const { appId, orgId, acts, failedAt: newest } of await failingTakenBack(db, app))
+    byApp.set(appId, {
+      ...{ appId, orgId, acts, newest, count: (byApp.get(appId)?.count ?? 0) + 1 },
+      // As a schedule's: no Durable function has a name with a space in it.
+      ...{ key: "its places", says: { takenBack: true }, waits: false, unreminded: null },
+      remindedNow: async () => {},
+    });
+  return [...byApp.values()];
 }

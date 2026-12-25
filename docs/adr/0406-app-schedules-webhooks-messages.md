@@ -23,14 +23,16 @@
   have in common is `handlers.ts` beside them. The route is
   `apps/server/src/routes/app/workspace-app-schedules.ts`, the tables
   `packages/db/src/schema/workspace-app-schedules.ts`, the words `packages/client/src/lib/workspace-app-schedules.ts`,
-  the screens `apps/web/src/components/workspace-app/schedules/` and, on the phone, `AppSchedule.tsx`. Of messages
-  (§6, and their part of §7) what is answered under the app's own posts is written:
-  `packages/engine/src/workspace-apps/messages/`. The triggers of the migration `workspace_apps` note each answer, edit
-  and deletion as it is written (table `workspace_app_heard`), `state.ts` says through which place the app hears one
-  (`waysSql`: a new way to hear a message is another place there), `line.ts` gives them their places in the outbox (job
+  the screens `apps/web/src/components/workspace-app/schedules/` and, on the phone, `AppSchedule.tsx`. Messages
+  are written (§6, and their part of §7) but for those of a Lent view:
+  `packages/engine/src/workspace-apps/messages/`. The triggers of the migrations `workspace_apps` and
+  `workspace_app_hears` note each message, edit and deletion as it is written (table `workspace_app_heard`). Through which
+  places an app hears one is the function `workspace_app_ways` of the database, which the triggers and `state.ts` ask: a new
+  way to hear a message is another `SELECT` there. `line.ts` gives them their places in the outbox (job
   `workspace_app.message`), `run.ts` is one try, `judge.ts` the five in a row, `halted.ts` and `decide.ts` what the owner is
-  told and decides, `forget.ts` the 7 days. Not written of messages: every message of a channel the app reads, the ones of a
-  Lent view, and `on.takenBack`. Nor are the Test runs (§10: a firing out of its slot, a made-up
+  told and decides, `forget.ts` the 7 days, and `taken-back.ts` tells the code of a place it lost
+  (`on.takenBack`, ADR 0409 §13; table `workspace_app_taken_back`). The Building guide's topic is
+  `packages/app/skills/messages.md`. Not written are the Test runs (§10: a firing out of its slot, a made-up
   call). The operator's counts by outcome are in `packages/engine/src/operator-apps.ts` (ADR 0414 §9). A paused webhook, one with Halted calls and a paused schedule are among what needs a person on the app's
   Activity tab, which lists the schedules and the webhooks too (ADR 0405 §11).
   What a call failed with is left out for whoever manages the app and is not in its audience, there and on the
@@ -273,8 +275,8 @@ App webhook address answers, and no message is delivered to a handler.
 - An App webhook is one more public address on the server. Good calls are bounded per address, per app and per
   workspace and not per caller, because a service such as Meta sends everything from a few addresses. Only bad
   signatures are counted per caller.
-- A stopped app costs the server kept calls, bodies included, up to the limit. It costs nothing for messages, which
-  are read again from the kept place.
+- A stopped app costs the server kept calls, bodies included, up to the limit. For messages it costs one
+  small row each, with no word of them, for 7 days: the message itself is read as it is told.
 - A call is never lost without a person being told: it is handled, Halted and then decided on, or dropped after its
   30 days with a notice. The cost is a pile that waits on a person when a handler is broken.
 - A webhook the platform paused still accepts calls up to the limit. Past it the outside service gets 503 with
@@ -290,7 +292,8 @@ grouped by what went wrong they are three rows. 10,000 kept calls were caught up
 ms and in 17 with one of a second, and 256 MiB of them took 91 to 266 MB of table (ADR 0413). Of 50,000 schedules in one
 database, a look that finds none due took 3 ms, and one that wrote down the firings of 5,000 due at once 1.5 s. Not yet measured, and
 chosen: the 60 s of a handler, the 5 attempts and their waits, the 5 s of `respond`, the body limits, the rates, the 30
-days, the 600 messages a minute and the 7 days of catch-up. Meta's documentation also left open a deadline in seconds
+days, the 600 messages a minute and the 7 days of catch-up. What hearing adds to posting a message is below, under "Decided
+as messages were built". Meta's documentation also left open a deadline in seconds
 for an answer, the exact bytes it signs, and whether an address set for one number is signed with the same secret.
 
 ## Alternatives turned down
@@ -325,10 +328,6 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
 - A signature scheme checked by the platform beyond an HMAC of the raw body in a header and Standard Webhooks.
 - A handler called when a file, a wiki page or a task changes.
 - A button to fire a live schedule by hand. An app that wants one offers a tool on its page.
-
-## Not decided here
-
-- How often `on.takenBack` is tried, and what happens when it keeps failing.
 
 ## Decided as App webhooks were built
 
@@ -410,10 +409,15 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
 
 - **What is answered under a post is noted by the transaction that writes it**, by triggers of the database, whichever part
   of the server writes the message. So nothing is missed between a message and its delivery, and no part of the server
-  has to remember the apps. A message outside a thread costs nothing.
+  has to remember the apps. A message in a channel that no app was given costs the one look that says so.
 - **A message is one row until it was told**, whatever happens to it meanwhile. One that was edited before it was told is
-  told once, as it is by then. One that was deleted before it was told is never told. One that changes while the code
-  takes it is told once more, marked `edited`.
+  told once, as it is by then. One that changes while the code takes it is told once more, marked `edited`.
+- **One message is one call because a row is a message, never a way it came.** The ways are looked up as it is told, so one
+  that was taken back meanwhile isn't among them, and with none left the message is let go of.
+- **A message that was deleted before it was told is told as deleted** to an app that reads the channel, which may have read
+  it there meanwhile. One that only hears the answers to its posts never saw it, and is told nothing.
+- **An edit or a deletion of an older message is told where the app could have read it**: of a place given with its history
+  any, of one given from now on none from before.
 - **A deletion is told without the words.** The code gets the message's id and that it is gone.
 - **A message is work of the background lane**, ten of one app at a time, beside its executions, its firings and its calls.
 - **It has the tries of every handler**: five, after 10 seconds, 1 minute, 5 minutes and 15 minutes. Then it is skipped and
@@ -423,5 +427,25 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
   "Needs a person", and what came meanwhile is told from there on.
 - **What waits, waits 7 days**, whether the app is Paused, its messages are, or the workspace is suspended. Past them it is
   let go of, and the next message of that channel says `gap: true`.
-- **An Archived app is owed nothing.** Nothing is noted for it, and once it is restored the next message says `gap: true`.
+- **An Archived app that is restored catches up as after a pause**, the same 7 days back. So does one whose channel turned
+  private, once a person lets it in again. While a channel is private the app is told nothing of it.
+- **What waits for an app that is stopped is never looked at.** The look of each second goes from one app and channel to the
+  next by an index, and works out which of them may be told before it reads a message.
+- **A take-back is told by itself, before anything else of that place.** `on.takenBack` is called once for each Need a person
+  took back, or gave another channel or folder for. The app is owed that for as long as it takes: one that is Paused, held or
+  Archived, or whose App sandbox is down, is told once it acts, also after more than 7 days. Until its code took it, no message
+  of a new channel under the same Need is told.
+- **A channel that turns private, is archived or is deleted takes nothing back.** The app reads nothing there, and a person may
+  still let it in again. Its copies are to go once a person takes the place back.
+- **When `on.takenBack` fails** it is tried five times, as every handler. Then the owner is told that the app may still keep
+  copies, and "Needs a person" on the Activity tab says why. It is told again when they press "Try again" there or when
+  another Version goes live, and let go of after 30 days. Nothing else of the app is paused for it.
+- **A thread that turns confidential after its messages were told** (ADR 0190) is not told either: nothing of such a thread
+  ever is. `changes` lists its messages among what is gone.
+- **What it costs whoever posts**, on a real PostgreSQL of two processors, one message at a time, half of them under: 0.56 ms
+  with no app in the channel, as before; 0.66 ms with one app that hears it, 0.76 ms with three and 1.12 ms with ten, where
+  those channels took 0.51, 0.58 and 0.79 ms before anything was heard. With eight people posting at once in one channel, it
+  took 5,200 messages a second with no app, 2,300 with three that hear it and 1,300 with ten.
+- **What the line costs**: with 312,000 messages waiting, 300,000 of them for apps that are stopped, the look of each second
+  takes 5 ms and filling one app's ten places 7 to 13 ms.
 - **It hears from the moment the piece was approved.** An answer written before is never told, nor its edit or its deletion.

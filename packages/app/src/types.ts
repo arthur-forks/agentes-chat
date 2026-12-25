@@ -566,13 +566,16 @@ export type ListenerHandle<K extends boolean> = K extends true
       send(key: string, message: unknown): Promise<unknown>;
     }
   : { start(): Promise<void>; stop(): Promise<void>; send(message: unknown): Promise<unknown> };
-/** What the message handler is given: a message a person or an agent wrote under one of the app's own posts. */
+/**
+ * What the message handler is given: a message a person or an agent wrote in a channel the app reads, or under one of its own
+ * posts, as it is by then.
+ */
 export interface Message {
   /** The same one may come again, after a failure or an edit: this tells it. */
   id: string;
-  /** Every way it reached the app: each Need whose channel it was said in. */
+  /** Every way it reached the app: each Need whose channel it was said in. It comes once, however many they are. */
   ways: { need: string }[];
-  /** The post of the app that its thread is under. */
+  /** The message whose thread it is in: a post of the app's own, or another's. */
   thread: string | null;
   /** Null: the message was deleted for good. */
   author: Author | null;
@@ -583,14 +586,21 @@ export interface Message {
   at: string;
   /** What is attached to it, by name. Its bytes are read through a Need that reads the channel. */
   files: PlaceFile[];
-  /** It was told before, and is no more as it was. */
+  /** It is no more as it was, told before or not. */
   change?: "edited" | "deleted";
-  /** Some before it may never have been told: the app was stopped for more than 7 days, or was archived. */
+  /** Some before it may never have been told: the app was stopped for more than 7 days. */
   gap?: boolean;
 }
 export interface Handlers {
-  /** Runs for each answer under the app's own posts. It may run more than once for one, and in any order. */
+  /**
+   * Runs for each message of the channels the app reads, and each answer under its own posts: as it is written, edited and
+   * deleted. It may run more than once for one, and in any order.
+   */
   message?(ctx: Ctx, message: Message): Promise<void> | void;
+  /**
+   * Runs once a person took a place back, or gave another for the same Need: delete what was copied of it. While the app is
+   * Paused it waits. `person`: for what one lent of their own view, which this server doesn't have yet.
+   */
   takenBack?(ctx: Ctx, what: { need: string } | { person: string }): Promise<void> | void;
 }
 

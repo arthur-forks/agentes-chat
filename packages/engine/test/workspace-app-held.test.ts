@@ -189,7 +189,7 @@ async function agentOf(offered: string[]) {
  * Every way into an app's code, by who calls it: a new one is tried here, or this file doesn't compile. Each is tried
  * before the hold, under it, and once it lifts.
  */
-const WAYS: Record<AppCaller["via"], () => Promise<void>> = {
+const WAYS: Record<AppCaller["via"] | "takenBack", () => Promise<void>> = {
   async page() {
     await open();
     await a.call("note", { what: "before" });

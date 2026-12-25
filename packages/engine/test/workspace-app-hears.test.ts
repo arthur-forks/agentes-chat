@@ -15,8 +15,9 @@ import {
   postPersonMessage,
   setAppHold,
 } from "../src/index";
-import { DAY, executionsSandbox, MINUTE } from "./executions-app";
-import { type HearingApp, hearingApp, READS } from "./posts-app";
+import { DAY, executionsApp, executionsSandbox, MINUTE } from "./executions-app";
+import { channel, message } from "./places-app";
+import { type HearingApp, hearing, hearingApp, READS } from "./posts-app";
 
 const { messages, notifications } = schema;
 const sandbox = executionsSandbox();
@@ -245,4 +246,38 @@ describe("what was said while it couldn't be told is told after, edits and delet
       await p.settle();
       expect((await p.told()).at(-1)).not.toHaveProperty("gap");
     });
+});
+
+test("the Building guide's own example keeps what is missing, follows its edits, and lets go of all once its channel is taken back", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/messages.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, tables = ""] = /```sql\n([\s\S]*?)```/.exec(guide) ?? [];
+  let shops = "";
+  const a = await executionsApp(
+    sandbox,
+    { "index.ts": index, "migrations/0001_missing.sql": tables },
+    undefined,
+    (f) => f.artifactDeps.blobs,
+    async (f, pieces) => {
+      shops = (await channel(f, { name: "shops" })).id;
+      return pieces.map(({ id }) => ({ id, place: { channel: shops } }));
+    },
+  );
+  const { settle } = hearing(a);
+  const say = (body: string) => message(a.f, { channelId: shops, body });
+  const become = (id: string, set: Partial<typeof messages.$inferInsert>) =>
+    a.f.db.update(messages).set(set).where(eq(messages.id, id));
+  const [lamps, mugs] = [await say("Missing: two lamps"), await say("missing: mugs")];
+  const [found] = [await say("missing: a ladder"), await say("Good morning")];
+  await settle();
+  await become(lamps.id, { body: "Missing: three lamps" });
+  await become(mugs.id, { deletedAt: new Date() });
+  await become(found.id, { body: "We found the ladder" });
+  await settle();
+  const listed = async () => (await a.call("missing", {})) as { who: string; what: string }[];
+  expect(await listed()).toEqual([{ who: a.f.owner.name, what: "three lamps" }]);
+  await changeAppAccess(a.deps, a.asking, { changes: [], placesOut: ["shops"] });
+  await settle();
+  expect(await listed()).toEqual([]);
+  await a.close();
 });
