@@ -77,9 +77,11 @@ export async function executionsApp(
     pieces,
   ) => pieces.map(({ id }) => ({ id })),
   speech?: AppSpeech,
+  /** Of the workspace beside the app: how its agent answers, what tools it has. */
+  workspace?: Parameters<typeof setup>[0],
 ) {
   setAppsOn(true);
-  const f = await setup();
+  const f = await setup(workspace);
   // As a server hands it on.
   const appSandbox = standingSandbox(f.db, sandbox);
   let now = new Date();

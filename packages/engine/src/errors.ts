@@ -125,6 +125,11 @@ export class BudgetExceededError extends Error {
   }
 }
 
+/** What a Workspace app may spend of the agent's month is used up, or its Assignment's own cap (ADR 0409 §12). */
+export class ShareExceededError extends BudgetExceededError {
+  override name = "ShareExceededError";
+}
+
 /** The person behind a run reached their monthly AI limit (ADR 0141). Checked before every call made for them. */
 export class PersonLimitError extends Error {
   constructor(

@@ -189,6 +189,7 @@ import { createMockStorage } from "./fakes/storage";
 import { createFakeThreads } from "./fakes/threads";
 import { withParts } from "./fakes/usage-parts";
 import { createFakeWiki } from "./fakes/wiki";
+import type { FakeAgentAppWork } from "./fakes/workspace-app-agents";
 import type { FakeAppActivity } from "./fakes/workspace-app-executions";
 import type { FakeAppPlaces } from "./fakes/workspace-app-places";
 import type { FakeAppVersions } from "./fakes/workspace-app-versions";
@@ -609,6 +610,8 @@ export interface FakeState {
   appActivity?: FakeAppActivity;
   /** The Workspace apps that read a channel or that a file is shared with (default none). */
   appPlaces?: FakeAppPlaces;
+  /** The Workspace apps that may give each agent work, by its id (default none). */
+  agentAppWork?: FakeAgentAppWork;
   /** The Vault items I may have an app's account use. */
   accountItems?: WorkspaceAppAccountItem[];
   /** Signing in at the services of their accounts (ADR 0408 §6): the workspace's clients there, and how each ended. */
@@ -5865,6 +5868,7 @@ export function createFakeApi(state: FakeState = seedState(), options: { seed?: 
       },
       () => state.appPlaces ?? {},
       () => state.appsUsage ?? fakeAppsUsage(),
+      () => state.agentAppWork ?? {},
     ),
     sandbox: createFakeSandbox(ctx, (method, ...args) => state.calls.push({ method, args }), machines),
     machines: machines.client,

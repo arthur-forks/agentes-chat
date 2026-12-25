@@ -41,6 +41,7 @@ import { Gap, NEXT_FIELD, SettingsPage, useUnsavedGuard } from "../settings/part
 import { useColors, useDirectory, useOrgId, useOwnsAgent } from "../shared/hooks";
 import { FocusLive, successHaptic } from "../shared/parts";
 import { overLimit, TextArea } from "../shared/TextArea";
+import { AppWorkSection } from "./AppWorkSection";
 import { BrakesSection } from "./BrakesSection";
 import { BudgetSection } from "./BudgetSection";
 import { openAgentDelete } from "./DeleteAgentScreen";
@@ -343,6 +344,7 @@ export function AgentEditScreen({ id }: { id: string }) {
           {personal ? null : (
             <>
               <BrakesSection agent={agent} />
+              <AppWorkSection agent={agent} />
               <ReportsToSection agentId={id} />
             </>
           )}

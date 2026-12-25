@@ -5,6 +5,7 @@
 import type { AppTiming } from "@agenteschat/adapters";
 import { canonicalJson } from "../tools/json-schema";
 import { type DeclaredAccount, isHeld, isOwn, readsField } from "./accounts/approved";
+import { declaredAgents } from "./assignments/approved";
 import { appToolName } from "./call";
 import { ANY_SITE, declaredHosts } from "./hosts";
 import { listenerOf } from "./listeners/approved";
@@ -30,7 +31,7 @@ export interface Turned<T> {
  * outside address it declares, approved or not, by its name, and null for any public site. `account`: an App account it
  * declares, approved or not, with the hosts its credential goes to and the fields the app's code reads. `webhook`: an App
  * webhook, with the methods it is called with and whether the platform checks who calls. `schedule`: when code of its own
- * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `place`: one of the workspace that it reads, by the name its code has for it.
+ * runs by itself. `view`: it asks people for what they see. `listener`: code of its own that the server keeps running, and whether it runs once for each key. `agent`: one it gives work to. `place`: one of the workspace that it reads, by the name its code has for it.
  */
 export type AppVersionChange =
   | { what: "name" | "description" | "language"; from: string; to: string }
@@ -93,6 +94,7 @@ export type AppVersionChange =
   | { what: "listener"; change: "added" | "removed"; name: string; keyed: boolean }
   | { what: "listener"; change: "changed"; name: string; keyed: Turned<boolean> }
   | { what: "view"; change: "added" | "removed" }
+  | { what: "agent"; change: "added" | "removed"; name: string }
   /** Of a channel, `history`: it reads what was said before too. `posts`: it posts there. `reads: false`: and reads nothing else. */
   | ({ what: "place"; change: "added" | "removed" | "changed"; name: string } & Pick<
       PlaceNeed,
@@ -281,6 +283,13 @@ function viewChanges(from: Declaration, to: Declaration): AppVersionChange[] {
   return was === now ? [] : [{ what: "view", change: now ? "added" : "removed" }];
 }
 
+function agentChanges(from: Declaration, to: Declaration): AppVersionChange[] {
+  const [was, now] = [from, to].map((one) => declaredAgents(one).map(({ need }) => need)) as [string[], string[]];
+  const only = (these: string[], those: string[], change: "added" | "removed") =>
+    these.filter((name) => !those.includes(name)).map((name) => ({ what: "agent" as const, change, name }));
+  return [...only(now, was, "added"), ...only(was, now, "removed")];
+}
+
 /** Named things in both: added, removed, and changed where `same` says so. */
 function namedChanges(
   what: "skill" | "durable",
@@ -324,6 +333,7 @@ export function versionChanges(from: Compared, to: Compared): AppVersionChange[]
     ...listenerChanges(before, now),
     ...placeChanges(before, now),
     ...viewChanges(before, now),
+    ...agentChanges(before, now),
     ...toolChanges(before, now),
     ...namedChanges("skill", names(before), names(now), (name) => {
       const folder = `skills/${name}/`;

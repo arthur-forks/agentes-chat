@@ -219,6 +219,8 @@ export const workspaceAppExecutionSteps = pgTable(
     dueAt: timestamp({ withTimezone: true }),
     /** The execution of the same app whose end it waits for. */
     waitsFor: uuid(),
+    /** The work an agent was given, whose answer it waits for (`workspace_app_assignments`). */
+    waitsForAssignment: uuid(),
     /** A Step's result, or what a wait was sent. */
     result: text(),
     error: jsonb().$type<WorkspaceAppStepError>(),
@@ -245,6 +247,9 @@ export const workspaceAppExecutionSteps = pgTable(
     index("workspace_app_execution_steps_waits_for")
       .on(t.waitsFor)
       .where(sql`${t.state} = 'open' and ${t.waitsFor} is not null`),
+    index("workspace_app_execution_steps_waits_for_assignment")
+      .on(t.waitsForAssignment)
+      .where(sql`${t.state} = 'open' and ${t.waitsForAssignment} is not null`),
     index("workspace_app_execution_steps_org").on(t.orgId),
   ],
 );

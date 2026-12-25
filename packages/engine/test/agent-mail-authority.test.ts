@@ -1551,7 +1551,7 @@ test("nothing it works out reaches the agent's other work by itself", async () =
     body: "We open at nine.",
   });
   expect(reply.threadId).toBe(message.id);
-  expect((await reflectThread(f.context, { orgId: f.org.id, threadRootId: message.id })).skipped).toBe("mail");
+  expect((await reflectThread(f.context, { orgId: f.org.id, threadRootId: message.id })).skipped).toBe("no_learning");
   expect(await f.db.select().from(schema.contextItems)).toEqual([]);
 });
 

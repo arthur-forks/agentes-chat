@@ -139,6 +139,9 @@ const KNOWN = {
   "workspace_app.private_channel": "errors.workspaceApps.privateChannel",
   "workspace_app.places_full": "errors.workspaceApps.placesFull",
   "workspace_app.no_such_place": "errors.workspaceApps.placeGone",
+  "workspace_app.no_such_agent": "errors.said.changed",
+  "workspace_app.level": "errors.said.changed",
+  "workspace_app.no_such_share": "errors.said.input",
   "workspace_app.not_in_drive": "errors.workspaceApps.notInDrive",
   "workspace_app.not_shareable": "errors.workspaceApps.notShareable",
   // Its page's files (ADR 0415 §5).

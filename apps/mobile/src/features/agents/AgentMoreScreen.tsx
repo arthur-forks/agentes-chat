@@ -8,6 +8,7 @@ import { EmptyState, GroupedList, GroupedRow } from "@/ui";
 import { Gap, SettingsPage } from "../settings/parts";
 import { useDirectory, useOwnsAgent } from "../shared/hooks";
 import { AlwaysApproved } from "./AgentProfileScreen";
+import { AppWorkSection } from "./AppWorkSection";
 import { BrakesSection } from "./BrakesSection";
 import { openAgentDelete } from "./DeleteAgentScreen";
 import { MergeReposSection } from "./MergeReposSection";
@@ -42,6 +43,7 @@ export function AgentMoreScreen({ agentId }: { agentId: string }) {
       {!rightHand ? (
         <>
           <BrakesSection agent={agent} />
+          <AppWorkSection agent={agent} />
           <ReportsToSection agentId={agentId} />
         </>
       ) : null}

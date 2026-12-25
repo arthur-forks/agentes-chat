@@ -24,6 +24,7 @@ import { publishListChanged } from "../events";
 import { type ApprovedReach, accountsToApprove, approvedReach, declaredAccounts, isServed } from "./accounts/approved";
 import { settleAccountFields } from "./accounts/connect";
 import { editsApp } from "./apps";
+import { agentsToApprove } from "./assignments/approved";
 import {
   consumeBuild,
   noSuchApp,
@@ -189,6 +190,7 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
     })),
     ...Object.entries(needs).flatMap(([name, { need: is, label }]) => {
       const one = { kind: "need" as const, name, need: { is, label } };
+      if (is === "agent") return agentsToApprove([{ need: name, label }], approved.agents).length > 0 ? [one] : [];
       const place = placeOf(declaration, name);
       if (!place) return [{ ...one, unserved: true as const }];
       return placesToApprove([place], approved.places).length > 0 ? [one] : [];

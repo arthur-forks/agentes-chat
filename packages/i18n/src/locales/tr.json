@@ -20779,7 +20779,11 @@
         "notifyRequested": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesi için izin istedi: {{who}}",
         "notifyApproved": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin verdi: {{who}}",
         "notifyDeclined": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim göndermesine izin vermedi: {{who}}",
-        "notifyTakenBack": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim gönderme iznini geri aldı: {{who}}"
+        "notifyTakenBack": "{{app}} çalışma alanı uygulamasının şu kişiye bildirim gönderme iznini geri aldı: {{who}}",
+        "agentRequested": "{{app}} çalışma alanı uygulamasının şu ajana iş vermesi için izin istedi: {{agent}}",
+        "agentApproved": "{{app}} çalışma alanı uygulamasının şu ajana iş vermesine izin verdi: {{agent}}",
+        "agentDeclined": "{{app}} çalışma alanı uygulamasının şu ajana iş vermesine izin vermedi: {{agent}}",
+        "agentTakenBack": "{{app}} çalışma alanı uygulamasının şu ajana iş verme iznini geri aldı: {{agent}}"
       },
       "workspaceAppFile": {
         "shared": "{{file}} dosyasını {{app}} çalışma alanı uygulamasıyla paylaştı",
@@ -20813,6 +20817,11 @@
         "away": "{{app}} çalışma alanı uygulamasının, kendisi yokken de kendi adına okumasına izin verdi",
         "takenBack": "{{app}} çalışma alanı uygulamasının kendi adına okumasına verdiği izni geri aldı",
         "ended": "{{app}} çalışma alanı uygulamasının bir kişi adına okumasını durdurdu"
+      },
+      "workspaceAppAgent": {
+        "gave": "Şu ajana iş verdi: {{agent}}",
+        "on": "{{app}} çalışma alanı uygulamasından iş almasına izin verdiği ajan: {{agent}}, bütçenin en fazla %{{share}} kadarı",
+        "off": "{{app}} çalışma alanı uygulamasından iş almasını durdurduğu ajan: {{agent}}"
       },
       "workspaceAppSignInClient": {
         "saved": "{{host}} için Oturum açma istemcisini kaydetti",
@@ -24524,7 +24533,6 @@
     "sections": {
       "asked": "Kişilerin istedikleri",
       "delegated": "Ajanların istedikleri",
-      "background": "Arka planda rutinler",
       "returns": "Takipler"
     },
     "state": {
@@ -28432,6 +28440,7 @@
       "rate": "kısa sürede çok fazla istek",
       "posts": "bir günde kaç kez paylaşım yapabileceği",
       "executions": "aynı anda kaç yürütmenin sürebileceği",
+      "assignments": "bir ajanı ne kadar işin bekleyebileceği",
       "statement": "verileri üzerindeki bir komutun boyutu",
       "data": "ne kadar veri saklayabileceği",
       "other": "bir uygulamanın kullanabileceği miktar"
@@ -29072,6 +29081,13 @@
         "gone": "Bu yürütmenin böyle bir adımı yok.",
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "Başka bir yürütmenin bitişi",
+        "waitsForAgent": "Bir ajanın yanıtı",
+        "work": {
+          "unfit": "Yanıtı uygulamanın istediğine uymadı",
+          "confidential": "Gizli bir şey okudu, bu yüzden uygulama hiçbir şey almaz",
+          "outOfBudget": "Uygulamanın ajan bütçesindeki payı bitti",
+          "unavailable": "Ajan bu uygulamadan iş almıyor"
+        },
         "cleanup": "Temizlik",
         "state": {
           "running": "Çalışıyor",
@@ -29123,7 +29139,7 @@
       "hidden": "Üyesi olmadığınız özel bir kanal",
       "gone": "Artık olmayan bir yer",
       "for": "Amaç: {{label}}",
-      "unused": "Yayındaki Sürüm burayı kullanmıyor",
+      "unused": "Yayındaki Sürüm bunu kullanmıyor",
       "counts": "Bugünkü okumalar: {{today}}. Son 7 gün: {{week}}.",
       "days": "Son 14 günde günlük okuma sayısı",
       "searches": "Bu yerlerdeki aramalar",
@@ -29135,7 +29151,7 @@
       "again": "Dönmesine izin ver",
       "againAsk": "{{name}} şuraya dönebilsin mi: {{place}}?",
       "againLine": "Bu arada orada kaçırdıklarını da okur.",
-      "asking": "{{name}} uygulamasından şurası geri alınsın mı: {{place}}?",
+      "asking": "{{name}} uygulamasından geri alınsın mı: {{place}}?",
       "askingLine": "Hemen sona erer. Daha önce aldığı kopyalar verilerinde kalabilir.",
       "askingPosts": "Önceki paylaşımları kalır ve uygulama artık onları düzenleyemez ya da silemez.",
       "missing": "Yayındaki Sürümün buna ihtiyacı var ama kimse izin vermedi.",
@@ -29145,6 +29161,18 @@
       "hereLent": "Şu kişilerin adına: {{names}}",
       "lent": "İzin verenler: {{total}}",
       "lentAsk": "{{name}} artık kişilerin adına okumasın mı?"
+    },
+    "work": {
+      "hint": "Bu ajana iş verip tek bir yanıt alabilen uygulamalar. Birini kapatırsanız ajanın o uygulama için yaptığı iş durur.",
+      "waits": "Ajanı yöneten kişinin açmasını bekliyor",
+      "share": "Aylık bütçeden pay",
+      "upTo": "Ajanın aylık bütçesinin en fazla %{{share}} kadarı",
+      "used": "Bu ay o payın {{percent}} kadarı kullanıldı",
+      "onPlan": "Ajan bir planla düşünüyor, bu yüzden planın kendi sınırları geçerli.",
+      "level": "Ajanın yapabilecekleri",
+      "look": "Yalnızca bakıp anlatır",
+      "act": "İşlem yapabilir",
+      "actLine": "Bağlı bir uygulamadaki değişiklik ve hassas olan her şey yine her seferinde bir kişiye sorulur."
     },
     "posts": {
       "badge": "Uygulama",
@@ -29231,6 +29259,7 @@
       "event": "Alınan mesajlar",
       "outside": "Dış çağrılar",
       "executions": "Başlatılan yürütmeler",
+      "assignments": "Ajanlara verilen iş",
       "recordings": "Metne dönüştürülen kayıtlar",
       "builds": "Derlemeler",
       "starts": "Kodunun başlatılma sayısı",
@@ -29325,6 +29354,9 @@
       "wikiLine": "Çalışma alanındaki herkesin açabildiği sayfalar.",
       "view": "Kişilerden, onların adına okumak için izin isteyebilir",
       "viewLine": "Her birinin, doğrudan mesajları dışında görebildikleri. Herkes kendisi için karar verir.",
+      "agent": "Bir ajana iş verebilir, amaç: {{label}}",
+      "agentLine": "Ajan uygulamanın yazdığını okur ve tek bir yanıt verir. Bunu ajanı yöneten kişi açar.",
+      "pickAgent": "Bir ajan seçin",
       "pickChannel": "Bir kanal seçin",
       "pickFolder": "Bir klasör seçin",
       "everyoneFiles": "Herkesle paylaşılan dosyalar",
@@ -29350,7 +29382,7 @@
         "webhook": "Webhook'lar",
         "place": "Çalışma alanındaki yerler",
         "audience": "Çalışma alanında",
-        "tool": "Ajanlar için"
+        "tool": "Ajanlar"
       },
       "tickAll": "Tümünü işaretle",
       "untickAll": "Tüm işaretleri kaldır",
@@ -29423,6 +29455,7 @@
         "folder": "Klasör",
         "wiki": "Wiki",
         "view": "Kişilerin adına okuyor",
+        "agent": "Ajan",
         "name": "Ad",
         "description": "Açıklama",
         "language": "Dil"

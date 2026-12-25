@@ -5,11 +5,12 @@
 import { and, type Database, desc, eq, inArray, lt, schema, sql } from "@agenteschat/db";
 import { AUDIT_PAGE, AUDIT_PAGE_MAX, type AuditLogRow, type AuditRow, auditRowsOf, nextOf } from "../agent-audit";
 import { readableArtifactIds } from "../artifacts";
+import { listsAgentTo } from "../audience";
 import { readableChannelIds } from "../channels";
-import { requireActiveMembership } from "../organizations";
+import { type Membership, requireActiveMembership } from "../organizations";
 import { type Asking, managedApp } from "./requests";
 
-const { auditLog, channels } = schema;
+const { agents, auditLog, channels } = schema;
 
 /**
  * What one person lends an app is between them, the app and the holders of `view_audit`. Whatever a person comes to lend
@@ -23,7 +24,8 @@ export async function listAppAudit(
   { before, limit = AUDIT_PAGE }: { before?: string; limit?: number } = {},
 ): Promise<{ rows: AuditRow[]; next: string | null }> {
   const { orgId, userId } = asking;
-  const app = await managedApp(db, asking, await requireActiveMembership(db, userId, orgId));
+  const membership = await requireActiveMembership(db, userId, orgId);
+  const app = await managedApp(db, asking, membership);
   const most = Math.min(Math.max(limit, 1), AUDIT_PAGE_MAX);
   const found = await db
     .select()
@@ -39,20 +41,31 @@ export async function listAppAudit(
     .orderBy(desc(auditLog.id))
     .limit(most + 1);
   const page = found.slice(0, most);
-  const rows = await auditRowsOf(db, orgId, userId, await asReadBy(db, orgId, userId, page), new Set());
+  const rows = await auditRowsOf(db, orgId, userId, await asReadBy(db, orgId, { userId, membership }, page), new Set());
   return { rows, next: nextOf(found, page) };
+}
+
+interface Reader {
+  userId: string;
+  membership: Membership;
 }
 
 const idIn = ({ details }: AuditLogRow, key: string) => (typeof details[key] === "string" ? details[key] : null);
 
 /**
- * The rows without the private channels and the files this person doesn't know of: neither is named to them, by a name or an
- * id. A channel whose entry doesn't say which it is stays unnamed too.
+ * The rows without the private channels, the files and the private agents this person doesn't know of: none is named to
+ * them, by a name or an id. A channel whose entry doesn't say which it is stays unnamed too.
  */
-async function asReadBy(db: Database, orgId: string, userId: string, rows: AuditLogRow[]): Promise<AuditLogRow[]> {
+async function asReadBy(
+  db: Database,
+  orgId: string,
+  { userId, membership }: Reader,
+  rows: AuditLogRow[],
+): Promise<AuditLogRow[]> {
   const placeOf = (row: AuditLogRow) => idIn(row, "placeChannelId");
   const fileOf = (row: AuditLogRow) => (row.targetType === "artifact" ? row.targetId : null);
-  const [known, readable] = await Promise.all([
+  const agentOf = (row: AuditLogRow) => (row.targetType === "agent" ? row.targetId : idIn(row, "agentId"));
+  const [known, readable, listed] = await Promise.all([
     knownChannels(
       db,
       orgId,
@@ -65,6 +78,12 @@ async function asReadBy(db: Database, orgId: string, userId: string, rows: Audit
       orgId,
       rows.flatMap((row) => fileOf(row) ?? []),
     ),
+    listedAgents(
+      db,
+      orgId,
+      { userId, membership },
+      rows.flatMap((row) => agentOf(row) ?? []),
+    ),
   ]);
   return rows.map((row) => {
     const [place, file] = [placeOf(row), fileOf(row)];
@@ -75,13 +94,31 @@ async function asReadBy(db: Database, orgId: string, userId: string, rows: Audit
     }
     const isHidden = file !== null && !readable.has(file);
     if (isHidden) delete details.title;
+    const agent = agentOf(row);
+    const isPrivate = agent !== null && !listed.has(agent);
+    if (isPrivate) for (const name of ["agent", "agentName", "agentId"]) delete details[name];
     return {
       ...row,
       details,
-      targetId: isHidden ? null : row.targetId,
+      targetId: isHidden || (isPrivate && row.targetType === "agent") ? null : row.targetId,
       channelId: row.channelId && known.has(row.channelId) ? row.channelId : null,
     };
   });
+}
+
+/** Whichever agents of these this person may know of. */
+async function listedAgents(
+  db: Database,
+  orgId: string,
+  { userId, membership }: Reader,
+  ids: string[],
+): Promise<Set<string>> {
+  if (ids.length === 0) return new Set();
+  const found = await db
+    .select()
+    .from(agents)
+    .where(and(eq(agents.orgId, orgId), inArray(agents.id, [...new Set(ids)])));
+  return new Set(found.filter((agent) => listsAgentTo(agent, userId, membership)).map(({ id }) => id));
 }
 
 /** Whichever channels of these are public, or read by them. */

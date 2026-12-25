@@ -3,6 +3,7 @@ import { APP_LISTENER_RENEW_MS, APP_USAGE_WRITTEN_MS } from "@agenteschat/adapte
 import { type Database, ensureMessagePartitions } from "@agenteschat/db";
 import {
   type AppAccountChanges,
+  type AppAssignments,
   type AppExecutions,
   type AppListeners,
   type AppMessages,
@@ -196,6 +197,8 @@ export interface WorkerDeps {
   appSandbox?: Pick<StandingSandbox, "tick"> | null;
   /** Workspace apps' Durable executions; null or absent where apps are off. */
   appExecutions?: Pick<AppExecutions, "tick" | "sweep" | "forget"> | null;
+  /** The work they give agents: what no job brought on; null or absent where apps are off. */
+  appAssignments?: Pick<AppAssignments, "sweep"> | null;
   /** The calls outside services make to them; null or absent where apps are off. */
   appWebhooks?: Pick<AppWebhooks, "tick" | "sweep" | "prune"> | null;
   /** Their schedules; null or absent as above. */
@@ -401,6 +404,7 @@ export const WORKER_INTERVALS_MS = {
   appExecutions: 1_000,
   appExecutionsSweep: 60_000,
   appExecutionsForget: 60 * 60_000,
+  appAssignmentsSweep: 60_000,
   appWebhooks: 1_000,
   appWebhooksSweep: 60_000,
   appWebhookCalls: 60 * 60_000,
@@ -725,6 +729,7 @@ export function startWorkers(deps: WorkerDeps) {
   const channelSenders = deps.liveActivityChannels;
   const {
     appAccountChanges,
+    appAssignments,
     appExecutions,
     appListeners,
     appMessages,
@@ -776,6 +781,8 @@ export function startWorkers(deps: WorkerDeps) {
       if (await sweepsHere(db, deps.role)) await appListeners.prune();
     });
   }
+  if (appAssignments)
+    every("appAssignmentsSweep", WORKER_INTERVALS_MS.appAssignmentsSweep, () => appAssignments.sweep());
   if (appExecutions) {
     every("appExecutions", WORKER_INTERVALS_MS.appExecutions, () => appExecutions.tick());
     every("appExecutionsSweep", WORKER_INTERVALS_MS.appExecutionsSweep, () => appExecutions.sweep());

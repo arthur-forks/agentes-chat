@@ -9,9 +9,13 @@ import {
   APP_STEP_TRIES_KEPT,
   APP_STEPS_SHOWN,
 } from "@agenteschat/adapters";
-import { and, type Database, desc, eq, gt, or, type SQL, schema, sql } from "@agenteschat/db";
+import { and, type Database, desc, eq, gt, isNull, or, type SQL, schema, sql } from "@agenteschat/db";
+import { listsAgentTo } from "../../audience";
 import { UUID } from "../../authority";
 import { NotFoundError } from "../../errors";
+import { requireActiveMembership } from "../../organizations";
+import { seenTasks } from "../../task-manager";
+import { type AssignmentState, type AssignmentWhy, assignments } from "../assignments/state";
 import type { TableChanges } from "../database";
 import { executionAccounts } from "../executions/accounts";
 import { onlyCancels, versionsToGoOnWith } from "../executions/decide";
@@ -25,7 +29,12 @@ import { calls as webhookCalls, webhooks } from "../webhooks/state";
 import { type AppActivityDeps, type AppExecutionLine, lineOf } from "./read";
 import { type ActivityReader, type AppFailureShown, activityReader, failureShown } from "./reader";
 
-const { workspaceAppExecutionLogs: logs, workspaceAppOutsideCalls: outsideCalls, workspaceAppVersions } = schema;
+const {
+  agents,
+  workspaceAppExecutionLogs: logs,
+  workspaceAppOutsideCalls: outsideCalls,
+  workspaceAppVersions,
+} = schema;
 
 /** What the app's code handed over or answered, as the JSON it was. `cut`: there is more of it. */
 export interface AppText {
@@ -236,11 +245,13 @@ export type AppStepState = "running" | "queued" | "again" | "sleeping" | "waitin
 export interface AppStepLine {
   id: string;
   kind: ExecutionStep["kind"];
-  /** What its code calls it. A wait's is the event's, or null for one that waits for an execution to end. */
+  /** What its code calls it. A wait's is the event's, or null for one that waits for an execution or an agent's work. */
   name: string | null;
   /** How many of its name came before it. */
   nth: number;
   state: AppStepState;
+  /** It waits for an agent's answer. */
+  forAgent: boolean;
   /** A retry took back the failure that brought the body to it, which hasn't come to it again. */
   aside: boolean;
   tries: number;
@@ -251,7 +262,13 @@ export interface AppStepLine {
 }
 const STEP_LINE = {
   ...{ id: steps.id, kind: steps.kind, name: steps.name, nth: steps.nth, state: steps.state, aside: steps.aside },
-  ...{ dueAt: steps.dueAt, waitsFor: steps.waitsFor, createdAt: steps.createdAt, endedAt: steps.endedAt },
+  ...{
+    dueAt: steps.dueAt,
+    waitsFor: steps.waitsFor,
+    awaits: steps.waitsForAssignment,
+    createdAt: steps.createdAt,
+    endedAt: steps.endedAt,
+  },
   tries: sql<number>`jsonb_array_length(${steps.tries})`,
   runs: sql<boolean>`${work.claim} is not null`,
   failures: work.failures,
@@ -261,6 +278,7 @@ type StepRow = Pick<
   ExecutionStep,
   "id" | "kind" | "name" | "nth" | "state" | "aside" | "dueAt" | "waitsFor" | "createdAt" | "endedAt"
 > & {
+  awaits: string | null;
   tries: number;
   runs: boolean | null;
   failures: number | null;
@@ -282,7 +300,8 @@ function stepLine(row: StepRow, name: string | undefined, now: Date): AppStepLin
         : "queued";
   return {
     ...{ id, kind, nth, aside, tries, endedAt },
-    name: row.waitsFor ? null : (name ?? null),
+    name: row.waitsFor || row.awaits ? null : (name ?? null),
+    forAgent: row.awaits !== null,
     state: row.state === "open" ? open : row.state,
     dueAt: row.state !== "open" ? null : isWork ? (again ? row.nextAt : null) : row.dueAt,
     startedAt: createdAt,
@@ -344,6 +363,18 @@ export interface AppStepTry {
   /** Rows changed in each table of the App database. Null: some, and nothing counted them. */
   changes: TableChanges;
 }
+/** Work for an agent, as the Step that gave it says it. */
+export interface AppStepWork {
+  id: string;
+  /** What the app calls the agent. */
+  need: string;
+  /** Null: gone, one that never took it, or a private one that the reader may not know of. */
+  agent: string | null;
+  state: AssignmentState;
+  why: AssignmentWhy | null;
+  /** The agent's task, for whoever may see it. */
+  task: string | null;
+}
 export interface AppStepPage extends AppStepLine {
   readsAll: boolean;
   failure: AppFailureShown | null;
@@ -352,6 +383,8 @@ export interface AppStepPage extends AppStepLine {
   options: schema.WorkspaceAppStepOptions | null;
   /** The execution whose end it waits for. */
   waitsFor: { id: string; function: string; title: string | null } | null;
+  /** The work it gave agents (ADR 0409 §12), or the one whose answer it waits for. */
+  work: AppStepWork[];
   /** The newest first. */
   calls: AppStepTry[];
   outside: {
@@ -379,7 +412,7 @@ export async function appExecutionStep(
         .where(and(eq(steps.id, stepId), eq(steps.executionId, ex.id)))
     : [];
   if (!row) throw new NotFoundError("The execution has no such Step", "workspace_app.no_step");
-  const [said, outside, [awaited], [name, result]] = await Promise.all([
+  const [said, outside, [awaited], given, [name, result]] = await Promise.all([
     db
       .select({ at: logs.at, lines: logs.lines, changes: logs.changes })
       .from(logs)
@@ -399,6 +432,7 @@ export async function appExecutionStep(
       .select({ id: executions.id, function: executions.name, title: executions.title })
       .from(executions)
       .where(row.waitsFor ? eq(executions.id, row.waitsFor) : sql`false`),
+    workOf(db, asking, row.awaits ? eq(assignments.id, row.awaits) : eq(assignments.stepId, row.id)),
     fitWords(deps, app, executionAccounts(version, ex), [row.name, readsAll ? row.result : null]),
   ]);
   const { error, options } = row;
@@ -409,9 +443,37 @@ export async function appExecutionStep(
     result: textOf(result),
     options,
     waitsFor: awaited ? { ...awaited, title: readsAll ? awaited.title : null } : null,
+    work: given,
     calls: triesOf(row.all, said, readsAll),
     outside: { calls: outside.slice(0, APP_STEP_CALLS_SHOWN), more: outside.length > APP_STEP_CALLS_SHOWN },
   };
+}
+
+async function workOf(db: Database, { orgId, userId }: Asking, which: SQL): Promise<AppStepWork[]> {
+  const rows = await db
+    .select({ work: assignments, agent: agents })
+    .from(assignments)
+    .leftJoin(agents, and(eq(agents.id, assignments.agentId), isNull(agents.deletedAt)))
+    .where(which)
+    .orderBy(assignments.id)
+    .limit(APP_STEP_CALLS_SHOWN);
+  if (rows.length === 0) return [];
+  const [membership, seen] = await Promise.all([
+    requireActiveMembership(db, userId, orgId),
+    seenTasks(
+      db,
+      userId,
+      orgId,
+      rows.flatMap(({ work }) => work.runId ?? []),
+    ),
+  ]);
+  return rows.map(({ work: { id, need, state, why, runId }, agent }) => {
+    const task = runId && seen.has(runId) ? runId : null;
+    return {
+      ...{ id, need, state, why, task },
+      agent: agent && (task || listsAgentTo(agent, userId, membership)) ? agent.name : null,
+    };
+  });
 }
 
 /** Its tries, each with what it logged and changed. One that was cut off by no fault of its own left only that. */

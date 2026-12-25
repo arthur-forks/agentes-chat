@@ -1246,6 +1246,7 @@
                         "webhook",
                         "listener",
                         "view",
+                        "agent",
                         "other"
                       ]
                     },
@@ -1256,7 +1257,7 @@
                   },
                   "required": ["word", "count"]
                 },
-                "description": "What people approved it for. `audience`: people, roles and agents it is open to, everyone counting as one; `notify`: people it may notify beyond them; `tool`: tools of its agents may be given; `account`: accounts it signs in to services with; `host`: outside addresses; `web`: any public address; `place`: channels and folders it reads; `view`: that it may ask people to let it read in their names; `webhook`: addresses outside services call it at; `listener`: code that keeps running. The most first, the ones that are zero left out. `other`: of a word this version doesn't know."
+                "description": "What people approved it for. `audience`: people, roles and agents it is open to, everyone counting as one; `notify`: people it may notify beyond them; `tool`: tools of its agents may be given; `account`: accounts it signs in to services with; `host`: outside addresses; `web`: any public address; `place`: channels and folders it reads; `view`: that it may ask people to let it read in their names; `webhook`: addresses outside services call it at; `listener`: code that keeps running; `agent`: agents it gives work to. The most first, the ones that are zero left out. `other`: of a word this version doesn't know."
               },
               "executions": {
                 "type": "object",
@@ -1478,6 +1479,11 @@
                     "minimum": 0,
                     "description": "Durable executions started."
                   },
+                  "assignments": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "description": "Work it gave agents."
+                  },
                   "outsideCalls": {
                     "type": "integer",
                     "minimum": 0,
@@ -1562,6 +1568,7 @@
                             "starts_at_once",
                             "a_year_ahead",
                             "events",
+                            "assignments",
                             "app",
                             "workspace",
                             "size",
@@ -1585,6 +1592,7 @@
                   "starts",
                   "builds",
                   "executions",
+                  "assignments",
                   "outsideCalls",
                   "calls",
                   "kills",

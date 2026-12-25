@@ -815,6 +815,7 @@ async function boot(
     calls: engine.calls,
     appSandbox,
     appExecutions: engine.appExecutions,
+    appAssignments: engine.appAssignments,
     appWebhooks: engine.appWebhooks,
     appSchedules: engine.appSchedules,
     appMessages: engine.appMessages,

@@ -514,6 +514,11 @@ const Where = {
 };
 const Routine = z.object({ id: z.uuid(), name: z.string() }).nullable();
 
+const GivenBy = z.object({ id: z.uuid(), name: z.string() }).nullable().openapi({
+  description:
+    "The Workspace app that gave it this work. Its owner sees the task too and may stop it, without what the agent reads or runs.",
+});
+
 const ManagedTask = z
   .object({
     runId: z.uuid(),
@@ -525,6 +530,7 @@ const ManagedTask = z
     label: z.string().nullable(),
     background: z.boolean(),
     routine: Routine,
+    app: GivenBy,
     plan: z.object({ done: z.number().int(), total: z.number().int() }).nullable(),
     requester: z.object({ userId: z.string(), name: z.string() }).nullable(),
     delegation: z
@@ -639,6 +645,7 @@ const EndedTask = z
     label: z.string().nullable(),
     background: z.boolean(),
     routine: Routine,
+    app: GivenBy,
     startedAt: z.string().nullable(),
     finishedAt: z.string(),
     stoppedBy: z

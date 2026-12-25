@@ -555,13 +555,13 @@ By ADR 0089 (addendum "no count holds agents") and ADR 0015 (addendum "no step l
 
 ## Addendum (2026-12-21): a run a Workspace app's Assignment starts
 
-Proposed with ADR 0409, and not built. A Workspace app (ADR 0401) gives an agent work as an Assignment: a brief,
+Built with ADR 0409 (§12). A Workspace app (ADR 0401) gives an agent work as an Assignment: a brief,
 answered once. It is one more thing that starts a run with no person typing.
 
-1. **Who is behind it (§1).** A person's authority, marked `relayed`, when a person was behind the app's code that
-   made the Assignment. Otherwise the run is unattended, started by an app. It is never upgraded. The reason `app` is
-   an Integration app's message today (ADR 0251), whose run follows another rule, so the two are told apart. The
-   word for a Workspace app's is not decided.
+1. **Who is behind it (§1).** Nobody: the run is unattended, with the reason `assignment`, and is never upgraded. The
+   reason `app` is an Integration app's message (ADR 0251), whose run follows another rule. When a person was behind the
+   app's code that made the Assignment, `authority.assignment.personId` names them, to be asked and told. The run doesn't
+   act as them or read what they read, since the app gets the answer.
 2. **What it may do (§2).** The routine's rule, not the rule of a run an Integration app's message starts (ADR
    0252). The agent works within its own permissions at the level a person chose for that app and agent, "Only look
    and tell" or "May act". With "May act", a write to a connected app and any sensitive action still ask a person.

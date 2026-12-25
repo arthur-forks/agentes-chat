@@ -38,30 +38,39 @@ export function toolsOf(tree: ToolTree = {}, above: string[] = []): { path: stri
   });
 }
 
+/** The JSON Schema of what a schema of the app's takes or gives. What it can't say goes in `problems`, a line each. */
+export function schemaOf(
+  type: z.ZodType | undefined,
+  io: "input" | "output",
+  where: string,
+  problems: string[],
+): Record<string, unknown> | null {
+  if (!type) return null;
+  if (typeof type !== "object" || !("_zod" in type)) {
+    problems.push(`${where} is no schema of the z that @agenteschat/app exports`);
+    return null;
+  }
+  const { $schema: _, ...json } = z.toJSONSchema(type, {
+    io,
+    unrepresentable: "any",
+    override: ({ zodSchema, path }) => {
+      const why = NO_SCHEMA[zodSchema._zod.def.type];
+      if (!why) return;
+      const field = path.filter((part) => typeof part === "string" && !STRUCTURE.has(part)).join(".");
+      problems.push(`${where}${field ? `, field ${field}` : ""}: ${why}`);
+    },
+  });
+  return json;
+}
+
 /** The app's Declaration, or what in it can't be declared: a line each, naming the tool and the field. */
 export function declarationOf(app: App | undefined): { declaration: unknown } | { problems: string[] } {
   const of: Definition | undefined = app?.app;
   if (!of) return { problems: ["index.ts has no app: its default export must be defineApp({ … })"] };
   const problems: string[] = [];
 
-  const schema = (type: z.ZodType | undefined, io: "input" | "output", where: string): unknown => {
-    if (!type) return null;
-    if (typeof type !== "object" || !("_zod" in type)) {
-      problems.push(`${where} is no schema of the z that @agenteschat/app exports`);
-      return null;
-    }
-    const { $schema: _, ...json } = z.toJSONSchema(type, {
-      io,
-      unrepresentable: "any",
-      override: ({ zodSchema, path }) => {
-        const why = NO_SCHEMA[zodSchema._zod.def.type];
-        if (!why) return;
-        const field = path.filter((part) => typeof part === "string" && !STRUCTURE.has(part)).join(".");
-        problems.push(`${where}${field ? `, field ${field}` : ""}: ${why}`);
-      },
-    });
-    return json;
-  };
+  const schema = (type: z.ZodType | undefined, io: "input" | "output", where: string): unknown =>
+    schemaOf(type, io, where, problems);
 
   const declaration = {
     name: of.name,

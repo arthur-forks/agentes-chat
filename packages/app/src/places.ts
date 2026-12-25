@@ -1,10 +1,24 @@
 /**
  * `ctx.needs` and `ctx.workspace` (ADR 0409 §6): the places of the workspace a person gave the app, as the server hears of
- * them, and what the app posts in a channel (§10). A place is asked for by its Need's name: no id of it ever comes here.
+ * them, what the app posts in a channel (§10) and the work it gives an agent (§12). Each is asked for by its Need's name: no
+ * id of it ever comes here.
  */
+
+import type { z } from "zod";
+import { schemaOf } from "./declaration";
 import { answered, fileStream, showing } from "./files";
 import { PLATFORM_URL } from "./sql";
-import type { ChannelHandle, FileRef, FileStream, LentView, Need, PageAsked, Post, Workspace } from "./types";
+import type {
+  AgentHandle,
+  ChannelHandle,
+  FileRef,
+  FileStream,
+  LentView,
+  Need,
+  PageAsked,
+  Post,
+  Workspace,
+} from "./types";
 
 const send = async (path: string, body: unknown): Promise<Response> =>
   answered(await fetch(`${PLATFORM_URL}${path}`, { method: "POST", body: JSON.stringify(body) }));
@@ -54,6 +68,20 @@ const posts = (need: string, nthOf: Counted): Pick<ChannelHandle, "post" | "repl
   };
 };
 
+/** `nth`: work given again in a Step is another one, and on its next try the same. */
+const assigning = (need: string, nthOf: Counted): AgentHandle => ({
+  async assign({ brief, files, answer, maxCostUsd }: Parameters<AgentHandle["assign"]>[0] & { answer?: z.ZodType }) {
+    if (!nthOf) throw new TypeError("an agent is given work in a Step: a repeat of it finds the same Assignment");
+    const problems: string[] = [];
+    const schema = schemaOf(answer, "output", "answer", problems);
+    if (problems.length > 0) throw new TypeError(problems.join("\n"));
+    const nth = nthOf(JSON.stringify(["assignments", need]));
+    const paths = files?.map((file) => (typeof file === "string" ? file : file.path));
+    const asked = { need, nth, brief, files: paths, answer: schema ?? undefined, maxCostUsd };
+    return (await send("/assignments/assign", asked)).json() as Promise<{ assignment: string }>;
+  },
+});
+
 const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = {
   channel(need, nthOf) {
     const { list: history, changes } = listed(need, "messages");
@@ -62,7 +90,7 @@ const HANDLES: Record<Need["need"], (need: string, nthOf: Counted) => object> = 
   },
   folder: (need, nthOf) => ({ ...listed(need, "files"), ...files({ need }, nthOf) }),
   wiki: (need) => ({ ...listed(need, "pages"), read: (page: string) => ask("page", { need, page }) }),
-  agent: (need) => ({ assign: notServed(`ctx.needs.${need}.assign`) }),
+  agent: assigning,
   browser: (need) => ({ visit: notServed(`ctx.needs.${need}.visit`) }),
   directory: (need) => ({ list: notServed(`ctx.needs.${need}.list`) }),
   person: (need) => Object.defineProperty({}, "id", { get: notServed(`ctx.needs.${need}.id`), enumerable: false }),

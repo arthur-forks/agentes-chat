@@ -234,13 +234,14 @@ export function taskNowWords(t: TFunction, locale: string, task: Pick<ManagedTas
   return [capitalize(taskDoing(t, task), locale), detail].filter(Boolean).join(" · ");
 }
 
-/** Who asked, when it wasn't the reader: "Theo pediu", "Ana pediu", "Rotina"; null for the reader's own. */
+/** Who asked, when it wasn't the reader: "Theo pediu", "Ana pediu", "Rotina", a Workspace app; null for the reader's own. */
 export function askedBy(
   t: TFunction,
-  task: Pick<ManagedTask, "background" | "requester" | "delegation">,
+  task: Pick<ManagedTask, "background" | "app" | "requester" | "delegation">,
   meId: string | null,
   agentName: (id: string) => string | undefined,
 ): string | null {
+  if (task.app) return task.app.name;
   if (task.background) return t("mobile.taskManager.routine");
   const agent = task.delegation ? agentName(task.delegation.agentId) : undefined;
   if (agent) return t("taskManager.askedBy", { name: agent });
@@ -312,7 +313,7 @@ export function taskStepLines(data: TaskSteps, live: boolean): { line: ToolLine;
  */
 export function requestWords(
   t: TFunction,
-  task: Pick<ManagedTask, "routine" | "channelKind" | "channelName" | "betweenAgents" | "background"> & {
+  task: Pick<ManagedTask, "routine" | "channelKind" | "channelName" | "betweenAgents" | "background" | "app"> & {
     requester?: ManagedTask["requester"];
     delegation?: ManagedTask["delegation"];
   },

@@ -273,11 +273,15 @@ const Execution = z
 const StepLine = {
   id: z.uuid(),
   kind: z.enum(["do", "sleep", "wait", "cleanup"]),
-  name: z.string().nullable().openapi({ description: "`null`: a wait for another execution to end" }),
+  name: z
+    .string()
+    .nullable()
+    .openapi({ description: "`null`: a wait for another execution to end, or for an agent's answer" }),
   nth: z.number().int().openapi({ description: "How many of its name came before it" }),
   state: z.enum(["running", "queued", "again", "sleeping", "waiting", "done", "failed", "left"]).openapi({
     description: "`again`: it failed and is tried again from `dueAt` on. `left`: the execution ended without it.",
   }),
+  forAgent: z.boolean().openapi({ description: "It waits for an agent's answer" }),
   aside: z.boolean().openapi({ description: "A retry took back what brought the execution to it" }),
   tries: z.number().int(),
   dueAt: z.date().nullable(),
@@ -304,6 +308,26 @@ const Step = z
       })
       .nullable(),
     waitsFor: Other.openapi({ description: "The execution whose end it waits for" }),
+    work: z
+      .array(
+        z.object({
+          id: z.uuid(),
+          need: z.string().openapi({ description: "What the app calls the agent" }),
+          agent: z.string().nullable().openapi({ description: "`null`: gone, or a private one you may not know of" }),
+          state: z
+            .enum(["waiting", "running", "answered", "failed", "stopped", "out_of_budget", "unavailable"])
+            .openapi({ description: "`waiting`: in line, for the agent works on others of the app's first" }),
+          why: z
+            .enum([
+              ...(["answer_does_not_fit", "no_answer", "run_failed", "confidential"] as const),
+              ...(["person", "timed_out", "cancelled", "ended", "archived"] as const),
+            ])
+            .nullable()
+            .openapi({ description: "Why it `failed`, or who or what stopped it" }),
+          task: z.uuid().nullable().openapi({ description: "The agent's task (its run), where you may see it" }),
+        }),
+      )
+      .openapi({ description: "The work it gave agents, or the one whose answer it waits for" }),
     calls: z
       .array(
         z.object({

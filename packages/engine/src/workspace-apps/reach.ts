@@ -15,6 +15,8 @@ import {
   readsField,
 } from "./accounts/approved";
 import type { WorkspaceApp } from "./apps";
+import type { AgentToApprove } from "./assignments/approved";
+import { type AgentChoice, bindAgent } from "./assignments/bind";
 import { appToolName } from "./call";
 import { ANY_SITE, type AppHost, declaredHosts, hostsToApprove } from "./hosts";
 import { listenerOf } from "./listeners/approved";
@@ -113,6 +115,14 @@ export interface ViewPiece {
   kind: "view";
   label: string;
 }
+/**
+ * The app may give an agent work (ADR 0409 §12): which one, and how far it may go, whoever approves it chooses. `label`: what
+ * the app says it is for.
+ */
+export interface AgentPiece extends AgentToApprove {
+  id: string;
+  kind: "agent";
+}
 /** The app may read any public site. */
 export interface WebPiece {
   id: string;
@@ -134,6 +144,7 @@ export type ReachPiece = (
   | PlacePiece
   | ListenerPiece
   | ViewPiece
+  | AgentPiece
 ) & {
   anywhere?: true;
 };
@@ -185,6 +196,7 @@ export type ReachPieceView = (
   | WebhookPieceView
   | ListenerPieceView
   | ViewPiece
+  | AgentPiece
 ) & {
   anywhere?: true;
 };
@@ -194,6 +206,8 @@ export interface ReachChoice {
   approval?: AppToolApproval;
   /** Of a place: which one. */
   place?: PlaceChoice;
+  /** Of an agent it gives work to: which one, and how far that may go. */
+  agent?: AgentChoice;
   /** Of whom it opens to: they were told of the private channels the app reads. Of a place: that the channel is private. */
   knowsPrivate?: boolean;
 }
@@ -384,6 +398,13 @@ const KINDS: { [K in ReachPiece["kind"]]: ReachKind<PieceOf<K>> } = {
       return true;
     },
   },
+  agent: {
+    view: (piece) => piece,
+    async approve(tx, { need }, { app, by, choice }) {
+      const { id, name, level } = await bindAgent(tx, app, need, choice.agent, by);
+      return { agentId: id, agentName: name, level };
+    },
+  },
 };
 const kindOf = <P extends ReachPiece>(piece: P) => KINDS[piece.kind] as unknown as ReachKind<P>;
 
@@ -498,6 +519,10 @@ export const listenerPiece = (listener: string): ListenerPiece => ({
   kind: "listener",
   listener,
 });
+
+/* The agents it gives work to. */
+
+export const agentPiece = (one: AgentToApprove): AgentPiece => ({ id: `agent:${one.need}`, kind: "agent", ...one });
 
 /* What people see of the workspace. */
 

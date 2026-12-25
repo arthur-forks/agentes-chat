@@ -21436,7 +21436,11 @@
         "notifyRequested": "Pidió permitir que la app del espacio de trabajo {{app}} notifique a {{who}}",
         "notifyApproved": "Permitió que la app del espacio de trabajo {{app}} notifique a {{who}}",
         "notifyDeclined": "No permitió que la app del espacio de trabajo {{app}} notifique a {{who}}",
-        "notifyTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} notifique a {{who}}"
+        "notifyTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} notifique a {{who}}",
+        "agentRequested": "Pidió permitir que la app del espacio de trabajo {{app}} pase trabajo a {{agent}}",
+        "agentApproved": "Permitió que la app del espacio de trabajo {{app}} pase trabajo a {{agent}}",
+        "agentDeclined": "No permitió que la app del espacio de trabajo {{app}} pase trabajo a {{agent}}",
+        "agentTakenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} pase trabajo a {{agent}}"
       },
       "workspaceAppFile": {
         "shared": "Compartió {{file}} con la app del espacio de trabajo {{app}}",
@@ -21470,6 +21474,11 @@
         "away": "Permitió que la app del espacio de trabajo {{app}} lea en su nombre, también cuando no está",
         "takenBack": "Dejó de permitir que la app del espacio de trabajo {{app}} lea en su nombre",
         "ended": "Impidió que la app del espacio de trabajo {{app}} siga leyendo en nombre de una persona"
+      },
+      "workspaceAppAgent": {
+        "gave": "Pasó trabajo a {{agent}}",
+        "on": "Permitió que {{agent}} acepte trabajo de la app del espacio de trabajo {{app}}, hasta el {{share}} % del presupuesto",
+        "off": "Hizo que {{agent}} deje de aceptar trabajo de la app del espacio de trabajo {{app}}"
       },
       "workspaceAppSignInClient": {
         "saved": "Guardó el Cliente de inicio de sesión para {{host}}",
@@ -25294,7 +25303,6 @@
     "sections": {
       "asked": "Pedidas por personas",
       "delegated": "Pedidas por agentes",
-      "background": "Rutinas en segundo plano",
       "returns": "Seguimientos"
     },
     "state": {
@@ -29261,6 +29269,7 @@
       "rate": "demasiado en poco tiempo",
       "posts": "cuántas veces puede publicar en un día",
       "executions": "cuántas ejecuciones pueden estar en curso al mismo tiempo",
+      "assignments": "cuánto trabajo puede esperar por un agente",
       "statement": "el tamaño de una instrucción sobre sus datos",
       "data": "cuántos datos puede guardar",
       "other": "lo que puede usar una app"
@@ -29938,6 +29947,13 @@
         "gone": "Esta ejecución no tiene ese paso.",
         "nth": "{{name}} ({{nth}})",
         "waitsFor": "El fin de otra ejecución",
+        "waitsForAgent": "La respuesta de un agente",
+        "work": {
+          "unfit": "Su respuesta no encajó en lo que pidió la app",
+          "confidential": "Leyó algo confidencial, así que la app no recibe nada",
+          "outOfBudget": "Se agotó la parte de la app en el presupuesto del agente",
+          "unavailable": "El agente no acepta trabajo de la app"
+        },
         "cleanup": "Limpieza",
         "state": {
           "running": "En curso",
@@ -30014,6 +30030,18 @@
       "hereLent": "En nombre de {{names}}",
       "lent": "Personas que lo permiten: {{total}}",
       "lentAsk": "¿Dejar de permitir que {{name}} lea en nombre de las personas?"
+    },
+    "work": {
+      "hint": "Apps que pueden pasar trabajo a este agente y recibir una respuesta. Al desactivar una, se detiene lo que el agente hace para ella.",
+      "waits": "Espera a que lo active quien gestiona el agente",
+      "share": "Parte del presupuesto mensual",
+      "upTo": "Hasta el {{share}} % del presupuesto mensual del agente",
+      "used": "{{percent}} de esa parte usado este mes",
+      "onPlan": "El agente piensa con un plan, así que valen los límites del propio plan.",
+      "level": "Lo que puede hacer el agente",
+      "look": "Solo mirar y contar",
+      "act": "Puede actuar",
+      "actLine": "Un cambio en una app conectada y cualquier cosa delicada siguen preguntando a una persona cada vez."
     },
     "posts": {
       "badge": "App",
@@ -30107,6 +30135,7 @@
       "event": "Mensajes que oyó",
       "outside": "Llamadas externas",
       "executions": "Ejecuciones iniciadas",
+      "assignments": "Trabajo pasado a agentes",
       "recordings": "Grabaciones pasadas a texto",
       "builds": "Compilaciones",
       "starts": "Veces que se inició su código",
@@ -30204,6 +30233,9 @@
       "wikiLine": "Las páginas que puede abrir todo el espacio de trabajo.",
       "view": "Puede pedir a las personas que le dejen leer en su nombre",
       "viewLine": "Lo que cada una puede ver, menos sus mensajes directos. Cada persona decide por sí misma.",
+      "agent": "Puede pasar trabajo a un agente para {{label}}",
+      "agentLine": "El agente lee lo que escribe la app y entrega una respuesta. Quien gestiona el agente es quien lo activa.",
+      "pickAgent": "Elige un agente",
       "pickChannel": "Elige un canal",
       "pickFolder": "Elige una carpeta",
       "everyoneFiles": "Archivos compartidos con todos",
@@ -30230,7 +30262,7 @@
         "webhook": "Webhooks",
         "place": "Lugares del espacio de trabajo",
         "audience": "En el espacio de trabajo",
-        "tool": "Para los agentes"
+        "tool": "Agentes"
       },
       "tickAll": "Marcar todo",
       "untickAll": "Desmarcar todo",
@@ -30304,6 +30336,7 @@
         "folder": "Carpeta",
         "wiki": "Wiki",
         "view": "Lee en nombre de las personas",
+        "agent": "Agente",
         "name": "Nombre",
         "description": "Descripción",
         "language": "Idioma"

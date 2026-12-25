@@ -50936,6 +50936,18 @@
   "audit.change.workspaceAppReach.notifyTakenBack": {
     "value": "Stopped letting the Workspace app {{app}} notify {{who}}"
   },
+  "audit.change.workspaceAppReach.agentRequested": {
+    "value": "Asked to let the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.agentApproved": {
+    "value": "Let the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.agentDeclined": {
+    "value": "Did not let the Workspace app {{app}} give work to {{agent}}"
+  },
+  "audit.change.workspaceAppReach.agentTakenBack": {
+    "value": "Stopped letting the Workspace app {{app}} give work to {{agent}}"
+  },
   "audit.change.workspaceAppFile.shared": {
     "value": "Shared {{file}} with the Workspace app {{app}}"
   },
@@ -51010,6 +51022,15 @@
   },
   "audit.change.workspaceAppOwnView.ended": {
     "value": "Stopped the Workspace app {{app}} reading in a person's name"
+  },
+  "audit.change.workspaceAppAgent.gave": {
+    "value": "Gave work to {{agent}}"
+  },
+  "audit.change.workspaceAppAgent.on": {
+    "value": "Let {{agent}} take work from the Workspace app {{app}}, up to {{share}}% of the budget"
+  },
+  "audit.change.workspaceAppAgent.off": {
+    "value": "Stopped {{agent}} taking work from the Workspace app {{app}}"
   },
   "audit.change.workspaceAppSignInClient.saved": {
     "value": "Saved the Sign-in client for {{host}}"
@@ -59839,9 +59860,6 @@
   },
   "taskManager.sections.delegated": {
     "value": "Asked by agents"
-  },
-  "taskManager.sections.background": {
-    "value": "Routines in the background"
   },
   "taskManager.sections.returns": {
     "value": "Follow-ups"
@@ -69306,6 +69324,9 @@
   "workspaceApps.limits.executions": {
     "value": "how many executions may go on at the same time"
   },
+  "workspaceApps.limits.assignments": {
+    "value": "how much work may wait for an agent"
+  },
   "workspaceApps.limits.statement": {
     "value": "how large a statement on its data may be"
   },
@@ -70941,6 +70962,21 @@
   "workspaceApps.activity.step.waitsFor": {
     "value": "The end of another execution"
   },
+  "workspaceApps.activity.step.waitsForAgent": {
+    "value": "An agent's answer"
+  },
+  "workspaceApps.activity.step.work.unfit": {
+    "value": "Its answer didn't fit what the app asked for"
+  },
+  "workspaceApps.activity.step.work.confidential": {
+    "value": "It read something confidential, so the app gets nothing"
+  },
+  "workspaceApps.activity.step.work.outOfBudget": {
+    "value": "The app's share of the agent's budget ran out"
+  },
+  "workspaceApps.activity.step.work.unavailable": {
+    "value": "The agent takes no work from the app"
+  },
   "workspaceApps.activity.step.cleanup": {
     "value": "Clean-up"
   },
@@ -71138,6 +71174,36 @@
   },
   "workspaceApps.reads.lentAsk": {
     "value": "Stop {{name}} reading in people's names?"
+  },
+  "workspaceApps.work.hint": {
+    "value": "Apps that may give this agent work and get one answer back. Switch one off and what it works on for that app stops."
+  },
+  "workspaceApps.work.waits": {
+    "value": "Waits for whoever manages the agent to switch it on"
+  },
+  "workspaceApps.work.share": {
+    "value": "Share of the monthly budget"
+  },
+  "workspaceApps.work.upTo": {
+    "value": "Up to {{share}}% of the agent's monthly budget"
+  },
+  "workspaceApps.work.used": {
+    "value": "{{percent}} of that share used this month"
+  },
+  "workspaceApps.work.onPlan": {
+    "value": "The agent thinks on a plan, so the plan's own limits hold."
+  },
+  "workspaceApps.work.level": {
+    "value": "What the agent may do"
+  },
+  "workspaceApps.work.look": {
+    "value": "Only look and tell"
+  },
+  "workspaceApps.work.act": {
+    "value": "May act"
+  },
+  "workspaceApps.work.actLine": {
+    "value": "A change in a connected app and anything sensitive still ask a person every time."
   },
   "workspaceApps.posts.badge": {
     "value": "App"
@@ -71357,6 +71423,9 @@
   },
   "workspaceApps.usage.executions": {
     "value": "Executions started"
+  },
+  "workspaceApps.usage.assignments": {
+    "value": "Work given to agents"
   },
   "workspaceApps.usage.builds": {
     "value": "Builds"
@@ -71619,6 +71688,15 @@
   "workspaceApps.reach.viewLine": {
     "value": "What each of them can see, short of their direct conversations. Each person decides for themselves."
   },
+  "workspaceApps.reach.agent": {
+    "value": "It can give work to an agent for {{label}}"
+  },
+  "workspaceApps.reach.agentLine": {
+    "value": "The agent reads what the app writes and hands in one answer. Whoever manages the agent switches this on."
+  },
+  "workspaceApps.reach.pickAgent": {
+    "value": "Pick an agent"
+  },
   "workspaceApps.reach.pickChannel": {
     "value": "Pick a channel"
   },
@@ -71692,7 +71770,7 @@
     "value": "In the workspace"
   },
   "workspaceApps.reach.groups.tool": {
-    "value": "For agents"
+    "value": "Agents"
   },
   "workspaceApps.reach.tickAll": {
     "value": "Tick all"
@@ -71891,6 +71969,9 @@
   },
   "workspaceApps.versions.kind.view": {
     "value": "Reads in people's names"
+  },
+  "workspaceApps.versions.kind.agent": {
+    "value": "Agent"
   },
   "workspaceApps.versions.kind.name": {
     "value": "Name"

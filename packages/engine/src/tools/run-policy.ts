@@ -1,7 +1,16 @@
 import { and, type Executor, eq, schema } from "@agenteschat/db";
 import { codingToolBaseName } from "@agenteschat/providers/coding";
-import { fedByInbound, fedByRoutine, fedByWebhook, fromApp, mailFed, type RunAuthority } from "../authority";
+import {
+  assignedTo,
+  fedByInbound,
+  fedByRoutine,
+  fedByWebhook,
+  fromApp,
+  mailFed,
+  type RunAuthority,
+} from "../authority";
 import { gitVerbOf } from "../git/hosts/refs";
+import { ANSWER_TOOL, assignedPolicy } from "./assigned-policy";
 import { directoryRole } from "./directory";
 import type { JsonSchema } from "./json-schema";
 import type { ToolDefinition } from "./types";
@@ -25,6 +34,8 @@ import type { ToolDefinition } from "./types";
  * - `unattended` an integration app's message started (`fromApp`, ADR 0252): as one a routine's reading feeds, and
  *   besides the web (`PUBLIC_READS`) and the help pages every read, internal change and word elsewhere asks a person.
  *   It rings nobody (`call_person`), nor does an email's.
+ * - `unattended` that works on what a Workspace app gave it (`assignedTo`, ADR 0409 §12): the routine's rule held closer,
+ *   in a list of its own (`assigned-policy.ts`): it hands in an answer and speaks to nobody.
  * - `routine`: nothing that speaks for someone (reactions, GIFs and stickers, questions, reminders,
  *   routines, events, channels, secrets, permissions). It may come back to its own work (`follow_up`, `ROUTINE_RESUME`):
  *   blocked now, it resumes by itself where it reports, in a run that keeps its bounds. It reports through `hand_off`, whose message may carry a GIF
@@ -96,6 +107,8 @@ export type ToolKind =
   | { kind: "app" }
   /** `update_widget`: a widget's refresh run reports its data (ADR 0135 §5); no other run's. */
   | { kind: "widget" }
+  /** `hand_in_answer`: ends the work a Workspace app gave (ADR 0409 §12); no other run's. */
+  | { kind: "answer" }
   /** A tool this table doesn't know (no scope it reads): never a routine's. */
   | { kind: "unknown" };
 
@@ -460,6 +473,7 @@ export function toolKind(tool: PolicyTool): ToolKind {
   if (isOwnMail(tool)) return { kind: OWN_MAIL_READS.has(tool.name) ? "read" : tool.sensitive ? "external" : "here" };
   if (tool.name === "hand_off") return { kind: "hand_off" };
   if (tool.name === "update_widget" && tool.scope === "") return { kind: "widget" };
+  if (tool.name === ANSWER_TOOL && tool.scope === "") return { kind: "answer" };
   if (tool.name === "pass") return { kind: "pass" };
   if (
     tool.name === "set_status" ||
@@ -540,6 +554,8 @@ export const REFUSALS = {
     "A call to this routine's webhook started this run, and anyone holding that address could have written what it asks, so it can't run code or commands on your computer. Your approvals level is \"Nunca perguntar\", so nothing can wait for a person's yes here and it is refused instead (at the other levels it would ask). Say in your report (your reply, or hand_off in a routine's own run) what you'd run and why: a person on the team runs it, or asks you to. If only the team's own systems call this webhook (an alert, a deploy), say too that the routine's creator can turn on \"Vem de um sistema nosso\" in its webhook's settings: its runs then work like any routine's.",
   answerOnly:
     "This run only answers: the question was asked in another conversation, and your run there does what was asked. Here you can read and reply, and change the restricted wiki page they asked about, but not change, send or start anything else. Say what you know; if something still needs doing, say so in your reply.",
+  answerToolOnly:
+    "hand_in_answer ends work a Workspace app gave you, and nobody gave you any here: just reply where you were asked.",
   widgetToolOnly: "update_widget belongs to a widget's update run; in a conversation, use create_widget instead.",
   scriptAnswer:
     "This firing's work is done and its record is kept: this turn is only about the routine's script. Read what you need and call propose_routine_script, or say in one line why no script fits. Nothing else runs now: no posting, handing off, saving, updating or asking anyone.",
@@ -569,10 +585,11 @@ const ROUTINE_HERE_REFUSAL: Readonly<Record<string, string>> = {
 
 /**
  * Whether text from outside the team feeds the run: a plain webhook's calls (`fedByWebhook`), an app's message
- * (`fromApp`) or an email (`mailFed`), a member's included: a colleague forwards what others wrote.
+ * (`fromApp`), a Workspace app's brief (`assignedTo`) or an email (`mailFed`), a member's included: a colleague forwards
+ * what others wrote.
  */
 export const outsideFed = (authority: RunAuthority | null): boolean =>
-  fedByWebhook(authority) || fromApp(authority) || mailFed(authority);
+  fedByWebhook(authority) || fromApp(authority) || mailFed(authority) || assignedTo(authority) !== null;
 
 /**
  * Whether text from outside the team feeds the run, for what it reads and what a server is told (`fed`): `outsideFed`,
@@ -606,11 +623,15 @@ const runsCode = (tool: PolicyTool) =>
  * only a person's yes for this call, or the routine's own action (`routines.own_actions`, never code), lets it run. No
  * "Aprovar sempre" rule or merge list covers it, and an agent that never asks has it refused (`outsideRefusal`; an
  * email's run is not: `mailFed`) instead of run: "Nunca perguntar" lifts asking, and this is no question to lift. A
- * person's own request is untouched (their run isn't fed).
+ * person's own request is untouched (their run isn't fed). In work a Workspace app gave (`assignedTo`) that is whatever asks,
+ * and it asks at every level of the agent's.
  */
 export const outsideWrite = (authority: RunAuthority | null, tool: PolicyTool): boolean =>
   outsideFed(authority) &&
-  (toolKind(tool).kind === "external" || runsCode(tool) || (tool.name === "join_meeting" && tool.scope === ""));
+  (assignedTo(authority) !== null ||
+    toolKind(tool).kind === "external" ||
+    runsCode(tool) ||
+    (tool.name === "join_meeting" && tool.scope === ""));
 
 /** `data.refusal` of an `outsideWrite` call refused at "never" (`chat.work.refusal.outsideFed`). */
 export const OUTSIDE_REFUSAL = "outsideFed";
@@ -655,6 +676,9 @@ export function toolPolicy(
   if (authority.kind === "routine" && authority.brief?.widget) return widgetRunPolicy(what, asks, tool, granted);
   // The asker's DM copy of a held answer: only the run where they asked acts, so one request never runs twice.
   if (authority.kind === "person" && authority.answerOnly) return answerOnlyPolicy(what, tool);
+  const assigned = assignedTo(authority);
+  if (assigned) return assignedPolicy(assigned, tool, what, asks);
+  if (what.kind === "answer") return refuse(REFUSALS.answerToolOnly);
   if (what.kind === "widget") return refuse(REFUSALS.widgetToolOnly);
   if (what.kind === "app") {
     if (authority.kind !== "person") return refuse(REFUSALS.appsNeedPerson);

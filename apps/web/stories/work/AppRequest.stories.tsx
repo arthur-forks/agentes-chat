@@ -3,6 +3,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
 import { notification } from "../../test/fakes/notifications";
+import { fakeAgentPiece } from "../../test/fakes/workspace-app-agents";
 import { fakeListenerPiece } from "../../test/fakes/workspace-app-listeners";
 import { fakePlacePiece } from "../../test/fakes/workspace-app-places";
 import { fakeWebhookPiece } from "../../test/fakes/workspace-app-webhooks";
@@ -24,6 +25,7 @@ const meta = {
       route: "/org/$orgId/notifications",
       files: [
         "components/workspace-app/ReachRequest.tsx",
+        "components/workspace-app/AgentPick.tsx",
         "components/workspace-app/PlacePick.tsx",
         "components/workspace-app/ShareApp.tsx",
       ],
@@ -208,6 +210,17 @@ export const ItsPlaces: StoryObj = inbox(
   },
   shows('.wa-reach__picks [role="combobox"]'),
 );
+
+const WORK = { pieces: [fakeAgentPiece("reader"), fakeAgentPiece("writer", { label: LONG })] };
+/** Agents to give work to: nothing is given until whoever decides picks which. */
+export const ItsAgents: StoryObj = inbox(WORK, shows('.wa-reach__picks [role="combobox"]'));
+/** One is picked, and what it may do is chosen beside it. */
+export const AnAgentPicked: StoryObj = inbox(WORK, async () => {
+  await press('.wa-reach__picks [role="combobox"]');
+  await press('[role="option"]');
+  await press('.wa-reach__picks [role="combobox"]', 1);
+  await press('[role="option"]', -1);
+});
 
 /** Channels to post in: only that, with reading it, and one it reads already. */
 export const ItsPosts: StoryObj = inbox(

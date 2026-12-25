@@ -1,6 +1,7 @@
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import type { FakeState } from "../../test/fake-api";
+import { fakeAgentWork } from "../../test/fakes/workspace-app-agents";
 import {
   type FakeAppActivity,
   type FakeExecution,
@@ -519,5 +520,32 @@ export const WorstCase = at(
   },
   { app: { app: LONG_APP }, play: onStep },
 );
+/** A Step that gave work to agents, and the wait for one's answer. */
+const WORKS = {
+  executions: [
+    fakeExecution("1", {
+      state: "waiting",
+      title: "Order 48209 of Li",
+      steps: [
+        step("read what it says", 0.4, {
+          work: [
+            fakeAgentWork({ id: "1", task: "r-1" }),
+            fakeAgentWork({ id: "2", agent: LONG_NAME, state: "waiting" }),
+            fakeAgentWork({ id: "3", state: "failed", why: "answer_does_not_fit" }),
+            fakeAgentWork({ id: "4", state: "out_of_budget" }),
+            fakeAgentWork({ id: "5", need: "writer", agent: null, state: "unavailable" }),
+          ],
+        }),
+        step("wait", 0.3, {
+          ...{ kind: "wait", name: null, state: "waiting", forAgent: true, endedAt: null, options: null },
+          ...{ calls: [], work: [fakeAgentWork({ id: "1", task: "r-1" })] },
+        }),
+      ],
+    }),
+  ],
+};
+export const GaveWork = at(`${APP}/executions/1?step=step-read%20what%20it%20says`, WORKS, { play: onStep });
+export const WaitsForAnAgent = at(`${APP}/executions/1?step=step-wait`, WORKS, { play: shows(".app-act__name") });
+
 /** There is no such execution. */
 export const NoSuchExecution = at(`${APP}/executions/nope`, {}, { play: shows(".ac-empty") });

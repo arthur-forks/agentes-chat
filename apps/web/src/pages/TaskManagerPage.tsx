@@ -539,7 +539,7 @@ export function TaskManagerPage({
                 )}
                 {grouped.background.length > 0 && (
                   <TaskSection
-                    title={t("taskManager.sections.background")}
+                    title={t("taskManager.where.background")}
                     count={grouped.background.length}
                     tasks={grouped.background}
                   >

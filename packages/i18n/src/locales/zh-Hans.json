@@ -20202,7 +20202,11 @@
         "notifyRequested": "请求允许工作区应用 {{app}} 通知{{who}}",
         "notifyApproved": "允许工作区应用 {{app}} 通知{{who}}",
         "notifyDeclined": "未允许工作区应用 {{app}} 通知{{who}}",
-        "notifyTakenBack": "不再允许工作区应用 {{app}} 通知{{who}}"
+        "notifyTakenBack": "不再允许工作区应用 {{app}} 通知{{who}}",
+        "agentRequested": "请求允许工作区应用 {{app}} 把工作交给{{agent}}",
+        "agentApproved": "允许工作区应用 {{app}} 把工作交给{{agent}}",
+        "agentDeclined": "未允许工作区应用 {{app}} 把工作交给{{agent}}",
+        "agentTakenBack": "不再允许工作区应用 {{app}} 把工作交给{{agent}}"
       },
       "workspaceAppFile": {
         "shared": "将 {{file}} 共享给工作区应用 {{app}}",
@@ -20236,6 +20240,11 @@
         "away": "允许工作区应用 {{app}} 以其名义读取，本人不在时也可以",
         "takenBack": "不再允许工作区应用 {{app}} 以其名义读取",
         "ended": "停止了工作区应用 {{app}} 以某人的名义读取"
+      },
+      "workspaceAppAgent": {
+        "gave": "把工作交给了{{agent}}",
+        "on": "允许{{agent}}接受工作区应用 {{app}} 的工作，最多用预算的 {{share}}%",
+        "off": "不再让{{agent}}接受工作区应用 {{app}} 的工作"
       },
       "workspaceAppSignInClient": {
         "saved": "保存了 {{host}} 的登录客户端",
@@ -24005,7 +24014,6 @@
     "sections": {
       "asked": "成员的请求",
       "delegated": "智能体发起",
-      "background": "后台例行工作",
       "returns": "跟进"
     },
     "state": {
@@ -27845,6 +27853,7 @@
       "rate": "短时间内太多",
       "posts": "一天内可以发帖的次数",
       "executions": "可以同时进行的执行数量",
+      "assignments": "可以等待智能体处理的工作量",
       "statement": "对其数据的语句大小",
       "data": "可以保存的数据量",
       "other": "单个应用可使用的量"
@@ -28448,6 +28457,13 @@
         "gone": "这个执行没有这个步骤。",
         "nth": "{{name}}（{{nth}}）",
         "waitsFor": "另一个执行的结束",
+        "waitsForAgent": "智能体的回答",
+        "work": {
+          "unfit": "它的回答不符合应用的要求",
+          "confidential": "它读取了机密内容，所以应用什么也收不到",
+          "outOfBudget": "应用在智能体预算中的份额已用完",
+          "unavailable": "智能体不接受这个应用的工作"
+        },
         "cleanup": "清理",
         "state": {
           "running": "运行中",
@@ -28518,6 +28534,18 @@
       "hereLent": "以 {{names}} 的名义",
       "lent": "允许的人数：{{total}}",
       "lentAsk": "不再让 {{name}} 以他人的名义读取？"
+    },
+    "work": {
+      "hint": "可以把工作交给这个智能体并收到一个回答的应用。关闭某个应用后，智能体正在为它做的工作会停止。",
+      "waits": "等待管理智能体的人开启",
+      "share": "占每月预算的份额",
+      "upTo": "最多用智能体每月预算的 {{share}}%",
+      "used": "本月已用这一份额的 {{percent}}",
+      "onPlan": "智能体使用套餐思考，因此以套餐自身的限制为准。",
+      "level": "智能体可以做什么",
+      "look": "只查看并告知",
+      "act": "可以操作",
+      "actLine": "更改已连接的应用以及任何敏感操作，仍然每次都会先问人。"
     },
     "posts": {
       "badge": "应用",
@@ -28597,6 +28625,7 @@
       "event": "收到的消息",
       "outside": "外部调用",
       "executions": "已开始的执行",
+      "assignments": "交给智能体的工作",
       "recordings": "转为文字的录音",
       "builds": "构建",
       "starts": "其代码的启动次数",
@@ -28688,6 +28717,9 @@
       "wikiLine": "工作区所有人都能打开的页面。",
       "view": "它可以请求每个人允许它以其名义读取",
       "viewLine": "每个人能看到的内容，但不包括其私信。由每个人自己决定。",
+      "agent": "它可以把工作交给一个智能体，用于{{label}}",
+      "agentLine": "智能体读取应用写的内容，并提交一个回答。由管理智能体的人来开启。",
+      "pickAgent": "选择智能体",
       "pickChannel": "选择频道",
       "pickFolder": "选择文件夹",
       "everyoneFiles": "与所有人共享的文件",
@@ -28712,7 +28744,7 @@
         "webhook": "Webhook",
         "place": "工作区中的位置",
         "audience": "在工作区中",
-        "tool": "供智能体使用"
+        "tool": "智能体"
       },
       "tickAll": "全部勾选",
       "untickAll": "全部取消勾选",
@@ -28784,6 +28816,7 @@
         "folder": "文件夹",
         "wiki": "Wiki",
         "view": "以他人的名义读取",
+        "agent": "智能体",
         "name": "名称",
         "description": "说明",
         "language": "语言"

@@ -52,6 +52,7 @@ const WHICH_LIMIT = [
   "starts_at_once",
   "a_year_ahead",
   "events",
+  "assignments",
   "app",
   "workspace",
 ] as const;

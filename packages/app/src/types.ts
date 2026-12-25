@@ -65,23 +65,36 @@ export interface DirectoryNeed extends Label {
 }
 export type Need = AgentNeed | ChannelNeed | PersonNeed | BrowserNeed | FolderNeed | WikiNeed | DirectoryNeed;
 
-/** Work given to an agent. A Durable function waits for its answer with `step.waitFor`. */
+/** Work given to an agent. The body of the Durable function whose Step made it waits for its answer with `step.waitFor`. */
 export interface Assignment<A> {
   assignment: string;
   /** Never there: it carries the answer's type. */
   answers?: A;
 }
+/**
+ * How it ended. `failed`: the agent gave no answer that fits, and `reason` says why. `stopped`: a person stopped it.
+ * `out_of_budget`: what the app may spend of the agent's month is used up, or its own `maxCostUsd`. `unavailable`: no agent
+ * takes it, for it was taken back, its manager hasn't switched the app on, or it is held or gone.
+ */
 export type Outcome<A> =
   | { status: "answered"; answer: A; files: FileRef[] }
   | { status: "failed"; reason: string }
   | { status: "stopped" | "out_of_budget" | "unavailable" };
+export interface WorkGiven {
+  /** All the agent is told: it sees nothing of the app's other work, nor what other Assignments said. 100,000 characters. */
+  brief: string;
+  /** Of the app's own files, 10 at most of 50 MiB each. The agent reads them for as long as it works on this. */
+  files?: (string | FileRef)[];
+  /**
+   * The most it may cost, in US dollars, under the share of its budget that the agent's manager lets the app spend. An
+   * agent on a plan costs nothing by the call: its plan's own limits hold, and this one doesn't.
+   */
+  maxCostUsd?: number;
+}
 export interface AgentHandle {
-  /** Only in a Step. Repeated by the Step, it is still one Assignment. */
-  assign<S extends z.ZodType>(assignment: {
-    brief: string;
-    files?: (string | FileRef)[];
-    answer: S;
-  }): Promise<Assignment<z.output<S>>>;
+  /** Only in a Step. Repeated by the Step, it is still one Assignment. Without an `answer`, the agent answers in text. */
+  assign<S extends z.ZodType>(work: WorkGiven & { answer: S }): Promise<Assignment<z.output<S>>>;
+  assign(work: WorkGiven): Promise<Assignment<string>>;
 }
 /** What a post holds. An edit says all of it again: a link or a file it leaves out goes. */
 export interface Post {
@@ -407,6 +420,8 @@ export interface ListedExecution {
   state: ExecutionState;
   /** The Step, sleep or wait it is on, and where it stopped if it is halted. */
   step: string | null;
+  /** The work of an agent it waits for: `waiting` while others of the app's are before it, or the agent can't begin yet. */
+  agent: { need: string; state: "waiting" | "working" } | null;
   startedAt: string;
   endedAt: string | null;
 }

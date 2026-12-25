@@ -410,10 +410,12 @@ export function taskTitle(
   task: Pick<ManagedTask, "label" | "routine" | "channelKind" | "channelName" | "betweenAgents"> & {
     delegation?: ManagedTask["delegation"];
     subject?: ManagedTask["subject"];
+    app?: ManagedTask["app"];
   },
 ) {
   if (task.label?.trim()) return task.label.trim();
   if (task.routine?.name) return task.routine.name;
+  if (task.app) return t("chat.workspaceApp.label", { name: task.app.name });
   if (task.betweenAgents && task.subject) return task.subject;
   if (task.delegation?.from?.label) return task.delegation.from.label;
   return taskWhere(t, task);
@@ -428,9 +430,11 @@ export function taskWhere(
   task: Pick<ManagedTask, "routine" | "channelKind" | "channelName" | "betweenAgents"> & {
     background?: boolean;
     delegation?: ManagedTask["delegation"];
+    app?: ManagedTask["app"];
   },
 ) {
   if (task.background) {
+    if (task.app) return t("chat.workspaceApp.label", { name: task.app.name });
     return task.routine?.name
       ? t("taskManager.where.routine", { name: task.routine.name })
       : t("taskManager.where.background");
@@ -445,7 +449,7 @@ export function taskWhere(
 }
 
 /**
- * Whether "Abrir na conversa" has a conversation to open: not a routine's background run, and work between agents only
+ * Whether "Abrir na conversa" has a conversation to open: not a routine's or an app's background run, and work between agents only
  * where it was handed off from.
  */
 export const opensInChat = (
@@ -498,6 +502,7 @@ export function taskPlace(
     background?: boolean;
     delegation?: ManagedTask["delegation"];
     subject?: ManagedTask["subject"];
+    app?: ManagedTask["app"];
   },
 ) {
   const where = taskWhere(t, task);
@@ -576,7 +581,8 @@ function tasksBy(tasks: ManagedTask[], keyOf: (task: ManagedTask) => string, sto
 /**
  * The task manager's sections: tasks people asked for, grouped by agent (agents with someone waiting on them or
  * working first, then by their oldest task), what agents asked of each other in private, grouped by the agent that
- * asked (`delegated`: a group's `agentId` is that agent), and the routines' background runs.
+ * asked (`delegated`: a group's `agentId` is that agent), and what runs in the background: the routines' and the work
+ * Workspace apps gave.
  */
 export function groupTasks(tasks: ManagedTask[], stopping: ReadonlySet<string> = new Set()) {
   const delegatedTo = (t: ManagedTask) => !t.background && Boolean(t.delegation);

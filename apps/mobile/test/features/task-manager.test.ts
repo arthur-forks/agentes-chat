@@ -152,6 +152,8 @@ describe("by how each stands (direction A)", () => {
     const handed = task({ runId: "w3", delegation: { agentId: "a1", origin: { kind: "agent" } } });
     expect(line(handed).text).toBe("Theo pediu · trabalhando");
     expect(line(task({ runId: "w4", background: true })).text).toBe("Rotina · trabalhando");
+    const given = task({ runId: "w5", background: true, app: { id: "app-orders", name: "Orders" } });
+    expect(line(given).text).toBe("Orders · trabalhando");
     // Later: faint, in its wait's words; someone else's ok in neutral words.
     expect(line(task({ runId: "l1", status: "queued", work: work("queued") }))).toEqual({
       text: "Na fila",

@@ -2,6 +2,7 @@ import type { ManagedWorkspaceApp, WorkspaceAppAccess, WorkspaceAppDownload } fr
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { userEvent, waitFor } from "storybook/test";
 import { ADMIN_ROLE_ID, type FakeState } from "../../test/fake-api";
+import { fakeGivenAgent } from "../../test/fakes/workspace-app-agents";
 import { fakeReadPlace } from "../../test/fakes/workspace-app-places";
 import { fakeSchedule } from "../../test/fakes/workspace-app-schedules";
 import { fakeAppVersions } from "../../test/fakes/workspace-app-versions";
@@ -33,6 +34,7 @@ const meta = {
       files: [
         "components/workspace-app/manage/AppManagePage.tsx",
         "components/workspace-app/manage/ReachTab.tsx",
+        "components/workspace-app/manage/AppAgents.tsx",
         "components/workspace-app/manage/WhoCanUse.tsx",
         "components/workspace-app/manage/NotifiedBeyond.tsx",
         "components/workspace-app/manage/DataTab.tsx",
@@ -324,6 +326,33 @@ const reads: Partial<FakeAppAccess> = {
 export const ReadsPlaces = at({ access: reads, play: shows(".ac-usage-days") });
 export const TakingAPlaceBack = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 export const ReadingAPlaceAgain = at({ access: reads, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -2) });
+
+/** The agents it may give work to: one that waits for its manager, one at work, a private one, and what nobody chose. */
+const LONG_WORK = `Reading each order of ${LONG} and saying what is missing from it`;
+const working: Partial<FakeAppAccess> = {
+  agents: [
+    fakeGivenAgent("reader", { agent: { id: ADA_ID, name: "Ada", manages: true } }),
+    fakeGivenAgent("writer", {
+      agent: { id: ATLAS_ID, name: "Atlas", manages: false },
+      ...{ isOn: true, share: 25, level: "act", approved: "act", label: LONG_WORK },
+    }),
+    fakeGivenAgent("old", {
+      agent: { id: "a-far", name: null, manages: false },
+      isOn: false,
+      label: null,
+      used: false,
+    }),
+  ],
+  agentsMissing: [
+    { need: "checker", label: LONG_WORK, asked: false },
+    { need: "sorter", label: "Sorting the returns", asked: true },
+  ],
+};
+export const GivesWork = at({
+  access: working,
+  play: async () => (await found('[role="tabpanel"] .ac-setrow .ac-btn', -1)).scrollIntoView(),
+});
+export const TakingAnAgentBack = at({ access: working, play: asks('[role="tabpanel"] .ac-setrow .ac-btn', -1) });
 
 /** It asks people to let it read in their name: how many do, over its places, and before all of that is taken back. */
 const inNames: Partial<FakeAppAccess> = {

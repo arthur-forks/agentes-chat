@@ -34,6 +34,7 @@ const {
   workspaceAppHosts,
   workspaceAppListenerEndings,
   workspaceAppListenerReach,
+  workspaceAppAgents,
   workspaceAppViewReach,
   workspaceAppNoticeOutsiders,
   workspaceAppStoredTotals,
@@ -175,6 +176,7 @@ export const OPERATOR_APP_REACH = [
   "webhook",
   "listener",
   "view",
+  "agent",
 ] as const;
 export const OPERATOR_WEBHOOK_CALL_STATES = [
   "kept",
@@ -213,6 +215,7 @@ async function reachOf(
         where ${workspaceAppWebhooks.appId} = ${appId} and ${workspaceAppWebhooks.approvedAt} is not null
       union all select 'listener', count(*)::int from ${workspaceAppListenerReach}
         where ${workspaceAppListenerReach.appId} = ${appId}
+      union all select 'agent', count(*)::int from ${workspaceAppAgents} where ${workspaceAppAgents.appId} = ${appId}
       union all select 'view', count(*)::int from ${workspaceAppViewReach} where ${workspaceAppViewReach.appId} = ${appId}`),
   );
   return counted(OPERATOR_APP_REACH, rows);
@@ -333,6 +336,7 @@ export async function getOperatorApp(
       starts: sum("starts"),
       builds: sum("builds"),
       executions: sum("executions"),
+      assignments: sum("assignments"),
       outsideCalls: sum("outside"),
       calls: counted(APP_WAYS, of("calls")),
       kills: counted(APP_KILL_REASONS, of("kills")),

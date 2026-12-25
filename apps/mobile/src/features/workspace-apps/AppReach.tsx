@@ -9,6 +9,7 @@ import {
 } from "@agenteschat/client";
 import { errorText } from "@agenteschat/client/lib/errors";
 import { type AccountRow, accountEnding, accountRows } from "@agenteschat/client/lib/workspace-app-accounts";
+import { agentRows, missingAgents } from "@agenteschat/client/lib/workspace-app-agents";
 import { listenerReachRows } from "@agenteschat/client/lib/workspace-app-listeners";
 import { type AudienceRow, audienceRows, folded, missingHosts } from "@agenteschat/client/lib/workspace-app-manage";
 import { accessText, outsideRows, sentTo } from "@agenteschat/client/lib/workspace-app-reach";
@@ -32,6 +33,7 @@ import {
 } from "@/ui";
 import { router } from "@/ui/navigation";
 import { SPACE } from "@/ui/rhythm";
+import { openAgentMore } from "../agents/more-link";
 import {
   appAccessHref,
   appAccountHref,
@@ -54,10 +56,8 @@ import { ReadPlaces } from "./ReadPlaces";
  * person says so. A kind that is written later has its group here, in the web's order (`ReachTab.tsx`).
  */
 export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived: boolean }) {
-  const { t } = useTranslation();
   const { data, error, refetch } = useWorkspaceAppAccess(useOrgId(), app.id);
   if (!data) return error ? <LoadFailed onRetry={() => void refetch()} /> : <SkeletonList rows={5} />;
-  const { count, offered } = data.tools;
   return (
     <>
       <Accounts access={data} archived={archived} />
@@ -67,19 +67,7 @@ export function AppReach({ app, archived }: { app: ManagedWorkspaceApp; archived
       <Schedules access={data} />
       <WhoCanUse access={data} archived={archived} />
       <NotifiedBeyond access={data} />
-      <GroupedHeader>{t("workspaceApps.reach.groups.tool")}</GroupedHeader>
-      <GroupedList>
-        {count > 0 ? (
-          <GroupedRow
-            label={t("workspaceApps.tools.offeredOf", { offered, total: count })}
-            labelLines={0}
-            chevron
-            onPress={() => router.push(appManageHref(app.handle, "tools"))}
-          />
-        ) : (
-          <GroupedRow label={t("workspaceApps.tools.none")} labelLines={0} />
-        )}
-      </GroupedList>
+      <Agents access={data} archived={archived} />
       {/* A server of before it could says nothing of places. */}
       {data.places ? <ReadPlaces access={data} archived={archived} /> : null}
     </>
@@ -114,7 +102,7 @@ export function useChange(app: string) {
   const askAgain = (
     what: Pick<
       Parameters<typeof mutate>[0],
-      "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain" | "viewAgain"
+      "hostsAgain" | "accountsAgain" | "webhooksAgain" | "listenersAgain" | "placesAgain" | "viewAgain" | "agentsAgain"
     >,
   ) =>
     mutate(what, {
@@ -489,6 +477,85 @@ function NotifiedBeyond({ access }: Pick<Section, "access">) {
       )}
       {folds && !all ? <SeeAll count={people.length} onPress={() => setAll(true)} /> : null}
       <GroupedFooter>{t("workspaceApps.reach.notifyLine")}</GroupedFooter>
+    </>
+  );
+}
+
+/** Its tools that agents may use, and the agents it was let give work to (ADR 0409 §4, §12), as on the web. */
+function Agents({ access, archived }: Section) {
+  const { t } = useTranslation();
+  const { app, tools } = access;
+  const { takeBack, askAgain, isPending } = useChange(app.id);
+  const ask = t("workspaceApps.versions.ask");
+  const settings = t("chat.speedFallback.action");
+  return (
+    <>
+      <GroupedHeader>{t("workspaceApps.reach.groups.tool")}</GroupedHeader>
+      <GroupedList>
+        {missingAgents(t, access).map(({ need, title, asked, change }) => (
+          <GroupedRow
+            key={`missing ${need}`}
+            label={title}
+            labelLines={0}
+            sub={t("workspaceApps.reads.missing")}
+            subLines={0}
+            {...(asked ? { belowText: t("workspaceApps.share.waiting") } : {})}
+            {...(asked || archived
+              ? {}
+              : {
+                  action: {
+                    label: ask,
+                    said: `${ask}: ${title}`,
+                    disabled: isPending,
+                    onPress: () => askAgain(change),
+                  },
+                })}
+          />
+        ))}
+        {agentRows(t, access).map(({ need, title, lines, settles, takesBack }) => {
+          const out = {
+            label: t("workspaceApps.outside.takeBack"),
+            said: t("workspaceApps.outside.takeBackName", { host: title }),
+            disabled: isPending,
+            onPress: () => {
+              const { title, line, change } = takesBack(app.name);
+              takeBack(title, line, change);
+            },
+          };
+          return (
+            <GroupedRow
+              key={need}
+              label={title}
+              labelLines={0}
+              sub={lines.join("\n")}
+              subLines={0}
+              action={
+                settles
+                  ? { label: settings, said: `${settings}: ${title}`, onPress: () => openAgentMore(settles) }
+                  : out
+              }
+              {...(settles
+                ? {
+                    actions: {
+                      label: t("connectors.actionsName", { name: title }),
+                      items: [{ ...out, icon: "trash" as const, destructive: true }],
+                    },
+                  }
+                : {})}
+            />
+          );
+        })}
+        {tools.count > 0 ? (
+          <GroupedRow
+            label={t("workspaceApps.tools.offeredOf", { offered: tools.offered, total: tools.count })}
+            labelLines={0}
+            chevron
+            onPress={() => router.push(appManageHref(app.handle, "tools"))}
+          />
+        ) : (
+          <GroupedRow label={t("workspaceApps.tools.none")} labelLines={0} />
+        )}
+      </GroupedList>
     </>
   );
 }

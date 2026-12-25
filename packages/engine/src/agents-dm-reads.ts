@@ -1,5 +1,5 @@
 import { and, type Database, type Executor, eq, inArray, ne, schema, sql } from "@agenteschat/db";
-import { feedingBrief, mailFed, messageRoot, type RunAuthority, runAuthorityById } from "./authority";
+import { assignedTo, feedingBrief, mailFed, messageRoot, type RunAuthority, runAuthorityById } from "./authority";
 import { getChannelCached } from "./context";
 import { isAgentOnlyDm } from "./dms";
 import { routineCreatorOf } from "./requester";
@@ -7,16 +7,22 @@ import { isMailRoomKey, isRoutineRoomKey } from "./routine-brief";
 
 const { messages } = schema;
 
+/** An Assignment's (ADR 0409 §12): its room is one for the app and the agent, and each starts fresh. */
+const assignmentReader = (id: string) => `assignment:${id}`;
+
 /** An email's reader: its room, and whether a member writes there (`MailRoot`). */
 const mailReader = (conversation: string) => `mail:${conversation}`;
 
 /**
  * Whom a run in the agents' DM or an email's room works for, as its reads there are keyed: the person behind it, else
  * the email conversation it answers, else the creator of the routine it runs for (`routine:<id>`: never their own
- * person, so a routine's work and its creator's consultations stay apart), else null (nobody).
+ * person, so a routine's work and its creator's consultations stay apart), or the one piece of work a Workspace app gave
+ * it, else null (nobody).
  */
 export const readerOf = (authority: RunAuthority): string | null => {
   if (authority.personId) return authority.personId;
+  const work = assignedTo(authority);
+  if (work) return assignmentReader(work.id);
   // A member who has left reads nothing of either conversation.
   if (mailFed(authority)) return mailReader(authority.senderLeft ? "left" : authority.mail.conversation);
   const creator = routineCreatorOf(authority);
@@ -27,6 +33,7 @@ export const readerOf = (authority: RunAuthority): string | null => {
 export async function readerOfMessage(db: Executor, orgId: string, messageId: string): Promise<string | null> {
   const root = await messageRoot(db, orgId, messageId);
   if (root.kind === "person") return root.personId;
+  if (root.kind === "assignment") return assignmentReader(root.id);
   if (root.kind === "app") return root.mail ? mailReader(root.mail.conversation) : null;
   if (root.kind === "agent") return null;
   const creator = (await feedingBrief(db, orgId, root))?.creatorUserId;

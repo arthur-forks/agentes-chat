@@ -545,7 +545,8 @@ a key of a server that was killed runs elsewhere after 19.6 to 19.9 s. The 8 an 
 | --- | --- |
 | Default share of an agent's monthly budget an app's Assignments may spend | 10%, of the choices 5, 10, 25, 50 and 100 |
 | An Assignment's own limit | any amount under what is left of the share |
-| One app's Assignments one agent works on at once | 3, the rest wait in line |
+| One app's Assignments one agent works on at once | 3, the rest wait in line, 1,000 at most |
+| An Assignment's brief, its answer's schema, its answer | 100,000 characters, 32 KiB, 256 KiB |
 | An answer sent back for not fitting its schema | twice, then `failed` |
 | Posts per app | 30 a minute, 2,000 a day |
 | A post's length | 100,000 characters, as a person's |
@@ -605,7 +606,7 @@ typing's own today. Chosen and not yet measured: the Visit's time, the idle time
 | A sound whose length a page shows before it plays | 25 MiB |
 | Sounds whose length a person's pages of one app ask for | 300 a minute |
 | A post | 10 files, 256 MiB each |
-| An Assignment's brief | 10 files, 50 MiB each |
+| An Assignment's brief, and its answer | 10 files, 50 MiB each |
 | A path | 512 bytes |
 | A reference handed to a page | 1 hour, then the page asks again. It ends on a step of 10 minutes, and a Watch that shows files is run again after 40 |
 | Files shown in one call | 500 of the app's own, 100 of a place's |

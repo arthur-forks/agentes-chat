@@ -50,6 +50,7 @@ import { useDirectory } from "@/hooks/useDirectory";
 import { Markdown } from "@/lib/markdown";
 import { softBreaks } from "@/lib/soft-breaks";
 import { useToast } from "@/lib/toast";
+import { AgentPick } from "./AgentPick";
 import { ConnectAccount } from "./dialogs";
 import { PlacePick } from "./PlacePick";
 import "./reach-request.css";
@@ -326,6 +327,7 @@ const ICONS: Record<WorkspaceAppReachPiece["kind"], IconName> = {
   audience: "audiencePeople",
   notify: "bell",
   tool: "agent",
+  agent: "agent",
 };
 const PLACES = { channel: "channel", folder: "drive", wiki: "book" } as const satisfies Record<string, IconName>;
 function iconOf(piece: WorkspaceAppReachPiece): IconName {
@@ -416,6 +418,7 @@ function Piece({
           </p>
         ))}
         {hand && isPicked(piece) && <PlacePick piece={piece} hand={hand} />}
+        {hand && piece.kind === "agent" && <AgentPick piece={piece} hand={hand} />}
         {tool && (
           <p className="wa-reach__note">
             <b>{appToolKindWords(t, tool.does)}</b> {tool.description}

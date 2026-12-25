@@ -134,6 +134,39 @@ describe("an app's entries", () => {
     expect((await bound(ana))?.details).toMatchObject({ place: "results" });
   });
 
+  test("don't name a private agent to whoever doesn't know of it", async () => {
+    const { db, org, owner, agent } = p.f;
+    const { id: appId } = p.a.app;
+    const entry = { orgId: org.id, appId };
+    await recordAudit(db, {
+      ...entry,
+      actor: { type: "app", id: appId },
+      action: "workspace_app.work_given",
+      target: { type: "agent", id: agent.id },
+      details: { app: "Long work", agent: agent.name },
+    });
+    await recordAudit(db, {
+      ...entry,
+      actor: { type: "person", id: bia },
+      action: "workspace_app.reach_approved",
+      target: { type: "workspace_app", id: appId },
+      details: { app: "Long work", kind: "agent", need: "reader", agentId: agent.id, agentName: agent.name },
+    });
+    const its = async () =>
+      (await read(ana)).filter((row) => /work_given|reach_approved/.test(row.action)).map((row) => JSON.stringify(row));
+    const [approved, gave] = await its();
+    for (const one of [approved, gave]) expect(one).toContain(agent.name);
+
+    await db
+      .update(schema.agents)
+      .set({ audienceMode: "owner", ownerUserId: owner.id })
+      .where(eq(schema.agents.id, agent.id));
+    for (const one of (await its()).slice(0, 2)) {
+      expect(one).not.toContain(agent.name);
+      expect(one).not.toContain(agent.id);
+    }
+  });
+
   test("outlive the app, with the name it had", async () => {
     const { db, org, owner, agent } = p.f;
     const { id } = await createWorkspaceApp(db, { orgId: org.id, ownerUserId: ana, agentId: agent.id, name: "Stock" });

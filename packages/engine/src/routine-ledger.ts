@@ -22,6 +22,7 @@ import { releaseHookCalls, WEBHOOK_EVENT } from "./routine-hooks";
 import { type ScriptLineOfRun, settleFiring } from "./routine-scripts/store";
 import { pauseRoutine, ROUTINE_FATIGUE_LIMIT, routineJobAlive } from "./routine-state";
 import { type AgentRun, canceledBy, runErrorDetail } from "./runs";
+import { assignmentRunOver } from "./workspace-apps/assignments/settle";
 
 const { routineRuns, routines, agentRuns, outbox } = schema;
 
@@ -249,6 +250,8 @@ export async function closeRoutineRun(
   end: RoutineRunEnd,
 ): Promise<{ routineId: string; routineRunId: string; status: RoutineRunEndStatus } | null> {
   if (!run.background) return null;
+  // A Workspace app's work is no routine's (ADR 0409 §12).
+  await assignmentRunOver(deps.db, run, end);
   const routine = await routineOfRun(deps.db, run);
   if (!routine?.routineRunId) return null;
   const ref = { orgId: run.orgId, routineId: routine.routineId, routineRunId: routine.routineRunId };

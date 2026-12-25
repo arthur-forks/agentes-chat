@@ -52,6 +52,7 @@ import type {
   Agent,
   AgentAccess,
   AgentAction,
+  AgentAppWork,
   AgentBrain,
   AgentBrowserSettings,
   AgentChannel,
@@ -2117,6 +2118,12 @@ export function createHttpApi(options: TransportOptions = {}): HttpApi {
         request<WorkspaceAppView>(`${org(orgId)}/workspace-apps/${enc(app)}/view`, { method: "DELETE" }),
       viewReads: (orgId, app, asked) =>
         request<WorkspaceAppViewReads>(`${org(orgId)}/workspace-apps/${enc(app)}/view/reads`, { query: { ...asked } }),
+      agentWork: (orgId, agentId) => request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps`),
+      changeAgentWork: (orgId, agentId, appId, change) =>
+        request<AgentAppWork>(`${org(orgId)}/agents/${enc(agentId)}/workspace-apps/${enc(appId)}`, {
+          method: "PUT",
+          json: change,
+        }),
       lent: async (orgId) => (await request<{ apps: WorkspaceAppLent[] }>(`${org(orgId)}/me/workspace-apps`)).apps,
       completeSignIn: (orgId, back) =>
         request<WorkspaceAppSignInOutcome>(`${org(orgId)}/workspace-app-sign-ins/complete`, { json: back }),

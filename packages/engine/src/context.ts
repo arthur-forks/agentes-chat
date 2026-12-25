@@ -27,7 +27,7 @@ import type { Agent } from "./agents";
 import { readerOf, readerOfMessage } from "./agents-dm-reads";
 import type { AiStatusDeps } from "./ai-status";
 import { findsAgent, NO_PERSON, speakerFor, viaAgent } from "./audience";
-import { messageRoot, runAuthority, UUID } from "./authority";
+import { assignedAuthority, messageRoot, runAuthority, UUID } from "./authority";
 import { type BlockSpecReader, blockStateNotes } from "./block-state";
 import { isSandboxedBrain } from "./brains/types";
 import { caches } from "./cache";
@@ -48,6 +48,7 @@ import {
   unsealed,
 } from "./confidential";
 import {
+  assignedCardReader,
   consultationOrigin,
   HANDED_REMEMBERED_DAYS,
   type HandedFor,
@@ -148,6 +149,8 @@ import type { ApprovalsLevel } from "./tools/run-policy";
 import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untrusted";
 import { waitingOnPerson, waitingOnPersonBlock } from "./waiting";
 import { workBrief } from "./works";
+import type { AssignmentMark } from "./workspace-apps/assignments/behind";
+import { APP_WORK_PLACE, ASSIGNED_RULES } from "./workspace-apps/assignments/prompt";
 import { workspaceAppOf } from "./workspace-apps/posts/author";
 import { workspaceMode } from "./workspace-mode";
 
@@ -965,6 +968,8 @@ interface RunContextOptions {
   unseal?: boolean;
   /** A stranger's email is behind the run (`strangerMail`): its context is a short list of its own. */
   stranger?: boolean;
+  /** The run does work a Workspace app gave the agent (`assignedAsk`, in its message's body): another short list. */
+  assigned?: AssignmentMark;
 }
 
 /**
@@ -1166,6 +1171,73 @@ async function strangerContext(
   };
 }
 
+/**
+ * What a run reads that does work a Workspace app gave the agent (ADR 0409 §12): who it is, what it can do and that one
+ * message. Nothing of what the app gave it before, nor of memory or the wiki by itself: it looks there with its tools. As
+ * for a stranger's email, a block that the executor adds stays out until it is put here.
+ */
+async function assignedContext(
+  db: Database,
+  run: AgentRun,
+  agent: Agent,
+  options: RunContextOptions,
+  work: AssignmentMark,
+  here: { org: { name: string; context: string }; ask: string; personal: boolean; teamMemory: string },
+): Promise<RunContext> {
+  const { org, ask, personal, teamMemory } = here;
+  const [zone, late, reader] = await Promise.all([
+    zoneOf(db, run.orgId, null),
+    options.late,
+    assignedAuthority(db, run.orgId, work)
+      .then((authority) => assignedCardReader(db, agent, authority))
+      .then((id) => personLocale(db, id ?? null)),
+  ]);
+  const settled = [
+    ASSIGNED_RULES,
+    [workspaceLine(org.name, personal), aboutWorkspace(org.context, personal), teamMemory].filter(Boolean).join("\n\n"),
+    agentText(agent, personal),
+  ];
+  const skills = [...(late?.skills ?? []), ...(late?.appSkills ?? [])];
+  const system: ContextBlock[] = [
+    ...settled.map((text, i) => ({ text, ...(i > 0 ? { cache: true } : {}) })),
+    ...(late?.capabilities ? [{ conversation: true, refresh: true, text: late.capabilities }] : []),
+    ...(skills.length > 0
+      ? [
+          {
+            conversation: true,
+            refresh: true,
+            text: [
+              "# Available skills",
+              ...skills.map((s) => `- ${s.name}: ${s.description}`),
+              "When the task matches a skill, load it with `load_skill` before acting and follow its instructions.",
+            ].join("\n"),
+          },
+        ]
+      : []),
+    { turn: true, text: nowLine(zone, null, null, new Date()), now: { zone, who: null, gapMs: null } },
+    {
+      turn: true,
+      text: `${APP_WORK_PLACE}\nWhat a person here reads on a card (your reason in why) is in ${localeInfo(reader).english}, whatever language the brief is in.`,
+    },
+  ];
+  return {
+    system,
+    messages: [{ role: "user", content: ask }],
+    stats: {
+      historyMessages: 1,
+      systemChars: system.reduce((n, b) => n + b.text.length, 0),
+      truncated: false,
+      earlierCut: false,
+    },
+    issueId: null,
+    // No other run's session, not even that of what this app gave it before.
+    sessionPrompt: [...settled, `work of a Workspace app ${work.id} ${run.id}`],
+    personal,
+    appLocale: "en",
+    confidential: false,
+  };
+}
+
 /** The newest email of a history, oldest first. */
 const latestMail = (history: readonly Message[]) =>
   history.reduce<MailMessage | null>((at, m) => mailOf(m) ?? at, null);
@@ -1218,6 +1290,11 @@ export async function buildRunContext(
     // Never the full prompt below in its place.
     if (!org || !channel || !trigger) throw new Error("The email's conversation is gone");
     return strangerContext(db, run, agent, options, { org, channel, trigger, personal });
+  }
+  if (options.assigned) {
+    if (!org || !options.trigger) throw new Error("The work's room is gone");
+    const here = { org, ask: options.trigger.body, personal, teamMemory: await teamMemory };
+    return assignedContext(db, run, agent, options, options.assigned, here);
   }
   // A range from another channel counts only while everyone here can still see it (re-checked, cached).
   const rawRange = threadInfo?.range ?? null;

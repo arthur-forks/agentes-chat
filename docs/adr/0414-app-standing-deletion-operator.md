@@ -79,7 +79,7 @@
   `packages/engine/test/workspace-app-deletion.test.ts`, which reads every table and fails for a new one that isn't on it. A purge
   and a reset (§7) go through `removeOrgApps`, with none of an app's code run. Of its log-out, the handlers wait for the
   Versions that may declare one to go live (ADR 0408), and for a sign-in that a person's own account holds the handler gets
-  that person's id as its key. None of the rest is written yet: of §1 to §5 what stops with a Listener, a Visit and an Assignment, which come with those, and the
+  that person's id as its key. None of the rest is written yet: of §1 to §5 what stops with a Visit, which comes with it, and the
   export of an App package. Where the decision already names a place: the purge in `packages/engine/src/workspace-deletion.ts`, the read-only rule in
   `apps/server/src/routes/app/context.ts` (`readOnlyWhileDeleting`), the operator's reads and events in
   `packages/engine/src/operator*.ts` with their routes in `apps/server/src/operator/` and the committed contract

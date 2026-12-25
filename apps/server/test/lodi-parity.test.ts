@@ -33,6 +33,8 @@ const WORKSPACE_SWITCH = "the workspace's own CAPTCHA switch and cancellation co
 const PUBLIC_LINK = "the person changes or revokes an existing public URL in Share (ADR 0300)";
 const OWN_ACCOUNT =
   "what an app may use of a person's own, an account or what they see, is theirs alone to say (ADR 0408 §7, ADR 0409 §7)";
+const TAKES_WORK =
+  "whether an agent takes an app's work, and what of its month, is its manager's own hand (ADR 0409 §12)";
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
 const HELD_EMAIL = "Spam of an agent's email: a person alone looks at an email held there and lets it out (ADR 0333)";
@@ -80,6 +82,7 @@ const LODI_APP_ONLY: Record<string, string> = {
     "what is Halted waits for a person to decide, and never goes on by an agent's hand (ADR 0405 §6)",
   "PUT /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
   "DELETE /workspace-apps/:app/accounts/:account/own": OWN_ACCOUNT,
+  "PUT /agents/:agentId/workspace-apps/:appId": TAKES_WORK,
   "PUT /workspace-apps/:app/view": OWN_ACCOUNT,
   "DELETE /workspace-apps/:app/view": OWN_ACCOUNT,
   "POST /workspace-apps/:app/lending/answered": OWN_ACCOUNT,

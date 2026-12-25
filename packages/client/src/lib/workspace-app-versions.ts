@@ -48,7 +48,7 @@ export interface VersionPart {
 }
 
 type Kind =
-  | ("tool" | "skill" | "durable" | "schedule" | "listener" | "page" | "name" | "description" | "language")
+  | ("tool" | "agent" | "skill" | "durable" | "schedule" | "listener" | "page" | "name" | "description" | "language")
   /** The places of the workspace it reads. */
   | WorkspaceAppPlaceKind;
 const named = (t: TFunction, kind: Kind, name: string) =>

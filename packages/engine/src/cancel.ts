@@ -1,5 +1,5 @@
 import { type AgentScope, DESKTOP_PROTOCOL, machineRpcTopic, type PubSub } from "@agenteschat/adapters";
-import { and, type Database, type Executor, eq, gte, inArray, schema, sql } from "@agenteschat/db";
+import { and, type Database, type Executor, eq, gte, inArray, rowsOf, schema, sql } from "@agenteschat/db";
 import { announceAgentStatus } from "./agent-status";
 import { publishApproval } from "./approvals";
 import { managesAgent, ownsAgent, REACH_COLUMNS } from "./audience";
@@ -37,6 +37,7 @@ import {
 import { cancelSecretRequests, publishSecret, type SecretRequestRow, syncSecretMessage } from "./secrets";
 import { standingErrorDetail } from "./standing";
 import { endWork } from "./works";
+import { appOfRunSql } from "./workspace-apps/assignments/behind";
 
 const { agentRuns, agents, approvals, agentQuestions, outbox, messages, channels, machineRpc, machines, users } =
   schema;
@@ -347,7 +348,11 @@ export async function cancelRun(
     .leftJoin(channels, eq(channels.id, agentRuns.channelId))
     .where(and(eq(agentRuns.id, runId), eq(agentRuns.orgId, orgId)));
   if (!row) throw new NotFoundError("Run not found");
-  if (!(await mayStopRun(db, userId, membership, row)))
+  // Work an app gave stops at the word of the app's owner too (ADR 0409 §12). Nobody tells the agent: it starts fresh.
+  const [givenBy] = row.run.background
+    ? rowsOf<{ owner_id: string | null }>(await db.execute(appOfRunSql(sql`${runId}::uuid`)))
+    : [];
+  if (givenBy?.owner_id !== userId && !(await mayStopRun(db, userId, membership, row)))
     throw new ForbiddenError("Only who asked, the agent's owner or an admin can stop it", "run.cancel_forbidden");
 
   // Loaded here: consultations stop their runs through this module.
@@ -375,7 +380,7 @@ export async function cancelRun(
   );
   // The agent is told (ADR 0128), unless the stop came with a message to it ("Parar e mandar": that message says it)
   // or the agent stopped it itself on a person's word (`tell: false`).
-  if (!options.stopMessageId && !options.sendMessageId && options.tell !== false) {
+  if (!givenBy && !options.stopMessageId && !options.sendMessageId && options.tell !== false) {
     await tellAgentStopped(deps, row.run, stopped.previousStatus, userId, options.reason, helpers, by).catch(
       () => null,
     );

@@ -6,6 +6,12 @@ import { OPEN_MISSION_STATUSES } from "./mission-limits";
 import { getMembership, outsideOfMember } from "./organizations";
 import { type RoutineBrief, routineBriefOf } from "./routine-brief";
 import { RUN_STATE_KEYS, runState } from "./run-state";
+import {
+  type AssignedWork,
+  type AssignmentMark,
+  assignedWork,
+  assignmentMarkOf,
+} from "./workspace-apps/assignments/behind";
 
 const {
   agentMailItems,
@@ -61,6 +67,7 @@ export type RunAuthority =
    * `mail`, `memberId`: the email it answers and the member who wrote it (`MailRoot`).
    * `senderLeft`: that member is no member any more. The run reads as a stranger's, but what started it, and all it read
    * until then, was a member's: it goes no further (`executor.ts`).
+   * `assignment`: the work a Workspace app gave, which is all the run is for (reason `assignment`).
    */
   | ({
       kind: "unattended";
@@ -69,6 +76,7 @@ export type RunAuthority =
       brief?: RoutineBrief | null;
       appId?: string;
       senderLeft?: true;
+      assignment?: AssignedWork;
     } & MailRoot);
 
 /**
@@ -111,8 +119,10 @@ async function outsiderCameIn(db: Executor, orgId: string, { mail, memberId }: M
  * Why nobody is behind an unattended run: a routine's report woke it (`routine_report`), its chain roots in a
  * routine's background run (`routine`: the end of a task one started), an agent's own work (`agent`), or an
  * integration app's message (`app`, ADR 0251): outside text, like what a routine reads, so it keeps the same bounds.
+ * `assignment`: a Workspace app's code gave it work (ADR 0409 §12). Whoever was behind that code is named in it, to be
+ * asked and to be told: what they see, hold or may do is never the run's, since the app reads the answer.
  */
-export type UnattendedReason = "routine_report" | "routine" | "agent" | "app";
+export type UnattendedReason = "routine_report" | "routine" | "agent" | "app" | "assignment";
 
 /**
  * Where a chain's root message is: its channel, its thread (null when it is top-level) and itself. `viaApp`: an AI app
@@ -144,6 +154,8 @@ export type MessageRoot =
    * is its room and who writes (`mailRootOf`).
    */
   | ({ kind: "app"; appId: string; conversation: string } & MailRoot)
+  /** The message an Assignment's run starts from, and whatever that run wrote (ADR 0409 §12). */
+  | ({ kind: "assignment" } & AssignmentMark)
   | { kind: "agent"; at?: RootAt };
 
 export const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -345,6 +357,8 @@ async function walkRoot(
     if (!m) return null;
     const at: RootAt = { channelId: m.channelId, threadId: m.threadId, messageId: id };
     if (m.authorType === "app") {
+      const assignment = assignmentMarkOf(m.meta);
+      if (assignment) return { kind: "assignment", ...assignment };
       const appId = (m.meta.app as { id?: unknown } | undefined)?.id;
       if (typeof appId !== "string") return { kind: "agent", at };
       const mail = mailRootOf(at, m.meta);
@@ -405,10 +419,24 @@ async function walkRoot(
     if (!runId) return { kind: "agent", at };
     const run = await runTrigger(db, orgId, runId);
     if (!run) return null;
-    if (run.background) return { kind: "routine", briefMessageId: run.triggerMessageId };
+    if (run.background) {
+      const assignment = await assignmentStarted(db, orgId, run.triggerMessageId);
+      return assignment
+        ? { kind: "assignment", ...assignment }
+        : { kind: "routine", briefMessageId: run.triggerMessageId };
+    }
     id = run.triggerMessageId;
   }
   return null;
+}
+
+/** The Assignment whose run a message started, if it is one's. */
+async function assignmentStarted(db: Executor, orgId: string, messageId: string) {
+  const [m] = await db
+    .select({ authorType: messages.authorType, meta: messages.meta })
+    .from(messages)
+    .where(and(eq(messages.orgId, orgId), eq(messages.id, messageId)));
+  return m?.authorType === "app" ? assignmentMarkOf(m.meta) : null;
 }
 
 /**
@@ -606,9 +634,11 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
     const [brief] = trigger
       ? [trigger]
       : await db
-          .select({ meta: messages.meta })
+          .select({ authorType: messages.authorType, meta: messages.meta })
           .from(messages)
           .where(and(eq(messages.orgId, run.orgId), eq(messages.id, run.triggerMessageId)));
+    const mark = brief?.authorType === "app" ? assignmentMarkOf(brief.meta) : null;
+    if (mark) return assignedAuthority(db, run.orgId, mark);
     return { kind: "routine", personId: null, brief: routineBriefOf(brief?.meta) };
   }
   const root = await messageRoot(db, run.orgId, run.triggerMessageId, trigger);
@@ -632,6 +662,10 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
       ...(senderLeft && { senderLeft: true as const }),
     };
   }
+  if (root.kind === "assignment") {
+    const { kind: _, ...mark } = root;
+    return assignedAuthority(db, run.orgId, mark);
+  }
   const unsteered: RunAuthority =
     root.kind === "agent"
       ? { kind: "unattended", personId: null, reason: "agent" }
@@ -643,6 +677,14 @@ export async function runAuthority(db: Executor, run: AuthorityRun, trigger?: Me
   const steeredBy = steeredByOf(run.transcript ?? run.state);
   return steeredBy ? steeredAuthority(db, run, steeredBy, run.transcript ?? run.state) : unsteered;
 }
+
+/** What work a Workspace app gave may do, whichever run does it: it acts for nobody. */
+export const assignedAuthority = async (db: Executor, orgId: string, mark: AssignmentMark): Promise<RunAuthority> => ({
+  kind: "unattended",
+  personId: null,
+  reason: "assignment",
+  assignment: await assignedWork(db, orgId, mark),
+});
 
 /** The brief of the routine a chain roots in (its own, or the one whose run handed off the report); null when gone. */
 export async function feedingBrief(
@@ -701,6 +743,13 @@ export const fedByInbound = (authority: RunAuthority | null): boolean =>
 export const fromApp = (authority: RunAuthority | null): authority is Extract<RunAuthority, { kind: "unattended" }> =>
   authority?.kind === "unattended" && authority.reason === "app" && !authority.memberId;
 
+/** The work a Workspace app gave the agent, which a run is for (ADR 0409 §12); null for any other run. */
+export const assignedTo = (authority: RunAuthority | null): AssignedWork | null =>
+  (authority?.kind === "unattended" && authority.assignment) || null;
+
+/** Who is asked what a run of such work may not do by itself: whoever was behind the app's code, else the app's owner. */
+export const askedOf = (work: AssignedWork): string | null => work.personId ?? work.ownerId;
+
 /** A run an email to the agent's own address started, a member's or a stranger's: nobody reads the room it works in. */
 export const mailFed = (
   authority: RunAuthority | null,
@@ -729,7 +778,7 @@ export async function authorityOfRun(
   const authority = await runAuthority(db, { id, orgId, triggerMessageId, background });
   const steerable =
     authority.kind === "unattended"
-      ? authority.reason !== "app" && !fedByWebhook(authority) && !fedByInbound(authority)
+      ? authority.reason !== "app" && !authority.assignment && !fedByWebhook(authority) && !fedByInbound(authority)
       : authority.kind === "person" && Boolean(authority.answerOnly);
   if (!steerable) return authority;
   // `steeredBy` (read off the run's state copy) only for a run no person is behind yet, or only to answer.
@@ -758,7 +807,8 @@ export async function runAuthorityById(db: Executor, orgId: string, runId: strin
 
 /**
  * Who answers for a run's requests (approvals, questions, failures): the person behind it, else the
- * routine's creator. Null for an unattended run: the caller falls back to the agent's owner (`agentOwnerIds`).
+ * routine's creator. Null for an unattended run: the caller falls back to the agent's owner (`agentOwnerIds`). What a run of
+ * a Workspace app's work asks goes elsewhere (`askedOf`): nobody's own things are ever used in it.
  */
 export const accountablePerson = (authority: RunAuthority): string | null =>
   authority.kind === "person"
@@ -771,7 +821,7 @@ export const accountablePerson = (authority: RunAuthority): string | null =>
  * Whom a run serves (ADR 0053 §9, addendum of 2026-12-10): `person:<id>` for a person's request (through any chain of
  * agents); for a routine's work and what it woke, the routine, and with its webhook calls grouped (ADR 0106, "Group
  * calls by") the routine and that group, so each outside conversation is its own; an integration app's message, the
- * app and the conversation it relays (ADR 0251); `agent:<conversation>` for the agent's own work nobody is behind (a
+ * app and the conversation it relays (ADR 0251); a Workspace app's work, that one Assignment; `agent:<conversation>` for the agent's own work nobody is behind (a
  * GitHub event from outside, what the agent started alone), one per conversation it started in; `mission:<id>` for an
  * open mission's work in its home thread, and for what its owner or a deciding participant writes there. Nothing joins,
  * steers into or is answered by a run of another principal: the agent works on it in a run of its own. Null when it
@@ -806,6 +856,7 @@ export async function messagePrincipal(
     if (await mailWriterLeft(db, orgId, root)) return null;
     return `app:${root.appId}:${root.conversation}`;
   }
+  if (root.kind === "assignment") return `assignment:${root.id}`;
   const brief = await feedingBrief(db, orgId, root);
   if (!brief || !UUID.test(brief.routineRunId)) return null;
   const [fired] = await db

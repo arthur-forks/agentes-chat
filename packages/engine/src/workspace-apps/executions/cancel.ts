@@ -1,9 +1,10 @@
 /**
- * Cancelling (ADR 0405 §7): the executions with what they started, the Steps that run, and the clean-up. A cancelled one is
+ * Cancelling (ADR 0405 §7): the executions with what they started, the agents that work for them, the Steps that run, and the clean-up. A cancelled one is
  * over at once where nothing of it runs and its function declares no clean-up. Else a Step that runs is told and has its
  * grace (`run.ts`), then the clean-up runs, once, and with that it has ended.
  */
 import { and, eq, inArray, isNull, ne, or, sql, type Transaction } from "@agenteschat/db";
+import { leaveAssignments } from "../assignments/state";
 import type { AppRef } from "../database";
 import { versionOf } from "../versions";
 import {
@@ -75,6 +76,7 @@ export async function cancelThese(tx: Transaction, app: AppRef, ids: string[], n
     // A Step that a worker has goes on until it ends or is cut off.
     await tx.delete(work).where(and(inArray(work.executionId, its), or(isNull(work.stepId), isNull(work.claim))));
     await tx.delete(events).where(inArray(events.executionId, its));
+    await leaveAssignments(tx, its, "cancelled", now);
     await tx
       .update(steps)
       .set({ state: "left", endedAt: now })

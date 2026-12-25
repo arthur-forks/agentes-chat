@@ -15,7 +15,7 @@
   of Reach that isn't written yet waits. Its page opens at `/apps/<handle>` (ADR
   0410). Which apps a person sees, and at which level, is one rule, `seesAppSql` in
   `packages/engine/src/workspace-apps/seen.ts`, that the page, its open calls and every list ask. Reach is written for the
-  kinds that exist, the audience, people to notify beyond it (ADR 0409 §11), the tools offered to agents, the accounts, the workspace's and each person's own, the outside hosts and any public site (ADR 0408), the places of the workspace it reads (ADR 0409 §6), and asking people to let it read in their name (ADR 0409 §7) (§3 to §5): each kind is an entry of `KINDS` in
+  kinds that exist, the audience, people to notify beyond it (ADR 0409 §11), the tools offered to agents, the accounts, the workspace's and each person's own, the outside hosts and any public site (ADR 0408), the places of the workspace it reads (ADR 0409 §6), asking people to let it read in their name (ADR 0409 §7), and the agents it gives work (ADR 0409 §12) (§3 to §5): each kind is an entry of `KINDS` in
   `reach.ts`, and what a request does with them is `requests.ts` (tables `workspace_app_audience` and
   `workspace_app_requests`; `changeAppAccess`, `decideReachRequest`), behind
   `apps/server/src/routes/app/workspace-app-reach.ts`. An agent prepares one with `share_app` (ADR 0412). What a person

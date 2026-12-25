@@ -25,12 +25,14 @@ import { pendingIds } from "./recovery";
 import { canceledBySql, personStopOf, replyThreadOf, shownStatusSql } from "./runs";
 import { channelReaderSql } from "./task-access";
 import { mayContinuePause } from "./usage-pause";
+import { appOfRunSql } from "./workspace-apps/assignments/behind";
 
 /**
  * The task manager (ADR 0128): every task the caller may see, what each one uses right now, each agent's activity
  * over the last hour and what ended since `since`. Who sees what is `seesRunSql`: the conversations the caller is in
  * (`listWorkingRuns`), plus what no person is a member of (routines' background runs, agents' private conversations)
- * for who manages that agent (`managesAgent`, ADR 0085 addendum of 2026-11-17) and for its owner. The rest only
+ * for who manages that agent (`managesAgent`, ADR 0085 addendum of 2026-11-17) and for its owner, plus the work a
+ * Workspace app gave an agent for the app's owner, without what the agent works on (ADR 0409 §12). The rest only
  * counts (`hidden`). No cost: people stop work here, they don't audit spend.
  */
 
@@ -137,6 +139,8 @@ export interface ManagedTask {
   background: boolean;
   /** The routine behind it, for a background run. */
   routine: { id: string; name: string } | null;
+  /** The Workspace app that gave the agent this work (ADR 0409 §12). */
+  app: { id: string; name: string } | null;
   /** Long work (ADR 0121): its plan's progress. */
   plan: { done: number; total: number } | null;
   /** Who asked: a person's name, or null (another agent, a routine, an event). */
@@ -217,6 +221,7 @@ export interface EndedTask {
   label: string | null;
   background: boolean;
   routine: { id: string; name: string } | null;
+  app: { id: string; name: string } | null;
   startedAt: string | null;
   finishedAt: string;
   /** Stopped by a person: who, and the agent that stopped it at their word (the right hand). */
@@ -292,6 +297,10 @@ type Row = {
   question: string | null;
   routine_id: string | null;
   routine_name: string | null;
+  app_id: string | null;
+  app_name: string | null;
+  /** The caller sees it as the app's owner alone. */
+  as_app_owner: boolean | string;
   work_title: string | null;
   work_plan: { state: string }[] | string | null;
   last_data: Record<string, unknown> | string | null;
@@ -356,7 +365,26 @@ const managesSql = (userId: string) => managesAgentSql("a", sql`${userId}::text`
  * to who manages that very agent, so a private agent's work stays out of sight of who merely holds "Edit agents".
  * Never NULL, as `seesRunSql`: `not` of it counts the hidden ones.
  */
-const seesSql = (userId: string, orgId: string) => seesRunSql(runColumns(userId), userId, orgId, managesSql(userId));
+const seesWorkSql = (userId: string, orgId: string) =>
+  seesRunSql(runColumns(userId), userId, orgId, managesSql(userId));
+/** Of these runs, the ones that person's task manager lists, or did. */
+export async function seenTasks(
+  db: Database,
+  userId: string,
+  orgId: string,
+  runIds: readonly string[],
+): Promise<Set<string>> {
+  if (runIds.length === 0) return new Set();
+  const seen = await db.execute(sql`select r.id from ${agentRuns} r
+    join ${channels} c on c.id = r.channel_id and c.org_id = ${orgId}::uuid and c.kind in ('channel', 'dm')
+    join ${agents} a on a.id = r.agent_id and a.org_id = ${orgId}::uuid
+    where r.org_id = ${orgId}::uuid and r.id = any(${`{${runIds.join(",")}}`}::uuid[]) and ${seesSql(userId, orgId)}`);
+  return new Set(rowsOf<{ id: string }>(seen).map(({ id }) => id));
+}
+/** They own the app that gave a run `r` its work. Never NULL either. */
+const ownsAppSql = (userId: string) =>
+  sql<boolean>`(r.background and exists (select 1 from ${appOfRunSql(sql`r.id`)} ga where ga.owner_id = ${userId}))`;
+const seesSql = (userId: string, orgId: string) => sql`(${seesWorkSql(userId, orgId)} or ${ownsAppSql(userId)})`;
 
 /** The oldest card a run waiting on a person waits on (an approval, a question, a secret): its message. */
 const CARD_OF_RUN = sql`(case when r.status in ('waiting_approval', 'waiting_input') then (
@@ -403,7 +431,8 @@ async function visibleRuns(
         mc.moving_at as machine_said_at, mc.maintenance as machine_maintenance,
         trig.author_user_id as requester_id, ru.name as requester_name, trig.author_agent_id as asker_agent_id,
         ${which.active ? sql`consult.question` : sql`null`} as question,
-        rt.id as routine_id, rt.name as routine_name, w.title as work_title, w.plan as work_plan,
+        rt.id as routine_id, rt.name as routine_name, given_by.id as app_id, given_by.name as app_name,
+        not ${seesWorkSql(userId, orgId)} as as_app_owner, w.title as work_title, w.plan as work_plan,
         last.data as last_data, last.created_at as last_at,
         ${which.active ? sql`(select count(*) from ${agentRunSteps} s where s.run_id = r.id and s.kind = 'tool_call')` : sql`0`} as steps,
         su.name as stopper_name,
@@ -446,6 +475,7 @@ async function visibleRuns(
       left join ${users} su on su.id = ${canceledBySql(sql`r.error`)}
       left join ${routineRuns} rr on rr.org_id = ${orgId}::uuid and rr.agent_run_id = r.id
       left join ${routines} rt on rt.id = rr.routine_id
+      left join lateral ${appOfRunSql(sql`r.id`)} given_by on r.background
       left join lateral (
         select s.data, s.created_at from ${agentRunSteps} s
         where s.run_id = r.id and s.kind = 'tool_call'
@@ -709,7 +739,7 @@ function nowOf(r: Row): TaskNow | null {
   if (!data || !tool || !r.last_at) return null;
   return {
     tool,
-    detail: str(data.detail),
+    detail: truthy(r.as_app_owner) ? null : str(data.detail),
     connector: str(data.connector),
     service: str(data.service),
     serviceIcon: str(data.serviceIcon),
@@ -747,6 +777,7 @@ export async function taskManager(
     threadId: threadOfRow(r),
   });
   const routineOf = (r: Row) => (r.routine_id ? { id: r.routine_id, name: r.routine_name ?? "" } : null);
+  const appOf = (r: Row) => (r.app_id ? { id: r.app_id, name: r.app_name ?? "" } : null);
   const tasks: ManagedTask[] = active.map((r) => ({
     runId: r.id,
     agentId: r.agent_id,
@@ -757,6 +788,7 @@ export async function taskManager(
     label: labelOf(r),
     background: truthy(r.background),
     routine: routineOf(r),
+    app: appOf(r),
     plan: planOf(r.work_plan),
     requester: r.requester_id ? { userId: r.requester_id, name: r.requester_name ?? "" } : null,
     delegation: delegations.get(r.id) ?? null,
@@ -768,7 +800,11 @@ export async function taskManager(
     steps: Number(r.steps ?? 0),
     // Unread, a separate request left for after the task (`after_message_ids`) too.
     pendingMessageIds: pendingIds(r.pending),
-    canStop: truthy(r.manages) || r.requester_id === userId || ownsAgent(ownerOfRow(r), userId, membership.roleIds),
+    canStop:
+      truthy(r.manages) ||
+      truthy(r.as_app_owner) ||
+      r.requester_id === userId ||
+      ownsAgent(ownerOfRow(r), userId, membership.roleIds),
     held: heldOf(r),
     line: null,
     wait: waitOf(r),
@@ -821,6 +857,7 @@ export async function taskManager(
       label: labelOf(r),
       background: truthy(r.background),
       routine: routineOf(r),
+      app: appOf(r),
       startedAt: iso(r.started_at),
       finishedAt: iso(r.finished_at) as string,
       stoppedBy: stop
@@ -937,7 +974,8 @@ const PERMISSION_TOOL = "permission_prompt";
 /**
  * A task's steps for the task manager's "Ver passos" (ADR 0128), to whoever sees the task there: what each call was
  * (the chat chip's fields) and how it ended, never a connector's input or a tool's output (only a permission check's
- * answer, which says whether it ran). The full trail (`getRun`) stays with usage access.
+ * answer, which says whether it ran). The full trail (`getRun`) stays with usage access. The owner of the app that gave
+ * the work reads which tools it used alone: a command or a search may name what they may not see.
  */
 export async function taskSteps(
   db: Database,
@@ -946,14 +984,19 @@ export async function taskSteps(
   runId: string,
 ): Promise<{ run: { createdAt: string; finishedAt: string | null }; steps: TaskStep[] }> {
   await requireActiveMembership(db, userId, orgId);
-  const [run] = rowsOf<{ created_at: string | Date; finished_at: string | Date | null }>(
-    await db.execute(sql`select r.created_at, r.finished_at
+  const [run] = rowsOf<{
+    created_at: string | Date;
+    finished_at: string | Date | null;
+    as_app_owner: boolean | string;
+  }>(
+    await db.execute(sql`select r.created_at, r.finished_at, not ${seesWorkSql(userId, orgId)} as as_app_owner
       from ${agentRuns} r
       join ${channels} c on c.id = r.channel_id and c.org_id = ${orgId}::uuid and c.kind in ('channel', 'dm')
       join ${agents} a on a.id = r.agent_id and a.org_id = ${orgId}::uuid
       where r.org_id = ${orgId}::uuid and r.id = ${runId}::uuid and ${seesSql(userId, orgId)}`),
   );
   if (!run) throw new NotFoundError("Task not found");
+  const asAppOwner = truthy(run.as_app_owner);
   type StepRow = {
     seq: number;
     kind: TaskStep["kind"];
@@ -973,14 +1016,18 @@ export async function taskSteps(
     const shown =
       r.kind === "tool_call"
         ? {
-            ...pick(["toolUseId", "name", "detail", "command", "connector", "service", "serviceIcon"]),
+            ...pick(["toolUseId", "name", "connector", "service", "serviceIcon"]),
+            ...(asAppOwner ? {} : pick(["detail", "command"])),
             ...(data.name === PERMISSION_TOOL && typeof input?.request_id === "string"
               ? { input: { request_id: input.request_id } }
               : {}),
           }
         : r.kind === "tool_result"
-          ? { ...pick(["toolUseId", "name", "isError"]), ...(data.name === PERMISSION_TOOL ? pick(["content"]) : {}) }
-          : pick(["narration", "turn"]);
+          ? {
+              ...pick(["toolUseId", "name", "isError"]),
+              ...(data.name === PERMISSION_TOOL && !asAppOwner ? pick(["content"]) : {}),
+            }
+          : pick(asAppOwner ? ["turn"] : ["narration", "turn"]);
     return { seq: Number(r.seq), kind: r.kind, data: shown, createdAt: iso(r.created_at) as string };
   });
   return { run: { createdAt: iso(run.created_at) as string, finishedAt: iso(run.finished_at) }, steps };

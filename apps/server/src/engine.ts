@@ -56,6 +56,7 @@ import {
   createAppAccountChanges,
   createAppAccounts,
   createAppAgentToolSource,
+  createAppAssignments,
   createAppExecutions,
   createAppListenerDoor,
   createAppListeners,
@@ -70,6 +71,7 @@ import {
   createAskAgentToolSource,
   createAskLocationToolSource,
   createAskUserToolSource,
+  createAssignmentToolSource,
   createBlobStoreResolver,
   createBlockToolSource,
   createBrowserHandoffToolSource,
@@ -656,6 +658,10 @@ export function buildEngine(o: EngineOptions) {
         log: o.log,
       })
     : null;
+  // The work they give agents (ADR 0409 §12).
+  const appAssignments = appExecutions
+    ? createAppAssignments({ ...appExecutions.deps, pubsub: adapters.pubsub })
+    : null;
   // What outside services call them at (ADR 0406).
   const appWebhooks =
     o.appSandbox && appExecutions && appAccounts
@@ -885,6 +891,8 @@ export function buildEngine(o: EngineOptions) {
               speech: appSpeech,
               webhooks: appHooks,
             }),
+            // And how it hands in what an app asked of it.
+            createAssignmentToolSource({ blobs: artifacts.blobs }),
           ]
         : []),
       createContextToolSource(context),
@@ -1437,6 +1445,7 @@ export function buildEngine(o: EngineOptions) {
     ...jobDeps,
     appSandbox,
     appExecutions,
+    appAssignments,
     appWebhooks,
     appSchedules,
     appMessages,
@@ -1512,6 +1521,7 @@ export function buildEngine(o: EngineOptions) {
     handlers,
     /** Workspace apps' Durable executions; null where apps are off. */
     appExecutions,
+    appAssignments,
     /** What outside services call them at; null where apps are off. */
     appWebhooks,
     appSchedules,

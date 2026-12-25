@@ -14,7 +14,7 @@ import {
   sql,
 } from "@agenteschat/db";
 import { recordAudit } from "./audit";
-import type { RunAuthority } from "./authority";
+import { assignedTo, type RunAuthority } from "./authority";
 import { readableChannelIds } from "./channels";
 import { othersLabel } from "./connectors/personal";
 import { serverUrlShown } from "./connectors/presets";
@@ -169,6 +169,7 @@ export async function recordToolCall(
       ? shownInput(call.tool, call.input)
       : (JSON.parse(unnamed(JSON.stringify(rest))) as Record<string, unknown>);
   const reason = call.confidential ? null : call.reason && unnamed(call.reason);
+  const assigned = assignedTo(call.authority);
   await recordAudit(db, {
     orgId: call.orgId,
     actor: { type: "agent", id: call.agentId },
@@ -184,6 +185,7 @@ export async function recordToolCall(
       ...(call.authority?.kind === "routine" && call.authority.brief
         ? { routine: { id: call.authority.brief.routineId, name: call.authority.brief.name } }
         : {}),
+      ...(assigned ? { assignment: { id: assigned.id, appId: assigned.appId } } : {}),
       input: auditInput(input),
       ...(reason ? { reason: cutText(masked(reason), MAX_STRING) } : {}),
       ...(call.refusal ? { refusal: call.refusal } : {}),
@@ -196,7 +198,7 @@ export async function recordToolCall(
     },
     runId: call.runId,
     channelId: call.channelId,
-    onBehalfOfUserId: call.authority?.personId ?? null,
+    onBehalfOfUserId: call.authority?.personId ?? assigned?.personId ?? null,
     outcome: call.outcome,
   }).catch(() => {});
 }

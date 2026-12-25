@@ -1,6 +1,8 @@
 /** Events sent to an execution (ADR 0405 §3): kept until its body comes to wait for one of their name. */
 import { APP_EVENT_BYTES, APP_EXECUTION_EVENTS } from "@agenteschat/adapters";
-import { and, eq, isNotNull, isNull, type Transaction } from "@agenteschat/db";
+import { and, eq, isNotNull, isNull, not, type Transaction } from "@agenteschat/db";
+import { outcomeOf } from "../assignments/outcome";
+import { assignments, isOpen } from "../assignments/state";
 import type { AppRef, StepWrite } from "../database";
 import { refusal } from "../database/answers";
 import { feedLine } from "./line";
@@ -64,6 +66,7 @@ export async function sendEvent(deps: AppExecutionDeps, app: AppRef, sent: AppEv
           eq(steps.kind, "wait"),
           eq(steps.name, event),
           isNull(steps.waitsFor),
+          isNull(steps.waitsForAssignment),
         ),
       )
       .orderBy(steps.nth)
@@ -123,6 +126,34 @@ export async function tellEnds(deps: AppExecutionDeps, of?: { ended?: string; wa
         .from(steps)
         .where(and(eq(steps.id, id), eq(steps.state, "open")));
       if (open) await endOps(tx, ex, [{ id, value: endOf(child) }], now);
+    });
+}
+
+/** The same for the work of an agent (ADR 0409 §12): tells the bodies that wait for one that ended. */
+export async function tellAnswers(deps: AppExecutionDeps, of?: { app?: string; waiting?: string }): Promise<void> {
+  const waits = await deps.db
+    .select({ id: steps.id, executionId: steps.executionId, ended: assignments })
+    .from(steps)
+    .innerJoin(assignments, and(eq(assignments.id, steps.waitsForAssignment), eq(assignments.orgId, steps.orgId)))
+    .where(
+      and(
+        eq(steps.state, "open"),
+        isNotNull(steps.waitsForAssignment),
+        not(isOpen),
+        of?.app ? eq(assignments.appId, of.app) : undefined,
+        of?.waiting ? eq(steps.executionId, of.waiting) : undefined,
+      ),
+    )
+    .orderBy(steps.executionId, steps.nth)
+    .limit(1000);
+  const now = deps.now?.() ?? new Date();
+  for (const { id, executionId, ended } of waits)
+    await withExecution(deps, executionId, async (tx, ex) => {
+      const [open] = await tx
+        .select({ id: steps.id })
+        .from(steps)
+        .where(and(eq(steps.id, id), eq(steps.state, "open")));
+      if (open) await endOps(tx, ex, [{ id, value: outcomeOf(ended) }], now);
     });
 }
 

@@ -1,4 +1,5 @@
 import {
+  useAgents,
   useAnswerAppRequest,
   useChannels,
   useDriveFolders,
@@ -11,6 +12,7 @@ import {
   type WorkspaceAppReachRequest,
 } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
+import { WORK_LEVELS, workerChoices } from "@agenteschat/client/lib/workspace-app-agents";
 import { workspaceAppColor } from "@agenteschat/client/lib/workspace-app-cards";
 import {
   channelChoices,
@@ -19,6 +21,7 @@ import {
   privateChannels,
 } from "@agenteschat/client/lib/workspace-app-places";
 import {
+  type AgentPiece,
   askWhom,
   choosesHistory,
   fieldsSaid,
@@ -275,11 +278,16 @@ function Open({ request }: { request: WorkspaceAppReachRequest }) {
               {pieces.flatMap((piece) => [
                 decides && isPicked(piece) ? (
                   <PlacePieceRow key={piece.id} piece={piece} names={names} hand={hand} />
+                ) : decides && piece.kind === "agent" ? (
+                  <AgentPieceRow key={piece.id} piece={piece} names={names} hand={hand} />
                 ) : (
                   <Piece key={piece.id} piece={piece} names={names} hand={decides ? hand : null} />
                 ),
                 ...(decides && isPicked(piece) && choosesHistory(piece, hand.pickOf(piece))
                   ? [<HowFar key={`far ${piece.id}`} piece={piece} hand={hand} />]
+                  : []),
+                ...(decides && piece.kind === "agent"
+                  ? [<WhatItMayDo key={`level ${piece.id}`} piece={piece} hand={hand} />]
                   : []),
               ])}
             </GroupedList>
@@ -459,6 +467,72 @@ function HowFar({ piece, hand }: { piece: PlacePiece; hand: Hand }) {
       label={title}
       labelLines={0}
       action={{ label: said[far], said: title, disabled: !hand.pickOf(piece), onPress: () => void pick() }}
+    />
+  );
+}
+
+/** An agent it asks to give work to (ADR 0409 §12): which one is picked in a sheet, and picking it ticks it. */
+function AgentPieceRow({ piece, names, hand }: { piece: AgentPiece; names: ReachNames; hand: Hand }) {
+  const { t } = useTranslation();
+  const agents = useAgents(useOrgId());
+  const picked = agents.data?.find(({ id }) => id === hand.pickOf(piece));
+  const title = t("workspaceApps.reach.pickAgent");
+  // What didn't load is asked for again by the same tap.
+  const pick = async () => {
+    const list = agents.data ?? (await agents.refetch()).data;
+    if (!list) return;
+    const id = await pickOne({
+      title,
+      value: picked?.id,
+      options: workerChoices(list).map(({ id, name, handle }) => ({
+        key: id,
+        label: name,
+        labelLines: 0,
+        sub: `@${handle}`,
+        leading: { kind: "agent" as const, agentId: id },
+      })),
+    });
+    if (id) hand.pick(piece.id, id);
+  };
+  const on = hand.ticks.has(piece.id);
+  return (
+    <GroupedRow
+      label={pieceTitle(t, piece, names)}
+      labelLines={0}
+      sub={pieceNotes(t, piece).join("\n")}
+      subLines={0}
+      {...(hand.boxed
+        ? { checked: on, many: true, onPress: () => (picked ? hand.tick(piece.id, !on) : void pick()) }
+        : {})}
+      action={{ label: picked?.name ?? title, said: `${title}: ${piece.label}`, onPress: () => void pick() }}
+    />
+  );
+}
+
+/** Under an agent it gives work to: whether that agent only looks, or may act too. */
+function WhatItMayDo({ piece, hand }: { piece: AgentPiece; hand: Hand }) {
+  const { t } = useTranslation();
+  const title = t("workspaceApps.work.level");
+  const level = hand.levelOf(piece);
+  const pick = async () => {
+    const picked = await pickOne({
+      title,
+      value: level,
+      options: WORK_LEVELS.map((key) => ({ key, label: t(`workspaceApps.work.${key}`) })),
+    });
+    if (picked) hand.setLevel(piece.id, picked === "act" ? "act" : "look");
+  };
+  return (
+    <GroupedRow
+      label={title}
+      labelLines={0}
+      {...(level === "act" ? { sub: t("workspaceApps.work.actLine"), subLines: 0 } : {})}
+      action={{
+        label: t(`workspaceApps.work.${level}`),
+        said: `${title}: ${piece.label}`,
+        disabled: !hand.pickOf(piece),
+        onPress: () => void pick(),
+      }}
     />
   );
 }

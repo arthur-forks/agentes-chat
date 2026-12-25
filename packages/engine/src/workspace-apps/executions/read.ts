@@ -1,6 +1,7 @@
 /** What an app's own code reads of its executions (ADR 0405 §11), and what a pass of a body is handed. */
 import { APP_EXECUTIONS_LISTED, APP_HISTORY_BYTES } from "@agenteschat/adapters";
 import { and, desc, type Executor, eq, isNull, lt, rowsOf, type SQL, sql } from "@agenteschat/db";
+import { assignments, isOpenSql } from "../assignments/state";
 import type { AppRef } from "../database";
 import { type Execution, type ExecutionStep, executions, type OpRef, opOf, steps } from "./state";
 
@@ -11,6 +12,12 @@ import { type Execution, type ExecutionStep, executions, type OpRef, opOf, steps
 const step = sql<string | null>`coalesce(${executions.halt}->>'op', (
   select s.name from ${steps} s where s.execution_id = workspace_app_executions.id and s.state = 'open'
   order by s.aside, s.kind = 'do' desc, s.created_at, s.id limit 1))`;
+/** The agent whose answer it waits for (ADR 0409 §12), and whether that began. */
+const agent = sql<{ need: string; state: "waiting" | "working" } | null>`(
+  select json_build_object('need', a.need, 'state', case when a.state = 'running' then 'working' else 'waiting' end)
+  from ${steps} s join ${assignments} a on a.id = s.waits_for_assignment
+  where s.execution_id = workspace_app_executions.id and s.state = 'open' and ${isOpenSql(sql`a.state`)}
+  order by s.created_at limit 1)`;
 const LISTED = {
   id: executions.id,
   key: executions.key,
@@ -18,6 +25,7 @@ const LISTED = {
   link: executions.link,
   state: executions.state,
   step,
+  agent,
   startedAt: executions.createdAt,
   endedAt: executions.endedAt,
 };

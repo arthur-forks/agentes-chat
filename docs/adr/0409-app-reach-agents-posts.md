@@ -72,7 +72,7 @@
   approvals, of secrets and the like are left out too. Web
   `components/workspace-app/{PlacePick,ReadPlaces,AppsHere}.tsx`, phone `features/workspace-apps/{AppRequest,ReadPlaces,AppsHere}.tsx`,
   shared rules `packages/client/src/lib/workspace-app-places.ts`. The Building guide's topic is
-  `packages/app/skills/places.md`. Not written of §6: the directory and the agents an app may give work to. The
+  `packages/app/skills/places.md`. Not written of §6: the directory. The
   handler of every new message of a channel it reads, and `on.takenBack` (§13), are `workspace-apps/messages/` (ADR 0406).
 - Code of posts (§10): `packages/engine/src/workspace-apps/posts/`. `ask.ts` answers `ctx.needs.<channel>.post`, `reply`,
   `edit` and `delete` (`packages/app/src/places.ts`), `post.ts` writes them, whole or not at all, `copies.ts` copies the files
@@ -83,7 +83,26 @@
   `packages/engine/src/workspace-apps/messages/` (ADR 0406 §6). A post is drawn by the web's `components/workspace-app/PostedApp.tsx` and the phone's `features/chat/PostedApp.tsx`, inside the rows of
   every message. The Building guide's topic is `packages/app/skills/posts.md`. Tests:
   `packages/engine/test/workspace-app-{posts,messages}.test.ts` (their app: `posts-app.ts`).
-- None of the rest is written. Where the decision already names a place: a new kind of unattended run in `packages/engine/src/authority.ts` and its row in `tools/run-policy.ts`; and the names on `ctx` that an app's code is written against (ADR 0403).
+- Code of Assignments (§12, §13): `packages/engine/src/workspace-apps/assignments/`. The first yes is the kind `agent` of
+  `reach.ts`: `approved.ts` what a person gave, `bind.ts` which agent it is, how far it may go and who may choose it
+  (table `workspace_app_agents`, taken back with `agentsOut` and asked for again with `agentsAgain`). The second is `switch.ts`
+  (table `workspace_app_agent_shares`), behind `apps/server/src/routes/app/workspace-app-assignments.ts`. `ask.ts` answers
+  `ctx.needs.<agent>.assign` (`packages/app/src/places.ts`) and `give.ts` writes one (table `workspace_app_assignments`) with
+  copies of the files it lends. One's row says how it stands, `state.ts` changes it, and one job (`workspace_app.assignment`)
+  brings the rest on from there, with a look each minute behind it: `line.ts` begins the next in line, stops the run whose work
+  is over and tells the execution that waits. `behind.ts` is what a run may do of the work it is for, read by
+  `packages/engine/src/authority.ts` (the reason `assignment`) and held by `packages/engine/src/tools/assigned-policy.ts`.
+  `answer.ts` is the tool the agent ends with, `hand_in_answer`, and `fit.ts` weighs the answer against the app's schema, whose
+  regular expressions run in the routine scripts' sandbox. `share.ts` is what the Model Gateway asks before each call (table
+  `workspace_app_agent_spends`), `settle.ts` reads how a run ended, `outcome.ts` what the app hears, `prompt.ts` what the
+  agent reads, and `leave.ts` what goes with a deleted app. Its words are `packages/client/src/lib/workspace-app-agents.ts`. The
+  request is drawn by the web's `components/workspace-app/AgentPick.tsx`, the Reach tab's section by `manage/AppAgents.tsx`
+  there, the agent's card by `pages/agent/AppWorkCard.tsx`; on the phone they are `features/workspace-apps/{AppRequest,AppReach}.tsx`
+  and `features/agents/AppWorkSection.tsx`. The Building guide's topic is `packages/app/skills/agents.md`, whose example a test
+  builds and runs. Tests: `packages/engine/test/workspace-app-{assignments,assignment-rules,assignment-limits,assignment-after,answer-fit}.test.ts`
+  (their app: `assignments-app.ts`), on a real PostgreSQL `packages/engine/test/app-database/assignments.test.ts`. Not
+  written: a kept Visit in a brief (ADR 0411) and a Test run's mark on one (ADR 0412).
+- Not written of the rest: the caller's language in §1, and the Test runs of §14 (ADR 0412).
 
 ## Context
 
@@ -446,7 +465,7 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
 
 - Per named agent, in two layers. A holder of `manage_apps` approves "this app may give work to this agent" and
   chooses its level, "Only look and tell" or "May act".
-- Then whoever manages the agent switches it on, on the agent's Work tab: a card per app with a switch, the share of
+- Then whoever manages the agent switches it on, in the agent's Settings: a card per app with a switch, the share of
   the agent's monthly budget the app may spend, and the level. The manager can make the level stricter, never
   looser. A freshly approved app arrives switched off and says it waits.
 - The share is a choice of 5, 10, 25, 50 or 100%, and 10% is the default. They are starting values (ADR 0413). 100%
@@ -464,7 +483,7 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
 - **Each Assignment starts fresh.** The agent sees this brief and its files, nothing of the app's earlier
   Assignments and none of the app's other files. It can read its own memory and the workspace's wiki, and learns
   nothing lasting from an Assignment. If it was granted the app's tools it can call them like any other tool.
-- **The authority it carries.** A person's, marked relayed, if a person was behind the Durable execution, and
+- **The authority it carries** (changed as it was built, see the end of this ADR: it acts for nobody). A person's, marked relayed, if a person was behind the Durable execution, and
   "unattended, started by an app" otherwise. It is never upgraded, and the rule above holds for both. An app's
   words never teach an agent or grant anything (ADR 0250).
 - **The run serves that one Assignment** and nothing else joins it (ADR 0053, addendum of 2026-12-10). Another
@@ -498,7 +517,7 @@ An app never calls a model provider (ADR 0401). It gives an agent work as an Ass
   with a reason; `stopped`, when a person stopped that run; `out_of_budget`; or `unavailable`, when the agent was
   taken back, held, switched off or deleted, before or during.
 - A wait that runs out returns nothing. When it does, or when its Durable execution is cancelled, the Assignment is
-  stopped and the agent is told.
+  stopped, and the agent's run with it.
 
 ### 13. When something is taken back or changes
 
@@ -606,13 +625,10 @@ day that inform and 200 that wait are too many or too few. No Assignment has run
 
 ## Not decided here
 
-- The word for "unattended, started by an app" in `authority.ts`. The reason `app` there is an Integration app's
-  today.
 - How the Declaration names the pieces of Reach that have no Need in the first draft of the Authoring package:
   reading tasks, "files shared with everyone", creating files, wiki pages and tasks, and notifying people beyond the
   audience. The Needs drafted are an agent, a channel, a person, a browser, a folder,
   the wiki and the directory (ADR 0403).
-- The name of the tool an agent hands its answer in with.
 - How long the ids of what is gone can still be asked for (§6), and what an app that asks later is told.
 
 ## Decided as the Lent view was built
@@ -682,3 +698,52 @@ These are recommendations, still to be confirmed.
 - **An agent reads a post as the app's outside text wherever it reads the conversation**, also in the short looks beside
   its task: after a pause, as it answers quickly, as it reacts, and as the router decides who answers.
 - **Taking the approval back closes the channel both ways**: the app hears nothing more there either. What it posted stays.
+
+## Decided as Assignments were built
+
+These are recommendations, still to be confirmed.
+
+- **The run acts for nobody.** §12 gave it a person's authority, marked relayed, when a person was behind the execution. It is
+  unattended in every case, with the reason `assignment`, because the app reads the answer: a run that saw what that person
+  sees would hand it to the app, which is what a Lent view asks for. The person behind is carried beside it. They are asked
+  what the run may not do by itself, they are told, and the audit log names them.
+- **Who is asked.** The person behind the execution while they are a member, else the app's owner, else whoever looks after the
+  agent. Whoever may not know of a private agent is passed over. The card is in that person's conversation with the agent and in their inbox. An administrator may decide it too.
+- **What it may do is a list of tools by name.** A new tool of ours that changes something is refused in an Assignment until its
+  name is on the list. "Only look and tell" also makes a file for the answer, which nobody else sees. With "May act" the agent
+  also changes what people here can undo: files, documents and wiki pages. What it does in its browser asks, for the browser
+  keeps its sign-ins. Whatever is asked is asked each time, also of an agent that never asks and for a kind
+  of action somebody approved for good, for the brief may be anybody's words. An agent that always asks does so for every
+  change here too.
+- **It makes and changes no task**, at either level. The people of a task are told of it, and one that is done starts the
+  agent of the next, so it would message people and set agents to work. The answer says what should be done.
+- **The card is in the agent's Settings**, beside what it does that nobody asked for, since an agent's page has no Work tab. It is
+  there only once an app was approved for the agent. The share and the level change only while the app is on.
+- **No agent switches an app on**, by a tool or through a person's connected AI app. It is a hand of whoever manages the agent.
+- **A list of its own for the agents** isn't there: the ones an app may give work to are in the Reach tab's section "Agents", with
+  the tools it offers them.
+- **What nobody takes has ended as it is made.** `assign` never refuses because an agent is off, away or gone: it gives an
+  Assignment that has ended as `unavailable`, so the app's code hears that where it hears every other answer.
+- **A body waits only for work of its own execution**, and one that ends without waiting stops what it asked for.
+- **The last words of a run count as its answer** when it handed none in and they fit. If they don't, it is asked for the answer
+  once more and then it `failed`.
+- **A reason starts with one of four words**: `answer_does_not_fit`, `no_answer`, `run_failed` and `confidential`. The last is for
+  an agent that read a confidential result (ADR 0190): nothing of that conversation goes to an app.
+- **Nothing is given to the agent by itself**: no memory, wiki page or notebook is put in its prompt. It looks them up with its
+  tools. Nothing it did there is learned from, nor counted when the workspace learns what works.
+- **The files it is lent are copies**, which that run alone opens, with its Drive tools, and which go when the work ends. An agent
+  without the Drive can't open them.
+- **A Paused app's line stands still.** What runs goes on, and nothing new begins.
+- **Up to 1,000 of an app's Assignments stand in line for one agent.** One more is refused with `limit_reached`, which a Step tries
+  again.
+- **An agent on a plan spends nothing of the share**, which is an amount of money. Its plan's own pauses hold it, and the card says
+  so. An Assignment's own `maxCostUsd` holds nothing there either, which the guide says.
+- **A schema that asks for what the platform doesn't check is refused** as the work is given, by the word that asks for it. So
+  no answer passes unlooked at.
+- **Still open: a public page it opens may carry out what it read.** An Assignment reads the web unasked, as a routine does. The
+  brief may hold a stranger's words, and those of a routine that a webhook feeds ask a person for each public page (ADR 0106).
+  Asking here from the moment the run read something of the workspace is what we recommend, before apps are on by default.
+- **The agent isn't told of a stop**, as §12 had it. Its run ends there and it starts fresh the next time, so there is nobody to tell.
+- **The app's owner sees the run in the task manager** with the tools it uses by name, and not what the agent read or wrote. To whoever
+  may not know of a private agent, a Step calls it by the app's own name for it and the app's audit list doesn't name it.
+- **The right hand can't be given work.** It belongs to one person and reads what they read.

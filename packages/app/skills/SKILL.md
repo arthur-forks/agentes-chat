@@ -54,6 +54,8 @@ The types show the whole product. This server serves a part of it so far:
   (`messages.md`). A person who uses it may also let it read what they see themselves, in their name (`views.md`).
 - It posts in the channels a person gave it for that, as itself, with files and a button to its page. It changes and
   deletes its own posts, and hears what is answered under them (`posts.md`). It writes nowhere else in the workspace.
+- It gives an agent of the workspace a brief and gets one answer back, once a person picked the agent and whoever manages it
+  switched the app on (`agents.md`).
 - `ctx.openSocket` opens a WebSocket to a host the app declares, for as long as the code that opened it runs
   (`outside.md`). A Listener keeps one open (`listeners.md`).
 - A Version that declares another Need or an account of another kind is kept and does not go live, because a person has to

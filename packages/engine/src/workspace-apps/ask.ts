@@ -17,6 +17,7 @@ import type { AccountsAsking, AppAccounts } from "./accounts/service";
 import { answerFiles } from "./app-files/ask";
 import type { AppFileRefs, RefOf } from "./app-files/refs";
 import type { AppSpeech } from "./app-files/words";
+import { type AssignAsking, answerAssign } from "./assignments/ask";
 import type { AppDatabases, AppRef, TableChanges } from "./database";
 import { type AskingStep, answerDurable, askBytes, isDurableAsk, writeOf } from "./executions/ask";
 import type { AppExecutionDeps } from "./executions/state";
@@ -71,6 +72,8 @@ export interface AppAsking extends AccountsAsking {
   places: readonly PlaceNeed[];
   /** Whether it asks people for a Lent view. */
   asksViews: boolean;
+  /** The agents it declares, by their Needs. Left out: what asks is no Step, which alone gives them work. */
+  agents?: AssignAsking["agents"];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
   step?: AskingStep;
   /** What the handler that asks was given: how what it starts ends says how that did. */
@@ -143,6 +146,12 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
       return answerJson(deps, NOTICE_ASK_BYTES, request, whole, (kept, asked) =>
         answerNotice(kept, app, asking, notice, asked),
       );
+    if (request.method === "POST" && pathname === "/assignments/assign") {
+      if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
+      if (!db || !blobs) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
+      const giving = { db, blobs, accounts: deps.accounts, wake: deps.executions?.wake, now: deps.executions?.now };
+      return answerAssign(giving, app, { ...asking, agents: asking.agents ?? [] }, request);
+    }
     const [, account = ""] = /^\/accounts\/([\w-]+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && account) return accounts(account, request);
     if (request.method === "POST" && pathname === "/webhooks/url") return answerWebhookUrl(deps, app, request);

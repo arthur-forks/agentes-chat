@@ -10,6 +10,7 @@ import {
 } from "@agenteschat/adapters/app-guards";
 import type { TFunction } from "i18next";
 import type {
+  WorkspaceAppAgentWork,
   WorkspaceAppExecution,
   WorkspaceAppExecutionLine,
   WorkspaceAppExecutionState,
@@ -440,9 +441,12 @@ const STEP_TONES = {
 } as const;
 
 /** What a Step is called. The third of one name says so. */
-export function stepTitle(t: TFunction, { kind, name, nth }: Pick<WorkspaceAppStepLine, "kind" | "name" | "nth">) {
+export function stepTitle(
+  t: TFunction,
+  { kind, name, nth, forAgent }: Pick<WorkspaceAppStepLine, "kind" | "name" | "nth" | "forAgent">,
+) {
   if (kind === "cleanup") return t("workspaceApps.activity.step.cleanup");
-  if (!name) return t("workspaceApps.activity.step.waitsFor");
+  if (!name) return t(`workspaceApps.activity.step.${forAgent ? "waitsForAgent" : "waitsFor"}`);
   return nth > 0 ? t("workspaceApps.activity.step.nth", { name, nth: nth + 1 }) : name;
 }
 
@@ -471,6 +475,31 @@ export function stepRow(t: TFunction, locale: string, step: WorkspaceAppStepLine
       .join(" · "),
   };
 }
+
+/** Why work an app gave an agent failed, where more than that is worth saying. */
+const WORK_WHY = {
+  answer_does_not_fit: "workspaceApps.activity.step.work.unfit",
+  no_answer: "workspaceApps.activity.step.noAnswer",
+  confidential: "workspaceApps.activity.step.work.confidential",
+} as const;
+const WORK_STATES = {
+  waiting: "workspaceApps.activity.step.state.queued",
+  running: "workspaceApps.activity.step.state.running",
+  answered: "workspaceApps.activity.step.state.done",
+  failed: "workspaceApps.activity.step.state.failed",
+  stopped: "taskManager.state.stopped",
+  out_of_budget: "workspaceApps.activity.step.work.outOfBudget",
+  unavailable: "workspaceApps.activity.step.work.unavailable",
+} as const satisfies Record<WorkspaceAppAgentWork["state"], string>;
+/** The work a Step gave to agents, or the one whose answer it waits for: whose it is, how it stands, and its task. */
+export const agentWorkRows = (t: TFunction, { work = [] }: Pick<WorkspaceAppStep, "work">) =>
+  work.map(({ id, need, agent, state, why, task }) => ({
+    id,
+    // One I may not know of goes by what the app calls it.
+    title: agent ?? need,
+    state: t((state === "failed" && WORK_WHY[why as keyof typeof WORK_WHY]) || WORK_STATES[state]),
+    task,
+  }));
 
 /** How often its code has it tried again, and for how long one try may run. Null: a sleep or a wait, or it never is. */
 export const stepLimits = (t: TFunction, { options }: Pick<WorkspaceAppStep, "options">) =>
