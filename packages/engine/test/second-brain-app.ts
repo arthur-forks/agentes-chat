@@ -7,25 +7,19 @@ import { Glob } from "bun";
 import {
   type AppMessageDeps,
   type AppScheduleDeps,
-  ASSIGNMENT_JOB,
-  changeAgentAppWork,
   changeAppAccess,
-  createAppAssignments,
   createAppMessages,
   createAppSchedules,
-  createAssignmentToolSource,
   decideReachRequest,
   drainOutbox,
-  EXECUTION_JOB,
   FIRING_JOB,
   indexSource,
   lendView,
   MESSAGE_JOB,
   type ReachApproval,
   type ReachPieceView,
-  type ToolSource,
 } from "../src/index";
-import { handIn } from "./assignments-app";
+import { agentAtWork, handIn } from "./assignments-app";
 import { executionsApp, executionsSandbox, MINUTE } from "./executions-app";
 import { addMember, type Fixture } from "./fixtures";
 import { channel, folder, join, message, page } from "./places-app";
@@ -65,8 +59,7 @@ export async function approvesBrain(f: Fixture, pieces: ReachPieceView[], made: 
 
 export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, files = SOURCE) {
   let answers: Answers = () => handIn({ notes: [] });
-  let source: ToolSource | undefined;
-  const late: ToolSource = { name: "assignment", tools: async (ctx, brief) => (await source?.tools(ctx, brief)) ?? [] };
+  const atWork = agentAtWork((request) => answers(request));
   const made: Record<string, string> = {};
   const a = await executionsApp(
     sandbox,
@@ -75,26 +68,15 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
     (f) => f.artifactDeps.blobs,
     (f, pieces) => approvesBrain(f, pieces, made),
     undefined,
-    { artifactTools: true, toolSources: [late], reply: (request) => answers(request) },
+    atWork.workspace,
   );
   const { f, executions } = a;
-  source = createAssignmentToolSource({ blobs: f.artifactDeps.blobs });
-  const assignments = createAppAssignments({ ...executions.deps, pubsub: f.pubsub });
+  const agent = atWork.of(a);
   const deps = { ...a.deps, db: f.db, appSandbox: a.appSandbox, appDatabases: a.databases, now: a.now };
   const messages = createAppMessages(deps as AppMessageDeps);
   const schedules = createAppSchedules(deps as AppScheduleDeps);
-  await changeAgentAppWork(
-    { db: f.db, pubsub: f.pubsub },
-    { orgId: f.org.id, userId: f.owner.id, agentId: f.agent.id, appId: a.app.id },
-    { isOn: true },
-  );
-  const jobs = {
-    ...f.handlers,
-    [EXECUTION_JOB]: executions.run,
-    [ASSIGNMENT_JOB]: assignments.run,
-    [MESSAGE_JOB]: messages.run,
-    [FIRING_JOB]: schedules.run,
-  };
+  await agent.share({ isOn: true });
+  const jobs = { ...agent.jobs, [MESSAGE_JOB]: messages.run, [FIRING_JOB]: schedules.run };
   const settle = async () => {
     for (let i = 0; i < 80; i++) {
       await Promise.all([messages.tick(), executions.tick()]);
@@ -174,12 +156,7 @@ export async function brainApp(sandbox: ReturnType<typeof executionsSandbox>, fi
     index: (kind: "wiki" | "message", sourceId: string) =>
       indexSource({ db: f.db, search: f.search, gateway: f.gateway }, { orgId: f.org.id, kind, sourceId }),
     /** Whether the agent's manager lets it work for this app. */
-    allow: (isOn: boolean) =>
-      changeAgentAppWork(
-        { db: f.db, pubsub: f.pubsub },
-        { orgId: f.org.id, userId: f.owner.id, agentId: f.agent.id, appId: a.app.id },
-        { isOn },
-      ),
+    allow: (isOn: boolean) => agent.share({ isOn }),
     /** The app's schedules, as time goes on by this much. */
     async later(ms: number) {
       a.later(ms);

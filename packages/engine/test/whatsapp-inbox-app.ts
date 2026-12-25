@@ -51,7 +51,7 @@ export function filesOf(its: () => Pick<WebhooksApp, "pages" | "asking">, read: 
 }
 
 /** For a test file: a new inbox for each of its tests, with both accounts connected. */
-export async function eachWithInbox() {
+export async function eachWithInbox(atWork?: Parameters<typeof webhooksApp>[2]["atWork"]) {
   const registry = await registryWithLibrary();
   const sandbox = executionsSandbox(registry.url);
   afterAll(async () => {
@@ -61,7 +61,7 @@ export async function eachWithInbox() {
   const its = {} as { a: WebhooksApp; meta: ReturnType<typeof standInForMeta> };
   beforeEach(async () => {
     its.meta = standInForMeta();
-    its.a = await webhooksApp(sandbox, SOURCE, { outside: its.meta.outside });
+    its.a = await webhooksApp(sandbox, SOURCE, { outside: its.meta.outside, atWork });
     for (const [account, fields] of Object.entries(ACCOUNTS))
       await connectAppAccount(its.a.deps as never, its.a.asking, account, { over: null, fields });
   });

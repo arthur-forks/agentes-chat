@@ -1,5 +1,6 @@
-import { account, defineApp, hmac, plain, secret, secrets, webhook } from "@agenteschat/app";
+import { account, defineApp, hmac, need, plain, secret, secrets, webhook } from "@agenteschat/app";
 import { neverSent } from "./lib/added";
+import { draft, drafting } from "./lib/drafts";
 import { duty } from "./lib/duty";
 import { bring } from "./lib/fetching";
 import { inbox } from "./lib/inbox";
@@ -15,6 +16,7 @@ export default defineApp({
   description: "The team reads and answers what customers send to its WhatsApp number.",
   language: "en",
   mark: { color: "green" },
+  needs: { drafter: need.agent({ label: "Drafts answers to customers, which a person reads, changes and sends" }) },
   accounts: {
     // Apart from the number: when its token is over, what people write still comes in. Nothing of Meta's can say whether
     // these two are right, so it has no check.
@@ -65,7 +67,7 @@ export default defineApp({
       handle: (ctx, call) => receive(ctx, call.json()),
     }),
   },
-  durable: { send, bring },
+  durable: { send, bring, drafting },
   schedules: { leftBehind, neverSent },
-  tools: { inbox, duty, setup, phone },
+  tools: { inbox, draft, duty, setup, phone },
 });

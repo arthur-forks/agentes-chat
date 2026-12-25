@@ -13,7 +13,7 @@ import {
   EXECUTION_JOB,
   type ToolSource,
 } from "../src/index";
-import { executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
+import { type ExecutionsApp, executionsApp, type executionsSandbox, PRELUDE, TABLES } from "./executions-app";
 import type { setup } from "./fixtures";
 
 const { workspaceAppAssignments } = schema;
@@ -67,6 +67,36 @@ export const handIn = (answer: unknown, more: object = {}): FakeReply => ({
   toolUses: [{ name: "hand_in_answer", input: { answer, ...more } }],
 });
 
+/** For another app's harness: the workspace's agent, whose model answers as `reply` says and which works for the app. */
+export function agentAtWork(reply: Answers) {
+  let source: ToolSource | undefined;
+  const late: ToolSource = {
+    name: "assignment",
+    tools: async (ctx, brief) => (await source?.tools(ctx, brief)) ?? [],
+  };
+  return {
+    /** What `executionsApp` makes the workspace with. */
+    workspace: { artifactTools: true, toolSources: [late], reply } satisfies Workspace,
+    /** Once the app is there. */
+    of({ f, executions, app }: Pick<ExecutionsApp, "f" | "executions" | "app">) {
+      const { blobs } = f.artifactDeps;
+      source = createAssignmentToolSource({ blobs });
+      const assignments = createAppAssignments({ ...executions.deps, pubsub: f.pubsub });
+      return {
+        assignments,
+        jobs: { ...f.handlers, [EXECUTION_JOB]: executions.run, [ASSIGNMENT_JOB]: assignments.run },
+        /** What the agent's manager says of the app's work. */
+        share: (change: Parameters<typeof changeAgentAppWork>[2]) =>
+          changeAgentAppWork(
+            { db: f.db, pubsub: f.pubsub },
+            { orgId: f.org.id, userId: f.owner.id, agentId: f.agent.id, appId: app.id },
+            change,
+          ),
+      };
+    },
+  };
+}
+
 export async function assignmentsApp(
   sandbox: ReturnType<typeof executionsSandbox>,
   {
@@ -79,37 +109,19 @@ export async function assignmentsApp(
 ) {
   /** What the agent's model answers, each call. */
   let answers: Answers = () => handIn("Done.");
-  const blobs = (f: { artifactDeps: { blobs: Parameters<typeof createAssignmentToolSource>[0]["blobs"] } }) =>
-    f.artifactDeps.blobs;
-  let source: ToolSource | undefined;
-  const late: ToolSource = {
-    name: "assignment",
-    tools: async (ctx, brief) => (await source?.tools(ctx, brief)) ?? [],
-  };
+  const atWork = agentAtWork((request) => answers(request));
   const app = await executionsApp(
     sandbox,
     files,
     undefined,
-    blobs,
+    (f) => f.artifactDeps.blobs,
     (f, pieces) => pieces.map(({ id, kind }) => (kind === "agent" ? { id, agent: { id: f.agent.id, level } } : { id })),
     undefined,
-    { artifactTools: true, ...workspace, toolSources: [late, ...toolSources], reply: (request) => answers(request) },
+    { ...atWork.workspace, ...workspace, toolSources: [...atWork.workspace.toolSources, ...toolSources] },
   );
   const { f, executions } = app;
-  source = createAssignmentToolSource({ blobs: f.artifactDeps.blobs });
-  const assignments = createAppAssignments({ ...executions.deps, pubsub: f.pubsub });
-  const share = (change: Parameters<typeof changeAgentAppWork>[2]) =>
-    changeAgentAppWork(
-      { db: f.db, pubsub: f.pubsub },
-      { orgId: f.org.id, userId: f.owner.id, agentId: f.agent.id, appId: app.app.id },
-      change,
-    );
+  const { assignments, share, jobs } = atWork.of(app);
   if (isOn) await share({ isOn: true, ...(level === "act" ? { level } : {}) });
-  const jobs = {
-    ...f.handlers,
-    [EXECUTION_JOB]: executions.run,
-    [ASSIGNMENT_JOB]: assignments.run,
-  };
   return {
     ...app,
     assignments,

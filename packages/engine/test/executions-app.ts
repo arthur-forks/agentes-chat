@@ -73,9 +73,9 @@ export async function executionsApp(
   blobsOf: (f: Fixture) => BlobStoreResolver = () => singleStoreResolver(createMemoryBlobStore()),
   /** What a person says of what it asks for before it goes live. Null: nobody has decided yet. */
   approves: ((f: Fixture, pieces: ReachPieceView[]) => ReachApproval[] | Promise<ReachApproval[]>) | null = (
-    _,
+    f,
     pieces,
-  ) => pieces.map(({ id }) => ({ id })),
+  ) => pieces.map(({ id, kind }) => ({ id, ...(kind === "agent" && { agent: { id: f.agent.id, level: "look" } }) })),
   speech?: AppSpeech,
   /** Of the workspace beside the app: how its agent answers, what tools it has. */
   workspace?: Parameters<typeof setup>[0],
