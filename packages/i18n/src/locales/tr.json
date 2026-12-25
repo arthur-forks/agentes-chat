@@ -20805,6 +20805,7 @@
         "browserApproved": "{{app}} çalışma alanı uygulamasının tarayıcıda şunu açmasına izin verdi: {{host}}",
         "browserDeclined": "{{app}} çalışma alanı uygulamasının tarayıcıda şunu açmasına izin vermedi: {{host}}",
         "browserTakenBack": "{{app}} çalışma alanı uygulamasının tarayıcıda şunu açma iznini geri aldı: {{host}}",
+        "profilesDeleted": "{{computer}} üzerindeki {{app}} tarayıcı profillerini sildi",
         "browserOpened": "{{computer}} üzerinde tarayıcı açtı. Adresler: {{host}}"
       },
       "workspaceAppFile": {
@@ -23543,6 +23544,12 @@
       "deleteText_other": "Orada oturum açılmış hesaplar bu bilgisayardan çıkar ve {{count}} ajan erişimini kaybeder.",
       "deleteTextNone": "Orada oturum açılmış hesaplar bu bilgisayardan çıkar.",
       "deleted": "{{name}} profili silindi.",
+      "kept_one": "{{count}} profil",
+      "kept_other": "{{count}} profil",
+      "keptBy": "{{name}} tarayıcı profilleri",
+      "deleteAll": "Tümünü sil",
+      "deleteAllTitle": "{{name}} uygulamasının tüm tarayıcı profilleri silinsin mi?",
+      "deleteLater": "{{computer}} çevrimdışı. Profiller geri döndüğünde silinir.",
       "sameUser": "Bu bilgisayarda ajanlar aynı kullanıcı olarak çalışır, bu yüzden terminali olan her ajan profillere erişebilir.",
       "outdated": "Tarayıcı profillerini kullanmak için bu bilgisayarı güncelleyin.",
       "nameTaken": "Bu adda bir profil zaten var.",
@@ -28448,6 +28455,7 @@
       "navigationStalled": "{{host}} yüklenmesini tamamlamadı.",
       "insecureAddress": "Bir Ziyaret yalnızca https adreslerini açar.",
       "elementNotFound": "{{seconds}} sn sonra da görünmedi.",
+      "fieldMasked": "O alanda yazılmış bir gizli bilgi var ve okunamaz.",
       "visitExpired": "Ziyaretin tarayıcısı kapatıldı.",
       "noBrowser": "Zamanında boş bir tarayıcı bulunamadı.",
       "schemeRefused": "Bu sertifika bu şekilde imzalayamaz.",

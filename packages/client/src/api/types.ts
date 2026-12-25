@@ -464,12 +464,17 @@ export interface WorkspaceAppComputer {
   name: string;
   online: boolean;
   /** `system`: it can't yet. `old_runner`: its agentes.chat is too old. `switched_off`: its owner lets no app. */
-  why: "system" | "old_runner" | "switched_off" | null;
+  why: "old_runner" | "switched_off" | null;
 }
 /** An app whose browser runs on a computer, and when it last opened one. */
 export interface AppOnComputer {
   app: { id: string; handle: string; name: string };
   openedAt: string | null;
+}
+/** The browser profiles an app keeps on a computer, the one used last first. Null: the computer is away, and only it knows. */
+export interface AppBrowserProfiles {
+  app: AppOnComputer["app"];
+  profiles: { id: string; usedAt: string; bytes: number }[] | null;
 }
 /** How far an agent may go in an app's work: it looks and tells, or it may act too. */
 export type AppAgentLevel = "look" | "act";

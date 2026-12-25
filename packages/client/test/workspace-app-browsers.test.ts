@@ -60,14 +60,12 @@ describe("an app that asks for a browser", () => {
       computer({ id: "m2", online: false }),
       computer({ id: "m3", why: "switched_off", online: false }),
       computer({ id: "m4", why: "old_runner" }),
-      computer({ id: "m5", why: "system" }),
     ];
     expect(computerChoices(t, all).map(({ held, note }) => [held, note])).toEqual([
       [false, null],
       [false, "Offline"],
       [true, "The computer's owner lets no app open a browser there."],
       [true, "The computer's app is too old for this. Update it and try again."],
-      [true, "Apps can't be given this yet."],
     ]);
   });
 });

@@ -134,7 +134,7 @@ const CODES: Record<ErrorCode, "met" | "waits"> = {
   navigation_stalled: "met",
   insecure_address: "met",
   element_not_found: "met",
-  field_masked: "waits",
+  field_masked: "met",
   visit_expired: "met",
   no_browser: "met",
 };

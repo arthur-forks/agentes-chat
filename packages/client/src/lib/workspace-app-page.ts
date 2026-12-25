@@ -186,6 +186,7 @@ const REFUSAL_SENTENCES = {
   navigation_stalled: "navigationStalled",
   insecure_address: "insecureAddress",
   element_not_found: "elementNotFound",
+  field_masked: "fieldMasked",
   visit_expired: "visitExpired",
   no_browser: "noBrowser",
 } as const;
@@ -193,9 +194,9 @@ const REFUSAL_SENTENCES = {
 const NO_BROWSER = {
   switched_off: "workspaceApps.reach.browserOff",
   old_runner: "errors.said.updateComputerApp",
-  system: "workspaceApps.versions.notServed",
   offline: "missions.computerOffline",
   computer_paused: "codeTerminal.paused",
+  profile_in_use: "browser.profiles.busy",
 } as const;
 
 /** What a person reads for a refusal, in their language: the app's own words where it refused in them. */

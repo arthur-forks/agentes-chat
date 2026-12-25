@@ -20213,6 +20213,7 @@
         "browserApproved": "Mengizinkan aplikasi ruang kerja {{app}} membuka {{host}} di browser",
         "browserDeclined": "Tidak mengizinkan aplikasi ruang kerja {{app}} membuka {{host}} di browser",
         "browserTakenBack": "Tidak lagi mengizinkan aplikasi ruang kerja {{app}} membuka {{host}} di browser",
+        "profilesDeleted": "Menghapus profil browser {{app}} di {{computer}}",
         "browserOpened": "Membuka browser di {{computer}} untuk {{host}}"
       },
       "workspaceAppFile": {
@@ -22917,6 +22918,11 @@
       "deleteText_other": "Akun yang masuk di sana keluar dari komputer ini dan {{count}} agen kehilangan akses.",
       "deleteTextNone": "Akun yang masuk di sana keluar dari komputer ini.",
       "deleted": "Profil {{name}} dihapus.",
+      "kept_other": "{{count}} profil",
+      "keptBy": "Profil browser {{name}}",
+      "deleteAll": "Hapus semua",
+      "deleteAllTitle": "Hapus semua profil browser {{name}}?",
+      "deleteLater": "{{computer}} sedang offline. Profilnya dihapus saat kembali terhubung.",
       "sameUser": "Di komputer ini agen berjalan sebagai pengguna yang sama, jadi agen mana pun yang punya terminal bisa menjangkau profil-profil ini.",
       "outdated": "Perbarui komputer ini untuk memakai profil browser.",
       "nameTaken": "Profil dengan nama ini sudah ada.",
@@ -27777,6 +27783,7 @@
       "navigationStalled": "{{host}} tidak selesai dimuat.",
       "insecureAddress": "Kunjungan hanya membuka alamat https.",
       "elementNotFound": "Tidak muncul setelah {{seconds}} dtk.",
+      "fieldMasked": "Kolom itu berisi rahasia yang diketikkan dan tidak bisa dibaca.",
       "visitExpired": "Browser Kunjungan ini sudah ditutup.",
       "noBrowser": "Tidak ada browser yang kosong tepat waktu.",
       "schemeRefused": "Sertifikat ini tidak bisa menandatangani dengan cara itu.",

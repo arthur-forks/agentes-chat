@@ -242,7 +242,7 @@ const COMPUTERS: Partial<FakeState> = {
       fakeAppComputer("The old laptop in the stock room of the shop of Porto Alegre", { online: false }),
       fakeAppComputer("Studio", { why: "switched_off" }),
       fakeAppComputer("Mini", { why: "old_runner" }),
-      fakeAppComputer("Workspace computer", { why: "system" }),
+      fakeAppComputer("Workspace computer"),
     ],
   },
 };

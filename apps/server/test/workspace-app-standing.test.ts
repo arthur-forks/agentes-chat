@@ -77,6 +77,7 @@ const TABLE: Record<string, Row> = {
   [`GET ${ORG}/workspace-app-connectors`]: READ,
   [`GET ${ORG}/workspace-app-computers`]: READ,
   [`GET ${ORG}/machines/{machineId}/workspace-apps`]: READ,
+  [`GET ${ORG}/machines/{machineId}/workspace-app-profiles`]: READ,
   [`GET ${ORG}/workspace-app-data`]: READ,
   [`GET ${ORG}/workspace-app-usage`]: READ,
   [`GET ${ORG}/workspace-app-executions`]: READ,
@@ -184,6 +185,8 @@ const TABLE: Record<string, Row> = {
     opens: [{ json: { act: "discard" }, at: { account: "phones" } }],
   },
   [`DELETE ${ORG}/workspace-app-sign-in-clients/{id}`]: { opens: [{ at: { id: "client" } }] },
+  // The browser profiles it keeps on a computer.
+  [`DELETE ${ORG}/machines/{machineId}/workspace-app-profiles/{appId}`]: { opens: [{}] },
   // What it may reach, and who may use it.
   [`PUT ${ORG}/artifacts/{artifactId}/workspace-apps`]: {
     waits: [{ json: { apps: ["$appId"] }, at: { artifactId: "other" } }],

@@ -20158,6 +20158,7 @@
         "browserApproved": "ワークスペースのアプリ「{{app}}」がブラウザで{{host}}を開くことを許可",
         "browserDeclined": "ワークスペースのアプリ「{{app}}」がブラウザで{{host}}を開くことを許可せず",
         "browserTakenBack": "ワークスペースのアプリ「{{app}}」がブラウザで{{host}}を開く許可を取り消し",
+        "profilesDeleted": "{{computer}}にある「{{app}}」のブラウザのプロファイルを削除",
         "browserOpened": "{{computer}}でブラウザを開きました。対象: {{host}}"
       },
       "workspaceAppFile": {
@@ -22862,6 +22863,11 @@
       "deleteText_other": "ログイン済みのアカウントはこのコンピューターから削除され、{{count}}体のエージェントがアクセスできなくなります。",
       "deleteTextNone": "ログイン済みのアカウントはこのコンピューターから削除されます。",
       "deleted": "プロファイル「{{name}}」を削除しました。",
+      "kept_other": "プロファイル{{count}}件",
+      "keptBy": "{{name}}のブラウザのプロファイル",
+      "deleteAll": "すべて削除",
+      "deleteAllTitle": "{{name}}のブラウザのプロファイルをすべて削除しますか？",
+      "deleteLater": "{{computer}}はオフラインです。プロファイルは再接続後に削除されます。",
       "sameUser": "このコンピューターではエージェントが同じユーザーとして動くため、ターミナルを持つエージェントならどれでもプロファイルにアクセスできます。",
       "outdated": "ブラウザのプロファイルを使うには、このコンピューターをアップデートしてください。",
       "nameTaken": "この名前のプロファイルはすでにあります。",
@@ -27675,6 +27681,7 @@
       "navigationStalled": "{{host}}の読み込みが終わりませんでした。",
       "insecureAddress": "アクセスで開けるのはhttpsのアドレスだけです。",
       "elementNotFound": "{{seconds}}秒たっても現れませんでした。",
+      "fieldMasked": "この欄には入力された秘密の値があり、読み取れません。",
       "visitExpired": "アクセス用のブラウザは閉じられました。",
       "noBrowser": "時間内に空いたブラウザがありませんでした。",
       "schemeRefused": "この証明書はその方式では署名できません。",

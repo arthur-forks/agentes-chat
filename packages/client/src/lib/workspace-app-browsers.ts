@@ -5,19 +5,20 @@
  */
 import type { TFunction } from "i18next";
 import type {
+  AppBrowserProfiles,
   AppOnComputer,
   WorkspaceAppAccess,
   WorkspaceAppAccessChange,
   WorkspaceAppComputer,
   WorkspaceAppStepTry,
 } from "../api/types";
+import { formatBytes } from "./files";
 import { formatLineTime, joinNames, relativeTime } from "./format";
 import { folded } from "./workspace-app-manage";
 import { forLine } from "./workspace-app-reach";
 import { refusedText } from "./workspace-app-usage";
 
 const WHY = {
-  system: "workspaceApps.versions.notServed",
   old_runner: "errors.said.updateComputerApp",
   switched_off: "workspaceApps.reach.browserOff",
 } as const;
@@ -78,6 +79,31 @@ const lastOpened = (t: TFunction, locale: string, at: string) =>
 /** The apps whose browsers run on a computer. `line` null: it never opened one. */
 export const appsOnComputer = (t: TFunction, locale: string, apps: readonly AppOnComputer[]) =>
   apps.map(({ app, openedAt }) => ({ ...app, line: openedAt && lastOpened(t, locale, openedAt) }));
+
+/**
+ * The browser profiles that apps keep on a computer, a row an app (ADR 0110, its addendum on Workspace apps). `each`: its
+ * profiles, which have no name to people: when each was used last and what it takes there. Empty while the computer is away.
+ */
+export const appProfileRows = (t: TFunction, locale: string, kept: readonly AppBrowserProfiles[]) =>
+  kept.map(({ app, profiles }) => {
+    const each = (profiles ?? []).map(({ id, usedAt, bytes }) => ({
+      id,
+      title: lastOpened(t, locale, usedAt),
+      size: formatBytes(locale, bytes),
+    }));
+    const line = [t("browser.profiles.kept", { count: each.length }), ...each.slice(0, 1).map(({ title }) => title)];
+    return { ...app, each, line: profiles ? line.join(" · ") : t("presence.offline") };
+  });
+export type AppProfileRow = ReturnType<typeof appProfileRows>[number];
+/** Before one, or all of an app's, is deleted. `away`: the computer's name, where that waits for it. */
+export const deletingProfiles = (t: TFunction, { name }: Pick<AppProfileRow, "name">, one: boolean, away?: string) => ({
+  title: one ? t("browser.profiles.delete") : t("browser.profiles.deleteAllTitle", { name }),
+  line: t("common.joinSentences", {
+    a: away ? t("browser.profiles.deleteLater", { computer: away }) : t("browser.profiles.deleteTextNone"),
+    b: t("common.cantUndo"),
+  }),
+  action: t(one ? "browser.profiles.delete" : "browser.profiles.deleteAll"),
+});
 
 /** What a try did in a browser: the command as its code has it, the element, how long it took and what it failed with. */
 export const visitRows = (t: TFunction, locale: string, { visits = [] }: Pick<WorkspaceAppStepTry, "visits">) =>

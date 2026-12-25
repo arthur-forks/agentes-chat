@@ -4,6 +4,7 @@ import { APP_VISIT_IDLE_MS, APP_VISIT_MS, VISITS_PROTOCOL } from "@agenteschat/a
 import { eq, schema } from "@agenteschat/db";
 import {
   appAccess,
+  appProfilesOn,
   appsOnComputer,
   appUsage,
   browserComputers,
@@ -12,7 +13,9 @@ import {
   connectAppAccount,
   createAppVisits,
   decideReachRequest,
+  deleteAppProfiles,
   deleteWorkspaceApp,
+  machineActivity,
   setAppHold,
   takeBackOwnAccount,
 } from "../src/index";
@@ -136,6 +139,75 @@ describe("an app's code drives a browser", () => {
   });
 });
 
+describe("an app's browser profiles, on the page of the computer that keeps them", () => {
+  const kept = [
+    { id: "aa", usedAt: "2026-12-20T10:00:00.000Z", bytes: 2_000_000 },
+    { id: "bb", usedAt: "2026-12-22T10:00:00.000Z", bytes: 1_400_000 },
+  ];
+  const on = () => appProfilesOn({ db: app.f.db, hub: computer }, app.asking, app.machine.id);
+  const drop = (profile?: string) =>
+    deleteAppProfiles({ db: app.f.db, hub: computer }, app.asking, app.machine.id, { app: app.app.id, profile });
+  const whose = { id: "", handle: "long-work", name: "Long work" };
+
+  test("whoever looks after the computer sees them under the app's name, and deletes one or all", async () => {
+    await open();
+    computer.keeps = kept;
+    expect(await on()).toEqual([]);
+    await app.visit({ do: [["open", { profile: "client 7" }]] });
+    expect(await on()).toEqual([{ app: { ...whose, id: app.app.id }, profiles: [kept[1], kept[0]] }] as never);
+    expect(await drop("aa")).toEqual({ later: false });
+    expect(await drop()).toEqual({ later: false });
+    expect(computer.lets).toEqual([
+      { op: "visit.profile.delete", app: app.app.id, id: "aa" },
+      { op: "visit.forget", app: app.app.id },
+    ]);
+    const said = (await app.f.db.select().from(schema.auditLog)).filter(
+      ({ action }) => action === "workspace_app.browser_profiles_deleted",
+    );
+    expect(said.map(({ appId, details }) => [appId, details])).toEqual([
+      [app.app.id, { app: "Long work", computer: "Studio", count: 1 }],
+      [app.app.id, { app: "Long work", computer: "Studio" }],
+    ]);
+  });
+
+  test("the computer away, an app that opened a browser there is shown, and all it kept goes once that is back", async () => {
+    await open();
+    computer.offline = true;
+    expect(await on()).toEqual([]);
+    computer.offline = false;
+    await app.visit({ do: [["open", { profile: "client 7" }]] });
+    computer.offline = true;
+    expect(await on()).toMatchObject([{ app: { name: "Long work" }, profiles: null }]);
+    expect(await drop()).toEqual({ later: true });
+    computer.offline = false;
+    await app.visits.tick();
+    expect(computer.lets).toEqual([{ op: "visit.forget", app: app.app.id }]);
+  });
+
+  test("nobody else sees or deletes them, and in system mode they are on no list", async () => {
+    await open();
+    computer.keeps = kept;
+    await app.visit({ do: [["open", { profile: "client 7" }]] });
+    const rui = await addMember(app.f.db, app.f.org.id, "member", "Rui");
+    const his = { orgId: app.f.org.id, userId: rui.id };
+    const deps = { db: app.f.db, hub: computer };
+    await expect(appProfilesOn(deps, his, app.machine.id)).rejects.toMatchObject({ code: "machine.forbidden" });
+    const which = { app: app.app.id };
+    await expect(deleteAppProfiles(deps, his, app.machine.id, which)).rejects.toMatchObject({
+      code: "machine.forbidden",
+    });
+    await expect(
+      deleteAppProfiles(deps, app.asking, app.machine.id, { app: crypto.randomUUID() }),
+    ).rejects.toMatchObject({ code: "workspace_app.not_found" });
+    await app.f.db
+      .update(schema.machines)
+      .set({ executors: { mode: "system" } })
+      .where(eq(schema.machines.id, app.machine.id));
+    expect(await on()).toEqual([]);
+    expect(computer.lets).toEqual([]);
+  });
+});
+
 describe("who lets it", () => {
   test("whoever manages the apps picks a computer whose owner lets apps, and the others say why not", async () => {
     await open({ approves: false });
@@ -144,12 +216,17 @@ describe("who lets it", () => {
     const good = await addComputer(f, { name: "Studio" });
     const off = await addComputer(f, { name: "Attic", access: access() });
     await addComputer(f, { name: "Barn", protocol: VISITS_PROTOCOL - 1, access: access(true) });
-    await addComputer(f, { name: "Cloud", executors: { mode: "system" } as never });
-    expect((await browserComputers(f.db, asking)).map(({ name, why }) => [name, why])).toEqual([
-      ["Studio", null],
-      ["Attic", "switched_off"],
-      ["Barn", "old_runner"],
-      ["Cloud", "system"],
+    // One user of the system for each agent and app: its switch still says, as a person paired it.
+    await addComputer(f, { name: "Rack", executors: { mode: "system" }, access: access() });
+    // Nobody paired the workspace's own, so it has no switch to turn on. Asleep, it is there all the same.
+    const own = { name: "Cloud", kind: "managed", pairedByUserId: null, access: null } as const;
+    await addComputer(f, { ...own, online: false, standbyAt: new Date() });
+    expect((await browserComputers(f.db, asking)).map(({ name, online, why }) => [name, online, why])).toEqual([
+      ["Cloud", true, null],
+      ["Studio", true, null],
+      ["Attic", true, "switched_off"],
+      ["Barn", true, "old_runner"],
+      ["Rack", true, "switched_off"],
     ]);
     const rui = await addMember(f.db, f.org.id, "member", "Rui");
     await expect(browserComputers(f.db, { orgId: f.org.id, userId: rui.id })).rejects.toThrow("manage Workspace apps");
@@ -171,6 +248,37 @@ describe("who lets it", () => {
     expect((await appAccess(f.db, asking)).browsers).toMatchObject([
       { need: "shop", sites: [SHOP], computer: { id: good.id, why: null } },
     ]);
+  });
+
+  test("the workspace's own computer has no switch, is waited for as it wakes, and stays awake for an open Visit", async () => {
+    await open();
+    const { db } = app.f;
+    const its = eq(schema.machines.id, app.machine.id);
+    const set = { kind: "managed", access: { folders: [], tools: { claude: true, codex: true, commands: true } } };
+    await db
+      .update(schema.machines)
+      .set({ ...set, online: false, standbyAt: new Date() } as never)
+      .where(its);
+    computer.offline = true;
+    const { call } = computer;
+    let asked = 0;
+    computer.call = async (...of) => {
+      if (++asked === 3) {
+        computer.offline = false;
+        await db.update(schema.machines).set({ online: true, standbyAt: null }).where(its);
+      }
+      return call(...of);
+    };
+    let isBusy = false;
+    computer.does = async () => {
+      await app.visits.tick();
+      isBusy = (await machineActivity(db, app.machine)).busy;
+      return { value: null };
+    };
+    expect(await app.visit({ do: [["open"], ["goto", HOME]] })).toEqual([[null, null]]);
+    expect(isBusy).toBe(true);
+    await app.visits.tick();
+    expect((await machineActivity(db, app.machine)).busy).toBe(false);
   });
 
   test("a later Version's new site waits for a person, and a Visit has no site that nobody approved", async () => {

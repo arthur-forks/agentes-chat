@@ -33,6 +33,7 @@ import { DialogHeadContext, type DialogHeadSlots, type KeptPicture } from "../co
 import { ToolOneClickButton } from "../devices/ToolOneClick";
 import { ErrorState, LoadingList } from "../Loading";
 import { useOrg } from "../org-context";
+import { AppProfiles, useAppProfileRows } from "../workspace-app/AppProfiles";
 import { BrowserCard } from "./BrowserCard";
 import "../computer/computer.css";
 import "./browser.css";
@@ -385,7 +386,7 @@ type Open = { kind: "new" } | { kind: "rename" | "agents" | "delete" | "view"; p
  * "Perfis do navegador" on a computer's page (ADR 0110): named, shared logins that the chosen agents use, one at a
  * time. Each row says whether it is free or who uses it, who may use it, "Fazer login" and a menu. Creating,
  * choosing agents and deleting are for "apps e computadores"; everyone else sees the list. Single-mode computers
- * only (`profilesApply`): the caller leaves it out elsewhere.
+ * only (`profilesApply`): the caller leaves it out elsewhere. Under them, the ones that Workspace apps keep there.
  */
 export function BrowserProfilesCard({ machine: m }: { machine: Machine }) {
   const { t } = useTranslation();
@@ -399,6 +400,8 @@ export function BrowserProfilesCard({ machine: m }: { machine: Machine }) {
   const manage = canDo(org, "manage_connectors");
   const drive = manage && canDo(org, "control_browsers");
   const mine = (profiles.data ?? []).filter((p) => p.machineId === m.id);
+  const ofApps = useAppProfileRows(m);
+  const isEmpty = mine.length + ofApps.length === 0;
   const outdated = m.browserProfiles === false;
   const [refusals, setRefusals] = useState<Record<string, Refusal>>({});
   const setRefusal = (id: string, r: Refusal | null) =>
@@ -427,7 +430,7 @@ export function BrowserProfilesCard({ machine: m }: { machine: Machine }) {
         action={
           manage &&
           !outdated &&
-          !(profiles.isSuccess && mine.length === 0) && (
+          !(profiles.isSuccess && isEmpty) && (
             <Button size="sm" icon="plus" onClick={() => setOpen({ kind: "new" })}>
               {t("browser.profiles.new")}
             </Button>
@@ -440,7 +443,7 @@ export function BrowserProfilesCard({ machine: m }: { machine: Machine }) {
         <LoadingList count={2} avatar={false} />
       ) : profiles.isError && !profiles.data ? (
         <ErrorState error={profiles.error} onRetry={() => void profiles.refetch()} />
-      ) : mine.length === 0 ? (
+      ) : isEmpty ? (
         <EmptyState
           size="panel"
           agent={look}
@@ -553,7 +556,8 @@ export function BrowserProfilesCard({ machine: m }: { machine: Machine }) {
           })}
         </div>
       )}
-      {mine.length > 0 && <SettingNote icon="lock">{t("browser.profiles.sameUser")}</SettingNote>}
+      {!outdated && ofApps.length > 0 && <AppProfiles machine={m} rows={ofApps} />}
+      {!isEmpty && <SettingNote icon="lock">{t("browser.profiles.sameUser")}</SettingNote>}
       {open?.kind === "new" && (
         <NewProfileDialog
           machineId={m.id}

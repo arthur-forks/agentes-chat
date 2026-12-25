@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { WorkspaceAppComputer } from "@agenteschat/client";
+import { fakeMachinesOf } from "../../../web/test/fake-api";
 import { fakeAppComputer, fakeBrowserPiece, fakeGivenBrowser } from "../../../web/test/fakes/workspace-app-browsers";
 import { fakeExecution, fakeStep, fakeTry } from "../../../web/test/fakes/workspace-app-executions";
 import {
@@ -7,11 +8,13 @@ import {
   fakeAppAccess,
   fakeAppTools,
   fakeReachRequest,
+  fakeWorkspaceApp,
 } from "../../../web/test/fakes/workspace-apps";
 import { asked, controls, type FakeState, press, pressAction, pressable, seedState, show, words } from "../render";
 
 const { AppRequestScreen } = await import("../../src/features/workspace-apps/AppRequest");
 const { AppManageTabScreen } = await import("../../src/features/workspace-apps/AppManage");
+const { MachineBrowserScreen } = await import("../../src/features/settings/MachineScreen");
 const { AppStepScreen } = await import("../../src/features/workspace-apps/AppExecution");
 
 /* An app drives a browser on a connected computer (ADR 0411), on the phone. */
@@ -66,6 +69,25 @@ test("a browser it was given is taken back once a person says so, and asked for 
     ["app-orders", { browsersOut: ["portal"] }],
     ["app-orders", { browsersAgain: ["portal"] }],
   ]);
+});
+
+test("the browser profiles that an app keeps on a computer are deleted once a person says so", async () => {
+  const app = { id: "app-orders", handle: "orders", name: "Orders" };
+  const profiles = [{ id: "p1", usedAt: new Date().toISOString(), bytes: 1_500_000 }];
+  const state = seedState({
+    openedApps: [fakeWorkspaceApp()],
+    appComputers: { profiles: { m1: [{ app, profiles }] } },
+  });
+  await show(<MachineBrowserScreen machineId="m1" />, {
+    state,
+    server: (api) => void fakeMachinesOf.get(api)?.pair({ id: "m1", name: "Studio" }),
+  });
+  expect(words()).toContain("1 profile");
+  await on("Orders", "Delete all: Orders");
+  expect(sent(state, "deleteBrowserProfiles")).toEqual([]);
+  await press("Delete all");
+  expect(asked(state, "workspaceApps.deleteBrowserProfiles")).toEqual([["m1", { app: "app-orders" }]]);
+  expect(words()).not.toContain("Orders");
 });
 
 test("a Step lists the end of what it did in a browser, and the rest on a press", async () => {

@@ -76,6 +76,7 @@ const CAUSES: Record<string, AppFailureCause> = {
   no_connection: "account",
   host_not_approved: "not_allowed",
   insecure_address: "not_allowed",
+  field_masked: "not_allowed",
   not_bound: "not_allowed",
   needs_approval: "not_allowed",
   read_only: "not_allowed",

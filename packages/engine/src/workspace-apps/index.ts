@@ -149,6 +149,7 @@ export {
   browserComputers,
   type NoAppsWhy,
 } from "./visits/bind";
+export { type AppProfiles, appProfilesOn, deleteAppProfiles } from "./visits/kept";
 export { type AppVisits, createAppVisits } from "./visits/service";
 export { type AppWatchers, createAppWatchers, type FollowedPage, type HeldWatch } from "./watchers";
 export * from "./webhooks";

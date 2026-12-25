@@ -19,7 +19,7 @@ import {
 } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { ForbiddenError, ValidationError } from "../../errors";
-import { machineOnline, requireMachineManager } from "../../machines";
+import { requireMachineManager, shownOnline } from "../../machines";
 import { can, requireActiveMembership } from "../../organizations";
 import type { AppRef } from "../database";
 import { isThereSql } from "../seen";
@@ -31,15 +31,17 @@ const { machines, workspaceApps } = schema;
 type Machine = typeof machines.$inferSelect;
 
 /**
- * Why a computer opens no browser for apps. `system`: it runs each agent as its own user, and apps have none there yet.
- * `old_runner`: its agentes.chat has to be updated first. `switched_off`: its owner lets no app.
+ * Why a computer opens no browser for apps. `old_runner`: its agentes.chat has to be updated first. `switched_off`: its
+ * owner lets no app. The workspace's own has no owner to ask, and so no switch.
  */
-export type NoAppsWhy = "system" | "old_runner" | "switched_off";
-export function whyNoApps({ kind, executors, protocol, access }: Machine): NoAppsWhy | null {
-  if (kind === "managed" || executors.mode === "system") return "system";
+export type NoAppsWhy = "old_runner" | "switched_off";
+export function whyNoApps({ kind, protocol, access }: Machine): NoAppsWhy | null {
   if (protocol < VISITS_PROTOCOL) return "old_runner";
-  return access?.tools.apps === true ? null : "switched_off";
+  return kind === "managed" || access?.tools.apps === true ? null : "switched_off";
 }
+/** The same of a row `m` of `machines`, for its switch alone. */
+export const switchedOffSql = sql`(m.kind is distinct from 'managed' and m.access is not null
+  and coalesce((m.access->'tools'->>'apps')::boolean, false) = false)`;
 
 /** A computer to pick, with why it can't be. One that is away can, though nothing opens there until it is back. */
 export interface BrowserComputer {
@@ -61,7 +63,7 @@ export async function browserComputers(
     throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
   const rows = await db.select().from(machines).where(its(orgId)).orderBy(asc(machines.name), asc(machines.id));
   return rows
-    .map((row) => ({ id: row.id, name: row.name, online: machineOnline(row), why: whyNoApps(row) }))
+    .map((row) => ({ id: row.id, name: row.name, online: shownOnline(row), why: whyNoApps(row) }))
     .sort((a, b) => Number(a.why !== null) - Number(b.why !== null));
 }
 
@@ -150,7 +152,7 @@ export async function browsersOfApp(db: Executor, appId: string) {
     .orderBy(asc(browsers.need));
   return rows.map(({ browser: { need, sites, approvedAt, openedAt }, machine }) => ({
     ...{ need, sites, approvedAt, openedAt },
-    computer: { id: machine.id, name: machine.name, online: machineOnline(machine), why: whyNoApps(machine) },
+    computer: { id: machine.id, name: machine.name, online: shownOnline(machine), why: whyNoApps(machine) },
   }));
 }
 

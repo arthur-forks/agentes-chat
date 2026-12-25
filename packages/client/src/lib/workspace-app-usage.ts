@@ -64,6 +64,7 @@ const REFUSED = {
 /** The refusals of a Visit whose own sentence tells all (ADR 0411). */
 const SAID = {
   insecure_address: "insecureAddress",
+  field_masked: "fieldMasked",
   visit_expired: "visitExpired",
   no_browser: "noBrowser",
 } as const;

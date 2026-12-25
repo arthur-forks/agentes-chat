@@ -188,6 +188,11 @@ export function auditPhrase(t: TFunction, row: AuditRow, locale?: string): strin
       computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
       host: sitesSaid(t, row),
     });
+  if (row.action === "workspace_app.browser_profiles_deleted")
+    return t("audit.change.workspaceAppReach.profilesDeleted", {
+      app: auditStr(row.details.app) ?? "",
+      computer: auditStr(row.details.computer) ?? t("audit.change.area.machine"),
+    });
   // One of its Listeners (ADR 0407 §10). Which key of it is the app's own data, which no entry has.
   const listening = LISTENER_CHANGES[row.action];
   if (listening) {

@@ -20150,6 +20150,7 @@
         "browserApproved": "워크스페이스 앱 {{app}}의 브라우저 사용을 허용했어요. 대상: {{host}}",
         "browserDeclined": "워크스페이스 앱 {{app}}의 브라우저 사용을 허용하지 않았어요. 대상: {{host}}",
         "browserTakenBack": "워크스페이스 앱 {{app}}의 브라우저 사용 허용을 취소했어요. 대상: {{host}}",
+        "profilesDeleted": "{{computer}}에서 {{app}}의 브라우저 프로필을 삭제했어요",
         "browserOpened": "{{computer}}에서 브라우저를 열었어요. 대상: {{host}}"
       },
       "workspaceAppFile": {
@@ -22854,6 +22855,11 @@
       "deleteText_other": "로그인된 계정이 이 컴퓨터에서 제거되고 에이전트 {{count}}개가 접근 권한을 잃어요.",
       "deleteTextNone": "로그인된 계정이 이 컴퓨터에서 제거돼요.",
       "deleted": "{{name}} 프로필을 삭제했어요.",
+      "kept_other": "프로필 {{count}}개",
+      "keptBy": "{{name}}의 브라우저 프로필",
+      "deleteAll": "모두 삭제",
+      "deleteAllTitle": "{{name}}의 브라우저 프로필을 모두 삭제할까요?",
+      "deleteLater": "{{computer}}은(는) 오프라인이에요. 다시 연결되면 프로필이 삭제돼요.",
       "sameUser": "이 컴퓨터에서는 에이전트가 같은 사용자로 실행돼서, 터미널이 있는 에이전트는 누구나 프로필에 접근할 수 있어요.",
       "outdated": "브라우저 프로필을 쓰려면 이 컴퓨터를 업데이트하세요.",
       "nameTaken": "같은 이름의 프로필이 이미 있어요.",
@@ -27667,6 +27673,7 @@
       "navigationStalled": "{{host}} 로드가 끝나지 않았어요.",
       "insecureAddress": "방문은 https 주소만 열어요.",
       "elementNotFound": "{{seconds}}초가 지나도 나타나지 않았어요.",
+      "fieldMasked": "그 칸에는 입력된 비밀 값이 있어 읽을 수 없어요.",
       "visitExpired": "방문의 브라우저가 닫혔어요.",
       "noBrowser": "제시간에 비어 있는 브라우저가 없었어요.",
       "schemeRefused": "이 인증서는 그 방식으로 서명할 수 없어요.",

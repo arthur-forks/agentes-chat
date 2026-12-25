@@ -12,7 +12,6 @@ import {
   type AppRefusal,
   VISIT_ENDS,
   type VisitCommand,
-  type VisitOpened,
   type VisitRefusal,
   type VisitTarget,
   type VisitValue,
@@ -21,7 +20,7 @@ import { sealSecret, visitSecretAad } from "@agenteschat/adapters/secret-box";
 import { and, type Database, eq, isNotNull, isNull, lt, or, type SQL, schema, sql } from "@agenteschat/db";
 import { UUID } from "../../authority";
 import { type MachineCaller, MachineRequestError } from "../../machine-hub";
-import { MachineDroppedError, MachineOfflineError, MachinePausedError } from "../../machines";
+import { MachineDroppedError, MachineOfflineError, MachinePausedError, shownStandby } from "../../machines";
 import type { AccountsAsking, AppAccounts } from "../accounts/service";
 import { NotTaken } from "../app-files/path";
 import type { AppRef } from "../database";
@@ -30,7 +29,7 @@ import type { AskingStep } from "../executions/ask";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { addUse, dayOf } from "../usage/store";
 import { approvedBrowsers, type BrowserNeed, sitesOf } from "./approved";
-import { type NoAppsWhy, whyNoApps } from "./bind";
+import { type NoAppsWhy, switchedOffSql, whyNoApps } from "./bind";
 import { createProfileRemovals, oweRemoval, profileDigest } from "./profiles";
 import {
   browsers,
@@ -116,7 +115,7 @@ function whyNothing(error: unknown): NoBrowserWhy | null {
   if (!(error instanceof MachineRequestError)) return null;
   if (error.code === "not_allowed") return "switched_off";
   if (error.code === "paused") return "computer_paused";
-  return error.code === "unsupported" ? "system" : null;
+  return error.code === "unsupported" ? "old_runner" : null;
 }
 
 const AGAIN_MS = 3000;
@@ -202,6 +201,12 @@ export function createAppVisits({
     return { machineId: approved.machineId, sites };
   }
 
+  /** The workspace's own computer asleep, or on its way back (ADR 0161): one to wait for. */
+  async function isWaking(id: string) {
+    const [machine] = await db.select().from(machines).where(eq(machines.id, id));
+    return machine !== undefined && shownStandby(machine);
+  }
+
   /** The row of an open Visit this try holds, with the command it is about to do counted. */
   async function takeUp(app: AppRef, { step }: VisitAsking, id: string, more = 1): Promise<VisitRow> {
     const [row] = await db
@@ -277,12 +282,16 @@ export function createAppVisits({
           sites,
           ...(profile ? { key: profile } : {}),
         };
-        const answer: VisitOpened = await (isClear
+        const answer = await (isClear
           ? hub.call(machineId, asked)
           : // Asked all the same whether it is there: one that is away isn't waited for.
-            hub.call(machineId, { op: "visit.profiles", app: app.id }).then(() => ({ busy: true }) as const)
+            hub
+              .call(machineId, { op: "visit.profiles", app: app.id })
+              .then(() => ({ busy: true as const, why: undefined }))
         ).catch(async (error: unknown) => {
           const why = whyNothing(error);
+          // Being asked is what wakes it.
+          if (why === "offline" && (await isWaking(machineId))) return { busy: true as const, why };
           if (why) await drop();
           // It may have opened with nobody to say so.
           else await end(eq(visits.id, id), "browser_gone");
@@ -415,8 +424,7 @@ export function createAppVisits({
     async tick() {
       const at = now();
       await removals.work();
-      const switchedOff = sql`exists (select 1 from machines m where m.id = ${visits.machineId}
-        and m.access is not null and coalesce((m.access->'tools'->>'apps')::boolean, false) = false)`;
+      const switchedOff = sql`exists (select 1 from machines m where m.id = ${visits.machineId} and ${switchedOffSql})`;
       const [some] = await db.select({ id: visits.id }).from(visits).where(eq(visits.isThere, true)).limit(1);
       if (!some) return;
       await end(and(isOpen, sql`not ${isApprovedSql}`), "taken_back");

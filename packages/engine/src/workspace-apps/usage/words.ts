@@ -39,6 +39,7 @@ const OTHER_CODES = [
   "navigation_stalled",
   "insecure_address",
   "element_not_found",
+  "field_masked",
   "visit_expired",
   "no_browser",
 ] as const;

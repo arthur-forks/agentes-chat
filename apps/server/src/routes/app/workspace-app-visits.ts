@@ -1,4 +1,4 @@
-import { appsOnComputer, browserComputers } from "@agenteschat/engine";
+import { appProfilesOn, appsOnComputer, browserComputers, deleteAppProfiles } from "@agenteschat/engine";
 import { createRoute, z } from "@hono/zod-openapi";
 import { type AppDeps, createAppRouter, errors, json, OrgParams, requireSession, security } from "./context";
 
@@ -8,9 +8,9 @@ export const AppComputer = z
     id: z.uuid(),
     name: z.string(),
     online: z.boolean(),
-    why: z.enum(["system", "old_runner", "switched_off"]).nullable().openapi({
+    why: z.enum(["old_runner", "switched_off"]).nullable().openapi({
       description:
-        "Why it opens no browser for apps. `system`: it runs each agent as its own user, where apps have none yet. `old_runner`: its agentes.chat has to be updated first. `switched_off`: whoever connected it lets no app.",
+        "Why it opens no browser for apps. `old_runner`: its agentes.chat has to be updated first. `switched_off`: whoever connected it lets no app.",
     }),
   })
   .openapi("WorkspaceAppComputer");
@@ -20,6 +20,7 @@ export function workspaceAppVisitsRoutes(deps: AppDeps) {
   const app = createAppRouter(deps);
   app.use("/organizations/*", requireSession(deps.auth));
   const tags = ["Workspace apps"];
+  const kept = { db: deps.db, hub: deps.extras?.sandbox?.machines?.hub };
 
   app.openapi(
     createRoute({
@@ -64,6 +65,66 @@ export function workspaceAppVisitsRoutes(deps: AppDeps) {
     async (c) => {
       const { machineId, orgId } = c.req.valid("param");
       return c.json({ apps: await appsOnComputer(deps.db, { orgId, userId: c.get("user").id }, machineId) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "get",
+      path: "/organizations/{orgId}/machines/{machineId}/workspace-app-profiles",
+      tags,
+      security,
+      summary: "The browser profiles that apps keep on a computer",
+      description:
+        "For whoever connected it, and whoever looks after the workspace's computers. None of one in system mode, where each app has a user of its own.",
+      request: { params: OrgParams.extend({ machineId: z.uuid() }) },
+      responses: {
+        200: json(
+          z.object({
+            apps: z.array(
+              z.object({
+                app: z.object({ id: z.uuid(), handle: z.string(), name: z.string() }),
+                profiles: z
+                  .array(z.object({ id: z.string(), usedAt: z.string(), bytes: z.number() }))
+                  .nullable()
+                  .openapi({ description: "The one used last first. Null: the computer is away, and only it knows." }),
+              }),
+            ),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { machineId, orgId } = c.req.valid("param");
+      return c.json({ apps: await appProfilesOn(kept, { orgId, userId: c.get("user").id }, machineId) }, 200);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "delete",
+      path: "/organizations/{orgId}/machines/{machineId}/workspace-app-profiles/{appId}",
+      tags,
+      security,
+      summary: "Deletes the browser profiles an app keeps on a computer, or one of them",
+      request: {
+        params: OrgParams.extend({ machineId: z.uuid(), appId: z.uuid() }),
+        query: z.object({ profile: z.string().max(100).optional().openapi({ description: "Left out: all of them" }) }),
+      },
+      responses: {
+        200: json(
+          z.object({
+            later: z.boolean().openapi({ description: "The computer is away: they go once it is back" }),
+          }),
+        ),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { machineId, orgId, appId } = c.req.valid("param");
+      const which = { app: appId, profile: c.req.valid("query").profile };
+      return c.json(await deleteAppProfiles(kept, { orgId, userId: c.get("user").id }, machineId, which), 200);
     },
   );
 

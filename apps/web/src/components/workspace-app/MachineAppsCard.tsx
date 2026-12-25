@@ -10,14 +10,14 @@ import "../browser/browser.css";
 
 /**
  * Whether Workspace apps open browsers on a person's own computer (ADR 0411 §2): off until whoever connected it turns it
- * on, once for every app the workspace approves for it, and under it those apps. Not where this server runs no apps, nor
- * where each agent is a user of its own, which has none for an app yet.
+ * on, once for every app the workspace approves for it, and under it those apps. Not where this server runs no apps, nor on
+ * the workspace's own computer, which has no owner to ask.
  */
 export function MachineAppsCard({ machine: m, onTurnOff }: { machine: Machine; onTurnOff: () => void }) {
   const { t, i18n } = useTranslation();
   const { org } = useOrg();
   const runsApps = useWorkspaceApps(org.id).data?.on === true;
-  const isServed = m.kind !== "managed" && m.mode !== "system" && Boolean(m.access);
+  const isServed = m.kind !== "managed" && Boolean(m.access);
   const shown = runsApps && isServed;
   const { data: apps = [] } = useAppsOnComputer(org.id, m.id, shown);
   if (!shown) return null;
