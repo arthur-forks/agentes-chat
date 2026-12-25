@@ -172,3 +172,26 @@ describe("while it goes on", () => {
     ]);
   });
 });
+
+test("the Building guide's own example keeps what the agent read, and leaves the rest to a person", async () => {
+  const guide = await Bun.file(new URL("../../app/skills/agents.md", import.meta.url)).text();
+  const [, index = ""] = /```ts\n([\s\S]*?)```/.exec(guide) ?? [];
+  const [, tables = ""] = /```sql\n([\s\S]*?)```/.exec(guide) ?? [];
+  app = await assignmentsApp(sandbox, { files: { "index.ts": index, "migrations/0001_leads.sql": tables } });
+  const seen: string[] = [];
+  app.answer(({ messages }) => {
+    seen.push(JSON.stringify(messages));
+    return handIn({ score: 90, why: "They asked for a price." });
+  });
+  await app.call("add", { text: "How much for two hundred boxes?" });
+  expect(await app.call("leads", {})).toMatchObject([{ state: "reading", score: null }]);
+  await app.settle();
+  expect(seen[0]).toContain("How much for two hundred boxes?");
+  await app.share({ isOn: false });
+  await app.call("add", { text: "Hello" });
+  await app.settle();
+  expect(await app.call("leads", {})).toMatchObject([
+    { state: "read", score: 90, why: "They asked for a price." },
+    { state: "by_hand", score: null, why: "unavailable" },
+  ]);
+});

@@ -34,6 +34,8 @@ import type { ToolDefinition } from "./types";
  * - `unattended` an integration app's message started (`fromApp`, ADR 0252): as one a routine's reading feeds, and
  *   besides the web (`PUBLIC_READS`) and the help pages every read, internal change and word elsewhere asks a person.
  *   It rings nobody (`call_person`), nor does an email's.
+ * - `unattended` that works on what a Workspace app gave it (`assignedTo`, ADR 0409 §12): the routine's rule held closer,
+ *   in a list of its own (`assigned-policy.ts`): it hands in an answer and speaks to nobody.
  * - `routine`: nothing that speaks for someone (reactions, GIFs and stickers, questions, reminders,
  *   routines, events, channels, secrets, permissions). It may come back to its own work (`follow_up`, `ROUTINE_RESUME`):
  *   blocked now, it resumes by itself where it reports, in a run that keeps its bounds. It reports through `hand_off`, whose message may carry a GIF
