@@ -60,7 +60,8 @@ async function take({ db, appDatabases }: AppAccountChangeDeps, app: AppRef, cha
   return { change: { ...mine, claim: mine.claim }, version, standing, jobId };
 }
 
-const isHeld = ({ id, claim }: AccountChange & { claim: string }) =>
+/** The try that took the change still has it. */
+const isTaken = ({ id, claim }: AccountChange & { claim: string }) =>
   and(eq(changes.id, id), eq(changes.claim, claim), isNull(changes.haltedAt));
 
 /** One job of the outbox. Throws only to be tried again as it is, with nothing counted. */
@@ -77,15 +78,15 @@ async function handle(deps: AppAccountChangeDeps, app: AppRef, { change, version
   const { id, account, key, state } = change;
   const tried = await tryHandler(deps, {
     names: { appId: app.id, account },
-    isHeld: async () => (await db.select({ id: changes.id }).from(changes).where(isHeld(change))).length > 0,
-    letGo: () => db.update(changes).set({ claim: null }).where(isHeld(change)),
+    isHeld: async () => (await db.select({ id: changes.id }).from(changes).where(isTaken(change))).length > 0,
+    letGo: () => db.update(changes).set({ claim: null }).where(isTaken(change)),
     call: (signal, ask) => callAppAccountChanged(deps, version, standing, { ...{ account, key, state, signal, ask } }),
   });
   const halted = await db.transaction(async (tx) => {
     if (!(await holdApp(tx, app))) return false;
     const now = deps.now?.() ?? new Date();
     const its = eq(changes.id, id);
-    const [held] = await tx.select().from(changes).where(isHeld(change)).for("update");
+    const [held] = await tx.select().from(changes).where(isTaken(change)).for("update");
     await jobDone(tx, jobId);
     if (!held) return false;
     if (!tried || tried.isPaused) {

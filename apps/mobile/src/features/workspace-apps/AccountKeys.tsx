@@ -1,4 +1,4 @@
-import { useAppAccountKeys, useDisconnectAppAccount, type WorkspaceAppAccount } from "@agenteschat/client";
+import { useAppAccountKeys, useDisconnectAppAccount, useSettled, type WorkspaceAppAccount } from "@agenteschat/client";
 import { errorText, isGone } from "@agenteschat/client/lib/errors";
 import {
   ACCOUNT_KEYS_SEARCHED_FROM,
@@ -7,7 +7,7 @@ import {
   accountLine,
   useAppAccount,
 } from "@agenteschat/client/lib/workspace-app-accounts";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button, EmptyState, GroupedList, GroupedRow, Refreshing, SearchField, SkeletonList, useToast } from "@/ui";
 import { router } from "@/ui/navigation";
@@ -18,8 +18,8 @@ import { More } from "./AppFiles";
 import { useAppName, useAppPageHref } from "./account-parts";
 
 /**
- * Many accounts of one kind that an app keeps by keys of its own (ADR 0408 §8), the web's dialog as a screen: those that
- * need reconnecting first, each signed in to again on the app's page, or disconnected. `app`: its id.
+ * Many accounts of one kind that an app keeps by keys of its own (ADR 0408 §7, §8): those that need reconnecting
+ * first, each signed in to again on the app's page, or disconnected. `app`: its id.
  */
 export function AccountKeysScreen({ app, account: name }: { app: string; account: string }) {
   const { t } = useTranslation();
@@ -45,12 +45,8 @@ function Keys({ app, account }: { app: { id: string; name: string }; account: Wo
   const orgId = useOrgId();
   const pageAt = useAppPageHref(app.id);
   const [typed, setTyped] = useState("");
-  const [find, setFind] = useState("");
-  // Asked for once the typing pauses.
-  useEffect(() => {
-    const timer = setTimeout(() => setFind(typed.trim()), 300);
-    return () => clearTimeout(timer);
-  }, [typed]);
+  // The list is asked for once the typing pauses.
+  const find = useSettled(typed, 300).trim();
   const list = useAppAccountKeys(orgId, app.id, account.account, find);
   const { mutate, isPending } = useDisconnectAppAccount(orgId, app.id);
   const keys = list.data?.pages.flatMap((page) => page.keys) ?? [];

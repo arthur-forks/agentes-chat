@@ -8,6 +8,7 @@ import {
   appActivity,
   changeAppAccess,
   decideReachRequest,
+  deleteWorkspaceApp,
   disconnectAppAccount,
   listAccountKeys,
   type ReachPieceView,
@@ -183,4 +184,45 @@ describe("a service that doesn't answer the log-out", () => {
     expect(await h.call("numbers")).toEqual([]);
     expect((await appActivity(h.deps, h.asking)).needs.rows).toEqual([]);
   });
+
+  test("is paired again as another phone: the one before is signed out first, and the new one stays", async () => {
+    await pair("sales", "+1 555 0100");
+    service.answers(false);
+    await disconnectAppAccount(h.deps, h.asking, "phone", "sales");
+    await h.settle();
+    // Nobody is connected by it, so the page offers to pair it, though it is still signed in there.
+    expect(await shown("sales")).toMatchObject({ paired: false, phone: null });
+    service.answers(true);
+    await pair("sales", "+1 555 0199");
+    expect(service.loggedOut).toEqual(["+1 555 0100"]);
+    expect([...service.signedIn.values()]).toEqual(["+1 555 0199"]);
+    expect(await h.account("sales")).toMatchObject({ connectedAs: "+1 555 0199", broken: null });
+    expect(await h.changesLeft()).toEqual([]);
+  });
+});
+
+test("a phone paired again before its log-out was told stays, with the one before signed out", async () => {
+  await pair("sales", "+1 555 0100");
+  await disconnectAppAccount(h.deps, h.asking, "phone", "sales");
+  // The service fails for a moment and the copy starts anew, before the app hears that somebody disconnected the phone.
+  service.answers(false);
+  await h.down("sales");
+  service.answers(true);
+  await h.after(2000);
+  await h.until(async () => (await shown("sales")).code, "a code");
+  expect(service.loggedOut).toEqual(["+1 555 0100"]);
+  service.scan((await shown("sales")).code, "+1 555 0100");
+  await h.until(async () => (await h.account("sales"))?.broken === null, "the sign-in");
+  await h.settle();
+  expect(await h.changesLeft()).toEqual([]);
+  expect(await shown("sales")).toMatchObject({ paired: true });
+  expect((await h.row("sales")).stoppedAt).toBeNull();
+  expect(service.signedIn.size).toBe(1);
+});
+
+test("deleting the app signs its phones out, which stops their Listener first as ever", async () => {
+  await pair("sales", "+1 555 0100");
+  await pair("support", "+1 555 0101");
+  expect(await deleteWorkspaceApp(h.deps as never, h.asking)).toEqual({ notLoggedOut: [] });
+  expect(service.loggedOut.sort()).toEqual(["+1 555 0100", "+1 555 0101"]);
 });

@@ -89,10 +89,14 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
   const its = (app: AppRef, { name, key }: KeyRef) =>
     and(eq(listeners.appId, app.id), eq(listeners.orgId, app.orgId), eq(listeners.name, name), eq(listeners.key, key));
 
-  /** Runs `change` with the app held, where its live Version has the Listener. */
-  const onApp = (app: AppRef, which: KeyRef, change: (tx: Transaction) => Promise<void>) =>
+  /**
+   * Runs `change` with the app held, where its live Version has the Listener. `ends`: it only ends what runs, and nothing of
+   * an Archived app does, whose code is still asked to log out as it is deleted.
+   */
+  const onApp = (app: AppRef, which: KeyRef, change: (tx: Transaction) => Promise<void>, ends = false) =>
     db.transaction(async (tx) => {
       const held = await holdApp(tx, app);
+      if (ends && held?.pause === "archived") return;
       if (!held || held.pause) throw refusal("paused", { reason: held?.pause ?? "archived" });
       const live = await liveVersion(tx, app);
       // The code that asks is of a Version that has it, and another is live.
@@ -117,8 +121,8 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
       await enqueueAppChanged(tx, app);
     });
 
-  const stop = (app: AppRef, which: KeyRef) =>
-    onApp(app, which, async (tx) => {
+  const stop = (app: AppRef, which: KeyRef) => {
+    const end = async (tx: Transaction) => {
       const row = await lockKey(tx, app, which);
       if (!row || !isWanted(row)) return;
       await tx
@@ -126,7 +130,9 @@ export function createAppListenerDoor(deps: AppListenerDoorDeps): AppListenerDoo
         .set({ stoppedAt: await clock(deps, tx), stoppedBy: "app", stopReason: null, dueAt: null })
         .where(eq(listeners.id, row.id));
       await enqueueAppChanged(tx, app);
-    });
+    };
+    return onApp(app, which, end, true);
+  };
 
   /** Hands a message to a copy of this process. */
   const sendHere = async (mailbox: Mailbox | undefined, message: string): Promise<Settled> => {

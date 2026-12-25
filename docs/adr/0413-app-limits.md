@@ -505,6 +505,9 @@ with a handler of 50 ms and in 17 with one of a second. The other rows are chose
 | What an app says of an account, or as whom it is connected | 300 characters |
 | A Vault item's use by one app toward one host is written down | once in 10 minutes |
 | App accounts | 5,000 per app, 2,000 in one collection |
+| The key an app gives one of a collection | 200 characters |
+| Accounts of a collection on one page of its list | 50 |
+| Changes of its accounts that one app is told of at once | 10, one at a time for each account |
 | A field of an App account | 16 KB |
 | A certificate file | 64 KB |
 | Signing calls per app | 600 a minute |

@@ -4,7 +4,7 @@
  * calls `settlePointers` too, so that whoever connected the account hears of it at once and not from a call that fails.
  */
 import { and, type Executor, eq, isNotNull, isNull, type SQL, schema, sql } from "@agenteschat/db";
-import { noteChange } from "../account-changes/state";
+import { holdAppsOf, noteChange } from "../account-changes/state";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { holdCopy } from "../listeners/holds";
@@ -81,6 +81,7 @@ export async function breakAccount(
   why: AccountBreak,
   said: string | null = null,
 ): Promise<boolean> {
+  await holdAppsOf(tx, [app.id]);
   await holdCopy(tx, app);
   const [broken] = await tx
     .update(accounts)
@@ -95,6 +96,7 @@ export async function breakAccount(
 
 /** What was wrong is over by itself: the account works again as it was connected. */
 export async function mendAccount(tx: Executor, app: AppRef, { id }: { id: string }): Promise<void> {
+  await holdAppsOf(tx, [app.id]);
   const [mended] = await tx
     .update(accounts)
     .set({ broken: null, brokenAt: null, brokenSaid: null })

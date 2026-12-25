@@ -125,12 +125,28 @@ instance. There the code itself signs in, on the app's own page, and keeps what 
 works. This is a whole app, which pairs the team's phones and keeps a Listener (`listeners.md`) for each:
 
 ```ts index.ts
-import { account, AppError, defineApp, held, listener, mutation, query, z } from "@agenteschat/app";
+import { account, AppError, type Ctx, defineApp, held, listener, mutation, query, z } from "@agenteschat/app";
 
 const API = "https://phones.example.com";
 const Pairing = z.object({ id: z.string(), code: z.string() });
 const Phone = z.object({ id: z.string(), code: z.string().nullable(), phone: z.string().nullable(), paired: z.boolean() });
 const Paired = z.object({ paired: z.boolean(), token: z.string().optional(), phone: z.string().optional() });
+
+/** Signs a phone out at the service, if it is signed in there. Throws where the service didn't do it. */
+async function signOut(ctx: Ctx, id: string) {
+  const { rows } = await ctx.sql.exec<{ token: string | null }>("select token from phones where id = $1", id);
+  const token = rows[0]?.token;
+  if (!token) return;
+  const answer = await fetch(`${API}/logout?token=${token}`, { method: "POST" });
+  // 401: it is signed out there already. After anything else the token stays, for the next try.
+  if (!answer.ok && answer.status !== 401) {
+    throw new AppError("still_signed_in", `The service answered ${answer.status}`);
+  }
+  await ctx.sql.exec("update phones set token = null where id = $1", id);
+}
+
+/** Whether people see it as an account of the app: from `connected` until somebody disconnects it. */
+const isOurs = async (ctx: Ctx, id: string) => (await ctx.accounts.phone.list()).some(({ key }) => key === id);
 
 const phone = account({
   scope: "app",
@@ -141,16 +157,12 @@ const phone = account({
   reconnectAt: "/phones",
   onChange: async (ctx, { key, state }) => {
     if (state !== "disconnected" && state !== "removed") return;
+    // Paired again meanwhile: the copy that did it signed the one before out.
+    if (await isOurs(ctx, key)) return;
     await ctx.listeners.line.stop(key);
-    const { rows } = await ctx.sql.exec<{ token: string | null }>("select token from phones where id = $1", key);
-    const token = rows[0]?.token;
-    if (token) {
-      const answer = await fetch(`${API}/logout?token=${token}`, { method: "POST" });
-      // 401: it is signed out there already. Anything else is told again, and the row still has the token for it.
-      if (!answer.ok && answer.status !== 401) {
-        throw new AppError("still_signed_in", `The service answered ${answer.status}`);
-      }
-    }
+    // The page says so at once, whatever the service answers.
+    await ctx.sql.exec("update phones set phone = null where id = $1", key);
+    await signOut(ctx, key);
     await ctx.sql.exec("delete from phones where id = $1", key);
   },
 });
@@ -163,6 +175,8 @@ export default defineApp({
   listeners: {
     // One copy for each phone. `run.key` is the name somebody gave it, and the account's key too.
     line: listener({ keyed: true }, async (ctx, run) => {
+      // One that somebody disconnected while the service didn't answer, or that was cut off before it said `connected`.
+      if (!(await isOurs(ctx, run.key))) await signOut(ctx, run.key);
       const { rows } = await ctx.sql.exec<{ token: string | null }>("select token from phones where id = $1", run.key);
       let token = rows[0]?.token;
       while (!token && !run.signal.aborted) {
@@ -178,7 +192,7 @@ export default defineApp({
             token = now.token;
             // Kept first: what isn't kept can't be signed out.
             const kept = "update phones set token = $1, phone = $2, code = null where id = $3";
-            await ctx.sql.exec(kept, token, now.phone ?? null, run.key);
+            await ctx.sql.exec(kept, token, now.phone ?? run.key, run.key);
             await ctx.accounts.phone.connected(run.key, { as: now.phone ?? run.key });
           } else await new Promise((done) => setTimeout(done, 1000));
         }
@@ -189,7 +203,7 @@ export default defineApp({
         if (answer.status === 401) {
           // Somebody took it off the phone. Trying again can't help, a person can.
           const why = "The phone was removed from the service";
-          await ctx.sql.exec("update phones set token = null where id = $1", run.key);
+          await ctx.sql.exec("update phones set token = null, phone = null where id = $1", run.key);
           await ctx.accounts.phone.needsReconnect(run.key, why);
           return run.stop(why);
         }
@@ -204,7 +218,7 @@ export default defineApp({
     numbers: query(
       { description: "The team's phones, and whether each is paired", input: z.object({}), output: z.array(Phone) },
       async (ctx) => {
-        const text = "select id, code, phone, token is not null as paired from phones order by id";
+        const text = "select id, code, phone, phone is not null as paired from phones order by id";
         return (await ctx.sql.exec<z.infer<typeof Phone>>(text)).rows;
       },
     ),
@@ -274,15 +288,18 @@ export default function PhonesPage() {
   `many` there is one, and none of these takes a key. With `scope: "person"` each person has their own, once they said on
   the card that the app may hold it, and can't have `many`.
 - `get(key)` gives no field, as the code has them. It is refused as in "When there is none", so ask it before you use a
-  sign-in.
+  sign-in, or see in `list()` whether it is still there, as the Listener above does before it uses a token it finds.
 
 **`onChange` is where the app signs out.** It hears `{ key, state }` of any account, whatever its `auth`, with nobody
-there: `connected`, `replaced` (connected again with other fields), `disconnected` (a person did), `removed` (your
-`remove`, or the person left) and `needs_reconnect`. Of each person's own, `key` is their id.
+there: `connected`, `replaced` (connected again, as another or with other fields), `needs_reconnect`, and two that both say
+it is gone: `disconnected`, and `removed` for one of many, for a person who left and as the app is deleted. Of each person's
+own, `key` is their id.
 
 - For one that is `disconnected` or `removed`, do these in this order: stop what uses it, sign out at the service, delete
   your rows. For people it is gone the moment they pressed, so nothing else will ever do it.
 - It is told at least once, and in order for each key. So make it safe to run twice: signed out already is no failure.
+- What failed is told no more once something else became of the same account, such as a person who paired it again. So keep
+  the old sign-in until it is signed out, and see to that before you make a new one.
 - Throw when the service didn't do it. It is tried 5 times in all, each a while after the last, and then waits for a person
   on the app's "Manage" page, who has it told again or lets it go.
 - When the app is deleted, each account that is still there hears `removed`, with a minute for all of them.

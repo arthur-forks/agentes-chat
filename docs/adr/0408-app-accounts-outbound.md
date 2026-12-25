@@ -138,7 +138,8 @@
   (`workspace_app_listeners.started_by_user_id`), and that is who `tell.ts` tells. Its approval is a word of its own on the
   request, and an account that turns `held` is asked for again. Nobody fills one in: `workspace_app.account_on_page`, and
   Connect opens the app at the definition's `reconnectAt`, on the web `apps/web/src/hooks/useOpenAppPage.ts`. A collection's
-  accounts are listed, searched and disconnected by key in `AccountKeys.tsx` of both apps. An `onChange` of any kind of
+  accounts are listed, searched and disconnected by key on a page of their own, `AccountKeysPage.tsx` on the web and
+  `AccountKeys.tsx` on the phone. An `onChange` of any kind of
   account is `packages/engine/src/workspace-apps/account-changes/`: a change is noted in the transaction that makes it
   (`noteChange` in `state.ts`, table `workspace_app_account_changes`), told by the job of `line.ts` and `run.ts` with the
   tries of a webhook's kept call, and once Halted decided on by a person (`decide.ts`, `halted.ts`). A deleted app's is told

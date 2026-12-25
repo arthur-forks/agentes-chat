@@ -26,7 +26,7 @@ const meta = {
       files: [
         "components/workspace-app/AppAccounts.tsx",
         "components/workspace-app/ConnectAccount.tsx",
-        "components/workspace-app/AccountKeys.tsx",
+        "components/workspace-app/AccountKeysPage.tsx",
       ],
     },
   },
@@ -287,33 +287,40 @@ const REGIONS = Array.from({ length: 120 }, (_, n) =>
     ...(n < 2 ? { why: "app", said: worst.said } : {}),
   }),
 );
-/** The list of the ones it signed in to by keys of its own, over the row that stands for them all. */
-const lists = async () => {
-  await opens();
-  await found('[role="dialog"] .ac-setrow');
+/** The page of the ones it signed in to by keys of its own, which the row that stands for them all leads to. */
+const listed = (
+  keys: Parameters<typeof fakeManyAccounts>[0],
+  { name = "Orders", over = {}, play }: { name?: string; over?: Partial<WorkspaceAppAccount>; play?: Play } = {},
+): StoryObj => {
+  const app = { id: "app-orders", handle: "orders", name };
+  return screen(`/org/${ORG_ID}/app-manage/orders/accounts/${over.account ?? "phone"}`, {
+    state: (s: FakeState): FakeState => ({
+      ...s,
+      appTools: [fakeAppTools({ app })],
+      appAccesses: [fakeAppAccess({ app: { ...app, draft: false }, ...fakeManyAccounts(keys, over) })],
+    }),
+    play: play ?? (async () => void (await found(".page .ac-setrow"))),
+  });
 };
+type Play = () => Promise<void>;
 export const Many = at([], { access: fakeManyAccounts(PHONES) });
-export const ManyListed = at([], { access: fakeManyAccounts(PHONES), play: lists });
-export const ManyListedWorstCase = at([], {
-  name: LONG,
-  access: fakeManyAccounts(REGIONS, { account: SERVICE, hosts: FAR }),
-  play: lists,
-});
+export const ManyListed = listed(PHONES);
+export const ManyListedWorstCase = listed(REGIONS, { name: LONG, over: { account: SERVICE, hosts: FAR } });
+/** Everything it had was disconnected. */
+export const NoneLeft = listed([], { play: async () => void (await found(".page .ac-empty")) });
 /** A search that finds none of them. */
-export const ManyNotFound = at([], {
-  access: fakeManyAccounts(REGIONS),
+export const ManyNotFound = listed(REGIONS, {
   play: async () => {
-    await lists();
-    await type(0, "no such phone");
-    await found('[role="dialog"] .ac-empty');
+    fireEvent.change(await found<HTMLInputElement>('.page input[type="search"], .page input'), {
+      target: { value: "no such phone" },
+    });
+    await found(".page .ac-empty");
   },
 });
 /** Asked before one of them is disconnected. */
-export const ManyDisconnecting = at([], {
-  access: fakeManyAccounts(PHONES),
+export const ManyDisconnecting = listed(PHONES, {
   play: async () => {
-    await lists();
-    await press('[role="dialog"] .ac-setrow .ac-btn', -1);
+    await press(".page .ac-setrow .ac-btn", -1);
     await found('[role="dialog"] .ac-btn--danger');
   },
 });

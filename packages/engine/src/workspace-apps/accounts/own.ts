@@ -19,7 +19,7 @@ import {
   type Transaction,
 } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
-import { noteChange } from "../account-changes/state";
+import { holdAppsOf, noteChange } from "../account-changes/state";
 import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { appLevelSql, isThereSql } from "../seen";
@@ -220,10 +220,13 @@ export async function dropOwn(
   by: string | null,
   why?: "left" | "closed" | "reach",
 ): Promise<AccountRow[]> {
-  const gone = await tx
-    .delete(accounts)
-    .where(and(isNotNull(accounts.personUserId), which))
-    .returning();
+  const theirs = and(isNotNull(accounts.personUserId), which);
+  const from = await tx.selectDistinct({ appId: accounts.appId }).from(accounts).where(theirs);
+  await holdAppsOf(
+    tx,
+    from.map(({ appId }) => appId),
+  );
+  const gone = await tx.delete(accounts).where(theirs).returning();
   if (gone.length === 0) return gone;
   const apps = await tx
     .select()

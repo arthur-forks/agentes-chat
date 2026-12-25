@@ -295,7 +295,8 @@ export type Auth<F extends Fields> =
   | { auth: "held"; fields: F };
 export type AccountState = "connected" | "replaced" | "disconnected" | "removed" | "needs_reconnect";
 /**
- * What became of an account. `key`: the app's own, of one of many; of each person's own, that person's id. Empty for the one
+ * What became of an account. `disconnected` and `removed` both say it is gone, the second of one of many, of a person who
+ * left and of an app that is deleted. `key`: the app's own, of one of many; of each person's own, that person's id. Empty for the one
  * the workspace shares.
  */
 export interface AccountChange {

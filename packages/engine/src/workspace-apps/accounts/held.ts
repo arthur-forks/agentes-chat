@@ -19,6 +19,7 @@ import {
   isNull,
   type SQL,
   schema,
+  sql,
   type Transaction,
 } from "@agenteschat/db";
 import { recordAudit } from "../../audit";
@@ -28,6 +29,7 @@ import { enqueueAppChanged } from "../database/changes";
 import type { AppRef } from "../database/records";
 import { holdApp, lockAccounts } from "../executions/state";
 import { listeners, oneLine } from "../listeners/state";
+import { isThereSql } from "../seen";
 import {
   accountsToApprove,
   approvedAccounts,
@@ -71,6 +73,11 @@ export const heldOf = ({ accounts: declared }: Pick<AccountsAsking, "accounts">,
 /** A key its code may give one of a collection: what people read of it on the app's manage page. */
 const isKey = (key: string | undefined): key is string =>
   key !== undefined && key.trim() !== "" && key.length <= APP_ACCOUNT_KEY_CHARS && !key.includes("\0");
+
+/** Over the accounts: a deleted app has none, though its code still runs once to log out of them. */
+const isKeptSql = sql`exists (select 1 from ${workspaceApps} where ${workspaceApps.id} = ${accounts.appId} and ${isThereSql})`;
+/** Over them: the person lent it, and for a call like this one. */
+const isLentFor = (caller: AppCaller) => and(isLentNowSql, presentIn(caller) ? undefined : eq(accounts.away, true));
 
 interface Which {
   /** Whose own. Null: the workspace shares it. */
@@ -176,12 +183,11 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       const declared = heldOf(asking, account);
       if (!declared) throw refusal("not_bound", { what: account });
       const { its, person } = whichOf(app, asking, declared, asked);
-      const isLent = and(isLentNowSql, presentIn(asking.caller) ? undefined : eq(accounts.away, true));
       const [row] = (await isApproved(db, app, account, declared))
         ? await db
             .select()
             .from(accounts)
-            .where(and(its, person ? isLent : undefined))
+            .where(and(its, isKeptSql, person ? isLentFor(asking.caller) : undefined))
         : [];
       if (!row) throw person ? refusal("not_lent", notLent(account)) : refusal("not_bound", { what: account });
       if (row.broken) throw refusal("needs_reconnect", { what: account, reason: row.broken });
@@ -195,9 +201,7 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       await writing(app, asking, asked, async (tx, declared, { its, key, person }) => {
         if (!(await isApproved(tx, app, account, declared))) throw refusal("not_bound", { what: account });
         const by = person ?? (await connecterOf(tx, app, asking.caller));
-        const lent = person
-          ? and(isLentNowSql, presentIn(asking.caller) ? undefined : eq(accounts.away, true))
-          : undefined;
+        const lent = person ? isLentFor(asking.caller) : undefined;
         const [row] = await tx.select().from(accounts).where(and(its, lent)).for("update");
         // They never said the app may hold one of theirs, or not while they are away.
         if (person && !row) throw refusal("not_lent", notLent(account));
@@ -236,7 +240,7 @@ export function createHeldAccounts({ db, words }: HeldDeps) {
       const rows = await db
         .select({ key: accounts.key, broken: accounts.broken })
         .from(accounts)
-        .where(and(eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId)))
+        .where(and(eq(accounts.appId, app.id), eq(accounts.account, account), isNull(accounts.personUserId), isKeptSql))
         .orderBy(asc(accounts.key))
         .limit(APP_ACCOUNTS_IN_ONE);
       return rows.map(({ key, broken }) => ({ key, state: broken ? "needs_reconnect" : "connected" }));

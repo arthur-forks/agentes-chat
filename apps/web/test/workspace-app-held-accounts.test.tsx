@@ -56,6 +56,10 @@ const press = async (name: string | RegExp, at: At = screen()) => {
   await act(async () => fireEvent.click(at.getByRole("button", { name })));
   await settle(6);
 };
+const follow = async (name: string) => {
+  await act(async () => fireEvent.click(screen().getByRole("link", { name })));
+  await settle(8);
+};
 const HELD = /Este app mantém o próprio login em phones\.example\.com, e o código dele pode ler/;
 const own = (over: Partial<WorkspaceAppAccount> = {}) =>
   fakeHeldAccount({
@@ -110,28 +114,28 @@ describe("many of a kind", () => {
   test("are counted in one row, and listed with the one to reconnect on the app's page", async () => {
     const { at } = await list();
     expect(screen().getByText(/11 conectadas · 1 precisa reconectar/)).toBeTruthy();
-    await press("Ver todas: phone");
-    expect(dialog().getByText(/The phone was removed/)).toBeTruthy();
-    expect(dialog().getAllByRole("button", { name: /^Reconectar: / })).toHaveLength(1);
-    await press("Reconectar: +55 11 5555 1000", dialog());
+    await follow("Ver todas: phone");
+    expect(screen().getByText(/The phone was removed/)).toBeTruthy();
+    expect(screen().getAllByRole("button", { name: /^Reconectar: / })).toHaveLength(1);
+    await press("Reconectar: +55 11 5555 1000");
     expect(at()).toBe("/apps/orders/phones");
   });
 
   test("one is found by its name and disconnected alone, after what that does", async () => {
     const { calls } = await list();
-    await press("Ver todas: phone");
+    await follow("Ver todas: phone");
     await act(async () =>
-      fireEvent.change(dialog().getByRole("searchbox", { name: "Buscar por nome" }), { target: { value: "phone-7" } }),
+      fireEvent.change(screen().getByRole("searchbox", { name: "Buscar por nome" }), { target: { value: "phone-7" } }),
     );
     await act(() => new Promise((done) => setTimeout(done, 350)));
     await settle(6);
-    expect(dialog().getAllByRole("button", { name: /^Desconectar: / })).toHaveLength(1);
-    await press("Desconectar: +55 11 5555 1006", dialog());
+    expect(screen().getAllByRole("button", { name: /^Desconectar: / })).toHaveLength(1);
+    await press("Desconectar: +55 11 5555 1006");
     expect(screen().getByRole("dialog", { name: "Desconectar +55 11 5555 1006?" })).toBeTruthy();
     await press("Desconectar", dialog());
     expect(calls("disconnectAccount")).toEqual([["phone", "phone-7"]]);
     // The list is there again, without it.
-    expect(dialog().getByText("Nenhuma tem esse nome.")).toBeTruthy();
+    expect(screen().getByText("Nenhuma tem esse nome.")).toBeTruthy();
   });
 });
 

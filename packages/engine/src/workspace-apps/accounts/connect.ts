@@ -58,6 +58,7 @@ import {
   declaredAccounts,
   fieldsOf,
   heldAs,
+  isHeld,
   isOwn,
   isServed,
   readsField,
@@ -295,8 +296,7 @@ export async function listAppAccounts(
       isApproved &&
       !app.archivedAt &&
       isServed(one as DeclaredAccount) &&
-      // It is done on the app's own page, which is for whoever the app is open to.
-      (one?.auth !== "held" || reader.level !== null);
+      reachesIts(one, reader);
     return {
       account: name,
       own: isIts
@@ -320,7 +320,7 @@ export async function listAppAccounts(
       // One that works is another person's to replace, though the reader owns the app.
       // Nor is one that is signed in to on a page of an app that isn't open to them.
       ask:
-        isIts || (may.connect && !(one?.auth === "held" && reader.level === null))
+        isIts || (may.connect && reachesIts(one, reader))
           ? null
           : reader.owner?.id === asking.userId
             ? (found?.by ?? null)
@@ -332,10 +332,10 @@ export async function listAppAccounts(
             manager,
           }
         : null,
-      held: one?.auth === "held" ? { at: one.reconnectAt ?? null } : null,
+      held: one && isHeld(one) ? { at: one.reconnectAt ?? null } : null,
       many: isMany ? { total, broken } : null,
       form:
-        mayConnect && one && !isMany && (one.auth !== "held" || isIts)
+        mayConnect && one && !isMany && (!isHeld(one) || isIts)
           ? {
               over: row?.revision ?? null,
               // What the service gives is nobody's to type.
@@ -355,6 +355,10 @@ export async function listAppAccounts(
     };
   });
 }
+
+/** Whether the reader could do it where it is connected: one the app signs in to by itself is made on its own page. */
+const reachesIts = (one: Pick<DeclaredAccount, "auth"> | undefined, { level }: Pick<Reader, "level">) =>
+  !one || !isHeld(one) || level !== null;
 
 /** One account of a collection, as whoever may know of it reads it. */
 export type AccountOfKey = Pick<
@@ -379,7 +383,7 @@ export async function listAccountKeys(
   { search = "", after }: { search?: string; after?: string } = {},
 ): Promise<AppAccountKeys> {
   const reader = await reading(db, asking);
-  const { app, membership, level } = reader;
+  const { app, membership } = reader;
   const version = await versionToAsk(db, app);
   const declared =
     version && Object.hasOwn(version.declaration.accounts, account) ? version.declaration.accounts[account] : undefined;
@@ -388,7 +392,7 @@ export async function listAccountKeys(
     !app.archivedAt &&
     isServed(declared) &&
     isApprovedNow(account, declared, await approvedAccounts(db, app.id)) &&
-    (declared.auth !== "held" || level !== null);
+    reachesIts(declared, reader);
   // Those that work come after every one that doesn't.
   const place = sql<string>`case when ${accounts.broken} is null then '1' else '0' end || ${accounts.key}`;
   const words = `%${escapeLike(search.trim())}%`;
@@ -537,7 +541,7 @@ export async function connectAppAccount(
   const { orgId, userId } = asking;
   const { reader, version, declared, row } = await toConnect(db, asking, account, given.over);
   const app = { id: reader.app.id, orgId };
-  if (declared.auth === "held") {
+  if (isHeld(declared)) {
     await letHold(deps, asking, account, { over: given.over, lends: given.lends ?? null });
     return null;
   }
@@ -664,7 +668,7 @@ async function letHold(
     const { declared, row } = await toConnect(tx, asking, account, over);
     if (!isOwn(declared))
       throw new ConflictError("The app signs in to this account on its own page", "workspace_app.account_on_page");
-    if (declared.auth !== "held" || !lends || row) throw changedMeanwhile();
+    if (!isHeld(declared) || !lends || row) throw changedMeanwhile();
     await checkRoom(tx, app.id);
     const agreedHosts = agreed(declared, lends, undefined);
     await tx.insert(accounts).values({

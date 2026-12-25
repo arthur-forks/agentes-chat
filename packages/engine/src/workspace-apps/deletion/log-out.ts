@@ -7,7 +7,7 @@ import { APP_LOG_OUT_MS } from "@agenteschat/adapters";
 import { and, type Executor, eq, inArray, schema } from "@agenteschat/db";
 import { mapInBatches } from "../../batches";
 import { changes, hears, keyForCode } from "../account-changes/state";
-import type { DeclaredAccount } from "../accounts/approved";
+import { type DeclaredAccount, isHeld } from "../accounts/approved";
 import { type AppCallDeps, callAppAccountChanged } from "../call";
 import { liveVersion } from "../executions/state";
 import { type AppVersion, versionOf } from "../versions";
@@ -81,7 +81,7 @@ export async function signedInAt(
       if (appId !== id) return [];
       if (signIn) return [new URL(signIn.authorizationUrl).hostname];
       const its = Object.hasOwn(declared, account) ? declared[account] : undefined;
-      return its && (its.onChange || its.auth === "held") ? its.hosts : [];
+      return its && (its.onChange || isHeld(its)) ? its.hosts : [];
     });
   return new Map(apps.map(({ id, accounts }) => [id, sorted(at(id, accounts ?? {}))]));
 }
