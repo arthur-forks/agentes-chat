@@ -28,6 +28,8 @@ import { logOutsOf, runLogOuts, servicesOf } from "./log-out";
 
 export { APP_DELETE_JOB, type AppErasureDeps, enqueueLeftAppDeletions, eraseApp, runAppDeletion } from "./erase";
 
+import { endVisits, visits } from "../visits/state";
+
 const { outbox, workspaceApps } = schema;
 
 type App = typeof workspaceApps.$inferSelect;
@@ -51,6 +53,7 @@ async function markDeleted(tx: Transaction, app: App, logsOutMs: number): Promis
     })
     .where(eq(workspaceApps.id, app.id));
   await endAssignments(tx, eq(assignments.appId, app.id), { state: "stopped", why: "archived" }, new Date());
+  await endVisits(tx, eq(visits.appId, app.id), "stopped", new Date());
   await enqueueAppChanged(tx, app, { state: true });
 }
 
@@ -96,6 +99,8 @@ export async function deleteWorkspaceApp(deps: AppDeletionDeps, asking: Asking):
   });
   await gone(deps, app);
   await appSandbox.endApp(app.id);
+  // While their rows are there to say where: what is left open for want of an answer, its computer closes by itself.
+  await deps.executions?.visits?.tick();
   if (!leaving) return { notLoggedOut: [] };
   const { version, logOuts } = leaving;
   if (isHeld) return { notLoggedOut: servicesOf(logOuts) };

@@ -49,6 +49,7 @@ export interface PersonNeed extends Label {
 }
 export interface BrowserNeed extends Label {
   need: "browser";
+  /** The hosts its pages may be on, by name: `"portal.example.com"`, or `"*.example.com"` for whatever is under it. */
   sites: string[];
 }
 /** The files of a folder of the Drive, or the ones shared with everyone, as whoever approves it chooses. */
@@ -230,40 +231,54 @@ export interface DirectoryHandle {
   list(): Promise<{ id: string; name: string }[]>;
 }
 
-/** An element of a page: a selector, or its role and name. */
+/** An element of a page: a CSS selector, or its role with its exact name. The first one that shows is meant. */
 export type Target = string | { role: string; name: string };
-export interface VisitFile {
-  name: string;
-  size: number;
-  file: FileRef;
+/** This server has none of it yet: a later version of it does. */
+export interface NotServedYet {
+  readonly notServedYet: unique symbol;
 }
-/** One session in which the app's code drives a browser. */
+/**
+ * One session in which the app's code drives a browser: a full browser, held to the sites of its Need, over https alone. Its
+ * verbs type and click as a person does. An element that isn't there yet is waited for, 10 seconds.
+ */
 export interface Visit {
   goto(url: string): Promise<void>;
   click(target: Target): Promise<void>;
-  fill(target: Target, value: string): Promise<void>;
-  /** Types a field of the Visit's account, which the code never sees. */
-  fillSecret(target: Target, field: string): Promise<void>;
+  /** Puts this in the field in place of what it held. */
+  fill(target: Target, text: string): Promise<void>;
+  /** Chooses in a list by an option's value or its words. */
   select(target: Target, value: string): Promise<void>;
+  /** One key where the page's focus is: `"Enter"`, `"Tab"`, `"Shift+Tab"`. */
   press(key: string): Promise<void>;
+  /** Until it shows, at most 5 minutes. */
   waitFor(target: Target, options?: { timeout?: Duration }): Promise<void>;
   text(target: Target): Promise<string>;
   attr(target: Target, name: string): Promise<string | null>;
-  all(target: string): Promise<{ rows: string[]; cut: boolean }>;
-  html(): Promise<string>;
-  screenshot(): Promise<VisitFile>;
-  pdf(): Promise<VisitFile>;
-  upload(target: Target, path: string): Promise<void>;
-  download(target: Target): Promise<VisitFile>;
-  /** Leaves it open and gives the handle a later Step resumes it with. */
+  /** Every match, with its text and the attributes named. `cut`: there were more than 1,000, or than 256 KB of them. */
+  all(
+    target: Target,
+    options?: { attributes?: string[] },
+  ): Promise<{ rows: { text: string; attributes: Record<string, string | null> }[]; cut: boolean }>;
+  /** An element's markup, without its scripts and frames. */
+  html(target: Target): Promise<string>;
+  /** Leaves it open past its Step, 10 minutes, and gives the handle a later Step resumes it with. */
   keep(): Promise<string>;
+  /** Closes it now. It closes by itself as its Step ends, unless it was kept. */
   close(): Promise<void>;
-  handTo(need: string, options: { doing: string }): Promise<void>;
+  /** Types a field of the Visit's account, which the code never sees. */
+  fillSecret: NotServedYet;
+  screenshot: NotServedYet;
+  pdf: NotServedYet;
+  upload: NotServedYet;
+  download: NotServedYet;
+  handTo: NotServedYet;
 }
+/** A browser on the computer that whoever approved the app chose, for a Step of a Durable function. */
 export interface BrowserHandle {
-  open(options?: { profile?: string; account?: string | [account: string, key: string] }): Promise<Visit>;
+  /** A fresh browser, with nobody signed in anywhere. */
+  open(options?: { profile?: NotServedYet; account?: NotServedYet }): Promise<Visit>;
   resume(handle: string): Promise<Visit>;
-  deleteProfile(key: string): Promise<void>;
+  deleteProfile: NotServedYet;
 }
 
 // App accounts: credentials for an outside service, kept by the platform.

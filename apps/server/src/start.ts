@@ -818,6 +818,7 @@ async function boot(
     appAssignments: engine.appAssignments,
     appWebhooks: engine.appWebhooks,
     appSchedules: engine.appSchedules,
+    appVisits: engine.appVisits,
     appMessages: engine.appMessages,
     appAccountChanges: engine.appAccountChanges,
     appListeners: engine.appListeners,

@@ -20,11 +20,13 @@ import {
   APP_SIGN_IN_SCOPES,
   APP_SIGN_IN_URL_CHARS,
   APP_TOOLS,
+  APP_VISIT_SITES,
   APP_WEBHOOK_BODY_BYTES,
   APP_WEBHOOK_BODY_MAX_BYTES,
   APP_WEBHOOKS,
 } from "../../app-guards";
 import { nextCronTime, parseCron } from "../../cron";
+import { isVisitSite } from "../../visits";
 import { readAppHost } from "../hosts";
 import type { AppBuildProblem } from "../protocol";
 
@@ -104,6 +106,13 @@ function hostAsRead(given: string, ctx: z.RefinementCtx): string {
   ctx.addIssue({ code: "custom", message: read.problem });
   return z.NEVER;
 }
+/** The same of a site a browser opens (ADR 0411 §5): never an address, nor a name of a network of one's own. */
+function siteAsRead(given: string, ctx: z.RefinementCtx): string {
+  const site = hostAsRead(given, ctx);
+  if (site === z.NEVER || isVisitSite(site)) return site;
+  ctx.addIssue({ code: "custom", message: `${JSON.stringify(site)} is no public site: a browser opens no other` });
+  return z.NEVER;
+}
 const outsideHost = z
   .union([
     z.string(),
@@ -160,7 +169,7 @@ export const appDeclaration = z.strictObject({
       labelled("agent", {}),
       labelled("channel", { post: z.boolean().optional(), read: z.enum(["from_now", "history"]).optional() }),
       labelled("person", {}),
-      labelled("browser", { sites: z.array(z.string()) }),
+      labelled("browser", { sites: z.array(z.string().transform(siteAsRead)).min(1).max(APP_VISIT_SITES) }),
       labelled("folder", {}),
       labelled("wiki", {}),
       labelled("directory", { emails: z.boolean().optional() }),

@@ -10,6 +10,7 @@ import {
   type AppOutbound,
   type AppSchedules,
   type AppUsageKeeper,
+  type AppVisits,
   type AppWebhooks,
   type ArtifactDeps,
   analyzeDatabase,
@@ -203,6 +204,7 @@ export interface WorkerDeps {
   /** The calls outside services make to them; null or absent where apps are off. */
   appWebhooks?: Pick<AppWebhooks, "tick" | "sweep" | "prune"> | null;
   /** Their schedules; null or absent as above. */
+  appVisits?: Pick<AppVisits, "tick"> | null;
   appSchedules?: Pick<AppSchedules, "tick" | "sweep" | "prune"> | null;
   /** The messages they are told of; null or absent as above. */
   appMessages?: Pick<AppMessages, "tick" | "sweep"> | null;
@@ -409,6 +411,7 @@ export const WORKER_INTERVALS_MS = {
   appWebhooks: 1_000,
   appWebhooksSweep: 60_000,
   appWebhookCalls: 60 * 60_000,
+  appVisits: 2_000,
   appSchedules: 1_000,
   appSchedulesSweep: 60_000,
   appFirings: 60 * 60_000,
@@ -741,6 +744,7 @@ export function startWorkers(deps: WorkerDeps) {
     appOutbound,
     appSandbox,
     appSchedules,
+    appVisits,
     appUsage,
     appWebhooks,
   } = deps;
@@ -765,6 +769,8 @@ export function startWorkers(deps: WorkerDeps) {
     every("appWebhooksSweep", WORKER_INTERVALS_MS.appWebhooksSweep, () => appWebhooks.sweep());
     every("appWebhookCalls", WORKER_INTERVALS_MS.appWebhookCalls, () => appWebhooks.prune());
   }
+  // Each server its turn: whichever comes first closes what is over.
+  if (appVisits) every("appVisits", WORKER_INTERVALS_MS.appVisits, () => appVisits.tick());
   if (appSchedules) {
     every("appSchedules", WORKER_INTERVALS_MS.appSchedules, () => appSchedules.tick());
     every("appSchedulesSweep", WORKER_INTERVALS_MS.appSchedulesSweep, () => appSchedules.sweep());

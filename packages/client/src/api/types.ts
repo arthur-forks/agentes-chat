@@ -8504,6 +8504,8 @@ export interface MachineAccess {
     browser?: boolean;
     desktop?: boolean;
     terminal?: boolean;
+    /** Protocol 127 (ADR 0411): the browsers Workspace apps drive; absent before it (off). */
+    apps?: boolean;
   };
 }
 
@@ -8511,7 +8513,7 @@ export interface MachineAccess {
 export interface MachineAccessReduce {
   /** Without `agentId`: the folder for everyone. */
   removeFolder?: { path: string; agentId?: string };
-  disableTool?: MachineToolName | "browser" | "desktop" | "terminal";
+  disableTool?: MachineTool;
 }
 
 /** A proxy for agents as the apps see it (ADR 0262): never its user or password. */
@@ -8616,7 +8618,7 @@ export type AdminAsk =
   | { what: "connector"; messageId: string };
 
 /** A switch on a computer (`RunnerTools`' keys): `POST …/access/allow` turns one on, `…/access/reduce` off. */
-export type MachineTool = MachineToolName | "browser" | "desktop" | "terminal";
+export type MachineTool = MachineToolName | "browser" | "desktop" | "terminal" | "apps";
 
 /** What kind of box a computer is, as its runner read it. */
 export type FormFactor = "laptop" | "desktop" | "server";

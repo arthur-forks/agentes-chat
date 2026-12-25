@@ -67,6 +67,7 @@ import { isDraftSql, isThereSql } from "./seen";
 import { type AppSkill, appSkills } from "./skills";
 import { assertAppCanWork, notePauses } from "./standing";
 import { viewToApprove } from "./views/approved";
+import { browsersToApprove, declaredBrowsers } from "./visits/approved";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
 import { haltUndeclared } from "./webhooks/state";
 
@@ -192,6 +193,8 @@ export function waitsFor(declaration: AppVersion["declaration"], approved: Appro
     ...Object.entries(needs).flatMap(([name, { need: is, label }]) => {
       const one = { kind: "need" as const, name, need: { is, label } };
       if (is === "agent") return agentsToApprove([{ need: name, label }], approved.agents).length > 0 ? [one] : [];
+      const browser = declaredBrowsers(declaration).filter(({ need }) => need === name);
+      if (browser.length > 0) return browsersToApprove(browser, approved.browsers).length > 0 ? [one] : [];
       const place = placeOf(declaration, name);
       if (!place) return [{ ...one, unserved: true as const }];
       return placesToApprove([place], approved.places).length > 0 ? [one] : [];

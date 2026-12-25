@@ -4,7 +4,7 @@
  * with what a hold lets it do.
  */
 import { afterAll, beforeAll, beforeEach, expect, test } from "bun:test";
-import { singleStoreResolver } from "@agenteschat/adapters";
+import { singleStoreResolver, VISITS_PROTOCOL } from "@agenteschat/adapters";
 import { createFakeAppSandbox } from "@agenteschat/adapters/app-sandbox-fake";
 import { eq, schema } from "@agenteschat/db";
 import { type AppDatabases, setAppHold, setOrgStanding, submitAppVersion } from "@agenteschat/engine";
@@ -27,7 +27,7 @@ export default defineApp({
     box: account({ scope: "app", hosts: ["files.example.com"], auth: oauth2({
       authorizationUrl: "https://login.example.com/authorize", tokenUrl: "https://login.example.com/token", scopes: ["read"] }) }),
   },
-  lentView: { label: "What waits on you" }, needs: { papers: need.folder({ label: "The papers" }), reader: need.agent({ label: "Reads them" }) },
+  lentView: { label: "What waits on you" }, needs: { papers: need.folder({ label: "The papers" }), reader: need.agent({ label: "Reads them" }), bank: need.browser({ label: "Reads the bank", sites: ["bank.example.com"] }) },
   tools: {
     list: query({ description: "Lists the orders", input: none }, async () => []),
     add: mutation({ description: "Adds an order", input: none }, async () => null),
@@ -75,6 +75,8 @@ const TABLE: Record<string, Row> = {
   [`GET ${ORG}/workspace-apps`]: READ,
   [`GET ${ORG}/workspace-app-offers`]: READ,
   [`GET ${ORG}/workspace-app-connectors`]: READ,
+  [`GET ${ORG}/workspace-app-computers`]: READ,
+  [`GET ${ORG}/machines/{machineId}/workspace-apps`]: READ,
   [`GET ${ORG}/workspace-app-data`]: READ,
   [`GET ${ORG}/workspace-app-usage`]: READ,
   [`GET ${ORG}/workspace-app-executions`]: READ,
@@ -200,6 +202,7 @@ const TABLE: Record<string, Row> = {
       { json: { webhooksOut: ["orders"] } },
       { json: { hostsOut: ["elsewhere.example.com"] } },
       { json: { placesOut: ["papers"] } },
+      { json: { browsersOut: ["bank"] } },
       { json: { accountsOut: ["drive"] } },
       { json: { changes: [{ who: { type: "everyone" }, level: null }] } },
     ],
@@ -298,6 +301,14 @@ async function seed(databases: AppDatabases) {
   };
   await databases.changeTables({ id: appId, orgId }, ["create table orders (id int)"]);
   await submit(appOf(), null);
+  const [machine] = await db
+    .insert(schema.machines)
+    .values({
+      ...{ orgId, name: "Studio", pairedByUserId: ownerUserId, protocol: VISITS_PROTOCOL, online: true },
+      access: { folders: [], tools: { claude: false, codex: false, commands: false, apps: true } },
+    })
+    .returning();
+  at.machineId = machine?.id as string;
   // What it asks is approved, and its first Version goes live with it.
   const first = await ask<{ request: { id: string; pieces: { id: string; kind: string }[] } }>("/access");
   await did(`/workspace-app-requests/${first.request.id}/decide`, {
@@ -306,7 +317,9 @@ async function seed(databases: AppDatabases) {
         ? { id, place: { folder: "everyone" } }
         : kind === "agent"
           ? { id, agent: { id: at.agentId } }
-          : { id },
+          : kind === "browser"
+            ? { id, computer: at.machineId }
+            : { id },
     ),
   });
   await db.insert(schema.workspaceAppAudience).values({ orgId, appId, level: "use" }).onConflictDoNothing();

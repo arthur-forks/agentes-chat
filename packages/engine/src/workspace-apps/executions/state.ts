@@ -30,6 +30,7 @@ import { holdCopy } from "../listeners/holds";
 import type { AppOutbound } from "../outbound";
 import type { AppPlacesDeps } from "../places/ask";
 import { pauseReason, stateColumns, stateOf } from "../standing";
+import type { AppVisits } from "../visits/service";
 import type { WebhookAddresses } from "../webhooks/address";
 
 export const {
@@ -61,6 +62,8 @@ export interface AppExecutionDeps {
   webhooks?: WebhookAddresses | null;
   /** Null, or left out: this server keeps no Listeners. */
   listeners?: AppListenerDoor | null;
+  /** Null, or left out: this server opens no browser for an app. */
+  visits?: AppVisits | null;
   /** Tells the workers that something new is in the outbox. */
   wake?: () => void;
   log?: { warn(message: string, fields?: Record<string, unknown>): void };

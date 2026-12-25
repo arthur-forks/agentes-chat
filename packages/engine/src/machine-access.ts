@@ -13,6 +13,7 @@ import {
   type RunnerInfo,
   type RunnerToolchains,
   type RunnerTools,
+  VISITS_PROTOCOL,
   type WorkerFailure,
 } from "@agenteschat/adapters";
 import { and, type Database, eq, isNull, lt, type SQL, schema, sql } from "@agenteschat/db";
@@ -71,6 +72,7 @@ export const MACHINE_TOOLS = [
   "browser",
   "desktop",
   "terminal",
+  "apps",
 ] as const satisfies readonly (keyof RunnerTools)[];
 
 export interface AccessDeps {
@@ -379,7 +381,7 @@ export async function allowMachineTool(
       ownerId: machine.pairedByUserId ?? null,
     });
   }
-  if (machine.protocol < ACCESS_ALLOW_PROTOCOL) {
+  if (machine.protocol < (tool === "apps" ? VISITS_PROTOCOL : ACCESS_ALLOW_PROTOCOL)) {
     throw new ValidationError(
       "This computer's app is too old to turn tools on from here. Update the app on it.",
       "machine.access_outdated",

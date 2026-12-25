@@ -32,6 +32,9 @@ import type { AppOutbound } from "./outbound";
 import type { PlaceNeed } from "./places/approved";
 import { type AppPlacesDeps, answerPlaces } from "./places/ask";
 import { answerPosts } from "./posts/ask";
+import type { BrowserNeed } from "./visits/approved";
+import { answerVisits, type VisitLine } from "./visits/ask";
+import type { AppVisits } from "./visits/service";
 import { addressForCode, type WebhookAddresses } from "./webhooks/address";
 
 export interface AppAskDeps {
@@ -54,6 +57,8 @@ export interface AppAskDeps {
   places?: AppPlacesDeps | null;
   /** Null, or left out: no App webhook has an address here. */
   webhooks?: WebhookAddresses | null;
+  /** Null, or left out: this server opens no browser for an app. */
+  visits?: AppVisits | null;
 }
 
 const sqlRequest = z.object({
@@ -76,6 +81,10 @@ export interface AppAsking extends AccountsAsking {
   asksViews: boolean;
   /** The agents it declares, by their Needs. Left out: what asks is no Step, which alone gives them work. */
   agents?: AssignAsking["agents"];
+  /** The browsers it declares, when the call of a Step ends, and who hears each command (ADR 0411). */
+  browsers?: readonly BrowserNeed[];
+  endsAt?: number;
+  did?: (line: VisitLine) => void;
   /** What it makes in the workspace, as it declares. */
   makes: readonly MakesAsk[];
   /** The try of a Step that asks: what it writes and starts is done once, whichever try gets there (ADR 0405 §2). */
@@ -159,6 +168,14 @@ export function answerApp(deps: AppAskDeps, app: AppRef, asking: AppAsking): App
       if (!db || !blobs) throw new AppRefusal({ code: "unreachable", reason: "server", retryable: true });
       const giving = { db, blobs, accounts: deps.accounts, wake: deps.executions?.wake, now: deps.executions?.now };
       return answerAssign(giving, app, { ...asking, agents: asking.agents ?? [] }, request);
+    }
+    const [, visit = ""] = /^\/visits\/(\w+)$/.exec(pathname) ?? [];
+    if (request.method === "POST" && visit) {
+      if (asking.pause) throw new AppRefusal({ code: "paused", reason: asking.pause, retryable: false });
+      const asked = { ...asking, browsers: asking.browsers ?? [] };
+      return (
+        (await answerVisits(deps.visits, app, asked, visit, request, whole)) ?? new Response(null, { status: 404 })
+      );
     }
     const [, account = ""] = /^\/accounts\/([\w-]+)$/.exec(pathname) ?? [];
     if (request.method === "POST" && account) return accounts(account, request);

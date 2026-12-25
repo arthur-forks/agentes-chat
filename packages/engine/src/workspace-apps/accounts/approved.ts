@@ -12,6 +12,7 @@ import { type ApprovedPlace, approvedPlaces } from "../places/approved";
 import { type AppSignIn, takesInSignIn } from "../sign-in/service";
 import type { AppVersion } from "../versions";
 import { isViewApproved } from "../views/approved";
+import { type ApprovedBrowser, approvedBrowsers } from "../visits/approved";
 import { approvedWebhooks, type WebhookReach } from "../webhooks/approved";
 
 const { workspaceAppAccountReach } = schema;
@@ -109,9 +110,11 @@ export interface ApprovedReach {
   agents: ApprovedAgent[];
   /** What it may make in the workspace (ADR 0409 §9). */
   makes: ApprovedMakes[];
+  /** The browsers it may drive, and on which computer (ADR 0411 §2). */
+  browsers: ApprovedBrowser[];
 }
 export async function approvedReach(db: Executor, appId: string): Promise<ApprovedReach> {
-  const [hosts, accounts, webhooks, places, listeners, view, agents, makes] = await Promise.all([
+  const [hosts, accounts, webhooks, places, listeners, view, agents, makes, browsers] = await Promise.all([
     approvedHosts(db, appId),
     approvedAccounts(db, appId),
     approvedWebhooks(db, appId),
@@ -120,8 +123,9 @@ export async function approvedReach(db: Executor, appId: string): Promise<Approv
     isViewApproved(db, appId),
     approvedAgents(db, appId),
     approvedMakes(db, appId),
+    approvedBrowsers(db, appId),
   ]);
-  return { hosts, accounts, webhooks, places, listeners, view, agents, makes };
+  return { hosts, accounts, webhooks, places, listeners, view, agents, makes, browsers };
 }
 
 /** An account nobody approved as it is declared. `adds`: what is new of one that was approved for less. */

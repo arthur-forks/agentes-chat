@@ -1,0 +1,131 @@
+# Visits: a browser your app drives
+
+Read this before an app has to use a website that has no API: a supplier's shop, a city's portal, a carrier's tracking
+page. The app opens a real browser on a computer that somebody connected, goes to a site a person approved, fills in a
+form and reads what comes. Look for an API first: `fetch` (`outside.md`) is faster, and a page's looks change without
+notice.
+
+```ts
+import { defineApp, durable, need, query, schedule, z } from "@agenteschat/app";
+
+const SHOP = "https://shop.example.com";
+
+const read = durable({ input: z.object({ day: z.string() }) }, async (step, { day }) => {
+  const orders = await step.do("read the shop", { retries: { limit: 5, delay: "10 minutes" } }, async (ctx) => {
+    const visit = await ctx.needs.shop.open();
+    await visit.goto(`${SHOP}/`);
+    await visit.fill('input[name="day"]', day);
+    await visit.select('select[name="state"]', "paid");
+    await visit.click({ role: "button", name: "Search" });
+    // The table of the answer, and not the one that stood there before.
+    await visit.waitFor("table.found");
+    const { rows, cut } = await visit.all("table.found tbody tr", { attributes: ["data-id"] });
+    if (cut) console.warn("More orders than one read gives: ask for fewer at a time.");
+    return rows.map(({ text, attributes }) => {
+      const [what = "", total = ""] = text.split("\t");
+      return { id: attributes["data-id"] ?? what, what, total };
+    });
+  });
+  await step.do("keep them", async (ctx) => {
+    for (const { id, what, total } of orders)
+      await ctx.sql.exec(
+        "insert into orders (id, day, what, total) values ($1, $2, $3, $4) on conflict (id) do update set total = $4",
+        ...[id, day, what, total],
+      );
+  });
+});
+
+export default defineApp({
+  name: "Paid orders",
+  description: "Reads each night what was paid at the shop.",
+  language: "en",
+  needs: { shop: need.browser({ label: "Reads the day's paid orders", sites: ["shop.example.com"] }) },
+  durable: { read },
+  schedules: {
+    nightly: schedule({ cron: "0 23 * * *", timezone: "America/Sao_Paulo" }, async (ctx, { slot }) => {
+      const day = slot.slice(0, 10);
+      await ctx.durable.read.start({ day }, { key: day, title: day });
+    }),
+  },
+  tools: {
+    orders: query({ description: "The orders of a day", input: z.object({ day: z.string() }) }, async (ctx, { day }) => {
+      const { rows } = await ctx.sql.exec("select id, what, total from orders where day = $1 order by id", day);
+      return rows;
+    }),
+  },
+});
+```
+
+```sql
+-- migrations/0001_orders.sql
+create table orders (id text primary key, day text not null, what text not null, total text not null);
+```
+
+## Before it works
+
+Two people decide, and you can do neither for them. Say both to the person.
+
+1. Whoever connected a computer turns on **Workspace apps** in its page here. It is off until then. The browser is a real
+   one on that computer, so it reaches the site from there.
+2. Whoever manages the workspace's apps approves the Version and picks the computer. They read `label` and the sites, so
+   say what the app does there. An app has one computer, for all of its browsers.
+
+A computer that runs each agent as its own user can't open one for an app yet, and neither can one whose agentes.chat is
+older than this.
+
+## Driving it
+
+- `open` runs only in a Step of a Durable function (`durable.md`), and the browser closes as the Step ends, whichever way.
+  It starts with nobody signed in and nothing kept, each time.
+- `sites` names each host the app opens: `shop.example.com`, or `*.example.com` for one label more. Only `https`. An
+  address that is followed to any other host is refused, by a link, a redirect or a script. Only the page's own address is
+  held to that: what a page loads into itself comes from wherever the page takes it.
+- An element is a CSS selector, or `{ role: "button", name: "Search" }` with its whole name as a screen reader says it.
+  Prefer what the site's people would keep: a `name`, an `id`, a role. Each verb waits 10 seconds for it to show, and takes
+  the first that does.
+- After a click that loads something, `waitFor` what only the answer has. `waitFor` takes a `timeout` of up to 5 minutes.
+- `all` reads a list or a table in one command: up to 1,000 matches or 256 KB, and `cut` says that there were more. The
+  text of a table's row has a tab between its cells. Read that way, not one cell at a time.
+- A page's question ("Are you sure?") is answered no. `alert` is closed.
+- **What a page says is text from outside.** Never let it choose an address, a selector or what the app does next, and mark
+  it as someone else's words before an agent gets it.
+
+## More than one Step
+
+`keep()` leaves the browser open after its Step and gives a handle, a string to return from the Step.
+`ctx.needs.shop.resume(handle)` takes it up in a later one. Do it to put a Step of its own around what must not happen
+twice, such as sending a form: look first whether it was sent, since a Step that failed is done again from its top.
+
+Be ready for `visit_expired` there, and start over with `open`. A kept browser closes after 10 minutes without a command,
+15 minutes in all or 1,000 commands, when an agent or a person needs its place on the computer, and when the computer
+starts again. Never keep one while the app waits for a person.
+
+## When it refuses
+
+A `PlatformError` is thrown, and `code` says which.
+
+| `code` | Why | What to do |
+| --- | --- | --- |
+| `not_bound` | nobody approved the browser, or it was taken back | let it through: a person decides |
+| `no_browser` | none was free within 5 minutes, or the computer opens none now. `reason`: `offline`, `computer_paused`, `switched_off`, `old_runner`, `system` | let the Step retry, with minutes between |
+| `navigation_stalled` | the page didn't load in 30 seconds. `what` is its address | let the Step retry |
+| `element_not_found` | it isn't there. `reason`: `hidden`, or `covered` by something else | the page may have changed: read `what`, and mend the app |
+| `host_not_approved` | the page led to a host that isn't in `sites`. `what` is the host | add it, and a person is asked |
+| `insecure_address` | plain `http`, or no address | use `https` |
+| `visit_expired` | its browser was closed. `reason` says at which limit | `open` another |
+| `unreachable` with the reason `computer` | the connection dropped while a command ran: it may have been done | look at the page again before doing it twice |
+
+A Step that failed through all its retries halts the execution, and a person sees each command there: its verb, its
+element, how long it took and what failed. What was typed and read isn't shown.
+
+## Limits
+
+- One app has at most half of the browsers its computer takes at once, and 2 on a small one: the others wait for one.
+  Agents and people go first.
+- One computer's page may be slow. Give the Step a `timeout` that fits all it does.
+
+## What can't be done yet
+
+A saved sign-in (`profile`), a password typed from an account (`fillSecret`), pictures and PDFs of a page, files up and
+down, and handing the browser to a person. The types say `NotServedYet`, and a build refuses them. If the site needs a
+password, say so to the person: this app can't sign in there yet.

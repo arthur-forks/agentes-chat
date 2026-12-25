@@ -140,6 +140,10 @@ export const MachineAccess = z
         .boolean()
         .optional()
         .openapi({ description: "Terminals people open as an agent (protocol 18, ADR 0058); absent = off." }),
+      apps: z
+        .boolean()
+        .optional()
+        .openapi({ description: "Browsers that Workspace apps drive (protocol 127, ADR 0411); absent = off." }),
     }),
   })
   .openapi("MachineAccess");

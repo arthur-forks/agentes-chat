@@ -339,6 +339,17 @@ const Step = z
           changes: z.record(z.string(), z.number().int().nullable()).openapi({
             description: "Rows changed in each table. `null`: some, and nothing counted them.",
           }),
+          visits: z
+            .array(
+              z.object({
+                at: z.string(),
+                ms: z.number().int(),
+                verb: z.string(),
+                target: z.string().nullable().openapi({ description: "The element, as the app names it" }),
+                error: z.string().nullable().openapi({ description: "Why it failed: one of the platform's codes" }),
+              }),
+            )
+            .openapi({ description: "What it did in a browser, in order, never what it typed or read" }),
         }),
       )
       .openapi({ description: "Its tries, the newest first" }),

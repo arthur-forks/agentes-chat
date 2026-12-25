@@ -1,0 +1,129 @@
+/** `ctx.needs.<browser>.open` and what an open Visit does, as the server answers it (ADR 0411 §3; `packages/app/src/visits.ts` asks). */
+import {
+  type AnswerWhole,
+  APP_VISIT_ATTRIBUTES,
+  APP_VISIT_ELEMENT_MAX_MS,
+  APP_VISIT_TEXT_CHARS,
+  APP_VISIT_URL_CHARS,
+  AppRefusal,
+  readVisitCommand,
+  type VisitTarget,
+} from "@agenteschat/adapters";
+import { readCapped } from "@agenteschat/adapters/read-capped";
+import type { schema } from "@agenteschat/db";
+import { z } from "zod";
+import { NotTaken } from "../app-files/path";
+import type { AppRef } from "../database";
+import { refusal } from "../database/answers";
+import type { AskingStep } from "../executions/ask";
+import type { AppVisits, VisitAsking } from "./service";
+
+const need = z.string().max(100);
+const id = z.string().max(100);
+const ASKS = {
+  open: z.object({ need }),
+  resume: z.object({ need, handle: id }),
+  do: z.object({ visit: id, command: z.unknown() }),
+  keep: z.object({ visit: id }),
+  close: z.object({ visit: id }),
+};
+type What = keyof typeof ASKS;
+/** The longest text to fill in, written as JSON, whichever letters it has. */
+const ASK_BYTES = 6 * APP_VISIT_TEXT_CHARS + 64 * 1024;
+/** On an answer that says what is wrong with what was asked, as `ctx.files` has it. */
+const OURS = "x-file-error";
+
+export type VisitLine = schema.WorkspaceAppVisitLine;
+
+export interface VisitsAsking extends Omit<VisitAsking, "step" | "endsAt"> {
+  readOnly: boolean;
+  step?: AskingStep;
+  endsAt?: number;
+  /** Hears each command it asked for, once it is over. */
+  did?: (line: VisitLine) => void;
+}
+
+const said = (target: VisitTarget) =>
+  typeof target === "string" ? target : `${target.role} ${JSON.stringify(target.name)}`;
+/** What a selector or a field that can't be used is told as, for the code that names it. */
+const NOT_TAKEN: Record<string, string> = {
+  selector: "is no CSS selector",
+  not_a_field: "is no field that takes a text",
+  not_a_list: "is no list to choose from",
+};
+
+const A_TARGET = 'a target is a CSS selector, or { role: "button", name: "Its exact name" }';
+/** What a command takes, for one that was given something else. */
+function howOf(command: unknown): string {
+  const verb = typeof command === "object" && command !== null && "verb" in command ? String(command.verb) : "";
+  if (verb === "goto") return `goto takes an https address, of at most ${APP_VISIT_URL_CHARS} characters`;
+  if (verb === "press")
+    return 'press takes one key, such as "Enter", "Tab", "a" or "Control+a", and none that copies or pastes';
+  if (verb === "waitFor")
+    return `waitFor takes a timeout of at most ${APP_VISIT_ELEMENT_MAX_MS / 60_000} minutes, and ${A_TARGET}`;
+  if (verb === "fill") return `fill takes a text of at most ${APP_VISIT_TEXT_CHARS} characters, and ${A_TARGET}`;
+  if (verb === "all") return `all takes at most ${APP_VISIT_ATTRIBUTES} names of attributes, and ${A_TARGET}`;
+  return A_TARGET;
+}
+
+/** Null: this is no path of a Visit's. */
+export async function answerVisits(
+  visits: AppVisits | null | undefined,
+  app: AppRef,
+  asking: VisitsAsking,
+  what: string,
+  request: Request,
+  whole: AnswerWhole,
+): Promise<Response | null> {
+  if (!Object.hasOwn(ASKS, what)) return null;
+  try {
+    if (asking.readOnly) throw refusal("read_only");
+    if (!visits) throw refusal("unreachable", { reason: "server", retryable: true });
+    const { step, endsAt } = asking;
+    // It may be done again, and it ends with its Step: nothing else closes the browser.
+    if (!step || endsAt === undefined) throw new NotTaken("a browser is opened in a Step of a Durable function");
+    const body = await readCapped(new Response(request.body), ASK_BYTES);
+    if (!body) throw refusal("message_too_large");
+    const parsed = ASKS[what as What].safeParse(jsonIn(body));
+    if (!parsed.success) throw new NotTaken("that is no Visit of this app's");
+    const asked = parsed.data as { need: string; handle: string; visit: string; command: unknown };
+    const of = { ...asking, step, endsAt };
+    if (what === "open") return Response.json({ visit: await visits.open(app, of, asked.need) });
+    if (what === "resume") return Response.json({ visit: await visits.resume(app, of, asked.need, asked.handle) });
+    if (what === "keep") return Response.json(await visits.keep(app, of, asked.visit).then(() => null));
+    if (what === "close") return Response.json(await visits.close(app, of, asked.visit).then(() => null));
+    const command = readVisitCommand(asked.command);
+    if (!command) throw new NotTaken(howOf(asked.command));
+    const at = Date.now();
+    const did = (error?: string) =>
+      asking.did?.({
+        ...{ at: new Date(at).toISOString(), ms: Date.now() - at, verb: command.verb },
+        ...("target" in command ? { target: said(command.target) } : {}),
+        ...(error ? { error } : {}),
+      });
+    try {
+      const answer = await whole(async () => JSON.stringify(await visits.do(app, of, asked.visit, command)));
+      did();
+      return answer;
+    } catch (error) {
+      did(error instanceof AppRefusal ? error.failure.code : "failed");
+      if (error instanceof AppRefusal && error.failure.code === "invalid_input") {
+        const { what: target = "target" in command ? said(command.target) : "", reason = "" } = error.failure;
+        throw new NotTaken(`${target} ${NOT_TAKEN[reason] ?? "can't be used"}`);
+      }
+      throw error;
+    }
+  } catch (error) {
+    if (error instanceof NotTaken)
+      return Response.json({ why: error.message }, { status: 400, headers: { [OURS]: "1" } });
+    throw error;
+  }
+}
+
+function jsonIn(body: Uint8Array): unknown {
+  try {
+    return JSON.parse(new TextDecoder().decode(body));
+  } catch {
+    return undefined;
+  }
+}

@@ -53,6 +53,8 @@ import {
   audiencePiece,
   audienceRow,
   auditReach,
+  type BrowserPiece,
+  browserPiece,
   type HostPiece,
   hostPiece,
   hostPieces,
@@ -95,6 +97,8 @@ import {
 } from "./versions";
 import { declaredView, viewToApprove } from "./views/approved";
 import { dropViews } from "./views/lend";
+import { approvedBrowsers, browsersToApprove, declaredBrowsers } from "./visits/approved";
+import { browsersOfApp, takeBrowsersBack } from "./visits/bind";
 import { declaredWebhooks, webhooksToApprove } from "./webhooks/approved";
 import { calls, haltCalls, lockWebhook, webhooks, webhooksOfApp } from "./webhooks/state";
 
@@ -312,6 +316,10 @@ export async function changeAppAccess(
     agentsOut?: readonly string[];
     /** Agents its live Version still gives work to and that were taken back, or deleted, to ask for again, by the Need. */
     agentsAgain?: readonly string[];
+    /** Needs whose browsers it may drive no more: one that is open closes (ADR 0411 §2). */
+    browsersOut?: readonly string[];
+    /** Browsers its live Version still drives and that were taken back, or whose computer is gone, to ask for again. */
+    browsersAgain?: readonly string[];
     /** People beyond the audience whom it may notify, or no more (ADR 0409 §11). One it is open to needs none of it. */
     notify?: readonly { person: string; on: boolean }[];
     why?: string;
@@ -339,6 +347,7 @@ export async function changeAppAccess(
         change.listenersAgain?.length ||
         change.placesAgain?.length ||
         change.agentsAgain?.length ||
+        change.browsersAgain?.length ||
         change.viewAgain ||
         change.makesAgain?.length ||
         change.placesOn?.length ||
@@ -436,6 +445,13 @@ export async function changeAppAccess(
         agentName,
         level,
       });
+    const browsersOut = await takeBrowsersBack(tx, app, change.browsersOut ?? []);
+    for (const { need, sites, machineId, computer } of browsersOut)
+      await auditReach(tx, app, "taken_back", browserPiece({ need, sites, label: "" }), by, {
+        label: undefined,
+        machineId,
+        computer,
+      });
     if (change.placesOn?.length) {
       if (!can(membership, "manage_apps")) throw notManager();
       await assertAppCanWork(tx, app);
@@ -473,7 +489,7 @@ export async function changeAppAccess(
     for (const what of makesOut)
       await auditReach(tx, app, "taken_back", makesPiece({ what, label: "" }), by, { label: undefined });
     if (narrowed || makesOut.length > 0 || hostsOut.length + listenersOut.length > 0) await enqueueAppChanged(tx, app);
-    if (accountsOut.length + webhooksOut + placesOut.length + agentsOut.length > 0)
+    if (accountsOut.length + webhooksOut + placesOut.length + agentsOut.length + browsersOut.length > 0)
       await enqueueAppChanged(tx, app, { state: true });
     const asked = [...pieces.values()].filter(({ kind }) => kind === "audience");
     const audience = new Set([...now.keys(), ...asked.map(({ id }) => id)]);
@@ -501,7 +517,7 @@ export async function changeAppAccess(
       open !== undefined &&
       (viewOut !== undefined ||
         hostsOut.length + accountsOut.length + webhooksOut > 0 ||
-        placesOut.length + listenersOut.length + agentsOut.length + makesOut.length > 0) &&
+        placesOut.length + listenersOut.length + agentsOut.length + browsersOut.length + makesOut.length > 0) &&
       version.id !== app.liveVersionId;
     if (asks || waits) for (const piece of await missingPieces(tx, version)) pieces.set(piece.id, piece);
     if (
@@ -511,6 +527,7 @@ export async function changeAppAccess(
       change.listenersAgain?.length ||
       change.placesAgain?.length ||
       change.agentsAgain?.length ||
+      change.browsersAgain?.length ||
       change.viewAgain ||
       change.makesAgain?.length
     )
@@ -548,6 +565,7 @@ const isAskedAgain = (
     | "listenersAgain"
     | "placesAgain"
     | "agentsAgain"
+    | "browsersAgain"
     | "viewAgain"
     | "makesAgain"
   >,
@@ -557,6 +575,7 @@ const isAskedAgain = (
   if (piece.kind === "listener") return again.listenersAgain?.includes(piece.listener);
   if (piece.kind === "place") return again.placesAgain?.includes(piece.need);
   if (piece.kind === "agent") return again.agentsAgain?.includes(piece.need);
+  if (piece.kind === "browser") return again.browsersAgain?.includes(piece.need);
   if (piece.kind === "view") return again.viewAgain;
   if (piece.kind === "makes") return again.makesAgain?.includes(piece.what);
   return again.hostsAgain?.includes(piece.kind === "web" ? ANY_SITE : piece.host);
@@ -565,8 +584,8 @@ const isAskedAgain = (
 /** A Version that is kept or goes live, for what it asks. */
 type VersionAsking = Pick<AppVersion, "id" | "appId" | "declaration"> & { by: ReachActor };
 /**
- * What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks, places, Listeners and
- * the agents it gives work to, each a piece, that it asks people for what they see, and each kind of thing it makes in the
+ * What of a Declaration a person approves before it is used: its accounts, outside hosts, webhooks, places, Listeners,
+ * the agents it gives work to and the browsers it drives, each a piece, that it asks people for what they see, and each kind of thing it makes in the
  * workspace.
  */
 type DeclaredPiece =
@@ -577,6 +596,7 @@ type DeclaredPiece =
   | PlacePiece
   | ListenerPiece
   | AgentPiece
+  | BrowserPiece
   | ViewPiece
   | MakesPiece;
 async function unapproved(
@@ -592,6 +612,7 @@ async function unapproved(
     ...placesToApprove(declaredPlaces(declaration), approved.places).map(placePiece),
     ...listenersToApprove(declaration, approved.listeners).map(listenerPiece),
     ...agentsToApprove(declaredAgents(declaration), approved.agents).map(agentPiece),
+    ...browsersToApprove(declaredBrowsers(declaration), approved.browsers).map(browserPiece),
     ...(view ? [personsViewPiece(view)] : []),
     ...makesToApprove(declaration, approved.makes).map(makesPiece),
   ];
@@ -777,7 +798,12 @@ export interface ReachRequest {
 async function requestView(db: Database, row: RequestRow, app: App, viewer: Viewer): Promise<ReachRequest> {
   const { named, opens } = await versionsOf(db, row, app);
   const [{ number }, { declaration }] = [named, opens];
-  const from = { appId: app.id, clients: await clientsOf(db, app.orgId), ...(await placesTold(db, row, app, viewer)) };
+  const from = {
+    appId: app.id,
+    clients: await clientsOf(db, app.orgId),
+    computer: (await approvedBrowsers(db, app.id))[0]?.machineId ?? null,
+    ...(await placesTold(db, row, app, viewer)),
+  };
   const pieces = piecesOf(row).flatMap((piece) => viewPiece(piece, declaration, from) ?? []);
   const holders = row.status === "pending" ? await adminsOf({ db }, app.orgId, "manage_apps") : [];
   const [decider, decidedBy, newest] = await Promise.all([
@@ -949,6 +975,13 @@ export interface WorkspaceAppAccess {
   agents: (GivenWork & { label: string | null; used: boolean })[];
   /** What its live Version has of those and nobody approves any more. */
   agentsMissing: { need: string; label: string; asked: boolean }[];
+  /**
+   * The browsers it may drive, held to these sites, and the computer they run on. `openedAt`: when it last opened one. Of
+   * the computer, `why` says why it opens none now.
+   */
+  browsers: AppBrowserReach[];
+  /** What its live Version has of those and nobody approves any more, or not all sites of. */
+  browsersMissing: { need: string; label: string; sites: string[]; asked: boolean }[];
   /** What it may make in the workspace. `label`: null where its live Version no longer does. */
   makes: { what: Makes; label: string | null; approvedAt: Date; used: boolean }[];
   /** What its live Version makes and nobody approves any more. */
@@ -974,6 +1007,11 @@ export interface AppWebhookReach {
   halted: number;
 }
 
+export type AppBrowserReach = Awaited<ReturnType<typeof browsersOfApp>>[number] & {
+  label: string | null;
+  used: boolean;
+};
+
 export async function appAccess(db: Database, asking: Asking): Promise<WorkspaceAppAccess> {
   const viewer = { membership: await requireActiveMembership(db, asking.userId, asking.orgId), userId: asking.userId };
   const app = await managedApp(db, asking, viewer.membership);
@@ -989,6 +1027,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     listeners,
     places,
     work,
+    browsers,
     reads,
     notifies,
     [viewReach],
@@ -1017,6 +1056,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     approvedKeys(db, app.id),
     heldPlaces(db, app, asking.userId),
     givenWork(db, app, viewer),
+    browsersOfApp(db, app.id),
     readsOf(db, app),
     db
       .select({
@@ -1039,6 +1079,7 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
   const declared = version ? declaredHosts(version.declaration) : [];
   const declaredHere = version ? declaredPlaces(version.declaration) : [];
   const givesTo = version ? declaredAgents(version.declaration) : [];
+  const drives = version ? declaredBrowsers(version.declaration) : [];
   const asksView = version && declaredView(version.declaration);
   const viewMissing = missing.find((one) => one.kind === "view");
   const isAsked = (piece: string) => piecesOf(open).some(({ id }) => id === piece);
@@ -1114,6 +1155,15 @@ export async function appAccess(db: Database, asking: Asking): Promise<Workspace
     }),
     agentsMissing: missing.flatMap((one) =>
       one.kind === "agent" ? [{ need: one.need, label: one.label, asked: isAsked(one.id) }] : [],
+    ),
+    browsers: browsers.map((one) => {
+      const its = drives.find(({ need }) => need === one.need);
+      return { ...one, label: its?.label ?? null, used: its !== undefined };
+    }),
+    browsersMissing: missing.flatMap((one) =>
+      one.kind === "browser"
+        ? [{ need: one.need, label: one.label, sites: one.adds ?? one.sites, asked: isAsked(one.id) }]
+        : [],
     ),
     view: viewReach
       ? {

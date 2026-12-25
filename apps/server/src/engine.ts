@@ -66,6 +66,7 @@ import {
   createAppSchedules,
   createAppToolSource,
   createAppUsage,
+  createAppVisits,
   createAppWebhooks,
   createArtifactToolSource,
   createAskAgentToolSource,
@@ -643,6 +644,8 @@ export function buildEngine(o: EngineOptions) {
   const appHooks = { db, publicUrl: config.PUBLIC_URL, secret: config.AGENTES_SECRET };
   // What their code starts, stops and sends messages to Listeners by, wherever it runs (ADR 0407).
   const appListenerDoor = createAppListenerDoor({ db, pubsub: adapters.pubsub, log: o.log });
+  // The browsers their code drives on connected computers (ADR 0411).
+  const appVisits = o.appSandbox ? createAppVisits({ db, machines: machineHub, log: o.log }) : null;
   // Work of theirs that lasts days (ADR 0405).
   const appExecutions = o.appSandbox
     ? createAppExecutions({
@@ -656,6 +659,7 @@ export function buildEngine(o: EngineOptions) {
         speech: appSpeech,
         webhooks: appHooks,
         listeners: appListenerDoor,
+        visits: appVisits,
         wake: () => void adapters.pubsub.publish(WAKE_TOPIC, { type: "wake" }).catch(() => {}),
         log: o.log,
       })
@@ -1450,6 +1454,7 @@ export function buildEngine(o: EngineOptions) {
     appAssignments,
     appWebhooks,
     appSchedules,
+    appVisits,
     appMessages,
     appAccountChanges,
     appFiles,
@@ -1531,6 +1536,8 @@ export function buildEngine(o: EngineOptions) {
     appAccountChanges,
     /** What the server keeps running of them; null where apps are off. */
     appListeners,
+    /** The browsers their Visits have open; null where apps are off. */
+    appVisits,
     appOutbound,
     /** What is counted of them; null where apps are off. */
     appUsage,

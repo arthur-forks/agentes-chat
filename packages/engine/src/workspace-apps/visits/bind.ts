@@ -1,0 +1,170 @@
+/**
+ * Which connected computer an app's browser runs on (ADR 0411 §2): whoever manages the workspace's apps picks one as they
+ * approve it, among those whose owner lets apps. One computer for an app: another one picked is where all of its go from
+ * then on.
+ */
+import { VISITS_PROTOCOL } from "@agenteschat/adapters";
+import {
+  and,
+  asc,
+  type Database,
+  type Executor,
+  eq,
+  inArray,
+  isNull,
+  ne,
+  type SQL,
+  schema,
+  sql,
+} from "@agenteschat/db";
+import { UUID } from "../../authority";
+import { ForbiddenError, ValidationError } from "../../errors";
+import { machineOnline, requireMachineManager } from "../../machines";
+import { can, requireActiveMembership } from "../../organizations";
+import type { AppRef } from "../database";
+import { isThereSql } from "../seen";
+import type { BrowserToApprove } from "./approved";
+import { browsers, endVisits, visits, visitsOf } from "./state";
+
+const { machines, workspaceApps } = schema;
+type Machine = typeof machines.$inferSelect;
+
+/**
+ * Why a computer opens no browser for apps. `system`: it runs each agent as its own user, and apps have none there yet.
+ * `old_runner`: its agentes.chat has to be updated first. `switched_off`: its owner lets no app.
+ */
+export type NoAppsWhy = "system" | "old_runner" | "switched_off";
+export function whyNoApps({ kind, executors, protocol, access }: Machine): NoAppsWhy | null {
+  if (kind === "managed" || executors.mode === "system") return "system";
+  if (protocol < VISITS_PROTOCOL) return "old_runner";
+  return access?.tools.apps === true ? null : "switched_off";
+}
+
+/** A computer to pick, with why it can't be. One that is away can: the app's Visits wait for nothing else. */
+export interface BrowserComputer {
+  id: string;
+  name: string;
+  online: boolean;
+  why: NoAppsWhy | null;
+}
+
+const its = (orgId: string) => and(eq(machines.orgId, orgId), isNull(machines.deletedAt));
+
+/** Every computer of the workspace, for whoever picks one: the ones that can be first. */
+export async function browserComputers(
+  db: Database,
+  { orgId, userId }: { orgId: string; userId: string },
+): Promise<BrowserComputer[]> {
+  const membership = await requireActiveMembership(db, userId, orgId);
+  if (!can(membership, "manage_apps"))
+    throw new ForbiddenError("Your roles don't let you manage Workspace apps", "workspace_app.not_manager");
+  const rows = await db.select().from(machines).where(its(orgId)).orderBy(asc(machines.name), asc(machines.id));
+  return rows
+    .map((row) => ({ id: row.id, name: row.name, online: machineOnline(row), why: whyNoApps(row) }))
+    .sort((a, b) => Number(a.why !== null) - Number(b.why !== null));
+}
+
+/** Binds a Need, in a transaction that holds the app's row. Left out, the choice is the computer the app has. */
+export async function bindBrowser(
+  tx: Executor,
+  app: AppRef,
+  { need, sites }: BrowserToApprove,
+  computer: string | undefined,
+  by: string,
+): Promise<{ id: string; name: string }> {
+  const has = await tx.select().from(browsers).where(eq(browsers.appId, app.id)).orderBy(asc(browsers.need));
+  const id = computer ?? has[0]?.machineId;
+  const [machine] =
+    id && UUID.test(id)
+      ? await tx
+          .select()
+          .from(machines)
+          .where(and(its(app.orgId), eq(machines.id, id)))
+          .for("share")
+      : [];
+  if (!machine || whyNoApps(machine) !== null)
+    throw new ValidationError("Choose a computer that opens browsers for apps", "workspace_app.no_such_computer");
+  await tx.update(browsers).set({ machineId: machine.id }).where(eq(browsers.appId, app.id));
+  // What was approved before goes on: a Version from then may still be gone back to.
+  const before = has.find((one) => one.need === need)?.sites ?? [];
+  const set = {
+    machineId: machine.id,
+    sites: [...new Set([...before, ...sites])],
+    approvedByUserId: by,
+    approvedAt: new Date(),
+  };
+  await tx
+    .insert(browsers)
+    .values({ orgId: app.orgId, appId: app.id, need, ...set })
+    .onConflictDoUpdate({ target: [browsers.appId, browsers.need], set });
+  await endVisits(tx, and(eq(visits.appId, app.id), ne(visits.machineId, machine.id)), "taken_back", new Date());
+  return { id: machine.id, name: machine.name };
+}
+
+/** Takes these Needs' browsers back, whatever Version runs, and answers with them: a Visit that is open ends. */
+export async function takeBrowsersBack(tx: Executor, app: AppRef, needs: readonly string[]) {
+  if (needs.length === 0) return [];
+  const gone = await tx
+    .delete(browsers)
+    .where(and(eq(browsers.appId, app.id), inArray(browsers.need, [...needs])))
+    .returning();
+  if (gone.length === 0) return [];
+  await endVisits(
+    tx,
+    visitsOf(
+      app,
+      gone.map(({ need }) => need),
+    ),
+    "taken_back",
+    new Date(),
+  );
+  return withComputers(tx, gone);
+}
+
+async function withComputers<T extends { machineId: string }>(db: Executor, rows: T[]) {
+  const ids = [...new Set(rows.map(({ machineId }) => machineId))];
+  const names = ids.length
+    ? await db.select({ id: machines.id, name: machines.name }).from(machines).where(inArray(machines.id, ids))
+    : [];
+  return rows.map((one) => ({ ...one, computer: names.find(({ id }) => id === one.machineId)?.name }));
+}
+
+/** An app's browsers for whoever looks after it, with how the computer stands. */
+export async function browsersOfApp(db: Executor, appId: string) {
+  const rows = await db
+    .select({ browser: browsers, machine: machines })
+    .from(browsers)
+    .innerJoin(machines, and(eq(machines.id, browsers.machineId), isNull(machines.deletedAt)))
+    .where(eq(browsers.appId, appId))
+    .orderBy(asc(browsers.need));
+  return rows.map(({ browser: { need, sites, approvedAt, openedAt }, machine }) => ({
+    ...{ need, sites, approvedAt, openedAt },
+    computer: { id: machine.id, name: machine.name, online: machineOnline(machine), why: whyNoApps(machine) },
+  }));
+}
+
+/** The apps that open their browsers on a computer, for whoever paired it and whoever looks after the workspace's. */
+export interface AppOnComputer {
+  app: { id: string; handle: string; name: string };
+  /** When it last opened one. Null: it hasn't yet. */
+  openedAt: Date | null;
+}
+export async function appsOnComputer(
+  db: Database,
+  { orgId, userId }: { orgId: string; userId: string },
+  machineId: string,
+): Promise<AppOnComputer[]> {
+  await requireMachineManager(db, userId, orgId, machineId);
+  const openedAt = sql`max(${browsers.openedAt})` as SQL<string | Date | null>;
+  const rows = await db
+    .select({
+      app: { id: workspaceApps.id, handle: workspaceApps.handle, name: workspaceApps.name },
+      openedAt,
+    })
+    .from(browsers)
+    .innerJoin(workspaceApps, eq(workspaceApps.id, browsers.appId))
+    .where(and(eq(browsers.orgId, orgId), eq(browsers.machineId, machineId), isThereSql))
+    .groupBy(workspaceApps.id)
+    .orderBy(asc(workspaceApps.name), asc(workspaceApps.id));
+  return rows.map(({ app, openedAt }) => ({ app, openedAt: openedAt === null ? null : new Date(openedAt) }));
+}

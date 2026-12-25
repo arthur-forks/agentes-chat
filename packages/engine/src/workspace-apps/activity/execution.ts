@@ -362,6 +362,8 @@ export interface AppStepTry {
   log: AppLogShown | null;
   /** Rows changed in each table of the App database. Null: some, and nothing counted them. */
   changes: TableChanges;
+  /** What it did in a browser, a line for each command. The element's selector is null for the reader to be let in first. */
+  visits: { at: string; ms: number; verb: string; target: string | null; error: string | null }[];
 }
 /** Work for an agent, as the Step that gave it says it. */
 export interface AppStepWork {
@@ -414,7 +416,7 @@ export async function appExecutionStep(
   if (!row) throw new NotFoundError("The execution has no such Step", "workspace_app.no_step");
   const [said, outside, [awaited], given, [name, result]] = await Promise.all([
     db
-      .select({ at: logs.at, lines: logs.lines, changes: logs.changes })
+      .select({ at: logs.at, lines: logs.lines, changes: logs.changes, visits: logs.visits })
       .from(logs)
       .where(eq(logs.stepId, row.id))
       .orderBy(desc(logs.at))
@@ -479,7 +481,7 @@ async function workOf(db: Database, { orgId, userId }: Asking, which: SQL): Prom
 /** Its tries, each with what it logged and changed. One that was cut off by no fault of its own left only that. */
 function triesOf(
   tries: schema.WorkspaceAppStepTry[],
-  said: { at: Date; lines: schema.WorkspaceAppLogLine[]; changes: TableChanges }[],
+  said: Pick<typeof logs.$inferSelect, "at" | "lines" | "changes" | "visits">[],
   readsAll: boolean,
 ): AppStepTry[] {
   const by = new Map(said.map((one) => [one.at.toISOString(), one]));
@@ -495,6 +497,10 @@ function triesOf(
       counted: one?.counted ?? false,
       log: readsAll ? (shown[i] ?? null) : null,
       changes: by.get(at)?.changes ?? {},
+      visits: (by.get(at)?.visits ?? []).map(({ at, ms, verb, target = null, error = null }) => ({
+        ...{ at, ms, verb, error },
+        target: readsAll ? target : null,
+      })),
     };
   });
 }
