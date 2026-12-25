@@ -1,28 +1,20 @@
 /**
  * Tells an app's code that a place was taken back from it, so that it deletes what it copied (ADR 0409 §13). It is owed that
- * for as long as it takes: an app that is Paused, held, Archived or has no App sandbox is told once it acts again, before any
- * message by the same Need. It is told once for each time, and again only where its code fails: five times, as every handler.
- * After those its owner is told, and the next Version that goes live is told anew.
+ * for as long as it takes: an app that is Paused, held, Archived or has no App sandbox is told once it acts again. It is told
+ * once for each time, and again only where its code fails: five times, as every handler. After those its owner is told, and
+ * the next Version that goes live is told anew.
+ *
+ * What its code deletes has to be all there is. So it is told once no message is with its code any more, which may still
+ * write down what came by that Need; no other is given to it until then; and none by that Need until its code took it.
  *
  * A channel that turns private, is archived or is deleted takes nothing back by itself: whoever looks after the app does.
  */
 import { APP_HALTED_MS, APP_HANDLER_WAITS_MS } from "@agenteschat/adapters";
-import {
-  and,
-  type Executor,
-  eq,
-  isNotNull,
-  isNull,
-  lt,
-  rowsOf,
-  type SQL,
-  sql,
-  type Transaction,
-} from "@agenteschat/db";
+import { and, eq, isNotNull, lt, rowsOf, type SQL, sql, type Transaction } from "@agenteschat/db";
 import { enqueue, MESSAGE_JOB, type OutboxJob } from "../../outbox";
 import { callAppEvent } from "../call";
 import type { AppRef } from "../database";
-import { type HaltedGroup, tellOfHalted } from "../executions/halted";
+import { tellOfHalted } from "../executions/halted";
 import { jobDone } from "../executions/line";
 import { errorOf } from "../executions/run";
 import { holdApp, lockMessages } from "../executions/state";
@@ -30,13 +22,15 @@ import { hasNoJob, NO_PLACE, requireReady, tryHandler } from "../handlers";
 import { isUpdating } from "../migrations";
 import { actsSql, pauseReason, stateColumns, stateOf } from "../standing";
 import { versionOf } from "../versions";
-import { type AppMessageDeps, takenBack, workspaceApps, workspaceAppVersions } from "./state";
+import { type AppMessageDeps, heard, takenBack, workspaceApps, workspaceAppVersions } from "./state";
 
 /** Its five tries ran out on the Version that is live still. */
 const isSpentSql = sql`(b.failed_on is not null and b.failed_on = a.live_version_id)`;
 /** Over `workspace_app_taken_back` as `b` and its app as `a`: the app is to be told of it now. */
 const isDue = (now: Date) =>
-  sql`(b.queued_at is null and (b.due_at is null or b.due_at <= ${now.toISOString()}::timestamptz) and not ${isSpentSql})`;
+  sql`(b.queued_at is null and (b.due_at is null or b.due_at <= ${now.toISOString()}::timestamptz) and not ${isSpentSql}
+    and (b.attempts > 0 or b.failed_at is not null or not exists (
+      select 1 from ${heard} h where h.app_id = b.app_id and h.queued_at is not null and h.claim is not null)))`;
 const dueOf = (now: Date, more: SQL) => sql`from ${takenBack} b join ${workspaceApps} a on a.id = b.app_id
   where ${isDue(now)} and ${more}`;
 
@@ -57,7 +51,7 @@ export async function feedTakenBack(deps: AppMessageDeps, app: AppRef): Promise<
       await tx.execute(sql`update ${takenBack} set queued_at = ${now.toISOString()}::timestamptz
         where app_id = ${app.id}::uuid and need = (select b.need ${dueOf(now, sql`b.app_id = ${app.id}::uuid`)}
           and not exists (select 1 from ${takenBack} q where q.app_id = b.app_id and q.queued_at is not null)
-          order by b.taken_at, b.need limit 1) returning need`),
+          order by b.taken_at, b.need limit 1 for update of b skip locked) returning need`),
     );
     if (!next) return false;
     const payload = { need: next.need, appId: app.id };
@@ -162,35 +156,4 @@ async function tell(deps: AppMessageDeps, app: AppRef, need: string, jobId: stri
       .where(its);
     return wait === undefined;
   });
-}
-
-/**
- * The apps whose code kept failing as it was told, for their owner's inbox, and why, for the Activity tab. `isSpent`: it is
- * told no more by itself.
- */
-export async function failingTakenBack(db: Executor, app?: AppRef) {
-  const { appId, orgId, need, error, failedAt, failedOn } = takenBack;
-  return db
-    .select({
-      ...{ appId, orgId, need, error, failedAt: sql<Date>`${failedAt}`.mapWith(failedAt), acts: actsSql() },
-      isSpent: sql<boolean>`coalesce(${failedOn} = ${workspaceApps.liveVersionId}, false)`,
-    })
-    .from(takenBack)
-    .innerJoin(workspaceApps, eq(workspaceApps.id, appId))
-    .where(
-      and(isNotNull(failedAt), isNull(workspaceApps.archivedAt), app && and(eq(appId, app.id), eq(orgId, app.orgId))),
-    )
-    .orderBy(failedAt, need);
-}
-/** One notice for each app, however many places it is about. */
-export async function lostPlaceGroups(db: Executor, app?: AppRef): Promise<HaltedGroup[]> {
-  const byApp = new Map<string, HaltedGroup>();
-  for (const { appId, orgId, acts, failedAt: newest } of await failingTakenBack(db, app))
-    byApp.set(appId, {
-      ...{ appId, orgId, acts, newest, count: (byApp.get(appId)?.count ?? 0) + 1 },
-      // As a schedule's: no Durable function has a name with a space in it.
-      ...{ key: "its places", says: { takenBack: true }, waits: false, unreminded: null },
-      remindedNow: async () => {},
-    });
-  return [...byApp.values()];
 }

@@ -81,7 +81,10 @@ create table missing (id text primary key, who text not null, what text not null
 - `on.takenBack` is called once for each Need that a person takes back, whatever it was: a channel, a folder or the wiki.
   `need` is its name. **Delete there what the app copied of it.** What people were told is that copies may remain, and an
   app that clears them is one they can trust.
-- It is also called when a person gives another channel or folder for the same Need, before anything of the new one comes.
+- It is also called when a person gives another channel or folder for the same Need. **Nothing of the new one comes until your
+  code took this without an error**, for it may delete everything it kept by that Need.
+- No message is with your code as it runs, but a call or an execution that read the place before may still be, and write its
+  copy afterwards. So keep what you read right away, not minutes later.
 - When the app is Paused it is called once the app goes on. A channel that turns private is not taken back: a person may still
   let the app in again, and it is called only if they take it back instead.
 - It is tried 5 times too. Then the owner reads that copies may remain, and it runs again when they press "Try again" or a new

@@ -1,8 +1,8 @@
 /**
  * What an app's messages are at work with (ADR 0406 §6), and which of them it is told of, by the one rule every step asks.
  *
- * Whatever takes several rows takes them in one order: the app (`holdApp`), how it hears (`lockHearing`), its places, a
- * post, a message it hears. `forgetMessages` alone has the last ones before the places, so what holds the places skips the
+ * Whatever takes several rows takes them in one order: the app (`holdApp`), how it hears (`lockHearing`), its places,
+ * the ones it lost (`takenBack`), a post, a message it hears. `forgetMessages` alone has the last ones before the places, so what holds the places skips the
  * messages that somebody else holds.
  */
 import type { RateLimiter } from "@agenteschat/adapters";
@@ -27,12 +27,32 @@ export interface AppMessageDeps extends AppScheduleDeps {
 export type AppHearing = typeof hearing.$inferSelect;
 
 /**
+ * Over a row `p` of the bound places: its Need hears now. Not while its channel is private or closed, nor while the app is
+ * owed that it lost what the Need stood for before: until its code took that, it would delete what came since.
+ */
+const needHearsSql = sql`(${standsSql}
+  and not exists (select 1 from ${takenBack} b where b.app_id = p.app_id and b.need = p.need))`;
+/**
  * Over a row `h` of what the trigger noted: the places of the app it came through that hear now. Which those are is the
- * function `workspace_app_ways` of the database, which the trigger asks too: another way to hear a message is another
- * SELECT there. One that stopped hears nothing, and what was said waits.
+ * function `workspace_app_ways` of the database, which the trigger asks too. For one that doesn't hear what was said waits.
+ *
+ * Another way to hear a message that is no bound place is another SELECT in that function, and has its part in three more
+ * spots: the trigger's first look, which leaves a channel alone that no app was given; the join here, which says by which
+ * name it came and whether there is a gap; and `hearingSql`.
  */
 const waysSql = sql`from workspace_app_ways(h.channel_id, h.thread_id, h.said_at) way
-  join ${places} p on p.id = way.place_id where way.app_id = h.app_id and ${standsSql}`;
+  join ${places} p on p.id = way.place_id where way.app_id = h.app_id and ${needHearsSql}`;
+/**
+ * The apps and channels (`app_id`, `channel_id`) in which a live Version hears something now. Asked before any message is
+ * looked at: a channel that turned private may have thousands that wait. An app that is to be told that it lost a place
+ * hears nothing at all until that was tried once, so that what it was handling comes to its end (`taken-back.ts`).
+ */
+export const hearingSql = sql`(select p.app_id, p.channel_id from ${places} p
+  where p.channel_id is not null and ${needHearsSql}
+    and exists (select 1 from ${workspaceApps} pa join ${workspaceAppVersions} pv on pv.id = pa.live_version_id
+      where pa.id = p.app_id and jsonb_exists(pv.declaration->'messages', p.need))
+    and not exists (select 1 from ${hearing} hh where hh.app_id = p.app_id and hh.paused_at is not null)
+    and not exists (select 1 from ${takenBack} b where b.app_id = p.app_id and b.attempts = 0 and b.failed_at is null))`;
 /** Over the same row: some place hears it. */
 export const isHeardSql = sql`exists (select 1 ${waysSql})`;
 

@@ -123,7 +123,11 @@ export async function bindPlace(
   await tx.insert(places).values({ ...values, ...more });
   if (had) {
     // What it copied from another one before is of no place it has any more.
-    const isSame = had.channelId === (more.channelId ?? null) && had.folderId === (more.folderId ?? null);
+    const isSame =
+      had.kind === piece.is &&
+      had.channelId === (more.channelId ?? null) &&
+      had.folderId === (more.folderId ?? null) &&
+      had.everywhere === (more.everywhere ?? false);
     await (isSame ? dropUnheard(tx, app) : losePlaces(tx, app, [piece.need]));
   }
   return { name, channelId, history: more.withHistory === true };

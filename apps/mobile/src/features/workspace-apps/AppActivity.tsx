@@ -61,7 +61,7 @@ export function AppActivity({ app }: { app: string }) {
                 const row = needRow(t, i18n.language, need);
                 const { key, title, why, line, opens } = row;
                 // It has no page: what is said of it is said here.
-                if (opens === "resume" || opens === "retry") return <TellAgainRow key={key} app={handle} row={row} />;
+                if ("again" in opens) return <TellAgainRow key={key} app={handle} row={row} label={opens.again} />;
                 return (
                   <GroupedRow
                     key={key}
@@ -211,7 +211,7 @@ function Audit({ app }: { app: string }) {
  * What its code failed on until it was told no more: messages, which it hears again from the first it didn't, and the places
  * it lost (ADR 0406 §7, ADR 0409 §13).
  */
-function TellAgainRow({ app, row: { title, why, line, opens } }: { app: string; row: NeedRow }) {
+function TellAgainRow({ app, row: { title, why, line }, label }: { app: string; row: NeedRow; label: string }) {
   const { t } = useTranslation();
   const toast = useToast();
   const { mutate, isPending } = useResumeAppMessages(useOrgId(), app);
@@ -223,7 +223,7 @@ function TellAgainRow({ app, row: { title, why, line, opens } }: { app: string; 
       subLines={0}
       belowText={line}
       action={{
-        label: t(opens === "retry" ? "workspaceApps.activity.execution.retry" : "workspaceApps.act.resume"),
+        label,
         disabled: isPending,
         onPress: () => mutate(undefined, { onError: (error) => toast({ title: errorText(t, error), icon: "x" }) }),
       }}

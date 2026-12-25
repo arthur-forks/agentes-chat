@@ -120,9 +120,8 @@ export type NeedOpens =
   | { listener: string }
   | { execution: string }
   | { on: WorkspaceAppHaltedOn }
-  /** Nothing opens: the row's own button has its code told again of what it failed on. */
-  | "resume"
-  | "retry";
+  /** Nothing opens: the row's own button, which says this, has its code told again of what it failed on. */
+  | { again: string };
 export interface NeedRow {
   key: string;
   title: string;
@@ -161,7 +160,7 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       title: need.need,
       why: [t("workspaceApps.activity.needs.takenBack"), ...failed(need.failure)],
       line: since,
-      opens: "retry",
+      opens: { again: t("workspaceApps.activity.execution.retry") },
     };
   if (need.kind === "messages")
     return {
@@ -169,7 +168,7 @@ export function needRow(t: TFunction, locale: string, need: WorkspaceAppNeed, no
       title: t("workspaceApps.activity.needs.messages"),
       why: [t("workspaceApps.activity.needs.failing"), ...failed(need.failure)],
       line: `${t("workspaceApps.activity.needs.skipped", { count: need.skipped })} · ${since}`,
-      opens: "resume",
+      opens: { again: t("workspaceApps.act.resume") },
     };
   if (need.kind === "listener")
     return {

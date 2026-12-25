@@ -16,8 +16,8 @@ import {
   setAppHold,
 } from "../src/index";
 import { DAY, executionsApp, executionsSandbox, MINUTE } from "./executions-app";
-import { channel, message } from "./places-app";
-import { type HearingApp, hearing, hearingApp, READS } from "./posts-app";
+import { channel, folder as driveFolder, message, placesSource } from "./places-app";
+import { HEARS, type HearingApp, hearing, hearingApp, READS } from "./posts-app";
 
 const { messages, notifications } = schema;
 const sandbox = executionsSandbox();
@@ -128,6 +128,17 @@ describe("whatever it reads, it is never told", () => {
 describe("a place that is taken back", () => {
   const takeBack = (...placesOut: string[]) => changeAppAccess(p.a.deps, p.a.asking, { changes: [], placesOut });
 
+  /** The desk's channel is over, and a person gives the app another in its place. */
+  const giveAnotherDesk = async () => {
+    await p.f.db.update(schema.channels).set({ archivedAt: new Date() }).where(eq(schema.channels.id, p.desk));
+    const { request } = await changeAppAccess(p.a.deps, p.a.asking, { changes: [], placesAgain: ["desk"] });
+    const { id: channel } = await p.channel({ name: "new-desk" });
+    await decideReachRequest(p.a.deps, { ...p.a.asking, request: request?.id ?? "" }, [
+      { id: "place:desk", place: { channel } },
+    ]);
+    return channel;
+  };
+
   test("is told to its code, once, by the name its code gave it", async () => {
     await takeBack("desk", "results");
     await p.settle();
@@ -153,17 +164,45 @@ describe("a place that is taken back", () => {
   });
 
   test("and another channel given in its place: its code is told that it lost the first before it hears the second", async () => {
-    await p.f.db.update(schema.channels).set({ archivedAt: new Date() }).where(eq(schema.channels.id, p.desk));
-    const { request } = await changeAppAccess(p.a.deps, p.a.asking, { changes: [], placesAgain: ["desk"] });
-    const { id: channel } = await p.channel({ name: "new-desk" });
-    await decideReachRequest(p.a.deps, { ...p.a.asking, request: request?.id ?? "" }, [
-      { id: "place:desk", place: { channel } },
-    ]);
-    await said("At the new desk", { channelId: channel });
+    await said("At the new desk", { channelId: await giveAnotherDesk() });
     await p.settle();
     expect(await p.lost()).toEqual([{ need: "desk" }]);
     expect(await p.told()).toMatchObject([{ text: "At the new desk", ways: [{ need: "desk" }] }]);
     expect((await p.a.notes()).map((what) => what.startsWith("taken back"))).toEqual([true, false]);
+  });
+
+  test("is told to its code only once what it was handling is over, which may have written a copy down", async () => {
+    await p.waits(true);
+    await said("Two lamps are missing");
+    const handled = p.settle();
+    while (!(await p.hasBegun())) await Bun.sleep(10);
+    // The same channel is its by another Need still, so nothing cuts the handler short.
+    await takeBack("again");
+    const later = await said("A mug too");
+    await p.settle();
+    expect(await p.lost()).toEqual([]);
+    await p.waits(false);
+    await handled;
+    await p.settle();
+    const notes = (await p.a.notes()).filter((what) => !what.includes("waits"));
+    expect(notes.map((what) => what.startsWith("taken back"))).toEqual([false, true, false]);
+    expect(await p.told()).toMatchObject([
+      { ways: [{ need: "again" }, { need: "results" }] },
+      { id: later, ways: [{ need: "results" }] },
+    ]);
+  });
+
+  test("whose code never took that hears nothing of what was given in its place, until it does", async () => {
+    await p.clears(false);
+    await said("At the new desk", { channelId: await giveAnotherDesk() });
+    const heard = await said("Two lamps are missing");
+    for (const ms of [0, 10_000, MINUTE, 5 * MINUTE, 15 * MINUTE, DAY]) await p.later(ms);
+    expect(await p.told()).toMatchObject([{ id: heard }]);
+    await p.clears(true);
+    await p.messages.resume(p.a.asking);
+    await p.settle();
+    expect((await p.a.notes()).slice(-2).map((what) => what.startsWith("taken back"))).toEqual([true, false]);
+    expect((await p.told()).at(-1)).toMatchObject({ text: "At the new desk", ways: [{ need: "desk" }] });
   });
 
   test("is told again where its code fails, five times, and its owner reads that it never took it", async () => {
@@ -246,6 +285,30 @@ describe("what was said while it couldn't be told is told after, edits and delet
       await p.settle();
       expect((await p.told()).at(-1)).not.toHaveProperty("gap");
     });
+});
+
+test("a folder that was deleted, with the files that everyone sees given in its place, is told as lost too", async () => {
+  let folder = "";
+  const papers = `papers: need.folder({ label: "Invoices" }),`;
+  const files = placesSource(papers);
+  const a = await executionsApp(
+    sandbox,
+    { ...files, "index.ts": files["index.ts"].replace("needs: {", `${HEARS} needs: {`) },
+    undefined,
+    (f) => f.artifactDeps.blobs,
+    async (f, pieces) => {
+      folder = (await driveFolder(f, "Invoices")).id;
+      return pieces.map(({ id }) => ({ id, place: { folder } }));
+    },
+  );
+  await a.f.db.delete(schema.driveFolders).where(eq(schema.driveFolders.id, folder));
+  const { request } = await changeAppAccess(a.deps, a.asking, { changes: [], placesAgain: ["papers"] });
+  await decideReachRequest(a.deps, { ...a.asking, request: request?.id ?? "" }, [
+    { id: "place:papers", place: { folder: "everyone" } },
+  ]);
+  await hearing(a).settle();
+  expect(await a.notes()).toEqual([`taken back: ${JSON.stringify({ need: "papers" })}`]);
+  await a.close();
 });
 
 test("the Building guide's own example keeps what is missing, follows its edits, and lets go of all once its channel is taken back", async () => {

@@ -28,7 +28,8 @@
   `packages/engine/src/workspace-apps/messages/`. The triggers of the migrations `workspace_apps` and
   `workspace_app_hears` note each message, edit and deletion as it is written (table `workspace_app_heard`). Through which
   places an app hears one is the function `workspace_app_ways` of the database, which the triggers and `state.ts` ask: a new
-  way to hear a message is another `SELECT` there. `line.ts` gives them their places in the outbox (job
+  way to hear a message is another `SELECT` there, and what it has a part in besides is listed at `waysSql` in `state.ts`.
+  `line.ts` gives them their places in the outbox (job
   `workspace_app.message`), `run.ts` is one try, `judge.ts` the five in a row, `halted.ts` and `decide.ts` what the owner is
   told and decides, `forget.ts` the 7 days, and `taken-back.ts` tells the code of a place it lost
   (`on.takenBack`, ADR 0409 §13; table `workspace_app_taken_back`). The Building guide's topic is
@@ -431,15 +432,24 @@ for an answer, the exact bytes it signs, and whether an address set for one numb
   private, once a person lets it in again. While a channel is private the app is told nothing of it.
 - **What waits for an app that is stopped is never looked at.** The look of each second goes from one app and channel to the
   next by an index, and works out which of them may be told before it reads a message.
-- **A take-back is told by itself, before anything else of that place.** `on.takenBack` is called once for each Need a person
-  took back, or gave another channel or folder for. The app is owed that for as long as it takes: one that is Paused, held or
-  Archived, or whose App sandbox is down, is told once it acts, also after more than 7 days. Until its code took it, no message
-  of a new channel under the same Need is told.
+- **An app knows a channel by its Need, never by an id** (§6 lists one). `ways` names each Need, and every method takes the
+  Need. An id would be of no use to the code and would name a place that nobody may have meant to show.
+- **The place that is kept of a stopped app (§7) is one row for each message that waits**, with its id and never its words,
+  for edits and deletions of older messages have to wait too. The words are read as it is told.
+- **A take-back is told by itself.** `on.takenBack` is called once for each Need a person took back, or gave another channel
+  or folder for. The app is owed that for as long as it takes: one that is Paused, held or Archived, or whose App sandbox is
+  down, is told once it acts, also after more than 7 days.
+- **What the code deletes then is all there is.** A message its code had already begun on may write down a copy a moment
+  later, on another server too. So the app is told of the take-back once none is with its code any more, and is given no
+  other message meanwhile, which can take a minute. No message comes by that Need until the code took it, also after five
+  failed tries: a new channel's would be deleted with the old one's by the next. A page's call or an execution that had read
+  the place before may still write after it. It can read there no more.
 - **A channel that turns private, is archived or is deleted takes nothing back.** The app reads nothing there, and a person may
   still let it in again. Its copies are to go once a person takes the place back.
 - **When `on.takenBack` fails** it is tried five times, as every handler. Then the owner is told that the app may still keep
   copies, and "Needs a person" on the Activity tab says why. It is told again when they press "Try again" there or when
-  another Version goes live, and let go of after 30 days. Nothing else of the app is paused for it.
+  another Version goes live, and let go of after 30 days. Until then the app hears nothing by that Need, and nothing else of
+  the app is paused for it.
 - **A thread that turns confidential after its messages were told** (ADR 0190) is not told either: nothing of such a thread
   ever is. `changes` lists its messages among what is gone.
 - **What it costs whoever posts**, on a real PostgreSQL of two processors, one message at a time, half of them under: 0.56 ms

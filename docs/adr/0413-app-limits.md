@@ -464,8 +464,8 @@ measured.
 | An `on.takenBack` that failed all its attempts | tried again by a person or with the next Version, dropped after 30 days |
 | Catch-up after a pause | 7 days back, older messages counted as a gap |
 
-For a Paused app the server buffers only kept App webhook calls. Messages are read again from the kept place. There
-is no limit per caller's IP on good calls, because a service such as Meta sends everything from a few addresses.
+For a Paused app the server buffers only kept App webhook calls. Of a message that waits it keeps the id, and
+reads the words again as it tells it (ADR 0406). There is no limit per caller's IP on good calls, because a service such as Meta sends everything from a few addresses.
 
 Measured: WhatsApp sends bodies of 3 MB. For comparison, a routine's webhook today takes 256 KB, 60 calls a minute per
 routine and 300 per IP (ADR 0106). The 24 hours of a repeat are a routine's webhook's own. 256 MiB of kept calls take 91

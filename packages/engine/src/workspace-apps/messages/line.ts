@@ -6,18 +6,8 @@ import type { AppRef } from "../database";
 import { shared } from "../executions/line";
 import { holdApp, lockMessages } from "../executions/state";
 import { hasNoJob, NO_PLACE } from "../handlers";
-import { standsSql } from "../places/readable";
 import { actsSql } from "../standing";
-import {
-  type AppMessageDeps,
-  heard,
-  hearing,
-  isHeardSql,
-  places,
-  takenBack,
-  workspaceApps,
-  workspaceAppVersions,
-} from "./state";
+import { type AppMessageDeps, heard, hearingSql, isHeardSql, workspaceApps } from "./state";
 
 /** Fills the app's places in the outbox, with all that was said before the call. */
 export const fillMessages = shared(fill);
@@ -30,16 +20,6 @@ export async function feedMessages(deps: AppMessageDeps, app: AppRef): Promise<v
 /** Over `workspace_app_heard` as `h`: it waits for a try, which may be had now. */
 const isDue = (now: Date) =>
   sql`(h.queued_at is null and (h.due_at is null or h.due_at <= ${now.toISOString()}::timestamptz) and ${isHeardSql})`;
-/**
- * Over a row `p` of the bound places: the live Version hears something there now. Asked before any message is looked at: a
- * channel that turned private may have thousands that wait. The app is told first that it lost what the Need stood for.
- */
-const hearsSql = sql`(p.channel_id is not null and ${standsSql}
-  and exists (select 1 from ${workspaceApps} pa join ${workspaceAppVersions} pv on pv.id = pa.live_version_id
-    where pa.id = p.app_id and jsonb_exists(pv.declaration->'messages', p.need))
-  and not exists (select 1 from ${hearing} hh where hh.app_id = p.app_id and hh.paused_at is not null)
-  and not exists (select 1 from ${takenBack} b where b.app_id = p.app_id and b.need = p.need and b.failed_at is null))`;
-
 async function fill(deps: AppMessageDeps, app: AppRef): Promise<number> {
   return deps.db.transaction(async (tx) => {
     const held = await holdApp(tx, app);
@@ -52,8 +32,8 @@ async function fill(deps: AppMessageDeps, app: AppRef): Promise<number> {
     // One that a write changes right now is taken on the next look: whoever changes several messages waits for no line.
     const next = rowsOf<{ id: string }>(
       await tx.execute(sql`select h.message_id as id from ${heard} h where h.app_id = ${app.id}::uuid and h.queued_at is null
-        and h.message_id in (select next.message_id from (select distinct p.channel_id from ${places} p
-            where p.app_id = ${app.id}::uuid and ${hearsSql}) c,
+        and h.message_id in (select next.message_id from (select distinct hears.channel_id from ${hearingSql} hears
+            where hears.app_id = ${app.id}::uuid) c,
           lateral (select h.message_id, h.at from ${heard} h where h.app_id = ${app.id}::uuid and h.channel_id = c.channel_id
             and ${isDue(now)} order by h.at limit ${free}) next
           order by next.at, next.message_id limit ${free})
@@ -96,7 +76,7 @@ export const appsWithMessages = async ({ db }: AppMessageDeps, now: Date): Promi
         union all select n.* from waiting w, lateral ${next(sql`(h.app_id, h.channel_id) > (w.app_id, w.channel_id)`)} n),
       able as materialized (select w.app_id, w.channel_id, ${workspaceApps.orgId} as org_id
         from waiting w join ${workspaceApps} on ${workspaceApps.id} = w.app_id and ${actsSql()}
-        where exists (select 1 from ${places} p where p.app_id = w.app_id and p.channel_id = w.channel_id and ${hearsSql}))
+        where exists (select 1 from ${hearingSql} hears where hears.app_id = w.app_id and hears.channel_id = w.channel_id))
       select distinct able.app_id as id, able.org_id as "orgId" from able
       where (select true from ${heard} h where h.app_id = able.app_id and h.channel_id = able.channel_id and ${isDue(now)}
         limit 1)`),

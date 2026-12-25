@@ -26,6 +26,11 @@ export const HEARS = `on: { message: async (ctx, message) => {
     const { rows } = await ctx.sql.exec<{ what: string }>("select what from notes where what like $1 order by id desc limit 1", '{"fail"%');
     const { fail } = JSON.parse(rows[0]?.what ?? "{}");
     if (fail) throw new Error(fail);
+    const says = (what: string) => ctx.sql.exec("select 1 from notes where what = $1", what);
+    if ((await says('{"waits":true}')).rows.length > 0) {
+      await ctx.sql.exec("insert into notes (what) values ($1)", '{"waits":"begun"}');
+      while ((await says('{"waits":false}')).rows.length === 0) await new Promise((done) => setTimeout(done, 20));
+    }
     await ctx.sql.exec("insert into notes (what) values ($1)", JSON.stringify(message));
   }, takenBack: async (ctx, what) => {
     const { rows } = await ctx.sql.exec<{ what: string }>("select what from notes where what like $1 order by id desc limit 1", '{"clears"%');
@@ -121,7 +126,7 @@ export async function hearingApp(
       (await a.notes())
         .filter((what) => !isTakenBack(what))
         .map((what) => JSON.parse(what))
-        .filter((one) => !("fail" in one || "clears" in one)) as Told[],
+        .filter((one) => !("fail" in one || "clears" in one || "waits" in one)) as Told[],
     /** The places it was told that it lost, as its handler was given each. */
     lost: async () =>
       (await a.notes()).filter(isTakenBack).map((what) => JSON.parse(what.slice(TAKEN_BACK.length))) as object[],
@@ -129,6 +134,9 @@ export async function hearingApp(
     clears: (does: boolean) => a.call("note", { what: JSON.stringify({ clears: does }) }),
     /** From now on it throws on each, or no more. */
     fails: (message: string | null) => a.call("note", { what: JSON.stringify({ fail: message }) }),
+    /** Its handler, once told of a message, writes nothing down until it is let go on. */
+    waits: (does: boolean) => a.call("note", { what: JSON.stringify({ waits: does }) }),
+    hasBegun: async () => (await a.notes()).includes(JSON.stringify({ waits: "begun" })),
     /** Whoever says it, under this post. */
     reply: async (
       threadId: string,

@@ -215,8 +215,15 @@ function Need({ app, row }: { app: string; row: NeedRow }) {
   const { title, why, line, opens } = row;
   const at = { orgId: org.id, app };
   // It has no page: what is said of it is said here.
-  if (opens === "resume" || opens === "retry")
-    return <Row name={title} why={why.join(" · ")} quiet={line} act={<TellAgain app={app} row={row} />} />;
+  if ("again" in opens)
+    return (
+      <Row
+        name={title}
+        why={why.join(" · ")}
+        quiet={line}
+        act={<TellAgain app={app} title={title} label={opens.again} />}
+      />
+    );
   const link = { className: "app-listed__name", children: named(title) };
   return (
     <Row
@@ -261,12 +268,11 @@ function Need({ app, row }: { app: string; row: NeedRow }) {
 }
 
 /** Has its code told again: of messages, from the first it didn't hear, and of the places it lost (ADR 0406 §7, ADR 0409 §13). */
-function TellAgain({ app, row: { title, opens } }: { app: string; row: NeedRow }) {
+function TellAgain({ app, title, label }: { app: string; title: string; label: string }) {
   const { t } = useTranslation();
   const { org } = useOrg();
   const toast = useToast();
   const { mutate, isPending } = useResumeAppMessages(org.id, app);
-  const label = t(opens === "retry" ? "workspaceApps.activity.execution.retry" : "workspaceApps.act.resume");
   return (
     <Button
       size="sm"

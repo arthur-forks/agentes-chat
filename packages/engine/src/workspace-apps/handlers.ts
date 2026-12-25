@@ -1,7 +1,7 @@
 /**
  * What starts an app's code with nobody behind it is tried and judged alike (ADR 0406 §1): a call kept for an App webhook,
- * a schedule's firing, and a message. Each is a row with a place in the outbox and a claim its try holds it by, so that nothing of it
- * lives in this process: a server that ends leaves it to be done again.
+ * a schedule's firing, a message, and a place that was taken back. Each is a row with a place in the outbox and a claim its
+ * try holds it by, so that nothing of it lives in this process: a server that ends leaves it to be done again.
  */
 import { APP_SANDBOX_AWAY_MS, type AppAnswer, type AppCall, AppRefusal, type AppSandbox } from "@agenteschat/adapters";
 import { type SQL, sql } from "@agenteschat/db";

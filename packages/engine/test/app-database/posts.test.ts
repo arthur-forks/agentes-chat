@@ -58,6 +58,17 @@ export default defineApp({ name: "Reads", description: "Reads", language: "en", 
   } } });
 `,
 };
+/** The same, that writes down that it began, and by which Needs each came only some time after. */
+const SLOWLY = {
+  ...READS,
+  "index.ts": READS["index.ts"].replace(
+    `await ctx.sql.exec("insert into told (message, what) values ($1, $2)", message.id, message.change ?? message.text)`,
+    `const down = (what: string) => ctx.sql.exec("insert into told (message, what) values ($1, $2)", message.id, what);
+    await down("began");
+    await new Promise((done) => setTimeout(done, 400));
+    await down(message.ways.map(({ need }) => need).join())`,
+  ),
+};
 const PLACE = { need: "results", is: "channel", label: "Results", posts: true, reads: false } as const;
 
 let admin: DatabaseHandle;
@@ -295,6 +306,21 @@ describe.if(SERVER !== undefined)("an app's posts on two servers", () => {
     ).toEqual(["lost room", "lost same"]);
     expect(at).toBeLessThanOrEqual(33);
   }, 120_000);
+
+  test("an app is told that it lost a Need once the other server is through with what came by it, and hears nothing meanwhile", async () => {
+    const app = await appOf(SLOWLY);
+    let isOver = false;
+    const write = async () => {
+      await say(app.channelId, 1);
+      while ((await app.told()).length === 0) await Bun.sleep(5);
+      await app.lose("same");
+      await say(app.channelId, 3);
+      isOver = true;
+    };
+    await Promise.all([write(), work(async () => isOver && !(await waits(app)))]);
+    const rows = (await app.told()).map(([, what]) => what).filter((what) => what !== "began");
+    expect(rows).toEqual(["room,same", "lost same", "room", "room", "room"]);
+  }, 60_000);
 
   test("a channel with more than a minute's messages takes no other app's turn, and what is over waits for the next", async () => {
     const [busy, quiet] = [await appOf(READS), await appOf(READS)];

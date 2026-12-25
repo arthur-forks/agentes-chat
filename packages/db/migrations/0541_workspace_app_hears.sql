@@ -25,13 +25,13 @@ UPDATE "workspace_app_heard" h SET "thread_id" = m."thread_id", "said_at" = m."c
   WHERE m."id" = h."message_id" AND m."org_id" = h."org_id";--> statement-breakpoint
 -- The ways a message reaches apps (ADR 0406 §6): the place it was said in, by each Need of a live Version that has a handler
 -- for it. An app that reads the channel hears what was said there since it was given it, or ever where it was given the
--- history; one that posts there, what is answered under its own posts. The trigger notes a message by this, and
+-- history (`reads`); one that posts there, what is answered under its own posts. The trigger notes a message by this, and
 -- packages/engine/src/workspace-apps/messages tells it by this. Another way to hear a message is another SELECT here. A
 -- channel that turned private is among them: what is said there waits until a person lets the app hear it again. An Archived
 -- app is too, for it may be restored.
-CREATE FUNCTION "workspace_app_ways"(channel uuid, thread uuid, said_at timestamptz) RETURNS TABLE ("app_id" uuid, "place_id" uuid)
+CREATE FUNCTION "workspace_app_ways"(channel uuid, thread uuid, said_at timestamptz) RETURNS TABLE ("app_id" uuid, "place_id" uuid, "reads" boolean)
 LANGUAGE sql STABLE BEGIN ATOMIC
-  SELECT p."app_id", p."id" FROM "workspace_app_bound_places" p
+  SELECT p."app_id", p."id", p."with_history" OR p."reads_from" <= said_at FROM "workspace_app_bound_places" p
     JOIN "workspace_apps" a ON a."id" = p."app_id" AND a."deleted_at" IS NULL
     JOIN "workspace_app_versions" v ON v."id" = a."live_version_id" AND jsonb_exists(v."declaration"->'messages', p."need")
     WHERE p."channel_id" = channel AND p."stopped" IS DISTINCT FROM 'gone'
@@ -41,7 +41,7 @@ LANGUAGE sql STABLE BEGIN ATOMIC
 END;--> statement-breakpoint
 -- Each new message, edit and deletion, noted for the apps it reaches by the transaction that wrote it, whoever writes and
 -- however. An app's own message is told to no app, nor is a card, a notice, or a message of a confidential thread. Where no
--- app was given the channel this is one look at an index.
+-- app was given the channel this is one look at an index: what lets an app hear a channel in another way is looked at there too.
 CREATE OR REPLACE FUNCTION "workspace_app_hear"() RETURNS trigger LANGUAGE plpgsql SET search_path FROM CURRENT AS $f$
 DECLARE
   was boolean := false;
@@ -76,8 +76,8 @@ BEGIN
     -- Taken back before the app was told of it at all. One that reads the channel may have it from there all the same.
     WITH gone AS (
       DELETE FROM workspace_app_heard h WHERE h.message_id = it.id AND h.change IS NULL AND h.attempts = 0 AND h.claim IS NULL
-        AND NOT EXISTS (SELECT 1 FROM workspace_app_bound_places p WHERE p.app_id = h.app_id AND p.channel_id = h.channel_id
-          AND (p.with_history OR p.reads_from <= h.said_at))
+        AND NOT EXISTS (SELECT 1 FROM workspace_app_ways(it.channel_id, it.thread_id, it.created_at) w
+          WHERE w.app_id = h.app_id AND w.reads)
         RETURNING h.app_id
     ) SELECT coalesce(array_agg(gone.app_id), '{}') INTO unsaid FROM gone;
   END IF;
