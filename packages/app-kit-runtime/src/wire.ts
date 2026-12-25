@@ -45,6 +45,25 @@ export interface People {
 /** What the page asks of the ids it holds (ADR 0410 §3): each one's name or null, in their order, or the `People`. */
 export type NameAsk = { type: "lookup"; things: NamedThing[] } | { type: "lookup"; people: string };
 
+/** What shows of an element, in the page's own pixels: left, top, width, height. */
+export type PlaceBox = [left: number, top: number, width: number, height: number];
+/** Where the elements that the host follows are now (ADR 0412 §12). One out of sight, or gone, is left out. */
+export interface PlacesSaid {
+  places: Record<string, PlaceBox>;
+  /** The one under the pointer while somebody marks. */
+  over: PlaceBox | null;
+}
+/** What the host asks of the marks. What is left out stays as it was. */
+export interface MarkAsk {
+  type: "mark";
+  /** Whether a press marks the element that is pressed, and does nothing else. */
+  on?: boolean;
+  /** The elements to say the places of, by their paths. */
+  track?: string[];
+  /** Brings one of them into sight. */
+  reveal?: string;
+}
+
 /** What a page asks that is no call of its app's tools. */
 export type PageAsk = FileAsk | NameAsk;
 
@@ -62,6 +81,9 @@ export type ToHost =
   | { type: "dim"; on: boolean }
   | { type: "review"; what?: string }
   | { type: "copy"; text: string }
+  | ({ type: "rects" } & PlacesSaid)
+  /** The element the person marked, and what it says. A null path: they gave it up. */
+  | { type: "marked"; path: string | null; words?: string }
   | { type: "connect"; account: string }
   | { type: "file"; ref: string; to: "open" | "download" }
   | ({ type: "sound" } & SoundAsk)
@@ -77,6 +99,8 @@ export type ToPage =
   | ({ type: "standing" } & Standing)
   | { type: "level"; level: Viewer["level"] }
   | { type: "undim" }
+  /** Heard by a script of its own (`frame/marking.ts`), which only a page whose app the person may have changed has. */
+  | MarkAsk
   /** Where the sound the page asked for stands, a few times a second while it plays. */
   | { type: "sound"; sound: SoundNow };
 

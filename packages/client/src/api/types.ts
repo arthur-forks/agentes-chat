@@ -247,7 +247,7 @@ export interface WorkspaceAppPage extends AroundAppPage {
     reads: string[];
     script: string;
     /** The App kit's files on this server, in the order they are written into the page's document. */
-    kit: { major: number; frame: string; scripts: string[]; styles: string[] };
+    kit: { major: number; marks?: boolean; frame: string; scripts: string[]; styles: string[] };
   } | null;
   /**
    * `held`: agentes.chat paused the app, and nothing of it is shown. `needs_update`: it was built for an App kit this

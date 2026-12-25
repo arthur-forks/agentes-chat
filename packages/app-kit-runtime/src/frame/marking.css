@@ -1,0 +1,6 @@
+/* Whatever the page's own rules say of the pointer: a press marks. */
+.agentes-marking,
+.agentes-marking * {
+  /* biome-ignore lint/complexity/noImportantStyles: it stands over the styles of any page */
+  cursor: crosshair !important;
+}

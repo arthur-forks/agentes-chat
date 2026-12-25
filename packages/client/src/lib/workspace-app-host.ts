@@ -16,7 +16,7 @@ import { useMe, useWorkspaceApps } from "../api/queries";
 import type { AppPageAnswer, AppPageAsk, WorkspaceAppPage, WorkspaceAppPageNow } from "../api/types";
 import type { AppPages } from "../realtime/app-pages";
 import { can } from "./permissions";
-import { AppBridge, type AppBridgeHost } from "./workspace-app-bridge";
+import { AppBridge, type AppBridgeHost, type AppMarked, type PlacesSaid } from "./workspace-app-bridge";
 import {
   type AppWithPage,
   appPageParts,
@@ -271,6 +271,16 @@ export interface AppPlace
   refused(): void;
   /** Of a page opened as a test: what its host plays of it (`workspace-app-test.ts`). */
   playing?: AppPlaying;
+  /** Where comments are pinned on the page (ADR 0412 §12). */
+  marks?: AppMarks;
+}
+export interface AppMarks {
+  /** The person's next press in the page marks what they press. */
+  on: boolean;
+  /** The elements with a pin, by their paths. */
+  track: readonly string[];
+  onRects(rects: PlacesSaid): void;
+  onMarked(mark: AppMarked | null): void;
 }
 export interface AppPlaying {
   /** What is played now: once it is something else, all that the page keeps fresh is asked again. */
@@ -377,6 +387,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
         pick: (ask) => now.current.pick(ask),
         record: (to) => now.current.record(to),
         sound: (ask) => now.current.sound(ask),
+        rects: (rects) => now.current.marks?.onRects(rects),
+        marked: (mark) => now.current.marks?.onMarked(mark),
         picture: (ref, width) => said(() => api.workspaceApps.picture(now.current.orgId, app.id, ref, width)),
         length: (ref) => said(() => api.workspaceApps.soundLength(now.current.orgId, app.id, ref)),
         names: (things) => said(() => api.workspaceApps.names(now.current.orgId, app.id, things)),
@@ -432,6 +444,16 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
     bridge.current?.follow(pages ? (onStale) => pages.open(app.id, onStale) : null);
   }, [pages, app.id, document]);
   useEffect(() => bridge.current?.show(visible), [visible]);
+  const { on = false, track = [] } = place.marks ?? {};
+  const followed = track.join(" ");
+  const asked = useRef("");
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the paths by what is in them, and again for each document's Bridge
+  useEffect(() => {
+    // A page nobody marks is never told of it.
+    if (!on && !followed && !asked.current) return;
+    asked.current = `${on} ${followed}`;
+    bridge.current?.mark(on, track);
+  }, [on, followed, document]);
   const played = place.playing?.key;
   // biome-ignore lint/correctness/useExhaustiveDependencies: once for each thing that is played
   useEffect(() => bridge.current?.refreshAll(), [played]);
@@ -444,6 +466,8 @@ export function useAppFrame(opened: AppWithPage, kit: KitTexts | null, place: Ap
     hear: (raw: unknown) => bridge.current?.hear(raw),
     /** Where the sound the page asked for stands. */
     sound: (sound: SoundNow) => bridge.current?.sound(sound),
+    /** Brings a marked element into sight. */
+    reveal: (path: string) => bridge.current?.reveal(path),
     /** The person pressed what the page dimmed: what is open over the page closes. */
     undim: () => {
       cleared.current = true;

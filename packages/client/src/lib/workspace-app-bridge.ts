@@ -4,6 +4,9 @@
  */
 import {
   APP_FILES_SHOWN,
+  APP_MARK_PATH_CHARS,
+  APP_MARK_WORDS_CHARS,
+  APP_MARKS_FOLLOWED,
   APP_PAGE_ERROR_CHARS,
   APP_PAGE_MESSAGE_BYTES,
   APP_PAGE_MESSAGES_A_SECOND,
@@ -15,7 +18,7 @@ import {
   APP_PICKED_FILES,
 } from "@agenteschat/adapters/app-guards";
 import type { Look, SoundAsk, SoundNow, Standing } from "@agenteschat/app-kit-runtime/host";
-import type { PageErrorKind, ToPage } from "@agenteschat/app-kit-runtime/wire";
+import type { PageErrorKind, PlaceBox, PlacesSaid, ToPage } from "@agenteschat/app-kit-runtime/wire";
 import type {
   AppPageAnswer,
   AppPageAsk,
@@ -47,6 +50,13 @@ export interface AppPick {
   /** What they dropped or pasted on the page, and so far only there. */
   files: File[];
 }
+
+/** An element that a person marked: its place in the page and what it says, both in the page's own words. */
+export interface AppMarked {
+  path: string;
+  words: string;
+}
+export type { PlaceBox, PlacesSaid };
 
 export interface AppBridgeHost {
   /** Says something to the page, as the text it takes. */
@@ -86,6 +96,10 @@ export interface AppBridgeHost {
    * kept. More than one where the phone could not make one file of it.
    */
   record(to: string): Promise<AppRecorded[] | null>;
+  /** Where the elements that `AppBridge.mark` follows are now, and the one under the pointer. */
+  rects(rects: PlacesSaid): void;
+  /** The element the person marked. Null: they gave it up. */
+  marked(mark: AppMarked | null): void;
 }
 /** Where the page's sound stands, as its host says it. */
 export type { SoundNow };
@@ -134,6 +148,14 @@ const THING = /^(?=.{1,200}$)[\w-]+(\/[\w-]+)*$/;
 const ACCOUNT = /^[A-Za-z_$][\w$]{0,199}$/;
 /** What stands for a file or a folder: text the server signed, which only it can read. */
 const REF = /^[\w-]{1,3900}\.[\w-]{1,100}$/;
+/** An element's place as the kit writes it, `main>section:2>button`: never a rule or markup. */
+const PATH = /^[a-z0-9][a-z0-9:>#._-]*$/i;
+/** A box no page has. */
+const FAR = 100_000;
+const boxOf = (raw: unknown): PlaceBox | null =>
+  Array.isArray(raw) && raw.length === 4 && raw.every((n) => Number.isFinite(n) && Math.abs(n) < FAR)
+    ? (raw as PlaceBox)
+    : null;
 const WIDTHS: AppPictureWidth[] = [96, 480, 960];
 /** Small pictures asked of the server at a time: a page of hundreds leaves room for its calls. */
 const PICTURES_AT_ONCE = 4;
@@ -248,6 +270,8 @@ export class AppBridge {
   private readonly pictures = new AskLine(PICTURES_AT_ONCE, APP_FILES_SHOWN, (id, value) => this.give(id, value));
   private readonly lookups = new AskLine(LOOKUPS_AT_ONCE, LOOKUPS_WAITING, (id, value) => this.give(id, value));
   private picking = false;
+  /** What the page is asked of its elements. */
+  private marks = { on: false, track: [] as string[] };
 
   /** `now` is what the document was written with; `reads`, the tools that change nothing. */
   constructor(
@@ -307,6 +331,7 @@ export class AppBridge {
         // What moved while the page was loading was said to nobody.
         this.isReady = true;
         this.tell();
+        if (this.follows()) this.send({ type: "mark", ...this.marks });
         host.ready();
         break;
       case "call":
@@ -368,6 +393,23 @@ export class AppBridge {
         break;
       case "pick":
         this.pick(m, []);
+        break;
+      case "rects": {
+        if (!this.follows()) return;
+        const said = Object(m.places) as Record<string, unknown>;
+        const places: PlacesSaid["places"] = {};
+        for (const path of this.marks.track) {
+          const box = Object.hasOwn(said, path) ? boxOf(said[path]) : null;
+          if (box) places[path] = box;
+        }
+        host.rects({ places, over: this.marks.on ? boxOf(m.over) : null });
+        break;
+      }
+      case "marked":
+        if (!this.marks.on) return;
+        if (m.path === null) host.marked(null);
+        else if (typeof m.path === "string" && m.path.length <= APP_MARK_PATH_CHARS && PATH.test(m.path))
+          host.marked({ path: m.path, words: text(m.words, APP_MARK_WORDS_CHARS).replace(/\s+/g, " ").trim() });
         break;
       case "open": {
         const kind = APP_OPENS.find((one) => one === m.kind);
@@ -432,6 +474,19 @@ export class AppBridge {
         this.picking = false;
         done(added);
       });
+  }
+
+  private follows(): boolean {
+    return this.marks.on || this.marks.track.length > 0;
+  }
+  /** Has the person's next press mark an element, and follows where these are, the first of them first. */
+  mark(on: boolean, track: readonly string[]): void {
+    this.marks = { on, track: track.slice(0, APP_MARKS_FOLLOWED) };
+    if (this.isReady) this.send({ type: "mark", ...this.marks });
+  }
+  /** Brings an element into sight. */
+  reveal(path: string): void {
+    if (this.isReady) this.send({ type: "mark", reveal: path });
   }
 
   /** Where the sound the page asked for stands. */
