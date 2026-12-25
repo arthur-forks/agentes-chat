@@ -250,8 +250,9 @@ describe("who is on duty", () => {
     await hears(meta.message("Hi"));
     await hears(meta.message("Are you there?"));
     const both = [bia, caio].map((userId) => ({ userId, title: WAITS }));
-    expect((await told()).sort((x, y) => both.findIndex(({ userId }) => userId === x.userId) - 1)).toHaveLength(2);
-    expect(new Set((await told()).map(({ userId }) => userId))).toEqual(new Set([bia, caio]));
+    const all = await told();
+    expect(all).toHaveLength(2);
+    expect(all).toEqual(expect.arrayContaining(both));
     // Whoever answers, on duty or not.
     await answer("Hello Ada");
     expect(await told()).toEqual([]);

@@ -3,11 +3,12 @@ import { AppError, type Ctx, mutation, query, shownFile, z } from "@agenteschat/
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
 import { CAPTION_CHARS, FILES, MOST, TEXT_CHARS, WINDOW } from "./limits";
-import { goesAs, Kind, MOST_MB, WORDS } from "./media";
+import { goesAs, KINDS, type Kind, MOST_MB, WORDS } from "./media";
 import { folderOf, start, tellWriters } from "./outgoing";
 import { IS_LOST, WAITS } from "./waiting";
 
 const Id = z.string().regex(/^\d{1,18}$/);
+const FileKind = z.enum(KINDS);
 const State = z.enum(["sending", "unsure", "sent", "failed", "delivered", "read"]);
 const Seen = Id.describe("The `seen` you got with the conversation. A message that came after it still waits.");
 
@@ -33,10 +34,11 @@ const Message = z.object({
   text: z.string(),
   file: z
     .object({
-      kind: Kind,
+      kind: FileKind,
       name: z.string(),
       kept: shownFile.nullable().describe("Null: it isn't here"),
       problem: z.string().nullable().describe("Why it isn't here. Null while it is on its way"),
+      again: z.boolean().describe("Whether it may be fetched again"),
     })
     .nullable(),
   at: z.string(),
@@ -287,7 +289,8 @@ export const inbox = {
       const messages = kept.map(({ weight: _, kind, called: name, path, missing, ...message }) => {
         const keptFile = path === null ? null : (shown[paths.indexOf(path)] ?? null);
         const problem = path !== null && !keptFile ? "It was deleted from this app's files." : missing;
-        return { ...message, file: kind && { kind, name, kept: keptFile, problem } };
+        const again = message.incoming && path === null && missing !== null;
+        return { ...message, file: kind && { kind, name, kept: keptFile, problem, again } };
       });
       return {
         conversation: its,
@@ -308,7 +311,7 @@ export const inbox = {
           z.object({
             path: z.string(),
             kept: shownFile.nullable(),
-            kind: Kind.nullable().describe("What it goes out as. Null: WhatsApp takes none that large"),
+            kind: FileKind.nullable().describe("What it goes out as. Null: WhatsApp takes none that large"),
           }),
         ),
       }),
@@ -387,7 +390,7 @@ export const inbox = {
         message,
       );
       const [old] = rows;
-      const file = old?.path ? { kind: Kind.parse(old.kind), name: old.name, path: old.path } : undefined;
+      const file = old?.path ? { kind: FileKind.parse(old.kind), name: old.name, path: old.path } : undefined;
       const { conversation = "", text = "" } = old ?? {};
       const made = old && (await put(ctx, { conversation, parts: [{ text, file }], seen, again: message }));
       if (made) return made;

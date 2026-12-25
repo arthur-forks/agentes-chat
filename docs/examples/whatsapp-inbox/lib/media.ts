@@ -2,10 +2,8 @@
  * What WhatsApp takes, by Meta's own list for version 27.0:
  * https://developers.facebook.com/documentation/business-messaging/whatsapp/business-phone-numbers/media
  */
-import { z } from "@agenteschat/app";
-
-export const Kind = z.enum(["image", "video", "audio", "document", "sticker"]);
-export type Kind = z.infer<typeof Kind>;
+export const KINDS = ["image", "video", "audio", "document", "sticker"] as const;
+export type Kind = (typeof KINDS)[number];
 
 /** Meta doesn't say which megabyte it counts in. The smaller one is right in both. */
 const MB = 1_000_000;
@@ -40,12 +38,4 @@ const ENDINGS: Record<string, string> = {
 export function nameOf(kind: Kind, type: string): string {
   const ending = ENDINGS[type.split(";")[0]?.trim() ?? ""];
   return WORDS[kind].toLowerCase() + (ending ? `.${ending}` : "");
-}
-
-/** A name from outside as one that a path can end in: it leads to no other folder, and keeps its ending. */
-export function safeName(name: string): string {
-  const plain = [...name.toWellFormed().replace(/[/\\\p{Cc}]/gu, "_")];
-  const letters = plain.length > 100 ? [...plain.slice(0, 80), "…", ...plain.slice(-15)] : plain;
-  const safe = letters.join("").trim();
-  return /^\.*$/.test(safe) ? "file" : safe;
 }

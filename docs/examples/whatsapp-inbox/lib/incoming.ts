@@ -2,7 +2,7 @@
 import { AppError, type Ctx, z } from "@agenteschat/app";
 import { tellDuty } from "./duty";
 import { startFetching } from "./fetching";
-import { type Kind, nameOf, safeName } from "./media";
+import { type Kind, nameOf } from "./media";
 import { tellWriters } from "./outgoing";
 
 // Each part is read by itself, so that one this app doesn't know costs none of the others.
@@ -73,6 +73,14 @@ const Status = z.object({
 const INSTEAD: Record<string, string> = { location: "a place", contacts: "a contact" };
 /** Meta couldn't take the file itself: it is over 100 MB, most of the time. */
 const NOT_HANDED_OVER = 131052;
+
+/** A name from outside as one that a path can end in: it leads to no other folder, and keeps its ending. */
+function safeName(name: string): string {
+  const plain = [...name.toWellFormed().replace(/[/\\\p{Cc}]/gu, "_")];
+  const letters = plain.length > 100 ? [...plain.slice(0, 80), "…", ...plain.slice(-15)] : plain;
+  const safe = letters.join("").trim();
+  return /^\.*$/.test(safe) ? "file" : safe;
+}
 
 type Said = z.infer<typeof Message>;
 /** What came with a message, to be fetched from Meta. */
