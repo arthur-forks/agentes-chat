@@ -207,6 +207,19 @@ describe.skipIf(!canVisit)("a Visit in a real Chrome", () => {
     expect(ours).toEqual([]);
   });
 
+  test("while a form is filled in and sent, Chrome asks nobody but the app's site for anything", async () => {
+    const { run } = await computer().open();
+    await run({ verb: "goto", url: `${HOME}/log-in` });
+    await run({ verb: "fill", target: "#user", text: "ana@example.com" });
+    await run({ verb: "fill", target: "#pass", text: "Tr0ub4dor and three" });
+    // Not in the words of any dictionary.
+    await run({ verb: "fill", target: "#note", text: "Some wrds that arre misspeled" });
+    expect(await run({ verb: "click", target: "#f button" })).toEqual({ value: null });
+    // What it asks as it starts, or of a form, went out by the 8th second in every version that was tried.
+    await Bun.sleep(12_000);
+    expect({ secure: sites?.others, plain: sites?.plain }).toEqual({ secure: [], plain: [] });
+  });
+
   test("a site nobody approved is refused by any road, and so is an address inside a network", async () => {
     const { run } = await computer().open(["shop.example.com", "*.example.net"]);
     const elsewhere = refused("host_not_approved", { what: "elsewhere.example.org" });
@@ -224,7 +237,7 @@ describe.skipIf(!canVisit)("a Visit in a real Chrome", () => {
     );
     for (const url of ["file:///etc/passwd", "javascript:alert(1)", "data:text/html,x", "chrome://version", "nothing"])
       expect(await run({ verb: "goto", url })).toEqual(refused("insecure_address"));
-    expect(sites?.others.filter((one) => /example\.(com|org|net)/.test(one))).toEqual([]);
+    expect(sites?.others).toEqual([]);
   });
 
   test("a site whose name answers from inside a network after all is left", async () => {

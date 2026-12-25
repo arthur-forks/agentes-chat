@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# A certificate on a page (ADR 0411 §9), in the versions of Chrome that are named. Chrome documents neither the rule nor the
-# store it rests on, and a computer's Chrome updates itself, so whoever upgrades one tries it here first:
+# A certificate on a page (ADR 0411 §9), in the versions of Chrome that are named, and that a Visit's Chrome asks nobody but
+# the app's sites for anything. Chrome documents neither the rule nor the store the first rests on, each version may bring
+# something new to ask, and a computer's Chrome updates itself, so whoever upgrades one tries it here first:
 #
 #   scripts/visit-certificates-test.sh                       three channels, as they are today
 #   scripts/visit-certificates-test.sh 156.0.8078.80 beta    these
@@ -35,6 +36,7 @@ for asked in "$@"; do
   echo "== Chrome $version"
   export CI=1 CHROME_BIN="$dir/chrome-linux64/chrome"
   { bun test apps/server/test/runner/visit-certificates.test.ts &&
+    bun test apps/server/test/runner/visits.test.ts -t "Chrome asks nobody" &&
     bun test apps/server/test/runner/system-visits.test.ts -t "certificate"; } || failed+=("$version")
 done
 [ ${#failed[@]} -eq 0 ] || { echo "It failed on ${failed[*]}" >&2; exit 1; }

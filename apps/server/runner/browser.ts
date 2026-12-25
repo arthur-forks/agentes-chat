@@ -834,7 +834,7 @@ export function prepareProfile(
   downloads?: string,
   lang?: string,
   /** `certificate`: what it shows (`withCertificateRules`), null for a profile that is to show none. */
-  { savesPdfs = false, certificate }: { savesPdfs?: boolean; certificate?: ShownCertificate | null } = {},
+  { ofVisit = false, certificate }: { ofVisit?: boolean; certificate?: ShownCertificate | null } = {},
 ) {
   const file = path.join(profile, "Default", "Preferences");
   try {
@@ -871,9 +871,12 @@ export function prepareProfile(
       const download = isRecord(prefs.download) ? prefs.download : {};
       next.download = { ...download, default_directory: downloads, prompt_for_download: false };
     }
-    // A PDF comes as a download, in place of Chrome's own viewer of it.
-    if (savesPdfs)
+    if (ofVisit) {
+      // A PDF comes as a download, in place of Chrome's own viewer of it.
       next.plugins = { ...(isRecord(prefs.plugins) ? prefs.plugins : {}), always_open_pdf_externally: true };
+      // Chrome fetches the dictionaries of its spell checker from Google, also with the checker turned off.
+      next.spellcheck = { dictionaries: [], dictionary: "" };
+    }
     const extensions = isRecord(prefs.extensions) ? prefs.extensions : null;
     const overrides = isRecord(extensions?.chrome_url_overrides) ? extensions.chrome_url_overrides : null;
     if (extensions && overrides && Array.isArray(overrides.newtab)) {
@@ -4767,7 +4770,7 @@ export class BrowserManager {
     const exe = this.chrome() ?? (await this.installChrome());
     if (!exe) throw new RunnerError("browser_unavailable", CHROME_FAILURES.missing);
     const version = this.diskVersion();
-    prepareProfile(profile, undefined, undefined, { savesPdfs: true, certificate: shows?.certificate ?? null });
+    prepareProfile(profile, undefined, undefined, { ofVisit: true, certificate: shows?.certificate ?? null });
     const proxy = egressProxyChromeArgs();
     const args = chromeLaunchArgs(
       ...([version, profile, process.platform, undefined, false, "about:blank", 0] as const),
