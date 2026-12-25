@@ -1255,6 +1255,8 @@ export interface ApiClient {
     usageQueue(orgId: string, agentId: string): Promise<UsageQueue>;
     /** "Don't run any": nothing waiting on its plan or budget runs (the agent's owner and admins). */
     cancelUsageQueue(orgId: string, agentId: string): Promise<{ canceled: number; skipped: number }>;
+    /** "Try now": what waits at its plan's limit asks the plan again; still there, it waits as before (`mayContinueUsage`). */
+    retryUsageQueue(orgId: string, agentId: string): Promise<{ resumed: number }>;
     /** The team file / agent definitions behind a GitHub link, read by the backend (onboarding import; nothing saved). */
     importFromGithub(
       orgId: string,
@@ -1457,6 +1459,8 @@ export interface ApiClient {
         attachments?: string[];
         /** Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`. */
         openThread?: boolean;
+        /** Agents `body` names that aren't in the channel, to answer this one message without joining it. */
+        askOnce?: string[];
         /** "Parar e mandar": an agent working here stops its current step and reads this now. */
         steer?: "now";
         /**
@@ -1481,6 +1485,12 @@ export interface ApiClient {
     unreact(orgId: string, messageId: string, reaction: string): Promise<ReactionCount[]>;
     /** Corrects an agent's reply: it becomes a lesson for that agent. */
     correct(orgId: string, messageId: string, body: string): Promise<void>;
+    /**
+     * The conversation, or one thread of it, summed up for me alone: nothing is posted or stored. `text` is Markdown;
+     * `agentId` is the agent to show it from (null: none here I may talk to). 409 `summary.no_model` (its
+     * `params.agentId` is that agent, to ask them instead) or `summary.nothing`; 5 a minute.
+     */
+    summary(orgId: string, channelId: string, threadId?: string): Promise<{ text: string; agentId: string | null }>;
     /**
      * "Responder agora" once an AI is connected: the agent answers what it couldn't. `messageId` is its
      * no-AI card or the person's message. 409 `ai.still_missing` while there's still no AI.
@@ -3051,7 +3061,7 @@ export interface ApiClient {
     taskManager?(orgId: string, since?: string, doneToday?: boolean): Promise<TaskManagerView>;
     /** A task's steps for "Ver passos", to whoever sees it in the task manager (no inputs, no outputs). */
     taskSteps?(orgId: string, runId: string): Promise<TaskSteps>;
-    /** Continuar agora on runs paused near a limit (`wait.canContinue`). */
+    /** Continues runs paused near a limit (`wait.canContinue`) or stopped for lack of credit (`canContinue`). */
     continueTasks?(orgId: string, runIds: string[]): Promise<{ continued: number }>;
   };
   /** People's mailboxes for agents (ADR 0038): Gmail/Outlook through Composio, the rest by IMAP/SMTP. */

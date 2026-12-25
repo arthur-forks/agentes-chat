@@ -2,7 +2,7 @@ import type { PubSub } from "@agenteschat/adapters";
 import { and, type Database, eq, gte, inArray, schema, sql } from "@agenteschat/db";
 import { recordAudit } from "./audit";
 import { runBrainOf } from "./brains/select";
-import { canceledBy, mayStopRun, runRequester } from "./cancel";
+import { canceledBy, mayContinueRun, runRequester, stillReads } from "./cancel";
 import { catchUpText } from "./catch-up";
 import { ANSWER_ANYWAY_MS, type ClosedNote } from "./catch-up-triage";
 import { settleHandedWorkTrace } from "./consultations";
@@ -18,7 +18,7 @@ import { personCanPost } from "./routine-state";
 import { ACTIVE_RUN_STATUSES, takeInbox } from "./run-inbox";
 import { placeAfter } from "./run-scope";
 import { runState } from "./run-state";
-import { continuableEnd, INTERRUPTED_BY_RESTART, replyThreadOf } from "./runs";
+import { addRunStep, continuableEnd, creditStopSql, INTERRUPTED_BY_RESTART, replyThreadOf } from "./runs";
 import { announceWork, progressNoteText, reopenWork, updatesThreadOf } from "./works";
 
 const { agentRuns, agents, messages, channels, users } = schema;
@@ -27,8 +27,8 @@ const { agentRuns, agents, messages, channels, users } = schema;
  * "Continuar" under a reply a person stopped (`POST …/runs/{runId}/continue`):
  * a new run of the same agent, in the same conversation, picks up from the
  * stopped run's conversation plus "[Ana asked you to continue from where you
- * stopped.]". Same people as stopping it (`mayStopRun`). Only a run a person
- * stopped while it ran, long work its AI provider cut off (its end home has
+ * stopped.]". Same people as stopping it (`mayContinueRun`). Only a run a person
+ * stopped while it ran, long work its AI provider or a lack of credit cut off (its end home has
  * `meta.workEnd`), or an answer cut off midway (`cutAnswerOf`); that reply is the new run's trigger, so it continues once,
  * and never while the agent already works in that conversation. The reply gets
  * `continuedRunId` in that meta (`meta.canceled`, `workEnd`…) and the
@@ -50,6 +50,7 @@ export async function continueRun(
       requester: runRequester,
       request: messages.body,
       channelKind: channels.kind,
+      creditStop: creditStopSql(),
     })
     .from(agentRuns)
     .innerJoin(agents, eq(agents.id, agentRuns.agentId))
@@ -62,7 +63,7 @@ export async function continueRun(
   // A catch-up the check skipped (ADR 0136): "Responder mesmo assim" on its note, for everyone who asked in it too.
   const skipped = stopped.status === "done" && carriedAtStart?.catchUpTriage?.outcome === "closed";
   const asked = skipped && carriedAtStart?.catchUpTriage?.askers?.some((a) => a.userId === userId);
-  if (!asked && !(await mayStopRun(db, userId, membership, row)))
+  if (!(asked && (await stillReads(db, userId, stopped))) && !(await mayContinueRun(db, userId, membership, row)))
     throw skipped
       ? new ForbiddenError("Only who asked, the agent's owner or an admin can ask for this", "run.answer_forbidden")
       : new ForbiddenError("Only who asked, the agent's owner or an admin can continue it", "run.continue_forbidden");
@@ -89,7 +90,7 @@ export async function continueRun(
   const reply = await getMessage(db, orgId, replyId);
   // How it ended decides, as at a work's end (`continuableEnd`); a catch-up the check skipped is answered anyway.
   const cut = cutOff && reply?.agentRunId === stopped.id ? cutAnswerOf(reply.meta) : null;
-  if (!reply || (!skipped && !cut && !continuableEnd(stopped))) throw notContinuable();
+  if (!reply || (!skipped && !cut && !row.creditStop && !continuableEnd(stopped))) throw notContinuable();
   // Each continuation reuses the work. After it finishes, resultMessageId points to a different run.
   // A delayed retry of Continue must never revive the old failure from that newer report.
   if (providerCut && (reply.agentRunId !== stopped.id || work?.status !== "failed")) throw notContinuable();
@@ -180,6 +181,7 @@ export async function continueRun(
       .returning({ id: agentRuns.id });
     if (!inserted) return false;
     if (work) await reopenWork(tx, work);
+    if (providerCut) await addRunStep(tx, stopped, "context", { continuedRunId: newRunId });
     // A skipped note says who asked for the answer, in its own words ("Ana pediu para eu responder mesmo assim").
     const mark = JSON.stringify({
       continuedRunId: newRunId,

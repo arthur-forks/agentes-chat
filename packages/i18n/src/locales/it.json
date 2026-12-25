@@ -4801,6 +4801,8 @@
     "resumed": "{{agent}} ha ripreso il lavoro",
     "ended": "Questo lavoro è terminato prima di riprendere",
     "canceled": "Annullato. Non partirà quando il limite si rinnova.",
+    "tryNow": "Riprova ora",
+    "trying": "Nuovo tentativo in corso",
     "dontRun": "Non eseguire",
     "dontRunThese": "Non eseguire queste {{count}}",
     "dontRunHint": "Annullalo: non parte nulla quando il limite si rinnova",
@@ -5033,6 +5035,7 @@
       "updated": "Ho cambiato {{fields}} della routine <b>{{name}}</b>",
       "updated_paused": "Ho messo in pausa la routine <b>{{name}}</b>",
       "updated_resumed": "Ho ripreso la routine <b>{{name}}</b>",
+      "updated_ended": "Ho concluso la routine <b>{{name}}</b>: ha raggiunto il suo obiettivo",
       "deleted": "Ho eliminato la routine <b>{{name}}</b>"
     },
     "channel": {
@@ -5597,9 +5600,11 @@
     "inWorkspace": "Nello spazio di lavoro",
     "notInChannel": "non è nel canale",
     "everyone": "Tutti in questa conversazione, persone e agenti",
-    "offer": "{{name}} non è nel canale e non vedrà la menzione.",
+    "offer": "{{name}} non è nel canale.",
     "add": "Aggiungi al canale",
     "dismiss": "Non ora",
+    "askOnce": "Chiedi una volta",
+    "askOnceOn": "{{name}} risponderà solo a questo messaggio.",
     "added": "{{name}} è entrato nel canale."
   },
   "adminAsk": {
@@ -8394,6 +8399,7 @@
     "leftOutBy_female": "Scartato da {{name}}",
     "leftOut": "Scartato",
     "reviewLine": {
+      "noReviewLegacy": "Non è stato possibile verificare la modifica in quel momento.",
       "noAnswer": "La valutazione non ha dato una risposta su questo.",
       "leftOut": "La valutazione non ha visto motivi per applicarlo ora.",
       "ruleRefused": "La regola che aggiungerebbe è stata rifiutata dai controlli sui contenuti.",
@@ -10146,6 +10152,7 @@
     "work": {
       "label": "Lavoro di {{name}}",
       "label_female": "Lavoro di {{name}}",
+      "downstream": "Lavoro delegato",
       "runningTitle": "{{name}} ci sta lavorando",
       "runningTitle_female": "{{name}} ci sta lavorando",
       "waitingTitle": "{{name}} ti sta aspettando",
@@ -10296,14 +10303,10 @@
     "unreadElsewhere_other": "{{count}} attività con messaggi non letti non compaiono qui.",
     "conversation": {
       "button": "Conversazione",
-      "toggle_one": "Conversazione, {{count}} messaggio",
-      "toggle_many": "Conversazione, {{count}} messaggi",
-      "toggle_other": "Conversazione, {{count}} messaggi",
       "title": "Conversazione dell'attività",
       "messages_one": "{{count}} messaggio",
       "messages_many": "{{count}} messaggi",
       "messages_other": "{{count}} messaggi",
-      "open": "Apri",
       "start": "Parla dell'attività",
       "close": "Chiudi la conversazione"
     },
@@ -10983,7 +10986,8 @@
       "agent_archived": "In pausa: l'agente è stato archiviato",
       "agent_not_in_channel": "In pausa: l'agente non è più nel canale",
       "audience": "In pausa: chi l'ha creata non può più parlare con l'agente",
-      "failing": "In pausa: non ha funzionato 5 volte di fila"
+      "failing": "In pausa: non ha funzionato 5 volte di fila",
+      "done": "Conclusa: ha raggiunto il suo obiettivo"
     },
     "fix": {
       "add_agent": "Aggiungi l'agente al canale",
@@ -11031,6 +11035,7 @@
       "waitingApproval": "In attesa della tua approvazione",
       "waitingComputer": "In attesa del computer",
       "waitingAi": "In attesa: l'IA dell'agente non può funzionare sul computer",
+      "waitingAiBack": "In attesa: parte quando l'agente ha di nuovo un'IA",
       "waitingPlan": "In attesa del piano",
       "waitingBudget": "In attesa del rinnovo del budget",
       "reported": "Ha riferito cosa ha trovato",
@@ -11052,6 +11057,7 @@
       "stale": "Ha mancato l'orario: il computer è tornato troppo tardi",
       "waiting_plan_late": "Ha mancato l'orario: il piano si è rinnovato troppo tardi",
       "waiting_budget_late": "Ha mancato l'orario: il budget si è rinnovato troppo tardi",
+      "ai_late": "Ha mancato l'orario: l'agente era ancora senza IA",
       "stopped": "Fermata da qualcuno",
       "stoppedBy": "Fermata da {{name}}",
       "declined": "Non eseguita questa volta: il proprietario del piano ha detto di no",
@@ -19181,6 +19187,8 @@
       "accountStart": "Il computer non è riuscito ad avviare l'accesso. Controlla che sia acceso e riprova.",
       "accountInUse": "Questo account pensa già per un altro agente.",
       "noAiYet": "Non c'è ancora nessuna IA collegata.",
+      "noSummaryAi": "Per riassumere le chat serve una chiave API. Un admin può aggiungerla nelle impostazioni dello spazio di lavoro.",
+      "nothingToSumUp": "Qui non c'è niente da riassumere.",
       "filePurged": "Questo file è stato eliminato più di 30 giorni fa e non può tornare.",
       "looksSecret": "Sembra una password o una chiave, e tutti qui la vedrebbero. Chiedi piuttosto all'agente di chiedertela in privato.",
       "blockSpec": "Questo blocco ha un errore nelle parti o nelle formule, quindi non può essere mostrato. Correggilo e riprova.",
@@ -19484,7 +19492,8 @@
       "notRestartable": "Questa risposta era già iniziata, quindi non può ripartire da capo. Invia di nuovo il tuo messaggio.",
       "notRestartableVoice": "Questa risposta era già iniziata, quindi non può ripartire da capo. Registra di nuovo il tuo messaggio.",
       "cancelForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può fermarlo.",
-      "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo."
+      "answerForbidden": "Solo chi l'ha chiesto, il responsabile dell'agente o un admin può farlo.",
+      "retryMayCharge": "Provare ora potrebbe consumare l'utilizzo a pagamento del titolare del piano. Il lavoro riprende quando il limite si resetta."
     },
     "artifact": {
       "fileTooLarge": "Il file supera {{max}}, il limite per file.",
@@ -22807,9 +22816,8 @@
       "provider_timeout": "Nessuna risposta in tempo da {{provider}}.",
       "provider_unreachable": "La connessione dal nostro server a {{provider}} non è riuscita."
     },
-    "continueInThread": "Continua in un thread",
-    "continueInThisThread": "Continua in questo thread",
-    "backToMain": "Continua nella chat principale",
+    "postInThread": "Pubblica gli aggiornamenti in un thread",
+    "postInMain": "Pubblica gli aggiornamenti nella chat",
     "moveFailed": "Al momento non è possibile spostare questa attività.",
     "viewQuestion": "Vedi la domanda",
     "viewApproval": "Vedi la richiesta",
@@ -25607,6 +25615,7 @@
       "stopped": "L'hai fermata",
       "stoppedBy": "L'ha fermata {{name}}",
       "failed": "Non completata",
+      "noCredit": "Ferma, credito esaurito",
       "returnCanceled": "Follow-up annullato",
       "returnCanceledYou": "Hai annullato il follow-up",
       "returnCanceledBy": "Follow-up annullato da {{name}}"

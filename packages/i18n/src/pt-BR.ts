@@ -5061,6 +5061,8 @@ export const ptBR = {
     resumed: "{{agent}} retomou o trabalho",
     ended: "Este trabalho terminou antes de retomar",
     canceled: "Cancelado. Não vai rodar quando o limite voltar.",
+    tryNow: "Tentar agora",
+    trying: "Tentando agora",
     dontRun: "Não rodar",
     dontRunThese: "Não rodar estas {{count}}",
     dontRunHint: "Cancelar: nada roda quando o limite voltar",
@@ -5303,6 +5305,7 @@ export const ptBR = {
       updated: "Mudei {{fields}} da rotina <b>{{name}}</b>",
       updated_paused: "Pausei a rotina <b>{{name}}</b>",
       updated_resumed: "Retomei a rotina <b>{{name}}</b>",
+      updated_ended: "Encerrei a rotina <b>{{name}}</b>: o objetivo foi cumprido",
       deleted: "Apaguei a rotina <b>{{name}}</b>",
     },
     channel: {
@@ -5898,9 +5901,12 @@ export const ptBR = {
     notInChannel: "não está no canal",
     /** Under `@everyone` (this language's word) in the "@" list. */
     everyone: "Todo mundo desta conversa, pessoas e agentes",
-    offer: "{{name}} não está no canal e não vai ver a menção.",
+    offer: "{{name}} não está no canal.",
     add: "Adicionar ao canal",
     dismiss: "Agora não",
+    /** A button beside "Add to channel": the agent answers the message being written, and stays out of the channel. */
+    askOnce: "Perguntar uma vez",
+    askOnceOn: "{{name}} vai responder só a esta mensagem.",
     added: "{{name}} entrou no canal.",
   },
   /** "Pedir a um admin": what a person can't do here goes to whoever can, as an inbox row that does it. */
@@ -8816,6 +8822,7 @@ export const ptBR = {
     leftOutBy_female: "Não aplicado pela {{name}}",
     leftOut: "Não aplicado",
     reviewLine: {
+      noReviewLegacy: "Não foi possível revisar a alteração naquele momento.",
       noAnswer: "A revisão não respondeu sobre isso.",
       leftOut: "A revisão não viu motivo para aplicar agora.",
       ruleRefused: "A regra que isso adicionaria foi recusada pelas verificações de conteúdo.",
@@ -10604,6 +10611,7 @@ export const ptBR = {
       waitingTitle_female: "A {{name}} espera você",
       stalledTitle: "O {{name}} parou {{when}}",
       stalledTitle_female: "A {{name}} parou {{when}}",
+      downstream: "Trabalho delegado",
       stalledText: "A tarefa segue com o {{name}}, mas nenhuma execução está rodando.",
       stalledText_female: "A tarefa segue com a {{name}}, mas nenhuma execução está rodando.",
       started: "começou {{when}}",
@@ -10737,12 +10745,9 @@ export const ptBR = {
     unreadElsewhere_other: "{{count}} tarefas com mensagens não lidas não aparecem aqui.",
     conversation: {
       button: "Conversa",
-      toggle_one: "Conversa, {{count}} mensagem",
-      toggle_other: "Conversa, {{count}} mensagens",
       title: "Conversa da tarefa",
       messages_one: "{{count}} mensagem",
       messages_other: "{{count}} mensagens",
-      open: "Abrir",
       start: "Conversar sobre a tarefa",
       close: "Fechar a conversa",
     },
@@ -11429,6 +11434,7 @@ export const ptBR = {
       agent_not_in_channel: "Pausada: o agente não está mais no canal",
       audience: "Pausada: quem criou não pode mais falar com o agente",
       failing: "Pausada: não deu certo 5 vezes seguidas",
+      done: "Encerrada: o objetivo foi cumprido",
     },
     fix: {
       add_agent: "Adicionar agente ao canal",
@@ -11474,6 +11480,7 @@ export const ptBR = {
       waitingApproval: "Esperando sua aprovação",
       waitingComputer: "Esperando o computador",
       waitingAi: "Esperando: a IA do agente não consegue rodar no computador",
+      waitingAiBack: "Esperando: roda quando o agente tiver IA de novo",
       waitingPlan: "Esperando o plano",
       waitingBudget: "Esperando o orçamento renovar",
       reported: "Contou o que achou",
@@ -11495,6 +11502,7 @@ export const ptBR = {
       stale: "Perdeu o horário: o computador voltou tarde demais",
       waiting_plan_late: "Perdeu o horário: o plano renovou tarde demais",
       waiting_budget_late: "Perdeu o horário: o orçamento renovou tarde demais",
+      ai_late: "Perdeu o horário: o agente continuava sem IA",
       stopped: "Parada por alguém",
       stoppedBy: "Parada por {{name}}",
       declined: "Não rodou desta vez: o dono do plano disse não",
@@ -19381,6 +19389,8 @@ export const ptBR = {
       accountStart: "O computador não conseguiu iniciar o login. Confira se ele está ligado e tente de novo.",
       accountInUse: "Essa conta já pensa para outro agente.",
       noAiYet: "Ainda não há IA conectada.",
+      noSummaryAi: "Para resumir conversas, é preciso uma chave de API. Um admin pode adicionar uma nas configurações.",
+      nothingToSumUp: "Não há nada para resumir aqui.",
       filePurged: "Este arquivo foi apagado há mais de 30 dias e não pode voltar.",
       looksSecret:
         "Isso parece uma senha ou uma chave, e todo mundo aqui veria. Peça ao agente para pedir em particular.",
@@ -19730,6 +19740,8 @@ export const ptBR = {
       notRestartableVoice: "Esta resposta já tinha começado, então não dá para recomeçar. Grave a mensagem de novo.",
       cancelForbidden: "Só quem pediu, o dono do agente ou um admin pode parar.",
       answerForbidden: "Só quem pediu, o dono do agente ou um admin pode fazer isso.",
+      retryMayCharge:
+        "Tentar agora poderia gastar o uso pago do dono do plano. O trabalho continua quando o limite renovar.",
     },
     artifact: {
       fileTooLarge: "O arquivo passa de {{max}}, o limite por arquivo.",
@@ -23128,9 +23140,8 @@ export const ptBR = {
       provider_timeout: "Sem resposta de {{provider}} a tempo.",
       provider_unreachable: "A conexão do nosso servidor com {{provider}} falhou.",
     },
-    continueInThread: "Continuar em uma thread",
-    continueInThisThread: "Continuar nesta thread",
-    backToMain: "Continuar no chat principal",
+    postInThread: "Postar o andamento em uma thread",
+    postInMain: "Postar o andamento no chat",
     moveFailed: "Não foi possível mover esta tarefa agora.",
     viewQuestion: "Ver pergunta",
     viewApproval: "Ver pedido",
@@ -26253,6 +26264,7 @@ export const ptBR = {
       stopped: "Você parou",
       stoppedBy: "{{name}} parou",
       failed: "Não conseguiu",
+      noCredit: "Parou, sem crédito",
       /** A return that won't come: canceled by its time (the agent or the person left), by you, by someone. */
       returnCanceled: "Retorno cancelado",
       returnCanceledYou: "Você cancelou o retorno",

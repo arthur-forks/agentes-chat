@@ -1,5 +1,6 @@
 import { type SQL, schema, sql } from "@agenteschat/db";
 import type { CallMissedLine } from "./calls/types";
+import { oneLine } from "./mail/text";
 import { neutralizeUntrusted, quotedUntrusted, untrustedBlock } from "./untrusted";
 
 /**
@@ -263,6 +264,13 @@ const noticeOf = (meta: Record<string, unknown> | null | undefined) => {
   return n as Notice;
 };
 
+/** Who said a notice's words, when not the agent it was written for, under whose name it is stored (`deliverNotice`). */
+export const noticeWriter = (meta: Record<string, unknown> | null | undefined): string | null => {
+  const n = noticeOf(meta);
+  if (n?.kind === "github_event") return `${oneLine(n.refs?.who ?? "someone")} on GitHub`;
+  return n?.kind === "consult_reply" || n?.kind === "agent_note" ? (n.from ?? "another agent") : null;
+};
+
 /** The call a message asked out loud in (`call_ask`, `calls/bridge.ts`), and who asked; null for any other message. */
 export function callAskOf(meta: Record<string, unknown> | null | undefined) {
   const n = meta?.notice as { kind?: unknown; refs?: { callId?: unknown; personId?: unknown } } | undefined;
@@ -520,6 +528,25 @@ export function noticeText(
     default:
       return `[${from ?? "Notice"}]: ${n.text}`;
   }
+}
+
+/**
+ * A `consult_reply` notice as `read_conversation` prints it: the answer it carries, named as the app's notice to
+ * `author` (the agent it was written for), never as a message `author` wrote — the words are another agent's. Null
+ * for every other message and notice kind.
+ */
+export function noticeAsRead(
+  meta: Record<string, unknown> | null | undefined,
+  author: string,
+): { who: string; body: string } | null {
+  const n = noticeOf(meta);
+  if (n?.kind !== "consult_reply") return null;
+  const from = typeof n.from === "string" && n.from ? n.from : "another agent";
+  const kept = typeof n.refs?.answer === "string" ? n.refs.answer.trim() : "";
+  const answer = kept || n.text.trim();
+  const what =
+    n.refs?.kind === "note" ? `What ${from} did with the work ${author} handed it` : `${from}'s reply to ${author}`;
+  return { who: `App notice to ${author}`, body: `[${what}; not written by ${author}]:\n${answer}` };
 }
 
 /**

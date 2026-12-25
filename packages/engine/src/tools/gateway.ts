@@ -79,10 +79,12 @@ import { gitVerbOf } from "../git/hosts/refs";
 import { mergeReposOfCall, recordMergeDone, reposOfGithubCall } from "../git/repos";
 import { appAuthorOf } from "../integrations/author";
 import { MAIL_SCOPES } from "../mail/accounts";
+import { fileIdsOf } from "../mail/files";
 import { ownTyped } from "../message-origin";
 import { missionOfRun } from "../mission-context";
 import { WITHDRAW_REQUEST_TOOL } from "../open-requests";
 import { recordRead } from "../outbound";
+import { askedFromOutside } from "../outsider";
 import { ownerOnlyPerson, personalLostNote } from "../personal-use";
 import { localizePlaces, namesPlace, place } from "../places";
 import { connectorToolUsed, productEventsOn } from "../product-events";
@@ -131,11 +133,13 @@ import {
 import { BROWSER_CONNECTOR_FIRST, browserFirst, browserOpens, connectorFirst } from "./connector-first";
 import { type BlockedTool, compactSchema, presentTools, resolveCall, WHOLE_SCHEMA_CHARS } from "./directory";
 import { canonicalJson, validateJson } from "./json-schema";
-import { missingPermissions, REQUEST_PERMISSION_TOOL } from "./permission";
+import { missingPermissions } from "./permission";
+import { REQUEST_PERMISSION_TOOL } from "./permission-name";
 import {
   type ApprovalsLevel,
   approvalOrigin,
   approvalsLevelOf,
+  comesBackLater,
   DEFAULT_APPROVALS_LEVEL,
   isOwnMail,
   OUTSIDE_REFUSAL,
@@ -605,7 +609,7 @@ function scriptCompatible(tool: ToolDefinition, input: ToolCall["input"], widget
   if (!isBuiltIn(tool)) return false;
   if (tool.name === "set_status") return true;
   if (widget) return tool.name === "update_widget";
-  return tool.name === "hand_off" && !input.wake_me && !input.gif;
+  return tool.name === "hand_off" && !input.wake_me && !input.gif && !input.choices && !input.end_routine;
 }
 
 /** Our own tools with no effect outside the agent: a run waiting on a card still keeps its plan with them. */
@@ -1037,9 +1041,11 @@ export function createToolGateway(deps: {
         if (ms > SLOW_TOOL_SOURCE_MS) ctx.slowSource?.(source.name, ms);
       }
     };
-    const [agent, lists] = await Promise.all([
+    const [agent, lists, outsider] = await Promise.all([
       getAgentCached(ctx.db, ctx.orgId, ctx.agentId),
       Promise.all(deps.sources.map(timed)),
+      // A picture job's calls have no conversation.
+      ctx.channelId ? askedFromOutside(ctx.db, ctx) : false,
     ]);
     const rightHand = isRightHand(agent);
     for (const list of lists) {
@@ -1049,6 +1055,8 @@ export function createToolGateway(deps: {
         // A code session's conversation (ADR 0215) has no place for these, whatever thinks for the run: neither
         // listed nor called.
         if (ctx.codeSession && CODE_SESSION_HIDDEN_TOOLS.has(tool.name)) continue;
+        // An agent asked from outside a channel answers once: nothing it starts here could come back to it.
+        if (outsider && comesBackLater(tool)) continue;
         const current = byName.get(tool.name);
         // A connected MCP server must not shadow one of our own tools just
         // because its source appears earlier in the list.
@@ -2203,14 +2211,16 @@ export function createToolGateway(deps: {
       }
       // What leaves a stranger's run while it may hold something from inside waits for a person who is shown all of it:
       // an email, and a page or a search, whose address or words can carry it out. A follow-up's note would go on to a
-      // run that reads as holding nothing.
+      // run that reads as holding nothing. An email with files always waits, a mailbox's too: `holdsInside` reads words,
+      // not what a file holds.
       const opensWeb = !tool.connectionId && PUBLIC_READS.has(tool.name);
       const followsUp = !tool.connectionId && tool.name === FOLLOW_UP_TOOL;
+      const sendsMail = isOwnMail(tool) && tool.sensitive === true;
+      const sendsFiles = (sendsMail || tool.scope === MAIL_SCOPES.send) && fileIdsOf(call.input).length > 0;
       const inside =
         stranger &&
         mailFed(authority) &&
-        ((isOwnMail(tool) && tool.sensitive === true) || opensWeb || followsUp) &&
-        (await holdsInside(ctx.db, ctx, authority.mail));
+        (sendsFiles || ((sendsMail || opensWeb || followsUp) && (await holdsInside(ctx.db, ctx, authority.mail))));
       const insideRefusal = !inside
         ? null
         : followsUp
@@ -2653,7 +2663,7 @@ export function createToolGateway(deps: {
           return finish({ content: fromApp(authority) ? UNSAID_REFUSAL : asked.message, isError: true }, "refused");
         const params =
           asked && "snapshot" in asked && asked.snapshot ? { ...call.input, snapshot: asked.snapshot } : call.input;
-        const described = tool.describe?.(params) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
+        const described = tool.describe?.(params, inside) ?? { title: `${tool.name}`, detail: canonicalJson(params) };
         const detail = await cardDetailOf(tool, call.input, ctx, described.detail);
         const connectionId = tool.connectionId ?? null;
         const hash = actionHash({ tool: tool.name, scope: tool.scope, connectionId, params });
@@ -2707,8 +2717,8 @@ export function createToolGateway(deps: {
               params,
               actionHash: hash,
               title: cutMarked(onCard(described.title), 300),
-              // An email of the agent's own is drawn as plain text, and is what is sent: whole, word for word.
-              detail: isOwnMail(tool) ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
+              // An email is drawn as plain text, and what the card names is what is sent: word for word.
+              detail: isOwnMail(tool) || tool.wholeDetail ? detail : cutMarked(onCard(detail), APPROVAL_DETAIL_CHARS),
               why: said,
               // `stranger`, `inside`: a no to it teaches nothing, and a yes needs the whole of it shown (`readFirst`).
               origin: stranger

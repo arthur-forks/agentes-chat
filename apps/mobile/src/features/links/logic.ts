@@ -20,6 +20,7 @@ import {
 import { haltedOnOf } from "@agenteschat/client/lib/workspace-app-activity";
 import { appRoute } from "@agenteschat/client/lib/workspace-app-address";
 import type { AppTab } from "@agenteschat/client/lib/workspace-app-manage";
+import { STILL_HERE_KIND } from "../calls/logic";
 import { deviceHref, deviceNoticeOf } from "../devices/logic";
 import { isSafeId } from "../shared/logic";
 
@@ -358,8 +359,9 @@ export const computerReadyHref = (ai: Pick<AiStatus, "any" | "agents"> | undefin
  */
 export function hrefForPush(p: PushPayload, ai?: Pick<AiStatus, "any" | "agents">): AppHref | null {
   if (isSafeId(p.approvalId)) return `/approval/${p.approvalId}`;
-  // A ringing call opens its screen, which answers or declines; a missed one, the conversation it rang in.
-  if (p.kind === "call_incoming" && isSafeId(p.callId)) return `/call/${p.callId}`;
+  // A ringing call opens its screen, which answers or declines, and one that asks "Still here?" its own; a missed one,
+  // the conversation it rang in.
+  if (isSafeId(p.callId) && (p.kind === "call_incoming" || p.kind === STILL_HERE_KIND)) return `/call/${p.callId}`;
   if (p.kind === "call_missed" && isSafeId(p.channelId)) return chatEndHref(p.channelId);
   const n = pushAsNotification(p);
   const href = notificationHref(n, ai, "end");

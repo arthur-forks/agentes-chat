@@ -11,6 +11,7 @@ import {
   isNull,
   or,
   rowsOf,
+  type SQL,
   schema,
   sql,
 } from "@agenteschat/db";
@@ -34,7 +35,7 @@ import { cutMarked, cutText, untilClock } from "./format";
 import { linkIssueToWork, setWorkIssueState } from "./issues";
 import { deliverLive, renderSteered } from "./live-steer";
 import { messageLink } from "./message-links";
-import { ownTyped } from "./message-origin";
+import { asksAsPerson } from "./message-origin";
 import { insertMessage, type Message, messageView, replyExcerpt, workRequest } from "./messages";
 import { missionOfThread } from "./missions";
 import { WITHDRAW_REQUEST_TOOL } from "./open-requests";
@@ -136,6 +137,10 @@ export const workHomeThreadOf = (w: HomeFields) => (w.how === "handed" ? w.hande
 /** A pre-existing work may already have an updates thread. Keep its links and replies working. */
 export const updatesThreadOf = (w: Pick<WorkRow, "ownThread" | "anchorMessageId"> & HomeFields) =>
   w.how === "handed" ? w.handedThreadId : w.ownThread ? w.anchorMessageId : w.homeThreadId;
+
+/** In SQL, the thread the work `w` (its alias) is read in: `updatesThreadOf`, else its progress card's replies. */
+export const workThreadSql = (w: SQL) => sql`(case when ${w}.how = 'handed' then ${w}.handed_thread_id
+  when ${w}.own_thread then ${w}.anchor_message_id else coalesce(${w}.home_thread_id, ${w}.anchor_message_id) end)`;
 
 // A main timeline shows progress on the anchor itself. A hand-off can have its anchor in another conversation.
 const flatWork = (w: WorkRow) => w.how !== "handed" && updatesThreadOf(w) === null;
@@ -1797,7 +1802,7 @@ export async function followUpWork(
               ...(input.stopped ? { stopped: "1" } : {}),
               ...(home ? {} : { away: "1" }),
               // Not all typed in our apps (ADR 0250): the run it wakes answers them, never learns from them as theirs.
-              ...(theirs.every(ownTyped) ? {} : { relayed: "1" }),
+              ...(theirs.every(asksAsPerson) ? {} : { relayed: "1" }),
               // All sent by an AI app of theirs: the answer is that app's to read (`appBehindRun`), no news for them.
               ...(theirs.every((a) => sentViaApp(a.meta)) ? { viaApp: "1" } : {}),
             },

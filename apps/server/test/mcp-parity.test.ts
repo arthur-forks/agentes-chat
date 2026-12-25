@@ -39,6 +39,7 @@ const COVERED: Record<string, string> = {
   "DELETE /agents/:agentId": "agent_lifecycle.archive",
   "POST /agents/:agentId/archive": "agent_lifecycle.archive",
   "POST /agents/:agentId/usage-queue/cancel": "agent_lifecycle.cancel_usage_queue",
+  "POST /agents/:agentId/usage-queue/retry": "agent_lifecycle.retry_usage_queue",
   "PATCH /agents/:agentId/setup": "agent_lifecycle.close_setup",
   "POST /runs/:runId/continue": "agent_lifecycle.continue_run",
   "POST /agent-setup": "agent_lifecycle.copy_setup",
@@ -433,6 +434,7 @@ const SCREENS = "state of the app's own screens";
 const SEALED = "the secret is sealed in the person's browser";
 const OWN_ACCOUNT =
   "what an app may use of a person's own, an account or what they see, is theirs alone to say (ADR 0408 §7, ADR 0409 §7)";
+const OWN_SUMMARY = "an AI app reads the conversation (read_conversation) and sums it up itself";
 const WIKI_GIT_SYNC =
   "a manager controls publication to the repository and reviews competing versions in the app (ADR 0319)";
 const GAP_AGENT_STEPS = "not in the MCP yet: these agent proposal, memory and run steps";
@@ -538,6 +540,7 @@ const APP_ONLY: Record<string, string> = {
   "POST /uploads/:uploadId/finish": "bytes from a device, in parts",
   "DELETE /uploads/:uploadId": "bytes from a device, in parts",
   "POST /runs/:runId/work-thread": WORK_DESTINATION,
+  "POST /channels/:channelId/summary": OWN_SUMMARY,
   "PUT /captcha": WORKSPACE_SWITCH,
   "POST /captcha/:attemptId/cancel": WORKSPACE_SWITCH,
   // AGENT_PACKAGES

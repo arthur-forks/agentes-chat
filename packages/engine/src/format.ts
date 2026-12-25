@@ -1,6 +1,9 @@
 import { createHash } from "node:crypto";
 import { clockHour, isFeminineName } from "@agenteschat/i18n/format";
 import { type AppLocale, localeInfo } from "@agenteschat/i18n/locale";
+
+export { textOfBytes } from "@agenteschat/tokens/files";
+
 /**
  * At most `max` UTF-16 units of `text`, never half of a pair (an emoji) at the end: Postgres refuses jsonb that
  * holds a lone surrogate.
@@ -269,6 +272,11 @@ export function trimEdges(text: string, strip: (c: string) => boolean, edges: "b
   return text.slice(start, end);
 }
 
+const LANGUAGE_NAMES = new Intl.DisplayNames(["en"], { type: "language" });
+
+/** A language's name in English, for a prompt (`pt-BR` → "Brazilian Portuguese"); its code when it has none. */
+export const languageName = (code: string) => LANGUAGE_NAMES.of(code) ?? code;
+
 export const cutTextEnd = (text: string, max: number) =>
   text.slice(Math.max(0, text.length - max)).replace(/^[\uDC00-\uDFFF]/, "");
 
@@ -343,26 +351,6 @@ export const pgSafeJson = <T>(value: T): T => {
   const json = pgSafeStringify(value);
   return json === undefined ? value : JSON.parse(json);
 };
-
-/**
- * The text of file bytes, or null when they are binary. UTF-8 first; a UTF-16 BOM decodes as UTF-16; otherwise
- * bytes with no NUL and few control characters are Windows-1252 text (an Excel CSV export, a Latin-1 file).
- */
-export function textOfBytes(bytes: Uint8Array): string | null {
-  const bom =
-    bytes[0] === 0xff && bytes[1] === 0xfe ? "utf-16le" : bytes[0] === 0xfe && bytes[1] === 0xff ? "utf-16be" : null;
-  if (bom) return new TextDecoder(bom).decode(bytes, { stream: true });
-  if (bytes.includes(0)) return null;
-  try {
-    // `stream`: a character cut at the end (the read stopped mid-file) is no reason to call it binary.
-    return new TextDecoder("utf-8", { fatal: true }).decode(bytes, { stream: true });
-  } catch {
-    let control = 0;
-    for (const b of bytes) if ((b < 0x20 && b !== 0x09 && b !== 0x0a && b !== 0x0d) || b === 0x7f) control++;
-    // ponytail: control-byte share as the binary test; magic bytes would catch a NUL-free binary that passes it.
-    return control > bytes.length / 20 ? null : new TextDecoder("windows-1252").decode(bytes);
-  }
-}
 
 /** A moment as m:ss (h:mm:ss past an hour). */
 export function clockOf(seconds: number): string {
@@ -504,6 +492,10 @@ export function tableToCsv(columns: string[], rows: string[][]): string {
  * nothing but brackets is read once, not once per bracket: this runs in the server's own thread on text a model wrote.
  */
 const LINK = /!?\[([^\][]*)\]\(([^)\s]{0,2048})\)/g;
+/** The address of a picture embedded in Markdown (`![Logo](data:image/png;base64,…)`): as long as the picture. */
+const EMBEDDED_PICTURE = /\(data:image\/[\w.+-]{1,40};base64,[\w+/=]+\)/g;
+/** Markdown with each embedded picture's address left out, for what looks for a link's end within bounds. */
+export const withoutEmbedded = (text: string) => text.replace(EMBEDDED_PICTURE, "(-)");
 
 /**
  * Text with nothing an app turns into a link, whatever grammar the app reads it by. Two things hold for what comes

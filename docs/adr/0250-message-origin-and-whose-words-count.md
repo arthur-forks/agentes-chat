@@ -1,6 +1,6 @@
 # 0250. Every message records how it arrived; only words typed in our apps teach or grant
 
-- Status: Accepted
+- Status: Accepted. Amended 2026-12-25: an answer on an agent's choice card (see the last amendment).
 - Date: 2026-11-25
 - Amends: ADR 0219 §1 (`askedWords`: the person's typed words only; a relayed request proposes no change to how agents
   work), ADR 0120 and ADR 0167 (high trust, a person's evidence and a person's preference only from typed words), ADR
@@ -156,3 +156,25 @@ agents work and answers their tool calls. None of what it writes is a person's o
    text. It still grants nothing and is never learned from as a person's words are.
 6. **A Lent view only reads.** An app never posts, creates or changes anything in a person's name, so no message an
    app causes has a person as its author.
+
+## Amendment (2026-12-25): on an agent's card the person's words are the answers, never the questions
+
+An answer on a choice card (ADR 0124) is posted as the person's message, and its body repeats the agent's question,
+which may come from an email or a page the agent read. Read whole, it made the question's words the person's: "Email the
+list to ops@example.com?" answered "no, never" vouched for that address.
+
+- **The text.** `ownBody` (`ownBodySql`) is what a message holds of its author's own words: its body, or on a card's
+  answer only the answers, as `typedFor` always read `ask_user`'s. Everything that looks for something in a person's
+  words reads it: `personWords`, `typedFor`, `triggerPerson`, `personSaid`, a memory's quotes and the backfill, the
+  coding app named, an upload address, a proxy, a meeting's link, a call asked for. `askedWords` gives the review both,
+  each under its author. A new reader of what a person said reads `ownBody` too.
+- **The run.** An answer to a card whose run had read outside says so (`meta.choiceReply.outside`), which counts as
+  carrying outside content (`carriesOutside`): so has the run it starts, and memory from it is untrusted.
+- **On a routine's report** the options too were written after reading outside, with nobody there. Every answer, picked
+  or written, keeps the report's `meta.readOutside`, so `ownTyped` is false: it vouches for no address, teaches nothing
+  and lets no change to how agents work through without its card.
+- **It still decides.** The request is not `relayed` (`asksAsPerson`: `messageRoot`, an answer that joins a run at work
+  or is passed on from one): the person read the card and answered it, as they do on an approval.
+- **Through a connected app** (`chat_actions` `answer` and `reply_block`), it is stored as a message sent through that
+  app is: `origin` `mcp`, `meta.via` and `appWordsMeta`, so the answer of one that may only send is relayed.
+- A live block's reply is left whole: the person sends the exact text shown beside the button, with no question in it.

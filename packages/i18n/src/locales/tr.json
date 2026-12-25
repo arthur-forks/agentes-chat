@@ -4610,6 +4610,8 @@
     "resumed": "{{agent}} işe yeniden başladı",
     "ended": "Bu iş, yeniden başlamadan önce sona erdi",
     "canceled": "İptal edildi. Sınır sıfırlanınca çalışmayacak.",
+    "tryNow": "Şimdi dene",
+    "trying": "Şimdi deneniyor",
     "dontRun": "Çalıştırma",
     "dontRunThese": "Bu {{count}} tanesini çalıştırma",
     "dontRunHint": "İptal edin, sınır sıfırlanınca hiçbir şey çalışmaz",
@@ -4834,6 +4836,7 @@
       "updated": "<b>{{name}}</b> rutininde {{fields}} değiştirdim",
       "updated_paused": "<b>{{name}}</b> rutinini duraklattım",
       "updated_resumed": "<b>{{name}}</b> rutinini sürdürdüm",
+      "updated_ended": "<b>{{name}}</b> rutinini sonlandırdım: amacına ulaştı",
       "deleted": "<b>{{name}}</b> rutinini sildim"
     },
     "channel": {
@@ -5394,9 +5397,11 @@
     "inWorkspace": "Çalışma alanında",
     "notInChannel": "kanalda değil",
     "everyone": "Bu konuşmadaki herkes, kişiler ve ajanlar",
-    "offer": "{{name}} kanalda değil ve bahsetmeyi görmeyecek.",
+    "offer": "{{name}} bu kanalda değil.",
     "add": "Kanala ekle",
     "dismiss": "Şimdi değil",
+    "askOnce": "Bir kez sor",
+    "askOnceOn": "{{name}} yalnızca bu mesajı yanıtlayacak.",
     "added": "{{name}} kanala katıldı."
   },
   "adminAsk": {
@@ -8042,6 +8047,7 @@
     "leftOutBy_female": "{{name}} uygulamadı",
     "leftOut": "Uygulanmadı",
     "reviewLine": {
+      "noReviewLegacy": "Değişiklik o sırada incelenemedi.",
       "noAnswer": "İnceleme bu konuda yanıt vermedi.",
       "leftOut": "İnceleme bunu şimdi uygulamak için bir neden görmedi.",
       "ruleRefused": "Ekleyeceği kural içerik denetimleri tarafından reddedildi.",
@@ -9744,6 +9750,7 @@
     },
     "work": {
       "label": "{{name}} çalışması",
+      "downstream": "Devredilen işler",
       "runningTitle": "{{name}} bunun üzerinde çalışıyor",
       "waitingTitle": "{{name}} sizi bekliyor",
       "finishedTitle": "{{name}} bitirdi",
@@ -9882,12 +9889,9 @@
     "unreadElsewhere_other": "Okunmamış mesajı olan {{count}} görev burada görünmüyor.",
     "conversation": {
       "button": "Sohbet",
-      "toggle_one": "Sohbet, {{count}} mesaj",
-      "toggle_other": "Sohbet, {{count}} mesaj",
       "title": "Görev sohbeti",
       "messages_one": "{{count}} mesaj",
       "messages_other": "{{count}} mesaj",
-      "open": "Aç",
       "start": "Görev hakkında konuş",
       "close": "Sohbeti kapat"
     },
@@ -10558,7 +10562,8 @@
       "agent_archived": "Duraklatıldı: ajan arşivlendi",
       "agent_not_in_channel": "Duraklatıldı: ajan artık kanalda değil",
       "audience": "Duraklatıldı: oluşturan kişi artık ajanla konuşamıyor",
-      "failing": "Duraklatıldı: art arda 5 kez çalışmadı"
+      "failing": "Duraklatıldı: art arda 5 kez çalışmadı",
+      "done": "Sona erdi: amacına ulaştı"
     },
     "fix": {
       "add_agent": "Ajanı kanala ekle",
@@ -10601,6 +10606,7 @@
       "waitingApproval": "Onayınız bekleniyor",
       "waitingComputer": "Bilgisayar bekleniyor",
       "waitingAi": "Bekliyor: ajanın yapay zekası bilgisayarda çalışamıyor",
+      "waitingAiBack": "Bekliyor: ajanın yeniden yapay zekâsı olunca çalışır",
       "waitingPlan": "Planı bekliyor",
       "waitingBudget": "Bütçenin yenilenmesi bekleniyor",
       "reported": "Bulduklarını bildirdi",
@@ -10622,6 +10628,7 @@
       "stale": "Zamanını kaçırdı: bilgisayar çok geç geri geldi",
       "waiting_plan_late": "Zamanını kaçırdı: plan çok geç sıfırlandı",
       "waiting_budget_late": "Zamanını kaçırdı: bütçe çok geç yenilendi",
+      "ai_late": "Zamanını kaçırdı: ajanın hâlâ yapay zekâsı yoktu",
       "stopped": "Biri tarafından durduruldu",
       "stoppedBy": "{{name}} durdurdu",
       "declined": "Bu sefer çalışmadı: planın sahibi hayır dedi",
@@ -18456,6 +18463,8 @@
       "accountStart": "Bilgisayar girişi başlatamadı. Açık olduğunu kontrol edip tekrar deneyin.",
       "accountInUse": "Bu hesap zaten başka bir ajan için düşünüyor.",
       "noAiYet": "Henüz bağlı bir yapay zekâ yok.",
+      "noSummaryAi": "Sohbetleri özetlemek için bir API anahtarı gerekir. Bir yönetici çalışma alanı ayarlarından ekleyebilir.",
+      "nothingToSumUp": "Burada özetlenecek bir şey yok.",
       "filePurged": "Bu dosya 30 günden uzun süre önce silindi ve geri gelemez.",
       "looksSecret": "Bu bir parola veya anahtara benziyor ve buradaki herkes görür. Bunun yerine ajandan özelden istemesini isteyin.",
       "blockSpec": "Bu bloğun parçalarında veya formüllerinde bir hata var, bu yüzden gösterilemiyor. Düzeltip tekrar deneyin.",
@@ -18759,7 +18768,8 @@
       "notRestartable": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar gönderin.",
       "notRestartableVoice": "Bu yanıt zaten başlamıştı, yeniden başlayamaz. Mesajınızı tekrar kaydedin.",
       "cancelForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici durdurabilir.",
-      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir."
+      "answerForbidden": "Bunu yalnızca isteyen kişi, ajanın sahibi veya bir yönetici yapabilir.",
+      "retryMayCharge": "Şimdi denemek plan sahibinin ücretli kullanımından harcayabilir. İş, limit sıfırlanınca devam eder."
     },
     "artifact": {
       "fileTooLarge": "Dosya, dosya başına sınır olan {{max}} değerini aşıyor.",
@@ -22023,9 +22033,8 @@
       "provider_timeout": "{{provider}} zamanında yanıt vermedi.",
       "provider_unreachable": "Sunucumuzun {{provider}} bağlantısı başarısız oldu."
     },
-    "continueInThread": "Bir ileti dizisinde devam et",
-    "continueInThisThread": "Bu ileti dizisinde devam et",
-    "backToMain": "Ana sohbette devam et",
+    "postInThread": "Gelişmeleri ileti dizisinde paylaş",
+    "postInMain": "Gelişmeleri sohbette paylaş",
     "moveFailed": "Bu görev şu anda taşınamıyor.",
     "viewQuestion": "Soruyu gör",
     "viewApproval": "İsteği gör",
@@ -24662,6 +24671,7 @@
       "stopped": "Siz durdurdunuz",
       "stoppedBy": "{{name}} durdurdu",
       "failed": "Bitirilemedi",
+      "noCredit": "Durdu, kredi bitti",
       "returnCanceled": "Takip iptal edildi",
       "returnCanceledYou": "Takibi iptal ettiniz",
       "returnCanceledBy": "Takibi {{name}} iptal etti"

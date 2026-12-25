@@ -4459,6 +4459,8 @@
     "resumed": "{{agent}} melanjutkan pekerjaannya lagi",
     "ended": "Pekerjaan ini berakhir sebelum sempat dilanjutkan",
     "canceled": "Dibatalkan. Tidak akan berjalan saat batasnya diatur ulang.",
+    "tryNow": "Coba sekarang",
+    "trying": "Sedang mencoba",
     "dontRun": "Jangan jalankan",
     "dontRunThese": "Jangan jalankan {{count}} ini",
     "dontRunHint": "Batalkan: tidak ada yang berjalan saat batasnya diatur ulang",
@@ -4679,6 +4681,7 @@
       "updated": "Mengubah {{fields}} di rutinitas <b>{{name}}</b>",
       "updated_paused": "Menjeda rutinitas <b>{{name}}</b>",
       "updated_resumed": "Melanjutkan rutinitas <b>{{name}}</b>",
+      "updated_ended": "Mengakhiri rutinitas <b>{{name}}</b>: tujuannya sudah tercapai",
       "deleted": "Menghapus rutinitas <b>{{name}}</b>"
     },
     "channel": {
@@ -5236,9 +5239,11 @@
     "inWorkspace": "Di ruang kerja",
     "notInChannel": "tidak ada di kanal",
     "everyone": "Semua di percakapan ini, orang dan agen",
-    "offer": "{{name}} tidak ada di kanal dan tidak akan melihat sebutan ini.",
+    "offer": "{{name}} tidak ada di kanal ini.",
     "add": "Tambahkan ke kanal",
     "dismiss": "Nanti saja",
+    "askOnce": "Tanya sekali",
+    "askOnceOn": "{{name}} hanya akan membalas pesan ini.",
     "added": "{{name}} bergabung ke kanal."
   },
   "adminAsk": {
@@ -7782,6 +7787,7 @@
     "leftOutBy_female": "Tidak diterapkan oleh {{name}}",
     "leftOut": "Tidak diterapkan",
     "reviewLine": {
+      "noReviewLegacy": "Perubahan ini tidak dapat ditinjau saat itu.",
       "noAnswer": "Peninjauan tidak memberi jawaban soal ini.",
       "leftOut": "Peninjauan tidak melihat alasan untuk menerapkannya sekarang.",
       "ruleRefused": "Aturan yang akan ditambahkannya ditolak oleh pemeriksaan konten.",
@@ -9458,6 +9464,7 @@
     "work": {
       "label": "Pekerjaan {{name}}",
       "label_female": "Pekerjaan {{name}}",
+      "downstream": "Pekerjaan yang didelegasikan",
       "runningTitle": "{{name}} sedang mengerjakannya",
       "runningTitle_female": "{{name}} sedang mengerjakannya",
       "waitingTitle": "{{name}} sedang menunggumu",
@@ -9598,10 +9605,8 @@
     "unreadElsewhere_other": "{{count}} tugas dengan pesan belum dibaca tidak tampil di sini.",
     "conversation": {
       "button": "Percakapan",
-      "toggle_other": "Percakapan, {{count}} pesan",
       "title": "Percakapan tugas",
       "messages_other": "{{count}} pesan",
-      "open": "Buka",
       "start": "Bicarakan tugas ini",
       "close": "Tutup percakapan"
     },
@@ -10265,7 +10270,8 @@
       "agent_archived": "Dijeda: agennya diarsipkan",
       "agent_not_in_channel": "Dijeda: agennya sudah tidak ada di kanal",
       "audience": "Dijeda: pembuatnya sudah tidak bisa bicara dengan agen",
-      "failing": "Dijeda: gagal 5 kali berturut-turut"
+      "failing": "Dijeda: gagal 5 kali berturut-turut",
+      "done": "Berakhir: tujuannya sudah tercapai"
     },
     "fix": {
       "add_agent": "Tambahkan agen ke kanal",
@@ -10303,6 +10309,7 @@
       "waitingApproval": "Menunggu persetujuanmu",
       "waitingComputer": "Menunggu komputer",
       "waitingAi": "Menunggu: AI agen tidak bisa berjalan di komputer",
+      "waitingAiBack": "Menunggu: berjalan saat agen punya AI lagi",
       "waitingPlan": "Menunggu paket",
       "waitingBudget": "Menunggu anggaran diperbarui",
       "reported": "Melaporkan temuannya",
@@ -10324,6 +10331,7 @@
       "stale": "Terlewat waktunya: komputernya kembali terlambat",
       "waiting_plan_late": "Terlewat waktunya: paketnya diatur ulang terlambat",
       "waiting_budget_late": "Terlewat waktunya: anggarannya diperbarui terlambat",
+      "ai_late": "Terlewat waktunya: agen masih belum punya AI",
       "stopped": "Dihentikan oleh seseorang",
       "stoppedBy": "Dihentikan oleh {{name}}",
       "declined": "Tidak dijalankan kali ini: pemilik paket bilang tidak",
@@ -17897,6 +17905,8 @@
       "accountStart": "Komputer tidak bisa memulai proses masuk. Pastikan komputer menyala dan coba lagi.",
       "accountInUse": "Akun itu sudah berpikir untuk agen lain.",
       "noAiYet": "Belum ada AI yang terhubung.",
+      "noSummaryAi": "Untuk merangkum chat, perlu kunci API. Admin bisa menambahkannya di pengaturan ruang kerja.",
+      "nothingToSumUp": "Tidak ada yang bisa dirangkum di sini.",
       "filePurged": "File ini dihapus lebih dari 30 hari lalu dan tidak bisa kembali.",
       "looksSecret": "Itu terlihat seperti kata sandi atau kunci, dan semua orang di sini akan melihatnya. Minta agen untuk memintanya secara pribadi saja.",
       "blockSpec": "Blok ini punya kesalahan di bagian atau rumusnya, jadi tidak bisa ditampilkan. Perbaiki lalu coba lagi.",
@@ -18200,7 +18210,8 @@
       "notRestartable": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Kirim lagi pesanmu.",
       "notRestartableVoice": "Jawaban ini sudah dimulai, jadi tidak bisa diulang dari awal. Rekam lagi pesanmu.",
       "cancelForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa menghentikannya.",
-      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini."
+      "answerForbidden": "Hanya orang yang meminta, pemilik agen, atau Admin yang bisa melakukan ini.",
+      "retryMayCharge": "Mencoba sekarang bisa memakai pemakaian berbayar milik pemilik paket. Pekerjaan berlanjut saat batasnya direset."
     },
     "artifact": {
       "fileTooLarge": "File melebihi {{max}}, batas per file.",
@@ -21408,9 +21419,8 @@
       "provider_timeout": "Tidak ada jawaban dari {{provider}} tepat waktu.",
       "provider_unreachable": "Koneksi dari server kami ke {{provider}} gagal."
     },
-    "continueInThread": "Lanjutkan di utas",
-    "continueInThisThread": "Lanjutkan di utas ini",
-    "backToMain": "Lanjutkan di obrolan utama",
+    "postInThread": "Kirim perkembangan di utas",
+    "postInMain": "Kirim perkembangan di obrolan",
     "moveFailed": "Tugas ini belum bisa dipindahkan.",
     "viewQuestion": "Lihat pertanyaan",
     "viewApproval": "Lihat permintaan",
@@ -24055,6 +24065,7 @@
       "stopped": "Kamu menghentikannya",
       "stoppedBy": "Dihentikan oleh {{name}}",
       "failed": "Tidak bisa selesai",
+      "noCredit": "Berhenti, saldo habis",
       "returnCanceled": "Tindak lanjut dibatalkan",
       "returnCanceledYou": "Kamu membatalkan tindak lanjut",
       "returnCanceledBy": "Tindak lanjut dibatalkan oleh {{name}}"

@@ -41,6 +41,7 @@ const HELD_EMAIL = "Spam of an agent's email: a person alone looks at an email h
 const PLUMBING = "the app's own plumbing: telemetry, vitals, previews, problem reports, parsing helpers";
 const UPLOAD = "takes a file the person uploads from their device";
 const INSTALL = "install-level settings of the server (self-hosted), not a workspace's";
+const OWN_SUMMARY = "a summary the app shows one person alone: asked in the chat, any agent sums it up there";
 const OWN_WORDS = "the person's own words in the chat: Lodi speaks as itself, never as the person";
 
 const LODI_APP_ONLY: Record<string, string> = {
@@ -456,6 +457,7 @@ const LODI_APP_ONLY: Record<string, string> = {
   "DELETE /api/app/speech-key": INSTALL,
   "DELETE /api/app/github-app/settings": INSTALL,
   "POST /storage/migrate": INSTALL,
+  "POST /channels/:channelId/summary": OWN_SUMMARY,
   "POST /channels/:channelId/messages": OWN_WORDS,
   "POST /dms": OWN_WORDS,
   "POST /threads": OWN_WORDS,
@@ -719,6 +721,7 @@ const LODI: Record<string, string> = {
   "PUT /agent-lines": "propose_settings_change",
   "PUT /agents/:agentId/skills": "propose_settings_change",
   "POST /agents/:agentId/usage-queue/cancel": `${ACTION}stop_work`,
+  "POST /agents/:agentId/usage-queue/retry": `${ACTION}continue_work`,
   "POST /runs/:runId/cancel": `${ACTION}stop_work`,
   "POST /runs/:runId/continue": `${ACTION}continue_work`,
   "POST /task-manager/continue": `${ACTION}continue_work`,

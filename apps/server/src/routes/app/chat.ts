@@ -29,6 +29,7 @@ import {
   QUOTE_TEXT_CHARS,
   requireChannelAccess,
   STICKER_MOODS,
+  summarizeForReader,
   ValidationError,
   withPersonFacts,
 } from "@agenteschat/engine";
@@ -767,6 +768,10 @@ export function chatRoutes(deps: AppDeps) {
               description:
                 'Sent from the thread panel ("Responder"), with `threadId`: the thread gets `openedByReplyAt`, so from this reply on the channel shows one line instead of its replies.',
             }),
+            askOnce: z.array(z.uuid()).max(10).optional().openapi({
+              description:
+                "Agents `body` mentions that aren't in this channel, to answer this one message without joining it: each reads the message and its thread, nothing else of the channel. Only from who could add that agent here (403 otherwise). One already in the channel, or that `body` doesn't mention, is ignored, and so is any on a reply under a message of one file, which goes to that file's comments.",
+            }),
             steer: z.literal("now").optional().openapi({
               description:
                 "Sent while an agent works here (it goes into its task): stop its current model call and read this message now. Without it, the agent reads it at its next step.",
@@ -859,6 +864,38 @@ export function chatRoutes(deps: AppDeps) {
       // post → `message.created` published (the commit and the event happen inside postPersonMessage).
       c.header("server-timing", `created;dur=${(performance.now() - started).toFixed(1)}`);
       return c.json(message, 201);
+    },
+  );
+
+  app.openapi(
+    createRoute({
+      method: "post",
+      path: "/organizations/{orgId}/channels/{channelId}/summary",
+      tags,
+      security,
+      summary: "Sum up a conversation for you alone",
+      description:
+        "The conversation's latest messages, or one thread's with `threadId`, summed up in your language on the workspace's summary model. Nothing is posted, and nobody in the conversation is told. Confidential messages (ADR 0190) are left out. `agentId`: the agent to show it from (the channel's lead, else the first one here you may talk to). 409 `summary.no_model` when no API key here can write it (its `params.agentId` is that agent, so the app can offer to ask them instead); 409 `summary.nothing` when there is nothing to sum up; 402 `person_limit` past your monthly AI limit.",
+      request: {
+        params: ChannelParams,
+        body: body(z.object({ threadId: z.uuid().nullable().optional() })),
+      },
+      responses: {
+        200: json(z.object({ text: z.string().openapi({ description: "Markdown." }), agentId: z.uuid().nullable() })),
+        402: errorResponse("Past your monthly AI limit (`person_limit`)"),
+        429: errorResponse("Too many requests"),
+        503: errorResponse("The AI didn't answer (`provider_error`)"),
+        ...errors,
+      },
+    }),
+    async (c) => {
+      const { orgId, channelId } = c.req.valid("param");
+      const userId = c.get("user").id;
+      const limit = await adapters.rateLimiter.consume(`summary:${userId}`, { limit: 5, windowMs: 60_000 });
+      if (!limit.allowed) return apiError(c, 429, "rate_limited", "Slow down");
+      const context = deps.extras?.context;
+      if (!context) return apiError(c, 409, "summary.no_model", "Summaries are not available on this server");
+      return c.json(await summarizeForReader(context, userId, orgId, channelId, c.req.valid("json").threadId), 200);
     },
   );
 
