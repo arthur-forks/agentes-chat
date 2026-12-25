@@ -989,7 +989,11 @@ export async function setAgentAccess(
   const offered = new Map(
     (await appOfferings(db, orgId)).map(({ app, tools }) => [app.id, new Set(tools.map((t) => t.name))]),
   );
-  const active = new Map(live.map((r) => [r.id, r]));
+  const active = new Map([
+    ...live.map((r) => [r.id, r] as const),
+    // An app's tools have one name alone: nothing to complete (`fullToolScope`).
+    ...[...apps].map((id) => [id, null] as const),
+  ]);
   const current = await freshGrantedKeys(db, orgId, agentId);
   const rows: ScopeGrant[] = [];
   if (input.all) rows.push({ connectionId: null, scope: ALL_TOOLS });
@@ -1012,7 +1016,7 @@ export async function setAgentAccess(
   const toolRow = (ref: ToolRef, deny: boolean) => {
     const name = ref.name.trim();
     if (!/^[a-zA-Z0-9_-]{1,64}$/.test(name)) throw new ValidationError(`Invalid tool name ${ref.name}`);
-    if (ref.connectionId && !active.has(ref.connectionId) && !apps.has(ref.connectionId)) {
+    if (ref.connectionId && !active.has(ref.connectionId)) {
       throw new ValidationError(`${ref.connectionId} is not an active connection`);
     }
     // Stored under the name the agent calls, whichever an app opened before or a kept proposal says.

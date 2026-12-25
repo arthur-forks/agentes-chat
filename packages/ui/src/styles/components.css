@@ -3465,9 +3465,13 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
 .ac-search__option:has(.ac-menu__leading > .ac-avatar) .ac-menu__label > :only-child {
   flex-shrink: 1;
   min-width: 0;
-  /* With the row's own room, a one-line name is still the face's height, and more lines keep the room around them. */
-  padding-block: calc((var(--space-6) - 1lh) / 2);
   overflow-wrap: anywhere;
+}
+/* With the row's own room, a one-line name is still the face's height, and more lines keep the room around them. */
+@supports (top: 1lh) {
+  .ac-search__option:has(.ac-menu__leading > .ac-avatar) .ac-menu__label > :only-child {
+    padding-block: calc((var(--space-6) - 1lh) / 2);
+  }
 }
 :is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__desc {
   flex-shrink: 1;
