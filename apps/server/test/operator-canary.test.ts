@@ -1481,7 +1481,9 @@ beforeAll(async () => {
       }).map(([kind, target]) => `/orgs/${orgId}/access?userId=${id}&targetKind=${kind}&targetId=${target}`),
     ]),
     `/orgs/${orgId}/notifications?userId=${ownerId}&kind=mention&from=2020-01-01T00:00:00Z`,
-    ...["", "?days=400"].map((span) => `/orgs/${orgId}/workspace-apps/${appId}${span}`),
+    ...["", "?days=400", "/executions", "/webhook-calls"].map(
+      (what) => `/orgs/${orgId}/workspace-apps/${appId}${what}`,
+    ),
     ...["live", "paused", "archived"].map((state) => `/orgs/${orgId}/workspace-apps?state=${state}`),
     "/workspace-app-sockets",
     `/orgs/${orgId}/unanswered?channelId=${channelId}&outcome=nobody_picked`,
@@ -1525,7 +1527,10 @@ beforeAll(async () => {
     [`/orgs/${orgId}/timeline`, 400],
     [`/orgs/${orgId}/tool-calls?runId=${UNKNOWN}`, 404],
     [`/orgs/${orgId}/tool-calls?outcome=maybe`, 400],
-    [`/orgs/${orgId}/workspace-apps/${UNKNOWN}`, 404],
+    ...["", "/executions", "/webhook-calls"].map((what): [string, number] => [
+      `/orgs/${orgId}/workspace-apps/${UNKNOWN}${what}`,
+      404,
+    ]),
     [`/orgs/${orgId}/workspace-apps?cursor=nope`, 400],
     ...[
       ...["connections", "audit", "asks", "routines", "support-requests", "outside-access", "tasks"],

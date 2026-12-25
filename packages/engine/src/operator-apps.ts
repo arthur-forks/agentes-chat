@@ -7,6 +7,7 @@ import { APP_KILL_REASONS } from "@agenteschat/adapters";
 import { and, type Database, desc, eq, isNotNull, isNull, not, rowsOf, type SQL, schema, sql } from "@agenteschat/db";
 import { decodeCursor } from "./cursor";
 import { listedOf, ms, olderThan, orgExists, type PageQuery, pageOf, UuidCursor } from "./operator-paging";
+import { APP_SKILL_FILE } from "./operator-reveal-apps";
 import type { StandingNotice } from "./standing";
 import { type AppFailureCause, causeOf, NO_ANSWER } from "./workspace-apps/activity/reader";
 import { APP_LISTENER_STATES, listenersOfApp } from "./workspace-apps/listeners/read";
@@ -58,6 +59,8 @@ export interface OperatorApp {
   ownerUserId: string | null;
   /** The number of its live Version. */
   liveVersion: number | null;
+  /** How many Versions it had: the newest one's number. */
+  versions: number;
   /** What it keeps: its database as it was last read, its files and its Versions' source. */
   bytes: { database: number; files: number; source: number };
 }
@@ -73,6 +76,8 @@ const columns = () => ({
   draft: isDraftSql,
   ownerUserId: workspaceApps.ownerUserId,
   liveVersion: workspaceAppVersions.number,
+  versions: sql<number>`(select coalesce(max(v.number), 0) from workspace_app_versions v
+    where v.app_id = ${workspaceApps.id})`.mapWith(Number),
   database: bytesOf(sql`(select ${workspaceAppDatabases.bytes} from ${workspaceAppDatabases}
     where ${workspaceAppDatabases.appId} = ${workspaceApps.id})`),
   files: bytesOf(sql`(select ${workspaceAppStoredTotals.platformBytes} + ${workspaceAppStoredTotals.ownBytes}
@@ -90,9 +95,9 @@ type Row = Awaited<ReturnType<typeof rowsWhere>>[number];
 
 function appOf(row: Row): OperatorApp {
   const { state, reasons } = stateOf(row);
-  const { id, createdAt, draft, ownerUserId, liveVersion, heldAt, heldFor: reason, heldNotice } = row;
+  const { id, createdAt, draft, ownerUserId, liveVersion, versions, heldAt, heldFor: reason, heldNotice } = row;
   return {
-    ...{ id, createdAt, state, reasons, draft, ownerUserId, liveVersion },
+    ...{ id, createdAt, state, reasons, draft, ownerUserId, liveVersion, versions },
     hold: heldAt && { heldAt, reason, notice: heldNotice ?? "silent" },
     bytes: { database: row.database, files: row.files, source: row.source },
   };
@@ -103,6 +108,21 @@ const IS_IN: Record<AppStateWord, () => SQL | undefined> = {
   live: () => actsSql(),
   paused: () => and(isNull(workspaceApps.archivedAt), not(actsSql())),
 };
+
+/** How many tools and App skills the live Version has, or the newest where none is live: what the reveal door numbers. */
+async function offeredBy(db: Database, appId: string) {
+  const [row] = rowsOf<{ tools: number; skills: number }>(
+    await db.execute(sql`
+      select case when jsonb_typeof(v.declaration->'tools') = 'array'
+          then jsonb_array_length(v.declaration->'tools') else 0 end as tools,
+        (select count(*)::int from workspace_app_version_files f
+          where f.version_id = v.id and f.role = 'source' and f.path ~ ${APP_SKILL_FILE}) as skills
+      from workspace_app_versions v join workspace_apps a on a.id = v.app_id
+      where a.id = ${appId} and (a.live_version_id is null or v.id = a.live_version_id)
+      order by v.number desc limit 1`),
+  );
+  return { tools: Number(row?.tools ?? 0), skills: Number(row?.skills ?? 0) };
+}
 
 /** A workspace's apps, the newest first, in keyset pages. Null: no such workspace. */
 export async function listOperatorApps(db: Database, orgId: string, query: PageQuery & { state?: AppStateWord }) {
@@ -206,14 +226,10 @@ async function reachOf(
 /** The Halted ones by why, and by what they failed with: the platform's word for it, never what the app's code said. */
 async function haltsOf(db: Database, appId: string) {
   const { halt } = workspaceAppExecutions;
-  const said = (key: string) => sql<string | null>`${halt}->'error'->>${sql.raw(`'${key}'`)}`;
   const rows = await db
     .select({
       why: sql<string>`${halt}->>'why'`,
-      code: said("code"),
-      reason: said("reason"),
-      // Asked of the database, so that no word of the app's leaves it: how a `fetch` with no answer reads.
-      away: sql<boolean>`coalesce(${said("message")} ~ ${NO_ANSWER.source}, false)`,
+      ...failureColumns(sql`${halt}->'error'`),
       count: sql<number>`count(*)::int`,
     })
     .from(workspaceAppExecutions)
@@ -226,8 +242,7 @@ async function haltsOf(db: Database, appId: string) {
   for (const { code, reason, away, count, ...row } of rows) {
     const why = listedOf(OPERATOR_HALT_WHY, row.why);
     if (!why) continue;
-    const message = away ? "TypeError: fetch failed" : undefined;
-    const error = code === null ? null : causeOf({ code, reason: reason ?? undefined, message });
+    const error = failureOf({ code, reason, away });
     const name = `${why} ${error}`;
     byBoth.set(name, { why, error, count: count + (byBoth.get(name)?.count ?? 0) });
   }
@@ -267,7 +282,7 @@ export async function getOperatorApp(
   const { state: callState, why: callWhy, times, appId: callApp } = workspaceAppWebhookCalls;
   const { reason: endReason, appId: endApp } = workspaceAppListenerEndings;
   const people = sql<number>`count(*)::int`;
-  const [audience, reach, executions, halts, calls, keys, endings, used, memoryBytes] = await Promise.all([
+  const [audience, reach, executions, halts, calls, keys, endings, used, memoryBytes, offered] = await Promise.all([
     audienceOf(db, appId),
     reachOf(db, appId),
     db
@@ -289,12 +304,14 @@ export async function getOperatorApp(
       .groupBy(endReason),
     countsOf(db, span),
     mostMemoryOf(db, span),
+    offeredBy(db, appId),
   ]);
   const of = (measure: AppMeasure) =>
     used.flatMap(({ total, ...one }) => (one.measure === measure ? { word: one.word, count: total } : []));
   const sum = (measure: AppMeasure) => of(measure).reduce((all, { count }) => all + count, 0);
   return {
     ...appOf(row),
+    ...offered,
     audience,
     reach,
     executions: { states: counted(OPERATOR_EXECUTION_STATES, executions), halts },
@@ -331,6 +348,122 @@ export async function getOperatorApp(
     },
   };
 }
+
+/** The kind of failure in what an error holds, asked of the database so that no word of the app's leaves it. */
+const failureColumns = (error: SQL) => ({
+  code: sql<string | null>`${error}->>'code'`,
+  reason: sql<string | null>`${error}->>'reason'`,
+  away: sql<boolean>`coalesce(${error}->>'message' ~ ${NO_ANSWER.source}, false)`,
+});
+interface FailureRow {
+  code: string | null;
+  reason: string | null;
+  /** How a `fetch` that nothing came back to reads. */
+  away: boolean;
+}
+const failureOf = ({ code, reason, away }: FailureRow): AppFailureCause | null =>
+  code === null
+    ? null
+    : causeOf({ code, reason: reason ?? undefined, message: away ? "TypeError: fetch failed" : undefined });
+
+const inThisApp = async (db: Database, orgId: string, appId: string) =>
+  (
+    await db
+      .select({ id: workspaceApps.id })
+      .from(workspaceApps)
+      .where(and(eq(workspaceApps.orgId, orgId), eq(workspaceApps.id, appId)))
+  ).length > 0;
+
+/** The Steps that failed of one execution that a page lists, at the most. */
+const FAILED_STEPS = 20;
+
+/** An app's Durable executions, the newest first: what a fault is proved by and which of its records to ask for. */
+export async function operatorAppExecutions(
+  db: Database,
+  orgId: string,
+  appId: string,
+  query: PageQuery & { state?: (typeof OPERATOR_EXECUTION_STATES)[number] },
+) {
+  const after = query.cursor ? decodeCursor(query.cursor, UuidCursor) : null;
+  if (!(await inThisApp(db, orgId, appId))) return null;
+  const ex = workspaceAppExecutions;
+  const at = ms(ex.createdAt);
+  const rows = await db
+    .select({
+      ...{ id: ex.id, createdAt: at, endedAt: ex.endedAt, haltedAt: ex.haltedAt, state: ex.state },
+      ...{ webhookCallId: ex.webhookCallId, version: workspaceAppVersions.number },
+      why: sql<string | null>`${ex.halt}->>'why'`,
+      ...failureColumns(sql`${ex.halt}->'error'`),
+      logLines: sql<number>`(select coalesce(sum(jsonb_array_length(l.lines)), 0)
+        from workspace_app_execution_logs l where l.execution_id = ${ex.id})`.mapWith(Number),
+    })
+    .from(ex)
+    .innerJoin(workspaceAppVersions, eq(workspaceAppVersions.id, ex.versionId))
+    .where(and(eq(ex.appId, appId), query.state && eq(ex.state, query.state), olderThan(at, ex.id, after)))
+    .orderBy(desc(at), desc(ex.id))
+    .limit(query.limit + 1);
+  const page = pageOf(rows, query.limit, (row) => [row.createdAt, row.id]);
+  const ids = page.items.map(({ id }) => id);
+  const failed =
+    ids.length === 0
+      ? []
+      : rowsOf<FailureRow & { execution_id: string; seq: number }>(
+          await db.execute(sql`
+            select execution_id, seq, error->>'code' as code, error->>'reason' as reason,
+              coalesce(error->>'message' ~ ${NO_ANSWER.source}, false) as away
+            from (select execution_id, state, error,
+                (row_number() over (partition by execution_id order by id) - 1)::int as seq
+              from workspace_app_execution_steps where execution_id in ${ids}) s
+            where state = 'failed' order by execution_id, seq`),
+        );
+  return {
+    executions: page.items.map(({ code, reason, away, why, state, ...row }) => ({
+      ...row,
+      state: listedOf(OPERATOR_EXECUTION_STATES, state),
+      halt: why === null ? null : { why: listedOf(OPERATOR_HALT_WHY, why), error: failureOf({ code, reason, away }) },
+      failedSteps: failed
+        .filter(({ execution_id: of }) => of === row.id)
+        .slice(0, FAILED_STEPS)
+        .map((step) => ({ seq: Number(step.seq), error: failureOf(step) })),
+    })),
+    next: page.next,
+  };
+}
+export type OperatorAppExecution = NonNullable<Awaited<ReturnType<typeof operatorAppExecutions>>>["executions"][number];
+
+/** The calls its App webhooks got that are still on record, the newest first. */
+export async function operatorAppWebhookCalls(
+  db: Database,
+  orgId: string,
+  appId: string,
+  query: PageQuery & { state?: (typeof OPERATOR_WEBHOOK_CALL_STATES)[number] },
+) {
+  const after = query.cursor ? decodeCursor(query.cursor, UuidCursor) : null;
+  if (!(await inThisApp(db, orgId, appId))) return null;
+  const call = workspaceAppWebhookCalls;
+  const at = ms(call.receivedAt);
+  const rows = await db
+    .select({
+      ...{ id: call.id, receivedAt: at, endedAt: call.endedAt, state: call.state, why: call.why, status: call.status },
+      ...{ times: call.times, bodyBytes: call.bodyBytes },
+      ...failureColumns(sql`${call.error}`),
+    })
+    .from(call)
+    .where(and(eq(call.appId, appId), query.state && eq(call.state, query.state), olderThan(at, call.id, after)))
+    .orderBy(desc(at), desc(call.id))
+    .limit(query.limit + 1);
+  const page = pageOf(rows, query.limit, (row) => [row.receivedAt, row.id]);
+  return {
+    calls: page.items.map(({ code, reason, away, why, state, ...row }) => ({
+      ...row,
+      state: listedOf(OPERATOR_WEBHOOK_CALL_STATES, state),
+      why: why === null ? null : (listedOf(OPERATOR_WEBHOOK_CALL_WHY, why) ?? ("other" as const)),
+      error: failureOf({ code, reason, away }),
+    })),
+    next: page.next,
+  };
+}
+export type OperatorAppWebhookCall = NonNullable<Awaited<ReturnType<typeof operatorAppWebhookCalls>>>["calls"][number];
 
 const socketsOf = ({ open, ending, held, closed }: SocketNumbers) => ({
   open,

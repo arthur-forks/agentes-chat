@@ -19,6 +19,8 @@ import {
   OPERATOR_WEBHOOK_CALL_STATES,
   OPERATOR_WEBHOOK_CALL_WHY,
   type OperatorApp,
+  operatorAppExecutions,
+  operatorAppWebhookCalls,
   operatorOrgSockets,
   operatorSockets,
   setAppHold,
@@ -70,6 +72,7 @@ const App = z
     draft: z.boolean().openapi({ description: "Nobody but its owner may use it." }),
     ownerUserId: z.string().nullable().openapi({ description: "Null: its owner is gone and nobody took it on yet." }),
     liveVersion: z.number().int().nullable().openapi({ description: "Its live Version's number; null: it has none." }),
+    versions: Count.openapi({ description: "How many Versions it had: they are numbered from 1." }),
     bytes: z
       .object({
         database: Count.openapi({ description: "As it was last read, within the hour." }),
@@ -82,7 +85,60 @@ const App = z
 
 const AppPage = z.object({ apps: z.array(App), next: Next }).openapi("OperatorWorkspaceAppPage");
 
+const Failure = z.enum(APP_FAILURE_CAUSES).nullable();
+const failures =
+  "The kind of failure, in the server's words and never the code's. `threw`: the code did; `refused`: it said no; `ended`: its process ended under it. Null: it failed at nothing.";
+
+const Execution = z
+  .object({
+    id: z.uuid(),
+    createdAt: Time,
+    state: z.enum(OPERATOR_EXECUTION_STATES).nullable(),
+    haltedAt: Time.nullable().openapi({ description: "Since when it waits for a person." }),
+    endedAt: Time.nullable(),
+    version: z.number().int().openapi({ description: "The number of the Version it is on." }),
+    webhookCallId: z.uuid().nullable().openapi({ description: "The call to one of its webhooks that started it." }),
+    halt: z
+      .object({ why: z.enum(OPERATOR_HALT_WHY).nullable(), error: Failure.openapi({ description: failures }) })
+      .nullable()
+      .openapi({ description: "Why it stands still, or last did." }),
+    failedSteps: z.array(z.object({ seq: Count, error: Failure })).openapi({
+      description: "Its Steps that failed, the first 20: `seq` is what the reveal door reads one's error by.",
+    }),
+    logLines: Count.openapi({
+      description: "The lines it logged that are kept, which the reveal door numbers from 0.",
+    }),
+  })
+  .openapi("OperatorWorkspaceAppExecution");
+const ExecutionPage = z
+  .object({ executions: z.array(Execution), next: Next })
+  .openapi("OperatorWorkspaceAppExecutionPage");
+
+const WebhookCall = z
+  .object({
+    id: z.uuid(),
+    receivedAt: Time,
+    endedAt: Time.nullable(),
+    state: z.enum(OPERATOR_WEBHOOK_CALL_STATES).nullable(),
+    why: z
+      .enum([...OPERATOR_WEBHOOK_CALL_WHY, "other"])
+      .nullable()
+      .openapi({ description: "Of a refused or a Halted one: why." }),
+    error: Failure.openapi({ description: failures }),
+    status: z.number().int().openapi({ description: "What the service was answered." }),
+    times: Count.openapi({
+      description: "How many calls this stands for: those refused in a minute for one reason are one.",
+    }),
+    bodyBytes: Count.openapi({ description: "How large its body was." }),
+  })
+  .openapi("OperatorWorkspaceAppWebhookCall");
+const WebhookCallPage = z
+  .object({ calls: z.array(WebhookCall), next: Next })
+  .openapi("OperatorWorkspaceAppWebhookCallPage");
+
 const AppDetail = App.extend({
+  tools: Count.openapi({ description: "The tools its live Version has, or its newest where none is live." }),
+  skills: Count.openapi({ description: "The App skills of the same Version." }),
   audience: Count.openapi({ description: "How many people may use it, its owner among them." }),
   reach: counts(
     OPERATOR_APP_REACH,
@@ -91,11 +147,8 @@ const AppDetail = App.extend({
   executions: z.object({
     states: counts(OPERATOR_EXECUTION_STATES, "Its Durable executions still kept, by state."),
     halts: z
-      .array(z.object({ why: z.enum(OPERATOR_HALT_WHY), error: z.enum(APP_FAILURE_CAUSES).nullable(), count: Count }))
-      .openapi({
-        description:
-          "The Halted ones: why each stands still, and the kind of failure, in the server's words and never the code's. `threw`: the code did; `refused`: it said no; `ended`: its process ended under it. Null: it failed at nothing.",
-      }),
+      .array(z.object({ why: z.enum(OPERATOR_HALT_WHY), error: Failure, count: Count }))
+      .openapi({ description: `The Halted ones: why each stands still, and \`error\`. ${failures}` }),
   }),
   webhookCalls: z.object({
     states: counts(
@@ -244,6 +297,57 @@ export function registerOperatorApps(
       const hold = await setAppHold({ db, pubsub, appSandbox: standingSandbox }, orgId, appId, { ...change, reason });
       if (!hold) return apiError(c, 404, "not_found", "No app with this id in this workspace");
       return c.json({ ...hold, held: hold.heldAt !== null, heldAt: iso(hold.heldAt) }, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "get",
+      path: "/orgs/{orgId}/workspace-apps/{appId}/executions",
+      tags,
+      summary: "One Workspace app's Durable executions, newest first",
+      description:
+        "Where each stands, and which of its records failed, by number. Never its function's or a Step's name, what it was given or what it logged: a Halted one is the proof (`executionId`) by which the reveal door reads those of its words that a fault needs.",
+      request: {
+        params: AppParams,
+        query: z.object({ state: z.enum(OPERATOR_EXECUTION_STATES).optional(), ...paging }),
+      },
+      responses: { 200: json(ExecutionPage), ...errors },
+    }),
+    async (c) => {
+      const { orgId, appId } = c.req.valid("param");
+      const page = await operatorAppExecutions(db, orgId, appId, c.req.valid("query"));
+      if (!page) return apiError(c, 404, "not_found", "No app with this id in this workspace");
+      const executions = page.executions.map(({ createdAt, haltedAt, endedAt, ...one }) => ({
+        ...one,
+        ...{ createdAt: createdAt.toISOString(), haltedAt: iso(haltedAt), endedAt: iso(endedAt) },
+      }));
+      return c.json({ executions, next: page.next }, 200);
+    },
+  );
+
+  api.openapi(
+    createRoute({
+      method: "get",
+      path: "/orgs/{orgId}/workspace-apps/{appId}/webhook-calls",
+      tags,
+      summary: "The calls one Workspace app's webhooks got, still on record, newest first",
+      description: "What became of each. Never which webhook, its address, or anything a call brought.",
+      request: {
+        params: AppParams,
+        query: z.object({ state: z.enum(OPERATOR_WEBHOOK_CALL_STATES).optional(), ...paging }),
+      },
+      responses: { 200: json(WebhookCallPage), ...errors },
+    }),
+    async (c) => {
+      const { orgId, appId } = c.req.valid("param");
+      const page = await operatorAppWebhookCalls(db, orgId, appId, c.req.valid("query"));
+      if (!page) return apiError(c, 404, "not_found", "No app with this id in this workspace");
+      const calls = page.calls.map(({ receivedAt, endedAt, ...one }) => ({
+        ...one,
+        ...{ receivedAt: receivedAt.toISOString(), endedAt: iso(endedAt) },
+      }));
+      return c.json({ calls, next: page.next }, 200);
     },
   );
 

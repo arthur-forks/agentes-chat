@@ -1049,6 +1049,7 @@ async function boot(
         log,
         pubsub: adapters.pubsub,
         blobs: adapters.platformBlobs,
+        fileStores: engine.artifacts.blobs,
         hub: engine.machineHub,
         emails: adapters.email.delivers,
         humanCheck: adapters.humanCheck,

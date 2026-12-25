@@ -38,6 +38,10 @@ const SupportRequest = z
     messageId: z.uuid().nullable().openapi({
       description: "The reported message, when the form named one and it is a message of this workspace.",
     }),
+    appId: z.uuid().nullable().openapi({
+      description:
+        "The Workspace app whose page the form was sent from, or that the operator recorded: what the reveal door reads of an app for this request is of this one alone.",
+    }),
     hasWords: z.boolean().openapi({
       description: `Whether what the member wrote is kept: only on a server with \`OPERATOR_API_REVEAL_TOKEN\`, for ${SUPPORT_WORDS_KEEP_DAYS} days. The words themselves are never in this answer.`,
     }),
@@ -57,6 +61,10 @@ const NewSupportRequest = z.object({
   ref: word()
     .max(SUPPORT_REF_MAX)
     .openapi({ description: "Your own id for it (a mail's id, a record's): sent again, it is the same request." }),
+  appId: z.uuid().optional().openapi({
+    description:
+      "The Workspace app that what they wrote names: with it, what they read of that app opens to this request.",
+  }),
   text: z
     .string()
     .max(SUPPORT_TEXT_MAX)
@@ -93,7 +101,7 @@ export function registerOperatorSupport(api: OpenAPIHono, { db, config }: Operat
       tags,
       summary: "Record that a member asked for help another way",
       description:
-        "For a request that reached the operator outside the app (a mail from the address of their account, a call). The account must be a member of the workspace the app would let in now, else 404. The same `source` and `ref` again answer the request first recorded and write nothing.",
+        "For a request that reached the operator outside the app (a mail from the address of their account, a call). The account must be a member of the workspace the app would let in now, and `appId` one of its apps, else 404. The same `source` and `ref` again answer the request first recorded and write nothing.",
       request: { params: OrgParams, body: body(NewSupportRequest) },
       responses: { 200: json(SupportRequest), ...errors },
     }),
@@ -104,7 +112,7 @@ export function registerOperatorSupport(api: OpenAPIHono, { db, config }: Operat
         c.req.valid("json"),
         Boolean(config.OPERATOR_API_REVEAL_TOKEN),
       );
-      if (!recorded) return apiError(c, 404, "not_found", "No such member in this workspace");
+      if (!recorded) return apiError(c, 404, "not_found", "No such member, or no such app, in this workspace");
       return c.json({ ...recorded, createdAt: recorded.createdAt.toISOString() }, 200);
     },
   );

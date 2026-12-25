@@ -1,4 +1,4 @@
-import type { BlobStore, HumanCheck, PubSub, RateLimiter } from "@agenteschat/adapters";
+import type { BlobStore, BlobStoreResolver, HumanCheck, PubSub, RateLimiter } from "@agenteschat/adapters";
 import type { Config } from "@agenteschat/config";
 import type { Database } from "@agenteschat/db";
 import {
@@ -57,6 +57,8 @@ export interface OperatorDeps {
   pubsub?: PubSub;
   /** The platform's bucket, where a workspace's and a registered host's logos are kept. */
   blobs?: BlobStore;
+  /** Where workspaces' files are, an app's source among them, which the reveal door reads. */
+  fileStores?: BlobStoreResolver;
   /** Stops a suspended workspace's tasks on its computers. */
   hub?: MachineHub;
   /**

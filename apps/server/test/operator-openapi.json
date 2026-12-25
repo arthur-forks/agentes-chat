@@ -1164,6 +1164,11 @@
             "type": ["integer", "null"],
             "description": "Its live Version's number; null: it has none."
           },
+          "versions": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many Versions it had: they are numbered from 1."
+          },
           "bytes": {
             "type": "object",
             "properties": {
@@ -1187,7 +1192,18 @@
             "description": "Bytes it keeps."
           }
         },
-        "required": ["id", "createdAt", "state", "reasons", "hold", "draft", "ownerUserId", "liveVersion", "bytes"]
+        "required": [
+          "id",
+          "createdAt",
+          "state",
+          "reasons",
+          "hold",
+          "draft",
+          "ownerUserId",
+          "liveVersion",
+          "versions",
+          "bytes"
+        ]
       },
       "OperatorWorkspaceAppDetail": {
         "allOf": [
@@ -1197,6 +1213,16 @@
           {
             "type": "object",
             "properties": {
+              "tools": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The tools its live Version has, or its newest where none is live."
+              },
+              "skills": {
+                "type": "integer",
+                "minimum": 0,
+                "description": "The App skills of the same Version."
+              },
               "audience": {
                 "type": "integer",
                 "minimum": 0,
@@ -1292,7 +1318,7 @@
                       },
                       "required": ["why", "error", "count"]
                     },
-                    "description": "The Halted ones: why each stands still, and the kind of failure, in the server's words and never the code's. `threw`: the code did; `refused`: it said no; `ended`: its process ended under it. Null: it failed at nothing."
+                    "description": "The Halted ones: why each stands still, and `error`. The kind of failure, in the server's words and never the code's. `threw`: the code did; `refused`: it said no; `ended`: its process ended under it. Null: it failed at nothing."
                   }
                 },
                 "required": ["states", "halts"]
@@ -1566,7 +1592,7 @@
                 "description": "What it used in the last `days` UTC days, today among them."
               }
             },
-            "required": ["audience", "reach", "executions", "webhookCalls", "listeners", "used"]
+            "required": ["tools", "skills", "audience", "reach", "executions", "webhookCalls", "listeners", "used"]
           }
         ]
       },
@@ -1596,6 +1622,241 @@
           }
         },
         "required": ["held", "heldAt", "reason", "notice"]
+      },
+      "OperatorWorkspaceAppExecutionPage": {
+        "type": "object",
+        "properties": {
+          "executions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorWorkspaceAppExecution"
+            }
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "`cursor` for the next page; null on the last one."
+          }
+        },
+        "required": ["executions", "next"]
+      },
+      "OperatorWorkspaceAppExecution": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "ISO 8601, UTC."
+          },
+          "state": {
+            "type": ["string", "null"],
+            "enum": ["running", "sleeping", "waiting", "halted", "done", "cancelled", null]
+          },
+          "haltedAt": {
+            "type": ["string", "null"],
+            "description": "Since when it waits for a person."
+          },
+          "endedAt": {
+            "type": ["string", "null"],
+            "description": "ISO 8601, UTC."
+          },
+          "version": {
+            "type": "integer",
+            "description": "The number of the Version it is on."
+          },
+          "webhookCallId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The call to one of its webhooks that started it."
+          },
+          "halt": {
+            "type": ["object", "null"],
+            "properties": {
+              "why": {
+                "type": ["string", "null"],
+                "enum": [
+                  "step_failed",
+                  "another_path",
+                  "body_failed",
+                  "too_many_steps",
+                  "too_old",
+                  "restored",
+                  "files_lost",
+                  null
+                ]
+              },
+              "error": {
+                "type": ["string", "null"],
+                "enum": [
+                  "threw",
+                  "refused",
+                  "outside_call",
+                  "account",
+                  "not_allowed",
+                  "database",
+                  "limit",
+                  "timed_out",
+                  "ended",
+                  "platform",
+                  null
+                ],
+                "description": "The kind of failure, in the server's words and never the code's. `threw`: the code did; `refused`: it said no; `ended`: its process ended under it. Null: it failed at nothing."
+              }
+            },
+            "required": ["why", "error"],
+            "description": "Why it stands still, or last did."
+          },
+          "failedSteps": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "seq": {
+                  "type": "integer",
+                  "minimum": 0
+                },
+                "error": {
+                  "type": ["string", "null"],
+                  "enum": [
+                    "threw",
+                    "refused",
+                    "outside_call",
+                    "account",
+                    "not_allowed",
+                    "database",
+                    "limit",
+                    "timed_out",
+                    "ended",
+                    "platform",
+                    null
+                  ]
+                }
+              },
+              "required": ["seq", "error"]
+            },
+            "description": "Its Steps that failed, the first 20: `seq` is what the reveal door reads one's error by."
+          },
+          "logLines": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "The lines it logged that are kept, which the reveal door numbers from 0."
+          }
+        },
+        "required": [
+          "id",
+          "createdAt",
+          "state",
+          "haltedAt",
+          "endedAt",
+          "version",
+          "webhookCallId",
+          "halt",
+          "failedSteps",
+          "logLines"
+        ]
+      },
+      "OperatorWorkspaceAppWebhookCallPage": {
+        "type": "object",
+        "properties": {
+          "calls": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/OperatorWorkspaceAppWebhookCall"
+            }
+          },
+          "next": {
+            "type": ["string", "null"],
+            "description": "`cursor` for the next page; null on the last one."
+          }
+        },
+        "required": ["calls", "next"]
+      },
+      "OperatorWorkspaceAppWebhookCall": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "receivedAt": {
+            "type": "string",
+            "description": "ISO 8601, UTC."
+          },
+          "endedAt": {
+            "type": ["string", "null"],
+            "description": "ISO 8601, UTC."
+          },
+          "state": {
+            "type": ["string", "null"],
+            "enum": [
+              "kept",
+              "handled",
+              "halted",
+              "discarded",
+              "answering",
+              "answered",
+              "unanswered",
+              "refused",
+              "repeat",
+              null
+            ]
+          },
+          "why": {
+            "type": ["string", "null"],
+            "enum": [
+              "method",
+              "too_large",
+              "rate",
+              "signature",
+              "no_secret",
+              "paused",
+              "away",
+              "full",
+              "busy",
+              "failed",
+              "not_declared",
+              "restored",
+              "taken_back",
+              "other",
+              null
+            ],
+            "description": "Of a refused or a Halted one: why."
+          },
+          "error": {
+            "type": ["string", "null"],
+            "enum": [
+              "threw",
+              "refused",
+              "outside_call",
+              "account",
+              "not_allowed",
+              "database",
+              "limit",
+              "timed_out",
+              "ended",
+              "platform",
+              null
+            ],
+            "description": "The kind of failure, in the server's words and never the code's. `threw`: the code did; `refused`: it said no; `ended`: its process ended under it. Null: it failed at nothing."
+          },
+          "status": {
+            "type": "integer",
+            "description": "What the service was answered."
+          },
+          "times": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How many calls this stands for: those refused in a minute for one reason are one."
+          },
+          "bodyBytes": {
+            "type": "integer",
+            "minimum": 0,
+            "description": "How large its body was."
+          }
+        },
+        "required": ["id", "receivedAt", "endedAt", "state", "why", "error", "status", "times", "bodyBytes"]
       },
       "OperatorAllAppSockets": {
         "allOf": [
@@ -10031,6 +10292,11 @@
             "format": "uuid",
             "description": "The reported message, when the form named one and it is a message of this workspace."
           },
+          "appId": {
+            "type": ["string", "null"],
+            "format": "uuid",
+            "description": "The Workspace app whose page the form was sent from, or that the operator recorded: what the reveal door reads of an app for this request is of this one alone."
+          },
           "hasWords": {
             "type": "boolean",
             "description": "Whether what the member wrote is kept: only on a server with `OPERATOR_API_REVEAL_TOKEN`, for 90 days. The words themselves are never in this answer."
@@ -10040,14 +10306,30 @@
             "description": "ISO 8601, UTC."
           }
         },
-        "required": ["id", "userId", "source", "aboutKind", "messageId", "hasWords", "createdAt"]
+        "required": ["id", "userId", "source", "aboutKind", "messageId", "appId", "hasWords", "createdAt"]
       },
       "OperatorRevealed": {
         "type": "object",
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["message", "run_step", "agent", "routine", "task", "channel", "connection", "support_request"]
+            "enum": [
+              "message",
+              "run_step",
+              "agent",
+              "routine",
+              "task",
+              "channel",
+              "connection",
+              "support_request",
+              "app",
+              "app_tool",
+              "app_skill",
+              "app_host",
+              "app_execution",
+              "app_webhook_call",
+              "app_version"
+            ]
           },
           "id": {
             "type": "string",
@@ -10068,7 +10350,12 @@
               "label",
               "host",
               "last_error",
-              "about"
+              "about",
+              "description",
+              "log",
+              "record",
+              "files",
+              "source"
             ]
           },
           "text": {
@@ -10094,17 +10381,52 @@
         "properties": {
           "kind": {
             "type": "string",
-            "enum": ["message", "run_step", "agent", "routine", "task", "channel", "connection", "support_request"]
+            "enum": [
+              "message",
+              "run_step",
+              "agent",
+              "routine",
+              "task",
+              "channel",
+              "connection",
+              "support_request",
+              "app",
+              "app_tool",
+              "app_skill",
+              "app_host",
+              "app_execution",
+              "app_webhook_call",
+              "app_version"
+            ]
           },
           "id": {
             "type": "string",
             "format": "uuid",
-            "description": "The record's id; a run's step is named by its run's id and `seq`."
+            "description": "The record's id. What has none of its own is named by `seq` and the id of what it is of: a run's step by its run's, `app_tool`, `app_skill`, `app_host` and `app_version` by the app's."
           },
           "seq": {
             "type": "integer",
             "minimum": 0,
-            "description": "A run's step: its number in the run's trace."
+            "maximum": 1000000,
+            "description": "Which of several. `run_step`: its number in the run's trace. `app_tool`, `app_skill`: from 0, among those of the app's live Version (its newest, where none is live). `app_host`: from 0, among its approved hosts. `app_execution`'s `log`: a line, from 0; its `error`: the Step that failed, from 0 in the order they were come to (`failedSteps` of the app's executions), and without it what the execution is Halted for. `app_version`: the Version's number."
+          },
+          "file": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "description": "Of an `app_version`'s `source`: the file's number in that Version's `files`."
+          },
+          "fromLine": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "description": "Of that file, only its lines from this one on, the first being 1. `offset` counts within them."
+          },
+          "toLine": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 1000000,
+            "description": "And to this one."
           },
           "field": {
             "type": "string",
@@ -10121,9 +10443,14 @@
               "label",
               "host",
               "last_error",
-              "about"
+              "about",
+              "description",
+              "log",
+              "record",
+              "files",
+              "source"
             ],
-            "description": "Which of the record's texts. `message`: `text`; `run_step`: `input`, `result`, `narration`, `error`; `agent`: `instructions`; `routine`: `name`, `instructions`; `task`: `command`, `prompt`, `result`; `channel`: `name`; `connection`: `label`, `host`, `last_error`; `support_request`: `text`, `about`."
+            "description": "Which of the record's texts. `message`: `text`; `run_step`: `input`, `result`, `narration`, `error`; `agent`: `instructions`; `routine`: `name`, `instructions`; `task`: `command`, `prompt`, `result`; `channel`: `name`; `connection`: `label`, `host`, `last_error`; `support_request`: `text`, `about`; `app`: `name`, `description`; `app_tool`: `name`, `description`; `app_skill`: `text`; `app_host`: `host`; `app_execution`: `log`, `error`; `app_webhook_call`: `record`; `app_version`: `files`, `source`."
           },
           "offset": {
             "type": "integer",
@@ -10139,7 +10466,7 @@
           "purpose": {
             "type": "string",
             "enum": ["member_request", "fault", "trust_safety"],
-            "description": "`member_request`: a member asked for help (`requestId`). `fault`: a run failed or got stuck (`runId`). `trust_safety`: a safety review, to investigate suspected abuse (neither)."
+            "description": "`member_request`: a member asked for help (`requestId`). `fault`: a run failed or got stuck (`runId`), or a Durable execution of a Workspace app is Halted or failed (`executionId`). `trust_safety`: a safety review, to investigate suspected abuse (none of them)."
           },
           "reason": {
             "type": "string",
@@ -10166,6 +10493,11 @@
             "type": "string",
             "format": "uuid",
             "description": "With `fault`, the proof: a run of this workspace made in the last 14 days (or up to 14 days before `requestId`'s request) that failed, stands still for over an hour with nothing a person is asked to do, or holds a failed step. Refused with `trust_safety`."
+          },
+          "executionId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "With `fault`, the proof in place of `runId`: a Durable execution of a Workspace app that Halted in the last 14 days (or up to 14 days before `requestId`'s request), or that ended then, or still runs, with a Step that failed. Refused with `trust_safety`."
           }
         },
         "required": ["kind", "id", "field", "purpose", "reason", "operator", "assistedByAi"],
@@ -12183,6 +12515,212 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OperatorAppHold"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{orgId}/workspace-apps/{appId}/executions": {
+      "get": {
+        "tags": ["Operator"],
+        "summary": "One Workspace app's Durable executions, newest first",
+        "description": "Where each stands, and which of its records failed, by number. Never its function's or a Step's name, what it was given or what it logged: a Halted one is the proof (`executionId`) by which the reveal door reads those of its words that a fault needs.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "appId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": ["running", "sleeping", "waiting", "halted", "done", "cancelled"]
+            },
+            "required": false,
+            "name": "state",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorWorkspaceAppExecutionPage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Missing or wrong token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/orgs/{orgId}/workspace-apps/{appId}/webhook-calls": {
+      "get": {
+        "tags": ["Operator"],
+        "summary": "The calls one Workspace app's webhooks got, still on record, newest first",
+        "description": "What became of each. Never which webhook, its address, or anything a call brought.",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "orgId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "required": true,
+            "name": "appId",
+            "in": "path"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "enum": [
+                "kept",
+                "handled",
+                "halted",
+                "discarded",
+                "answering",
+                "answered",
+                "unanswered",
+                "refused",
+                "repeat"
+              ]
+            },
+            "required": false,
+            "name": "state",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            },
+            "required": false,
+            "name": "limit",
+            "in": "query"
+          },
+          {
+            "schema": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "required": false,
+            "name": "cursor",
+            "in": "query"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperatorWorkspaceAppWebhookCallPage"
                 }
               }
             }
@@ -18652,7 +19190,7 @@
       "post": {
         "tags": ["Operator"],
         "summary": "Record that a member asked for help another way",
-        "description": "For a request that reached the operator outside the app (a mail from the address of their account, a call). The account must be a member of the workspace the app would let in now, else 404. The same `source` and `ref` again answer the request first recorded and write nothing.",
+        "description": "For a request that reached the operator outside the app (a mail from the address of their account, a call). The account must be a member of the workspace the app would let in now, and `appId` one of its apps, else 404. The same `source` and `ref` again answer the request first recorded and write nothing.",
         "parameters": [
           {
             "schema": {
@@ -18687,6 +19225,11 @@
                     "minLength": 1,
                     "maxLength": 200,
                     "description": "Your own id for it (a mail's id, a record's): sent again, it is the same request."
+                  },
+                  "appId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "description": "The Workspace app that what they wrote names: with it, what they read of that app opens to this request."
                   },
                   "text": {
                     "type": "string",
@@ -18747,7 +19290,7 @@
       "post": {
         "tags": ["Operator"],
         "summary": "Read one field of one record of what a workspace wrote, with a reason",
-        "description": "Only with `OPERATOR_API_REVEAL_TOKEN`. One record a call, at most 2000 characters, for one of three purposes. Two are proved by a record of the workspace. For `member_request`: the support request is this workspace's and recent (403 `reveal.no_request`), its member still is one (`reveal.requester`) and reads the record in the app now (`reveal.not_visible`). For `fault`: the run failed or got stuck in its days (`reveal.no_fault`), the record is its step, the message that started it or one it wrote, its agent's instructions, its routine or a task it started, or, for a run that went on past a failed step, that step's `error` and its call's `input` alone (`reveal.not_the_fault`), and it is not of a direct conversation (`reveal.direct_conversation`). For `trust_safety`, a safety review to investigate suspected abuse, no record proves the purpose and the call names none (`requestId` or `runId` with it is a 400): this server has no record of an abuse investigation, so your own service answers for the cause. It opens every kind but a support request's words (`reveal.not_visible`), and of a direct conversation never a message that no agent wrote and that started no run (`reveal.direct_conversation`). What a run of a confidential thread holds opens under no purpose: its steps and a task it started answer 403 `reveal.confidential` where the purpose would have opened them, and a message of such a thread reads as its stub. Before any text is read, the read is recorded: a `content.viewed` event with the reason, and, for `member_request` and `fault`, an entry in the workspace's own audit log (`operator.content_read`) with what was read, the purpose and its proof, never the reason. A read for `trust_safety` writes the event and no entry: you tell the workspace afterwards with `POST /orgs/{orgId}/content-reads/disclosure`, when your review ends and 7 days after the read at the latest. A record of another workspace, a deleted one and one nobody has answer the same 404. An `error` of something that did not fail is 409 `reveal.no_error`. At most 30 calls a minute (429 `reveal.limit_minute`), 100 reads of one workspace in 24 hours (`reveal.limit_workspace`) and, on the whole server, 150 reads for `trust_safety` in 24 hours (`reveal.limit_untold`).",
+        "description": "Only with `OPERATOR_API_REVEAL_TOKEN`. One record a call, at most 2000 characters, for one of three purposes. Two are proved by a record of the workspace. For `member_request`: the support request is this workspace's and recent (403 `reveal.no_request`), its member still is one (`reveal.requester`) and reads the record in the app now (`reveal.not_visible`). For `fault`: the run failed or got stuck in its days (`reveal.no_fault`), the record is its step, the message that started it or one it wrote, its agent's instructions, its routine or a task it started, or, for a run that went on past a failed step, that step's `error` and its call's `input` alone (`reveal.not_the_fault`), and it is not of a direct conversation (`reveal.direct_conversation`). With a Halted execution of a Workspace app, what opens is its log and its errors, what its app is called and says of itself, the app's approved hosts, the source of the Version it is on and the record of the webhook's call that started it; one that went on past a Step that failed opens that Step's error alone. Of an app, `member_request` opens only the one the request names (`reveal.not_named`). A row of an app's database, a field of its accounts, and the path, the headers and the body of a call to its webhooks open under no purpose. For `trust_safety`, a safety review to investigate suspected abuse, no record proves the purpose and the call names none (`requestId`, `runId` or `executionId` with it is a 400): this server has no record of an abuse investigation, so your own service answers for the cause. It opens every kind but a support request's words (`reveal.not_visible`), and of a direct conversation never a message that no agent wrote and that started no run (`reveal.direct_conversation`). What a run of a confidential thread holds opens under no purpose: its steps and a task it started answer 403 `reveal.confidential` where the purpose would have opened them, and a message of such a thread reads as its stub. Before any text is read, the read is recorded: a `content.viewed` event with the reason, and, for `member_request` and `fault`, an entry in the workspace's own audit log (`operator.content_read`) with what was read, the purpose and its proof, never the reason. A read for `trust_safety` writes the event and no entry: you tell the workspace afterwards with `POST /orgs/{orgId}/content-reads/disclosure`, when your review ends and 7 days after the read at the latest. A record of another workspace, a deleted one and one nobody has answer the same 404. An `error` of something that did not fail is 409 `reveal.no_error`. At most 30 calls a minute (429 `reveal.limit_minute`), 100 reads of one workspace in 24 hours (`reveal.limit_workspace`) and, on the whole server, 150 reads for `trust_safety` in 24 hours (`reveal.limit_untold`).",
         "parameters": [
           {
             "schema": {
@@ -18821,7 +19364,7 @@
             }
           },
           "409": {
-            "description": "It holds no error (`reveal.no_error`)",
+            "description": "It holds no error (`reveal.no_error`), or the storage no longer has the app's file (`workspace_app.files_lost`)",
             "content": {
               "application/json": {
                 "schema": {

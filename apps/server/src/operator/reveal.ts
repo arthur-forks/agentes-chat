@@ -41,6 +41,7 @@ import { Instant, Time } from "./runs";
 
 const tags = ["Operator"];
 
+const SEQ_MAX = 1_000_000;
 const FIELDS = [...new Set(Object.values(REVEAL_FIELDS).flat())] as [string, ...string[]];
 const table = Object.entries(REVEAL_FIELDS)
   .map(([kind, fields]) => `\`${kind}\`: ${fields.map((f) => `\`${f}\``).join(", ")}`)
@@ -50,14 +51,27 @@ const table = Object.entries(REVEAL_FIELDS)
 const RevealRequest = z
   .strictObject({
     kind: z.enum(REVEAL_KINDS),
-    id: z.uuid().openapi({ description: "The record's id; a run's step is named by its run's id and `seq`." }),
-    seq: z.number().int().min(0).optional().openapi({ description: "A run's step: its number in the run's trace." }),
+    id: z.uuid().openapi({
+      description:
+        "The record's id. What has none of its own is named by `seq` and the id of what it is of: a run's step by its run's, `app_tool`, `app_skill`, `app_host` and `app_version` by the app's.",
+    }),
+    seq: z.number().int().min(0).max(SEQ_MAX).optional().openapi({
+      description:
+        "Which of several. `run_step`: its number in the run's trace. `app_tool`, `app_skill`: from 0, among those of the app's live Version (its newest, where none is live). `app_host`: from 0, among its approved hosts. `app_execution`'s `log`: a line, from 0; its `error`: the Step that failed, from 0 in the order they were come to (`failedSteps` of the app's executions), and without it what the execution is Halted for. `app_version`: the Version's number.",
+    }),
+    file: z.number().int().min(0).max(SEQ_MAX).optional().openapi({
+      description: "Of an `app_version`'s `source`: the file's number in that Version's `files`.",
+    }),
+    fromLine: z.number().int().min(1).max(SEQ_MAX).optional().openapi({
+      description: "Of that file, only its lines from this one on, the first being 1. `offset` counts within them.",
+    }),
+    toLine: z.number().int().min(1).max(SEQ_MAX).optional().openapi({ description: "And to this one." }),
     field: z.enum(FIELDS).openapi({ description: `Which of the record's texts. ${table}.` }),
     offset: z.number().int().min(0).default(0),
     limit: z.number().int().min(1).max(REVEAL_MAX_CHARS).default(REVEAL_MAX_CHARS),
     purpose: z.enum(REVEAL_PURPOSES).openapi({
       description:
-        "`member_request`: a member asked for help (`requestId`). `fault`: a run failed or got stuck (`runId`). `trust_safety`: a safety review, to investigate suspected abuse (neither).",
+        "`member_request`: a member asked for help (`requestId`). `fault`: a run failed or got stuck (`runId`), or a Durable execution of a Workspace app is Halted or failed (`executionId`). `trust_safety`: a safety review, to investigate suspected abuse (none of them).",
     }),
     reason: z.string().trim().min(REVEAL_REASON_CHARS.min).max(REVEAL_REASON_CHARS.max).openapi({
       description:
@@ -84,6 +98,12 @@ const RevealRequest = z
       .optional()
       .openapi({
         description: `With \`fault\`, the proof: a run of this workspace made in the last ${REVEAL_FAULT_DAYS} days (or up to ${REVEAL_FAULT_DAYS} days before \`requestId\`'s request) that failed, stands still for over an hour with nothing a person is asked to do, or holds a failed step. Refused with \`trust_safety\`.`,
+      }),
+    executionId: z
+      .uuid()
+      .optional()
+      .openapi({
+        description: `With \`fault\`, the proof in place of \`runId\`: a Durable execution of a Workspace app that Halted in the last ${REVEAL_FAULT_DAYS} days (or up to ${REVEAL_FAULT_DAYS} days before \`requestId\`'s request), or that ended then, or still runs, with a Step that failed. Refused with \`trust_safety\`.`,
       }),
   })
   .openapi("OperatorRevealRequest");
@@ -385,7 +405,10 @@ const readErrors = {
   429: errorResponse("Past the door's own limits"),
 };
 
-export function registerOperatorReveal(api: OpenAPIHono, { db, config, emails, rateLimiter }: OperatorDeps) {
+export function registerOperatorReveal(
+  api: OpenAPIHono,
+  { db, config, emails, rateLimiter, fileStores }: OperatorDeps,
+) {
   const limiter = rateLimiter ?? createMemoryRateLimiter();
   // One count for every call the reveal token makes, a read or a reply.
   const spendMinute = async () => {
@@ -400,7 +423,7 @@ export function registerOperatorReveal(api: OpenAPIHono, { db, config, emails, r
       tags,
       summary: "Read one field of one record of what a workspace wrote, with a reason",
       description:
-        `Only with \`OPERATOR_API_REVEAL_TOKEN\`. One record a call, at most ${REVEAL_MAX_CHARS} characters, for one of three purposes. Two are proved by a record of the workspace. For \`member_request\`: the support request is this workspace's and recent (403 \`reveal.no_request\`), its member still is one (\`reveal.requester\`) and reads the record in the app now (\`reveal.not_visible\`). For \`fault\`: the run failed or got stuck in its days (\`reveal.no_fault\`), the record is its step, the message that started it or one it wrote, its agent's instructions, its routine or a task it started, or, for a run that went on past a failed step, that step's \`error\` and its call's \`input\` alone (\`reveal.not_the_fault\`), and it is not of a direct conversation (\`reveal.direct_conversation\`). For \`trust_safety\`, a safety review to investigate suspected abuse, no record proves the purpose and the call names none (\`requestId\` or \`runId\` with it is a 400): this server has no record of an abuse investigation, so your own service answers for the cause. It opens every kind but a support request's words (\`reveal.not_visible\`), and of a direct conversation never a message that no agent wrote and that started no run (\`reveal.direct_conversation\`). What a run of a confidential thread holds opens under no purpose: its steps and a task it started answer 403 \`reveal.confidential\` where the purpose would have opened them, and a message of such a thread reads as its stub. ` +
+        `Only with \`OPERATOR_API_REVEAL_TOKEN\`. One record a call, at most ${REVEAL_MAX_CHARS} characters, for one of three purposes. Two are proved by a record of the workspace. For \`member_request\`: the support request is this workspace's and recent (403 \`reveal.no_request\`), its member still is one (\`reveal.requester\`) and reads the record in the app now (\`reveal.not_visible\`). For \`fault\`: the run failed or got stuck in its days (\`reveal.no_fault\`), the record is its step, the message that started it or one it wrote, its agent's instructions, its routine or a task it started, or, for a run that went on past a failed step, that step's \`error\` and its call's \`input\` alone (\`reveal.not_the_fault\`), and it is not of a direct conversation (\`reveal.direct_conversation\`). With a Halted execution of a Workspace app, what opens is its log and its errors, what its app is called and says of itself, the app's approved hosts, the source of the Version it is on and the record of the webhook's call that started it; one that went on past a Step that failed opens that Step's error alone. Of an app, \`member_request\` opens only the one the request names (\`reveal.not_named\`). A row of an app's database, a field of its accounts, and the path, the headers and the body of a call to its webhooks open under no purpose. For \`trust_safety\`, a safety review to investigate suspected abuse, no record proves the purpose and the call names none (\`requestId\`, \`runId\` or \`executionId\` with it is a 400): this server has no record of an abuse investigation, so your own service answers for the cause. It opens every kind but a support request's words (\`reveal.not_visible\`), and of a direct conversation never a message that no agent wrote and that started no run (\`reveal.direct_conversation\`). What a run of a confidential thread holds opens under no purpose: its steps and a task it started answer 403 \`reveal.confidential\` where the purpose would have opened them, and a message of such a thread reads as its stub. ` +
         "Before any text is read, the read is recorded: a `content.viewed` event with the reason, and, for `member_request` and `fault`, an entry in the workspace's own audit log (`operator.content_read`) with what was read, the purpose and its proof, never the reason. A read for `trust_safety` writes the event and no entry: you tell the workspace afterwards with `POST /orgs/{orgId}/content-reads/disclosure`, when your review ends and 7 days after the read at the latest. A record of another workspace, a deleted one and one nobody has answer the same 404. An `error` of something that did not fail is 409 `reveal.no_error`. " +
         `At most ${REVEAL_PER_MINUTE.limit} calls a minute (429 \`reveal.limit_minute\`), ${REVEAL_PER_WORKSPACE_DAY} reads of one workspace in 24 hours (\`reveal.limit_workspace\`) and, on the whole server, ${REVEAL_UNTOLD_PER_DAY} reads for \`trust_safety\` in 24 hours (\`reveal.limit_untold\`).`,
       request: { params: OrgParams, body: body(RevealRequest) },
@@ -412,13 +435,18 @@ export function registerOperatorReveal(api: OpenAPIHono, { db, config, emails, r
           "Not the reveal token, the door is closed, the purpose does not open this, or a confidential thread keeps it",
         ),
         404: errorResponse("No such record in this workspace"),
-        409: errorResponse("It holds no error (`reveal.no_error`)"),
+        409: errorResponse(
+          "It holds no error (`reveal.no_error`), or the storage no longer has the app's file (`workspace_app.files_lost`)",
+        ),
         429: errorResponse("Past the door's own limits"),
       },
     }),
     async (c) => {
       await spendMinute();
-      return c.json(await operatorReveal(db, c.req.valid("param").orgId, c.req.valid("json")), 200);
+      return c.json(
+        await operatorReveal(db, c.req.valid("param").orgId, c.req.valid("json"), { blobs: fileStores }),
+        200,
+      );
     },
   );
 

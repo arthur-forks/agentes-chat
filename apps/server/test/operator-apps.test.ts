@@ -3,6 +3,7 @@ import { eq, schema } from "@agenteschat/db";
 import { createLogger } from "../src/logger";
 import { createOperatorApp, type OperatorDeps } from "../src/operator/app";
 import { createTestServer, type TestServer } from "./harness";
+import { revealedApp } from "./revealed-app";
 
 /** A workspace's Workspace apps for the operator (ADR 0414 §9, §10): facts alone, and the hold of one. */
 
@@ -76,15 +77,15 @@ test("a workspace's apps, newest first: how each stands and what it keeps, in pa
   expect(all.apps).toEqual([
     {
       ...{ id: archived, createdAt: "2026-10-05T09:03:00.000Z", state: "archived", reasons: [], hold: null },
-      ...{ draft: true, ownerUserId: null, liveVersion: null, bytes: NONE },
+      ...{ draft: true, ownerUserId: null, liveVersion: null, versions: 0, bytes: NONE },
     },
     {
       ...{ id: paused, createdAt: "2026-10-05T09:02:00.000Z", state: "paused", reasons: ["killed", "person"] },
-      ...{ hold: null, draft: true, ownerUserId: "user-ana", liveVersion: null, bytes: NONE },
+      ...{ hold: null, draft: true, ownerUserId: "user-ana", liveVersion: null, versions: 0, bytes: NONE },
     },
     {
       ...{ id: first, createdAt: "2026-10-05T09:01:00.000Z", state: "live", reasons: [], hold: null, draft: false },
-      ...{ ownerUserId: "user-ana", liveVersion: null, bytes: { database: 34, files: 17, source: 0 } },
+      ...{ ownerUserId: "user-ana", liveVersion: null, versions: 0, bytes: { database: 34, files: 17, source: 0 } },
     },
   ] as never);
   for (const [state, id] of Object.entries({ live: first, paused, archived }))
@@ -183,7 +184,8 @@ test("one app: whom it is open to, what it may reach, what its work came to and 
   ]);
 
   const app = await read(`/orgs/${org}/workspace-apps/${appId}`);
-  expect(app).toMatchObject({ id: appId, state: "live", liveVersion: 4, draft: false });
+  expect(app).toMatchObject({ id: appId, state: "live", liveVersion: 4, versions: 4, tools: 0, skills: 0 });
+  expect(app.draft).toBe(false);
   expect({ audience: app.audience, reach: app.reach }).toEqual({
     audience: 2,
     reach: [
@@ -247,6 +249,42 @@ test("one app: whom it is open to, what it may reach, what its work came to and 
   expect(JSON.stringify(app)).not.toMatch(/shop|example|wrote|pack|charge|cards|line|orders/i);
   expect((await get(`/orgs/${org}/workspace-apps/${UNKNOWN}`)).status).toBe(404);
   expect((await get(`/orgs/${UNKNOWN}/workspace-apps/${appId}`)).status).toBe(404);
+});
+
+test("an app's executions and its webhooks' calls say by which number the reveal door reads what failed", async () => {
+  const { ids } = await revealedApp(t.db, { orgId: org, ownerId: "user-ana" });
+  const path = `/orgs/${org}/workspace-apps/${ids.app}`;
+  expect(await read(path)).toMatchObject({ tools: 2, skills: 1, versions: 2, liveVersion: 1 });
+
+  const all = await read<{ executions: ({ id: string } & Record<string, unknown>)[]; next: string | null }>(
+    `${path}/executions`,
+  );
+  const of = (id: string) => all.executions.find((one) => one.id === id);
+  expect(all.next).toBeNull();
+  expect(of(ids.halted)).toEqual({
+    ...{ id: ids.halted, createdAt: expect.any(String), haltedAt: expect.any(String), endedAt: null },
+    ...{ state: "halted", version: 1, webhookCallId: ids.call, logLines: 3 },
+    halt: { why: "body_failed", error: "threw" },
+    failedSteps: [{ seq: 1, error: "refused" }],
+  });
+  expect(of(ids.wentOn)).toMatchObject({ halt: null, failedSteps: [{ seq: 0, error: "refused" }], logLines: 1 });
+  expect(of(ids.clean)).toMatchObject({ state: "done", failedSteps: [], logLines: 0 });
+  const halted = await read<{ executions: { id: string }[] }>(`${path}/executions?state=halted`);
+  expect(halted.executions.map(({ id }) => id)).toEqual([ids.halted]);
+
+  const page = await read<{ calls: ({ id: string } & Record<string, unknown>)[]; next: string }>(
+    `${path}/webhook-calls?limit=1`,
+  );
+  const rest = await read<typeof page>(`${path}/webhook-calls?limit=1&cursor=${page.next}`);
+  expect([...page.calls, ...rest.calls].map(({ id }) => id).sort()).toEqual([ids.call, ids.other].sort());
+  expect(page.calls[0]).toEqual({
+    ...{ id: expect.any(String), receivedAt: "2026-12-01T10:00:00.000Z", endedAt: null, state: "halted" },
+    ...{ why: "failed", error: "threw", status: 200, times: 1, bodyBytes: 12 },
+  });
+  expect((await read<typeof page>(`${path}/webhook-calls?state=refused`)).calls).toEqual([]);
+  expect(JSON.stringify([all, page])).not.toContain("canary");
+  for (const list of ["executions", "webhook-calls"])
+    expect((await get(`/orgs/${UNKNOWN}/workspace-apps/${ids.app}/${list}`)).status).toBe(404);
 });
 
 test("one app held: its code is ended at once, the reads say it, and it is let go the same way", async () => {

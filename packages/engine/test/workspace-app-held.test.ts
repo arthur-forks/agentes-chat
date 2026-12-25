@@ -303,7 +303,10 @@ const WAYS: Record<AppCaller["via"], () => Promise<void>> = {
 };
 
 describe("a held app runs nothing and shows nothing, and goes on as it lifts", () => {
-  for (const [way, tried] of Object.entries(WAYS)) test(`called by way of: ${way}`, tried);
+  // The app that hears messages runs code that a test hands it as text, which the real App sandbox refuses.
+  const real = !!process.env.APP_SANDBOX_TEST_URL;
+  for (const [way, tried] of Object.entries(WAYS))
+    test.skipIf(real && way === "event")(`called by way of: ${way}`, tried);
 
   test("a file that its page showed, and the person's own on the way in", async () => {
     await open();
