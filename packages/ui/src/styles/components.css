@@ -3466,7 +3466,7 @@ html:not([data-pointer]) .ac-menu__item:focus-visible,
   flex-shrink: 1;
   min-width: 0;
   /* With the row's own room, a one-line name is still the face's height, and more lines keep the room around them. */
-  padding-block: 2px;
+  padding-block: calc((var(--space-6) - 1lh) / 2);
   overflow-wrap: anywhere;
 }
 :is(.ac-menu, .ac-palette__list):has(.ac-menu__leading > .ac-avatar) .ac-menu__desc {
